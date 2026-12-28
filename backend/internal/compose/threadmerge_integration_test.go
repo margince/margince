@@ -24,7 +24,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/mailmap"
@@ -246,12 +246,12 @@ func TestAMailboxTakingOverAnImportJoinsItsThread(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		direction := crmcontracts.CreateActivityRequestDirectionInbound
+		direction := activitiesapi.CreateActivityRequestDirectionInbound
 		from := "pat@counterparty.example"
 		subject, body, system, key := "Re: Angebot", "imported rendering", "hubspot", "hubspot-thread-root@counterparty.example"
 		sourceID := "engagement-" + messageID
-		in, err := activities.LogActivityInputFrom(crmcontracts.CreateActivityRequest{
-			Kind:         crmcontracts.CreateActivityRequestKindCreateActivityRequestKindEmail,
+		in, err := activities.LogActivityInputFrom(activitiesapi.CreateActivityRequest{
+			Kind:         activitiesapi.CreateActivityRequestKindCreateActivityRequestKindEmail,
 			Subject:      &subject,
 			Body:         &body,
 			Direction:    &direction,
@@ -341,4 +341,15 @@ func TestAMergedThreadKeepsTheHoldEitherHalfCarried(t *testing.T) {
 	if !slices.Equal(statuses, []string{"open-half:" + capture.VerdictHeld}) {
 		t.Fatalf("the merged thread's verdicts are %v, want the hold alone on the surviving key", statuses)
 	}
+}
+
+// threadMergedTables names every table mergeThreadsTx rewrites, for the
+// schema check above to compare against.
+var threadMergedTables = []string{
+	"activity",
+	"activity_sales_state",
+	"capture_thread_verdict",
+	"comms_outbound",
+	"communication_basis",
+	"signal_thread_scan",
 }

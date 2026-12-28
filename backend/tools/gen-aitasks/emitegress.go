@@ -28,7 +28,7 @@ func emitEgressDoc(c contract) []byte {
 		def := c.Tasks[name]
 		fmt.Fprintf(&b, "| `%s` | %s | %s | %s | %s | %s |\n",
 			name,
-			ladderCell(def.Ladder),
+			ladderCell(name, def.Ladder),
 			yesNo(staysLocal(def.Ladder)),
 			yesNo(def.NoPayload),
 			decisionCell(def),
@@ -60,6 +60,8 @@ provider outside the installation. Generated from ` + "`" + `backend/api/ai-task
 
 The **Local-tier ladder** column names capability classes, not a guarantee
 about where text goes. The operator chooses the provider behind each tier.
+The table shows allowed tiers. A configured order can narrow the list.
+[Personal Home review](../explanation/ai-runtime.md) selects one tier by default.
 **Prompt not retained** means the task declares ` + "`" + `no_payload` + "`" + ` and its prompt is
 never written to ` + "`" + `ai_call_payload` + "`" + `.
 
@@ -168,7 +170,10 @@ func staysLocal(ladder []string) bool {
 	return true
 }
 
-func ladderCell(ladder []string) string {
+func ladderCell(name string, ladder []string) string {
+	if name == "home_review" {
+		return "[`frontier`](../explanation/ai-runtime.md) by default"
+	}
 	if len(ladder) == 0 {
 		return "none"
 	}

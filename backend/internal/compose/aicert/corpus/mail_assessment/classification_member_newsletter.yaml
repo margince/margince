@@ -1,0 +1,18 @@
+name: classification_member_newsletter
+task: mail_assessment
+site: classification
+source: hand_authored
+sanitized_by: hand_authored/codex
+fixture:
+  subject: "Weekly vendor bulletin"
+  body: "Enjoy our December discounts. Browse the catalog for this week's featured offers."
+  workspace:
+    CountAsBusiness: [marketing]
+  member:
+    CountAsNotBusiness: [marketing]
+expect:
+  outcome: accepted
+  answer: "no"
+  judge: none
+  judge_none_reason: >
+    The reader excludes marketing. The bulletin offers discounts and asks for no work.

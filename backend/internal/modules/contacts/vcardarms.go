@@ -18,7 +18,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -179,7 +179,7 @@ func (s *Store) createFromCard(
 //
 // That URL is usually the company site, and it lands as evidence as it does on
 // a matched contact. It returns that URL's outcome, or nil when none was filed.
-func (s *Store) completeCardCreate(ctx context.Context, tx pgx.Tx, contact crmcontracts.Contact, entry VCardEntry) (*statedField, error) {
+func (s *Store) completeCardCreate(ctx context.Context, tx pgx.Tx, contact commonapi.Contact, entry VCardEntry) (*statedField, error) {
 	created := ids.From[ids.ContactKind](ids.UUID(contact.Id))
 	url, ok := cardURLField(entry)
 	if !ok || (contact.Social != nil && (*contact.Social)[profileURLField] != nil) {
@@ -215,7 +215,7 @@ var errCardSourceNarrowed = errors.New("contacts: the message this card arrived 
 // vcardRecordAddress is the card's address in the record's parts. A card
 // staged before the parts were read carries only the one line, which goes
 // through the splitter every other line-1 writer uses.
-func vcardRecordAddress(entry VCardEntry) *crmcontracts.Address {
+func vcardRecordAddress(entry VCardEntry) *commonapi.Address {
 	if parts := addressOrNil(entry.PostalAddress); parts != nil {
 		return parts
 	}
@@ -226,7 +226,7 @@ func vcardRecordAddress(entry VCardEntry) *crmcontracts.Address {
 	if split, ok := SplitAddressText(line); ok {
 		return &split
 	}
-	return &crmcontracts.Address{Line1: &line}
+	return &commonapi.Address{Line1: &line}
 }
 
 // skipHeldCard answers a card whose address a colleague's contact holds. The

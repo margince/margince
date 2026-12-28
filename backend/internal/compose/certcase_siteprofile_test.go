@@ -22,7 +22,8 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
@@ -39,8 +40,8 @@ const (
 
 func siteProfileFixturePages() []siteProfilePage {
 	return []siteProfilePage{
-		{URL: seedURL, Kind: crmcontracts.SiteReadPageKindHome, Text: siteProfileHomeText},
-		{URL: seedURL + "/impressum", Kind: crmcontracts.SiteReadPageKindImpressum, Text: siteProfileImprintText},
+		{URL: seedURL, Kind: companiesapi.SiteReadPageKindHome, Text: siteProfileHomeText},
+		{URL: seedURL + "/impressum", Kind: companiesapi.SiteReadPageKindImpressum, Text: siteProfileImprintText},
 	}
 }
 
@@ -113,7 +114,7 @@ func runSiteProfileCase(t *testing.T, want map[string]string, reply string) (ait
 // gatekit:fixture the legal name this case's reply is graded against — expected
 // data the case owns, not a waived exception.
 var siteProfileWantLegalName = map[string]string{
-	string(crmcontracts.ColdStartFieldFieldLegalName): "Acme Robotics GmbH",
+	string(commonapi.ColdStartFieldFieldLegalName): "Acme Robotics GmbH",
 }
 
 // siteProfileReplyCase is one reply and the outcome this site owes it. The three
@@ -155,10 +156,10 @@ func TestSiteProfileCaseAcceptsWhatItGroundsAndTheScenarioExpects(t *testing.T) 
 			// own words, cited to the passage that carries it.
 			name: "a paraphrase grounded on the page it cites",
 			want: map[string]string{
-				string(crmcontracts.ColdStartFieldFieldValueProposition): "industrial robots and automation lines",
+				string(commonapi.ColdStartFieldFieldValueProposition): "industrial robots and automation lines",
 			},
 			reply: siteProfileReply(siteProfileClaim(
-				string(crmcontracts.ColdStartFieldFieldValueProposition),
+				string(commonapi.ColdStartFieldFieldValueProposition),
 				"industrial robots and automation lines", siteProfileSnippetID(t, "industrial robots"))),
 		},
 	})
@@ -182,7 +183,7 @@ func TestSiteProfileCaseReportsAReplyTheGateRefusesEntirely(t *testing.T) {
 			name: "a citation outside this call's own index",
 			want: siteProfileWantLegalName,
 			reply: siteProfileReply(siteProfileClaim(
-				string(crmcontracts.ColdStartFieldFieldLegalName), "Acme Robotics GmbH", "s99")),
+				string(commonapi.ColdStartFieldFieldLegalName), "Acme Robotics GmbH", "s99")),
 			wantDetail: dropSnippetIDUnknown,
 		},
 		{
@@ -209,11 +210,11 @@ func TestSiteProfileCaseReportsAGroundedReplyTheScenarioDisagreesWith(t *testing
 			// that grounded something else is still a usable reply.
 			name: "an expected field the reply never mentions",
 			want: map[string]string{
-				string(crmcontracts.ColdStartFieldFieldLegalName):        "Acme Robotics GmbH",
-				string(crmcontracts.ColdStartFieldFieldValueProposition): "industrial robots and automation lines",
+				string(commonapi.ColdStartFieldFieldLegalName):        "Acme Robotics GmbH",
+				string(commonapi.ColdStartFieldFieldValueProposition): "industrial robots and automation lines",
 			},
 			reply:      siteProfileReply(siteProfileLegalNameClaim(t, "Acme Robotics GmbH")),
-			wantDetail: "no surviving " + string(crmcontracts.ColdStartFieldFieldValueProposition),
+			wantDetail: "no surviving " + string(commonapi.ColdStartFieldFieldValueProposition),
 		},
 	})
 }
@@ -230,7 +231,7 @@ func TestSiteProfileCaseReportsAReplyThatGroundsNothingAsAnAbstention(t *testing
 			name:       "a crawl the scenario says grounds a legal name",
 			want:       siteProfileWantLegalName,
 			reply:      siteProfileReply(),
-			wantDetail: "no surviving " + string(crmcontracts.ColdStartFieldFieldLegalName),
+			wantDetail: "no surviving " + string(commonapi.ColdStartFieldFieldLegalName),
 		},
 	})
 }
@@ -240,7 +241,7 @@ func TestSiteProfileCaseReportsAReplyThatGroundsNothingAsAnAbstention(t *testing
 func siteProfileLegalNameClaim(t *testing.T, value string) string {
 	t.Helper()
 	return siteProfileClaim(
-		string(crmcontracts.ColdStartFieldFieldLegalName), value, siteProfileSnippetID(t, "Acme Robotics GmbH"))
+		string(commonapi.ColdStartFieldFieldLegalName), value, siteProfileSnippetID(t, "Acme Robotics GmbH"))
 }
 
 // The overlap check on a paraphrase field is warning-class: the field survives,
@@ -251,10 +252,10 @@ func siteProfileLegalNameClaim(t *testing.T, value string) string {
 func TestSiteProfileCaseReportsTheWarningClassOverlapItAccepts(t *testing.T) {
 	outcome, _ := runSiteProfileCase(t, siteProfileWantLegalName, siteProfileReply(
 		siteProfileClaim(
-			string(crmcontracts.ColdStartFieldFieldLegalName), "Acme Robotics GmbH",
+			string(commonapi.ColdStartFieldFieldLegalName), "Acme Robotics GmbH",
 			siteProfileSnippetID(t, "Acme Robotics GmbH")),
 		siteProfileClaim(
-			string(crmcontracts.ColdStartFieldFieldIcp), "Fertigungsbetriebe in der DACH-Region",
+			string(commonapi.ColdStartFieldFieldIcp), "Fertigungsbetriebe in der DACH-Region",
 			siteProfileSnippetID(t, "industrial robots")),
 	))
 
@@ -308,7 +309,7 @@ func TestSiteProfileFixtureCarriesOnlyWhatProductionIsGiven(t *testing.T) {
 // the ids it offers are the ids the gate will resolve.
 func TestSiteProfileCaseTraceCarriesTheRequestItIssued(t *testing.T) {
 	outcome, trace := runSiteProfileCase(t, siteProfileWantLegalName, siteProfileReply(siteProfileClaim(
-		string(crmcontracts.ColdStartFieldFieldLegalName), "Acme Robotics GmbH",
+		string(commonapi.ColdStartFieldFieldLegalName), "Acme Robotics GmbH",
 		siteProfileSnippetID(t, "Acme Robotics GmbH"))))
 
 	if outcome.Result != aitasks.OutcomeAccepted {
@@ -368,7 +369,7 @@ func TestSiteProfileCaseRefusesAnUnreachableExpectation(t *testing.T) {
 		{
 			name: "an empty value, which the gate drops from every reply",
 			want: map[string]string{
-				string(crmcontracts.ColdStartFieldFieldLegalName): "   ",
+				string(commonapi.ColdStartFieldFieldLegalName): "   ",
 			},
 			wantReason: "empty value",
 		},
@@ -378,7 +379,7 @@ func TestSiteProfileCaseRefusesAnUnreachableExpectation(t *testing.T) {
 			// model picks.
 			name: "a verbatim-shaped value no passage of this crawl contains",
 			want: map[string]string{
-				string(crmcontracts.ColdStartFieldFieldLegalName): "Globex SE",
+				string(commonapi.ColdStartFieldFieldLegalName): "Globex SE",
 			},
 			wantReason: "no passage of this fixture contains",
 		},
@@ -407,7 +408,7 @@ func TestSiteProfileCaseRefusesAnUnreachableExpectation(t *testing.T) {
 // cross-language reads this lane exists to admit.
 func TestSiteProfileCaseAdmitsAParaphraseNoPassageContains(t *testing.T) {
 	_, err := siteProfileCases{}.Prepare(siteProfileFixtureJSON(t), corpusFieldExpectation(t, map[string]string{
-		string(crmcontracts.ColdStartFieldFieldIcp): "Fertigungsbetriebe in der DACH-Region",
+		string(commonapi.ColdStartFieldFieldIcp): "Fertigungsbetriebe in der DACH-Region",
 	}))
 	if err != nil {
 		t.Errorf("a paraphrase expectation was refused: %v", err)
@@ -424,7 +425,7 @@ func TestSiteProfileCaseRefusesAFixtureThatWouldIssueNoCall(t *testing.T) {
 		{name: "a crawl with no page at all", pages: nil},
 		{
 			name:  "pages whose text carries no passage",
-			pages: []siteProfilePage{{URL: seedURL, Kind: crmcontracts.SiteReadPageKindHome, Text: "   \n\n "}},
+			pages: []siteProfilePage{{URL: seedURL, Kind: companiesapi.SiteReadPageKindHome, Text: "   \n\n "}},
 		},
 	}
 	for _, tc := range cases {
@@ -449,7 +450,7 @@ func TestSiteProfileCaseRefusesAFixtureThatWouldIssueNoCall(t *testing.T) {
 // bounds the corpus to one legal page.
 func TestSiteProfileCaseRefusesAPageKindTheCrawlerNeverAssigns(t *testing.T) {
 	fixture, err := json.Marshal(siteProfileFixture{Pages: []siteProfilePage{
-		{URL: seedURL, Kind: crmcontracts.SiteReadPageKind("careers"), Text: siteProfileHomeText},
+		{URL: seedURL, Kind: companiesapi.SiteReadPageKind("careers"), Text: siteProfileHomeText},
 	}})
 	if err != nil {
 		t.Fatalf("encoding the fixture: %v", err)

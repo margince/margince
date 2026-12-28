@@ -14,7 +14,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/privacy"
@@ -30,7 +30,7 @@ func TestNewerUnchangedAdmissionPreventsAnOlderResultFromReplacingIt(t *testing.
 	source := logReplyMessage(ctx, t, e, "pricing", "Pricing", "I will send pricing.", 0)
 	id := ids.From[ids.ActivityKind](ids.UUID(source.Id))
 	at := time.Date(2026, 10, 18, 12, 0, 0, 0, time.UTC)
-	decision := crmcontracts.CommitmentAdmission{
+	decision := commonapi.CommitmentAdmission{
 		Locator: "pricing", Summary: "Send pricing", SourceQuote: "I will send pricing.",
 		Outcome: string(activities.CommitmentIncomplete), RuleVersion: activities.CommitmentAdmissionVersion,
 		EvidenceIds: []openapi_types.UUID{source.Id}, EvaluatedAt: at,
@@ -143,7 +143,7 @@ func sourceWithAdmission(ctx context.Context, t *testing.T, e *integration.Env, 
 	}
 	source := ids.From[ids.ActivityKind](ids.UUID(row.Id))
 	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
-		return activities.RecordCommitmentAdmissionTx(ctx, tx, source, crmcontracts.CommitmentAdmission{
+		return activities.RecordCommitmentAdmissionTx(ctx, tx, source, commonapi.CommitmentAdmission{
 			Locator: "pricing", Summary: "Send pricing", SourceQuote: quote, Outcome: string(activities.CommitmentHistorical),
 			RuleVersion: activities.CommitmentAdmissionVersion, EvidenceIds: []openapi_types.UUID{row.Id}, EvaluatedAt: at.AddDate(2, 0, 0),
 		})

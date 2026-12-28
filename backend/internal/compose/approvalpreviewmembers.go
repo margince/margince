@@ -7,13 +7,13 @@ import (
 	"context"
 	"errors"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func (r approvalPreviewReader) memberMergePreview(ctx context.Context, approval crmcontracts.Approval) (*crmcontracts.ApprovalPreview, error) {
-	out := &crmcontracts.ApprovalPreview{Version: 1, State: previewIncompleteState, Changes: []crmcontracts.ApprovalPreviewChange{}}
+func (r approvalPreviewReader) memberMergePreview(ctx context.Context, approval commonapi.Approval) (*commonapi.ApprovalPreview, error) {
+	out := &commonapi.ApprovalPreview{Version: 1, State: previewIncompleteState, Changes: []commonapi.ApprovalPreviewChange{}}
 	request, err := commercialRequest[memberMergePreviewRequest](approval)
 	if previewUnavailable(err) {
 		return out, nil
@@ -26,7 +26,7 @@ func (r approvalPreviewReader) memberMergePreview(ctx context.Context, approval 
 	}
 	preview, err := newMemberManager(r.db).Preview(ctx, request.SourceID, &request.TargetID, true)
 	if errors.Is(err, apperrors.ErrConflict) {
-		conflicts := []crmcontracts.ApprovalPreviewConflict{{Kind: "member_retirement_state_changed", Summary: "The member changed. Refresh the retirement preview.", BlocksApproval: true}}
+		conflicts := []commonapi.ApprovalPreviewConflict{{Kind: "member_retirement_state_changed", Summary: "The member changed. Refresh the retirement preview.", BlocksApproval: true}}
 		out.Conflicts = &conflicts
 		return out, nil
 	}
@@ -40,7 +40,7 @@ func (r approvalPreviewReader) memberMergePreview(ctx context.Context, approval 
 		out.State = previewStaleState
 		return out, nil
 	}
-	details := []crmcontracts.ApprovalPreviewDetail{previewDetail("member_source", preview.SourceName+" ("+string(preview.SourceEmail)+")")}
+	details := []commonapi.ApprovalPreviewDetail{previewDetail("member_source", preview.SourceName+" ("+string(preview.SourceEmail)+")")}
 	if preview.SurvivorName != nil && preview.SurvivorEmail != nil {
 		details = append(details, previewDetail("member_target", *preview.SurvivorName+" ("+string(*preview.SurvivorEmail)+")"))
 	}
@@ -49,9 +49,9 @@ func (r approvalPreviewReader) memberMergePreview(ctx context.Context, approval 
 		effects = append(effects, "member_"+string(consequence))
 	}
 	out.Effects = &effects
-	conflicts := []crmcontracts.ApprovalPreviewConflict{}
+	conflicts := []commonapi.ApprovalPreviewConflict{}
 	for _, blocker := range preview.Blockers {
-		conflicts = append(conflicts, crmcontracts.ApprovalPreviewConflict{Kind: "member_retirement_" + string(blocker), Summary: "Resolve the member retirement dependency.", BlocksApproval: true})
+		conflicts = append(conflicts, commonapi.ApprovalPreviewConflict{Kind: "member_retirement_" + string(blocker), Summary: "Resolve the member retirement dependency.", BlocksApproval: true})
 	}
 	out.Details, out.Conflicts, out.State = &details, &conflicts, previewReadyState
 	return out, nil
@@ -63,7 +63,7 @@ type memberMergePreviewRequest struct {
 	Token    string   `json:"preview_token"`
 }
 
-func (request memberMergePreviewRequest) matches(approval crmcontracts.Approval) bool {
+func (request memberMergePreviewRequest) matches(approval commonapi.Approval) bool {
 	if request.SourceID.IsZero() || request.TargetID.IsZero() || request.Token == "" {
 		return false
 	}

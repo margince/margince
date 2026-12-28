@@ -9,14 +9,17 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../i18n";
+import { en } from "../i18n/en";
 import { EvidenceMark } from "./evidencemark";
 import { armHoverIntent, takeHoverClock } from "./hoverintent-testing";
 import { Popover } from "./popover";
+import { type Toast, ToastProvider, ToastRegion, useToast } from "./toast";
 
 // A PORTALLED PANEL BEHAVES, FOR FOCUS, AS THOUGH IT SAT BY ITS TRIGGER.
 //
@@ -45,11 +48,47 @@ afterEach(() => {
 function page(trigger: ReactNode) {
   return (
     <LocaleProvider initial="en">
-      <button type="button">before</button>
-      {trigger}
-      <button type="button">after</button>
+      <ToastProvider>
+        <button type="button">before</button>
+        {trigger}
+        <button type="button">after</button>
+        <HoldToast />
+        <ToastRegion />
+      </ToastProvider>
     </LocaleProvider>
   );
+}
+
+let toast: Toast | null = null;
+function HoldToast() {
+  const controls = useToast();
+  useEffect(() => {
+    toast = controls;
+  }, [controls]);
+  return null;
+}
+
+function showUndo() {
+  act(() => {
+    toast?.show("Hidden", {
+      sticky: true,
+      action: { kind: "undo", label: "Undo", onAct: () => undefined },
+    });
+  });
+  const shown = within(screen.getByRole("status"));
+  return {
+    undo: shown.getByRole("button", { name: "Undo" }),
+    putDown: shown.getByRole("button", { name: "Close" }),
+  };
+}
+
+function showRefusal() {
+  act(() => {
+    toast?.show("Not sent.", { tone: "danger", sticky: true });
+  });
+  return within(screen.getByRole("status")).getByRole("button", {
+    name: "Close",
+  });
 }
 
 // Longer than any window the hover hook measures — its settle ceiling, its
@@ -117,6 +156,50 @@ describe.each(PANELS)(
 
       await user.tab();
 
+      expect(document.activeElement?.textContent).toBe("after");
+    });
+
+    // A toast is timed and last in the DOM, so it comes before the rest of the page.
+    it("tabs through a toast's controls on the way, and back into the panel", async () => {
+      const user = userEvent.setup();
+      mount();
+      await user.click(screen.getByRole("button", { name: triggerName }));
+      const inPanel = screen.getByRole("button", {
+        name: en["record.fullHistory"],
+      });
+      await waitFor(() => expect(document.activeElement).toBe(inPanel));
+      const { undo, putDown } = showUndo();
+
+      await user.tab();
+      expect(document.activeElement).toBe(undo);
+      await user.tab({ shift: true });
+      expect(document.activeElement).toBe(inPanel);
+
+      await user.tab();
+      await user.tab();
+      expect(document.activeElement).toBe(putDown);
+      await user.tab();
+      expect(document.activeElement?.textContent).toBe("after");
+      expect(inPanel.isConnected).toBe(true);
+    });
+
+    it("stops on a toast's one control, both on the way out and on the way back", async () => {
+      const user = userEvent.setup();
+      mount();
+      await user.click(screen.getByRole("button", { name: triggerName }));
+      const inPanel = screen.getByRole("button", {
+        name: en["record.fullHistory"],
+      });
+      await waitFor(() => expect(document.activeElement).toBe(inPanel));
+      const putDown = showRefusal();
+
+      await user.tab();
+      expect(document.activeElement).toBe(putDown);
+      await user.tab({ shift: true });
+      expect(document.activeElement).toBe(inPanel);
+
+      await user.tab();
+      await user.tab();
       expect(document.activeElement?.textContent).toBe("after");
     });
 
@@ -258,5 +341,66 @@ it("takes focus past a refused control to the first one that answers", async () 
   await user.click(screen.getByRole("button", { name: "Who can see this" }));
   await waitFor(() =>
     expect(document.activeElement?.textContent).toBe("Everyone"),
+  );
+});
+
+// The toast is last in the DOM, so the browser's own Tab from it leaves the page.
+it("leaves Tab off the toast to the browser when no stop follows the trigger", async () => {
+  const user = userEvent.setup();
+  render(
+    <LocaleProvider initial="en">
+      <ToastProvider>
+        <HoldToast />
+        <Popover label="How it stands">
+          <button type="button">Full history</button>
+        </Popover>
+        <ToastRegion />
+      </ToastProvider>
+    </LocaleProvider>,
+  );
+  await user.click(screen.getByRole("button", { name: "How it stands" }));
+  await waitFor(() =>
+    expect(document.activeElement?.textContent).toBe("Full history"),
+  );
+  const { putDown } = showUndo();
+  await user.tab();
+  await user.tab();
+  expect(document.activeElement).toBe(putDown);
+
+  expect(fireEvent.keyDown(putDown, { key: "Tab" })).toBe(true);
+  expect(document.activeElement).toBe(putDown);
+});
+
+// The panel can close while the reader is on the toast, and so can the part its
+// trigger stands in. Neither is then there to go back to.
+it("goes back from the toast to the control that opens the trigger's closed part", async () => {
+  const user = userEvent.setup();
+  const pageWith = (folded: boolean) => (
+    <LocaleProvider initial="en">
+      <ToastProvider>
+        <HoldToast />
+        <button type="button" aria-expanded={!folded} aria-controls="part">
+          All details
+        </button>
+        <div id="part" hidden={folded}>
+          <Popover label="Stage" open={!folded}>
+            <button type="button">Move</button>
+          </Popover>
+        </div>
+        <ToastRegion />
+      </ToastProvider>
+    </LocaleProvider>
+  );
+  const { rerender } = render(pageWith(false));
+  const { undo } = showUndo();
+  const move = screen.getByRole("button", { name: "Move" });
+  move.focus();
+  await user.tab();
+  expect(document.activeElement).toBe(undo);
+  rerender(pageWith(true));
+
+  await user.tab({ shift: true });
+  expect(document.activeElement).toBe(
+    screen.getByRole("button", { name: "All details" }),
   );
 });

@@ -7,18 +7,18 @@ import (
 	"errors"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 )
 
 // A note or a call is what its subject or body says, so the create wire
 // refuses one that says nothing. Every other kind carries its content elsewhere.
 func TestANoteOrCallWithNeitherSubjectNorBodyIsRefused(t *testing.T) {
 	blank, invisible, text := "  \n", "\u200b", "Left a voicemail"
-	for _, kind := range []crmcontracts.CreateActivityRequestKind{
-		crmcontracts.CreateActivityRequestKindCreateActivityRequestKindNote,
-		crmcontracts.CreateActivityRequestKindCreateActivityRequestKindCall,
+	for _, kind := range []activitiesapi.CreateActivityRequestKind{
+		activitiesapi.CreateActivityRequestKindCreateActivityRequestKindNote,
+		activitiesapi.CreateActivityRequestKindCreateActivityRequestKindCall,
 	} {
-		for name, req := range map[string]crmcontracts.CreateActivityRequest{
+		for name, req := range map[string]activitiesapi.CreateActivityRequest{
 			"nothing sent":   {Kind: kind, Source: "manual"},
 			"blank both":     {Kind: kind, Subject: &blank, Body: &blank, Source: "manual"},
 			"blank subject":  {Kind: kind, Subject: &blank, Source: "manual"},
@@ -30,7 +30,7 @@ func TestANoteOrCallWithNeitherSubjectNorBodyIsRefused(t *testing.T) {
 				t.Errorf("%s %s: err = %v, want an empty-entry refusal", kind, name, err)
 			}
 		}
-		for name, req := range map[string]crmcontracts.CreateActivityRequest{
+		for name, req := range map[string]activitiesapi.CreateActivityRequest{
 			"subject only": {Kind: kind, Subject: &text, Source: "manual"},
 			"body only":    {Kind: kind, Body: &text, Source: "manual"},
 		} {
@@ -39,11 +39,11 @@ func TestANoteOrCallWithNeitherSubjectNorBodyIsRefused(t *testing.T) {
 			}
 		}
 	}
-	for _, kind := range []crmcontracts.CreateActivityRequestKind{
-		crmcontracts.CreateActivityRequestKindCreateActivityRequestKindEmail,
-		crmcontracts.CreateActivityRequestKindCreateActivityRequestKindMeeting,
+	for _, kind := range []activitiesapi.CreateActivityRequestKind{
+		activitiesapi.CreateActivityRequestKindCreateActivityRequestKindEmail,
+		activitiesapi.CreateActivityRequestKindCreateActivityRequestKindMeeting,
 	} {
-		if _, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{Kind: kind, Source: "manual"}); err != nil {
+		if _, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{Kind: kind, Source: "manual"}); err != nil {
 			t.Errorf("a %s may carry no subject or body: %v", kind, err)
 		}
 	}

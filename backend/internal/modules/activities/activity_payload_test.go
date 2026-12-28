@@ -25,7 +25,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
@@ -58,7 +59,7 @@ func TestActivityCapturedPayload_DirectLog(t *testing.T) {
 	if strings.Contains(string(raw), "source_system") {
 		t.Errorf("an absent source_system must be omitted from the wire body, not marshaled as null: should not contain %v", "source_system")
 	}
-	var decoded crmcontracts.PublicEventActivityCaptured
+	var decoded eventsapi.PublicEventActivityCaptured
 	if json.Unmarshal(raw, &decoded) != nil {
 		t.Fatalf("unexpected error: %v", json.Unmarshal(raw, &decoded))
 	}
@@ -75,7 +76,7 @@ func TestActivityCapturedPayload_DirectLog(t *testing.T) {
 // future rename of this schema field must break THIS test, not silently
 // stop the post_meeting_recap automation trigger from matching.
 func TestActivityCapturedKindJSONTagIsStable(t *testing.T) {
-	payload := crmcontracts.PublicEventActivityCaptured{Kind: "meeting"}
+	payload := eventsapi.PublicEventActivityCaptured{Kind: "meeting"}
 	raw, err := json.Marshal(payload)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -97,7 +98,7 @@ func TestActivityCapturedKindJSONTagIsStable(t *testing.T) {
 // TestActivityArchivedEmitsTypedPayload proves the archive path emits the
 // empty struct (activity.archived carries no data).
 func TestActivityArchivedEmitsTypedPayload(t *testing.T) {
-	payload := crmcontracts.PublicEventActivityArchived{}
+	payload := eventsapi.PublicEventActivityArchived{}
 	if !reflect.DeepEqual(payload.EventType(), "activity.archived") {
 		t.Errorf("got %v, want %v", payload.EventType(), "activity.archived")
 	}
@@ -129,7 +130,7 @@ func TestActivityUpdatedChangedFields_FieldPatch(t *testing.T) {
 		IsDone:     &isDone,
 	}
 
-	fields := activityUpdatedChangedFields(in, crmcontracts.Activity{})
+	fields := activityUpdatedChangedFields(in, commonapi.Activity{})
 	if fields.Subject == nil {
 		t.Fatalf("expected non-nil value")
 	}
@@ -164,7 +165,7 @@ func TestActivityUpdatedChangedFields_FieldPatch(t *testing.T) {
 		t.Errorf("expected nil, got %v", fields.Relinked)
 	}
 
-	payload := crmcontracts.PublicEventActivityUpdated{ChangedFields: fields}
+	payload := eventsapi.PublicEventActivityUpdated{ChangedFields: fields}
 	if !reflect.DeepEqual(payload.EventType(), "activity.updated") {
 		t.Errorf("got %v, want %v", payload.EventType(), "activity.updated")
 	}
@@ -175,7 +176,7 @@ func TestActivityUpdatedChangedFields_FieldPatch(t *testing.T) {
 	if strings.Contains(string(raw), "due_at") {
 		t.Errorf("an untouched field must be omitted from changed_fields, not marshaled as null: should not contain %v", "due_at")
 	}
-	var decoded crmcontracts.PublicEventActivityUpdated
+	var decoded eventsapi.PublicEventActivityUpdated
 	if json.Unmarshal(raw, &decoded) != nil {
 		t.Fatalf("unexpected error: %v", json.Unmarshal(raw, &decoded))
 	}
@@ -191,7 +192,7 @@ func TestActivityUpdatedChangedFields_BodyIsPresenceOnly(t *testing.T) {
 	body := "a very long email body that must never be echoed onto the wire"
 	in := UpdateActivityInput{Body: &body}
 
-	fields := activityUpdatedChangedFields(in, crmcontracts.Activity{})
+	fields := activityUpdatedChangedFields(in, commonapi.Activity{})
 	if fields.Body == nil {
 		t.Fatalf("expected non-nil value")
 	}
@@ -227,12 +228,12 @@ func TestRelinkedChangedFields(t *testing.T) {
 		t.Errorf("expected nil, got %v", fields.Subject)
 	}
 
-	payload := crmcontracts.PublicEventActivityUpdated{ChangedFields: fields}
+	payload := eventsapi.PublicEventActivityUpdated{ChangedFields: fields}
 	raw, err := json.Marshal(payload)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	var decoded crmcontracts.PublicEventActivityUpdated
+	var decoded eventsapi.PublicEventActivityUpdated
 	if json.Unmarshal(raw, &decoded) != nil {
 		t.Fatalf("unexpected error: %v", json.Unmarshal(raw, &decoded))
 	}
@@ -249,7 +250,7 @@ func TestRelinkedChangedFields(t *testing.T) {
 // the subscriber is told the fields it already knew about.
 func TestActivityUpdatedChangedFields_MeetingStatus(t *testing.T) {
 	held := "held"
-	fields := activityUpdatedChangedFields(UpdateActivityInput{MeetingStatus: &held}, crmcontracts.Activity{})
+	fields := activityUpdatedChangedFields(UpdateActivityInput{MeetingStatus: &held}, commonapi.Activity{})
 
 	if fields.MeetingStatus == nil {
 		t.Fatal("recording how a meeting went reached no subscriber")
@@ -267,7 +268,7 @@ func TestActivityUpdatedChangedFields_MeetingStatus(t *testing.T) {
 // And an update that says nothing about it carries nothing.
 func TestActivityUpdatedChangedFields_MeetingStatusUntouched(t *testing.T) {
 	subject := "Renamed"
-	fields := activityUpdatedChangedFields(UpdateActivityInput{Subject: &subject}, crmcontracts.Activity{})
+	fields := activityUpdatedChangedFields(UpdateActivityInput{Subject: &subject}, commonapi.Activity{})
 
 	if fields.MeetingStatus != nil {
 		t.Errorf("a rename told subscribers the meeting outcome changed: %v",
@@ -302,8 +303,8 @@ func TestAnActivityCapturedPayloadNamesTheImportRunThatWroteIt(t *testing.T) {
 
 // A retyped task changes its one step, so a type-only patch must say so.
 func TestActivityUpdatedChangedFields_TaskType(t *testing.T) {
-	meet := crmcontracts.TaskTypeMeet
-	fields := activityUpdatedChangedFields(UpdateActivityInput{TaskType: &meet}, crmcontracts.Activity{})
+	meet := commonapi.TaskTypeMeet
+	fields := activityUpdatedChangedFields(UpdateActivityInput{TaskType: &meet}, commonapi.Activity{})
 	if fields.TaskType == nil || string(*fields.TaskType) != string(meet) {
 		t.Fatalf("a type-only patch carried task type %v, want meet", fields.TaskType)
 	}

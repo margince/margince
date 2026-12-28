@@ -25,7 +25,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/activitywhen"
 	"github.com/margince/margince/backend/internal/compose/contactbrief"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -273,7 +274,7 @@ const briefInputActivities = 12
 // FromView assembles the input from an already-read 360. Nothing here
 // re-queries: the 360 ran under the caller's gates, so anything absent from
 // it is absent because that caller may not see it.
-func FromView(view crmcontracts.Company360) Input {
+func FromView(view companiesapi.Company360) Input {
 	in := Input{ID: view.Company.Id.String(), Name: view.Company.DisplayName}
 	if view.Company.Industry != nil {
 		in.Industry = string(*view.Company.Industry)
@@ -310,7 +311,7 @@ func FromView(view crmcontracts.Company360) Input {
 	return in
 }
 
-func foldTasks(view crmcontracts.Company360, in *Input) {
+func foldTasks(view companiesapi.Company360, in *Input) {
 	if view.NextSteps == nil {
 		return
 	}
@@ -328,7 +329,7 @@ func foldTasks(view crmcontracts.Company360, in *Input) {
 
 // foldRecent takes the newest slice of the timeline. A brief is about what
 // is happening now; a longer window costs prefill and buys older news.
-func foldRecent(view crmcontracts.Company360, in *Input) {
+func foldRecent(view companiesapi.Company360, in *Input) {
 	if view.Activities == nil {
 		return
 	}
@@ -353,10 +354,10 @@ func foldRecent(view crmcontracts.Company360, in *Input) {
 		// a state the record does not have — while a task and a meeting each
 		// have their own, in their own vocabulary.
 		switch activity.Kind {
-		case crmcontracts.ActivityKindTask:
+		case commonapi.ActivityKindTask:
 			done := activity.IsDone != nil && *activity.IsDone
 			act.Done = &done
-		case crmcontracts.ActivityKindMeeting:
+		case commonapi.ActivityKindMeeting:
 			if activity.MeetingStatus != nil {
 				act.Status = string(*activity.MeetingStatus)
 			}
@@ -436,7 +437,7 @@ func (in Input) withoutProfile() Input {
 
 // foldProfile takes the curated statements in a fixed order, so the same
 // account fingerprints the same way whatever order the store returned.
-func (in *Input) foldProfile(fields []crmcontracts.CompanyProfileField) {
+func (in *Input) foldProfile(fields []companiesapi.CompanyProfileField) {
 	byField := make(map[string]string, len(fields))
 	for _, field := range fields {
 		value := profileValue(field.Value)

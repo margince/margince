@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -30,14 +30,14 @@ type revenueDeal struct {
 }
 
 // RevenuePrivacy enforces aggregate disclosure limits in the reader’s transaction.
-type RevenuePrivacy func(context.Context, pgx.Tx, crmcontracts.RevenueByMonth) error
+type RevenuePrivacy func(context.Context, pgx.Tx, reportsapi.RevenueByMonth) error
 
 // RevenuePopulation restricts deals to the reader’s permitted reporting scope.
 type RevenuePopulation func(context.Context, pgx.Tx, func(any) int) (string, error)
 
 // RevenueByMonth spreads readable contract revenue over its billing months.
-func (s *Store) RevenueByMonth(ctx context.Context, from, to *time.Time, population RevenuePopulation, privacy RevenuePrivacy) (crmcontracts.RevenueByMonth, error) {
-	var out crmcontracts.RevenueByMonth
+func (s *Store) RevenueByMonth(ctx context.Context, from, to *time.Time, population RevenuePopulation, privacy RevenuePrivacy) (reportsapi.RevenueByMonth, error) {
+	var out reportsapi.RevenueByMonth
 	if population == nil || privacy == nil {
 		return out, apperrors.ErrPermissionDenied
 	}
@@ -51,7 +51,7 @@ func (s *Store) RevenueByMonth(ctx context.Context, from, to *time.Time, populat
 		if err != nil {
 			return err
 		}
-		out = crmcontracts.RevenueByMonth{BaseCurrency: base}
+		out = reportsapi.RevenueByMonth{BaseCurrency: base}
 		if err := s.fillRevenue(ctx, tx, start, count, population, &out); err != nil {
 			return err
 		}

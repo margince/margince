@@ -111,6 +111,12 @@ func validateTask(name string, def taskDef, tierSet map[string]bool) error {
 		if !siteKinds[s.Kind] {
 			return fmt.Errorf("task %q: site %q has unknown kind %q", name, s.Name, s.Kind)
 		}
+		if s.Overridable && s.Kind != kindOneShot {
+			return fmt.Errorf("task %q: site %q is overridable but is %s; only a one_shot site sends the one system text an override changes", name, s.Name, s.Kind)
+		}
+		if s.Overridable && def.Decision {
+			return fmt.Errorf("task %q: site %q is overridable but the task asks a decision model first, which no override reaches, so the site would answer from two prompts", name, s.Name)
+		}
 	}
 	if err := validateSiteTools(name, def); err != nil {
 		return err
@@ -159,6 +165,14 @@ func validateDecision(name string, def taskDef) error {
 		return fmt.Errorf("task %q: decision: true needs status shipped and execution_mode background — "+
 			"a decision attempt is a further network call that an interactive route deadline does not budget for, "+
 			"and a planned task has no site to adapt", name)
+	}
+	switch def.DecisionTier {
+	case "", "premium":
+	default:
+		return fmt.Errorf("task %q: decision_tier %q is no decision tier; name premium, or leave it out for default", name, def.DecisionTier)
+	}
+	if def.DecisionTier != "" && !def.Decision {
+		return fmt.Errorf("task %q: decision_tier needs decision: true, since a task with no decision form is never asked one", name)
 	}
 	return nil
 }

@@ -181,14 +181,19 @@ func (s *Store) deliveryOf(ctx context.Context, id ids.ActivityID, colleague fun
 // counterpartyCTE lists the participants a reply could go to: not our own seats,
 // and only rows that stand as a presence on the message.
 func counterpartyCTE() string {
+	return messageParticipants("$1", "")
+}
+
+func messageParticipants(anchor, filter string) string {
 	return `
 		WITH counterparty AS (
 		     SELECT ap.*, CASE ap.role WHEN 'from' THEN 1 WHEN 'to' THEN 2 ELSE 3 END AS rank
 		       FROM activity_participant ap
-		       JOIN activity a ON a.id = ap.activity_id
-		      WHERE ap.activity_id = $1
+		       JOIN activity a ON a.id = ap.activity_id AND a.restricted_at IS NULL
+		      WHERE ap.activity_id = ` + anchor + filter + `
 		        AND ap.user_id IS NULL
-		        AND ` + auth.ParticipantStandsSQL("ap", "a") + `
+                AND NOT (a.kind='email' AND a.direction IS NOT DISTINCT FROM 'outbound' AND ap.role='from')
+                AND ` + auth.ParticipantStandsSQL("ap", "a") + `
 		)`
 }
 
@@ -198,24 +203,52 @@ func counterpartyCTE() string {
 // by which participant, and the contact-email arm separates one contact's
 // addresses by is_primary and position.
 func counterpartyCandidates(ctx context.Context, id ids.ActivityID) (string, []any, error) {
-	if err := auth.Require(ctx, "contact", principal.ActionRead); err != nil {
-		return "", nil, err
-	}
 	args := []any{id}
-	scope, err := auth.ScopeClauseFor(ctx, "contact", "p", func(v any) int {
+	rows, err := counterpartyRows(ctx, func(v any) int {
 		args = append(args, v)
 		return len(args)
 	})
 	if err != nil {
 		return "", nil, err
 	}
+	q := counterpartyCTE() + ` SELECT addr, addressee, participant FROM (` + rows + `) ranked
+         ORDER BY rank, source, primary_first DESC, position, created_at, id, addr`
+	return q, args, nil
+}
+
+// A captured header and its linked contact may represent the same
+// recipient. Only a single distinct, readable destination is unambiguous.
+func reviewRecipientSQL(ctx context.Context, arg func(any) int) (string, error) {
+	if !auth.ReadGranted(ctx, "contact") {
+		return "NULL::text", nil
+	}
+	rows, err := counterpartyRows(ctx, arg)
+	if err != nil {
+		return "", err
+	}
+	parties := messageParticipants("m.id", ` AND ap.role=CASE WHEN m.direction='outbound' THEN 'to' ELSE 'from' END`)
+	return "(" + parties + `, chosen AS (
+        SELECT DISTINCT ON (participant) participant, nullif(lower(trim(addr)),'') AS address
+        FROM (` + rows + `) candidates
+        ORDER BY participant,source,primary_first DESC,position,addr)
+        SELECT CASE WHEN count(*)=count(chosen.address) AND count(DISTINCT chosen.address)=1 THEN min(chosen.address) END
+        FROM counterparty LEFT JOIN chosen ON chosen.participant=counterparty.id)`, nil
+}
+
+func counterpartyRows(ctx context.Context, arg func(any) int) (string, error) {
+	if err := auth.Require(ctx, "contact", principal.ActionRead); err != nil {
+		return "", err
+	}
+	scope, err := auth.ScopeClauseFor(ctx, "contact", "p", arg)
+	if err != nil {
+		return "", err
+	}
+
 	readable := scope
 	if readable == "" {
 		readable = sqlTrue
 	}
-	q := counterpartyCTE() + `
-		SELECT addr, addressee, participant FROM (
-		     SELECT c.address AS addr, CASE WHEN EXISTS (
+	q := `SELECT c.address AS addr, CASE WHEN EXISTS (
 		                SELECT 1 FROM contact p
 		                 WHERE p.id = c.contact_id AND p.archived_at IS NULL AND (` + readable + `))
 		            THEN c.contact_id END AS addressee, c.id AS participant, c.rank, 1 AS source,
@@ -233,10 +266,7 @@ func counterpartyCandidates(ctx context.Context, id ids.ActivityID) (string, []a
 	if scope != "" {
 		q += ` AND (` + scope + `)`
 	}
-	q += `
-		) ranked
-		 ORDER BY rank, source, primary_first DESC, position, created_at, id, addr`
-	return q, args, nil
+	return q, nil
 }
 
 // counterpartyHead is the first participant that is not a colleague.

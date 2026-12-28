@@ -293,6 +293,20 @@ describe("ProgressWork", () => {
     ).toBeTruthy();
   });
 
+  it("asks for the leads without a colleague's test, in the count and in the list", async () => {
+    const asked: (string | null)[] = [];
+    stubWork((url) => {
+      if (url.pathname.endsWith("/leads")) {
+        asked.push(url.searchParams.get("colleague_test"));
+      }
+      return { data: [], page: { has_more: false, total: 0 } };
+    });
+    render(<ProgressWork progress={sellerMarch} />);
+    await screen.findByRole("button", { name: /^Leads\W*0$/ });
+    expect(asked.length).toBeGreaterThan(3);
+    expect(new Set(asked)).toEqual(new Set(["false"]));
+  });
+
   it("flags each open deal by what it sells, its close date and its next task", async () => {
     stubWork((url) => {
       if (url.pathname.endsWith("/analytics/progress/deals"))

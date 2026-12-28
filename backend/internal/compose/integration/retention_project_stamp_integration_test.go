@@ -16,10 +16,13 @@ package integration
 
 import (
 	"context"
+	"fmt"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -334,4 +337,44 @@ func TestTheProjectEvidenceColumnsAreFrozenAtTheDatabase(t *testing.T) {
 			t.Errorf("%s succeeded; the evidence is frozen at the moment it qualified and a database that permits this permits rewriting the proof", c.what)
 		}
 	}
+}
+
+// The activity links and their retention evidence must land together.
+func TestLoggingAnActivityWithAContactAndAProjectLinkWritesBothAndTheEvidence(t *testing.T) {
+	t.Parallel()
+	e := Setup(t)
+	f := recordfixture.SeedTwoEngagements(t, &e.Env, viewfixture.FixedNow)
+	subject := "Cutover date confirmed"
+	logged, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{
+		Kind: "email", Direction: new("outbound"), Subject: &subject,
+		Links: []activities.ActivityLinkInput{
+			{EntityType: "contact", EntityID: f.Contact},
+			{EntityType: "project", EntityID: f.ERP.UUID},
+		},
+	})
+	if err != nil {
+		t.Fatalf("log with a contact and a project link: %v", err)
+	}
+	activityID := ids.UUID(logged.Id)
+
+	contactLinks := countLinks(t, e, activityID, "contact_id", f.Contact)
+	projectLinks := countLinks(t, e, activityID, "project_id", f.ERP.UUID)
+	if contactLinks != 1 || projectLinks != 1 {
+		t.Errorf("links: contact = %d, project = %d, want one of each", contactLinks, projectLinks)
+	}
+	stamp := readProjectStamp(t, e, activityID)
+	if stamp.evidence != 1 || stamp.class == nil || *stamp.class != "commercial_correspondence" {
+		t.Errorf("evidence rows = %d, class = %v; want one project_linked row and commercial_correspondence", stamp.evidence, stamp.class)
+	}
+}
+
+// countLinks counts the activity's links on one target column; the column is
+// a compile-time literal and the placeholders are derived from the args.
+func countLinks(t *testing.T, e *Env, activityID ids.UUID, column string, target ids.UUID) int {
+	t.Helper()
+	var args []any
+	arg := func(v any) int { args = append(args, v); return len(args) }
+	query := fmt.Sprintf(`SELECT count(*) FROM activity_link WHERE activity_id = $%d AND %s = $%d`,
+		arg(activityID), column, arg(target))
+	return e.WsCount(t, query, args...)
 }

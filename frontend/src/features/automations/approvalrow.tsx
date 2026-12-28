@@ -36,6 +36,7 @@ import {
 import { useViewerId } from "../../lib/session";
 import { useUnsavedGuard } from "../../lib/unsavedclaims";
 import { useSendPermission } from "../../lib/usesendpermission";
+import { CommitmentControlHelp } from "./approvalcontrolhelp";
 import { ApprovalDetailModal } from "./approvaldetail";
 import {
   cardRecords,
@@ -456,6 +457,11 @@ function DecidableApprovalRow({
               unanswered={permission.unanswered}
             />
           )}
+          <CommitmentControlHelp
+            approval={approval}
+            decided={decided}
+            editing={editing}
+          />
           {outcomeShown(!editing)}
         </>
       }

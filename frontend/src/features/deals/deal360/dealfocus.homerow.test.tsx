@@ -5,15 +5,20 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import type { components } from "../../../api/schema";
+import { en } from "../../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
   meRoute,
   StoryProviders,
 } from "../../../testing/story-utils";
+import type { DealMoveFocus } from "../dealstatus";
 import { DealFocusCard } from "./dealfocus";
 import type { DealStandingHead } from "./dealhowitstands";
 import { DEAL, drifting, stageHistory } from "./dealstanding.fixtures";
+
+type Activity = components["schemas"]["Activity"];
 
 afterEach(() => {
   cleanup();
@@ -24,7 +29,27 @@ afterEach(() => {
 // with the record-derived "Gone quiet".
 const stalled = { ...drifting, deal: { ...DEAL, stalled: true } };
 
-function show(head: DealStandingHead) {
+const [row] = stalled.activities;
+type Worded = "model" | "template" | "typed";
+function taskRow(worded: Worded) {
+  return {
+    ...row,
+    id: "task-1",
+    kind: "task",
+    subject: "Check the timeline",
+    system_display: {
+      locale: "en",
+      subject_by_system: worded !== "typed",
+      generated_parts: worded === "model" ? ["subject"] : [],
+    },
+  } as Activity;
+}
+
+function show(
+  head: DealStandingHead,
+  move: DealMoveFocus = { about: [] },
+  worded: Worded = "typed",
+) {
   installFetchStub({
     "GET /me": meRoute({ deal: ["read"], activity: ["read"] }),
     "GET /field-history": stageHistory,
@@ -32,7 +57,11 @@ function show(head: DealStandingHead) {
   });
   render(
     <StoryProviders>
-      <DealFocusCard head={head} move={{ about: [] }} inputs={stalled} />
+      <DealFocusCard
+        head={head}
+        move={move}
+        inputs={{ ...stalled, activities: [taskRow(worded)] }}
+      />
     </StoryProviders>,
   );
 }
@@ -57,4 +86,47 @@ it("lets the records' verdict head the card when there is no Home row", async ()
     sources: { by: "records" },
   });
   expect(await screen.findByText("Gone quiet")).toBeInTheDocument();
+});
+
+const taskMove: DealMoveFocus = {
+  about: [],
+  taskId: "task-1",
+  step: {
+    key: "home",
+    kind: "urgent",
+    title: "Check the timeline",
+  },
+};
+const home: DealStandingHead = {
+  verdict: { word: "Act now", tone: "warning" },
+  sources: { by: "records" },
+  fromHome: true,
+};
+
+it.each(["model", "template"] as const)(
+  "suggests a task whose subject Margince wrote (%s)",
+  async (worded) => {
+    show(home, taskMove, worded);
+    const words = await screen.findByText("Check the timeline");
+    expect(words.closest("[data-voice]")).toHaveTextContent(
+      en["voiceKind.suggestion"],
+    );
+  },
+);
+
+it("puts a task somebody typed forward in the bubble, called no suggestion", async () => {
+  show(home, taskMove, "typed");
+  const words = await screen.findByText("Check the timeline");
+  expect(words.closest("[data-voice]")).not.toBeNull();
+  expect(words.closest(".focus-card-move")).not.toBeNull();
+  expect(screen.queryByText(en["voiceKind.suggestion"])).toBeNull();
+});
+
+it("draws Home's sentence in the bubble and the task beside it plain", async () => {
+  show({ ...home, verdict }, taskMove);
+  const words = await screen.findByText("The sentence of the Home row.");
+  expect(words.closest("[data-voice]")).not.toBeNull();
+  expect(
+    screen.getByText("Check the timeline").closest("[data-voice]"),
+  ).toBeNull();
 });

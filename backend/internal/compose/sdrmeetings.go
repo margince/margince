@@ -16,7 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/weekly"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -36,24 +36,24 @@ const upcomingDays = 14
 
 // upcomingWindow runs from at to midnight at the start of the fourteenth day
 // after today, in the reporting zone.
-func upcomingWindow(ctx context.Context, tx pgx.Tx, at time.Time) (crmcontracts.SdrUpcomingWindow, error) {
+func upcomingWindow(ctx context.Context, tx pgx.Tx, at time.Time) (reportsapi.SdrUpcomingWindow, error) {
 	name, err := identity.TimezoneAppliedTx(ctx, tx)
 	if err != nil {
-		return crmcontracts.SdrUpcomingWindow{}, err
+		return reportsapi.SdrUpcomingWindow{}, err
 	}
 	zone, err := time.LoadLocation(name)
 	if err != nil {
-		return crmcontracts.SdrUpcomingWindow{}, err
+		return reportsapi.SdrUpcomingWindow{}, err
 	}
 	day := at.In(zone)
 	end := time.Date(day.Year(), day.Month(), day.Day()+upcomingDays, 0, 0, 0, 0, zone)
-	return crmcontracts.SdrUpcomingWindow{StartAt: at, EndAt: end.UTC(), Timezone: name}, nil
+	return reportsapi.SdrUpcomingWindow{StartAt: at, EndAt: end.UTC(), Timezone: name}, nil
 }
 
 // upcomingMeetingSQL is the filter, over activity alias a, of an open customer
 // meeting credited to the scope. It has not happened by the window's start and
 // starts before its end.
-func upcomingMeetingSQL(ctx context.Context, tx pgx.Tx, requested RequestedScope, window crmcontracts.SdrUpcomingWindow, b *reportingBindings) (string, error) {
+func upcomingMeetingSQL(ctx context.Context, tx pgx.Tx, requested RequestedScope, window reportsapi.SdrUpcomingWindow, b *reportingBindings) (string, error) {
 	_, credited, err := analyticsPopulationExpression(ctx, tx, requested, "credit.id", b.arg, unownedIsExcluded)
 	if err != nil {
 		return "", err
@@ -79,7 +79,7 @@ func upcomingMeetingSQL(ctx context.Context, tx pgx.Tx, requested RequestedScope
 }
 
 // ListSdrUpcomingMeetings implements GET /analytics/sdr-summary/meetings.
-func (h sdrSummaryHandlers) ListSdrUpcomingMeetings(w http.ResponseWriter, r *http.Request, params crmcontracts.ListSdrUpcomingMeetingsParams) {
+func (h sdrSummaryHandlers) ListSdrUpcomingMeetings(w http.ResponseWriter, r *http.Request, params reportsapi.ListSdrUpcomingMeetingsParams) {
 	requested := RequestedScope{ID: (*ids.UUID)(params.ScopeId)}
 	if params.ScopeKind != nil {
 		requested.Kind = string(*params.ScopeKind)
@@ -89,7 +89,7 @@ func (h sdrSummaryHandlers) ListSdrUpcomingMeetings(w http.ResponseWriter, r *ht
 		httperr.Write(w, r, err)
 		return
 	}
-	out := crmcontracts.SdrUpcomingMeetingPage{Rows: []crmcontracts.SdrUpcomingMeeting{}}
+	out := reportsapi.SdrUpcomingMeetingPage{Rows: []reportsapi.SdrUpcomingMeeting{}}
 	ctx := r.Context()
 	err = h.db.Tx(ctx, func(tx pgx.Tx) error {
 		out.AsOf = h.now().UTC()
@@ -124,15 +124,15 @@ func (h sdrSummaryHandlers) ListSdrUpcomingMeetings(w http.ResponseWriter, r *ht
 // request names it, so every page holds the population the summary counted.
 // A named window must be one a summary could declare: it starts no later than
 // now and ends where its start says. A cursor is only read inside one.
-func requestedWindow(ctx context.Context, tx pgx.Tx, start, end *time.Time, paging bool, at time.Time) (crmcontracts.SdrUpcomingWindow, error) {
+func requestedWindow(ctx context.Context, tx pgx.Tx, start, end *time.Time, paging bool, at time.Time) (reportsapi.SdrUpcomingWindow, error) {
 	if start == nil && end == nil {
 		if paging {
-			return crmcontracts.SdrUpcomingWindow{}, httperr.Validation("window_start", "required", "Send the window the first page was read in with its cursor.")
+			return reportsapi.SdrUpcomingWindow{}, httperr.Validation("window_start", "required", "Send the window the first page was read in with its cursor.")
 		}
 		return upcomingWindow(ctx, tx, at)
 	}
 	if start == nil || end == nil || start.After(at) {
-		return crmcontracts.SdrUpcomingWindow{}, httperr.Validation("window_start", "invalid", "Send the summary's upcoming window, start and end, as it was given.")
+		return reportsapi.SdrUpcomingWindow{}, httperr.Validation("window_start", "invalid", "Send the summary's upcoming window, start and end, as it was given.")
 	}
 	window, err := upcomingWindow(ctx, tx, start.UTC())
 	if err != nil {
@@ -166,7 +166,7 @@ func sdrPageDials(scope string, requested *int, cursor *string) (int, *storekit.
 // readUpcomingMeetingPage reads one page of the meetings readUpcomingMeetings
 // counts, soonest first. Each names the first linked customer record the seat
 // may read, by that record's own row scope and name mask.
-func readUpcomingMeetingPage(ctx context.Context, tx pgx.Tx, requested RequestedScope, window crmcontracts.SdrUpcomingWindow, after *storekit.Cursor, limit int) ([]crmcontracts.SdrUpcomingMeeting, *string, error) {
+func readUpcomingMeetingPage(ctx context.Context, tx pgx.Tx, requested RequestedScope, window reportsapi.SdrUpcomingWindow, after *storekit.Cursor, limit int) ([]reportsapi.SdrUpcomingMeeting, *string, error) {
 	var b reportingBindings
 	where, err := upcomingMeetingSQL(ctx, tx, requested, window, &b)
 	if err != nil {
@@ -236,18 +236,18 @@ func meetingRecordSQL(ctx context.Context, tx pgx.Tx, b *reportingBindings) (str
  ORDER BY (l.id IS NULL),(c.id IS NULL),COALESCE(l.id,c.id,co.id) LIMIT 1`, nil
 }
 
-func scanUpcomingMeeting(row pgx.CollectableRow) (crmcontracts.SdrUpcomingMeeting, error) {
-	var out crmcontracts.SdrUpcomingMeeting
+func scanUpcomingMeeting(row pgx.CollectableRow) (reportsapi.SdrUpcomingMeeting, error) {
+	var out reportsapi.SdrUpcomingMeeting
 	var kind, label *string
 	var record *ids.UUID
 	var precision string
 	if err := row.Scan(&out.Id, &out.StartsAt, &precision, &out.Title, &kind, &record, &label); err != nil {
 		return out, err
 	}
-	out.StartsPrecision = crmcontracts.SdrUpcomingMeetingStartsPrecision(precision)
+	out.StartsPrecision = reportsapi.SdrUpcomingMeetingStartsPrecision(precision)
 	out.Restricted = kind == nil || record == nil
 	if !out.Restricted {
-		out.Record = &crmcontracts.SdrMeetingRecord{Type: crmcontracts.SdrMeetingRecordType(*kind), Id: *ptrUUID(*record), Label: derefString(label)}
+		out.Record = &reportsapi.SdrMeetingRecord{Type: reportsapi.SdrMeetingRecordType(*kind), Id: *ptrUUID(*record), Label: derefString(label)}
 	}
 	return out, nil
 }

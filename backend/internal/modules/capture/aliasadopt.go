@@ -227,14 +227,12 @@ func adoptOneMessageTx(
 	}, time.Time{}, time.Time{}, nil, ""); err != nil {
 		return err
 	}
-	// The seat's own participant row, so they can actually read what they now
-	// hold. A message adopted with no participant row is imported for somebody
-	// the audience derivation cannot see.
+	// The adopted message needs a participant row for the seat to read it.
 	us, err := workspacePartiesTx(ctx, tx, msg.counterparty)
 	if err != nil {
 		return err
 	}
-	if err := stampCaptureParticipants(ctx, tx, msg.id, seat, kindEmail, msg.direction,
+	if err := stampCaptureParticipants(ctx, tx, msg.id, seat, kindEmail, msg.direction, "",
 		connector.Counterparty{Email: msg.counterparty}, us); err != nil {
 		return err
 	}
@@ -274,7 +272,7 @@ func settledVerdictForTx(ctx context.Context, tx pgx.Tx, seat ids.UUID, msg adop
 	}
 	switch status {
 	case VerdictCleared, VerdictSharedByOwner:
-		if !addressWasSeen(msg.counterparty, seen) {
+		if CheckMailRevisions(ctx) || !addressWasSeen(msg.counterparty, seen) {
 			return "", nil
 		}
 		carries, err := activityCarriesDocumentTx(ctx, tx, msg.id.UUID)

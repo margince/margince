@@ -14,7 +14,8 @@ import (
 	"strings"
 	"unicode"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 )
 
 // corpusLegalEntity is one entity a legal page names, with the identity
@@ -266,15 +267,15 @@ func enrichLegalEntitiesFromProfile(entities []corpusLegalEntity, fields []evide
 	out := append([]corpusLegalEntity(nil), entities...)
 	for _, field := range fields {
 		switch field.Field {
-		case string(crmcontracts.ColdStartFieldFieldRegisteredAddress):
+		case string(commonapi.ColdStartFieldFieldRegisteredAddress):
 			if out[0].RegisteredAddress == "" {
 				out[0].RegisteredAddress = field.Value
 			}
-		case string(crmcontracts.ColdStartFieldFieldRegisterNumber):
+		case string(commonapi.ColdStartFieldFieldRegisterNumber):
 			if out[0].RegisterNumber == "" {
 				out[0].RegisterNumber = field.Value
 			}
-		case string(crmcontracts.ColdStartFieldFieldRegisterVat):
+		case string(commonapi.ColdStartFieldFieldRegisterVat):
 			if out[0].VatNumber == "" {
 				out[0].VatNumber = field.Value
 			}
@@ -306,7 +307,7 @@ func enrichLegalEntitiesFromProfile(entities []corpusLegalEntity, fields []evide
 // census cannot say which entity the company is, and filling from a census
 // that was just judged untrustworthy would reintroduce exactly what the
 // abstention withheld.
-func fillLegalTrioFromCensus(fields []evidencedField, entities []corpusLegalEntity, pageKind map[string]crmcontracts.SiteReadPageKind, abstained bool) []evidencedField {
+func fillLegalTrioFromCensus(fields []evidencedField, entities []corpusLegalEntity, pageKind map[string]companiesapi.SiteReadPageKind, abstained bool) []evidencedField {
 	// One entity, or the company's legal identity is not settled and the
 	// abstention owns this decision rather than us.
 	if abstained || len(entities) != 1 {
@@ -321,7 +322,7 @@ func fillLegalTrioFromCensus(fields []evidencedField, entities []corpusLegalEnti
 	// Only a legal page speaks for legal identity — the same authority test
 	// applyLegalGate applies, so a census sighting from anywhere else cannot
 	// enter through this door either.
-	if pageKind[entity.SourceURL] != crmcontracts.SiteReadPageKindImpressum || !legalAuthorityPage(entity.SourceURL) {
+	if pageKind[entity.SourceURL] != companiesapi.SiteReadPageKindImpressum || !legalAuthorityPage(entity.SourceURL) {
 		return fields
 	}
 	present := make(map[string]bool, len(fields))
@@ -336,10 +337,10 @@ func fillLegalTrioFromCensus(fields []evidencedField, entities []corpusLegalEnti
 		field string
 		value string
 	}{
-		{string(crmcontracts.ColdStartFieldFieldLegalName), entity.Name},
-		{string(crmcontracts.ColdStartFieldFieldRegisteredAddress), entity.RegisteredAddress},
-		{string(crmcontracts.ColdStartFieldFieldRegisterNumber), entity.RegisterNumber},
-		{string(crmcontracts.ColdStartFieldFieldRegisterVat), entity.VatNumber},
+		{string(commonapi.ColdStartFieldFieldLegalName), entity.Name},
+		{string(commonapi.ColdStartFieldFieldRegisteredAddress), entity.RegisteredAddress},
+		{string(commonapi.ColdStartFieldFieldRegisterNumber), entity.RegisterNumber},
+		{string(commonapi.ColdStartFieldFieldRegisterVat), entity.VatNumber},
 	} {
 		if present[candidate.field] || strings.TrimSpace(candidate.value) == "" {
 			continue
@@ -440,7 +441,7 @@ func (a legalAbstention) warning() string {
 // verdict: any abstention cause → the whole legal trio is stripped (missing
 // beats another company's); a settled census → each trio field survives only
 // when quoted from a shallow legal page.
-func applyLegalGate(fields []evidencedField, entities []corpusLegalEntity, pageKind map[string]crmcontracts.SiteReadPageKind, censusIncomplete bool) ([]evidencedField, bool, []droppedFinding) {
+func applyLegalGate(fields []evidencedField, entities []corpusLegalEntity, pageKind map[string]companiesapi.SiteReadPageKind, censusIncomplete bool) ([]evidencedField, bool, []droppedFinding) {
 	if abstention := legalAbstentionOf(entities, censusIncomplete); abstention != legalAbstentionNone {
 		kept, dropped := withholdLegalTrio(fields, string(abstention))
 		return kept, true, dropped
@@ -449,7 +450,7 @@ func applyLegalGate(fields []evidencedField, entities []corpusLegalEntity, pageK
 	kept := make([]evidencedField, 0, len(fields))
 	for _, f := range fields {
 		if legalPageFields[f.Field] &&
-			(pageKind[f.SourceURL] != crmcontracts.SiteReadPageKindImpressum || !legalAuthorityPage(f.SourceURL)) {
+			(pageKind[f.SourceURL] != companiesapi.SiteReadPageKindImpressum || !legalAuthorityPage(f.SourceURL)) {
 			dropped = append(dropped, droppedFinding{
 				Lane: laneLegal, Field: f.Field, Value: f.Value,
 				EvidenceSnippet: f.EvidenceSnippet, Reason: dropLegalNotFromLegalPage,

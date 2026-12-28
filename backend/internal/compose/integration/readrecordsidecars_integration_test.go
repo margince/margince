@@ -15,7 +15,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -132,7 +132,7 @@ func TestReadRecordAnswersAProjectsHealthAsReadProjectDoes(t *testing.T) {
 	quiet := seedProject(e.Admin(), t, e, "Lager Umbau", company, &e.Rep1)
 	note := "The crane supplier slipped six weeks."
 	if _, err := e.Projects.RecordHealth(e.Admin(), projects.RecordHealthInput{
-		ProjectID: crane.ID, State: crmcontracts.ProjectHealthStateAtRisk, Note: &note,
+		ProjectID: crane.ID, State: projectsapi.ProjectHealthStateAtRisk, Note: &note,
 	}); err != nil {
 		t.Fatal(err)
 	}

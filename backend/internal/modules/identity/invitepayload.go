@@ -10,14 +10,14 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
 // userInvitedPayload builds user.invited's typed payload.
-func userInvitedPayload(userID ids.UserID, role string, by ids.UserID, teams []ids.UUID) crmcontracts.PublicEventUserInvited {
-	out := crmcontracts.PublicEventUserInvited{
+func userInvitedPayload(userID ids.UserID, role string, by ids.UserID, teams []ids.UUID) eventsapi.PublicEventUserInvited {
+	out := eventsapi.PublicEventUserInvited{
 		UserId: openapi_types.UUID(userID.UUID),
 		Role:   role,
 		By:     openapi_types.UUID(by.UUID),

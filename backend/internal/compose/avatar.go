@@ -15,7 +15,8 @@ import (
 	"net/http"
 
 	"github.com/margince/margince/backend/internal/compose/picturerefusal"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
@@ -215,7 +216,7 @@ func (h avatarHandlers) DeleteMyAvatar(w http.ResponseWriter, r *http.Request) {
 
 // GetUserAvatar implements GET /users/{id}/avatar. A matching If-None-Match answers
 // before the object store is touched.
-func (h avatarHandlers) GetUserAvatar(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, params crmcontracts.GetUserAvatarParams) {
+func (h avatarHandlers) GetUserAvatar(w http.ResponseWriter, r *http.Request, id commonapi.Id, params identityapi.GetUserAvatarParams) {
 	p := h.pictures
 	if p == nil || p.blob == nil {
 		httperr.NotImplemented(w, r, "getUserAvatar")

@@ -9,25 +9,26 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // PublishGoalPlan makes the draft the agreed goals. Twelve monthly targets, the
 // publication and their audit rows commit together. If one fails, none does and
 // the previous publication stays in force.
-func (s *Service) PublishGoalPlan(ctx context.Context, owner ids.UUID, year int, version int64, in crmcontracts.SalesGoalPublishInput) (crmcontracts.SalesGoalPlan, error) {
+func (s *Service) PublishGoalPlan(ctx context.Context, owner ids.UUID, year int, version int64, in reportsapi.SalesGoalPublishInput) (reportsapi.SalesGoalPlan, error) {
 	if !in.ConfirmAgreed {
-		return crmcontracts.SalesGoalPlan{}, refuse("confirm_agreed", "required", "confirm these are the goals you agreed together")
+		return reportsapi.SalesGoalPlan{}, refuse("confirm_agreed", "required", "confirm these are the goals you agreed together")
 	}
 	if err := checkGoalReason(in.Reason); err != nil {
-		return crmcontracts.SalesGoalPlan{}, err
+		return reportsapi.SalesGoalPlan{}, err
 	}
 	author, err := actorID(ctx)
 	if err != nil {
-		return crmcontracts.SalesGoalPlan{}, err
+		return reportsapi.SalesGoalPlan{}, err
 	}
-	var out crmcontracts.SalesGoalPlan
+	var out reportsapi.SalesGoalPlan
 	err = s.store.db.Tx(ctx, func(tx pgx.Tx) error {
 		before, err := s.planForWrite(ctx, tx, owner, year, version)
 		if err != nil {
@@ -112,8 +113,8 @@ func (s *Service) writeGoalMonths(ctx context.Context, tx pgx.Tx, plan goalPlan,
 }
 
 // ListGoalSellers lists the caller and every colleague whose goals they may read.
-func (s *Service) ListGoalSellers(ctx context.Context, year int) (crmcontracts.SalesGoalRoster, error) {
-	var out crmcontracts.SalesGoalRoster
+func (s *Service) ListGoalSellers(ctx context.Context, year int) (reportsapi.SalesGoalRoster, error) {
+	var out reportsapi.SalesGoalRoster
 	err := s.store.db.Tx(ctx, func(tx pgx.Tx) error {
 		self, err := actorID(ctx)
 		if err != nil {
@@ -126,7 +127,7 @@ func (s *Service) ListGoalSellers(ctx context.Context, year int) (crmcontracts.S
 		if err != nil {
 			return err
 		}
-		owners, err := s.authority.MembersFor(ctx, tx, crmcontracts.ReportingScope{})
+		owners, err := s.authority.MembersFor(ctx, tx, commonapi.ReportingScope{})
 		if err != nil {
 			return err
 		}
@@ -134,7 +135,7 @@ func (s *Service) ListGoalSellers(ctx context.Context, year int) (crmcontracts.S
 		if err != nil {
 			return err
 		}
-		out = crmcontracts.SalesGoalRoster{Year: year, Currency: calendar.Currency}
+		out = reportsapi.SalesGoalRoster{Year: year, Currency: calendar.Currency}
 		out.Data, err = s.rosterSellers(ctx, tx, self, measured, year)
 		return err
 	})
@@ -166,7 +167,7 @@ func (r rosterRow) header() goalPlan {
 	return header
 }
 
-func (s *Service) rosterSellers(ctx context.Context, tx pgx.Tx, self ids.UUID, measured []ids.UUID, year int) ([]crmcontracts.SalesGoalSeller, error) {
+func (s *Service) rosterSellers(ctx context.Context, tx pgx.Tx, self ids.UUID, measured []ids.UUID, year int) ([]reportsapi.SalesGoalSeller, error) {
 	sellers := append([]ids.UUID{self}, measured...)
 	rows, err := tx.Query(ctx, `SELECT u.id, COALESCE(u.display_name,''), p.version IS NOT NULL, p.draft_revision IS NOT NULL, p.published_revision IS NOT NULL, p.withdrawn_revision IS NOT NULL, d.months, COALESCE(p.currency,'')
 		FROM app_user u LEFT JOIN sales_goal_plan p ON p.owner_id=u.id AND p.year=$2
@@ -194,13 +195,13 @@ func (s *Service) rosterSellers(ctx context.Context, tx pgx.Tx, self ids.UUID, m
 	if err != nil {
 		return nil, err
 	}
-	out := make([]crmcontracts.SalesGoalSeller, 0, len(found))
+	out := make([]reportsapi.SalesGoalSeller, 0, len(found))
 	for _, seller := range found {
 		edit, err := s.goalWriteReachesCaller(ctx, tx, seller.id)
 		if err != nil {
 			return nil, err
 		}
-		entry := crmcontracts.SalesGoalSeller{OwnerId: openapi_types.UUID(seller.id), Name: seller.name, State: goalPlanState(seller.header(), drift[seller.id]), CanEdit: edit}
+		entry := reportsapi.SalesGoalSeller{OwnerId: openapi_types.UUID(seller.id), Name: seller.name, State: goalPlanState(seller.header(), drift[seller.id]), CanEdit: edit}
 		if total, complete, err := monthTotal(liveMonths(live[seller.id], calendar.Currency)); err == nil && complete {
 			entry.TotalMinor = &total
 		}

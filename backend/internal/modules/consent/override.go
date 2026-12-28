@@ -15,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -193,8 +193,8 @@ func (s *Store) revokeOverrideAdmittedTx(
 // and the words belong to the contacts who wrote them.
 func overrideLiftedPayload(
 	revoked ids.UUID, recordedAtLevel, by commsauthz.AuthorityLevel,
-) crmcontracts.PublicEventConsentOverrideLifted {
-	return crmcontracts.PublicEventConsentOverrideLifted{
+) eventsapi.PublicEventConsentOverrideLifted {
+	return eventsapi.PublicEventConsentOverrideLifted{
 		OverrideId:      openapi_types.UUID(revoked),
 		RecordedAtLevel: string(recordedAtLevel),
 		RevokedByLevel:  string(by),

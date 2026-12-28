@@ -20,7 +20,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -44,7 +45,7 @@ func (e *NotDisqualifiedError) Error() string {
 // lead that reached a disqualification. Refusing was the other option and it is
 // worse: a lead that cannot be reopened because of a record it does not own is
 // a dead row, and the audit trail is retained on its own schedule.
-const reopenFallbackStatus = string(crmcontracts.LeadStatusEngaged)
+const reopenFallbackStatus = string(commonapi.LeadStatusEngaged)
 
 // ReopenLead puts a disqualified lead back on the open ladder at the status it
 // held when it was closed.
@@ -61,14 +62,14 @@ const reopenFallbackStatus = string(crmcontracts.LeadStatusEngaged)
 // helper covering those would take them as parameters and be a switch between
 // two verbs wearing one name, which is harder to read than the two and hides
 // that they are opposites.
-func (s *Store) ReopenLead(ctx context.Context, id ids.LeadID) (crmcontracts.Lead, error) {
+func (s *Store) ReopenLead(ctx context.Context, id ids.LeadID) (commonapi.Lead, error) {
 	if err := auth.Require(ctx, "lead", principal.ActionUpdate); err != nil {
-		return crmcontracts.Lead{}, err
+		return commonapi.Lead{}, err
 	}
 	if err := auth.Require(ctx, "lead", principal.ActionDelete); err != nil {
-		return crmcontracts.Lead{}, err
+		return commonapi.Lead{}, err
 	}
-	var out crmcontracts.Lead
+	var out commonapi.Lead
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		active, err := s.activeColumnsIn(ctx, tx, "lead")
 		if err != nil {
@@ -90,7 +91,7 @@ func (s *Store) ReopenLead(ctx context.Context, id ids.LeadID) (crmcontracts.Lea
 		// Re-read under the lock, so a reopen racing a second reopen refuses
 		// rather than both succeeding and the later one restoring a status the
 		// earlier one had already moved on from.
-		if current.Status != crmcontracts.LeadStatusDisqualified {
+		if current.Status != commonapi.LeadStatusDisqualified {
 			return &NotDisqualifiedError{}
 		}
 		if err := refuseContactHolders(ctx, tx, leadKeys((*string)(current.Email), current.LinkedinUrl),
@@ -118,7 +119,7 @@ func (s *Store) ReopenLead(ctx context.Context, id ids.LeadID) (crmcontracts.Lea
 			return fmt.Errorf("reopen the lead: %w", err)
 		}
 		auditID, err := storekit.Audit(ctx, tx, "restore", "lead", id.UUID,
-			map[string]any{leadStatusColumn: string(crmcontracts.LeadStatusDisqualified)},
+			map[string]any{leadStatusColumn: string(commonapi.LeadStatusDisqualified)},
 			map[string]any{leadStatusColumn: restored})
 		if err != nil {
 			return err
@@ -130,7 +131,7 @@ func (s *Store) ReopenLead(ctx context.Context, id ids.LeadID) (crmcontracts.Lea
 		// The reason and the note are named as cleared rather than left out. A
 		// subscriber holding the closure has to learn that it is gone, and an
 		// absent key reads as "unchanged" in this payload's own shape.
-		if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventLeadUpdated{
+		if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventLeadUpdated{
 			ChangedFields: map[string]any{
 				leadStatusColumn:       restored,
 				"disqualify_reason_id": nil,
@@ -183,8 +184,8 @@ func statusBeforeDisqualification(ctx context.Context, tx pgx.Tx, id ids.LeadID)
 // leaving the lead reading as closed, which is a row the page cannot explain
 // and no filter counts correctly.
 func openLadderStatus(status string) bool {
-	switch crmcontracts.LeadStatus(status) {
-	case crmcontracts.LeadStatusNew, crmcontracts.LeadStatusContacted, crmcontracts.LeadStatusEngaged:
+	switch commonapi.LeadStatus(status) {
+	case commonapi.LeadStatusNew, commonapi.LeadStatusContacted, commonapi.LeadStatusEngaged:
 		return true
 	}
 	return false

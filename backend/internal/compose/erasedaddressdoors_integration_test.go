@@ -20,7 +20,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -59,7 +59,7 @@ func createContactOverHTTP(e *integration.Env, address string) (int, string) {
 	req := httptest.NewRequest(http.MethodPost, "/v1/contacts", strings.NewReader(body)).WithContext(e.Admin())
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
-	newContactsHandlers(e.Pool, companytypes.Registry{}).CreateContact(rec, req, crmcontracts.CreateContactParams{})
+	newContactsHandlers(e.Pool, companytypes.Registry{}).CreateContact(rec, req, contactsapi.CreateContactParams{})
 	return rec.Code, rec.Body.String()
 }
 

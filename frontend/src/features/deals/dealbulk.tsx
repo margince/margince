@@ -5,8 +5,7 @@ import {
   type BulkChangeRequest,
 } from "../../components/bulkchange";
 import { BulkVerbs } from "../../components/bulkverbs";
-import { Button } from "../../design-system/atoms";
-import { Select } from "../../design-system/select";
+import { PickVerb } from "../../design-system/selectionbar";
 import { stable } from "../../format/collate";
 import { useT } from "../../i18n";
 
@@ -85,27 +84,24 @@ export function DealBulkBar({
         childrenRequire={{ object: "deal", action: "update" }}
       >
         {(reasonId) => (
-          <>
-            <Select
-              aria-label={t("deals.bulkStage")}
-              value={stageId}
-              placeholder={t("deals.bulkStagePick")}
-              disabled={reasonId !== undefined}
-              aria-describedby={reasonId}
-              onChange={setStageId}
-              options={openStages.map((each) => ({
+          <PickVerb
+            pick={{
+              "aria-label": t("deals.bulkStage"),
+              value: stageId,
+              placeholder: t("deals.bulkStagePick"),
+              disabled: reasonId !== undefined,
+              "aria-describedby": reasonId,
+              onChange: setStageId,
+              options: openStages.map((each) => ({
                 value: each.id,
                 label: each.name,
-              }))}
-            />
-            <Button
-              disabled={deals.length === 0 || stage === undefined}
-              reasonId={reasonId}
-              onClick={() => stage && moveTo(stage)}
-            >
-              {t("deals.bulkMove")}
-            </Button>
-          </>
+              })),
+            }}
+            verb={t("deals.bulkMove")}
+            disabled={deals.length === 0 || stage === undefined}
+            reasonId={reasonId}
+            onPress={() => stage && moveTo(stage)}
+          />
         )}
       </BulkVerbs>
       <BulkChangeDialog

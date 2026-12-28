@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 func TestTheReviewDayIsTheInstallationDayInAnyZone(t *testing.T) {
@@ -17,7 +17,7 @@ func TestTheReviewDayIsTheInstallationDayInAnyZone(t *testing.T) {
 			t.Fatal(err)
 		}
 		due := time.Date(2026, 11, 25, 23, 59, 59, 0, loc).UTC()
-		for name, intent := range map[string]*crmcontracts.IntentTime{
+		for name, intent := range map[string]*commonapi.IntentTime{
 			"chosen clock":    {WallClock: "2026-11-25T23:59:59", Timezone: zone},
 			"stored due only": nil,
 		} {

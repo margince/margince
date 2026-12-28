@@ -122,7 +122,7 @@ func (r *Registry) SetMailPosture(
 		}
 		// The job narrows the earlier mail after this commits. Until it reaches
 		// a message, that message keeps the audience it has.
-		return requestHistoryNarrowingTx(ctx, tx, match, posture)
+		return requestHistoryNarrowingTx(ctx, tx, r, match, posture)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ConnectionView{}, ErrNoConnection

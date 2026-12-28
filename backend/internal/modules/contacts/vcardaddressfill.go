@@ -12,7 +12,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -57,7 +58,7 @@ func fillAddressFromCard(ctx context.Context, tx pgx.Tx, contactID ids.ContactID
 	if err != nil {
 		return "", err
 	}
-	var current crmcontracts.Address
+	var current commonapi.Address
 	var replaceable bool
 	if err := tx.QueryRow(ctx, cardOwnedContactAddress, contactID, vcardSource).Scan(
 		&current.Line1, &current.Line2, &current.City, &current.Region,
@@ -83,7 +84,7 @@ func fillAddressFromCard(ctx context.Context, tx pgx.Tx, contactID ids.ContactID
 	if err != nil {
 		return "", err
 	}
-	if err := storekit.EmitEvent(ctx, tx, auditID, contactID.UUID, crmcontracts.PublicEventContactUpdated{ChangedFields: p.After()}); err != nil {
+	if err := storekit.EmitEvent(ctx, tx, auditID, contactID.UUID, eventsapi.PublicEventContactUpdated{ChangedFields: p.After()}); err != nil {
 		return "", err
 	}
 	if held {

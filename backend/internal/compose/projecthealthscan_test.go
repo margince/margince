@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/modules/projects"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
@@ -19,13 +19,13 @@ func TestAProjectsFindingMapsOntoOneStateAndOneReason(t *testing.T) {
 	days := fmt.Sprint(projects.DefaultProjectQuietDays)
 	for _, tc := range []struct {
 		finding    projectHealthFinding
-		state      crmcontracts.ProjectHealthState
+		state      projectsapi.ProjectHealthState
 		reasonSays []string
 	}{
-		{projectHealthFinding{Quiet: true, Overdue: true}, crmcontracts.ProjectHealthStateOffTrack, []string{days + " days", "past its due date"}},
-		{projectHealthFinding{Quiet: true}, crmcontracts.ProjectHealthStateAtRisk, []string{days + " days"}},
-		{projectHealthFinding{Overdue: true}, crmcontracts.ProjectHealthStateAtRisk, []string{"past its due date"}},
-		{projectHealthFinding{}, crmcontracts.ProjectHealthStateOnTrack, []string{"no open task is past its due date"}},
+		{projectHealthFinding{Quiet: true, Overdue: true}, projectsapi.ProjectHealthStateOffTrack, []string{days + " days", "past its due date"}},
+		{projectHealthFinding{Quiet: true}, projectsapi.ProjectHealthStateAtRisk, []string{days + " days"}},
+		{projectHealthFinding{Overdue: true}, projectsapi.ProjectHealthStateAtRisk, []string{"past its due date"}},
+		{projectHealthFinding{}, projectsapi.ProjectHealthStateOnTrack, []string{"no open task is past its due date"}},
 	} {
 		t.Run(fmt.Sprintf("quiet=%t overdue=%t", tc.finding.Quiet, tc.finding.Overdue), func(t *testing.T) {
 			t.Parallel()

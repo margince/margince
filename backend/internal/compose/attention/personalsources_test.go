@@ -7,34 +7,51 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"path/filepath"
 	"strconv"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 )
 
-// contractsSourceFile is the generated vocabulary this map answers to. Read
-// rather than retyped: a list written here would be a second copy of the enum,
-// and the copy that goes stale is the one nothing fails on.
-const contractsSourceFile = "../../contracts/api_gen.go"
+// contractsSourceFiles are the generated vocabularies this map answers to, one
+// file per contract package. They are read, not retyped. A list written here
+// would be a second copy of the enum, and that copy goes stale unseen.
+const contractsSourceFiles = "../../contracts/*/api_gen.go"
 
 // everyReachSource reads the contract's reach vocabulary out of the generated
 // constants.
-func everyReachSource(t *testing.T) []crmcontracts.WorklistItemSource {
+func everyReachSource(t *testing.T) []briefapi.WorklistItemSource {
 	t.Helper()
 	return contractEnum(t, "WorklistReachSource")
 }
 
 // contractEnum lists the string constants of one generated enum type. The enum
 // has no runtime list (`Valid()` is a switch), so the declarations are scanned.
-func contractEnum(t *testing.T, typeName string) []crmcontracts.WorklistItemSource {
+func contractEnum(t *testing.T, typeName string) []briefapi.WorklistItemSource {
 	t.Helper()
-	fset := token.NewFileSet()
-	file, err := parser.ParseFile(fset, contractsSourceFile, nil, 0)
+	paths, err := filepath.Glob(contractsSourceFiles)
+	if err != nil {
+		t.Fatalf("listing the generated contract packages: %v", err)
+	}
+	var out []briefapi.WorklistItemSource
+	for _, path := range paths {
+		out = append(out, enumConstants(t, path, typeName)...)
+	}
+	if len(out) == 0 {
+		t.Fatalf("no %s values were found in the generated contract, so this test certifies "+
+			"nothing — the scan is reading the wrong file or the wrong shape", typeName)
+	}
+	return out
+}
+
+func enumConstants(t *testing.T, path, typeName string) []briefapi.WorklistItemSource {
+	t.Helper()
+	file, err := parser.ParseFile(token.NewFileSet(), path, nil, 0)
 	if err != nil {
 		t.Fatalf("reading the generated contract vocabulary: %v", err)
 	}
-	var out []crmcontracts.WorklistItemSource
+	var out []briefapi.WorklistItemSource
 	ast.Inspect(file, func(n ast.Node) bool {
 		spec, ok := n.(*ast.ValueSpec)
 		if !ok || len(spec.Names) != 1 || len(spec.Values) != 1 {
@@ -52,13 +69,9 @@ func contractEnum(t *testing.T, typeName string) []crmcontracts.WorklistItemSour
 		if err != nil {
 			t.Fatalf("a %s constant that is not a string: %s", typeName, lit.Value)
 		}
-		out = append(out, crmcontracts.WorklistItemSource(word))
+		out = append(out, briefapi.WorklistItemSource(word))
 		return true
 	})
-	if len(out) == 0 {
-		t.Fatalf("no %s values were found in the generated contract, so this test certifies "+
-			"nothing — the scan is reading the wrong file or the wrong shape", typeName)
-	}
 	return out
 }
 
@@ -71,7 +84,7 @@ func contractEnum(t *testing.T, typeName string) []crmcontracts.WorklistItemSour
 // here rather than quietly telling a manager that a source widened.
 func TestThePerUserSourcesAreTheOnesTheirPortsDeclare(t *testing.T) {
 	t.Parallel()
-	perUser := map[crmcontracts.WorklistItemSource]string{
+	perUser := map[briefapi.WorklistItemSource]string{
 		"notice":               "Notices: the acting contact's own unread notices",
 		"capture_health":       "CaptureHealth: capture is per-user, the seam refuses a principal with no human behind it",
 		"ai_work_health":       "AIWork: per-user like CaptureHealth",

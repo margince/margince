@@ -36,7 +36,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/database/storekit/outboxtest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -46,7 +46,7 @@ import (
 // TestRetentionAppliedPayload_ActionOnly proves the voice-signal sweep's
 // subset (eraseVoiceSignalContent): action only, no policy or reason.
 func TestRetentionAppliedPayload_ActionOnly(t *testing.T) {
-	payload := retentionAppliedPayload(crmcontracts.RetentionAppliedErase, nil, nil)
+	payload := retentionAppliedPayload(eventsapi.RetentionAppliedErase, nil, nil)
 
 	if !reflect.DeepEqual(payload.EventType(), "retention.applied") {
 		t.Errorf("got %v, want %v", payload.EventType(), "retention.applied")
@@ -54,8 +54,8 @@ func TestRetentionAppliedPayload_ActionOnly(t *testing.T) {
 	if !reflect.DeepEqual(payload.EntityType(), "dynamic") {
 		t.Errorf("retention.applied is a dynamic-entity type — its static EntityType() is unused; the real subject comes from EmitEventForEntity's caller-supplied entityType: got %v, want %v", payload.EntityType(), "dynamic")
 	}
-	if !reflect.DeepEqual(payload.Action, crmcontracts.RetentionAppliedErase) {
-		t.Errorf("got %v, want %v", payload.Action, crmcontracts.RetentionAppliedErase)
+	if !reflect.DeepEqual(payload.Action, eventsapi.RetentionAppliedErase) {
+		t.Errorf("got %v, want %v", payload.Action, eventsapi.RetentionAppliedErase)
 	}
 	if payload.Policy != nil {
 		t.Errorf("expected nil, got %v", payload.Policy)
@@ -74,7 +74,7 @@ func TestRetentionAppliedPayload_ActionOnly(t *testing.T) {
 	if strings.Contains(string(raw), "reason") {
 		t.Errorf("%q should not contain %q", string(raw), "reason")
 	}
-	var decoded crmcontracts.PublicEventRetentionApplied
+	var decoded eventsapi.PublicEventRetentionApplied
 	if json.Unmarshal(raw, &decoded) != nil {
 		t.Fatalf("unexpected error: %v", json.Unmarshal(raw, &decoded))
 	}
@@ -88,10 +88,10 @@ func TestRetentionAppliedPayload_ActionOnly(t *testing.T) {
 func TestRetentionAppliedPayload_WithPolicy(t *testing.T) {
 	policyID := ids.NewV7()
 
-	payload := retentionAppliedPayload(crmcontracts.RetentionAppliedArchive, &policyID, nil)
+	payload := retentionAppliedPayload(eventsapi.RetentionAppliedArchive, &policyID, nil)
 
-	if !reflect.DeepEqual(payload.Action, crmcontracts.RetentionAppliedArchive) {
-		t.Errorf("got %v, want %v", payload.Action, crmcontracts.RetentionAppliedArchive)
+	if !reflect.DeepEqual(payload.Action, eventsapi.RetentionAppliedArchive) {
+		t.Errorf("got %v, want %v", payload.Action, eventsapi.RetentionAppliedArchive)
 	}
 	if payload.Policy == nil {
 		t.Fatalf("expected non-nil value")
@@ -109,10 +109,10 @@ func TestRetentionAppliedPayload_WithPolicy(t *testing.T) {
 func TestRetentionAppliedPayload_WithReason(t *testing.T) {
 	reason := "dsr:" + ids.NewV7().String()
 
-	payload := retentionAppliedPayload(crmcontracts.RetentionAppliedErase, nil, &reason)
+	payload := retentionAppliedPayload(eventsapi.RetentionAppliedErase, nil, &reason)
 
-	if !reflect.DeepEqual(payload.Action, crmcontracts.RetentionAppliedErase) {
-		t.Errorf("got %v, want %v", payload.Action, crmcontracts.RetentionAppliedErase)
+	if !reflect.DeepEqual(payload.Action, eventsapi.RetentionAppliedErase) {
+		t.Errorf("got %v, want %v", payload.Action, eventsapi.RetentionAppliedErase)
 	}
 	if payload.Policy != nil {
 		t.Errorf("expected nil, got %v", payload.Policy)
@@ -127,7 +127,7 @@ func TestRetentionAppliedPayload_WithReason(t *testing.T) {
 
 func TestRetentionEventsDoNotCopyFreeTextReasons(t *testing.T) {
 	reason := "erase Private Contact at private@example.test"
-	payload := retentionAppliedPayload(crmcontracts.RetentionAppliedErase, nil, &reason)
+	payload := retentionAppliedPayload(eventsapi.RetentionAppliedErase, nil, &reason)
 	if payload.Reason != nil {
 		t.Fatalf("event kept a personal reason: %q", *payload.Reason)
 	}
@@ -200,7 +200,7 @@ func decodedOutboxEntityType(t *testing.T, tx *fakeTx) string {
 // Driving the seam each site uses proves the wire entity_type follows the
 // subject the caller supplies.
 func TestRetentionAppliedEmitUsesRuntimeEntityType(t *testing.T) {
-	payload := retentionAppliedPayload(crmcontracts.RetentionAppliedErase, nil, nil)
+	payload := retentionAppliedPayload(eventsapi.RetentionAppliedErase, nil, nil)
 
 	for _, entityType := range []string{"ai_call", "activity", "deal", "contact"} {
 		t.Run(entityType, func(t *testing.T) {

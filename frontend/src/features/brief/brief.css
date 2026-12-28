@@ -56,6 +56,23 @@
 .glance-title > .brief-report-stepper {
   font: var(--fontBody);
 }
+/* The counted sentence stands close under its title. It names records of any
+   length, so it is cut rather than pushing the page down. */
+.glance-opening {
+  display: grid;
+  gap: var(--space-1);
+}
+.glance-sentence {
+  --fontPaper: var(--fontDailyDek);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  margin: 0;
+  color: var(--textSecondary);
+  text-wrap: pretty;
+}
 /* The day's facts on one caption line, split by a dot. */
 .glance-facts {
   display: flex;
@@ -71,29 +88,6 @@
 }
 .glance-facts > :is(.glance-date, .glance-frozen):not(:last-child)::after {
   content: "\00a0·";
-}
-/* When Margince wrote the brief, as plain caption text. Only the glyph carries
-   the agent's indigo. */
-.glance-briefed {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-.glance-briefed > svg {
-  flex: none;
-  color: var(--aiText);
-}
-/* The sentence embeds user data of unbounded length, so it is clamped rather
-   than pushing the cards down. */
-.glance-sentence {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
-  overflow: hidden;
-  margin: 0;
-  color: var(--textSecondary);
-  text-wrap: pretty;
 }
 
 /* ── The readings band ─────────────────────────────────────────────────────
@@ -130,9 +124,6 @@
   gap: var(--space-6);
 }
 
-.brief-morning > .brief-main {
-  gap: var(--space-12);
-}
 /* A section's name on this page is a quiet label over its rows, not a title:
    the greeting is the page's one headline and the card in hand its second. */
 .t-eyebrow.brief-section-label {
@@ -290,6 +281,11 @@
 .rail-schedule-next + .panel-row::before {
   content: none;
 }
+/* Beside the week strip the paper is the only ground, so the plate is its line. */
+.daily .rail-schedule-next {
+  border-color: var(--daily-hair);
+  background: transparent;
+}
 .rail-schedule-next .rail-schedule-what > :first-child {
   font: var(--fontHeadingSmall);
   color: var(--textPrimary);
@@ -303,6 +299,15 @@
 }
 
 /* ── The queue drawer ────────────────────────────────────────────────────── */
+/* Worklist rows are immediate targets, including the first tap on a phone. */
+@media (prefers-reduced-motion: no-preference) {
+  .overlay-right[data-state="open"]:has(> .modal > .home-drawer-head),
+  .overlay-right[data-state="open"]:has(> .modal > .home-drawer-head)
+    > .modal-drawer {
+    animation-duration: var(--dur-move);
+  }
+}
+
 /* The queue is EMBEDDED here, so it must not also pay the page gutter: the
    drawer body already spaces its content, and the worklist's own page wrapper
    on top of it made this the one drawer whose content sat twice as far in as
@@ -366,19 +371,6 @@
   white-space: pre-wrap;
 }
 
-/* What the duty's deadline rests on, set apart from the sentence above it. */
-.notice-duty-facts {
-  margin-block: var(--space-3);
-}
-
-/* The three ways to discharge a privacy-notice duty, side by side. */
-.notice-duty-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--gapActions);
-  margin-top: var(--space-3);
-}
-
 /* ── Folds ────────────────────────────────────────────────────────────────
  * `PageZones` folds the columns; what folds here is the head: under 640px the
  * dial stands under the sentence. */
@@ -409,11 +401,6 @@
   }
 }
 
-.brief-morning > .brief-main {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-}
 /* Done for you: one card per deal. A card's changes run down one line of
    steps, newest first, and its verbs close it. Only the open card shows its
    steps. */
@@ -490,10 +477,11 @@
   align-items: baseline;
 }
 .brief-done-name {
-  font: var(--fontHeadingXSmall);
+  margin: 0;
   overflow-wrap: anywhere;
+  font: var(--fontPaper);
 }
-.brief-done-name a {
+.brief-done-name .entity-link {
   color: var(--textPrimary);
 }
 /* The tick that puts the deal in the review list's Undo, before its name. */
@@ -517,8 +505,8 @@
 .brief-done-chips:empty {
   display: none;
 }
-/* The steps: a dot per change on a hairline spine. The dot is indigo while
-   the change waits, since Margince made it, and grey once it is settled. */
+/* The steps: a dot per change on a hairline spine. The dot is green while
+   the change waits, and grey once it is settled. */
 .brief-done-changes {
   position: relative;
   gap: var(--space-4);
@@ -536,45 +524,43 @@
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: var(--space-3);
-  row-gap: var(--space-1);
+  gap: var(--space-2) var(--space-3);
   align-items: baseline;
   padding-inline-start: var(--space-6);
 }
+/* The dot stands level with the first line of print beside it. */
 .brief-done-change::before {
   content: "";
   position: absolute;
-  inset-block-start: 5px;
+  inset-block-start: 7px;
   inset-inline-start: 0;
   inline-size: 11px;
   block-size: 11px;
   box-sizing: border-box;
-  border: 2px solid var(--ai);
+  border: 2px solid var(--accent);
   border-radius: var(--r-full);
   background: var(--ground);
 }
 .brief-done-change:not([data-state="open"])::before {
   border-color: var(--borderStrong);
 }
-.brief-done-change[data-state="replaced"] > .brief-done-what,
-.brief-done-change[data-state="replaced"] > .brief-done-reason {
-  color: var(--textSecondary);
-}
-.brief-done-what,
-.brief-done-reason {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-.brief-done-what {
+.brief-done-change strong {
   font-weight: var(--fontWeightMedium);
 }
-.brief-done-reason {
+.brief-done-change[data-state="replaced"] {
   color: var(--textSecondary);
 }
-.brief-done-change > .brief-done-reason,
+.brief-done-change .brief-done-reason {
+  display: block;
+  color: var(--textSecondary);
+}
 .brief-done-change > .brief-done-quote,
 .brief-done-change > .brief-done-controls {
   grid-column: 1 / -1;
+}
+/* The grid has no row gap here, so the verbs keep their own room. */
+.brief-done-change > .brief-done-controls {
+  margin-block-start: var(--space-2);
 }
 .brief-done-quote {
   margin: 0;
@@ -629,15 +615,13 @@
   align-items: center;
   gap: var(--gapActions);
 }
-@media (max-width: 640px) {
-  .brief-done-deal {
-    padding: var(--space-4);
-  }
+@container (max-width: 32rem) {
   .brief-done-change {
     grid-template-columns: minmax(0, 1fr);
   }
   .brief-done-when {
     grid-row: 2;
+    margin-block-start: calc(var(--space-1) - var(--space-2));
   }
   .brief-done-verbs {
     display: grid;
@@ -656,15 +640,4 @@
   display: inline-block;
   max-inline-size: 100%;
   text-wrap: balance;
-}
-
-/* A small change names its record first on its line, so the record takes no
-   gap of its own before it. */
-.brief-done-small .magic-line-subject {
-  margin-inline-start: 0;
-}
-
-/* The embedded receipt's caveat body stays out of the list when it has none. */
-.brief-done .overviewcard-body > .panel-body:empty {
-  display: none;
 }

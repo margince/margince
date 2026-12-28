@@ -10,18 +10,19 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/contactbrief"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func voiced(kind crmcontracts.ActivityAuthorKind, role *crmcontracts.ActivityVoiceContactRole) crmcontracts.Activity {
-	available := crmcontracts.ActivityContentStateAvailable
-	inbound := crmcontracts.ActivityDirectionInbound
-	return crmcontracts.Activity{
-		Id: openapi_types.UUID(ids.NewV7()), Kind: crmcontracts.ActivityKindEmail,
+func voiced(kind commonapi.ActivityAuthorKind, role *commonapi.ActivityVoiceContactRole) commonapi.Activity {
+	available := commonapi.ActivityContentStateAvailable
+	inbound := commonapi.ActivityDirectionInbound
+	return commonapi.Activity{
+		Id: openapi_types.UUID(ids.NewV7()), Kind: commonapi.ActivityKindEmail,
 		Subject: new("Partnership"), Direction: &inbound, ContentState: &available,
-		Voice: &crmcontracts.ActivityVoice{
-			Author:      &crmcontracts.ActivityAuthor{Kind: kind, IsReader: kind == crmcontracts.ActivityAuthorKindColleague},
+		Voice: &commonapi.ActivityVoice{
+			Author:      &commonapi.ActivityAuthor{Kind: kind, IsReader: kind == commonapi.ActivityAuthorKindColleague},
 			ContactRole: role,
 		},
 	}
@@ -31,14 +32,14 @@ func voiced(kind crmcontracts.ActivityAuthorKind, role *crmcontracts.ActivityVoi
 // the contact brief reads. The contact is never credited with
 // the reader's own proposal.
 func TestRecentMessagesNameTheirSpeakerAndNotTheTransport(t *testing.T) {
-	author := crmcontracts.ActivityVoiceContactRoleAuthor
-	view := crmcontracts.Contact360{
+	author := commonapi.ActivityVoiceContactRoleAuthor
+	view := contactsapi.Contact360{
 		Activities: &struct {
-			Data []crmcontracts.Activity `json:"data"`
-			Page crmcontracts.PageInfo   `json:"page"`
-		}{Data: []crmcontracts.Activity{
-			voiced(crmcontracts.ActivityAuthorKindColleague, nil),
-			voiced(crmcontracts.ActivityAuthorKindContactRecord, &author),
+			Data []commonapi.Activity `json:"data"`
+			Page commonapi.PageInfo   `json:"page"`
+		}{Data: []commonapi.Activity{
+			voiced(commonapi.ActivityAuthorKindColleague, nil),
+			voiced(commonapi.ActivityAuthorKindContactRecord, &author),
 		}},
 	}
 	in := &Input{}
@@ -76,21 +77,21 @@ func TestThePlanPromptCarriesTheSpeakerAndBothPromptsHoldTheRule(t *testing.T) {
 	}
 }
 
-func claimOf(kind crmcontracts.ConversationClaimKind, status crmcontracts.ConversationClaimStatus, review bool) crmcontracts.ConversationClaim {
-	return crmcontracts.ConversationClaim{Kind: kind, Status: status, NeedsReview: review, Body: "invite Pat"}
+func claimOf(kind contactsapi.ConversationClaimKind, status contactsapi.ConversationClaimStatus, review bool) contactsapi.ConversationClaim {
+	return contactsapi.ConversationClaim{Kind: kind, Status: status, NeedsReview: review, Body: "invite Pat"}
 }
 
 // A promise the claims read marks not current is no open obligation, as on the
 // commitments card. A settled one still reads as settled.
 func TestPrepDropsAnOpenPromiseThatIsNotCurrent(t *testing.T) {
-	ours, theirs := crmcontracts.ConversationClaimKindCommitmentOurs, crmcontracts.ConversationClaimKindCommitmentTheirs
-	open, done := crmcontracts.ConversationClaimStatusOpen, crmcontracts.ConversationClaimStatusDone
-	got := foldClaims("Pat", []crmcontracts.ConversationClaim{
+	ours, theirs := contactsapi.ConversationClaimKindCommitmentOurs, contactsapi.ConversationClaimKindCommitmentTheirs
+	open, done := contactsapi.ConversationClaimStatusOpen, contactsapi.ConversationClaimStatusDone
+	got := foldClaims("Pat", []contactsapi.ConversationClaim{
 		claimOf(ours, open, true),
 		claimOf(theirs, open, true),
 		claimOf(ours, done, true),
 		claimOf(ours, open, false),
-		claimOf(crmcontracts.ConversationClaimKindObjection, open, true),
+		claimOf(contactsapi.ConversationClaimKindObjection, open, true),
 	})
 	var seen []string
 	for _, claim := range got {
@@ -105,10 +106,10 @@ func TestPrepDropsAnOpenPromiseThatIsNotCurrent(t *testing.T) {
 // An open promise that looks kept is no open driver of the meeting. The prep
 // says so once, in one plain line, and cites where the promise was made.
 func TestAPromiseThatLooksKeptIsNotAnOpenDriverAndIsSaidOnce(t *testing.T) {
-	claim := claimOf(crmcontracts.ConversationClaimKindCommitmentOurs, crmcontracts.ConversationClaimStatusOpen, false)
+	claim := claimOf(contactsapi.ConversationClaimKindCommitmentOurs, contactsapi.ConversationClaimStatusOpen, false)
 	claim.SourceActivityId = openapi_types.UUID(ids.NewV7())
-	claim.LooksKept = &crmcontracts.ConversationClaimLooksKept{GuestName: "Riley Reed", MeetingAt: at(9), MeetingPrecision: "instant"}
-	found := []crmcontracts.ConversationClaim{claim}
+	claim.LooksKept = &contactsapi.ConversationClaimLooksKept{GuestName: "Riley Reed", MeetingAt: at(9), MeetingPrecision: "instant"}
+	found := []contactsapi.ConversationClaim{claim}
 
 	if open := foldClaims("Pat", found); len(open) != 0 {
 		t.Fatalf("a promise that looks kept still drives the prep: %+v", open)
@@ -132,22 +133,22 @@ func TestAPromiseThatLooksKeptIsNotAnOpenDriverAndIsSaidOnce(t *testing.T) {
 // A promise Margince closed itself is said as closed by Margince, with the
 // meeting when the reader may open it, and is no open driver.
 func TestAPromiseTheProductClosedIsSaidAsSuchOnce(t *testing.T) {
-	claim := claimOf(crmcontracts.ConversationClaimKindCommitmentOurs, crmcontracts.ConversationClaimStatusDone, false)
+	claim := claimOf(contactsapi.ConversationClaimKindCommitmentOurs, contactsapi.ConversationClaimStatusDone, false)
 	claim.SourceActivityId = openapi_types.UUID(ids.NewV7())
-	claim.AutoKept = &crmcontracts.ConversationClaimAutoKept{Evidence: &crmcontracts.ConversationClaimLooksKept{
+	claim.AutoKept = &contactsapi.ConversationClaimAutoKept{Evidence: &contactsapi.ConversationClaimLooksKept{
 		GuestName: "Riley Reed", MeetingAt: at(9), MeetingPrecision: "instant",
 	}}
 	withheld := claim
-	withheld.AutoKept = &crmcontracts.ConversationClaimAutoKept{}
+	withheld.AutoKept = &contactsapi.ConversationClaimAutoKept{}
 	for name, tc := range map[string]struct {
-		claim crmcontracts.ConversationClaim
+		claim contactsapi.ConversationClaim
 		want  string
 	}{
 		"with the meeting":    {claim, "Riley Reed"},
 		"meeting not visible": {withheld, "Margince marked this kept"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			found := []crmcontracts.ConversationClaim{tc.claim}
+			found := []contactsapi.ConversationClaim{tc.claim}
 			if open := foldClaims("Pat", found); len(open) != 0 {
 				t.Fatalf("a closed promise still drives the prep: %+v", open)
 			}

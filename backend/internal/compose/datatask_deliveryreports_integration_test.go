@@ -16,7 +16,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -47,8 +48,8 @@ func (f reportFixture) lead(t *testing.T, name string) ids.UUID {
 	t.Helper()
 	lead := ids.NewV7()
 	if _, err := integration.OwnerConn(t).Exec(context.Background(),
-		`INSERT INTO lead (id, full_name, status, source, captured_by, owner_id)
-		 VALUES ($1, $2, 'new', 'inbound', 'human:x', $3)`, lead, name, f.e.Rep1); err != nil {
+		`INSERT INTO lead (id, full_name, status, source, captured_by, owner_id, email)
+		 VALUES ($1, $2, 'new', 'inbound', 'human:x', $3, CASE WHEN strpos($2,'@') > 0 THEN $2 END)`, lead, name, f.e.Rep1); err != nil {
 		t.Fatal(err)
 	}
 	if err := contacts.NewStore(f.e.DB()).RecomputeLeadScore(f.system, ids.From[ids.LeadKind](lead), clocktest.Now(t)); err != nil {
@@ -63,13 +64,13 @@ func (f reportFixture) lead(t *testing.T, name string) ids.UUID {
 // such a row got stored before the door refused it.
 func (f reportFixture) file(t *testing.T, lead ids.UUID, sourceID, from string, sourceSystem *string) ids.UUID {
 	t.Helper()
-	req := crmcontracts.CreateActivityRequest{
+	req := activitiesapi.CreateActivityRequest{
 		Kind: "email", Source: "manual", SourceSystem: sourceSystem, SourceId: &sourceID,
 		Direction: directionPtr("inbound"), Subject: &sourceID,
 		Links: &[]struct {
-			EntityId   openapi_types.UUID                                `json:"entity_id"` //nolint:staticcheck // mirrors the generated inline struct, whose field is spelled EntityId
-			EntityType crmcontracts.CreateActivityRequestLinksEntityType `json:"entity_type"`
-		}{{EntityId: openapi_types.UUID(lead), EntityType: crmcontracts.CreateActivityRequestLinksEntityTypeLead}},
+			EntityId   openapi_types.UUID                                 `json:"entity_id"` //nolint:staticcheck // mirrors the generated inline struct, whose field is spelled EntityId
+			EntityType activitiesapi.CreateActivityRequestLinksEntityType `json:"entity_type"`
+		}{{EntityId: openapi_types.UUID(lead), EntityType: activitiesapi.CreateActivityRequestLinksEntityTypeLead}},
 	}
 	in, err := activities.LogActivityInputFromImporter(req)
 	if err != nil {
@@ -97,8 +98,8 @@ func participantsPtr(from, to string) *struct {
 	}{From: &from, To: &[]string{to}}
 }
 
-func directionPtr(d string) *crmcontracts.CreateActivityRequestDirection {
-	out := crmcontracts.CreateActivityRequestDirection(d)
+func directionPtr(d string) *activitiesapi.CreateActivityRequestDirection {
+	out := activitiesapi.CreateActivityRequestDirection(d)
 	return &out
 }
 
@@ -165,7 +166,7 @@ func TestTheDeliveryReportTaskStepsAnEngagedLeadBackAndKeepsEverythingElse(t *te
 		t.Fatal(err)
 	}
 
-	answered := f.lead(t, "Answered Lead")
+	answered := f.lead(t, "answered@client.test")
 	answeredBounce := f.file(t, answered, "bounce-3", "bounces-12@client.test", importer)
 	reply := f.file(t, answered, "reply-3", "answered@client.test", importer)
 
@@ -270,7 +271,7 @@ func TestTheDeliveryReportTaskPagesOverRowsItKeepsAndRollsBackWithItsBatch(t *te
 	t.Parallel()
 	f := newReportFixture(t)
 	importer := new("mirror:hubspot")
-	lead := f.lead(t, "Paged Lead")
+	lead := f.lead(t, "paged@client.test")
 	first := f.file(t, lead, "reply-a", "paged@client.test", importer)
 	second := f.file(t, lead, "bounce-a", "postmaster@client.test", importer)
 	step := deliveryReportsDataTask(f.e.Pool, func() time.Time { return clocktest.Now(t) }).Steps[0]
@@ -315,17 +316,17 @@ func TestTheDeliveryReportTaskPagesOverRowsItKeepsAndRollsBackWithItsBatch(t *te
 func TestAnImportedBounceNoticeIsRefusedAtTheWriteDoorAndLeavesTheLeadAlone(t *testing.T) {
 	t.Parallel()
 	f := newReportFixture(t)
-	lead := f.lead(t, "Door Lead")
+	lead := f.lead(t, "door@client.test")
 	_, baseline := f.state(t, lead)
-	post := func(from, id string) (int, crmcontracts.Activity) {
-		return postActivity(f.ctx, t, f.e, crmcontracts.CreateActivityRequest{
+	post := func(from, id string) (int, commonapi.Activity) {
+		return postActivity(f.ctx, t, f.e, activitiesapi.CreateActivityRequest{
 			Kind: "email", Source: "manual", SourceSystem: new("mirror:hubspot"), SourceId: &id,
 			Direction:    directionPtr("inbound"),
 			Participants: participantsPtr(from, "us@own.test"),
 			Links: &[]struct {
-				EntityId   openapi_types.UUID                                `json:"entity_id"` //nolint:staticcheck // mirrors the generated inline struct, whose field is spelled EntityId
-				EntityType crmcontracts.CreateActivityRequestLinksEntityType `json:"entity_type"`
-			}{{EntityId: openapi_types.UUID(lead), EntityType: crmcontracts.CreateActivityRequestLinksEntityTypeLead}},
+				EntityId   openapi_types.UUID                                 `json:"entity_id"` //nolint:staticcheck // mirrors the generated inline struct, whose field is spelled EntityId
+				EntityType activitiesapi.CreateActivityRequestLinksEntityType `json:"entity_type"`
+			}{{EntityId: openapi_types.UUID(lead), EntityType: activitiesapi.CreateActivityRequestLinksEntityTypeLead}},
 		})
 	}
 	if got, _ := post("MAILER-DAEMON@client.test", "bounce-door"); got != http.StatusUnprocessableEntity {

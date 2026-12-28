@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -78,8 +78,8 @@ func TestContactChildBatchServerErrorAttachesNothing(t *testing.T) {
 		if _, err := inner.Exec(ctx, "SET LOCAL search_path = pg_temp, public"); err != nil {
 			return err
 		}
-		row := crmcontracts.Contact{Id: openapi_types.UUID(id.UUID)}
-		idx := map[openapi_types.UUID]*crmcontracts.Contact{row.Id: &row}
+		row := commonapi.Contact{Id: openapi_types.UUID(id.UUID)}
+		idx := map[openapi_types.UUID]*commonapi.Contact{row.Id: &row}
 		if err := attachContactChannels(ctx, inner, idx, []ids.UUID{id.UUID}); err == nil {
 			t.Fatal("broken email query succeeded, want the batch to fail")
 		}
@@ -99,10 +99,10 @@ func TestContactChildBatchServerErrorAttachesNothing(t *testing.T) {
 func TestContactChildBatchRidesPendingSnapshotSetup(t *testing.T) {
 	t.Parallel()
 	e, ctx, id, empty := childBatchFixture(t)
-	rows := []crmcontracts.Contact{{Id: openapi_types.UUID(id.UUID)}, {Id: openapi_types.UUID(empty.UUID)}}
+	rows := []commonapi.Contact{{Id: openapi_types.UUID(id.UUID)}, {Id: openapi_types.UUID(empty.UUID)}}
 	err := database.WithSnapshot(ctx, e.store.db.Pool(), func(snap context.Context) error {
 		return e.store.tx(snap, func(tx pgx.Tx) error {
-			idx := map[openapi_types.UUID]*crmcontracts.Contact{rows[0].Id: &rows[0], rows[1].Id: &rows[1]}
+			idx := map[openapi_types.UUID]*commonapi.Contact{rows[0].Id: &rows[0], rows[1].Id: &rows[1]}
 			if err := attachContactChannels(snap, tx, idx, []ids.UUID{id.UUID, empty.UUID}); err != nil {
 				return err
 			}

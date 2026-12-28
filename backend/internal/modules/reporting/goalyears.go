@@ -12,7 +12,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/settings"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -50,8 +51,8 @@ func (starts GoalYearStarts) CountsFrom(year int) time.Time {
 // GoalYearWindow is the one answer to what a goal year counts: from the year's
 // own start to the next year's start, in the reporting zone. A deal closed in
 // the window counts for this year and no other.
-func GoalYearWindow(starts GoalYearStarts, year int, zone *time.Location) crmcontracts.ReportingWindow {
-	return crmcontracts.ReportingWindow{StartAt: inZone(starts.CountsFrom(year), zone), EndAt: inZone(starts.CountsFrom(year+1), zone)}
+func GoalYearWindow(starts GoalYearStarts, year int, zone *time.Location) commonapi.ReportingWindow {
+	return commonapi.ReportingWindow{StartAt: inZone(starts.CountsFrom(year), zone), EndAt: inZone(starts.CountsFrom(year+1), zone)}
 }
 
 func inZone(day time.Time, zone *time.Location) time.Time {
@@ -126,12 +127,12 @@ func (s *Service) WithGoalYears(store *settings.Store) *Service {
 // SetGoalYearCountsFrom sets the day goal year `year` counts won deals from,
 // for the whole workspace. 1 January is the usual count and is kept as no entry.
 // Only who may set goals for the whole workspace may set it.
-func (s *Service) SetGoalYearCountsFrom(ctx context.Context, year int, day openapi_types.Date) (crmcontracts.SalesGoalYear, error) {
+func (s *Service) SetGoalYearCountsFrom(ctx context.Context, year int, day openapi_types.Date) (reportsapi.SalesGoalYear, error) {
 	if year < minGoalYear || year > maxGoalYear {
-		return crmcontracts.SalesGoalYear{}, refuse("year", "out_of_range", "choose a year from 2000 to 2200")
+		return reportsapi.SalesGoalYear{}, refuse("year", "out_of_range", "choose a year from 2000 to 2200")
 	}
 	if err := goalYearStartError(year, day.Time); err != nil {
-		return crmcontracts.SalesGoalYear{}, err
+		return reportsapi.SalesGoalYear{}, err
 	}
 	err := s.goalYears.WriteTx(ctx, func(tx pgx.Tx) error {
 		if err := s.requireGoalYearEdit(ctx, tx); err != nil {
@@ -156,7 +157,7 @@ func (s *Service) SetGoalYearCountsFrom(ctx context.Context, year int, day opena
 		return settings.SetTx(ctx, s.goalYears, tx, GoalYearCountsFrom, next)
 	})
 	if err != nil {
-		return crmcontracts.SalesGoalYear{}, err
+		return reportsapi.SalesGoalYear{}, err
 	}
 	return s.GetGoalYear(ctx, year)
 }
@@ -179,18 +180,18 @@ func (s *Service) mayEditGoalYear(ctx context.Context, tx pgx.Tx) (bool, error) 
 	if !ok || actor.Type != principal.PrincipalHuman || !auth.Allows(ctx, "sales_target", principal.ActionUpdate) {
 		return false, nil
 	}
-	return s.writeReaches(ctx, tx, crmcontracts.ReportingScope{Kind: reportingWorkspace})
+	return s.writeReaches(ctx, tx, commonapi.ReportingScope{Kind: reportingWorkspace})
 }
 
 // GetGoalYear reads the day a goal year counts from.
-func (s *Service) GetGoalYear(ctx context.Context, year int) (crmcontracts.SalesGoalYear, error) {
+func (s *Service) GetGoalYear(ctx context.Context, year int) (reportsapi.SalesGoalYear, error) {
 	if year < minGoalYear || year > maxGoalYear {
-		return crmcontracts.SalesGoalYear{}, refuse("year", "out_of_range", "choose a year from 2000 to 2200")
+		return reportsapi.SalesGoalYear{}, refuse("year", "out_of_range", "choose a year from 2000 to 2200")
 	}
 	if err := auth.Require(ctx, "report_definition", principal.ActionRead); err != nil {
-		return crmcontracts.SalesGoalYear{}, err
+		return reportsapi.SalesGoalYear{}, err
 	}
-	var out crmcontracts.SalesGoalYear
+	var out reportsapi.SalesGoalYear
 	err := s.store.db.Tx(ctx, func(tx pgx.Tx) error {
 		var err error
 		out, err = s.goalYearView(ctx, tx, year)
@@ -199,16 +200,16 @@ func (s *Service) GetGoalYear(ctx context.Context, year int) (crmcontracts.Sales
 	return out, err
 }
 
-func (s *Service) goalYearView(ctx context.Context, tx pgx.Tx, year int) (crmcontracts.SalesGoalYear, error) {
+func (s *Service) goalYearView(ctx context.Context, tx pgx.Tx, year int) (reportsapi.SalesGoalYear, error) {
 	starts, err := s.loadGoalYearStarts(ctx, tx)
 	if err != nil {
-		return crmcontracts.SalesGoalYear{}, err
+		return reportsapi.SalesGoalYear{}, err
 	}
 	return goalYearOf(starts, year), nil
 }
 
-func goalYearOf(starts GoalYearStarts, year int) crmcontracts.SalesGoalYear {
-	return crmcontracts.SalesGoalYear{
+func goalYearOf(starts GoalYearStarts, year int) reportsapi.SalesGoalYear {
+	return reportsapi.SalesGoalYear{
 		Year: year, CountsFrom: openapi_types.Date{Time: starts.CountsFrom(year)},
 		Earliest: openapi_types.Date{Time: January1(year - 1)}, Latest: openapi_types.Date{Time: January1(year)},
 	}
@@ -241,7 +242,7 @@ func windowMonthsFor(ctx context.Context) int {
 // year's counting window as a goal-year reading. A replay such as evidence
 // rebuilds the selection from the wire, which carries the window and no flag.
 // So the interval itself decides the longer limit.
-func (s *Service) goalYearReplay(ctx context.Context, tx pgx.Tx, selection crmcontracts.ReportingSelection) (context.Context, error) {
+func (s *Service) goalYearReplay(ctx context.Context, tx pgx.Tx, selection commonapi.ReportingSelection) (context.Context, error) {
 	if selection.Period != reportingCustom || selection.Interval == nil {
 		return ctx, nil
 	}
@@ -269,6 +270,6 @@ func (s *Service) goalYearReplay(ctx context.Context, tx pgx.Tx, selection crmco
 
 // WindowIsEmpty reports a window with no time in it: a goal year whose next year starts
 // counting on the day it does.
-func WindowIsEmpty(window crmcontracts.ReportingWindow) bool {
+func WindowIsEmpty(window commonapi.ReportingWindow) bool {
 	return !window.EndAt.After(window.StartAt)
 }

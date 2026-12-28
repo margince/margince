@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -44,7 +44,7 @@ func (h Handlers) GetAttention(w http.ResponseWriter, r *http.Request) {
 // The optional team parameter selects a named live roster: whose team it is comes from the principal, so a reader cannot
 // ask about somebody else's. The row-scope tier that admits the read is checked
 // in the service, beside the roster it draws.
-func (h Handlers) GetTeamBoard(w http.ResponseWriter, r *http.Request, params crmcontracts.GetTeamBoardParams) {
+func (h Handlers) GetTeamBoard(w http.ResponseWriter, r *http.Request, params briefapi.GetTeamBoardParams) {
 	var team ids.UUID
 	if params.Team != nil {
 		team = ids.UUID(*params.Team)
@@ -62,7 +62,7 @@ func (h Handlers) GetTeamBoard(w http.ResponseWriter, r *http.Request, params cr
 // The optional team parameter selects a named live roster and no tier: a receipt is the reader's own, and every act it
 // reports was taken for them. The service refuses a principal with no human
 // behind it, because there is nobody for the acts to have been done for.
-func (h Handlers) GetHandledForYou(w http.ResponseWriter, r *http.Request, params crmcontracts.GetHandledForYouParams) {
+func (h Handlers) GetHandledForYou(w http.ResponseWriter, r *http.Request, params briefapi.GetHandledForYouParams) {
 	out, err := h.svc.HandledForYou(r.Context(), params.Cursor)
 	if err != nil {
 		httperr.Write(w, r, err)
@@ -109,7 +109,7 @@ func (h Handlers) GetHiddenBacklog(w http.ResponseWriter, r *http.Request) {
 // which rules exist. Its refusal names the `rule` parameter and answers 422;
 // before it carried a field, a mistyped rule read as a server fault.
 func (h Handlers) GetHiddenBacklogRows(
-	w http.ResponseWriter, r *http.Request, rule crmcontracts.GetHiddenBacklogRowsParamsRule,
+	w http.ResponseWriter, r *http.Request, rule briefapi.GetHiddenBacklogRowsParamsRule,
 ) {
 	out, err := h.svc.HiddenBacklogRows(r.Context(), string(rule))
 	if err != nil {
@@ -126,7 +126,7 @@ func (h Handlers) GetHiddenBacklogRows(
 // never meant to describe, and every reader of this endpoint wants "the last N
 // days" rather than an arbitrary fortnight in the past.
 func (h Handlers) GetResponseMetrics(
-	w http.ResponseWriter, r *http.Request, params crmcontracts.GetResponseMetricsParams,
+	w http.ResponseWriter, r *http.Request, params briefapi.GetResponseMetricsParams,
 ) {
 	days := 0
 	if params.Days != nil {
@@ -161,7 +161,7 @@ func (h Handlers) GetResponseMetrics(
 // It reads through the same assembler GetAttention does, so a lane added there
 // reaches this queue by being classified rather than by being read a second
 // time. Two readers of one day would drift the first time a lane changed.
-func (h Handlers) GetWorklist(w http.ResponseWriter, r *http.Request, params crmcontracts.GetWorklistParams) {
+func (h Handlers) GetWorklist(w http.ResponseWriter, r *http.Request, params briefapi.GetWorklistParams) {
 	filter := ""
 	if params.Filter != nil {
 		// A filter the contract does not name is refused rather than answered
@@ -209,10 +209,10 @@ func (h Handlers) GetWorklist(w http.ResponseWriter, r *http.Request, params crm
 		view = string(*params.View)
 	}
 	svc := h.svc
-	if params.Relationships != nil && *params.Relationships == crmcontracts.GetWorklistParamsRelationshipsOmit {
+	if params.Relationships != nil && *params.Relationships == briefapi.GetWorklistParamsRelationshipsOmit {
 		svc = svc.OmittingRelationships()
 	}
-	if params.Shape != nil && *params.Shape == crmcontracts.GetWorklistParamsShapeHome {
+	if params.Shape != nil && *params.Shape == briefapi.GetWorklistParamsShapeHome {
 		svc = svc.ShapedForHome()
 	}
 	out, err := svc.WorklistView(r.Context(), view, scope, filter, owner, limit, token)
@@ -237,7 +237,7 @@ func (h Handlers) ReopenWorklistRows(w http.ResponseWriter, r *http.Request) {
 func (h Handlers) worklistDone(
 	w http.ResponseWriter, r *http.Request, write func(context.Context, []RowRef) error,
 ) {
-	var req crmcontracts.WorklistDoneRequest
+	var req briefapi.WorklistDoneRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}

@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -54,13 +54,13 @@ func graphArrivalUpdate(env events.Envelope) (bool, bool) {
 	}
 	if raw, ok := update.ChangedFields["audience"]; ok {
 		var audience string
-		return false, json.Unmarshal(raw, &audience) == nil && audience == string(crmcontracts.Workspace)
+		return false, json.Unmarshal(raw, &audience) == nil && audience == string(eventsapi.Workspace)
 	}
 	raw, ok := update.ChangedFields["relinked"]
 	if !ok {
 		return false, false
 	}
-	var target *crmcontracts.PublicEventActivityRelinkedRef
+	var target *eventsapi.PublicEventActivityRelinkedRef
 	return json.Unmarshal(raw, &target) == nil && target != nil && ids.UUID(target.EntityId) != ids.Nil, false
 }
 

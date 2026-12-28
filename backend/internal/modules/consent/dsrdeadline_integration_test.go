@@ -14,7 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/shared/ports/jurisdiction"
 	"github.com/margince/margince/backend/internal/shared/ports/messagingrules"
 	"github.com/margince/margince/backend/internal/shared/ports/subjectrightsrules"
@@ -38,12 +38,12 @@ func (e *dsrEnv) underDeadlinePack() Handlers {
 	return e.handlers().WithInstallationCountry(country)
 }
 
-func (e *dsrEnv) file(t *testing.T, h Handlers, body string) (int, crmcontracts.DataSubjectRequest, string) {
+func (e *dsrEnv) file(t *testing.T, h Handlers, body string) (int, complianceapi.DataSubjectRequest, string) {
 	t.Helper()
 	w := e.sendDSR(http.MethodPost, body, func(w http.ResponseWriter, r *http.Request) {
-		h.CreateDataSubjectRequest(w, r, crmcontracts.CreateDataSubjectRequestParams{})
+		h.CreateDataSubjectRequest(w, r, complianceapi.CreateDataSubjectRequestParams{})
 	})
-	var out crmcontracts.DataSubjectRequest
+	var out complianceapi.DataSubjectRequest
 	if w.Code == http.StatusCreated {
 		if err := json.Unmarshal(w.Body.Bytes(), &out); err != nil {
 			t.Fatalf("decoding the created request: %v", err)
@@ -147,9 +147,9 @@ func TestTheDeadlinePreviewMatchesTheFiling(t *testing.T) {
 		t.Fatal(err)
 	}
 	w := e.sendDSR(http.MethodGet, "", func(w http.ResponseWriter, _ *http.Request) {
-		h.GetDataSubjectRequestDeadline(w, r, crmcontracts.GetDataSubjectRequestDeadlineParams{Kind: "access", ReceivedAt: &received})
+		h.GetDataSubjectRequestDeadline(w, r, complianceapi.GetDataSubjectRequestDeadlineParams{Kind: "access", ReceivedAt: &received})
 	})
-	var preview crmcontracts.RequestDeadline
+	var preview complianceapi.RequestDeadline
 	if err := json.Unmarshal(w.Body.Bytes(), &preview); err != nil || w.Code != http.StatusOK {
 		t.Fatalf("preview → %d %s (%v)", w.Code, w.Body, err)
 	}
@@ -170,7 +170,7 @@ func TestTheDeadlinePreviewRefusesAFutureArrival(t *testing.T) {
 		t.Fatal(err)
 	}
 	w := e.sendDSR(http.MethodGet, "", func(w http.ResponseWriter, _ *http.Request) {
-		e.handlers().GetDataSubjectRequestDeadline(w, r, crmcontracts.GetDataSubjectRequestDeadlineParams{Kind: "access", ReceivedAt: &tomorrow})
+		e.handlers().GetDataSubjectRequestDeadline(w, r, complianceapi.GetDataSubjectRequestDeadlineParams{Kind: "access", ReceivedAt: &tomorrow})
 	})
 	if w.Code != http.StatusUnprocessableEntity || validationField(t, w.Body.Bytes()) != fieldReceivedAt {
 		t.Fatalf("preview for tomorrow → %d %s, want 422 naming received_at", w.Code, w.Body)

@@ -136,7 +136,7 @@ function firstResponseEvent(
     return undefined;
   }
   const day = formatDayMonth(at, ctx.locale, ctx.zone);
-  const span = Date.parse(at) - Date.parse(lead.routed_at ?? lead.created_at);
+  const span = Date.parse(at) - Date.parse(lead.arrived_at ?? lead.created_at);
   return {
     key: "first-response",
     at,

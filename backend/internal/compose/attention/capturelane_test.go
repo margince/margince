@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -51,7 +51,7 @@ func TestACaptureConcernNamesTheConditionAndTheMailbox(t *testing.T) {
 		t.Fatalf("capture_health count = %v, want 2", out.Counts.CaptureHealth)
 	}
 	first := (*out.CaptureHealth)[0]
-	if first.Source != crmcontracts.AttentionItemSource("capture_health") {
+	if first.Source != briefapi.AttentionItemSource("capture_health") {
 		t.Errorf("source = %q, want capture_health", first.Source)
 	}
 	if first.Kind == nil || *first.Kind != "reauth_required" {
@@ -97,14 +97,14 @@ func TestTwoUnlabelledConnectionsOfOneProviderAreTwoCauses(t *testing.T) {
 func TestACalendarConnectionIsNeverCalledAMailbox(t *testing.T) {
 	calendar := captureItem(CaptureConcern{ConnectionID: ids.NewV7(), Kind: "reauth_required", Provider: "gcal", Calendar: true})
 	mailbox := captureItem(CaptureConcern{ConnectionID: ids.NewV7(), Kind: "reauth_required", Provider: "gmail"})
-	if calendar.Connection == nil || calendar.Connection.Medium != crmcontracts.AttentionConnectionFactsMediumCalendar {
+	if calendar.Connection == nil || calendar.Connection.Medium != briefapi.AttentionConnectionFactsMediumCalendar {
 		t.Errorf("calendar connection = %+v, want medium calendar", calendar.Connection)
 	}
-	if mailbox.Connection == nil || mailbox.Connection.Medium != crmcontracts.AttentionConnectionFactsMediumMailbox {
+	if mailbox.Connection == nil || mailbox.Connection.Medium != briefapi.AttentionConnectionFactsMediumMailbox {
 		t.Errorf("mail connection = %+v, want medium mailbox", mailbox.Connection)
 	}
 	row := classifySystem(calendar, fixedClock()).item
-	if row.Connection == nil || row.Connection.Medium != crmcontracts.AttentionConnectionFactsMediumCalendar {
+	if row.Connection == nil || row.Connection.Medium != briefapi.AttentionConnectionFactsMediumCalendar {
 		t.Errorf("worklist row connection = %+v, want the attention item's facts carried", row.Connection)
 	}
 }
@@ -118,7 +118,7 @@ func TestARefusedCaptureHealthReadIsNamedAsWithheld(t *testing.T) {
 	if out.CaptureHealth != nil {
 		t.Fatalf("capture_health = %v, want the lane withheld", out.CaptureHealth)
 	}
-	if out.LanesOmitted == nil || !slices.Contains(*out.LanesOmitted, crmcontracts.AttentionLanesOmitted("capture_health")) {
+	if out.LanesOmitted == nil || !slices.Contains(*out.LanesOmitted, briefapi.AttentionLanesOmitted("capture_health")) {
 		t.Fatal("a refused capture_health read was not named in lanes_omitted")
 	}
 }

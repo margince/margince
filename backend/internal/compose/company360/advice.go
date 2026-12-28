@@ -19,7 +19,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -30,7 +31,7 @@ import (
 // kind, its subject, and the records it cites — for every writer of advice
 // on an account, so a dismissal keyed on it holds whichever writer raised
 // the row.
-func SuggestionFingerprint(kind, subject string, evidence []crmcontracts.CompanyBriefEvidence) string {
+func SuggestionFingerprint(kind, subject string, evidence []commonapi.CompanyBriefEvidence) string {
 	return fingerprint(kind, subject, evidence)
 }
 
@@ -55,12 +56,12 @@ func (s *Service) RecogniseScanFindings(r ScanRecogniser) { s.scans = r }
 // simply has no rule rows in it.
 func (s *Service) UndismissedAdvice(
 	ctx context.Context, companyID ids.CompanyID,
-) ([]crmcontracts.Company360Suggestion, error) {
+) ([]companiesapi.Company360Suggestion, error) {
 	if _, err := actingUser(ctx); err != nil {
 		return nil, err
 	}
 	now := s.now().UTC()
-	var kept []crmcontracts.Company360Suggestion
+	var kept []companiesapi.Company360Suggestion
 	// The object half before the row half, because EnsureVisible answers only
 	// WHICH companies: under row_scope=all it admits every row, so a seat with
 	// no company grant would be handed the account's display name and lifecycle
@@ -103,12 +104,12 @@ func (s *Service) UndismissedAdvice(
 // gap was invisible: the protection was the call site's rather than the read's,
 // and a second call site would not have inherited it.
 func (s *Service) KeepUndismissed(
-	ctx context.Context, companyID ids.CompanyID, found []crmcontracts.Company360Suggestion,
-) ([]crmcontracts.Company360Suggestion, error) {
+	ctx context.Context, companyID ids.CompanyID, found []companiesapi.Company360Suggestion,
+) ([]companiesapi.Company360Suggestion, error) {
 	if _, err := actingUser(ctx); err != nil {
 		return nil, err
 	}
-	var kept []crmcontracts.Company360Suggestion
+	var kept []companiesapi.Company360Suggestion
 	err := database.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		if err := auth.EnsureVisible(ctx, tx, "company", companyID.UUID); err != nil {
 			return err

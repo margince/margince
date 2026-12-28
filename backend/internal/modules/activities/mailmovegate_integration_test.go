@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -73,7 +73,7 @@ func TestAMailsMoveReadsOnlyTheThreadTheReaderMayRead(t *testing.T) {
 	m.limit(t, unreadable)
 	received := m.mail(t, "inbound", thread(), 0)
 
-	var moves map[ids.UUID]crmcontracts.EmailSummaryMove
+	var moves map[ids.UUID]commonapi.EmailSummaryMove
 	reader := e.asSeat(e.rep)
 	if err := database.BindTo(e.pool, ids.From[ids.WorkspaceKind](e.ws)).Tx(reader, func(tx pgx.Tx) error {
 		var err error
@@ -85,13 +85,13 @@ func TestAMailsMoveReadsOnlyTheThreadTheReaderMayRead(t *testing.T) {
 	for _, want := range []struct {
 		name string
 		id   ids.UUID
-		move crmcontracts.EmailSummaryMove
+		move commonapi.EmailSummaryMove
 	}{
-		{"the answered mail", answered, crmcontracts.EmailSummaryMoveNone},
-		{"the mail whose reply is limited", repliedOutOfSight, crmcontracts.EmailSummaryMoveWaitingForThem},
+		{"the answered mail", answered, commonapi.EmailSummaryMoveNone},
+		{"the mail whose reply is limited", repliedOutOfSight, commonapi.EmailSummaryMoveWaitingForThem},
 		// A received mail shaped like the unreadable one has a move, so the limit
 		// alone takes the unreadable one's away.
-		{"the received mail the reader may read", received, crmcontracts.EmailSummaryMoveNeedsReply},
+		{"the received mail the reader may read", received, commonapi.EmailSummaryMoveNeedsReply},
 	} {
 		if got, ok := moves[want.id]; !ok || got != want.move {
 			t.Errorf("%s: move %q (has one %v), want %q", want.name, got, ok, want.move)

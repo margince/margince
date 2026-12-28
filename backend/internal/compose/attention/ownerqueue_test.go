@@ -19,7 +19,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -131,10 +131,10 @@ func TestBothNarrowingPassesKeepTheSameWaitingRow(t *testing.T) {
 	// The row as it stands AFTER the absorption: the lane resolved theRep, and
 	// the deal it absorbed is owned by somebody else.
 	absorbed := ranked{
-		item: crmcontracts.WorklistItem{
+		item: briefapi.WorklistItem{
 			Id:     "wait-1",
 			Source: sourceWaiting,
-			Deal:   &crmcontracts.WorklistDealFacts{OwnerId: &alice},
+			Deal:   &briefapi.WorklistDealFacts{OwnerId: &alice},
 		},
 		ownerRef: ownedBy(theRep),
 	}

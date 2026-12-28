@@ -19,7 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -89,7 +89,7 @@ func endingRequests(t *testing.T, e *revocationEnv, ender *requestEnder) context
 func postInvite(ctx context.Context, h Handlers, email string) *httptest.ResponseRecorder {
 	rec := httptest.NewRecorder()
 	body := `{"email":"` + email + `","display_name":"New Member","role":"rep"}`
-	h.InviteUser(rec, httptest.NewRequest(http.MethodPost, "/v1/users", strings.NewReader(body)).WithContext(ctx), crmcontracts.InviteUserParams{})
+	h.InviteUser(rec, httptest.NewRequest(http.MethodPost, "/v1/users", strings.NewReader(body)).WithContext(ctx), identityapi.InviteUserParams{})
 	return rec
 }
 
@@ -106,9 +106,9 @@ func membersAt(t *testing.T, e *revocationEnv, email string) []ids.UUID {
 	return found
 }
 
-func answeredMember(t *testing.T, rec *httptest.ResponseRecorder) crmcontracts.User {
+func answeredMember(t *testing.T, rec *httptest.ResponseRecorder) identityapi.User {
 	t.Helper()
-	var member crmcontracts.User
+	var member identityapi.User
 	if err := json.Unmarshal(rec.Body.Bytes(), &member); err != nil {
 		t.Fatalf("the answer is not a member: %v: %s", err, rec.Body)
 	}
@@ -132,7 +132,7 @@ func TestAnInviteThatCommittedAnswersTheMember(t *testing.T) {
 	if len(created) != 1 || created[0] != ids.UUID(member.Id) {
 		t.Fatalf("the answer names member %s, the roster holds %v", member.Id, created)
 	}
-	if member.Status != crmcontracts.UserStatusInvited {
+	if member.Status != identityapi.UserStatusInvited {
 		t.Errorf("the answered member is %q, want invited", member.Status)
 	}
 }
@@ -192,7 +192,7 @@ func TestAResendThatCommittedAnswersTheMember(t *testing.T) {
 	ctx := endingRequests(t, e, &requestEnder{marker: "INSERT INTO auth_token", atCommit: true})
 
 	rec := httptest.NewRecorder()
-	h.ResendUserInvite(rec, httptest.NewRequest(http.MethodPost, "/", nil).WithContext(ctx), id, crmcontracts.ResendUserInviteParams{})
+	h.ResendUserInvite(rec, httptest.NewRequest(http.MethodPost, "/", nil).WithContext(ctx), id, identityapi.ResendUserInviteParams{})
 	<-sent
 	if rec.Code != http.StatusOK {
 		t.Fatalf("a resend whose link was committed answered %d: %s", rec.Code, rec.Body)

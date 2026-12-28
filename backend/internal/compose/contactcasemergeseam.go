@@ -6,7 +6,7 @@ package compose
 import (
 	"context"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/customfields"
@@ -23,11 +23,11 @@ func contactCaseMergerSeam(db *database.DB) agents.ContactCaseMerger {
 		WithFieldCatalog(customfields.NewService(db.Pool(), nil))}
 }
 
-func (m contactCaseMerger) PreviewContactCaseMerge(ctx context.Context, cmd agents.ContactCaseCommand) (crmcontracts.ContactCaseOutcome, error) {
+func (m contactCaseMerger) PreviewContactCaseMerge(ctx context.Context, cmd agents.ContactCaseCommand) (contactsapi.ContactCaseOutcome, error) {
 	return m.store.PreviewContactCaseMerge(ctx, cmd.ContactID, caseDecisionOf(cmd))
 }
 
-func (m contactCaseMerger) MergeContactCase(ctx context.Context, cmd agents.ContactCaseCommand) (crmcontracts.ContactCaseOutcome, error) {
+func (m contactCaseMerger) MergeContactCase(ctx context.Context, cmd agents.ContactCaseCommand) (contactsapi.ContactCaseOutcome, error) {
 	return m.store.MergeContactCase(ctx, cmd.ContactID, caseDecisionOf(cmd))
 }
 

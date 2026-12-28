@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ClipboardList, Globe, Server } from "lucide-react";
 import type { ReactNode } from "react";
 import { Field, TextInput } from "../../design-system/atoms";
 import { ChoiceList } from "../../design-system/choicelist";
 import { ErrorLine } from "../../design-system/errorline";
+import { ClipboardList, Globe, Server } from "../../design-system/icons";
 import { ProviderMark } from "../../design-system/provider-mark";
 import { useT } from "../../i18n";
 import { needsDeveloper, type WebFormSender } from "./webformkinds";

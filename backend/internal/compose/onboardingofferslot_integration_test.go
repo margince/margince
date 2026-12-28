@@ -19,7 +19,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -53,9 +53,9 @@ func TestAnOfferMadeToOneAdministratorGrantsAnotherNothing(t *testing.T) {
 		contacts: env.Contacts, runtime: ai.NewRunTransparency(env.DB()),
 		brain: &replyBrainStub{response: model.Response{Text: acceptingReply}},
 	}
-	history := []crmcontracts.CompanySiteReadConversationTurn{
-		{Role: crmcontracts.CompanySiteReadConversationTurnRoleUser, Message: offeringQuestion},
-		{Role: crmcontracts.CompanySiteReadConversationTurnRoleAssistant, Message: offeringMessage},
+	history := []companiesapi.CompanySiteReadConversationTurn{
+		{Role: companiesapi.CompanySiteReadConversationTurnRoleUser, Message: offeringQuestion},
+		{Role: companiesapi.CompanySiteReadConversationTurnRoleAssistant, Message: offeringMessage},
 	}
 	recorder := httptest.NewRecorder()
 	engine.messageCompanySiteRead(recorder, offerMessageRequest(other, t, read.ID.String(), "Yes", history), openapi_types.UUID(read.ID))

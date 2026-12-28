@@ -20,7 +20,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
@@ -194,7 +194,7 @@ func TestTheForecastEndpointListsThePeriodsSnapshots(t *testing.T) {
 		)
 		rec := httptest.NewRecorder()
 		handlers.GetForecast(rec, httptest.NewRequest(http.MethodGet, "/v1/forecast", nil).WithContext(e.as()),
-			crmcontracts.GetForecastParams{})
+			reportsapi.GetForecastParams{})
 		if rec.Code != http.StatusOK {
 			t.Fatalf("GET /v1/forecast answered %d: %s", rec.Code, rec.Body)
 		}

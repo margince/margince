@@ -10,8 +10,14 @@ import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { meetingRow } from "../../testing/brief.fixtures";
+import {
+  NEXT_READER,
+  nextReaderSeen,
+  READER,
+  signIn,
+} from "../../testing/seat.testkit";
 import { type WorklistItem, worklistKey } from "./worklist.queries";
-import { MeetingReadyVerb, PreparationNote } from "./worklist.ready";
+import { MeetingReadyVerb, preparationWords } from "./worklist.ready";
 import { WorklistRow } from "./worklist.row";
 
 // "I'm ready" on the reader's own meeting. The press sends the revision the row
@@ -22,28 +28,38 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function draw(item: WorklistItem, status = 200) {
-  const fetch = vi.fn(
-    async () =>
-      new Response(
-        status === 200
-          ? "{}"
-          : '{"title":"Conflict","status":409,"code":"version_skew"}',
-        {
-          status,
-          headers: { "content-type": "application/json" },
-        },
-      ),
+const answersMe = (request: Request) => request.url.endsWith("/v1/me");
+
+let client: QueryClient;
+
+function draw(item: WorklistItem, status = 200, reader = READER) {
+  const fetch = vi.fn(async (request: Request) =>
+    answersMe(request)
+      ? Response.json(reader)
+      : new Response(
+          status === 200
+            ? "{}"
+            : '{"title":"Conflict","status":409,"code":"version_skew"}',
+          {
+            status,
+            headers: { "content-type": "application/json" },
+          },
+        ),
   );
   vi.stubGlobal("fetch", fetch);
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
+  client = signIn(
+    new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+        mutations: { retry: false },
+      },
+    }),
+  );
   render(
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
         <ToastProvider>
-          <WorklistRow item={item} position={1} owner="" />
+          <WorklistRow item={item} owner="" />
           <ToastRegion />
         </ToastProvider>
       </LocaleProvider>
@@ -100,6 +116,28 @@ describe("I'm ready on a meeting the reader still has to prepare", () => {
     });
   });
 
+  it("takes nothing back once another member is signed in", async () => {
+    const user = userEvent.setup();
+    let reader = READER;
+    const fetch = draw(meetingRow("m1", false));
+    fetch.mockImplementation(async (request: Request) =>
+      Response.json(answersMe(request) ? reader : {}),
+    );
+    await user.click(
+      screen.getByRole("button", { name: en["worklist.ready.confirm"] }),
+    );
+    const undo = await screen.findByRole("button", {
+      name: en["worklist.disposition.undo"],
+    });
+    reader = NEXT_READER;
+    await user.click(undo);
+
+    await nextReaderSeen(client);
+    expect(
+      fetch.mock.calls.filter(([request]) => request.method !== "GET"),
+    ).toHaveLength(1);
+  });
+
   it("says the meeting changed and reloads the row when the server refuses an old revision", async () => {
     const user = userEvent.setup();
     const reload = vi.spyOn(QueryClient.prototype, "invalidateQueries");
@@ -139,6 +177,7 @@ describe("an undo that fails", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (request: Request) => {
+        if (answersMe(request)) return Response.json(READER);
         // The row's own read of the signed-in user must not use up a status.
         const status =
           request.method === "GET" ? 200 : (statuses.shift() ?? 500);
@@ -148,17 +187,19 @@ describe("an undo that fails", () => {
         );
       }),
     );
-    const client = new QueryClient({
-      defaultOptions: {
-        queries: { retry: false },
-        mutations: { retry: false },
-      },
-    });
+    const client = signIn(
+      new QueryClient({
+        defaultOptions: {
+          queries: { retry: false },
+          mutations: { retry: false },
+        },
+      }),
+    );
     const page = (item: WorklistItem) => (
       <QueryClientProvider client={client}>
         <LocaleProvider initial="en">
           <ToastProvider>
-            <WorklistRow item={item} position={1} owner="" />
+            <WorklistRow item={item} owner="" />
             <ToastRegion />
           </ToastProvider>
         </LocaleProvider>
@@ -198,19 +239,20 @@ describe("a meeting the reader is ready for", () => {
 });
 
 describe("the readiness parts of a meeting the reader is ready for", () => {
-  it("draw the badge and no button at all", () => {
+  it("say it is ready and draw no button at all", () => {
     const item = meetingRow("m1", true);
     render(
       <QueryClientProvider client={new QueryClient()}>
         <LocaleProvider initial="en">
           <MeetingReadyVerb item={item} />
-          <PreparationNote item={item} />
         </LocaleProvider>
       </QueryClientProvider>,
     );
 
     expect(screen.queryByRole("button")).toBeNull();
-    expect(screen.getByText(en["worklist.ready.badge"])).toBeTruthy();
+    expect(preparationWords(item, (key) => en[key])).toBe(
+      en["worklist.ready.badge"],
+    );
   });
 });
 

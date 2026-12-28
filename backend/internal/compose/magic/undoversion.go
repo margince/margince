@@ -18,7 +18,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -37,19 +37,19 @@ var versionQueries = map[string]string{
 // is not undoable carries none: there is nothing to send it with. A record the
 // read cannot find turns the answer into a refusal rather than an offer the
 // write would refuse.
-func attachVersion(ctx context.Context, tx pgx.Tx, undo *crmcontracts.MagicUndo, entityType string, id ids.UUID) error {
+func attachVersion(ctx context.Context, tx pgx.Tx, undo *commonapi.MagicUndo, entityType string, id ids.UUID) error {
 	if undo == nil || !undo.Undoable {
 		return nil
 	}
 	q, ok := versionQueries[entityType]
 	if !ok {
-		*undo = *refusedUndo(unwiredUndoReason)
+		*undo = *unwiredUndo()
 		return nil
 	}
 	var version int64
 	if err := tx.QueryRow(ctx, q, id).Scan(&version); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			*undo = *refusedUndo(unwiredUndoReason)
+			*undo = *unwiredUndo()
 			return nil
 		}
 		return fmt.Errorf("read the version an undo is sent with: %w", err)

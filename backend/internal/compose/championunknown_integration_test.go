@@ -19,7 +19,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -42,7 +42,7 @@ func newChampionStage(t *testing.T, e *integration.Env) championStage {
 func importedQuietDeal(t *testing.T, e *integration.Env, at championStage, name string, company ids.UUID) ids.UUID {
 	t.Helper()
 	system, companyID := "mirror:hubspot", openapi_types.UUID(company)
-	raw, err := json.Marshal(crmcontracts.CreateDealRequest{
+	raw, err := json.Marshal(dealsapi.CreateDealRequest{
 		Name: name, PipelineId: openapi_types.UUID(at.pipeline.UUID), StageId: openapi_types.UUID(at.stage.UUID),
 		Source: "import", SourceSystem: &system, CompanyId: &companyID,
 	})
@@ -51,7 +51,7 @@ func importedQuietDeal(t *testing.T, e *integration.Env, at championStage, name 
 	}
 	status, id := serveCreate(e.As(e.AdminUser, nil, importerPerms()), t, "/v1/deals", raw,
 		func(w http.ResponseWriter, r *http.Request) {
-			deals.NewHandlers(e.DB(), DealsInstallation()).CreateDeal(w, r, crmcontracts.CreateDealParams{})
+			deals.NewHandlers(e.DB(), DealsInstallation()).CreateDeal(w, r, dealsapi.CreateDealParams{})
 		})
 	if status != http.StatusCreated {
 		t.Fatalf("importing %q answered %d, want 201", name, status)

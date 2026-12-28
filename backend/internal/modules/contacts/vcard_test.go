@@ -15,7 +15,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 type vcardCase struct {
@@ -91,7 +91,7 @@ func TestParseVCardsReadsTheCardsExportersWrite(t *testing.T) {
 			card: "BEGIN:VCARD\nFN:Postal Contact\nADR;TYPE=WORK:;;Hauptstr. 1;Berlin;;10115;Germany\nEND:VCARD\n",
 			want: VCardEntry{
 				FullName: "Postal Contact", Address: "Hauptstr. 1, Berlin, 10115, Germany",
-				PostalAddress: crmcontracts.Address{Line1: new("Hauptstr. 1"), City: new("Berlin"), PostalCode: new("10115"), Country: new("DE")},
+				PostalAddress: commonapi.Address{Line1: new("Hauptstr. 1"), City: new("Berlin"), PostalCode: new("10115"), Country: new("DE")},
 			},
 		},
 		{
@@ -99,7 +99,7 @@ func TestParseVCardsReadsTheCardsExportersWrite(t *testing.T) {
 			card: "BEGIN:VCARD\nFN:Postal Contact\nADR:PO Box 7;Building C;Hauptstr. 1;Berlin;;10115;Germany\nEND:VCARD\n",
 			want: VCardEntry{
 				FullName: "Postal Contact", Address: "PO Box 7, Building C, Hauptstr. 1, Berlin, 10115, Germany",
-				PostalAddress: crmcontracts.Address{
+				PostalAddress: commonapi.Address{
 					Line1: new("Hauptstr. 1"), Line2: new("PO Box 7, Building C"),
 					City: new("Berlin"), PostalCode: new("10115"), Country: new("DE"),
 				},
@@ -112,7 +112,7 @@ func TestParseVCardsReadsTheCardsExportersWrite(t *testing.T) {
 				"ADR;TYPE=WORK:;;Late Road 4;Latetown;;44444;\nEND:VCARD\n",
 			want: VCardEntry{
 				FullName: "Many Addresses", Address: "Pref Road 3, Preftown, 33333",
-				PostalAddress: crmcontracts.Address{Line1: new("Pref Road 3"), City: new("Preftown"), PostalCode: new("33333")},
+				PostalAddress: commonapi.Address{Line1: new("Pref Road 3"), City: new("Preftown"), PostalCode: new("33333")},
 			},
 		},
 		{
@@ -121,7 +121,7 @@ func TestParseVCardsReadsTheCardsExportersWrite(t *testing.T) {
 				"ADR;TYPE=WORK:;;Work Road 2;Worktown;;22222;\nADR;TYPE=WORK:;;Late Road 4;Latetown;;44444;\nEND:VCARD\n",
 			want: VCardEntry{
 				FullName: "Two Addresses", Address: "Work Road 2, Worktown, 22222",
-				PostalAddress: crmcontracts.Address{Line1: new("Work Road 2"), City: new("Worktown"), PostalCode: new("22222")},
+				PostalAddress: commonapi.Address{Line1: new("Work Road 2"), City: new("Worktown"), PostalCode: new("22222")},
 			},
 		},
 		{
@@ -129,7 +129,7 @@ func TestParseVCardsReadsTheCardsExportersWrite(t *testing.T) {
 			card: "BEGIN:VCARD\nFN:Plain Addresses\nADR:;;First Road 1;Firsttown;;11111;\nADR:;;Second Road 2;Secondtown;;22222;\nEND:VCARD\n",
 			want: VCardEntry{
 				FullName: "Plain Addresses", Address: "First Road 1, Firsttown, 11111",
-				PostalAddress: crmcontracts.Address{Line1: new("First Road 1"), City: new("Firsttown"), PostalCode: new("11111")},
+				PostalAddress: commonapi.Address{Line1: new("First Road 1"), City: new("Firsttown"), PostalCode: new("11111")},
 			},
 		},
 		{
@@ -137,7 +137,7 @@ func TestParseVCardsReadsTheCardsExportersWrite(t *testing.T) {
 			card: "BEGIN:VCARD\nFN:Postal Contact\nADR:;;Main St 1;Springfield;;12345;Freedonia\nEND:VCARD\n",
 			want: VCardEntry{
 				FullName: "Postal Contact", Address: "Main St 1, Springfield, 12345, Freedonia",
-				PostalAddress: crmcontracts.Address{Line1: new("Main St 1"), Line2: new("Freedonia"), City: new("Springfield"), PostalCode: new("12345")},
+				PostalAddress: commonapi.Address{Line1: new("Main St 1"), Line2: new("Freedonia"), City: new("Springfield"), PostalCode: new("12345")},
 			},
 		},
 		{
@@ -168,7 +168,7 @@ func TestParseVCardsReadsLegacyCharsetsAndRefusesWhatItCannotRead(t *testing.T) 
 				"ADR;CHARSET=ISO-8859-1;ENCODING=QUOTED-PRINTABLE:;;Stra=DFe 1;M=FCnchen;;80331;Deutschland\nEND:VCARD\n",
 			want: VCardEntry{
 				FullName: "Jürgen Müller", Address: "Straße 1, München, 80331, Deutschland",
-				PostalAddress: crmcontracts.Address{Line1: new("Straße 1"), City: new("München"), PostalCode: new("80331"), Country: new("DE")},
+				PostalAddress: commonapi.Address{Line1: new("Straße 1"), City: new("München"), PostalCode: new("80331"), Country: new("DE")},
 			},
 		},
 		{

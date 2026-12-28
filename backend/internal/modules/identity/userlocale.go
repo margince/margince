@@ -23,7 +23,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -89,7 +90,7 @@ func (s *Service) SaveMyLocale(ctx context.Context, locale string) (Seat, error)
 			return err
 		}
 		return storekit.EmitEvent(ctx, tx, auditID, human,
-			crmcontracts.PublicEventUserLocaleChanged{Locale: locale})
+			eventsapi.PublicEventUserLocaleChanged{Locale: locale})
 	})
 	if err != nil {
 		return Seat{}, fmt.Errorf("identity: saving the caller's display language: %w", err)
@@ -131,11 +132,11 @@ func localeImage(locale *string) map[string]*string {
 // Nil when they never chose. The contract says absent means "follows their
 // browser", so sending "" instead would tell a client that somebody made a
 // choice whose value is the empty string.
-func contractLocale(locale string) *crmcontracts.UserLocale {
+func contractLocale(locale string) *identityapi.UserLocale {
 	if locale == "" {
 		return nil
 	}
-	out := crmcontracts.UserLocale(locale)
+	out := identityapi.UserLocale(locale)
 	return &out
 }
 

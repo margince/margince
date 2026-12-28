@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -21,9 +21,9 @@ import (
 func readerThat(run func(context.Context, pgx.Tx) error) metricSpec {
 	return metricSpec{
 		definition: reportingMetrics[0].definition,
-		read: func(ctx context.Context, tx pgx.Tx, _ crmcontracts.ReportingContext, _ crmcontracts.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, crmcontracts.ReportingCoverage, error) {
+		read: func(ctx context.Context, tx pgx.Tx, _ commonapi.ReportingContext, _ commonapi.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, commonapi.ReportingCoverage, error) {
 			if err := run(ctx, tx); err != nil {
-				return nil, crmcontracts.ReportingCoverage{}, err
+				return nil, commonapi.ReportingCoverage{}, err
 			}
 			return nil, reportingGap("unsupported", "read"), nil
 		},
@@ -46,14 +46,14 @@ func TestAFailedMetricQueryLeavesTheOtherMetricsReadable(t *testing.T) {
 	})
 
 	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
-		_, coverage, err := metricEvaluator{}.readIsolated(ctx, tx, failing, crmcontracts.ReportingContext{}, crmcontracts.ReportingFramework{})
+		_, coverage, err := metricEvaluator{}.readIsolated(ctx, tx, failing, commonapi.ReportingContext{}, commonapi.ReportingFramework{})
 		if err != nil {
 			t.Fatalf("a failing query failed the evaluation: %v", err)
 		}
 		if coverage.Status != reportingFailed || coverage.Reason == nil || *coverage.Reason == "" {
 			t.Errorf("coverage = %+v, want failed with a reason", coverage)
 		}
-		_, coverage, err = metricEvaluator{}.readIsolated(ctx, tx, healthy, crmcontracts.ReportingContext{}, crmcontracts.ReportingFramework{})
+		_, coverage, err = metricEvaluator{}.readIsolated(ctx, tx, healthy, commonapi.ReportingContext{}, commonapi.ReportingFramework{})
 		if err != nil {
 			t.Fatalf("the metric after a failed one could not read: %v", err)
 		}
@@ -75,7 +75,7 @@ func TestARefusedMetricStillFailsTheEvaluation(t *testing.T) {
 	refused := readerThat(func(context.Context, pgx.Tx) error { return apperrors.ErrPermissionDenied })
 
 	err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
-		_, _, err := metricEvaluator{}.readIsolated(ctx, tx, refused, crmcontracts.ReportingContext{}, crmcontracts.ReportingFramework{})
+		_, _, err := metricEvaluator{}.readIsolated(ctx, tx, refused, commonapi.ReportingContext{}, commonapi.ReportingFramework{})
 		return err
 	})
 	if !errors.Is(err, apperrors.ErrPermissionDenied) {

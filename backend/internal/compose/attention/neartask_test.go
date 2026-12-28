@@ -10,7 +10,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -32,16 +33,16 @@ func TestANearTaskStandsInForItsDealAtRisk(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			deal := ids.NewV7()
-			onDeal := func(i *crmcontracts.AttentionItem) {
-				i.Subject = &crmcontracts.AttentionSubject{Type: subjectDeal, Id: openapi_types.UUID(deal)}
+			onDeal := func(i *briefapi.AttentionItem) {
+				i.Subject = &commonapi.AttentionSubject{Type: subjectDeal, Id: openapi_types.UUID(deal)}
 			}
-			risk := []crmcontracts.AttentionItem{item(deal.String(), "deal_at_risk", onDeal)}
-			task := item(ids.NewV7().String(), "task", onDeal, func(i *crmcontracts.AttentionItem) { i.DueAt = tc.due })
-			day := crmcontracts.Attention{AsOf: rankInstant, Planned: []crmcontracts.AttentionItem{task}, AtRisk: &risk}
+			risk := []briefapi.AttentionItem{item(deal.String(), "deal_at_risk", onDeal)}
+			task := item(ids.NewV7().String(), "task", onDeal, func(i *briefapi.AttentionItem) { i.DueAt = tc.due })
+			day := briefapi.Attention{AsOf: rankInstant, Planned: []briefapi.AttentionItem{task}, AtRisk: &risk}
 
 			got := (&Service{}).worklistFrom(t.Context(), day, "all", "", 50, waitingRead{}, worklistCursor{}, nil)
 
-			sources := map[crmcontracts.WorklistItemSource]int{}
+			sources := map[briefapi.WorklistItemSource]int{}
 			for _, row := range got.Queue {
 				sources[row.Source]++
 			}
@@ -59,13 +60,13 @@ func TestANearTaskStandsInForItsDealAtRisk(t *testing.T) {
 // said, so the reader still learns the deal is drifting.
 func TestTheNearTaskCarriesTheDealsGrounds(t *testing.T) {
 	deal := ids.NewV7()
-	subject := &crmcontracts.AttentionSubject{Type: subjectDeal, Id: openapi_types.UUID(deal)}
-	risk := ranked{item: crmcontracts.WorklistItem{
+	subject := &commonapi.AttentionSubject{Type: subjectDeal, Id: openapi_types.UUID(deal)}
+	risk := ranked{item: briefapi.WorklistItem{
 		Id: deal.String(), Source: sourceAtRisk, Subject: subject,
-		Because: []crmcontracts.WorklistReason{reason(crmcontracts.WorklistReasonKindQuietDays, nil)},
+		Because: []briefapi.WorklistReason{reason(briefapi.WorklistReasonKindQuietDays, nil)},
 	}}
 	due := rankInstant.AddDate(0, 0, 2)
-	task := classifyTask(crmcontracts.AttentionItem{Id: "t", Source: "task", Subject: subject, DueAt: &due}, rankInstant)
+	task := classifyTask(briefapi.AttentionItem{Id: "t", Source: "task", Subject: subject, DueAt: &due}, rankInstant)
 
 	rows := dropDealsAlreadyInHand([]ranked{risk, task}, rankInstant, nil)
 
@@ -73,7 +74,7 @@ func TestTheNearTaskCarriesTheDealsGrounds(t *testing.T) {
 		t.Fatalf("rows = %+v, want the task alone", rows)
 	}
 	for _, because := range rows[0].item.Because {
-		if because.Kind == crmcontracts.WorklistReasonKindQuietDays {
+		if because.Kind == briefapi.WorklistReasonKindQuietDays {
 			return
 		}
 	}

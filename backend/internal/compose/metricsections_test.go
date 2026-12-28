@@ -10,26 +10,27 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/commissions"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func sectionFact(metric crmcontracts.ReportingMetricID, group, label string, value float64) reporting.Fact {
-	return reporting.Fact{Metric: metric, ContextID: reportingInterval, GroupKey: group, GroupLabel: label, Row: crmcontracts.ReportingEvidenceRow{Value: &value}}
+func sectionFact(metric commonapi.ReportingMetricID, group, label string, value float64) reporting.Fact {
+	return reporting.Fact{Metric: metric, ContextID: reportingInterval, GroupKey: group, GroupLabel: label, Row: reportsapi.ReportingEvidenceRow{Value: &value}}
 }
 
 func TestABreakdownSplitsAReadingIntoItsGroupsLargestFirst(t *testing.T) {
-	frame := crmcontracts.ReportingContext{Interval: crmcontracts.ReportingWindow{StartAt: time.Date(2026, 5, 1, 0, 0, 0, 0, time.UTC), EndAt: time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)}}
-	out := &reporting.Evaluation{Result: crmcontracts.ReportingEvaluation{Context: frame}, Facts: []reporting.Fact{
+	frame := commonapi.ReportingContext{Interval: commonapi.ReportingWindow{StartAt: time.Date(2026, 5, 1, 0, 0, 0, 0, time.UTC), EndAt: time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)}}
+	out := &reporting.Evaluation{Result: commonapi.ReportingEvaluation{Context: frame}, Facts: []reporting.Fact{
 		sectionFact(reportingLeadsCreated, "origin:event", "Event", 1),
 		sectionFact(reportingLeadsCreated, "origin:website", "Website", 1),
 		sectionFact(reportingLeadsCreated, "origin:website", "Website", 1),
 		sectionFact(reportingLeadStatusMoves, "status:engaged", "Engaged", 1),
 	}}
-	metric := crmcontracts.ReportingMetric{Id: reportingLeadsCreated, Evidence: crmcontracts.ReportingEvidenceRef{Metric: reportingLeadsCreated, ContextId: reportingInterval}}
-	chart := reportingBreakdownChart(out, crmcontracts.ReportingChart{Kind: reportingBreakdown, Metric: reportingLeadsCreated}, metric)
+	metric := commonapi.ReportingMetric{Id: reportingLeadsCreated, Evidence: commonapi.ReportingEvidenceRef{Metric: reportingLeadsCreated, ContextId: reportingInterval}}
+	chart := reportingBreakdownChart(out, commonapi.ReportingChart{Kind: reportingBreakdown, Metric: reportingLeadsCreated}, metric)
 	if len(chart.Points) != 2 {
 		t.Fatalf("two origins, and the other metric's fact belongs to neither: %+v", chart.Points)
 	}
@@ -45,14 +46,14 @@ func TestAShareReportsTheQualifyingCountOverEveryFactRead(t *testing.T) {
 		sectionFact(reportingLeadsPromoted, "", "", 0),
 		sectionFact(reportingLeadsPromoted, "", "", 0),
 	}
-	metric := projectReportingMetric(crmcontracts.ReportingMetricDefinition{Id: reportingLeadsPromoted, TemporalBasis: reportingEventPeriod, Unit: reportingCountUnit}, crmcontracts.ReportingContext{}, facts, crmcontracts.ReportingCoverage{Status: "ok"})
+	metric := projectReportingMetric(commonapi.ReportingMetricDefinition{Id: reportingLeadsPromoted, TemporalBasis: reportingEventPeriod, Unit: reportingCountUnit}, commonapi.ReportingContext{}, facts, commonapi.ReportingCoverage{Status: "ok"})
 	if metric.Value == nil || *metric.Value != 1 || metric.Numerator == nil || *metric.Numerator != 1 || metric.Denominator == nil || *metric.Denominator != 3 {
 		t.Fatalf("one of three leads qualified: %+v", metric)
 	}
 }
 
 func TestACommissionWithoutAUsableRateCountsWithoutAValue(t *testing.T) {
-	frame := crmcontracts.ReportingContext{Currency: "EUR"}
+	frame := commonapi.ReportingContext{Currency: "EUR"}
 	credit := commissionCredit{entry: ids.NewV7(), deal: "Deal", groupKey: "partner:hidden", groupLabel: "Partner"}
 	base := commissions.Accrual{ID: credit.entry, DealID: ids.NewV7(), AmountMinor: 2000, Currency: "EUR", AccruedAt: time.Date(2026, 6, 2, 0, 0, 0, 0, time.UTC)}
 	same, err := commissionFact(frame, base, credit)

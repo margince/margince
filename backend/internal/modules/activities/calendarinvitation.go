@@ -20,7 +20,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -50,41 +52,20 @@ const mailOccurrenceSQL = `(CASE WHEN a.calendar_event->>'occurrence' ~ '^[0-9]{
 	THEN to_char(to_date(a.calendar_event->>'occurrence', 'YYYYMMDD'), 'YYYY-MM-DD') || 'T00:00:00Z'
 	ELSE coalesce(a.calendar_event->>'occurrence', '') END)`
 
-func invitationColleagueSenderSQL(ownDomains string) string {
-	return `(a.invitation_sender IS NOT NULL OR ` + ownDomainSenderAtSQL("a", ownDomains) + `)`
-}
-
-// invitationNeverOwedSQL is a calendar invitation no verdict can make owed. A
-// colleague's invitation waits on nobody's written reply. Neither does one
-// whose event has begun by asOf: every meeting it names has begun.
-// Every reader of "owed" applies it, so the History badge and the Worklist agree.
-// A colleague is the seat stamp or a sender at one of ownDomains. The stamp is
-// missing on older mail and on non-seat senders.
-func invitationNeverOwedSQL(asOf, ownDomains string) string {
-	meetingOfUID := `FROM activity_identity ai JOIN activity mt ON mt.id = ai.activity_id
-	        WHERE ai.identity_kind = '` + IdentityKindMeeting + `'
-	          AND ` + mailNamesMeetingSQL("ai.identity_key") + `
-	          AND mt.kind = 'meeting' AND mt.archived_at IS NULL`
-	return `(` + calendarInvitationSQL + ` AND (` + invitationColleagueSenderSQL(ownDomains) + `
-	 OR (a.calendar_uid IS NOT NULL
-	     AND EXISTS (SELECT 1 ` + meetingOfUID + `)
-	     AND NOT EXISTS (SELECT 1 ` + meetingOfUID + ` AND NOT ` + occurredday.BegunSQL("mt", asOf) + `))))`
-}
-
 // openInvitation is one invitation the reader may still answer.
 type openInvitation struct {
 	uid      string
 	meeting  *ids.UUID
-	response crmcontracts.EmailCalendarInvitationResponse
+	response commonapi.EmailCalendarInvitationResponse
 	startsAt *time.Time
 	// precision says how to read startsAt: an all-day event knows only its date.
 	precision *string
 }
 
-func (o openInvitation) wire() crmcontracts.EmailCalendarInvitation {
-	out := crmcontracts.EmailCalendarInvitation{Response: o.response, StartsAt: o.startsAt}
+func (o openInvitation) wire() commonapi.EmailCalendarInvitation {
+	out := commonapi.EmailCalendarInvitation{Response: o.response, StartsAt: o.startsAt}
 	if o.precision != nil {
-		precision := crmcontracts.OccurredPrecision(*o.precision)
+		precision := commonapi.OccurredPrecision(*o.precision)
 		out.StartsPrecision = &precision
 	}
 	return out
@@ -92,10 +73,10 @@ func (o openInvitation) wire() crmcontracts.EmailCalendarInvitation {
 
 // mark says on a row that it asks the reader for an RSVP. That is its move, so
 // it owes no written reply.
-func (o openInvitation) mark(summary *crmcontracts.EmailSummary) {
+func (o openInvitation) mark(summary *commonapi.EmailSummary) {
 	invitation := o.wire()
 	summary.CalendarInvitation = &invitation
-	summary.Move = crmcontracts.EmailSummaryMoveNone
+	summary.Move = commonapi.EmailSummaryMoveNone
 }
 
 // openInvitationsTx reads which of these messages are invitations this reader
@@ -144,9 +125,9 @@ func openInvitationsTx(
 		if err := rows.Scan(&id, &found.uid, &found.meeting, &found.startsAt, &found.precision, &response); err != nil {
 			return nil, fmt.Errorf("activities: reading which messages are open invitations: %w", err)
 		}
-		found.response = crmcontracts.EmailCalendarInvitationResponseNeedsAction
+		found.response = commonapi.EmailCalendarInvitationResponseNeedsAction
 		if response != nil {
-			found.response = crmcontracts.EmailCalendarInvitationResponse(*response)
+			found.response = commonapi.EmailCalendarInvitationResponse(*response)
 		}
 		out[id] = found
 	}
@@ -156,7 +137,7 @@ func openInvitationsTx(
 // withCalendarInvitations marks the page's readable emails that are open
 // invitations to the reader. Only a row the projection already calls a
 // calendar mail can be one, so a page without such a row reads nothing more.
-func withCalendarInvitations(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activity, asOf time.Time) error {
+func withCalendarInvitations(ctx context.Context, tx pgx.Tx, page []commonapi.Activity, asOf time.Time) error {
 	calendarMail := calendarMailOf(page)
 	if len(calendarMail) == 0 {
 		return nil
@@ -175,11 +156,11 @@ func withCalendarInvitations(ctx context.Context, tx pgx.Tx, page []crmcontracts
 }
 
 // calendarMailOf is the page's email rows the projection calls calendar mail.
-func calendarMailOf(page []crmcontracts.Activity) []ids.UUID {
+func calendarMailOf(page []commonapi.Activity) []ids.UUID {
 	var out []ids.UUID
 	for i := range page {
 		kind := page[i].AutomaticKind
-		if page[i].EmailSummary != nil && kind != nil && *kind == crmcontracts.ActivityAutomaticKindCalendar {
+		if page[i].EmailSummary != nil && kind != nil && *kind == commonapi.ActivityAutomaticKindCalendar {
 			out = append(out, ids.UUID(page[i].Id))
 		}
 	}
@@ -214,14 +195,14 @@ func eventMissingAsRefusal(err error) error {
 // no row lock is held across the network. The second re-reads the invitation,
 // and a message that stopped being one in between records nothing.
 func (s *Store) AnswerCalendarInvitation(
-	ctx context.Context, id ids.ActivityID, response crmcontracts.AnswerCalendarInvitationRequestResponse,
-) (crmcontracts.EmailCalendarInvitation, error) {
+	ctx context.Context, id ids.ActivityID, response activitiesapi.AnswerCalendarInvitationRequestResponse,
+) (commonapi.EmailCalendarInvitation, error) {
 	reader := readerOrNobody(ctx)
 	if reader.IsZero() || s.calendar == nil {
-		return crmcontracts.EmailCalendarInvitation{}, apperrors.ErrPermissionDenied
+		return commonapi.EmailCalendarInvitation{}, apperrors.ErrPermissionDenied
 	}
 	if !response.Valid() {
-		return crmcontracts.EmailCalendarInvitation{}, &values.ParseError{
+		return commonapi.EmailCalendarInvitation{}, &values.ParseError{
 			Field: "response", Code: "unknown_response", Message: "answer accepted, tentative or declined",
 		}
 	}
@@ -231,10 +212,10 @@ func (s *Store) AnswerCalendarInvitation(
 		invitation, err = s.openInvitationTx(ctx, tx, id, reader)
 		return err
 	}); err != nil {
-		return crmcontracts.EmailCalendarInvitation{}, err
+		return commonapi.EmailCalendarInvitation{}, err
 	}
 	if err := s.calendar.Respond(ctx, ids.From[ids.UserKind](reader), invitation.uid, string(response)); err != nil {
-		return crmcontracts.EmailCalendarInvitation{}, eventMissingAsRefusal(unconnectedAsRefusal(err))
+		return commonapi.EmailCalendarInvitation{}, eventMissingAsRefusal(unconnectedAsRefusal(err))
 	}
 	err := s.judgeMessage(ctx, id, func(ctx context.Context, tx pgx.Tx, capturedBy string) error {
 		current, err := s.openInvitationTx(ctx, tx, id, reader)
@@ -246,7 +227,7 @@ func (s *Store) AnswerCalendarInvitation(
 		}
 		return s.writeReaderState(id, stateHandled, nil, "", nil, ensureInboundMessage, nil)(ctx, tx, capturedBy)
 	})
-	invitation.response = crmcontracts.EmailCalendarInvitationResponse(response)
+	invitation.response = commonapi.EmailCalendarInvitationResponse(response)
 	return invitation.wire(), err
 }
 
@@ -267,7 +248,7 @@ func (s *Store) openInvitationTx(ctx context.Context, tx pgx.Tx, id ids.Activity
 // audit row and the announcement beside it.
 func recordInvitationAnswerTx(
 	ctx context.Context, tx pgx.Tx, id ids.ActivityID, invitation openInvitation, reader ids.UUID,
-	response crmcontracts.AnswerCalendarInvitationRequestResponse,
+	response activitiesapi.AnswerCalendarInvitationRequestResponse,
 ) error {
 	if invitation.meeting != nil {
 		if err := storekit.LockMeetingAttendeeWrites(ctx, tx, *invitation.meeting); err != nil {
@@ -284,8 +265,8 @@ func recordInvitationAnswerTx(
 	if err != nil {
 		return err
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventActivityInvitationAnswered{
+	return storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventActivityInvitationAnswered{
 		ActivityId: openapi_types.UUID(id.UUID),
-		Response:   crmcontracts.PublicEventActivityInvitationAnsweredResponse(response),
+		Response:   eventsapi.PublicEventActivityInvitationAnsweredResponse(response),
 	})
 }

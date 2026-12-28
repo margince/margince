@@ -40,7 +40,7 @@ func TestEveryRecordGradedUnderTodaysRuleSaysWhatItsRowsSay(t *testing.T) {
 	}
 	held := 0
 	for _, rec := range records {
-		if rec.Kind == KindDecision || olderRule[RecordKey(rec)] || hasLegacyRow(rec) {
+		if !rec.completion() || olderRule[RecordKey(rec)] || hasLegacyRow(rec) {
 			continue
 		}
 		held++

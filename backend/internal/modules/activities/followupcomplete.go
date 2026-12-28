@@ -18,7 +18,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -32,20 +32,6 @@ import (
 // shape, the version-skew handling and what "system-minted" means.
 func (s *Store) CompleteOpenSystemTasksForLead(ctx context.Context, leadID ids.LeadID) (int, error) {
 	return s.completeOpenSystemTasksLinkedBy(ctx, leadLinkColumn, leadID.UUID)
-}
-
-// CompleteFollowUpsTouchingLead completes tasks that a new lead activity
-// answers. A qualify task stays open until qualification or disqualification.
-func (s *Store) CompleteFollowUpsTouchingLead(ctx context.Context, leadID ids.LeadID) (int, error) {
-	var args []any
-	arg := func(v any) int { args = append(args, v); return len(args) }
-	where := storekit.SQLf(`EXISTS (SELECT 1 FROM activity_link l
-			WHERE l.activity_id = a.id AND l.%s = $%d)
-			AND a.source_system IS DISTINCT FROM $%d`,
-		leadLinkColumn, arg(leadID.UUID), arg(provenance.LeadRepliedSource))
-	// A new touch does not prove that a specific accepted inquiry was handled.
-	where += " AND NOT " + provenance.WebsiteInquiryTaskSQL("a")
-	return s.completeOpenSystemTasks(ctx, where, arg, &args)
 }
 
 // CompleteOpenSystemTasksForContact is CompleteOpenSystemTasksForLead's
@@ -307,7 +293,7 @@ func selectSystemTasks(
 		  AND a.is_done = $%d AND a.archived_at IS NULL
 		ORDER BY a.id FOR UPDATE OF a`,
 		where,
-		arg(string(crmcontracts.ActivityKindTask)), systemWorkSQL("a", fmt.Sprintf("$%d", arg(systemTaskSources))),
+		arg(string(commonapi.ActivityKindTask)), systemWorkSQL("a", fmt.Sprintf("$%d", arg(systemTaskSources))),
 		systemCapturedSQL("a", fmt.Sprintf("$%d", arg(systemCapturedBy)), fmt.Sprintf("$%d", arg(systemCapturedByPattern))), arg(done))
 	rows, err := tx.Query(ctx, query, (*args)...)
 	if err != nil {

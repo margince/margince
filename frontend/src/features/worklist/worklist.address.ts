@@ -91,7 +91,6 @@ export function useWorklistAddress(
   const [localOwner, setLocalOwner] = useState(
     opensOn && isUuid(opensOn) ? opensOn : "",
   );
-  const [localSelected, setLocalSelected] = useState("");
   const scopeParam = embedded ? "queue_scope" : "scope";
   const viewParam = embedded ? WORKLIST_VIEW_PARAM : "view";
   const { scope, view, filter, owner } = embedded
@@ -101,15 +100,10 @@ export function useWorklistAddress(
         ...viewAndFilter(params, viewParam),
         owner: localOwner,
       };
-  const selectedId = embedded ? (params.get("selected") ?? "") : localSelected;
   const change = (key: string, value: string) => {
     const next = new Map(currentParams());
     if (value) next.set(key, value);
     else next.delete(key);
-    if (key !== "selected") {
-      next.delete("selected");
-      setLocalSelected("");
-    }
     setParams(next);
   };
   // A scope word and a named owner together are refused. So a scope pressed
@@ -118,8 +112,6 @@ export function useWorklistAddress(
     const params = new Map(currentParams());
     params.set(scopeParam, next);
     params.delete("owner");
-    params.delete("selected");
-    setLocalSelected("");
     setLocalOwner("");
     setParams(params);
   };
@@ -129,33 +121,22 @@ export function useWorklistAddress(
   const setView = (next: WorklistView) => {
     const params = new Map(currentParams());
     params.delete("filter");
-    params.delete("selected");
-    setLocalSelected("");
     if (next === DEFAULT_VIEW) params.delete(viewParam);
     else params.set(viewParam, next);
     setParams(params);
   };
   const setOwner = (next: string) => {
     if (embedded) change("owner", next);
-    else {
-      setLocalSelected("");
-      setLocalOwner(next);
-    }
-  };
-  const setSelectedId = (next: string) => {
-    if (embedded) change("selected", next);
-    else setLocalSelected(next);
+    else setLocalOwner(next);
   };
   return {
     scope,
     view,
     filter,
     owner,
-    selectedId,
     setScope,
     setView,
     setFilter,
     setOwner,
-    setSelectedId,
   };
 }

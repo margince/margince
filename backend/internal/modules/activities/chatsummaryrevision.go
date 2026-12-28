@@ -12,7 +12,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -37,69 +38,69 @@ type ChatSummaryRevision struct {
 }
 
 // ReviseChatSummaryTx updates source-derived text while preserving human recap edits.
-func (s *Store) ReviseChatSummaryTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID, in ChatSummaryRevision) (crmcontracts.Activity, error) {
+func (s *Store) ReviseChatSummaryTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID, in ChatSummaryRevision) (commonapi.Activity, error) {
 	if err := auth.RequireSystem(ctx); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	if err := auth.Require(ctx, "activity", principal.ActionUpdate); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	if _, err := storekit.LockRow(ctx, tx, "activity", id.UUID, storekit.IncludeArchived); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	if err := auth.EnsureActivityWritableIn(ctx, tx, id.UUID, false); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	current, err := s.GetActivityTx(ctx, tx, id, storekit.IncludeArchived, CustomColumns{})
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	if !generatedChatSummary(current) {
-		return crmcontracts.Activity{}, apperrors.ErrConflict
+		return commonapi.Activity{}, apperrors.ErrConflict
 	}
 	if current.ArchivedAt != nil {
 		return s.reviseArchivedChatSummaryTx(ctx, tx, id, current, in)
 	}
 	before, metadata, err := s.reviseLiveChatSummaryText(ctx, tx, id, current, in)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	encoded, err := json.Marshal(metadata)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	if _, err := tx.Exec(ctx, `UPDATE activity SET raw=@raw WHERE id=@id`, pgx.StrictNamedArgs{"raw": json.RawMessage(encoded), "id": id}); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	audit, err := storekit.Audit(ctx, tx, "update", "activity", id.UUID, chatSummaryAuditImage(nil, before), chatSummaryAuditImage(nil, metadata))
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
-	if err := storekit.EmitEvent(ctx, tx, audit, id.UUID, crmcontracts.PublicEventActivityUpdated{}); err != nil {
-		return crmcontracts.Activity{}, err
+	if err := storekit.EmitEvent(ctx, tx, audit, id.UUID, eventsapi.PublicEventActivityUpdated{}); err != nil {
+		return commonapi.Activity{}, err
 	}
 	columns, err := s.activityColumnsIn(ctx, tx)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	out, err := readActivityAt(ctx, tx, id, storekit.LiveOnly, s.now())
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	return out, withCustomValuesOf(ctx, tx, columns.cols, &out)
 }
 
-func (s *Store) reviseArchivedChatSummaryTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID, current crmcontracts.Activity, in ChatSummaryRevision) (crmcontracts.Activity, error) {
+func (s *Store) reviseArchivedChatSummaryTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID, current commonapi.Activity, in ChatSummaryRevision) (commonapi.Activity, error) {
 	if !in.Deleted {
 		return current, nil
 	}
 	var before map[string]any
 	if err := tx.QueryRow(ctx, `SELECT raw FROM activity WHERE id=@id`, pgx.StrictNamedArgs{"id": id}).Scan(&before); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	priorText, err := readSystemTextForMutation(ctx, tx, id)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	patch := storekit.NewPatch()
 	patch.Set("subject", current.Subject, in.Subject)
@@ -110,14 +111,14 @@ func (s *Store) reviseArchivedChatSummaryTx(ctx context.Context, tx pgx.Tx, id i
 		return current, nil
 	}
 	if err := patch.ApplyGuardedIn(ctx, tx, "activity", id.UUID, current.Version, storekit.IncludeArchived); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	audit, err := storekit.Audit(ctx, tx, "update", "activity", id.UUID, chatSummaryAuditImage(patch.Before(), before), chatSummaryAuditImage(patch.After(), in.Metadata))
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
-	if err := storekit.EmitEvent(ctx, tx, audit, id.UUID, crmcontracts.PublicEventActivityUpdated{}); err != nil {
-		return crmcontracts.Activity{}, err
+	if err := storekit.EmitEvent(ctx, tx, audit, id.UUID, eventsapi.PublicEventActivityUpdated{}); err != nil {
+		return commonapi.Activity{}, err
 	}
 	return s.GetActivityTx(ctx, tx, id, storekit.IncludeArchived, CustomColumns{})
 }
@@ -136,11 +137,11 @@ func chatSummaryAuditImage(image, metadata map[string]any) map[string]any {
 }
 
 // Arrival-channel normalization keeps the reserved recap namespace intact.
-func generatedChatSummary(current crmcontracts.Activity) bool {
-	return current.Kind == crmcontracts.ActivityKindNote && current.SourceSystem != nil && *current.SourceSystem == provenance.ChatSummarySource
+func generatedChatSummary(current commonapi.Activity) bool {
+	return current.Kind == commonapi.ActivityKindNote && current.SourceSystem != nil && *current.SourceSystem == provenance.ChatSummarySource
 }
 
-func (s *Store) reviseLiveChatSummaryText(ctx context.Context, tx pgx.Tx, id ids.ActivityID, current crmcontracts.Activity, in ChatSummaryRevision) (map[string]any, map[string]any, error) {
+func (s *Store) reviseLiveChatSummaryText(ctx context.Context, tx pgx.Tx, id ids.ActivityID, current commonapi.Activity, in ChatSummaryRevision) (map[string]any, map[string]any, error) {
 	var before map[string]any
 	if err := tx.QueryRow(ctx, `SELECT raw FROM activity WHERE id=@id`, pgx.StrictNamedArgs{"id": id}).Scan(&before); err != nil {
 		return nil, nil, err

@@ -12,7 +12,8 @@ import (
 	"context"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	approvalsapi "github.com/margince/margince/backend/internal/contracts/approvals"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -59,7 +60,7 @@ func (h Handlers) UpdateAutoApplyInstallation(w http.ResponseWriter, r *http.Req
 		httperr.Write(w, r, err)
 		return
 	}
-	var req crmcontracts.AutoApplyInstallation
+	var req approvalsapi.AutoApplyInstallation
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -72,7 +73,7 @@ func (h Handlers) UpdateAutoApplyInstallation(w http.ResponseWriter, r *http.Req
 }
 
 // installationLocks names the boot source that sets the switch, if one does.
-func (h Handlers) installationLocks(ctx context.Context) *[]crmcontracts.SettingLock {
+func (h Handlers) installationLocks(ctx context.Context) *[]commonapi.SettingLock {
 	if h.locks == nil {
 		return nil
 	}
@@ -86,7 +87,7 @@ func (h Handlers) WithSettings(cfg *config.Config) Handlers {
 }
 
 // WithLocks binds what reports the settings a boot source sets.
-func (h Handlers) WithLocks(locks func(ctx context.Context, surface []config.Any) *[]crmcontracts.SettingLock) Handlers {
+func (h Handlers) WithLocks(locks func(ctx context.Context, surface []config.Any) *[]commonapi.SettingLock) Handlers {
 	h.locks = locks
 	return h
 }
@@ -104,7 +105,7 @@ func (h Handlers) UpdateAutonomy(w http.ResponseWriter, r *http.Request) {
 		httperr.Write(w, r, err)
 		return
 	}
-	var req crmcontracts.UpdateAutonomyRequest
+	var req approvalsapi.UpdateAutonomyRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -137,16 +138,16 @@ func (h Handlers) UpdateAutonomy(w http.ResponseWriter, r *http.Request) {
 }
 
 // autonomyWire renders the service's rows onto the contract's shape.
-func autonomyWire(settings []KindAutonomy) crmcontracts.AutonomySettings {
-	data := make([]crmcontracts.KindAutonomy, 0, len(settings))
+func autonomyWire(settings []KindAutonomy) approvalsapi.AutonomySettings {
+	data := make([]approvalsapi.KindAutonomy, 0, len(settings))
 	for _, s := range settings {
-		data = append(data, crmcontracts.KindAutonomy{
+		data = append(data, approvalsapi.KindAutonomy{
 			Kind:           s.Kind,
-			Mode:           crmcontracts.KindAutonomyMode(s.Mode),
+			Mode:           approvalsapi.KindAutonomyMode(s.Mode),
 			ApprovedClean:  s.ApprovedClean,
 			ApprovedEdited: s.ApprovedEdited,
 			Rejected:       s.Rejected,
 		})
 	}
-	return crmcontracts.AutonomySettings{Data: data}
+	return approvalsapi.AutonomySettings{Data: data}
 }

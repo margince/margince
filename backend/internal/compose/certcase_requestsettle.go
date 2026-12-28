@@ -25,7 +25,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
 	"github.com/margince/margince/backend/internal/compose/usableanswer"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -61,8 +61,8 @@ type settleFixtureMessage struct {
 // for an answer off the thread.
 func settleOffThreadKind(kind string) bool {
 	switch kind {
-	case string(crmcontracts.ActivityKindEmail), string(crmcontracts.ActivityKindCall),
-		string(crmcontracts.ActivityKindMeeting):
+	case string(commonapi.ActivityKindEmail), string(commonapi.ActivityKindCall),
+		string(commonapi.ActivityKindMeeting):
 		return true
 	default:
 		return false
@@ -170,7 +170,7 @@ func refuseUnreadableSettleBatch(threads settleFixture) error {
 					"request_settlement/request_settle: conversation %d message %d is off the thread as %q; an answer off the thread is an outbound email, call or meeting after the request",
 					i+1, j+1, m.OffThread)
 			}
-			if m.OffThread == string(crmcontracts.ActivityKindEmail) &&
+			if m.OffThread == string(commonapi.ActivityKindEmail) &&
 				(mailsubject.Normalized(m.Subject) == "" ||
 					mailsubject.Normalized(m.Subject) != mailsubject.Normalized(thread.Messages[0].Subject)) {
 				return fmt.Errorf(

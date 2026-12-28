@@ -10,14 +10,16 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
 
 // GetDealLines answers the deal's lines and the figures they derive.
-func (h Handlers) GetDealLines(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetDealLines(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	out, err := h.store.GetDealLines(r.Context(), pathID[ids.DealKind](id))
 	if err != nil {
 		writeStoreErr(w, r, err)
@@ -27,7 +29,7 @@ func (h Handlers) GetDealLines(w http.ResponseWriter, r *http.Request, id crmcon
 }
 
 // AddDealLine adds a line to the deal at the revision the caller read.
-func (h Handlers) AddDealLine(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) AddDealLine(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	raw, err := io.ReadAll(io.LimitReader(r.Body, maxOfferBody))
 	if err != nil {
 		httperr.Write(w, r, httperr.Validation("body", "unreadable", "request body could not be read"))
@@ -47,7 +49,7 @@ func (h Handlers) AddDealLine(w http.ResponseWriter, r *http.Request, id crmcont
 }
 
 // UpdateDealLine edits one line at the revision the caller read.
-func (h Handlers) UpdateDealLine(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, lineID openapi_types.UUID) {
+func (h Handlers) UpdateDealLine(w http.ResponseWriter, r *http.Request, id commonapi.Id, lineID openapi_types.UUID) {
 	raw, err := io.ReadAll(io.LimitReader(r.Body, maxOfferBody))
 	if err != nil {
 		httperr.Write(w, r, httperr.Validation("body", "unreadable", "request body could not be read"))
@@ -67,7 +69,7 @@ func (h Handlers) UpdateDealLine(w http.ResponseWriter, r *http.Request, id crmc
 }
 
 // RemoveDealLine removes one line at the revision the caller read.
-func (h Handlers) RemoveDealLine(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, lineID openapi_types.UUID, params crmcontracts.RemoveDealLineParams) {
+func (h Handlers) RemoveDealLine(w http.ResponseWriter, r *http.Request, id commonapi.Id, lineID openapi_types.UUID, params dealsapi.RemoveDealLineParams) {
 	out, err := h.store.RemoveDealLine(r.Context(), pathID[ids.DealKind](id), ids.UUID(lineID), params.ExpectedRevision)
 	if err != nil {
 		writeStoreErr(w, r, err)
@@ -77,8 +79,8 @@ func (h Handlers) RemoveDealLine(w http.ResponseWriter, r *http.Request, id crmc
 }
 
 // UseDealEstimate returns the deal to a typed estimate.
-func (h Handlers) UseDealEstimate(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.DealRevisionRequest
+func (h Handlers) UseDealEstimate(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req commonapi.DealRevisionRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -91,12 +93,12 @@ func (h Handlers) UseDealEstimate(w http.ResponseWriter, r *http.Request, id crm
 }
 
 // RefreshOfferFromDeal replaces a draft offer's lines with the deal's.
-func (h Handlers) RefreshOfferFromDeal(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.RefreshOfferFromDealParams) {
+func (h Handlers) RefreshOfferFromDeal(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ offersapi.RefreshOfferFromDealParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
 	}
-	var req crmcontracts.DealRevisionRequest
+	var req commonapi.DealRevisionRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -112,7 +114,7 @@ func (h Handlers) RefreshOfferFromDeal(w http.ResponseWriter, r *http.Request, i
 // here, as an offer line's do.
 func addDealLineInput(raw []byte) (AddDealLineInput, error) {
 	var req struct {
-		crmcontracts.AddDealLineRequest
+		dealsapi.AddDealLineRequest
 		clientSuppliedTotals
 	}
 	if err := datasource.StrictDecode(raw, &req); err != nil {
@@ -144,7 +146,7 @@ func addDealLineInput(raw []byte) (AddDealLineInput, error) {
 // value does: a quantity or price sent as null becomes unknown again.
 func updateDealLineInput(raw []byte) (UpdateDealLineInput, error) {
 	var req struct {
-		crmcontracts.UpdateDealLineRequest
+		dealsapi.UpdateDealLineRequest
 		clientSuppliedTotals
 	}
 	if err := datasource.StrictDecode(raw, &req); err != nil {

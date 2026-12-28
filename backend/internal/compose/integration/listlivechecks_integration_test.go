@@ -15,7 +15,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/collections"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/privacy"
@@ -294,7 +294,7 @@ func TestSinceLastVisitCountsFromTheVisitBefore(t *testing.T) {
 	}
 	// Read before or after its own visit is recorded, the page counts the same.
 	after := f.pulseOf(reader, t)
-	for _, view := range []crmcontracts.List{before, after} {
+	for _, view := range []commonapi.List{before, after} {
 		if view.SinceLastVisit == nil || view.SinceLastVisit.Entered != 2 || view.SinceLastVisit.Left != 1 {
 			t.Fatalf("the pulse = %+v, want two joined and one left", view.SinceLastVisit)
 		}
@@ -308,7 +308,7 @@ func TestSinceLastVisitCountsFromTheVisitBefore(t *testing.T) {
 	}
 }
 
-func (f *liveListFixture) pulseOf(ctx context.Context, t *testing.T) crmcontracts.List {
+func (f *liveListFixture) pulseOf(ctx context.Context, t *testing.T) commonapi.List {
 	t.Helper()
 	view, err := f.store.ListView(ctx, f.list)
 	if err != nil {

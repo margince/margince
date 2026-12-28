@@ -58,14 +58,14 @@ const updateEvent = "PublicEventContractUpdated"
 // cannot see a spelling reports the writer using it as absent.
 //
 // The DECLARED package name is read from the source rather than taken from the
-// directory. They differ here — the directory is `contracts` and the package is
-// `crmcontracts` — so an unaliased import binds `crmcontracts`, and a census
-// built on the directory name hunts a string no file in this tree can produce.
+// directory. They differ here (the directory is `events`, the package
+// `eventsapi`), so an unaliased import binds `eventsapi`. A census built on the
+// directory name hunts a string no file in this tree can produce.
 // That is the fail-short direction again, so the name is derived — by
 // gatekit.DeclaredPackageName, which reads the package clause and is shared
 // with every gate that resolves an unaliased import.
 const (
-	contractsPackage = "github.com/margince/margince/backend/internal/contracts"
+	contractsPackage = "github.com/margince/margince/backend/internal/contracts/events"
 )
 
 // updateEventType is how the event names itself on the wire, and the second way
@@ -184,10 +184,9 @@ func namesLiteral(fn *ast.FuncDecl, want string) bool {
 // has in the file that declares fn — in its signature or its body.
 //
 // A mention, not a composite literal. Under-recognition is the one direction a
-// census must not fail in: a second writer that declared `var updated
-// crmcontracts.PublicEventContractUpdated` and filled it in by assignment, or
-// that took the payload as a parameter, contributes nothing to a literal-only
-// count. The count stays at one, the gate reports PASS, and the duplicate this
+// census must not fail in. Say a second writer declared `var updated
+// eventsapi.PublicEventContractUpdated` and filled it in by assignment, or took
+// the payload as a parameter. It contributes nothing to a literal-only count. The count stays at one, the gate reports PASS, and the duplicate this
 // exists to catch lands unseen.
 //
 // Naming the type is how a function comes to publish it, and there is no way to

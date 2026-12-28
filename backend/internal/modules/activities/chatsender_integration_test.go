@@ -8,7 +8,7 @@ package activities
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -101,7 +101,7 @@ func TestAChatMessageIsWrittenByTheOneContactItIsFiledUnder(t *testing.T) {
 			}
 			continue
 		}
-		if author.Kind != crmcontracts.ActivityAuthorKindContactRecord || author.ContactId == nil ||
+		if author.Kind != commonapi.ActivityAuthorKindContactRecord || author.ContactId == nil ||
 			ids.UUID(*author.ContactId) != *c.want || author.DisplayName == nil || *author.DisplayName != "Daniel Terwersche" {
 			t.Errorf("%s: author = %+v, want Daniel's contact", name, author)
 		}

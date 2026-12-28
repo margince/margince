@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -22,8 +22,8 @@ import (
 // seatBudget.MonthlyTokenBudget) stays on BudgetConfig.MonthlyTokens's strict,
 // fail-closed contract — only observing an already-stored value tolerates the
 // overflow, never authorizing more of it.
-func (s *AdminStore) observed(ctx context.Context) (crmcontracts.AiBudgetSnapshot, RoutingConfig, error) {
-	var budget crmcontracts.AiBudgetSnapshot
+func (s *AdminStore) observed(ctx context.Context) (aiapi.AiBudgetSnapshot, RoutingConfig, error) {
+	var budget aiapi.AiBudgetSnapshot
 	var cfg RoutingConfig
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		var err error
@@ -40,20 +40,20 @@ func (s *AdminStore) observed(ctx context.Context) (crmcontracts.AiBudgetSnapsho
 }
 
 // ReadStatus reports prospective routing separately from observed provider health.
-func (s *AdminStore) ReadStatus(ctx context.Context) (crmcontracts.AiStatus, error) {
+func (s *AdminStore) ReadStatus(ctx context.Context) (aiapi.AiStatus, error) {
 	if err := auth.Require(ctx, "ai_diagnostics", principal.ActionRead); err != nil {
-		return crmcontracts.AiStatus{}, err
+		return aiapi.AiStatus{}, err
 	}
 	if err := auth.Require(ctx, budgetObject, principal.ActionRead); err != nil {
-		return crmcontracts.AiStatus{}, err
+		return aiapi.AiStatus{}, err
 	}
 	budget, cfg, err := s.observed(ctx)
 	if err != nil {
-		return crmcontracts.AiStatus{}, err
+		return aiapi.AiStatus{}, err
 	}
 	deferred, err := s.visibleDeferred(ctx)
 	if err != nil {
-		return crmcontracts.AiStatus{}, err
+		return aiapi.AiStatus{}, err
 	}
 	unused := unusedTiers(cfg)
 	// Keyed bindings are resolved here rather than in the router, because the
@@ -65,11 +65,11 @@ func (s *AdminStore) ReadStatus(ctx context.Context) (crmcontracts.AiStatus, err
 		version = cfg.Revision()
 		overrides, err := config.StoredVal(ctx, s.cfg, TaskOverridesSetting)
 		if err != nil {
-			return crmcontracts.AiStatus{}, err
+			return aiapi.AiStatus{}, err
 		}
 		withTaskOverrides(features, overrides)
 	}
-	return crmcontracts.AiStatus{
+	return aiapi.AiStatus{
 		UnusedTiers: &unused, Budget: budget, ObservedAt: budget.ObservedAt, RoutingVersion: version, TaskContractHash: TaskContractHash,
 		Features: features, DeferredWork: deferred, DeferredWorkCoverage: "durable_builds_and_scans",
 		LanesNeedingAKey: &lanes,
@@ -79,7 +79,7 @@ func (s *AdminStore) ReadStatus(ctx context.Context) (crmcontracts.AiStatus, err
 // withTaskOverrides marks each feature row with the override an admin stored
 // for its task, so the tasks table can say which are custom without a second
 // read.
-func withTaskOverrides(rows []crmcontracts.AiFeatureRoute, overrides TaskOverrides) {
+func withTaskOverrides(rows []aiapi.AiFeatureRoute, overrides TaskOverrides) {
 	for i := range rows {
 		o, ok := overrides[Task(rows[i].Task)]
 		if !ok || o == (TaskOverride{}) {
@@ -91,44 +91,44 @@ func withTaskOverrides(rows []crmcontracts.AiFeatureRoute, overrides TaskOverrid
 }
 
 // PreviewBudget evaluates a draft without reserving capacity or starting work.
-func (s *AdminStore) PreviewBudget(ctx context.Context, change BudgetChange) (crmcontracts.AiBudgetPreview, error) {
+func (s *AdminStore) PreviewBudget(ctx context.Context, change BudgetChange) (aiapi.AiBudgetPreview, error) {
 	if err := auth.Require(ctx, budgetObject, principal.ActionRead); err != nil {
-		return crmcontracts.AiBudgetPreview{}, err
+		return aiapi.AiBudgetPreview{}, err
 	}
 	if err := auth.Require(ctx, budgetObject, principal.ActionUpdate); err != nil {
-		return crmcontracts.AiBudgetPreview{}, err
+		return aiapi.AiBudgetPreview{}, err
 	}
 	current, cfg, err := s.observed(ctx)
 	if err != nil {
-		return crmcontracts.AiBudgetPreview{}, err
+		return aiapi.AiBudgetPreview{}, err
 	}
 	if current.Revision != change.ExpectedRevision {
-		return crmcontracts.AiBudgetPreview{}, apperrors.ErrVersionSkew
+		return aiapi.AiBudgetPreview{}, apperrors.ErrVersionSkew
 	}
 	proposed, err := previewBudget(current, change.Config)
 	if err != nil {
-		return crmcontracts.AiBudgetPreview{}, err
+		return aiapi.AiBudgetPreview{}, err
 	}
 	deferred, err := s.visibleDeferred(ctx)
 	if err != nil {
-		return crmcontracts.AiBudgetPreview{}, err
+		return aiapi.AiBudgetPreview{}, err
 	}
-	return crmcontracts.AiBudgetPreview{Current: current, Proposed: proposed, Features: visibleFeatureRoutes(ctx, cfg, proposed.Band), DeferredWork: deferred}, nil
+	return aiapi.AiBudgetPreview{Current: current, Proposed: proposed, Features: visibleFeatureRoutes(ctx, cfg, proposed.Band), DeferredWork: deferred}, nil
 }
 
 // Budget-only editors can preview their policy without gaining diagnostics or
 // routing access. Omitted readings remain absent rather than being fetched via
 // the machinery-only settings path.
-func (s *AdminStore) visibleDeferred(ctx context.Context) ([]crmcontracts.AiDeferredWork, error) {
+func (s *AdminStore) visibleDeferred(ctx context.Context) ([]aiapi.AiDeferredWork, error) {
 	if auth.Allows(ctx, "ai_diagnostics", principal.ActionRead) {
 		return s.deferred(ctx)
 	}
-	return []crmcontracts.AiDeferredWork{}, nil
+	return []aiapi.AiDeferredWork{}, nil
 }
 
-func visibleFeatureRoutes(ctx context.Context, cfg RoutingConfig, band string) []crmcontracts.AiFeatureRoute {
+func visibleFeatureRoutes(ctx context.Context, cfg RoutingConfig, band string) []aiapi.AiFeatureRoute {
 	if !auth.Allows(ctx, routingSettingsObject, principal.ActionRead) {
-		return []crmcontracts.AiFeatureRoute{}
+		return []aiapi.AiFeatureRoute{}
 	}
 	return FeatureRoutes(cfg, cfg, band)
 }

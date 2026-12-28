@@ -92,7 +92,7 @@ func (w replyWorld) isReply(t *testing.T, mail ids.UUID) bool {
 	t.Helper()
 	var reply bool
 	if err := w.f.store.tx(w.f.ctx, func(tx pgx.Tx) error {
-		sources, err := HomeSourcesTx(w.f.ctx, tx, []ids.UUID{mail})
+		sources, err := HomeSourcesTx(w.f.ctx, tx, []ids.UUID{mail}, false)
 		reply = sources[mail].IsReply
 		return err
 	}); err != nil {
@@ -173,5 +173,52 @@ func TestALeadsReplyEndsItsPlannedAttempt(t *testing.T) {
 	}
 	if !f.taskIsDone(t, task) {
 		t.Fatal("the lead's reply left the planned attempt open")
+	}
+}
+
+func TestBuyerReplyLeavesTwoUnrelatedAttemptsOpen(t *testing.T) {
+	t.Parallel()
+	f := newInvitationFixture(t)
+	w := replyWorld{f: f}
+	const address = "buyer@buyer.example"
+	const thread = "root@myco.test"
+	buyer := w.newContact(t, address)
+	w.sentTo(t, f.env.rep, address, thread, buyer)
+	first, second := w.attempt(t, f.env.rep, buyer), w.attempt(t, f.env.rep, buyer)
+	w.inbound(t, address, thread, buyer)
+	if f.taskIsDone(t, first) || f.taskIsDone(t, second) {
+		t.Fatal("one reply chose between two indistinguishable call attempts")
+	}
+}
+
+func TestHomeRecognizesASentReplyBeforeTheBackgroundPass(t *testing.T) {
+	t.Parallel()
+	f := newInvitationFixture(t)
+	w := replyWorld{f: f}
+	const buyer = "buyer@shop.example"
+	contact := w.newContact(t, buyer)
+	const thread = "scope@shop.example"
+	ask := w.inbound(t, buyer, thread, contact)
+	other := w.inbound(t, buyer, "delivery@shop.example", contact)
+	sent := f.now.Add(-time.Minute * 30)
+	_, _, err := f.store.LogActivity(f.ctx, LogActivityInput{
+		Kind: "email", Direction: new("outbound"), Subject: new("Re: Hello"), Body: new("Here is the scope."), Source: "manual",
+		OccurredAt: &sent, ThreadKey: thread, CounterpartyEmail: buyer, Links: []ActivityLinkInput{{EntityType: "contact", EntityID: contact}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.store.tx(f.ctx, func(tx pgx.Tx) error {
+		messages := []ids.UUID{ask, other}
+		sources, err := HomeSourcesTx(f.ctx, tx, messages, true)
+		if err != nil {
+			return err
+		}
+		if sources[ask].AnsweredBy(sent.Add(-time.Second)) || !sources[ask].AnsweredBy(f.now) || sources[other].AnsweredBy(f.now) {
+			t.Error("only the reply on the matching thread should count, once sent")
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
 	}
 }

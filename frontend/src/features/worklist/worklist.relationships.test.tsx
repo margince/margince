@@ -7,6 +7,7 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
 import { cleanup, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
 import { renderWithQueryClient } from "../../testing/queryrender";
@@ -30,7 +31,7 @@ const quiet = (id: string, title: string, days: number) =>
     actions: ["open", "dismiss"],
   });
 
-it("names each quiet contact, says more exist, and offers Dismiss all and Stop following", () => {
+it("names each quiet contact, says more exist, and offers Dismiss all and Stop following", async () => {
   stub(day());
   renderWithQueryClient(
     <OptionalRelationships
@@ -55,7 +56,9 @@ it("names each quiet contact, says more exist, and offers Dismiss all and Stop f
   expect(
     screen.getByRole("button", { name: en["worklist.verb.dismissAll"] }),
   ).toBeVisible();
+  const [menu] = screen.getAllByRole("button", { name: /^More actions for/ });
+  await userEvent.setup().click(menu);
   expect(
-    screen.getAllByRole("button", { name: en["worklist.verb.stopFollowing"] }),
-  ).toHaveLength(2);
+    screen.getByRole("button", { name: en["worklist.verb.stopFollowing"] }),
+  ).toBeVisible();
 });

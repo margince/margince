@@ -18,7 +18,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -76,7 +76,7 @@ func TestAnIntroductionAskNamesTheContactAndOffersOneVerb(t *testing.T) {
 	if ask.DueAt == nil || !ask.DueAt.Equal(due) {
 		t.Errorf("due_at = %v, want the ask's own %v", ask.DueAt, due)
 	}
-	if !slices.Contains(ask.Actions, crmcontracts.AttentionItemActions("decide")) {
+	if !slices.Contains(ask.Actions, briefapi.AttentionItemActions("decide")) {
 		t.Fatal("an ask offers no decide — the one verb a colleague has")
 	}
 	// And ONLY decide. An ask answered from a queue row would be a colleague's
@@ -98,7 +98,7 @@ func TestARefusedIntroductionsReadIsNamedAsWithheld(t *testing.T) {
 			out.Introductions)
 	}
 	if out.LanesOmitted == nil || !slices.Contains(*out.LanesOmitted,
-		crmcontracts.AttentionLanesOmitted("introductions")) {
+		briefapi.AttentionLanesOmitted("introductions")) {
 		t.Errorf("lanes_omitted = %v, want introductions named — a withheld lane "+
 			"that is merely absent reads as a clear queue", out.LanesOmitted)
 	}

@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -48,7 +48,7 @@ func (s *Store) CompleteTaskTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID
 	if err != nil {
 		return false, err
 	}
-	if current.Kind != crmcontracts.ActivityKindTask {
+	if current.Kind != commonapi.ActivityKindTask {
 		return false, fmt.Errorf("activity %s is a %s, not a task to complete: %w", id, current.Kind, apperrors.ErrConflict)
 	}
 	if (current.IsDone != nil && *current.IsDone) || current.Version == nil || current.UpdatedAt.After(settledAt) {

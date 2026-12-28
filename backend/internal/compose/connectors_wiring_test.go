@@ -11,7 +11,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/gmail"
 	"github.com/margince/margince/backend/internal/modules/capture/oauthflow"
@@ -116,7 +117,7 @@ func TestCallbackRequiresMatchingCSRFCookie(t *testing.T) {
 		Version:  stateVersionNamespacedCSRF,
 	}, time.Now().Add(time.Hour))
 	code := "the-code"
-	params := crmcontracts.ConnectorOAuthCallbackParams{Code: &code, State: state}
+	params := connectorsapi.ConnectorOAuthCallbackParams{Code: &code, State: state}
 
 	// (a) No cookie → blocked before any token exchange.
 	rec := httptest.NewRecorder()
@@ -202,7 +203,7 @@ func TestWithGmailCaptureWiresOrSkips(t *testing.T) {
 	var s Server
 	s.vault = fakeVault{}
 	WithGmailCapture(full, CaptureConfig{})(&s, nil)
-	if !s.wired() {
+	if !connectorsWired(&s) {
 		t.Error("WithGmailCapture(full) with a vault did not wire the connector handlers")
 	}
 	// The one Google app mounts BOTH connectors: gcal must resolve through the
@@ -226,7 +227,7 @@ func TestWithGmailCaptureWiresOrSkips(t *testing.T) {
 	// Fully configured but NO vault → no-op (can't seal the refresh token).
 	var s2 Server
 	WithGmailCapture(full, CaptureConfig{})(&s2, nil)
-	if s2.wired() {
+	if connectorsWired(&s2) {
 		t.Error("WithGmailCapture without a vault should be a no-op")
 	}
 
@@ -234,7 +235,7 @@ func TestWithGmailCaptureWiresOrSkips(t *testing.T) {
 	var s3 Server
 	s3.vault = fakeVault{}
 	WithGmailCapture(GmailConfig{ClientID: "id", ClientSecret: "sec"}, CaptureConfig{})(&s3, nil)
-	if s3.wired() {
+	if connectorsWired(&s3) {
 		t.Error("WithGmailCapture without a state key/base URL should be a no-op")
 	}
 }
@@ -251,14 +252,14 @@ func TestContractMapping(t *testing.T) {
 			"https://www.googleapis.com/auth/gmail.send",
 		},
 	})
-	if c.Provider != "gmail" || c.Status != crmcontracts.CaptureConnectionStatusConnected || c.SyncCursor == nil || *c.SyncCursor != `{"history_id":"7"}` {
+	if c.Provider != "gmail" || c.Status != connectorsapi.CaptureConnectionStatusConnected || c.SyncCursor == nil || *c.SyncCursor != `{"history_id":"7"}` {
 		t.Errorf("mapping wrong: %+v", c)
 	}
 	if c.WatchExpiresAt == nil || !c.WatchExpiresAt.Equal(watch) {
 		t.Errorf("watch_expires_at not surfaced: %+v", c.WatchExpiresAt)
 	}
 	// The reauth_required status also passes straight through.
-	if got := toContractConnection(capture.ConnectionView{Provider: "gmail", Status: "reauth_required"}); got.Status != crmcontracts.CaptureConnectionStatusReauthRequired {
+	if got := toContractConnection(capture.ConnectionView{Provider: "gmail", Status: "reauth_required"}); got.Status != connectorsapi.CaptureConnectionStatusReauthRequired {
 		t.Errorf("reauth_required → %q, want reauth_required", got.Status)
 	}
 	// The wire `scopes` is the PROVIDER's vocabulary, not the internal one —
@@ -285,7 +286,7 @@ func TestListAndDisconnectNotImplementedWhenUnwired(t *testing.T) {
 	}{
 		{"list", h.ListConnectors},
 		{"disconnect", func(w http.ResponseWriter, r *http.Request) {
-			h.DisconnectConnector(w, r, "gmail", crmcontracts.DisconnectConnectorParams{})
+			h.DisconnectConnector(w, r, "gmail", connectorsapi.DisconnectConnectorParams{})
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -330,8 +331,8 @@ func TestAStoredAppInstallationRefusesConnectRatherThanSigningBlankCredentials(t
 	if s.connectorHandlers.registry == nil {
 		t.Fatal("the transport must mount on the deployment's own prerequisites: the app can arrive at runtime")
 	}
-	for _, provider := range []crmcontracts.CaptureProvider{
-		crmcontracts.CaptureProviderGmail, crmcontracts.CaptureProviderGcal,
+	for _, provider := range []commonapi.CaptureProvider{
+		commonapi.CaptureProviderGmail, commonapi.CaptureProviderGcal,
 	} {
 		t.Run(string(provider), func(t *testing.T) {
 			rec := httptest.NewRecorder()
@@ -343,4 +344,9 @@ func TestAStoredAppInstallationRefusesConnectRatherThanSigningBlankCredentials(t
 			}
 		})
 	}
+}
+
+// connectorsWired reports whether the Gmail OAuth app is composed for this role.
+func connectorsWired(s *Server) bool {
+	return s.connectorHandlers.registry != nil && s.oauth != nil
 }

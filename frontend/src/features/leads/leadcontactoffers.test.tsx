@@ -15,7 +15,6 @@ import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
-import { RecordShell } from "../../testing/recordshell.testkit";
 import { jsonResponse } from "../../testing/story-utils";
 import { LeadScreen, LeadsScreen } from "./leads";
 
@@ -134,11 +133,7 @@ describe("a lead's identity is typed, never offered from the contacts", () => {
   it("offers no Fill from a contact on a lead", async () => {
     stubBackend([]);
     const user = userEvent.setup();
-    mount(
-      <RecordShell>
-        <LeadScreen id="l-1" />
-      </RecordShell>,
-    );
+    mount(<LeadScreen id="l-1" />);
 
     await user.click(
       await screen.findByRole("button", {

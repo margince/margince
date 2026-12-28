@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ChevronRight } from "lucide-react";
 import { type ReactNode, useCallback, useId, useRef, useState } from "react";
 import { ActionGlyph, type ActionKey } from "../design-system/actionicons";
+import { ChevronRight } from "../design-system/icons";
 import type { RowSeat } from "./accountseats";
 import { usePopoverDismiss } from "./popover";
 

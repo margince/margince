@@ -20,7 +20,9 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -43,7 +45,7 @@ func TestADeclaredImporterNamesTheAuthorOnEveryRecordWire(t *testing.T) {
 		landed[w.table] = id
 	}
 	system := "mirror:hubspot"
-	status, activity := postActivity(importer, t, e, crmcontracts.CreateActivityRequest{
+	status, activity := postActivity(importer, t, e, activitiesapi.CreateActivityRequest{
 		Source: "manual",
 		Kind:   "email", Subject: new("Betreff"), SourceSystem: &system, SourceId: new("emails:950"),
 		SourceAuthorId: &seat, SourceAuthorName: &name,
@@ -52,7 +54,7 @@ func TestADeclaredImporterNamesTheAuthorOnEveryRecordWire(t *testing.T) {
 		t.Fatalf("the activity answered %d, want 201", status)
 	}
 	landed["activity"] = ids.UUID(activity.Id).String()
-	status, lead := postLead(importer, t, e, crmcontracts.CreateLeadRequest{
+	status, lead := postLead(importer, t, e, leadsapi.CreateLeadRequest{
 		FullName: new("Imported Lead"), SourceSystem: &system, SourceId: new("leads:950"),
 		Source: new("import"), SourceAuthorId: &seat, SourceAuthorName: &name,
 	})
@@ -117,23 +119,23 @@ func TestErasingTheSubjectClearsTheAuthorTheImporterWrote(t *testing.T) {
 	name := "Anna Müller"
 	address := openapi_types.Email("erased.subject@authored.example")
 
-	contactBody, err := json.Marshal(crmcontracts.CreateContactRequest{
+	contactBody, err := json.Marshal(contactsapi.CreateContactRequest{
 		Source:   "manual",
 		FullName: "Erased Subject", SourceSystem: &system, SourceAuthorName: &name,
-		Emails: &[]crmcontracts.ContactEmailInput{{Email: address}},
+		Emails: &[]contactsapi.ContactEmailInput{{Email: address}},
 	})
 	if err != nil {
 		t.Fatalf("encoding the contact: %v", err)
 	}
 	c := contacts.NewHandlers(InstallationDB(e.Pool))
 	status, contactID := serveCreate(importer, t, "/v1/contacts", contactBody, func(w http.ResponseWriter, r *http.Request) {
-		c.CreateContact(w, r, crmcontracts.CreateContactParams{})
+		c.CreateContact(w, r, contactsapi.CreateContactParams{})
 	})
 	if status != http.StatusCreated {
 		t.Fatalf("the contact answered %d, want 201", status)
 	}
 	leadEmail := openapi_types.Email("historical-lead@authored.example")
-	if status, _ := postLead(importer, t, e, crmcontracts.CreateLeadRequest{
+	if status, _ := postLead(importer, t, e, leadsapi.CreateLeadRequest{
 		FullName: new("Erased Subject"), Email: &leadEmail, SourceSystem: &system, SourceId: new("leads:960"),
 		Source: new("import"), SourceAuthorName: &name,
 	}); status != http.StatusCreated {
@@ -145,10 +147,10 @@ func TestErasingTheSubjectClearsTheAuthorTheImporterWrote(t *testing.T) {
 		t.Fatalf("parsing the contact id: %v", err)
 	}
 	links := []struct {
-		EntityId   openapi_types.UUID                                `json:"entity_id"` //nolint:staticcheck // mirrors the generated inline struct, whose field is spelled EntityId
-		EntityType crmcontracts.CreateActivityRequestLinksEntityType `json:"entity_type"`
-	}{{EntityId: openapi_types.UUID(subject), EntityType: crmcontracts.CreateActivityRequestLinksEntityTypeContact}}
-	status, note := postActivity(importer, t, e, crmcontracts.CreateActivityRequest{
+		EntityId   openapi_types.UUID                                 `json:"entity_id"` //nolint:staticcheck // mirrors the generated inline struct, whose field is spelled EntityId
+		EntityType activitiesapi.CreateActivityRequestLinksEntityType `json:"entity_type"`
+	}{{EntityId: openapi_types.UUID(subject), EntityType: activitiesapi.CreateActivityRequestLinksEntityTypeContact}}
+	status, note := postActivity(importer, t, e, activitiesapi.CreateActivityRequest{
 		Source: "manual",
 		Kind:   "note", Body: new("about the subject"), SourceSystem: &system, SourceId: new("notes:960"),
 		SourceAuthorName: &name, Links: &links,

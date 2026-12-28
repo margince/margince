@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -38,7 +38,7 @@ func TestANewerDatedRoleRetiresTheUndatedRoleAndUndoRestoresIt(t *testing.T) {
 				t.Fatal(err)
 			}
 			employmentPurchase(t, e, contact.UUID, []provider.Claim{{Key: provider.ClaimCurrentEmployment, Value: []byte(`{"company_name":"Role Company","company_domain":"roles.example","job_title":"Role B","started_at":"2026-01"}`)}})
-			report, err := store.ApplyEmploymentImport(e.Admin(), contact, crmcontracts.EmploymentImportRequest{})
+			report, err := store.ApplyEmploymentImport(e.Admin(), contact, contactsapi.EmploymentImportRequest{})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -103,7 +103,7 @@ func TestANewerDatedRoleRetiresTheUndatedRoleAndUndoRestoresIt(t *testing.T) {
 			if n := e.WsCount(t, `SELECT count(*) FROM relationship WHERE id=@id AND archived_at IS NULL AND ended_at IS NULL AND coalesce(employment_status,'current')='current'`, pgx.NamedArgs{"id": old.ID}); n != 1 {
 				t.Fatal("undo did not restore the old current role")
 			}
-			replay, err := store.ApplyEmploymentImport(e.Admin(), contact, crmcontracts.EmploymentImportRequest{})
+			replay, err := store.ApplyEmploymentImport(e.Admin(), contact, contactsapi.EmploymentImportRequest{})
 			if err != nil {
 				t.Fatal(err)
 			}

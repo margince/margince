@@ -1,25 +1,25 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import type { components } from "../../api/schema";
+import { ActionRow } from "../../design-system/actionrow";
+import { Button } from "../../design-system/atoms";
+import { FactList } from "../../design-system/factlist";
 import {
   Activity,
   ArchiveRestore,
   Bot,
   EyeOff,
   Inbox,
-  type LucideIcon,
   Mail,
   RefreshCw,
   Search,
-  Sparkles,
-} from "lucide-react";
-import type { components } from "../../api/schema";
-import { ActionRow } from "../../design-system/actionrow";
-import { Button } from "../../design-system/atoms";
-import { FactList } from "../../design-system/factlist";
+} from "../../design-system/icons";
+import type { Glyph } from "../../design-system/materialsymbols";
 import { OffsiteLink } from "../../design-system/offsitelink";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { ServiceList, ServiceRow } from "../../design-system/servicerow";
+import { SparksGlyph } from "../../design-system/sparksmark";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { labelFor } from "../../lib/labelfor";
@@ -80,11 +80,11 @@ const SETUP_GUIDES: Readonly<Record<string, SetupGuide>> = {
   },
 };
 
-const SOURCE_ICONS: Readonly<Record<string, LucideIcon>> = {
+const SOURCE_ICONS: Readonly<Record<string, Glyph>> = {
   jobs: Activity,
   capture: Mail,
   intake: Inbox,
-  providers: Sparkles,
+  providers: SparksGlyph,
   search: Search,
   updates: RefreshCw,
   recovery: ArchiveRestore,

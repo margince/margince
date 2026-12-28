@@ -16,7 +16,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/owndomain"
@@ -34,7 +35,7 @@ import (
 // recomputed here: the account roll-up is folded from the same slice.
 func contactsSection(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, now time.Time,
 	all []contacts.ContactStrength,
-) ([]crmcontracts.Company360Contact, crmcontracts.PageInfo, error) {
+) ([]companiesapi.Company360Contact, commonapi.PageInfo, error) {
 	// Ranked BEFORE the cut, because the cut is what the reader sees. `all`
 	// arrives ordered by contact id — the roster read's own deterministic order,
 	// which is arbitrary as a reading order — and truncating that keeps the
@@ -51,7 +52,7 @@ func contactsSection(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, no
 	contacts.RankContacts(ranked)
 	strengths, page := truncate(ranked)
 	if len(strengths) == 0 {
-		return []crmcontracts.Company360Contact{}, page, nil
+		return []companiesapi.Company360Contact{}, page, nil
 	}
 
 	contactIDs := make([]ids.ContactID, len(strengths))
@@ -60,15 +61,15 @@ func contactsSection(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, no
 	}
 	identity, err := contactIdentity(ctx, tx, companyID, contactIDs)
 	if err != nil {
-		return nil, crmcontracts.PageInfo{}, err
+		return nil, commonapi.PageInfo{}, err
 	}
 	roles, err := contactDealRoles(ctx, tx, companyID, contactIDs)
 	if err != nil {
-		return nil, crmcontracts.PageInfo{}, err
+		return nil, commonapi.PageInfo{}, err
 	}
 	consent, err := contactConsent(ctx, tx, contactIDs)
 	if err != nil {
-		return nil, crmcontracts.PageInfo{}, err
+		return nil, commonapi.PageInfo{}, err
 	}
 	// Who on our side can reach each of them. Read for the whole set in one
 	// query rather than per contact — see contactroutes.go.
@@ -78,30 +79,30 @@ func contactsSection(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, no
 	}
 	allowed, err := mayReadRoutes(ctx)
 	if err != nil {
-		return nil, crmcontracts.PageInfo{}, err
+		return nil, commonapi.PageInfo{}, err
 	}
-	var routes map[ids.UUID]crmcontracts.Company360ContactRoutes
+	var routes map[ids.UUID]companiesapi.Company360ContactRoutes
 	if allowed {
 		routes, err = contactRoutes(ctx, tx, rawIDs, now)
 		if err != nil {
-			return nil, crmcontracts.PageInfo{}, err
+			return nil, commonapi.PageInfo{}, err
 		}
 	}
 
-	out := make([]crmcontracts.Company360Contact, 0, len(strengths))
+	out := make([]companiesapi.Company360Contact, 0, len(strengths))
 	for _, s := range strengths {
 		id := s.ContactID
-		card := crmcontracts.Company360Contact{
+		card := companiesapi.Company360Contact{
 			ContactId: openapi_types.UUID(id.UUID),
 			Strength:  contacts.StrengthToWire(s.Strength, now),
 			DealRoles: roles[id],
 			Consent:   consent[id],
 		}
 		if card.DealRoles == nil {
-			card.DealRoles = []crmcontracts.Company360DealRole{}
+			card.DealRoles = []companiesapi.Company360DealRole{}
 		}
 		if card.Consent == nil {
-			card.Consent = map[string]crmcontracts.Company360ContactConsent{}
+			card.Consent = map[string]companiesapi.Company360ContactConsent{}
 		}
 		if route, ok := routes[id.UUID]; ok {
 			card.Routes = &route
@@ -111,7 +112,7 @@ func contactsSection(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, no
 			card.Title = who.title
 			card.Salutation = who.salutation
 			if who.greetingRegister != nil {
-				register := crmcontracts.Company360ContactGreetingRegister(*who.greetingRegister)
+				register := companiesapi.Company360ContactGreetingRegister(*who.greetingRegister)
 				card.GreetingRegister = &register
 			}
 			card.PrimaryEmail = who.primaryEmail
@@ -127,13 +128,13 @@ func contactsSection(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, no
 // titleSource says which title the roster is showing, so the page can mark a
 // purchased one as purchased. Null where there is no title at all: a contact
 // nobody has a role for is a gap, not a source.
-func titleSource(who contactCard) *crmcontracts.Company360ContactTitleSource {
+func titleSource(who contactCard) *companiesapi.Company360ContactTitleSource {
 	switch {
 	case who.title != nil && *who.title != "":
-		source := crmcontracts.Company360ContactTitleSourceCanonical
+		source := companiesapi.Company360ContactTitleSourceCanonical
 		return &source
 	case who.providerTitle != nil:
-		source := crmcontracts.Company360ContactTitleSourceProvider
+		source := companiesapi.Company360ContactTitleSourceProvider
 		return &source
 	default:
 		return nil
@@ -147,7 +148,7 @@ type contactCard struct {
 	primaryEmail *string
 	// greetingRegister is the register a rep set on the contact, nil when none.
 	greetingRegister *string
-	salutation       *crmcontracts.Salutation
+	salutation       *commonapi.Salutation
 	// providerTitle is a PURCHASED job title, shown only where the canonical
 	// one is empty (PO-EXT-9). It fills a blank; it never overwrites or
 	// seconds a title a human typed.
@@ -300,13 +301,13 @@ func readContactCards(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, c
 // roster still renders and the roles simply are not there. There is no
 // withheld channel per contact to name it in, which is why the refusal is
 // swallowed HERE rather than failing the section around it.
-func contactDealRoles(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, contactIDs []ids.ContactID) (map[ids.ContactID][]crmcontracts.Company360DealRole, error) {
+func contactDealRoles(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, contactIDs []ids.ContactID) (map[ids.ContactID][]companiesapi.Company360DealRole, error) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	contactsPos, companyPos := arg(contactIDs), arg(companyID)
 	edgeBound, err := edgeScope(ctx, arg)
 	if errors.Is(err, apperrors.ErrPermissionDenied) {
-		return map[ids.ContactID][]crmcontracts.Company360DealRole{}, nil
+		return map[ids.ContactID][]companiesapi.Company360DealRole{}, nil
 	}
 	if err != nil {
 		return nil, err
@@ -327,7 +328,7 @@ func contactDealRoles(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, c
 		return nil, err
 	}
 	defer rows.Close()
-	out := map[ids.ContactID][]crmcontracts.Company360DealRole{}
+	out := map[ids.ContactID][]companiesapi.Company360DealRole{}
 	for rows.Next() {
 		var contactID ids.ContactID
 		var dealID ids.UUID
@@ -339,7 +340,7 @@ func contactDealRoles(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, c
 		if role != nil {
 			named = *role
 		}
-		out[contactID] = append(out[contactID], crmcontracts.Company360DealRole{DealId: openapi_types.UUID(dealID), Role: named})
+		out[contactID] = append(out[contactID], companiesapi.Company360DealRole{DealId: openapi_types.UUID(dealID), Role: named})
 	}
 	return out, rows.Err()
 }
@@ -348,16 +349,16 @@ func contactDealRoles(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, c
 // live purpose appears for every contact: a purpose with no stored row is
 // "unknown", which is default-deny for outbound, and leaving the key out
 // would let a caller read absence as permission.
-func contactConsent(ctx context.Context, tx pgx.Tx, contactIDs []ids.ContactID) (map[ids.ContactID]map[string]crmcontracts.Company360ContactConsent, error) {
+func contactConsent(ctx context.Context, tx pgx.Tx, contactIDs []ids.ContactID) (map[ids.ContactID]map[string]companiesapi.Company360ContactConsent, error) {
 	purposes, err := livePurposeKeys(ctx, tx)
 	if err != nil {
 		return nil, err
 	}
-	out := make(map[ids.ContactID]map[string]crmcontracts.Company360ContactConsent, len(contactIDs))
+	out := make(map[ids.ContactID]map[string]companiesapi.Company360ContactConsent, len(contactIDs))
 	for _, id := range contactIDs {
-		states := make(map[string]crmcontracts.Company360ContactConsent, len(purposes))
+		states := make(map[string]companiesapi.Company360ContactConsent, len(purposes))
 		for _, key := range purposes {
-			states[key] = crmcontracts.Company360ContactConsentUnknown
+			states[key] = companiesapi.Company360ContactConsentUnknown
 		}
 		out[id] = states
 	}
@@ -377,7 +378,7 @@ func contactConsent(ctx context.Context, tx pgx.Tx, contactIDs []ids.ContactID) 
 			return nil, err
 		}
 		if states, ok := out[contactID]; ok {
-			states[key] = crmcontracts.Company360ContactConsent(state)
+			states[key] = companiesapi.Company360ContactConsent(state)
 		}
 	}
 	return out, rows.Err()

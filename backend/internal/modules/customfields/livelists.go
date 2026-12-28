@@ -11,7 +11,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	customfieldsapi "github.com/margince/margince/backend/internal/contracts/customfields"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -22,7 +23,7 @@ import (
 
 // LiveListReader answers the Live Lists whose filter names one column of one
 // object. Lists belong to collections, so compose injects it.
-type LiveListReader func(ctx context.Context, object, column string) (crmcontracts.CustomFieldLiveLists, error)
+type LiveListReader func(ctx context.Context, object, column string) (customfieldsapi.CustomFieldLiveLists, error)
 
 // WithLiveLists injects the Live List reader. Without one no field is used by
 // any list, which is true of an installation with lists switched off.
@@ -36,8 +37,8 @@ func (h Handlers) WithLiveLists(read LiveListReader) Handlers {
 // LiveLists answers the Live Lists that filter on a field: what retiring it
 // leaves behind. It asks for the grant that retires a field, since the answer
 // is for somebody about to retire one.
-func (s *Service) LiveLists(ctx context.Context, id ids.UUID) (crmcontracts.CustomFieldLiveLists, error) {
-	none := crmcontracts.CustomFieldLiveLists{Lists: []crmcontracts.CustomFieldLiveList{}}
+func (s *Service) LiveLists(ctx context.Context, id ids.UUID) (customfieldsapi.CustomFieldLiveLists, error) {
+	none := customfieldsapi.CustomFieldLiveLists{Lists: []customfieldsapi.CustomFieldLiveList{}}
 	if err := auth.Require(ctx, rbacObject, principal.ActionUpdate); err != nil {
 		return none, err
 	}
@@ -59,7 +60,7 @@ func (s *Service) LiveLists(ctx context.Context, id ids.UUID) (crmcontracts.Cust
 
 // ListCustomFieldLiveLists serves GET /custom-fields/{id}/lists, asked before
 // a retire is confirmed.
-func (h Handlers) ListCustomFieldLiveLists(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) ListCustomFieldLiveLists(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	lists, err := h.svc.LiveLists(r.Context(), ids.UUID(id))
 	if err != nil {
 		writeCustomFieldErr(w, r, err)

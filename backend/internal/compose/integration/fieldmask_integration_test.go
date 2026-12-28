@@ -11,7 +11,8 @@ import (
 	"slices"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -30,7 +31,7 @@ var dealMoneyFields = []string{"amount_minor", "expected_arr_minor", "currency"}
 // nobody filled in, and a name beside a value still on the wire is worse than
 // either half alone — which is why they are asserted in one place rather than
 // left to drift apart per call site.
-func assertMoneyWithheld(t *testing.T, d crmcontracts.Deal) {
+func assertMoneyWithheld(t *testing.T, d commonapi.Deal) {
 	t.Helper()
 	if d.AmountMinor != nil || d.ExpectedArrMinor != nil || d.Currency != nil {
 		t.Errorf("the money read back as amount %v arr %v currency %v, want all three withheld",
@@ -71,7 +72,7 @@ func TestARepReadsEveryDealButNotAnotherTeamsMoney(t *testing.T) {
 			id, amount, arr)
 	}
 
-	perms := activityLifecyclePerms
+	perms := testworkspace.ActivityLifecyclePerms
 	perms.Objects = map[string]principal.ObjectGrant{"deal": {Read: true, Update: true}, "pipeline": {Read: true}}
 	perms.FieldMasks = []principal.FieldMask{{Object: "deal", Field: "amount_minor", Condition: principal.MaskOutsideWriteAuthority}}
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, perms)
@@ -133,7 +134,7 @@ func TestARevokedUpdateVerbMasksTheRepsOwnMoney(t *testing.T) {
 	e.WsExec(t, `UPDATE deal SET amount_minor = $2, expected_arr_minor = $3, currency = 'EUR' WHERE id = $1`,
 		mine, int64(250000), int64(90000))
 
-	perms := activityLifecyclePerms
+	perms := testworkspace.ActivityLifecyclePerms
 	perms.Objects = map[string]principal.ObjectGrant{"deal": {Read: true}, "pipeline": {Read: true}}
 	perms.FieldMasks = []principal.FieldMask{{Object: "deal", Field: "amount_minor", Condition: principal.MaskOutsideWriteAuthority}}
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, perms)

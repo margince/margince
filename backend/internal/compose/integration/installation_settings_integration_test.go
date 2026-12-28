@@ -277,6 +277,7 @@ func TestOidcGroupRoleMapRoundTripAndValidation(t *testing.T) {
 		"installation_settings": {Read: true, Update: true},
 		"authentication_policy": {Read: true, Update: true},
 	})
+	admin = withAdminRole(admin, t)
 	policyReader := e.authPolicyCtx(map[string]principal.ObjectGrant{
 		"authentication_policy": {Read: true},
 	})
@@ -764,5 +765,46 @@ func TestARateSheetWithNoStoredBaseLocksWithoutNamingOne(t *testing.T) {
 	}
 	if want := (currencylock.Lock{Reason: currencylock.RateSheet, Count: 2}); !reflect.DeepEqual(withoutBreakdown(got.BaseCurrencyLock), want) {
 		t.Errorf("lock = %+v, want %+v", got.BaseCurrencyLock, want)
+	}
+}
+
+// withAdminRole names the acting principal an Admin, which the grants alone do
+// not make them.
+func withAdminRole(ctx context.Context, t *testing.T) context.Context {
+	t.Helper()
+	actor, ok := principal.Actor(ctx)
+	if !ok {
+		t.Fatal("no principal to make an admin")
+	}
+	actor.Permissions.RoleKeys = []string{"admin"}
+	return principal.WithActor(ctx, actor)
+}
+
+// A delegated sign-in policy editor may not map a group onto a role above their
+// own. They may still edit around the entries an admin stored.
+func TestTheGroupRoleMapHandsOutOnlyRolesItsWriterMayAssign(t *testing.T) {
+	t.Parallel()
+	e := setupTeams(t)
+	store := identity.NewInstallationSettings(e.DB(), compose.NewSettingsStore(e.Pool), compose.StoredConfig(e.Pool))
+	delegate := e.authPolicyCtx(map[string]principal.ObjectGrant{
+		"installation_settings": {Read: true, Update: true},
+		"authentication_policy": {Read: true, Update: true},
+	})
+	admin := withAdminRole(delegate, t)
+	if _, err := e.Owner.Exec(context.Background(),
+		`INSERT INTO role (key, name, is_system, permissions) VALUES ('admin', 'Admin', true, '{}') ON CONFLICT DO NOTHING`); err != nil {
+		t.Fatal(err)
+	}
+
+	toAdmin := map[string]string{"crm-users": "admin"}
+	if _, err := store.UpdateInstallation(delegate, identity.InstallationPatch{OidcGroupRoleMap: &toAdmin}); !errors.Is(err, apperrors.ErrPermissionDenied) {
+		t.Fatalf("a delegate mapped a group to admin: %v, want ErrPermissionDenied", err)
+	}
+	if _, err := store.UpdateInstallation(admin, identity.InstallationPatch{OidcGroupRoleMap: &toAdmin}); err != nil {
+		t.Fatalf("an admin storing the map: %v", err)
+	}
+	removed := map[string]string{}
+	if _, err := store.UpdateInstallation(delegate, identity.InstallationPatch{OidcGroupRoleMap: &removed}); err != nil {
+		t.Fatalf("a delegate removing a mapping: %v", err)
 	}
 }

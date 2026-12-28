@@ -8,7 +8,7 @@ import (
 	"errors"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
@@ -34,7 +34,7 @@ func TestRenderingRejectsInstructionFollowingWithoutProtectedSpans(t *testing.T)
 			if err != nil {
 				t.Fatal(err)
 			}
-			activity := note(crmcontracts.ActivityKindNote, c.source, nil)
+			activity := note(commonapi.ActivityKindNote, c.source, nil)
 			activity.Subject = nil
 			_, err = render(reader("en"), t, activity, &recordingLane{reply: string(raw)})
 			if !errors.Is(err, ai.ErrOutputRejected) {

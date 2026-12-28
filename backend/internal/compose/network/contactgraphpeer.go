@@ -11,7 +11,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
@@ -51,7 +52,7 @@ func (h Reads) addPeerGroup(
 	tx pgx.Tx,
 	contactID ids.ContactID,
 	now time.Time,
-	out *crmcontracts.ContactGraph,
+	out *contactsapi.ContactGraph,
 ) (int, error) {
 	peers, err := search.ContactEdgesForContact(ctx, tx, contactID.UUID, graphPeerFetch)
 	if err != nil {
@@ -93,10 +94,10 @@ func (h Reads) addPeerGroup(
 			}
 		} else {
 			pid := openapi_types.UUID(peer.Peer)
-			node := crmcontracts.ContactGraphNode{
+			node := contactsapi.ContactGraphNode{
 				Id:        contactNodeID(peer.Peer),
-				Type:      crmcontracts.ContactGraphNodeTypeContact,
-				Group:     crmcontracts.ContactGraphNodeGroupPeer,
+				Type:      contactsapi.ContactGraphNodeTypeContact,
+				Group:     contactsapi.ContactGraphNodeGroupPeer,
 				Label:     peer.FullName,
 				ContactId: &pid,
 			}
@@ -107,20 +108,20 @@ func (h Reads) addPeerGroup(
 			out.Nodes = append(out.Nodes, node)
 		}
 		lastAt := peer.Edge.LastAt
-		out.Edges = append(out.Edges, crmcontracts.ContactGraphEdge{
+		out.Edges = append(out.Edges, contactsapi.ContactGraphEdge{
 			From:            contactNodeID(contactID.UUID),
 			To:              contactNodeID(peer.Peer),
-			StrengthBucket:  crmcontracts.ContactGraphEdgeStrengthBucket(score.Bucket),
+			StrengthBucket:  contactsapi.ContactGraphEdgeStrengthBucket(score.Bucket),
 			Interactions90d: peer.Edge.Count90d,
 			LastAt:          &lastAt,
-			LastPrecision:   occurredday.ClockPrecision[crmcontracts.OccurredPrecision](&lastAt, peer.Edge.LastAtDateOnly),
+			LastPrecision:   occurredday.ClockPrecision[commonapi.OccurredPrecision](&lastAt, peer.Edge.LastAtDateOnly),
 		})
 	}
 	return qualified - shown, nil
 }
 
 // flagNodeSuggested sets the suggestion on an already-drawn node.
-func flagNodeSuggested(out *crmcontracts.ContactGraph, id string) {
+func flagNodeSuggested(out *contactsapi.ContactGraph, id string) {
 	for i := range out.Nodes {
 		if out.Nodes[i].Id == id {
 			flag := true

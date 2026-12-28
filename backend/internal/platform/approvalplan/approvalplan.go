@@ -7,13 +7,13 @@
 package approvalplan
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // Withheld reports a preview that shows nothing of the plan: one in a version
 // no reader knows, or in any state but ready.
-func Withheld(preview *crmcontracts.ApprovalPreview) bool {
+func Withheld(preview *commonapi.ApprovalPreview) bool {
 	return preview != nil && ((preview.Version != 1 && preview.Version != 2) || preview.State != stateReady)
 }
 
@@ -25,7 +25,7 @@ const NeedsWiderSight = "needs_wider_sight"
 
 // PreviewRead is one preview as the approvals service read it.
 type PreviewRead struct {
-	Preview *crmcontracts.ApprovalPreview
+	Preview *commonapi.ApprovalPreview
 	// BuiltAsAgent says the preview was read as the agent that runs the effect.
 	BuiltAsAgent bool
 	// HeldBack says the build replaced a value the reader's role masks.

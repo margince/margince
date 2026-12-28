@@ -218,7 +218,8 @@ export function PlainWordsFilter({
       </Field>
       <div className="form-actions">
         <Button
-          variant="ai"
+          // Quiet: the page's one fill is Add condition, then Save.
+          variant="aiQuiet"
           onClick={words.submit}
           pending={words.pending}
           busyLabel={t("filters.propose.busy")}

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // Two reads of one unchanged meeting on one day send the model the same
@@ -36,7 +36,7 @@ func TestAReadWithoutTheModelNeverCallsIt(t *testing.T) {
 	if lane.sent != nil {
 		t.Fatal("the model was called for a read that asked for none")
 	}
-	if written.sectionsBy != crmcontracts.WrittenByDeterministic || written.planBy != crmcontracts.WrittenByDeterministic {
+	if written.sectionsBy != commonapi.WrittenByDeterministic || written.planBy != commonapi.WrittenByDeterministic {
 		t.Errorf("writers = %q and %q, want both deterministic", written.sectionsBy, written.planBy)
 	}
 	if len(written.sections) == 0 || written.plan.Objective == nil {

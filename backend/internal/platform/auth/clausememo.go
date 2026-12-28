@@ -36,8 +36,9 @@ type clauseMemo struct {
 
 // One memo per builder, because the key names the reader and not the gate.
 var (
-	contentClauses  = &clauseMemo{entries: map[string]clauseTemplate{}}
-	discoverClauses = &clauseMemo{entries: map[string]clauseTemplate{}}
+	contentClauses   = &clauseMemo{entries: map[string]clauseTemplate{}}
+	discoverClauses  = &clauseMemo{entries: map[string]clauseTemplate{}}
+	retentionClauses = &clauseMemo{entries: map[string]clauseTemplate{}}
 
 	accessStatements = &clauseMemo{entries: map[string]clauseTemplate{}}
 

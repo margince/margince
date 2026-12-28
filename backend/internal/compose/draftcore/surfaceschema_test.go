@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/claims"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/schema"
 )
 
@@ -24,9 +24,9 @@ const unlisted = "01a07000-0000-7000-8000-000000000002"
 func narrowSurface() Surface {
 	return Surface{
 		Name:  "test draft",
-		Kinds: []crmcontracts.AccountDraftReasonKind{crmcontracts.AccountDraftReasonKindIntent, crmcontracts.AccountDraftReasonKindDeal},
-		KeepUncited: func(kind crmcontracts.AccountDraftReasonKind, _ string) bool {
-			return kind == crmcontracts.AccountDraftReasonKindIntent
+		Kinds: []commonapi.AccountDraftReasonKind{commonapi.AccountDraftReasonKindIntent, commonapi.AccountDraftReasonKindDeal},
+		KeepUncited: func(kind commonapi.AccountDraftReasonKind, _ string) bool {
+			return kind == commonapi.AccountDraftReasonKindIntent
 		},
 		Known: map[string]string{deal1: "deal"},
 	}

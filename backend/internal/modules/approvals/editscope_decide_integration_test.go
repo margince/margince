@@ -17,7 +17,7 @@ import (
 	"errors"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -101,9 +101,9 @@ func TestAnEditedDecisionDropsTheSummaryValuesItReplaced(t *testing.T) {
 		TargetType:     tableCompany,
 		TargetID:       company,
 		Summary:        "Rename the company: proposed_name=Acme GmbH",
-		SummaryParts: &crmcontracts.ApprovalSummaryParts{
+		SummaryParts: &commonapi.ApprovalSummaryParts{
 			Sentence: "Rename the company",
-			Fields:   []crmcontracts.ApprovalSummaryField{{Field: "proposed_name", Value: "Acme GmbH"}},
+			Fields:   []commonapi.ApprovalSummaryField{{Field: "proposed_name", Value: "Acme GmbH"}},
 		},
 	})
 	if err != nil {

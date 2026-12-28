@@ -9,7 +9,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contracts"
 	"github.com/margince/margince/backend/internal/modules/finance"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -25,8 +25,8 @@ type communicationPreviewClaim struct {
 	evidence  commsauthz.Evidence
 }
 
-func (r approvalPreviewReader) communicationDetails(ctx context.Context, claim communicationPreviewClaim) ([]crmcontracts.ApprovalPreviewDetail, error) {
-	details := []crmcontracts.ApprovalPreviewDetail{previewDetail("communication_context", string(claim.category))}
+func (r approvalPreviewReader) communicationDetails(ctx context.Context, claim communicationPreviewClaim) ([]commonapi.ApprovalPreviewDetail, error) {
+	details := []commonapi.ApprovalPreviewDetail{previewDetail("communication_context", string(claim.category))}
 	for _, item := range []struct{ field, value string }{
 		{"message_purpose", claim.purpose}, {"marketing_purpose", claim.marketing}, {"operator_reason", claim.reason},
 	} {
@@ -47,29 +47,29 @@ func (r approvalPreviewReader) communicationDetails(ctx context.Context, claim c
 		if err != nil {
 			return nil, err
 		}
-		details = append(details, crmcontracts.ApprovalPreviewDetail{Field: source.field, Value: value})
+		details = append(details, commonapi.ApprovalPreviewDetail{Field: source.field, Value: value})
 	}
 	return details, nil
 }
 
-func (r approvalPreviewReader) communicationEvidence(ctx context.Context, field string, id ids.UUID) (crmcontracts.ApprovalPreviewValue, error) {
+func (r approvalPreviewReader) communicationEvidence(ctx context.Context, field string, id ids.UUID) (commonapi.ApprovalPreviewValue, error) {
 	kind := previewReferenceType(field)
 	var label string
 	switch field {
 	case previewFieldContractID:
 		agreement, err := contracts.NewStore(r.db, r.deals.FreezeRateAt, ContractTimezone()).GetContract(ctx, ids.From[ids.ContractKind](id))
 		if err != nil {
-			return crmcontracts.ApprovalPreviewValue{}, err
+			return commonapi.ApprovalPreviewValue{}, err
 		}
 		label = agreement.Title
 	case "invoice_id":
 		company, number, err := finance.NewStore(r.db, FinanceRates()).InvoiceReference(ctx, id)
 		if err != nil {
-			return crmcontracts.ApprovalPreviewValue{}, err
+			return commonapi.ApprovalPreviewValue{}, err
 		}
 		account, err := r.referenceValue(ctx, refColCompany, company.String())
 		if err != nil {
-			return crmcontracts.ApprovalPreviewValue{}, err
+			return commonapi.ApprovalPreviewValue{}, err
 		}
 		label = account.Text
 		if number != "" {
@@ -79,7 +79,7 @@ func (r approvalPreviewReader) communicationEvidence(ctx context.Context, field 
 		return r.referenceValue(ctx, field, id.String())
 	}
 	if strings.TrimSpace(label) == "" {
-		return crmcontracts.ApprovalPreviewValue{}, apperrors.ErrPermissionDenied
+		return commonapi.ApprovalPreviewValue{}, apperrors.ErrPermissionDenied
 	}
-	return crmcontracts.ApprovalPreviewValue{Kind: previewValueReference, Text: label, EntityType: &kind, EntityId: new(openapi_types.UUID(id))}, nil
+	return commonapi.ApprovalPreviewValue{Kind: previewValueReference, Text: label, EntityType: &kind, EntityId: new(openapi_types.UUID(id))}, nil
 }

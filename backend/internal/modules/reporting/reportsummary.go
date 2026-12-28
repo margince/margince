@@ -10,13 +10,13 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-func populateReportSummaries(ctx context.Context, tx pgx.Tx, reports []crmcontracts.ReportingReport) error {
+func populateReportSummaries(ctx context.Context, tx pgx.Tx, reports []reportsapi.ReportingReport) error {
 	if len(reports) == 0 {
 		return nil
 	}
@@ -35,7 +35,7 @@ func populateReportSummaries(ctx context.Context, tx pgx.Tx, reports []crmcontra
 	return nil
 }
 
-func reportSummaryIDs(reports []crmcontracts.ReportingReport) []ids.UUID {
+func reportSummaryIDs(reports []reportsapi.ReportingReport) []ids.UUID {
 	idsOut := make([]ids.UUID, len(reports))
 	for i, report := range reports {
 		idsOut[i] = ids.UUID(report.Id)
@@ -43,7 +43,7 @@ func reportSummaryIDs(reports []crmcontracts.ReportingReport) []ids.UUID {
 	return idsOut
 }
 
-func populateEditionSummary(ctx context.Context, tx pgx.Tx, reports []crmcontracts.ReportingReport, index map[ids.UUID]int) error {
+func populateEditionSummary(ctx context.Context, tx pgx.Tx, reports []reportsapi.ReportingReport, index map[ids.UUID]int) error {
 	var b bindings
 	audience, err := audienceClause(ctx, b.add)
 	if err != nil {
@@ -77,7 +77,7 @@ func populateEditionSummary(ctx context.Context, tx pgx.Tx, reports []crmcontrac
 	return rows.Err()
 }
 
-func populateScheduleSummary(ctx context.Context, tx pgx.Tx, reports []crmcontracts.ReportingReport, index map[ids.UUID]int) error {
+func populateScheduleSummary(ctx context.Context, tx pgx.Tx, reports []reportsapi.ReportingReport, index map[ids.UUID]int) error {
 	var b bindings
 	query := "SELECT report_id,definition->>'frequency',enabled,next_due_at,last_status FROM report_schedule s WHERE report_id=ANY(" + b.add(reportSummaryIDs(reports)) + ") ORDER BY (SELECT max(intended_due_at) FROM report_execution e WHERE e.schedule_id=s.id) DESC NULLS LAST,id DESC"
 	rows, err := tx.Query(ctx, query, b.values...)

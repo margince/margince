@@ -10,7 +10,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 )
 
 // OutcomeMarker separates the expected result from the recorded one inside the
@@ -18,8 +19,8 @@ import (
 const OutcomeMarker = "\n\nOutcome: "
 
 // Of reads a task back as the decision it records.
-func Of(task crmcontracts.Activity, loc *time.Location) crmcontracts.SalesDecision {
-	out := crmcontracts.SalesDecision{Id: task.Id, Status: crmcontracts.SalesDecisionStatusOpen, CreatedAt: task.CreatedAt, OwnerId: task.AssigneeId, DoneAt: task.DoneAt}
+func Of(task commonapi.Activity, loc *time.Location) reportsapi.SalesDecision {
+	out := reportsapi.SalesDecision{Id: task.Id, Status: reportsapi.SalesDecisionStatusOpen, CreatedAt: task.CreatedAt, OwnerId: task.AssigneeId, DoneAt: task.DoneAt}
 	if task.Subject != nil {
 		out.Decision = *task.Subject
 	}
@@ -42,13 +43,13 @@ func Of(task crmcontracts.Activity, loc *time.Location) crmcontracts.SalesDecisi
 		}
 	}
 	if Done(task) {
-		out.Status = crmcontracts.SalesDecisionStatusDone
+		out.Status = reportsapi.SalesDecisionStatusDone
 	}
 	return out
 }
 
 // Done says whether the decision task is completed.
-func Done(task crmcontracts.Activity) bool {
+func Done(task commonapi.Activity) bool {
 	return task.IsDone != nil && *task.IsDone
 }
 
@@ -64,7 +65,7 @@ func SplitOutcome(body string) (expected string, result *string) {
 
 // DueDay is the installation's calendar day a task is due on. It is the day of
 // the chosen due clock, else the due moment read in loc.
-func DueDay(intent *crmcontracts.IntentTime, due *time.Time, loc *time.Location) *openapi_types.Date {
+func DueDay(intent *commonapi.IntentTime, due *time.Time, loc *time.Location) *openapi_types.Date {
 	day := ""
 	switch {
 	case intent != nil:

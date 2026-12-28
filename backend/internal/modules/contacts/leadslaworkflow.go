@@ -12,7 +12,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -187,25 +188,28 @@ type leadResponseTouch struct {
 	currentWhenCaptured bool
 }
 
+// An RSVP changes the calendar. Only correspondence can answer an enquiry.
+var leadResponseEvidenceSQL = auth.ActivityExternalEvidenceClause("a") + " AND (a.kind <> 'email' OR a.calendar_method IS NULL)"
+
 // leadTouchColumns are the columns a leadResponseTouch scans, in order after
 // lead, for the activity `a` linked to the lead leadRef names.
 func leadTouchColumns(ctx context.Context, leadRef string, arg func(any) int) string {
 	return `coalesce(a.direction, ''), a.captured_by, a.occurred_at, ` + inboundBeforeSQL(leadRef, "a") + `,
 	       a.kind, coalesce(a.meeting_status, ''), a.source, coalesce(a.call_outcome, ''), ` + occurredday.ProvenSQL("a") + `,
-	       ` + leadDeclinedSQL(leadRef, "a") + `, ` + leadTouchCurrentSQL(ctx, arg)
+	       ` + leadDeclinedSQL(leadRef, "a") + `, ` + leadTouchCurrentSQL(ctx, leadRef, arg)
 }
 
 // leadTouchCurrentSQL is whether the activity `a` fell inside the waiting
 // horizon when it was captured, the horizon lead evidence is held to. Judged
 // at capture, a later archive re-derives the same steps it first earned.
-func leadTouchCurrentSQL(ctx context.Context, arg func(any) int) string {
-	return storekit.SourceWithinHorizonAtSQL("a", "a.created_at", slaNow(ctx), arg) + " AND " + leadTouchEvidenceSQL("a")
+func leadTouchCurrentSQL(ctx context.Context, leadRef string, arg func(any) int) string {
+	return storekit.SourceWithinHorizonAtSQL("a", "a.created_at", slaNow(ctx), arg) + " AND " + leadTouchEvidenceSQL(leadRef, "a")
 }
 
-// An inbound call can engage a lead too. Only mail and chat need the
-// correspondence check, both on first capture and when rebuilding the ladder.
-func leadTouchEvidenceSQL(alias string) string {
-	return "(NOT " + relstrength.GuestInvitationSQL(alias) + " AND (NOT " + relstrength.LeadMessageSQL(alias) + " OR " + alias + ".direction IS DISTINCT FROM 'inbound' OR " + relstrength.InboundReplySQL(alias) + "))"
+// Filing a message or meeting under a lead does not identify its sender or guest.
+func leadTouchEvidenceSQL(leadRef, alias string) string {
+	return "(CASE WHEN " + alias + ".kind='meeting' THEN " + meetingCountsSQL(alias) + " AND " + leadTookPartSQL(leadRef, alias) +
+		" WHEN " + relstrength.InboundMessageSQL(alias) + " THEN " + relstrength.InboundReplySQL(alias) + " AND " + leadTookPartSQL(leadRef, alias) + " ELSE TRUE END)"
 }
 
 // scanLeadTouch reads leadTouchColumns into t.
@@ -248,7 +252,7 @@ func inboundBeforeSQL(lead, alias string) string {
 	return fmt.Sprintf(`EXISTS (SELECT 1 FROM activity_link li JOIN activity ai ON ai.id = li.activity_id
 		WHERE li.lead_id = %[1]s AND ai.direction = 'inbound' AND ai.archived_at IS NULL AND %[3]s
 		  AND ai.occurred_at < %[2]s.occurred_at -- occurred_at raw: an inbound before the touch, an ordering of rows
-		)`, lead, alias, auth.ActivityExternalEvidenceClause("ai")+" AND "+leadTouchEvidenceSQL("ai"))
+		)`, lead, alias, auth.ActivityExternalEvidenceClause("ai")+" AND ("+leadTouchEvidenceSQL("li.lead_id", "ai")+" OR ("+relstrength.InboundReplySQL("ai")+" AND "+auth.UnattributedMailSQL("ai")+"))")
 }
 
 // humanLoggedNote is the ONE spelling of "a rep typed this note into the
@@ -283,7 +287,7 @@ func (s *Store) leadResponseTouches(ctx context.Context, activityID ids.Activity
 		q := `SELECT l.lead_id, ` + leadTouchColumns(ctx, "l.lead_id", arg) + `
 			FROM activity_link l JOIN activity a ON a.id = l.activity_id
 			WHERE l.activity_id = $1 AND l.lead_id IS NOT NULL AND a.archived_at IS NULL
-			  AND ` + auth.ActivityExternalEvidenceClause("a")
+			  AND ` + leadResponseEvidenceSQL
 		rows, err := tx.Query(ctx, q, args...)
 		if err != nil {
 			return err
@@ -338,7 +342,7 @@ func (s *Store) AdvanceLeadStatus(ctx context.Context, leadID ids.LeadID, target
 		}
 		p := storekit.NewPatch()
 		p.Set(leadStatusColumn, current, string(target))
-		p.Set(leadStatusSetByColumn, setBy, string(crmcontracts.LeadStatusSetByLeadStatusSetBySystem))
+		p.Set(leadStatusSetByColumn, setBy, string(commonapi.LeadStatusSetByLeadStatusSetBySystem))
 		if err := p.ApplyLocked(ctx, tx, lock); err != nil {
 			return err
 		}
@@ -347,7 +351,7 @@ func (s *Store) AdvanceLeadStatus(ctx context.Context, leadID ids.LeadID, target
 			return err
 		}
 		moved = true
-		return storekit.EmitEvent(ctx, tx, auditID, leadID.UUID, crmcontracts.PublicEventLeadUpdated{
+		return storekit.EmitEvent(ctx, tx, auditID, leadID.UUID, eventsapi.PublicEventLeadUpdated{
 			ChangedFields: map[string]any{eventKeyDelta: map[string]any{leadStatusColumn: string(target), "at": at}},
 		})
 	})

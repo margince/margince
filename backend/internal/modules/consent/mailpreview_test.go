@@ -11,7 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -58,7 +59,7 @@ func TestAConfirmRequestRefusesALanguageItCannotWriteIn(t *testing.T) {
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/contacts/x/consent/confirm-request", strings.NewReader(`{"language":"fr"}`)).
 		WithContext(repWith(principal.ObjectGrant{Update: true}))
-	Handlers{store: &Store{}}.RequestDetailsConfirmation(rec, req, crmcontracts.Id{}, crmcontracts.RequestDetailsConfirmationParams{})
+	Handlers{store: &Store{}}.RequestDetailsConfirmation(rec, req, commonapi.Id{}, complianceapi.RequestDetailsConfirmationParams{})
 	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "language") {
 		t.Fatalf("status = %d (body: %s), want a 422 naming the language", rec.Code, rec.Body.String())
 	}

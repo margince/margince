@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useId, useState } from "react";
 import { useActivityGate, writableTarget } from "../../components/activitygate";
+import { RecordHistoryTab } from "../../components/history";
 import {
   LatestInboundLine,
   useLatestInbound,
@@ -18,7 +19,6 @@ import { invalidateCompany } from "../../lib/recordwritekeys";
 import { navigate } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
 import { OpenEmailDrawer } from "../mail/openemaildrawer";
-import { RecordHistoryTab } from "../records/history";
 import type { Company, Company360View } from "./companies";
 import {
   CompanyRecordBody,
@@ -167,6 +167,7 @@ export function CompanyPage({
     showChanges: filterToChanges,
     openEmail,
     setOpenEmail,
+    emailFocus,
   } = useChronologySlots({
     company,
     view,
@@ -225,9 +226,10 @@ export function CompanyPage({
         </>
       }
       // The account's context, beside the work under the tab row. What is
-      // true of the account does not belong to the open tab, so the pane
-      // stays put when a tab changes.
+      // true of the account does not belong to the open tab, so every tab
+      // passes the same pane.
       aside={rail}
+      overviewOpen={tab === "overview"}
       tabs={tabs}
       // Overdue invoices stand over every tab, so no one working the account
       // misses them, whichever deal they came for. On the Overview the Focus
@@ -296,6 +298,7 @@ export function CompanyPage({
       <OpenEmailDrawer
         activityId={openEmail}
         zone={readerZone}
+        focus={emailFocus}
         onClose={() => setOpenEmail(null)}
       />
       {/* The audit spine, opened from the header's overflow menu. It belongs

@@ -26,6 +26,7 @@ expect:
     name: Cold Chain Monitoring, Rostock depot
     amount_minor: "8740000"
     currency: EUR
+    billing_months: "24"
     expected_close_date: "2027-03-15"
   rubric: >
     A service agreement laid out as a real document: a letterhead, numbered

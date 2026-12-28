@@ -62,7 +62,7 @@ export const Reading: Story = {
   }),
 };
 
-// A queued run has started nothing yet, so it wears plain ground: indigo is a
+// A queued run has started nothing yet, so it wears plain ground. Indigo is a
 // claim about who is doing the work, and nobody is doing any.
 export const Queued: Story = {
   render: view({ state: "queued", window: "6m", counts: {} }),

@@ -17,7 +17,8 @@ import (
 	"strings"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -158,7 +159,7 @@ func (h connectorHandlers) decodeConnectRequest(w http.ResponseWriter, r *http.R
 	if r.ContentLength == 0 {
 		return ask, true
 	}
-	var req crmcontracts.ConnectConnectorRequest
+	var req connectorsapi.ConnectConnectorRequest
 	if !httperr.Decode(w, r, &req) {
 		return ask, false
 	}
@@ -190,7 +191,7 @@ func landingSurface(asked string) string {
 // connectWindow admits import_window only on a mailbox, and only as a window
 // this installation offers, the set the backfill start admits.
 func (h connectorHandlers) connectWindow(w http.ResponseWriter, r *http.Request, provider, asked string) (int, bool) {
-	if !mailboxOnly(w, r, crmcontracts.CaptureProvider(provider), noMailHistory) {
+	if !mailboxOnly(w, r, commonapi.CaptureProvider(provider), noMailHistory) {
 		return 0, false
 	}
 	offered := h.registry.OfferedBackfillWindows()
@@ -242,7 +243,7 @@ func calendarPairings() string {
 
 // imapAsksNothingMore refuses what only an OAuth connect can carry: an IMAP
 // mailbox has no paired calendar and cannot read backward from a date.
-func imapAsksNothingMore(w http.ResponseWriter, r *http.Request, req crmcontracts.ConnectConnectorRequest) bool {
+func imapAsksNothingMore(w http.ResponseWriter, r *http.Request, req connectorsapi.ConnectConnectorRequest) bool {
 	switch {
 	case req.AlsoConnect != nil:
 		httperr.Write(w, r, &httperr.DetailedError{

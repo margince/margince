@@ -3,9 +3,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { Mail } from "lucide-react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Button } from "./atoms";
+import { Mail } from "./icons";
 import { SERVICE_ROW_TONES, ServiceList, ServiceRow } from "./servicerow";
 
 afterEach(cleanup);

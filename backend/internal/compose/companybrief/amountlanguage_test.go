@@ -12,7 +12,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/claims"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -73,11 +74,11 @@ func TestAGermanFigureTheModelCopiesIsGroundedInItsDeal(t *testing.T) {
 
 // cardView is a company 360 whose open deals are rows and whose state strip
 // carries the open total the card shows, in the workspace base currency.
-func cardView(rows []crmcontracts.Company360Deal, baseMinor int) crmcontracts.Company360 {
+func cardView(rows []companiesapi.Company360Deal, baseMinor int) companiesapi.Company360 {
 	base := "EUR"
-	view := crmcontracts.Company360{Company: crmcontracts.Company{Id: openapi_types.UUID(ids.MustParse(briefCompanyID)), DisplayName: "Acme"}}
-	view.Deals = &crmcontracts.Company360Deals{Data: rows}
-	view.StateStrip = &crmcontracts.Company360StateStrip{Commercial: &struct {
+	view := companiesapi.Company360{Company: companiesapi.Company{Id: openapi_types.UUID(ids.MustParse(briefCompanyID)), DisplayName: "Acme"}}
+	view.Deals = &companiesapi.Company360Deals{Data: rows}
+	view.StateStrip = &companiesapi.Company360StateStrip{Commercial: &struct {
 		BaseCurrency          *string             `json:"base_currency,omitempty"`
 		ConvertedCount        int                 `json:"converted_count" minimum:"0"`
 		FxAsOf                *openapi_types.Date `json:"fx_as_of,omitempty"`
@@ -90,9 +91,9 @@ func cardView(rows []crmcontracts.Company360Deal, baseMinor int) crmcontracts.Co
 	return view
 }
 
-func dealRow(n int, minor int64, currency string) crmcontracts.Company360Deal {
+func dealRow(n int, minor int64, currency string) companiesapi.Company360Deal {
 	id := openapi_types.UUID(ids.MustParse(fmt.Sprintf("44444444-4444-4444-8444-%012d", n)))
-	return crmcontracts.Company360Deal{DealId: id, Name: fmt.Sprintf("Deal %d", n), Amount: &crmcontracts.Money{AmountMinor: &minor, Currency: &currency}}
+	return companiesapi.Company360Deal{DealId: id, Name: fmt.Sprintf("Deal %d", n), Amount: &commonapi.Money{AmountMinor: &minor, Currency: &currency}}
 }
 
 func companySentence(in Input, text string) Sentence {
@@ -100,7 +101,7 @@ func companySentence(in Input, text string) Sentence {
 }
 
 func TestTheOpenTotalIsTheCardsOwnFigureNotASumOfThePage(t *testing.T) {
-	rows := make([]crmcontracts.Company360Deal, 0, 25)
+	rows := make([]companiesapi.Company360Deal, 0, 25)
 	for n := 1; n <= 25; n++ {
 		rows = append(rows, dealRow(n, 1_000_000, "EUR"))
 	}
@@ -116,7 +117,7 @@ func TestTheOpenTotalIsTheCardsOwnFigureNotASumOfThePage(t *testing.T) {
 }
 
 func TestAMixedCurrencyAccountKeepsTheCardsConvertedTotal(t *testing.T) {
-	rows := []crmcontracts.Company360Deal{dealRow(1, 10_000_000, "EUR"), dealRow(2, 5_500_000, "USD")}
+	rows := []companiesapi.Company360Deal{dealRow(1, 10_000_000, "EUR"), dealRow(2, 5_500_000, "USD")}
 	in := FromView(cardView(rows, 15_000_000)).WordedIn("en")
 	known := knownRecords(in.ID, in)
 	if claims.Ungrounded(companySentence(in, "Open pipeline is 150,000.00 EUR."), known) != "" {
@@ -128,7 +129,7 @@ func TestAMixedCurrencyAccountKeepsTheCardsConvertedTotal(t *testing.T) {
 }
 
 func TestOnlyTheCardsTotalsAndACitedRowAnswerASum(t *testing.T) {
-	rows := []crmcontracts.Company360Deal{dealRow(1, 18_000_000, "EUR")}
+	rows := []companiesapi.Company360Deal{dealRow(1, 18_000_000, "EUR")}
 	in := FromView(cardView(rows, 18_000_000)).WordedIn("en")
 	in.WonLifetime, in.WonCurrency = 3_000_000, "EUR"
 	known := knownRecords(in.ID, in)

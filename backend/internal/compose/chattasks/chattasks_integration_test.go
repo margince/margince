@@ -25,7 +25,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/chattasks"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/magic"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	attachmentsapi "github.com/margince/margince/backend/internal/contracts/attachments"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -156,7 +157,7 @@ func (f *chatOnRecord) file(t *testing.T, lane ai.Completer, body string) ids.UU
 func (f *chatOnRecord) fileAs(ctx context.Context, t *testing.T, lane ai.Completer, body string) ids.UUID {
 	t.Helper()
 	confirm := true
-	out, err := compose.NewChatCaptureFile(f.env.Pool, lane).File(ctx, f.attachment, crmcontracts.FileChatCaptureRequest{
+	out, err := compose.NewChatCaptureFile(f.env.Pool, lane).File(ctx, f.attachment, attachmentsapi.FileChatCaptureRequest{
 		ExtractionId: openapi_types.UUID(f.reading), ChannelProvider: "whatsapp", Body: &body, ConfirmOtherCounterparty: &confirm,
 	})
 	if err != nil {
@@ -165,7 +166,7 @@ func (f *chatOnRecord) fileAs(ctx context.Context, t *testing.T, lane ai.Complet
 	return ids.UUID(out.ActivityId)
 }
 
-func (f *chatOnRecord) taskNow(t *testing.T, id ids.UUID) crmcontracts.Activity {
+func (f *chatOnRecord) taskNow(t *testing.T, id ids.UUID) commonapi.Activity {
 	t.Helper()
 	task, err := f.env.Activities.GetActivity(f.env.Admin(), ids.From[ids.ActivityKind](id), storekit.LiveOnly)
 	if err != nil {
@@ -192,7 +193,7 @@ func (f *chatOnRecord) homeReceipt(ctx context.Context, t *testing.T) magic.Deci
 }
 
 // worklistReceipt is the one task receipt the Worklist's Handled for you shows.
-func (f *chatOnRecord) worklistReceipt(t *testing.T) crmcontracts.Receipt {
+func (f *chatOnRecord) worklistReceipt(t *testing.T) commonapi.Receipt {
 	t.Helper()
 	now := f.taskNow(t, f.task).CreatedAt.Add(time.Hour)
 	page, err := compose.NewAttentionService(f.env.Pool, compose.NewApprovalsService(f.env.DB()), func() time.Time { return now }).HandledForYou(f.env.Admin(), nil)
@@ -205,7 +206,7 @@ func (f *chatOnRecord) worklistReceipt(t *testing.T) crmcontracts.Receipt {
 		}
 	}
 	t.Fatal("the Worklist shows no task receipt")
-	return crmcontracts.Receipt{}
+	return commonapi.Receipt{}
 }
 
 // undo presses the Undo a receipt offered.
@@ -243,7 +244,7 @@ func (f *chatOnRecord) noEvidenceHolds(t *testing.T, words string) {
 	}
 }
 
-func notDone(t *testing.T, task crmcontracts.Activity) bool {
+func notDone(t *testing.T, task commonapi.Activity) bool {
 	t.Helper()
 	return task.IsDone != nil && !*task.IsDone
 }

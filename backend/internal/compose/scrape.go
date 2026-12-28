@@ -27,7 +27,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/modelfailure"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -56,10 +57,10 @@ type scrapeEngine struct {
 // Propose resolves the URL to read (override, else the company's domain — both
 // row-scoped: a company the caller cannot see is ErrNotFound), extracts
 // evidence-grounded fields, and stages an "enrich" approval bound to the company.
-func (e *scrapeEngine) Propose(ctx context.Context, companyID ids.UUID, override string) (crmcontracts.EnrichmentProposal, error) {
+func (e *scrapeEngine) Propose(ctx context.Context, companyID ids.UUID, override string) (companiesapi.EnrichmentProposal, error) {
 	rawURL, err := e.contacts.ResolveEnrichTargetURL(ctx, ids.From[ids.CompanyKind](companyID), override)
 	if err != nil {
-		return crmcontracts.EnrichmentProposal{}, err
+		return companiesapi.EnrichmentProposal{}, err
 	}
 
 	// The company the extraction is filed against. This lane has one; the
@@ -70,30 +71,30 @@ func (e *scrapeEngine) Propose(ctx context.Context, companyID ids.UUID, override
 		ai.WithSubject(ctx, ids.From[ids.CompanyKind](companyID).Ref(), ""),
 		rawURL, coldStartFieldValid)
 	if err != nil {
-		return crmcontracts.EnrichmentProposal{}, err
+		return companiesapi.EnrichmentProposal{}, err
 	}
 
-	fields := make([]crmcontracts.ColdStartField, len(evidenced))
+	fields := make([]commonapi.ColdStartField, len(evidenced))
 	for i, f := range evidenced {
-		fields[i] = crmcontracts.ColdStartField{
-			Field:           crmcontracts.ColdStartFieldField(f.Field),
+		fields[i] = commonapi.ColdStartField{
+			Field:           commonapi.ColdStartFieldField(f.Field),
 			Value:           f.Value,
 			EvidenceSnippet: f.EvidenceSnippet,
-			SourceKind:      crmcontracts.ColdStartFieldSourceKindUrl,
+			SourceKind:      commonapi.ColdStartFieldSourceKindUrl,
 			SourceUrl:       &f.SourceURL,
 			Confidence:      f.Confidence,
 		}
 	}
 
-	proposal := crmcontracts.EnrichmentProposal{
+	proposal := companiesapi.EnrichmentProposal{
 		CompanyId: openapi_types.UUID(companyID),
 		SourceUrl: rawURL,
-		Status:    crmcontracts.EnrichmentProposalStatusStaged,
+		Status:    companiesapi.EnrichmentProposalStatusStaged,
 		Fields:    fields,
 	}
 	proposedChange, err := json.Marshal(proposal)
 	if err != nil {
-		return crmcontracts.EnrichmentProposal{}, err
+		return companiesapi.EnrichmentProposal{}, err
 	}
 	digest := sha256.Sum256(proposedChange)
 	// No kind-specific event: approval.requested and company.updated cover it.
@@ -108,7 +109,7 @@ func (e *scrapeEngine) Propose(ctx context.Context, companyID ids.UUID, override
 		SystemText:     &systemtext.Message{Version: 1, Subject: systemtext.Sentence("approval.enrichmentOf", systemtext.Text(rawURL))},
 	})
 	if err != nil {
-		return crmcontracts.EnrichmentProposal{}, err
+		return companiesapi.EnrichmentProposal{}, err
 	}
 
 	now := time.Now().UTC()
@@ -119,7 +120,7 @@ func (e *scrapeEngine) Propose(ctx context.Context, companyID ids.UUID, override
 
 type scrapeHandlers struct{ engine *scrapeEngine }
 
-func (h scrapeHandlers) ScrapeCompany(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h scrapeHandlers) ScrapeCompany(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if h.engine == nil {
 		// The process role declared no model path (--routing); the operation
 		// stays an explicit 501, never a silent guess.
@@ -129,7 +130,7 @@ func (h scrapeHandlers) ScrapeCompany(w http.ResponseWriter, r *http.Request, id
 	// The body is optional (no override reads the company's own domain).
 	var override string
 	if r.ContentLength != 0 {
-		var req crmcontracts.EnrichCompanyRequest
+		var req companiesapi.EnrichCompanyRequest
 		if !httperr.Decode(w, r, &req) {
 			return
 		}

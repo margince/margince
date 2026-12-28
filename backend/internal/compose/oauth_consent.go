@@ -6,7 +6,7 @@ package compose
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
@@ -27,7 +27,7 @@ import (
 // /oauth/ path gets by finding no route at all — the same 404, produced by
 // the only means available to a single shared router. identity stays
 // unaware that a deployment gate exists; the gate is compose's to know.
-func (s Server) GetConsentRequest(w http.ResponseWriter, r *http.Request, params crmcontracts.GetConsentRequestParams) {
+func (s Server) GetConsentRequest(w http.ResponseWriter, r *http.Request, params identityapi.GetConsentRequestParams) {
 	if !s.mcpConnectorEnabled {
 		httperr.Write(w, r, apperrors.ErrNotFound)
 		return

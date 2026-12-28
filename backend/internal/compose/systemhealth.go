@@ -18,7 +18,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/adminadmit"
 	"github.com/margince/margince/backend/internal/compose/footerhealth"
 	"github.com/margince/margince/backend/internal/compose/healthrank"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -27,31 +28,31 @@ import (
 )
 
 const (
-	healthAvailable     = crmcontracts.HealthSourceAvailabilityAvailable
-	healthWithheld      = crmcontracts.HealthSourceAvailabilityWithheld
-	healthNotConfigured = crmcontracts.HealthSourceAvailabilityNotConfigured
-	healthNotMonitored  = crmcontracts.HealthSourceAvailabilityNotMonitored
-	healthUnobserved    = crmcontracts.HealthSourceAvailabilityUnknown
-	healthReadFailed    = crmcontracts.HealthSourceAvailabilityFailed
-	healthTechnical     = crmcontracts.HealthSourceConditionTechnical
-	healthWaitingHuman  = crmcontracts.HealthSourceConditionWaitingHuman
-	healthUnverified    = crmcontracts.HealthSourceConditionUnverified
-	healthProcessing    = crmcontracts.HealthSourceConditionProcessing
-	healthRetrying      = crmcontracts.HealthSourceConditionRetrying
-	healthClear         = crmcontracts.HealthSourceConditionClear
-	healthInformation   = crmcontracts.HealthSourceConditionInformation
-	healthUnknown       = crmcontracts.HealthSourceConditionUnknown
-	healthWorkspace     = crmcontracts.HealthSourceScopeWorkspace
-	healthInstallation  = crmcontracts.HealthSourceScopeInstallation
+	healthAvailable     = identityapi.HealthSourceAvailabilityAvailable
+	healthWithheld      = identityapi.HealthSourceAvailabilityWithheld
+	healthNotConfigured = identityapi.HealthSourceAvailabilityNotConfigured
+	healthNotMonitored  = identityapi.HealthSourceAvailabilityNotMonitored
+	healthUnobserved    = identityapi.HealthSourceAvailabilityUnknown
+	healthReadFailed    = identityapi.HealthSourceAvailabilityFailed
+	healthTechnical     = identityapi.HealthSourceConditionTechnical
+	healthWaitingHuman  = identityapi.HealthSourceConditionWaitingHuman
+	healthUnverified    = identityapi.HealthSourceConditionUnverified
+	healthProcessing    = identityapi.HealthSourceConditionProcessing
+	healthRetrying      = identityapi.HealthSourceConditionRetrying
+	healthClear         = identityapi.HealthSourceConditionClear
+	healthInformation   = identityapi.HealthSourceConditionInformation
+	healthUnknown       = identityapi.HealthSourceConditionUnknown
+	healthWorkspace     = identityapi.HealthSourceScopeWorkspace
+	healthInstallation  = identityapi.HealthSourceScopeInstallation
 	healthReadObject    = "job_health"
 	healthDataTasks     = "data_task"
-	healthSearchID      = string(crmcontracts.HealthActionDestinationSearch)
+	healthSearchID      = string(identityapi.HealthActionDestinationSearch)
 	healthUnplacedID    = "unplaced"
 )
 
 type healthRead struct {
 	id, object string
-	read       func(context.Context) (crmcontracts.HealthSource, []crmcontracts.HealthFinding, error)
+	read       func(context.Context) (identityapi.HealthSource, []identityapi.HealthFinding, error)
 }
 
 // GetSystemHealth never starts work or probes while reporting operational state.
@@ -83,7 +84,7 @@ func (s Server) GetSystemHealth(w http.ResponseWriter, r *http.Request) {
 	out := composeHealth(ctx, s.healthReads(), utcNow)
 	if s.originProbe != nil && auth.Allows(ctx, healthReadObject, principal.ActionRead) {
 		origin := s.originProbe.Snapshot()
-		out.PublicOrigin = &crmcontracts.PublicOriginStatus{Origin: origin.Origin, Reachable: origin.Reachable, CheckedAt: origin.CheckedAt}
+		out.PublicOrigin = &commonapi.PublicOriginStatus{Origin: origin.Origin, Reachable: origin.Reachable, CheckedAt: origin.CheckedAt}
 		if origin.Detail != "" {
 			out.PublicOrigin.Detail = &origin.Detail
 		}
@@ -91,10 +92,10 @@ func (s Server) GetSystemHealth(w http.ResponseWriter, r *http.Request) {
 	httperr.WriteJSON(w, http.StatusOK, out)
 }
 
-func composeHealth(ctx context.Context, reads []healthRead, now func() time.Time) crmcontracts.SystemHealth {
-	out := crmcontracts.SystemHealth{
-		GeneratedAt: now(), Assessment: crmcontracts.SystemHealthAssessmentChecked, Complete: true,
-		Sources: []crmcontracts.HealthSource{}, Findings: []crmcontracts.HealthFinding{},
+func composeHealth(ctx context.Context, reads []healthRead, now func() time.Time) identityapi.SystemHealth {
+	out := identityapi.SystemHealth{
+		GeneratedAt: now(), Assessment: identityapi.SystemHealthAssessmentChecked, Complete: true,
+		Sources: []identityapi.HealthSource{}, Findings: []identityapi.HealthFinding{},
 	}
 	for _, result := range readHealthSources(ctx, reads) {
 		source := result.source
@@ -108,7 +109,7 @@ func composeHealth(ctx context.Context, reads []healthRead, now func() time.Time
 			out.Complete = false
 		}
 		if source.Condition == healthTechnical || source.Condition == healthUnverified || source.Condition == healthWaitingHuman {
-			out.Assessment = crmcontracts.SystemHealthAssessmentAttention
+			out.Assessment = identityapi.SystemHealthAssessmentAttention
 		}
 		out.Sources = append(out.Sources, source)
 	}
@@ -122,37 +123,37 @@ func composeHealth(ctx context.Context, reads []healthRead, now func() time.Time
 		out.Complete = false
 	}
 	if out.ActionCount > 0 {
-		out.Assessment = crmcontracts.SystemHealthAssessmentAttention
+		out.Assessment = identityapi.SystemHealthAssessmentAttention
 	}
-	if !out.Complete && out.Assessment != crmcontracts.SystemHealthAssessmentAttention {
-		out.Assessment = crmcontracts.SystemHealthAssessmentIncomplete
+	if !out.Complete && out.Assessment != identityapi.SystemHealthAssessmentAttention {
+		out.Assessment = identityapi.SystemHealthAssessmentIncomplete
 	}
 	sort.SliceStable(out.Findings, func(i, j int) bool { return healthrank.FindingLess(out.Findings[i], out.Findings[j]) })
 	return out
 }
 
-func gradeHealthRead(ctx context.Context, result healthReadResult) (crmcontracts.HealthSource, []crmcontracts.HealthFinding) {
-	var source crmcontracts.HealthSource = result.source //nolint:staticcheck // QF1011: the Problem-code census needs the explicit carrier type.
+func gradeHealthRead(ctx context.Context, result healthReadResult) (identityapi.HealthSource, []identityapi.HealthFinding) {
+	var source identityapi.HealthSource = result.source //nolint:staticcheck // QF1011: the Problem-code census needs the explicit carrier type.
 	if result.err != nil {
 		slog.ErrorContext(ctx, "system health source failed", "source", source.Id, "err", result.err)
 		source.Availability, source.Code = healthReadFailed, "read_failed"
 		finding := healthFinding(source, "read_failed", healthUnknown, 0, "items")
 		finding.RequiresAction = true
 		finding.Count, finding.Unit = nil, nil
-		return source, []crmcontracts.HealthFinding{finding}
+		return source, []identityapi.HealthFinding{finding}
 	}
 	for _, finding := range result.findings {
-		priority := healthrank.ConditionPriority(crmcontracts.HealthSourceCondition(finding.Condition))
+		priority := healthrank.ConditionPriority(identityapi.HealthSourceCondition(finding.Condition))
 		current := healthrank.ConditionPriority(source.Condition)
 		if priority < current || (priority == current && finding.Code < source.Code) {
-			source.Condition = crmcontracts.HealthSourceCondition(finding.Condition)
+			source.Condition = identityapi.HealthSourceCondition(finding.Condition)
 			source.Code = finding.Code
 		}
 	}
 	return source, result.findings
 }
 
-func healthSourceComplete(source crmcontracts.HealthSource) bool {
+func healthSourceComplete(source identityapi.HealthSource) bool {
 	switch source.Availability {
 	case healthNotConfigured, healthNotMonitored:
 		return true
@@ -163,19 +164,19 @@ func healthSourceComplete(source crmcontracts.HealthSource) bool {
 	}
 }
 
-func healthSource(id, object string) crmcontracts.HealthSource {
-	return crmcontracts.HealthSource{Id: id, Permission: object + ":read", Scope: healthWorkspace, Availability: healthAvailable, Condition: healthUnknown, Code: string(healthUnknown)}
+func healthSource(id, object string) identityapi.HealthSource {
+	return identityapi.HealthSource{Id: id, Permission: object + ":read", Scope: healthWorkspace, Availability: healthAvailable, Condition: healthUnknown, Code: string(healthUnknown)}
 }
 
-func healthFinding(source crmcontracts.HealthSource, code string, condition crmcontracts.HealthSourceCondition, count int, unit string) crmcontracts.HealthFinding {
-	u := crmcontracts.HealthFindingUnit(unit)
-	return crmcontracts.HealthFinding{
+func healthFinding(source identityapi.HealthSource, code string, condition identityapi.HealthSourceCondition, count int, unit string) identityapi.HealthFinding {
+	u := identityapi.HealthFindingUnit(unit)
+	return identityapi.HealthFinding{
 		Id: source.Id + ":" + code, Source: source.Id, Code: code,
-		Condition: crmcontracts.HealthFindingCondition(condition), Count: &count, Unit: &u, Scope: crmcontracts.HealthFindingScope(source.Scope),
+		Condition: identityapi.HealthFindingCondition(condition), Count: &count, Unit: &u, Scope: identityapi.HealthFindingScope(source.Scope),
 		ObservedAt: source.ObservedAt, WindowStart: source.WindowStart, WindowEnd: source.WindowEnd,
 		Impact: "possible", Responsible: "operator", Recovery: source.Id, Urgency: 2,
 		RequiresAction: condition == healthTechnical || condition == healthWaitingHuman || condition == healthUnverified,
-		Action:         crmcontracts.HealthAction{Destination: "diagnostics", Available: true},
+		Action:         identityapi.HealthAction{Destination: "diagnostics", Available: true},
 	}
 }
 
@@ -202,8 +203,8 @@ func (s Server) healthReads() []healthRead {
 }
 
 type healthReadResult struct {
-	source   crmcontracts.HealthSource
-	findings []crmcontracts.HealthFinding
+	source   identityapi.HealthSource
+	findings []identityapi.HealthFinding
 	err      error
 }
 
@@ -230,7 +231,7 @@ func readHealthSources(ctx context.Context, reads []healthRead) []healthReadResu
 	return results
 }
 
-func allHealthWithheld(sources []crmcontracts.HealthSource) bool {
+func allHealthWithheld(sources []identityapi.HealthSource) bool {
 	for _, source := range sources {
 		if source.Availability != healthWithheld {
 			return false

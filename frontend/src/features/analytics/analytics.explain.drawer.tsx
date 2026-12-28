@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Info } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
 import { Heading } from "../../design-system/heading";
 import { IconAction } from "../../design-system/iconaction";
+import { Info } from "../../design-system/icons";
 import { Modal } from "../../design-system/modal";
 import { Row } from "../../design-system/stack";
 import { useT } from "../../i18n";

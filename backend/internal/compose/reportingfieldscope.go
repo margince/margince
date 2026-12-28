@@ -9,11 +9,11 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 )
 
-func reportingDealFields(metric crmcontracts.ReportingMetricID) []string {
+func reportingDealFields(metric commonapi.ReportingMetricID) []string {
 	fields := []string{reportingName, fieldOwnerID, "pipeline_id", "stage_id", reportingStatusField}
 	switch metric {
 	case reportingBookingsWon, reportingBookingsMix:

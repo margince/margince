@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/pdftext"
 )
@@ -21,10 +21,10 @@ import (
 // testRenderOffer builds a minimal but complete offer for the PDF unit
 // tests: two lines, an explicit currency, and the money triple already
 // "persisted" as the totals engine would leave it.
-func testRenderOffer(net, tax, gross int64) crmcontracts.Offer {
+func testRenderOffer(net, tax, gross int64) offersapi.Offer {
 	number := "A-1042"
 	revision := 2
-	return crmcontracts.Offer{
+	return offersapi.Offer{
 		OfferNumber: &number,
 		Revision:    &revision,
 		Currency:    "EUR",
@@ -34,8 +34,8 @@ func testRenderOffer(net, tax, gross int64) crmcontracts.Offer {
 	}
 }
 
-func testRenderLines() []crmcontracts.OfferLineItem {
-	return []crmcontracts.OfferLineItem{
+func testRenderLines() []offersapi.OfferLineItem {
+	return []offersapi.OfferLineItem{
 		{Position: 1, Description: "Consulting Day", Quantity: 2, UnitPriceMinor: 50000},
 		{Position: 2, Description: "Setup Fee", Quantity: 1, UnitPriceMinor: 23456},
 	}
@@ -143,7 +143,7 @@ func TestRenderOfferPDF_PrintsLatinCyrillicAndGreekTextAsTyped(t *testing.T) {
 	o := testRenderOffer(100000, 19000, 119000)
 	intro := "Kính gửi Quý khách, Đề nghị của chúng tôi"
 	o.IntroText = &intro
-	lines := []crmcontracts.OfferLineItem{
+	lines := []offersapi.OfferLineItem{
 		{Position: 1, Description: "Dịch vụ tư vấn Łódź", Quantity: 1, UnitPriceMinor: 100000},
 		{Position: 2, Description: "Prüfgebühr Größe Москва Αθήνα", Quantity: 1, UnitPriceMinor: 100000},
 	}
@@ -171,7 +171,7 @@ func TestRenderOfferPDF_RefusesTextItCannotPrint(t *testing.T) {
 	o := testRenderOffer(100000, 19000, 119000)
 	intro, terms := "Wrapped intro 😀", "Wrapped terms 🎉"
 	o.IntroText, o.TermsText = &intro, &terms
-	lines := []crmcontracts.OfferLineItem{
+	lines := []offersapi.OfferLineItem{
 		{Position: 1, Description: "Tư vấn 李 محمد ש 🚀", Quantity: 1, UnitPriceMinor: 100000},
 	}
 

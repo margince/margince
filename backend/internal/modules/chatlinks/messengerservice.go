@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
@@ -136,7 +136,7 @@ func (s *Store) SelectMessengerProvider(ctx context.Context, provider string, ex
 		if err != nil {
 			return err
 		}
-		return storekit.EmitEvent(ctx, tx, audit, id, crmcontracts.InternalEventChatServiceSelected{})
+		return storekit.EmitEvent(ctx, tx, audit, id, eventsapi.InternalEventChatServiceSelected{})
 	})
 	return selected, err
 }

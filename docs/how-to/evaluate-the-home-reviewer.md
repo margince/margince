@@ -63,6 +63,36 @@ The outcome of each run reads as follows:
 The record is written to `backend/internal/compose/aicert/records/home_review/`, one file per binding, with
 the mean tokens in and out, cached and cache-write tokens, time and cost.
 
+## Read the corrections
+
+When the validator refuses some decisions of a review, the loop asks once more for only those
+decisions. A run records the result in its `correction` field:
+
+- `none`: no decision was left refused, so the loop never asked for a correction.
+- `corrected`: the reply to that request fixed the decisions.
+- `gave_up`: the run ended with refused decisions. This includes a run whose last attempt was used
+  by a reply that was not valid JSON, so the loop could not ask.
+
+A first reply that is not valid JSON gets a plain retry while the run has attempts left, and that
+retry is not a correction. A reply to the correction request gets no other retry: if it is not
+valid, the run ends as `gave_up`. A run the lane withheld or stopped has no `correction` field, and that is not
+`none`.
+
+The `corrections` block of the record and of each scenario counts only the runs with a field. A
+record with no such run has no block:
+
+| Key | Means |
+|---|---|
+| `runs` | the runs with a `correction` field |
+| `needed` | the runs that ended `corrected` or `gave_up` |
+| `corrected` | the runs whose correction fixed the decisions |
+| `gave_up` | the runs that ended without a fix |
+
+A run that passes only after a correction shows as `accepted` and also as `corrected`. The report
+prints one `CORRECTION RECORD` line for each record with a block. When `needed` is 0, no measured
+run left a decision refused. The line then says that, for those runs, only the scripted tests
+in `backend/internal/compose/certcase_home_test.go` cover it.
+
 ## Compare a morning review with an update
 
 Run only one side with `SCENARIO=`, a Go pattern on the scenario name:
@@ -81,9 +111,7 @@ outcomes: a filtered run keeps the full run's tokens and cost in the record (`me
 
 ## Compare the cost of two settings
 
-A seller gets at most 9 reviews a day: the first of the day and 8 updates (`reviewsPerDay` in
-`backend/internal/compose/sellerday/schedule.go`). So the cost of one run, times 9, bounds the cost of a
-day.
+The [worker](../../backend/internal/compose/sellerday/slots.go) allows up to 12 attempts per seller in 24 hours. That covers the first review, 8 updates and three extra requests. It allows one more if a change blocks the answer and Home has no safe review. The cost of one run times 13 bounds the cost of a day.
 
 - **Model.** Run the corpus once for each candidate and compare the cost in each record.
 - **Thinking.** A routing file sets `thinking_level` on each tier, as `config/margince.dev.yaml` shows. Copy

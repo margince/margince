@@ -14,6 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	customfieldsmod "github.com/margince/margince/backend/internal/modules/customfields"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -51,7 +52,7 @@ func TestAcceptingAnEmailRequestKeepsItsCustomFieldValues(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
 	store, column := visitNoteStore(t, e)
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, activityLifecyclePerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.ActivityLifecyclePerms)
 	subject, direction := "Can you send slots?", "inbound"
 	asked := clocktest.Now(t).Add(-2 * time.Hour)
 	source, _, err := store.LogActivity(rep, activities.LogActivityInput{
@@ -86,7 +87,7 @@ func TestAPatchSetsAndClearsAnActivitysCustomFieldValue(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
 	store, column := visitNoteStore(t, e)
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, activityLifecyclePerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.ActivityLifecyclePerms)
 	subject := "Plant walk-through"
 	logged, _, err := store.LogActivity(rep, activities.LogActivityInput{
 		Kind: activities.KindMeeting, Subject: &subject, Source: "manual",
@@ -129,7 +130,7 @@ func TestNoiseRedactionEmptiesAnActivitysCustomFieldValues(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
 	store, column := visitNoteStore(t, e)
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, activityLifecyclePerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.ActivityLifecyclePerms)
 	subject, direction := "Newsletter", "inbound"
 	noise := make([]ids.UUID, 0, 2)
 	for range 2 {

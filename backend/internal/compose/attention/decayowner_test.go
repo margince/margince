@@ -8,7 +8,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -23,7 +23,7 @@ func TestAQuietRelationshipIsTheContactOwnersAndNobodyElses(t *testing.T) {
 	owner := ids.NewV7()
 	reader := ids.NewV7()
 	wire := ownerOnTheWire(quietRow(owner), reader)
-	if wire == nil || wire.Kind != crmcontracts.WorklistOwnerKindWorklistOwnerUser || wire.Id == nil ||
+	if wire == nil || wire.Kind != briefapi.WorklistOwnerKindWorklistOwnerUser || wire.Id == nil ||
 		*wire.Id != openapi_types.UUID(owner) {
 		t.Fatalf("owner = %+v, want the contact's owner %s, not the reader %s", wire, owner, reader)
 	}
@@ -32,7 +32,7 @@ func TestAQuietRelationshipIsTheContactOwnersAndNobodyElses(t *testing.T) {
 func TestAQuietRelationshipWithNoLiveOwnerIsNobodysPersonalWork(t *testing.T) {
 	t.Parallel()
 	wire := ownerOnTheWire(quietRow(ids.UUID{}), ids.NewV7())
-	if wire == nil || wire.Kind != crmcontracts.WorklistOwnerKindWorklistOwnerUnassigned {
+	if wire == nil || wire.Kind != briefapi.WorklistOwnerKindWorklistOwnerUnassigned {
 		t.Fatalf("owner = %+v, want unassigned: no fallback to the reader", wire)
 	}
 }
@@ -53,7 +53,7 @@ func TestAQuietRelationshipHasItsOwnCategory(t *testing.T) {
 func TestAnExhaustedQuietScanWithNoSurvivorsIsNotComplete(t *testing.T) {
 	t.Parallel()
 	more := true
-	day := crmcontracts.Attention{AsOf: rankInstant, RelationshipDecay: &[]crmcontracts.AttentionItem{}, RelationshipDecayMoreAvailable: &more}
+	day := briefapi.Attention{AsOf: rankInstant, RelationshipDecay: &[]briefapi.AttentionItem{}, RelationshipDecayMoreAvailable: &more}
 	out := (&Service{}).worklistFrom(t.Context(), day, scopeAll, "", 25, waitingRead{}, worklistCursor{}, nil)
 	if out.OptionalRelationshipsMoreAvailable == nil || !*out.OptionalRelationshipsMoreAvailable {
 		t.Fatalf("optional scan hid its bound: %+v", out)

@@ -86,7 +86,7 @@ func (f legacyRepairFixture) preview(t *testing.T) (datatask.ReviewRequest, home
 	var selected homeRepairTaskRef
 	err := f.e.DB().Tx(f.e.Admin(), func(tx pgx.Tx) error {
 		var err error
-		review, err = previewHomeRepairAfterTx(f.e.Admin(), tx, ids.Nil, 100, f.now)
+		review, err = previewHomeRepairSourceTx(f.e.Admin(), tx, repairSourceTask, ids.Nil, 100, f.now)
 		if err != nil {
 			return err
 		}
@@ -245,7 +245,7 @@ func TestReviewedLegacyRepairCannotAdmitAnUnresolvableSource(t *testing.T) {
 	t.Parallel()
 	f := seedLegacyRepair(t, true, "unresolved-legacy-reference")
 	if err := f.e.DB().Tx(f.e.Admin(), func(tx pgx.Tx) error {
-		review, err := previewHomeRepairAfterTx(f.e.Admin(), tx, ids.Nil, 100, f.now)
+		review, err := previewHomeRepairSourceTx(f.e.Admin(), tx, repairSourceTask, ids.Nil, 100, f.now)
 		if err != nil {
 			return err
 		}
@@ -264,5 +264,35 @@ func TestReviewedLegacyRepairCannotAdmitAnUnresolvableSource(t *testing.T) {
 	}
 	if f.e.WsCount(t, "SELECT count(*) FROM activity WHERE id=@id AND source_activity_id IS NULL AND due_at IS NOT NULL AND archived_at IS NULL AND NOT is_done", pgx.NamedArgs{"id": f.task}) != 1 {
 		t.Fatal("unresolved task changed")
+	}
+}
+
+func TestRetiredBookingPreparationCanBeArchivedWithoutClaimingCompletion(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	now := time.Date(2026, 10, 12, 12, 0, 0, 0, time.UTC)
+	due := now.Add(time.Hour)
+	contact := e.SeedThreadContact(t, "Guest", "guest@buyer.test")
+	links := []activities.ActivityLinkInput{{EntityType: "contact", EntityID: contact.UUID}}
+	meeting, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{Links: links, Kind: "meeting", Subject: new("Review"), OccurredAt: &due, Source: "manual"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := ids.UUID(meeting.Id)
+	task, _, err := e.Activities.LogActivity(principal.SystemActing(e.Admin(), "system:first-meeting-prep"), activities.LogActivityInput{
+		Links: links, Kind: "task", Subject: new("Prepare for review"), OccurredAt: &due, DueAt: &due, DueHasTime: true,
+		SourceSystem: new(provenance.FirstMeetingPrepSource), SourceID: new(source.String()), SourceActivityID: &source,
+		Source: provenance.RecordSourceAutomation, Origin: activities.OriginSystemRemediation, AssigneeID: new(ids.From[ids.UserKind](e.Rep2)),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := legacyRepairFixture{e: e, now: now, task: ids.From[ids.ActivityKind](ids.UUID(task.Id)), source: source}
+	review, item := f.preview(t)
+	if item.Action != repairArchiveReminder || !f.applyReviewed(t, review, item) {
+		t.Fatalf("retired preparation was not archived: %+v", item)
+	}
+	if e.WsCount(t, "SELECT count(*) FROM activity WHERE id=@id AND archived_at IS NOT NULL AND NOT is_done", pgx.NamedArgs{"id": f.task}) != 1 {
+		t.Fatal("retired preparation must leave work without receiving completion credit")
 	}
 }

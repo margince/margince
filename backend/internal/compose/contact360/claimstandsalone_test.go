@@ -10,7 +10,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 )
 
 // claimStandsAloneCase is one row of the table contactpromises.test.ts reads
@@ -45,7 +45,7 @@ func TestClaimStandsAloneFollowsTheSharedTable(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.Name, func(t *testing.T) {
-			claim := crmcontracts.ConversationClaim{TaskOpen: tc.TaskOpen}
+			claim := contactsapi.ConversationClaim{TaskOpen: tc.TaskOpen}
 			if tc.Task != nil {
 				claim.TaskActivityId = new(id(*tc.Task))
 			}

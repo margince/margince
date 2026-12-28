@@ -7,7 +7,7 @@ import (
 	"context"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -20,7 +20,7 @@ func TestDecisionAnnouncementsFoldBeforeHomeCountsAndWorklistPages(t *testing.T)
 		{ID: announcement, ApprovalID: &decisionID, Kind: "approval_pending", Subject: "Review the proposal", CreatedAt: readInstant},
 		{ID: unrelated, Kind: "automation", Subject: "A different update", CreatedAt: readInstant},
 	}})
-	svc.approvals = stubApprovals{rows: []crmcontracts.Approval{decision}}
+	svc.approvals = stubApprovals{rows: []commonapi.Approval{decision}}
 	day, err := svc.Assemble(pageReader())
 	if err != nil {
 		t.Fatal(err)
@@ -71,7 +71,7 @@ func TestFoldedAnnouncementsPreserveTheNoticeReadBoundary(t *testing.T) {
 		rows[i] = UnreadNotice{ID: ids.NewV7(), ApprovalID: &decisionID, Kind: "approval_pending", CreatedAt: readInstant}
 	}
 	svc := noticesLaneService(&stubNotices{rows: rows})
-	svc.approvals = stubApprovals{rows: []crmcontracts.Approval{decision}}
+	svc.approvals = stubApprovals{rows: []commonapi.Approval{decision}}
 	page, err := svc.Worklist(pageReader(), "all", "all", ids.Nil, 25, "")
 	if err != nil {
 		t.Fatal(err)
@@ -90,12 +90,12 @@ func TestFoldedAnnouncementsPreserveTheNoticeReadBoundary(t *testing.T) {
 
 type pagedApprovalFixture struct{ stubApprovals }
 
-func (s pagedApprovalFixture) ListWire(_ context.Context, query ApprovalQuery) ([]crmcontracts.Approval, bool, error) {
+func (s pagedApprovalFixture) ListWire(_ context.Context, query ApprovalQuery) ([]commonapi.Approval, bool, error) {
 	return s.rows[:min(len(s.rows), query.Limit)], len(s.rows) <= query.Limit, nil
 }
 
 func TestADecisionBeyondTheHomePageStillOwnsItsAnnouncement(t *testing.T) {
-	decisions := make([]crmcontracts.Approval, needsYouPage+1)
+	decisions := make([]commonapi.Approval, needsYouPage+1)
 	for i := range decisions {
 		decisions[i] = approval("Review this customer's promise")
 	}
@@ -115,7 +115,7 @@ func TestADecisionBeyondTheHomePageStillOwnsItsAnnouncement(t *testing.T) {
 }
 
 func TestBatchedDecisionsDoNotBringBackTheirAnnouncements(t *testing.T) {
-	var decisions []crmcontracts.Approval
+	var decisions []commonapi.Approval
 	var announcements []UnreadNotice
 	for range batchFloor + 1 {
 		decision := captureApproval("anna.weber@customer.example")

@@ -15,7 +15,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/contactdraft"
 	"github.com/margince/margince/backend/internal/compose/leaddraft"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
@@ -37,17 +37,17 @@ func TestALeadDraftIsWrittenInTheChosenLanguage(t *testing.T) {
 	vietnamese := `{"subject":"Thư của bạn","body":"Chào Dung,\n\nCảm ơn anh đã viết thư cho chúng tôi.","reasoning":[]}`
 	for name, tc := range map[string]struct {
 		body string
-		want crmcontracts.CompanyEmailDraftLanguage
+		want commonapi.CompanyEmailDraftLanguage
 	}{
-		"Vietnamese chosen": {`{"language":"vi"}`, crmcontracts.CompanyEmailDraftLanguageVi},
-		"nothing chosen":    {`{}`, crmcontracts.CompanyEmailDraftLanguageEn},
+		"Vietnamese chosen": {`{"language":"vi"}`, commonapi.CompanyEmailDraftLanguageVi},
+		"nothing chosen":    {`{}`, commonapi.CompanyEmailDraftLanguageEn},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			var sent model.Request
 			modelDraft := draftLeadAs(t, recordingLane{answer: vietnamese, sent: &sent}, tc.body)
 			floorDraft := draftLeadAs(t, nil, tc.body)
-			for path, draft := range map[string]crmcontracts.CompanyEmailDraft{"model": modelDraft, "floor": floorDraft} {
+			for path, draft := range map[string]commonapi.CompanyEmailDraft{"model": modelDraft, "floor": floorDraft} {
 				if draft.Language == nil || *draft.Language != tc.want {
 					t.Errorf("the %s draft reports %v, want %s", path, draft.Language, tc.want)
 				}
@@ -68,13 +68,13 @@ func TestALeadDraftInALanguageTheProductDoesNotWriteIsRefused(t *testing.T) {
 	}
 }
 
-func draftLeadAs(t *testing.T, lane contactdraft.Completer, body string) crmcontracts.CompanyEmailDraft {
+func draftLeadAs(t *testing.T, lane contactdraft.Completer, body string) commonapi.CompanyEmailDraft {
 	t.Helper()
 	rec := serveLeadDraft(lane, body)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("draft answered %d: %s", rec.Code, rec.Body)
 	}
-	var draft crmcontracts.CompanyEmailDraft
+	var draft commonapi.CompanyEmailDraft
 	if err := json.Unmarshal(rec.Body.Bytes(), &draft); err != nil {
 		t.Fatalf("decoding the draft: %v", err)
 	}

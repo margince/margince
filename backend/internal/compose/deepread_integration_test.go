@@ -29,7 +29,7 @@ import (
 	"github.com/riverqueue/river"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/capture"
@@ -461,7 +461,7 @@ func TestDeepReadStartQueuesOnceAndAReClickJoinsWithoutASecondInsert(t *testing.
 	engine := newDeepReadTestEngine(e, inserter)
 
 	rec, first := postDeepRead(t, e, engine, e.Rep1, company)
-	if rec.Code != http.StatusAccepted || first.Status != crmcontracts.SiteReadStartedStatusQueued {
+	if rec.Code != http.StatusAccepted || first.Status != companiesapi.SiteReadStartedStatusQueued {
 		t.Fatalf("first start → %d %+v, want 202 queued", rec.Code, first)
 	}
 	if len(inserter.inserts) != 1 {
@@ -484,7 +484,7 @@ func TestDeepReadStartQueuesOnceAndAReClickJoinsWithoutASecondInsert(t *testing.
 	// A second click while the read is in flight joins it: same read id,
 	// answered as running, and NO second job rides the queue.
 	rec2, second := postDeepRead(t, e, engine, e.Rep2, company)
-	if rec2.Code != http.StatusAccepted || second.Status != crmcontracts.SiteReadStartedStatusRunning {
+	if rec2.Code != http.StatusAccepted || second.Status != companiesapi.SiteReadStartedStatusRunning {
 		t.Fatalf("joining start → %d %+v, want 202 running", rec2.Code, second)
 	}
 	if second.ReadId != first.ReadId {
@@ -568,7 +568,7 @@ func TestDeepReadJoiningAHousekeepingReadPromotesItsPriority(t *testing.T) {
 	engine.pool = e.Pool
 
 	rec, started := postDeepRead(t, e, engine, e.Rep1, company)
-	if rec.Code != http.StatusAccepted || started.Status != crmcontracts.SiteReadStartedStatusRunning {
+	if rec.Code != http.StatusAccepted || started.Status != companiesapi.SiteReadStartedStatusRunning {
 		t.Fatalf("live request for an already-queued company → %d %+v, want 202 running (joining the sweep's read)", rec.Code, started)
 	}
 	if ids.UUID(started.ReadId) != readID {
@@ -641,7 +641,7 @@ func TestDeepReadStartRollsBackTheDossierWhenTheEnqueueFails(t *testing.T) {
 	}
 	inserter.err = nil
 	rec2, retried := postDeepRead(t, e, engine, e.Rep1, company)
-	if rec2.Code != http.StatusAccepted || retried.Status != crmcontracts.SiteReadStartedStatusQueued {
+	if rec2.Code != http.StatusAccepted || retried.Status != companiesapi.SiteReadStartedStatusQueued {
 		t.Fatalf("retry after a rolled-back enqueue failure → %d %+v, want a fresh 202 queued", rec2.Code, retried)
 	}
 }

@@ -11,7 +11,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -35,7 +35,7 @@ func TestHomeAndDigestApprovalCountsAreExactPastTheScanCap(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	status := string(crmcontracts.ApprovalStatusPending)
+	status := string(commonapi.ApprovalStatusPending)
 	in := approvals.ListInput{Status: &status, RequestedForReader: true, Limit: 50}
 	paged := 0
 	for range 20 {
@@ -44,7 +44,7 @@ func TestHomeAndDigestApprovalCountsAreExactPastTheScanCap(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, row := range rows {
-			if row.Status == crmcontracts.ApprovalStatusPending {
+			if row.Status == commonapi.ApprovalStatusPending {
 				paged++
 			}
 		}

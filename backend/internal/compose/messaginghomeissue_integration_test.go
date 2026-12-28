@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -53,12 +53,12 @@ func TestARefusedWhatsAppNumberIsAHomeSystemIssueForAJobHealthReader(t *testing.
 	if !ok {
 		t.Fatalf("the refused number is not a Home System issue: %+v", seen.System.Issues)
 	}
-	if issue.Kind != crmcontracts.HomeSystemIssueKindMessaging || issue.Fix.Screen != crmcontracts.HomeSystemFixScreenMessagingAccounts ||
+	if issue.Kind != briefapi.HomeSystemIssueKindMessaging || issue.Fix.Screen != briefapi.HomeSystemFixScreenMessagingAccounts ||
 		issue.Fix.RecordId == nil || ids.UUID(*issue.Fix.RecordId) != number.ID ||
 		issue.Title == nil || *issue.Title != "+49 30 7300" {
 		t.Errorf("issue %+v, want a messaging issue titled with the number and fixed on its row", issue)
 	}
-	want := crmcontracts.HomeSystemMessaging{Provider: "whatsapp", Concern: crmcontracts.HomeSystemMessagingConcernTokenRefused}
+	want := briefapi.HomeSystemMessaging{Provider: "whatsapp", Concern: briefapi.HomeSystemMessagingConcernTokenRefused}
 	if issue.Messaging == nil || *issue.Messaging != want {
 		t.Errorf("messaging %+v, want %+v", issue.Messaging, want)
 	}
@@ -81,11 +81,11 @@ func TestTheOwnerOfARefusedNumbersSeatSeesItAsTheNumberNotAsMailCapture(t *testi
 	entitled := integration.AccountRepPerms
 	entitled.Objects = maps.Clone(entitled.Objects)
 	entitled.Objects["job_health"] = principal.ObjectGrant{Read: true}
-	want := crmcontracts.HomeSystemMessaging{Provider: "whatsapp", Concern: crmcontracts.HomeSystemMessagingConcernTokenRefused}
+	want := briefapi.HomeSystemMessaging{Provider: "whatsapp", Concern: briefapi.HomeSystemMessagingConcernTokenRefused}
 
 	for name, perms := range map[string]principal.Permissions{"owner": integration.AccountRepPerms, "owner with job health": entitled} {
 		seen := homeSystemFor(e.As(e.Rep1, []ids.UUID{e.Team1}, perms), t, e)
-		var naming []crmcontracts.HomeSystemIssue
+		var naming []briefapi.HomeSystemIssue
 		for _, issue := range seen.System.Issues {
 			if issue.Id == seat.String() || issue.Id == number.String() {
 				naming = append(naming, issue)
@@ -95,7 +95,7 @@ func TestTheOwnerOfARefusedNumbersSeatSeesItAsTheNumberNotAsMailCapture(t *testi
 			t.Fatalf("%s: %d issues name the number, want one: %+v", name, len(naming), seen.System.Issues)
 		}
 		issue := naming[0]
-		if issue.Kind != crmcontracts.HomeSystemIssueKindMessaging || issue.Fix.Screen != crmcontracts.HomeSystemFixScreenMessagingAccounts ||
+		if issue.Kind != briefapi.HomeSystemIssueKindMessaging || issue.Fix.Screen != briefapi.HomeSystemFixScreenMessagingAccounts ||
 			issue.Fix.RecordId == nil || ids.UUID(*issue.Fix.RecordId) != number || issue.Title == nil || *issue.Title != "+49 30 7301" {
 			t.Errorf("%s: issue %+v, want the number by name, fixed on its row", name, issue)
 		}

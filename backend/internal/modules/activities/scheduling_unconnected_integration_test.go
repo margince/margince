@@ -13,7 +13,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -46,8 +47,8 @@ func TestInvitingWithoutAUsableCalendarIsRefusedNamingTheProvider(t *testing.T) 
 	}
 	calendar.checkErr = connector.ErrAuthRejected
 
-	_, err := store.CreateInvitation(ctx, crmcontracts.MeetingInvitationRequest{
-		ContactId: crmcontracts.Id(contact), AttendeeEmail: "guest@example.test", Subject: "Project meeting",
+	_, err := store.CreateInvitation(ctx, activitiesapi.MeetingInvitationRequest{
+		ContactId: commonapi.Id(contact), AttendeeEmail: "guest@example.test", Subject: "Project meeting",
 		Start: clock.Add(3 * time.Hour), End: clock.Add(3*time.Hour + 30*time.Minute),
 	})
 
@@ -60,7 +61,7 @@ func TestInvitingWithoutAUsableCalendarIsRefusedNamingTheProvider(t *testing.T) 
 	rec := httptest.NewRecorder()
 	Handlers{store: store}.GetSchedulingCalendars(rec,
 		httptest.NewRequest(http.MethodGet, "/v1/scheduling/calendars?provider=gcal", nil).WithContext(ctx),
-		crmcontracts.GetSchedulingCalendarsParams{Provider: "gcal"})
+		activitiesapi.GetSchedulingCalendarsParams{Provider: "gcal"})
 	if rec.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("listing calendars answered %d, want 422", rec.Code)
 	}

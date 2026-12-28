@@ -13,7 +13,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -22,13 +23,13 @@ import (
 
 const executionColumns = "id,report_id,report_revision,status,attempt,intended_due_at,edition_id,reason"
 
-func scanExecution(row pgx.Row) (crmcontracts.ReportingExecution, error) {
-	var out crmcontracts.ReportingExecution
+func scanExecution(row pgx.Row) (reportsapi.ReportingExecution, error) {
+	var out reportsapi.ReportingExecution
 	err := row.Scan(&out.Id, &out.ReportId, &out.ReportRevision, &out.Status, &out.Attempt, &out.IntendedDueAt, &out.EditionId, &out.Reason)
 	return out, storedError(err)
 }
 
-func (s *Service) execution(ctx context.Context, tx pgx.Tx, id ids.UUID) (crmcontracts.ReportingExecution, error) {
+func (s *Service) execution(ctx context.Context, tx pgx.Tx, id ids.UUID) (reportsapi.ReportingExecution, error) {
 	var b bindings
 	query := "SELECT " + executionColumns + " FROM report_execution WHERE id=" + b.add(id)
 	out, err := scanExecution(tx.QueryRow(ctx, query, b.values...))
@@ -40,18 +41,18 @@ func (s *Service) execution(ctx context.Context, tx pgx.Tx, id ids.UUID) (crmcon
 }
 
 // GetExecution applies report audience authority to execution status.
-func (s *Service) GetExecution(ctx context.Context, id ids.UUID) (crmcontracts.ReportingExecution, error) {
+func (s *Service) GetExecution(ctx context.Context, id ids.UUID) (reportsapi.ReportingExecution, error) {
 	if err := auth.Require(ctx, "report_edition", principal.ActionRead); err != nil {
-		return crmcontracts.ReportingExecution{}, err
+		return reportsapi.ReportingExecution{}, err
 	}
-	var out crmcontracts.ReportingExecution
+	var out reportsapi.ReportingExecution
 	err := s.store.db.Tx(ctx, func(tx pgx.Tx) error { var err error; out, err = s.execution(ctx, tx, id); return err })
 	return out, err
 }
 
 // ListExecutions exposes run history only through the owning report’s audience.
-func (s *Service) ListExecutions(ctx context.Context, reportID ids.UUID, after *ids.UUID, limit int) (crmcontracts.ReportingExecutionList, error) {
-	out := crmcontracts.ReportingExecutionList{Data: []crmcontracts.ReportingExecution{}}
+func (s *Service) ListExecutions(ctx context.Context, reportID ids.UUID, after *ids.UUID, limit int) (reportsapi.ReportingExecutionList, error) {
+	out := reportsapi.ReportingExecutionList{Data: []reportsapi.ReportingExecution{}}
 	if err := auth.Require(ctx, "report_edition", principal.ActionRead); err != nil {
 		return out, err
 	}
@@ -89,19 +90,19 @@ func (s *Service) ListExecutions(ctx context.Context, reportID ids.UUID, after *
 }
 
 // Freeze pins a report revision and records idempotent publication intent.
-func (s *Service) Freeze(ctx context.Context, reportID ids.UUID, revision int64, key string) (crmcontracts.ReportingExecution, error) {
+func (s *Service) Freeze(ctx context.Context, reportID ids.UUID, revision int64, key string) (reportsapi.ReportingExecution, error) {
 	if err := requireReadWrite(ctx, "report_edition", principal.ActionCreate); err != nil {
-		return crmcontracts.ReportingExecution{}, err
+		return reportsapi.ReportingExecution{}, err
 	}
 	if len(key) < 1 || len(key) > 128 {
-		return crmcontracts.ReportingExecution{}, refuse("Idempotency-Key", "invalid", "supply a stable idempotency key of 1–128 characters")
+		return reportsapi.ReportingExecution{}, refuse("Idempotency-Key", "invalid", "supply a stable idempotency key of 1–128 characters")
 	}
 	owner, err := actorID(ctx)
 	if err != nil {
-		return crmcontracts.ReportingExecution{}, err
+		return reportsapi.ReportingExecution{}, err
 	}
 	requestedRevision := revision
-	var out crmcontracts.ReportingExecution
+	var out reportsapi.ReportingExecution
 	err = s.store.db.Tx(ctx, func(tx pgx.Tx) error {
 		report, err := s.report(ctx, tx, reportID, true)
 		if err != nil {
@@ -142,18 +143,18 @@ func (s *Service) Freeze(ctx context.Context, reportID ids.UUID, revision int64,
 }
 
 type executionIntent struct {
-	Report          crmcontracts.ReportingReport
+	Report          reportsapi.ReportingReport
 	Revision        int64
 	Owner           ids.UUID
 	Due             time.Time
-	Interval        crmcontracts.ReportingWindow
+	Interval        commonapi.ReportingWindow
 	Key, Hash       string
 	Status, Reason  string
 	ScheduleID      *ids.UUID
 	ScheduleVersion *int64
 }
 
-func (s *Service) insertExecution(ctx context.Context, tx pgx.Tx, in executionIntent) (crmcontracts.ReportingExecution, error) {
+func (s *Service) insertExecution(ctx context.Context, tx pgx.Tx, in executionIntent) (reportsapi.ReportingExecution, error) {
 	id := ids.NewV7()
 	if in.Status == "" {
 		in.Status = reportingPending
@@ -162,16 +163,16 @@ func (s *Service) insertExecution(ctx context.Context, tx pgx.Tx, in executionIn
 	values := []string{b.add(id), b.add(in.Report.Id), b.add(in.Revision), b.add(in.Owner), b.add(in.Due), b.add(in.Interval.StartAt), b.add(in.Interval.EndAt), b.add(in.Status), b.add(in.Key), b.add(in.Hash), b.add(in.ScheduleID), b.add(in.ScheduleVersion), b.add(in.Reason)}
 	command, err := tx.Exec(ctx, "INSERT INTO report_execution(id,report_id,report_revision,owner_id,intended_due_at,interval_start,interval_end,status,execution_key,request_hash,schedule_id,schedule_version,reason) VALUES ("+strings.Join(values, ",")+") ON CONFLICT (execution_key) DO NOTHING", b.values...)
 	if err != nil {
-		return crmcontracts.ReportingExecution{}, err
+		return reportsapi.ReportingExecution{}, err
 	}
 	b = bindings{}
 	var existingHash string
 	query := "SELECT id,request_hash FROM report_execution WHERE execution_key=" + b.add(in.Key)
 	if err := tx.QueryRow(ctx, query, b.values...).Scan(&id, &existingHash); err != nil {
-		return crmcontracts.ReportingExecution{}, err
+		return reportsapi.ReportingExecution{}, err
 	}
 	if existingHash != in.Hash {
-		return crmcontracts.ReportingExecution{}, apperrors.ErrConflict
+		return reportsapi.ReportingExecution{}, apperrors.ErrConflict
 	}
 	b = bindings{}
 	statement := "SELECT " + executionColumns + " FROM report_execution WHERE id=" + b.add(id)
@@ -186,11 +187,11 @@ func (s *Service) insertExecution(ctx context.Context, tx pgx.Tx, in executionIn
 }
 
 // RetryExecution preserves publication intent while granting a fresh bounded retry budget.
-func (s *Service) RetryExecution(ctx context.Context, id ids.UUID) (crmcontracts.ReportingExecution, error) {
+func (s *Service) RetryExecution(ctx context.Context, id ids.UUID) (reportsapi.ReportingExecution, error) {
 	if err := requireReadWrite(ctx, "report_edition", principal.ActionUpdate); err != nil {
-		return crmcontracts.ReportingExecution{}, err
+		return reportsapi.ReportingExecution{}, err
 	}
-	var out crmcontracts.ReportingExecution
+	var out reportsapi.ReportingExecution
 	err := s.store.db.Tx(ctx, func(tx pgx.Tx) error {
 		before, err := s.execution(ctx, tx, id)
 		if err != nil {

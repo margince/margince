@@ -20,7 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture/mailmap"
 	"github.com/margince/margince/backend/internal/modules/capture/meetingmap"
@@ -235,7 +235,7 @@ func TestAHeldMailFiledUnderALeadStaysUnreadableThroughTheLead(t *testing.T) {
 		t.Fatalf("the lead timeline lists %d rows for a colleague, want the held mail as one withheld row", len(timeline))
 	}
 	row := timeline[0]
-	if row.ContentState == nil || *row.ContentState != crmcontracts.ActivityContentStateWithheld || row.Subject != nil || row.Body != nil {
+	if row.ContentState == nil || *row.ContentState != commonapi.ActivityContentStateWithheld || row.Subject != nil || row.Body != nil {
 		t.Errorf("a colleague outside the mail's audience reads it through the lead: %+v", row)
 	}
 	seat := l.e.As(l.owner, nil, integration.AdminPerms)
@@ -244,7 +244,7 @@ func TestAHeldMailFiledUnderALeadStaysUnreadableThroughTheLead(t *testing.T) {
 	}
 }
 
-func (l *leadMailEnv) leadTimeline(ctx context.Context, t *testing.T, lead ids.LeadID) []crmcontracts.Activity {
+func (l *leadMailEnv) leadTimeline(ctx context.Context, t *testing.T, lead ids.LeadID) []commonapi.Activity {
 	t.Helper()
 	rows, _, err := l.e.Activities.ListActivities(ctx, activities.ListActivitiesInput{EntityType: new("lead"), EntityID: &lead.UUID})
 	if err != nil {

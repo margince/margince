@@ -21,7 +21,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/company360"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/reporting"
@@ -49,21 +50,21 @@ type accountCoverage struct {
 // Read answers the counts of every view and the rows of the view asked for.
 // A reader without the activity grant gets the single-threaded view alone,
 // and the answer says so rather than counting the other two as zero.
-func (s accountCoverage) Read(ctx context.Context, params crmcontracts.GetAccountCoverageParams) (crmcontracts.AccountCoverage, error) {
+func (s accountCoverage) Read(ctx context.Context, params reportsapi.GetAccountCoverageParams) (reportsapi.AccountCoverage, error) {
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
-		return crmcontracts.AccountCoverage{}, err
+		return reportsapi.AccountCoverage{}, err
 	}
 	for _, object := range []string{tableDeal, "company"} {
 		if err := auth.Require(ctx, object, principal.ActionRead); err != nil {
-			return crmcontracts.AccountCoverage{}, err
+			return reportsapi.AccountCoverage{}, err
 		}
 	}
-	view := crmcontracts.AccountCoverageViewSingleThreaded
+	view := reportsapi.AccountCoverageViewSingleThreaded
 	if params.View != nil {
-		view = crmcontracts.AccountCoverageView(*params.View)
+		view = reportsapi.AccountCoverageView(*params.View)
 	}
 	now := s.now().UTC()
-	out := crmcontracts.AccountCoverage{AsOf: now, View: view, Rows: []crmcontracts.AccountCoverageRow{}, ActivityReadable: auth.ReadGranted(ctx, "activity")}
+	out := reportsapi.AccountCoverage{AsOf: now, View: view, Rows: []reportsapi.AccountCoverageRow{}, ActivityReadable: auth.ReadGranted(ctx, "activity")}
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		var args []any
 		arg := func(v any) int { args = append(args, v); return len(args) }
@@ -86,7 +87,7 @@ func (s accountCoverage) Read(ctx context.Context, params crmcontracts.GetAccoun
 	return out, err
 }
 
-func requestedScopeOf(kind *crmcontracts.GetAccountCoverageParamsScopeKind, scopeID *openapi_types.UUID) RequestedScope {
+func requestedScopeOf(kind *reportsapi.GetAccountCoverageParamsScopeKind, scopeID *openapi_types.UUID) RequestedScope {
 	var requested RequestedScope
 	if kind != nil {
 		requested.Kind = string(*kind)
@@ -106,7 +107,7 @@ type coveragePopulation struct {
 	args       []any
 	now        time.Time
 	zone       *time.Location
-	thresholds crmcontracts.AccountCoverageThresholds
+	thresholds commonapi.AccountCoverageThresholds
 	// truncated is set by a candidate read that hit its cap. The answer then
 	// says its counts cover the largest candidates and not every one.
 	truncated bool
@@ -115,7 +116,7 @@ type coveragePopulation struct {
 // judge runs every view for its count and keeps the rows of the one asked
 // for. An answer costs three statements and one touch read. That buys counts
 // a reader can trust on every segment.
-func (s accountCoverage) judge(ctx context.Context, tx pgx.Tx, pop *coveragePopulation, out *crmcontracts.AccountCoverage) error {
+func (s accountCoverage) judge(ctx context.Context, tx pgx.Tx, pop *coveragePopulation, out *reportsapi.AccountCoverage) error {
 	// Every verdict reads activity: who wrote, and whether anybody did. A
 	// reader without that grant gets no verdict rather than a count of zero.
 	if !out.ActivityReadable {
@@ -127,7 +128,7 @@ func (s accountCoverage) judge(ctx context.Context, tx pgx.Tx, pop *coveragePopu
 	}
 	out.Counts.SingleThreaded = len(single)
 	out.Withheld = &withheld
-	if out.View == crmcontracts.AccountCoverageViewSingleThreaded {
+	if out.View == reportsapi.AccountCoverageViewSingleThreaded {
 		out.Rows = capRows(single)
 	}
 	untouched, err := untouchedAccounts(ctx, tx, pop)
@@ -142,9 +143,9 @@ func (s accountCoverage) judge(ctx context.Context, tx pgx.Tx, pop *coveragePopu
 	out.Counts.Untouched, out.Counts.Silent = &untouchedCount, &silentCount
 	out.Truncated = &pop.truncated
 	switch out.View {
-	case crmcontracts.AccountCoverageViewUntouched:
+	case reportsapi.AccountCoverageViewUntouched:
 		out.Rows = capRows(untouched)
-	case crmcontracts.AccountCoverageViewSilent:
+	case reportsapi.AccountCoverageViewSilent:
 		out.Rows = capRows(silent)
 	}
 	return nil
@@ -152,12 +153,12 @@ func (s accountCoverage) judge(ctx context.Context, tx pgx.Tx, pop *coveragePopu
 
 // capRows bounds the rows answered. An empty view is an empty list on the
 // wire, never null, which the contract promises and the screen reads.
-func capRows(rows []crmcontracts.AccountCoverageRow) []crmcontracts.AccountCoverageRow {
+func capRows(rows []reportsapi.AccountCoverageRow) []reportsapi.AccountCoverageRow {
 	if len(rows) > coverageRows {
 		return rows[:coverageRows]
 	}
 	if rows == nil {
-		return []crmcontracts.AccountCoverageRow{}
+		return []reportsapi.AccountCoverageRow{}
 	}
 	return rows
 }
@@ -165,7 +166,7 @@ func capRows(rows []crmcontracts.AccountCoverageRow) []crmcontracts.AccountCover
 // singleThreadedDeals are the open deals of the population the deal page's
 // rule calls single-threaded. A deal whose committee the reader cannot read
 // whole is counted as withheld and judged by nobody.
-func singleThreadedDeals(ctx context.Context, tx pgx.Tx, pop *coveragePopulation) ([]crmcontracts.AccountCoverageRow, int, error) {
+func singleThreadedDeals(ctx context.Context, tx pgx.Tx, pop *coveragePopulation) ([]reportsapi.AccountCoverageRow, int, error) {
 	candidates, touched, err := openDealsOf(ctx, tx, pop)
 	if err != nil {
 		return nil, 0, err
@@ -183,7 +184,7 @@ func singleThreadedDeals(ctx context.Context, tx pgx.Tx, pop *coveragePopulation
 	if err != nil {
 		return nil, 0, err
 	}
-	var rows []crmcontracts.AccountCoverageRow
+	var rows []reportsapi.AccountCoverageRow
 	withheld := 0
 	for _, candidate := range candidates {
 		seat := seats[ids.UUID(candidate.Deal.Id)]
@@ -203,7 +204,7 @@ func singleThreadedDeals(ctx context.Context, tx pgx.Tx, pop *coveragePopulation
 
 // untouchedAccounts are the accounts with an open deal in the population and
 // no exchange either way within the threshold.
-func untouchedAccounts(ctx context.Context, tx pgx.Tx, pop *coveragePopulation) ([]crmcontracts.AccountCoverageRow, error) {
+func untouchedAccounts(ctx context.Context, tx pgx.Tx, pop *coveragePopulation) ([]reportsapi.AccountCoverageRow, error) {
 	candidates, err := accountsInPipeline(ctx, tx, pop)
 	if err != nil {
 		return nil, err
@@ -213,7 +214,7 @@ func untouchedAccounts(ctx context.Context, tx pgx.Tx, pop *coveragePopulation) 
 
 // silentAccounts are the accounts with a deal won within the window, no open
 // deal, and no exchange either way within the threshold.
-func silentAccounts(ctx context.Context, tx pgx.Tx, pop *coveragePopulation) ([]crmcontracts.AccountCoverageRow, error) {
+func silentAccounts(ctx context.Context, tx pgx.Tx, pop *coveragePopulation) ([]reportsapi.AccountCoverageRow, error) {
 	candidates, err := wonAccounts(ctx, tx, pop)
 	if err != nil {
 		return nil, err
@@ -225,7 +226,7 @@ func silentAccounts(ctx context.Context, tx pgx.Tx, pop *coveragePopulation) ([]
 // threshold, or who never had one, and fills the moments the drawer shows.
 // The exchange is the company page's own last-touch read, so an account
 // answered by a colleague is not silent here either.
-func silentSince(ctx context.Context, tx pgx.Tx, candidates []crmcontracts.AccountCoverageRow, pop *coveragePopulation, days int) ([]crmcontracts.AccountCoverageRow, error) {
+func silentSince(ctx context.Context, tx pgx.Tx, candidates []reportsapi.AccountCoverageRow, pop *coveragePopulation, days int) ([]reportsapi.AccountCoverageRow, error) {
 	if len(candidates) == 0 {
 		return nil, nil
 	}
@@ -240,7 +241,7 @@ func silentSince(ctx context.Context, tx pgx.Tx, candidates []crmcontracts.Accou
 	if err != nil {
 		return nil, fmt.Errorf("read when the accounts last exchanged a word: %w", err)
 	}
-	var rows []crmcontracts.AccountCoverageRow
+	var rows []reportsapi.AccountCoverageRow
 	for _, candidate := range candidates {
 		touch := touches[ids.From[ids.CompanyKind](ids.UUID(candidate.Company.Id))]
 		if touch.Contact != nil && contactDays(touch.Contact, pop.now, pop.zone) < days {
@@ -258,7 +259,7 @@ func silentSince(ctx context.Context, tx pgx.Tx, candidates []crmcontracts.Accou
 // silentDays counts calendar days in the record zone from the newest exchange,
 // or from the won deal's close when there was none. An account with neither has
 // no count to print.
-func silentDays(touch company360.LastTouch, row crmcontracts.AccountCoverageRow, now time.Time, zone *time.Location) (int, bool) {
+func silentDays(touch company360.LastTouch, row reportsapi.AccountCoverageRow, now time.Time, zone *time.Location) (int, bool) {
 	switch {
 	case touch.Contact != nil:
 		return max(contactDays(touch.Contact, now, zone), 0), true

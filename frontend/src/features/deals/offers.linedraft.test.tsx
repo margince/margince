@@ -9,7 +9,6 @@ import {
   render as rtlRender,
   screen,
   waitFor,
-  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -273,7 +272,7 @@ describe.each(KINDS)(
       expect(state.mostInflight).toBe(1);
     });
 
-    it("keeps a refused newer text and shows the server's reason in its row", async () => {
+    it("keeps a refused newer text and shows the server's reason under its row", async () => {
       const { held, state, user, cell } = await setUp(kind);
       await typeInto(user, cell, kind.first, kind.clear);
       await user.tab();
@@ -285,7 +284,9 @@ describe.each(KINDS)(
       await answer(held[1], 422);
 
       const row = screen.getByTestId("line-row-li-1");
-      expect(await within(row).findByText(REFUSAL)).toBeTruthy();
+      expect(await screen.findByRole("row", { description: REFUSAL })).toBe(
+        row,
+      );
       expect(screen.queryByText(englishCopy["lead.writeRefused"])).toBeNull();
       expect(cell.value).toBe(kind.left ?? kind.shown);
       expect(screen.getByTestId(kind.testId)).toBe(cell);
@@ -308,7 +309,7 @@ describe("an offer line cell", () => {
 });
 
 describe("the billing cell", () => {
-  it("keeps a refused term, shows the server's reason in its row, and sends it again on the next blur", async () => {
+  it("keeps a refused term, shows the server's reason under its row, and sends it again on the next blur", async () => {
     const { held, state } = stubServer({
       ...baseLine,
       billing_model: "recurring",
@@ -332,7 +333,7 @@ describe("the billing cell", () => {
     await answer(held[0], 422);
 
     const row = screen.getByTestId("line-row-li-1");
-    expect(await within(row).findByText(REFUSAL)).toBeTruthy();
+    expect(await screen.findByRole("row", { description: REFUSAL })).toBe(row);
     expect(screen.queryByText(englishCopy["lead.writeRefused"])).toBeNull();
     expect(screen.getByRole("spinbutton", { name: "Periods, line 1" })).toBe(
       term,
@@ -345,7 +346,7 @@ describe("the billing cell", () => {
     await waitFor(() => expect(held).toHaveLength(2));
     expect(held[1].patch).toEqual(refusedTerm);
     await answer(held[1]);
-    await waitFor(() => expect(within(row).queryByText(REFUSAL)).toBeNull());
+    await waitFor(() => expect(screen.queryByText(REFUSAL)).toBeNull());
     expect(term.getAttribute("aria-invalid")).toBeNull();
     expect(state.line).toMatchObject({ interval_count: 0 });
   });

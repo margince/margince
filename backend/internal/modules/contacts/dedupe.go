@@ -164,6 +164,9 @@ type ContactResolution struct {
 	// one named above first. Writers file each of them, and a reader that
 	// shows one picks the first the caller may see (firstVisibleReview).
 	Reviews []ReviewMatch
+	// consumerMail is the matcher the resolution was asked with, so the filing
+	// of a shared number judges company lines by the same list.
+	consumerMail *freemail.Matcher
 }
 
 // DedupeContact is PO-F-1, the single contact-matching implementation —
@@ -174,10 +177,11 @@ func DedupeContact(ctx context.Context, tx pgx.Tx, c ContactCandidate) (ContactR
 	if err != nil {
 		return ContactResolution{}, err
 	}
-	if exact {
-		return match, nil
+	if !exact {
+		match, err = reviewContact(ctx, tx, c)
 	}
-	return reviewContact(ctx, tx, c)
+	match.consumerMail = c.ConsumerMail
+	return match, err
 }
 
 // contactCandidateRow is one row of the restricted candidate set.
@@ -215,7 +219,7 @@ func fuzzyContact(ctx context.Context, tx pgx.Tx, c ContactCandidate) (ContactRe
 		switch {
 		case match.Confidence >= dedupeReviewThreshold:
 			match.Decision = DecisionFuzzyReview
-		case c.QueueNameCollisions && contactNamesCollide(c.FullName, row.fullName):
+		case c.QueueNameCollisions && namesCollideAsPair(c.FullName, c.Emails, row.fullName, addresses):
 			// The name-collision lane: two contacts written the same way are
 			// worth a human's glance even when nothing else agrees. A perfect
 			// name scores 0.55 of a 0.72 bar, and a create carries no employer,

@@ -22,7 +22,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	bulkapi "github.com/margince/margince/backend/internal/contracts/bulk"
 	"github.com/margince/margince/backend/internal/modules/collections"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -81,20 +81,20 @@ var (
 )
 
 // PreviewUndo answers what undoing the change batchID would do.
-func (e *bulkEngine) PreviewUndo(ctx context.Context, batchID ids.UUID) (crmcontracts.BulkChangePreview, error) {
+func (e *bulkEngine) PreviewUndo(ctx context.Context, batchID ids.UUID) (bulkapi.BulkChangePreview, error) {
 	change, err := e.undoChange(ctx, batchID)
 	if err != nil {
-		return crmcontracts.BulkChangePreview{}, err
+		return bulkapi.BulkChangePreview{}, err
 	}
 	return e.Preview(ctx, change)
 }
 
 // Undo puts back what the change batchID did, under confirmToken when the
 // change altered more than bulkConfirmAbove records.
-func (e *bulkEngine) Undo(ctx context.Context, batchID ids.UUID, confirmToken string) (crmcontracts.BulkChangeResult, error) {
+func (e *bulkEngine) Undo(ctx context.Context, batchID ids.UUID, confirmToken string) (bulkapi.BulkChangeResult, error) {
 	change, err := e.undoChange(ctx, batchID)
 	if err != nil {
-		return crmcontracts.BulkChangeResult{}, err
+		return bulkapi.BulkChangeResult{}, err
 	}
 	change.confirmToken = confirmToken
 	return e.Execute(ctx, change)
@@ -128,9 +128,9 @@ func (e *bulkEngine) undoChange(ctx context.Context, batchID ids.UUID) (bulkChan
 		removals:     map[openapi_types.UUID]openapi_types.UUID{},
 		stageMoves:   map[openapi_types.UUID]bulkStageBefore{},
 	}
-	items := make([]crmcontracts.BulkItem, len(op.result.Changed))
+	items := make([]bulkapi.BulkItem, len(op.result.Changed))
 	for i, outcome := range op.result.Changed {
-		items[i] = crmcontracts.BulkItem{Id: outcome.ID, Version: outcome.Version}
+		items[i] = bulkapi.BulkItem{Id: outcome.ID, Version: outcome.Version}
 		plan.ownersBefore[outcome.ID] = outcome.OwnerBefore
 		if outcome.TaskID != nil {
 			plan.tasks[outcome.ID] = bulkCreatedTask{id: *outcome.TaskID, version: outcome.TaskVersion}
@@ -152,31 +152,31 @@ func (e *bulkEngine) undoChange(ctx context.Context, batchID ids.UUID) (bulkChan
 
 // undoOne reverses the change on one record.
 func undoOne(
-	ctx context.Context, tx pgx.Tx, target bulkTarget, change bulkChange, item crmcontracts.BulkItem,
-) (bulkApplied, crmcontracts.BulkSkip, error) {
-	var sample crmcontracts.BulkSampleRow
+	ctx context.Context, tx pgx.Tx, target bulkTarget, change bulkChange, item bulkapi.BulkItem,
+) (bulkApplied, bulkapi.BulkSkip, error) {
+	var sample bulkapi.BulkSampleRow
 	var leftBehind []storekit.LeftBehind
 	var restored storekit.RestoreReport
 	var err error
 	switch {
 	case isListVerb(change.verb):
 		// The inverse membership change, through the same writer.
-		return applyMembership(ctx, tx, target, change, item, change.verb == crmcontracts.BulkVerbRemoveFromList)
+		return applyMembership(ctx, tx, target, change, item, change.verb == bulkapi.BulkVerbRemoveFromList)
 	case isTagVerb(change.verb):
-		return applyTagging(ctx, tx, target, change, item, change.verb == crmcontracts.BulkVerbRemoveTag)
-	case change.verb == crmcontracts.BulkVerbCreateTask:
+		return applyTagging(ctx, tx, target, change, item, change.verb == bulkapi.BulkVerbRemoveTag)
+	case change.verb == bulkapi.BulkVerbCreateTask:
 		return undoTask(ctx, tx, target, change, item)
-	case change.verb == crmcontracts.BulkVerbMoveStage:
+	case change.verb == bulkapi.BulkVerbMoveStage:
 		return undoStageMove(ctx, tx, target, change, item)
 	}
 	switch change.verb {
-	case crmcontracts.BulkVerbReassignOwner:
-		var skip crmcontracts.BulkSkip
+	case bulkapi.BulkVerbReassignOwner:
+		var skip bulkapi.BulkSkip
 		sample, skip, err = handBack(ctx, tx, target, change.undo, item)
 		if err == nil && skip.Reason != "" {
 			return bulkApplied{}, skip, nil
 		}
-	case crmcontracts.BulkVerbArchive:
+	case bulkapi.BulkVerbArchive:
 		var report storekit.RestoreReport
 		var archiver bulkArchiver
 		if archiver, err = archiverOf(target); err == nil {
@@ -187,10 +187,10 @@ func undoOne(
 		if err == nil {
 			back, err = target.lock(ctx, tx, ids.UUID(item.Id))
 		}
-		sample = crmcontracts.BulkSampleRow{
+		sample = bulkapi.BulkSampleRow{
 			Id: item.Id, Label: report.Label,
-			Before: crmcontracts.BulkRecordState{OwnerId: wireOwner(back.ownerID), Archived: true},
-			After:  crmcontracts.BulkRecordState{OwnerId: wireOwner(back.ownerID)},
+			Before: bulkapi.BulkRecordState{OwnerId: wireOwner(back.ownerID), Archived: true},
+			After:  bulkapi.BulkRecordState{OwnerId: wireOwner(back.ownerID)},
 		}
 		leftBehind = report.LeftBehind
 		restored = report
@@ -201,12 +201,12 @@ func undoOne(
 	}
 	applied, skip, err := appliedAt(ctx, tx, change.recordType, sample)
 	applied.restored = restored
-	if change.verb == crmcontracts.BulkVerbArchive && skip.Reason == "" && err == nil {
+	if change.verb == bulkapi.BulkVerbArchive && skip.Reason == "" && err == nil {
 		applied.restoredID = new(ids.UUID(item.Id))
 	}
 	for _, left := range leftBehind {
-		applied.leftBehind = append(applied.leftBehind, crmcontracts.BulkLeftBehind{
-			Id: item.Id, Kind: crmcontracts.BulkLeftBehindKind(left.Kind), RefId: openapi_types.UUID(left.ID),
+		applied.leftBehind = append(applied.leftBehind, bulkapi.BulkLeftBehind{
+			Id: item.Id, Kind: bulkapi.BulkLeftBehindKind(left.Kind), RefId: openapi_types.UUID(left.ID),
 		})
 	}
 	return applied, skip, err
@@ -214,61 +214,61 @@ func undoOne(
 
 // handBack gives one record back to the owner it had before the change.
 func handBack(
-	ctx context.Context, tx pgx.Tx, target bulkTarget, plan *bulkUndoPlan, item crmcontracts.BulkItem,
-) (crmcontracts.BulkSampleRow, crmcontracts.BulkSkip, error) {
+	ctx context.Context, tx pgx.Tx, target bulkTarget, plan *bulkUndoPlan, item bulkapi.BulkItem,
+) (bulkapi.BulkSampleRow, bulkapi.BulkSkip, error) {
 	id := ids.UUID(item.Id)
 	row, err := target.lock(ctx, tx, id)
 	if err != nil {
-		return crmcontracts.BulkSampleRow{}, crmcontracts.BulkSkip{}, err
+		return bulkapi.BulkSampleRow{}, bulkapi.BulkSkip{}, err
 	}
 	if row.version != item.Version {
-		return crmcontracts.BulkSampleRow{}, skipped(crmcontracts.BulkSkipReasonChangedSinceBatch), nil
+		return bulkapi.BulkSampleRow{}, skipped(bulkapi.BulkSkipReasonChangedSinceBatch), nil
 	}
 	before := plan.ownersBefore[item.Id]
 	if before == nil {
-		return crmcontracts.BulkSampleRow{}, skipped(crmcontracts.BulkSkipReasonNoPreviousOwner), nil
+		return bulkapi.BulkSampleRow{}, skipped(bulkapi.BulkSkipReasonNoPreviousOwner), nil
 	}
 	owner := ids.UUID(*before)
 	if err := auth.EnsureAssignee(ctx, tx, owner); err != nil {
-		return crmcontracts.BulkSampleRow{}, crmcontracts.BulkSkip{}, err
+		return bulkapi.BulkSampleRow{}, bulkapi.BulkSkip{}, err
 	}
-	sample := crmcontracts.BulkSampleRow{
+	sample := bulkapi.BulkSampleRow{
 		Id: item.Id, Label: row.label,
-		Before: crmcontracts.BulkRecordState{OwnerId: wireOwner(row.ownerID)},
-		After:  crmcontracts.BulkRecordState{OwnerId: before},
+		Before: bulkapi.BulkRecordState{OwnerId: wireOwner(row.ownerID)},
+		After:  bulkapi.BulkRecordState{OwnerId: before},
 	}
 	reassigner, err := reassignerOf(target)
 	if err != nil {
-		return crmcontracts.BulkSampleRow{}, crmcontracts.BulkSkip{}, err
+		return bulkapi.BulkSampleRow{}, bulkapi.BulkSkip{}, err
 	}
-	return sample, crmcontracts.BulkSkip{}, reassigner.reassign(ctx, tx, id, ids.From[ids.UserKind](owner), item.Version)
+	return sample, bulkapi.BulkSkip{}, reassigner.reassign(ctx, tx, id, ids.From[ids.UserKind](owner), item.Version)
 }
 
 // undoSkipFor is bulkSkipFor for an undo, where a version that moved means the
 // record changed after the batch rather than after a preview.
-func undoSkipFor(err error) (crmcontracts.BulkSkip, error) {
+func undoSkipFor(err error) (bulkapi.BulkSkip, error) {
 	if errors.Is(err, apperrors.ErrVersionSkew) {
-		return skipped(crmcontracts.BulkSkipReasonChangedSinceBatch), nil
+		return skipped(bulkapi.BulkSkipReasonChangedSinceBatch), nil
 	}
 	return bulkSkipFor(err)
 }
 
 // restoreSkip turns an un-archive's refusal into why the record was left alone.
-func restoreSkip(refusal *storekit.RestoreRefusal) crmcontracts.BulkSkip {
+func restoreSkip(refusal *storekit.RestoreRefusal) bulkapi.BulkSkip {
 	switch refusal.Reason {
 	case storekit.RestoreMerged:
-		return skipped(crmcontracts.BulkSkipReasonMerged)
+		return skipped(bulkapi.BulkSkipReasonMerged)
 	case storekit.RestoreErased:
-		return skipped(crmcontracts.BulkSkipReasonErased)
+		return skipped(bulkapi.BulkSkipReasonErased)
 	case storekit.RestoreValueTaken:
-		skip := skipped(crmcontracts.BulkSkipReasonValueTaken)
+		skip := skipped(bulkapi.BulkSkipReasonValueTaken)
 		skip.Code = &refusal.Detail
 		return skip
 	case storekit.RestoreNotArchived:
-		return skipped(crmcontracts.BulkSkipReasonNoChange)
+		return skipped(bulkapi.BulkSkipReasonNoChange)
 	}
 	code, message := string(refusal.Reason), refusal.Error()
-	return crmcontracts.BulkSkip{Reason: crmcontracts.BulkSkipReasonRefused, Code: &code, Message: &message}
+	return bulkapi.BulkSkip{Reason: bulkapi.BulkSkipReasonRefused, Code: &code, Message: &message}
 }
 
 // bulkLinks carries the links an undo's restores left behind because the
@@ -296,7 +296,7 @@ func (l *bulkLinks) settle(report storekit.RestoreReport) {
 		}
 	}
 	for _, left := range report.LeftBehind {
-		if left.Kind == string(crmcontracts.BulkLeftBehindKindRelationship) {
+		if left.Kind == string(bulkapi.BulkLeftBehindKindRelationship) {
 			pending = append(pending, left)
 		}
 	}
@@ -304,7 +304,7 @@ func (l *bulkLinks) settle(report storekit.RestoreReport) {
 }
 
 // stillBehind drops from left what a later restore brought back.
-func (l *bulkLinks) stillBehind(left []crmcontracts.BulkLeftBehind) []crmcontracts.BulkLeftBehind {
+func (l *bulkLinks) stillBehind(left []bulkapi.BulkLeftBehind) []bulkapi.BulkLeftBehind {
 	out := left[:0]
 	for _, entry := range left {
 		if !l.relinked[ids.UUID(entry.RefId)] {

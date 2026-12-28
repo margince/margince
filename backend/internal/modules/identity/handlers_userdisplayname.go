@@ -6,7 +6,7 @@ package identity
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
@@ -16,7 +16,7 @@ import (
 // only one it writes, taken from the authenticated principal rather than from
 // anything on the request. There is no id to pass and no admin form of it.
 func (h Handlers) SaveMyDisplayName(w http.ResponseWriter, r *http.Request) {
-	var body crmcontracts.SaveMyDisplayNameRequest
+	var body identityapi.SaveMyDisplayNameRequest
 	if !httperr.Decode(w, r, &body) {
 		return
 	}

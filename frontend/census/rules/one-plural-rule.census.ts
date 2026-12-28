@@ -32,7 +32,9 @@ import { type CensusRule, extensionsDir, frontendRoot, srcDir } from "../tree";
 const ruleHome = join(srcDir, "i18n");
 const pluralModule = join(srcDir, "format", "plural.ts");
 
-const BUDGETED_CORPUS_FILES = 7_000;
+// Measured at about 1.2 s for 7,000 files and 1.9 s for 10,500, far under
+// CENSUS_TIMEOUT_MS even at its CI slowdown ratios.
+const BUDGETED_CORPUS_FILES = 10_000;
 
 const CATALOG_KEYS: ReadonlySet<string> = new Set(Object.keys(en));
 

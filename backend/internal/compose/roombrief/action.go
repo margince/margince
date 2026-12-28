@@ -3,10 +3,12 @@
 
 package roombrief
 
-import crmcontracts "github.com/margince/margince/backend/internal/contracts"
+import (
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
+)
 
 // actionEmail is the one verb a room recommendation offers: a message to a buyer.
-const actionEmail = string(crmcontracts.DealRoomBriefSentenceActionEmail)
+const actionEmail = string(dealsapi.DealRoomBriefSentenceActionEmail)
 
 // Line is one brief sentence with the verb it offers the reader. The verb
 // stays out of claims.Sentence, which other briefs store and derive schemas from.

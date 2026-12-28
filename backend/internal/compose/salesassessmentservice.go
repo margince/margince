@@ -14,7 +14,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/salesassessment"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -56,7 +57,7 @@ type salesAssessments struct {
 
 type keptAssessment struct {
 	at  time.Time
-	out crmcontracts.SalesAssessment
+	out reportsapi.SalesAssessment
 }
 
 func newSalesAssessments(reports *reporting.Service, decisions salesDecisions, db *database.DB) *salesAssessments {
@@ -74,21 +75,21 @@ func (s *salesAssessments) withLane(lane completer, routingVersion func() string
 // Assess answers the assessment of one selection for the reader. The
 // evaluation is read under their own grants first, so a selection they may
 // not read refuses before any model is asked. Refresh forces a new call.
-func (s *salesAssessments) Assess(ctx context.Context, selection crmcontracts.ReportingSelection, refresh bool) (crmcontracts.SalesAssessment, error) {
+func (s *salesAssessments) Assess(ctx context.Context, selection commonapi.ReportingSelection, refresh bool) (reportsapi.SalesAssessment, error) {
 	return s.AssessView(ctx, selection, refresh, nil, nil)
 }
 
-func (s *salesAssessments) AssessView(ctx context.Context, selection crmcontracts.ReportingSelection, refresh bool, view *crmcontracts.SalesAssessmentView, receipt *reporting.EvidenceExpectation) (crmcontracts.SalesAssessment, error) {
+func (s *salesAssessments) AssessView(ctx context.Context, selection commonapi.ReportingSelection, refresh bool, view *commonapi.SalesAssessmentView, receipt *reporting.EvidenceExpectation) (reportsapi.SalesAssessment, error) {
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
-		return crmcontracts.SalesAssessment{}, err
+		return reportsapi.SalesAssessment{}, err
 	}
 	actor, ok := principal.Actor(ctx)
 	if !ok {
-		return crmcontracts.SalesAssessment{}, errors.New("compose: no actor bound to context")
+		return reportsapi.SalesAssessment{}, errors.New("compose: no actor bound to context")
 	}
 	evaluation, in, err := s.prepareAssessment(ctx, selection, view, receipt, actor.UserID)
 	if err != nil {
-		return crmcontracts.SalesAssessment{}, err
+		return reportsapi.SalesAssessment{}, err
 	}
 	return s.answer(ctx, actor.UserID, salesassessment.KeyPart(selection), evaluation.EvaluationKey, in, refresh)
 }
@@ -96,13 +97,13 @@ func (s *salesAssessments) AssessView(ctx context.Context, selection crmcontract
 // AssessProgress answers the summary of one Progress reading for the reader,
 // kept and written as the review's assessment is. The figures were read
 // under the reader's own reach before this is asked.
-func (s *salesAssessments) AssessProgress(ctx context.Context, period crmcontracts.GetSalesProgressParams, evaluationKey string, in salesassessment.Input, refresh bool) (crmcontracts.SalesAssessment, error) {
+func (s *salesAssessments) AssessProgress(ctx context.Context, period reportsapi.GetSalesProgressParams, evaluationKey string, in salesassessment.Input, refresh bool) (reportsapi.SalesAssessment, error) {
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
-		return crmcontracts.SalesAssessment{}, err
+		return reportsapi.SalesAssessment{}, err
 	}
 	actor, ok := principal.Actor(ctx)
 	if !ok {
-		return crmcontracts.SalesAssessment{}, apperrors.ErrPermissionDenied
+		return reportsapi.SalesAssessment{}, apperrors.ErrPermissionDenied
 	}
 	return s.answer(ctx, actor.UserID, salesassessment.KeyPart(period), evaluationKey, in, refresh)
 }
@@ -111,7 +112,7 @@ func (s *salesAssessments) AssessProgress(ctx context.Context, period crmcontrac
 // flight for the same key, or writes anew. Refresh forces a new call. Only
 // this reader sees the result, so it is written and kept in the language the
 // reader's facts were built in. That is resolved once, with the evaluation.
-func (s *salesAssessments) answer(ctx context.Context, reader ids.UUID, subject []byte, evaluationKey string, in salesassessment.Input, refresh bool) (crmcontracts.SalesAssessment, error) {
+func (s *salesAssessments) answer(ctx context.Context, reader ids.UUID, subject []byte, evaluationKey string, in salesassessment.Input, refresh bool) (reportsapi.SalesAssessment, error) {
 	lang := in.Language
 	if lang == "" {
 		lang = string(textlang.English)
@@ -128,7 +129,7 @@ func (s *salesAssessments) answer(ctx context.Context, reader ids.UUID, subject 
 		select {
 		case <-join:
 		case <-ctx.Done():
-			return crmcontracts.SalesAssessment{}, ctx.Err()
+			return reportsapi.SalesAssessment{}, ctx.Err()
 		}
 		if out, found := s.cached(key); found {
 			out.EvaluationKey = evaluationKey
@@ -137,7 +138,7 @@ func (s *salesAssessments) answer(ctx context.Context, reader ids.UUID, subject 
 	}
 	defer release()
 	out := s.write(ctx, evaluationKey, in, lang)
-	if out.GeneratedBy == crmcontracts.WrittenByModel {
+	if out.GeneratedBy == commonapi.WrittenByModel {
 		s.keep(key, out)
 	}
 	return out, nil
@@ -145,20 +146,20 @@ func (s *salesAssessments) answer(ctx context.Context, reader ids.UUID, subject 
 
 // prepareAssessment evaluates the selection once and takes the candidate deals
 // from that evaluation's own evidence, so they match the figures beside them.
-func (s *salesAssessments) prepareAssessment(ctx context.Context, selection crmcontracts.ReportingSelection, view *crmcontracts.SalesAssessmentView, receipt *reporting.EvidenceExpectation, reader ids.UUID) (crmcontracts.ReportingEvaluation, salesassessment.Input, error) {
+func (s *salesAssessments) prepareAssessment(ctx context.Context, selection commonapi.ReportingSelection, view *commonapi.SalesAssessmentView, receipt *reporting.EvidenceExpectation, reader ids.UUID) (commonapi.ReportingEvaluation, salesassessment.Input, error) {
 	var in salesassessment.Input
 	if view != nil && !view.Valid() {
-		return crmcontracts.ReportingEvaluation{}, salesassessment.Input{}, apperrors.ErrInvalidArgument
+		return commonapi.ReportingEvaluation{}, salesassessment.Input{}, apperrors.ErrInvalidArgument
 	}
-	if view != nil && *view == crmcontracts.SalesAssessmentViewProspecting && (selection.Scope.Kind != ScopeKindOwner || (selection.Scope.Id != nil && selection.Scope.Id.String() != reader.String())) {
-		return crmcontracts.ReportingEvaluation{}, salesassessment.Input{}, apperrors.ErrPermissionDenied
+	if view != nil && *view == commonapi.SalesAssessmentViewProspecting && (selection.Scope.Kind != ScopeKindOwner || (selection.Scope.Id != nil && selection.Scope.Id.String() != reader.String())) {
+		return commonapi.ReportingEvaluation{}, salesassessment.Input{}, apperrors.ErrPermissionDenied
 	}
-	viewName := string(crmcontracts.SalesAssessmentViewSales)
+	viewName := string(commonapi.SalesAssessmentViewSales)
 	if view != nil {
 		viewName = string(*view)
 	}
-	sales := viewName == string(crmcontracts.SalesAssessmentViewSales)
-	var dealsMetric crmcontracts.ReportingMetricID
+	sales := viewName == string(commonapi.SalesAssessmentViewSales)
+	var dealsMetric commonapi.ReportingMetricID
 	if sales {
 		dealsMetric = reportingOpenPipeline
 	}
@@ -203,20 +204,20 @@ func (s *salesAssessments) claim(key string) (release func(), join chan struct{}
 	}, nil
 }
 
-func (s *salesAssessments) cached(key string) (crmcontracts.SalesAssessment, bool) {
+func (s *salesAssessments) cached(key string) (reportsapi.SalesAssessment, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	kept, found := s.kept[key]
 	if !found || s.now().Sub(kept.at) > assessmentKeepFor {
 		delete(s.kept, key)
-		return crmcontracts.SalesAssessment{}, false
+		return reportsapi.SalesAssessment{}, false
 	}
 	return kept.out, true
 }
 
 // keep stores a written assessment and lets the stale and the oldest go, so
 // the map stays bounded whatever a day of reviews asked.
-func (s *salesAssessments) keep(key string, out crmcontracts.SalesAssessment) {
+func (s *salesAssessments) keep(key string, out reportsapi.SalesAssessment) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	now := s.now()
@@ -239,12 +240,12 @@ func (s *salesAssessments) keep(key string, out crmcontracts.SalesAssessment) {
 
 // write asks the model, or serves the deterministic floor: no sentences,
 // and generated_by identifies the source while measured actions stay usable.
-func (s *salesAssessments) write(ctx context.Context, evaluationKey string, in salesassessment.Input, lang string) crmcontracts.SalesAssessment {
-	out := crmcontracts.SalesAssessment{
+func (s *salesAssessments) write(ctx context.Context, evaluationKey string, in salesassessment.Input, lang string) reportsapi.SalesAssessment {
+	out := reportsapi.SalesAssessment{
 		EvaluationKey: evaluationKey,
 		GeneratedAt:   s.now().UTC(),
-		GeneratedBy:   crmcontracts.WrittenByDeterministic,
-		Sentences:     []crmcontracts.SalesAssessmentSentence{},
+		GeneratedBy:   commonapi.WrittenByDeterministic,
+		Sentences:     []reportsapi.SalesAssessmentSentence{},
 		Cells:         assessmentCells(in),
 		Decisions:     len(in.Decisions),
 	}
@@ -269,25 +270,25 @@ func (s *salesAssessments) write(ctx context.Context, evaluationKey string, in s
 	return foldAssessment(out, written, res.ServedModel)
 }
 
-func foldAssessment(out crmcontracts.SalesAssessment, written salesassessment.Written, served string) crmcontracts.SalesAssessment {
-	out.GeneratedBy = crmcontracts.WrittenByModel
+func foldAssessment(out reportsapi.SalesAssessment, written salesassessment.Written, served string) reportsapi.SalesAssessment {
+	out.GeneratedBy = commonapi.WrittenByModel
 	for _, sentence := range written.Sentences {
-		out.Sentences = append(out.Sentences, crmcontracts.SalesAssessmentSentence{Text: sentence.Text, Kind: crmcontracts.SalesAssessmentSentenceKind(sentence.Kind), Cells: sentence.Cells})
+		out.Sentences = append(out.Sentences, reportsapi.SalesAssessmentSentence{Text: sentence.Text, Kind: reportsapi.SalesAssessmentSentenceKind(sentence.Kind), Cells: sentence.Cells})
 	}
 	if written.Next != nil {
 		deal, dealErr := ids.Parse(written.Next.DealID)
 		owner, ownerErr := ids.Parse(written.Next.OwnerID)
 		if dealErr == nil && ownerErr == nil {
-			out.NextDecision = &crmcontracts.SalesAssessmentDecision{DealId: openapi_types.UUID(deal), OwnerId: openapi_types.UUID(owner), Text: written.Next.Text}
+			out.NextDecision = &reportsapi.SalesAssessmentDecision{DealId: openapi_types.UUID(deal), OwnerId: openapi_types.UUID(owner), Text: written.Next.Text}
 		}
 	}
-	confidence := crmcontracts.SalesAssessmentConfidence(written.Confidence)
+	confidence := reportsapi.SalesAssessmentConfidence(written.Confidence)
 	out.Confidence = &confidence
-	paragraphs := make([]crmcontracts.SalesAssessmentParagraph, 0, len(written.Paragraphs))
+	paragraphs := make([]reportsapi.SalesAssessmentParagraph, 0, len(written.Paragraphs))
 	for _, paragraph := range written.Paragraphs {
-		lines := crmcontracts.SalesAssessmentParagraph{}
+		lines := reportsapi.SalesAssessmentParagraph{}
 		for _, sentence := range paragraph {
-			lines = append(lines, crmcontracts.SalesAssessmentSentence{Text: sentence.Text, Kind: crmcontracts.SalesAssessmentSentenceKind(sentence.Kind), Cells: sentence.Cells})
+			lines = append(lines, reportsapi.SalesAssessmentSentence{Text: sentence.Text, Kind: reportsapi.SalesAssessmentSentenceKind(sentence.Kind), Cells: sentence.Cells})
 		}
 		paragraphs = append(paragraphs, lines)
 	}
@@ -304,13 +305,13 @@ func foldAssessment(out crmcontracts.SalesAssessment, written salesassessment.Wr
 // gather turns the evaluation into what the model reads. That is the cells
 // with their figures as text, the deals behind the open pipeline the reader
 // may see, and the decisions recorded on them.
-func (s *salesAssessments) gather(ctx context.Context, evaluation crmcontracts.ReportingEvaluation, deals []crmcontracts.ReportingEvidenceRow) (salesassessment.Input, error) {
+func (s *salesAssessments) gather(ctx context.Context, evaluation commonapi.ReportingEvaluation, deals []reportsapi.ReportingEvidenceRow) (salesassessment.Input, error) {
 	zone, err := time.LoadLocation(evaluation.Context.Timezone)
 	if err != nil {
 		return salesassessment.Input{}, fmt.Errorf("reporting timezone: %w", apperrors.ErrInvalidArgument)
 	}
 	in := salesassessment.Input{Frame: assessmentFrame(evaluation.Context, zone)}
-	actions := []crmcontracts.ReportingOverviewAction{}
+	actions := []commonapi.ReportingOverviewAction{}
 	if evaluation.OverviewActions != nil {
 		actions = *evaluation.OverviewActions
 	}
@@ -325,7 +326,7 @@ func (s *salesAssessments) gather(ctx context.Context, evaluation crmcontracts.R
 		if action.Evidence.ContextId == reportingState {
 			when = evaluation.Context.StateAt.In(zone).Format("2006-01-02")
 		}
-		in.Cells = append(in.Cells, assessmentCell(cell, action.Label, &count, "count", when, crmcontracts.ReportingCoverage{Status: "ok"}))
+		in.Cells = append(in.Cells, assessmentCell(cell, action.Label, &count, "count", when, commonapi.ReportingCoverage{Status: "ok"}))
 		in.Actions = append(in.Actions, salesassessment.ActionIn{ID: action.Id, Label: action.Label, Count: action.Count, Cell: cell})
 	}
 	names := reporting.ExplanationCopy(evaluation.Context)
@@ -357,7 +358,7 @@ func (s *salesAssessments) gather(ctx context.Context, evaluation crmcontracts.R
 	return in, err
 }
 
-func assessmentFrame(context crmcontracts.ReportingContext, zone *time.Location) salesassessment.FrameIn {
+func assessmentFrame(context commonapi.ReportingContext, zone *time.Location) salesassessment.FrameIn {
 	frame := salesassessment.FrameIn{
 		Timezone: context.Timezone,
 		Period:   context.PeriodKind,
@@ -383,11 +384,11 @@ func assessmentFrame(context crmcontracts.ReportingContext, zone *time.Location)
 	return frame
 }
 
-func assessmentWindow(window crmcontracts.ReportingWindow, zone *time.Location) string {
+func assessmentWindow(window commonapi.ReportingWindow, zone *time.Location) string {
 	return window.StartAt.In(zone).Format(time.DateOnly) + " to " + window.EndAt.In(zone).Format(time.DateOnly)
 }
 
-func assessmentCell(id, label string, value *float64, unit string, window string, coverage crmcontracts.ReportingCoverage) salesassessment.CellIn {
+func assessmentCell(id, label string, value *float64, unit string, window string, coverage commonapi.ReportingCoverage) salesassessment.CellIn {
 	cell := salesassessment.CellIn{ID: id, Label: label, Unit: unit, Coverage: string(coverage.Status), Window: window}
 	if coverage.Reason != nil {
 		cell.CoverageDetail = *coverage.Reason
@@ -395,7 +396,7 @@ func assessmentCell(id, label string, value *float64, unit string, window string
 	if coverage.Withheld {
 		cell.Coverage = "withheld"
 	}
-	if value == nil && coverage.Status == crmcontracts.ReportingStatusNoData && (unit == "count" || values.ValidCurrency(unit)) {
+	if value == nil && coverage.Status == commonapi.ReportingStatusNoData && (unit == "count" || values.ValidCurrency(unit)) {
 		value = new(float64)
 	}
 	if value != nil {
@@ -408,7 +409,7 @@ func assessmentCell(id, label string, value *float64, unit string, window string
 
 // assessmentCandidateDeals are the open pipeline's largest deals the reader
 // sees whole, from the evidence the chart's drill-through also reads.
-func assessmentCandidateDeals(evaluation crmcontracts.ReportingEvaluation, largest []crmcontracts.ReportingEvidenceRow) []salesassessment.CandidateIn {
+func assessmentCandidateDeals(evaluation commonapi.ReportingEvaluation, largest []reportsapi.ReportingEvidenceRow) []salesassessment.CandidateIn {
 	var hasOpen bool
 	for _, metric := range evaluation.Metrics {
 		if metric.Id == reportingOpenPipeline {
@@ -448,7 +449,7 @@ func (s *salesAssessments) recordedDecisions(ctx context.Context, candidates []s
 	return out, nil
 }
 
-func decisionsIn(listed []crmcontracts.SalesDecision, room int) []salesassessment.DecisionIn {
+func decisionsIn(listed []reportsapi.SalesDecision, room int) []salesassessment.DecisionIn {
 	out := []salesassessment.DecisionIn{}
 	for _, decision := range listed {
 		if len(out) == room {
@@ -469,16 +470,16 @@ func decisionsIn(listed []crmcontracts.SalesDecision, room int) []salesassessmen
 	return out
 }
 
-func assessmentCells(in salesassessment.Input) []crmcontracts.SalesAssessmentCell {
-	out := make([]crmcontracts.SalesAssessmentCell, 0, len(in.Cells))
+func assessmentCells(in salesassessment.Input) []reportsapi.SalesAssessmentCell {
+	out := make([]reportsapi.SalesAssessmentCell, 0, len(in.Cells))
 	for _, cell := range in.Cells {
-		out = append(out, crmcontracts.SalesAssessmentCell{Id: cell.ID, Label: cell.Label, Value: cell.Value, Display: new(salesassessment.CellDisplay(cell))})
+		out = append(out, reportsapi.SalesAssessmentCell{Id: cell.ID, Label: cell.Label, Value: cell.Value, Display: new(salesassessment.CellDisplay(cell))})
 	}
 	return out
 }
 
 // assessProgress asks the assessments bound now, so a lane bound after
 // assembly is the one a Progress summary is written on.
-func (s *Server) assessProgress(ctx context.Context, period crmcontracts.GetSalesProgressParams, evaluationKey string, in salesassessment.Input, refresh bool) (crmcontracts.SalesAssessment, error) {
+func (s *Server) assessProgress(ctx context.Context, period reportsapi.GetSalesProgressParams, evaluationKey string, in salesassessment.Input, refresh bool) (reportsapi.SalesAssessment, error) {
 	return s.salesAssessmentHandlers.svc.AssessProgress(ctx, period, evaluationKey, in, refresh)
 }

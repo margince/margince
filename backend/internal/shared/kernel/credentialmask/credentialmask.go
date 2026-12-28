@@ -188,7 +188,34 @@ func nextLine(labels string) *regexp.Regexp {
 	return regexp.MustCompile(`(?im)^([ \t]*(?:` + labels + `)[ \t]*:?[ \t]*\r?\n[ \t]*)([^\s]{4,})([ \t]*\r?)$`)
 }
 
+const linkSlash = `(?:\\?/|%2[Ff]|&#47;|&#x2[Ff];)`
+
+// Preserve the service route so the owner can still recognize an assignment.
+var signingLink = regexp.MustCompile(`(?i)(https?(?::|%3a|&#58;)` + linkSlash + linkSlash +
+	`(?:app\.hellosign\.com` + linkSlash + `t` + linkSlash + `|[a-z0-9-]+\.docusign\.net` + linkSlash +
+	`signing` + linkSlash + `emailstart\.aspx(?:\?|%3f)))((?:[^\s<>"'\\]|\\u0026|\\/)+)`)
+
+// ContainsSigningLink includes masked links. Masking the token does not make
+// the underlying document or its correspondence shareable.
+func ContainsSigningLink(text string) bool {
+	return signingLink.MatchString(text)
+}
+
 var rules = withCues([]rule{
+	{
+		kind: "signing_token", re: signingLink, keepPrefix: true,
+		witnesses: []string{
+			"https://app.hellosign.com/t/test", `https://eu.docusign.net/Signing/EmailStart.aspx?test\u0026k=v`, `https:\/\/app.hellosign.com\/t\/\/abc\/def`,
+			"https%3A%2F%2Fapp.hellosign.com%2Ft%2Fexample", "https%3A%2F%2Feu.docusign.net%2Fsigning%2Femailstart.aspx%3Fexample",
+			"https&#58;&#47;&#47;app.hellosign.com&#47;t&#47;example", "https&#58;&#47;&#47;eu.docusign.net&#47;signing&#47;emailstart.aspx?example",
+			"https:&#x2F;&#x2F;app.hellosign.com&#x2F;t&#x2F;example", "https:&#x2F;&#x2F;eu.docusign.net&#x2F;signing&#x2F;emailstart.aspx?example",
+		},
+	},
+	// Booking links grant control even when copied into a calendar description.
+	{
+		kind: "booking_token", re: regexp.MustCompile(`(` + linkSlash + `(?:#|%23)` + linkSlash + `book` + linkSlash + `(?:manage|proposal)-)([a-zA-Z0-9_-]+)`), keepPrefix: true,
+		witnesses: []string{"/#/book/manage-test_token", "/#/book/proposal-test-token", `\/#\/book\/manage-Abc`, "%2F%23%2fbook%2Fmanage-Abc", "&#47;#&#x2F;book&#47;proposal-Abc"},
+	},
 	// (?s) spans lines; in JSON the line breaks are \n escapes, which .*? crosses too.
 	{
 		kind: "private_key", re: regexp.MustCompile(`(?s)-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----`),

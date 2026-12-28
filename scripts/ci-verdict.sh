@@ -25,8 +25,13 @@
 # One skip passes on `merge_group`: a job named in CI_VERDICT_PROVEN, which an
 # earlier run passed on this same tree (scripts/ci-integration-proven.sh).
 #
+# A lane with two call sites runs from one of them. CI_VERDICT_UNCHOSEN holds
+# `skipped=ran` pairs, and the skipped call site passes only when the one that
+# ran succeeded.
+#
 # Reads CI_VERDICT_NEEDS (a `toJSON(needs)` object), CI_VERDICT_EVENT
 # (github.event_name), CI_VERDICT_PROVEN (job names, space-separated),
+# CI_VERDICT_UNCHOSEN (`skipped=ran` pairs, space-separated),
 # CI_VERDICT_DRAFT (the payload's draft flag) and CI_VERDICT_DRAFT_NOW. Env
 # rather than argv: the JSON is multi-line, and quoting it through a shell
 # argument is how a gate ends up judging an empty string.
@@ -35,6 +40,7 @@ set -euo pipefail
 needs_json="${CI_VERDICT_NEEDS:-}"
 event="${CI_VERDICT_EVENT:-}"
 proven="${CI_VERDICT_PROVEN:-}"
+unchosen="${CI_VERDICT_UNCHOSEN:-}"
 draft="${CI_VERDICT_DRAFT:-}"
 draft_now="${CI_VERDICT_DRAFT_NOW:-}"
 
@@ -80,6 +86,16 @@ while IFS=$'\t' read -r job result; do
 	esac
 	if [[ "$result" == "skipped" && " $proven " == *" $job "* ]]; then
 		echo "OK: $job was skipped because an earlier run passed it on this tree."
+		continue
+	fi
+	ran="$(printf '%s\n' $unchosen | awk -F= -v j="$job" '$1 == j { print $2 }')"
+	if [[ "$result" == "skipped" && -n "$ran" ]]; then
+		if [[ "$(printf '%s' "$needs_json" | jq -r --arg r "$ran" '.[$r].result')" == "success" ]]; then
+			echo "OK: $job was skipped because its lane ran from $ran."
+			continue
+		fi
+		echo "FAIL: $job was skipped for $ran, which did not succeed." >&2
+		failures=$((failures + 1))
 		continue
 	fi
 	if [[ "$result" == "skipped" ]]; then

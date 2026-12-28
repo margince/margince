@@ -11,7 +11,8 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/reportingcsv"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -20,10 +21,10 @@ import (
 
 func TestReportingCSVNamesACurrencyOnlyForMoney(t *testing.T) {
 	sales, leads := float64(2160000), float64(12)
-	var evaluation crmcontracts.ReportingEvaluation
+	var evaluation commonapi.ReportingEvaluation
 	evaluation.Context.Currency = "EUR"
 	evaluation.Context.EvaluatedAt = time.Date(2026, 9, 24, 13, 0, 0, 0, time.UTC)
-	evaluation.Metrics = []crmcontracts.ReportingMetric{
+	evaluation.Metrics = []commonapi.ReportingMetric{
 		{Id: reportingBookingsWon, Unit: "EUR", Value: &sales},
 		{Id: reportingLeadsCreated, Unit: reportingCountUnit, Value: &leads},
 	}
@@ -46,11 +47,11 @@ func TestAnEditionFileNamesItsMetricsAsTheReadersCatalogDoes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	shown := catalog.Metrics[slices.IndexFunc(catalog.Metrics, func(m crmcontracts.ReportingMetricDefinition) bool { return m.Id == reportingBookingsWon })].Label
-	var edition crmcontracts.ReportingEdition
+	shown := catalog.Metrics[slices.IndexFunc(catalog.Metrics, func(m commonapi.ReportingMetricDefinition) bool { return m.Id == reportingBookingsWon })].Label
+	var edition reportsapi.ReportingEdition
 	edition.Evaluation.Context.ProseLanguage = new("en")
-	edition.Evaluation.Metrics = []crmcontracts.ReportingMetric{{Id: reportingBookingsWon, Unit: reportingCountUnit}}
-	edition.Evaluation.Charts = []crmcontracts.ReportingChart{{Metric: reportingBookingsWon, Kind: reportingOwnerAttainment, Points: []crmcontracts.ReportingPoint{{Key: "k", Label: "Frozen caption"}}}}
+	edition.Evaluation.Metrics = []commonapi.ReportingMetric{{Id: reportingBookingsWon, Unit: reportingCountUnit}}
+	edition.Evaluation.Charts = []commonapi.ReportingChart{{Metric: reportingBookingsWon, Kind: reportingOwnerAttainment, Points: []commonapi.ReportingPoint{{Key: "k", Label: "Frozen caption"}}}}
 	raw, err := editionCSV(edition, langcopy.For(string(textlang.German)))
 	if err != nil || shown != "Gewonnener Umsatz" || !strings.Contains(string(raw), "bookings_won,headline,"+shown+",") || !strings.Contains(string(raw), ",Frozen caption,") {
 		t.Fatalf("the German reader's file is %q (%v), the catalog says %q", raw, err, shown)
@@ -60,10 +61,10 @@ func TestAnEditionFileNamesItsMetricsAsTheReadersCatalogDoes(t *testing.T) {
 // An edition keeps no metric name, so one retired since its capture is named
 // as gone in the reader's language, never by its bare id.
 func TestReportingCSVNamesARetiredMetricAsGone(t *testing.T) {
-	var evaluation crmcontracts.ReportingEvaluation
+	var evaluation commonapi.ReportingEvaluation
 	german := string(textlang.German)
 	evaluation.Context.ProseLanguage = &german
-	evaluation.Metrics = []crmcontracts.ReportingMetric{{Id: "retired_metric", Unit: reportingCountUnit}}
+	evaluation.Metrics = []commonapi.ReportingMetric{{Id: "retired_metric", Unit: reportingCountUnit}}
 	rows := reportingCSVRows(evaluation, reporting.ExplanationCopy(evaluation.Context))
 	label := slices.Index(rows[0], "label")
 	if rows[1][label] != "Kennzahl nicht mehr verfügbar" {
@@ -76,18 +77,18 @@ func TestReportingCSVNamesARetiredMetricAsGone(t *testing.T) {
 // A legacy reading with no basis writes no measure row at all.
 func TestReportingCSVCarriesTheLandingsBasisAndRange(t *testing.T) {
 	landing := float64(19_000)
-	caveat := crmcontracts.ForecastLandingCaveat("call_below_actual")
-	var evaluation crmcontracts.ReportingEvaluation
+	caveat := commonapi.ForecastLandingCaveat("call_below_actual")
+	var evaluation commonapi.ReportingEvaluation
 	evaluation.Context.Currency = "EUR"
-	metric := crmcontracts.ReportingMetric{
-		Id: reportingForecastLanding, Unit: "EUR", Value: &landing, Coverage: crmcontracts.ReportingCoverage{Status: "ok"},
+	metric := commonapi.ReportingMetric{
+		Id: reportingForecastLanding, Unit: "EUR", Value: &landing, Coverage: commonapi.ReportingCoverage{Status: "ok"},
 		RangeLowMinor: new(int64(15_000)), RangeHighMinor: new(int64(33_500)),
-		ForecastBasis: &crmcontracts.ReportingForecastBasis{
-			Landing:   crmcontracts.ForecastLanding{AmountMinor: 19_000, Measure: "manager_call", WonMinor: 10_000, SystemMinor: new(int64(14_000)), Caveat: &caveat},
+		ForecastBasis: &commonapi.ReportingForecastBasis{
+			Landing:   commonapi.ForecastLanding{AmountMinor: 19_000, Measure: "manager_call", WonMinor: 10_000, SystemMinor: new(int64(14_000)), Caveat: &caveat},
 			CallMinor: new(int64(19_000)),
 		},
 	}
-	evaluation.Metrics = []crmcontracts.ReportingMetric{metric}
+	evaluation.Metrics = []commonapi.ReportingMetric{metric}
 	rows := reportingCSVRows(evaluation, reporting.ExplanationCopy(evaluation.Context))
 	block, label, value, context := slices.Index(rows[0], "block"), slices.Index(rows[0], "label"), slices.Index(rows[0], extractionValueKey), slices.Index(rows[0], "context")
 	got := map[string][2]string{}
@@ -110,7 +111,7 @@ func TestReportingCSVCarriesTheLandingsBasisAndRange(t *testing.T) {
 		}
 	}
 	metric.ForecastBasis = nil
-	evaluation.Metrics = []crmcontracts.ReportingMetric{metric}
+	evaluation.Metrics = []commonapi.ReportingMetric{metric}
 	for _, row := range reportingCSVRows(evaluation, reporting.ExplanationCopy(evaluation.Context))[1:] {
 		if reportingcsv.IDOf(row[label]) == "measure" {
 			t.Fatalf("a reading without a basis wrote a measure row: %v", row)
@@ -123,12 +124,12 @@ func TestReportingCSVCarriesTheLandingsBasisAndRange(t *testing.T) {
 func TestReportingCSVCarriesAWithheldChartsFlagAndReason(t *testing.T) {
 	sold := float64(4)
 	reason := reportingCoverageWords.IndividualOff.En
-	var evaluation crmcontracts.ReportingEvaluation
-	evaluation.Metrics = []crmcontracts.ReportingMetric{{Id: reportingLeadsCreated, Unit: reportingCountUnit, Value: &sold, Coverage: crmcontracts.ReportingCoverage{Status: "ok"}}}
-	evaluation.Charts = []crmcontracts.ReportingChart{{
+	var evaluation commonapi.ReportingEvaluation
+	evaluation.Metrics = []commonapi.ReportingMetric{{Id: reportingLeadsCreated, Unit: reportingCountUnit, Value: &sold, Coverage: commonapi.ReportingCoverage{Status: "ok"}}}
+	evaluation.Charts = []commonapi.ReportingChart{{
 		Metric: reportingLeadsCreated, Kind: reportingOwnerAttainment, Unit: reportingCountUnit,
-		Coverage: crmcontracts.ReportingCoverage{Status: "ok", Withheld: true, Reason: &reason},
-		Points:   []crmcontracts.ReportingPoint{{Key: "owner:me", Label: "Me", Value: &sold, Status: "ok"}},
+		Coverage: commonapi.ReportingCoverage{Status: "ok", Withheld: true, Reason: &reason},
+		Points:   []commonapi.ReportingPoint{{Key: "owner:me", Label: "Me", Value: &sold, Status: "ok"}},
 	}}
 	rows := reportingCSVRows(evaluation, reporting.ExplanationCopy(evaluation.Context))
 	block, withheld, why := slices.Index(rows[0], "block"), slices.Index(rows[0], "withheld"), slices.Index(rows[0], "coverage_reason")

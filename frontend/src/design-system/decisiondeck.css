@@ -4,7 +4,7 @@
  *
  * Every duration and curve here is one of the six in tokens.css. There is no
  * motion library in this repo (check `frontend/package.json` — react, react-dom,
- * lucide, openapi-fetch and react-query, and that is the list), so the motion is
+ * openapi-fetch and react-query, and that is the list), so the motion is
  * CSS transforms driven by pointer events, which is also the honest choice: a
  * transform and an opacity are the two things a browser animates on the
  * compositor, and a card that dropped frames while somebody dragged it would

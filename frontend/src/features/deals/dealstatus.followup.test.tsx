@@ -206,3 +206,57 @@ it("offers the follow-up the server did not refuse, whatever the session says", 
     screen.getByRole("button", { name: englishCopy["deal360.createTask"] }),
   ).toBeEnabled();
 });
+
+it("keeps a refused deal step blocked even when the task offers a draft", async () => {
+  const reason =
+    "Your role can only read. Ask an administrator for another role.";
+  const writes: string[] = [];
+  installFetchStub({
+    "GET /me": meRoute({ activity: ["read"] }),
+    "GET /deals/demo-deal/status": () =>
+      jsonResponse({
+        deal_id: "demo-deal",
+        story: { sentences: [] },
+        next: {
+          action: "open_task",
+          task_subject: "Check the offer",
+          follow_up_move: {
+            action: "draft_reply",
+            intent: "follow_up",
+            activity_id: "source",
+            task_id: "review",
+            task_version: 1,
+            basis: { source_activity_id: "source", source_version: 1 },
+          },
+          blocked_reason: reason,
+          reason: "Agree the next step",
+          arguments: { subject: "Agree the next step", source: "manual" },
+          evidence: [],
+        },
+        generated_at: "2026-08-24T12:00:00Z",
+        generated_by: "deterministic",
+      }),
+    "GET /deals/demo-deal/coverage": () =>
+      jsonResponse({ stakeholders: [], risks: [] }),
+    "POST /tasks": () => {
+      writes.push("POST /tasks");
+      return jsonResponse({}, 201);
+    },
+  });
+  render(
+    <StoryProviders>
+      <DealStatusCardPanel
+        deal={{ id: "demo-deal", name: "Demo deal" }}
+        onOpenEmail={vi.fn()}
+      />
+    </StoryProviders>,
+  );
+
+  expect(await screen.findByText(reason)).toBeVisible();
+  expect(
+    screen.queryByRole("button", {
+      name: englishCopy["worklist.verb.draft_follow_up_now"],
+    }),
+  ).toBeNull();
+  expect(writes).toEqual([]);
+});

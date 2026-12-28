@@ -16,7 +16,8 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -24,7 +25,7 @@ func (e *dedupeEnv) createOverTheWire(t *testing.T, body string) *httptest.Respo
 	t.Helper()
 	rec := httptest.NewRecorder()
 	Handlers{store: e.store}.CreateContact(rec, httptest.NewRequestWithContext(e.as(), http.MethodPost, "/v1/contacts",
-		strings.NewReader(body)), crmcontracts.CreateContactParams{})
+		strings.NewReader(body)), contactsapi.CreateContactParams{})
 	return rec
 }
 
@@ -35,7 +36,7 @@ func TestALinkedInURLWriteReadsBackUnderBothNames(t *testing.T) {
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("create with linkedin_url answered %d %s", rec.Code, rec.Body.String())
 	}
-	var created crmcontracts.Contact
+	var created commonapi.Contact
 	if err := json.Unmarshal(rec.Body.Bytes(), &created); err != nil {
 		t.Fatal(err)
 	}
@@ -47,7 +48,7 @@ func TestALinkedInURLWriteReadsBackUnderBothNames(t *testing.T) {
 	// A null linkedin_url removes the one row.
 	patch := httptest.NewRecorder()
 	Handlers{store: e.store}.UpdateContact(patch, httptest.NewRequestWithContext(e.as(), http.MethodPatch, "/v1/contacts/"+created.Id.String(),
-		strings.NewReader(`{"linkedin_url":null}`)), crmcontracts.Id(created.Id), crmcontracts.UpdateContactParams{})
+		strings.NewReader(`{"linkedin_url":null}`)), commonapi.Id(created.Id), contactsapi.UpdateContactParams{})
 	if patch.Code != http.StatusOK {
 		t.Fatalf("clearing linkedin_url answered %d %s", patch.Code, patch.Body.String())
 	}
@@ -75,7 +76,7 @@ func TestADuplicateWrittenThroughLinkedInURLIsFiledAsATwin(t *testing.T) {
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("create with linkedin_url answered %d %s", rec.Code, rec.Body.String())
 	}
-	var second crmcontracts.Contact
+	var second commonapi.Contact
 	if err := json.Unmarshal(rec.Body.Bytes(), &second); err != nil {
 		t.Fatal(err)
 	}

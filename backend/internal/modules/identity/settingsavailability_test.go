@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -99,13 +99,13 @@ func TestMeReportsTheEmbedReindexAvailabilityItWasGiven(t *testing.T) {
 func TestMePublishesTheRowScopeAndFailsClosedOnAnUnknownOne(t *testing.T) {
 	for _, tt := range []struct {
 		scope string
-		want  crmcontracts.AuthorizationRowScope
+		want  identityapi.AuthorizationRowScope
 	}{
-		{"own", crmcontracts.AuthorizationRowScopeOwn},
-		{"team", crmcontracts.AuthorizationRowScopeTeam},
-		{"all", crmcontracts.AuthorizationRowScopeAll},
-		{"", crmcontracts.AuthorizationRowScopeOwn},
-		{"workspace", crmcontracts.AuthorizationRowScopeOwn},
+		{"own", identityapi.AuthorizationRowScopeOwn},
+		{"team", identityapi.AuthorizationRowScopeTeam},
+		{"all", identityapi.AuthorizationRowScopeAll},
+		{"", identityapi.AuthorizationRowScopeOwn},
+		{"workspace", identityapi.AuthorizationRowScopeOwn},
 	} {
 		t.Run("scope "+tt.scope, func(t *testing.T) {
 			id := Identity{}
@@ -135,13 +135,13 @@ func TestMePublishesTheRowScopeAndFailsClosedOnAnUnknownOne(t *testing.T) {
 func TestTheAccessPreviewNarrowsAnUnknownScopeLikeMeDoes(t *testing.T) {
 	for _, tt := range []struct {
 		scope string
-		want  crmcontracts.AccessPreviewRowScope
+		want  identityapi.AccessPreviewRowScope
 	}{
-		{"own", crmcontracts.AccessPreviewRowScopeOwn},
-		{"team", crmcontracts.AccessPreviewRowScopeTeam},
-		{"all", crmcontracts.AccessPreviewRowScopeAll},
-		{"", crmcontracts.AccessPreviewRowScopeOwn},
-		{"workspace", crmcontracts.AccessPreviewRowScopeOwn},
+		{"own", identityapi.AccessPreviewRowScopeOwn},
+		{"team", identityapi.AccessPreviewRowScopeTeam},
+		{"all", identityapi.AccessPreviewRowScopeAll},
+		{"", identityapi.AccessPreviewRowScopeOwn},
+		{"workspace", identityapi.AccessPreviewRowScopeOwn},
 	} {
 		t.Run("scope "+tt.scope, func(t *testing.T) {
 			got := accessPreviewRowScope(principal.RowScope(tt.scope))

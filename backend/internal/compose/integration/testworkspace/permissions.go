@@ -12,6 +12,7 @@ import (
 )
 
 const (
+	roleRep                 = "rep"
 	objContact              = "contact"
 	objCompany              = "company"
 	objDeal                 = "deal"
@@ -23,7 +24,7 @@ const (
 
 // RepPerms limits record access to the representative’s team.
 var RepPerms = principal.Permissions{
-	RoleKeys: []string{"rep"},
+	RoleKeys: []string{roleRep},
 	Objects: map[string]principal.ObjectGrant{
 		objContact:              {Create: true, Read: true, Update: true},
 		objDeal:                 {Create: true, Read: true, Update: true},
@@ -36,7 +37,7 @@ var RepPerms = principal.Permissions{
 
 // AccountRepPerms adds account reads without granting signal access.
 var AccountRepPerms = principal.Permissions{
-	RoleKeys: []string{"rep"},
+	RoleKeys: []string{roleRep},
 	Objects: map[string]principal.ObjectGrant{
 		objCompany:              {Read: true},
 		objContact:              {Create: true, Read: true, Update: true},

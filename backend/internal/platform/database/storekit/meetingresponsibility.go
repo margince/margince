@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/shared/kernel/meetingoutcome"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
@@ -24,8 +25,8 @@ func MeetingResponsibilitySQL(meeting, seat string) string {
 	                 AND attending.role IN (`+MeetingAttendingRolesSQL+`)
 	                 AND %[3]s)
 	   OR EXISTS (SELECT 1 FROM meeting_invitation booked
-	               WHERE booked.activity_id = %[1]s.id AND booked.host_user_id = %[2]s)) AND NOT %[5]s)`,
-		meeting, seat, auth.ParticipantStandsSQL("attending", meeting), KnownMeetingHostSQL(meeting), auth.MeetingSeatDeclinedSQL(meeting, seat))
+	               WHERE booked.activity_id = %[1]s.id AND booked.host_user_id = %[2]s)) AND NOT %[5]s AND NOT %[6]s)`,
+		meeting, seat, auth.ParticipantStandsSQL("attending", meeting), KnownMeetingHostSQL(meeting), auth.MeetingSeatDeclinedSQL(meeting, seat), meetingoutcome.RecordsMeetingSQL(meeting))
 }
 
 // UnclaimedMeetingSQL is a meeting no seat answers for by that same evidence.
@@ -35,8 +36,8 @@ func UnclaimedMeetingSQL(meeting string) string {
 	               WHERE attending.activity_id = %[1]s.id AND attending.user_id IS NOT NULL
 	                 AND attending.role IN (`+MeetingAttendingRolesSQL+`)
 	                 AND %[2]s)
-	   AND NOT EXISTS (SELECT 1 FROM meeting_invitation booked WHERE booked.activity_id = %[1]s.id))`,
-		meeting, auth.ParticipantStandsSQL("attending", meeting), KnownMeetingHostSQL(meeting))
+	   AND NOT EXISTS (SELECT 1 FROM meeting_invitation booked WHERE booked.activity_id = %[1]s.id) AND NOT %[4]s)`,
+		meeting, auth.ParticipantStandsSQL("attending", meeting), KnownMeetingHostSQL(meeting), meetingoutcome.RecordsMeetingSQL(meeting))
 }
 
 // MeetingCreditSQL renders "this seat is credited with this meeting" for the

@@ -15,24 +15,25 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
 
 func TestADealRoomRequestRefusesAKeyItDoesNotKnow(t *testing.T) {
 	t.Parallel()
-	room, other := crmcontracts.Id(ids.NewV7()), crmcontracts.Id(ids.NewV7())
+	room, other := commonapi.Id(ids.NewV7()), commonapi.Id(ids.NewV7())
 	h := Handlers{}
 	for _, tc := range []struct {
 		route string
 		serve func(http.ResponseWriter, *http.Request)
 	}{
 		{"create room", func(w http.ResponseWriter, r *http.Request) {
-			h.CreateDealRoom(w, r, crmcontracts.CreateDealRoomParams{})
+			h.CreateDealRoom(w, r, dealsapi.CreateDealRoomParams{})
 		}},
 		{"update room", func(w http.ResponseWriter, r *http.Request) {
-			h.UpdateDealRoom(w, r, room, crmcontracts.UpdateDealRoomParams{})
+			h.UpdateDealRoom(w, r, room, dealsapi.UpdateDealRoomParams{})
 		}},
 		{"invite participant", func(w http.ResponseWriter, r *http.Request) {
 			h.InviteDealRoomParticipant(w, r, room)
@@ -44,7 +45,7 @@ func TestADealRoomRequestRefusesAKeyItDoesNotKnow(t *testing.T) {
 			h.AddDealRoomDocument(w, r, room)
 		}},
 		{"update document", func(w http.ResponseWriter, r *http.Request) {
-			h.UpdateDealRoomDocument(w, r, room, other, crmcontracts.UpdateDealRoomDocumentParams{})
+			h.UpdateDealRoomDocument(w, r, room, other, dealsapi.UpdateDealRoomDocumentParams{})
 		}},
 	} {
 		t.Run(tc.route, func(t *testing.T) {

@@ -10,7 +10,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -23,7 +23,7 @@ func TestAReceiptOlderThanTheWindowIsNotTodaysNews(t *testing.T) {
 	thisMorning := approvalRow("Moved the Acme close date to 27 Sep", since.Add(time.Hour))
 	lastWeek := approvalRow("Filed a message under Riverty", since.AddDate(0, 0, -7))
 
-	receipts := ReceiptsWithin([]crmcontracts.Approval{thisMorning, lastWeek}, since)
+	receipts := ReceiptsWithin([]commonapi.Approval{thisMorning, lastWeek}, since)
 
 	if len(receipts) != 1 {
 		t.Fatalf("the lane carries %d receipts, want only the one inside the window", len(receipts))
@@ -37,11 +37,11 @@ func TestAReceiptOlderThanTheWindowIsNotTodaysNews(t *testing.T) {
 // the reader cannot date is not a receipt.
 func TestAnUndatedDecisionIsNotAReceipt(t *testing.T) {
 	since := time.Date(2026, 8, 25, 7, 0, 0, 0, time.UTC)
-	undated := crmcontracts.Approval{
+	undated := commonapi.Approval{
 		Id: openapi_types.UUID(ids.NewV7()), Kind: "close_date_correction",
 	}
 
-	if receipts := ReceiptsWithin([]crmcontracts.Approval{undated}, since); len(receipts) != 0 {
+	if receipts := ReceiptsWithin([]commonapi.Approval{undated}, since); len(receipts) != 0 {
 		t.Fatalf("the lane carries %d receipts, want none: nothing dates this row", len(receipts))
 	}
 }
@@ -53,15 +53,15 @@ func TestAnApprovalAwaitingItsAgentIsNotAReceipt(t *testing.T) {
 	waiting.AwaitingAgent = new(true)
 	ran := approvalRow("Moved the Acme close date to 27 Sep", since.Add(time.Hour))
 
-	receipts := ReceiptsWithin([]crmcontracts.Approval{waiting, ran}, since)
+	receipts := ReceiptsWithin([]commonapi.Approval{waiting, ran}, since)
 
 	if len(receipts) != 1 || receipts[0].Summary != "Moved the Acme close date to 27 Sep" {
 		t.Fatalf("receipts = %+v, want only the approval whose work ran", receipts)
 	}
 }
 
-func approvalRow(summary string, decidedAt time.Time) crmcontracts.Approval {
-	return crmcontracts.Approval{
+func approvalRow(summary string, decidedAt time.Time) commonapi.Approval {
+	return commonapi.Approval{
 		Id:        openapi_types.UUID(ids.NewV7()),
 		Kind:      "close_date_correction",
 		Summary:   &summary,
@@ -73,7 +73,7 @@ func approvalRow(summary string, decidedAt time.Time) crmcontracts.Approval {
 // read narrowed afterwards could fill a page with rows the lane then drops.
 func TestTheReceiptsReadAsksForTheLaneItFills(t *testing.T) {
 	decidedAt := time.Date(2026, 8, 25, 8, 0, 0, 0, time.UTC)
-	page := make([]crmcontracts.Approval, 0, doneLaneWidth)
+	page := make([]commonapi.Approval, 0, doneLaneWidth)
 	for range doneLaneWidth {
 		page = append(page, approvalRow("Filed a message under Riverty", decidedAt))
 	}
@@ -97,11 +97,11 @@ const doneLaneWidth = 8
 // stubApprovalPage answers as many rows as it is asked for, so a test sees the
 // width the read requested.
 type stubApprovalPage struct {
-	rows  []crmcontracts.Approval
+	rows  []commonapi.Approval
 	asked int
 }
 
-func (s *stubApprovalPage) list(_ string, limit int) ([]crmcontracts.Approval, storekit.Page, error) {
+func (s *stubApprovalPage) list(_ string, limit int) ([]commonapi.Approval, storekit.Page, error) {
 	s.asked = limit
 	if limit > len(s.rows) {
 		limit = len(s.rows)
@@ -111,9 +111,9 @@ func (s *stubApprovalPage) list(_ string, limit int) ([]crmcontracts.Approval, s
 
 // clampingInbox answers as the approvals inbox does: a page wider than it
 // serves comes back at its default width, with a cursor to the rest.
-type clampingInbox struct{ rows []crmcontracts.Approval }
+type clampingInbox struct{ rows []commonapi.Approval }
 
-func (c clampingInbox) list(cursor string, width int) ([]crmcontracts.Approval, storekit.Page, error) {
+func (c clampingInbox) list(cursor string, width int) ([]commonapi.Approval, storekit.Page, error) {
 	if width > approvalPageWidth {
 		width = 50
 	}
@@ -131,7 +131,7 @@ func (c clampingInbox) list(cursor string, width int) ([]crmcontracts.Approval, 
 
 func TestTheReceiptsReadPagesPastTheInboxPageWidth(t *testing.T) {
 	decidedAt := time.Date(2026, 8, 25, 8, 0, 0, 0, time.UTC)
-	rows := make([]crmcontracts.Approval, 0, 450)
+	rows := make([]commonapi.Approval, 0, 450)
 	for range 450 {
 		rows = append(rows, approvalRow("Moved a deal", decidedAt))
 	}

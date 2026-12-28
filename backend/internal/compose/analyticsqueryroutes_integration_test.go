@@ -21,7 +21,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/analyticsquery"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -37,12 +38,12 @@ func analyticsRequest(ctx context.Context, method, path, body string) *http.Requ
 
 // assertRefusal decodes a 400 through the contract's own type and checks the
 // refusal's parts against the sentence detail carries.
-func assertRefusal(t *testing.T, rec *httptest.ResponseRecorder, want crmcontracts.AnalyticsRefusalDetailsKind) {
+func assertRefusal(t *testing.T, rec *httptest.ResponseRecorder, want reportsapi.AnalyticsRefusalDetailsKind) {
 	t.Helper()
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("answered %d (%s), want the 400 a refusal is", rec.Code, rec.Body.String())
 	}
-	var body crmcontracts.AnalyticsRefusal
+	var body reportsapi.AnalyticsRefusal
 	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 		t.Fatalf("the refusal is not the contract's shape: %v", err)
 	}
@@ -68,7 +69,7 @@ func TestAnInvalidQuestionIsRefusedWithItsKind(t *testing.T) {
 	e.analyticsRoutes().RunAnalyticsQuery(rec, analyticsRequest(e.reportReaderCtx(), http.MethodPost,
 		"/analytics/query", `{"entity":"open-deals-per-company","measures":[{"fn":"count"}],
 			"filters":[{"field":"owner_id","op":"is_null","value":"x"}]}`))
-	assertRefusal(t, rec, crmcontracts.AnalyticsRefusalDetailsKindInvalid)
+	assertRefusal(t, rec, reportsapi.AnalyticsRefusalDetailsKindInvalid)
 }
 
 func TestAnUnknownPopulationIsRefusedAsUnsupported(t *testing.T) {
@@ -77,7 +78,7 @@ func TestAnUnknownPopulationIsRefusedAsUnsupported(t *testing.T) {
 	rec := httptest.NewRecorder()
 	e.analyticsRoutes().RunAnalyticsQuery(rec, analyticsRequest(e.reportReaderCtx(), http.MethodPost,
 		"/analytics/query", `{"entity":"no-such-population","measures":[{"fn":"count"}]}`))
-	assertRefusal(t, rec, crmcontracts.AnalyticsRefusalDetailsKindUnsupported)
+	assertRefusal(t, rec, reportsapi.AnalyticsRefusalDetailsKindUnsupported)
 }
 
 func TestAFilterHidingTooFewRecordsIsRefusedAsPrivacy(t *testing.T) {
@@ -94,7 +95,7 @@ func TestAFilterHidingTooFewRecordsIsRefusedAsPrivacy(t *testing.T) {
 	e.analyticsRoutes().RunAnalyticsQuery(rec, analyticsRequest(e.reportReaderCtx(), http.MethodPost,
 		"/analytics/query", `{"entity":"open-deals-per-company","measures":[{"fn":"count"}],
 			"filters":[{"field":"owner_id","op":"ne","value":"`+e.Rep3.String()+`"}]}`))
-	assertRefusal(t, rec, crmcontracts.AnalyticsRefusalDetailsKindPrivacy)
+	assertRefusal(t, rec, reportsapi.AnalyticsRefusalDetailsKindPrivacy)
 }
 
 // A saved run echoes the scope it was asked with, so a client re-asking it from
@@ -113,14 +114,14 @@ func TestASavedRunEchoesTheScopeItWasAskedWith(t *testing.T) {
 	routes.RunAnalyticsQuery(saved, analyticsRequest(ctx, http.MethodPost, "/analytics/query",
 		`{"entity":"open-deals-per-company","scope_kind":"owner","scope_id":"`+e.Rep1.String()+`",
 			"measures":[{"fn":"count"}],"save":true}`))
-	var answer crmcontracts.AnalyticsAnswer
+	var answer commonapi.AnalyticsAnswer
 	if err := json.Unmarshal(saved.Body.Bytes(), &answer); err != nil || answer.RunId == nil {
 		t.Fatalf("saving the scoped question answered %d %s", saved.Code, saved.Body.String())
 	}
 
 	read := httptest.NewRecorder()
 	routes.GetReportRun(read, analyticsRequest(ctx, http.MethodGet, "/analytics/runs/x", ""), *answer.RunId)
-	var run crmcontracts.ReportRun
+	var run reportsapi.ReportRun
 	if err := json.Unmarshal(read.Body.Bytes(), &run); err != nil {
 		t.Fatalf("reading the run answered %d %s", read.Code, read.Body.String())
 	}
@@ -136,7 +137,7 @@ func TestASavedRunEchoesTheScopeItWasAskedWith(t *testing.T) {
 	cell := httptest.NewRecorder()
 	routes.ExplainReportRunCell(cell, analyticsRequest(ctx, http.MethodPost, "/analytics/runs/x/cells/explain",
 		`{"group":["x"]}`), *answer.RunId)
-	assertRefusal(t, cell, crmcontracts.AnalyticsRefusalDetailsKindInvalid)
+	assertRefusal(t, cell, reportsapi.AnalyticsRefusalDetailsKindInvalid)
 }
 
 // leadReaderCtx may read leads across the workspace, which is what labelling
@@ -154,9 +155,9 @@ func (e *forecastEnv) leadReaderCtx() context.Context {
 	})
 }
 
-func explainBody(t *testing.T, rec *httptest.ResponseRecorder) crmcontracts.AnalyticsExplanation {
+func explainBody(t *testing.T, rec *httptest.ResponseRecorder) reportsapi.AnalyticsExplanation {
 	t.Helper()
-	var out crmcontracts.AnalyticsExplanation
+	var out reportsapi.AnalyticsExplanation
 	if rec.Code != http.StatusOK || json.Unmarshal(rec.Body.Bytes(), &out) != nil {
 		t.Fatalf("explaining answered %d %s", rec.Code, rec.Body.String())
 	}
@@ -243,7 +244,7 @@ func TestACitedCellNamesItsRecords(t *testing.T) {
 	saved := httptest.NewRecorder()
 	routes.RunAnalyticsQuery(saved, analyticsRequest(ctx, http.MethodPost, "/analytics/query",
 		`{"entity":"open-deals-per-company","scope_kind":"workspace","measures":[{"fn":"count"}],"save":true}`))
-	var answer crmcontracts.AnalyticsAnswer
+	var answer commonapi.AnalyticsAnswer
 	if err := json.Unmarshal(saved.Body.Bytes(), &answer); err != nil || answer.RunId == nil {
 		t.Fatalf("saving the question answered %d %s", saved.Code, saved.Body.String())
 	}
@@ -307,7 +308,7 @@ func TestAnAnswerNamesTheCompaniesItGroupsBy(t *testing.T) {
 	rec := httptest.NewRecorder()
 	e.analyticsRoutes().RunAnalyticsQuery(rec, analyticsRequest(e.companyReaderCtx(e.Rep3), http.MethodPost,
 		"/analytics/query", `{"entity":"open-deals-per-company","group_by":["company_id"],"measures":[{"fn":"count"}]}`))
-	var answer crmcontracts.AnalyticsAnswer
+	var answer commonapi.AnalyticsAnswer
 	if err := json.Unmarshal(rec.Body.Bytes(), &answer); err != nil || rec.Code != http.StatusOK {
 		t.Fatalf("asking answered %d %s", rec.Code, rec.Body.String())
 	}
@@ -346,7 +347,7 @@ func TestANarrowerReaderOfARunIsNotHandedTheCompanyNames(t *testing.T) {
 	routes.RunAnalyticsQuery(saved, analyticsRequest(e.companyReaderCtx(e.Rep3), http.MethodPost, "/analytics/query",
 		`{"entity":"open-deals-per-company","scope_kind":"workspace","group_by":["company_id"],
 			"measures":[{"fn":"count"}],"save":true}`))
-	var asked crmcontracts.AnalyticsAnswer
+	var asked commonapi.AnalyticsAnswer
 	if err := json.Unmarshal(saved.Body.Bytes(), &asked); err != nil || asked.RunId == nil || asked.Labels == nil {
 		t.Fatalf("the saving reader's answer was %d %s", saved.Code, saved.Body.String())
 	}

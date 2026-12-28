@@ -15,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -202,8 +202,8 @@ func emitVoiceBuild(
 // Stage/ResultVersion/StatusCode/NextAttemptAt are pointers on VoiceBuild
 // itself — nil on a freshly-queued build, set once one exists (a returned
 // in-flight/deferred build) — so they carry through as-is.
-func voiceBuildChangedPayload(build VoiceBuild) crmcontracts.PublicEventVoiceBuildChanged {
-	payload := crmcontracts.PublicEventVoiceBuildChanged{
+func voiceBuildChangedPayload(build VoiceBuild) eventsapi.PublicEventVoiceBuildChanged {
+	payload := eventsapi.PublicEventVoiceBuildChanged{
 		ProfileId:       openapi_types.UUID(build.ProfileID),
 		BuildId:         openapi_types.UUID(build.ID),
 		Reason:          build.Reason,

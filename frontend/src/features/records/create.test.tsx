@@ -510,18 +510,13 @@ describe("deal create flow", () => {
       captured,
     );
     render(<DealsScreen startCreating />);
-    await waitFor(() => expect(screen.getByLabelText("Stage *")).toBeTruthy());
-    // won/lost stages are not creatable targets — deals are born open. The list
-    // only exists while the control is open, so it is opened to be read and shut
-    // again before the form is filled in.
-    const stageSelect = screen.getByLabelText("Stage *");
-    await userEvent.click(stageSelect);
+    // Won and lost stages are not creatable targets: deals are born open.
+    const stages = await screen.findByRole("group", { name: "Stage" });
     expect(
-      within(screen.getByRole("listbox"))
-        .getAllByRole("option")
+      within(stages)
+        .getAllByRole("button")
         .map((option) => option.textContent),
     ).toEqual(["Qualify"]);
-    await userEvent.keyboard("{Escape}");
     await userEvent.type(screen.getByLabelText("Deal name *"), "Neuer Deal");
     await userEvent.type(inForm().getByLabelText(en["deals.amount"]), "480");
     await userEvent.click(screen.getByRole("button", { name: "Create" }));
@@ -650,7 +645,9 @@ describe("the deal form's partner fields", () => {
         jsonResponse({ data: [pipeline], page: { next_cursor: null } }),
     });
     render(<DealsScreen startCreating />);
-    await waitFor(() => expect(screen.getByLabelText("Stage *")).toBeTruthy());
+    await screen.findByRole("group", { name: "Stage" });
+    // The partner waits under More details.
+    await userEvent.click(inForm().getByText(en["create.moreDetails"]));
 
     await userEvent
       .setup()
@@ -664,7 +661,9 @@ describe("the deal form's partner fields", () => {
   it("offers the partner once one exists, and asks what they did only after one is picked", async () => {
     stubApi(partnerRoutes);
     render(<DealsScreen startCreating />);
-    await waitFor(() => expect(screen.getByLabelText("Stage *")).toBeTruthy());
+    await screen.findByRole("group", { name: "Stage" });
+    // The partner waits under More details.
+    await userEvent.click(inForm().getByText(en["create.moreDetails"]));
 
     const user = userEvent.setup();
     const partner = await inForm().findByLabelText(en["deal.partnerCompany"]);

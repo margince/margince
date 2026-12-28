@@ -17,12 +17,10 @@ import (
 	"go/ast"
 	"go/token"
 	"maps"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"sort"
 	"strconv"
-	"strings"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -44,9 +42,12 @@ import (
 // record (datasource.RecordType) never names an activity, while a thing
 // hung OFF an object (datasource.EntityType) can.
 var enumBindings = map[string]struct{ pkgDir, typeName string }{
-	"contact.salutation":     {"internal/contracts", "Salutation"},
-	"lead.salutation":        {"internal/contracts", "Salutation"},
-	"activity.capture_label": {"internal/contracts", "ActivityCaptureLabel"},
+	"contact.salutation":                   {"internal/contracts", "Salutation"},
+	"lead.salutation":                      {"internal/contracts", "Salutation"},
+	"activity_mail_assessment.work":        {"internal/contracts", "MailAttentionCategory"},
+	"activity_mail_assessment.reason":      {"internal/contracts", "MailAttentionReason"},
+	"activity_mail_assessment.work_origin": {"internal/contracts", "MailAttentionOrigin"},
+	"activity.capture_label":               {"internal/contracts", "ActivityCaptureLabel"},
 	// Which check the ingress grammar refused a record on. The core writes the
 	// class and the column holds the vocabulary, so a class Go learned and the
 	// schema did not must fail the insert rather than land a value nothing can
@@ -148,6 +149,8 @@ var enumBindings = map[string]struct{ pkgDir, typeName string }{
 	"activity.audience":                       {"internal/contracts", "ActivityAudience"},
 	"activity.task_type":                      {"internal/contracts", "TaskType"},
 	"capture_counterparty_hold.kind":          {"internal/contracts", "CaptureCounterpartyHoldKind"},
+	"capture_hide_rule.scope":                 {"internal/contracts", "HideRuleScope"},
+	"capture_chat_notice.kind":                {"internal/modules/capture", "chatNoticeKind"},
 	"capture_exclusion.kind":                  {"internal/contracts", "CaptureExclusionKind"},
 	"capture_exclusion.scope":                 {"internal/contracts", "CaptureExclusionScope"},
 	"capture_owner_identity.kind":             {"internal/contracts", "CaptureOwnerIdentityKind"},
@@ -344,15 +347,8 @@ var requestEnumBindings = []struct{ typeName, col string }{
 func goConstSet(t *testing.T, pkgDir, typeName string) []string {
 	t.Helper()
 	var vals []string
-	entries, err := gatekit.ReadDir(pkgDir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, e := range entries {
-		if e.IsDir() || !strings.HasSuffix(e.Name(), ".go") || strings.HasSuffix(e.Name(), "_test.go") {
-			continue
-		}
-		file, err := gatekit.ParseFile(filepath.Join(pkgDir, e.Name()), 0)
+	for _, path := range goFilesIn(t, pkgDir) {
+		file, err := gatekit.ParseFile(path, 0)
 		if err != nil {
 			t.Fatal(err)
 		}

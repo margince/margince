@@ -4,6 +4,7 @@
 package contacts
 
 import (
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/meetingoutcome"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
@@ -55,4 +56,10 @@ func leadDeclinedSQL(leadRef, alias string) string {
 	return `EXISTS (SELECT 1 FROM lead decliner JOIN activity_participant answer ON answer.activity_id = ` + alias + `.id
 	         WHERE decliner.id = ` + leadRef + ` AND answer.response = 'declined'
 	           AND ` + storekit.LeadEmailMatchClause("decliner", "answer.address") + `)`
+}
+
+func manualHeldMeetingSQL(alias string) string {
+	// An on-site meeting logged on the lead has no calendar roster.
+	return alias + ".kind='meeting' AND " + alias + ".source='manual' AND " + alias + ".captured_by LIKE '" + humanCapturedPrefix + "%' AND " +
+		"coalesce(" + meetingoutcome.HeldSQL(alias) + ",false) AND " + auth.UnattributedMailSQL(alias)
 }

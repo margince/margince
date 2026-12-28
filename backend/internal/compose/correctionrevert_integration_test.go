@@ -22,7 +22,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/magic"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -245,7 +246,7 @@ func TestConfirmingACardAfterAnUndoDoesNotReapplyIt(t *testing.T) {
 // magicReceipt reads the receipt through the REAL judge — the same adapter the
 // server binds — rather than a stub. A stub would prove the seam carries an
 // answer; only this proves the answer is the right one for a correction.
-func (e *closeDateEnv) magicReceipt(t *testing.T, since time.Time) (crmcontracts.MagicReceipt, error) {
+func (e *closeDateEnv) magicReceipt(t *testing.T, since time.Time) (briefapi.MagicReceipt, error) {
 	t.Helper()
 	svc := magic.NewService(e.Pool, nil, time.Now).
 		WithUndoJudge(magicUndoJudge{
@@ -344,13 +345,13 @@ func TestTheReceiptRefusesUndoOnACorrectionEditedSince(t *testing.T) {
 }
 
 // magicLineByID finds the done-lane line for one audit row.
-func magicLineByID(receipt crmcontracts.MagicReceipt, auditID ids.UUID) (crmcontracts.MagicLine, bool) {
+func magicLineByID(receipt briefapi.MagicReceipt, auditID ids.UUID) (commonapi.MagicLine, bool) {
 	for _, line := range receipt.Done {
 		if ids.UUID(line.Id) == auditID {
 			return line, true
 		}
 	}
-	return crmcontracts.MagicLine{}, false
+	return commonapi.MagicLine{}, false
 }
 
 // The write-side half of TestTheReceiptOffersUndoOnARealCorrection: the
@@ -493,7 +494,7 @@ func TestTheGenericRestoreRouteRefusesAStaleVersionOnACorrection(t *testing.T) {
 }
 
 // receiptLineForDeal finds the done line whose change touched one field.
-func receiptLineForDeal(receipt crmcontracts.MagicReceipt, field string) (crmcontracts.MagicLine, bool) {
+func receiptLineForDeal(receipt briefapi.MagicReceipt, field string) (commonapi.MagicLine, bool) {
 	for _, line := range receipt.Done {
 		if line.After == nil {
 			continue
@@ -502,5 +503,5 @@ func receiptLineForDeal(receipt crmcontracts.MagicReceipt, field string) (crmcon
 			return line, true
 		}
 	}
-	return crmcontracts.MagicLine{}, false
+	return commonapi.MagicLine{}, false
 }

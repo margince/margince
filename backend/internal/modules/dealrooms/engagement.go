@@ -31,7 +31,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -124,9 +124,9 @@ func engagementByParticipant(
 
 // withEngagement stamps the roster's rows with what each seat has done.
 func withEngagement(
-	participants []crmcontracts.DealRoomParticipant,
+	participants []dealsapi.DealRoomParticipant,
 	seen map[ids.UUID]participantEngagement,
-) []crmcontracts.DealRoomParticipant {
+) []dealsapi.DealRoomParticipant {
 	for i := range participants {
 		act, ok := seen[ids.UUID(participants[i].Id)]
 		if !ok {

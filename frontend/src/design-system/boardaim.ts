@@ -64,15 +64,19 @@ function cardsIn(column: HTMLElement): Slot[] {
 export function measure(board: HTMLElement): Column[] {
   return [...board.querySelectorAll<HTMLElement>("[data-stage]")].map((el) => {
     const rect = el.getBoundingClientRect();
-    const gap = Number.parseFloat(getComputedStyle(el).rowGap) || 0;
-    const sub = el.querySelector(".board-col-sub")?.getBoundingClientRect();
-    const subBottom = sub ? sub.bottom - rect.top - el.clientTop : 0;
+    const style = getComputedStyle(el);
+    const gap = Number.parseFloat(style.rowGap) || 0;
+    // The sticky head keeps its place in the flow, so its height says where
+    // the first card starts whatever the column's scroll.
+    const head = el.querySelector(".board-col-top")?.getBoundingClientRect();
+    const headBottom =
+      (Number.parseFloat(style.paddingTop) || 0) + (head?.height ?? 0);
     return {
       el,
       stage: el.dataset.stage ?? "",
       rect,
       collapsed: el.classList.contains("board-col-collapsed"),
-      firstTop: subBottom + el.scrollTop + gap,
+      firstTop: headBottom + gap,
       gap,
       cards: cardsIn(el),
     };

@@ -11,11 +11,13 @@ import type { components } from "../../../api/schema";
 import { WrittenBy } from "../../../components/citations.list";
 import { AiPending } from "../../../design-system/aipending";
 import { AiReveal } from "../../../design-system/aireveal";
-import { Badge } from "../../../design-system/atoms";
 import { ContactLink } from "../../../design-system/contactlink";
 import { Panel, PanelBody } from "../../../design-system/panel";
+import { Voice } from "../../../design-system/voice";
+import { VoiceBlock } from "../../../design-system/voiceblock";
 import { useT } from "../../../i18n";
 import { unwrap } from "../../../lib/problem";
+import { writtenByRule } from "../../../lib/writtenby";
 import { useParticipants } from "../dealroomaccess";
 import { ROOM_BRIEF_PREFIX } from "../dealroombrief.key";
 import { useRoomThreads } from "../dealroomconversation";
@@ -65,9 +67,13 @@ export function RoomBrief({
   return (
     <Panel
       title={t("roomtab.brief.title")}
-      tone="ai"
-      titleAction={<Badge tone="ai">{t("co.assistant.aiTag")}</Badge>}
-      footer={brief.data ? <WrittenBy by={brief.data.generated_by} /> : null}
+      tone={brief.data?.generated_by === "model" ? "ai" : undefined}
+      // The model's own text opens with a bubble that says so.
+      footer={
+        writtenByRule(brief.data?.generated_by) && brief.data ? (
+          <WrittenBy by={brief.data.generated_by} />
+        ) : null
+      }
     >
       <PanelBody>
         {brief.data ? (
@@ -92,43 +98,54 @@ export function BriefSentences({
   if (!settled) {
     return <AiPending label={t("roomtab.brief.pending")} lines={2} />;
   }
+  const quiet = writtenByRule(brief.generated_by);
+  const list = (
+    <ul className="roombrief">
+      {brief.sentences.map((sentence, index) => {
+        const sources = sentence.evidence.map(
+          (evidence) => nameOf(evidence) ?? t("roomtab.brief.unknownSource"),
+        );
+        const address = offersEmail(sentence)
+          ? addressee(sentence, addressOf)
+          : undefined;
+        return (
+          <li key={sentence.text}>
+            <VoiceBlock
+              meta={t("roomtab.brief.from", {
+                sources: [...new Set(sources)].join(", "),
+              })}
+            >
+              <Voice kind="summary" follows={index > 0} quiet={quiet}>
+                {sentence.text}
+              </Voice>
+            </VoiceBlock>
+            {address !== undefined && (
+              <ContactLink
+                kind="email"
+                appearance="button"
+                label={t("compose.draftEmail")}
+                record={{ entityType: "deal", entityId: dealId }}
+                address={address}
+                draft={{
+                  label: t("compose.draftEmail"),
+                  intent: sentence.text,
+                }}
+              />
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
   return (
     <AiReveal
-      text={brief.sentences.map((sentence) => sentence.text).join("\n")}
+      text={
+        brief.generated_by === "model"
+          ? brief.sentences.map((sentence) => sentence.text).join("\n")
+          : undefined
+      }
     >
-      <ul className="roombrief">
-        {brief.sentences.map((sentence) => {
-          const sources = sentence.evidence.map(
-            (evidence) => nameOf(evidence) ?? t("roomtab.brief.unknownSource"),
-          );
-          const address = offersEmail(sentence)
-            ? addressee(sentence, addressOf)
-            : undefined;
-          return (
-            <li key={sentence.text}>
-              <p>{sentence.text}</p>
-              <p className="t-caption">
-                {t("roomtab.brief.from", {
-                  sources: [...new Set(sources)].join(", "),
-                })}
-              </p>
-              {address !== undefined && (
-                <ContactLink
-                  kind="email"
-                  appearance="button"
-                  label={t("compose.draftEmail")}
-                  record={{ entityType: "deal", entityId: dealId }}
-                  address={address}
-                  draft={{
-                    label: t("compose.draftEmail"),
-                    intent: sentence.text,
-                  }}
-                />
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      {list}
     </AiReveal>
   );
 }

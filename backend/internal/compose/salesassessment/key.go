@@ -9,7 +9,8 @@ import (
 	"encoding/json"
 	"fmt"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 )
 
 // Key is what one written assessment answers for: this reader and
@@ -27,7 +28,7 @@ func Key(reader, lang, routingVersion string, subject []byte, in Input) string {
 
 // KeyPart spells one thing an assessment answers for: a selection, a Progress
 // period or the model's input.
-func KeyPart[T crmcontracts.ReportingSelection | crmcontracts.GetSalesProgressParams | Input](read T) []byte {
+func KeyPart[T commonapi.ReportingSelection | reportsapi.GetSalesProgressParams | Input](read T) []byte {
 	encoded, err := json.Marshal(read)
 	if err != nil {
 		return []byte(fmt.Sprint(read))

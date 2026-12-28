@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/company360"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -17,11 +17,11 @@ import (
 
 // recordingAccount answers one view and keeps the options it was asked with.
 type recordingAccount struct {
-	view  crmcontracts.Company360
+	view  companiesapi.Company360
 	asked []company360.AssembleOptions
 }
 
-func (a *recordingAccount) AssembleScoped(_ context.Context, _ ids.CompanyID, opts company360.AssembleOptions) (crmcontracts.Company360, error) {
+func (a *recordingAccount) AssembleScoped(_ context.Context, _ ids.CompanyID, opts company360.AssembleOptions) (companiesapi.Company360, error) {
 	a.asked = append(a.asked, opts)
 	return a.view, nil
 }

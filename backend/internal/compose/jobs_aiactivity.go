@@ -15,6 +15,7 @@ package compose
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"time"
 
@@ -133,24 +134,13 @@ func (w *aiActivityRetentionWorker) Work(ctx context.Context, _ *river.Job[AIAct
 	wsCtx = principal.WithActor(wsCtx, principal.Principal{
 		Type: principal.PrincipalSystem, ID: aiActivityRetentionActor,
 	})
-	// Closing runs BEFORE purging, and the order is not cosmetic: closing moves
-	// an abandoned row into the settled states, which is what makes it reachable
-	// by the purge at all. Purging first would leave every row this sweep closes
-	// waiting a whole extra tick for a lifetime it has already served.
-	routerCutoff, otherCutoff := abandonedruns.Cutoffs(w.now())
-	closed, err := w.projection.CloseAbandonedRuns(wsCtx, routerCutoff, otherCutoff)
-	if err != nil {
-		return jobs.FaultContext(ctx, err)
+	now := w.now()
+	routerCutoff, otherCutoff := abandonedruns.Cutoffs(now)
+	closed, closeErr := w.projection.CloseAbandonedRuns(wsCtx, routerCutoff, otherCutoff)
+	// Already settled rows have their own deadline even when lease repair fails.
+	purged, purgeErr := w.projection.PurgeSettledBefore(wsCtx, now.Add(-aiActivityRetentionWindow))
+	if closed > 0 || purged > 0 {
+		w.log.InfoContext(wsCtx, "ai activity retention", "closed", closed, "purged", purged)
 	}
-	if closed > 0 {
-		w.log.InfoContext(wsCtx, "ai activity retention: occurrences closed after their lease ran out with no settle", "rows", closed)
-	}
-	purged, err := w.projection.PurgeSettledBefore(wsCtx, w.now().Add(-aiActivityRetentionWindow))
-	if err != nil {
-		return jobs.FaultContext(ctx, err)
-	}
-	if purged > 0 {
-		w.log.InfoContext(wsCtx, "ai activity retention: settled occurrences purged", "rows", purged)
-	}
-	return nil
+	return jobs.FaultContext(ctx, errors.Join(closeErr, purgeErr))
 }

@@ -29,7 +29,7 @@ const contactForm: WebForm = {
   field_map: {},
   consent_required: true,
   consent_policy_version: "2026-05",
-  consent_wording: "I agree that Acme may contact me about my enquiry.",
+  consent_wording: "I agree that Acme may contact me about my inquiry.",
   redirect_url: null,
   success_message: "Thanks, we will be in touch.",
   state: "active",

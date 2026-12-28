@@ -12,7 +12,7 @@ import (
 	"slices"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 )
 
 // previewArgs is preview_import's input in either shape: one file by object,
@@ -36,13 +36,13 @@ type previewFileArg struct {
 
 // applyRunOptions sets the run-wide choices a caller named, and leaves the
 // contract's defaults for the rest.
-func (a previewArgs) applyRunOptions(req *crmcontracts.CreateImportRunRequest) {
+func (a previewArgs) applyRunOptions(req *importapi.CreateImportRunRequest) {
 	if a.OnDuplicate != "" {
-		policy := crmcontracts.ImportOnDuplicate(a.OnDuplicate)
+		policy := importapi.ImportOnDuplicate(a.OnDuplicate)
 		req.OnDuplicate = &policy
 	}
 	if a.OnBrokenLink != "" {
-		policy := crmcontracts.ImportOnBrokenLink(a.OnBrokenLink)
+		policy := importapi.ImportOnBrokenLink(a.OnBrokenLink)
 		req.OnBrokenLink = &policy
 	}
 	if a.SourceName != "" {
@@ -66,8 +66,8 @@ func (t previewImport) previewFiles(ctx context.Context, args previewArgs) (json
 	if err != nil {
 		return nil, discarding(ctx, t.imports, profile.SourceRef, err)
 	}
-	req := crmcontracts.CreateImportRunRequest{
-		Connector: crmcontracts.CreateImportRunRequestConnector(importConnectorCSV),
+	req := importapi.CreateImportRunRequest{
+		Connector: importapi.CreateImportRunRequestConnector(importConnectorCSV),
 		SourceRef: profile.SourceRef,
 		Parts:     &parts,
 	}
@@ -117,23 +117,23 @@ func importFilesFrom(args []previewFileArg) ([]ImportFile, error) {
 // caller's columns win and the proposal fills the rest. With no caller mapping,
 // a proposal that leaves columns unplaced is refused.
 func mappedParts(
-	profile crmcontracts.ImportSourceProfile, args []previewFileArg,
-) ([]crmcontracts.ImportPartRequest, []ImportPreviewFile, error) {
-	var profiled []crmcontracts.ImportPartProfile
+	profile importapi.ImportSourceProfile, args []previewFileArg,
+) ([]importapi.ImportPartRequest, []ImportPreviewFile, error) {
+	var profiled []importapi.ImportPartProfile
 	if profile.Parts != nil {
 		profiled = *profile.Parts
 	}
-	parts := make([]crmcontracts.ImportPartRequest, 0, len(args))
+	parts := make([]importapi.ImportPartRequest, 0, len(args))
 	previews := make([]ImportPreviewFile, 0, len(args))
 	for _, f := range args {
-		at := slices.IndexFunc(profiled, func(p crmcontracts.ImportPartProfile) bool {
+		at := slices.IndexFunc(profiled, func(p importapi.ImportPartProfile) bool {
 			return string(p.Object) == f.Object
 		})
 		if at < 0 {
 			return nil, nil, fmt.Errorf("the stored files hold no %s file for %q", f.Object, f.Name)
 		}
 		part := profiled[at]
-		view := crmcontracts.ImportSourceProfile{Object: &part.Object, Columns: part.Columns}
+		view := importapi.ImportSourceProfile{Object: &part.Object, Columns: part.Columns}
 		mapping := maps.Clone(part.SuggestedMappings[f.Object])
 		if mapping == nil {
 			mapping = map[string]string{}
@@ -144,8 +144,8 @@ func mappedParts(
 				return nil, nil, namingTheFile(f.Name, err)
 			}
 		}
-		parts = append(parts, crmcontracts.ImportPartRequest{
-			File: part.File, Object: crmcontracts.ImportObject(f.Object), Mapping: mapping,
+		parts = append(parts, importapi.ImportPartRequest{
+			File: part.File, Object: importapi.ImportObject(f.Object), Mapping: mapping,
 		})
 		previews = append(previews, ImportPreviewFile{
 			Name: f.Name, Part: part.File, Object: f.Object, Mapping: mapping,

@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 )
 
 func TestDeliveryStateReadsTheMostDecidedOutcome(t *testing.T) {
@@ -29,29 +29,29 @@ func TestDeliveryStateReadsTheMostDecidedOutcome(t *testing.T) {
 		name    string
 		facts   deliveryFacts
 		revoked bool
-		want    crmcontracts.DealRoomDeliveryState
+		want    dealsapi.DealRoomDeliveryState
 	}{
 		{
 			name:  "no credential at all",
 			facts: deliveryFacts{},
-			want:  crmcontracts.DealRoomDeliveryStateNone,
+			want:  dealsapi.DealRoomDeliveryStateNone,
 		},
 		{
 			// The installation has no outbound mail, or the seller is passing
 			// the link on by hand. A credential exists; nothing carried it.
 			name:  "minted but handed to no relay",
 			facts: deliveryFacts{expiresAt: at(20)},
-			want:  crmcontracts.DealRoomDeliveryStatePending,
+			want:  dealsapi.DealRoomDeliveryStatePending,
 		},
 		{
 			name:  "left the building",
 			facts: deliveryFacts{expiresAt: at(20), sentAt: at(1)},
-			want:  crmcontracts.DealRoomDeliveryStateSent,
+			want:  dealsapi.DealRoomDeliveryStateSent,
 		},
 		{
 			name:  "accepted by their server",
 			facts: deliveryFacts{expiresAt: at(20), sentAt: at(1), deliveredAt: at(2)},
-			want:  crmcontracts.DealRoomDeliveryStateDelivered,
+			want:  dealsapi.DealRoomDeliveryStateDelivered,
 		},
 		{
 			// The case that most needs to be right: a bounce outranks the send
@@ -59,7 +59,7 @@ func TestDeliveryStateReadsTheMostDecidedOutcome(t *testing.T) {
 			// when it came straight back.
 			name:  "bounced after being sent",
 			facts: deliveryFacts{expiresAt: at(20), sentAt: at(1), failedAt: at(2)},
-			want:  crmcontracts.DealRoomDeliveryStateFailed,
+			want:  dealsapi.DealRoomDeliveryStateFailed,
 		},
 		{
 			// A relay can accept a message and bounce it afterwards, so both
@@ -69,14 +69,14 @@ func TestDeliveryStateReadsTheMostDecidedOutcome(t *testing.T) {
 			// never learns their contact is unreachable.
 			name:  "accepted, then bounced",
 			facts: deliveryFacts{expiresAt: at(20), sentAt: at(1), deliveredAt: at(2), failedAt: at(3)},
-			want:  crmcontracts.DealRoomDeliveryStateFailed,
+			want:  dealsapi.DealRoomDeliveryStateFailed,
 		},
 		{
 			// Consumed ends the story whatever happened on the way — including
 			// a delivery failure recorded for an earlier attempt.
 			name:  "signed in despite an earlier failure",
 			facts: deliveryFacts{expiresAt: at(20), sentAt: at(1), failedAt: at(2), consumedAt: at(3)},
-			want:  crmcontracts.DealRoomDeliveryStateConsumed,
+			want:  dealsapi.DealRoomDeliveryStateConsumed,
 		},
 		{
 			// Revocation answers first. Reporting `sent` for somebody who was
@@ -85,7 +85,7 @@ func TestDeliveryStateReadsTheMostDecidedOutcome(t *testing.T) {
 			name:    "revoked while an invitation was in flight",
 			facts:   deliveryFacts{expiresAt: at(20), sentAt: at(1), deliveredAt: at(2)},
 			revoked: true,
-			want:    crmcontracts.DealRoomDeliveryStateNone,
+			want:    dealsapi.DealRoomDeliveryStateNone,
 		},
 		{
 			// Even a consumed credential reads as none once access is gone: the
@@ -93,7 +93,7 @@ func TestDeliveryStateReadsTheMostDecidedOutcome(t *testing.T) {
 			name:    "revoked after signing in",
 			facts:   deliveryFacts{expiresAt: at(20), consumedAt: at(3)},
 			revoked: true,
-			want:    crmcontracts.DealRoomDeliveryStateNone,
+			want:    dealsapi.DealRoomDeliveryStateNone,
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

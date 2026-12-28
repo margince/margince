@@ -10,7 +10,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -26,29 +26,29 @@ func daysBefore(n int) *time.Time {
 
 // graphWith builds a picture with one anchor, so a test states the shape it
 // cares about rather than the whole assembly.
-func graphWith(nodes []crmcontracts.ContactGraphNode, edges []crmcontracts.ContactGraphEdge) *crmcontracts.ContactGraph {
+func graphWith(nodes []contactsapi.ContactGraphNode, edges []contactsapi.ContactGraphEdge) *contactsapi.ContactGraph {
 	anchorID := uuidFor(9)
 	pid := openapi_types.UUID(anchorID)
-	all := append([]crmcontracts.ContactGraphNode{{
+	all := append([]contactsapi.ContactGraphNode{{
 		Id:        contactNodeID(anchorID),
-		Type:      crmcontracts.ContactGraphNodeTypeContact,
-		Group:     crmcontracts.ContactGraphNodeGroupAnchor,
+		Type:      contactsapi.ContactGraphNodeTypeContact,
+		Group:     contactsapi.ContactGraphNodeGroupAnchor,
 		Label:     "Anna Weber",
 		ContactId: &pid,
 	}}, nodes...)
-	return &crmcontracts.ContactGraph{Nodes: all, Edges: edges}
+	return &contactsapi.ContactGraph{Nodes: all, Edges: edges}
 }
 
-func colleague(b byte, name string, group crmcontracts.ContactGraphNodeGroup) crmcontracts.ContactGraphNode {
+func colleague(b byte, name string, group contactsapi.ContactGraphNodeGroup) contactsapi.ContactGraphNode {
 	return colleagueNode(uuidFor(b), name, group)
 }
 
-func contactNode(b byte, name string) crmcontracts.ContactGraphNode {
+func contactNode(b byte, name string) contactsapi.ContactGraphNode {
 	pid := openapi_types.UUID(uuidFor(b))
-	return crmcontracts.ContactGraphNode{
+	return contactsapi.ContactGraphNode{
 		Id:        contactNodeID(uuidFor(b)),
-		Type:      crmcontracts.ContactGraphNodeTypeContact,
-		Group:     crmcontracts.ContactGraphNodeGroupAccount,
+		Type:      contactsapi.ContactGraphNodeTypeContact,
+		Group:     contactsapi.ContactGraphNodeGroupAccount,
 		Label:     name,
 		ContactId: &pid,
 	}
@@ -59,12 +59,12 @@ func contactNode(b byte, name string) crmcontracts.ContactGraphNode {
 func TestChooseRouteAlwaysPrefersADirectRelationship(t *testing.T) {
 	anchor := contactNodeID(uuidFor(9))
 	graph := graphWith(
-		[]crmcontracts.ContactGraphNode{
-			colleague(1, "Direct Dana", crmcontracts.ContactGraphNodeGroupDirect),
-			colleague(2, "Busy Ben", crmcontracts.ContactGraphNodeGroupAccount),
+		[]contactsapi.ContactGraphNode{
+			colleague(1, "Direct Dana", contactsapi.ContactGraphNodeGroupDirect),
+			colleague(2, "Busy Ben", contactsapi.ContactGraphNodeGroupAccount),
 			contactNode(3, "Their colleague"),
 		},
-		[]crmcontracts.ContactGraphEdge{
+		[]contactsapi.ContactGraphEdge{
 			// Thin but direct.
 			{
 				From: userNodeID(uuidFor(1)), To: anchor,
@@ -94,11 +94,11 @@ func TestChooseRouteAlwaysPrefersADirectRelationship(t *testing.T) {
 // through, or the reader cannot act on it.
 func TestChooseRouteNamesTheIntermediaryWhenTheHopIsIndirect(t *testing.T) {
 	graph := graphWith(
-		[]crmcontracts.ContactGraphNode{
-			colleague(2, "Busy Ben", crmcontracts.ContactGraphNodeGroupAccount),
+		[]contactsapi.ContactGraphNode{
+			colleague(2, "Busy Ben", contactsapi.ContactGraphNodeGroupAccount),
 			contactNode(3, "Their colleague"),
 		},
-		[]crmcontracts.ContactGraphEdge{{
+		[]contactsapi.ContactGraphEdge{{
 			From: userNodeID(uuidFor(2)), To: contactNodeID(uuidFor(3)),
 			Interactions90d: 12, Inbound90d: new(6), Outbound90d: new(6), LastAt: daysBefore(2),
 		}})
@@ -120,11 +120,11 @@ func TestChooseRouteNamesTheIntermediaryWhenTheHopIsIndirect(t *testing.T) {
 func TestChooseRoutePrefersAnExchangeOverAOneSidedRelationship(t *testing.T) {
 	anchor := contactNodeID(uuidFor(9))
 	graph := graphWith(
-		[]crmcontracts.ContactGraphNode{
-			colleague(1, "Talks at them", crmcontracts.ContactGraphNodeGroupDirect),
-			colleague(2, "Actually converses", crmcontracts.ContactGraphNodeGroupDirect),
+		[]contactsapi.ContactGraphNode{
+			colleague(1, "Talks at them", contactsapi.ContactGraphNodeGroupDirect),
+			colleague(2, "Actually converses", contactsapi.ContactGraphNodeGroupDirect),
 		},
-		[]crmcontracts.ContactGraphEdge{
+		[]contactsapi.ContactGraphEdge{
 			{
 				From: userNodeID(uuidFor(1)), To: anchor,
 				Interactions90d: 30, Inbound90d: new(0), Outbound90d: new(30), LastAt: daysBefore(1),
@@ -158,13 +158,13 @@ func TestChooseRouteRecommendsNothingWhenThereIsNoEdge(t *testing.T) {
 // The proof line is what a rep reads before deciding whether to ask, so it has
 // to distinguish the two cases rather than print one number.
 func TestProofLineSaysWhetherTheRelationshipIsTwoWay(t *testing.T) {
-	twoWay := proofLineFor(evidenceOf(&crmcontracts.ContactGraphEdge{
+	twoWay := proofLineFor(evidenceOf(&contactsapi.ContactGraphEdge{
 		Interactions90d: 6, Inbound90d: new(3), Outbound90d: new(3), LastAt: daysBefore(2),
 	}, graphNow, time.UTC))
 	if !strings.Contains(twoWay, "two-way") {
 		t.Errorf("a mutual relationship reads %q and does not say it is mutual", twoWay)
 	}
-	oneSided := proofLineFor(evidenceOf(&crmcontracts.ContactGraphEdge{
+	oneSided := proofLineFor(evidenceOf(&contactsapi.ContactGraphEdge{
 		Interactions90d: 30, Inbound90d: new(0), Outbound90d: new(30), LastAt: daysBefore(2),
 	}, graphNow, time.UTC))
 	if !strings.Contains(oneSided, "one-sided") {
@@ -188,11 +188,11 @@ func TestNodeIdsKeepUsersAndContactsApart(t *testing.T) {
 func TestACopiedColleagueIsNotATwoWayRoute(t *testing.T) {
 	anchor := contactNodeID(uuidFor(9))
 	graph := graphWith(
-		[]crmcontracts.ContactGraphNode{
-			colleague(1, "Only copied", crmcontracts.ContactGraphNodeGroupDirect),
-			colleague(2, "Wrote back", crmcontracts.ContactGraphNodeGroupDirect),
+		[]contactsapi.ContactGraphNode{
+			colleague(1, "Only copied", contactsapi.ContactGraphNodeGroupDirect),
+			colleague(2, "Wrote back", contactsapi.ContactGraphNodeGroupDirect),
 		},
-		[]crmcontracts.ContactGraphEdge{
+		[]contactsapi.ContactGraphEdge{
 			{
 				From: userNodeID(uuidFor(1)), To: anchor,
 				Interactions90d: 5, Inbound90d: new(3), Outbound90d: new(2), Sent90d: new(0), LastAt: daysBefore(1),
@@ -219,7 +219,7 @@ func TestACopiedColleagueIsNotATwoWayRoute(t *testing.T) {
 // A reader without activity read gets no sent count. Their routes keep the
 // outbound reading, which a count they may not see cannot narrow.
 func TestRouteEvidenceKeepsTheOutboundReadingWhenTheSentCountIsWithheld(t *testing.T) {
-	ev := evidenceOf(&crmcontracts.ContactGraphEdge{
+	ev := evidenceOf(&contactsapi.ContactGraphEdge{
 		Interactions90d: 4, Inbound90d: new(2), Outbound90d: new(2), LastAt: daysBefore(2),
 	}, graphNow, time.UTC)
 	if !ev.TwoWay {

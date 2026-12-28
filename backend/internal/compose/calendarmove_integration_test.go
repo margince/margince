@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture/mailmap"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -72,7 +72,7 @@ func (o *owedEnv) captureAs(t *testing.T, raw []byte, sentBySeat bool) ids.UUID 
 
 // move is the server's whose-move answer for one message, as the History
 // timeline reads it.
-func (o *owedEnv) move(t *testing.T, message ids.UUID) crmcontracts.EmailSummaryMove {
+func (o *owedEnv) move(t *testing.T, message ids.UUID) commonapi.EmailSummaryMove {
 	t.Helper()
 	summaries, err := activities.NewStore(o.e.DB()).EmailSummariesByID(o.reader(), []ids.UUID{message})
 	if err != nil {
@@ -97,28 +97,28 @@ func TestACapturedInvitationWaitsOnNobodyEitherWay(t *testing.T) {
 	cases := map[string]struct {
 		message ids.UUID
 		method  string
-		want    crmcontracts.EmailSummaryMove
+		want    commonapi.EmailSummaryMove
 	}{
 		"an inbound invitation": {
 			o.captureAs(t, invitationMail("pat@customer.example", o.seat, "REQUEST", at), false),
-			"REQUEST", crmcontracts.EmailSummaryMoveNone,
+			"REQUEST", commonapi.EmailSummaryMoveNone,
 		},
 		"an inbound cancellation": {
 			o.captureAs(t, invitationMail("pat@customer.example", o.seat, "CANCEL", at), false),
-			"CANCEL", crmcontracts.EmailSummaryMoveNone,
+			"CANCEL", commonapi.EmailSummaryMoveNone,
 		},
 		"our sent invitation": {
 			o.captureAs(t, invitationMail(o.seat, "pat@customer.example", "REQUEST", at), true),
-			"REQUEST", crmcontracts.EmailSummaryMoveNone,
+			"REQUEST", commonapi.EmailSummaryMoveNone,
 		},
 		"our sent update": {
 			o.captureAs(t, invitationMail(o.seat, "pat@customer.example", "PUBLISH", at), true),
-			"PUBLISH", crmcontracts.EmailSummaryMoveNone,
+			"PUBLISH", commonapi.EmailSummaryMoveNone,
 		},
-		"a plain request from the contact": {asked, "", crmcontracts.EmailSummaryMoveNeedsReply},
+		"a plain request from the contact": {asked, "", commonapi.EmailSummaryMoveNeedsReply},
 		"our plain mail to the contact": {
 			o.weWrite(t, owedMail{to: "pat@customer.example", subject: "The quote", at: at}),
-			"", crmcontracts.EmailSummaryMoveWaitingForThem,
+			"", commonapi.EmailSummaryMoveWaitingForThem,
 		},
 	}
 	for name, c := range cases {
@@ -142,7 +142,7 @@ func TestTheirReplyEndsTheWaitOnlyWhenTheReaderMayReadIt(t *testing.T) {
 		to: "pat@customer.example", subject: "The quote",
 		messageID: "quote-" + ids.NewV7().String() + "@ws.example", at: o.now.Add(-3 * time.Hour),
 	})
-	if got := o.move(t, ours); got != crmcontracts.EmailSummaryMoveWaitingForThem {
+	if got := o.move(t, ours); got != commonapi.EmailSummaryMoveWaitingForThem {
 		t.Fatalf("our unanswered mail reads %q, want waiting_for_them", got)
 	}
 	theirReply := func(mailbox ids.UUID, seat string, at time.Time) ids.UUID {
@@ -163,12 +163,12 @@ func TestTheirReplyEndsTheWaitOnlyWhenTheReaderMayReadIt(t *testing.T) {
 	if n := o.count(t, `SELECT count(*) FROM activity WHERE id = $1 AND audience = 'workspace'`, private); n != 0 {
 		t.Fatal("the colleague's mailbox shares its mail; the case needs a private reply")
 	}
-	if got := o.move(t, ours); got != crmcontracts.EmailSummaryMoveWaitingForThem {
+	if got := o.move(t, ours); got != commonapi.EmailSummaryMoveWaitingForThem {
 		t.Errorf("a reply the reader may not read ended the wait: %q", got)
 	}
 
 	theirReply(o.owner, o.seat, o.now.Add(-time.Hour))
-	if got := o.move(t, ours); got != crmcontracts.EmailSummaryMoveNone {
+	if got := o.move(t, ours); got != commonapi.EmailSummaryMoveNone {
 		t.Errorf("our mail reads %q after a reply the reader can read, want none", got)
 	}
 }
@@ -192,8 +192,8 @@ func TestTheBackfillReadsTheMethodOfOurOwnLegacyInvitation(t *testing.T) {
 	o.asCapturedBeforeTheColumn(t, invitation, 3*time.Hour)
 	plain := o.weWrite(t, owedMail{to: "pat@customer.example", subject: "The quote", at: o.now.Add(-4 * time.Hour)})
 	o.asCapturedBeforeTheColumn(t, plain, 4*time.Hour)
-	for message, want := range map[ids.UUID]crmcontracts.EmailSummaryMove{
-		invitation: crmcontracts.EmailSummaryMoveNone, plain: crmcontracts.EmailSummaryMoveWaitingForThem,
+	for message, want := range map[ids.UUID]commonapi.EmailSummaryMove{
+		invitation: commonapi.EmailSummaryMoveNone, plain: commonapi.EmailSummaryMoveWaitingForThem,
 	} {
 		if got := o.move(t, message); got != want {
 			t.Fatalf("before the pass, legacy mail %s reads %q, want %q", message, got, want)
@@ -217,10 +217,10 @@ func TestTheBackfillReadsTheMethodOfOurOwnLegacyInvitation(t *testing.T) {
 		WHERE entity_type = 'activity' AND entity_id = $1 AND after ? 'calendar_method'`, invitation); n != 1 {
 		t.Errorf("%d audit rows record the method, want 1", n)
 	}
-	if got := o.move(t, invitation); got != crmcontracts.EmailSummaryMoveNone {
+	if got := o.move(t, invitation); got != commonapi.EmailSummaryMoveNone {
 		t.Errorf("our invitation reads %q once its method was read back, want none", got)
 	}
-	if got := o.move(t, plain); got != crmcontracts.EmailSummaryMoveWaitingForThem {
+	if got := o.move(t, plain); got != commonapi.EmailSummaryMoveWaitingForThem {
 		t.Errorf("the plain legacy mail reads %q once checked, want waiting_for_them", got)
 	}
 	if n := runCalendarMethodBackfill(t, o, nil); n != 0 {

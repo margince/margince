@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -22,24 +22,24 @@ import (
 // the tests name both sides of it rather than leaning on the wall clock.
 var assessedAt = time.Date(2026, time.August, 8, 12, 0, 0, 0, time.UTC)
 
-func machineField(name, value string, retrieved time.Time) crmcontracts.CompanyProfileField {
-	return crmcontracts.CompanyProfileField{
+func machineField(name, value string, retrieved time.Time) companiesapi.CompanyProfileField {
+	return companiesapi.CompanyProfileField{
 		Id:          rowID(),
-		Field:       crmcontracts.CompanyProfileFieldField(name),
+		Field:       companiesapi.CompanyProfileFieldField(name),
 		Value:       value,
-		Source:      crmcontracts.CompanyProfileFieldSource(crmcontracts.CompanyProfileFieldSourceSiteRead),
+		Source:      companiesapi.CompanyProfileFieldSource(companiesapi.CompanyProfileFieldSourceSiteRead),
 		RetrievedAt: &retrieved,
 		UpdatedAt:   retrieved,
 	}
 }
 
-func machineFact(name, value string, retrieved time.Time) crmcontracts.CompanyFact {
+func machineFact(name, value string, retrieved time.Time) companiesapi.CompanyFact {
 	id := rowID()
-	return crmcontracts.CompanyFact{
+	return companiesapi.CompanyFact{
 		Id:          id,
-		Field:       crmcontracts.CompanyFactField(name),
+		Field:       companiesapi.CompanyFactField(name),
 		Value:       value,
-		Source:      crmcontracts.CompanyFactSource(crmcontracts.CompanyFactSourceSiteRead),
+		Source:      companiesapi.CompanyFactSource(companiesapi.CompanyFactSourceSiteRead),
 		RetrievedAt: &retrieved,
 		UpdatedAt:   retrieved,
 	}
@@ -51,12 +51,12 @@ func fourOfSeven() Input {
 	fresh := assessedAt.Add(-24 * time.Hour)
 	return Input{
 		CompanyID: ids.NewV7().String(),
-		ProfileFields: []crmcontracts.CompanyProfileField{
+		ProfileFields: []companiesapi.CompanyProfileField{
 			machineField("offer_summary", "Load-shifting software for industrial sites", fresh),
 			machineField("icp", "Energy-intensive manufacturers", fresh),
 			machineField("industry", "Industrial software", fresh),
 		},
-		Facts: []crmcontracts.CompanyFact{
+		Facts: []companiesapi.CompanyFact{
 			machineFact("employee_range", "51-200", fresh),
 		},
 	}
@@ -94,15 +94,15 @@ func TestBelowTheFloorTheBandIsUnknownEvenWhenTheFactsLookStrong(t *testing.T) {
 	fresh := assessedAt.Add(-24 * time.Hour)
 	twoOfSeven := Input{
 		CompanyID: ids.NewV7().String(),
-		ProfileFields: []crmcontracts.CompanyProfileField{
+		ProfileFields: []companiesapi.CompanyProfileField{
 			machineField("offer_summary", "Load-shifting software", fresh),
 			machineField("icp", "Energy-intensive manufacturers", fresh),
 		},
 	}
 
-	got := Assess(twoOfSeven, crmcontracts.GrowthFitBandStrong, true, AbstainedNoWriter, assessedAt)
+	got := Assess(twoOfSeven, companiesapi.GrowthFitBandStrong, true, AbstainedNoWriter, assessedAt)
 
-	if got.Band != crmcontracts.GrowthFitBandUnknown {
+	if got.Band != companiesapi.GrowthFitBandUnknown {
 		t.Errorf("band = %q, want unknown — two of seven inputs cannot support a judgment", got.Band)
 	}
 	if got.NextStep == "" {
@@ -116,9 +116,9 @@ func TestBelowTheFloorTheBandIsUnknownEvenWhenTheFactsLookStrong(t *testing.T) {
 // A fit computed against a guess about ourselves is a guess about them, so an
 // unconfirmed workspace offering caps the band and says so (DOSS-AC-13).
 func TestAnUnconfirmedWorkspaceOfferingCapsTheBandAtModerate(t *testing.T) {
-	got := Assess(fourOfSeven(), crmcontracts.GrowthFitBandStrong, false, AbstainedNoWriter, assessedAt)
+	got := Assess(fourOfSeven(), companiesapi.GrowthFitBandStrong, false, AbstainedNoWriter, assessedAt)
 
-	if got.Band != crmcontracts.GrowthFitBandModerate {
+	if got.Band != companiesapi.GrowthFitBandModerate {
 		t.Errorf("band = %q, want moderate — a strong fit cannot be justified against an unconfirmed offering", got.Band)
 	}
 	if got.CappedReason == "" {
@@ -133,9 +133,9 @@ func TestAnUnconfirmedWorkspaceOfferingCapsTheBandAtModerate(t *testing.T) {
 // This is the other half of the worked example and the mutation check on the
 // test above: without it, a cap that fired unconditionally would still pass.
 func TestAConfirmedWorkspaceOfferingLeavesTheBandAlone(t *testing.T) {
-	got := Assess(fourOfSeven(), crmcontracts.GrowthFitBandStrong, true, AbstainedNoWriter, assessedAt)
+	got := Assess(fourOfSeven(), companiesapi.GrowthFitBandStrong, true, AbstainedNoWriter, assessedAt)
 
-	if got.Band != crmcontracts.GrowthFitBandStrong {
+	if got.Band != companiesapi.GrowthFitBandStrong {
 		t.Errorf("band = %q, want strong — four of seven inputs clears the floor", got.Band)
 	}
 	if got.CappedReason != "" {
@@ -150,9 +150,9 @@ func TestAConfirmedWorkspaceOfferingLeavesTheBandAlone(t *testing.T) {
 // `band_capped_reason` is documented as null when nothing capped it, and a
 // reason attached to an unchanged `weak` would claim a ceiling that never bit.
 func TestABandAlreadyBelowTheCapCarriesNoCappedReason(t *testing.T) {
-	got := Assess(fourOfSeven(), crmcontracts.GrowthFitBandWeak, false, AbstainedNoWriter, assessedAt)
+	got := Assess(fourOfSeven(), companiesapi.GrowthFitBandWeak, false, AbstainedNoWriter, assessedAt)
 
-	if got.Band != crmcontracts.GrowthFitBandWeak {
+	if got.Band != companiesapi.GrowthFitBandWeak {
 		t.Errorf("band = %q, want weak — the cap must not raise a band", got.Band)
 	}
 	if got.CappedReason != "" {
@@ -167,7 +167,7 @@ func TestAStaleMachineReadValueDoesNotCountTowardCompleteness(t *testing.T) {
 	stale := assessedAt.Add(-40 * 24 * time.Hour)
 	in := Input{
 		CompanyID: ids.NewV7().String(),
-		ProfileFields: []crmcontracts.CompanyProfileField{
+		ProfileFields: []companiesapi.CompanyProfileField{
 			machineField("offer_summary", "Load-shifting software", stale),
 		},
 	}
@@ -184,11 +184,11 @@ func TestAHumanEnteredValueNeverGoesStale(t *testing.T) {
 	longAgo := assessedAt.Add(-5 * 365 * 24 * time.Hour)
 	in := Input{
 		CompanyID: ids.NewV7().String(),
-		ProfileFields: []crmcontracts.CompanyProfileField{{
+		ProfileFields: []companiesapi.CompanyProfileField{{
 			Id:        rowID(),
-			Field:     crmcontracts.CompanyProfileFieldField("offer_summary"),
+			Field:     companiesapi.CompanyProfileFieldField("offer_summary"),
 			Value:     "Load-shifting software",
-			Source:    crmcontracts.CompanyProfileFieldSource(crmcontracts.CompanyProfileFieldSourceHuman),
+			Source:    companiesapi.CompanyProfileFieldSource(companiesapi.CompanyProfileFieldSourceHuman),
 			UpdatedAt: longAgo,
 		}},
 	}
@@ -203,7 +203,7 @@ func TestAHumanEnteredValueNeverGoesStale(t *testing.T) {
 func TestABlankValueIsNotAPopulatedInput(t *testing.T) {
 	in := Input{
 		CompanyID: ids.NewV7().String(),
-		ProfileFields: []crmcontracts.CompanyProfileField{
+		ProfileFields: []companiesapi.CompanyProfileField{
 			machineField("offer_summary", "   ", assessedAt),
 		},
 	}
@@ -223,7 +223,7 @@ func TestTheAbstentionFloorMatchesTheSpecsWorkedExamples(t *testing.T) {
 		t.Errorf("four of seven abstained; the worked example judges it normally")
 	}
 
-	twoOfSeven := crmcontracts.DataCompleteness{Present: 2, Expected: 7}
+	twoOfSeven := companiesapi.DataCompleteness{Present: 2, Expected: 7}
 	if aboveFloor(twoOfSeven) {
 		t.Error("two of seven cleared the floor; DOSS-SEED-2 expects it to abstain")
 	}
@@ -237,17 +237,17 @@ func TestCompletenessListsEveryInputWithItsStateAndTheFloor(t *testing.T) {
 	if got.Needed != 4 {
 		t.Errorf("needed = %d, want 4 — half of seven, rounded up", got.Needed)
 	}
-	if aboveFloor(crmcontracts.DataCompleteness{Present: got.Needed - 1, Expected: got.Expected}) {
+	if aboveFloor(companiesapi.DataCompleteness{Present: got.Needed - 1, Expected: got.Expected}) {
 		t.Error("one short of needed cleared the floor; the card's rule would say otherwise")
 	}
-	want := map[crmcontracts.GrowthFitInput]bool{
-		crmcontracts.GrowthFitInputOfferSummary:  true,
-		crmcontracts.GrowthFitInputIcp:           true,
-		crmcontracts.GrowthFitInputIndustry:      true,
-		crmcontracts.GrowthFitInputBuyingCenter:  false,
-		crmcontracts.GrowthFitInputBuyingIntents: false,
-		crmcontracts.GrowthFitInputEmployeeRange: true,
-		crmcontracts.GrowthFitInputTechnology:    false,
+	want := map[companiesapi.GrowthFitInput]bool{
+		companiesapi.GrowthFitInputOfferSummary:  true,
+		companiesapi.GrowthFitInputIcp:           true,
+		companiesapi.GrowthFitInputIndustry:      true,
+		companiesapi.GrowthFitInputBuyingCenter:  false,
+		companiesapi.GrowthFitInputBuyingIntents: false,
+		companiesapi.GrowthFitInputEmployeeRange: true,
+		companiesapi.GrowthFitInputTechnology:    false,
 	}
 	if len(got.Inputs) != len(requiredInputs) {
 		t.Fatalf("inputs = %d, want one per required input (%d)", len(got.Inputs), len(requiredInputs))
@@ -276,13 +276,13 @@ func TestAnAbstentionWithNothingMissingStillSaysWhyItAbstained(t *testing.T) {
 		machineField("buying_intents", "Cutting peak demand charges", fresh))
 	complete.Facts = append(complete.Facts, machineFact("technology", "SAP S/4HANA", fresh))
 
-	got := Assess(complete, crmcontracts.GrowthFitBandUnknown, true, AbstainedNoWriter, assessedAt)
+	got := Assess(complete, companiesapi.GrowthFitBandUnknown, true, AbstainedNoWriter, assessedAt)
 
 	if got.Completeness.Present != got.Completeness.Expected {
 		t.Fatalf("present/expected = %d/%d, want a complete company for this case",
 			got.Completeness.Present, got.Completeness.Expected)
 	}
-	if got.Band != crmcontracts.GrowthFitBandUnknown {
+	if got.Band != companiesapi.GrowthFitBandUnknown {
 		t.Errorf("band = %q, want unknown", got.Band)
 	}
 	if got.NextStep == "" {
@@ -293,7 +293,7 @@ func TestAnAbstentionWithNothingMissingStillSaysWhyItAbstained(t *testing.T) {
 // An assembly that wants nothing has no proportion to compare, and must not
 // divide by zero or judge a company it read nothing about.
 func TestAnEmptyRequiredSetAbstainsRatherThanDividingByZero(t *testing.T) {
-	if aboveFloor(crmcontracts.DataCompleteness{Present: 0, Expected: 0}) {
+	if aboveFloor(companiesapi.DataCompleteness{Present: 0, Expected: 0}) {
 		t.Error("an assembly wanting no inputs claimed to be complete enough to judge")
 	}
 }
@@ -313,11 +313,11 @@ func TestAValueWithNoRecordedReadTimeAgesOnWhenItWasLastWritten(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			in := Input{
 				CompanyID: ids.NewV7().String(),
-				ProfileFields: []crmcontracts.CompanyProfileField{{
+				ProfileFields: []companiesapi.CompanyProfileField{{
 					Id:        rowID(),
-					Field:     crmcontracts.CompanyProfileFieldFieldOfferSummary,
+					Field:     companiesapi.CompanyProfileFieldFieldOfferSummary,
 					Value:     "Load-shifting software",
-					Source:    crmcontracts.CompanyProfileFieldSourceSiteRead,
+					Source:    companiesapi.CompanyProfileFieldSourceSiteRead,
 					UpdatedAt: assessedAt.Add(-tc.writtenAgo),
 					// RetrievedAt deliberately nil — the shape every row in the
 					// database actually has today.
@@ -335,7 +335,7 @@ func TestAValueWithNoRecordedReadTimeAgesOnWhenItWasLastWritten(t *testing.T) {
 // ages out. A cache keyed only on the inputs would serve the band resting on
 // it forever, so the assessment carries the moment it stops being true.
 func TestAnAssessmentKnowsWhenItsOwnCountingExpires(t *testing.T) {
-	got := Assess(fourOfSeven(), crmcontracts.GrowthFitBandStrong, true, AbstainedNoWriter, assessedAt)
+	got := Assess(fourOfSeven(), companiesapi.GrowthFitBandStrong, true, AbstainedNoWriter, assessedAt)
 
 	if got.StaleAt.IsZero() {
 		t.Fatal("no expiry: nothing would ever re-count these machine-read values")
@@ -356,29 +356,29 @@ func TestAnAssessmentOverHumanValuesAloneNeverExpiresOnTheClock(t *testing.T) {
 	// zero StaleAt whether the human values counted or not — the test would
 	// pass with the human arm deleted.
 	longAgo := assessedAt.Add(-5 * 365 * 24 * time.Hour)
-	human := func(field crmcontracts.CompanyProfileFieldField, value string) crmcontracts.CompanyProfileField {
-		return crmcontracts.CompanyProfileField{
+	human := func(field companiesapi.CompanyProfileFieldField, value string) companiesapi.CompanyProfileField {
+		return companiesapi.CompanyProfileField{
 			Id: rowID(), Field: field, Value: value,
-			Source: crmcontracts.CompanyProfileFieldSourceHuman, UpdatedAt: longAgo,
+			Source: companiesapi.CompanyProfileFieldSourceHuman, UpdatedAt: longAgo,
 		}
 	}
 	in := Input{
 		CompanyID: ids.NewV7().String(),
-		ProfileFields: []crmcontracts.CompanyProfileField{
-			human(crmcontracts.CompanyProfileFieldFieldOfferSummary, "Load-shifting software"),
-			human(crmcontracts.CompanyProfileFieldFieldIcp, "Energy-intensive manufacturers"),
-			human(crmcontracts.CompanyProfileFieldFieldIndustry, "Industrial software"),
-			human(crmcontracts.CompanyProfileFieldFieldBuyingCenter, "Head of Operations"),
+		ProfileFields: []companiesapi.CompanyProfileField{
+			human(companiesapi.CompanyProfileFieldFieldOfferSummary, "Load-shifting software"),
+			human(companiesapi.CompanyProfileFieldFieldIcp, "Energy-intensive manufacturers"),
+			human(companiesapi.CompanyProfileFieldFieldIndustry, "Industrial software"),
+			human(companiesapi.CompanyProfileFieldFieldBuyingCenter, "Head of Operations"),
 		},
 	}
 
-	got := Assess(in, crmcontracts.GrowthFitBandWeak, true, AbstainedNoWriter, assessedAt)
+	got := Assess(in, companiesapi.GrowthFitBandWeak, true, AbstainedNoWriter, assessedAt)
 
 	if got.Completeness.Present != 4 {
 		t.Fatalf("present = %d, want 4 — five-year-old human answers still count",
 			got.Completeness.Present)
 	}
-	if got.Band != crmcontracts.GrowthFitBandWeak {
+	if got.Band != companiesapi.GrowthFitBandWeak {
 		t.Fatalf("band = %q, want weak — four of seven clears the floor", got.Band)
 	}
 	if !got.StaleAt.IsZero() {
@@ -389,9 +389,9 @@ func TestAnAssessmentOverHumanValuesAloneNeverExpiresOnTheClock(t *testing.T) {
 // A band this contract does not know is not a judgment. Letting one through
 // would slip past the cap, which compares by rank and ranks an unknown at zero.
 func TestABandThisContractDoesNotKnowIsNotTreatedAsAJudgment(t *testing.T) {
-	got := Assess(fourOfSeven(), crmcontracts.GrowthFitBand("excellent"), false, AbstainedNoWriter, assessedAt)
+	got := Assess(fourOfSeven(), companiesapi.GrowthFitBand("excellent"), false, AbstainedNoWriter, assessedAt)
 
-	if got.Band != crmcontracts.GrowthFitBandUnknown {
+	if got.Band != companiesapi.GrowthFitBandUnknown {
 		t.Errorf("band = %q, want unknown — %q is not in the contract's vocabulary", got.Band, "excellent")
 	}
 }

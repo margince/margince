@@ -1,14 +1,14 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Field, Textarea } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { Select } from "../../design-system/select";
 import { useT } from "../../i18n";
+import { disqualifyLead } from "../../lib/leadclosure";
 import { useLeadDisqualifyReasons } from "../../lib/leaddisqualifyreasons";
 import { leadIdentityName } from "../../lib/leadname";
-import { problemMessageOf, unwrap } from "../../lib/problem";
+import { problemMessageOf } from "../../lib/problem";
 import { invalidateRetiredRecord } from "../../lib/recordwritekeys";
 
 type Lead = components["schemas"]["Lead"];
@@ -43,19 +43,7 @@ export function DisqualifyDialog({
   // belongs to the render that drew the confirm, so what it hands over cannot
   // be older than the form the reader filled in.
   const disqualify = useMutation({
-    mutationFn: async (closure: {
-      leadId: string;
-      reasonId: string;
-      note: string | null;
-    }) => {
-      return unwrap(
-        await api.DELETE("/leads/{id}", {
-          params: { path: { id: closure.leadId } },
-          body: { reason_id: closure.reasonId, note: closure.note },
-        }),
-        t,
-      );
-    },
+    mutationFn: disqualifyLead(t),
     onSuccess: (closed, closure) => {
       void invalidateRetiredRecord(queryClient, "lead", closure.leadId);
       onDisqualified(closed);

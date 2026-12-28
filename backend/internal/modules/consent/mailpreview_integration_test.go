@@ -13,7 +13,9 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
+	publicapi "github.com/margince/margince/backend/internal/contracts/public"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 )
 
@@ -21,7 +23,7 @@ func confirmRequestWith(e *channelConsentEnv, h Handlers, body string) *httptest
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/contacts/x/consent/confirm-request", strings.NewReader(body)).
 		WithContext(e.ctx)
-	h.RequestDetailsConfirmation(rec, req, crmcontracts.Id(e.contact.UUID), crmcontracts.RequestDetailsConfirmationParams{})
+	h.RequestDetailsConfirmation(rec, req, commonapi.Id(e.contact.UUID), complianceapi.RequestDetailsConfirmationParams{})
 	return rec
 }
 
@@ -48,26 +50,26 @@ func TestThePreviewAnswersTheMailWithEveryLanguageOnOffer(t *testing.T) {
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/contacts/x/consent/mail-preview", nil).WithContext(e.ctx)
-	german := crmcontracts.MailLanguage("de")
-	h.PreviewControllerMail(rec, req, crmcontracts.Id(e.contact.UUID), crmcontracts.PreviewControllerMailParams{
-		Kind: crmcontracts.PreviewControllerMailParamsKind(LinkPrivacyNotice), Language: &german,
+	german := commonapi.MailLanguage("de")
+	h.PreviewControllerMail(rec, req, commonapi.Id(e.contact.UUID), complianceapi.PreviewControllerMailParams{
+		Kind: complianceapi.PreviewControllerMailParamsKind(LinkPrivacyNotice), Language: &german,
 	})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200 (body: %s)", rec.Code, rec.Body.String())
 	}
-	var got crmcontracts.ControllerMailPreview
+	var got complianceapi.ControllerMailPreview
 	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
 		t.Fatal(err)
 	}
-	if got.Language != "de" || got.Kind != crmcontracts.ControllerMailPreviewKind(LinkPrivacyNotice) {
+	if got.Language != "de" || got.Kind != complianceapi.ControllerMailPreviewKind(LinkPrivacyNotice) {
 		t.Errorf("preview %s in %s, want the privacy notice in de", got.Kind, got.Language)
 	}
 	if got.ToAddress != "subject-"+e.contact.String()+"@example.test" {
 		t.Errorf("to_address %q, want the subject's own address", got.ToAddress)
 	}
-	var carried []crmcontracts.MailLanguage
+	var carried []commonapi.MailLanguage
 	for _, language := range mailcopy.Languages() {
-		carried = append(carried, crmcontracts.MailLanguage(language))
+		carried = append(carried, commonapi.MailLanguage(language))
 	}
 	if !slices.Equal(got.Languages, carried) {
 		t.Errorf("languages %v, want every language the catalog carries %v", got.Languages, carried)
@@ -101,7 +103,7 @@ func TestThePageALinkOpensAsksInTheLanguageItsMailWasWrittenIn(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200 (body: %s)", rec.Code, rec.Body.String())
 	}
-	var page crmcontracts.RecordConfirmationPage
+	var page publicapi.RecordConfirmationPage
 	if err := json.Unmarshal(rec.Body.Bytes(), &page); err != nil {
 		t.Fatal(err)
 	}

@@ -7,24 +7,25 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 func TestOnlyACallersDoneOnADoneTaskIgnoresTheVersion(t *testing.T) {
 	done, open := true, false
 	subject := "Call back"
 	due := time.Date(2026, 11, 12, 9, 0, 0, 0, time.UTC)
-	doneTask := crmcontracts.Activity{Kind: crmcontracts.ActivityKindTask, IsDone: &done}
-	openTask := crmcontracts.Activity{Kind: crmcontracts.ActivityKindTask, IsDone: &open}
+	doneTask := commonapi.Activity{Kind: commonapi.ActivityKindTask, IsDone: &done}
+	openTask := commonapi.Activity{Kind: commonapi.ActivityKindTask, IsDone: &open}
 	callersDone := func(edit func(*UpdateActivityInput)) UpdateActivityInput {
-		in := activityUpdateInput(crmcontracts.UpdateActivityRequest{IsDone: &done}, new(int64(3)))
+		in := activityUpdateInput(activitiesapi.UpdateActivityRequest{IsDone: &done}, new(int64(3)))
 		edit(&in)
 		return in
 	}
 	cases := []struct {
 		name    string
 		in      UpdateActivityInput
-		current crmcontracts.Activity
+		current commonapi.Activity
 		want    bool
 	}{
 		{"Done alone on a done task", callersDone(func(*UpdateActivityInput) {}), doneTask, true},

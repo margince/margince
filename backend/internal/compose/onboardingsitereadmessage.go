@@ -15,7 +15,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/modelfailure"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -85,7 +85,7 @@ func (e *deepReadEngine) messageCompanySiteRead(w http.ResponseWriter, r *http.R
 		httperr.NotImplemented(w, r, "messageCompanySiteRead (no model path configured)")
 		return
 	}
-	var req crmcontracts.CompanySiteReadMessageRequest
+	var req companiesapi.CompanySiteReadMessageRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -201,7 +201,7 @@ func validateCompanyReadReplyShape(reply companyReadModelReply) error {
 
 func validateCompanyReadChanges(replyKind string, changes []companyReadProposedChange, globalSources map[string]struct{}, known map[string]companyReadEvidence, administratorStatements string, authorization companyChangeAuthorization) error {
 	for _, change := range changes {
-		if !crmcontracts.CompanySiteReadSuggestedChangeField(change.Field).Valid() {
+		if !companiesapi.CompanySiteReadSuggestedChangeField(change.Field).Valid() {
 			return fmt.Errorf("compose: company read answer proposes unsupported field %q", clampToken(change.Field))
 		}
 		if strings.TrimSpace(change.Value) == "" || strings.TrimSpace(change.Reason) == "" {
@@ -364,7 +364,7 @@ func looksLikeQuestion(message string) bool {
 	return false
 }
 
-func companyReadConversation(turns *[]crmcontracts.CompanySiteReadConversationTurn) ([]model.Message, error) {
+func companyReadConversation(turns *[]companiesapi.CompanySiteReadConversationTurn) ([]model.Message, error) {
 	if turns == nil {
 		return nil, nil
 	}
@@ -449,11 +449,11 @@ func companyReadEvidenceSet(read contacts.SiteRead) []companyReadEvidence {
 	return evidence
 }
 
-func contractCompanyReadReply(reply companyReadModelReply, evidence []companyReadEvidence, runtime ai.RunSummary) crmcontracts.CompanySiteReadMessageReply {
-	changes := make([]crmcontracts.CompanySiteReadSuggestedChange, 0, len(reply.ProposedChanges))
+func contractCompanyReadReply(reply companyReadModelReply, evidence []companyReadEvidence, runtime ai.RunSummary) companiesapi.CompanySiteReadMessageReply {
+	changes := make([]companiesapi.CompanySiteReadSuggestedChange, 0, len(reply.ProposedChanges))
 	for _, change := range reply.ProposedChanges {
-		changes = append(changes, crmcontracts.CompanySiteReadSuggestedChange{
-			Field: crmcontracts.CompanySiteReadSuggestedChangeField(change.Field),
+		changes = append(changes, companiesapi.CompanySiteReadSuggestedChange{
+			Field: companiesapi.CompanySiteReadSuggestedChangeField(change.Field),
 			Value: strings.TrimSpace(change.Value), Reason: strings.TrimSpace(change.Reason),
 		})
 	}
@@ -461,17 +461,17 @@ func contractCompanyReadReply(reply companyReadModelReply, evidence []companyRea
 	for _, source := range evidence {
 		byID[source.ID] = source
 	}
-	citations := make([]crmcontracts.CompanySiteReadCitation, 0, len(reply.SourceIDs))
+	citations := make([]companiesapi.CompanySiteReadCitation, 0, len(reply.SourceIDs))
 	for _, sourceID := range reply.SourceIDs {
 		source := byID[sourceID]
 		label := source.Field
 		if label == "" {
 			label = source.Kind
 		}
-		citations = append(citations, crmcontracts.CompanySiteReadCitation{Label: label, Url: source.URL})
+		citations = append(citations, companiesapi.CompanySiteReadCitation{Label: label, Url: source.URL})
 	}
-	return crmcontracts.CompanySiteReadMessageReply{
-		Kind:    crmcontracts.CompanyConversationResponseKind(reply.Kind),
+	return companiesapi.CompanySiteReadMessageReply{
+		Kind:    companiesapi.CompanyConversationResponseKind(reply.Kind),
 		Message: strings.TrimSpace(reply.Message), ProposedChanges: changes,
 		Citations: citations, AiRuntime: contractRunSummary(runtime),
 	}

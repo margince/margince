@@ -660,6 +660,30 @@ func TestADecisionTaskMustShipAndRunInTheBackground(t *testing.T) {
 	}
 }
 
+// The router applies an override to a completion only; the decision lane asks
+// with the core prompt. So a decision task may not open a site to an override.
+func TestADecisionTaskRefusesAnOverridableSite(t *testing.T) {
+	contract := func(decision string) string {
+		return `tiers: [cheap_cloud]
+degrade_to: {cheap_cloud: cheap_cloud}
+tasks:
+  t:
+    display_name: "Test task t"
+    summary: "Does a thing."
+    ladder: [cheap_cloud]
+    execution_mode: background
+    status: shipped
+    subject_restriction: honour
+    sites: [{name: only, overridable: true}]` + decision + "\n"
+	}
+	if _, err := parseContract([]byte(contract("\n    decision: true"))); err == nil || !strings.Contains(err.Error(), "no override reaches") {
+		t.Errorf("a decision task opened a site to an override: %v", err)
+	}
+	if _, err := parseContract([]byte(contract(""))); err != nil {
+		t.Errorf("a task without a decision form may open a site to an override, got %v", err)
+	}
+}
+
 // Only a task a user waits on is held to a limit from certified latency. So
 // only such a task may say its latency scales with input, and the table lists it.
 func TestOnlyAWaitedTaskMayDeclareLatencyThatScalesWithInput(t *testing.T) {

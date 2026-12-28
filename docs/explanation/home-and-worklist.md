@@ -2,19 +2,14 @@
 <!-- describes: backend/internal/compose/sellerday backend/internal/compose/homeoutcome backend/internal/platform/auth/activityaccess.go backend/internal/platform/database/snapshotreads backend/internal/modules/activities/admittedrows.go backend/internal/modules/activities/taskwindowsread.go backend/internal/modules/activities/dealactivitylists.go backend/internal/compose/calloutcome backend/internal/compose/suggestionlanes backend/internal/compose/magic/completed.go backend/internal/compose/completedchanges/reader.go backend/internal/platform/database/readadmission.go backend/internal/platform/database/db.go backend/internal/compose/dealstatus backend/internal/platform/database/storekit/leadengagement.go backend/internal/compose/leadworktasks.go backend/internal/compose/attention backend/internal/compose/dayrule backend/internal/compose/attentionseam.go backend/internal/compose/attentionsnapshotseam.go backend/internal/compose/worklistmetrics.go backend/internal/platform/database/statementmeter.go backend/internal/platform/database/planreuse.go backend/internal/modules/activities/waitingsql.go backend/internal/modules/activities/replysettled.go backend/internal/modules/activities/followupsetting.go backend/internal/platform/settings/memo.go backend/internal/platform/database/txmemo.go backend/internal/platform/database/savepoint.go backend/internal/platform/database/degradableread.go backend/internal/compose/integration/worklistcost_integration_test.go backend/internal/platform/testdb/roundtrips.go backend/internal/modules/consent/noticecase.go backend/internal/compose/commitmentdispatch.go backend/internal/compose/commitmentsettle.go backend/internal/compose/weekly backend/internal/compose/weeklyjobs.go backend/internal/modules/deals/closedate.go backend/internal/modules/deals/changeacceptance.go frontend/src/features/brief/brief.queue.tsx backend/internal/compose/slipping.go backend/internal/compose/attentionriskseam.go backend/internal/modules/deals/deal_read.go backend/internal/modules/deals/atrisklist.go -->
 # Home and the Worklist: how the day is ranked
 
-Home has one ranking engine behind three views: the Worklist, Home's front page, and the
-weekly review. The server ranks every row once, by one fixed order of ranking steps. Focus is a
-cut of that same order, taken before the queue's filter and page limit, so no client can rank work on its
+Home has one ranking engine behind three views: the Worklist, Home's front page, and the weekly review. The server ranks every row once, by one fixed order of ranking steps. Focus is a cut of that same order, taken before the queue's filter and page limit, so no client can rank work on its
 own. Promises read from a conversation reach the queue through one dispatch rule.
 
 Home's completed changes and Worklist history use the same reader in `magic/completed.go`.
 It owns admission, grouping, order and receipt identity. History keeps missing-source and lower-bound counts across pages.
 
 The weekly job freezes each member's week and then each team's. A frozen week never changes, except that a team week
-with no measured member is replaced by its first real measure. The user-facing rules are in the handbook pages
-`your-day.md` and `your-week.md`; this page holds the reasons and the code.
-
-The code:
+with no measured member is replaced by its first real measure. See `your-day.md` and `your-week.md` for the user-facing rules.
 
 - `backend/internal/compose/attention/`: the ranking (`rank.go`, `ranksteps.go`, `bands.go`), the classifiers (`classify*.go`) and Focus (`focus.go`).
 - `backend/api/worklist-kinds.yaml`: each Worklist kind's category, screen, owner answers, personal read and Done.
@@ -34,50 +29,55 @@ Worklist snapshots and ranked search queries share the pool's read allowance in 
 
 Joining a snapshot shares its allowance and keeps its isolation and access checks. A single-connection pool can still run one large read. Ordinary snapshots and writes use the pool directly. Statement costs, process metrics and the morning load test count admission wait apart from pool checkout.
 
-The Worklist assembles its lanes in one database snapshot and reuses plans for that read. The waiting queue binds its scan cap so its statement text stays stable across pages, and it keeps named plans inside the snapshot. Outside that read, the waiting walk plans with each set of bound values so it can stop at the cap. The privacy notice queue uses a custom plan because its bound state list must be visible to the partial-index planner. The plan-mode scopes restore the mode they found before the next read.
+The Worklist assembles its lanes in one database snapshot and reuses plans for that read. The waiting queue binds its scan cap so its statement text stays stable across pages, and it keeps named plans inside the snapshot. The personal review also uses a snapshot for waiting mail. Outside those reads, the waiting walk plans with each set of bound values so it can stop at the cap. The privacy notice queue uses a custom plan because its bound state list must be visible to the partial-index planner. The plan-mode scopes restore the mode they found before the next read.
 
-An inbound message keeps `reply_settled_at`: when a newer message on its thread, or our reply that reached its sender, settled it. The owed check reads it before its full clause, so a settled message skips the costly thread and answer reads. Only the `reply_settled_stamp` job writes it, through the same SQL the full clause uses. Triggers on `activity`, `activity_participant` and `contact_email` clear it when a write can change it, so a missing or cleared stamp only costs time.
+A newer outside message on the thread or a reply that reached the sender can settle a message. The `reply_settled_stamp` job stores that time in `reply_settled_at` with the same SQL as the full check. The owed check reads it first to skip costly thread and answer reads. A change to the confirmed company domains makes the worker check the messages again in batches. Triggers on `comms_outbound`, `activity`, `activity_participant` and `contact_email` clear the stamp when a write can change it. A missing stamp only costs time.
 
-The stage metrics count database calls as well as statements, with a batch counted as one exchange. Internal plan lookups can cost another protocol round trip. The Worklist integration read holds a limit on calls and protocol round trips for a seeded open-task day, held by `worklistcost_integration_test.go`. Its local test pool counts Query and Sync messages, including plan lookups, without keeping SQL or values.
+The Worklist asks for contact names, recent contact and company activity, the companies of deals, meeting hosts, rooms and owners in one batch. It checks older contact history when the reader cannot see recent messages. The stage metrics count database calls as well as statements, with a batch counted as one exchange. Internal plan lookups can cost another protocol round trip. The Worklist integration read holds a limit on calls and protocol round trips for a seeded open-task day, held by `worklistcost_integration_test.go`. Its local test pool counts Query and Sync messages, including plan lookups, without keeping SQL or values.
 
 The snapshot sets its plan mode once; task windows share mail identities, and follow-up sources share their setting read in that transaction. A read on another connection loads the setting again. Setting writes clear the saved value, and a savepoint rollback clears the transaction's saved reads.
 
 ## The personal review
 
-The app requests a read-only Home grant for eligible signed-in members by default.
-If a member says no or turns it off, the app leaves it off. This does not enable other agents.
+The app requests a read-only Home grant for eligible signed-in members by default. If a member says no or turns it off, the app leaves it off. This does not enable other agents.
 
-The worker has one slot at the start of each reader's local day. If the first tick falls in working hours, it uses the
-first of up to 8 working hours slots. These run at least an hour apart. A failed job consumes its slot. The worker
-checks the same counters as Home and reuses a saved review only while the evidence and access still match.
+The worker has one slot at the start of the reader's local day. A start in working hours takes the first of up to 8 slots at least an hour apart. A failed job consumes its slot. If the facts change while the model works, the worker checks the answer against the new facts once. The worker checks the last 24 hours of attempts before it reads mail and deals. It checks again under lock in case a refresh took the slot.
 
-The reviewer reads tasks, leads, deals and both sides of waiting mail. A task on a colleague’s deal stays separate. The
-Worklist mail reader checks who owes a reply, includes messages filed on a contact alone and leaves snoozed work out.
+When Home has no safe advice, the worker can retry after ten minutes with one extra slot per 24 hours. If no slot is free, Home can show the last advice for up to three days after the review. After that it checks access again and can show the old order without the old reasons. If a check on hidden advice fails, that worker waits until the next hour. A change in access, a new review or a free slot ends the wait. Home can show new work beside the last review and its original time.
 
-When work changes, Home shows the last advice and its time until the next review.
+The audit keeps the order of actions and why an action left the last review. It uses row numbers and leaves out names and message text. The reviewer reads tasks, leads, deals and both sides of waiting mail. A task on a colleague’s deal stays separate. If advice names a colleague the task does not name, Home uses the task title. A task without a safe title stays in the Worklist.
 
-If a privacy change clears the review, Home reads direct commitments again from visible sent mail. It leaves the advice
-blank until the next review. During a burst of erasures, the worker can wait up to ten minutes before an hourly update.
-The first review of the day still runs on time.
+The Worklist checks who owes a reply, includes mail filed on a contact alone and leaves snoozed work out. Account owners can reuse routine briefs about quiet deals. A [saved decision](../../backend/internal/shared/homereview/freshness.go) on a lead or deal lasts at most seven local days from its first review, even across copies. A review date or a change to linked work can bring it back sooner. A task on the same thread brings the deal back, while a task on a separate deal leaves the brief in place. New activity replaces old advice even without a summary, and Home keeps the last review time.
 
-An earlier decision to wait cannot hide new work. A check on a reply or promise you owe shows its advice beside that
-work and leaves the work on the row. A change to access, including a grant expiring, hides the saved advice. Your own
-deals keep the full row even while waiting. A deal with no action has a link to open it.
+Home gives current work room before [older lead notes](../../backend/internal/shared/homereview/fit.go). When only old notes are left, the next review keeps the same order and reads the next notes. This requires the same reader, day, evidence and access, no extra record reads and no deadline crossed. A new message or a change of permission makes Home check the work again.
 
-The reviewer reads every time on the reader's clock. A "Not right" on a deal reaches it only while the row still gives
-the advice that was marked. `homeNotRight` in `homedealsseam.go` reads it as the row does. Later reviews the same day
-reuse each fact's short label, kept in the stored result, and the next day numbers from 1.
+The reviewer reads a lead without its own advice. Otherwise its last answer would look like new evidence. Home checks the lead facts and opens each saved record again with current permissions. Each [batch of leads](../../backend/internal/shared/homereview/leads.go) needs every record the reviewer opened for it. A changed record leaves other batches alone. If the saved review lacks that link, Home checks all its reads together.
 
-A deal shows its newest three messages, the last of each kind, two notes and two tasks. In the 25 entries read
-(`historyDepth`), our later mail never hides the last one received. `entryLabel` in `sellerday/entries.go` names each
-from stored fields, not its words. A mail that bounced or never left says so. Leads owed a first reply come first.
+When the app archives or hides mail, Home checks the saved sources at commit. It checks notes, changes to links, the loss of a participant and tasks made from the message. Advice that used none of them stays visible without a model call, and the page still checks for new work. When an old report, model log or stored original expires, Home keeps the review. Erasing a source message removes choices that depend on it. Home checks the other choices against current records and keeps their order and time without text that could quote the message.
+
+Changing a domain for an outside company refreshes Home and keeps the reasons for the review. Removing a domain of the installation’s own company can narrow access to mail, so Home checks access again.
+
+A change to access can hide a shared answer because it can quote several records. The `priority_only` field tells the page and the PDF to use current record details when only the order is safe. Home fetches the review again when the activity feed reports completion, the connection returns or you return to a tab with dated advice. The [plan](../../backend/internal/compose/attention/homeplan.go) checks each source before the page limits the cards. The [saved order](../../backend/internal/compose/sellerday/order.go) keeps the time and references without the words. A withdrawal clears the order.
+
+The worker can restore the words beside new work if the earlier facts still match and the reader can open every source. Partial reviews, tool reads and words from an earlier review still need the full check. If a privacy change clears the review, Home reads direct commitments again from visible sent mail. A reader or the worker can use the next available [review slot](../../backend/internal/compose/sellerday/slots.go).
+
+The briefing and its work list share [one order](../../backend/internal/compose/attention/homepriority.go). A promise you owe that is due soon comes before a buyer waiting for your reply. For two buyers Home uses the order in the plan. A new lead due a reply can come before the plan, and an urgent task can come before a check.
+
+When a deal request becomes your task, it keeps its place if you can read it and the reply still needs action now. Home checks access again when a grant ends. Your own deals keep the full row even while waiting. A deal with no action has a link to open it.
+
+The reviewer reads every time on the reader's clock. A "Not right" on a deal reaches it only while the row still gives the advice that was marked. `homeNotRight` in `homedealsseam.go` reads it as the row does. Later reviews the same day reuse each fact's short label, kept in the stored result, and the next day numbers from 1.
+
+A deal shows its newest three messages, the last of each kind, two notes and two tasks. In the 25 entries read (`historyDepth`), our later mail never hides the last one received. `entryLabel` in `sellerday/entries.go` names each from stored fields, not its words. A mail that bounced or never left says so. Leads owed a first reply come first.
 
 A day too full for one turn is still reviewed. `fit` in `shared/homereview` first cuts older entries, then the newest. A
 mail still to answer and a meeting held this week are cut last. Then it drops the quietest facts and marks the review
 partial, never a fact marked `Obligation`, which an owed website lead is not. A colleague's work goes first, then
 leads that do not wait for us, then sent mail. A deal behind a task or an owed mail goes last.
 
-The validator cuts a reason that is too long instead of refusing the day. A `wait` on the reader's own task becomes
+The [review loop](../../backend/internal/modules/agents/runner/home.go) saves half the output for the answer, with thinking included. The model can open one record on its first turn. With three turns and enough output left, it can then give an answer and correct it.
+A failed refresh leaves the last readable review and its time in place. The run keeps a reason without private model text.
+
+The validator checks the whole lead explanation before it cuts the text to fit around the next step. The [review draft](../../backend/internal/shared/homereview/correction.go) asks the model to fix only the items that failed a check. Home keeps the other items in place and checks the whole answer again. If the fix fails, Home can keep the work it could check and mark the review partial. A `wait` on the reader's own task becomes
 `routine`, so the task stays listed. A mail that asks for nothing may be left to its deal's brief.
 
 ## How a row is ranked
@@ -87,10 +87,9 @@ A row gets a hard level that says what kind of work it is (`rank.go`). From the 
 `levelBlocking` and `levelRoutine`. A level is never a score. With a score, a big enough pile of cheap work
 outranks one customer who waits; with levels, sixty duplicate merges never reach the top.
 
-`rankSteps` in `ranksteps.go` is the order of ranking steps, and `less` stops at the first step that decides
-a pair. `pin`, `band` and `crowded` come before `level`, so a crowded row can sort below a row of a lower level. The steps, in order,
-are `pin`, `band`, `crowded`, `level`, `deadline`, `expected_revenue`, `opportunity`,
-`waiting_days`, `relationship`, `occurrence`. The comparison data follows the same steps.
+The first [ranking step](../../backend/internal/compose/attention/ranksteps.go) that separates two rows explains their order.
+A crowded row can sort below a row of a lower level. The Worklist says the personal review took part only when
+it separates rows still tied after pins, bands and commitments. New leads from the website keep their own order.
 The screen shows the facts that admit work, without a sentence for each comparison.
 Deadline leads the steps after `level` because an agreed date runs out.
 
@@ -201,7 +200,7 @@ scope, Done, view and filter steps as the top. The reader's Done marks are read 
 
 Every tail row heads the last band, `more` (`pastTheRanking`), so a walk never reopens a band. Tail rows
 carry no `above_next`, and the ranked row above the first one claims no order over it. The client draws a
-heading per run and adds each page after the last, so a row already drawn keeps its place and its number.
+heading per run of one band. Our own mails that wait for an answer form one group after Now. A later page can add to it.
 
 The cursor carries where each source stopped, and binds the same scope, owner, view and filter as before. The list ends when
 every source in the tail is read to its end. A source that fails while the tail loads is named in
@@ -232,7 +231,7 @@ These sources are read on in the tail today:
   count, taken on the first page only. A team page reads and counts the roster's tasks and nobody's in SQL, as its
   scope keeps them. Its task totals are exact only when the roster was read whole. A roster cut at its cap, or one that
   failed, leaves every category of the page without a total (`withTotals` in `attention/totals.go`).
-- Customers waiting (`WithWaitingBacklog`, `compose/attentionwaitingseam.go`). Each read judges a fixed number of
+- Customers waiting (`WithWaitingBacklog`, `compose/correspondence/waiting.go`). Each read judges a fixed number of
   messages in SQL (`modules/activities/waitingcards.go`) and folds them as the lane does. A conversation of requests
   is one card, and other mail is one card per sender and subject. The category has no count: judging every message
   costs more than the first page may spend.
@@ -383,7 +382,7 @@ removed. It records an audited review and takes the change off the list, but wri
 `CommitmentDispatcher` in `commitmentdispatch.go` is the one rule every extractor calls, for meetings and
 mail alike:
 
-- A customer's promise is filed as a claim on their contact and watched. It never becomes a task, since nobody here can do it. `GET /deals/{id}/commitments` lists the open ones for the deal's account.
+- A customer's promise is filed as a claim on their contact and watched. It never becomes a task, since nobody here can do it. `GET /deals/{id}/commitments` lists the open ones for the deal's account. A new one stages a follow-up task for the member who owns the conversation (`followUpOf`). The task shares the claim's source and evidence key but is not the claim's task, so its **Done** leaves the promise open. Settling the claim completes the follow-up (`commitmentsettle.go`), and later mail to the customer on the thread asks **This may be done** about it (`ClaimsOnOrChasedByTasks`).
 - A named colleague's promise becomes their task. At or above `CommitmentTaskConfidence` (0.85) the task is written at once, captured by the extractor's `agent:` principal. Below it the promise is staged as a `commitment_task` proposal.
 - If no colleague can take the promise as a task, it stays an open claim on the contact. No task or proposal is made. This happens when nobody is named, when the named seat is an agent or has left, or when they may not read the private mail.
 - In private mail, `PrivateTo` keeps the promise with its owner, and the task is readable by its holder alone.
@@ -544,10 +543,11 @@ Home separates the reader's actions from deadlines on a colleague’s deal. Revi
 
 The Daily has one page and three tabs for more detail.
 
-- The head shows the day, the time of the review, **Today**, **Weekly** and **Add task**. The tabs **Front page**, **Deals**, **Leads** and **Meetings** stay at the top. The address dial is `daily`. The first page needs no dial.
-- The page opens with today's meetings on one line. Margince gives the first step and its reason, with the next steps beside it. When there is no first step, Home says why and offers **Open Worklist** if the queue holds work.
-- The **Deals** section lists up to five deals, the reader's own first. **See all {count} deals** opens the full list. A row opens the drawer for work the reader can do or the deal record for the rest. The next column shows what moved, [**Customer payments**](../handbook/customer-payments.md) and **Done for you**.
-- The Leads section (`daily.leads.tsx`) shows up to three lead cards, the open leads the reader holds and leads nobody holds whose first reply is late. Dormant imports have their own count. Cards open in the drawer. Leads with no action due have a count and up to 50 links to their records.
+- The head shows the day and the time of the review, which the section pages show at the foot. **Today**, **Weekly** and **Add task** stand at the two ends of the tabs' row, and on a phone in a row under the name. The tabs **Front page**, **Deals**, **Leads** and **Meetings** stay at the top. The address dial is `daily`, and the first page needs none. The page stands on `VoicePaper`, which prints the sentences Margince wrote as plain text and says so once at the foot. No row repeats whose words it holds, but a task that a colleague holds names them.
+- The page opens with the meetings of seven working days on one line. Margince gives the first step and its reason, with the next steps beside it. When there is no first step, Home says why and offers **Open Worklist** if the queue holds work.
+- The **Deals** section lists up to five deals, the reader's own first. **See all {count} deals** opens the full list. A row opens the drawer for work the reader can do or the deal record for the rest. The next column shows what moved, what the reader sent, [**Customer payments**](../handbook/customer-payments.md) and **Done for you**. When an extension hides the deals, the look back stands under the other work.
+- A deal row shows the win chance from the saved review. A deal the review holds no chance for shows the live one from `chances.WinChances`, as the deal page does. All such deals share one read. When that read fails, the rows stay and show no chance.
+- The Leads section (`daily.leads.tsx`) shows up to three lead cards: the reader's own, late ones without owner, and new ones they hand out. Messages from the past 24 hours with no reply come first, newest first, even when the same lead writes again. This includes vendor offers and leaves out messages marked `spam`. Dormant imports have their own count. The review reads old notes once and keeps its reason and next step until the facts change. Home counts all quiet leads but shows only the first 50 links after it ranks them.
 - **Other work** holds tasks and meetings with no open deal and all decisions that wait on the reader. It groups them under **Other tasks**, **Decisions** and **Waiting**. Each row writes through the existing Worklist writes. `Review` opens the decision, `Done` completes the task and `Snooze` holds it until the next day. `Dismiss` marks it as not for the reader and `Open` opens the detail. Each write shows its own receipt with Undo.
 
   A decision about the reader's own deal is here too, because a deal row has no place for it. A decision counts as due today: its date is when it expires.
@@ -583,18 +583,18 @@ On a quiet deal, Home can show the date and a few words from the last email the 
 
 Each seller has one day version. It adds up the rows of that seller in `home_day_version` and all rows in `home_day_version_everyone`. Triggers raise a row in the same transaction as every write that can change that Home. A writer raises only the row of its own database backend, so two writers never wait on each other. An hourly job (`home_day_version_compact`) folds the rows of connections that have ended into one base row, and the total stays the same. The read answers it as the `ETag` (`HomeVersion` in `backend/internal/compose/sellerday/version.go`).
 
-The tag holds the reader's user id, the counter, the time the reader's next grant ends and a ten-minute step of the clock. Two sellers never share a tag. The browser sends the tag back as `If-None-Match` by itself. The answer and the 304 both say `Cache-Control: private, no-cache` and `Vary: Cookie, Authorization`. When the tag has not changed, the answer is 304 and nothing is built. A quiet open Home costs one statement a minute, plus one build each time the ten-minute step moves.
+The tag holds a format number, the counter, the time the next grant ends and a ten-minute step of the clock. The reader's user id keeps each tag private to one seller. Raise the format number when Home needs a field that an older response lacks. The answer and the 304 both say `Cache-Control: private, no-cache` and `Vary: Cookie, Authorization`. When the browser sends a matching tag in `If-None-Match`, the answer is 304 and nothing is built. A quiet open Home costs one statement a minute, plus one build each time the ten-minute step moves.
 
 Whose counter moves:
 
 - A deal moves its owner and the owner of its account, old and new. A change of account owner moves both owners and the owners of the account's open deals.
 - An activity moves the seller it is assigned to and the owners of the deals and leads it is filed on. Filing it on a deal or lead, or taking it off, does the same.
-- A lead moves its owner. A lead with no owner moves the human members of the live teams, who are the seats Home offers it to.
+- A lead moves its old and new owners. A lead with no owner moves the team members who can take it. Lead changes raise the counter of each seller once per transaction. They skip fields Home does not use. The version needed to take a lead with no owner counts too.
 - A contact, its email or its phone moves the owners of the deals and leads it is filed on. A dismissal or a stored sentence moves its seller.
 - A change of language, zone or working hours moves that seller. A change of display name moves every seller.
 - Each of these moves every seller: a team, a team member, a role, a field mask, a record grant and a consent. So does a stage, an exchange rate or an installation setting.
 
-A grant that runs out writes nothing, so the tag holds the time the reader's next grant ends. When that time passes, a held tag no longer matches. The clock step covers what no trigger raises: system issues, approvals, and a due time that only passes. Each reaches an open Home within ten minutes (`homeVersionBackstop`).
+A grant that runs out writes nothing, so the tag holds the time the reader's next grant ends. When that time passes, a held tag no longer matches. The clock step covers what no trigger raises: system issues, approvals, the evidence behind a live win chance, and a due time that only passes. Each reaches an open Home within ten minutes (`homeVersionBackstop`).
 
 The gate `TestEveryTableHomeReadsRaisesTheDayVersion` reads the SQL of the files that build Home's rows. It fails when a table named there has no `home_day_version` trigger.
 

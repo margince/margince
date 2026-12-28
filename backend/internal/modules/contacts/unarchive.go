@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -60,7 +60,7 @@ var contactUnarchive = storekit.UnarchiveShape{
 		{Table: "contact_channel_identity", Statement: `UPDATE contact_channel_identity SET archived_at = NULL WHERE id = $1 AND archived_at = $2`},
 		{Table: tableRelationship, Statement: restoreRelationship},
 	},
-	Restored: crmcontracts.PublicEventContactRestored{},
+	Restored: eventsapi.PublicEventContactRestored{},
 }
 
 var companyUnarchive = storekit.UnarchiveShape{
@@ -78,7 +78,7 @@ var companyUnarchive = storekit.UnarchiveShape{
 		{Table: tablePartner, Statement: `UPDATE partner SET archived_at = NULL WHERE id = $1 AND archived_at = $2`},
 		{Table: tableRelationship, Statement: restoreRelationship},
 	},
-	Restored: crmcontracts.PublicEventCompanyRestored{},
+	Restored: eventsapi.PublicEventCompanyRestored{},
 }
 
 // RestoreContactTx brings an archived contact back on the caller's
@@ -148,7 +148,7 @@ func (s *Store) FileRestoredEmployerTwinsTx(ctx context.Context, tx pgx.Tx, rest
 		return err
 	}
 	for _, id := range restored {
-		if err := fileEmployerTwins(ctx, tx, id, by); err != nil {
+		if err := fileEmployerTwins(ctx, tx, id, by, s.consumerMailMatcher); err != nil {
 			return err
 		}
 	}

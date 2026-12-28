@@ -12,7 +12,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -85,12 +87,12 @@ const (
 // one now carrying other records stays, so that reversal is refused.
 func (s *Store) DemoteLead(
 	ctx context.Context, id ids.LeadID, reason string, opts ...WriteOption,
-) (crmcontracts.DemoteLeadResponse, error) {
+) (leadsapi.DemoteLeadResponse, error) {
 	options := collectWriteOptions(opts)
 	if err := auth.Require(ctx, "lead", principal.ActionUpdate); err != nil {
-		return crmcontracts.DemoteLeadResponse{}, err
+		return leadsapi.DemoteLeadResponse{}, err
 	}
-	var out crmcontracts.DemoteLeadResponse
+	var out leadsapi.DemoteLeadResponse
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		active, err := s.activeColumnsIn(ctx, tx, "lead")
 		if err != nil {
@@ -148,7 +150,7 @@ func (s *Store) DemoteLead(
 		if err != nil {
 			return err
 		}
-		archived := unwind == crmcontracts.DemoteLeadResponseUnwindDemoteUnwindReversed
+		archived := unwind == leadsapi.DemoteLeadResponseUnwindDemoteUnwindReversed
 		if err := refuseIfColleagueWorkedOnCreated(ctx, tx, contactID, outcome, options, archived); err != nil {
 			return err
 		}
@@ -175,7 +177,7 @@ func (s *Store) DemoteLead(
 		if err != nil {
 			return fmt.Errorf("audit lead demote: %w", err)
 		}
-		if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventLeadDemoted{
+		if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventLeadDemoted{
 			FromContactId: openapi_types.UUID(contactID.UUID), Unwind: string(unwind),
 		}); err != nil {
 			return fmt.Errorf("emit lead.demoted: %w", err)
@@ -186,7 +188,7 @@ func (s *Store) DemoteLead(
 			return fmt.Errorf("read restored lead: %w", err)
 		}
 		pid := openapi_types.UUID(contactID.UUID)
-		out = crmcontracts.DemoteLeadResponse{Lead: restored, Unwind: unwind, ContactId: &pid}
+		out = leadsapi.DemoteLeadResponse{Lead: restored, Unwind: unwind, ContactId: &pid}
 		return nil
 	})
 	return out, err
@@ -248,9 +250,9 @@ func probeBothSidesAndNameTheContact(
 // most: redemption commits a transaction of its own, so the agent's own
 // auto-execute writes can land in the window before this one opens.
 func stillTheLeadTheCallerDescribed(
-	lead crmcontracts.Lead, contactID ids.ContactID, options writeOptions,
+	lead commonapi.Lead, contactID ids.ContactID, options writeOptions,
 ) error {
-	if lead.Status != crmcontracts.LeadStatusPromoted || lead.PromotedContactId == nil {
+	if lead.Status != commonapi.LeadStatusPromoted || lead.PromotedContactId == nil {
 		return &NotPromotedError{}
 	}
 	// Refused rather than retried: the caller re-issues against a lead whose
@@ -306,7 +308,7 @@ func ensureNoLiveDeal(ctx context.Context, tx pgx.Tx, contactID ids.ContactID) e
 // unwindContact archives only a contact the promotion created and that no
 // later record depends on. It repeats the caller's authorization so another
 // caller cannot expose deal or dependency state.
-func unwindContact(ctx context.Context, tx pgx.Tx, leadID ids.LeadID, contactID ids.ContactID, outcome promotionOutcome) (crmcontracts.DemoteLeadResponseUnwind, error) {
+func unwindContact(ctx context.Context, tx pgx.Tx, leadID ids.LeadID, contactID ids.ContactID, outcome promotionOutcome) (leadsapi.DemoteLeadResponseUnwind, error) {
 	if err := auth.Require(ctx, "contact", principal.ActionUpdate); err != nil {
 		return "", err
 	}
@@ -331,7 +333,7 @@ func unwindContact(ctx context.Context, tx pgx.Tx, leadID ids.LeadID, contactID 
 		`UPDATE contact SET converted_from_lead_id = NULL WHERE id = $1`, contactID); err != nil {
 		return "", fmt.Errorf("null created lineage: %w", err)
 	}
-	return crmcontracts.DemoteLeadResponseUnwindDemoteUnwindReversed, nil
+	return leadsapi.DemoteLeadResponseUnwindDemoteUnwindReversed, nil
 }
 
 // isSharedByOthers answers whether records beyond this promotion depend on
@@ -399,7 +401,7 @@ func refuseIfColleagueWorkedOnCreated(
 // restoreFailure answers a failed restore of a promoted lead. Its address may
 // have been taken by a live lead while it was away, which is the same
 // duplicate-email conflict create and update answer.
-func restoreFailure(err error, lead crmcontracts.Lead) error {
+func restoreFailure(err error, lead commonapi.Lead) error {
 	if mapped, ok := leadUniqueViolation(err, (*string)(lead.Email)); ok {
 		return mapped
 	}

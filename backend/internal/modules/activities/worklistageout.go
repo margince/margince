@@ -4,12 +4,12 @@
 package activities
 
 import (
+	"context"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
-	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // worklistAgeOutDays is how long past its due date an open task stays on the
@@ -27,11 +27,11 @@ const worklistAgeOutDays = 30
 // dayZone is the SQL zone the 30 days count in (storekit.DayZoneSQL), the list's
 // own. pinner is a SQL expression, not a value: the reader's own placeholder
 // for the day's page, the assignee column for the team board.
-func worklistAgeOutClause(asOf time.Time, pinner, identities, dayZone string, arg func(any) int) string {
+func worklistAgeOutClause(ctx context.Context, asOf time.Time, pinner, identities, dayZone string, arg func(any) int) string {
 	floor := sprintf("$%d", arg(asOf.AddDate(0, 0, -worklistAgeOutDays)))
-	return storekit.CurrentTaskClause("a", asOf, identities, arg) + " AND " + sprintf(`(a.kind <> 'task' OR `+storekit.TaskDueSQL("a")+` IS NULL OR `+storekit.TaskDueFromInSQL("a", floor, dayZone)+`
+	return storekit.CurrentTaskClause("a", asOf, identities, arg) + " AND " + sprintf(`(a.kind <> 'task' OR (`+storekit.TaskDueSQL("a")+` IS NULL AND NOT `+closedSuggestionSQL(ctx)+`) OR `+storekit.TaskDueFromInSQL("a", floor, dayZone)+`
 		OR `+humanReopenedTaskSQL("a")+`
-		OR (%s, a.id::text) IN (SELECT reader_id, row_id FROM %s wp WHERE wp.source = '`+string(crmcontracts.WorklistItemSourceTask)+`')
+		OR (%s, a.id::text) IN (SELECT reader_id, row_id FROM %s wp WHERE wp.source = '`+string(briefapi.WorklistItemSourceTask)+`')
 		OR %s)`,
 		pinner, auth.EffectiveWorklistPinsSQL(arg),
 		dueReminderClause("a", pinner, asOf, arg))
@@ -45,10 +45,11 @@ func humanReopenedTaskSQL(alias string) string {
 }
 
 // worklistClauses are the narrowings that make a read the Worklist's.
-func worklistClauses(in ListActivitiesInput, reader ids.UUID, arg func(any) int) []string {
+func worklistClauses(ctx context.Context, in ListActivitiesInput, arg func(any) int) []string {
 	if in.WorklistAsOf == nil {
 		return nil
 	}
+	reader := readerOrNobody(ctx)
 	if in.OwnQueueOf != nil {
 		reader = in.OwnQueueOf.UUID
 	} else if in.AssigneeID != nil {
@@ -57,6 +58,6 @@ func worklistClauses(in ListActivitiesInput, reader ids.UUID, arg func(any) int)
 	pinner := sprintf("$%d", arg(reader))
 	return []string{
 		auth.LiveIntakeTaskClause("a"),
-		worklistAgeOutClause(*in.WorklistAsOf, pinner, sprintf("$%d::jsonb", arg(in.mailIdentities)), storekit.DayZoneSQL(in.DayZone, arg), arg),
+		worklistAgeOutClause(ctx, *in.WorklistAsOf, pinner, sprintf("$%d::jsonb", arg(in.mailIdentities)), storekit.DayZoneSQL(in.DayZone, arg), arg),
 	}
 }

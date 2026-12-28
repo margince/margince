@@ -19,7 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -158,7 +158,7 @@ func relinkAsColleague(t *testing.T, e *testworkspace.TwoTeams, w dealWorld, mai
 	}
 }
 
-func mustDecline(ctx context.Context, t *testing.T, e *testworkspace.TwoTeams, mail, deal ids.UUID) crmcontracts.ActivityDealDecline {
+func mustDecline(ctx context.Context, t *testing.T, e *testworkspace.TwoTeams, mail, deal ids.UUID) activitiesapi.ActivityDealDecline {
 	t.Helper()
 	status, out := decline(ctx, t, e, mail, dealBody(deal))
 	if status != http.StatusOK {

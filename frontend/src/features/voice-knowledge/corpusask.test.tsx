@@ -248,7 +248,7 @@ describe("AskMarginceModal", () => {
     expect(
       await screen.findByText(/verify your seat/, { exact: false }),
     ).toBeTruthy();
-    expect(document.querySelector(".ask-summary a")).toBeNull();
+    expect(document.querySelector("[data-voice] a")).toBeNull();
   });
 
   it("drops a citation marker that names a passage the answer does not carry", async () => {

@@ -15,7 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/draftcore"
 	"github.com/margince/margince/backend/internal/compose/draftrules"
 	"github.com/margince/margince/backend/internal/compose/draftvoice"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
@@ -77,11 +77,11 @@ func draftSystemFor(fence promptfence.Fence, voiced bool) string {
 // "grounded in the dossier" to any claim at all as long as some unrelated
 // sentence was supplied — provenance that says the opposite of the truth, which
 // is worse than no provenance, because a reader trusts a chip.
-func groundedWithoutCitation(kind crmcontracts.AccountDraftReasonKind, label string, in Input) bool {
+func groundedWithoutCitation(kind commonapi.AccountDraftReasonKind, label string, in Input) bool {
 	switch kind {
-	case crmcontracts.AccountDraftReasonKindIntent:
+	case commonapi.AccountDraftReasonKindIntent:
 		return true
-	case crmcontracts.AccountDraftReasonKindDossier:
+	case commonapi.AccountDraftReasonKindDossier:
 		return dossierSupports(label, in.Dossier)
 	default:
 		return false
@@ -142,14 +142,14 @@ func contentWords(text string) map[string]bool {
 // reasonKinds is the contract's closed vocabulary as this surface serves it:
 // all of it, because an account draft is the one surface with a dossier to
 // cite.
-var reasonKinds = []crmcontracts.AccountDraftReasonKind{
-	crmcontracts.AccountDraftReasonKindIntent,
-	crmcontracts.AccountDraftReasonKindRecipient,
-	crmcontracts.AccountDraftReasonKindRelationship,
-	crmcontracts.AccountDraftReasonKindDeal,
-	crmcontracts.AccountDraftReasonKindCommitment,
-	crmcontracts.AccountDraftReasonKindConversation,
-	crmcontracts.AccountDraftReasonKindDossier,
+var reasonKinds = []commonapi.AccountDraftReasonKind{
+	commonapi.AccountDraftReasonKindIntent,
+	commonapi.AccountDraftReasonKindRecipient,
+	commonapi.AccountDraftReasonKindRelationship,
+	commonapi.AccountDraftReasonKindDeal,
+	commonapi.AccountDraftReasonKindCommitment,
+	commonapi.AccountDraftReasonKindConversation,
+	commonapi.AccountDraftReasonKindDossier,
 }
 
 // knownRecords maps every id this draft's own input carried to the KIND that
@@ -177,9 +177,9 @@ func knownRecords(in Input) map[string]string {
 // matching a type the wire no longer carries — a citation that silently stops
 // grounding.
 var (
-	citeDeal     = string(crmcontracts.CompanyBriefEvidenceEntityTypeDeal)
-	citeActivity = string(crmcontracts.CompanyBriefEvidenceEntityTypeActivity)
-	citeContact  = string(crmcontracts.CompanyBriefEvidenceEntityTypeContact)
+	citeDeal     = string(commonapi.CompanyBriefEvidenceEntityTypeDeal)
+	citeActivity = string(commonapi.CompanyBriefEvidenceEntityTypeActivity)
+	citeContact  = string(commonapi.CompanyBriefEvidenceEntityTypeContact)
 )
 
 // SystemPromptFor is the assembled system turn, for the compose-level parity
@@ -217,7 +217,7 @@ func surface(in Input) draftcore.Surface {
 		// cites nothing by design, and a dossier fact is a sentence about what
 		// the company IS with no record of ours behind it — checked against the
 		// dossier's own words, never against the mere presence of one.
-		KeepUncited: func(kind crmcontracts.AccountDraftReasonKind, label string) bool {
+		KeepUncited: func(kind commonapi.AccountDraftReasonKind, label string) bool {
 			return groundedWithoutCitation(kind, label, in)
 		},
 		Known: known,
@@ -233,7 +233,7 @@ func surface(in Input) draftcore.Surface {
 // failing, and `generated_by` says which writer produced the result.
 func Write(
 	ctx context.Context, lane Completer, in Input, voice draftvoice.Context,
-) (Draft, crmcontracts.WrittenBy, error) {
+) (Draft, commonapi.WrittenBy, error) {
 	draft, by := draftcore.Write(ctx, lane, surface(in), in, voice, Deterministic(in))
 	return draft, by, nil
 }

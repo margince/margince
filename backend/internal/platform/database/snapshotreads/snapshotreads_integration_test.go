@@ -181,3 +181,20 @@ func TestAMemoEndsWithItsReleaseAndStaysOnItsConnection(t *testing.T) {
 		}
 	})
 }
+
+func TestOpenCheckedUsesTheJoinedIsolationBeforeTheFirstRead(t *testing.T) {
+	t.Parallel()
+	p := pool(t)
+	for _, level := range []pgx.TxIsoLevel{pgx.ReadCommitted, pgx.RepeatableRead, pgx.Serializable} {
+		inTx(t, p, level, func(tx pgx.Tx) {
+			ctx, release, err := snapshotreads.OpenChecked(context.Background(), tx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer release()
+			if snapshotreads.Active(ctx, tx) != (level != pgx.ReadCommitted) {
+				t.Errorf("unexpected reuse for %s", level)
+			}
+		})
+	}
+}

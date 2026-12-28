@@ -6,11 +6,11 @@ package attention
 import (
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 )
 
 // Admitted brief suggestions share current deal observations with the risk lane.
-func classifyBriefItem(item crmcontracts.AttentionItem, asOf time.Time, money dayMoney) ranked {
+func classifyBriefItem(item briefapi.AttentionItem, asOf time.Time, money dayMoney) ranked {
 	row := base(item, levelAgreed, "deals_at_risk", briefConsequence(item))
 	row.Because = append(row.Because, dealInterventionReasons(item, asOf)...)
 	expected, known := expectedRevenue(item, money)
@@ -30,7 +30,7 @@ func classifyBriefItem(item crmcontracts.AttentionItem, asOf time.Time, money da
 }
 
 // A ranking signal alone must not invent a failure for a healthy deal.
-func briefConsequence(item crmcontracts.AttentionItem) crmcontracts.WorklistItemConsequence {
+func briefConsequence(item briefapi.AttentionItem) briefapi.WorklistItemConsequence {
 	if item.Kind == nil {
 		return valueNone
 	}

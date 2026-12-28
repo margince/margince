@@ -13,7 +13,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -24,9 +25,9 @@ func TestReportingForecastEditionRechecksProjectionPermission(t *testing.T) {
 	t.Parallel()
 	f := reportingBusiness(t)
 	selection := f.selection()
-	selection.Metrics = []crmcontracts.ReportingMetricID{"forecast_landing"}
-	selection.Blocks = []crmcontracts.ReportingBlockKind{"forecast_support"}
-	report, err := f.service.CreateReport(f.human, crmcontracts.ReportingReportInput{Name: "Forecast review", Audience: "workspace", Selection: selection})
+	selection.Metrics = []commonapi.ReportingMetricID{"forecast_landing"}
+	selection.Blocks = []commonapi.ReportingBlockKind{"forecast_support"}
+	report, err := f.service.CreateReport(f.human, reportsapi.ReportingReportInput{Name: "Forecast review", Audience: "workspace", Selection: selection})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,8 +81,8 @@ func TestReportingForecastReconcilesEverySupportSegmentWithSourceEvidence(t *tes
 	t.Parallel()
 	f := reportingBusiness(t)
 	selection := f.selection()
-	selection.Metrics = []crmcontracts.ReportingMetricID{"forecast_landing"}
-	selection.Blocks = []crmcontracts.ReportingBlockKind{"forecast_support"}
+	selection.Metrics = []commonapi.ReportingMetricID{"forecast_landing"}
+	selection.Blocks = []commonapi.ReportingBlockKind{"forecast_support"}
 	for _, whole := range []bool{false, true} {
 		if whole {
 			selection.PipelineId = nil
@@ -126,8 +127,8 @@ func TestReportingForecastReceiptHoldsWhenTheDealRowsMoveAndRefusesARealChange(t
 	t.Parallel()
 	f := reportingBusiness(t)
 	selection := f.selection()
-	selection.Metrics = []crmcontracts.ReportingMetricID{"forecast_landing"}
-	selection.Blocks = []crmcontracts.ReportingBlockKind{"forecast_support"}
+	selection.Metrics = []commonapi.ReportingMetricID{"forecast_landing"}
+	selection.Blocks = []commonapi.ReportingBlockKind{"forecast_support"}
 	evaluation, err := f.service.Evaluate(f.human, selection)
 	if err != nil {
 		t.Fatal(err)
@@ -157,7 +158,7 @@ func TestReportingHTTPLiveEvidenceReceiptAndExport(t *testing.T) {
 	f := reportingBusiness(t)
 	handler := reportingHTTPRouter(f)
 	query := url.Values{"scope_kind": {"workspace"}, "pipeline_id": {f.env.pipeline.String()}, "period": {"this_month"}}
-	evaluation := reportingResponse[crmcontracts.ReportingEvaluation](t, reportingRequest(f.human, t, handler, http.MethodGet, "evaluate?"+query.Encode(), nil, -1, http.StatusOK))
+	evaluation := reportingResponse[commonapi.ReportingEvaluation](t, reportingRequest(f.human, t, handler, http.MethodGet, "evaluate?"+query.Encode(), nil, -1, http.StatusOK))
 	// Counted from the catalog's opening selection, which is what an unselected
 	// request now opens on. A literal here would be a second copy of it.
 	if want := len(openingSelection().Metrics); len(evaluation.Metrics) != want {
@@ -174,13 +175,13 @@ func TestReportingHTTPLiveEvidenceReceiptAndExport(t *testing.T) {
 	query.Set("metric", "bookings_won")
 	query.Set("context_id", "interval")
 	query.Set("limit", "5")
-	evidence := reportingResponse[crmcontracts.ReportingEvidence](t, reportingRequest(f.human, t, handler, http.MethodGet, "evidence?"+query.Encode(), nil, -1, http.StatusOK))
+	evidence := reportingResponse[reportsapi.ReportingEvidence](t, reportingRequest(f.human, t, handler, http.MethodGet, "evidence?"+query.Encode(), nil, -1, http.StatusOK))
 	if len(evidence.Rows) != 5 || evidence.NextCursor == nil {
 		t.Fatalf("evidence pagination: %+v", evidence)
 	}
 	first := evidence.Rows[0].Key
 	query.Set("cursor", *evidence.NextCursor)
-	next := reportingResponse[crmcontracts.ReportingEvidence](t, reportingRequest(f.human, t, handler, http.MethodGet, "evidence?"+query.Encode(), nil, -1, http.StatusOK))
+	next := reportingResponse[reportsapi.ReportingEvidence](t, reportingRequest(f.human, t, handler, http.MethodGet, "evidence?"+query.Encode(), nil, -1, http.StatusOK))
 	if len(next.Rows) != 5 || next.Rows[0].Key == first {
 		t.Fatal("evidence cursor repeated the page")
 	}

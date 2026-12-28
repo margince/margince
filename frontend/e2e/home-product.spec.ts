@@ -53,11 +53,12 @@ const productAdapter: HomeWalkAdapter = {
       .locator(".daily-deals-side > *")
       .filter({ has: page.getByRole("heading", { name, exact: true }) }),
   drawer: (page) => page.getByRole("dialog"),
-  queue: (drawer) => drawer.locator(".home-queue-rows > li"),
+  queue: (drawer) => drawer.locator(".home-queue .work-row"),
   detail: (drawer) => drawer.locator(".home-focus"),
   outcomeGroup: (detail, label) => detail.getByRole("group", { name: label }),
   field: (detail, name) => detail.getByRole("textbox", { name, exact: true }),
   content: (page) => page.locator(".daily").first(),
+  look: { serif: /Newsreader/, mainHeight: 40 },
 };
 
 // W2 and W3 walk the classic Deals filters, which the Daily front page has not.
@@ -65,11 +66,11 @@ const inScope = new Set(["W23"]);
 
 const queueOrder = [
   "Nordwind pilot",
-  "Send the follow-up to Anna Weber",
-  "Send the retrofit quote to Turbinenbau",
   "Kessler lenses",
   "Ostra rollout",
   "Peltier audit",
+  "Send the follow-up to Anna Weber",
+  "Send the retrofit quote to Turbinenbau",
 ];
 
 const desktop = { width: 1440, height: 900 };
@@ -144,7 +145,6 @@ const productSteps: Record<
     await expect(
       detail.getByRole("heading", { name: "Nordwind pilot" }),
     ).toBeVisible();
-    await expect(detail).toContainText(say(locale, "home.state.act_now"));
     await expect(detail).toContainText(
       say(locale, "home.due.buyer", {
         name: "Mira",
@@ -173,7 +173,7 @@ const productSteps: Record<
     await expect(
       detail.getByRole("heading", { name: "Peltier audit" }),
     ).toBeVisible();
-    await expect(detail).toContainText(say(locale, "home.state.suggested"));
+    await expect(detail).toContainText(say(locale, "voiceKind.suggestion"));
     await expect(detail).toContainText(
       say(locale, "home.source.exchange", { name: "Felix Peltier" }),
     );
@@ -207,8 +207,9 @@ const productSteps: Record<
     const opener = worklistButton(page, locale);
     const drawer = await openDrawer(page, locale);
     const detail = productAdapter.detail(drawer);
+    // A task about a record is headed by the record and says its title below.
     const shows = (title: string) =>
-      expect(detail.getByRole("heading", { name: title })).toBeVisible();
+      expect(detail.getByText(title).first()).toBeVisible();
     await shows("Nordwind pilot");
     await page.keyboard.press("ArrowDown");
     await shows("Send the follow-up to Anna Weber");

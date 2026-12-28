@@ -285,6 +285,6 @@ describe("Polish wording in Add task", () => {
       language: "de",
     });
     expect(polishAsks()[0]?.body).not.toHaveProperty("instruction");
-    expect(await screen.findByText(de["co.assistant.aiTag"])).toBeTruthy();
+    expect(await screen.findByText(de["aiBadge.assisted"])).toBeTruthy();
   });
 });

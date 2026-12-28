@@ -1,7 +1,23 @@
 import { useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
+import { RecordHistoryTab } from "../../components/history";
 import { type JustIn, JustInScope } from "../../components/latestinbound";
+import {
+  type BriefMeeting,
+  factsOfActivity,
+} from "../../components/meetingbrief/facts";
+import {
+  CHRONOLOGY_EMPTY_KEYS,
+  ChronologyFilter,
+  ChronologyFooter,
+  hasChronologyFooter,
+  useRecordChronology,
+} from "../../components/recordchronology";
+import {
+  ConversationList,
+  useChronologyCut,
+} from "../../components/recordconversations";
 import { MeetingBriefAction } from "../../components/recordmeetings";
 import { Button } from "../../design-system/atoms";
 import { CallAction } from "../../design-system/callaction";
@@ -19,22 +35,12 @@ import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { HISTORY_CONVERSATION_PARAM } from "../../lib/contactpage.address";
 import { useUrlParams } from "../../lib/urlstate";
-import { RecordHistoryTab } from "../records/history";
-import {
-  CHRONOLOGY_EMPTY_KEYS,
-  ChronologyFilter,
-  ChronologyFooter,
-  hasChronologyFooter,
-  useRecordChronology,
-} from "../records/recordchronology";
-import {
-  ConversationList,
-  useChronologyCut,
-} from "../records/recordconversations";
 import { RowAnswerActions, TimelineActions } from "../records/timelineactions";
+import { useKnownContacts } from "./contactmeetings.names";
 import { callBackNumber } from "./contactmemory.rows";
 import { timelineState } from "./contacttimelinestate";
 import "./contact360.css";
+import type { OpenEmail } from "../../lib/openemail";
 import { invalidateRecord } from "../../lib/recordwritekeys";
 import type { TimelineFilter } from "../../lib/timelinefilter";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -64,10 +70,11 @@ function ContactRowActions({
   activity: Activity;
   contactId: string;
   view?: Contact360;
-  onBriefMeeting?: (activityId: string) => void;
+  onBriefMeeting?: BriefMeeting;
   answerOnly?: boolean;
 }>) {
   const t = useT();
+  const known = useKnownContacts(contactId, view?.contact.full_name);
   const Verbs = answerOnly ? RowAnswerActions : TimelineActions;
   return (
     <Verbs
@@ -78,7 +85,11 @@ function ContactRowActions({
       contact={view?.contact}
       extra={(row) => (
         <>
-          <MeetingBriefAction activity={row} onBriefMeeting={onBriefMeeting} />
+          <MeetingBriefAction
+            activity={row}
+            onBriefMeeting={onBriefMeeting}
+            facts={factsOfActivity(row, known)}
+          />
           <CallAction
             appearance="button"
             label={t("record.verb.call")}
@@ -155,12 +166,12 @@ export function ContactTimelineTab({
 }: Readonly<{
   contactId: string;
   /** Opens one message in the record's drawer, which the page owns. */
-  onOpenEmail?: (activityId: string) => void;
+  onOpenEmail?: OpenEmail;
   view?: Contact360;
   loading?: boolean;
   // Opens the pre-meeting brief for one meeting row. The drawer lives on the
   // page, so the tab asks rather than renders it.
-  onBriefMeeting?: (activityId: string) => void;
+  onBriefMeeting?: BriefMeeting;
 }>) {
   const t = useT();
   const { locale } = useLocale();

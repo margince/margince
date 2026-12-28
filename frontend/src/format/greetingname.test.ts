@@ -51,3 +51,67 @@ it("greets a Vietnamese colleague by the given name, written last", () => {
   expect(greetingNameOf({ display_name: "Nguyen" })).toBe("Nguyen");
   expect(greetingNameOf({ display_name: "Thai Nguyen" })).toBe("Thai");
 });
+
+it.each(["van Dijk", "von der Au"])(
+  "greets %s by the whole surname",
+  (name) => {
+    expect(greetingNameOf({ display_name: name })).toBe(name);
+  },
+);
+
+describe("a display name with a title in front", () => {
+  it.each([
+    ["Dr. Sofia Meier", "Sofia"],
+    ["Prof. Dr. Jan Weber", "Jan"],
+    ["TS. Nguyễn Thu Hà", "Hà"],
+    ["Dr Sofia Meier", "Sofia"],
+    ["DR. Sofia Meier", "Sofia"],
+    ["Dipl.-Ing. Max Bauer", "Max"],
+    ["Dr.-Ing. Max Bauer", "Max"],
+    ["PGS.TS. Nguyễn Văn An", "An"],
+    ["Dr. med. Anna Schmidt", "Anna"],
+    ["Dr. rer. nat. Jan Weber", "Jan"],
+    ["Prof. Dr. h.c. Eva Lang", "Eva"],
+    ["Mag. Eva Huber", "Eva"],
+    ["Dr. C. Weber", "C."],
+    ["Dr. van Dijk", "van Dijk"],
+    ["Dr. von der Au", "von der Au"],
+    ["Dr. Van Dijk", "Van Dijk"],
+    ["Dr. Al Gore", "Al Gore"],
+    ["Dr. Jan van Dijk", "Jan"],
+    ["Dr. Le Van Minh", "Minh"],
+    ["Dr. Le Minh", "Minh"],
+    ["Dr. Van", "Van"],
+    ["Dr med Weiss", "Weiss"],
+    ["Dr rer nat Jan Weber", "Jan"],
+    ["Dr. Phil Weiss", "Phil"],
+    ["Dipl Weber", "Weber"],
+    ["Dipl Ing Weber", "Weber"],
+    ["Dr Ing Weber", "Weber"],
+    ["Dipl Ing Anna Weber", "Anna"],
+    ["PGS TS Nguyễn Văn An", "An"],
+    ["Dr. Mag Olsen", "Olsen"],
+  ])("greets %s as %s", (display_name, name) => {
+    expect(greetingNameOf({ display_name })).toBe(name);
+  });
+
+  it.each([
+    ["Mag Olsen", "Mag"],
+    ["Ing Verhoeven", "Ing"],
+    ["TS Nguyen", "TS"],
+    ["J. Robert Hale", "J."],
+    ["Med. Anna Schmidt", "Med."],
+    ["Van Nguyen", "Van"],
+    ["Al Gore", "Al"],
+    ["van", "van"],
+  ])("reads the first word of %s as a name", (display_name, name) => {
+    expect(greetingNameOf({ display_name })).toBe(name);
+  });
+
+  it.each(["Dr.", "Prof. Dr.", "Dr. sofia@example.test"])(
+    "finds no name in %s",
+    (display_name) => {
+      expect(greetingNameOf({ display_name })).toBeNull();
+    },
+  );
+});

@@ -13,7 +13,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -113,7 +113,7 @@ func (p *Provider) Update(ctx context.Context, in datasource.UpdateInput) (datas
 	if err != nil {
 		return datasource.EntityRef{}, err
 	}
-	var req crmcontracts.UpdateActivityRequest
+	var req activitiesapi.UpdateActivityRequest
 	if err := datasource.StrictCustomFieldDecode(raw, &req); err != nil {
 		return datasource.EntityRef{}, err
 	}
@@ -162,7 +162,7 @@ func (p *Provider) ArchiveAt(ctx context.Context, in datasource.ArchiveInput) (d
 
 // The signed system actor may stamp task identities that no request may forge.
 // The importer namespace stays refused even for that actor.
-func logInputForPrincipal(ctx context.Context, req crmcontracts.CreateActivityRequest) (LogActivityInput, error) {
+func logInputForPrincipal(ctx context.Context, req activitiesapi.CreateActivityRequest) (LogActivityInput, error) {
 	actor, ok := principal.Actor(ctx)
 	engine := ok && actor.Type == principal.PrincipalSystem
 	if engine && req.SourceSystem != nil && provenance.EngineTaskSource(*req.SourceSystem) {
@@ -179,7 +179,7 @@ func (p *Provider) Create(ctx context.Context, in datasource.CreateInput) (datas
 	if err != nil {
 		return datasource.EntityRef{}, err
 	}
-	var req crmcontracts.CreateActivityRequest
+	var req activitiesapi.CreateActivityRequest
 	if err := datasource.StrictCustomFieldDecode(raw, &req); err != nil {
 		return datasource.EntityRef{}, err
 	}

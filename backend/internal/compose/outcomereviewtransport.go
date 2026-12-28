@@ -13,7 +13,9 @@ package compose
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -25,17 +27,17 @@ type outcomeReviewHandlers struct {
 	activities *activities.Store
 }
 
-func (h outcomeReviewHandlers) ListDealOutcomeReviews(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h outcomeReviewHandlers) ListDealOutcomeReviews(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	items, err := h.reviews.List(r.Context(), ids.From[ids.DealKind](ids.UUID(id)))
 	if err != nil {
 		writeOutcomeReviewErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.OutcomeReviewListResponse{Data: items})
+	httperr.WriteJSON(w, http.StatusOK, dealsapi.OutcomeReviewListResponse{Data: items})
 }
 
-func (h outcomeReviewHandlers) CreateDealOutcomeReview(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.CreateOutcomeReviewRequest
+func (h outcomeReviewHandlers) CreateDealOutcomeReview(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req dealsapi.CreateOutcomeReviewRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -54,7 +56,7 @@ func (h outcomeReviewHandlers) ListActivityReviewTemplates(w http.ResponseWriter
 		return
 	}
 	httperr.WriteJSON(w, http.StatusOK,
-		crmcontracts.ActivityReviewTemplateListResponse{Data: items})
+		activitiesapi.ActivityReviewTemplateListResponse{Data: items})
 }
 
 // writeOutcomeReviewErr hands every refusal to the sentinel registry.
@@ -69,8 +71,8 @@ func writeOutcomeReviewErr(w http.ResponseWriter, r *http.Request, err error) {
 	httperr.Write(w, r, err)
 }
 
-func (h outcomeReviewHandlers) UpdateActivityReviewTemplate(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.UpdateActivityReviewTemplateRequest
+func (h outcomeReviewHandlers) UpdateActivityReviewTemplate(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req activitiesapi.UpdateActivityReviewTemplateRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -82,8 +84,8 @@ func (h outcomeReviewHandlers) UpdateActivityReviewTemplate(w http.ResponseWrite
 	httperr.WriteJSON(w, http.StatusOK, result)
 }
 
-func (h outcomeReviewHandlers) CreateActivityReviewTemplate(w http.ResponseWriter, r *http.Request, _ crmcontracts.CreateActivityReviewTemplateParams) {
-	var req crmcontracts.CreateActivityReviewTemplateRequest
+func (h outcomeReviewHandlers) CreateActivityReviewTemplate(w http.ResponseWriter, r *http.Request, _ activitiesapi.CreateActivityReviewTemplateParams) {
+	var req activitiesapi.CreateActivityReviewTemplateRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}

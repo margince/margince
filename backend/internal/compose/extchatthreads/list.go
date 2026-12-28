@@ -91,9 +91,42 @@ func decode(token string) (cursor, error) {
 	return c, nil
 }
 
-// List answers one page of threads. Its errors are the published classes, a
+// Export runs after the core has authorized the read and charged the first page.
+// No thread leaves the call unless the export has been recorded.
+func (r Reads) Export(ctx context.Context, q extension.ChatThreadQuery, limit *int, audit func(string, int, []string) error) (extension.Page[extension.ChatThread], error) {
+	want := extension.MaxReadPage / 2
+	if limit != nil {
+		want = *limit
+	}
+	spend := r.Spend
+	prepaid := true
+	r.Spend = func() bool {
+		if prepaid {
+			prepaid = false
+			return true
+		}
+		return spend()
+	}
+	page, err := list(ctx, r, q, want)
+	if err != nil {
+		return extension.Page[extension.ChatThread]{}, err
+	}
+	filters := []string{"channel"}
+	if !q.Since.IsZero() {
+		filters = append(filters, "since")
+	}
+	if q.Unlinked {
+		filters = append(filters, "unlinked")
+	}
+	if err := audit("chat_thread", len(page.Items), filters); err != nil {
+		return extension.Page[extension.ChatThread]{}, err
+	}
+	return page, nil
+}
+
+// list answers one page of threads. Its errors are the published classes, a
 // storekit cursor fault, or an unclassed fault for the caller to map.
-func List(ctx context.Context, r Reads, q extension.ChatThreadQuery, want int) (extension.Page[extension.ChatThread], error) {
+func list(ctx context.Context, r Reads, q extension.ChatThreadQuery, want int) (extension.Page[extension.ChatThread], error) {
 	none := extension.Page[extension.ChatThread]{}
 	if q.Provider != extension.ChatProviderTeams || q.Channel == "" {
 		return none, fmt.Errorf("%w: name provider %q and a channel", extension.ErrInvalid, extension.ChatProviderTeams)

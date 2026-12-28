@@ -11,7 +11,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -55,23 +55,23 @@ func seedDimensionDeals(t *testing.T, e *forecastEnv, start time.Time) dimension
 	return f
 }
 
-func dimensionSelection(start time.Time, narrow func(*crmcontracts.ReportingSelection)) crmcontracts.ReportingSelection {
-	interval := crmcontracts.ReportingWindow{StartAt: start, EndAt: start.AddDate(0, 0, 3)}
-	selection := crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: "workspace"}, Period: "custom", Interval: &interval, TargetBasis: "month", CloseWindow: "all_open", Metrics: []crmcontracts.ReportingMetricID{reportingBookingsWon, reportingBookingsMix, reportingOpenPipeline}, Blocks: []crmcontracts.ReportingBlockKind{"breakdown", "metric_reading"}}
+func dimensionSelection(start time.Time, narrow func(*commonapi.ReportingSelection)) commonapi.ReportingSelection {
+	interval := commonapi.ReportingWindow{StartAt: start, EndAt: start.AddDate(0, 0, 3)}
+	selection := commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: "workspace"}, Period: "custom", Interval: &interval, TargetBasis: "month", CloseWindow: "all_open", Metrics: []commonapi.ReportingMetricID{reportingBookingsWon, reportingBookingsMix, reportingOpenPipeline}, Blocks: []commonapi.ReportingBlockKind{"breakdown", "metric_reading"}}
 	narrow(&selection)
 	return selection
 }
 
 // dimensionEvaluate reads the selection as Rep1 over the whole workspace, less
 // the grants named in without.
-func dimensionEvaluate(t *testing.T, e *forecastEnv, start time.Time, narrow func(*crmcontracts.ReportingSelection), without ...string) (crmcontracts.ReportingEvaluation, error) {
+func dimensionEvaluate(t *testing.T, e *forecastEnv, start time.Time, narrow func(*commonapi.ReportingSelection), without ...string) (commonapi.ReportingEvaluation, error) {
 	t.Helper()
 	ctx := sectionsReader(e, e.Rep1, []ids.UUID{e.Team1}, principal.RowScopeAll, without...)
 	service := newReportingService(e.Pool, func() time.Time { return start.AddDate(0, 0, 2) })
 	return service.Evaluate(ctx, dimensionSelection(start, narrow))
 }
 
-func dimensionEvaluation(t *testing.T, e *forecastEnv, start time.Time, narrow func(*crmcontracts.ReportingSelection)) crmcontracts.ReportingEvaluation {
+func dimensionEvaluation(t *testing.T, e *forecastEnv, start time.Time, narrow func(*commonapi.ReportingSelection)) commonapi.ReportingEvaluation {
 	t.Helper()
 	result, err := dimensionEvaluate(t, e, start, narrow)
 	if err != nil {
@@ -88,7 +88,7 @@ func TestSalesWonFollowsTheProductMarketAndValueBasis(t *testing.T) {
 	start := clocktest.Now(t).UTC().Add(-time.Hour).Truncate(time.Second)
 	f := seedDimensionDeals(t, e, start)
 
-	whole := dimensionEvaluation(t, e, start, func(*crmcontracts.ReportingSelection) {})
+	whole := dimensionEvaluation(t, e, start, func(*commonapi.ReportingSelection) {})
 	if got := sectionsValue(t, whole, reportingBookingsWon); got != 20_000 {
 		t.Fatalf("sales won over everything is %v, want 20000", got)
 	}
@@ -103,7 +103,7 @@ func TestSalesWonFollowsTheProductMarketAndValueBasis(t *testing.T) {
 	}
 
 	suite := openapi_types.UUID(f.suite)
-	product := dimensionEvaluation(t, e, start, func(s *crmcontracts.ReportingSelection) { s.ProductId = &suite })
+	product := dimensionEvaluation(t, e, start, func(s *commonapi.ReportingSelection) { s.ProductId = &suite })
 	if got := sectionsValue(t, product, reportingBookingsWon); got != 13_000 {
 		t.Fatalf("suite bookings are %v, want 13000: the dollar line converts at the deal's frozen rate", got)
 	}
@@ -115,26 +115,26 @@ func TestSalesWonFollowsTheProductMarketAndValueBasis(t *testing.T) {
 	}
 
 	industry := "manufacturing"
-	byIndustry := dimensionEvaluation(t, e, start, func(s *crmcontracts.ReportingSelection) { s.Industry = &industry })
+	byIndustry := dimensionEvaluation(t, e, start, func(s *commonapi.ReportingSelection) { s.Industry = &industry })
 	if got := sectionsValue(t, byIndustry, reportingBookingsWon); got != 14_000 {
 		t.Fatalf("manufacturing bookings are %v, want 14000", got)
 	}
 	country := "NL"
-	byCountry := dimensionEvaluation(t, e, start, func(s *crmcontracts.ReportingSelection) { s.Country = &country })
+	byCountry := dimensionEvaluation(t, e, start, func(s *commonapi.ReportingSelection) { s.Country = &country })
 	if got := sectionsValue(t, byCountry, reportingBookingsWon); got != 6_000 {
 		t.Fatalf("NL bookings are %v, want 6000", got)
 	}
 	// A company fact is read through the company grant, so a reader without
 	// it cannot probe a country or an industry through totals.
-	if _, err := dimensionEvaluate(t, e, start, func(s *crmcontracts.ReportingSelection) { s.Country = &country }, "company"); err == nil {
+	if _, err := dimensionEvaluate(t, e, start, func(s *commonapi.ReportingSelection) { s.Country = &country }, "company"); err == nil {
 		t.Fatal("a reader without the company grant filtered by country")
 	}
-	if _, err := dimensionEvaluate(t, e, start, func(s *crmcontracts.ReportingSelection) { s.ProductId = &suite }, "product"); err == nil {
+	if _, err := dimensionEvaluate(t, e, start, func(s *commonapi.ReportingSelection) { s.ProductId = &suite }, "product"); err == nil {
 		t.Fatal("a reader without the product grant filtered by product")
 	}
 
-	basis := crmcontracts.ReportingValueBasisSoftware
-	bySoftware := dimensionEvaluation(t, e, start, func(s *crmcontracts.ReportingSelection) { s.ValueBasis = &basis })
+	basis := commonapi.ReportingValueBasisSoftware
+	bySoftware := dimensionEvaluation(t, e, start, func(s *commonapi.ReportingSelection) { s.ValueBasis = &basis })
 	if got := sectionsValue(t, bySoftware, reportingBookingsWon); got != 13_000 {
 		t.Fatalf("software value is %v, want 13000", got)
 	}

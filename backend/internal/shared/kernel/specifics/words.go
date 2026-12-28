@@ -211,22 +211,31 @@ var (
 	oneAfter  = []string{"we", "i", "you", "they", "he", "she", "who", "that", "which", "another", "s"}
 )
 
+// decomposeGerman splits a token into number words, longest first. It decides
+// each position once, from the end. "vierzehn" also reads as "vier"+"zehn", so
+// trying every split is exponential in a member's text.
 func decomposeGerman(token string) ([]atom, bool) {
-	if token == "" {
-		return nil, true
-	}
-	for _, name := range germanAtomNames {
-		rest, ok := strings.CutPrefix(token, name)
-		if !ok {
-			continue
-		}
-		if tail, ok := decomposeGerman(rest); ok {
-			head := germanAtoms[name]
-			head.weak = false
-			return append([]atom{head}, tail...), true
+	// head[i] is the word that starts a full split of token[i:], or "".
+	head := make([]string, len(token))
+	splits := func(i int) bool { return i == len(token) || head[i] != "" }
+	for i := len(token) - 1; i >= 0; i-- {
+		for _, name := range germanAtomNames {
+			if strings.HasPrefix(token[i:], name) && splits(i+len(name)) {
+				head[i] = name
+				break
+			}
 		}
 	}
-	return nil, false
+	if !splits(0) {
+		return nil, false
+	}
+	var atoms []atom
+	for i := 0; i < len(token); i += len(head[i]) {
+		at := germanAtoms[head[i]]
+		at.weak = false
+		atoms = append(atoms, at)
+	}
+	return atoms, true
 }
 
 // run is the number the words read so far make.

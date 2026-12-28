@@ -23,7 +23,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -77,7 +77,7 @@ func (s *Store) ReissueByEmail(ctx context.Context, email string) ([]IssuedInvit
 
 // liveSeatsFor finds every (participant, room) this address may still enter and
 // currently holds no exchangeable credential for.
-func liveSeatsFor(ctx context.Context, tx pgx.Tx, email string) ([]crmcontracts.DealRoomParticipant, error) {
+func liveSeatsFor(ctx context.Context, tx pgx.Tx, email string) ([]dealsapi.DealRoomParticipant, error) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	query := storekit.SQLf(
@@ -95,7 +95,7 @@ func liveSeatsFor(ctx context.Context, tx pgx.Tx, email string) ([]crmcontracts.
 		return nil, fmt.Errorf("find deal room seats by email: %w", err)
 	}
 	defer rows.Close()
-	var out []crmcontracts.DealRoomParticipant
+	var out []dealsapi.DealRoomParticipant
 	for rows.Next() {
 		p, err := scanParticipant(rows)
 		if err != nil {
@@ -112,7 +112,7 @@ func liveSeatsFor(ctx context.Context, tx pgx.Tx, email string) ([]crmcontracts.
 // reissueFor is the resend the seller's side performs, minus the seat checks
 // that a seller's session would carry — the participant row itself is the
 // authority here, and it was found by the address the mail will go to.
-func reissueFor(ctx context.Context, tx pgx.Tx, seat crmcontracts.DealRoomParticipant, by string) (IssuedInvitation, error) {
+func reissueFor(ctx context.Context, tx pgx.Tx, seat dealsapi.DealRoomParticipant, by string) (IssuedInvitation, error) {
 	participantID := ids.From[ids.DealRoomParticipantKind](ids.UUID(seat.Id))
 	roomID := ids.From[ids.DealRoomKind](ids.UUID(seat.RoomId))
 	if err := lockParticipant(ctx, tx, participantID); err != nil {
@@ -133,7 +133,7 @@ func reissueFor(ctx context.Context, tx pgx.Tx, seat crmcontracts.DealRoomPartic
 	}
 	// The event is the resend's: a fresh credential on request, and the room's
 	// identity read by its own id rather than through the seller's scoped read.
-	var room crmcontracts.DealRoom
+	var room dealsapi.DealRoom
 	room.Id = seat.RoomId
 	args := []any{roomID}
 	if err := tx.QueryRow(ctx, `SELECT deal_id,title FROM deal_room WHERE id = `+storekit.Placeholders(args), args...).Scan(&room.DealId, &room.Title); err != nil {

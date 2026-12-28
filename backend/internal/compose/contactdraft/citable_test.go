@@ -11,7 +11,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/draftvoice"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/convstate"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -21,31 +22,31 @@ var summaryID = regexp.MustCompile(`[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]
 
 // fullView is a 360 with every section the fold reads, so the census below
 // sees every id the fold could carry.
-func fullView() (crmcontracts.Contact360, ids.ProjectID) {
+func fullView() (contactsapi.Contact360, ids.ProjectID) {
 	project := ids.New[ids.ProjectKind]()
-	inbound := crmcontracts.ActivityDirectionInbound
-	activities := []crmcontracts.Activity{{
-		Id: openapi_types.UUID(ids.NewV7()), Kind: crmcontracts.ActivityKindEmail,
+	inbound := commonapi.ActivityDirectionInbound
+	activities := []commonapi.Activity{{
+		Id: openapi_types.UUID(ids.NewV7()), Kind: commonapi.ActivityKindEmail,
 		OccurredAt: draftedAt.Add(-48 * time.Hour), Direction: &inbound,
 		Subject: new("Pricing question"), Body: new("Could you send the pricing?"),
 	}}
-	claims := []crmcontracts.ConversationClaim{
-		claim(crmcontracts.ConversationClaimKindOpenQuestion, "the pricing", crmcontracts.ConversationClaimStatusOpen, nil),
+	claims := []contactsapi.ConversationClaim{
+		claim(contactsapi.ConversationClaimKindOpenQuestion, "the pricing", contactsapi.ConversationClaimStatusOpen, nil),
 	}
-	projects := []crmcontracts.Company360Project{{ProjectId: openapi_types.UUID(project.UUID), Name: "Rollout"}}
-	view := crmcontracts.Contact360{
+	projects := []commonapi.Company360Project{{ProjectId: openapi_types.UUID(project.UUID), Name: "Rollout"}}
+	view := contactsapi.Contact360{
 		Claims:   &claims,
 		Projects: &projects,
-		Commercial: &crmcontracts.Contact360Commercial{Deal: &crmcontracts.Contact360CommercialDeal{
+		Commercial: &contactsapi.Contact360Commercial{Deal: &contactsapi.Contact360CommercialDeal{
 			DealId: openapi_types.UUID(ids.NewV7()), Title: "Rollout licence",
 		}},
-		NextMeeting: &crmcontracts.Contact360NextMeeting{
+		NextMeeting: &commonapi.Contact360NextMeeting{
 			StartsAt: draftedAt.Add(72 * time.Hour), Subject: new("Review"), Participants: participants(recipientID),
 		},
 	}
 	view.Activities = &struct {
-		Data []crmcontracts.Activity `json:"data"`
-		Page crmcontracts.PageInfo   `json:"page"`
+		Data []commonapi.Activity `json:"data"`
+		Page commonapi.PageInfo   `json:"page"`
 	}{Data: activities}
 	view.Contact.Id = recipientID
 	view.Contact.FullName = "Priya Raman"

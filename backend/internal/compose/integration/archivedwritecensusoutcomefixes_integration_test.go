@@ -15,7 +15,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -88,7 +88,7 @@ func callOutcomeRequest(b *requestBuilder, req *censusRequest) {
 func undoCallOutcomeRequest(b *requestBuilder, req *censusRequest) {
 	deal, _ := outcomeDeal(b, b.me)
 	task := outcomeTask(b, deal)
-	var result crmcontracts.CallOutcomeResult
+	var result briefapi.CallOutcomeResult
 	body := AnyMap{"outcome": "no_answer", "item": AnyMap{"id": deal, "kind": "deal"}, "task_id": task}
 	if status := b.e.Call(b.t, "POST", "/v1/home/call-outcomes", body, map[string]string{"Idempotency-Key": ids.NewV7().String()}, &result); status != http.StatusOK ||
 		result.Receipt == nil {

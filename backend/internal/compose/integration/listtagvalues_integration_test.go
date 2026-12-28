@@ -13,7 +13,7 @@ import (
 	"fmt"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	listsapi "github.com/margince/margince/backend/internal/contracts/lists"
 	"github.com/margince/margince/backend/internal/modules/collections"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -29,7 +29,7 @@ func contactListPerms(tagRead bool) principal.Permissions {
 	return p
 }
 
-func linkedLabels(linked *[]crmcontracts.ListLinkedValue) []string {
+func linkedLabels(linked *[]listsapi.ListLinkedValue) []string {
 	if linked == nil {
 		return nil
 	}

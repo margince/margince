@@ -15,7 +15,8 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
@@ -43,7 +44,7 @@ func (l *laneReturning) Complete(_ context.Context, req model.Request) (model.Re
 
 func TestNoLaneIsTheDeterministicFloorRatherThanAnError(t *testing.T) {
 	sections, by := Write(context.Background(), nil, fullInput(), string(textlang.English))
-	if by != crmcontracts.WrittenByDeterministic {
+	if by != commonapi.WrittenByDeterministic {
 		t.Errorf("generated_by = %v, want deterministic for a deployment with no model", by)
 	}
 	if len(sections) == 0 {
@@ -54,7 +55,7 @@ func TestNoLaneIsTheDeterministicFloorRatherThanAnError(t *testing.T) {
 func TestALaneThatFailsFallsBackAndSaysSo(t *testing.T) {
 	lane := &laneReturning{err: errors.New("over budget")}
 	sections, by := Write(context.Background(), lane, fullInput(), string(textlang.English))
-	if by != crmcontracts.WrittenByDeterministic {
+	if by != commonapi.WrittenByDeterministic {
 		t.Errorf("generated_by = %v, want deterministic when the lane failed", by)
 	}
 	if len(sections) == 0 {
@@ -68,12 +69,12 @@ func TestARepliedBriefIsAttributedToTheModel(t *testing.T) {
 		{"text":"Get them to name a date.","nature":"recommendation",
 		 "evidence":[{"entity_type":"activity","entity_id":"` + in.ActivityID + `"}]}]}]}`}
 	sections, by := Write(context.Background(), lane, in, string(textlang.English))
-	if by != crmcontracts.WrittenByModel {
+	if by != commonapi.WrittenByModel {
 		t.Fatalf("generated_by = %v, want model for a reply that survived the filter", by)
 	}
 	// The goal is the model's; the rest is the floor's, restored because the
 	// reply did not answer those sections.
-	goal := sectionOfKind(sections, crmcontracts.MeetingBriefSectionKindGoal)
+	goal := sectionOfKind(sections, activitiesapi.MeetingBriefSectionKindGoal)
 	if len(goal.Sentences) != 1 || goal.Sentences[0].Text != "Get them to name a date." {
 		t.Fatalf("the goal section = %+v, want the model's one line", goal.Sentences)
 	}
@@ -87,7 +88,7 @@ func TestASentenceCitingARecordTheBriefNeverSawIsDropped(t *testing.T) {
 		{"text":"Real.","nature":"fact",
 		 "evidence":[{"entity_type":"activity","entity_id":"` + in.ActivityID + `"}]}]}]}`}
 	sections, by := Write(context.Background(), lane, in, string(textlang.English))
-	if by != crmcontracts.WrittenByModel {
+	if by != commonapi.WrittenByModel {
 		t.Fatalf("generated_by = %v, want model", by)
 	}
 	for _, line := range sections[0].Sentences {
@@ -102,7 +103,7 @@ func TestAReplyThatCitesNothingRealFallsBackToTheFloor(t *testing.T) {
 		{"text":"All invented.","nature":"fact",
 		 "evidence":[{"entity_type":"deal","entity_id":"0198f000-0000-7000-8000-0000000000ff"}]}]}]}`}
 	sections, by := Write(context.Background(), lane, fullInput(), string(textlang.English))
-	if by != crmcontracts.WrittenByDeterministic {
+	if by != commonapi.WrittenByDeterministic {
 		t.Errorf("generated_by = %v, want the floor when nothing survived grounding", by)
 	}
 	if len(sections) == 0 {
@@ -122,7 +123,7 @@ func TestAJudgementIsRefusedInASectionThatMayOnlyStateFacts(t *testing.T) {
 	// restored when the model's are refused. What must not survive is the
 	// model's judgement inside it.
 	for _, section := range sections {
-		if section.Kind != crmcontracts.MeetingBriefSectionKindAttendees {
+		if section.Kind != activitiesapi.MeetingBriefSectionKindAttendees {
 			continue
 		}
 		for _, line := range section.Sentences {
@@ -184,7 +185,7 @@ func TestASparseReplyKeepsTheFloorsCoverage(t *testing.T) {
 		{"text":"Get them to name a date.","nature":"recommendation",
 		 "evidence":[{"entity_type":"activity","entity_id":"` + in.ActivityID + `"}]}]}]}`}
 	sections, by := Write(context.Background(), lane, in, string(textlang.English))
-	if by != crmcontracts.WrittenByModel {
+	if by != commonapi.WrittenByModel {
 		t.Fatalf("generated_by = %v, want model", by)
 	}
 	for _, want := range floor {

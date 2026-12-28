@@ -10,7 +10,7 @@ import (
 	"errors"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -137,7 +137,7 @@ func TestAcceptingAnOlderSnapshotLeavesTheDealsValue(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reading the products: %v", err)
 	}
-	if banana := allocationOf(t, products, bananas); banana.Source != crmcontracts.DealProductSourceLine || *banana.AmountMinor != 30_000 {
+	if banana := allocationOf(t, products, bananas); banana.Source != dealsapi.DealProductSourceLine || *banana.AmountMinor != 30_000 {
 		t.Fatalf("the accept rewrote the line products: %+v", banana)
 	}
 }

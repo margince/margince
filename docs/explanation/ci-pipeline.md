@@ -19,8 +19,8 @@ both lanes, plus the craftsmanship gate, the license gate and the frontend lane,
 - an error that code drops without a trace;
 - a UI regression.
 
-Five lanes run without blocking: `vuln`, the SonarCloud scan, `live-boot`, `home-budget` and
-`repeat-changed-tests`. `scheduled.yml` checks `vuln` and the scan again daily on `main`. See
+Five lanes run without blocking: `vuln`, the SonarCloud scan, `live-boot`, `repeat-changed-tests` and
+`test-select`. One more, `home-budget`, is switched off. `scheduled.yml` checks `vuln` and the scan again daily on `main`. See
 [the workflows beside the merge gate](../reference/ci-workflows.md) for why a gate that does not block needs that
 second check. Why they do not block yet is under [The `ci` aggregate](#the-ci-aggregate-is-the-only-required-build-context).
 
@@ -30,71 +30,40 @@ for one runner, so it is split into shards, each on a runner of its own.
 rendered each story the build registers once and only once. On a branch, `make fe-uat` renders only the
 stories the diff reaches, so a story that fails on `main` stays hidden until some change reaches it.
 
-`story-plays` (`make fe-plays`) runs on a ready pull request into a base other than `develop` and on the merge
-queue, when it reaches the `frontend` scope. It runs the `play` of each story the diff reaches.
+`story-plays` (`make fe-plays`) runs on a ready pull request into a base other than `develop`, when it
+reaches the `frontend` scope. It runs the `play` of each story the diff reaches.
 
 Once a week `scheduled.yml` also measures the PERF budgets. The use cases a model drives cost tokens, so they
 run only when a maintainer starts `mcp-sweep.yml`. No record goes to `main` from either: each opens a pull
 request with the records and the pages they feed, and a maintainer merges it. See [the workflows beside the
 merge gate](../reference/ci-workflows.md#scheduledyml).
 
-**The merge queue is a ruleset setting**, not a file in this tree. Both required checks, `ci` and `cla`,
-run on `merge_group`. `backend/gates/mergequeuereach_test.go` fails a pull request workflow that does not,
-unless a waiver names it as advisory. The gate cannot read the ruleset, so a workflow with a waiver that a
-ruleset requires still passes it. With no queue rule, no `merge_group` run happens, and a pull request's
-own run is the merge verdict.
+**The merge queue is off**, so `ci` and `cla` on the pull request decide a merge. Both must pass on its
+newest commit. An open review thread blocks the merge too. The queue is a ruleset setting, not a file in this tree, and no ruleset on `main` has it.
+What the workflows hold for it is under [If the merge queue is turned on](#if-the-merge-queue-is-turned-on).
 
 ## Triggers
 
-- `pull_request` (`opened`, `synchronize`, `reopened`, `ready_for_review`)
-- `merge_group`: the merge gate when the queue is on
+- `pull_request` (`opened`, `synchronize`, `reopened`, `ready_for_review`): the run that decides a merge
+- `merge_group`: starts nothing while the merge queue is off
 - `workflow_dispatch` (by hand)
 
-There is no `push` trigger on `main`. With the queue on, a push to `main` is the record of a verdict
-already reached, because the queue gated that tree before it landed. With the queue off, nothing runs
-`ci.yml` on `main` after a merge; `scheduled.yml` checks `main` again daily.
+There is no `push` trigger on `main`, so nothing runs `ci.yml` after a merge. A pull request run builds
+the branch merged into `main` as `main` was when the run started. The ruleset does not ask for a branch
+that is up to date. So two pull requests that each pass can still break `main` together.
 
-### The merge queue
+`main-health.yml` can find that after the merge. While `main` moves, a push starts it once its last run is two
+hours old. `scheduled.yml` checks `main` again daily.
 
-A `merge_group` run builds `main` + everything ahead of it in the queue + the entry under test, on a
-`gh-readonly-queue/main/...` ref that is removed later. It gates that tree. Three things follow:
+"Re-run all jobs" on a pull request can skip the integration lane.
+[`scripts/ci-integration-proven.sh`](../../scripts/ci-integration-proven.sh) looks for an earlier attempt of
+the same run that passed it. That proof holds while the attempt's shard coverage is kept six hours more, so
+SonarCloud can still merge it.
 
-- **The full tree, always.** The change classifier is overridden on `merge_group` (every scope reports
-  `true`), so no job can be skipped there, with one exception below.
-- **One integration lane per tree.** A group of one entry on the same `main` has the tree of the pull
-  request's last run. [`scripts/ci-integration-proven.sh`](../../scripts/ci-integration-proven.sh) finds
-  that run's `proven-integration-<tree>` artifact. Then `ci` admits the skipped lane. The same check
-  runs on "Re-run all jobs" of a pull request, where the proof is an earlier attempt of that run. It
-  holds while that attempt's shard coverage is kept six hours more, so SonarCloud can still merge it.
-- **The tree that lands.** Each group's head is the tree that reaches `main`. With `HEADGREEN` it is
-  the only one that must pass, so a commit inside a group can land without a green run of its own.
-
-The queue merges in **batches**. One PR at a time, with a lane of about 25 minutes, caps merges near
-two an hour. The measured rate is 55 merges a day on average, and up to 10 in a busy hour. Three builds at
-once lift that cap to about 7 an hour, and a group merges several entries at once. A queue rule on
-`main` takes these settings:
-
-| Setting in the ruleset | Set to | What it bounds, and why this value |
-|---|---|---|
-| `max_entries_to_build` | **3** | queued entries that build at once. Each one starts a full run, and its jobs wait for runners beside every pull request's run |
-| `max_entries_to_merge` | **5** | entries that merge together as one group, so one green head can merge every entry it holds |
-| `min_entries_to_merge` / `…_wait_minutes` | 1 / 5 | a single entry merges as soon as it passes, so the wait never applies |
-| `grouping_strategy` | `HEADGREEN` | **which commits must pass** (see below) |
-| `check_response_timeout_minutes` | 120 | a full lane under a full runner queue: every job in the chain to `ci` waits for a runner, and 75 minutes timed out a group whose jobs were all green |
-| `merge_method` | `SQUASH` | one commit per pull request on `main` |
-
-`grouping_strategy` is not about partial merging. `HEADGREEN` asks only the group's **head** commit (the
-changes of every entry in the group put together) to pass. `ALLGREEN` asks the commit of each entry to
-pass on its own.
-
-- `ALLGREEN` tells you *which* entry failed, and a flaky failure in any entry removes it from the queue.
-- `HEADGREEN` merges the group when its head passes. An entry whose own run failed by chance still
-  merges once a later run that holds it passes.
-- Neither one merges the passing first part of a failing group.
+### Which runs cancel
 
 `concurrency` is keyed on `github.ref`, with `cancel-in-progress` held to `pull_request` only. A new push
-replaces the review under way, and a merge verdict can never be cancelled. Each queue entry has its own
-ref, so entries never get in each other's way in that group.
+replaces the run under way.
 
 The release workflows and `sbom.yml` do not take from the runner budget. A merge triggers none of them:
 `sbom.yml` and `release.yml` start by hand, and `release-tag.yml` starts on a `v*` tag. They keep their job groups for the case of two
@@ -107,23 +76,34 @@ without cancelling, because a cancelled run saves no cache.
 A pull request workflow that also starts with no new commit groups without cancelling, because Renovate
 never merges a head with a `cancelled` check. `backend/gates/samecommitcancel_test.go` holds this.
 
-A skipped required check counts as *passing* on GitHub. That is why the build checks are put together in one
-`ci` job that refuses a skip on `merge_group`; see [The `ci` aggregate](#the-ci-aggregate-is-the-only-required-build-context).
+### If the merge queue is turned on
+
+Nothing in this part happens today. A queue rule in a ruleset on `main` would make GitHub start `ci.yml` and
+`cla.yml` on `merge_group`. Such a run builds `main`, every entry ahead in the queue and the entry under
+test, on a ref that is removed later. The workflows then do this:
+
+- **Run the full tree.** `changes` reports every scope as `true`, and `ci` refuses a skipped job.
+- **Admit two skips.** `ci` admits the one of `integration` and `integration-early` that did not run when the
+  other passed. It admits both when `ci-integration-proven.sh` finds a run of the entry's pull request that
+  passed the lane on the same tree.
+- **Never cancel.** `cancel-in-progress` is true for `pull_request` only.
+
+Set the check timeout of the queue to about 120 minutes, because every job in the chain waits for a runner.
+
+`backend/gates/mergequeuereach_test.go` fails a pull request workflow that does not run on `merge_group`,
+unless a waiver names it as advisory. The gate cannot read the ruleset, so a workflow with a waiver that a
+ruleset requires still passes it.
 
 ## Run only the checks a change can reach
 
 The first job, **`changes`**, sorts the diff (dorny/paths-filter, pinned to a SHA) into the scopes in the
 table below. Every later job gates on the output it needs.
 
-**This applies to `pull_request` only.** On `merge_group` every scope is set to `true`, so the queue lane
-covers the full tree and nothing can be skipped there. Scoping to the diff is good for what the author learns,
-and wrong for a merge verdict. A skip on the PR side is safe only while the queue lane covers that ground.
-
-With the queue off, the PR run is the verdict, so a skip on a PR is a gap. The override sits in the
-outputs of the `changes` job, where nobody can forget it. It is not in the `if:` of each reader.
-
-The classifier still *runs* on `merge_group`; only its answer is overridden. So a reader sees the real
-diff in the log, next to the reason it was ignored.
+**A wrong skip here is a gap**, because the pull request run is the merge verdict. A path that a filter misses
+lets a change merge with its gate not run. `main-health.yml` has no classifier. It runs the backend gates,
+the integration lane, the frontend lane and `uat` on `main`, so it can find such a change after the merge.
+`main-health.yml` does not run the license gate, `images`, `release-scripts` or `story-plays`, so it does not find a wrong
+skip of one of those.
 
 Note the `== 'true'` on each output. paths-filter writes the **string** `true`/`false`. And the `||`
 of GitHub treats values as true or false in its own way. There the string `"false"` is not empty, so it
@@ -144,7 +124,7 @@ to run the Go unit gates. The other is to boot the sharded Postgres databases.
 | `backend_db` | `backend/**`, `docker-compose.dev.yml`, `go.mod`, `go.work`, `go.work.sum`, `Makefile`, `scripts/**`, `instance/**`, `extensions/**`, `fixtures/**`, `composition/**`, `.github/workflows/ci.yml`, `.github/workflows/_lane-*.yml` (the caller plus every lane it calls, matched by a glob so a new lane is covered the day it lands), `.github/actions/**`, `sonar-project.properties`, `frontend/src/mcp-apps/forbidden.json`, and what integration tests read outside `backend/`: `config/presets/**` and `docs/reference/mcp-tool-roles/**` | the integration shards and the `integration` fan-in: every lane that opens a database |
 | `backend` | `**`, every path | Go build and gate, the staged `crm-hello` walk, craftsmanship, unit coverage, vuln |
 | `backend_lint` | `backend_db` plus `tools/**`, a module `lint-modules` lints, and the image the job runs in, `.github/ci-image/**`. golangci reads no frontend or docs file | `backend-lint` |
-| `frontend` | `third-party-files.txt`, `frontend/**`, `backend/api/**` (the contract drives FE types), `go.mod` and `go.work`, `backend/internal/modules/agents/previewcatalog_gen.json` (only `fe-drift` builds it again from `frontend/`), the composition inputs the lane type checks against (`instance/**`, `extensions/**`, `fixtures/**`, `composition/**`, `backend/tools/gen-composition/**`, `Makefile`, `scripts/**`), and the install inputs `pnpm-lock.yaml`, `pnpm-workspace.yaml` and the root `package.json`, the `**/go.sum` files and `go.work.sum` that key the job's Go module cache, `backend/go.mod` that names its Go version, plus `.github/actions/install-playwright-chromium/**` (it decides whether the `uat` part can run at all, so a change to it cannot be reviewed without the lane it governs), and for the same reason the CI image `.github/ci-image/**` and `.github/actions/ci-image/**`. Last, each file outside `frontend/` that the lane reads, which `backend/gates/frontendlanereads_test.go` finds in the lane's own tests, scripts, recipes, workflows and actions. That census fails on a read it cannot place, and does not see a path built only from runtime data, a bare directory word, or a path outside `frontend/` that git does not track. The files: `backend/Makefile`, `.github/workflows/ci.yml`, `.github/workflows/_lane-frontend.yml`, `.github/actions/frontend-cache-key/**`, `.github/actions/go-module-cache/**`, `.github/actions/upload-artifact-retried/**`, `docs/reference/ui-copy-style*.md`, `docs/reference/mcp-info.json`, `docs/handbook/**`, `backend/gates/marketingquestion_test.go`, `backend/gates/testdata/servertrim.json`, `backend/gates/testdata/sourcecensus.json`, `backend/internal/shared/kernel/*/testdata/*`, `backend/internal/shared/ports/connector/testdata/capture-only-threads.json`, `backend/internal/compose/approvalpreviewcoverage.go`, `backend/internal/compose/approvalpreviewevidence.go`, `backend/internal/compose/lifecyclereview/latest.go`, `backend/internal/compose/contact360/testdata/**`, `backend/internal/modules/activities/testdata/replysubjects.txt`, `backend/internal/modules/ai/callsentinels.go`, `backend/internal/modules/ai/callstore.go`, `backend/internal/modules/automation/catalog_actions.go`, `backend/internal/modules/identity/testdata/passwordrule.json`, `backend/internal/modules/identity/testdata/redirecturi.json` | frontend lane, `uat` |
+| `frontend` | `third-party-files.txt`, `frontend/**`, `backend/api/**` (the contract drives FE types), `go.mod` and `go.work`, `backend/internal/modules/agents/previewcatalog_gen.json` (only `fe-drift` builds it again from `frontend/`), the composition inputs the lane type checks against (`instance/**`, `extensions/**`, `fixtures/**`, `composition/**`, `backend/tools/gen-composition/**`, `Makefile`, `scripts/**`), and the install inputs `pnpm-lock.yaml`, `pnpm-workspace.yaml` and the root `package.json`, the `**/go.sum` files and `go.work.sum` that key the job's Go module cache, `backend/go.mod` that names its Go version, plus `.github/actions/install-playwright-chromium/**` (it decides whether the `uat` part can run at all, so a change to it cannot be reviewed without the lane it governs), and for the same reason the CI image `.github/ci-image/**` and `.github/actions/ci-image/**`. Last, each file outside `frontend/` that the lane reads, which `backend/gates/frontendlanereads_test.go` finds in the lane's own tests, scripts, recipes, workflows and actions. That census fails on a read it cannot place, and does not see a path built only from runtime data, a bare directory word, or a path outside `frontend/` that git does not track. The files: `backend/Makefile`, `.github/workflows/ci.yml`, `.github/workflows/_lane-frontend.yml`, `.github/actions/frontend-cache-key/**`, `.github/actions/go-module-cache/**`, `.github/actions/upload-artifact-retried/**`, `docs/reference/ui-copy-style*.md`, `docs/reference/mcp-info.json`, `docs/handbook/**`, `backend/gates/marketingquestion_test.go`, `backend/gates/testdata/servertrim.json`, `backend/gates/testdata/sourcecensus.json`, `backend/internal/shared/kernel/*/testdata/*`, `backend/internal/shared/ports/connector/testdata/capture-only-threads.json`, `backend/internal/compose/approvalpreviewcoverage.go`, `backend/internal/compose/approvalpreviewevidence.go`, `backend/internal/compose/lifecyclereview/latest.go`, `backend/internal/compose/contact360/testdata/**`, `backend/internal/modules/activities/testdata/replysubjects.txt`, `backend/internal/modules/ai/callsentinels.go`, `backend/internal/modules/ai/callstore.go`, `backend/internal/modules/ai/decide.go`, `backend/internal/modules/automation/catalog_actions.go`, `backend/internal/modules/identity/testdata/passwordrule.json`, `backend/internal/modules/identity/testdata/redirecturi.json` | frontend lane, `uat` |
 | `e2e` | `backend/**`, `frontend/**`, `docker-compose.dev.yml`, `instance/**`, `extensions/**`, `fixtures/**`, `composition/**`, `scripts/**`, `Makefile`, the workspace `go.mod`, `go.work`, `go.work.sum`, and the job itself, `.github/workflows/ci.yml` | full stack live-boot |
 | `images` | `Dockerfile`, `.dockerignore`, `docker-bake.hcl` | `images (build only)` |
 | `release` | `Makefile`, `scripts/release*`, `scripts/lib-git-fixture.sh`, `scripts/lib-dist-version.sh`, `.github/workflows/release.yml`, `.github/workflows/release-tag.yml`, `.github/workflows/_release-*.yml` | `release-scripts` (`make check-release`). The release workflows run it too, before a job calls a release script. `backend/gates/releaselane_test.go` derives this scope from the tree |
@@ -162,8 +142,7 @@ manifest, and decides which pnpm reads both.
 
 The `deps` scope holds `pnpm-workspace.yaml` for the same reason. It also holds `.github/workflows/**`,
 because syft lists a `uses:` as a package. So a workflow that adds a reference changes what the gate
-judges. A pinned action from outside brings its license, and a local workflow that others call brings
-none.
+judges. A pinned action from outside brings its license, and a local workflow that others call brings none.
 
 What follows from this:
 
@@ -173,8 +152,7 @@ What follows from this:
   - `make ci-doc-parity` holds the table above to the filters in `ci.yml`, and it runs in
     `deterministic-gates`. So an edit to this file alone still runs the gate that can tell it is stale.
   - A prose PR that touches nothing under `docs/` (the root `README.md`, say) still matches `backend`,
-    because every path is in that scope. With the queue on, the prose entry is also gated against the
-    full tree it merges into.
+    because every path is in that scope.
 - A **PR that only changes a Dockerfile** (the root `Dockerfile`, `.dockerignore`, `docker-bake.hcl`)
   matches the `images` scope. It runs the **`images (build only)`** job: a `docker buildx bake` of the
   default group (the three roles) that pushes nothing.
@@ -221,7 +199,7 @@ ci-image  (every non-draft change, beside `changes`; the jobs marked * need it)
 changes ──┬─> deterministic-gates *
           ├─> backend-lint *
           ├─> craftsmanship
-          ├─> integration-build ──> integration (and after deterministic-gates, backend-lint)
+          ├─> integration-build ──> integration (after deterministic-gates, backend-lint), or integration-early
           │                  integration-shards (×8) ──> fan-in │   │
           ├─> vuln                                              │   │
           ├─> license gate  (`deps` scope)                      │   │
@@ -235,12 +213,12 @@ changes ──┬─> deterministic-gates *
  deterministic-gates + integration + frontend ──> sonarcloud
   craft-residue  (every non-draft change, independent)
   secret-scan    (every non-draft change, independent — + the image-pin gate)
-  repeat-changed-tests  (every non-draft pull request, independent, advisory)
-  story-plays *  (`frontend` scope, non-draft pull request or merge queue, independent)
+  repeat-changed-tests, test-select  (non-draft pull request, advisory; test-select after the integration lane)
+  story-plays *  (`frontend` scope, every non-draft change but a pull request into `develop`, independent)
 
   ci  ── the ONE required context. needs: changes, ci-image, deterministic-gates, backend-lint, craftsmanship,
-         craft-residue, secret-scan, integration-build, integration, frontend, uat, story-plays, license-gate,
-         images, release-scripts (fifteen; vuln, live-boot, home-budget, repeat-changed-tests advisory)
+         craft-residue, secret-scan, integration-build, integration, integration-early, frontend, uat, story-plays,
+         license-gate, images, release-scripts (sixteen; vuln, live-boot, home-budget, repeat-changed-tests, test-select advisory)
 ```
 
 ### Two lanes are called, not inlined
@@ -258,23 +236,21 @@ would make its verdict less clear. It would go from "craftsmanship failed" to "t
 
 **A lane holds no `if:` of its own.** The condition sits at the call site. So
 `needs.<lane>.result == 'skipped'` means one thing: the caller skipped the whole lane. That is what the
-aggregate reads when it refuses a skip on the merge queue. A condition inside would let a job inside
-skip while the lane still reported `success`. That would open again the hole where a skip counts as a
-pass, one level down.
+aggregate reads. A condition inside would let a job inside skip while the lane still reported `success`.
+That would open a hole one level down, where a skip counts as a pass and the aggregate cannot see it.
 
 **`defaults.run.working-directory` is not passed on** into a called workflow. Each lane states it again;
 without that, every step would run from the repository root.
 
 Check names inside a lane read `<caller-job> / <lane-job>`, for example `integration / integration shard (3/8)`. No check inside a lane is required, so no ruleset names one.
 
-The pipeline stays **one caller**, and does not split into `pr.yml` and `merge-queue.yml`. The `ci`
-aggregate is the single required build check. Two callers would mean two copies of it that must stay the same
-byte for byte, or the two events gate in different ways. That is two lists kept by hand, guarding the
-check everything depends on.
+The pipeline stays **one caller**, with the `merge_group` trigger in `ci.yml` and not in a file of its own.
+The `ci` aggregate is the single required build check. A second caller would mean a second copy of it, kept
+the same by hand. If the two drifted, a queue would gate in a different way from a pull request.
 
 The Playwright `uat` lane, the screen tests on a fake API, runs **beside** `frontend`, not behind it. It builds the SPA itself and shares
 no artifact with the lane. So starting it only once biome, vitest and tsc were green would buy nothing but
-waiting. It would sit 9 minutes in the queue behind a unit job of 17 minutes. Running it behind `fe-quality` would
+waiting. It would then start behind a unit job of 17 minutes. Running it behind `fe-quality` would
 save its runner minutes only on a change that `fe-quality` refuses. That is about one frontend run in
 7, which is cheaper than the wait.
 
@@ -288,10 +264,10 @@ reporter that `frontend/playwright.config.ts` sets prints each test's time in th
 - The lane is **sharded** per test over 8 runners: per package, `compose/integration` sets the floor.
 - The lanes run on `postgres-test`, a Postgres in RAM without disk syncs. Each test copies the template into a database of its own (~30 ms), so tests of one package run at the same time. On `redis-test`, each test leases a Redis database of its own.
 - The `integration` fan-in puts them together again, into the single result the `ci` aggregate reads.
+- A pull request whose last gate verdict was a pass starts the shards with the build, as `integration-early` (`scripts/ci-gates-passed-before.sh`). A first run and a run after a red gate wait. `ci` admits the call site that did not run, as it admits every skip on a pull request. A red lane fails `ci` through the result of the call site that ran.
 
-The `integration build` job is a call of its own, as a called workflow cannot wait for a job of its caller. It
-needs no database and no gate, so it starts with the run. The shards wait for the build, `deterministic-gates`
-and `backend-lint`, so the slowest of those runners sets their start. A red or cancelled build, gate or lint skips them; `ci` needs `integration-build` too, so
+The `integration build` job is a call of its own, as a called workflow cannot wait for a job of its caller. It needs no database and no gate, so it starts with the run.
+The shards wait for the build, `deterministic-gates` and `backend-lint`, so the slowest of those runners sets their start. A red or cancelled build, gate or lint skips them; `ci` needs `integration-build` too, so
 each failure turns `ci` red. Other checks keep running so the verdict can report every failure.
 
 The build starts early as it sits in the middle of the longest path to `ci`, which saves about 11 minutes of the
@@ -321,13 +297,13 @@ SonarCloud scan too.
 It reaches a verdict from `needs.*.result` through [`scripts/ci-verdict.sh`](../../scripts/ci-verdict.sh).
 `make test-ci-verdict` unit tests that script, and it is wired into `check-backend`.
 
-The rule it exists to hold: **a skip is not a pass on `merge_group`**. GitHub counts a skipped *required*
-check as passing. So checks required one by one could pass on a run that did nothing. The classifier
-skips the jobs, and the ruleset reads the skips as green. The aggregate refuses any result other than
-`success` on `merge_group`, except an `integration` skip that `changes` reports in `integration_proven`.
-The job also runs the test budget (a stale waiver needs four fast runs, none slow), so the verdict waits for one runner less.
+GitHub counts a skipped *required* check as passing. So checks required one by one could pass on a run that
+did nothing. The aggregate reads every result instead, and fails on any that is not `success` or `skipped`.
+On `pull_request` it admits `skipped`, because there the classifier is doing its job. A draft run passes
+only while the PR is still a draft.
 
-On `pull_request` it admits `skipped`. There the classifier is doing its job, and the queue lane covers the rest when the queue is on. A draft run passes only while the PR is still a draft.
+The job also runs the test budget (a stale waiver needs four fast runs, none slow), so the verdict waits
+for one runner less.
 
 The job runs with `if: always()`. An aggregate that is skipped, together with a failed job before it, would
 report a **green** required check.
@@ -338,20 +314,23 @@ build skips every job that needs it, and a skip passes on a pull request.
 
 These jobs are not in `needs`:
 
-- `changes`: the classifier gives no verdict.
 - `fe-quality`, `fe-unit`, `fe-bundle`: taken in by the `frontend` fan-in.
-- `integration-build`, `integration-shards`: the `integration` fan-in checks them.
+- `integration-shards`: the `integration` fan-in checks them.
 - `sonarcloud`: not blocking, by decision. Listing it here would make it required in a hidden way.
-- `vuln`, `live-boot`, `home-budget`: advisory. They are the plain next ones to add, since each runs on every change
-  that counts, and a red one does not stop a merge. `home-budget` waits for runs that show its fixed budgets hold.
-  - The batch is the reason to wait. Under a merge queue, a flaky job does not cost one more run. It
-    fails the whole group it was checked in, and every entry in that group is queued again.
-  - Nothing has tested these two under a blocking gate. Make them block once the queue has a measured
-    baseline, each as its own change, so a regression has one cause.
+- `vuln`, `live-boot`: advisory. They are the plain next ones to add, since each runs on every change
+  that counts, and a red one does not stop a merge.
+  - Nothing has tested `vuln` and `live-boot` under a blocking gate. A flaky job that blocks costs each
+    pull request it fails one more run.
+  - Make them block once runs show how often they fail by chance. Add each as its own change, so a
+    regression has one cause.
+- `home-budget`: switched off, so it does not run.
 - `repeat-changed-tests`: advisory until a week of runs shows which of its reds are real, so a red
-  that is wrong stops no merge. It skips on the merge queue, where `scripts/ci-verdict.sh` fails a skip.
+  that is wrong stops no merge. It runs on `pull_request` only, and `backend/gates/aggregategatereach_test.go`
+  fails a job in `needs` that cannot run on `merge_group`. So its `if:` must change before it joins.
+- `test-select`: advisory, as it decides nothing yet ([Integration tests by what they ran](test-select.md)).
+
 `story-plays` is in the aggregate. A diff of over 1,200 stories skips its captures with a note, to stay inside
-20 minutes. It runs on the merge queue, where a skip fails, and compares with the default branch there.
+20 minutes.
 
 `uat` is in the aggregate. It reads no clock. PERF-1 holds a request, and checks that the heading did not
 wait on it; the budget for opening a record belongs to `make bench-mobile`. So a busy runner cannot turn
@@ -369,32 +348,32 @@ loads that first snapshot forever.
 
 - The entry holds the build cache the first job to miss had at its end. That can be a few MB,
   or a whole compile that this action then restores a second time.
-- So setup-go caches nothing, and
+- So setup-go caches nothing (`backend/gates/setupgocache_test.go` holds it), and
   [`.github/actions/go-module-cache`](../../.github/actions/go-module-cache/action.yml) loads the
   module cache beside this action's build cache.
 
-Three kinds exist. A build tag and coverage code change the package builds, and only the
-dependency builds under them are shared:
+Four kinds exist. A build tag and coverage code change the package builds, and only the dependency builds under them are shared:
 
 | Kind | Written by | Read by |
 |---|---|---|
-| `plain` | `cache-warm.yml` job `plain`, its `runner` part | `live-boot`, and the [CI image](ci-image.md) jobs when they run on the runner |
-| `plain-in-image` | `cache-warm.yml` job `plain`, its `image` part | `deterministic-gates` |
-| `lint`, `lint-in-image` | `lint-cache.yml`, after each push to `main` or `develop`: it compiles, and runs no test | `backend-lint` |
+| `plain` | `cache-warm.yml` job `plain` on the runner, only when the CI image cannot be pulled | the [CI image](ci-image.md) jobs when they fall back to the runner. `live-boot`, `main-health` and the scheduled jobs gate no pull request and compile from cold |
+| `plain-in-image` | `cache-warm.yml` job `plain`, in the image | `deterministic-gates` |
+| `lint`, `lint-in-image` | `lint-cache.yml`, after each push to `main`: it compiles, and runs no test | `backend-lint` |
+| `unit-cover-in-image` | `cache-warm.yml` job `unit-cover`, on `main` only: the `-cover -coverpkg=./...` compile with no build tag | the `unit` and `solo` parts of `deterministic-gates` when they run with coverage |
 | `integration` | `cache-warm.yml` job `integration`, on `main` only | `integration build` |
 
 ### The writer lives in `cache-warm.yml`, on `main` and `develop`
 
 `ci.yml` only ever **loads** the cache. The writing of `plain` and `integration` lives in
 [`.github/workflows/cache-warm.yml`](../../.github/workflows/cache-warm.yml), and it **gates nothing**.
-It runs every three hours on `main` and on `develop` (`integration` on `main` only), started by
-`pace.yml` from a push. Which job runs where: [cache-warm.yml](../reference/ci-workflows.md#cache-warmyml).
+It runs every three hours on `main` and on `develop`, started by `pace.yml` from a push. Only
+`main` saves a build cache, and a pull request into `develop` reads that entry. Which job runs where: [cache-warm.yml](../reference/ci-workflows.md#cache-warmyml).
 
 Three limits shaped that, and each rules out a choice that looks less hard:
 
-- **The writer cannot live on the merge queue.** A reader looks in its own ref, then its base branch,
-  then the default branch. A `merge_group` ref is removed later, so an entry saved there reaches no PR
-  lane. So the write runs on `main` and `develop`, the branches pull requests merge into.
+- **The writer cannot be a pull request run.** A reader looks in its own ref, then its base branch, then the
+  default branch. So an entry that such a run saves reaches no other pull request. The write runs
+  on `main`, whose entries every branch can read.
 - **The writer cannot run on each push.** Seeding a kind is a side effect of compiling. The `plain` job
   runs a full `make check-backend`, and the `integration` job builds the test binaries. At
   about 80 merges a day, that pair would run about 80 times and mostly cancel itself. Paced to one run
@@ -408,8 +387,8 @@ There is one writer per kind and branch, because a second writer on the same key
 it meant to seed. `cache-warm.yml` and `lint-cache.yml` take `concurrency: cancel-in-progress: false`,
 because a cancelled run saves nothing.
 
-`scripts/reap-build-caches.sh` keeps the newest entry per ref and key prefix. A `develop` entry hides
-every `main` entry from a pull request into `develop`, which reads an old entry if that writer stops.
+`scripts/reap-build-caches.sh` keeps the newest entry per ref and key prefix. A `develop` entry would hide
+every `main` entry from a pull request into `develop`. `buildcachemainonly_test.go` holds that no other ref saves one.
 
 The refresh steps use `!cancelled()`, not `success()`. A red gate still compiled the tree, and that build
 output can be used again as well as a green run's.
@@ -433,7 +412,7 @@ and there it pushes out the `main` entries that every PR loads.
   red lint run still saves, because it read the whole tree. A run that stopped before lint saves
   nothing. The census does not hold this entry back, because golangci replays no test result.
 - `lint-cache.yml` also saves the golangci entry after each push to `main` or `develop` that changes Go files,
-  from the entry of the push before. It also saves the `lint` build cache of that branch, compiled from empty. Lint
+  from the entry of the push before. On `main` it also saves the `lint` build cache, compiled from empty. Lint
   compiles each package it loads before it reads its own cache. So a build cache hours behind cost minutes,
   even when every analysis was cached. The job then deletes the older entries.
 - **An old frontend entry is never wrong.** tsc checks the hash of each input against what it stored.
@@ -594,11 +573,10 @@ Wiring details:
   SonarCloud reads coverage only from the report files there when the scanner runs. It takes no coverage
   after an analysis, and a second analysis of a pull request replaces the first. So no part of the scan
   can start earlier, and the `ci` aggregate, which makes no coverage, is not in its `needs`.
-- **A `merge_group` build is not scanned.** To file it as `main`, the scan had to wait for `ci`. Else a
-  build that does not merge would replace the stored analysis of `main`. That wait held every pull
-  request's scan behind `ci` too. `main-health.yml` publishes the analysis of `main` from `main`. The
-  daily `quality-gate` job in `scheduled.yml` reads `?branch=main`; an analysis nothing refreshes is
-  **frozen** in place, and reads like a green one.
+- **`main-health.yml` publishes the analysis of `main`**, from `main`. No merge starts `ci.yml` there, so it
+  publishes that analysis only when someone starts it by hand on `main`. Its scan also skips `merge_group`: a build that does not merge would replace the
+  stored analysis. The daily `quality-gate` job in `scheduled.yml` reads `?branch=main`; an analysis nothing
+  refreshes is **frozen** in place, and reads like a green one.
 - **Report paths resolve from the repo root**, not from the directory that wrote the report. The scanner
   resolves every `SF:` entry in an lcov against its own base directory. It drops a record it cannot
   resolve, with no warning.

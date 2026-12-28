@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Mail } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import type { components } from "../../../api/schema";
 import { Badge, Button } from "../../../design-system/atoms";
 import { Callout } from "../../../design-system/callout";
 import { ErrorLine } from "../../../design-system/errorline";
+import { Mail } from "../../../design-system/icons";
 import { StageActions } from "../../../design-system/onboarding-stage";
 import { Panel, PanelBody } from "../../../design-system/panel";
 import { ProviderMark } from "../../../design-system/provider-mark";

@@ -116,6 +116,28 @@ function present<T>(row: T | null | undefined): T[] {
   return row ? [row] : [];
 }
 
+// AC-shell-3: opening CLEARS the input, unless it opens on a term the reader
+// can see, its seed.
+function usePaletteDraft(open: boolean, seed: string) {
+  const [query, setQuery] = useState("");
+  // The row the reader moved to with the arrows; null until they do, which
+  // leaves Enter to defaultSelection.
+  const [picked, setPicked] = useState<string | null>(null);
+  // The one type of record the list is narrowed to; null lists every type.
+  const [kind, setKind] = useState<CoreSearchHitType | null>(null);
+  const opening = open ? seed : null;
+  const [openedOn, setOpenedOn] = useState<string | null>(null);
+  if (opening !== openedOn) {
+    setOpenedOn(opening);
+    if (opening !== null) {
+      setQuery(opening);
+      setPicked(null);
+      setKind(null);
+    }
+  }
+  return { query, setQuery, picked, setPicked, kind, setKind };
+}
+
 export function CommandPalette({
   open,
   onClose,
@@ -132,12 +154,10 @@ export function CommandPalette({
   seed?: string;
 }>) {
   const t = useT();
-  const [query, setQuery] = useState("");
-  // The row the reader moved to with the arrows; null until they do, which
-  // leaves Enter to defaultSelection.
-  const [picked, setPicked] = useState<string | null>(null);
-  // The one type of record the list is narrowed to; null lists every type.
-  const [kind, setKind] = useState<CoreSearchHitType | null>(null);
+  const { query, setQuery, picked, setPicked, kind, setKind } = usePaletteDraft(
+    open,
+    seed,
+  );
   const panel = useRef<HTMLDivElement>(null);
   const listboxId = useId();
   const recentHeadingId = useId();
@@ -158,17 +178,8 @@ export function CommandPalette({
   // dismiss rather than at the end of an animation.
   useDialogFocus({ open, onClose, container: panel, overlay });
 
-  // AC-shell-3: opening CLEARS the input, unless it opens on a term the reader
-  // can see. Focus is the hook's: the input is this dialog's first tab stop.
-  // Two owners of one focus move would come to disagree.
-  useEffect(() => {
-    if (open) {
-      setQuery(seed);
-      setPicked(null);
-      setKind(null);
-    }
-  }, [open, seed]);
   // A seeded box opens selected, so the first key typed starts a new search.
+  // Focus is the hook's above: two owners of one focus move come to disagree.
   useEffect(() => {
     if (open && seed && query === seed) {
       panel.current?.querySelector("input")?.select();

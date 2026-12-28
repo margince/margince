@@ -10,7 +10,7 @@ import (
 	"context"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -28,7 +28,7 @@ type DealStanding struct {
 
 // nameTheStanding adds dated review context after paging; it never changes ranking.
 func (s *Service) nameTheStanding(
-	ctx context.Context, queue []crmcontracts.WorklistItem, findings map[ids.UUID]string,
+	ctx context.Context, queue []briefapi.WorklistItem, findings map[ids.UUID]string,
 ) error {
 	wanted := dealsWantingAStanding(queue)
 	if len(wanted) == 0 {
@@ -52,9 +52,9 @@ func (s *Service) nameTheStanding(
 			continue
 		}
 		if finding := findings[id]; finding != "" {
-			queue[i].Verdict = &crmcontracts.WorklistDealVerdict{
+			queue[i].Verdict = &briefapi.WorklistDealVerdict{
 				Line:   finding,
-				Source: crmcontracts.WorklistDealVerdictSourceWorklistInsightSourceBriefFinding,
+				Source: briefapi.WorklistDealVerdictSourceWorklistInsightSourceBriefFinding,
 			}
 			if !s.briefCutoff.IsZero() {
 				asOf := s.briefCutoff
@@ -66,7 +66,7 @@ func (s *Service) nameTheStanding(
 }
 
 // dealsWantingAStanding collects the deals on this page, deduplicated.
-func dealsWantingAStanding(queue []crmcontracts.WorklistItem) []ids.UUID {
+func dealsWantingAStanding(queue []briefapi.WorklistItem) []ids.UUID {
 	wanted := make([]ids.UUID, 0, len(queue))
 	seen := map[ids.UUID]bool{}
 	for i := range queue {
@@ -84,9 +84,9 @@ func dealsWantingAStanding(queue []crmcontracts.WorklistItem) []ids.UUID {
 //
 // Unlike needsDealMove this does not skip a row that already carries a verdict:
 // nothing else writes this field, so there is never one to preserve.
-func needsDealStanding(item crmcontracts.WorklistItem) (ids.UUID, bool) {
+func needsDealStanding(item briefapi.WorklistItem) (ids.UUID, bool) {
 	// A task has its own completion state; the linked deal's health is not a verdict on that obligation.
-	if item.Source == crmcontracts.WorklistItemSourceTask || item.Subject == nil || item.Subject.Type != subjectDeal {
+	if item.Source == briefapi.WorklistItemSourceTask || item.Subject == nil || item.Subject.Type != subjectDeal {
 		return ids.UUID{}, false
 	}
 	return ids.UUID(item.Subject.Id), true
@@ -99,15 +99,15 @@ func needsDealStanding(item crmcontracts.WorklistItem) (ids.UUID, bool) {
 // unrecognised value would reach the browser as a verdict it cannot draw. The
 // row then falls through to its typed reasons, which is the floor this pass is
 // allowed to leave a row at.
-func verdictOf(standing DealStanding) *crmcontracts.WorklistDealVerdict {
+func verdictOf(standing DealStanding) *briefapi.WorklistDealVerdict {
 	word, ok := knownStanding(standing.Standing)
 	if !ok || standing.DecisiveLine == "" {
 		return nil
 	}
-	return &crmcontracts.WorklistDealVerdict{
+	return &briefapi.WorklistDealVerdict{
 		Standing: &word,
 		Line:     standing.DecisiveLine,
-		Source:   crmcontracts.WorklistDealVerdictSourceWorklistInsightSourceDealStatus,
+		Source:   briefapi.WorklistDealVerdictSourceWorklistInsightSourceDealStatus,
 		AsOf:     standing.AsOf,
 	}
 }
@@ -122,16 +122,16 @@ func verdictOf(standing DealStanding) *crmcontracts.WorklistDealVerdict {
 // the card's own description and the queue's enum and refuses any two that
 // disagree. That gate is the mechanism; this function is one of the three
 // spellings it holds together.
-func knownStanding(word string) (crmcontracts.WorklistDealVerdictStanding, bool) {
-	switch crmcontracts.WorklistDealVerdictStanding(word) {
-	case crmcontracts.WorklistDealVerdictStandingWorklistStandingLive:
-		return crmcontracts.WorklistDealVerdictStandingWorklistStandingLive, true
-	case crmcontracts.WorklistDealVerdictStandingWorklistStandingDrifting:
-		return crmcontracts.WorklistDealVerdictStandingWorklistStandingDrifting, true
-	case crmcontracts.WorklistDealVerdictStandingWorklistStandingBlocked:
-		return crmcontracts.WorklistDealVerdictStandingWorklistStandingBlocked, true
-	case crmcontracts.WorklistDealVerdictStandingWorklistStandingCold:
-		return crmcontracts.WorklistDealVerdictStandingWorklistStandingCold, true
+func knownStanding(word string) (briefapi.WorklistDealVerdictStanding, bool) {
+	switch briefapi.WorklistDealVerdictStanding(word) {
+	case briefapi.WorklistDealVerdictStandingWorklistStandingLive:
+		return briefapi.WorklistDealVerdictStandingWorklistStandingLive, true
+	case briefapi.WorklistDealVerdictStandingWorklistStandingDrifting:
+		return briefapi.WorklistDealVerdictStandingWorklistStandingDrifting, true
+	case briefapi.WorklistDealVerdictStandingWorklistStandingBlocked:
+		return briefapi.WorklistDealVerdictStandingWorklistStandingBlocked, true
+	case briefapi.WorklistDealVerdictStandingWorklistStandingCold:
+		return briefapi.WorklistDealVerdictStandingWorklistStandingCold, true
 	default:
 		return "", false
 	}

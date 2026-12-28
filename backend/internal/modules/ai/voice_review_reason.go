@@ -3,15 +3,17 @@
 
 package ai
 
-import crmcontracts "github.com/margince/margince/backend/internal/contracts"
+import (
+	voiceapi "github.com/margince/margince/backend/internal/contracts/voice"
+)
 
 func (outcome *VoiceBuildOutcome) appendReviewReason(code, text string) {
-	outcome.Reasons = append(outcome.Reasons, crmcontracts.VoiceReviewReason{Code: code, Text: text, Values: map[string]float64{}})
+	outcome.Reasons = append(outcome.Reasons, voiceapi.VoiceReviewReason{Code: code, Text: text, Values: map[string]float64{}})
 }
 
 func (outcome *VoiceBuildOutcome) recordReviewReasons() []string {
 	if outcome.Reasons == nil {
-		outcome.Reasons = []crmcontracts.VoiceReviewReason{}
+		outcome.Reasons = []voiceapi.VoiceReviewReason{}
 	}
 	texts := make([]string, len(outcome.Reasons))
 	for i, reason := range outcome.Reasons {

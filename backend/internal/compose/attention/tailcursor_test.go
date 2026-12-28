@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -105,15 +105,15 @@ func TestTheTailReadsTheWindowItsWalkBeganIn(t *testing.T) {
 	svc := (&Service{}).WithTaskBacklog(recorder)
 	before := time.Date(2026, 10, 30, 23, 55, 0, 0, time.UTC)
 	after := before.Add(10 * time.Minute)
-	bounded := map[crmcontracts.WorklistItemSource]bool{sourceTask: true}
+	bounded := map[briefapi.WorklistItemSource]bool{sourceTask: true}
 
-	first := svc.readingBacklog(t.Context(), crmcontracts.Attention{AsOf: before}, besideDay{until: before.Truncate(24 * time.Hour).Add(24 * time.Hour), zone: time.UTC}, true)
-	rest := first.startTail(tailPage{scope: scopeMine, day: crmcontracts.Attention{AsOf: before}, bounded: bounded, first: true})
+	first := svc.readingBacklog(t.Context(), briefapi.Attention{AsOf: before}, besideDay{until: before.Truncate(24 * time.Hour).Add(24 * time.Hour), zone: time.UTC}, true)
+	rest := first.startTail(tailPage{scope: scopeMine, day: briefapi.Attention{AsOf: before}, bounded: bounded, first: true})
 	if rest == nil {
 		t.Fatal("a cut task lane started no tail")
 	}
-	later := svc.readingBacklog(t.Context(), crmcontracts.Attention{AsOf: after}, besideDay{until: after.Truncate(24 * time.Hour).Add(24 * time.Hour), zone: time.UTC}, false)
-	later.backlogTail(t.Context(), tailPage{scope: scopeMine, day: crmcontracts.Attention{AsOf: after}}, 5, rest, nil)
+	later := svc.readingBacklog(t.Context(), briefapi.Attention{AsOf: after}, besideDay{until: after.Truncate(24 * time.Hour).Add(24 * time.Hour), zone: time.UTC}, false)
+	later.backlogTail(t.Context(), tailPage{scope: scopeMine, day: briefapi.Attention{AsOf: after}}, 5, rest, nil)
 
 	if len(recorder.asked) != 1 {
 		t.Fatalf("the tail read %d windows, want 1", len(recorder.asked))
@@ -131,10 +131,14 @@ func isMismatch(err error) bool {
 // laterCount is a task backlog whose count of the later window answers err.
 type laterCount struct {
 	windowRecorder
-	err error
+	calls int
+	err   error
 }
 
-func (c *laterCount) CountTasks(context.Context, TaskWindow) (int, error) { return 9, c.err }
+func (c *laterCount) CountTasks(context.Context, TaskWindow) (int, error) {
+	c.calls++
+	return 9, c.err
+}
 
 // A count that fails publishes no total for its category, which stays a floor
 // the page still says has more. It never publishes the failed count's number.
@@ -163,9 +167,9 @@ func TestAFailedCountLeavesItsCategoryAFloorAndNoPartialTotal(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: the page failed: %v", tc.name, err)
 		}
-		var upcoming *crmcontracts.WorklistCount
+		var upcoming *briefapi.WorklistCount
 		for i := range day.Counts {
-			if day.Counts[i].Category == crmcontracts.WorklistCountCategory(categoryUpcoming) {
+			if day.Counts[i].Category == briefapi.WorklistCountCategory(categoryUpcoming) {
 				upcoming = &day.Counts[i]
 			}
 		}
@@ -248,5 +252,25 @@ func TestCursorsResumeOnAnotherReplicaAndAfterARestart(t *testing.T) {
 	}
 	if string(cursorKeyFrom(nil)) == string(cursorKeyFrom(append([]byte(nil), rootKey...))) {
 		t.Error("a configured root key must sign under its own key, not the shared fallback")
+	}
+}
+
+func TestHomeSectionsDoNotCountTheUpcomingBacklog(t *testing.T) {
+	t.Parallel()
+	due := readInstant.AddDate(0, 0, 3)
+	var later []Task
+	for range upcomingCap {
+		later = append(later, Task{ID: ids.NewV7(), AssigneeID: &pageSeat, Subject: "Later", DueAt: &due})
+	}
+	today := Task{ID: ids.NewV7(), AssigneeID: &pageSeat, Subject: "Due", DueAt: &readInstant}
+	backlog := &laterCount{}
+	svc := NewService(stubApprovals{}, stubDuplicates{}, &stubTasks{rows: []Task{today}, upcoming: later}, stubReceipts{}, stubBriefing{},
+		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, fixedClock).WithTaskBacklog(backlog)
+	day, err := svc.readHomeDay(pageReader(), false)
+	if err != nil || len(day.Queue) != 1 || day.Queue[0].Id != today.ID.String() || backlog.calls != 0 {
+		t.Fatalf("Home read %d tasks with %d count calls: %v", len(day.Queue), backlog.calls, err)
+	}
+	if _, err := svc.Worklist(pageReader(), "", "", ids.UUID{}, 25, ""); err != nil || backlog.calls != 1 {
+		t.Fatalf("Worklist needs the full total, got %d count calls: %v", backlog.calls, err)
 	}
 }

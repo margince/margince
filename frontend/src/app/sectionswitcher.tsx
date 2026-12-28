@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ChevronDown } from "lucide-react";
 import { useCallback, useId, useRef, useState } from "react";
 import { AppLink } from "../design-system/applink";
 import { Modal } from "../design-system/atoms";
 import { DrawerBody, DrawerHead } from "../design-system/drawerbands";
 import { Heading } from "../design-system/heading";
+import { ChevronDown } from "../design-system/icons";
 import { useLocale, useT } from "../i18n";
 import {
   entryLabel,

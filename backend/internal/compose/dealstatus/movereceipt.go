@@ -11,19 +11,20 @@ import (
 	"fmt"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/elapsed"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 type moveActivityStamp struct {
-	ID       crmcontracts.Id
-	Version  *crmcontracts.RowVersion
+	ID       commonapi.Id
+	Version  *commonapi.RowVersion
 	Reminder *bool
 }
 
-func activityStamp(rows []crmcontracts.Activity) *moveActivityStamp {
+func activityStamp(rows []commonapi.Activity) *moveActivityStamp {
 	if len(rows) == 0 {
 		return nil
 	}
@@ -48,14 +49,6 @@ type moveSeatStamp struct {
 	Attachable bool
 }
 
-type moveFollowUpStamp struct {
-	ID         ids.UUID
-	Subject    string
-	At         time.Time
-	Recipients []ids.UUID
-	Precision  string
-}
-
 func moveTask(f facts) *moveTaskStamp {
 	if len(f.openTasks) == 0 {
 		return nil
@@ -76,15 +69,7 @@ func heldStamp(f facts) *moveActivityStamp {
 	if f.lastHeld == nil {
 		return nil
 	}
-	return activityStamp([]crmcontracts.Activity{*f.lastHeld})
-}
-
-func moveFollowUp(f facts) *moveFollowUpStamp {
-	met, ok := followUpOwed(f)
-	if !ok {
-		return nil
-	}
-	return &moveFollowUpStamp{ID: met.ActivityID, Subject: met.Subject, At: met.SentAt, Recipients: met.Recipients, Precision: met.Precision}
+	return activityStamp([]commonapi.Activity{*f.lastHeld})
 }
 
 func moveSeats(f facts) []moveSeatStamp {
@@ -96,20 +81,19 @@ func moveSeats(f facts) []moveSeatStamp {
 }
 
 func moveBasisFingerprint(f facts) (string, error) {
-	var last []crmcontracts.Activity
+	var last []commonapi.Activity
 	if contact, ok := lastContact(f); ok {
 		last = append(last, contact)
 	}
 	encoded, err := json.Marshal(struct {
-		DealID          crmcontracts.Id
-		DealVersion     *crmcontracts.RowVersion
+		DealID          commonapi.Id
+		DealVersion     *commonapi.RowVersion
 		DealName        string
-		DealStatus      crmcontracts.DealStatus
+		DealStatus      commonapi.DealStatus
 		LastContact     *moveActivityStamp
 		Current, Review *moveActivityStamp
 		Tasks           *moveTaskStamp
 		Meeting         *activities.BookedMeeting
-		FollowUp        *moveFollowUpStamp
 		Seats           []moveSeatStamp
 		Day, Zone, Lang string
 		Policy          string
@@ -120,8 +104,8 @@ func moveBasisFingerprint(f facts) (string, error) {
 		DealID: f.deal.Id, DealVersion: f.deal.Version, DealName: f.deal.Name, DealStatus: f.deal.Status,
 		LastContact: activityStamp(last), Current: requestStamp(f.currentRequests), Review: requestStamp(f.requests),
 		Tasks: moveTask(f), Meeting: f.nextMeeting,
-		FollowUp: moveFollowUp(f), Seats: moveSeats(f),
-		Day: elapsed.CalendarDay(f.now, f.loc).Format(time.DateOnly), Zone: f.loc.String(), Lang: f.lang,
+		Seats: moveSeats(f),
+		Day:   elapsed.CalendarDay(f.now, f.loc).Format(time.DateOnly), Zone: f.loc.String(), Lang: f.lang,
 		Policy: ProjectionVersion, Focus: f.focus,
 		SystemReview: moveReview(f), Held: heldStamp(f),
 	})
@@ -132,16 +116,16 @@ func moveBasisFingerprint(f facts) (string, error) {
 	return hex.EncodeToString(sum[:]), nil
 }
 
-func assessMove(f facts, mv crmcontracts.DealStatusCardMove) (crmcontracts.DealStatusCardMove, error) {
+func assessMove(f facts, mv dealsapi.DealStatusCardMove) (dealsapi.DealStatusCardMove, error) {
 	if mv.Action == ActionNone {
 		return mv, nil
 	}
 	if mv.Recommendation == nil {
-		return crmcontracts.DealStatusCardMove{}, errors.New("recommendation has no registered rule")
+		return dealsapi.DealStatusCardMove{}, errors.New("recommendation has no registered rule")
 	}
 	digest, err := moveBasisFingerprint(f)
 	if err != nil {
-		return crmcontracts.DealStatusCardMove{}, err
+		return dealsapi.DealStatusCardMove{}, err
 	}
 	receipt := *mv.Recommendation
 	receipt.DealId, receipt.PolicyVersion = f.deal.Id, ProjectionVersion
@@ -155,19 +139,19 @@ func assessMove(f facts, mv crmcontracts.DealStatusCardMove) (crmcontracts.DealS
 	return mv, nil
 }
 
-func readableRequest(rows []crmcontracts.Activity) (crmcontracts.Activity, bool) {
+func readableRequest(rows []commonapi.Activity) (commonapi.Activity, bool) {
 	for _, row := range rows {
-		if row.Kind == crmcontracts.ActivityKindEmail && !withheld(row) {
+		if row.Kind == commonapi.ActivityKindEmail && !withheld(row) {
 			return row, true
 		}
 	}
-	return crmcontracts.Activity{}, false
+	return commonapi.Activity{}, false
 }
 
-func requestStamp(rows []crmcontracts.Activity) *moveActivityStamp {
+func requestStamp(rows []commonapi.Activity) *moveActivityStamp {
 	row, found := readableRequest(rows)
 	if !found {
 		return nil
 	}
-	return activityStamp([]crmcontracts.Activity{row})
+	return activityStamp([]commonapi.Activity{row})
 }

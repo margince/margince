@@ -8,7 +8,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	tagsapi "github.com/margince/margince/backend/internal/contracts/tags"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -19,7 +20,7 @@ import (
 // apply/remove pair is every seat's.
 
 // GetTag serves one word with how much of the workspace carries it.
-func (h Handlers) GetTag(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetTag(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	tag, usage, err := h.store.GetTag(r.Context(), pathID[ids.TagKind](id))
 	if err != nil {
 		writeErr(w, r, err)
@@ -29,12 +30,12 @@ func (h Handlers) GetTag(w http.ResponseWriter, r *http.Request, id crmcontracts
 }
 
 // UpdateTag renames, recolours or describes a tag, under If-Match.
-func (h Handlers) UpdateTag(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.UpdateTagParams) {
+func (h Handlers) UpdateTag(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ tagsapi.UpdateTagParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
 	}
-	var req crmcontracts.UpdateTagRequest
+	var req tagsapi.UpdateTagRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -51,7 +52,7 @@ func (h Handlers) UpdateTag(w http.ResponseWriter, r *http.Request, id crmcontra
 }
 
 // RestoreTag brings an archived word back into the vocabulary.
-func (h Handlers) RestoreTag(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) RestoreTag(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	tag, err := h.store.RestoreTag(r.Context(), pathID[ids.TagKind](id))
 	if err != nil {
 		writeErr(w, r, err)
@@ -61,8 +62,8 @@ func (h Handlers) RestoreTag(w http.ResponseWriter, r *http.Request, id crmcontr
 }
 
 // MergeTags folds this tag into another and reports what moved.
-func (h Handlers) MergeTags(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.MergeTagsRequest
+func (h Handlers) MergeTags(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req tagsapi.MergeTagsRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -78,7 +79,7 @@ func (h Handlers) MergeTags(w http.ResponseWriter, r *http.Request, id crmcontra
 		writeErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.MergeTagsResult{
+	httperr.WriteJSON(w, http.StatusOK, tagsapi.MergeTagsResult{
 		IntoTagId: req.IntoTagId,
 		Moved:     result.Moved,
 		Collapsed: result.Collapsed,
@@ -101,9 +102,9 @@ func (h Handlers) GetRecordTags(w http.ResponseWriter, r *http.Request, entityTy
 
 // wireRecordTags renders the read. `data` is always an array, never null: a
 // client that has to special-case a missing list will eventually forget to.
-func wireRecordTags(in RecordTags) crmcontracts.RecordTagsResponse {
-	out := crmcontracts.RecordTagsResponse{
-		Data:     make([]crmcontracts.RecordTag, 0, len(in.Data)),
+func wireRecordTags(in RecordTags) tagsapi.RecordTagsResponse {
+	out := tagsapi.RecordTagsResponse{
+		Data:     make([]tagsapi.RecordTag, 0, len(in.Data)),
 		Withheld: in.Withheld,
 	}
 	for _, t := range in.Data {
@@ -112,13 +113,13 @@ func wireRecordTags(in RecordTags) crmcontracts.RecordTagsResponse {
 	return out
 }
 
-func wireRecordTag(t RecordTag) crmcontracts.RecordTag {
-	var color *crmcontracts.RecordTagColor
+func wireRecordTag(t RecordTag) tagsapi.RecordTag {
+	var color *tagsapi.RecordTagColor
 	if t.Color != nil {
-		c := crmcontracts.RecordTagColor(*t.Color)
+		c := tagsapi.RecordTagColor(*t.Color)
 		color = &c
 	}
-	out := crmcontracts.RecordTag{
+	out := tagsapi.RecordTag{
 		TagId:       openapi_types.UUID(t.TagID),
 		Name:        t.Name,
 		Color:       color,
@@ -130,8 +131,8 @@ func wireRecordTag(t RecordTag) crmcontracts.RecordTag {
 	// before the product kept it has no name to give, and inventing one would
 	// put a contact's name on a choice they may not have made.
 	if t.AssignedByKind != "" {
-		assigner := crmcontracts.RecordTagAssigner{
-			Kind: crmcontracts.RecordTagAssignerKind(t.AssignedByKind),
+		assigner := tagsapi.RecordTagAssigner{
+			Kind: tagsapi.RecordTagAssignerKind(t.AssignedByKind),
 		}
 		if t.AssignedBy != (ids.UUID{}) {
 			id := openapi_types.UUID(t.AssignedBy)
@@ -153,7 +154,7 @@ func wireRecordTag(t RecordTag) crmcontracts.RecordTag {
 // The wire cannot carry that distinction — an absent field and a null decode
 // identically — so the sentinel values do it instead: "none" clears a colour,
 // an empty string clears a description.
-func tagUpdateFrom(req crmcontracts.UpdateTagRequest) TagUpdate {
+func tagUpdateFrom(req tagsapi.UpdateTagRequest) TagUpdate {
 	out := TagUpdate{Name: req.Name, Suggestible: req.Suggestible}
 	if req.Color != nil {
 		var color *string
@@ -184,16 +185,16 @@ func TagDescriptionOrNone(description *string) *string {
 // clearColor is the value that removes a colour rather than setting one. It is
 // not a tone the design system draws, which is what lets it mean "no tone"
 // without colliding with one.
-const clearColor = crmcontracts.UpdateTagRequestColorNone
+const clearColor = tagsapi.UpdateTagRequestColorNone
 
-func wireTagDetail(t tagRow, usage TagUsage) crmcontracts.TagDetail {
-	var color *crmcontracts.TagDetailColor
+func wireTagDetail(t tagRow, usage TagUsage) tagsapi.TagDetail {
+	var color *tagsapi.TagDetailColor
 	if t.Color != nil {
-		c := crmcontracts.TagDetailColor(*t.Color)
+		c := tagsapi.TagDetailColor(*t.Color)
 		color = &c
 	}
 	version := t.Version
-	return crmcontracts.TagDetail{
+	return tagsapi.TagDetail{
 		Id:          openapi_types.UUID(t.ID.UUID),
 		Name:        t.Name,
 		Color:       color,
@@ -204,7 +205,7 @@ func wireTagDetail(t tagRow, usage TagUsage) crmcontracts.TagDetail {
 		UpdatedAt:   &t.UpdatedAt,
 		ArchivedAt:  t.ArchivedAt,
 		MergedInto:  wireMergedInto(t),
-		Usage: crmcontracts.TagUsage{
+		Usage: tagsapi.TagUsage{
 			Contacts:  usage.Contacts,
 			Companies: usage.Companies,
 			Deals:     usage.Deals,
@@ -217,14 +218,14 @@ func wireTagDetail(t tagRow, usage TagUsage) crmcontracts.TagDetail {
 // file reached its line ceiling: a mapper is transport, and this is the
 // transport file.
 
-func wireTag(t tagRow) crmcontracts.Tag {
-	var color *crmcontracts.TagColor
+func wireTag(t tagRow) commonapi.Tag {
+	var color *commonapi.TagColor
 	if t.Color != nil {
-		c := crmcontracts.TagColor(*t.Color)
+		c := commonapi.TagColor(*t.Color)
 		color = &c
 	}
 	version := t.Version
-	return crmcontracts.Tag{
+	return commonapi.Tag{
 		Id:          openapi_types.UUID(t.ID.UUID),
 		Name:        t.Name,
 		Color:       color,
@@ -239,18 +240,18 @@ func wireTag(t tagRow) crmcontracts.Tag {
 }
 
 // wireMergedInto names the survivor of a merge, or nothing on a tag no merge archived.
-func wireMergedInto(t tagRow) *crmcontracts.RowTag {
+func wireMergedInto(t tagRow) *commonapi.RowTag {
 	if t.MergedIntoID == nil || t.MergedIntoName == nil {
 		return nil
 	}
-	return &crmcontracts.RowTag{TagId: openapi_types.UUID(t.MergedIntoID.UUID), Name: *t.MergedIntoName}
+	return &commonapi.RowTag{TagId: openapi_types.UUID(t.MergedIntoID.UUID), Name: *t.MergedIntoName}
 }
 
-func wireTaggable(tg taggableRow) crmcontracts.Taggable {
-	return crmcontracts.Taggable{
+func wireTaggable(tg taggableRow) tagsapi.Taggable {
+	return tagsapi.Taggable{
 		Id:         openapi_types.UUID(tg.ID),
 		TagId:      openapi_types.UUID(tg.TagID.UUID),
-		EntityType: crmcontracts.TaggableEntityType(tg.EntityType),
+		EntityType: tagsapi.TaggableEntityType(tg.EntityType),
 		EntityId:   openapi_types.UUID(tg.EntityID),
 		CreatedAt:  &tg.CreatedAt,
 	}

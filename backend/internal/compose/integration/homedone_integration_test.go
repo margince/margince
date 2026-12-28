@@ -21,7 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/magic"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -34,7 +34,7 @@ func doneService(t *testing.T, e *integration.Env) *attention.Service {
 	return compose.NewAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return clocktest.Now(t) })
 }
 
-func homeDoneFor(t *testing.T, e *integration.Env, perms principal.Permissions) crmcontracts.HomeDone {
+func homeDoneFor(t *testing.T, e *integration.Env, perms principal.Permissions) briefapi.HomeDone {
 	t.Helper()
 	out, err := doneService(t, e).HomeDone(e.As(e.Rep1, []ids.UUID{e.Team1}, perms))
 	if err != nil {
@@ -80,7 +80,7 @@ func seedMaintenance(t *testing.T, e *integration.Env, f dealFixture, owner ids.
 		VALUES ('agent', 'agent:job-' || $1::text, 'advance_stage', 'deal', $1::uuid, now())`, id)
 }
 
-func doneDealIDs(out crmcontracts.HomeDone) []ids.UUID {
+func doneDealIDs(out briefapi.HomeDone) []ids.UUID {
 	var got []ids.UUID
 	for _, d := range out.Deals {
 		got = append(got, ids.UUID(d.DealId))
@@ -94,12 +94,18 @@ func TestHomeDoneNamesAndCountsNothingOfAnotherSellersDeal(t *testing.T) {
 	f := newDealFixture(t, e)
 	mine := seedChangedDeal(t, e, f, "Mine to review", e.Rep1, 100_000)
 	seedChangedDeal(t, e, f, "Colleague secret deal", e.Rep3, 900_000)
+	seedMaintenance(t, e, f, e.Rep2)
+	teammate := seedChangedDeal(t, e, f, "Teammate deal", e.Rep2, 500_000)
+	e.WsExec(t, `UPDATE deal SET status='lost',closed_at=now(),lost_reason='price',fx_rate_to_base=1 WHERE id=$1`, teammate)
 
 	// The widest row scope there is: only the owner and works-on filters can leave the deal out.
 	out := homeDoneFor(t, e, allRowsPerms())
 
 	if got := doneDealIDs(out); len(got) != 1 || got[0] != mine {
 		t.Fatalf("deals = %v, want only the reader's own deal %s", got, mine)
+	}
+	if out.OtherDealChanges != nil {
+		t.Fatalf("another owner in Home receipts: %v", *out.OtherDealChanges)
 	}
 	if out.DealsTotal != 1 {
 		t.Errorf("deals_total = %d, want 1: a colleague's deal is not counted", out.DealsTotal)
@@ -217,7 +223,7 @@ func TestHomeDoneNamesASourceThatFailedAndKeepsTheOtherPart(t *testing.T) {
 	}
 	failed := false
 	for _, missing := range out.SourcesUnavailable {
-		failed = failed || (missing.Source == "deal_changes" && missing.Reason == crmcontracts.WorklistSourceUnavailableReasonFailed)
+		failed = failed || (missing.Source == "deal_changes" && missing.Reason == briefapi.WorklistSourceUnavailableReasonFailed)
 	}
 	if !failed {
 		t.Errorf("sources_unavailable = %+v, want the deal changes named as failed", out.SourcesUnavailable)
@@ -245,7 +251,7 @@ func TestHomeDoneMakesTheMaintenanceCountAFloorWhenASourceIsWithheld(t *testing.
 	out := homeDoneFor(t, e, perms)
 	withheld := false
 	for _, missing := range out.SourcesUnavailable {
-		withheld = withheld || missing.Reason == crmcontracts.WorklistSourceUnavailableReasonWithheld
+		withheld = withheld || missing.Reason == briefapi.WorklistSourceUnavailableReasonWithheld
 	}
 	if !withheld {
 		t.Fatalf("sources_unavailable = %+v, want a withheld source for the missing company grant", out.SourcesUnavailable)
@@ -311,7 +317,7 @@ func TestSystemIssuesCountEqualsTheListAndWorkspaceRowsNeedTheRight(t *testing.T
 		t.Fatalf("count %d, list %d: want the two failed runs in both, so the same number", entitled.Counts.SystemIssues, len(entitled.System.Issues))
 	}
 	for _, issue := range entitled.System.Issues {
-		if issue.Kind != crmcontracts.HomeSystemIssueKindAiWork || issue.Fix.Screen != crmcontracts.HomeSystemFixScreenAiActivity {
+		if issue.Kind != briefapi.HomeSystemIssueKindAiWork || issue.Fix.Screen != briefapi.HomeSystemFixScreenAiActivity {
 			t.Errorf("issue %+v, want an AI work issue fixed on the AI activity screen", issue)
 		}
 	}
@@ -320,6 +326,20 @@ func TestSystemIssuesCountEqualsTheListAndWorkspaceRowsNeedTheRight(t *testing.T
 	if len(narrow.System.Issues) != 0 || narrow.Counts.SystemIssues != 0 {
 		t.Errorf("a reader without the right got %d issues, count %d, want no workspace-wide rows",
 			len(narrow.System.Issues), narrow.Counts.SystemIssues)
+	}
+}
+
+func TestHomeDoneKeepsTheOwnersArchiveReceipt(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	f := newDealFixture(t, e)
+	id := e.SeedDeal(t, "Archived deal", f.pipeline, f.open, &e.Rep1)
+	e.WsExec(t, `UPDATE deal SET archived_at=now() WHERE id=$1`, id)
+	e.WsExec(t, `INSERT INTO audit_log (actor_type, actor_id, action, entity_type, entity_id, occurred_at)
+		VALUES ('agent', 'agent:job-' || $1::text, 'archive', 'deal', $1::uuid, now())`, id)
+	out := homeDoneFor(t, e, allRowsPerms())
+	if out.OtherDealChanges == nil || len(*out.OtherDealChanges) != 1 {
+		t.Fatalf("expected the owner's archive receipt, got %v", out.OtherDealChanges)
 	}
 }
 

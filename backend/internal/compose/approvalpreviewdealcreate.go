@@ -7,14 +7,15 @@ import (
 	"context"
 	"maps"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/customfields"
 	"github.com/margince/margince/backend/internal/modules/deals"
 )
 
-func dealCreationRequest(approval crmcontracts.Approval) (deals.CreateDealInput, error) {
-	req, tool, err := creationRequest[crmcontracts.CreateDealRequest](approval, "deal")
+func dealCreationRequest(approval commonapi.Approval) (deals.CreateDealInput, error) {
+	req, tool, err := creationRequest[dealsapi.CreateDealRequest](approval, "deal")
 	if err != nil {
 		return deals.CreateDealInput{}, err
 	}
@@ -24,7 +25,7 @@ func dealCreationRequest(approval crmcontracts.Approval) (deals.CreateDealInput,
 	return deals.DealCreationInput(req)
 }
 
-func (r approvalPreviewReader) dealCreationPreview(ctx context.Context, approval crmcontracts.Approval, out *crmcontracts.ApprovalPreview) (*crmcontracts.ApprovalPreview, error) {
+func (r approvalPreviewReader) dealCreationPreview(ctx context.Context, approval commonapi.Approval, out *commonapi.ApprovalPreview) (*commonapi.ApprovalPreview, error) {
 	in, err := dealCreationRequest(approval)
 	if previewUnavailable(err) {
 		return out, nil
@@ -58,7 +59,7 @@ func (r approvalPreviewReader) dealCreationPreview(ctx context.Context, approval
 	return out, r.currentEvidence(ctx, approval, out)
 }
 
-func (r approvalPreviewReader) dealCreationDetails(ctx context.Context, in deals.CreateDealInput) ([]crmcontracts.ApprovalPreviewDetail, error) {
+func (r approvalPreviewReader) dealCreationDetails(ctx context.Context, in deals.CreateDealInput) ([]commonapi.ApprovalPreviewDetail, error) {
 	fields := map[string]any{
 		previewFieldName: in.Name, acceptFieldAmountMinor: in.AmountMinor, previewFieldExpectedArrMinor: in.ExpectedArrMinor, dealTargetCurrency: in.Currency,
 		fieldPipelineID: in.PipelineID, fieldStageID: in.StageID, refColCompany: in.CompanyID,

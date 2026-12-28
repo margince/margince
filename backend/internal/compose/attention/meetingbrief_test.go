@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -32,7 +32,7 @@ func TestAMeetingWithSomebodyOnItReachesTheBrief(t *testing.T) {
 	if row.item.Move == nil {
 		t.Fatal("the row offers no move, so a rep reading it cannot prepare")
 	}
-	if row.item.Move.Action != crmcontracts.WorklistMoveActionOpenMeetingBrief {
+	if row.item.Move.Action != commonapi.WorklistMoveActionOpenMeetingBrief {
 		t.Errorf("the move is %q, want open_meeting_brief", row.item.Move.Action)
 	}
 	// WHICH meeting. Without it the brief has nothing to prepare.

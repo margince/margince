@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Globe } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { api } from "../../api/client";
 import { ifMatch } from "../../api/version";
@@ -19,6 +18,7 @@ import { CellStack } from "../../design-system/cellstack";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
 import { ErrorLine } from "../../design-system/errorline";
+import { Globe } from "../../design-system/icons";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { QueryStates } from "../../design-system/querystates";
 import {
@@ -45,7 +45,7 @@ import { FormOwnerCell } from "./webformowner";
 import { WebFormSetupModal } from "./webformsetup";
 import "./webforms.css";
 
-// Settings → Website forms: the website forms that turn a visitor's enquiry
+// Settings → Website forms: the website forms that turn a visitor's inquiry
 // into a lead. A form is an intake address; the setup dialog says how a
 // website, its server or a form builder posts to it.
 
@@ -317,12 +317,7 @@ function formColumns({
     {
       key: "owner",
       header: t("webForms.col.owner"),
-      render: (form) => (
-        <FormOwnerCell
-          ownerId={form.owner_id}
-          handled={!!form.handling_automation_id}
-        />
-      ),
+      render: (form) => <FormOwnerCell form={form} />,
     },
     {
       key: "lastPost",

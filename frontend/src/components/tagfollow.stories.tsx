@@ -92,12 +92,13 @@ export const ToContacts: Story = {
   },
 };
 
-/** The content width of a record's details panel: 360px less its inset. */
+/** The content width of a record's details panel: the 340px column less the
+ * panel's inset and its 1px edges. */
 function DetailsPanelWidth({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <div style={{ inlineSize: "calc(360px - 2 * var(--padPanel))" }}>
+    <div style={{ inlineSize: "calc(340px - 2 * (var(--padCard) + 1px))" }}>
       {children}
     </div>
   );

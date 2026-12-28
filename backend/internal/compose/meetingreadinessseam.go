@@ -10,30 +10,11 @@ package compose
 import (
 	"context"
 
-	openapi_types "github.com/oapi-codegen/runtime/types"
-
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/compose/workmeetings"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
-
-// wirePreparation is the contract's MeetingPreparation for one meeting.
-func wirePreparation(p activities.MeetingPreparation) crmcontracts.MeetingPreparation {
-	out := crmcontracts.MeetingPreparation{
-		ActivityId: openapi_types.UUID(p.ActivityID),
-		State:      crmcontracts.MeetingPreparationStateNeedsReview,
-		Revision:   p.Revision,
-		Changed:    make([]crmcontracts.MeetingPreparationChanged, 0, len(p.Changed)),
-	}
-	if p.Ready {
-		out.State = crmcontracts.MeetingPreparationStateReady
-	}
-	for _, fact := range p.Changed {
-		out.Changed = append(out.Changed, crmcontracts.MeetingPreparationChanged(fact))
-	}
-	return out
-}
 
 // meetingReadiness binds the agent verbs and prep_for_meeting to the store.
 type meetingReadiness struct{ store *activities.Store }
@@ -58,7 +39,7 @@ func (m meetingReadiness) Withdraw(ctx context.Context, activityID ids.UUID, rev
 }
 
 func agentPreparation(p activities.MeetingPreparation) agents.MeetingPreparationResult {
-	wire := wirePreparation(p)
+	wire := workmeetings.WirePreparation(p)
 	changed := make([]string, 0, len(wire.Changed))
 	for _, fact := range wire.Changed {
 		changed = append(changed, string(fact))

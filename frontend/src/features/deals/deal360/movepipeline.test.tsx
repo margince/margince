@@ -13,7 +13,6 @@ import { ToastProvider, ToastRegion } from "../../../design-system/toast";
 import { LocaleProvider } from "../../../i18n";
 import { en } from "../../../i18n/en";
 import { deal } from "../../../testing/brief.fixtures";
-import { RecordShell } from "../../../testing/recordshell.testkit";
 import { jsonResponse, stubWithSession } from "../../../testing/story-utils";
 import { DealActions } from "./dealactions";
 
@@ -70,13 +69,11 @@ function mount(
     <QueryClientProvider client={new QueryClient()}>
       <LocaleProvider initial="en">
         <ToastProvider>
-          <RecordShell>
-            <DealActions
-              deal={deal("d-1", "Fleet telematics rollout", over)}
-              openStages={[]}
-              onEditDetails={() => undefined}
-            />
-          </RecordShell>
+          <DealActions
+            deal={deal("d-1", "Fleet telematics rollout", over)}
+            openStages={[]}
+            onEditDetails={() => undefined}
+          />
           <ToastRegion />
         </ToastProvider>
       </LocaleProvider>

@@ -26,7 +26,7 @@ import (
 	"github.com/riverqueue/river"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/notices"
@@ -321,9 +321,9 @@ func TestAnApprovalNoticeCarriesItsSummaryPartsToTheBell(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	parts := &crmcontracts.ApprovalSummaryParts{
+	parts := &commonapi.ApprovalSummaryParts{
 		Sentence: "Correct the close date",
-		Fields:   []crmcontracts.ApprovalSummaryField{{Field: "basis", Value: "late, and still open"}},
+		Fields:   []commonapi.ApprovalSummaryField{{Field: "basis", Value: "late, and still open"}},
 	}
 	_, env := a.stage(a.proposerCtx(ids.Nil), t, approvals.StageInput{
 		Kind: deals.CloseDateCorrectionKind, ProposedChange: proposal, DiffHash: "h-" + a.deal.String(),

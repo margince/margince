@@ -8,7 +8,7 @@ import (
 	"slices"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -66,7 +66,7 @@ func TestALinkToARowThisRunSkippedFollowsTheBrokenLinkPolicy(t *testing.T) {
 		code   migration.ReasonCode
 	}{
 		"default skips the row":  {"", true, migration.ReasonLinkRowSkipped},
-		"drop keeps other links": {string(crmcontracts.ImportOnBrokenLinkDropLink), false, migration.ReasonLinkRowSkippedDropped},
+		"drop keeps other links": {string(importapi.ImportOnBrokenLinkDropLink), false, migration.ReasonLinkRowSkippedDropped},
 	}
 	for name, c := range cases {
 		links := newTestLinkResolver(t)

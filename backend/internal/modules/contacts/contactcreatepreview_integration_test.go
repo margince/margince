@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -82,7 +82,7 @@ func TestAnAgentsContactCreatePreviewsTheAcquisitionItsWriteRecords(t *testing.T
 	agent.Type, agent.ID, agent.OnBehalfOf = principal.PrincipalAgent, "agent:tools", human.UserID
 	in := CreateContactInput{
 		FullName: "Met At The Fair", Source: "manual",
-		Acquisition: Acquisition{StatedSource: string(crmcontracts.ContactStatedSourceMetInPerson)},
+		Acquisition: Acquisition{StatedSource: string(commonapi.ContactStatedSourceMetInPerson)},
 	}
 	preview, err := e.store.PreviewContactCreationForActor(ctx, in, agent)
 	if err != nil {

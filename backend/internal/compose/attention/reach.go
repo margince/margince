@@ -6,7 +6,7 @@ package attention
 import (
 	"sort"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 )
 
 // reachOf says, per source, how much of it this read actually looked at.
@@ -26,16 +26,16 @@ import (
 // Nothing here re-reads a store. Every figure comes from the rows already in
 // hand, because a count that costs a second query is a count that can disagree
 // with the page it describes.
-func reachOf(considered, shown []ranked, bounds map[crmcontracts.WorklistItemSource]bool) []crmcontracts.WorklistReach {
-	seen := map[crmcontracts.WorklistItemSource]*crmcontracts.WorklistReach{}
-	order := []crmcontracts.WorklistItemSource{}
-	at := func(source crmcontracts.WorklistItemSource) *crmcontracts.WorklistReach {
+func reachOf(considered, shown []ranked, bounds map[briefapi.WorklistItemSource]bool) []briefapi.WorklistReach {
+	seen := map[briefapi.WorklistItemSource]*briefapi.WorklistReach{}
+	order := []briefapi.WorklistItemSource{}
+	at := func(source briefapi.WorklistItemSource) *briefapi.WorklistReach {
 		if row, ok := seen[source]; ok {
 			return row
 		}
 		personal := answersForTheActorOnly(source)
-		row := &crmcontracts.WorklistReach{
-			Source: crmcontracts.WorklistReachSource(source), MoreAvailable: bounds[source],
+		row := &briefapi.WorklistReach{
+			Source: briefapi.WorklistReachSource(source), MoreAvailable: bounds[source],
 			Personal: &personal,
 		}
 		seen[source] = row
@@ -66,7 +66,7 @@ func reachOf(considered, shown []ranked, bounds map[crmcontracts.WorklistItemSou
 		}
 		at(source).Shown++
 	}
-	out := make([]crmcontracts.WorklistReach, 0, len(order))
+	out := make([]briefapi.WorklistReach, 0, len(order))
 	for _, source := range order {
 		out = append(out, *seen[source])
 	}
@@ -96,14 +96,14 @@ func reachOf(considered, shown []ranked, bounds map[crmcontracts.WorklistItemSou
 // it would answer "no tasks" on a page filtered to meetings, when the honest
 // answer is "tasks, not shown".
 func countsOf(
-	considered, shown []ranked, bounds map[crmcontracts.WorklistItemSource]bool,
-) []crmcontracts.WorklistCount {
-	seen := map[crmcontracts.WorklistItemCategory]*crmcontracts.WorklistCount{}
-	at := func(category crmcontracts.WorklistItemCategory) *crmcontracts.WorklistCount {
+	considered, shown []ranked, bounds map[briefapi.WorklistItemSource]bool,
+) []briefapi.WorklistCount {
+	seen := map[briefapi.WorklistItemCategory]*briefapi.WorklistCount{}
+	at := func(category briefapi.WorklistItemCategory) *briefapi.WorklistCount {
 		if row, ok := seen[category]; ok {
 			return row
 		}
-		row := &crmcontracts.WorklistCount{Category: crmcontracts.WorklistCountCategory(category)}
+		row := &briefapi.WorklistCount{Category: briefapi.WorklistCountCategory(category)}
 		seen[category] = row
 		return row
 	}
@@ -148,7 +148,7 @@ func countsOf(
 		}
 		at(row.item.Category).Shown++
 	}
-	out := make([]crmcontracts.WorklistCount, 0, len(seen))
+	out := make([]briefapi.WorklistCount, 0, len(seen))
 	for _, count := range seen {
 		out = append(out, *count)
 	}

@@ -14,7 +14,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/commsauthzwire"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
@@ -23,8 +24,8 @@ import (
 )
 
 // PreviewSendAuthorization implements POST /activities/{id}/send-email:preview.
-func (h Handlers) PreviewSendAuthorization(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.PreviewSendRequest
+func (h Handlers) PreviewSendAuthorization(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req activitiesapi.PreviewSendRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -40,7 +41,7 @@ func (h Handlers) PreviewSendAuthorization(w http.ResponseWriter, r *http.Reques
 
 // PreviewAccountSendAuthorization implements POST /emails:preview.
 func (h Handlers) PreviewAccountSendAuthorization(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.PreviewAccountSendRequest
+	var req activitiesapi.PreviewAccountSendRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -76,7 +77,7 @@ func (h Handlers) answerPreview(w http.ResponseWriter, r *http.Request, origin S
 // previewInputFrom decodes the claim through sendContextFrom, the same decoder
 // the real send uses, so a category this preview accepts is one the send
 // accepts and a controller-only category is refused identically.
-func previewInputFrom(to []openapi_types.Email, category, marketing, purpose *string, evidence *crmcontracts.CommunicationEvidence, countries *[]crmcontracts.RecipientCountry) (PreviewSendInput, error) {
+func previewInputFrom(to []openapi_types.Email, category, marketing, purpose *string, evidence *commonapi.CommunicationEvidence, countries *[]commonapi.RecipientCountry) (PreviewSendInput, error) {
 	claimed, err := sendContextFrom(category, marketing, nil, evidence)
 	if err != nil {
 		return PreviewSendInput{}, err
@@ -107,19 +108,19 @@ func previewInputFrom(to []openapi_types.Email, category, marketing, purpose *st
 // refusal is anybody's to lift. Both are answers this engine already holds, and
 // a surface that re-derived either would be a second implementation of a rule
 // that decides whether mail reaches a contact.
-func previewResponse(preview SendPreview) crmcontracts.SendAuthorizationPreview {
+func previewResponse(preview SendPreview) activitiesapi.SendAuthorizationPreview {
 	// In the order the review and the 409 rank refusals, so the first refused
 	// recipient is the one every surface explains.
 	set := preview.Decisions.RankedForSender()
-	out := crmcontracts.SendAuthorizationPreview{
+	out := activitiesapi.SendAuthorizationPreview{
 		Allowed:         set.Allowed(),
-		Recipients:      make([]crmcontracts.SendAuthorizationPreviewRecipient, 0, len(set.Decisions)),
+		Recipients:      make([]activitiesapi.SendAuthorizationPreviewRecipient, 0, len(set.Decisions)),
 		ContentFindings: wireContentFindings(preview.ContentFindings),
 	}
 	for _, d := range set.Decisions {
-		entry := crmcontracts.SendAuthorizationPreviewRecipient{
+		entry := activitiesapi.SendAuthorizationPreviewRecipient{
 			Address:    openapi_types.Email(d.Recipient.Email),
-			Verdict:    crmcontracts.SendAuthorizationPreviewRecipientVerdict(d.Verdict),
+			Verdict:    activitiesapi.SendAuthorizationPreviewRecipientVerdict(d.Verdict),
 			ReasonCode: d.ReasonCode,
 			Provision:  commsauthzwire.Provision(d.ProvisionFor(d.ReasonCode)),
 			Provisions: commsauthzwire.Provisions(d.ProvisionsFor(d.ReasonCode)),
@@ -128,26 +129,26 @@ func previewResponse(preview SendPreview) crmcontracts.SendAuthorizationPreview 
 			entry.FooterFindings = commsauthzwire.FooterFindings(d.Evidence.FooterFindings)
 		}
 		if preview.readableSubjects[previewSubject{kind: d.SubjectKind, id: d.SubjectID}] {
-			entry.EvidenceSubject = &crmcontracts.CommunicationEvidenceSubject{
+			entry.EvidenceSubject = &commonapi.CommunicationEvidenceSubject{
 				EntityId:   openapi_types.UUID(d.SubjectID),
-				EntityType: crmcontracts.CommunicationEvidenceSubjectEntityType(d.SubjectKind),
+				EntityType: commonapi.CommunicationEvidenceSubjectEntityType(d.SubjectKind),
 			}
 		}
 		if d.Resolved != "" {
-			resolved := crmcontracts.CommunicationContext(d.Resolved)
+			resolved := commonapi.CommunicationContext(d.Resolved)
 			entry.ResolvedCategory = &resolved
 		}
 		// The sender's own pick, beside the engine's reading. An unproven claim
 		// never reaches Resolved, so the composer reads this one to name the
 		// gap the sender can close, such as the deal a follow-up needs.
 		if d.Requested != "" {
-			requested := crmcontracts.CommunicationContext(d.Requested)
+			requested := commonapi.CommunicationContext(d.Requested)
 			entry.RequestedCategory = &requested
 		}
 		if len(d.SupportedAlternatives) > 0 {
-			alternatives := make([]crmcontracts.CommunicationContext, 0, len(d.SupportedAlternatives))
+			alternatives := make([]commonapi.CommunicationContext, 0, len(d.SupportedAlternatives))
 			for _, c := range d.SupportedAlternatives {
-				alternatives = append(alternatives, crmcontracts.CommunicationContext(c))
+				alternatives = append(alternatives, commonapi.CommunicationContext(c))
 			}
 			entry.SupportedAlternatives = &alternatives
 		}
@@ -172,7 +173,7 @@ func previewResponse(preview SendPreview) crmcontracts.SendAuthorizationPreview 
 			entry.Basis = &basis
 		}
 		if d.Mode != "" {
-			mode := crmcontracts.SendAuthorizationPreviewRecipientMode(d.Mode)
+			mode := activitiesapi.SendAuthorizationPreviewRecipientMode(d.Mode)
 			entry.Mode = &mode
 		}
 		// Whose decision this is, resolved HERE from the reason code rather than
@@ -180,7 +181,7 @@ func previewResponse(preview SendPreview) crmcontracts.SendAuthorizationPreview 
 		// liftability would hold a second copy of commsauthz.LevelForReason, and
 		// the copy that stopped matching would offer a rep a button that cannot
 		// lawfully be pressed — or hide one they are entitled to.
-		decidedBy := crmcontracts.SendAuthorizationPreviewRecipientDecidedBy(
+		decidedBy := activitiesapi.SendAuthorizationPreviewRecipientDecidedBy(
 			commsauthz.LevelForReason(d.ReasonCode))
 		entry.DecidedBy = &decidedBy
 
@@ -199,11 +200,11 @@ func previewResponse(preview SendPreview) crmcontracts.SendAuthorizationPreview 
 }
 
 // wireContentFindings renders the draft findings, empty rather than null.
-func wireContentFindings(findings []DraftContentFinding) *[]crmcontracts.DraftContentFinding {
-	out := make([]crmcontracts.DraftContentFinding, 0, len(findings))
+func wireContentFindings(findings []DraftContentFinding) *[]activitiesapi.DraftContentFinding {
+	out := make([]activitiesapi.DraftContentFinding, 0, len(findings))
 	for _, f := range findings {
-		wire := crmcontracts.DraftContentFinding{
-			Requirement: crmcontracts.DraftContentFindingRequirement(f.Requirement),
+		wire := activitiesapi.DraftContentFinding{
+			Requirement: activitiesapi.DraftContentFindingRequirement(f.Requirement),
 			Detail:      f.Detail,
 		}
 		if len(f.Words) > 0 {

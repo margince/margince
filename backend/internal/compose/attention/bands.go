@@ -17,7 +17,8 @@ package attention
 // whose level changes takes its heading with it.
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // The bands, in the order a page draws them.
@@ -60,7 +61,7 @@ var bandOrder = []string{bandNow, bandKeepMomentum, bandBuildPipeline, bandRevie
 // long way down. A crowded row leaves the immediate-work band but remains ahead
 // of hygiene. The two agreed-work labels can recur as their facts decide the
 // order.
-func bandOfRow(row ranked) string {
+func bandOfRow(row *ranked) string {
 	if row.pastRanking {
 		return bandMore
 	}
@@ -76,9 +77,9 @@ func bandOfRow(row ranked) string {
 		return bandNow
 	}
 	if row.crowded {
-		return crowdedBelow(bandOfItem(row.item))
+		return crowdedBelow(bandOfItem(&row.item))
 	}
-	return bandOfItem(row.item)
+	return bandOfItem(&row.item)
 }
 
 // crowdedBelow is where a crowded row sits: out of the immediate-work band and
@@ -104,10 +105,7 @@ func crowdedBelow(band string) string {
 }
 
 // bandOfItem is the band a row's own facts put it in, before crowding.
-func bandOfItem(item crmcontracts.WorklistItem) string {
-	if item.Level <= levelWaiting {
-		return bandNow
-	}
+func bandOfItem(item *briefapi.WorklistItem) string {
 	if item.Level <= levelMaterialRisk {
 		// A promise the product is breaking, and revenue worth interrupting
 		// for. Both are today's work by the level's own definition.
@@ -132,7 +130,7 @@ func bandOfItem(item crmcontracts.WorklistItem) string {
 		// pair or a broken pipe is review work whatever rank it carries.
 		return bandReview
 	}
-	if buildsPipeline(item) {
+	if buildsPipeline(*item) {
 		return bandBuildPipeline
 	}
 	return bandKeepMomentum
@@ -140,7 +138,7 @@ func bandOfItem(item crmcontracts.WorklistItem) string {
 
 // categoryDecisions is the cut a row asking for judgement lands in.
 // categorySystem is already spelled in batches.go and is reused.
-const categoryDecisions = crmcontracts.WorklistItemCategory("decisions")
+const categoryDecisions = briefapi.WorklistItemCategory("decisions")
 
 // buildsPipeline reports whether a row's work CREATES pipeline rather than
 // protecting what exists.
@@ -149,31 +147,31 @@ const categoryDecisions = crmcontracts.WorklistItemCategory("decisions")
 // follow-up are both agreed work, and a rep choosing what to do next wants them
 // apart. Read off the record the row is about, because that is what says
 // whether there is a deal yet.
-func buildsPipeline(item crmcontracts.WorklistItem) bool {
+func buildsPipeline(item briefapi.WorklistItem) bool {
 	return item.Subject != nil && item.Subject.Type == subjectLead
 }
 
 // subjectLead is the subject kind a row filed under a lead carries. Tasks reach
 // it through primaryLink, which ranks a lead first: a task raised for a lead is
 // ABOUT that lead even when the row also names the company it came from.
-const subjectLead = crmcontracts.AttentionSubjectType("lead")
+const subjectLead = commonapi.AttentionSubjectType("lead")
 
 // bandsOf summarizes the headings for one page.
 //
 // Every band, in draw order, even where the page has no rows under it: a reader
 // whose Now band is empty is being told something, and a client that inferred
 // the headings from the rows it received could not say it.
-func bandsOf(items []crmcontracts.WorklistItem) []crmcontracts.WorklistBand {
+func bandsOf(items []briefapi.WorklistItem) []briefapi.WorklistBand {
 	shown := map[string]int{}
 	for _, item := range items {
 		if item.Band != nil {
 			shown[string(*item.Band)]++
 		}
 	}
-	out := make([]crmcontracts.WorklistBand, 0, len(bandOrder))
+	out := make([]briefapi.WorklistBand, 0, len(bandOrder))
 	for _, band := range bandOrder {
-		out = append(out, crmcontracts.WorklistBand{
-			Band:  crmcontracts.WorklistBandBand(band),
+		out = append(out, briefapi.WorklistBand{
+			Band:  briefapi.WorklistBandBand(band),
 			Shown: shown[band],
 		})
 	}

@@ -6,7 +6,7 @@ package activities
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 )
 
 func TestInvitationAppointmentDropsTheLocationOfAVideoCall(t *testing.T) {
@@ -27,8 +27,8 @@ func TestInvitationAppointmentDropsTheLocationOfAVideoCall(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			profile := crmcontracts.SchedulingProfile{VideoCall: tc.profile, Location: loc}
-			appt := invitationAppointment(profile, crmcontracts.MeetingInvitationRequest{Location: loc, VideoCall: tc.requested})
+			profile := activitiesapi.SchedulingProfile{VideoCall: tc.profile, Location: loc}
+			appt := invitationAppointment(profile, activitiesapi.MeetingInvitationRequest{Location: loc, VideoCall: tc.requested})
 			if appt.VideoCall != tc.wantVideo {
 				t.Errorf("VideoCall = %v, want %v", appt.VideoCall, tc.wantVideo)
 			}

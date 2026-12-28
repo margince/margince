@@ -2,31 +2,41 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { rowHref } from "../../lib/worklistcopy";
+import { WorkGroup } from "../../design-system/workrow";
 import { meFixture } from "../../testing/mefixture";
 import {
   installFetchStub,
   jsonResponse,
+  meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
-import { BusinessReplyLine } from "./worklist.businessreply";
+import { WorklistRow } from "./worklist.row";
 
 const meta = {
   title: "Records/Worklist/Business reply",
-  component: BusinessReplyLine,
+  component: WorklistRow,
   decorators: [
     (Story) => (
       <StoryProviders>
-        <Story />
+        <div className="worklist">
+          <WorkGroup heading="Now">
+            <Story />
+          </WorkGroup>
+        </div>
       </StoryProviders>
     ),
   ],
-} satisfies Meta<typeof BusinessReplyLine>;
+} satisfies Meta<typeof WorklistRow>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const LatestCustomerMessage: Story = {
+  render: (args) => {
+    installFetchStub({ "GET /me": meRoute({}) });
+    return <WorklistRow {...args} />;
+  },
   args: {
+    owner: "",
     item: {
       occurred_precision: "instant",
       source: "task",
@@ -49,11 +59,11 @@ export const LatestCustomerMessage: Story = {
       },
     },
   },
-  render: ({ item }) => <BusinessReplyLine item={item} href={rowHref(item)} />,
 };
 
 export const TelegramReplyWindowClosed: Story = {
   args: {
+    owner: "",
     item: {
       ...LatestCustomerMessage.args.item,
       business_reply: {
@@ -67,11 +77,11 @@ export const TelegramReplyWindowClosed: Story = {
     },
   },
   // The refused Reply shows only to a reader who may write an activity.
-  render: ({ item }) => {
+  render: (args) => {
     installFetchStub({
       "GET /me": () =>
         jsonResponse(meFixture({ allow: { activity: ["read", "create"] } })),
     });
-    return <BusinessReplyLine item={item} href={rowHref(item)} />;
+    return <WorklistRow {...args} />;
   },
 };

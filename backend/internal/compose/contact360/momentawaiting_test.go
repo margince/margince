@@ -9,7 +9,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -17,15 +18,15 @@ import (
 // Our last mail says we will wait for them, and our reminder to chase them is
 // open. The record waits on them.
 func TestWeWroteLastAndWaitReadsAsAwaitingTheirReply(t *testing.T) {
-	page := &crmcontracts.Contact360{
+	page := &contactsapi.Contact360{
 		LastOutboundAt: new(at(2)), LastInboundAt: new(at(6)), LastLiveInboundAt: new(at(6)),
-		NextSteps: timelineOf(crmcontracts.Activity{
+		NextSteps: timelineOf(commonapi.Activity{
 			Id: openapi_types.UUID(ids.NewV7()), Kind: "task",
 			Subject: new("Follow up if they have not answered"), OccurredAt: at(1), DueAt: new(ahead(72)),
 		}),
 	}
 	got := momentCopyFor("en").deriveMoment(readerCtx(), now, page)
-	if got.Rule != crmcontracts.ContactMomentRuleAwaitingReply {
+	if got.Rule != commonapi.ContactMomentRuleAwaitingReply {
 		t.Fatalf("rule = %q, want awaiting_reply", got.Rule)
 	}
 	if len(got.Evidence) != 1 || got.Evidence[0].ObservedAt == nil || !got.Evidence[0].ObservedAt.Equal(at(2)) {
@@ -42,8 +43,8 @@ func TestAMeetingTheContactAcceptedEndsTheWaitAndTheSilence(t *testing.T) {
 	said := momentCopyFor("en")
 	said.lastMailAwaitsNothing = true
 	for _, days := range []int{2, goneQuietAfterDays + 3} {
-		page := &crmcontracts.Contact360{LastOutboundAt: new(at(days))}
-		if got := said.deriveMoment(readerCtx(), now, page).Rule; got != crmcontracts.ContactMomentRuleNothingNeeded {
+		page := &contactsapi.Contact360{LastOutboundAt: new(at(days))}
+		if got := said.deriveMoment(readerCtx(), now, page).Rule; got != commonapi.ContactMomentRuleNothingNeeded {
 			t.Errorf("our mail %d days old, answered by a meeting: rule = %q, want nothing_needed", days, got)
 		}
 	}
@@ -51,66 +52,66 @@ func TestAMeetingTheContactAcceptedEndsTheWaitAndTheSilence(t *testing.T) {
 
 func TestTheWaitDoesNotHideWhatWeOweOrTheirAnswer(t *testing.T) {
 	cases := map[string]struct {
-		page *crmcontracts.Contact360
-		want crmcontracts.ContactMomentRule
+		page *contactsapi.Contact360
+		want commonapi.ContactMomentRule
 	}{
 		"a promise in our latest mail is ours to keep": {
-			page: &crmcontracts.Contact360{
+			page: &contactsapi.Contact360{
 				LastOutboundAt: new(at(2)),
-				Claims:         &[]crmcontracts.ConversationClaim{ourClaim(at(2), new(ahead(48)))},
+				Claims:         &[]contactsapi.ConversationClaim{ourClaim(at(2), new(ahead(48)))},
 			},
-			want: crmcontracts.ContactMomentRuleOpenPromise,
+			want: commonapi.ContactMomentRuleOpenPromise,
 		},
 		"an unrelated mail of ours leaves an older promise owed": {
-			page: &crmcontracts.Contact360{
+			page: &contactsapi.Contact360{
 				LastOutboundAt: new(at(2)),
-				Claims:         &[]crmcontracts.ConversationClaim{ourClaim(at(10), new(ahead(240)))},
+				Claims:         &[]contactsapi.ConversationClaim{ourClaim(at(10), new(ahead(240)))},
 			},
-			want: crmcontracts.ContactMomentRuleOpenPromise,
+			want: commonapi.ContactMomentRuleOpenPromise,
 		},
 		"a task written for a commitment is owed": {
-			page: &crmcontracts.Contact360{
+			page: &contactsapi.Contact360{
 				LastOutboundAt: new(at(2)),
-				NextSteps: timelineOf(crmcontracts.Activity{
+				NextSteps: timelineOf(commonapi.Activity{
 					Id: openapi_types.UUID(ids.NewV7()), Kind: "task", Subject: new("Send the listing details"),
 					OccurredAt: at(3), DueAt: new(ahead(72)), SourceSystem: new(activities.CommitmentTaskSource),
 				}),
 			},
-			want: crmcontracts.ContactMomentRuleOpenPromise,
+			want: commonapi.ContactMomentRuleOpenPromise,
 		},
 		"a promise past its date still wins": {
-			page: &crmcontracts.Contact360{
+			page: &contactsapi.Contact360{
 				LastOutboundAt: new(at(2)),
-				Claims:         &[]crmcontracts.ConversationClaim{ourClaim(at(10), new(at(3)))},
+				Claims:         &[]contactsapi.ConversationClaim{ourClaim(at(10), new(at(3)))},
 			},
-			want: crmcontracts.ContactMomentRuleOverduePromise,
+			want: commonapi.ContactMomentRuleOverduePromise,
 		},
 		"they answered after our mail": {
-			page: &crmcontracts.Contact360{
+			page: &contactsapi.Contact360{
 				LastOutboundAt: new(at(3)), LastInboundAt: new(at(1)), LastLiveInboundAt: new(at(1)),
-				Claims: &[]crmcontracts.ConversationClaim{ourClaim(at(10), new(ahead(48)))},
+				Claims: &[]contactsapi.ConversationClaim{ourClaim(at(10), new(ahead(48)))},
 			},
-			want: crmcontracts.ContactMomentRuleOpenPromise,
+			want: commonapi.ContactMomentRuleOpenPromise,
 		},
 		"the last day before the rule still waits": {
-			page: &crmcontracts.Contact360{LastOutboundAt: new(at(goneQuietAfterDays - 1))},
-			want: crmcontracts.ContactMomentRuleAwaitingReply,
+			page: &contactsapi.Contact360{LastOutboundAt: new(at(goneQuietAfterDays - 1))},
+			want: commonapi.ContactMomentRuleAwaitingReply,
 		},
 		"a wait past the rule is a silence": {
-			page: &crmcontracts.Contact360{LastOutboundAt: new(at(goneQuietAfterDays))},
-			want: crmcontracts.ContactMomentRuleGoneQuiet,
+			page: &contactsapi.Contact360{LastOutboundAt: new(at(goneQuietAfterDays))},
+			want: commonapi.ContactMomentRuleGoneQuiet,
 		},
 		"our mail as the newest exchange is still a silence": {
-			page: &crmcontracts.Contact360{LastOutboundAt: new(at(goneQuietAfterDays)), LastContactAt: new(at(goneQuietAfterDays))},
-			want: crmcontracts.ContactMomentRuleGoneQuiet,
+			page: &contactsapi.Contact360{LastOutboundAt: new(at(goneQuietAfterDays)), LastContactAt: new(at(goneQuietAfterDays))},
+			want: commonapi.ContactMomentRuleGoneQuiet,
 		},
 		"a meeting held after our mail is no silence": {
-			page: &crmcontracts.Contact360{LastOutboundAt: new(at(goneQuietAfterDays + 1)), LastContactAt: new(at(1))},
-			want: crmcontracts.ContactMomentRuleNothingNeeded,
+			page: &contactsapi.Contact360{LastOutboundAt: new(at(goneQuietAfterDays + 1)), LastContactAt: new(at(1))},
+			want: commonapi.ContactMomentRuleNothingNeeded,
 		},
 		"a meeting held after our mail ends the wait": {
-			page: &crmcontracts.Contact360{LastOutboundAt: new(at(3)), LastContactAt: new(at(1))},
-			want: crmcontracts.ContactMomentRuleNothingNeeded,
+			page: &contactsapi.Contact360{LastOutboundAt: new(at(3)), LastContactAt: new(at(1))},
+			want: commonapi.ContactMomentRuleNothingNeeded,
 		},
 	}
 	for name, tc := range cases {
@@ -122,10 +123,10 @@ func TestTheWaitDoesNotHideWhatWeOweOrTheirAnswer(t *testing.T) {
 	}
 }
 
-func ourClaim(said time.Time, due *time.Time) crmcontracts.ConversationClaim {
-	return crmcontracts.ConversationClaim{
-		Id: openapi_types.UUID(ids.NewV7()), Kind: crmcontracts.ConversationClaimKindCommitmentOurs,
-		Status: crmcontracts.ConversationClaimStatusOpen, Body: "Send the revised dispatch quote",
+func ourClaim(said time.Time, due *time.Time) contactsapi.ConversationClaim {
+	return contactsapi.ConversationClaim{
+		Id: openapi_types.UUID(ids.NewV7()), Kind: contactsapi.ConversationClaimKindCommitmentOurs,
+		Status: contactsapi.ConversationClaimStatusOpen, Body: "Send the revised dispatch quote",
 		SourceQuote: "We will send the revised quote.", SourceActivityId: openapi_types.UUID(ids.NewV7()),
 		OccurredAt: &said, DueAt: due,
 	}
@@ -134,15 +135,15 @@ func ourClaim(said time.Time, due *time.Time) crmcontracts.ConversationClaim {
 // Their mail and ours at one stored instant. A day on either side makes ours
 // the answer and the wait theirs. Two instants leave the move ours.
 func TestATieWaitsOnThemOnlyForADayEntry(t *testing.T) {
-	day, instant := crmcontracts.OccurredPrecisionOccurredPrecisionDay, crmcontracts.OccurredPrecisionOccurredPrecisionInstant
-	for precision, awaiting := range map[crmcontracts.OccurredPrecision]bool{day: true, instant: false} {
-		page := &crmcontracts.Contact360{
+	day, instant := commonapi.OccurredPrecisionOccurredPrecisionDay, commonapi.OccurredPrecisionOccurredPrecisionInstant
+	for precision, awaiting := range map[commonapi.OccurredPrecision]bool{day: true, instant: false} {
+		page := &contactsapi.Contact360{
 			LastOutboundAt: new(at(2)), LastOutboundPrecision: new(precision),
 			LastInboundAt: new(at(2)), LastInboundPrecision: new(precision),
 			LastLiveInboundAt: new(at(2)), LastLiveInboundPrecision: new(precision),
 		}
 		got := momentCopyFor("en").deriveMoment(readerCtx(), now, page)
-		if (got.Rule == crmcontracts.ContactMomentRuleAwaitingReply) != awaiting {
+		if (got.Rule == commonapi.ContactMomentRuleAwaitingReply) != awaiting {
 			t.Errorf("%s tie: rule = %q, want awaiting_reply = %v", precision, got.Rule, awaiting)
 		}
 	}

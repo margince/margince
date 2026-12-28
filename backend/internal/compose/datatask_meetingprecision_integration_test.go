@@ -17,7 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -156,7 +156,7 @@ func TestThePrecisionTaskProvesOnlyStartsTheNoonRepairRestored(t *testing.T) {
 		t.Errorf("a second run guessed %v for the noon meeting", got)
 	}
 
-	noShow := string(crmcontracts.ActivityMeetingStatusNoShow)
+	noShow := string(commonapi.ActivityMeetingStatusNoShow)
 	f.move(e.Admin(), damaged, bookedAtMorning, &noShow)
 	if got := f.precisions(damaged); !slices.Equal(got, []string{"unknown", "instant", "instant"}) {
 		t.Errorf("after a later edit the precisions are %v, want the new transition to record its own", got)
@@ -182,7 +182,7 @@ func TestThePrecisionTaskLeavesALaterDayEditOnTheRestoredInstantUnknown(t *testi
 		t.Fatalf("the repair restored %s, want the 12:00 UTC start", got)
 	}
 
-	day, noShow := activities.PrecisionDay, string(crmcontracts.ActivityMeetingStatusNoShow)
+	day, noShow := activities.PrecisionDay, string(commonapi.ActivityMeetingStatusNoShow)
 	if _, err := e.Activities.UpdateActivity(e.Admin(), meeting, activities.UpdateActivityInput{
 		OccurredAt: &afternoon, OccurredPrecision: &day, MeetingStatus: &noShow,
 	}); err != nil {

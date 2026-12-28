@@ -214,7 +214,7 @@ func scoreLeads(
 	if err != nil {
 		return nil, err
 	}
-	scope = orUnbounded(scope)
+	scope = "(" + orUnbounded(scope) + ") AND NOT " + auth.LeadIsColleagueTestSQL("l")
 	// Activities carry no owner, so their visibility comes from the records
 	// they link to and the audience the writer set — never hand-rolled.
 	meetingScope, err := auth.ActivityContentClause(ctx, "m", arg)
@@ -297,7 +297,7 @@ func hasLeads(ctx context.Context, tx pgx.Tx, userID ids.UUID, by time.Time) (bo
 	if err != nil {
 		return false, err
 	}
-	scope = orUnbounded(scope)
+	scope = "(" + orUnbounded(scope) + ") AND NOT " + auth.LeadIsColleagueTestSQL("l")
 	var present bool
 	err = tx.QueryRow(ctx, fmt.Sprintf(
 		`SELECT EXISTS (SELECT 1 FROM lead l

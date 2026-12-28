@@ -8,6 +8,8 @@ import { OverflowMenu } from "../../design-system/overflowmenu";
 import { en } from "../../i18n/en";
 import { StoryProviders } from "../../testing/story-utils";
 import { CustomFieldChoices } from "./customfields.choices";
+import { OptionRows } from "./customfields.optionrows";
+import "./customfields.css";
 
 // The row that edits a choice field's options, drawn as the field table's menu
 // draws it.
@@ -63,4 +65,20 @@ export const InTheFieldMenu: Story = {
       name: en["cf.choices.edit"],
     });
   },
+};
+
+/** Two rows with the same choice: every row is marked, and the reason shows once. */
+export const RepeatedChoice: Story = {
+  render: () => (
+    <OptionRows
+      options={["Direct", "Reseller", "Direct"]}
+      onChange={() => {}}
+      aside={(option) => (
+        <span className="t-caption">
+          {option === "Reseller" ? "4 deals" : "11 deals"}
+        </span>
+      )}
+      error="Each choice must be different."
+    />
+  ),
 };

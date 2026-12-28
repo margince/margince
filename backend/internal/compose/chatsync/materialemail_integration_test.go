@@ -20,7 +20,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/dispact"
@@ -607,7 +608,7 @@ func TestTheOlderDispactPathLeavesEmailToHistoryInImportantChanges(t *testing.T)
 	}
 }
 
-func previewDelivery(t *testing.T, e *flushEnv, lane *materialModel, server *httptest.Server) crmcontracts.ChannelDeliveryPreview {
+func previewDelivery(t *testing.T, e *flushEnv, lane *materialModel, server *httptest.Server) connectorsapi.ChannelDeliveryPreview {
 	t.Helper()
 	base, err := url.Parse(server.URL)
 	if err != nil {
@@ -922,7 +923,7 @@ func (r *materialRig) erase(t *testing.T, email ids.UUID) {
 	r.e.exec(t, `UPDATE activity SET restricted_at = now(), archived_at = now(), restricted_reason = 'erasure request',
 		restricted_until = now() + interval '1 year', retention_class = 'commercial_correspondence', retention_class_at = now()
 		WHERE id = $1`, email)
-	restricted := crmcontracts.PublicEventRetentionRestricted{}
+	restricted := eventsapi.PublicEventRetentionRestricted{}
 	r.e.handle(t, restricted.EventType(), restricted.EntityType(), email, `{"action":"restrict"}`)
 }
 

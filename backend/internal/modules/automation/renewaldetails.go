@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	automationsapi "github.com/margince/margince/backend/internal/contracts/automations"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/fieldcatalog"
@@ -35,9 +35,9 @@ func (def previewDef) renewalDetails(ctx context.Context, tx pgx.Tx, result *Aut
 	if err != nil {
 		return err
 	}
-	details := &crmcontracts.AutomationRenewalPreview{
+	details := &automationsapi.AutomationRenewalPreview{
 		MissingDates: missing, RecursYearly: w.recurring,
-		Samples: []crmcontracts.AutomationRenewalPreviewSample{},
+		Samples: []automationsapi.AutomationRenewalPreviewSample{},
 	}
 	if len(result.Sample) == 0 {
 		result.Renewal = details
@@ -62,7 +62,7 @@ func (def previewDef) renewalDetails(ctx context.Context, tx pgx.Tx, result *Aut
 		if w.recurring {
 			occurrence = fieldcatalog.ProjectAnnualOccurrence(occurrence.Month(), occurrence.Day(), w.from, w.to)
 		}
-		details.Samples = append(details.Samples, crmcontracts.AutomationRenewalPreviewSample{
+		details.Samples = append(details.Samples, automationsapi.AutomationRenewalPreviewSample{
 			EntityId: openapi_types.UUID(id), OccurrenceDate: openapi_types.Date{Time: occurrence},
 			ReminderDate: openapi_types.Date{Time: occurrence.AddDate(0, 0, -w.daysBefore)},
 		})

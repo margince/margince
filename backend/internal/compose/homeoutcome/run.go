@@ -16,7 +16,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/calloutcome"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -33,21 +34,21 @@ type outcomeRun struct {
 	now   time.Time
 	hours calloutcome.Hours
 
-	deal *crmcontracts.Deal
-	lead *crmcontracts.Lead
+	deal *commonapi.Deal
+	lead *commonapi.Lead
 	// task is the row's current open task, nil when the row has none.
-	task *crmcontracts.Activity
+	task *commonapi.Activity
 	// taskContact is the contact the task named before the outcome.
 	taskContact *ids.UUID
 
 	plan    callPlan
 	next    calloutcome.Next
 	receipt storedReceipt
-	result  crmcontracts.CallOutcomeResult
+	result  briefapi.CallOutcomeResult
 }
 
-func (r *outcomeRun) record(ctx context.Context) (crmcontracts.CallOutcomeResult, error) {
-	r.receipt = storedReceipt{Actor: r.user.String(), Item: r.in.item, Outcome: crmcontracts.CallOutcomeReceiptOutcome(r.in.outcome)}
+func (r *outcomeRun) record(ctx context.Context) (briefapi.CallOutcomeResult, error) {
+	r.receipt = storedReceipt{Actor: r.user.String(), Item: r.in.item, Outcome: briefapi.CallOutcomeReceiptOutcome(r.in.outcome)}
 	if err := r.loadItem(ctx); err != nil {
 		return r.result, err
 	}
@@ -62,7 +63,7 @@ func (r *outcomeRun) record(ctx context.Context) (crmcontracts.CallOutcomeResult
 	if err := r.makePlan(ctx); err != nil {
 		return r.result, err
 	}
-	if r.result.Status == crmcontracts.CallOutcomeResultStatusConfirmationNeeded {
+	if r.result.Status == briefapi.CallOutcomeResultStatusConfirmationNeeded {
 		return r.finish(ctx)
 	}
 	if err := r.writeTask(ctx); err != nil {
@@ -71,7 +72,7 @@ func (r *outcomeRun) record(ctx context.Context) (crmcontracts.CallOutcomeResult
 	if err := r.changeAndLog(ctx); err != nil {
 		return r.result, err
 	}
-	r.result.Status = crmcontracts.CallOutcomeResultStatusRecorded
+	r.result.Status = briefapi.CallOutcomeResultStatusRecorded
 	return r.finish(ctx)
 }
 
@@ -116,12 +117,12 @@ func (r *outcomeRun) meetReplyDeadline(ctx context.Context) error {
 
 func (r *outcomeRun) loadItem(ctx context.Context) error {
 	id := ids.UUID(r.in.item.Id)
-	if r.in.item.Kind == crmcontracts.CallOutcomeItemKindDeal {
+	if r.in.item.Kind == briefapi.CallOutcomeItemKindDeal {
 		deal, err := r.o.deals.GetDeal(ctx, ids.From[ids.DealKind](id), storekit.LiveOnly)
 		if err != nil {
 			return r.o.archivedOrNot(ctx, "deal", id, err)
 		}
-		if deal.Status != crmcontracts.DealStatusOpen {
+		if deal.Status != commonapi.DealStatusOpen {
 			return httperr.Validation("item.id", "item_closed", "this deal is closed")
 		}
 		r.deal = &deal
@@ -226,7 +227,7 @@ func (r *outcomeRun) loadTask(ctx context.Context, current ids.UUID, isOwner boo
 		return apperrors.ErrPermissionDenied
 	}
 	r.task = &task
-	r.taskContact = firstLinked(task, string(crmcontracts.ActivityLinkEntityTypeContact))
+	r.taskContact = firstLinked(task, string(commonapi.ActivityLinkEntityTypeContact))
 	return nil
 }
 
@@ -308,7 +309,7 @@ func (r *outcomeRun) admitContact(ctx context.Context) error {
 	return nil
 }
 
-func firstLinked(a crmcontracts.Activity, entityType string) *ids.UUID {
+func firstLinked(a commonapi.Activity, entityType string) *ids.UUID {
 	if a.Links == nil {
 		return nil
 	}

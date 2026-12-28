@@ -41,7 +41,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -205,12 +205,12 @@ func refuseUndraftableDeal(f offerDraftFixture) error {
 // catalogue read returns, minting each id the way the products table already
 // carries one, and keys them for the ladder's lookup — the same rows, reached
 // the two ways the drafting path reaches them.
-func mintOfferDraftCatalog(entries []offerDraftProduct) ([]crmcontracts.Product, offerDraftRateCard) {
-	catalog := make([]crmcontracts.Product, 0, len(entries))
+func mintOfferDraftCatalog(entries []offerDraftProduct) ([]offersapi.Product, offerDraftRateCard) {
+	catalog := make([]offersapi.Product, 0, len(entries))
 	card := make(offerDraftRateCard, len(entries))
 	for _, entry := range entries {
 		id := ids.New[ids.ProductKind]()
-		product := crmcontracts.Product{
+		product := offersapi.Product{
 			Id:             openapi_types.UUID(id.UUID),
 			Name:           entry.Name,
 			UnitPriceMinor: entry.UnitPriceMinor,
@@ -227,7 +227,7 @@ func mintOfferDraftCatalog(entries []offerDraftProduct) ([]crmcontracts.Product,
 // catalogue read returned. Anything else is not found, which is what the store
 // answers for a product id a model invented — and the ladder's answer to an
 // invented id is exactly what this case exists to certify.
-type offerDraftRateCard map[ids.ProductID]crmcontracts.Product
+type offerDraftRateCard map[ids.ProductID]offersapi.Product
 
 // GetProduct ignores the archived filter because this rate card holds only the
 // live products the catalogue read returns, so LiveOnly and IncludeArchived are
@@ -248,10 +248,10 @@ func (r offerDraftRateCard) ProductNamesIn(
 
 func (r offerDraftRateCard) GetProduct(
 	_ context.Context, id ids.ProductID, _ storekit.ArchivedFilter,
-) (crmcontracts.Product, error) {
+) (offersapi.Product, error) {
 	product, live := r[id]
 	if !live {
-		return crmcontracts.Product{}, fmt.Errorf("no product %s: %w", id, apperrors.ErrNotFound)
+		return offersapi.Product{}, fmt.Errorf("no product %s: %w", id, apperrors.ErrNotFound)
 	}
 	return product, nil
 }
@@ -261,7 +261,7 @@ func (r offerDraftRateCard) GetProduct(
 type offerDraftCase struct {
 	drafter     offerDrafter
 	dealContext []dealContextItem
-	catalog     []crmcontracts.Product
+	catalog     []offersapi.Product
 	currency    string
 	expected    map[string]offerDraftExpectedLine
 }

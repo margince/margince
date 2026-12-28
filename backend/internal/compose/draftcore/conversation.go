@@ -9,7 +9,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/specifics"
@@ -24,7 +24,7 @@ const TurnTextRunes = 800
 // Turn is one exchange of the conversation as a drafting prompt reads it.
 type Turn struct {
 	ID   string
-	Kind crmcontracts.ActivityKind
+	Kind commonapi.ActivityKind
 	// Ours and SideKnown are activities.WroteItOurSide for the row: who wrote
 	// it, never which way it travelled.
 	Ours, SideKnown bool
@@ -82,7 +82,7 @@ func (t Turn) OurWord() bool {
 // FromThem says the other side wrote this activity: the row's voice where it
 // names a side, and the transport where it does not. A row neither answers is
 // not theirs, so a draft that cannot tell treats it as context.
-func FromThem(activity crmcontracts.Activity) bool {
+func FromThem(activity commonapi.Activity) bool {
 	ours, known := activities.WroteItOurSide(activity)
 	return known && !ours
 }
@@ -95,7 +95,7 @@ func FromThem(activity crmcontracts.Activity) bool {
 // It is the anchor itself. It is a note or meeting that records no contact
 // (see IsLoggedTouch). Our own sent mail keeps its text, so a follow-up knows
 // what we already asked.
-func Conversation(rows []crmcontracts.Activity, anchor *crmcontracts.Activity, now time.Time, zone *time.Location, limit int) []Turn {
+func Conversation(rows []commonapi.Activity, anchor *commonapi.Activity, now time.Time, zone *time.Location, limit int) []Turn {
 	var turns []Turn
 	for _, activity := range rows {
 		if len(turns) == limit {
@@ -104,7 +104,7 @@ func Conversation(rows []crmcontracts.Activity, anchor *crmcontracts.Activity, n
 		if anchor != nil && activity.Id == anchor.Id {
 			continue
 		}
-		if activity.ContentState != nil && *activity.ContentState == crmcontracts.ActivityContentStateWithheld {
+		if activity.ContentState != nil && *activity.ContentState == commonapi.ActivityContentStateWithheld {
 			continue
 		}
 		logged := IsLoggedKind(activity.Kind)
@@ -122,7 +122,7 @@ func Conversation(rows []crmcontracts.Activity, anchor *crmcontracts.Activity, n
 		if activity.Subject != nil {
 			turn.Subject = *activity.Subject
 		}
-		if record := activities.MeetingRecordBody(activity); record != nil && (logged || activity.Kind == crmcontracts.ActivityKindEmail) {
+		if record := activities.MeetingRecordBody(activity); record != nil && (logged || activity.Kind == commonapi.ActivityKindEmail) {
 			turn.Text = TurnText(*record)
 		}
 		turns = append(turns, turn)

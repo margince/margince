@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Plus } from "lucide-react";
 import type { ReactNode } from "react";
 import {
   useJustInStep,
@@ -26,6 +25,7 @@ import {
   type FocusStep,
   withDoors,
 } from "../../design-system/focuscard";
+import { Plus } from "../../design-system/icons";
 import { ProvenanceTag } from "../../design-system/provenance";
 import { useRecordTimeline } from "../../design-system/recordtimeline";
 import { StandingCitations } from "../../design-system/standingcitations";
@@ -133,7 +133,8 @@ export function ProjectFocusCard({
           key: "rate",
           kind: "task",
           title: t("project.focus.rate"),
-          sub: t("project.standing.unassessed"),
+          says: "suggestion",
+          why: t("project.standing.unassessed"),
           action: (
             <Button reasonId={refusedReasonId} onClick={onRate}>
               {t("project.focus.rateVerb")}
@@ -146,7 +147,11 @@ export function ProjectFocusCard({
   );
   return (
     <FocusCard
-      status={{ ...focus.status, driver: line.verdict.sentence }}
+      status={{
+        ...focus.status,
+        driver: line.verdict.sentence,
+        typed: line.sources ? undefined : focus.status.typed,
+      }}
       modelSources={
         line.sources?.by === "model" ? line.sources.count : undefined
       }

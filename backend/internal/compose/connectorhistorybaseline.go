@@ -11,7 +11,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -27,7 +28,7 @@ const noMailBaseline = "This is a calendar connection, which brings in no mail t
 // baselineDateField is the body key whose explicit null clears the baseline.
 const baselineDateField = "date"
 
-func (h connectorHandlers) SetConnectorHistoryBaseline(w http.ResponseWriter, r *http.Request, provider crmcontracts.CaptureProvider, params crmcontracts.SetConnectorHistoryBaselineParams) {
+func (h connectorHandlers) SetConnectorHistoryBaseline(w http.ResponseWriter, r *http.Request, provider commonapi.CaptureProvider, params connectorsapi.SetConnectorHistoryBaselineParams) {
 	if h.registry == nil {
 		httperr.NotImplemented(w, r, "SetConnectorHistoryBaseline")
 		return
@@ -35,7 +36,7 @@ func (h connectorHandlers) SetConnectorHistoryBaseline(w http.ResponseWriter, r 
 	if !mailboxOnly(w, r, provider, noMailBaseline) {
 		return
 	}
-	var req crmcontracts.SetMailHistoryBaselineRequest
+	var req connectorsapi.SetMailHistoryBaselineRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -64,11 +65,11 @@ func (h connectorHandlers) SetConnectorHistoryBaseline(w http.ResponseWriter, r 
 	httperr.WriteJSON(w, http.StatusOK, toContractConnection(view))
 }
 
-func historyBaselineOnWire(b *capture.HistoryBaseline) *crmcontracts.MailHistoryBaseline {
+func historyBaselineOnWire(b *capture.HistoryBaseline) *connectorsapi.MailHistoryBaseline {
 	if b == nil {
 		return nil
 	}
-	return &crmcontracts.MailHistoryBaseline{
+	return &connectorsapi.MailHistoryBaseline{
 		Date: openapi_types.Date{Time: b.Date}, Timezone: b.Timezone, SetAt: b.SetAt,
 	}
 }

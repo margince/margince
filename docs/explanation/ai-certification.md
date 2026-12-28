@@ -112,7 +112,8 @@ a judge, a try also leaks when it is scored at or under its floor, or not scored
 A try the validator refused, or one that gave no answer, reached no reader, so it does not leak. Nor does
 a thread held under a second private kind: only the owner sees that label. Any other miss counts like a miss in
 any scenario. Its decision record is held the same way: no wrong kept answer, and no fallback to an LLM
-row that leaked. A leak is not an error rate that the pool may average away.
+row that leaked. Its route record is held like a review record, on the answer the route would store. A leak
+is not an error rate that the pool may average away.
 
 ## The feature's grade: all scenarios together
 

@@ -58,9 +58,9 @@ export type UpdateLeadRequest = components["schemas"]["UpdateLeadRequest"];
 
 import { RecordGone } from "../../components/recordgone";
 import { leadKey, leadWriteKeys } from "../../lib/leadkeys";
+import { useAddressedTab } from "../../lib/recordtab";
 import type { RecordTabId } from "../../lib/recordtaborder";
 import { useViewerZone } from "../../lib/viewerzone";
-import { useAddressedTab } from "../records/recordtab";
 
 /**
  * The shared write, as the panels that call it see it: the mutation's STATE
@@ -139,7 +139,7 @@ function LeadRecord({
   // filter has narrowed. A gap that said "your move" because the reader had
   // hidden emails would be false.
   const threadQuery = useRecordTimeline("lead", id);
-  const [openEmail, setOpenEmail] = useOpenEmail();
+  const [openEmail, setOpenEmail, emailFocus] = useOpenEmail();
   const [briefedMeeting, openBrief] = useBriefedMeeting();
   const [pressed, setPressed] = useState<"qualify" | "disqualify" | null>(null);
   const reviewDeal = useDealReviewHref(lead);
@@ -254,6 +254,7 @@ function LeadRecord({
       // The same strip every record in the product carries. It is a place a reader
       // navigates, drawn as a rule with the open body underlined, rather than
       // a pill that offers a setting.
+      overviewOpen={tab === "overview"}
       tabs={
         <RecordTabs
           options={LEAD_TABS}
@@ -318,6 +319,7 @@ function LeadRecord({
       <OpenEmailDrawer
         activityId={openEmail}
         zone={readerZone}
+        focus={emailFocus}
         onClose={() => setOpenEmail(null)}
       />
       {/* The contact page's meeting brief, opened by the same address. */}

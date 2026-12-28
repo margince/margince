@@ -17,7 +17,7 @@ import (
 	"slices"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -49,11 +49,11 @@ type doneState struct {
 	probe func([]ranked)
 	// asked are the rows a Done check looks for, by source. A tail may hold
 	// them below the ranked rows.
-	asked map[crmcontracts.WorklistItemSource][]ids.UUID
+	asked map[briefapi.WorklistItemSource][]ids.UUID
 }
 
 // dispositionsFor is what a row offers a reader who is putting it down.
-func dispositionsFor(row ranked, reader ids.UUID) []crmcontracts.WorklistItemDispositions {
+func dispositionsFor(row ranked, reader ids.UUID) []briefapi.WorklistItemDispositions {
 	if domainMaintenanceBatch(row) {
 		return nil
 	}
@@ -61,7 +61,7 @@ func dispositionsFor(row ranked, reader ids.UUID) []crmcontracts.WorklistItemDis
 		return waitingDispositions(row, reader)
 	}
 	if offersDone(row.item.Source) {
-		return []crmcontracts.WorklistItemDispositions{disposeHandled}
+		return []briefapi.WorklistItemDispositions{disposeHandled}
 	}
 	return nil
 }
@@ -118,7 +118,7 @@ func validateDoneRows(rows []RowRef) error {
 		if err := activities.WorklistRowRef(row).Validate(at); err != nil {
 			return err
 		}
-		if !offersDone(crmcontracts.WorklistItemSource(row.Source)) {
+		if !offersDone(briefapi.WorklistItemSource(row.Source)) {
 			return httperr.Validation(at+"source", "not_doneable", fmt.Sprintf("a %q row offers no Done", row.Source))
 		}
 	}
@@ -157,10 +157,10 @@ func (s *Service) ReopenRows(ctx context.Context, rows []RowRef) error {
 // scope, its group members included, with nothing hidden as done.
 func (s *Service) dropShown(ctx context.Context, scope string, missing map[RowRef]bool) error {
 	probe := *s
-	probe.marked.asked = map[crmcontracts.WorklistItemSource][]ids.UUID{}
+	probe.marked.asked = map[briefapi.WorklistItemSource][]ids.UUID{}
 	for row := range missing {
 		if id, err := ids.Parse(row.RowID); err == nil {
-			source := crmcontracts.WorklistItemSource(row.Source)
+			source := briefapi.WorklistItemSource(row.Source)
 			probe.marked.asked[source] = append(probe.marked.asked[source], id)
 		}
 	}
@@ -185,7 +185,7 @@ func (s *Service) dropShown(ctx context.Context, scope string, missing map[RowRe
 // readingDone returns a copy carrying what this reader marked done among the
 // rows the day can draw, and the zone close dates are judged in. A refused
 // read is no Done, as a refused pin read is no pins.
-func (s *Service) readingDone(ctx context.Context, day crmcontracts.Attention) (*Service, error) {
+func (s *Service) readingDone(ctx context.Context, day briefapi.Attention) (*Service, error) {
 	if s.marked.store == nil || s.marked.probe != nil {
 		return s, nil
 	}
@@ -221,7 +221,7 @@ func dropDone(rows []ranked, done doneState, asOf time.Time) []ranked {
 	kept := rows[:0:0]
 	for _, row := range rows {
 		at, marked := done.at[refOf(row)]
-		if marked && row.item.Source != crmcontracts.WorklistItemSourceMeetingOutcome && !cameBack(row, at, asOf, done.zone) {
+		if marked && row.item.Source != briefapi.WorklistItemSourceMeetingOutcome && !cameBack(row, at, asOf, done.zone) {
 			continue
 		}
 		kept = append(kept, row)
@@ -236,13 +236,13 @@ func dropDone(rows []ranked, done doneState, asOf time.Time) []ranked {
 // A meeting's start is no event on it. A meeting marked done stays off the
 // list until the reader undoes it or the meeting leaves the lane.
 func cameBack(row ranked, doneAt, asOf time.Time, zone *time.Location) bool {
-	if row.item.Source == crmcontracts.WorklistItemSourceMeeting {
+	if row.item.Source == briefapi.WorklistItemSourceMeeting {
 		return false
 	}
 	after := func(moment *time.Time) bool {
 		return moment != nil && moment.After(doneAt) && !moment.After(asOf)
 	}
-	if row.item.Source == crmcontracts.WorklistItemSourceDomainQuestion {
+	if row.item.Source == briefapi.WorklistItemSourceDomainQuestion {
 		return after(&row.subjectMovedAt)
 	}
 	if after(row.item.OccurredAt) || after(&row.subjectMovedAt) || after(&row.newestMember) {
@@ -252,7 +252,7 @@ func cameBack(row ranked, doneAt, asOf time.Time, zone *time.Location) bool {
 	if due == nil {
 		return false
 	}
-	if row.item.Source == crmcontracts.WorklistItemSourceDealAtRisk {
+	if row.item.Source == briefapi.WorklistItemSourceDealAtRisk {
 		return !deals.CloseIsOverdue(*due, doneAt, zone) && deals.CloseIsOverdue(*due, asOf, zone)
 	}
 	return after(due)

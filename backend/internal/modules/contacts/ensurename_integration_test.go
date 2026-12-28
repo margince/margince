@@ -90,6 +90,27 @@ func TestEnsureCounterpartyLeavesSplitNamesNullWhenItCannotTell(t *testing.T) {
 	}
 }
 
+func TestEnsureCounterpartyStoresNoTitleAsAFirstName(t *testing.T) {
+	t.Parallel()
+	e := setupDedupe(t)
+	ctx := e.as()
+
+	for _, tc := range []struct{ email, display string }{
+		{"office@titled.test", "Prof Dr Weiss"},
+		{"dr.weiss@titled.test", ""},
+	} {
+		res, err := e.store.EnsureCounterparty(ctx, e.ensureInput(ctx, t, tc.email, tc.display, "titled.test"))
+		if err != nil || !res.ContactCreated {
+			t.Fatalf("ensure %s = %+v (err %v), want a created contact", tc.email, res, err)
+		}
+		full, first, last := e.storedName(ctx, t, res.ContactID)
+		if full != "Weiss" || first != nil || last != nil {
+			t.Errorf("%s stored %q / %q / %q, want Weiss / NULL / NULL",
+				tc.email, full, nameOrNull(first), nameOrNull(last))
+		}
+	}
+}
+
 func TestEnsureCounterpartyFillsASplitNameItLearnsLater(t *testing.T) {
 	t.Parallel()
 	e := setupDedupe(t)

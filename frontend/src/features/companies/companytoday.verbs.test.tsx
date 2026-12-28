@@ -84,11 +84,12 @@ function show(
   );
 }
 
-// Scoped to the step's own row, found by the headline it leads with.
+// Scoped to the step's own row, whose words are its line or, for a fact, the
+// card's heading.
 function leadingCard(headline: string) {
-  const card = screen
-    .getByText(headline)
-    .closest(".focus-card-move-body, .focus-card-row");
+  const said = screen.getByText(headline);
+  expect(said.closest("h2, .focus-card-move")).not.toBeNull();
+  const card = document.querySelector(".focus-card-move-body");
   if (!(card instanceof HTMLElement)) {
     throw new Error("the Focus card's step did not render");
   }

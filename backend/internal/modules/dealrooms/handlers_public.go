@@ -23,7 +23,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	publicapi "github.com/margince/margince/backend/internal/contracts/public"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -43,7 +44,7 @@ func writeBuyerFault(w http.ResponseWriter, r *http.Request, err error) {
 // requireCredential trims the credential and answers the contract's 422 for an
 // empty one. An empty credential is not a guess at a real one, so refusing it
 // by shape tells a caller nothing about any room.
-func requireCredential(w http.ResponseWriter, r *http.Request, req crmcontracts.DealRoomCredentialRequest) (string, bool) {
+func requireCredential(w http.ResponseWriter, r *http.Request, req publicapi.DealRoomCredentialRequest) (string, bool) {
 	credential := strings.TrimSpace(req.Credential)
 	if credential == "" {
 		httperr.Write(w, r, httperr.Validation("credential", "required", "credential must not be empty"))
@@ -54,7 +55,7 @@ func requireCredential(w http.ResponseWriter, r *http.Request, req crmcontracts.
 
 // PeekDealRoomCredential says whether a credential can still be exchanged.
 func (h Handlers) PeekDealRoomCredential(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.DealRoomCredentialRequest
+	var req publicapi.DealRoomCredentialRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -67,7 +68,7 @@ func (h Handlers) PeekDealRoomCredential(w http.ResponseWriter, r *http.Request)
 		httperr.Write(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.DealRoomPeekResponse{Exchangeable: exchangeable})
+	httperr.WriteJSON(w, http.StatusOK, publicapi.DealRoomPeekResponse{Exchangeable: exchangeable})
 }
 
 // ExchangeDealRoomCredential consumes a credential and opens a session.
@@ -75,7 +76,7 @@ func (h Handlers) ExchangeDealRoomCredential(w http.ResponseWriter, r *http.Requ
 	if !requireJSON(w, r) {
 		return
 	}
-	var req crmcontracts.DealRoomCredentialRequest
+	var req publicapi.DealRoomCredentialRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -89,7 +90,7 @@ func (h Handlers) ExchangeDealRoomCredential(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	setSessionCookie(w, issued)
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.DealRoomSessionIssued{
+	httperr.WriteJSON(w, http.StatusOK, publicapi.DealRoomSessionIssued{
 		SessionToken: issued.Token,
 		ExpiresAt:    issued.ExpiresAt,
 	})
@@ -108,7 +109,7 @@ func (h Handlers) ExchangeDealRoomCredential(w http.ResponseWriter, r *http.Requ
 const linkRequestTimeout = 2 * time.Minute
 
 func (h Handlers) RequestDealRoomLink(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.DealRoomLinkRequest
+	var req publicapi.DealRoomLinkRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -223,7 +224,7 @@ func (h Handlers) ListBuyerRoomDocuments(w http.ResponseWriter, r *http.Request)
 		writeBuyerFault(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.BuyerRoomDocumentListResponse{Data: docs})
+	httperr.WriteJSON(w, http.StatusOK, publicapi.BuyerRoomDocumentListResponse{Data: docs})
 }
 
 // DownloadBuyerRoomDocument streams one published document's bytes.
@@ -275,7 +276,7 @@ func (h Handlers) DownloadBuyerRoomDocument(w http.ResponseWriter, r *http.Reque
 var errNoDocumentStore = errors.New("dealrooms: no object store is configured, so documents cannot be downloaded; the operator must configure one")
 
 // ListBuyerRoomThreads serves the conversation.
-func (h Handlers) ListBuyerRoomThreads(w http.ResponseWriter, r *http.Request, params crmcontracts.ListBuyerRoomThreadsParams) {
+func (h Handlers) ListBuyerRoomThreads(w http.ResponseWriter, r *http.Request, params publicapi.ListBuyerRoomThreadsParams) {
 	sess, ok := SessionFrom(r.Context())
 	if !ok {
 		httperr.Unauthorized(w, r, NoSessionDetail)
@@ -286,7 +287,7 @@ func (h Handlers) ListBuyerRoomThreads(w http.ResponseWriter, r *http.Request, p
 		writeBuyerFault(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.BuyerRoomThreadListResponse{
+	httperr.WriteJSON(w, http.StatusOK, publicapi.BuyerRoomThreadListResponse{
 		Data: list.Threads, HiddenOwnConversations: list.HiddenOwn,
 	})
 }
@@ -298,7 +299,7 @@ func (h Handlers) OpenBuyerRoomThread(w http.ResponseWriter, r *http.Request) {
 		httperr.Unauthorized(w, r, NoSessionDetail)
 		return
 	}
-	var req crmcontracts.OpenDealRoomThreadRequest
+	var req commonapi.OpenDealRoomThreadRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -322,7 +323,7 @@ func (h Handlers) ReplyBuyerRoomThread(w http.ResponseWriter, r *http.Request, t
 		httperr.Unauthorized(w, r, NoSessionDetail)
 		return
 	}
-	var req crmcontracts.PostDealRoomCommentRequest
+	var req commonapi.PostDealRoomCommentRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}

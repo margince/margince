@@ -36,11 +36,7 @@ import (
 // away, and a seventh kind arrives in this list without anybody editing it.
 func publishedActivityKinds(t *testing.T) []string {
 	t.Helper()
-	const generated = "internal/contracts/api_gen.go"
-	file, err := gatekit.ParseFile(generated, 0)
-	if err != nil {
-		t.Fatalf("reading the generated contract: %v", err)
-	}
+	file := generatedContractFile(t, 0)
 	var kinds []string
 	for _, decl := range file.Decls {
 		gen, isGen := decl.(*ast.GenDecl)

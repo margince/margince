@@ -14,7 +14,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -47,7 +48,7 @@ func (g *CaptureEnrichTrigger) queues(ctx context.Context, env events.Envelope) 
 		// EMAIL only, decided before anything is queued. Only a mail carries a
 		// signature block. A meeting or a call would queue a model-backed pass
 		// with no work to do.
-		var payload crmcontracts.PublicEventActivityCaptured
+		var payload eventsapi.PublicEventActivityCaptured
 		if err := json.Unmarshal(env.Payload, &payload); err != nil {
 			g.log.WarnContext(ctx, "capture enrich trigger: unreadable capture payload",
 				"event", env.EventID.String(), "err", err)
@@ -56,7 +57,7 @@ func (g *CaptureEnrichTrigger) queues(ctx context.Context, env events.Envelope) 
 		// The generated enum, not a literal: crm.yaml owns this vocabulary, and
 		// a word hand-typed here would not move when the contract does. The
 		// same comparison the vCard trigger makes on the same field.
-		return payload.Kind == string(crmcontracts.ActivityKindEmail)
+		return payload.Kind == string(commonapi.ActivityKindEmail)
 	case contactCreatedEvent:
 		// Every new contact, not only the ones a verdict minted. The event does
 		// not say who created the contact, and asking would be this consumer
@@ -66,14 +67,14 @@ func (g *CaptureEnrichTrigger) queues(ctx context.Context, env events.Envelope) 
 		// two spellings of who is due, and the quieter one wins arguments.
 		return true
 	case eventActivityUpdated:
-		var payload crmcontracts.PublicEventActivityUpdated
+		var payload eventsapi.PublicEventActivityUpdated
 		if err := json.Unmarshal(env.Payload, &payload); err != nil {
 			g.log.WarnContext(ctx, "capture enrich trigger: unreadable update payload",
 				"event", env.EventID.String(), "err", err)
 			return false
 		}
 		audience := payload.ChangedFields.Audience
-		return signatureRelinkedContact(payload.ChangedFields) != nil || (audience != nil && *audience == crmcontracts.Workspace)
+		return signatureRelinkedContact(payload.ChangedFields) != nil || (audience != nil && *audience == eventsapi.Workspace)
 	}
 	return false
 }
@@ -98,7 +99,7 @@ func (g *CaptureEnrichTrigger) HandleEvent(ctx context.Context, env events.Envel
 	return g.enqueue.Enqueue(ctx, CaptureEnrichArgs{Pending: true}, pendingWorkOpts(CaptureEnrichArgs{}.Kind()))
 }
 
-func signatureRelinkedContact(fields crmcontracts.PublicEventActivityChangedFields) *ids.UUID {
+func signatureRelinkedContact(fields eventsapi.PublicEventActivityChangedFields) *ids.UUID {
 	if fields.Relinked == nil || fields.Relinked.EntityType != string(recordTypeContact) || ids.UUID(fields.Relinked.EntityId) == ids.Nil {
 		return nil
 	}

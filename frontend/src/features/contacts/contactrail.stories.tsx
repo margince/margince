@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
+import { groupedPhone } from "../../format/contacturi";
 import { en as englishCopy } from "../../i18n/en";
 import { ContactRail } from "./contactrail";
 import "./contact360.css";
@@ -405,7 +406,9 @@ export const BoughtPhone: Story = {
     // browser: layout, the chat marks stay on the number's line and the bought mark sits under it
     const canvas = within(canvasElement);
     await canvas.findAllByRole("link", { name: /^Open chat in / });
-    const number = canvas.getByRole("link", { name: "+493012345678" });
+    const number = canvas.getByRole("link", {
+      name: groupedPhone("+493012345678"),
+    });
     const row = number.closest(".recorddetails-reachrow");
     const mark = row?.querySelector(".recorddetails-reachmeta .evmark");
     const chats = row?.querySelector(".callaction-chats");

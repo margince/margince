@@ -164,7 +164,7 @@ func TestErasureTakesEveryAnonymizedLeadOffItsShortlists(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	leadID := seedHistoricalLeadAtContactEmail(t, e, name, email, nil)
+	leadID := seedImportedLeadAtContactEmail(t, e, name, email, nil)
 	if n := e.WsCount(t, `SELECT count(*) FROM lead WHERE id = $1 AND promoted_contact_id IS NULL`, leadID); n != 1 {
 		t.Fatal("the lead was promoted, so this test would not reach a lead matched by address alone")
 	}

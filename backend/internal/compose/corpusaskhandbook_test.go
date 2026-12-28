@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	knowledgeapi "github.com/margince/margince/backend/internal/contracts/knowledge"
 	"github.com/margince/margince/backend/internal/modules/knowledge"
 	"github.com/margince/margince/backend/internal/modules/knowledge/handbook"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -46,7 +46,7 @@ func timeZonePassage(t *testing.T) knowledge.Passage {
 	return handbookPassage(t, heading, end)
 }
 
-func onlyClaim(t *testing.T, answer crmcontracts.KnowledgeAnswer) crmcontracts.KnowledgeClaim {
+func onlyClaim(t *testing.T, answer knowledgeapi.KnowledgeAnswer) knowledgeapi.KnowledgeClaim {
 	t.Helper()
 	if answer.Claims == nil || len(*answer.Claims) != 1 {
 		t.Fatalf("outcome %s carried claims %v, want exactly one", answer.Outcome, answer.Claims)
@@ -60,7 +60,7 @@ func handbookState(shipped bool) knowledge.Readiness {
 	return state
 }
 
-func askHandbook(t *testing.T, shipped bool, lane corpusAskLane, passage knowledge.Passage) crmcontracts.KnowledgeAnswer {
+func askHandbook(t *testing.T, shipped bool, lane corpusAskLane, passage knowledge.Passage) knowledgeapi.KnowledgeAnswer {
 	t.Helper()
 	return AnswerCorpus(t.Context(), lane, handbookState(shipped), "how do I change my time zone",
 		[]knowledge.Passage{passage}, string(textlang.English), corpusQuietLog())
@@ -117,7 +117,7 @@ func TestAWrittenClaimFromTheShippedHandbookNamesItsSectionAndSettingsPage(t *te
 func TestAnUnreviewedPassageNamesTheSectionItRunsInto(t *testing.T) {
 	heading := handbookLineOf(t, timeZoneHeading)
 	answer := askHandbook(t, true, nil, handbookPassage(t, heading-3, heading+3))
-	if answer.Outcome != crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeUnreviewed {
+	if answer.Outcome != knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeUnreviewed {
 		t.Fatalf("outcome = %s, want unreviewed with no lane", answer.Outcome)
 	}
 	claim := onlyClaim(t, answer)
@@ -142,7 +142,7 @@ func TestAClaimFromAnUploadedSetNamesNoSection(t *testing.T) {
 func TestNeighbouringSectionsOpenTheirOwnSettingsPages(t *testing.T) {
 	personal := handbookLineOf(t, timeZoneHeading)
 	company := handbookLineOf(t, "### How do I change the company's time zone?")
-	claims := []crmcontracts.KnowledgeClaim{
+	claims := []knowledgeapi.KnowledgeClaim{
 		{DocumentName: settingsPage, Line: &personal},
 		{DocumentName: settingsPage, Line: &company},
 	}
@@ -155,7 +155,7 @@ func TestNeighbouringSectionsOpenTheirOwnSettingsPages(t *testing.T) {
 
 func TestAClaimWithNoLineOrOnAPageNotShippedIsLeftAsItIs(t *testing.T) {
 	line := 40
-	claims := []crmcontracts.KnowledgeClaim{
+	claims := []knowledgeapi.KnowledgeClaim{
 		{DocumentName: settingsPage},
 		{DocumentName: "a-page-this-build-dropped.md", Line: &line},
 	}
@@ -169,13 +169,13 @@ func TestAClaimWithNoLineOrOnAPageNotShippedIsLeftAsItIs(t *testing.T) {
 
 func TestASectionWithNoMarkerNamesNoSettingsPage(t *testing.T) {
 	line := 3
-	claims := []crmcontracts.KnowledgeClaim{{DocumentName: settingsPage, Line: &line}}
+	claims := []knowledgeapi.KnowledgeClaim{{DocumentName: settingsPage, Line: &line}}
 	stampHandbookSections(claims)
 	if claims[0].Section != nil {
 		t.Fatalf("line 3 sits above the first section, got %+v", claims[0].Section)
 	}
 	open := handbookLineOf(t, "### How do I open my own settings?") + 1
-	claims = []crmcontracts.KnowledgeClaim{{DocumentName: settingsPage, Line: &open}}
+	claims = []knowledgeapi.KnowledgeClaim{{DocumentName: settingsPage, Line: &open}}
 	stampHandbookSections(claims)
 	if claims[0].Section == nil || claims[0].Opens != nil {
 		t.Fatalf("section %+v opens %+v; want a section and no settings page", claims[0].Section, claims[0].Opens)

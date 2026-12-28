@@ -11,7 +11,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -81,7 +82,7 @@ func TestARestoreAsksTheArchiveGrantAndTheCurrentVersion(t *testing.T) {
 	post := httptest.NewRecorder()
 	rep := actingAs(e, "rep", entityRep)
 	h.RestoreLegalEntity(post, httptest.NewRequestWithContext(rep, http.MethodPost, "/v1/legal-entities/"+archived.ID.String()+"/restore", nil),
-		crmcontracts.Id(archived.ID.UUID), crmcontracts.RestoreLegalEntityParams{})
+		commonapi.Id(archived.ID.UUID), companiesapi.RestoreLegalEntityParams{})
 	if post.Code != http.StatusForbidden {
 		t.Errorf("a rep restoring an entity got %d, want 403", post.Code)
 	}
@@ -123,7 +124,7 @@ func assertRestoreNameTaken(t *testing.T, e *promoteConsentEnv, archived LegalEn
 	post := httptest.NewRecorder()
 	Handlers{store: e.store}.RestoreLegalEntity(post,
 		httptest.NewRequestWithContext(admin, http.MethodPost, "/v1/legal-entities/"+archived.ID.String()+"/restore", nil),
-		crmcontracts.Id(archived.ID.UUID), crmcontracts.RestoreLegalEntityParams{})
+		commonapi.Id(archived.ID.UUID), companiesapi.RestoreLegalEntityParams{})
 	if post.Code != http.StatusConflict {
 		t.Errorf("a restore onto a taken name got %d %s, want 409", post.Code, post.Body)
 	}

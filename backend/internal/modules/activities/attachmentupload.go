@@ -21,7 +21,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/filesniff"
@@ -110,7 +111,7 @@ func (s *Store) mayUpload(ctx context.Context, in AttachmentInput) error {
 
 // UploadAttachment stores an object and records its metadata row, reusing
 // identical files on mail a mailbox took over.
-func (s *Store) UploadAttachment(ctx context.Context, in AttachmentInput) (crmcontracts.Attachment, error) {
+func (s *Store) UploadAttachment(ctx context.Context, in AttachmentInput) (commonapi.Attachment, error) {
 	att, _, err := s.upload(ctx, in, false)
 	return att, err
 }
@@ -120,45 +121,34 @@ func (s *Store) UploadAttachment(ctx context.Context, in AttachmentInput) (crmco
 // is put before its row commits: a row never promises bytes that are missing.
 // With reuse, a live file with the same bytes on the record and agreement is
 // answered instead of a copy, and the bool says so.
-func (s *Store) upload(ctx context.Context, in AttachmentInput, reuse bool) (crmcontracts.Attachment, bool, error) {
+func (s *Store) upload(ctx context.Context, in AttachmentInput, reuse bool) (commonapi.Attachment, bool, error) {
 	if err := s.mayUpload(ctx, in); err != nil {
-		return crmcontracts.Attachment{}, false, err
+		return commonapi.Attachment{}, false, err
 	}
 	by, err := storekit.CapturedBy(ctx)
 	if err != nil {
-		return crmcontracts.Attachment{}, false, err
+		return commonapi.Attachment{}, false, err
 	}
 
 	id := ids.NewV7()
 	keyWorkspace, err := s.storedKeyWorkspace(ctx)
 	if err != nil {
-		return crmcontracts.Attachment{}, false, err
+		return commonapi.Attachment{}, false, err
 	}
 	key := blobstore.WorkspaceKey(keyWorkspace, string(storedobjects.KindAttachment), id.String())
-	// Before the digest, so a refused file is never stored.
-	in, err = acceptUploadedFile(in)
+	in, checksum, size, err := admitUploadedFile(ctx, in)
 	if err != nil {
-		return crmcontracts.Attachment{}, false, err
+		return commonapi.Attachment{}, false, err
 	}
-	if err := refuseUnholdable(ctx, in); err != nil {
-		return crmcontracts.Attachment{}, false, err
-	}
-
-	checksum, size, err := digestUpload(in)
-	if err != nil {
-		return crmcontracts.Attachment{}, false, err
-	}
-	if (reuse && !in.HoldForChatCapture) || in.EntityType == linkEntityActivity {
-		if held, found, err := s.identicalAttachment(ctx, in, checksum, size, reuse); err != nil || found {
-			return held, found, err
-		}
+	if held, found, err := s.heldBeforeStoring(ctx, in, checksum, size, reuse); err != nil || found {
+		return held, found, err
 	}
 
 	if err := s.storeAttachmentBytes(ctx, key, in, size); err != nil {
-		return crmcontracts.Attachment{}, false, err
+		return commonapi.Attachment{}, false, err
 	}
 
-	var out crmcontracts.Attachment
+	var out commonapi.Attachment
 	var reused bool
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		// Re-checked HERE, in the transaction that writes the column, and BOTH
@@ -174,26 +164,61 @@ func (s *Store) upload(ctx context.Context, in AttachmentInput, reuse bool) (crm
 		if err := ensureContractFileable(ctx, tx, in.ContractID); err != nil {
 			return err
 		}
-		if in.EntityType == linkEntityActivity {
-			if _, err := storekit.LockRow(ctx, tx, linkEntityActivity, in.EntityID, storekit.LiveOnly); err != nil {
-				return err
-			}
-			var err error
-			out, reused, err = identicalUploadTx(ctx, tx, in, checksum, size, reuse)
-			if err != nil || reused {
-				return err
-			}
-		}
 		var err error
+		out, reused, err = identicalOnLockedActivity(ctx, tx, in, checksum, size, reuse)
+		if err != nil || reused {
+			return err
+		}
 		out, err = recordUploadedAttachment(ctx, tx, in, id, key, checksum, size, by)
 		return err
 	})
 	if err == nil && reused {
-		if err := s.discardUnrecordedUpload(ctx, key); err != nil {
-			slog.WarnContext(ctx, "activities: the stored-object sweep will clear an unused upload", "err", err)
-		}
+		s.dropReusedUpload(ctx, key)
 	}
 	return out, reused, err
+}
+
+// admitUploadedFile accepts the file and digests its bytes. The checks run
+// before the digest, so a refused file is never stored.
+func admitUploadedFile(ctx context.Context, in AttachmentInput) (AttachmentInput, string, int64, error) {
+	in, err := acceptUploadedFile(in)
+	if err != nil {
+		return in, "", 0, err
+	}
+	if err := refuseUnholdable(ctx, in); err != nil {
+		return in, "", 0, err
+	}
+	checksum, size, err := digestUpload(in)
+	return in, checksum, size, err
+}
+
+// heldBeforeStoring answers an upload with a file already held, before its
+// bytes are stored. Only a reuse outside chat capture, or a file on an activity, looks.
+func (s *Store) heldBeforeStoring(ctx context.Context, in AttachmentInput, checksum string, size int64, reuse bool) (commonapi.Attachment, bool, error) {
+	if (reuse && !in.HoldForChatCapture) || in.EntityType == linkEntityActivity {
+		return s.identicalAttachment(ctx, in, checksum, size, reuse)
+	}
+	return commonapi.Attachment{}, false, nil
+}
+
+// identicalOnLockedActivity locks a parent activity, so two uploads of the same
+// bytes to it cannot both miss the other. Other parents never reuse here.
+func identicalOnLockedActivity(ctx context.Context, tx pgx.Tx, in AttachmentInput, checksum string, size int64, reuse bool) (commonapi.Attachment, bool, error) {
+	if in.EntityType != linkEntityActivity {
+		return commonapi.Attachment{}, false, nil
+	}
+	if _, err := storekit.LockRow(ctx, tx, linkEntityActivity, in.EntityID, storekit.LiveOnly); err != nil {
+		return commonapi.Attachment{}, false, err
+	}
+	return identicalUploadTx(ctx, tx, in, checksum, size, reuse)
+}
+
+// dropReusedUpload removes bytes that an identical held file made redundant.
+// A failure only logs, because the stored-object sweep clears the key later.
+func (s *Store) dropReusedUpload(ctx context.Context, key string) {
+	if err := s.discardUnrecordedUpload(ctx, key); err != nil {
+		slog.WarnContext(ctx, "activities: the stored-object sweep will clear an unused upload", "err", err)
+	}
 }
 
 func (s *Store) discardUnrecordedUpload(ctx context.Context, key string) error {
@@ -203,7 +228,7 @@ func (s *Store) discardUnrecordedUpload(ctx context.Context, key string) error {
 	return s.tx(ctx, func(tx pgx.Tx) error { return storedobjects.Clear(ctx, tx, key) })
 }
 
-func recordUploadedAttachment(ctx context.Context, tx pgx.Tx, in AttachmentInput, id ids.UUID, key, checksum string, size int64, by string) (crmcontracts.Attachment, error) {
+func recordUploadedAttachment(ctx context.Context, tx pgx.Tx, in AttachmentInput, id ids.UUID, key, checksum string, size int64, by string) (commonapi.Attachment, error) {
 	source := attachmentSource
 	if in.HoldForChatCapture {
 		source = heldChatSource
@@ -219,14 +244,14 @@ func recordUploadedAttachment(ctx context.Context, tx pgx.Tx, in AttachmentInput
 		fieldSource: source, "by": by, "agreement": in.ContractID, "on_hold": in.HoldForChatCapture,
 		fieldTitle: in.Title, fieldCategory: storedCategory(in.Category, in.ContractID), "for_send": in.ForSend,
 	}); err != nil {
-		return crmcontracts.Attachment{}, err
+		return commonapi.Attachment{}, err
 	}
 	if err := announceUploadedAttachment(ctx, tx, id, in, size); err != nil {
-		return crmcontracts.Attachment{}, err
+		return commonapi.Attachment{}, err
 	}
 	// The key stops being provisional in the transaction that gave it a row.
 	if err := storedobjects.Clear(ctx, tx, key); err != nil {
-		return crmcontracts.Attachment{}, err
+		return commonapi.Attachment{}, err
 	}
 	return readAttachment(ctx, tx, id)
 }
@@ -234,8 +259,8 @@ func recordUploadedAttachment(ctx context.Context, tx pgx.Tx, in AttachmentInput
 // identicalAttachment is the oldest live file with these bytes against the same
 // agreement. With reuse it is one the record's Documents shows the caller, or one
 // filed on it. Without, it is only a captured file of mail a mailbox took over.
-func (s *Store) identicalAttachment(ctx context.Context, in AttachmentInput, checksum string, size int64, reuse bool) (crmcontracts.Attachment, bool, error) {
-	var held crmcontracts.Attachment
+func (s *Store) identicalAttachment(ctx context.Context, in AttachmentInput, checksum string, size int64, reuse bool) (commonapi.Attachment, bool, error) {
+	var held commonapi.Attachment
 	found := false
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		if err := ensureAttachmentParentVisible(ctx, tx, in.EntityType, in.EntityID); err != nil {
@@ -248,14 +273,14 @@ func (s *Store) identicalAttachment(ctx context.Context, in AttachmentInput, che
 	return held, found, err
 }
 
-func identicalUploadTx(ctx context.Context, tx pgx.Tx, in AttachmentInput, checksum string, size int64, reuse bool) (crmcontracts.Attachment, bool, error) {
+func identicalUploadTx(ctx context.Context, tx pgx.Tx, in AttachmentInput, checksum string, size int64, reuse bool) (commonapi.Attachment, bool, error) {
 	if reuse && listsDocuments(in.EntityType) {
 		return identicalListedTx(ctx, tx, in, checksum, size)
 	}
 	if !reuse {
 		taken, err := AssertedMailTakenOverTx(ctx, tx, ids.From[ids.ActivityKind](in.EntityID), "", false)
 		if err != nil || !taken {
-			return crmcontracts.Attachment{}, false, err
+			return commonapi.Attachment{}, false, err
 		}
 	}
 	var id ids.UUID
@@ -268,10 +293,10 @@ func identicalUploadTx(ctx context.Context, tx pgx.Tx, in AttachmentInput, check
 		"kind": in.EntityType, "id": in.EntityID, "checksum": checksum, "size": size, "contract": in.ContractID, "reuse": reuse,
 	}).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return crmcontracts.Attachment{}, false, nil
+		return commonapi.Attachment{}, false, nil
 	}
 	if err != nil {
-		return crmcontracts.Attachment{}, false, fmt.Errorf("find an identical file on the record: %w", err)
+		return commonapi.Attachment{}, false, fmt.Errorf("find an identical file on the record: %w", err)
 	}
 	held, err := readAttachment(ctx, tx, id)
 	return held, err == nil, err
@@ -280,12 +305,12 @@ func identicalUploadTx(ctx context.Context, tx pgx.Tx, in AttachmentInput, check
 // identicalListedTx is the oldest file with these bytes that the record's
 // Documents already lists to this reader. That list holds the record's chats'
 // and mails' files too, so a file a customer sent is not stored a second time.
-func identicalListedTx(ctx context.Context, tx pgx.Tx, in AttachmentInput, checksum string, size int64) (crmcontracts.Attachment, bool, error) {
+func identicalListedTx(ctx context.Context, tx pgx.Tx, in AttachmentInput, checksum string, size int64) (commonapi.Attachment, bool, error) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	where, err := listedDocumentsClause(ctx, in.EntityType, in.EntityID, arg)
 	if err != nil {
-		return crmcontracts.Attachment{}, false, err
+		return commonapi.Attachment{}, false, err
 	}
 	query := sprintf(`SELECT at.id FROM attachment at
 		 WHERE %s AND NOT at.bytes_withheld AND at.checksum = $%d AND at.byte_size = $%d
@@ -295,10 +320,10 @@ func identicalListedTx(ctx context.Context, tx pgx.Tx, in AttachmentInput, check
 	var id ids.UUID
 	err = tx.QueryRow(ctx, query, args...).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return crmcontracts.Attachment{}, false, nil
+		return commonapi.Attachment{}, false, nil
 	}
 	if err != nil {
-		return crmcontracts.Attachment{}, false, fmt.Errorf("find an identical file in the record's documents: %w", err)
+		return commonapi.Attachment{}, false, fmt.Errorf("find an identical file in the record's documents: %w", err)
 	}
 	held, err := readAttachment(ctx, tx, id)
 	return held, err == nil, err
@@ -372,7 +397,7 @@ func announceUploadedAttachment(
 	if err != nil {
 		return err
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.PublicEventAttachmentCreated{
+	return storekit.EmitEvent(ctx, tx, auditID, id, eventsapi.PublicEventAttachmentCreated{
 		ParentType:  in.EntityType,
 		ParentId:    openapi_types.UUID(in.EntityID),
 		ContentType: nullIfEmpty(in.ContentType),

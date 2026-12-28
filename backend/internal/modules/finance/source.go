@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	financeapi "github.com/margince/margince/backend/internal/contracts/finance"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -41,11 +41,11 @@ func (s *Store) WithSources(sources Sources) *Store {
 }
 
 // SourceState answers the connected source, if any, and the ones on offer.
-func (s *Store) SourceState(ctx context.Context) (crmcontracts.FinanceSourceState, error) {
+func (s *Store) SourceState(ctx context.Context) (financeapi.FinanceSourceState, error) {
 	if err := auth.Require(ctx, objectIntegrations, principal.ActionRead); err != nil {
-		return crmcontracts.FinanceSourceState{}, err
+		return financeapi.FinanceSourceState{}, err
 	}
-	var out crmcontracts.FinanceSourceState
+	var out financeapi.FinanceSourceState
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		var err error
 		out, err = s.readSourceState(ctx, tx)
@@ -54,16 +54,16 @@ func (s *Store) SourceState(ctx context.Context) (crmcontracts.FinanceSourceStat
 	return out, err
 }
 
-func (s *Store) readSourceState(ctx context.Context, tx pgx.Tx) (crmcontracts.FinanceSourceState, error) {
-	out := crmcontracts.FinanceSourceState{Available: []crmcontracts.FinanceSourceOption{}}
+func (s *Store) readSourceState(ctx context.Context, tx pgx.Tx) (financeapi.FinanceSourceState, error) {
+	out := financeapi.FinanceSourceState{Available: []financeapi.FinanceSourceOption{}}
 	if s.sources != nil {
 		for _, option := range s.sources.Providers() {
-			out.Available = append(out.Available, crmcontracts.FinanceSourceOption{
+			out.Available = append(out.Available, financeapi.FinanceSourceOption{
 				Provider: option.Provider, ProviderName: option.readerName(), Description: option.Description,
 			})
 		}
 	}
-	var conn crmcontracts.FinanceConnection
+	var conn financeapi.FinanceConnection
 	err := tx.QueryRow(ctx, `
 		SELECT id, provider, status, created_at, last_attempt_at, last_success_at, last_error_code
 		  FROM finance_connection
@@ -86,26 +86,26 @@ func (s *Store) readSourceState(ctx context.Context, tx pgx.Tx) (crmcontracts.Fi
 // workspace's one live connection. Connecting the source already connected is
 // answered unchanged. A different one waits for a disconnect: the mirror reads
 // one source, and two would interleave their ledgers.
-func (s *Store) Connect(ctx context.Context, provider string) (crmcontracts.FinanceSourceState, error) {
+func (s *Store) Connect(ctx context.Context, provider string) (financeapi.FinanceSourceState, error) {
 	if err := auth.RequireHuman(ctx); err != nil {
-		return crmcontracts.FinanceSourceState{}, err
+		return financeapi.FinanceSourceState{}, err
 	}
 	if err := auth.Require(ctx, objectIntegrations, principal.ActionCreate); err != nil {
-		return crmcontracts.FinanceSourceState{}, err
+		return financeapi.FinanceSourceState{}, err
 	}
 	id := ids.NewV7()
 	conn := SourceConnection{ID: id.String(), ConnectedAt: s.now().UTC()}
 	reader, known := s.open(provider, conn)
 	if !known {
-		return crmcontracts.FinanceSourceState{}, httperr.Validation("provider", "unsupported",
+		return financeapi.FinanceSourceState{}, httperr.Validation("provider", "unsupported",
 			fmt.Sprintf("no accounting source %q is installed", provider))
 	}
 	// Asked before any row exists, so a source that cannot be read leaves
 	// nothing behind for the sweep to fail on every six hours.
 	if err := reader.Check(ctx); err != nil {
-		return crmcontracts.FinanceSourceState{}, fmt.Errorf("%w: %s cannot be read: %w", apperrors.ErrProviderUnusable, provider, err)
+		return financeapi.FinanceSourceState{}, fmt.Errorf("%w: %s cannot be read: %w", apperrors.ErrProviderUnusable, provider, err)
 	}
-	var out crmcontracts.FinanceSourceState
+	var out financeapi.FinanceSourceState
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		if err := storekit.LockWriteIdentity(ctx, tx, entityConnection, connectionWriteIdentity); err != nil {
 			return err

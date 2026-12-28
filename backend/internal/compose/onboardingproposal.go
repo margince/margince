@@ -15,7 +15,7 @@ import (
 	"net/http"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -38,14 +38,14 @@ type onboardingProposalEngine struct {
 	rollout  string
 }
 
-func (e *onboardingProposalEngine) get(w http.ResponseWriter, r *http.Request, params crmcontracts.GetOnboardingCompanyProposalParams) {
+func (e *onboardingProposalEngine) get(w http.ResponseWriter, r *http.Request, params companiesapi.GetOnboardingCompanyProposalParams) {
 	if !companyContextOnboardingEnabled(e.rollout) {
 		httperr.NotImplemented(w, r, "getOnboardingCompanyProposal (company onboarding disabled)")
 		return
 	}
 	// Locale mirrors the message endpoint's posture: an explicit client
 	// concern, defaulting to English when absent.
-	locale := string(crmcontracts.GetOnboardingCompanyProposalParamsLocaleOnboardingProposalLocaleEN)
+	locale := string(companiesapi.GetOnboardingCompanyProposalParamsLocaleOnboardingProposalLocaleEN)
 	if params.Locale != nil {
 		locale = string(*params.Locale)
 	}
@@ -72,22 +72,22 @@ func (e *onboardingProposalEngine) get(w http.ResponseWriter, r *http.Request, p
 // It serves whatever the read has already grounded — a running read's
 // progressive draft included — with ready reporting whether the read
 // reached a terminal answer.
-func onboardingCompanyProposal(read contacts.SiteRead, comparisons []contacts.SiteReadComparison, draft identity.OnboardingCompanyDraft, locale string) crmcontracts.OnboardingCompanyProposal {
-	fields := make([]crmcontracts.OnboardingCompanyProposalField, 0, len(read.ProfileFields))
+func onboardingCompanyProposal(read contacts.SiteRead, comparisons []contacts.SiteReadComparison, draft identity.OnboardingCompanyDraft, locale string) companiesapi.OnboardingCompanyProposal {
+	fields := make([]companiesapi.OnboardingCompanyProposalField, 0, len(read.ProfileFields))
 	for _, field := range read.ProfileFields {
 		if field.Confidence < onboardingProposalConfidenceFloor || strings.TrimSpace(field.EvidenceSnippet) == "" {
 			continue
 		}
-		fields = append(fields, crmcontracts.OnboardingCompanyProposalField{
+		fields = append(fields, companiesapi.OnboardingCompanyProposalField{
 			Field: field.Field, Value: field.Value, Confidence: field.Confidence,
 			EvidenceSnippet: field.EvidenceSnippet, SourceUrl: field.SourceURL,
 		})
 	}
-	facts := make([]crmcontracts.CompanySiteReadFact, 0, len(read.Facts))
+	facts := make([]companiesapi.CompanySiteReadFact, 0, len(read.Facts))
 	for _, fact := range read.Facts {
-		facts = append(facts, crmcontracts.CompanySiteReadFact{
-			Category: crmcontracts.CompanySiteReadFactCategory(fact.Category),
-			Field:    crmcontracts.CompanySiteReadFactField(fact.Field),
+		facts = append(facts, companiesapi.CompanySiteReadFact{
+			Category: companiesapi.CompanySiteReadFactCategory(fact.Category),
+			Field:    companiesapi.CompanySiteReadFactField(fact.Field),
 			Value:    fact.Value, ValueKey: contacts.SiteReadFactKey(fact),
 			EvidenceSnippet: fact.EvidenceSnippet, EvidenceUrl: fact.SourceURL,
 			Confidence: fact.Confidence,
@@ -98,12 +98,12 @@ func onboardingCompanyProposal(read contacts.SiteRead, comparisons []contacts.Si
 	// selection and must not be re-asked on restore.
 	openQuestions := openOnboardingClarifies(read, comparisons, locale, draft)
 	if openQuestions == nil {
-		openQuestions = []crmcontracts.OnboardingClarify{}
+		openQuestions = []companiesapi.OnboardingClarify{}
 	}
 	remaining := remainingOnboardingFields(draft)
 	draftVersion := read.DraftVersion
 	proposalHash := read.ProposalHash
-	return crmcontracts.OnboardingCompanyProposal{
+	return companiesapi.OnboardingCompanyProposal{
 		Ready:                   read.Status == siteReadWireStatusDone || read.Status == siteReadWireStatusPartial,
 		Fields:                  &fields,
 		Facts:                   &facts,
@@ -114,7 +114,7 @@ func onboardingCompanyProposal(read contacts.SiteRead, comparisons []contacts.Si
 	}
 }
 
-func (h onboardingStateHandlers) GetOnboardingCompanyProposal(w http.ResponseWriter, r *http.Request, params crmcontracts.GetOnboardingCompanyProposalParams) {
+func (h onboardingStateHandlers) GetOnboardingCompanyProposal(w http.ResponseWriter, r *http.Request, params companiesapi.GetOnboardingCompanyProposalParams) {
 	if h.proposal == nil {
 		httperr.NotImplemented(w, r, "getOnboardingCompanyProposal (no proposal engine configured)")
 		return

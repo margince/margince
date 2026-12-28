@@ -10,7 +10,9 @@ import (
 	"context"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
+	financeapi "github.com/margince/margince/backend/internal/contracts/finance"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -55,7 +57,7 @@ func (h Handlers) ConnectFinanceSource(w http.ResponseWriter, r *http.Request) {
 	if !h.wired(w, r) {
 		return
 	}
-	var req crmcontracts.ConnectFinanceSourceRequest
+	var req financeapi.ConnectFinanceSourceRequest
 	if !httperr.DecodeClosed(w, r, &req, nil) {
 		return
 	}
@@ -93,12 +95,12 @@ func (h Handlers) SyncFinanceSource(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httperr.WriteJSON(w, http.StatusAccepted,
-		crmcontracts.RefreshAccepted{Status: crmcontracts.RefreshAcceptedStatusEnqueued})
+		commonapi.RefreshAccepted{Status: commonapi.RefreshAcceptedStatusEnqueued})
 }
 
 // ListFinanceSourceCustomers implements GET /finance/source/customers.
 func (h Handlers) ListFinanceSourceCustomers(
-	w http.ResponseWriter, r *http.Request, params crmcontracts.ListFinanceSourceCustomersParams,
+	w http.ResponseWriter, r *http.Request, params financeapi.ListFinanceSourceCustomersParams,
 ) {
 	customers, page, err := h.store.ListSourceCustomers(r.Context(), params.Cursor, params.Limit)
 	if err != nil {
@@ -106,13 +108,13 @@ func (h Handlers) ListFinanceSourceCustomers(
 		return
 	}
 	httperr.WriteJSON(w, http.StatusOK,
-		crmcontracts.FinanceSourceCustomerListResponse{Data: customers, Page: page})
+		financeapi.FinanceSourceCustomerListResponse{Data: customers, Page: page})
 }
 
 // LinkFinanceSourceCustomer implements
 // PUT /finance/source/customers/{external_id}/link.
 func (h Handlers) LinkFinanceSourceCustomer(w http.ResponseWriter, r *http.Request, externalID string) {
-	var req crmcontracts.LinkFinanceSourceCustomerRequest
+	var req financeapi.LinkFinanceSourceCustomerRequest
 	if !httperr.DecodeClosed(w, r, &req, nil) {
 		return
 	}
@@ -136,7 +138,7 @@ func (h Handlers) LinkFinanceSourceCustomer(w http.ResponseWriter, r *http.Reque
 
 // linkCompany is the company a link request names. An omitted id decodes to
 // the zero UUID, which is refused by name rather than looked up as no row.
-func linkCompany(req crmcontracts.LinkFinanceSourceCustomerRequest) (ids.CompanyID, error) {
+func linkCompany(req financeapi.LinkFinanceSourceCustomerRequest) (ids.CompanyID, error) {
 	if err := httperr.RequireBodyID("company_id", ids.UUID(req.CompanyId)); err != nil {
 		return ids.CompanyID{}, err
 	}
@@ -170,7 +172,7 @@ func (h Handlers) matching(w http.ResponseWriter, r *http.Request) bool {
 
 // ListFinanceCustomerMatches implements GET /finance/source/matches.
 func (h Handlers) ListFinanceCustomerMatches(
-	w http.ResponseWriter, r *http.Request, params crmcontracts.ListFinanceCustomerMatchesParams,
+	w http.ResponseWriter, r *http.Request, params financeapi.ListFinanceCustomerMatchesParams,
 ) {
 	if !h.matching(w, r) {
 		return
@@ -180,13 +182,13 @@ func (h Handlers) ListFinanceCustomerMatches(
 		httperr.Write(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.FinanceCustomerMatchListResponse{Data: matches, Page: page})
+	httperr.WriteJSON(w, http.StatusOK, financeapi.FinanceCustomerMatchListResponse{Data: matches, Page: page})
 }
 
 // ConfirmFinanceCustomerMatches implements POST /finance/source/matches. One
 // pass is queued for the whole batch, as a single link queues one.
 func (h Handlers) ConfirmFinanceCustomerMatches(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.ConfirmFinanceCustomerMatchesRequest
+	var req financeapi.ConfirmFinanceCustomerMatchesRequest
 	if !httperr.DecodeClosed(w, r, &req, nil) {
 		return
 	}
@@ -198,11 +200,11 @@ func (h Handlers) ConfirmFinanceCustomerMatches(w http.ResponseWriter, r *http.R
 		httperr.Write(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ConfirmFinanceCustomerMatchesResponse{Data: linked})
+	httperr.WriteJSON(w, http.StatusOK, financeapi.ConfirmFinanceCustomerMatchesResponse{Data: linked})
 }
 
 // ListCompanyFinanceMatches implements GET /companies/{id}/finance-matches.
-func (h Handlers) ListCompanyFinanceMatches(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) ListCompanyFinanceMatches(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if !h.matching(w, r) {
 		return
 	}
@@ -211,5 +213,5 @@ func (h Handlers) ListCompanyFinanceMatches(w http.ResponseWriter, r *http.Reque
 		httperr.Write(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.FinanceCustomerMatchList{Data: matches})
+	httperr.WriteJSON(w, http.StatusOK, companiesapi.FinanceCustomerMatchList{Data: matches})
 }

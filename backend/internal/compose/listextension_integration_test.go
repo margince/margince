@@ -19,7 +19,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	viewsapi "github.com/margince/margince/backend/internal/contracts/views"
 	"github.com/margince/margince/backend/internal/modules/collections"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -67,14 +67,14 @@ func TestAPreviewOfAnExtensionKindShowsItsColumnsAndOnlyLiveMatches(t *testing.T
 	registerHistoryVisits(t)
 	e.WsExec(t, `INSERT INTO ext.`+historyDemoTable+` (code, site, archived_at) VALUES
 		('v1', 'Berlin site', NULL), ('v2', 'Berlin old', now()), ('v3', 'Munich site', NULL)`)
-	preview := func(perms principal.Permissions, leaf ...string) (int, crmcontracts.FilterPreview) {
+	preview := func(perms principal.Permissions, leaf ...string) (int, viewsapi.FilterPreview) {
 		body := `{"resource":"` + historyDemoKind + `","filter":` + append(leaf, `{"field":"site","op":"contains","value":"berlin"}`)[0] + `}`
 		rec := httptest.NewRecorder()
 		req := httptest.NewRequest(http.MethodPost, "/v1/filters/preview", strings.NewReader(body)).
 			WithContext(e.As(e.Rep1, nil, perms))
 		req.Header.Set("Content-Type", "application/json")
 		filterPreviewHandlers{pool: e.Pool, collections: collections.NewStore(e.DB())}.PreviewFilter(rec, req)
-		var out crmcontracts.FilterPreview
+		var out viewsapi.FilterPreview
 		if rec.Code == http.StatusOK {
 			if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 				t.Fatal(err)

@@ -1,4 +1,3 @@
-import { ScrollText } from "lucide-react";
 import { useState } from "react";
 import type { CreateField } from "../../../components/create";
 import { type RailEdit, useRailText } from "../../../components/railfield";
@@ -7,6 +6,7 @@ import {
   FieldEditDialog,
   useFieldEditor,
 } from "../../../design-system/fieldeditdialog";
+import { ScrollText } from "../../../design-system/icons";
 import { InlineTextControl } from "../../../design-system/inlinetext";
 import {
   OverviewCard,
@@ -105,9 +105,9 @@ function BriefEditor({
   verb,
 }: Readonly<{ edit: RailEdit; field: CreateField; verb: string }>) {
   const t = useT();
-  const { stored, canEdit, onEditingChange, onDirtyChange, onSave } =
+  const { stored, paused, onEditingChange, onDirtyChange, onSave } =
     useRailText(edit, field);
-  const { open, editing } = useFieldEditor(canEdit, onEditingChange);
+  const { open, editing } = useFieldEditor(!paused, onEditingChange);
   return (
     <>
       <Button variant="link" onClick={() => editing(true)}>
@@ -137,5 +137,9 @@ function BriefEditor({
 /** Says Margince wrote the brief from the customer's email. */
 function ByModelMark({ shown }: Readonly<{ shown?: boolean }>) {
   const t = useT();
-  return shown ? <Badge tone="ai">{t("deal.brief.byModel")}</Badge> : null;
+  return shown ? (
+    <Badge job="category" tone="ai" detail={t("deal.brief.byModel")}>
+      {t("voiceKind.summary")}
+    </Badge>
+  ) : null;
 }

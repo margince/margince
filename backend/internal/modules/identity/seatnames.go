@@ -13,6 +13,7 @@ package identity
 
 import (
 	"context"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 
@@ -117,4 +118,34 @@ func (s *Service) DepartedAmong(ctx context.Context, seats []ids.UserID) (map[id
 		return err
 	})
 	return departed, err
+}
+
+// MemberNamesTx names every colleague with a named seat except one. It reads
+// one name past limit, and partial says the list was cut there.
+func MemberNamesTx(ctx context.Context, tx pgx.Tx, except ids.UUID, limit int) (names []string, partial bool, err error) {
+	if err := auth.RequireMember(ctx); err != nil {
+		return nil, false, err
+	}
+	rows, err := tx.Query(ctx, `SELECT display_name FROM app_user WHERE id <> $1 AND `+workforce.NamedSeatSQL("")+
+		` AND is_agent = false AND btrim(display_name) <> '' ORDER BY display_name LIMIT $2`, except, limit+1)
+	if err != nil {
+		return nil, false, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return nil, false, err
+		}
+		if !strings.Contains(name, "@") {
+			names = append(names, name)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, false, err
+	}
+	if len(names) > limit {
+		return names[:limit], true, nil
+	}
+	return names, false, nil
 }

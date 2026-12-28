@@ -17,7 +17,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/company360"
 	"github.com/margince/margince/backend/internal/compose/companyclockrefold"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -141,7 +141,7 @@ func newDormantAccount(t *testing.T) dormantAccount {
 	return a
 }
 
-func (a dormantAccount) page(t *testing.T) crmcontracts.Company360 {
+func (a dormantAccount) page(t *testing.T) companiesapi.Company360 {
 	t.Helper()
 	svc := company360.NewService(a.e.Pool, a.e.Contacts, a.e.Deals, a.e.Projects, approvals.NewService(a.e.DB()),
 		func() time.Time { return a.now })
@@ -155,12 +155,12 @@ func (a dormantAccount) page(t *testing.T) crmcontracts.Company360 {
 	return page
 }
 
-func goneDormant(page crmcontracts.Company360) *crmcontracts.Company360Suggestion {
+func goneDormant(page companiesapi.Company360) *companiesapi.Company360Suggestion {
 	if page.Suggestions == nil {
 		return nil
 	}
 	for _, s := range *page.Suggestions {
-		if s.Kind == crmcontracts.Company360SuggestionKindGoneDormant {
+		if s.Kind == companiesapi.Company360SuggestionKindGoneDormant {
 			return &s
 		}
 	}
@@ -176,7 +176,7 @@ func TestTheCompanyPageReadsTheLadderFromTheStoredClock(t *testing.T) {
 	a := newDormantAccount(t)
 	page := a.page(t)
 	reading := page.StateStrip.Dormancy
-	if reading.Rung != crmcontracts.DormancyRungDormant || reading.LastActivityAt == nil || !reading.LastActivityAt.Equal(a.at) {
+	if reading.Rung != companiesapi.DormancyRungDormant || reading.LastActivityAt == nil || !reading.LastActivityAt.Equal(a.at) {
 		t.Fatalf("the strip reads %+v, want dormant from the mail at %v", reading, a.at)
 	}
 	follow := goneDormant(page)
@@ -189,7 +189,7 @@ func TestTheCompanyPageReadsTheLadderFromTheStoredClock(t *testing.T) {
 		t.Fatalf("archiving the mail: %v", err)
 	}
 	page = a.page(t)
-	if got := page.StateStrip.Dormancy; got.Rung != crmcontracts.DormancyRungNew || !got.NoActivity || got.LastActivityAt != nil {
+	if got := page.StateStrip.Dormancy; got.Rung != companiesapi.DormancyRungNew || !got.NoActivity || got.LastActivityAt != nil {
 		t.Errorf("after the archive the young account reads %+v, want new with no activity", got)
 	}
 	if _, err := a.e.Pool.Exec(a.e.Admin(), `UPDATE company SET created_at = $2 WHERE id = $1`,
@@ -197,7 +197,7 @@ func TestTheCompanyPageReadsTheLadderFromTheStoredClock(t *testing.T) {
 		t.Fatalf("ageing the account: %v", err)
 	}
 	page = a.page(t)
-	if got := page.StateStrip.Dormancy; got.Rung != crmcontracts.DormancyRungStale || !got.NoActivity || got.LastActivityAt != nil {
+	if got := page.StateStrip.Dormancy; got.Rung != companiesapi.DormancyRungStale || !got.NoActivity || got.LastActivityAt != nil {
 		t.Errorf("after the archive the aged account reads %+v, want stale with no activity", got)
 	}
 	if follow := goneDormant(page); follow != nil {
@@ -218,7 +218,7 @@ func TestNewActivityWarmsADormantAccount(t *testing.T) {
 		t.Fatalf("logging the mail: %v", err)
 	}
 	page := a.page(t)
-	if got := page.StateStrip.Dormancy; got.Rung != crmcontracts.DormancyRungActive || got.LastActivityAt == nil || !got.LastActivityAt.Equal(recent) {
+	if got := page.StateStrip.Dormancy; got.Rung != companiesapi.DormancyRungActive || got.LastActivityAt == nil || !got.LastActivityAt.Equal(recent) {
 		t.Errorf("after new activity the strip reads %+v, want active from %v", got, recent)
 	}
 	if follow := goneDormant(page); follow != nil {
@@ -233,7 +233,7 @@ func TestTheFollowUpSwitchKeepsTheLadder(t *testing.T) {
 	a.e.WsExec(t, `INSERT INTO setting (key, value) VALUES ('contacts.dormancy_follow_up_enabled', 'false'::jsonb)
 		ON CONFLICT (key) DO UPDATE SET value = excluded.value`)
 	page := a.page(t)
-	if page.StateStrip.Dormancy.Rung != crmcontracts.DormancyRungDormant {
+	if page.StateStrip.Dormancy.Rung != companiesapi.DormancyRungDormant {
 		t.Errorf("switched off, the strip reads %+v, want still dormant", page.StateStrip.Dormancy)
 	}
 	if follow := goneDormant(page); follow != nil {
@@ -308,7 +308,7 @@ func TestTheStripIsNotDormantBesideMailTheReaderSawYesterday(t *testing.T) {
 	a.e.WsExec(t, `UPDATE activity SET audience = 'participants' WHERE id = $1`, ids.UUID(logged.Id))
 	page := a.page(t)
 	reading := page.StateStrip.Dormancy
-	if reading.Rung != crmcontracts.DormancyRungActive || reading.LastActivityAt == nil || !reading.LastActivityAt.Equal(yesterday) {
+	if reading.Rung != companiesapi.DormancyRungActive || reading.LastActivityAt == nil || !reading.LastActivityAt.Equal(yesterday) {
 		t.Fatalf("the reader's rung reads %+v, want active from the mail at %v", reading, yesterday)
 	}
 	if page.StateStrip.Engagement == nil {

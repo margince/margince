@@ -21,7 +21,7 @@ import (
 	"github.com/riverqueue/river"
 
 	"github.com/margince/margince/backend/internal/compose/transcriptsummary"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -61,11 +61,11 @@ func (e *transcriptReadEngine) start(w http.ResponseWriter, r *http.Request, id 
 		httperr.Write(w, r, err)
 		return
 	}
-	status := crmcontracts.TranscriptReadStartedStatusQueued
+	status := activitiesapi.TranscriptReadStartedStatusQueued
 	if joined && read.Status == activities.TranscriptReadRunning {
-		status = crmcontracts.TranscriptReadStartedStatusRunning
+		status = activitiesapi.TranscriptReadStartedStatusRunning
 	}
-	httperr.WriteJSON(w, http.StatusAccepted, crmcontracts.TranscriptReadStarted{
+	httperr.WriteJSON(w, http.StatusAccepted, activitiesapi.TranscriptReadStarted{
 		ReadId: openapi_types.UUID(read.ID),
 		Status: status,
 	})
@@ -137,19 +137,19 @@ func (e *transcriptReadEngine) audience(ctx context.Context, facts activities.Tr
 // phraseTranscriptReport fills the parts of a report that depend on who reads
 // it. A seat with no name to show is named by the copy's fallback.
 func phraseTranscriptReport(
-	report *crmcontracts.TranscriptReadReport, facts activities.TranscriptReadFacts, said transcriptCopy, who transcriptAudience,
+	report *activitiesapi.TranscriptReadReport, facts activities.TranscriptReadFacts, said transcriptCopy, who transcriptAudience,
 ) {
 	report.Detail = new(said.outcomeSentence(facts, who))
 	report.SummaryRefused = facts.SummaryRefused
 	for _, proposal := range facts.Proposals {
-		asked := crmcontracts.TranscriptReadAskedOf{
+		asked := activitiesapi.TranscriptReadAskedOf{
 			SeatId: openapi_types.UUID(proposal.SeatID),
 			IsYou:  proposal.SeatID == who.reader,
 		}
 		if name := who.names[proposal.SeatID]; name != "" {
 			asked.Name = &name
 		}
-		report.Proposals = append(report.Proposals, crmcontracts.TranscriptReadProposal{
+		report.Proposals = append(report.Proposals, activitiesapi.TranscriptReadProposal{
 			Id: openapi_types.UUID(proposal.ApprovalID), AskedOf: asked,
 		})
 	}
@@ -158,14 +158,14 @@ func phraseTranscriptReport(
 // transcriptReadReport maps the run record onto the contract report. The
 // proposal list is always concrete (empty, never null): a reading that found
 // nothing is an explicit account of having found nothing.
-func transcriptReadReport(read activities.TranscriptRead) crmcontracts.TranscriptReadReport {
-	report := crmcontracts.TranscriptReadReport{
+func transcriptReadReport(read activities.TranscriptRead) activitiesapi.TranscriptReadReport {
+	report := activitiesapi.TranscriptReadReport{
 		ReadId:       openapi_types.UUID(read.ID),
 		ActivityId:   openapi_types.UUID(read.ActivityID.UUID),
-		Status:       crmcontracts.TranscriptReadReportStatus(read.Status),
+		Status:       activitiesapi.TranscriptReadReportStatus(read.Status),
 		LineCount:    read.LineCount,
 		ProposalIds:  make([]openapi_types.UUID, 0, len(read.ProposalIDs)),
-		Proposals:    []crmcontracts.TranscriptReadProposal{},
+		Proposals:    []activitiesapi.TranscriptReadProposal{},
 		StatusDetail: read.StatusDetail,
 		StartedAt:    read.StartedAt,
 		FinishedAt:   read.FinishedAt,
@@ -232,7 +232,7 @@ func (h transcriptReadHandlers) GetTranscriptRead(w http.ResponseWriter, r *http
 	h.report(w, r, id, readID)
 }
 
-func (h transcriptReadHandlers) GetLatestTranscriptRead(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, _ crmcontracts.GetLatestTranscriptReadParams) {
+func (h transcriptReadHandlers) GetLatestTranscriptRead(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, _ activitiesapi.GetLatestTranscriptReadParams) {
 	if h.latest == nil {
 		httperr.NotImplemented(w, r, "getLatestTranscriptRead (no job runner configured)")
 		return

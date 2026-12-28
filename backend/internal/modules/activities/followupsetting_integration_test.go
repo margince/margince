@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/platform/config/configtest"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -48,7 +48,7 @@ func followUpCall(ctx context.Context, t *testing.T, h Handlers, method, body st
 	} else {
 		h.UpdateFollowUpSettings(rec, req)
 	}
-	var out crmcontracts.FollowUpSettings
+	var out activitiesapi.FollowUpSettings
 	if rec.Code == http.StatusOK {
 		if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 			t.Fatalf("decoding the settings: %v", err)

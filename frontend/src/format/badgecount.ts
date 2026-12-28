@@ -5,9 +5,9 @@ import type { Locale } from "../i18n";
 import { floorFigure } from "./figure";
 import { formatNumber } from "./format";
 
-// A count on a glyph's shoulder stops at two digits, so a third never covers
-// the glyph it counts. The control's name still carries the whole figure.
-const BADGE_MAX = 99;
+// A count drawn on or beside a glyph stops at two digits, so its box never
+// outgrows the room its layout made. Spoken text keeps the whole figure.
+export const BADGE_MAX = 99;
 
 export function formatBadgeCount(count: number, locale: Locale): string {
   const shown = Math.min(count, BADGE_MAX);

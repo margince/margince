@@ -9,7 +9,7 @@ import (
 	"errors"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/settings"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -23,33 +23,33 @@ import (
 // A refused routing key is an answer, not an error: the editor shows the
 // problems beside the impact, so the impact is judged with each refused lane's
 // routing left as stored. Any other refusal is the 422 it always was.
-func (s *AdminStore) PreviewRouting(ctx context.Context, next RoutingConfig, refused error) (crmcontracts.AiRoutingPreview, error) {
+func (s *AdminStore) PreviewRouting(ctx context.Context, next RoutingConfig, refused error) (aiapi.AiRoutingPreview, error) {
 	if err := auth.Require(ctx, routingSettingsObject, principal.ActionRead); err != nil {
-		return crmcontracts.AiRoutingPreview{}, err
+		return aiapi.AiRoutingPreview{}, err
 	}
 	if err := auth.Require(ctx, routingSettingsObject, principal.ActionUpdate); err != nil {
-		return crmcontracts.AiRoutingPreview{}, err
+		return aiapi.AiRoutingPreview{}, err
 	}
 	if err := auth.Require(ctx, budgetObject, principal.ActionRead); err != nil {
-		return crmcontracts.AiRoutingPreview{}, err
+		return aiapi.AiRoutingPreview{}, err
 	}
 	var faults routingFaults
 	if refused != nil && !errors.As(refused, &faults) {
-		return crmcontracts.AiRoutingPreview{}, refused
+		return aiapi.AiRoutingPreview{}, refused
 	}
 	budget, cfg, err := s.observed(ctx)
 	if err != nil {
-		return crmcontracts.AiRoutingPreview{}, err
+		return aiapi.AiRoutingPreview{}, err
 	}
 	draft, served, faults, err := previewDraft(cfg, next, faults)
 	if err != nil {
-		return crmcontracts.AiRoutingPreview{}, settings.InvalidValue{Setting: RoutingKey, Code: settings.CodeInvalidValue, Reason: err.Error()}
+		return aiapi.AiRoutingPreview{}, settings.InvalidValue{Setting: RoutingKey, Code: settings.CodeInvalidValue, Reason: err.Error()}
 	}
 	effective, err := effectiveRouting(served)
 	if err != nil {
-		return crmcontracts.AiRoutingPreview{}, err
+		return aiapi.AiRoutingPreview{}, err
 	}
-	out := crmcontracts.AiRoutingPreview{
+	out := aiapi.AiRoutingPreview{
 		CurrentVersion: cfg.Revision(), Features: compareFeatureRoutes(cfg, draft, budget.Band, budget.Band),
 		UnusedTiers: unusedTiers(draft), Effective: effective,
 	}
@@ -146,10 +146,10 @@ func (f routingFaults) under(path string) bool {
 	return false
 }
 
-func (f routingFaults) toContract() *[]crmcontracts.AiFieldError {
-	out := make([]crmcontracts.AiFieldError, 0, len(f))
+func (f routingFaults) toContract() *[]aiapi.AiFieldError {
+	out := make([]aiapi.AiFieldError, 0, len(f))
 	for _, refusal := range f.FieldFaults() {
-		out = append(out, crmcontracts.AiFieldError{Field: refusal.Field, Code: refusal.Code, Message: refusal.Message})
+		out = append(out, aiapi.AiFieldError{Field: refusal.Field, Code: refusal.Code, Message: refusal.Message})
 	}
 	return &out
 }
@@ -157,8 +157,8 @@ func (f routingFaults) toContract() *[]crmcontracts.AiFieldError {
 // effectiveRouting is what each tier of a served binding sends OpenRouter:
 // the shipped default, the tier's own keys and the connection's merged, as the
 // adapter renders them. Tiers that send no block are left out.
-func effectiveRouting(served RoutingConfig) (*crmcontracts.AiRoutingEffective, error) {
-	tiers := map[string]crmcontracts.AiOpenRouterRouting{}
+func effectiveRouting(served RoutingConfig) (*aiapi.AiRoutingEffective, error) {
+	tiers := map[string]aiapi.AiOpenRouterRouting{}
 	for tier, lane := range served.Tiers {
 		routing := lane.Routing
 		if !UpstreamPreferencesApply(lane) || routing.IsEmpty() {
@@ -168,11 +168,11 @@ func effectiveRouting(served RoutingConfig) (*crmcontracts.AiRoutingEffective, e
 		if err != nil {
 			return nil, err
 		}
-		var wire crmcontracts.AiOpenRouterRouting
+		var wire aiapi.AiOpenRouterRouting
 		if err := json.Unmarshal(raw, &wire); err != nil {
 			return nil, err
 		}
 		tiers[string(tier)] = wire
 	}
-	return &crmcontracts.AiRoutingEffective{Tiers: tiers}, nil
+	return &aiapi.AiRoutingEffective{Tiers: tiers}, nil
 }

@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useT } from "../i18n";
 import { useAnchoredToTrigger } from "./anchored";
 import { Button } from "./atoms";
-import { coveredByDialog } from "./dialogfocus";
+import { coveredByDialog, pressedOnToast } from "./dialogfocus";
 import { useHoverIntent } from "./hoverintent";
 import { usePortalPanelFocus } from "./portalfocus";
 import { useTopLayer } from "./toplayer";
@@ -150,6 +150,7 @@ export function EvidenceMark({
         return;
       }
       if (
+        !pressedOnToast(target) &&
         !panelRef.current?.contains(target) &&
         !triggerRef.current?.contains(target)
       ) {

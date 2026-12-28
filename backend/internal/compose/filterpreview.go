@@ -37,7 +37,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	viewsapi "github.com/margince/margince/backend/internal/contracts/views"
 	"github.com/margince/margince/backend/internal/modules/collections"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -148,8 +148,8 @@ func (h filterPreviewHandlers) PreviewFilter(w http.ResponseWriter, r *http.Requ
 // read is a bulk read of records that must leave a trace.
 func (h filterPreviewHandlers) preview(
 	ctx context.Context, engine storekit.Query, pred storekit.Predicate, scope string, after *ids.UUID, limit int, logged bool,
-) (crmcontracts.FilterPreview, error) {
-	var out crmcontracts.FilterPreview
+) (viewsapi.FilterPreview, error) {
+	var out viewsapi.FilterPreview
 	err := database.WithSnapshot(ctx, h.pool, func(ctx context.Context) error {
 		return database.WithTx(ctx, h.pool, func(tx pgx.Tx) error {
 			return previewIn(ctx, tx, engine, pred, scope, after, limit, logged, &out)
@@ -161,7 +161,7 @@ func (h filterPreviewHandlers) preview(
 // previewIn is preview's body: every statement runs on tx, the snapshot's.
 func previewIn(
 	ctx context.Context, tx pgx.Tx, engine storekit.Query, pred storekit.Predicate,
-	scope string, after *ids.UUID, limit int, logged bool, out *crmcontracts.FilterPreview,
+	scope string, after *ids.UUID, limit int, logged bool, out *viewsapi.FilterPreview,
 ) error {
 	// The count is unbounded, and the caller writes its predicate: up to
 	// PredicateMaxLeaves substring matches, each a possible sequential scan.
@@ -182,7 +182,7 @@ func previewIn(
 	if err != nil {
 		return err
 	}
-	*out = crmcontracts.FilterPreview{
+	*out = viewsapi.FilterPreview{
 		MatchCount: count,
 		Columns:    columns,
 		Rows:       rowsAsMaps(memberData{table: engine.Table, columns: columns, rows: rows}),

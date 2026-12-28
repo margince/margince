@@ -123,6 +123,7 @@ describe("an unrated account's verdict", () => {
     ).toEqual({
       word: "co.verdict.stale",
       sentence: t("co.verdict.noActivity", { date: "5 Jan" }),
+      absent: true,
       tone: "neutral",
     });
   });
@@ -138,6 +139,7 @@ describe("an unrated account's verdict", () => {
     ).toEqual({
       word: "co.verdict.new",
       sentence: t("co.verdict.newSince", { date: "5 Jan" }),
+      absent: true,
       tone: "neutral",
     });
   });

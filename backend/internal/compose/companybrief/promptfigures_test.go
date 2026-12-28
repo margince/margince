@@ -21,7 +21,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/contactbrief"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -122,28 +123,28 @@ func TestTheWonLifetimeTotalReachesTheModelAsAMajorUnitFigure(t *testing.T) {
 // showing one of them overdue.
 func TestATaskOnTheTimelineCarriesWhetherItIsDone(t *testing.T) {
 	open, done := false, true
-	canceled := crmcontracts.ActivityMeetingStatusCanceled
+	canceled := commonapi.ActivityMeetingStatusCanceled
 	subject := "Contract walkthrough"
 	// One fixed instant for every row: nothing here asks what time it is, and a
 	// test that reads the wall clock can only answer differently on a slow
 	// machine.
 	occurredAt := time.Date(2026, time.January, 2, 3, 4, 5, 0, time.UTC)
-	view := crmcontracts.Company360{
-		Company: crmcontracts.Company{DisplayName: "Nordwind AG"},
-		Activities: &crmcontracts.ActivityListResponse{Data: []crmcontracts.Activity{
+	view := companiesapi.Company360{
+		Company: companiesapi.Company{DisplayName: "Nordwind AG"},
+		Activities: &commonapi.ActivityListResponse{Data: []commonapi.Activity{
 			{
-				Id: openapi_types.UUID(ids.NewV7()), Kind: crmcontracts.ActivityKindTask,
+				Id: openapi_types.UUID(ids.NewV7()), Kind: commonapi.ActivityKindTask,
 				Subject: &subject, IsDone: &open, OccurredAt: occurredAt,
 			},
 			{
-				Id: openapi_types.UUID(ids.NewV7()), Kind: crmcontracts.ActivityKindTask,
+				Id: openapi_types.UUID(ids.NewV7()), Kind: commonapi.ActivityKindTask,
 				Subject: &subject, IsDone: &done, OccurredAt: occurredAt,
 			},
 			// A kind that cannot BE finished says nothing rather than false: a
 			// call happened, and answering whether it is "done" invents a state
 			// the record does not have.
 			{
-				Id: openapi_types.UUID(ids.NewV7()), Kind: crmcontracts.ActivityKindCall,
+				Id: openapi_types.UUID(ids.NewV7()), Kind: commonapi.ActivityKindCall,
 				Subject: &subject, OccurredAt: occurredAt,
 			},
 			// A meeting CAN be finished, in its own vocabulary — and it is
@@ -151,7 +152,7 @@ func TestATaskOnTheTimelineCarriesWhetherItIsDone(t *testing.T) {
 			// on the timeline looking exactly like a past event. Same
 			// mechanism as the task, on the kind whose dates run forward.
 			{
-				Id: openapi_types.UUID(ids.NewV7()), Kind: crmcontracts.ActivityKindMeeting,
+				Id: openapi_types.UUID(ids.NewV7()), Kind: commonapi.ActivityKindMeeting,
 				Subject: &subject, MeetingStatus: &canceled, OccurredAt: occurredAt,
 			},
 		}},
@@ -184,15 +185,15 @@ func TestATaskOnTheTimelineCarriesWhetherItIsDone(t *testing.T) {
 func TestAWithheldDealsSectionSendsNoLostCount(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
-		deals    *crmcontracts.Company360Deals
+		deals    *companiesapi.Company360Deals
 		wantSent bool
 	}{
 		{name: "deals withheld", deals: nil, wantSent: false},
-		{name: "deals visible, none lost", deals: &crmcontracts.Company360Deals{}, wantSent: true},
+		{name: "deals visible, none lost", deals: &companiesapi.Company360Deals{}, wantSent: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			in := FromView(crmcontracts.Company360{
-				Company: crmcontracts.Company{DisplayName: "Nordwind AG"}, Deals: tc.deals,
+			in := FromView(companiesapi.Company360{
+				Company: companiesapi.Company{DisplayName: "Nordwind AG"}, Deals: tc.deals,
 			})
 			if (in.LostCount != nil) != tc.wantSent {
 				t.Fatalf("lost count set = %v, want %v", in.LostCount != nil, tc.wantSent)
@@ -212,25 +213,25 @@ func TestAWithheldDealsSectionSendsNoLostCount(t *testing.T) {
 // direction. On an account page nobody is "them". A row with no author names
 // nobody.
 func TestATimelineMessageCarriesWhoSentIt(t *testing.T) {
-	inbound := crmcontracts.ActivityDirectionInbound
+	inbound := commonapi.ActivityDirectionInbound
 	occurredAt := time.Date(2026, time.January, 2, 3, 4, 5, 0, time.UTC)
 	pia, carla := "Pia Sender", "Carla"
-	view := crmcontracts.Company360{
-		Company: crmcontracts.Company{DisplayName: "Nordwind AG"},
-		Activities: &crmcontracts.ActivityListResponse{Data: []crmcontracts.Activity{
+	view := companiesapi.Company360{
+		Company: companiesapi.Company{DisplayName: "Nordwind AG"},
+		Activities: &commonapi.ActivityListResponse{Data: []commonapi.Activity{
 			{
-				Id: openapi_types.UUID(ids.NewV7()), Kind: crmcontracts.ActivityKindEmail, Direction: &inbound, OccurredAt: occurredAt,
-				Voice: &crmcontracts.ActivityVoice{Author: &crmcontracts.ActivityAuthor{Kind: crmcontracts.ActivityAuthorKindContactRecord, DisplayName: &pia}},
+				Id: openapi_types.UUID(ids.NewV7()), Kind: commonapi.ActivityKindEmail, Direction: &inbound, OccurredAt: occurredAt,
+				Voice: &commonapi.ActivityVoice{Author: &commonapi.ActivityAuthor{Kind: commonapi.ActivityAuthorKindContactRecord, DisplayName: &pia}},
 			},
 			{
-				Id: openapi_types.UUID(ids.NewV7()), Kind: crmcontracts.ActivityKindEmail, Direction: &inbound, OccurredAt: occurredAt,
-				Voice: &crmcontracts.ActivityVoice{Author: &crmcontracts.ActivityAuthor{Kind: crmcontracts.ActivityAuthorKindColleague, DisplayName: &carla}},
+				Id: openapi_types.UUID(ids.NewV7()), Kind: commonapi.ActivityKindEmail, Direction: &inbound, OccurredAt: occurredAt,
+				Voice: &commonapi.ActivityVoice{Author: &commonapi.ActivityAuthor{Kind: commonapi.ActivityAuthorKindColleague, DisplayName: &carla}},
 			},
 			{
-				Id: openapi_types.UUID(ids.NewV7()), Kind: crmcontracts.ActivityKindEmail, Direction: &inbound, OccurredAt: occurredAt,
-				Voice: &crmcontracts.ActivityVoice{Author: &crmcontracts.ActivityAuthor{Kind: crmcontracts.ActivityAuthorKindColleague, DisplayName: &carla, IsReader: true}},
+				Id: openapi_types.UUID(ids.NewV7()), Kind: commonapi.ActivityKindEmail, Direction: &inbound, OccurredAt: occurredAt,
+				Voice: &commonapi.ActivityVoice{Author: &commonapi.ActivityAuthor{Kind: commonapi.ActivityAuthorKindColleague, DisplayName: &carla, IsReader: true}},
 			},
-			{Id: openapi_types.UUID(ids.NewV7()), Kind: crmcontracts.ActivityKindEmail, Direction: &inbound, OccurredAt: occurredAt},
+			{Id: openapi_types.UUID(ids.NewV7()), Kind: commonapi.ActivityKindEmail, Direction: &inbound, OccurredAt: occurredAt},
 		}},
 	}
 	recent := FromView(view).Recent

@@ -19,7 +19,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -124,9 +126,9 @@ func writeReminderReachTx(
 	}
 	// The shape SetAudience and the derivation both emit, so the consumers
 	// downstream cannot tell a re-derivation from a member's own narrowing.
-	audience := crmcontracts.PublicEventActivityChangedFieldsAudience(want)
-	return storekit.EmitEvent(ctx, tx, auditID, reminder, crmcontracts.PublicEventActivityUpdated{
-		ChangedFields: crmcontracts.PublicEventActivityChangedFields{Audience: &audience},
+	audience := eventsapi.PublicEventActivityChangedFieldsAudience(want)
+	return storekit.EmitEvent(ctx, tx, auditID, reminder, eventsapi.PublicEventActivityUpdated{
+		ChangedFields: eventsapi.PublicEventActivityChangedFields{Audience: &audience},
 	})
 }
 
@@ -139,7 +141,7 @@ func writeReminderReachTx(
 // would reach nobody. The source's own gate still decides its content.
 func reminderMove(mailShared bool, stored string, assignee *ids.UUID) (string, bool) {
 	want := reminderReach(mailShared)
-	if want == string(crmcontracts.ActivityAudienceSelected) && assignee == nil {
+	if want == string(commonapi.ActivityAudienceSelected) && assignee == nil {
 		return stored, false
 	}
 	return want, want != stored
@@ -152,9 +154,9 @@ func reminderMove(mailShared bool, stored string, assignee *ids.UUID) (string, b
 // provable without a database.
 func reminderReach(mailShared bool) string {
 	if mailShared {
-		return string(crmcontracts.ActivityAudienceWorkspace)
+		return string(commonapi.ActivityAudienceWorkspace)
 	}
-	return string(crmcontracts.ActivityAudienceSelected)
+	return string(commonapi.ActivityAudienceSelected)
 }
 
 // reminderMembers is the membership that reach implies: the assignee alone for
@@ -162,9 +164,9 @@ func reminderReach(mailShared bool) string {
 // an unassigned reminder, so a narrowed one always names its reader.
 func reminderMembers(reach string, assignee *ids.UUID) []AudienceMember {
 	members := []AudienceMember{}
-	if reach == string(crmcontracts.ActivityAudienceSelected) && assignee != nil {
+	if reach == string(commonapi.ActivityAudienceSelected) && assignee != nil {
 		members = append(members, AudienceMember{
-			SubjectType: string(crmcontracts.AudienceMemberSubjectTypeUser), SubjectID: *assignee,
+			SubjectType: string(activitiesapi.AudienceMemberSubjectTypeUser), SubjectID: *assignee,
 		})
 	}
 	return members

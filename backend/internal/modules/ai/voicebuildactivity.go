@@ -24,7 +24,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -91,7 +91,7 @@ func emitVoiceBuildActivity(
 	ctx context.Context, tx pgx.Tx, ledgerID ids.UUID, build VoiceBuild, lease time.Duration,
 ) error {
 	task := VoiceBuildAITask
-	payload := crmcontracts.InternalEventAiTaskStateChanged{
+	payload := eventsapi.InternalEventAiTaskStateChanged{
 		Source: VoiceBuildActivitySource,
 		// The build's own row id. A voice is learned many times over its life
 		// and each build is its own occurrence, so the key is the build —

@@ -70,13 +70,21 @@ func DecisionScenarioStamps(scenarios []Scenario, census *aitasks.Registry) (map
 // Stamped task by task, because a scenario name is unique within its task and
 // nothing makes it unique across the corpus.
 func CurrentDecisionStamps(corpus []Scenario, census *aitasks.Registry) (map[string]map[string]string, error) {
+	return perSiteStamps(corpus, func(scenarios []Scenario) (map[string]string, error) {
+		return DecisionScenarioStamps(scenarios, census)
+	})
+}
+
+// perSiteStamps stamps corpus task by task and keys each stamp "task/variant"
+// then scenario name. A scenario the stamp skips has no form of that kind.
+func perSiteStamps(corpus []Scenario, stamp func([]Scenario) (map[string]string, error)) (map[string]map[string]string, error) {
 	byTask := map[string][]Scenario{}
 	for _, sc := range corpus {
 		byTask[sc.Task] = append(byTask[sc.Task], sc)
 	}
 	perSite := map[string]map[string]string{}
 	for task, scenarios := range byTask {
-		stamps, err := DecisionScenarioStamps(scenarios, census)
+		stamps, err := stamp(scenarios)
 		if err != nil {
 			return nil, fmt.Errorf("task %s: %w", task, err)
 		}

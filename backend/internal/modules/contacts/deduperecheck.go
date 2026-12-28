@@ -209,12 +209,12 @@ func stillFiled(ctx context.Context, tx pgx.Tx, consumerMail *freemail.Matcher, 
 		if !pair.phoneCollision {
 			return true, pair.confidence, nil
 		}
-		_, found, err := sharedContactPhone(ctx, tx, pair.left, pair.right)
+		number, found, err := sharedContactPhone(ctx, tx, consumerMail, pair.left, pair.right)
 		if err != nil {
 			return false, 0, err
 		}
 		if found {
-			return true, pair.confidence, nil
+			return true, pair.confidence, keepSharedPhoneEvidence(ctx, tx, pair, number)
 		}
 	}
 	switch pair.entityType {
@@ -273,10 +273,18 @@ func contactPairStillFiled(ctx context.Context, tx pgx.Tx, consumerMail *freemai
 	// The review lanes' own pair tests. A pair stays while the evidence it was
 	// filed on still holds, and retires once an edit removes it.
 	_, _, variant := addressVariantPair(left.emails, right.emails)
-	filed := score >= dedupeReviewThreshold || contactNamesCollide(left.name, right.name) || variant ||
+	filed := score >= dedupeReviewThreshold || namesCollideAsPair(left.name, left.emails, right.name, right.emails) || variant ||
 		linkedInProfilesMatch(left.linkedIn, right.linkedIn)
 	if filed && pair.phoneCollision {
 		return true, score, refreshContactPhoneEvidence(ctx, tx, pair, left, right, score)
+	}
+	if !filed {
+		// A pair filed on its names may since have gained a number worth keeping it for.
+		number, held, err := sharedContactPhone(ctx, tx, consumerMail, pair.left, pair.right)
+		if err != nil || !held {
+			return false, score, err
+		}
+		return true, identityConflictConfidence, keepSharedPhoneEvidence(ctx, tx, pair, number)
 	}
 	return filed, score, nil
 }

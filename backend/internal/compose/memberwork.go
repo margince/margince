@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/assignments"
 	"github.com/margince/margince/backend/internal/modules/collections"
@@ -199,7 +199,7 @@ func (s memberWork) Retire(ctx context.Context, tx pgx.Tx, source ids.UUID, targ
 	return nil
 }
 
-func (s memberWork) transferMemberWork(ctx context.Context, tx pgx.Tx, source ids.UUID, target *ids.UUID, merge bool, work crmcontracts.HandoverCounts) error {
+func (s memberWork) transferMemberWork(ctx context.Context, tx pgx.Tx, source ids.UUID, target *ids.UUID, merge bool, work identityapi.HandoverCounts) error {
 	if handoverWorkCount(work) == 0 {
 		return nil
 	}

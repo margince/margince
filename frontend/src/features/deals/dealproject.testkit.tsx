@@ -65,7 +65,7 @@ export async function pickCompany(
   name: string,
 ) {
   await user.type(inForm().getByLabelText("Company"), name);
-  await user.click(await inForm().findByRole("button", { name }));
+  await user.click(await inForm().findByRole("option", { name }));
 }
 
 export const stages = [

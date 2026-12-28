@@ -53,6 +53,7 @@ export function leadRow(
     rank: 0,
     unassigned: false,
     new_since_brief: false,
+    arrived_at: "2026-08-24T08:00:00Z",
     score: 70,
     source: { channel: "webform", origin: null },
     reply: { sla_deadline_at: "2026-08-31T07:30:00Z", state: "within_target" },

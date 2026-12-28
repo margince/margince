@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -23,7 +23,7 @@ var sqlPlaceholder = regexp.MustCompile(`\$(\d+)`)
 // previewReadAddress shows the address columns a read would fill, one row per
 // part the split found. An address the split refuses fills nothing, so it
 // shows nothing here; its profile-field row still shows the whole text.
-func previewReadAddress(ctx context.Context, tx pgx.Tx, id ids.CompanyID, current *crmcontracts.Address, field ColdStartFieldInput) ([]CompanyReadValue, error) {
+func previewReadAddress(ctx context.Context, tx pgx.Tx, id ids.CompanyID, current *commonapi.Address, field ColdStartFieldInput) ([]CompanyReadValue, error) {
 	value := field.Value
 	if value == "" {
 		return nil, nil
@@ -81,7 +81,7 @@ type addressColumnPart struct {
 
 // addressColumnParts pairs each address column with its part of a, in the
 // order companyAddressColumns names them.
-func addressColumnParts(a crmcontracts.Address) []addressColumnPart {
+func addressColumnParts(a commonapi.Address) []addressColumnPart {
 	values := map[string]*string{
 		columnAddressLine1: a.Line1, columnAddressLine2: a.Line2, columnAddressCity: a.City,
 		columnAddressRegion: a.Region, columnAddressPostalCode: a.PostalCode, columnAddressCountry: a.Country,

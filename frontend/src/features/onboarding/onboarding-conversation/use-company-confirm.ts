@@ -28,19 +28,14 @@ type ConfirmSubmission = Readonly<{
   proposal: Proposal | undefined;
   selectedFactKeys: string[];
   answers: readonly ClarifyAnswer[];
-  onSubmitted: (proposalHash: string | undefined) => void;
 }>;
 
 // A finished read confirms against its staged draft; anything else saves the
 // profile directly.
-async function submitConfirm({
-  values,
-  read,
-  proposal,
-  selectedFactKeys,
-  answers,
-  onSubmitted,
-}: ConfirmSubmission): Promise<CompanyProfile> {
+async function submitConfirm(
+  { values, read, proposal, selectedFactKeys, answers }: ConfirmSubmission,
+  onSubmitted: (proposalHash: string | undefined) => void,
+): Promise<CompanyProfile> {
   const profileInput = {
     ...values,
     display_name: values.display_name.trim(),
@@ -137,19 +132,20 @@ export function useCompanyConfirm({
   });
 
   const confirm = useMutation({
-    mutationFn: () =>
-      submitConfirm({
-        values: draftRef.current.values,
-        read: prevSnapshot.current,
-        proposal: proposal.data ?? undefined,
-        selectedFactKeys,
-        answers,
-        onSubmitted: recovery.recordSubmitted,
-      }),
+    mutationFn: (submission: ConfirmSubmission) =>
+      submitConfirm(submission, recovery.recordSubmitted),
     onMutate: recovery.resetBeforeAttempt,
     onSuccess: finishConfirm,
     onError: recovery.handleRefusal,
   });
+  const submit = () =>
+    confirm.mutate({
+      values: draftRef.current.values,
+      read: prevSnapshot.current,
+      proposal: proposal.data ?? undefined,
+      selectedFactKeys,
+      answers,
+    });
 
   // The generic save-failed banner, only for a failure no notice already
   // explains. An `already_confirmed` shows none while its company loads, since
@@ -167,7 +163,8 @@ export function useCompanyConfirm({
         };
 
   return {
-    confirm,
+    submit,
+    pending: confirm.isPending,
     blocked: recovery.blocked,
     bannerMessage,
     refusal,

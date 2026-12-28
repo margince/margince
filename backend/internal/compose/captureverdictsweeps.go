@@ -184,7 +184,8 @@ func (e *CounterpartyVerdictEngine) HideNoiseStragglersWorkspace(ctx context.Con
 // finish the job — where a one-shot marker could be stamped on a row whose
 // content survived, and nothing would ever revisit it.
 func (e *CounterpartyVerdictEngine) RedactNoiseWorkspace(ctx context.Context, window time.Duration, maxRows int) error {
-	if maxRows <= 0 {
+	drain := maxRows <= 0
+	if drain {
 		maxRows = noiseSweepBatch
 	}
 	return e.inWorkspace(ctx, func(wsCtx context.Context, ws ids.UUID) error {
@@ -204,7 +205,7 @@ func (e *CounterpartyVerdictEngine) RedactNoiseWorkspace(ctx context.Context, wi
 		// read the oldest page would retry the same failures forever and
 		// destroy nothing behind them. maxRows bounds the messages destroyed,
 		// not the messages tried.
-		for redacted < maxRows {
+		for drain || redacted < maxRows {
 			page, err := e.pending.NoiseMailToRedact(wsCtx, window, floor, after, maxRows)
 			if err != nil {
 				return err

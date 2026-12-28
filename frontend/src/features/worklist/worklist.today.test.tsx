@@ -16,15 +16,8 @@ import {
 
 // One morning, drawn ONCE.
 //
-// The queue was the ranking's answer to what matters most, and the page said it
-// three times: a focus card repeated the top row whole, a Next-up list repeated
-// the three after it as titles, and the queue below drew all four again. A
-// reader counting their morning off this screen counted some of it twice.
-//
-// So the panel IS the answer, and the first row is the focus because it is
-// first. These tests hold the two things that had to survive the fold: the
-// first row is in hand on arrival, and a task can still be finished in one
-// press from where the reader is standing.
+// No row is drawn twice, and a task is finished in one press from where the
+// reader is standing.
 
 afterEach(() => {
   cleanup();
@@ -49,7 +42,7 @@ function aTask(over = {}) {
   });
 }
 
-describe("the day is one panel", () => {
+describe("the day is one list", () => {
   it("draws no second copy of the top row", async () => {
     stub(
       day({
@@ -67,113 +60,15 @@ describe("the day is one panel", () => {
     });
   });
 
-  it("names the panel for the day rather than for what comes next", async () => {
-    stub(
-      day({
-        queue: [aTask()],
-        summary: { urgent: 0, due: 0, lower_priority: 1, total: 1 },
-      }),
-    );
+  it("draws one list, and no title over it that repeats the view's", async () => {
+    stub(day({ queue: [aTask()] }));
     renderWorklist();
 
-    // Three panels each claimed to say what to do next — "Do this next", "And
-    // then", "What to do next". ONE list now, and this counts the LISTS rather
-    // than naming the strings those panels used: their words are gone from
-    // every catalog, so asserting their absence tests nothing a regression
-    // could fail. A focus card returning would draw its row outside this list.
-    await waitFor(() => {
-      expect(screen.getByText("Today", { selector: "h2, h3" })).toBeTruthy();
-    });
-    const lists = document.querySelectorAll("ol.worklist-list");
-    expect(lists.length).toBe(1);
-  });
-  // A row with no pane is not taken up by default.
-  //
-  // The accent stripe says "this is the row in hand". A deal row draws no aside
-  // and offers no rank button, so a stripe on one would be a mark the reader
-  // can neither open nor clear — it would simply sit there for the life of the
-  // page saying something untrue.
-  it("marks no row when the first one has no context to show", async () => {
-    stub(
-      day({
-        queue: [
-          row({
-            id: "d1",
-            title: "Northstar renewal",
-            band: "now",
-            source: "deal_at_risk",
-            category: "deals_at_risk",
-            subject: {
-              type: "deal",
-              id: "01a05500-0000-7000-8000-0000000000bb",
-              label: "Northstar",
-            },
-          }),
-        ],
-        summary: { urgent: 1, due: 0, lower_priority: 0, total: 1 },
-      }),
-    );
-    const { container } = renderWorklist();
-    await screen.findByText(/Northstar renewal/);
-
-    expect(container.querySelectorAll(".worklist-row-selected")).toHaveLength(
-      0,
-    );
-    expect(screen.queryByRole("complementary")).toBeNull();
+    await screen.findByText(/Call Alice back/);
+    expect(document.querySelectorAll(".work-group-rows")).toHaveLength(1);
+    expect(screen.queryByText("Today", { selector: "h2, h3" })).toBeNull();
   });
 
-  // And a day whose FIRST row has no pane still stands its context open on the
-  // first row that does: skipping to it keeps the pane useful without moving
-  // the queue's own order.
-  it("takes up the first row that has context, not the first row", async () => {
-    stub(
-      day({
-        queue: [
-          row({
-            id: "d1",
-            title: "Northstar renewal",
-            band: "now",
-            source: "deal_at_risk",
-            category: "deals_at_risk",
-            subject: {
-              type: "deal",
-              id: "01a05500-0000-7000-8000-0000000000bb",
-              label: "Northstar",
-            },
-          }),
-          row({
-            id: "p1",
-            title: "Kirsten replied",
-            band: "now",
-            source: "customer_waiting",
-            category: "customer_waiting",
-            subject: {
-              type: "contact",
-              id: "01a05500-0000-7000-8000-0000000000aa",
-              label: "Kirsten Vogel",
-            },
-          }),
-        ],
-        summary: { urgent: 2, due: 0, lower_priority: 0, total: 2 },
-      }),
-    );
-    const { container } = renderWorklist();
-    await screen.findByText(/Kirsten replied/);
-
-    await waitFor(() => {
-      expect(screen.getByRole("complementary")).toBeTruthy();
-    });
-    // Exactly one row marked, and it is the contact row rather than the deal.
-    const marked = container.querySelectorAll(".worklist-row-selected");
-    expect(marked).toHaveLength(1);
-    expect(marked[0].textContent).toContain("Kirsten replied");
-  });
-
-  // No LIST on a clear day either, which is one half of "no panel is drawn to
-  // report a zero" — worklist.test.tsx holds the other, that no day TITLE is
-  // drawn. Counted rather than named, exactly as the full-day case above: the
-  // words the old focus cards used are gone from every catalog, so asserting
-  // their absence would test nothing a regression could fail.
   it("draws no list of its own on a day with no rows", async () => {
     stub(
       day({
@@ -185,24 +80,8 @@ describe("the day is one panel", () => {
 
     // Waited on the sentence a clear day DOES draw, so this is not a case that
     // passes because the page had not finished rendering.
-    await screen.findByText(/Nothing is waiting on you/);
-    expect(container.querySelectorAll("ol.worklist-list")).toHaveLength(0);
-  });
-
-  // A clear day has no first row to put in hand, and asking for one must not
-  // draw an aside describing nothing.
-  it("draws no context pane on a day with no rows", async () => {
-    stub(
-      day({
-        queue: [],
-        summary: { urgent: 0, due: 0, lower_priority: 0, total: 0 },
-      }),
-    );
-    renderWorklist();
-
-    await waitFor(() => {
-      expect(screen.queryByRole("complementary")).toBeNull();
-    });
+    await screen.findByText(englishCopy["worklist.clear"]);
+    expect(container.querySelectorAll(".work-group-rows")).toHaveLength(0);
   });
 });
 

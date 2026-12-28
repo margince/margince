@@ -16,7 +16,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/sendmetrics"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	communicationapi "github.com/margince/margince/backend/internal/contracts/communication"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -48,7 +49,7 @@ type Admitted struct {
 }
 
 // DecisionOf reads the sender's decision out of a Send anyway request.
-func DecisionOf(body crmcontracts.DirectCommunicationSendRequest) consent.DirectInput {
+func DecisionOf(body communicationapi.DirectCommunicationSendRequest) consent.DirectInput {
 	in := consent.DirectInput{
 		ReasonCode:     string(body.ReasonCode),
 		Explanation:    body.Explanation,
@@ -102,13 +103,13 @@ func (s Service) RefuseIfChanged(ctx context.Context, a Admitted, set commsauthz
 // request names none, so the caller sends now.
 func (s Service) Serve(
 	w http.ResponseWriter, r *http.Request, reviewID ids.UUID, in consent.DirectInput,
-	body crmcontracts.DirectCommunicationSendRequest,
+	body communicationapi.DirectCommunicationSendRequest,
 ) bool {
 	sched, err := activities.ParseSendSchedule(body.ScheduledAt, body.ScheduledTz, body.ScheduledIntent)
 	if err == nil && sched == nil {
 		return false
 	}
-	var scheduled crmcontracts.ScheduledSend
+	var scheduled commonapi.ScheduledSend
 	if err == nil {
 		scheduled, err = s.DecideAndSchedule(r.Context(), reviewID, in, *sched)
 	}
@@ -127,27 +128,27 @@ func (s Service) Serve(
 // recorded. Otherwise the decision and the move commit together.
 func (s Service) DecideAndSchedule(
 	ctx context.Context, reviewID ids.UUID, in consent.DirectInput, sched activities.SendSchedule,
-) (crmcontracts.ScheduledSend, error) {
+) (commonapi.ScheduledSend, error) {
 	if _, err := s.Sends.CheckLater(sched); err != nil {
-		return crmcontracts.ScheduledSend{}, err
+		return commonapi.ScheduledSend{}, err
 	}
 	admitted, err := s.Admit(ctx, reviewID, in)
 	if err != nil {
-		return crmcontracts.ScheduledSend{}, err
+		return commonapi.ScheduledSend{}, err
 	}
 	// Another tab may send the message after Admit, so its sender hears that.
 	move, err := s.Sends.PlanHeldMove(ctx, admitted.Intent, sched, s.Timer)
 	if err != nil {
-		return crmcontracts.ScheduledSend{}, s.Consent.SentInstead(ctx, reviewID, err)
+		return commonapi.ScheduledSend{}, s.Consent.SentInstead(ctx, reviewID, err)
 	}
 	set, err := s.assess(ctx, admitted.Intent)
 	if err != nil {
-		return crmcontracts.ScheduledSend{}, s.Consent.SentInstead(ctx, reviewID, err)
+		return commonapi.ScheduledSend{}, s.Consent.SentInstead(ctx, reviewID, err)
 	}
 	refused := len(consent.BlockingRefusals(set)) > 0
 	if refused {
 		if err := s.RefuseIfChanged(ctx, admitted, set, apperrors.ErrConsentNotGranted); err != nil {
-			return crmcontracts.ScheduledSend{}, err
+			return commonapi.ScheduledSend{}, err
 		}
 	}
 	err = s.DB.Tx(ctx, func(tx pgx.Tx) error {
@@ -164,7 +165,7 @@ func (s Service) DecideAndSchedule(
 		return s.Sends.MoveHeldTx(ctx, tx, move)
 	})
 	if err != nil {
-		return crmcontracts.ScheduledSend{}, s.Consent.SentInstead(ctx, reviewID, err)
+		return commonapi.ScheduledSend{}, s.Consent.SentInstead(ctx, reviewID, err)
 	}
 	return s.Sends.ScheduledSendWire(ctx, admitted.Intent)
 }

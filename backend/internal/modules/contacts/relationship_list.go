@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -86,7 +86,7 @@ func relationshipListWhere(ctx context.Context, in ListRelationshipsInput, arg f
 	where := []string{"true"}
 	// A known kind is spelled, so a generic plan keeps the partial indexes on
 	// kind. Any other value is bound, and matches no row.
-	if in.Kind != nil && crmcontracts.RelationshipKind(*in.Kind).Valid() {
+	if in.Kind != nil && commonapi.RelationshipKind(*in.Kind).Valid() {
 		where = append(where, "r.kind = "+storekit.TextLiterals(*in.Kind))
 	} else if in.Kind != nil {
 		where = append(where, storekit.SQLf("r.kind = $%d", arg(*in.Kind)))

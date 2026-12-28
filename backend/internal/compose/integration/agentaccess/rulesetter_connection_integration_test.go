@@ -182,8 +182,9 @@ func TestARuleOutlivesALapsedAccessTokenWhileItsGrantCanRefresh(t *testing.T) {
 	t.Parallel()
 	r := newConnectedRule(t)
 	r.fire(t)
-	r.engine.SetClock(func() time.Time { return clocktest.Now(t).AddDate(0, 0, 45) })
-	assertOwnerCount(t, r.o, 0, `SELECT count(*) FROM passport WHERE oauth_grant_id IS NOT NULL AND revoked_at IS NULL AND now() + interval '45 days' < expires_at`)
+	afterLapse := clocktest.Now(t).AddDate(0, 0, 45)
+	r.engine.SetClock(func() time.Time { return afterLapse })
+	assertOwnerCount(t, r.o, 0, `SELECT count(*) FROM passport WHERE oauth_grant_id IS NOT NULL AND revoked_at IS NULL AND @afterLapse < expires_at`, pgx.StrictNamedArgs{"afterLapse": afterLapse})
 	r.fire(t)
 	if enabled, reason := r.state(t); !enabled || reason != nil || *r.applied != 2 {
 		t.Errorf("with a refreshable grant the rule reads enabled %t, reason %v, applied %d", enabled, reason, *r.applied)

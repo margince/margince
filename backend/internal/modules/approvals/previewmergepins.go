@@ -6,7 +6,7 @@ package approvals
 import (
 	"encoding/json"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -19,7 +19,7 @@ type mergePinRequest struct {
 	TargetID   ids.UUID        `json:"target_id"`
 }
 
-func previewMergePinsMatch(subject row, proposal crmcontracts.Approval) bool {
+func previewMergePinsMatch(subject row, proposal commonapi.Approval) bool {
 	if !mergePinsPresent(subject) {
 		return false
 	}

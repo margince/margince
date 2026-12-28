@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQueryClient } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
 import { useEntityName } from "../../../components/entityref.queries";
 import {
   useJustInStep,
@@ -14,7 +13,9 @@ import {
   type FocusEvidence,
   type FocusMore,
   type FocusStep,
+  withDoors,
 } from "../../../design-system/focuscard";
+import { Plus } from "../../../design-system/icons";
 import { useLocale, useT } from "../../../i18n";
 import { useCanWrite } from "../../../lib/capability";
 import { useCompanyZone } from "../../../lib/companyzone";
@@ -24,6 +25,7 @@ import {
   latestWord,
   rowEvidence,
 } from "../../../lib/standinglatest";
+import { subjectByMargince } from "../../../lib/systemdisplay";
 import { useViewerZone } from "../../../lib/viewerzone";
 import type { DealMoveFocus } from "../dealstatus";
 import { DealTimeline } from "./dealfigures";
@@ -60,6 +62,7 @@ export function DealFocusCard({
   readOnly,
   onOpenEmail,
   onOpenHistory,
+  onOpenContacts,
 }: Readonly<{
   head: DealStandingHead;
   move: DealMoveFocus;
@@ -72,6 +75,7 @@ export function DealFocusCard({
   readOnly?: boolean;
   onOpenEmail?: (activityId: string) => void;
   onOpenHistory?: () => void;
+  onOpenContacts?: () => void;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -94,9 +98,10 @@ export function DealFocusCard({
   const focus = closed
     ? closedStatus(inputs, words, reasons)
     : openCardStatus(head, inputs, words);
-  const steps = [move.step, head.fromHome ? undefined : inbound].filter(
-    (step): step is FocusStep => step !== undefined,
-  );
+  const steps = [
+    wordedStep(move, inputs),
+    head.fromHome ? undefined : inbound,
+  ].filter((step): step is FocusStep => step !== undefined);
   // A row the page holds is quoted in its own words, as on every record.
   const inWords = (cited: FocusEvidence | undefined) => {
     const row = inputs.activities.find((each) => each.id === cited?.activityId);
@@ -140,7 +145,10 @@ export function DealFocusCard({
       add={canAddTask && !closed ? <AddTask dealId={deal.id} /> : undefined}
       more={more}
       evidence={evidence}
-      signals={dealSignals(inputs, { project, stageTimes }, words)}
+      signals={withDoors(
+        dealSignals(inputs, { project, stageTimes }, words),
+        onOpenContacts ? { committee: { onOpen: onOpenContacts } } : {},
+      )}
       driving={focus.driving}
       measures={<DealMeasures inputs={inputs} />}
       light={deal.status === "lost" ? "danger" : undefined}
@@ -179,6 +187,18 @@ function dealSignals(
   );
 }
 
+// A task whose subject Margince wrote is its suggestion. Home's row does not say
+// who worded it; the deal's own row for the task does.
+function wordedStep(
+  { step, taskId }: DealMoveFocus,
+  { activities }: DealStandingInputs,
+): FocusStep | undefined {
+  const task = taskId && activities.find((each) => each.id === taskId);
+  return step && task && subjectByMargince(task)
+    ? { ...step, says: "suggestion" }
+    : step;
+}
+
 // Home's row heads the card as it is. No fact on the record replaces its word
 // or its sentence.
 function homeStatus(head: DealStandingHead): Status {
@@ -187,6 +207,7 @@ function homeStatus(head: DealStandingHead): Status {
       word: head.verdict.word,
       tone: head.verdict.tone,
       driver: head.verdict.sentence,
+      typed: head.verdict.typed,
     },
     fromRecords: false,
   };
@@ -222,6 +243,7 @@ function closedStatus(
       word: verdict?.word ?? "",
       tone: verdict?.tone ?? "neutral",
       driver: verdict?.sentence,
+      typed: verdict?.typed,
     },
     fromRecords: true,
     note: verdict?.note

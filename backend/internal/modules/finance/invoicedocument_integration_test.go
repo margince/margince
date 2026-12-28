@@ -12,7 +12,8 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -27,7 +28,7 @@ func (a *sourceAdmin) documentReader(scope principal.RowScope) context.Context {
 
 // mirroredInvoice syncs the fixture ledger and answers the newest invoice the
 // card lists.
-func (a *sourceAdmin) mirroredInvoice(t *testing.T) crmcontracts.FinanceInvoice {
+func (a *sourceAdmin) mirroredInvoice(t *testing.T) companiesapi.FinanceInvoice {
 	t.Helper()
 	if _, err := a.store.SyncConnection(a.ctx, a.provider()); err != nil {
 		t.Fatalf("sync: %v", err)
@@ -47,7 +48,7 @@ func (a *sourceAdmin) mirroredInvoice(t *testing.T) crmcontracts.FinanceInvoice 
 
 func download(ctx context.Context, h Handlers, id ids.UUID) *httptest.ResponseRecorder {
 	return call(ctx, http.MethodGet, "", func(w http.ResponseWriter, r *http.Request) {
-		h.DownloadFinanceInvoicePdf(w, r, crmcontracts.Id(id))
+		h.DownloadFinanceInvoicePdf(w, r, commonapi.Id(id))
 	})
 }
 

@@ -9,7 +9,7 @@ package recordfixture
 import (
 	"testing"
 
-	"github.com/margince/margince/backend/internal/compose/installseam"
+	"github.com/margince/margince/backend/internal/compose/installseam/dealseam"
 	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -24,14 +24,22 @@ type Env struct {
 	Projects *projects.Store
 }
 
-// Setup uses the production deal and project links, including installation settings.
+// Setup uses the production deal and project links without the merge edges,
+// so a deal merge through it is refused.
 func Setup(t *testing.T) *Env {
+	t.Helper()
+	return SetupWith(t, dealseam.Deals())
+}
+
+// SetupWith builds the deal store on inst. A suite that merges deals passes
+// installseam.Deals(), and so imports the modules a merge reaches.
+func SetupWith(t *testing.T, inst deals.Installation) *Env {
 	t.Helper()
 	records := contactenv.Setup(t)
 	db := records.DB()
 	return &Env{
 		Env:      *records,
-		Deals:    deals.NewStore(db, installseam.Deals()),
+		Deals:    deals.NewStore(db, inst),
 		Projects: ProjectsStore(db),
 	}
 }
@@ -40,5 +48,5 @@ func Setup(t *testing.T) *Env {
 func ProjectsStore(db *database.DB) *projects.Store {
 	return projects.NewStore(db).
 		WithCompanyEdges(contacts.AttachCompanyToProjectTx, projects.CompaniesFrom(contacts.CompaniesOnProjectTx), contacts.FirstCustomersOnProjectsTx).
-		WithDealLink(installseam.ProjectDealLink(deals.NewStore(db, installseam.Deals())))
+		WithDealLink(dealseam.ProjectDealLink(deals.NewStore(db, dealseam.Deals())))
 }

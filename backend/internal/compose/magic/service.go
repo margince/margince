@@ -13,7 +13,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -95,38 +96,38 @@ const maxLookback = 30 * 24 * time.Hour
 // Read answers the receipt for one window.
 func (s *Service) Read(
 	ctx context.Context, since *time.Time, limit int,
-) (crmcontracts.MagicReceipt, error) {
+) (briefapi.MagicReceipt, error) {
 	asOf := s.now().UTC()
 	from, err := s.windowStart(ctx, since, asOf)
 	if err != nil {
-		return crmcontracts.MagicReceipt{}, err
+		return briefapi.MagicReceipt{}, err
 	}
 	if limit <= 0 || limit > maxLimit {
 		limit = maxLimit
 	}
-	receipt := crmcontracts.MagicReceipt{
+	receipt := briefapi.MagicReceipt{
 		AsOf:  asOf,
 		Since: from,
 		// Every lane starts as an empty slice, never nil: the contract declares
 		// them as arrays, and a nil serialises as `null` and breaks a generated
 		// client that iterates what the schema promised was a list.
-		Done:               []crmcontracts.MagicLine{},
-		NeedsYou:           []crmcontracts.MagicLine{},
-		CouldNotComplete:   []crmcontracts.MagicLine{},
-		Watching:           []crmcontracts.MagicLine{},
-		NotShown:           []crmcontracts.MagicNotShown{},
-		SourcesUnavailable: []crmcontracts.WorklistSourceUnavailable{},
+		Done:               []commonapi.MagicLine{},
+		NeedsYou:           []commonapi.MagicLine{},
+		CouldNotComplete:   []commonapi.MagicLine{},
+		Watching:           []commonapi.MagicLine{},
+		NotShown:           []briefapi.MagicNotShown{},
+		SourcesUnavailable: []briefapi.WorklistSourceUnavailable{},
 	}
 
 	completed, err := s.CompletedChanges(ctx, from, time.Time{}, limit)
 	if err != nil {
-		return crmcontracts.MagicReceipt{}, err
+		return briefapi.MagicReceipt{}, err
 	}
 	receipt.Done, receipt.NotShown, receipt.NotShownCountWithheld = completed.Lines, completed.NotShown, &completed.CountWithheld
 	receipt.DoneIsFloor = &completed.Floor
 	receipt.SourcesUnavailable = append(receipt.SourcesUnavailable, completed.Unavailable...)
 	if err := s.gatherSeamLanes(ctx, &receipt, from, limit); err != nil {
-		return crmcontracts.MagicReceipt{}, err
+		return briefapi.MagicReceipt{}, err
 	}
 	cut := cutLanes(receipt, limit)
 	receipt.CutAtLimit = &cut
@@ -139,7 +140,7 @@ func (s *Service) Read(
 	// A true window count needs its own COUNT per arm without the bound. That
 	// arrives with the cursor, which is the thing that makes a window total
 	// worth having; until then the honest claim is the smaller one.
-	receipt.Totals = crmcontracts.MagicTotals{
+	receipt.Totals = briefapi.MagicTotals{
 		Done:             len(receipt.Done),
 		NeedsYou:         len(receipt.NeedsYou),
 		CouldNotComplete: len(receipt.CouldNotComplete),
@@ -151,7 +152,7 @@ func (s *Service) Read(
 // drawDone fills the done lane and its not-shown counts from the page's own
 // transaction.
 func (s *Service) drawDone(
-	ctx context.Context, tx pgx.Tx, from time.Time, limit int, receipt *crmcontracts.MagicReceipt,
+	ctx context.Context, tx pgx.Tx, from time.Time, limit int, receipt *briefapi.MagicReceipt,
 ) error {
 	entries, capped, err := doneSince(ctx, tx, from, limit)
 	if err != nil {
@@ -197,7 +198,7 @@ func (s *Service) drawDone(
 	}
 	receipt.Done = mergeNewestFirst(retention, lines, limit)
 	if housekeeping > 0 {
-		notShown[string(crmcontracts.MagicNotShownReasonMagicNotShownUnadmittedAction)] += housekeeping
+		notShown[string(briefapi.MagicNotShownReasonMagicNotShownUnadmittedAction)] += housekeeping
 	}
 	receipt.NotShown = notShownOf(notShown)
 	receipt.NotShownCountWithheld = &countWithheld
@@ -210,7 +211,7 @@ func (s *Service) drawDone(
 // A refusal is COLLECTED, never short-circuited: one withheld lane must not
 // hide another, or an administrator who lost two grants is told about one.
 func (s *Service) gatherSeamLanes(
-	ctx context.Context, receipt *crmcontracts.MagicReceipt, from time.Time, limit int,
+	ctx context.Context, receipt *briefapi.MagicReceipt, from time.Time, limit int,
 ) error {
 	failed, refused, err := s.couldNotComplete(ctx, from, limit)
 	if err != nil {
@@ -230,7 +231,7 @@ func (s *Service) gatherSeamLanes(
 		return err
 	}
 	receipt.Watching = watched
-	for _, unavailable := range []*crmcontracts.WorklistSourceUnavailable{
+	for _, unavailable := range []*briefapi.WorklistSourceUnavailable{
 		refused, queueRefused, sourceRefused,
 	} {
 		if unavailable != nil {
@@ -294,14 +295,14 @@ func ResolveWindow(
 }
 
 // notShownOf turns the counted omissions into the wire's shape.
-func notShownOf(counts map[string]int) []crmcontracts.MagicNotShown {
-	out := make([]crmcontracts.MagicNotShown, 0, len(counts))
+func notShownOf(counts map[string]int) []briefapi.MagicNotShown {
+	out := make([]briefapi.MagicNotShown, 0, len(counts))
 	for reason, count := range counts {
 		if count == 0 {
 			continue
 		}
-		out = append(out, crmcontracts.MagicNotShown{
-			Reason: crmcontracts.MagicNotShownReason(reason),
+		out = append(out, briefapi.MagicNotShown{
+			Reason: briefapi.MagicNotShownReason(reason),
 			Count:  count,
 		})
 	}

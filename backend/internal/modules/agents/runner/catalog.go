@@ -82,7 +82,7 @@ func Catalog() []AgentSpec {
 				"say what has changed since then rather than reporting it as new. An item without one may " +
 				"simply not have ranked that day, so do not call it new either. " +
 				"Use each returned item_id unchanged, never its deal_id, and cite only that item's evidence_ids. " +
-				"Keep the existing order. If there are no items, finish without inventing a brief. " +
+				storedNameRule + " Keep the existing order. If there are no items, finish without inventing a brief. " +
 				"A tool refusal means the findings were not saved: correct it before claiming completion.",
 			SeedQuery:  "next step or follow up or decision or deadline",
 			DueHourUTC: 6,
@@ -100,7 +100,7 @@ func Catalog() []AgentSpec {
 				"activity per at-risk deal, linked to that deal (links: [{entity_type: deal, entity_id: <its deal_id>}]). " +
 				"Its subject names the risk in a few words; its body states the finding and " +
 				"the evidence (cite the records you read). A note without a body is refused. " +
-				"Do not advance stages, send anything, or archive anything.",
+				storedNameRule + " Do not advance stages, send anything, or archive anything.",
 			SeedQuery:           "risk or stalled or blocked or overdue or quiet",
 			DueHourUTC:          2,
 			JudgesSlippingDeals: true,

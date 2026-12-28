@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -30,7 +30,7 @@ type LinkEmployerInput struct {
 // LinkEmployerResult is the contact as it now reads, what was written, and the
 // domain a created company was given.
 type LinkEmployerResult struct {
-	Contact crmcontracts.Contact
+	Contact commonapi.Contact
 	EmployerAttached
 	CompanyDomain *string
 }

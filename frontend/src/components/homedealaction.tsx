@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Calendar, Mail, Phone } from "lucide-react";
 import { AppLink } from "../design-system/applink";
 import { Button } from "../design-system/atoms";
+import { Calendar, Mail, Phone } from "../design-system/icons";
 import { useT } from "../i18n";
 import { actionText, dealHref } from "../lib/homedealrow";
 import type { HomeDealRow } from "../lib/homedeals";
+import { threadMove } from "../lib/salesactions";
+
+import { ReviewConversation } from "./tasknextsteps.review";
 
 const ACTION_ICON = {
   call: Phone,
@@ -17,6 +20,33 @@ const ACTION_ICON = {
 function ActionIcon({ kind }: Readonly<{ kind: string }>) {
   const Icon = ACTION_ICON[kind as keyof typeof ACTION_ICON];
   return Icon ? <Icon aria-hidden="true" /> : null;
+}
+
+export function dealConversation(
+  row: HomeDealRow,
+  onOpenTask: (taskId: string) => void,
+  filled?: boolean,
+) {
+  if (
+    !row.private_check &&
+    !row.pause_ends_at &&
+    !row.source.delivery_issue &&
+    row.action?.task_id &&
+    row.action.follow_up_move &&
+    threadMove(row.action.follow_up_move) &&
+    row.action.task_id === row.action.follow_up_move.task_id
+  ) {
+    return (
+      <ReviewConversation
+        dealId={row.id}
+        subject={row.action.task_subject}
+        move={row.action.follow_up_move}
+        onOpenTask={onOpenTask}
+        filled={filled}
+      />
+    );
+  }
+  return null;
 }
 
 /**
@@ -30,6 +60,7 @@ export function DealAction({
   className,
   onPress,
   fallback,
+  draftFilled,
 }: Readonly<{
   row: HomeDealRow;
   onOpen: () => void;
@@ -38,8 +69,12 @@ export function DealAction({
   /** Home's row: the press opens the drawer on this deal, whatever the action is. */
   onPress?: () => void;
   fallback?: boolean;
+  /** The draft is the panel's one main step, so it is filled as a call is. */
+  draftFilled?: boolean;
 }>) {
   const t = useT();
+  const conversation = dealConversation(row, onOpenTask, draftFilled);
+  if (conversation) return conversation;
   const label =
     actionText(row, t) ?? (fallback ? t("deal.openDeal") : undefined);
   if (!label) return null;

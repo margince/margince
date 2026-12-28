@@ -14,7 +14,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/compose/promptlang"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -38,7 +38,7 @@ func TestScanFailuresKeepTheirWrittenLanguage(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if got.State != crmcontracts.CompanyScanStateDegraded || got.DegradeReason == nil || !strings.HasPrefix(*got.DegradeReason, tc.worker) {
+			if got.State != companiesapi.CompanyScanStateDegraded || got.DegradeReason == nil || !strings.HasPrefix(*got.DegradeReason, tc.worker) {
 				t.Fatalf("no-worker result: %+v", got)
 			}
 			seedInboundAsk(t, e, company.UUID, "workspace", at)
@@ -47,7 +47,7 @@ func TestScanFailuresKeepTheirWrittenLanguage(t *testing.T) {
 			svc := scanClocked(e, lane, &queued, now)
 			rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 			got = readOnce(rep, t, svc, company, &queued)
-			if got.State != crmcontracts.CompanyScanStateDegraded || got.DegradeReason == nil || !strings.HasPrefix(*got.DegradeReason, tc.model) || lane.calls == 0 {
+			if got.State != companiesapi.CompanyScanStateDegraded || got.DegradeReason == nil || !strings.HasPrefix(*got.DegradeReason, tc.model) || lane.calls == 0 {
 				t.Fatalf("unusable-model result: %+v", got)
 			}
 			for _, request := range lane.requests {

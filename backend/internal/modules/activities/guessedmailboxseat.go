@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/datatask"
@@ -94,7 +94,7 @@ func RetireGuessedMailboxSeatsTx(ctx context.Context, tx pgx.Tx, activityID, run
 		return false, err
 	}
 	// The interaction graph refolds an activity's participants on this event.
-	if err := storekit.EmitEvent(ctx, tx, auditID, activityID, crmcontracts.PublicEventActivityUpdated{}); err != nil {
+	if err := storekit.EmitEvent(ctx, tx, auditID, activityID, eventsapi.PublicEventActivityUpdated{}); err != nil {
 		return false, err
 	}
 	return true, nil

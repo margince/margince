@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/finance"
@@ -55,17 +55,17 @@ func (Matcher) MatchCompanies(
 		}
 	}
 	if match.Decision == contacts.DecisionExactCollision {
-		add(finance.CompanyCandidate{CompanyID: match.CompanyID, Reason: crmcontracts.FinanceCustomerMatchReasonDomain})
+		add(finance.CompanyCandidate{CompanyID: match.CompanyID, Reason: commonapi.FinanceCustomerMatchReasonDomain})
 		if match.DomainSplit != nil {
-			add(finance.CompanyCandidate{CompanyID: match.DomainSplit.Rival, Reason: crmcontracts.FinanceCustomerMatchReasonDomain})
+			add(finance.CompanyCandidate{CompanyID: match.DomainSplit.Rival, Reason: commonapi.FinanceCustomerMatchReasonDomain})
 		}
 	}
 	for _, rival := range match.Ranked {
-		reason := crmcontracts.FinanceCustomerMatchReasonName
+		reason := commonapi.FinanceCustomerMatchReasonName
 		// A name that spells a domain finds its holder on the domain axis. Only
 		// a rival found by the customer's own domain carries a domain reason.
 		if rival.MatchedField == matchedOnDomain && rival.CandidateValue != name {
-			reason = crmcontracts.FinanceCustomerMatchReasonDomain
+			reason = commonapi.FinanceCustomerMatchReasonDomain
 		}
 		add(finance.CompanyCandidate{CompanyID: rival.CompanyID, Reason: reason})
 	}

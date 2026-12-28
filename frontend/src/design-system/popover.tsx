@@ -23,6 +23,7 @@
 import {
   type ComponentPropsWithRef,
   type ReactNode,
+  type PointerEvent as ReactPointerEvent,
   useCallback,
   useId,
   useRef,
@@ -40,6 +41,12 @@ import { usePortalPanelFocus } from "./portalfocus";
 import { useTopLayer } from "./toplayer";
 import "./popover.css";
 
+/** `variant` draws the trigger as a `Button`, not as text in its line. `pending`
+ *  and `waiting` are that `Button`'s: they refuse to open, and keep focus. */
+type TriggerFace =
+  | Readonly<{ variant: ButtonVariant; pending?: boolean; waiting?: boolean }>
+  | Readonly<{ variant?: ButtonVariant; pending?: never; waiting?: never }>;
+
 /**
  * Popover is one trigger and the aside behind it.
  *
@@ -53,6 +60,8 @@ export function Popover({
   className,
   variant,
   disabled,
+  pending,
+  waiting,
   reasonId,
   onHover,
   open: openProp,
@@ -66,26 +75,11 @@ export function Popover({
 }: Readonly<{
   label: ReactNode;
   className?: string;
-  // Refuses to OPEN. For a trigger whose surroundings have stood down — the
-  // caret beside a verb whose write is in flight — where the panel behind it
-  // can answer nothing, so revealing it hands the reader a list of controls
-  // that all refuse the press and a keyboard reader a panel focus cannot enter.
-  //
-  // Three things it deliberately does NOT do.
-  //
-  // It never closes a panel already open. The panel may hold the very control
-  // that started the write, and that control is `pending` rather than
-  // `disabled` precisely so the reader keeps their place; taking the panel out
-  // from under them would drop the focus that state exists to protect.
-  //
-  // It never disables an OPEN trigger — the guard below reads `disabled &&
-  // !open` — because Escape and the click-outside both hand focus back to it,
-  // and `.focus()` on a natively disabled button is a silent no-op. A reader
-  // who was inside the panel would be left on `<body>`.
-  //
-  // And it is never `pending`. A trigger that only reveals starts no write, so
-  // an `aria-busy` on it would claim one; `Button`'s contract (atoms.tsx) draws
-  // the mark on the control that was pressed and disables the rest.
+  // Refuses to OPEN a panel that can answer nothing, such as the caret beside a
+  // verb whose write is in flight. It never closes an open panel, and never
+  // disables an OPEN trigger, which Escape hands focus back to. A trigger that
+  // may hold focus as a write starts takes `pending` or `waiting` instead: the
+  // native attribute would drop that focus.
   disabled?: boolean;
   // Also opens when the pointer SETTLES on the trigger, and closes when it
   // leaves. For an aside a reader takes in on the way past — the receipt under
@@ -97,11 +91,6 @@ export function Popover({
   // keyboard has, and a control that only answered a pointer would answer
   // nobody else.
   onHover?: boolean;
-  // Draws the trigger as a full control rather than as text in the line it
-  // sits in — the caret half of a split button, a toolbar verb. Absent, the
-  // trigger inherits the type around it and is marked pressable by its own
-  // caret and its hover, which is what a receipt under a reading wants.
-  variant?: ButtonVariant;
   /** A sentence elsewhere on the page that says why the trigger is refused;
    *  it refuses to open the way `disabled` does, and names its reason. */
   reasonId?: string;
@@ -121,7 +110,8 @@ export function Popover({
    *  it opens, so it is not moved to the trigger. */
   pinned?: boolean;
   children: ReactNode;
-}>) {
+}> &
+  TriggerFace) {
   const [ownOpen, setOwnOpen] = useState(false);
   const open = openProp ?? ownOpen;
   const setOpen = useCallback(
@@ -131,7 +121,8 @@ export function Popover({
     },
     [onOpenChange],
   );
-  const refused = (disabled === true || reasonId !== undefined) && !open;
+  const barred = disabled === true || reasonId !== undefined;
+  const refused = barred && !open;
   // How the panel came to be open. A press is a reader asking for it, and
   // focus follows; a passing pointer is not, and focus stays where it was.
   const [openedBy, setOpenedBy] = useState<"press" | "hover">("press");
@@ -161,7 +152,7 @@ export function Popover({
       // spreads this same pair on itself. Only the open path is guarded: the
       // close one has to keep working, or a panel that was up when the caller
       // refused the trigger could never be left by the pointer that opened it.
-      if (disabled === true || reasonId !== undefined) {
+      if (open || barred || pending || waiting) {
         return;
       }
       setOpenedBy("hover");
@@ -173,10 +164,24 @@ export function Popover({
     // reader just left stays on the page.
     { ownsState: true },
   );
+  // A press on a panel the pointer opened keeps it and takes focus into it.
+  // A reader who hovered, then clicked, is not shut out of its controls.
   const press = () => {
     setOpenedBy("press");
-    setOpen(!open);
+    setOpen(!open || openedBy === "hover");
   };
+  // A finger has no hover, so a tap is a press. The pointer pair a tap also
+  // fires must not open the panel twice or shut it on lift.
+  const pointer = onHover
+    ? {
+        onPointerEnter: (event: ReactPointerEvent) => {
+          if (event.pointerType !== "touch") hover.onPointerEnter();
+        },
+        onPointerLeave: (event: ReactPointerEvent) => {
+          if (event.pointerType !== "touch") hover.onPointerLeave();
+        },
+      }
+    : {};
 
   // Focus goes back to the trigger through `panelFocus`, once the panel has
   // really gone: a controlled caller may refuse the close.
@@ -191,13 +196,15 @@ export function Popover({
         variant={variant}
         className={withClass("popover-trigger", className)}
         refused={refused}
+        pending={pending && !open}
+        waiting={waiting && !open}
         reasonId={reasonId}
         aria-haspopup={dialog ? "dialog" : undefined}
         aria-expanded={open}
         // Only a panel on the page can be named; a closed one is not drawn.
         aria-controls={open ? panelId : undefined}
         onClick={press}
-        {...(onHover ? hover : {})}
+        {...pointer}
       >
         {label}
       </PopoverTrigger>
@@ -223,7 +230,7 @@ export function Popover({
             )}
             role={dialog ? "dialog" : undefined}
             aria-labelledby={triggerId}
-            {...(onHover ? hover : {})}
+            {...pointer}
             {...panelFocus}
             style={
               pinned
@@ -250,16 +257,26 @@ function withClass(own: string, extra: string | undefined): string {
 function PopoverTrigger({
   variant,
   refused,
+  pending,
+  waiting,
   reasonId,
   ...button
 }: ComponentPropsWithRef<"button"> &
-  Readonly<{ variant?: ButtonVariant; refused: boolean; reasonId?: string }>) {
+  Readonly<{
+    variant?: ButtonVariant;
+    refused: boolean;
+    pending?: boolean;
+    waiting?: boolean;
+    reasonId?: string;
+  }>) {
   if (variant) {
     return (
       <Button
         {...button}
         variant={variant}
         disabled={refused}
+        pending={pending}
+        waiting={waiting}
         reasonId={refused ? reasonId : undefined}
       />
     );

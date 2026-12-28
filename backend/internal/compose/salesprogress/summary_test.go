@@ -8,7 +8,8 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/salesassessment"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy/langcopytest"
 )
@@ -18,21 +19,21 @@ func TestTheSummaryLabelsAreWrittenInEveryLanguage(t *testing.T) {
 }
 
 // octoberReading is a month three weeks in: 60,000 closed of a 100,000 goal.
-func octoberReading() crmcontracts.SalesProgress {
+func octoberReading() reportsapi.SalesProgress {
 	start := time.Date(2026, time.October, 1, 0, 0, 0, 0, time.UTC)
 	goal, delta, completion := int64(10000000), int64(-4000000), 0.6
 	scope := "Sam Okafor"
-	progress := crmcontracts.SalesProgress{
+	progress := reportsapi.SalesProgress{
 		Timezone: "UTC", Currency: "EUR", Cutoff: start.AddDate(0, 0, 20),
-		Horizon:      crmcontracts.ReportingWindow{StartAt: start, EndAt: start.AddDate(0, 1, 0)},
-		ActualWindow: &crmcontracts.ReportingWindow{StartAt: start, EndAt: start.AddDate(0, 0, 20)},
-		Scope:        crmcontracts.ReportingScope{Kind: crmcontracts.ReportingScopeKindOwner, Label: &scope},
-		Goal:         crmcontracts.SalesProgressGoal{Status: crmcontracts.SalesProgressGoalStatusSet, AmountMinor: &goal, MonthsSet: 1, MonthsNeeded: 1},
+		Horizon:      commonapi.ReportingWindow{StartAt: start, EndAt: start.AddDate(0, 1, 0)},
+		ActualWindow: &commonapi.ReportingWindow{StartAt: start, EndAt: start.AddDate(0, 0, 20)},
+		Scope:        commonapi.ReportingScope{Kind: commonapi.ReportingScopeKindOwner, Label: &scope},
+		Goal:         reportsapi.SalesProgressGoal{Status: reportsapi.SalesProgressGoalStatusSet, AmountMinor: &goal, MonthsSet: 1, MonthsNeeded: 1},
 		Closed:       okAmount(6000000), Planned: okAmount(2500000),
 		DeltaMinor: &delta, Completion: &completion,
-		Categories: crmcontracts.SalesProgressCategories{ProductMinor: 4000000, ServiceMinor: 2000000},
+		Categories: reportsapi.SalesProgressCategories{ProductMinor: 4000000, ServiceMinor: 2000000},
 	}
-	progress.Period.Kind = crmcontracts.SalesProgressPeriodKindMonth
+	progress.Period.Kind = reportsapi.SalesProgressPeriodKindMonth
 	return progress
 }
 
@@ -80,7 +81,7 @@ func TestSummaryReadsThePageFiguresInMajorUnits(t *testing.T) {
 
 func TestSummaryLeavesOutWhatThePageDoesNotShow(t *testing.T) {
 	unset := octoberReading()
-	unset.Goal = crmcontracts.SalesProgressGoal{Status: crmcontracts.SalesProgressGoalStatusMissing, MonthsNeeded: 1}
+	unset.Goal = reportsapi.SalesProgressGoal{Status: reportsapi.SalesProgressGoalStatusMissing, MonthsNeeded: 1}
 	unset.DeltaMinor, unset.Completion = nil, nil
 	in := SummaryOf(unset, time.UTC, langcopy.For("en"))
 	for _, id := range []string{"progress:goal", "progress:missing", "progress:completion"} {
@@ -90,8 +91,8 @@ func TestSummaryLeavesOutWhatThePageDoesNotShow(t *testing.T) {
 	}
 	ahead := octoberReading()
 	ahead.ActualWindow = nil
-	ahead.Closed = crmcontracts.SalesProgressAmount{Status: crmcontracts.SalesProgressAmountStatusNotStarted}
-	ahead.Planned = crmcontracts.SalesProgressAmount{Status: crmcontracts.SalesProgressAmountStatusWithheld}
+	ahead.Closed = reportsapi.SalesProgressAmount{Status: reportsapi.SalesProgressAmountStatusNotStarted}
+	ahead.Planned = reportsapi.SalesProgressAmount{Status: reportsapi.SalesProgressAmountStatusWithheld}
 	in = SummaryOf(ahead, time.UTC, langcopy.For("en"))
 	if hasSummaryCell(in, "progress:closed") || hasSummaryCell(in, "progress:planned") || hasSummaryCell(in, "progress:product") {
 		t.Errorf("a period that has not started, with its open deals withheld, carries %+v", in.Cells)
@@ -101,7 +102,7 @@ func TestSummaryLeavesOutWhatThePageDoesNotShow(t *testing.T) {
 func TestSummaryReadsAGoalSetForSomeMonthsAsPartial(t *testing.T) {
 	year := octoberReading()
 	subtotal := int64(30000000)
-	year.Goal = crmcontracts.SalesProgressGoal{Status: crmcontracts.SalesProgressGoalStatusIncomplete, AmountMinor: &subtotal, MonthsSet: 3, MonthsNeeded: 12}
+	year.Goal = reportsapi.SalesProgressGoal{Status: reportsapi.SalesProgressGoalStatusIncomplete, AmountMinor: &subtotal, MonthsSet: 3, MonthsNeeded: 12}
 	goal := summaryCell(t, SummaryOf(year, time.UTC, langcopy.For("de")), "progress:goal")
 	if goal.Coverage != "partial" || goal.CoverageDetail != "3/12 Monate des Zeitraums haben ein Ziel" || goal.Label != "Umsatzziel" {
 		t.Fatalf("goal = %+v, want a partial figure that says how many months it counts, in the reader's language", goal)
@@ -112,9 +113,9 @@ func TestSummaryNamesEachTeamMemberUpToItsBound(t *testing.T) {
 	team := octoberReading()
 	goal := int64(5000000)
 	for range summaryMembers + 3 {
-		team.Members = append(team.Members, crmcontracts.SalesProgressMember{
+		team.Members = append(team.Members, reportsapi.SalesProgressMember{
 			Name: "Dana Reyes", Closed: okAmount(1200000),
-			Goal: crmcontracts.SalesProgressGoal{Status: crmcontracts.SalesProgressGoalStatusSet, AmountMinor: &goal},
+			Goal: reportsapi.SalesProgressGoal{Status: reportsapi.SalesProgressGoalStatusSet, AmountMinor: &goal},
 		})
 	}
 	in := SummaryOf(team, time.UTC, langcopy.For("en"))

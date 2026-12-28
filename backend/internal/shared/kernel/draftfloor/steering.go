@@ -68,3 +68,11 @@ func (e *UnknownLanguageError) FieldFault() (field, code, message string) {
 	return languageField, "invalid_enum", fmt.Sprintf("%s must be one of %s; leave it out to write in the language of the correspondence",
 		languageField, strings.Join(shipped, ", "))
 }
+
+// NewMessageSteering prevents a guarded reply from silently starting a new thread.
+func NewMessageSteering(intent, rewriteOf, subject, language *string, guarded bool) (Steering, error) {
+	if guarded {
+		return Steering{}, apperrors.ErrInvalidArgument
+	}
+	return NewSteering(intent, rewriteOf, subject, language)
+}

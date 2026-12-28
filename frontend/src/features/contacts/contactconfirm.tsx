@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Sparkles } from "lucide-react";
 import type { components } from "../../api/schema";
 import { Button } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
@@ -10,7 +9,7 @@ import { formatDayMonth, formatNumber } from "../../format/format";
 import { listFormat } from "../../format/formatters";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useViewerZone } from "../../lib/viewerzone";
-import { openContactTab } from "../worklist/worklist.return";
+import { openContactTab } from "../../lib/worklist.return";
 
 type Contact360 = components["schemas"]["Contact360"];
 
@@ -69,7 +68,6 @@ export function ContactConfirmCallout({
     <Callout
       tone="ai"
       kind="standing"
-      icon={Sparkles}
       title={plural("contact.confirm.title", pending.length, {
         count: formatNumber(pending.length, locale),
       })}

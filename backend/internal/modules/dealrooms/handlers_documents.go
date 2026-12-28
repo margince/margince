@@ -11,28 +11,29 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
 // ListDealRoomDocuments returns what the room puts in front of its buyer.
-func (h Handlers) ListDealRoomDocuments(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) ListDealRoomDocuments(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	docs, page, err := h.store.ListDocuments(r.Context(), pathID(id))
 	if err != nil {
 		httperr.Write(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.DealRoomDocumentListResponse{
+	httperr.WriteJSON(w, http.StatusOK, dealsapi.DealRoomDocumentListResponse{
 		Data: docs,
 		Page: pageInfo(page),
 	})
 }
 
 // AddDealRoomDocument puts an attachment of the deal in front of the buyer.
-func (h Handlers) AddDealRoomDocument(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.AddDealRoomDocumentRequest
+func (h Handlers) AddDealRoomDocument(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req dealsapi.AddDealRoomDocumentRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -50,12 +51,12 @@ func (h Handlers) AddDealRoomDocument(w http.ResponseWriter, r *http.Request, id
 }
 
 // UpdateDealRoomDocument renames, regroups or reorders one document.
-func (h Handlers) UpdateDealRoomDocument(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, documentID openapi_types.UUID, _ crmcontracts.UpdateDealRoomDocumentParams) {
+func (h Handlers) UpdateDealRoomDocument(w http.ResponseWriter, r *http.Request, id commonapi.Id, documentID openapi_types.UUID, _ dealsapi.UpdateDealRoomDocumentParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
 	}
-	var req crmcontracts.UpdateDealRoomDocumentRequest
+	var req dealsapi.UpdateDealRoomDocumentRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -73,7 +74,7 @@ func (h Handlers) UpdateDealRoomDocument(w http.ResponseWriter, r *http.Request,
 }
 
 // RemoveDealRoomDocument takes a document out of the room.
-func (h Handlers) RemoveDealRoomDocument(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, documentID openapi_types.UUID, _ crmcontracts.RemoveDealRoomDocumentParams) {
+func (h Handlers) RemoveDealRoomDocument(w http.ResponseWriter, r *http.Request, id commonapi.Id, documentID openapi_types.UUID, _ dealsapi.RemoveDealRoomDocumentParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
@@ -88,7 +89,7 @@ func (h Handlers) RemoveDealRoomDocument(w http.ResponseWriter, r *http.Request,
 
 // addDocumentInput validates the add. The group is checked here, before the
 // schema CHECK would refuse it as a 500 naming a constraint.
-func addDocumentInput(req crmcontracts.AddDealRoomDocumentRequest) (AddDocumentInput, error) {
+func addDocumentInput(req dealsapi.AddDealRoomDocumentRequest) (AddDocumentInput, error) {
 	source, err := httperr.RequireNonBlank("source", req.Source)
 	if err != nil {
 		return AddDocumentInput{}, err
@@ -123,7 +124,7 @@ func addDocumentInput(req crmcontracts.AddDealRoomDocumentRequest) (AddDocumentI
 	return in, nil
 }
 
-func updateDocumentInput(req crmcontracts.UpdateDealRoomDocumentRequest, ifVersion *int64) (UpdateDocumentInput, error) {
+func updateDocumentInput(req dealsapi.UpdateDealRoomDocumentRequest, ifVersion *int64) (UpdateDocumentInput, error) {
 	in := UpdateDocumentInput{Position: req.Position, IfVersion: ifVersion}
 	if req.GroupKey != nil {
 		if err := refuseUnknownGroup(string(*req.GroupKey)); err != nil {

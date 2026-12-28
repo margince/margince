@@ -161,6 +161,19 @@ function useTagSwitch({
   };
 }
 
+function suggestedProject(
+  thread: ReturnType<typeof useThreadProject>,
+  anchor: Readonly<{ anchorDealId?: string; anchorProjectId?: string | null }>,
+): string {
+  const onAnchor = (thread.activity?.links ?? []).some(
+    (link) =>
+      link.entity_type === "deal" && link.entity_id === anchor.anchorDealId,
+  );
+  return onAnchor
+    ? (thread.projectId ?? anchor.anchorProjectId ?? "")
+    : (anchor.anchorProjectId ?? thread.projectId ?? "");
+}
+
 function useProjectFiling(input: {
   activityId?: string;
   initialProjectId?: string;
@@ -190,19 +203,9 @@ function useProjectFiling(input: {
     [filingKey],
   );
   const settled = thread.settled && input.anchorSettled;
-  const threadOnAnchor = (thread.activity?.links ?? []).some(
-    (link) =>
-      link.entity_type === "deal" && link.entity_id === input.anchorDealId,
-  );
-  const suggested = settled
-    ? threadOnAnchor
-      ? (thread.projectId ?? input.anchorProjectId ?? "")
-      : (input.anchorProjectId ?? thread.projectId ?? "")
-    : "";
+  const suggested = settled ? suggestedProject(thread, input) : "";
   // Each message owns its filing choice, including an explicit No project.
-  useEffect(() => {
-    if (suggested && picked === undefined) setPicked(suggested);
-  }, [suggested, picked, setPicked]);
+  if (suggested && picked === undefined) setPicked(suggested);
   const chosen = picked ?? suggested;
   // The account path has nothing to suggest from, so a company with one live
   // project defaults to it. The two rules never fire together.

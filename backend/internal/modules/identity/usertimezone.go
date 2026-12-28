@@ -18,7 +18,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -129,7 +129,7 @@ func writeTimezoneTx(ctx context.Context, tx pgx.Tx, user ids.UserID, zone strin
 		return Seat{}, err
 	}
 	if err := storekit.EmitEvent(ctx, tx, auditID, user.UUID,
-		crmcontracts.PublicEventUserTimezoneChanged{Timezone: zone, Chosen: chosen}); err != nil {
+		eventsapi.PublicEventUserTimezoneChanged{Timezone: zone, Chosen: chosen}); err != nil {
 		return Seat{}, err
 	}
 	seat.Timezone, seat.TimezoneChosen, seat.TimezoneSetBy = zone, chosen, setBy

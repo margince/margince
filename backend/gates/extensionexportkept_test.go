@@ -42,6 +42,10 @@ const companyReaction = "the company reaction doors; no unit in this tree reacts
 // Teams channel's threads to records calls it. No unit in this tree does yet.
 const chatThreadDoor = "the chat thread read door; no unit in this tree lists a channel's threads yet"
 
+// homeDeclaring is the reason for the Home names. A unit that tailors Home
+// names a section or an action. No unit in this tree tailors Home yet.
+const homeDeclaring = "a name a unit uses to tailor Home; no unit in this tree tailors Home yet"
+
 // exportWaivers are the exported pkg/extension names with no caller in this
 // tree, each with why it stays.
 var exportWaivers = gatekit.Waive(map[string]string{
@@ -62,6 +66,27 @@ var exportWaivers = gatekit.Waive(map[string]string{
 	"extension.Runtime.MemberIngestPosition":         memberChatIngest,
 	"extension.SubjectKind":                          memberChatIngest,
 	"extension/crm.CreateActivityRequest.LinkTo":     publishedInV1,
+	"extension/crm.Complete":                         releasedEnum,
+	"extension/crm.DealRoomEngagement":               releasedEnum,
+	"extension/crm.Decide":                           releasedEnum,
+	"extension/crm.Derived":                          releasedEnum,
+	"extension/crm.Do":                               releasedEnum,
+	"extension/crm.Forwarded":                        releasedEnum,
+	"extension/crm.Inbound":                          releasedEnum,
+	"extension/crm.Meet":                             releasedEnum,
+	"extension/crm.Moderate":                         releasedEnum,
+	"extension/crm.None":                             releasedEnum,
+	"extension/crm.Partial":                          releasedEnum,
+	"extension/crm.ReachOut":                         releasedEnum,
+	"extension/crm.Reply":                            releasedEnum,
+	"extension/crm.Review":                           releasedEnum,
+	"extension/crm.Social":                           releasedEnum,
+	"extension/crm.Strong":                           releasedEnum,
+	"extension/crm.Unassessed":                       releasedEnum,
+	"extension/crm.Unreadable":                       releasedEnum,
+	"extension/crm.Unverifiable":                     releasedEnum,
+	"extension/crm.Weak":                             releasedEnum,
+	"extension/crm.Web":                              releasedEnum,
 	"extension/crm.Active":                           publishedInV1,
 	"extension/crm.Candidate":                        publishedInV1,
 	"extension/crm.Dormant":                          publishedInV1,
@@ -177,6 +202,14 @@ var exportWaivers = gatekit.Waive(map[string]string{
 	"extension/reach.Lead":                           publishedInV1,
 	"extension/reach.Value":                          publishedInV1,
 	"extension.Activities.OpenAttachment":            "the door a unit reads a workspace mail's file through; no unit in this tree reads one",
+	"extension.HomeHide":                             homeDeclaring,
+	"extension.HomeMove":                             homeDeclaring,
+	"extension.HomeSectionMeetings":                  homeDeclaring,
+	"extension.HomeSectionWin":                       homeDeclaring,
+	"extension.HomeSectionWorkQueue":                 homeDeclaring,
+	"extension.HomeSectionPipeline":                  homeDeclaring,
+	"extension.HomeSectionLeads":                     homeDeclaring,
+	"extension.HomeSectionOtherWork":                 homeDeclaring,
 	"extension.AppGroupIntelligence":                 "an app group a unit may place its app in; the units in this tree use another",
 	"extension.AppGroupRecords":                      "an app group a unit may place its app in; the units in this tree use another",
 	"extension.CompanyTypeNamePattern":               "the source gates/extensionnamegrammar_test.go holds every company-type copy to",
@@ -212,3 +245,5 @@ var exportWaivers = gatekit.Waive(map[string]string{
 	"extension/exttest.Runtime.SyncNow":              testKitUse,
 	"extension/exttest.Secrets":                      testKitUse,
 })
+
+const releasedEnum = "external extensions can still use the enum names published before the generator added a type prefix"

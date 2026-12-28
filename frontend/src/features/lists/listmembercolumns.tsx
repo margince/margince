@@ -8,7 +8,7 @@
 
 import { EntityRef } from "../../components/entityref";
 import { Badge } from "../../design-system/atoms";
-import { AbsentCell, type ListColumn } from "../../design-system/listtable";
+import { type ListColumn, WithheldCell } from "../../design-system/listtable";
 import { listDay } from "../../format/listformat";
 import { useLocale, useT } from "../../i18n";
 import {
@@ -50,9 +50,9 @@ export function useMemberColumns(
 }
 
 /**
- * One column per field the filter names, in the order it names them, each
- * cell the member's value as the list read it — "Hidden" where the reader may
- * not see it. Not sortable: the members are read in the record list's order.
+ * One column per field the filter names, in the order it names them. Each
+ * cell is the member's value as the list read it, or withheld where the reader
+ * may not see it. Not sortable: the members are read in the record list's order.
  */
 function useFilterColumns(list: List): ListColumn<MemberRow>[] {
   const t = useT();
@@ -74,13 +74,13 @@ function useFilterColumns(list: List): ListColumn<MemberRow>[] {
       cell: (row: MemberRow) => {
         const held = row.listing?.values?.[field];
         if (held?.hidden) {
-          return <span className="t-caption">{t("lists.members.hidden")}</span>;
+          return <WithheldCell />;
         }
         if (held?.linked !== undefined) {
           return linkedText(held.linked, t, held.linked_truncated);
         }
         if (held?.value == null) {
-          return <AbsentCell />;
+          return null;
         }
         if (held.label == null && known?.references === "app_user") {
           return <EntityRef kind="user" id={held.value} />;
@@ -101,23 +101,21 @@ function useChosenColumns(): ListColumn<MemberRow>[] {
       key: "added_by",
       header: t("lists.members.addedBy"),
       holds: "colleague",
-      cell: (row) => row.listing?.added_by_name ?? <AbsentCell />,
+      cell: (row) => row.listing?.added_by_name,
     },
     {
       key: "added_at",
       header: t("lists.members.addedOn"),
       holds: "date",
       cell: (row) =>
-        row.listing?.created_at ? (
-          listDay(row.listing.created_at, locale, readerZone)
-        ) : (
-          <AbsentCell />
-        ),
+        row.listing?.created_at
+          ? listDay(row.listing.created_at, locale, readerZone)
+          : null,
     },
     {
       key: "note",
       header: t("lists.members.note"),
-      cell: (row) => row.listing?.note ?? <AbsentCell />,
+      cell: (row) => row.listing?.note,
     },
   ];
 }

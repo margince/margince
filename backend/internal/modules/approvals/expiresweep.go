@@ -31,7 +31,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -219,8 +219,8 @@ func (s *Service) expireOne(ctx context.Context, id ids.ApprovalID) (bool, error
 		// DecidedBy is left unset, and the contract makes that expressible: an
 		// expiry has no deciding human, and a zero uuid here would attribute a
 		// refusal to a user id that resolves to nobody.
-		if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventApprovalDecided{
-			Kind: a.Kind, Verdict: crmcontracts.Expired,
+		if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventApprovalDecided{
+			Kind: a.Kind, Verdict: eventsapi.Expired,
 		}); err != nil {
 			return err
 		}

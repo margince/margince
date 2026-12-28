@@ -17,7 +17,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	customfieldsapi "github.com/margince/margince/backend/internal/contracts/customfields"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/labeltranslation"
@@ -36,8 +37,8 @@ func NewHandlers(pool, schemaPool *pgxpool.Pool) Handlers {
 	return Handlers{svc: NewService(pool, schemaPool)}
 }
 
-func pageInfo(p storekit.Page) crmcontracts.PageInfo {
-	info := crmcontracts.PageInfo{HasMore: p.HasMore}
+func pageInfo(p storekit.Page) commonapi.PageInfo {
+	info := commonapi.PageInfo{HasMore: p.HasMore}
 	if p.NextCursor != "" {
 		info.NextCursor = &p.NextCursor
 	}
@@ -47,7 +48,7 @@ func pageInfo(p storekit.Page) crmcontracts.PageInfo {
 // ListCustomFields backs the admin field table: object is required (the
 // closed 5-enum), status narrows to one lifecycle state — omitted
 // returns both active and retired (CUSTOM-FIELDS-WIRE-1).
-func (h Handlers) ListCustomFields(w http.ResponseWriter, r *http.Request, params crmcontracts.ListCustomFieldsParams) {
+func (h Handlers) ListCustomFields(w http.ResponseWriter, r *http.Request, params customfieldsapi.ListCustomFieldsParams) {
 	in := ListInput{
 		Object: string(params.Object),
 		Cursor: params.Cursor,
@@ -63,7 +64,7 @@ func (h Handlers) ListCustomFields(w http.ResponseWriter, r *http.Request, param
 		writeCustomFieldErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.CustomFieldListResponse{Data: fields, Page: pageInfo(page)})
+	httperr.WriteJSON(w, http.StatusOK, customfieldsapi.CustomFieldListResponse{Data: fields, Page: pageInfo(page)})
 }
 
 // CreateCustomField runs the governed engine's single-transaction add
@@ -71,8 +72,8 @@ func (h Handlers) ListCustomFields(w http.ResponseWriter, r *http.Request, param
 // land or roll back together. Always 🟡 — an agent caller is gated
 // upstream by agentGate (compose/agentgate.go); a human's direct call is
 // itself the approval.
-func (h Handlers) CreateCustomField(w http.ResponseWriter, r *http.Request, _ crmcontracts.CreateCustomFieldParams) {
-	var req crmcontracts.CreateCustomFieldRequest
+func (h Handlers) CreateCustomField(w http.ResponseWriter, r *http.Request, _ customfieldsapi.CreateCustomFieldParams) {
+	var req customfieldsapi.CreateCustomFieldRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -109,12 +110,12 @@ func (h Handlers) CreateCustomField(w http.ResponseWriter, r *http.Request, _ cr
 
 // RenameCustomField is the contract's name for the settings PATCH, which sets
 // show_in_create as well as the label.
-func (h Handlers) RenameCustomField(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.RenameCustomFieldParams) {
+func (h Handlers) RenameCustomField(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ customfieldsapi.RenameCustomFieldParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
 	}
-	var req crmcontracts.RenameCustomFieldRequest
+	var req customfieldsapi.RenameCustomFieldRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -166,7 +167,7 @@ func kindStrings[K ~string](kinds []K) []string {
 // it are read through ListCustomFieldLiveLists, never carried here: the
 // idempotency replay stores this answer as catalog data and would repeat
 // list names without asking whether the caller may still find them.
-func (h Handlers) RetireCustomField(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.RetireCustomFieldParams) {
+func (h Handlers) RetireCustomField(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ customfieldsapi.RetireCustomFieldParams) {
 	field, err := h.svc.Retire(r.Context(), ids.UUID(id))
 	if err != nil {
 		writeCustomFieldErr(w, r, err)
@@ -178,8 +179,8 @@ func (h Handlers) RetireCustomField(w http.ResponseWriter, r *http.Request, id c
 // UpdateCustomFieldOptions replaces a picklist's allowed option set and
 // regenerates the physical column's CHECK constraint (CUSTOM-FIELDS-PARAM-5)
 // — the one lifecycle mutation besides Create that runs DDL.
-func (h Handlers) UpdateCustomFieldOptions(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.UpdateCustomFieldOptionsParams) {
-	var req crmcontracts.UpdateCustomFieldOptionsRequest
+func (h Handlers) UpdateCustomFieldOptions(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ customfieldsapi.UpdateCustomFieldOptionsParams) {
+	var req customfieldsapi.UpdateCustomFieldOptionsRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}

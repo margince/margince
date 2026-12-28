@@ -2,30 +2,21 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import {
-  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
   useCallback,
   useEffect,
-  useId,
   useRef,
   useState,
 } from "react";
 import { holdsEveryWord, searchWords } from "../format/collate";
-import { formatNumber } from "../format/format";
-import { useLocale, usePlural, useT } from "../i18n";
-import { isImeCommit } from "../lib/imecommit";
+import { useT } from "../i18n";
 import { problemMessageOf } from "../lib/problem";
-import { useActiveOptionVisible } from "./anchoredpopup";
 import { type ButtonVariant, SearchField } from "./atoms";
 import { ErrorLine } from "./errorline";
+import { ResultStatus, useInlineListbox } from "./inlinelistbox";
 import { PopoverSheet, type SheetOpener } from "./popover";
 import { type CandidateSearch, useCandidateSearch } from "./recordpicker";
-import {
-  type ListKey,
-  SuggestOption,
-  useActiveRow,
-  walkedTo,
-} from "./suggestlist";
+import { SuggestOption } from "./suggestlist";
 import "./listpopover.css";
 
 export type ListPopoverOption = Readonly<{
@@ -195,17 +186,11 @@ function ListSearch({
   done: () => void;
 }>) {
   const t = useT();
-  const plural = usePlural();
-  const { locale } = useLocale();
-  const listboxId = useId();
   const [term, setTerm] = useState("");
   const found = useCandidateSearch(list.search, term, list.listOnOpen === true);
   const rows = list.search
     ? found.candidates
     : matchingTerm(list.options ?? [], term);
-  const [active, setActive] = useActiveRow(rows.length);
-  const optionId = (index: number) => `${listboxId}-option-${index}`;
-  useActiveOptionVisible(true, active, listboxId);
 
   // `pending` arrives a render after the pick, so a double press lands in
   // between; the latch holds from the press until the write has answered.
@@ -223,21 +208,7 @@ function ListSearch({
   };
   // Escape is not here: the panel and the sheet each close on it and hand
   // focus back to the trigger, and a second handler would close twice.
-  const onKeyDown = (event: ReactKeyboardEvent) => {
-    const key = listKeyOf(event.key);
-    if (key !== null) {
-      event.preventDefault();
-      if (rows.length > 0) {
-        setActive((current) => walkedTo(current, key, rows));
-      }
-      return;
-    }
-    const row = rows[active];
-    if (event.key === "Enter" && !isImeCommit(event) && row) {
-      event.preventDefault();
-      pick(row);
-    }
-  };
+  const listbox = useInlineListbox({ rows, onPick: pick });
 
   const status = statusOf({
     t,
@@ -249,52 +220,42 @@ function ListSearch({
   return (
     <div className="listpopover">
       <SearchField
-        role="combobox"
+        {...listbox.fieldAria}
+        type="search"
         aria-label={searchLabel}
         placeholder={searchLabel}
-        aria-expanded={rows.length > 0}
-        aria-controls={listboxId}
-        aria-autocomplete="list"
-        aria-activedescendant={rows[active] ? optionId(active) : undefined}
         value={term}
         onChange={(event) => {
           setTerm(event.target.value);
-          setActive(-1);
+          listbox.setActive(-1);
         }}
-        onKeyDown={onKeyDown}
+        onKeyDown={listbox.onKeyDown}
       />
       {found.failure !== null && (
         <ErrorLine>{problemMessageOf(found.failure.cause, t)}</ErrorLine>
       )}
-      {/* Always mounted: a live region announces a change to its text, not
-          its own arrival. */}
-      <p
-        className={status === null ? "sr-only" : "listpopover-status"}
-        aria-live="polite"
-      >
-        {status ??
-          (rows.length > 0 &&
-            plural("picker.results", rows.length, {
-              count: formatNumber(rows.length, locale),
-            }))}
-      </p>
+      <ResultStatus
+        className="listpopover-status"
+        status={status}
+        count={rows.length}
+      />
       <div className="listpopover-list">
         <div
           role="listbox"
-          id={listboxId}
+          id={listbox.listboxId}
           aria-label={title}
           aria-busy={list.pending === true || undefined}
         >
           {rows.map((row, index) => (
             <SuggestOption
               key={row.id}
-              id={optionId(index)}
-              active={index === active}
+              id={listbox.optionDomId(index)}
+              active={index === listbox.active}
               selected={row.id === list.selected}
               disabled={row.disabled === true || list.pending === true}
               hint={row.hint}
               onPick={() => pick(row)}
-              onHover={() => setActive(index)}
+              onHover={() => listbox.setActive(index)}
             >
               {row.face ?? row.name}
             </SuggestOption>
@@ -324,18 +285,6 @@ function matchingTerm(
   return options.filter((option) =>
     holdsEveryWord(words, [option.name, ...(option.keywords ?? [])]),
   );
-}
-
-function listKeyOf(key: string): ListKey | null {
-  switch (key) {
-    case "ArrowDown":
-    case "ArrowUp":
-    case "Home":
-    case "End":
-      return key;
-    default:
-      return null;
-  }
 }
 
 // The list has answered and holds no row: not still loading, not still

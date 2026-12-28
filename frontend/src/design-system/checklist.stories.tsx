@@ -2,10 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Minus, X } from "lucide-react";
 import { Badge, Button, Card } from "./atoms";
 import { Checklist, ChecklistStep } from "./checklist";
 import { DataTable } from "./datatable";
+import { Minus, X } from "./icons";
 
 // Numbered steps toward a working setup: every state of the list, the count
 // caption and the inline trail of a flow. One frame is a list where the

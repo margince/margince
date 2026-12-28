@@ -23,7 +23,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	captureapi "github.com/margince/margince/backend/internal/contracts/capture"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -336,9 +336,9 @@ func kindsAdmittedBy(admitted func(kind string) bool) []string {
 }
 
 var (
-	exclusionKinds = kindsAdmittedBy(func(kind string) bool { return crmcontracts.CaptureExclusionKind(kind).Valid() })
-	holdKinds      = kindsAdmittedBy(func(kind string) bool { return crmcontracts.CreateCaptureCounterpartyHoldRequestKind(kind).Valid() })
-	identityKinds  = kindsAdmittedBy(func(kind string) bool { return crmcontracts.CaptureOwnerIdentityKind(kind).Valid() })
+	exclusionKinds = kindsAdmittedBy(func(kind string) bool { return captureapi.CaptureExclusionKind(kind).Valid() })
+	holdKinds      = kindsAdmittedBy(func(kind string) bool { return captureapi.CreateCaptureCounterpartyHoldRequestKind(kind).Valid() })
+	identityKinds  = kindsAdmittedBy(func(kind string) bool { return captureapi.CaptureOwnerIdentityKind(kind).Valid() })
 )
 
 // ValidExclusionValue vets one exclusion rule's value and returns its stored

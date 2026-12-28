@@ -17,7 +17,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -38,8 +39,8 @@ type DecideLegalReviewInput struct {
 // owner may answer, because a review is a second pair of eyes.
 func (s *Store) DecideLegalReview(
 	ctx context.Context, id ids.UUID, in DecideLegalReviewInput,
-) (crmcontracts.LegalReviewSummary, error) {
-	var out crmcontracts.LegalReviewSummary
+) (dealsapi.LegalReviewSummary, error) {
+	var out dealsapi.LegalReviewSummary
 	decider, err := requireReviewSeat(ctx)
 	if err != nil {
 		return out, err
@@ -80,7 +81,7 @@ func (s *Store) DecideLegalReview(
 		if err != nil {
 			return fmt.Errorf("audit the legal review outcome: %w", err)
 		}
-		if err := storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.PublicEventLegalReviewDecided{
+		if err := storekit.EmitEvent(ctx, tx, auditID, id, eventsapi.PublicEventLegalReviewDecided{
 			DealId: openapi_types.UUID(current.dealID), ReviewId: openapi_types.UUID(id),
 			Outcome: string(in.Outcome),
 		}); err != nil {

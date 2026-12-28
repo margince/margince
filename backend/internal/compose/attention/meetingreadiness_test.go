@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -59,7 +59,7 @@ func TestAMeetingFurtherOffThanTheHorizonIsCrowdedAsUsual(t *testing.T) {
 	}
 }
 
-func timedMeeting(i int, prepared *crmcontracts.MeetingPreparation) Meeting {
+func timedMeeting(i int, prepared *commonapi.MeetingPreparation) Meeting {
 	return Meeting{
 		ID: ids.NewV7(), Subject: fmt.Sprintf("At %02d", i),
 		StartsAt: readInstant.Add(time.Duration(i+1) * 15 * time.Minute), Preparation: prepared,
@@ -78,7 +78,7 @@ func TestTheMeetingsLaneKeepsEveryMeetingTheReaderStillHasToPrepare(t *testing.T
 		}
 		read = append(read, timedMeeting(i, prepared))
 	}
-	day := Meeting{ID: ids.NewV7(), Subject: "Trade fair", StartsAt: readInstant, Precision: crmcontracts.OccurredPrecisionOccurredPrecisionDay}
+	day := Meeting{ID: ids.NewV7(), Subject: "Trade fair", StartsAt: readInstant, Precision: commonapi.OccurredPrecisionOccurredPrecisionDay}
 	read = append([]Meeting{day}, read...)
 
 	kept := map[string]bool{}
@@ -113,7 +113,7 @@ func TestAnImminentMeetingTheReaderIsReadyForIsAReminderNotUrgentWork(t *testing
 	soon := rankInstant.Add(30 * time.Minute)
 	for _, tc := range []struct {
 		name      string
-		prepared  *crmcontracts.MeetingPreparation
+		prepared  *commonapi.MeetingPreparation
 		wantLevel int
 	}{
 		{"still to prepare", ownPreparation(false), levelWaiting},
@@ -133,14 +133,14 @@ func TestAnImminentMeetingTheReaderIsReadyForIsAReminderNotUrgentWork(t *testing
 func TestTheMeetingsLaneKeepsNoMoreDayMeetingsThanItsCap(t *testing.T) {
 	var read []Meeting
 	for i := range plannedCap + 3 {
-		read = append(read, Meeting{ID: ids.NewV7(), Subject: fmt.Sprintf("Fair %d", i), StartsAt: readInstant, Precision: crmcontracts.OccurredPrecisionOccurredPrecisionDay})
+		read = append(read, Meeting{ID: ids.NewV7(), Subject: fmt.Sprintf("Fair %d", i), StartsAt: readInstant, Precision: commonapi.OccurredPrecisionOccurredPrecisionDay})
 	}
 	if got := len(plannedAndUnprepared(read)); got != plannedCap {
 		t.Errorf("the lane kept %d day meetings, want its cap %d", got, plannedCap)
 	}
 	read = append(read, Meeting{
 		ID: ids.NewV7(), Subject: "Fair to confirm", StartsAt: readInstant,
-		Precision: crmcontracts.OccurredPrecisionOccurredPrecisionDay, Preparation: ownPreparation(false),
+		Precision: commonapi.OccurredPrecisionOccurredPrecisionDay, Preparation: ownPreparation(false),
 	})
 	if got := len(plannedAndUnprepared(read)); got != plannedCap+1 {
 		t.Errorf("the lane kept %d day meetings, want its cap and the one still to confirm", got)

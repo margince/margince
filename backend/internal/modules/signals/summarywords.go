@@ -7,7 +7,7 @@ import (
 	"context"
 	"encoding/json"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	signalsapi "github.com/margince/margince/backend/internal/contracts/signals"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
@@ -32,7 +32,7 @@ func (words SummaryWords) ForReader(ctx context.Context, kind string, params jso
 	return stored
 }
 
-func (words SummaryWords) reword(ctx context.Context, sig crmcontracts.Signal, params json.RawMessage) crmcontracts.Signal {
+func (words SummaryWords) reword(ctx context.Context, sig signalsapi.Signal, params json.RawMessage) signalsapi.Signal {
 	sig.Summary = words.ForReader(ctx, string(sig.Kind), params, sig.Summary)
 	return sig
 }

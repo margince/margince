@@ -13,13 +13,14 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	publicapi "github.com/margince/margince/backend/internal/contracts/public"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
 // savePage saves the host's standing page on a connected calendar.
-func savePage(t *testing.T, f *invitationFixture, enabled bool) crmcontracts.SchedulingProfile {
+func savePage(t *testing.T, f *invitationFixture, enabled bool) activitiesapi.SchedulingProfile {
 	t.Helper()
 	host := "Test Host"
 	profile := defaultSchedulingProfile()
@@ -35,7 +36,7 @@ func savePage(t *testing.T, f *invitationFixture, enabled bool) crmcontracts.Sch
 func guestProfile(t *testing.T, f *invitationFixture, slug string) map[string]any {
 	t.Helper()
 	rec := httptest.NewRecorder()
-	Handlers{store: f.store}.GetPublicSchedulingProfile(rec, httptest.NewRequest(http.MethodGet, "/profile", nil).WithContext(f.ctx), slug, crmcontracts.GetPublicSchedulingProfileParams{})
+	Handlers{store: f.store}.GetPublicSchedulingProfile(rec, httptest.NewRequest(http.MethodGet, "/profile", nil).WithContext(f.ctx), slug, publicapi.GetPublicSchedulingProfileParams{})
 	var body map[string]any
 	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil || rec.Code != http.StatusOK {
 		t.Fatalf("public profile: %d %s", rec.Code, rec.Body.String())
@@ -71,7 +72,7 @@ func TestAPageWithNoCalendarIsBlockedForTheHostAndPausedForTheGuest(t *testing.T
 	if err != nil {
 		t.Fatal(err)
 	}
-	if profile.Blocker == nil || *profile.Blocker != crmcontracts.SchedulingProfileBlockerNoCalendar {
+	if profile.Blocker == nil || *profile.Blocker != activitiesapi.SchedulingProfileBlockerNoCalendar {
 		t.Errorf("blocker = %v, want no_calendar", profile.Blocker)
 	}
 	assertPausedForGuest(t, guestProfile(t, f, *saved.Slug))
@@ -91,7 +92,7 @@ func TestAPageIsPausedForItsGuestWhenItsCalendarIsBlocked(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if profile.Blocker == nil || *profile.Blocker != crmcontracts.SchedulingProfileBlockerCalendarUnavailable {
+	if profile.Blocker == nil || *profile.Blocker != activitiesapi.SchedulingProfileBlockerCalendarUnavailable {
 		t.Errorf("blocker = %v, want calendar_unavailable", profile.Blocker)
 	}
 	assertPausedForGuest(t, guestProfile(t, f, *saved.Slug))
@@ -105,7 +106,7 @@ func TestTheBookingsSecondReadAnswersAPausedPageAsUnknown(t *testing.T) {
 	savePage(t, f, false)
 	rec := httptest.NewRecorder()
 	start := monday(10)
-	req := crmcontracts.BookPublicMeetingJSONRequestBody{Start: start, End: start.Add(30 * time.Minute)}
+	req := publicapi.BookPublicMeetingJSONRequestBody{Start: start, End: start.Add(30 * time.Minute)}
 	_, ok := Handlers{store: f.store}.reservePublicInvitation(rec, httptest.NewRequest(http.MethodPost, "/book", nil).WithContext(f.ctx),
 		BookingPage{HostUserID: ids.From[ids.UserKind](f.env.rep)}, req, ids.UUID(f.request.ContactId), invitationIntent{}, MarketingNotAsked, nil)
 	if ok || rec.Code != http.StatusNotFound {
@@ -120,7 +121,7 @@ func TestAProposalPausesOnlyForItsCalendar(t *testing.T) {
 	t.Parallel()
 	f := newInvitationFixture(t)
 	savePage(t, f, true)
-	link, err := f.store.CreateProposal(f.ctx, crmcontracts.MeetingProposalRequest{ContactId: f.request.ContactId, AttendeeEmail: f.request.AttendeeEmail, Subject: "Walkthrough", DurationMinutes: 30})
+	link, err := f.store.CreateProposal(f.ctx, activitiesapi.MeetingProposalRequest{ContactId: f.request.ContactId, AttendeeEmail: f.request.AttendeeEmail, Subject: "Walkthrough", DurationMinutes: 30})
 	if err != nil {
 		t.Fatal(err)
 	}

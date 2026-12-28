@@ -22,7 +22,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	automationsapi "github.com/margince/margince/backend/internal/contracts/automations"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -232,11 +232,11 @@ func assertEventPreviewWritesNothing(t *testing.T, e *apptest.AppEnv, autoID str
 		t.Fatal(err)
 	}
 
-	var preview crmcontracts.AutomationPreview
+	var preview automationsapi.AutomationPreview
 	if status := e.Call(t, "POST", "/v1/automations/"+autoID+"/preview", AnyMap{}, nil, &preview); status != http.StatusOK {
 		t.Fatalf("preview → %d", status)
 	}
-	if preview.PreviewKind == nil || *preview.PreviewKind != crmcontracts.AutomationPreviewKindEvent || preview.WindowDays != 30 {
+	if preview.PreviewKind == nil || *preview.PreviewKind != automationsapi.AutomationPreviewKindEvent || preview.WindowDays != 30 {
 		t.Fatalf("event preview = %+v", preview)
 	}
 	if preview.MatchesNowAvailable == nil || *preview.MatchesNowAvailable || preview.HistoricalPreviewAvailable == nil || *preview.HistoricalPreviewAvailable {
@@ -251,7 +251,7 @@ func assertEventPreviewWritesNothing(t *testing.T, e *apptest.AppEnv, autoID str
 	}
 
 	// The draft override previews an edited recipe before it is saved.
-	var draft crmcontracts.AutomationPreview
+	var draft automationsapi.AutomationPreview
 	if status := e.Call(t, "POST", "/v1/automations/"+autoID+"/preview", AnyMap{
 		"key": "stage_change_create_task", "window_days": 7,
 	}, nil, &draft); status != http.StatusOK {

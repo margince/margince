@@ -14,7 +14,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/contact360"
 	"github.com/margince/margince/backend/internal/compose/contactdraft"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -22,15 +23,15 @@ import (
 const bookingLinkOfSender = "https://app.example.test/book/anna"
 
 type viewWithMeeting struct {
-	contact crmcontracts.Contact
-	meeting *crmcontracts.Contact360NextMeeting
+	contact commonapi.Contact
+	meeting *commonapi.Contact360NextMeeting
 }
 
-func (v viewWithMeeting) AssembleScoped(context.Context, ids.ContactID, contact360.AssembleOptions) (crmcontracts.Contact360, error) {
-	return crmcontracts.Contact360{Contact: v.contact, NextMeeting: v.meeting}, nil
+func (v viewWithMeeting) AssembleScoped(context.Context, ids.ContactID, contact360.AssembleOptions) (contactsapi.Contact360, error) {
+	return contactsapi.Contact360{Contact: v.contact, NextMeeting: v.meeting}, nil
 }
 
-func requestSentFor(t *testing.T, meeting func(contact crmcontracts.Contact, now time.Time) *crmcontracts.Contact360NextMeeting) string {
+func requestSentFor(t *testing.T, meeting func(contact commonapi.Contact, now time.Time) *commonapi.Contact360NextMeeting) string {
 	t.Helper()
 	now := time.Date(2026, 3, 2, 9, 0, 0, 0, time.UTC)
 	pathID, contact := contactAt("sarah@glazedfrog.example")
@@ -49,7 +50,7 @@ func requestSentFor(t *testing.T, meeting func(contact crmcontracts.Contact, now
 
 func TestTheBookingLinkOfTheSenderIsInWhatTheWriterIsSent(t *testing.T) {
 	t.Parallel()
-	sent := requestSentFor(t, func(crmcontracts.Contact, time.Time) *crmcontracts.Contact360NextMeeting { return nil })
+	sent := requestSentFor(t, func(commonapi.Contact, time.Time) *commonapi.Contact360NextMeeting { return nil })
 	if !strings.Contains(sent, `"booking_link":"`+bookingLinkOfSender+`"`) {
 		t.Errorf("the writer was not given the booking link: %s", sent)
 	}
@@ -57,8 +58,8 @@ func TestTheBookingLinkOfTheSenderIsInWhatTheWriterIsSent(t *testing.T) {
 
 func TestAContactWithABookedMeetingIsNotOfferedTheBookingLink(t *testing.T) {
 	t.Parallel()
-	sent := requestSentFor(t, func(contact crmcontracts.Contact, now time.Time) *crmcontracts.Contact360NextMeeting {
-		return &crmcontracts.Contact360NextMeeting{
+	sent := requestSentFor(t, func(contact commonapi.Contact, now time.Time) *commonapi.Contact360NextMeeting {
+		return &commonapi.Contact360NextMeeting{
 			StartsAt: now.Add(72 * time.Hour),
 			Participants: &[]struct {
 				ContactId openapi_types.UUID `json:"contact_id"` //nolint:staticcheck // mirrors the generated inline struct, whose field is spelled ContactId

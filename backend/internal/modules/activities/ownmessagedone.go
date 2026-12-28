@@ -18,6 +18,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
@@ -54,7 +55,9 @@ func (s *Store) OwnMessageDoneState(ctx context.Context, tx pgx.Tx, id ids.Activ
 func readerSetAside(ctx context.Context, tx pgx.Tx, id ids.ActivityID, reader ids.UUID, asOf time.Time) (bool, error) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
-	backContent, err := auth.ActivityContentClause(ctx, "back", arg)
+	need := `SELECT back.id FROM activity a JOIN activity back ON ` + correspondence.ThreadSQL("back", "a") + `
+ WHERE a.id=$1 AND back.direction='inbound' AND ` + readerSetAsideSQL("$2", "false")
+	backContent, err := auth.ActivityContentAmong(ctx, tx, "back", need, []any{id, reader}, arg)
 	if err != nil {
 		return false, err
 	}
@@ -79,8 +82,12 @@ func (s *Store) mayMarkOwnMessage(ctx context.Context, tx pgx.Tx, id ids.Activit
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
 		return refusedOrFault(err)
 	}
-	if err := auth.EnsureActivityContentVisibleLive(ctx, tx, id.UUID); err != nil {
+	readable, err := auth.ActivityContentSubset(ctx, tx, []ids.UUID{id.UUID}, true)
+	if err != nil {
 		return refusedOrFault(err)
+	}
+	if !readable[id.UUID] {
+		return false, nil
 	}
 	if err := s.ensureOwnWaitingMessage(ctx, tx, id, reader); err != nil {
 		return refusedOrFault(err)
@@ -123,7 +130,9 @@ func (s *Store) ensureOwnWaitingMessage(ctx context.Context, tx pgx.Tx, id ids.A
 	}
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
-	laterContent, err := auth.ActivityContentClause(ctx, "later", arg)
+	need := `SELECT later.id FROM activity a JOIN activity_link sent ON sent.activity_id=a.id
+ CROSS JOIN LATERAL (SELECT later.id ` + laterMessages + `) later WHERE a.id=$1`
+	laterContent, err := auth.ActivityContentAmong(ctx, tx, "later", need, []any{id}, arg)
 	if err != nil {
 		return err
 	}
@@ -160,11 +169,13 @@ func ownWaitingMessageSQL(reader, addresses, laterContent string) string {
 	return `(` + sentByReaderSQL(reader, addresses) + `
 	   AND EXISTS (SELECT 1 FROM activity_link sent
 	        WHERE sent.activity_id = a.id AND sent.contact_id IS NOT NULL
-	          AND NOT EXISTS (SELECT 1 FROM activity_link heard
+	          AND NOT EXISTS (SELECT 1 ` + laterMessages + ` AND ` + laterContent + `)))`
+}
+
+const laterMessages = `FROM activity_link heard
 	                JOIN activity later ON later.id = heard.activity_id
 	               WHERE heard.contact_id = sent.contact_id AND later.id <> a.id
 	                 AND later.archived_at IS NULL AND later.kind IN ('` + kindEmail + `', '` + KindMessage + `')
 	                 AND later.direction IN ('inbound', 'outbound')
 	                 AND (later.occurred_at, later.id) > (a.occurred_at, a.id) -- occurred_at raw: which message is newer, an ordering of rows
-	                 AND ` + laterContent + `)))`
-}
+`

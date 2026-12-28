@@ -14,7 +14,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
@@ -69,31 +70,31 @@ func TestEveryModelFailureDegradesToTheFloorAndSaysSo(t *testing.T) {
 	in := sevenOfSeven()
 	for name, tc := range map[string]struct {
 		lane       Completer
-		wantStep   crmcontracts.GrowthFitNextStep
+		wantStep   companiesapi.GrowthFitNextStep
 		laneFailed bool
 	}{
-		"no lane configured":   {nil, crmcontracts.GrowthFitNextStepConfigureModel, false},
-		"lane over budget":     {failingLane{}, crmcontracts.GrowthFitNextStepRetryLater, true},
-		"lane answering prose": {proseLane{}, crmcontracts.GrowthFitNextStepRetryLater, true},
+		"no lane configured":   {nil, companiesapi.GrowthFitNextStepConfigureModel, false},
+		"lane over budget":     {failingLane{}, companiesapi.GrowthFitNextStepRetryLater, true},
+		"lane answering prose": {proseLane{}, companiesapi.GrowthFitNextStepRetryLater, true},
 		"lane citing nothing": {
-			scriptedLane{reply: `{"band":"strong","positive_factors":[]}`}, crmcontracts.GrowthFitNextStepRetryLater, true,
+			scriptedLane{reply: `{"band":"strong","positive_factors":[]}`}, companiesapi.GrowthFitNextStepRetryLater, true,
 		},
 		"lane naming no band": {
-			scriptedLane{reply: `{"band":"excellent","positive_factors":[]}`}, crmcontracts.GrowthFitNextStepRetryLater, true,
+			scriptedLane{reply: `{"band":"excellent","positive_factors":[]}`}, companiesapi.GrowthFitNextStepRetryLater, true,
 		},
-		"lane abstaining itself": {scriptedLane{reply: citing("unknown", in)}, crmcontracts.GrowthFitNextStepRetryLater, true},
+		"lane abstaining itself": {scriptedLane{reply: citing("unknown", in)}, companiesapi.GrowthFitNextStepRetryLater, true},
 		"lane citing a stranger": {
 			scriptedLane{reply: strings.Replace(citing("strong", in), firstFieldRef, "p99", 1)},
-			crmcontracts.GrowthFitNextStepRetryLater, true,
+			companiesapi.GrowthFitNextStepRetryLater, true,
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			got, by, laneFailed := WriteGrowthFit(context.Background(), tc.lane, in, true, at, string(textlang.English))
 
-			if by != crmcontracts.WrittenByDeterministic {
+			if by != commonapi.WrittenByDeterministic {
 				t.Errorf("generated_by = %q, want deterministic — the model did not produce this", by)
 			}
-			if got.Band != crmcontracts.GrowthFitBandUnknown {
+			if got.Band != companiesapi.GrowthFitBandUnknown {
 				t.Errorf("band = %q, want unknown — the floor abstains", got.Band)
 			}
 			if got.NextStep != tc.wantStep {
@@ -113,10 +114,10 @@ func TestAGroundedReplyIsServedAsTheModelsWithItsClaims(t *testing.T) {
 
 	got, by, _ := WriteGrowthFit(context.Background(), scriptedLane{reply: citing("strong", in)}, in, true, at, string(textlang.English))
 
-	if by != crmcontracts.WrittenByModel {
+	if by != commonapi.WrittenByModel {
 		t.Fatalf("generated_by = %q, want model", by)
 	}
-	if got.Band != crmcontracts.GrowthFitBandStrong {
+	if got.Band != companiesapi.GrowthFitBandStrong {
 		t.Errorf("band = %q, want strong — seven of seven clears the floor", got.Band)
 	}
 	if len(got.Claims.PositiveFactors) != 1 {
@@ -142,7 +143,7 @@ func (l countingLane) Complete(context.Context, model.Request) (model.Response, 
 func TestBelowTheCompletenessFloorTheModelIsNotAsked(t *testing.T) {
 	thin := Input{
 		CompanyID: fourOfSeven().CompanyID,
-		ProfileFields: []crmcontracts.CompanyProfileField{
+		ProfileFields: []companiesapi.CompanyProfileField{
 			machineField("offer_summary", "Load-shifting software", assessedAt.Add(-24*time.Hour)),
 		},
 	}
@@ -160,17 +161,17 @@ func TestBelowTheCompletenessFloorTheModelIsNotAsked(t *testing.T) {
 			if calls != 0 {
 				t.Errorf("the model was asked %d times for a company the floor abstains on", calls)
 			}
-			if got.Band != crmcontracts.GrowthFitBandUnknown || !got.Claims.empty() {
+			if got.Band != companiesapi.GrowthFitBandUnknown || !got.Claims.empty() {
 				t.Errorf("band = %q with claims, want a bare unknown", got.Band)
 			}
-			if by != crmcontracts.WrittenByDeterministic {
+			if by != commonapi.WrittenByDeterministic {
 				t.Errorf("generated_by = %q, want deterministic — every word served here came from the counting", by)
 			}
 			// The abstention is the answer, not an outage, so it may be cached.
 			if laneFailed {
 				t.Error("an abstention the floor decided reported a failed lane, so it is never cached")
 			}
-			if got.NextStep != crmcontracts.GrowthFitNextStepGatherInputs {
+			if got.NextStep != companiesapi.GrowthFitNextStepGatherInputs {
 				t.Errorf("next step = %q, want the gap to close", got.NextStep)
 			}
 		})
@@ -184,7 +185,7 @@ func TestTheCapAppliesToTheModelsBandAsWell(t *testing.T) {
 
 	got, _, _ := WriteGrowthFit(context.Background(), scriptedLane{reply: citing("strong", in)}, in, false, at, string(textlang.English))
 
-	if got.Band != crmcontracts.GrowthFitBandModerate {
+	if got.Band != companiesapi.GrowthFitBandModerate {
 		t.Errorf("band = %q, want moderate — our own offering is unconfirmed", got.Band)
 	}
 	if got.CappedReason == "" {
@@ -271,7 +272,7 @@ func TestAnAssessmentSurvivesAsAFactor(t *testing.T) {
 		t.Fatalf("positive factors = %d, want the labelled assessment kept",
 			len(kept.PositiveFactors))
 	}
-	if kept.PositiveFactors[0].Nature != string(crmcontracts.CompanyBriefSentenceNatureAssessment) {
+	if kept.PositiveFactors[0].Nature != string(commonapi.CompanyBriefSentenceNatureAssessment) {
 		t.Errorf("nature = %q, want assessment", kept.PositiveFactors[0].Nature)
 	}
 }

@@ -24,7 +24,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -129,7 +130,7 @@ func closeCapturedMeetingTx(
 			return ids.ActivityID{}, false, nil
 		}
 	}
-	cancelled := string(crmcontracts.ActivityMeetingStatusCanceled)
+	cancelled := string(commonapi.ActivityMeetingStatusCanceled)
 	if !cancellableFrom(status) {
 		return id, false, nil
 	}
@@ -157,7 +158,7 @@ func cancellableFrom(status *string) bool {
 	if status == nil {
 		return true
 	}
-	return *status == string(crmcontracts.ActivityMeetingStatusBooked)
+	return *status == string(commonapi.ActivityMeetingStatusBooked)
 }
 
 // writeMeetingCancellationTx performs the write shape: the column, its audit
@@ -194,9 +195,9 @@ func writeMeetingCancellationTx(
 	if err != nil {
 		return err
 	}
-	status := crmcontracts.PublicEventActivityChangedFieldsMeetingStatus(cancelled)
-	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventActivityUpdated{
-		ChangedFields: crmcontracts.PublicEventActivityChangedFields{MeetingStatus: &status},
+	status := eventsapi.PublicEventActivityChangedFieldsMeetingStatus(cancelled)
+	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventActivityUpdated{
+		ChangedFields: eventsapi.PublicEventActivityChangedFields{MeetingStatus: &status},
 	}); err != nil {
 		return err
 	}

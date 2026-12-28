@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/integrations"
@@ -129,13 +130,13 @@ func providerClaimWriter(ctx context.Context, tx pgx.Tx, w integrations.ClaimWri
 	if err := contacts.WriteProviderClaims(ctx, tx, w.RunID, w.ContactID, w.Provider, w.Claims, w.RetrievedAt); err != nil {
 		return err
 	}
-	return contacts.ApplyProviderClaims(ctx, tx, w.RunID, w.ContactID, w.Provider, w.Claims)
+	return contacts.ApplyProviderClaims(ctx, tx, w.RunID, w.ContactID, w.Provider, w.Claims, capture.MatcherTx)
 }
 
 // providerStoredClaimApplier folds a purchase the domain already stored onto
 // the record, for the catch-up sweep.
 func providerStoredClaimApplier(ctx context.Context, tx pgx.Tx, contactID, runID string) (bool, error) {
-	return contacts.ApplyStoredProviderClaims(ctx, tx, contactID, runID)
+	return contacts.ApplyStoredProviderClaims(ctx, tx, contactID, runID, capture.MatcherTx)
 }
 
 // providerFillReverter is the domain half of taking a purchase back off the
@@ -145,7 +146,7 @@ func providerFillReverter() integrations.RevertFillsFunc {
 	return integrations.RevertFillsFunc{
 		Subjects: contacts.SubjectsWithProviderFills,
 		RevertOne: func(ctx context.Context, tx pgx.Tx, providerName string, subject ids.UUID) ([]string, error) {
-			reverted, err := contacts.RevertProviderFills(ctx, tx, providerName, subject)
+			reverted, err := contacts.RevertProviderFills(ctx, tx, providerName, subject, capture.MatcherTx)
 			return reverted.Fields, err
 		},
 	}

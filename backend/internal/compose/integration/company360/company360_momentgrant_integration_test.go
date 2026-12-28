@@ -17,7 +17,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -44,11 +44,11 @@ func TestTheAccountCardWithholdsItsLogVerbFromAReaderWhoCannotLog(t *testing.T) 
 			"and without it this test proves nothing about the verb under it")
 	}
 	action := page.Moment.RecommendedAction
-	if action.Kind != crmcontracts.ContactMomentActionKindLogActivity {
+	if action.Kind != commonapi.ContactMomentActionKindLogActivity {
 		t.Fatalf("recommended action kind = %q, want log_activity — a fresh account owes nothing, "+
 			"so the quiet rung should have fired", action.Kind)
 	}
-	if action.State != crmcontracts.ContactMomentActionStateBlocked {
+	if action.State != commonapi.ContactMomentActionStateBlocked {
 		t.Errorf("recommended action state = %q, want blocked: this reader's POST /activities is refused, "+
 			"so an actionable verb is a button that silently does nothing", action.State)
 	}
@@ -70,7 +70,7 @@ func TestTheAccountCardWithholdsItsLogVerbFromAReaderWhoCannotLog(t *testing.T) 
 	if granted.Moment == nil {
 		t.Fatal("no moment card for a fully granted rep")
 	}
-	if got := granted.Moment.RecommendedAction.State; got != crmcontracts.ContactMomentActionStateWillConfirm {
+	if got := granted.Moment.RecommendedAction.State; got != commonapi.ContactMomentActionStateWillConfirm {
 		t.Errorf("recommended action state = %q for a rep who may log, want the will_confirm the "+
 			"card is minted with", got)
 	}

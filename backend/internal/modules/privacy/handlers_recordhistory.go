@@ -8,7 +8,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -21,7 +22,7 @@ import (
 // enforcement point for the fieldHistoryEntityTypes
 // vocabulary, same as GetFieldHistory's entity_type query param.
 func (h Handlers) GetRecordHistory(w http.ResponseWriter, r *http.Request,
-	entityType string, id crmcontracts.Id, params crmcontracts.GetRecordHistoryParams,
+	entityType string, id commonapi.Id, params complianceapi.GetRecordHistoryParams,
 ) {
 	if !fieldHistoryEntityTypes[entityType] {
 		httperr.Write(w, r, httperr.Validation("entity_type", "invalid_entity_type",
@@ -57,16 +58,16 @@ func (h Handlers) GetRecordHistory(w http.ResponseWriter, r *http.Request,
 		auditIDs = append(auditIDs, entry.ID)
 	}
 	answers := h.undoabilityFor(r.Context(), entityType, ids.UUID(id), auditIDs)
-	data := make([]crmcontracts.AuditHistoryEntry, 0, len(page.Entries))
+	data := make([]complianceapi.AuditHistoryEntry, 0, len(page.Entries))
 	for _, entry := range page.Entries {
 		wire := recordHistoryEntryToWire(entry)
 		answer, judged := answers[entry.ID]
 		wire.Undoable = undoabilityToWire(answer, judged)
 		data = append(data, wire)
 	}
-	resp := crmcontracts.AuditHistoryListResponse{
+	resp := complianceapi.AuditHistoryListResponse{
 		Data: data,
-		Page: crmcontracts.PageInfo{HasMore: page.HasMore},
+		Page: commonapi.PageInfo{HasMore: page.HasMore},
 	}
 	if page.NextCursor != "" {
 		resp.Page.NextCursor = &page.NextCursor
@@ -80,13 +81,13 @@ func (h Handlers) GetRecordHistory(w http.ResponseWriter, r *http.Request,
 // omission in recordHistoryEntry — stay absent (a nil pointer, never an
 // empty object) when the store recorded no image for that side, so a
 // hidden key can never resurface as a phantom entry on the wire.
-func recordHistoryEntryToWire(e RecordHistoryEntry) crmcontracts.AuditHistoryEntry {
-	out := crmcontracts.AuditHistoryEntry{
+func recordHistoryEntryToWire(e RecordHistoryEntry) complianceapi.AuditHistoryEntry {
+	out := complianceapi.AuditHistoryEntry{
 		Id:                openapi_types.UUID(e.ID),
-		ActorType:         crmcontracts.AuditHistoryEntryActorType(e.ActorType),
+		ActorType:         complianceapi.AuditHistoryEntryActorType(e.ActorType),
 		ActorId:           e.ActorID,
 		ActorName:         e.ActorName,
-		Action:            crmcontracts.AuditAction(e.Action),
+		Action:            complianceapi.AuditAction(e.Action),
 		OccurredAt:        e.OccurredAt,
 		AuthorizationRule: e.AuthorizationRule,
 		OnBehalfOfName:    e.OnBehalfOfName,
@@ -115,9 +116,9 @@ func recordHistoryEntryToWire(e RecordHistoryEntry) crmcontracts.AuditHistoryEnt
 		out.After = &after
 	}
 	if e.Edge != nil {
-		out.Edge = &crmcontracts.HistoryEdge{
+		out.Edge = &complianceapi.HistoryEdge{
 			Kind:            e.Edge.Kind,
-			OtherEntityType: crmcontracts.HistoryEdgeOtherEntityType(e.Edge.OtherEntityType),
+			OtherEntityType: complianceapi.HistoryEdgeOtherEntityType(e.Edge.OtherEntityType),
 			OtherEntityId:   openapi_types.UUID(e.Edge.OtherEntityID),
 			OtherLabel:      e.Edge.OtherLabel,
 			Role:            e.Edge.Role,
@@ -134,13 +135,13 @@ func recordHistoryEntryToWire(e RecordHistoryEntry) crmcontracts.AuditHistoryEnt
 // leftBehindToWire names the kinds of thing a restore of the record's archive
 // could not bring back. Their ids stay out: restoring a record does not entitle
 // the caller to read a list, tag or link.
-func leftBehindToWire(left []storekit.LeftBehind) *[]crmcontracts.RestoreLeftBehind {
+func leftBehindToWire(left []storekit.LeftBehind) *[]complianceapi.RestoreLeftBehind {
 	if len(left) == 0 {
 		return nil
 	}
-	out := make([]crmcontracts.RestoreLeftBehind, len(left))
+	out := make([]complianceapi.RestoreLeftBehind, len(left))
 	for i, one := range left {
-		out[i] = crmcontracts.RestoreLeftBehind{Kind: crmcontracts.RestoreLeftBehindKind(one.Kind)}
+		out[i] = complianceapi.RestoreLeftBehind{Kind: complianceapi.RestoreLeftBehindKind(one.Kind)}
 	}
 	return &out
 }

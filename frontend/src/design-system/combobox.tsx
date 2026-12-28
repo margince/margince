@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ChevronDown } from "lucide-react";
 import { type KeyboardEvent as ReactKeyboardEvent, useRef } from "react";
+import { ChevronDown } from "./icons";
 import { type Suggestion, SuggestPopup, useSuggestList } from "./suggestlist";
 import "./combobox.css";
 

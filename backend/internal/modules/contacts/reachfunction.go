@@ -18,7 +18,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -29,7 +30,7 @@ const reachFunctionFloor = 2
 // reachFunctionVocabulary is the words that name each function, in English and
 // German, the two languages LinkedIn's export arrives in.
 type reachFunctionVocabulary struct {
-	function crmcontracts.LinkedInReachFunction
+	function commonapi.LinkedInReachFunction
 	// words match a whole word of the title, for the short ones ("it", "hr",
 	// "cfo") that would match inside unrelated words.
 	words []string
@@ -47,47 +48,47 @@ type reachFunctionVocabulary struct {
 //nolint:goconst // job-title words; the same words as industries or test data elsewhere in the package must not move with them
 var reachFunctions = []reachFunctionVocabulary{
 	{
-		function: crmcontracts.LinkedInReachFunctionIt,
+		function: commonapi.LinkedInReachFunctionIt,
 		words:    []string{"it", "ict", "edv", "cio", "cto", "ciso", "devops", "sysadmin"},
 		stems:    []string{"software", "developer", "entwickler", "informatik", "informationstechn"},
 		phrases:  []string{"information technology", "information security", "system administrator"},
 	},
 	{
-		function: crmcontracts.LinkedInReachFunctionFinance,
+		function: commonapi.LinkedInReachFunctionFinance,
 		words:    []string{"cfo", "controller", "controlling", "accountant", "accounting", "treasurer", "treasury"},
 		stems:    []string{"financ", "finanz", "buchhalt"},
 	},
 	{
-		function: crmcontracts.LinkedInReachFunctionSales,
+		function: commonapi.LinkedInReachFunctionSales,
 		words:    []string{"sales", "cro", "sdr", "bdr"},
 		stems:    []string{"vertrieb", "verkauf", "verkäufer"},
 		phrases:  []string{"account executive", "account manager", "key account", "business development"},
 	},
 	{
-		function: crmcontracts.LinkedInReachFunctionMarketing,
+		function: commonapi.LinkedInReachFunctionMarketing,
 		words:    []string{"cmo", "brand"},
 		stems:    []string{"marketing", "kommunikation"},
 		phrases:  []string{"communications manager", "head of communications"},
 	},
 	{
-		function: crmcontracts.LinkedInReachFunctionHr,
+		function: commonapi.LinkedInReachFunctionHr,
 		words:    []string{"hr", "chro", "recruiter", "recruiting", "recruitment"},
 		stems:    []string{"personalleit", "personalreferent", "personalabteilung", "personalwesen", "personalentwickl", "personalmanag"},
 		phrases:  []string{"human resources", "talent acquisition", "head of people", "people culture", "people and culture"},
 	},
 	{
-		function: crmcontracts.LinkedInReachFunctionProcurement,
+		function: commonapi.LinkedInReachFunctionProcurement,
 		words:    []string{"procurement", "purchasing", "purchaser", "buyer", "sourcing"},
 		stems:    []string{"einkauf", "einkäufer", "beschaffung"},
 	},
 	{
-		function: crmcontracts.LinkedInReachFunctionOperations,
+		function: commonapi.LinkedInReachFunctionOperations,
 		words:    []string{"operations", "coo", "logistics", "production"},
 		stems:    []string{"logistik", "produktion", "betriebsleit", "werkleit"}, //nolint:misspell // German words
 		phrases:  []string{"supply chain", "plant manager", "chief operating officer"},
 	},
 	{
-		function: crmcontracts.LinkedInReachFunctionManagement,
+		function: commonapi.LinkedInReachFunctionManagement,
 		words:    []string{"ceo", "founder", "cofounder", "owner", "inhaber", "president", "präsident", "chairman"},
 		stems:    []string{"geschäftsführ", "gründer", "vorstand"},
 		phrases:  []string{"managing director", "general manager", "managing partner", "chief executive"},
@@ -97,7 +98,7 @@ var reachFunctions = []reachFunctionVocabulary{
 // reachFunctionOf names the function a job title works in, and false when no
 // function's words appear in it. Seniority alone ("Director", "Head of") names
 // no function.
-func reachFunctionOf(title string) (crmcontracts.LinkedInReachFunction, bool) {
+func reachFunctionOf(title string) (commonapi.LinkedInReachFunction, bool) {
 	words := strings.FieldsFunc(strings.ToLower(title), func(r rune) bool {
 		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
 	})
@@ -135,11 +136,11 @@ func (v reachFunctionVocabulary) matches(words []string, joined string) bool {
 // reachFunctionCounts keeps the functions at least reachFunctionFloor
 // connections work in. Most first and then by name, so two reads of an
 // unchanged network agree.
-func reachFunctionCounts(tally map[crmcontracts.LinkedInReachFunction]int) []crmcontracts.LinkedInReachFunctionCount {
-	out := make([]crmcontracts.LinkedInReachFunctionCount, 0, len(tally))
+func reachFunctionCounts(tally map[commonapi.LinkedInReachFunction]int) []contactsapi.LinkedInReachFunctionCount {
+	out := make([]contactsapi.LinkedInReachFunctionCount, 0, len(tally))
 	for function, n := range tally {
 		if n >= reachFunctionFloor {
-			out = append(out, crmcontracts.LinkedInReachFunctionCount{Function: function, Connections: n})
+			out = append(out, contactsapi.LinkedInReachFunctionCount{Function: function, Connections: n})
 		}
 	}
 	sort.Slice(out, func(i, j int) bool {
@@ -155,13 +156,13 @@ func reachFunctionCounts(tally map[crmcontracts.LinkedInReachFunction]int) []crm
 // connections work there, and the functions enough of them work in to show.
 type ColleagueReach struct {
 	Connections int
-	Functions   []crmcontracts.LinkedInReachFunctionCount
+	Functions   []contactsapi.LinkedInReachFunctionCount
 }
 
 // reachTally counts a colleague's connections as the rows arrive.
 type reachTally struct {
 	connections int
-	functions   map[crmcontracts.LinkedInReachFunction]int
+	functions   map[commonapi.LinkedInReachFunction]int
 }
 
 func (t *reachTally) add(position string) {
@@ -182,7 +183,7 @@ func tallyReach(rows pgx.Rows) (map[ids.UUID]ColleagueReach, error) {
 			return nil, err
 		}
 		if tallies[user] == nil {
-			tallies[user] = &reachTally{functions: map[crmcontracts.LinkedInReachFunction]int{}}
+			tallies[user] = &reachTally{functions: map[commonapi.LinkedInReachFunction]int{}}
 		}
 		tallies[user].add(position)
 	}

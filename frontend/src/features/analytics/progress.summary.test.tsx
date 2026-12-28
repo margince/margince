@@ -44,7 +44,8 @@ describe("ProgressSummary", () => {
     expect(
       screen.getByText("That leaves €40,000 still missing to the goal."),
     ).toBeTruthy();
-    expect(screen.getByText(en["co.brief.by.model"])).toBeTruthy();
+    // One mark: the chip on the first bubble.
+    expect(document.querySelectorAll(".badge-ai")).toHaveLength(1);
     expect(asked[0]).toMatchObject({
       period: "month",
       year: 2026,

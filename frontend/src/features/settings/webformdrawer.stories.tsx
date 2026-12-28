@@ -14,6 +14,9 @@ import {
   StoryProviders,
 } from "../../testing/story-utils";
 import { WebFormDrawer } from "./webformdrawer";
+import { WEB_FORM_SENDERS } from "./webformkinds";
+import { SenderField } from "./webformsender";
+import "./webforms.css";
 
 const meta: Meta<typeof WebFormDrawer> = {
   title: "Settings/Data/Website forms/Form settings",
@@ -48,3 +51,19 @@ function setup(linked: boolean, notifyOwner = false) {
 export const LegacyOwner: Story = { render: setup(false) };
 export const OwnerNotified: Story = { render: setup(false, true) };
 export const LinkedInquiryPolicy: Story = { render: setup(true) };
+
+/** Where a new form lives: the tiles that need no developer come first. */
+export const SenderOfANewForm: Story = {
+  render: () => (
+    <StoryProviders>
+      <div style={{ maxInlineSize: "36rem" }}>
+        <SenderField
+          sender="tally"
+          editing={false}
+          senders={WEB_FORM_SENDERS}
+          onChange={() => {}}
+        />
+      </div>
+    </StoryProviders>
+  ),
+};

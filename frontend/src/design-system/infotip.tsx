@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { CircleHelp, Info } from "lucide-react";
+import { CircleHelp, Info } from "./icons";
 import { useTooltip } from "./tooltip";
 import "./infotip.css";
 

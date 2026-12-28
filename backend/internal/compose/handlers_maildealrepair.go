@@ -15,7 +15,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/adminadmit"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/datatask"
@@ -31,7 +31,7 @@ func (h dataTaskHandlers) PreviewMailDealRepair(w http.ResponseWriter, r *http.R
 	if !adminadmit.Operator(w, r, "data_task", principal.ActionRead) {
 		return
 	}
-	var in crmcontracts.PreviewMailDealRepairJSONBody
+	var in identityapi.PreviewMailDealRepairJSONBody
 	if !httperr.Decode(w, r, &in) {
 		return
 	}
@@ -61,16 +61,16 @@ func (h dataTaskHandlers) PreviewMailDealRepair(w http.ResponseWriter, r *http.R
 	httperr.WriteJSON(w, http.StatusOK, mailDealRepairWire(preview))
 }
 
-func mailDealRepairWire(preview capture.DealRepairPreview) crmcontracts.MailDealRepairPreview {
-	out := crmcontracts.MailDealRepairPreview{
-		Inspected: preview.Inspected, Complete: preview.Complete, Outcomes: []crmcontracts.MailDealRepairOutcomeCount{},
+func mailDealRepairWire(preview capture.DealRepairPreview) identityapi.MailDealRepairPreview {
+	out := identityapi.MailDealRepairPreview{
+		Inspected: preview.Inspected, Complete: preview.Complete, Outcomes: []identityapi.MailDealRepairOutcomeCount{},
 	}
 	for outcome, count := range preview.Outcomes {
-		out.Outcomes = append(out.Outcomes, crmcontracts.MailDealRepairOutcomeCount{
-			Count: count, Outcome: crmcontracts.MailDealRepairOutcomeCountOutcome(outcome),
+		out.Outcomes = append(out.Outcomes, identityapi.MailDealRepairOutcomeCount{
+			Count: count, Outcome: identityapi.MailDealRepairOutcomeCountOutcome(outcome),
 		})
 	}
-	slices.SortFunc(out.Outcomes, func(a, b crmcontracts.MailDealRepairOutcomeCount) int {
+	slices.SortFunc(out.Outcomes, func(a, b identityapi.MailDealRepairOutcomeCount) int {
 		return strings.Compare(string(a.Outcome), string(b.Outcome))
 	})
 	if !preview.Last.IsZero() {

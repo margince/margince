@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -18,7 +18,7 @@ const ownerGroupPrefix = "owner:"
 
 // distinguishOwnerNames adds the email to an owner's name wherever two
 // colleagues in one chart share that name, so two rows never read as one owner.
-func distinguishOwnerNames(ctx context.Context, tx pgx.Tx, charts []crmcontracts.ReportingChart) error {
+func distinguishOwnerNames(ctx context.Context, tx pgx.Tx, charts []commonapi.ReportingChart) error {
 	shared := sharedOwnerNames(charts)
 	if len(shared) == 0 {
 		return nil
@@ -33,7 +33,7 @@ func distinguishOwnerNames(ctx context.Context, tx pgx.Tx, charts []crmcontracts
 
 // sharedOwnerNames lists the owners whose name another owner in the same chart
 // also carries.
-func sharedOwnerNames(charts []crmcontracts.ReportingChart) []openapi_types.UUID {
+func sharedOwnerNames(charts []commonapi.ReportingChart) []openapi_types.UUID {
 	var shared []openapi_types.UUID
 	for _, chart := range charts {
 		byName := map[string][]openapi_types.UUID{}
@@ -51,7 +51,7 @@ func sharedOwnerNames(charts []crmcontracts.ReportingChart) []openapi_types.UUID
 	return shared
 }
 
-func labelSharedOwners(charts []crmcontracts.ReportingChart, emails map[openapi_types.UUID]string) {
+func labelSharedOwners(charts []commonapi.ReportingChart, emails map[openapi_types.UUID]string) {
 	for _, chart := range charts {
 		for index := range chart.Points {
 			point := &chart.Points[index]
@@ -64,7 +64,7 @@ func labelSharedOwners(charts []crmcontracts.ReportingChart, emails map[openapi_
 }
 
 // pointOwner is the colleague a point counts, when its records are one owner's.
-func pointOwner(point crmcontracts.ReportingPoint) (openapi_types.UUID, bool) {
+func pointOwner(point commonapi.ReportingPoint) (openapi_types.UUID, bool) {
 	if point.Evidence == nil || point.Evidence.GroupKey == nil {
 		return openapi_types.UUID{}, false
 	}

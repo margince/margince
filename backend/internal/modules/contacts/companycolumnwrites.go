@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
@@ -87,7 +87,7 @@ func writeCompanyAddress(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID
 }
 
 // addressWriteArguments binds the address statements, in their placeholder order.
-func addressWriteArguments(companyID ids.CompanyID, a crmcontracts.Address) []any {
+func addressWriteArguments(companyID ids.CompanyID, a commonapi.Address) []any {
 	return []any{companyID, a.Line1, a.Line2, a.Region, a.PostalCode, a.City, a.Country}
 }
 

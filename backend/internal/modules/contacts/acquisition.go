@@ -26,7 +26,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -95,7 +95,7 @@ type Acquisition struct {
 
 // statedAcquisition checks what the create request says about its source.
 // "other" says nothing on its own, so it needs the note.
-func statedAcquisition(source *crmcontracts.ContactStatedSource, note *string) (Acquisition, error) {
+func statedAcquisition(source *commonapi.ContactStatedSource, note *string) (Acquisition, error) {
 	var out Acquisition
 	if note != nil {
 		out.Note = strings.TrimSpace(*note)
@@ -110,7 +110,7 @@ func statedAcquisition(source *crmcontracts.ContactStatedSource, note *string) (
 		return Acquisition{}, httperr.Validation("acquisition_source", "invalid",
 			"pick met in person, business card, referral, website or other")
 	}
-	if *source == crmcontracts.ContactStatedSourceOther && out.Note == "" {
+	if *source == commonapi.ContactStatedSourceOther && out.Note == "" {
 		return Acquisition{}, httperr.Validation("acquisition_note", "required",
 			"say where the contact came from when the source is other")
 	}
@@ -209,11 +209,11 @@ func RecordSubjectWroteTx(
 // statedSourceKinds is the kind each stated source records. A meeting and a
 // card handed over are direct contact. "other" has no kind, so the contact
 // opens a source review.
-var statedSourceKinds = map[crmcontracts.ContactStatedSource]string{
-	crmcontracts.ContactStatedSourceMetInPerson:  AcquiredInPersonPermission,
-	crmcontracts.ContactStatedSourceBusinessCard: AcquiredInPersonPermission,
-	crmcontracts.ContactStatedSourceReferral:     AcquiredReferral,
-	crmcontracts.ContactStatedSourceWebsite:      AcquiredPublicOrBusinessSource,
+var statedSourceKinds = map[commonapi.ContactStatedSource]string{
+	commonapi.ContactStatedSourceMetInPerson:  AcquiredInPersonPermission,
+	commonapi.ContactStatedSourceBusinessCard: AcquiredInPersonPermission,
+	commonapi.ContactStatedSourceReferral:     AcquiredReferral,
+	commonapi.ContactStatedSourceWebsite:      AcquiredPublicOrBusinessSource,
 }
 
 // acquisitionForCreate is the acquisition a typed create records. A kind the
@@ -229,7 +229,7 @@ func acquisitionForCreate(ctx context.Context, in CreateContactInput) Acquisitio
 	// Only a user can say they met a contact. An agent's or a bulk write's stated
 	// source is kept for the review, which still opens.
 	case claimedByHuman(ctx):
-		out.Kind = statedSourceKinds[crmcontracts.ContactStatedSource(out.StatedSource)]
+		out.Kind = statedSourceKinds[commonapi.ContactStatedSource(out.StatedSource)]
 	}
 	return out
 }

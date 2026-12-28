@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -53,7 +53,7 @@ func (s Service) SendScheduledAgain(ctx context.Context, scheduledID ids.UUID) (
 }
 
 // SendScheduledSendAgain sends a scheduled message again after its delivery was parked.
-func (h Handlers) SendScheduledSendAgain(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) SendScheduledSendAgain(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if h.Resend == nil {
 		httperr.NotImplemented(w, r, "SendScheduledSendAgain")
 		return

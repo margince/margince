@@ -13,7 +13,8 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	publicapi "github.com/margince/margince/backend/internal/contracts/public"
 )
 
 type statedBookingPrivacy struct {
@@ -34,7 +35,7 @@ func TestAllBookingProfileDoorsShowTheSamePrivacyAddress(t *testing.T) {
 	for _, read := range []func(*httptest.ResponseRecorder, *http.Request){
 		func(w *httptest.ResponseRecorder, r *http.Request) { handlers.GetSchedulingProfile(w, r) },
 		func(w *httptest.ResponseRecorder, r *http.Request) {
-			handlers.GetPublicSchedulingProfile(w, r, *profile.Slug, crmcontracts.GetPublicSchedulingProfileParams{})
+			handlers.GetPublicSchedulingProfile(w, r, *profile.Slug, publicapi.GetPublicSchedulingProfileParams{})
 		},
 	} {
 		rec := httptest.NewRecorder()
@@ -49,7 +50,7 @@ func TestAllBookingProfileDoorsShowTheSamePrivacyAddress(t *testing.T) {
 			t.Fatalf("profile: %d %s", rec.Code, rec.Body.String())
 		}
 	}
-	proposal, err := f.store.CreateProposal(f.ctx, crmcontracts.MeetingProposalRequest{ContactId: f.request.ContactId, AttendeeEmail: f.request.AttendeeEmail, Subject: "Walkthrough", DurationMinutes: 60})
+	proposal, err := f.store.CreateProposal(f.ctx, activitiesapi.MeetingProposalRequest{ContactId: f.request.ContactId, AttendeeEmail: f.request.AttendeeEmail, Subject: "Walkthrough", DurationMinutes: 60})
 	if err != nil {
 		t.Fatal(err)
 	}

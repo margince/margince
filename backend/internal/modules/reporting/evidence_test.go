@@ -10,7 +10,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -18,8 +19,8 @@ func TestEvidenceMatchesTheChosenOwnerAndExclusiveCumulativeCutoff(t *testing.T)
 	owner, other := ids.NewV7(), ids.NewV7()
 	cutoff := time.Date(2026, 10, 3, 0, 0, 0, 0, time.UTC)
 	before := cutoff.Add(-time.Hour)
-	facts := []Fact{{Metric: "bookings_won", ContextID: "interval", OwnerID: owner, Row: crmcontracts.ReportingEvidenceRow{Key: "included", OccurredAt: &before}}, {Metric: "bookings_won", ContextID: "interval", OwnerID: owner, Row: crmcontracts.ReportingEvidenceRow{Key: "on-boundary", OccurredAt: &cutoff}}, {Metric: "bookings_won", ContextID: "interval", OwnerID: other, Row: crmcontracts.ReportingEvidenceRow{Key: "other-owner", OccurredAt: &before}}}
-	out, err := evidencePage(crmcontracts.ReportingContext{}, facts, "bookings_won", "interval", "owner:"+owner.String(), &cutoff, nil, 50)
+	facts := []Fact{{Metric: "bookings_won", ContextID: "interval", OwnerID: owner, Row: reportsapi.ReportingEvidenceRow{Key: "included", OccurredAt: &before}}, {Metric: "bookings_won", ContextID: "interval", OwnerID: owner, Row: reportsapi.ReportingEvidenceRow{Key: "on-boundary", OccurredAt: &cutoff}}, {Metric: "bookings_won", ContextID: "interval", OwnerID: other, Row: reportsapi.ReportingEvidenceRow{Key: "other-owner", OccurredAt: &before}}}
+	out, err := evidencePage(commonapi.ReportingContext{}, facts, "bookings_won", "interval", "owner:"+owner.String(), &cutoff, nil, 50)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -29,15 +30,15 @@ func TestEvidenceMatchesTheChosenOwnerAndExclusiveCumulativeCutoff(t *testing.T)
 }
 
 func TestEvidenceContinuationDoesNotChangeTheUnderlyingCohort(t *testing.T) {
-	facts := []Fact{{Metric: "meetings_held", ContextID: "target", Row: crmcontracts.ReportingEvidenceRow{Key: "first"}}, {Metric: "meetings_held", ContextID: "target", Row: crmcontracts.ReportingEvidenceRow{Key: "second"}}}
-	first, err := evidencePage(crmcontracts.ReportingContext{}, facts, "meetings_held", "target", "", nil, nil, 1)
+	facts := []Fact{{Metric: "meetings_held", ContextID: "target", Row: reportsapi.ReportingEvidenceRow{Key: "first"}}, {Metric: "meetings_held", ContextID: "target", Row: reportsapi.ReportingEvidenceRow{Key: "second"}}}
+	first, err := evidencePage(commonapi.ReportingContext{}, facts, "meetings_held", "target", "", nil, nil, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !first.Truncated || first.NextCursor == nil || first.Rows[0].Key != "first" {
 		t.Fatalf("first page = %+v", first)
 	}
-	second, err := evidencePage(crmcontracts.ReportingContext{}, facts, "meetings_held", "target", "", nil, first.NextCursor, 1)
+	second, err := evidencePage(commonapi.ReportingContext{}, facts, "meetings_held", "target", "", nil, first.NextCursor, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -50,10 +51,10 @@ func TestEvidenceContinuationDoesNotChangeTheUnderlyingCohort(t *testing.T) {
 // rank. So withheld deals never hide an eligible one. Equal values order by
 // record id.
 func TestTheLargestNamedEvidenceRanksOnlyRowsTheReaderSeesWhole(t *testing.T) {
-	ref := crmcontracts.ReportingEvidenceRef{Metric: "open_pipeline", ContextId: "state"}
+	ref := commonapi.ReportingEvidenceRef{Metric: "open_pipeline", ContextId: "state"}
 	deal := func(value float64, owned bool) Fact {
 		id, owner := ids.NewV7(), ids.NewV7()
-		fact := Fact{Metric: ref.Metric, ContextID: ref.ContextId, OwnerID: owner, Row: crmcontracts.ReportingEvidenceRow{Key: id.String(), SourceId: new(openapi_types.UUID(id)), Value: &value}}
+		fact := Fact{Metric: ref.Metric, ContextID: ref.ContextId, OwnerID: owner, Row: reportsapi.ReportingEvidenceRow{Key: id.String(), SourceId: new(openapi_types.UUID(id)), Value: &value}}
 		if owned {
 			fact.Row.OwnerId = new(openapi_types.UUID(owner))
 		}
@@ -69,7 +70,7 @@ func TestTheLargestNamedEvidenceRanksOnlyRowsTheReaderSeesWhole(t *testing.T) {
 	facts = append([]Fact{restricted, withheld, unowned}, facts...)
 	facts = append(facts, Fact{Metric: ref.Metric, ContextID: "movement_delta", Row: deal(900, true).Row})
 
-	rows := largestNamedEvidence(crmcontracts.ReportingContext{}, facts, ref, 8)
+	rows := largestNamedEvidence(commonapi.ReportingContext{}, facts, ref, 8)
 	got := []float64{}
 	for _, row := range rows {
 		got = append(got, *row.Value)

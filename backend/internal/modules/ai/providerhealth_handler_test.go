@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -37,13 +37,13 @@ func TestProviderHealthListsOnlyBlockedProvidersInNameOrderWithoutProviderText(t
 	if w.Code != http.StatusOK {
 		t.Fatalf("status = %d: %s", w.Code, w.Body.String())
 	}
-	var got crmcontracts.AiProviderHealth
+	var got aiapi.AiProviderHealth
 	if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
 		t.Fatalf("decoding: %v", err)
 	}
 	if len(got.Providers) != 2 ||
-		got.Providers[0].Provider != "anthropic" || got.Providers[0].Health != crmcontracts.AiProviderHealthEntryHealthUnauthorized ||
-		got.Providers[1].Provider != "openai" || got.Providers[1].Health != crmcontracts.AiProviderHealthEntryHealthOutOfCredit {
+		got.Providers[0].Provider != "anthropic" || got.Providers[0].Health != aiapi.AiProviderHealthEntryHealthUnauthorized ||
+		got.Providers[1].Provider != "openai" || got.Providers[1].Health != aiapi.AiProviderHealthEntryHealthOutOfCredit {
 		t.Fatalf("providers = %+v, want anthropic unauthorized then openai out_of_credit", got.Providers)
 	}
 	if got.Providers[0].RetryAfter == nil || got.Providers[0].Since.IsZero() {
@@ -75,10 +75,10 @@ func TestProviderHealthRequiresTheDiagnosticsGrant(t *testing.T) {
 func TestProviderHealthTellsNoProviderConfiguredFromEveryProviderAnswering(t *testing.T) {
 	t.Parallel()
 	grants := map[string]principal.ObjectGrant{"ai_diagnostics": {Read: true}}
-	read := func(h Handlers) crmcontracts.AiProviderHealth {
+	read := func(h Handlers) aiapi.AiProviderHealth {
 		w := httptest.NewRecorder()
 		h.GetAiProviderHealth(w, providerHealthRequest(grants))
-		var got crmcontracts.AiProviderHealth
+		var got aiapi.AiProviderHealth
 		if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
 			t.Fatalf("decoding %s: %v", w.Body.String(), err)
 		}
@@ -90,12 +90,12 @@ func TestProviderHealthTellsNoProviderConfiguredFromEveryProviderAnswering(t *te
 		t.Errorf("no routing bound answered %+v, want an empty configured list beside an empty providers list", unconfigured)
 	}
 
-	bound := Handlers{providers: newProviderBook(newClock().now)}.WithBoundModels(func() map[Tier]ModelRef {
-		return map[Tier]ModelRef{
-			"cloud_large":  {Provider: "openai", Model: "gpt"},
-			"cloud_small":  {Provider: "anthropic", Model: "haiku"},
-			"local_small":  {Provider: "openai", Model: "mini"},
-			TierEmbedLane:  {Provider: "ollama", Model: "nomic"},
+	bound := Handlers{providers: newProviderBook(newClock().now)}.WithBoundModels(func() map[Tier][]ModelRef {
+		return map[Tier][]ModelRef{
+			"cloud_large":  {{Provider: "openai", Model: "gpt"}},
+			"cloud_small":  {{Provider: "anthropic", Model: "haiku"}},
+			"local_small":  {{Provider: "openai", Model: "mini"}},
+			TierEmbedLane:  {{Provider: "ollama", Model: "nomic"}},
 			TierDecideLane: {},
 		}
 	})

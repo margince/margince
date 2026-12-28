@@ -26,12 +26,13 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/corefeatures"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/retentionscope"
 )
 
 // PurgeReason names why an owner is destroying records, recorded on every audit
@@ -127,10 +128,14 @@ func (s *RetentionService) PurgeActivitiesIf(ctx context.Context, ids []ids.UUID
 }
 
 // purgeOneActivity runs the retention module's own activity/erase executor and
-// audits it as an owner's act. kept reports a message the floor now in force
-// shields, or a row already gone. Both leave nothing to erase.
+// audits it as an owner's act. kept reports a message a hold or the floor now in
+// force shields, or a row already gone. Both leave nothing to erase.
 func (s *RetentionService) purgeOneActivity(ctx context.Context, id ids.UUID, reason PurgeReason, check ActivityStillPurgeable) (kept bool, err error) {
 	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
+		// Links before the activity, the order the archive deletion locks in.
+		if _, err := tx.Exec(ctx, retentionscope.LockHeldLinks("$1"), id); err != nil {
+			return err
+		}
 		var locked ids.UUID
 		err := tx.QueryRow(ctx, `SELECT id FROM activity
  WHERE id = @id AND restricted_at IS NULL FOR UPDATE`, pgx.NamedArgs{"id": id}).Scan(&locked)
@@ -155,6 +160,7 @@ func (s *RetentionService) purgeOneActivity(ctx context.Context, id ids.UUID, re
 		// purgeContentDerivedFrom for the provider original, the vectors, the
 		// attachments, the delivery copies and the field provenance — the list
 		// that used to exist twice and was missing two entries in one copy.
+		ctx = context.WithValue(ctx, messagePurgeKey{}, id)
 		if err := s.eraseActivityContent(ctx, tx, id); err != nil {
 			if errors.Is(err, errKeptByFloor) {
 				kept = true
@@ -171,9 +177,11 @@ func (s *RetentionService) purgeOneActivity(ctx context.Context, id ids.UUID, re
 		// the message on purpose, and a purge that recorded who was written to
 		// would leave the very fact the owner was destroying.
 		// Spelled as a literal for the audit gate; see anonymiseOneContact.
-		auditID, err := storekit.AuditWithEvidence(ctx, tx, "erase", "activity", id, nil, nil, map[string]any{
+		evidence := map[string]any{
 			evidenceKeyRetentionAction: actionErase, "purge_reason": string(reason),
-		})
+		}
+		bindMessagePurge(ctx, evidence)
+		auditID, err := storekit.AuditWithEvidence(ctx, tx, "erase", "activity", id, nil, nil, evidence)
 		if err != nil {
 			return err
 		}
@@ -181,7 +189,7 @@ func (s *RetentionService) purgeOneActivity(ctx context.Context, id ids.UUID, re
 			return err
 		}
 		return storekit.EmitEventForEntity(ctx, tx, auditID, "activity", id,
-			retentionAppliedPayload(crmcontracts.RetentionAppliedErase, nil, nil))
+			retentionAppliedPayload(eventsapi.RetentionAppliedErase, nil, nil))
 	})
 	return kept, err
 }
@@ -244,8 +252,14 @@ func (s *RetentionService) anonymiseOneContact(
 		// The row lock next, so an edit cannot land between the answer and the
 		// scrub. A tag, list membership or note waits on it too: each writer
 		// holds the contact FOR SHARE, or through activity_link's foreign key.
-		if _, err := tx.Exec(ctx, `SELECT 1 FROM contact WHERE id = $1 FOR UPDATE`, id); err != nil {
+		var held bool
+		if err := tx.QueryRow(ctx, `SELECT legal_hold FROM contact WHERE id = $1 FOR UPDATE`, id).Scan(&held); errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		} else if err != nil {
 			return err
+		}
+		if held {
+			return nil
 		}
 		ok, err := stillPurgeable(ctx, tx, id)
 		if err != nil || !ok {
@@ -269,7 +283,7 @@ func (s *RetentionService) anonymiseOneContact(
 			return err
 		}
 		return storekit.EmitEventForEntity(ctx, tx, auditID, "contact", id,
-			retentionAppliedPayload(crmcontracts.RetentionAppliedAnonymize, nil, nil))
+			retentionAppliedPayload(eventsapi.RetentionAppliedAnonymize, nil, nil))
 	})
 	return anonymised && err == nil, err
 }

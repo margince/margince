@@ -12,6 +12,7 @@ import {
   initialEntries,
   preloadEntries,
 } from "./scripts/vite-entry-chunks.ts";
+import { iconImports } from "./scripts/vite-icon-imports.ts";
 import { buildRevision, serveMcpApps } from "./scripts/vite-inline-views.ts";
 import {
   SPA_CORE_PACKAGES,
@@ -125,6 +126,12 @@ const analytics = entryChunks("analytics", entries.analytics);
 // Home is the screen most loads open on, and bootstrap.ts fetches its chunk
 // early on Home. Ranked below startup and Analytics, it takes none of their modules.
 const home = entryChunks("home", entries.home, 5);
+// The drawer opens on demand and uses the full catalog. Keep it outside initialEntries.
+const homeDrawer = entryChunks(
+  "home-drawer",
+  [join(frontendRoot, "src/features/brief/home.drawer.tsx")],
+  4,
+);
 
 // Classifying the suite reads every test file, so only a test run pays for it.
 const sourceScans = process.env.VITEST ? await compilerTests(frontendRoot) : [];
@@ -138,6 +145,7 @@ const testExclude = ["**/node_modules/**", "e2e/**", "census/**"];
 // context, and the font test redefines the document global.
 const nodeRealm = [
   "scripts/vite-entry-chunks.test.ts",
+  "scripts/vite-icon-imports.test.ts",
   "scripts/vite-precompress.test.ts",
   "scripts/vite-startup-styles.test.ts",
   "src/app/webtier.test.ts",
@@ -163,6 +171,7 @@ export default defineConfig({
             startup.group,
             analytics.group,
             home.group,
+            homeDrawer.group,
             {
               name: "shared",
               minShareCount: 2,
@@ -184,22 +193,25 @@ export default defineConfig({
   plugins: [
     preloadEntries([...entries.startup, ...entries.analyticsPreparation]),
     // The faces both sign-in and Home draw. Body and labels are Geist and
-    // headings are Outfit. Home's own sentences are Newsreader at the one
-    // weight in use.
+    // headings are Outfit. Home's own sentences are Newsreader, and its
+    // headline and section titles are Newsreader Bold.
     startupStyles(entries.startup, [
       "geist-latin-400-normal.woff2",
       "geist-latin-500-normal.woff2",
       "outfit-latin-700-normal.woff2",
       "newsreader-latin-400-normal.woff2",
+      "newsreader-latin-700-normal.woff2",
     ]),
     bootstrap.plugin,
     analyticsPreparation.plugin,
     startup.plugin,
     analytics.plugin,
     home.plugin,
+    homeDrawer.plugin,
     // Home's chunk is what a cold load on Home waits for. Settings' shell is
     // what every settings page waits for; each page's code loads on its own.
     chunkBudgets({ home: 575_000, settings: 51_500 }),
+    iconImports(frontendRoot),
     react(),
     tailwindcss(),
     // The Material files say 48px; without dimensions the glyph's `size` prop decides.
@@ -399,7 +411,14 @@ export default defineConfig({
       // server's 401, so the transport (/mcp), the authorization server
       // (/oauth) and the discovery documents (/.well-known) must all answer
       // on the SAME origin a client typed, or the handshake cannot resolve.
-      "/mcp": { target: proxyTarget, changeOrigin: false, secure: false },
+      // Preview serves the compiled /mcp-apps/ documents before the API starts.
+      "/mcp": {
+        bypass: (request) =>
+          request.url?.startsWith("/mcp-apps/") ? request.url : undefined,
+        target: proxyTarget,
+        changeOrigin: false,
+        secure: false,
+      },
       "/oauth": { target: proxyTarget, changeOrigin: false, secure: false },
       "/.well-known": {
         target: proxyTarget,

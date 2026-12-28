@@ -6,21 +6,21 @@ package contacts
 import (
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
 const fieldSalutation = "salutation"
 
-func checkSalutation(value *crmcontracts.Salutation) error {
+func checkSalutation(value *commonapi.Salutation) error {
 	if value == nil || value.Valid() {
 		return nil
 	}
 	return httperr.Validation(fieldSalutation, codeInvalidValue, "Choose mr, ms or none, or clear the salutation")
 }
 
-func patchSalutation(p *storekit.Patch, current, value *crmcontracts.Salutation) error {
+func patchSalutation(p *storekit.Patch, current, value *commonapi.Salutation) error {
 	if err := checkSalutation(value); err != nil {
 		return err
 	}
@@ -53,17 +53,17 @@ func salutationListClause(table string, value *string, arg func(any) int) string
 
 // SubmittedSalutation maps a choice explicitly sent by a form or an import.
 // Unknown nonempty choices mean none; an absent choice stays unset.
-func SubmittedSalutation(value string) *crmcontracts.Salutation {
+func SubmittedSalutation(value string) *commonapi.Salutation {
 	value = strings.TrimSuffix(strings.ToLower(strings.TrimSpace(value)), ".")
 	if value == "" {
 		return nil
 	}
-	choice := crmcontracts.SalutationNone
+	choice := commonapi.SalutationNone
 	switch value {
 	case "herr", "mr", "hr":
-		choice = crmcontracts.SalutationMr
+		choice = commonapi.SalutationMr
 	case "frau", "ms", "mrs", "fr":
-		choice = crmcontracts.SalutationMs
+		choice = commonapi.SalutationMs
 	}
 	return &choice
 }

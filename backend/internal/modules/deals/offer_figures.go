@@ -147,6 +147,15 @@ func requireLineWords(in UpdateOfferLineInput) (UpdateOfferLineInput, error) {
 	return in, nil
 }
 
+// cleanLineUpdate trims a line update's words and checks its position.
+func cleanLineUpdate(in UpdateOfferLineInput) (UpdateOfferLineInput, error) {
+	in, err := requireLineWords(in)
+	if err != nil {
+		return in, err
+	}
+	return in, checkLinePosition(in.Position)
+}
+
 // trimmedWord answers a sent word trimmed, or refuses it when it is blank.
 func trimmedWord(field string, word *string) (*string, error) {
 	if word == nil {

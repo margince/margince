@@ -14,7 +14,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -22,11 +22,11 @@ import (
 // A bound is not a total. A lane read to its limit knows only that more may
 // exist, so it says so rather than reporting the number it happened to read.
 func TestABoundedSourceSaysMoreRatherThanATotal(t *testing.T) {
-	notices := []crmcontracts.AttentionItem{}
+	notices := []briefapi.AttentionItem{}
 	for i := range doneCap {
 		notices = append(notices, item("n"+string(rune('a'+i)), "notice"))
 	}
-	day := crmcontracts.Attention{AsOf: rankInstant, Notices: &notices}
+	day := briefapi.Attention{AsOf: rankInstant, Notices: &notices}
 
 	got := (&Service{}).worklistFrom(t.Context(), day, "all", "", 50, waitingRead{}, worklistCursor{}, nil)
 
@@ -48,8 +48,8 @@ func TestABoundedSourceSaysMoreRatherThanATotal(t *testing.T) {
 // A source under its bound is complete, and saying "more available" about it
 // would send a reader looking for work that does not exist.
 func TestASourceUnderItsBoundClaimsNoMore(t *testing.T) {
-	notices := []crmcontracts.AttentionItem{item("only", "notice")}
-	day := crmcontracts.Attention{AsOf: rankInstant, Notices: &notices}
+	notices := []briefapi.AttentionItem{item("only", "notice")}
+	day := briefapi.Attention{AsOf: rankInstant, Notices: &notices}
 
 	got := (&Service{}).worklistFrom(t.Context(), day, "all", "", 50, waitingRead{}, worklistCursor{}, nil)
 
@@ -64,14 +64,14 @@ func TestASourceUnderItsBoundClaimsNoMore(t *testing.T) {
 // `batch` would report every folded source as shown zero, which a reader reads
 // as "nothing from this source" rather than "folded into one row".
 func TestAFoldedGroupIsCountedAgainstTheSourcesItStandsFor(t *testing.T) {
-	failures := []crmcontracts.AttentionItem{}
+	failures := []briefapi.AttentionItem{}
 	for i := range 6 {
 		row := item("f"+string(rune('a'+i)), "automation_run")
 		cause := "automation_run:one-rule"
 		row.CauseRef = &cause
 		failures = append(failures, row)
 	}
-	day := crmcontracts.Attention{AsOf: rankInstant, AutomationHealth: &failures}
+	day := briefapi.Attention{AsOf: rankInstant, AutomationHealth: &failures}
 
 	got := (&Service{}).worklistFrom(t.Context(), day, "all", "", 50, waitingRead{}, worklistCursor{}, nil)
 
@@ -93,9 +93,9 @@ func TestAFoldedGroupIsCountedAgainstTheSourcesItStandsFor(t *testing.T) {
 // Two reads of one unchanged day produce the same bytes. Map order is not an
 // order, and a client diffing the payload would see a change that is not one.
 func TestReachIsOrderedTheSameWayTwice(t *testing.T) {
-	notices := []crmcontracts.AttentionItem{item("n", "notice")}
-	bounces := []crmcontracts.AttentionItem{item("b", "bounce")}
-	day := crmcontracts.Attention{AsOf: rankInstant, Notices: &notices, Bounces: &bounces}
+	notices := []briefapi.AttentionItem{item("n", "notice")}
+	bounces := []briefapi.AttentionItem{item("b", "bounce")}
+	day := briefapi.Attention{AsOf: rankInstant, Notices: &notices, Bounces: &bounces}
 
 	first := (&Service{}).worklistFrom(t.Context(), day, "all", "", 50, waitingRead{}, worklistCursor{}, nil)
 	second := (&Service{}).worklistFrom(t.Context(), day, "all", "", 50, waitingRead{}, worklistCursor{}, nil)
@@ -123,9 +123,9 @@ func TestReachUnderMineCountsNothingOfAColleaguesWork(t *testing.T) {
 	})
 	theirID := openapi_types.UUID(colleague)
 	theirs := item("theirs", "deal_at_risk")
-	theirs.Deal = &crmcontracts.AttentionDealFacts{OwnerId: &theirID}
-	atRisk := []crmcontracts.AttentionItem{theirs}
-	day := crmcontracts.Attention{AsOf: rankInstant, AtRisk: &atRisk}
+	theirs.Deal = &briefapi.AttentionDealFacts{OwnerId: &theirID}
+	atRisk := []briefapi.AttentionItem{theirs}
+	day := briefapi.Attention{AsOf: rankInstant, AtRisk: &atRisk}
 
 	got := (&Service{}).worklistFrom(ctx, day, "mine", "", 50, waitingRead{}, worklistCursor{}, nil)
 
@@ -141,8 +141,8 @@ func TestReachUnderMineCountsNothingOfAColleaguesWork(t *testing.T) {
 // silently marked complete tells a rep there is no more work of that kind, and
 // nothing fails to say otherwise.
 func TestEveryBoundedLaneReportsItsTruncation(t *testing.T) {
-	full := func(n int, source crmcontracts.AttentionItemSource) []crmcontracts.AttentionItem {
-		rows := make([]crmcontracts.AttentionItem, 0, n)
+	full := func(n int, source briefapi.AttentionItemSource) []briefapi.AttentionItem {
+		rows := make([]briefapi.AttentionItem, 0, n)
 		for i := range n {
 			rows = append(rows, item(string(source)+strconv.Itoa(i), source))
 		}
@@ -151,20 +151,20 @@ func TestEveryBoundedLaneReportsItsTruncation(t *testing.T) {
 	planned := full(plannedCap, "task")
 	atRisk := full(quietDealBound, "deal_at_risk")
 	decay := full(decayBound, "relationship_decay")
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf: rankInstant, Planned: planned, AtRisk: &atRisk, RelationshipDecay: &decay,
 	}
 
 	got := (&Service{}).worklistFrom(t.Context(), day, "all", "", 500, waitingRead{}, worklistCursor{}, nil)
 
-	marked := map[crmcontracts.WorklistReachSource]bool{}
+	marked := map[briefapi.WorklistReachSource]bool{}
 	for _, reach := range got.Reach {
 		marked[reach.Source] = reach.MoreAvailable
 	}
 	if got.OptionalRelationshipsMoreAvailable == nil || !*got.OptionalRelationshipsMoreAvailable {
 		t.Fatal("optional relationship bound was lost")
 	}
-	for _, source := range []crmcontracts.WorklistReachSource{"task", "deal_at_risk"} {
+	for _, source := range []briefapi.WorklistReachSource{"task", "deal_at_risk"} {
 		if !marked[source] {
 			t.Errorf("%s filled its lane and still reports itself complete", source)
 		}
@@ -175,8 +175,8 @@ func TestEveryBoundedLaneReportsItsTruncation(t *testing.T) {
 // "nothing today", the other says nothing at all, and a reader cannot tell the
 // two apart from an absence.
 func TestASourceReadAndFoundEmptyStillAppears(t *testing.T) {
-	none := []crmcontracts.AttentionItem{}
-	day := crmcontracts.Attention{AsOf: rankInstant, Notices: &none}
+	none := []briefapi.AttentionItem{}
+	day := briefapi.Attention{AsOf: rankInstant, Notices: &none}
 
 	got := (&Service{}).worklistFrom(t.Context(), day, "all", "", 50, waitingRead{}, worklistCursor{}, nil)
 
@@ -196,9 +196,9 @@ func TestASourceReadAndFoundEmptyStillAppears(t *testing.T) {
 // rather than "no tasks", and a filtered-out source that hit its bound must not
 // take its truncation signal out of the payload with it.
 func TestNarrowingKeepsTheOtherSourcesInReach(t *testing.T) {
-	planned := []crmcontracts.AttentionItem{item("t1", "task")}
-	notices := []crmcontracts.AttentionItem{item("n1", "notice")}
-	day := crmcontracts.Attention{AsOf: rankInstant, Planned: planned, Notices: &notices}
+	planned := []briefapi.AttentionItem{item("t1", "task")}
+	notices := []briefapi.AttentionItem{item("n1", "notice")}
+	day := briefapi.Attention{AsOf: rankInstant, Planned: planned, Notices: &notices}
 
 	got := (&Service{}).worklistFrom(t.Context(), day, "all", "system", 50, waitingRead{}, worklistCursor{}, nil)
 
@@ -221,16 +221,16 @@ func TestNarrowingKeepsTheOtherSourcesInReach(t *testing.T) {
 // shared record the reader may see PLUS their own personal queue, and a short
 // personal lane is otherwise indistinguishable from a quiet team.
 func TestReachSaysWhichSourcesDidNotWidenWithAll(t *testing.T) {
-	notices := []crmcontracts.AttentionItem{item("n1", "notice")}
-	day := crmcontracts.Attention{
+	notices := []briefapi.AttentionItem{item("n1", "notice")}
+	day := briefapi.Attention{
 		AsOf:        rankInstant,
 		Notices:     &notices,
-		ThisMorning: []crmcontracts.AttentionItem{item("t1", "task")},
+		ThisMorning: []briefapi.AttentionItem{item("t1", "task")},
 	}
 
 	got := (&Service{}).worklistFrom(t.Context(), day, "all", "", 50, waitingRead{}, worklistCursor{}, nil)
 
-	seen := map[crmcontracts.WorklistReachSource]*bool{}
+	seen := map[briefapi.WorklistReachSource]*bool{}
 	for _, reach := range got.Reach {
 		seen[reach.Source] = reach.Personal
 	}

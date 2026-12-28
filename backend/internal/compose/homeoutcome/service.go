@@ -21,7 +21,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/calloutcome"
 	"github.com/margince/margince/backend/internal/compose/dayrule"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -47,7 +48,7 @@ const (
 // RowReader reads one deal's row as GET /home/deals draws it, or nil for a
 // deal that is not on Home.
 type RowReader interface {
-	RowTx(ctx context.Context, tx pgx.Tx, reader, deal ids.UUID) (*crmcontracts.HomeDealRow, error)
+	RowTx(ctx context.Context, tx pgx.Tx, reader, deal ids.UUID) (*commonapi.HomeDealRow, error)
 	// CurrentTaskTx is the task that row cites now. It answers false when the row cites none.
 	CurrentTaskTx(ctx context.Context, tx pgx.Tx, reader, deal ids.UUID) (ids.UUID, bool, error)
 }
@@ -86,8 +87,8 @@ func New(d Deps) Service {
 
 // callOutcomeInput is a request after its shape was checked.
 type callOutcomeInput struct {
-	outcome   crmcontracts.RecordCallOutcomeRequestOutcome
-	item      crmcontracts.CallOutcomeItem
+	outcome   briefapi.RecordCallOutcomeRequestOutcome
+	item      briefapi.CallOutcomeItem
 	taskID    *ids.UUID
 	at        *time.Time
 	hasTime   bool
@@ -99,7 +100,7 @@ type callOutcomeInput struct {
 	reasonID  *ids.UUID
 }
 
-func callOutcomeInputOf(body crmcontracts.RecordCallOutcomeRequest) callOutcomeInput {
+func callOutcomeInputOf(body briefapi.RecordCallOutcomeRequest) callOutcomeInput {
 	in := callOutcomeInput{
 		outcome: body.Outcome, item: body.Item, at: body.At, windowEnd: body.BuyerWindowEndsAt,
 		hasTime:   body.AtHasTime != nil && *body.AtHasTime,
@@ -122,13 +123,13 @@ func callOutcomeInputOf(body crmcontracts.RecordCallOutcomeRequest) callOutcomeI
 }
 
 // RecordRequest runs one outcome as the request names it.
-func (o Service) RecordRequest(ctx context.Context, body crmcontracts.RecordCallOutcomeRequest) (crmcontracts.CallOutcomeResult, error) {
+func (o Service) RecordRequest(ctx context.Context, body briefapi.RecordCallOutcomeRequest) (briefapi.CallOutcomeResult, error) {
 	return o.Record(ctx, callOutcomeInputOf(body))
 }
 
 // Record runs one outcome in one transaction and answers the changed row.
-func (o Service) Record(ctx context.Context, in callOutcomeInput) (crmcontracts.CallOutcomeResult, error) {
-	var out crmcontracts.CallOutcomeResult
+func (o Service) Record(ctx context.Context, in callOutcomeInput) (briefapi.CallOutcomeResult, error) {
+	var out briefapi.CallOutcomeResult
 	actor, ok := principal.Actor(ctx)
 	if !ok || actor.UserID.IsZero() {
 		return out, auth.RequireMember(ctx)
@@ -149,33 +150,33 @@ func (o Service) Record(ctx context.Context, in callOutcomeInput) (crmcontracts.
 // admitOutcomeShape refuses a request that lacks what its outcome needs.
 func admitOutcomeShape(in callOutcomeInput) error {
 	switch in.outcome {
-	case crmcontracts.RecordCallOutcomeRequestOutcomeNoAnswer, crmcontracts.RecordCallOutcomeRequestOutcomeVoicemail:
-	case crmcontracts.RecordCallOutcomeRequestOutcomeNotInterested:
-		if in.item.Kind == crmcontracts.CallOutcomeItemKindLead && in.reasonID == nil {
+	case briefapi.RecordCallOutcomeRequestOutcomeNoAnswer, briefapi.RecordCallOutcomeRequestOutcomeVoicemail:
+	case briefapi.RecordCallOutcomeRequestOutcomeNotInterested:
+		if in.item.Kind == briefapi.CallOutcomeItemKindLead && in.reasonID == nil {
 			return httperr.Validation("reason_id", "required", "choose why the lead is closed")
 		}
-	case crmcontracts.RecordCallOutcomeRequestOutcomeCallBackLater, crmcontracts.RecordCallOutcomeRequestOutcomeMeetingBooked:
+	case briefapi.RecordCallOutcomeRequestOutcomeCallBackLater, briefapi.RecordCallOutcomeRequestOutcomeMeetingBooked:
 		if in.at == nil {
 			return httperr.Validation("at", "invalid_time", "enter the time that was agreed")
 		}
-	case crmcontracts.RecordCallOutcomeRequestOutcomeFollowUpSet:
+	case briefapi.RecordCallOutcomeRequestOutcomeFollowUpSet:
 		if in.text == "" {
 			return httperr.Validation("text", "required", "say what was agreed")
 		}
 		if in.at == nil {
 			return httperr.Validation("at", "invalid_time", "enter when it is due")
 		}
-	case crmcontracts.RecordCallOutcomeRequestOutcomeWrongContact:
+	case briefapi.RecordCallOutcomeRequestOutcomeWrongContact:
 		if in.contactID == nil {
 			return httperr.Validation("contact_id", "required", "choose the right contact")
 		}
 	default:
 		return httperr.Validation("outcome", "invalid", "this outcome is not known")
 	}
-	if in.item.Kind != crmcontracts.CallOutcomeItemKindDeal && in.item.Kind != crmcontracts.CallOutcomeItemKindLead {
+	if in.item.Kind != briefapi.CallOutcomeItemKindDeal && in.item.Kind != briefapi.CallOutcomeItemKindLead {
 		return httperr.Validation("item.kind", "invalid", "the item is a deal or a lead")
 	}
-	if in.openDeal && (in.outcome != crmcontracts.RecordCallOutcomeRequestOutcomeMeetingBooked || in.item.Kind != crmcontracts.CallOutcomeItemKindLead) {
+	if in.openDeal && (in.outcome != briefapi.RecordCallOutcomeRequestOutcomeMeetingBooked || in.item.Kind != briefapi.CallOutcomeItemKindLead) {
 		return httperr.Validation("open_deal", "invalid", "only a booked meeting on a lead can open a deal")
 	}
 	return nil
@@ -206,8 +207,8 @@ func (o Service) restand(ctx context.Context, deal ids.UUID) error {
 }
 
 // rowOfDeal reads the deal's row as Home draws it, or nil for a deal that left Home.
-func (o Service) rowOfDeal(ctx context.Context, reader, deal ids.UUID) (*crmcontracts.HomeDealRow, error) {
-	var row *crmcontracts.HomeDealRow
+func (o Service) rowOfDeal(ctx context.Context, reader, deal ids.UUID) (*commonapi.HomeDealRow, error) {
+	var row *commonapi.HomeDealRow
 	err := database.WithTx(ctx, o.pool, func(tx pgx.Tx) error {
 		var err error
 		row, err = o.rows.RowTx(ctx, tx, reader, deal)
@@ -276,9 +277,9 @@ func (o Service) archivedNamed(ctx context.Context, table string, id ids.UUID, t
 }
 
 // linkedToItem says whether the activity is filed on the deal or lead.
-func linkedToItem(ctx context.Context, tx pgx.Tx, activity ids.UUID, item crmcontracts.CallOutcomeItem) (bool, error) {
+func linkedToItem(ctx context.Context, tx pgx.Tx, activity ids.UUID, item briefapi.CallOutcomeItem) (bool, error) {
 	column := "deal_id"
-	if item.Kind == crmcontracts.CallOutcomeItemKindLead {
+	if item.Kind == briefapi.CallOutcomeItemKindLead {
 		column = "lead_id"
 	}
 	var tied bool

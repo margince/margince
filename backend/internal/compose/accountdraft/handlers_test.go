@@ -14,13 +14,13 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 func TestEveryRequiredBodyIDIsNamedWhenAbsent(t *testing.T) {
-	_, err := requestFrom(crmcontracts.DraftCompanyEmailJSONRequestBody{})
+	_, err := requestFrom(companiesapi.DraftCompanyEmailJSONRequestBody{})
 	if err == nil {
 		t.Fatal("an omitted contact_id was accepted; the zero UUID would reach the contact lookup")
 	}
@@ -34,7 +34,7 @@ func TestAPresentButZeroDealIDIsRefusedWhileAnAbsentOneIsFine(t *testing.T) {
 	contact := openapi_types.UUID(ids.NewV7())
 	zero := openapi_types.UUID(ids.UUID{})
 
-	_, err := requestFrom(crmcontracts.DraftCompanyEmailJSONRequestBody{
+	_, err := requestFrom(companiesapi.DraftCompanyEmailJSONRequestBody{
 		ContactId: contact, DealId: &zero,
 	})
 	if err == nil {
@@ -42,7 +42,7 @@ func TestAPresentButZeroDealIDIsRefusedWhileAnAbsentOneIsFine(t *testing.T) {
 	}
 	assertNamesField(t, err, "deal_id")
 
-	req, err := requestFrom(crmcontracts.DraftCompanyEmailJSONRequestBody{ContactId: contact})
+	req, err := requestFrom(companiesapi.DraftCompanyEmailJSONRequestBody{ContactId: contact})
 	if err != nil {
 		t.Fatalf("an absent deal_id must be accepted as the whole account: %v", err)
 	}
@@ -59,7 +59,7 @@ func TestTheDraftOnScreenReachesTheRequest(t *testing.T) {
 	contact := openapi_types.UUID(ids.NewV7())
 	shown := "Guten Tag Frau Malherbe,\n\nwir liefern am Montag."
 
-	req, err := requestFrom(crmcontracts.DraftCompanyEmailJSONRequestBody{
+	req, err := requestFrom(companiesapi.DraftCompanyEmailJSONRequestBody{
 		ContactId: contact, RewriteOf: &shown,
 	})
 	if err != nil {
@@ -69,7 +69,7 @@ func TestTheDraftOnScreenReachesTheRequest(t *testing.T) {
 		t.Fatalf("RewriteOf = %q, want the draft the composer is showing", req.RewriteOf)
 	}
 
-	first, err := requestFrom(crmcontracts.DraftCompanyEmailJSONRequestBody{ContactId: contact})
+	first, err := requestFrom(companiesapi.DraftCompanyEmailJSONRequestBody{ContactId: contact})
 	if err != nil {
 		t.Fatalf("a body with no rewrite_of was refused: %v", err)
 	}

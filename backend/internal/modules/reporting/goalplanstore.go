@@ -13,12 +13,12 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // goalMetric is the figure a sales goal is set on: closed revenue, every pipeline.
-const goalMetric crmcontracts.ReportingMetricID = "bookings_won"
+const goalMetric commonapi.ReportingMetricID = "bookings_won"
 
 // goalPlan is one seller's plan header for one calendar year.
 type goalPlan struct {

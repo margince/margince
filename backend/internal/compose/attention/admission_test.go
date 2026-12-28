@@ -9,7 +9,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -29,10 +29,10 @@ func TestEveryProducedRowGivesAnOwnerItsSourceAllows(t *testing.T) {
 
 func TestARowFromAnUnknownSourceCreatesNoWorkAndFailsItsLane(t *testing.T) {
 	t.Parallel()
-	known := classifyTask(crmcontracts.AttentionItem{Id: "task-1", Source: "task"}, rankInstant)
+	known := classifyTask(briefapi.AttentionItem{Id: "task-1", Source: "task"}, rankInstant)
 	unknown := known
 	unknown.item.Source = "new_producer"
-	unknown.lane = crmcontracts.WorklistItemSourceTask
+	unknown.lane = briefapi.WorklistItemSourceTask
 	unknown.ownerRef = ownedBy(ids.NewV7())
 
 	kept, refused := admitBySource(context.Background(), []ranked{unknown, known})
@@ -47,14 +47,14 @@ func TestARowFromAnUnknownSourceCreatesNoWorkAndFailsItsLane(t *testing.T) {
 func TestARowClaimingAnOwnerItsSourceMayNotGiveIsNobodysWork(t *testing.T) {
 	t.Parallel()
 	row := classifyDecay(lapsedItem(QuietRelationship{ContactID: ids.NewV7(), Name: "Ines"}), rankInstant)
-	row.lane = crmcontracts.WorklistItemSourceRelationshipDecay
+	row.lane = briefapi.WorklistItemSourceRelationshipDecay
 	row.ownerRef = ownedByWhoeverIsReading()
 
 	kept, refused := admitBySource(context.Background(), []ranked{row})
 	if len(kept) != 0 {
 		t.Fatalf("admitted = %+v, want the row excluded rather than shared or unassigned", kept)
 	}
-	if len(refused) != 1 || refused[0].Source != string(crmcontracts.WorklistItemSourceRelationshipDecay) {
+	if len(refused) != 1 || refused[0].Source != string(briefapi.WorklistItemSourceRelationshipDecay) {
 		t.Fatalf("refused = %+v, want the decay lane reported failed", refused)
 	}
 }
@@ -69,8 +69,8 @@ func TestARefusedRowReachesNoScopeAndThePageSaysTheLaneFailed(t *testing.T) {
 		Permissions: principal.Permissions{RowScope: principal.RowScopeAll},
 	})
 	assignee := openapi_types.UUID(reader)
-	planned := []crmcontracts.AttentionItem{{Id: "unregistered", Source: "new_producer", AssigneeId: &assignee}}
-	day := crmcontracts.Attention{AsOf: rankInstant, Planned: planned}
+	planned := []briefapi.AttentionItem{{Id: "unregistered", Source: "new_producer", AssigneeId: &assignee}}
+	day := briefapi.Attention{AsOf: rankInstant, Planned: planned}
 
 	for _, scope := range []string{scopeMine, scopeUnassigned, scopeAll} {
 		out := (&Service{}).worklistFrom(ctx, day, scope, "", 25, waitingRead{}, worklistCursor{}, nil)

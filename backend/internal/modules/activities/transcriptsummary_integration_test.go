@@ -9,7 +9,7 @@ import (
 	"context"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -21,7 +21,7 @@ const summaryTranscript = "Anna: Let's ship by Friday.\nBen: Works for me."
 func logSummaryTranscript(ctx context.Context, t *testing.T, store *Store) ids.ActivityID {
 	t.Helper()
 	body, sourceSystem := summaryTranscript, "transcript"
-	in, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{
+	in, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{
 		Kind: "meeting", Body: &body, SourceSystem: &sourceSystem, Source: "manual",
 	})
 	if err != nil {

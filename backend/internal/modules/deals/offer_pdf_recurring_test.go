@@ -11,17 +11,17 @@ import (
 	"bytes"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 )
 
 // monthlyCommittedLine is one monthly line committed for twelve periods: 1,000.00 a
 // month, 12,000.00 across the term.
-func monthlyCommittedLine() crmcontracts.OfferLineItem {
-	monthly := crmcontracts.OfferLineItemBillingIntervalMonthsN1
-	model := crmcontracts.OfferLineItemBillingModelRecurring
+func monthlyCommittedLine() offersapi.OfferLineItem {
+	monthly := offersapi.OfferLineItemBillingIntervalMonthsN1
+	model := offersapi.OfferLineItemBillingModelRecurring
 	periods := 12
 	net := int64(100000)
-	return crmcontracts.OfferLineItem{
+	return offersapi.OfferLineItem{
 		Position: 1, Description: "Platform subscription", Quantity: 1, UnitPriceMinor: 100000,
 		BillingModel: &model, BillingIntervalMonths: &monthly, IntervalCount: &periods,
 		LineNetMinor: &net,
@@ -30,7 +30,7 @@ func monthlyCommittedLine() crmcontracts.OfferLineItem {
 
 func TestRenderOfferPDF_ARecurringLineShowsItsCadenceAndCommitment(t *testing.T) {
 	o := testRenderOffer(1200000, 0, 1200000)
-	pdf, err := RenderOfferPDF(o, []crmcontracts.OfferLineItem{monthlyCommittedLine()}, nil, issuedBy("Margince GmbH"), "en-GB", nil)
+	pdf, err := RenderOfferPDF(o, []offersapi.OfferLineItem{monthlyCommittedLine()}, nil, issuedBy("Margince GmbH"), "en-GB", nil)
 	if err != nil {
 		t.Fatalf("RenderOfferPDF() error = %v", err)
 	}
@@ -53,7 +53,7 @@ func TestRenderOfferPDF_ARecurringLineShowsItsCadenceAndCommitment(t *testing.T)
 // bytes do not move.
 func TestRenderOfferPDF_AnUnclassifiedLineRendersUnchanged(t *testing.T) {
 	o := testRenderOffer(123456, 23456, 146912)
-	drawn := func(t *testing.T, lines []crmcontracts.OfferLineItem) []byte {
+	drawn := func(t *testing.T, lines []offersapi.OfferLineItem) []byte {
 		t.Helper()
 		pdf, err := RenderOfferPDF(o, lines, nil, issuedBy("Margince GmbH"), "de-DE", nil)
 		if err != nil {
@@ -66,7 +66,7 @@ func TestRenderOfferPDF_AnUnclassifiedLineRendersUnchanged(t *testing.T) {
 
 	// The same lines with a ONE-TIME classification, which is what a line
 	// says when somebody has looked at it and it does not repeat.
-	oneTime := crmcontracts.OfferLineItemBillingModelOneTime
+	oneTime := offersapi.OfferLineItemBillingModelOneTime
 	classified := testRenderLines()
 	classified[0].BillingModel = &oneTime
 	if got := drawn(t, classified); !bytes.Equal(got, before) {
@@ -81,7 +81,7 @@ func TestRenderOfferPDF_ARecurringLineWithNoTermShowsOnlyItsCadence(t *testing.T
 	line := monthlyCommittedLine()
 	line.IntervalCount = nil
 	o := testRenderOffer(100000, 0, 100000)
-	pdf, err := RenderOfferPDF(o, []crmcontracts.OfferLineItem{line}, nil, issuedBy("Margince GmbH"), "en-GB", nil)
+	pdf, err := RenderOfferPDF(o, []offersapi.OfferLineItem{line}, nil, issuedBy("Margince GmbH"), "en-GB", nil)
 	if err != nil {
 		t.Fatalf("RenderOfferPDF() error = %v", err)
 	}

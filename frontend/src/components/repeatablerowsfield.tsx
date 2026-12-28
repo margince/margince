@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Button, Field, Radio } from "../design-system/atoms";
 import { ErrorLine } from "../design-system/errorline";
+import { ChevronDown, ChevronUp, Plus, Trash2 } from "../design-system/icons";
 import { ordinalNumber } from "../format/format";
 import { useT } from "../i18n";
 import {

@@ -6,7 +6,8 @@ package activities
 import (
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/mailidentity"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -165,8 +166,8 @@ func trimMessageID(raw string) string {
 // database that this mapping — pure, shared by four doors, and called before
 // any transaction opens — cannot make. The store derives it under the write
 // (deriveImportedCounterparty), where the transaction exists.
-func mailIdentityFrom(req crmcontracts.CreateActivityRequest, in *LogActivityInput) error {
-	isEmail := in.Kind == string(crmcontracts.ActivityKindEmail)
+func mailIdentityFrom(req activitiesapi.CreateActivityRequest, in *LogActivityInput) error {
+	isEmail := in.Kind == string(commonapi.ActivityKindEmail)
 	isMeeting := in.Kind == KindMeeting
 	for _, refusal := range []struct {
 		present bool
@@ -230,7 +231,7 @@ func (e *DeliveryReportError) FieldFault() (field, code, message string) {
 
 // mailParticipantsInto takes the supplied addresses, and refuses the shapes
 // that cannot yield a counterparty.
-func mailParticipantsInto(req crmcontracts.CreateActivityRequest, in *LogActivityInput) error {
+func mailParticipantsInto(req activitiesapi.CreateActivityRequest, in *LogActivityInput) error {
 	if req.Participants == nil {
 		return nil
 	}
@@ -260,7 +261,7 @@ func mailParticipantsInto(req crmcontracts.CreateActivityRequest, in *LogActivit
 // expands recurrences into separate events that all carry it — so a UID alone
 // names the series, not the meeting. Accepting it alone would let every
 // occurrence of a weekly call resolve to the same identity.
-func meetingIdentityInto(req crmcontracts.CreateActivityRequest, in *LogActivityInput) error {
+func meetingIdentityInto(req activitiesapi.CreateActivityRequest, in *LogActivityInput) error {
 	if req.IcalUid == nil {
 		return nil
 	}

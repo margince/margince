@@ -16,7 +16,9 @@ import (
 	"github.com/margince/margince/backend/internal/compose/contact360"
 	"github.com/margince/margince/backend/internal/compose/contactdraft"
 	"github.com/margince/margince/backend/internal/compose/leaddraft"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -39,23 +41,23 @@ func (a *askedEngine) asked(engine string, record ids.UUID) error {
 
 type askedContactView struct{ *askedEngine }
 
-func (v askedContactView) AssembleScoped(_ context.Context, id ids.ContactID, _ contact360.AssembleOptions) (crmcontracts.Contact360, error) {
-	return crmcontracts.Contact360{}, v.asked("contact", id.UUID)
+func (v askedContactView) AssembleScoped(_ context.Context, id ids.ContactID, _ contact360.AssembleOptions) (contactsapi.Contact360, error) {
+	return contactsapi.Contact360{}, v.asked("contact", id.UUID)
 }
 
 type askedCompanyView struct{ *askedEngine }
 
-func (v askedCompanyView) AssembleScoped(_ context.Context, id ids.CompanyID, _ company360.AssembleOptions) (crmcontracts.Company360, error) {
-	return crmcontracts.Company360{}, v.asked("account", id.UUID)
+func (v askedCompanyView) AssembleScoped(_ context.Context, id ids.CompanyID, _ company360.AssembleOptions) (companiesapi.Company360, error) {
+	return companiesapi.Company360{}, v.asked("account", id.UUID)
 }
 
 type askedLeads struct{ *askedEngine }
 
-func (l askedLeads) GetLead(_ context.Context, id ids.LeadID, _ storekit.ArchivedFilter) (crmcontracts.Lead, error) {
-	return crmcontracts.Lead{}, l.asked("lead", id.UUID)
+func (l askedLeads) GetLead(_ context.Context, id ids.LeadID, _ storekit.ArchivedFilter) (commonapi.Lead, error) {
+	return commonapi.Lead{}, l.asked("lead", id.UUID)
 }
 
-func (askedLeads) ForLead(context.Context, ids.LeadID, time.Time) ([]crmcontracts.Activity, error) {
+func (askedLeads) ForLead(context.Context, ids.LeadID, time.Time) ([]commonapi.Activity, error) {
 	return nil, nil
 }
 
@@ -113,14 +115,14 @@ func TestDraftEmailRefusesBeforeAnyEngineIsAsked(t *testing.T) {
 func TestAFirstDraftCarriesTheEnginesAddressAndAIMarking(t *testing.T) {
 	ai, notice := true, "Written by a model."
 	to := []openapi_types.Email{"dana@example.test"}
-	got := firstDraftOf(crmcontracts.CompanyEmailDraft{
+	got := firstDraftOf(commonapi.CompanyEmailDraft{
 		Subject: "Hello", Body: "Hi Dana,", To: &to, AiGenerated: &ai, AiDisclosure: &notice,
 	})
 	if got.Subject != "Hello" || got.Body != "Hi Dana," || len(got.To) != 1 || got.To[0] != "dana@example.test" ||
 		!got.AIGenerated || got.AIDisclosure != notice {
 		t.Errorf("the first draft read %+v, want the engine's subject, body, address and AI marking", got)
 	}
-	if plain := firstDraftOf(crmcontracts.CompanyEmailDraft{Subject: "Hello"}); plain.AIGenerated || plain.To != nil {
+	if plain := firstDraftOf(commonapi.CompanyEmailDraft{Subject: "Hello"}); plain.AIGenerated || plain.To != nil {
 		t.Errorf("a floor draft read %+v, want no address and no AI marking", plain)
 	}
 }

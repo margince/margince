@@ -11,7 +11,7 @@ import (
 	"net/http"
 
 	"github.com/margince/margince/backend/internal/compose/modelfailure"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -27,18 +27,18 @@ func NewHandlers(svc *Service) Handlers {
 }
 
 // GetContactBrief implements GET /contacts/{id}/brief.
-func (h Handlers) GetContactBrief(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetContactBrief(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	h.serve(w, r, id, false)
 }
 
 // RegenerateContactBrief implements POST /contacts/{id}/brief — the explicit
 // refresh behind the card's "outdated". It writes only the cached brief: no
 // record field changes, and nothing is sent.
-func (h Handlers) RegenerateContactBrief(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) RegenerateContactBrief(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	h.serve(w, r, id, true)
 }
 
-func (h Handlers) serve(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, force bool) {
+func (h Handlers) serve(w http.ResponseWriter, r *http.Request, id commonapi.Id, force bool) {
 	brief, err := h.svc.Get(r.Context(), ids.From[ids.ContactKind](ids.UUID(id)), force)
 	if err != nil {
 		modelfailure.Write(w, r, err)

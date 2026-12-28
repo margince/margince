@@ -19,7 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
@@ -282,7 +282,7 @@ func assertNoExchange(t *testing.T, e *testworkspace.TwoTeams, forward ids.UUID)
 			t.Errorf("the forward waits on the customer's answer in the follow-up lane")
 		}
 	}
-	var move crmcontracts.EmailSummaryMove
+	var move commonapi.EmailSummaryMove
 	if err := database.WithTx(reader, e.Pool, func(tx pgx.Tx) error {
 		moves, err := activities.MailMovesFor(reader, tx, []ids.UUID{forward}, later)
 		move = moves[forward]
@@ -290,7 +290,7 @@ func assertNoExchange(t *testing.T, e *testworkspace.TwoTeams, forward ids.UUID)
 	}); err != nil {
 		t.Fatalf("reading the forward's move: %v", err)
 	}
-	if move != crmcontracts.EmailSummaryMoveNone {
+	if move != commonapi.EmailSummaryMoveNone {
 		t.Errorf("the forward's move = %q, want none", move)
 	}
 	var contact ids.UUID
@@ -395,7 +395,7 @@ func TestAFileOfMailNobodyHereWasAddressedOnSaysWhy(t *testing.T) {
 	}
 	file := got.Attachments[0]
 	if file.BytesWithheld == nil || !*file.BytesWithheld || file.WithheldReason == nil ||
-		*file.WithheldReason != crmcontracts.EmailAttachmentSummaryWithheldReasonNotAddressed {
+		*file.WithheldReason != commonapi.EmailAttachmentSummaryWithheldReasonNotAddressed {
 		t.Errorf("withheld %v for %v, want withheld because nobody here was addressed", file.BytesWithheld, file.WithheldReason)
 	}
 }

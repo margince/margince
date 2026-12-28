@@ -29,14 +29,14 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/weekly/learnings"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // Review is one rep's week, as it was measured.
 type Review struct {
 	LeadsWithheld  bool
-	NumericSummary *crmcontracts.WeeklyNumericSummary
+	NumericSummary *briefapi.WeeklyNumericSummary
 	ID             ids.UUID
 	UserID         ids.UUID
 	LocalWeekStart time.Time
@@ -44,7 +44,7 @@ type Review struct {
 	AsOf           time.Time
 	Counts         Counts
 	// DailyActivity is the rep's own work per local day, nil on an older review.
-	DailyActivity []crmcontracts.WeeklyDayActivity
+	DailyActivity []briefapi.WeeklyDayActivity
 	Deals         []DealLine
 	// MeetingsWithheld marks a week read by a seat that may not read meetings.
 	// Its meeting figures are zero, and the wire says they are withheld.

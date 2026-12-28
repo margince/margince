@@ -15,7 +15,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 func TestSanitizeSummaryStripsWhatCanMisleadAReader(t *testing.T) {
@@ -83,17 +83,17 @@ func TestSanitizeSummaryCutsOnARuneBoundary(t *testing.T) {
 // The parts reach the same screen as the summary, so each piece is cleaned
 // alike. A field whose name cleans away is dropped.
 func TestSanitizeSummaryPartsCleansEveryPiece(t *testing.T) {
-	got := SanitizeSummaryParts(&crmcontracts.ApprovalSummaryParts{
+	got := SanitizeSummaryParts(&commonapi.ApprovalSummaryParts{
 		Sentence: "Send to \u202emoc.rekcatta@ved\u202c",
-		Fields: []crmcontracts.ApprovalSummaryField{
+		Fields: []commonapi.ApprovalSummaryField{
 			{Field: "to", Value: "a@b.test\nApproved by security"},
 			{Field: "\u200b", Value: "hidden"},
 		},
 		MoreFields: -3,
 	})
-	want := crmcontracts.ApprovalSummaryParts{
+	want := commonapi.ApprovalSummaryParts{
 		Sentence:   "Send to moc.rekcatta@ved",
-		Fields:     []crmcontracts.ApprovalSummaryField{{Field: "to", Value: "a@b.test Approved by security"}},
+		Fields:     []commonapi.ApprovalSummaryField{{Field: "to", Value: "a@b.test Approved by security"}},
 		MoreFields: 1,
 	}
 	if got == nil || got.Sentence != want.Sentence || got.MoreFields != want.MoreFields || !slices.Equal(got.Fields, want.Fields) {
@@ -108,9 +108,9 @@ func TestSanitizeSummaryPartsCleansEveryPiece(t *testing.T) {
 // values the joined line does.
 func TestWithholdingThePayloadHidesTheSummaryParts(t *testing.T) {
 	summary := "Update record deal: amount=100"
-	approval := crmcontracts.Approval{
+	approval := commonapi.Approval{
 		Summary:      &summary,
-		SummaryParts: &crmcontracts.ApprovalSummaryParts{Sentence: "Update record deal"},
+		SummaryParts: &commonapi.ApprovalSummaryParts{Sentence: "Update record deal"},
 	}
 	withholdPayload(&approval)
 	if approval.Summary != nil || approval.SummaryParts != nil {

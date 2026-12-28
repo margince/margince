@@ -20,7 +20,7 @@ describe("the deal status badge", () => {
     );
     expect(screen.getByText("Đang mở")).toBeTruthy();
     expect(screen.getByText("Thắng")).toBeTruthy();
-    expect(screen.getByText("Thua")).toBeTruthy();
+    expect(screen.getByText("Thất bại")).toBeTruthy();
     expect(screen.queryByText("open")).toBeNull();
   });
 

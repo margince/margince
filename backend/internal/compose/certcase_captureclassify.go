@@ -22,11 +22,12 @@ import (
 	"unicode/utf8"
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
@@ -56,12 +57,13 @@ type captureClassifyMessage struct {
 // backlogRow is the message as the backlog read returns it.
 func (m captureClassifyMessage) backlogRow() unlabeledMessage {
 	row := unlabeledMessage{
-		ID: ids.NewV7(), Kind: string(crmcontracts.ActivityKindEmail),
+		ID: ids.NewV7(), Kind: string(commonapi.ActivityKindEmail),
 		Subject: m.Subject, Body: m.Body, Inbound: m.Inbound,
 	}
 	if m.Channel != "" {
 		row.Kind, row.ChannelProvider = activities.KindMessage, m.Channel
 	}
+	row.Body = activities.ClassifyBody(row.Kind, m.Body, classifyBodyLimit)
 	return row
 }
 
@@ -131,7 +133,7 @@ func refuseUnreadableBatch(messages captureClassifyFixture) error {
 				"capture_classify/classify: message %d carries a body of %d characters, but the backlog read truncates every body to %d",
 				i+1, n, classifyBodyLimit)
 		}
-		if activities.ClassifyBody(m.Body, classifyBodyLimit) != strings.TrimSpace(m.Body) {
+		if textlang.CurrentMessage(m.Body) != strings.TrimSpace(m.Body) {
 			return fmt.Errorf(
 				"capture_classify/classify: message %d carries quoted mail, but the backlog read sends only the sender's current message",
 				i+1)

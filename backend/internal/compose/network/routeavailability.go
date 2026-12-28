@@ -27,7 +27,7 @@ package network
 import (
 	"context"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/introductions"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -61,7 +61,7 @@ func (h Reads) WithAskedRoutes(asked AskedRoutes) Reads {
 // out the same colleague's indirect route — the index would have accepted that
 // one, and greying it out would refuse an ask the server does not.
 func stampAvailability(
-	routes []crmcontracts.ContactGraphRouteCandidate,
+	routes []contactsapi.ContactGraphRouteCandidate,
 	asked map[introductions.RouteKey]introductions.RouteState,
 ) {
 	for i := range routes {
@@ -73,9 +73,9 @@ func stampAvailability(
 		}
 		switch asked[key] {
 		case introductions.RouteOpen:
-			routes[i].Availability = crmcontracts.ContactGraphRouteAvailabilityAlreadyRequested
+			routes[i].Availability = contactsapi.ContactGraphRouteAvailabilityAlreadyRequested
 		case introductions.RouteRefused:
-			routes[i].Availability = crmcontracts.ContactGraphRouteAvailabilityDeclined
+			routes[i].Availability = contactsapi.ContactGraphRouteAvailabilityDeclined
 		}
 	}
 }

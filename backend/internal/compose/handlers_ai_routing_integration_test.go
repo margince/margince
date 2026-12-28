@@ -22,7 +22,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -154,7 +154,7 @@ func TestRepointingALaneKeepsItsProvidersPinsButNotItsServingPreferences(t *test
 	// The editor re-points a lane the way rebind does: the new model, and no
 	// preferences written for the old one.
 	put := getThenPut(ctx, t, aiRoutingHandlers{store: store}, func(body string) string {
-		var doc crmcontracts.AiRouting
+		var doc aiapi.AiRouting
 		if err := json.Unmarshal([]byte(body), &doc); err != nil {
 			t.Fatalf("the GET body does not decode: %v", err)
 		}
@@ -207,12 +207,12 @@ embeddings: {provider: fake, model: fake-embed, dimensions: 1024}
 	}
 
 	put := getThenPut(ctx, t, aiRoutingHandlers{store: store}, func(body string) string {
-		var doc crmcontracts.AiRouting
+		var doc aiapi.AiRouting
 		if err := json.Unmarshal([]byte(body), &doc); err != nil {
 			t.Fatalf("the GET body does not decode: %v", err)
 		}
 		lane := doc.Tiers[string(ai.TierCheapCloud)]
-		cleared := crmcontracts.AiTierBindingThinkingLevelDefault
+		cleared := aiapi.AiTierBindingThinkingLevelDefault
 		lane.ThinkingLevel = &cleared
 		doc.Tiers[string(ai.TierCheapCloud)] = lane
 		edited, err := json.Marshal(doc)

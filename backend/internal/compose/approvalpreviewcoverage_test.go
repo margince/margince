@@ -7,7 +7,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 )
 
@@ -33,7 +33,7 @@ func TestCommercialPreviewCoversTheRegisteredStageAndPatchTools(t *testing.T) {
 		} else {
 			continue
 		}
-		changes, supported, err := commercialChanges(crmcontracts.Approval{Kind: spec.Name, ProposedChange: &payload})
+		changes, supported, err := commercialChanges(commonapi.Approval{Kind: spec.Name, ProposedChange: &payload})
 		if err != nil || !supported || changes[field] == nil {
 			t.Errorf("registered commercial stager %s lacks its %s preview: %v", spec.Name, field, err)
 		}
@@ -75,6 +75,7 @@ func TestCommercialPreviewAccountsForEveryGovernedKind(t *testing.T) {
 		"update_record":         `{"fields":{"owner_id":null}}`,
 		"assign_owner":          `{"owner_id":null}`,
 		"lifecycle_change":      `{"proposed_lifecycle":"former_customer"}`,
+		"deal_change_proposal":  `{"to_stage_id":"stage"}`,
 		"set_up_partner":        `{"partner_role":"hosting"}`,
 	}
 	seen := map[string]bool{}
@@ -86,7 +87,7 @@ func TestCommercialPreviewAccountsForEveryGovernedKind(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		changes, supported, err := commercialChanges(crmcontracts.Approval{Kind: kind, ProposedChange: &payload})
+		changes, supported, err := commercialChanges(commonapi.Approval{Kind: kind, ProposedChange: &payload})
 		if err != nil || supported != expected {
 			t.Errorf("governed kind %s: covered=%v, want %v; %v", kind, supported, expected, err)
 		}

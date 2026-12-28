@@ -16,7 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -186,7 +186,7 @@ func (s *Store) RecordPromiseTakenTx(ctx context.Context, tx pgx.Tx, p PromiseTo
 			return fmt.Errorf("audit the take over: %w", err)
 		}
 		if err := storekit.EmitEvent(ctx, tx, auditID, m.contact,
-			crmcontracts.PublicEventConversationClaimChanged{ClaimId: openapi_types.UUID(m.claim), Status: claimStatusOpen}); err != nil {
+			eventsapi.PublicEventConversationClaimChanged{ClaimId: openapi_types.UUID(m.claim), Status: claimStatusOpen}); err != nil {
 			return fmt.Errorf("emit conversation_claim.changed: %w", err)
 		}
 	}

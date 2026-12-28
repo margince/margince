@@ -10,10 +10,15 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
+	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/modules/contacts"
+	"github.com/margince/margince/backend/internal/modules/deals"
+	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -72,7 +77,7 @@ func TestAWaitingSentenceUsesTheNewestExchangeTheHomeReadFound(t *testing.T) {
 	if got.EventAt == nil || !got.EventAt.Equal(newer) {
 		t.Fatalf("EventAt = %v, want the newer exchange %v", got.EventAt, newer)
 	}
-	sentence := dealstatus.HomeSentence("en", signalsNow, time.UTC, got, 0, false)
+	sentence := dealstatus.HomeSentence("en", signalsNow, time.UTC, got, 0, false).Text
 	if !strings.Contains(sentence, "2 days ago") {
 		t.Errorf("sentence = %q, want the newer exchange", sentence)
 	}
@@ -86,23 +91,94 @@ func TestAWaitingSentenceUsesTheNewestExchangeTheHomeReadFound(t *testing.T) {
 	}
 }
 
+func TestAHomeRowServesWhetherItsSentenceStatesAnAbsence(t *testing.T) {
+	t.Parallel()
+	d := deals.HomeDeal{ID: ids.UUID{4}}
+	f := homeFacts{now: signalsNow, deals: []deals.HomeDeal{d}}
+	if got := homeRowOf(f, d).Sentence.StatesAbsence; got == nil || !*got {
+		t.Errorf("a deal nobody assessed serves states_absence %v, want true", got)
+	}
+	asked := signalsFacts(d.ID, actNowOnRequest(t, ids.UUID{5}, signalsNow.Add(-time.Hour)))
+	if row := homeRowOf(asked, asked.deals[0]); row.Sentence.StatesAbsence != nil {
+		t.Errorf("%q serves states_absence, want it left out", row.Sentence.Text)
+	}
+}
+
 func TestABuyersWordsLoggedByAColleagueAreNoColleagueTouch(t *testing.T) {
 	t.Parallel()
 	logger := ids.UUID{7}
-	logged := func(kind crmcontracts.ActivityKind, direction crmcontracts.ActivityDirection) crmcontracts.Activity {
-		return crmcontracts.Activity{Kind: kind, Direction: &direction, CreatedBy: &crmcontracts.PrincipalAttribution{
-			ActorType: crmcontracts.PrincipalAttributionActorTypeHuman, ActorId: "human:" + openapi_types.UUID(logger).String(),
+	logged := func(kind commonapi.ActivityKind, direction commonapi.ActivityDirection) commonapi.Activity {
+		return commonapi.Activity{Kind: kind, Direction: &direction, CreatedBy: &commonapi.PrincipalAttribution{
+			ActorType: commonapi.PrincipalAttributionActorTypeHuman, ActorId: "human:" + openapi_types.UUID(logger).String(),
 		}}
 	}
-	for _, kind := range []crmcontracts.ActivityKind{crmcontracts.ActivityKindEmail, crmcontracts.ActivityKindMessage} {
-		if by, ok := homeColleagueBy(logged(kind, crmcontracts.ActivityDirectionInbound), ids.UUID{}); ok {
+	for _, kind := range []commonapi.ActivityKind{commonapi.ActivityKindEmail, commonapi.ActivityKindMessage} {
+		if by, ok := homeColleagueBy(logged(kind, commonapi.ActivityDirectionInbound)); ok {
 			t.Errorf("an inbound %s is credited to %v", kind, by)
 		}
-		if by, ok := homeColleagueBy(logged(kind, crmcontracts.ActivityDirectionOutbound), ids.UUID{}); !ok || by != logger {
+		if by, ok := homeColleagueBy(logged(kind, commonapi.ActivityDirectionOutbound)); !ok || by != logger {
 			t.Errorf("an outbound %s is credited to %v, want the colleague who sent it", kind, by)
 		}
 	}
-	if by, ok := homeColleagueBy(logged(crmcontracts.ActivityKindCall, crmcontracts.ActivityDirectionInbound), ids.UUID{}); !ok || by != logger {
+	if by, ok := homeColleagueBy(logged(commonapi.ActivityKindCall, commonapi.ActivityDirectionInbound)); !ok || by != logger {
 		t.Errorf("a call the colleague took is credited to %v, want the colleague", by)
+	}
+}
+
+func TestHomePrivateCheckOpensOnlyItsVisibleSupportingTask(t *testing.T) {
+	deal, task, rep, assignee := ids.NewV7(), ids.NewV7(), ids.NewV7(), ids.NewV7()
+	why := "Ask the owner to confirm the date."
+	priority := attention.PersonalPriorities(homereview.Result{At: signalsNow, Decisions: []homereview.Decision{
+		{ID: "deal:" + deal.String(), Action: "check", Why: why, Evidence: task.String()},
+	}}, true)
+	d := deals.HomeDeal{ID: deal, OwnerID: &rep}
+	f := homeFacts{
+		reader: rep, now: signalsNow, priorities: priority, deals: []deals.HomeDeal{d},
+		users:   map[ids.UUID]string{assignee: "Kim"},
+		sources: map[ids.UUID]activities.HomeSource{task: {ID: task, FollowUpMove: &commonapi.WorklistMove{Action: commonapi.WorklistMoveActionDraftReply}, Kind: "task", TaskTitle: new("Confirm date"), TaskAssignee: &assignee, CreatedAt: signalsNow}},
+	}
+	if ids := homeCited(f); len(ids) != 1 || ids[0] != task {
+		t.Fatalf("wrong supporting activities %v", ids)
+	}
+	row := homeRowOf(f, d)
+	if row.Action != nil && row.Action.FollowUpMove != nil {
+		t.Fatal("private check offered a customer reply")
+	}
+	s := row.Source
+	if row.Sentence.Text != why || s.Ref == nil || ids.UUID(s.Ref.Id) != task || s.Kind != commonapi.HomeDealSourceKindTask || s.TaskAssigneeId == nil || ids.UUID(*s.TaskAssigneeId) != assignee || s.TaskAssignee == nil || *s.TaskAssignee != "Kim" || !row.CountsForToday || row.Action != nil {
+		t.Fatalf("private check: %+v, source: %+v", row, s)
+	}
+	f.reader = assignee
+	if self := homeRowOf(f, d); self.Source.TaskAssigneeId != nil {
+		t.Fatal("private check addressed to the reader")
+	}
+	f.reader = rep
+	delete(f.users, assignee)
+	if hidden := homeRowOf(f, d); hidden.Source.TaskAssigneeId != nil || hidden.Source.TaskAssignee != nil {
+		t.Fatal("hidden assignee was disclosed")
+	}
+	delete(f.sources, task)
+	if hidden := homeRowOf(f, d); hidden.Source.Ref != nil || hidden.Source.TaskTitle != nil {
+		t.Fatal("hidden task was disclosed")
+	}
+	f.sources[task] = activities.HomeSource{ID: task, Kind: "task", TaskDone: true}
+	f.priorities.ReconcileChecks(f.sources, f.now)
+	if settled := homeRowOf(f, d); settled.PrivateCheck != nil || settled.Sentence.Text == why || f.priorities.Review.Decisions[0].Action != briefapi.HomeDecisionActionUnknown {
+		t.Fatalf("closed task still prompts a check: %+v", settled)
+	}
+}
+
+func TestAnAdvisoryCitationCannotRetargetALiveAction(t *testing.T) {
+	deal, mail, other := ids.NewV7(), ids.NewV7(), ids.NewV7()
+	f := homeFacts{priorities: attention.PersonalPriorities(homereview.Result{At: signalsNow, Decisions: []homereview.Decision{
+		{ID: "deal:" + deal.String(), Action: "act", Why: "Reply on the original thread.", Evidence: other.String()},
+	}}, true), sources: map[ids.UUID]activities.HomeSource{other: {ID: other, Kind: "email"}}}
+	original := &commonapi.AttentionSubject{Id: openapi_types.UUID(mail), Type: commonapi.AttentionSubjectTypeActivity}
+	for _, kind := range []commonapi.HomeDealActionKind{commonapi.HomeDealActionKindEmail, commonapi.HomeDealActionKindCall, commonapi.HomeDealActionKindOpenTask, commonapi.HomeDealActionKindOpenMeetingBrief} {
+		row := commonapi.HomeDealRow{Id: openapi_types.UUID(deal), Source: commonapi.HomeDealSource{Kind: commonapi.HomeDealSourceKindRequest, Ref: original}, Action: &commonapi.HomeDealAction{Kind: kind}}
+		citeDealAdvice(f, &row)
+		if row.Source.Ref != original || row.Source.Kind != commonapi.HomeDealSourceKindRequest {
+			t.Fatalf("%s moved to %+v", kind, row.Source)
+		}
 	}
 }

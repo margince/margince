@@ -3,7 +3,11 @@
 
 package salutation
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
+)
 
 // Strip keeps what the sender says between the greeting and the sign-off, and
 // never takes an ask for either.
@@ -24,6 +28,7 @@ func TestStripLeavesTheMessageBetweenTheGreetingAndTheSignOff(t *testing.T) {
 		{"a comma before a request", "Good morning, could you send the contract?", "could you send the contract?"},
 		{"a title kept before its name", "Hallo Hr. Weber,\nbitte das Angebot.", "bitte das Angebot."},
 		{"a message that is only a sign-off", "Thanks, Send It", ""},
+		{"a capitalised ask after a full stop", "Thanks. Please RSVP.", "Thanks. Please RSVP."},
 		{"a message that is only a greeting", "Good morning Anna,", ""},
 		{"a capitalised ask after a colon", "Hello: Please send the report.", "Please send the report."},
 		{"a capitalised ask after a comma", "Good morning, Please send the invoice.", "Please send the invoice."},
@@ -74,6 +79,35 @@ func TestASalutationIsNeverQuotedPast(t *testing.T) {
 	} {
 		if got := QuotedPast(c.text, c.quote); got != c.want {
 			t.Errorf("%s: QuotedPast = %v, want %v", c.name, got, c.want)
+		}
+	}
+}
+
+func TestAGreetingToNobodyIsAWholeOpenerOfItsLanguage(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		line string
+		lang textlang.Lang
+		want bool
+	}{
+		{"Good morning,", textlang.English, true},
+		{"Hi", textlang.English, true},
+		{"Hallo!", textlang.German, true},
+		{"GRÜẞ GOTT,", textlang.German, true},
+		{"Xin chào,", textlang.Vietnamese, true},
+		{"Hello,", textlang.German, false},
+		{"Hi peter,", textlang.English, false},
+		{"Hello, Peter,", textlang.English, false},
+		{"Hello, please see below", textlang.English, false},
+		{"Dear,", textlang.English, false},
+		{"Sehr geehrte,", textlang.German, false},
+		{"Lieber,", textlang.German, false},
+		{"Kính gửi,", textlang.Vietnamese, false},
+		{"Good morning,", textlang.Unknown, false},
+		{"", textlang.English, false},
+	} {
+		if got := GreetsNobody(c.line, c.lang); got != c.want {
+			t.Errorf("GreetsNobody(%q, %q) = %t, want %t", c.line, c.lang, got, c.want)
 		}
 	}
 }

@@ -23,7 +23,8 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 )
@@ -269,6 +270,6 @@ func postDoubleOptInWith(
 	body := strings.NewReader(`{"purpose_id":"` + purpose.String() + `"}`)
 	req := httptest.NewRequest(http.MethodPost, "/v1/contacts/x/consent/double-opt-in", body).WithContext(e.ctx)
 	req.Header.Set("Content-Type", "application/json")
-	h.IssueDoubleOptIn(rec, req, crmcontracts.Id(e.contact.UUID), crmcontracts.IssueDoubleOptInParams{})
+	h.IssueDoubleOptIn(rec, req, commonapi.Id(e.contact.UUID), complianceapi.IssueDoubleOptInParams{})
 	return rec
 }

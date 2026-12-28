@@ -56,6 +56,12 @@ function runParams(mailbox: Mailbox) {
   };
 }
 
+type ImportScope = Readonly<{ window: ImportWindow; folderIds: string[] }>;
+
+function scopeKey({ window, folderIds }: ImportScope): string {
+  return `${window}|${folderIds.join(",")}`;
+}
+
 async function readRun(mailbox: Mailbox): Promise<BackfillStatus> {
   return unwrap(
     await api.GET("/connectors/{provider}/backfill", {
@@ -182,8 +188,6 @@ export function useBackfillRun({
   // The reader chose "start over" on a run that could have been continued, so
   // the start this pick leads to reads the window again from the top.
   const [startOver, setStartOver] = useState(false);
-  // The scope last counted: the window and the folders picked with it.
-  const [previewedScope, setPreviewedScope] = useState<string | null>(null);
   const [folderIds, setFolderIds] = useState<string[]>([]);
 
   const status = useQuery({
@@ -212,7 +216,7 @@ export function useBackfillRun({
   }, [runState, qc]);
 
   const preview = useMutation({
-    mutationFn: (pick: { window: ImportWindow; folderIds: string[] }) =>
+    mutationFn: (pick: ImportScope) =>
       previewRun(mailbox, pick.window, pick.folderIds),
   });
 
@@ -251,8 +255,8 @@ export function useBackfillRun({
   // The scope loads itself for whichever window is selected: the first thing a
   // newly-connected reader sees is honest scope, not an empty form. A preview is
   // a read and spends nothing; the spend still waits for the explicit start.
-  // Single-flight per window — `previewedWindow` stops it re-firing on unrelated
-  // re-renders while still re-counting on a window change.
+  // Single-flight per scope: the count's own variables stop it re-firing on
+  // unrelated re-renders, while a new window or folder is still counted.
   const awaitsHeld =
     initialWindow !== undefined &&
     !isLiveRun(status.data?.state) &&
@@ -271,27 +275,15 @@ export function useBackfillRun({
   // Start waits for the listing, so a press cannot launch an import that
   // the folders still on their way would have changed.
   const foldersLoading = folders.isPending && folders.fetchStatus !== "idle";
-  const scope = `${window}|${folderIds.join(",")}`;
+  const counted =
+    preview.variables !== undefined &&
+    scopeKey(preview.variables) === scopeKey({ window, folderIds });
   useEffect(() => {
-    if (
-      !isSetup ||
-      foldersLoading ||
-      previewedScope === scope ||
-      preview.isPending
-    ) {
+    if (!isSetup || foldersLoading || counted || preview.isPending) {
       return;
     }
-    setPreviewedScope(scope);
     preview.mutate({ window, folderIds });
-  }, [
-    isSetup,
-    foldersLoading,
-    window,
-    folderIds,
-    scope,
-    previewedScope,
-    preview,
-  ]);
+  }, [isSetup, foldersLoading, window, folderIds, counted, preview]);
 
   return {
     status,
@@ -345,7 +337,7 @@ export function useBackfillRun({
       setWindow(
         isImportWindow(run.window) ? run.window : DEFAULT_IMPORT_WINDOW,
       );
-      setPreviewedScope(null);
+      preview.reset();
       setStartOver(run.resumable === true);
       setRestarting(true);
     },

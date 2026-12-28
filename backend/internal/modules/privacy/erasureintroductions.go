@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -85,8 +85,8 @@ func redactIntroductionRequests(ctx context.Context, tx pgx.Tx, subject ids.Cont
 // can be rewritten after this scrub cleared it.
 func OpenIntroStatuses() []string {
 	return []string{
-		string(crmcontracts.IntroRequestStatusIntroRequestStatusRequested),
-		string(crmcontracts.IntroRequestStatusIntroRequestStatusAccepted),
-		string(crmcontracts.IntroRequestStatusIntroRequestStatusNameDropApproved),
+		string(contactsapi.IntroRequestStatusIntroRequestStatusRequested),
+		string(contactsapi.IntroRequestStatusIntroRequestStatusAccepted),
+		string(contactsapi.IntroRequestStatusIntroRequestStatusNameDropApproved),
 	}
 }

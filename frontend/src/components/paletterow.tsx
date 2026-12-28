@@ -1,26 +1,27 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { createElement, Fragment, type ReactNode } from "react";
+import { Avatar, Badge, BusyMark } from "../design-system/atoms";
+import { EmailReference } from "../design-system/emailreference";
+import { Heading } from "../design-system/heading";
 import {
   ChevronRight,
   CornerDownLeft,
   DoorOpen,
   FileText,
-  type LucideIcon,
+  type LineIcon,
   Mail,
   MessageSquare,
   Package,
   Plus,
   Search,
   Settings,
-  Sparkles,
   Tag,
-} from "lucide-react";
-import { createElement, Fragment, type ReactNode } from "react";
-import { Avatar, Badge, BusyMark } from "../design-system/atoms";
-import { EmailReference } from "../design-system/emailreference";
-import { Heading } from "../design-system/heading";
+} from "../design-system/icons";
 import { ListOption } from "../design-system/listoption";
+import type { Glyph } from "../design-system/materialsymbols";
+import { SparksGlyph } from "../design-system/sparksmark";
 import { StatusBadge } from "../design-system/statusbadge";
 import { wordStartSpans } from "../format/collate";
 import { useT } from "../i18n";
@@ -242,7 +243,7 @@ function Emphasized({
 }
 
 // The glyph of each kind a hit can be, beside the record chips' own.
-const KIND_ICON: Partial<Record<SearchHitGroup, LucideIcon>> = {
+const KIND_ICON: Partial<Record<SearchHitGroup, LineIcon>> = {
   ...RECORD_CHIP_ICONS,
   deal_room: DoorOpen,
   product: Package,
@@ -252,7 +253,7 @@ const KIND_ICON: Partial<Record<SearchHitGroup, LucideIcon>> = {
   tag: Tag,
 };
 
-function commandIcon(command: Command): LucideIcon {
+function commandIcon(command: Command): Glyph {
   if (command.icon) return command.icon;
   if (command.kind) return KIND_ICON[command.kind] ?? CornerDownLeft;
   if (command.recent?.kind === "query" || command.id === "search:all") {
@@ -281,7 +282,7 @@ function RowGlyph({ command }: Readonly<{ command: Command }>) {
   if (command.id === "ask-ai") {
     return (
       <span className="palette-tile palette-tile-ai">
-        <Sparkles aria-hidden />
+        <SparksGlyph />
       </span>
     );
   }

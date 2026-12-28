@@ -24,7 +24,7 @@ func TestSettledMailIsDroppedBeforeAnyPerMessageSubquery(t *testing.T) {
 		  AND ` + soleDirectSeatSQL("'{}'::jsonb") + ` IS NULL
 		  AND ` + settledOrIntendedSQL("$1::timestamptz")
 	plan := explainOnMailbox(t, `
-		UPDATE activity SET reply_settled_at = occurred_at + interval '2 days'
+		UPDATE activity SET reply_settled_at = occurred_at + interval '2 days', reply_settled_basis=`+replyBasisSQL+`
 		 WHERE id IN (SELECT id FROM mailbox_inbound WHERE g % 100 < `+fmt.Sprint(settledShare)+`);
 		ANALYZE activity`,
 		"SET LOCAL enable_bitmapscan = off; SET LOCAL max_parallel_workers_per_gather = 0",

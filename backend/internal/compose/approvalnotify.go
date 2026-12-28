@@ -39,7 +39,8 @@ import (
 	"github.com/riverqueue/river"
 
 	"github.com/margince/margince/backend/internal/compose/approvalseat"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/notices"
@@ -106,7 +107,7 @@ func (a *ApprovalNotify) HandleEvent(ctx context.Context, env events.Envelope) e
 	if !events.ApprovalNotifyTypes.Has(env.Type) || env.Entity.ID == ids.Nil {
 		return nil
 	}
-	var staged crmcontracts.PublicEventApprovalRequested
+	var staged eventsapi.PublicEventApprovalRequested
 	if err := json.Unmarshal(env.Payload, &staged); err != nil {
 		return fmt.Errorf("approval notify: approval.requested payload: %w", err)
 	}
@@ -181,7 +182,7 @@ func (a *ApprovalNotify) candidateSeats(ctx context.Context) ([]ids.UUID, error)
 // is the seats it already served being asked again.
 func (a *ApprovalNotify) announce(
 	ctx context.Context, wsID ids.UUID, approvalID ids.ApprovalID,
-	staged crmcontracts.PublicEventApprovalRequested, seats []ids.UUID,
+	staged eventsapi.PublicEventApprovalRequested, seats []ids.UUID,
 ) error {
 	var failures []error
 	for _, seat := range seats {
@@ -206,7 +207,7 @@ func (a *ApprovalNotify) announce(
 // author of the sentence addressed to them.
 func (a *ApprovalNotify) announceToSeat(
 	ctx context.Context, wsID, seat ids.UUID, approvalID ids.ApprovalID,
-	staged crmcontracts.PublicEventApprovalRequested,
+	staged eventsapi.PublicEventApprovalRequested,
 ) error {
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	seatCtx, live, err := a.seatContext(ctx, wsID, seat)
@@ -314,7 +315,7 @@ func (a *ApprovalNotify) seatContext(
 // any later announcement about the same staging — collapses onto the one line
 // each seat already has.
 func approvalNoticeFor(
-	seat ids.UUID, approvalID ids.ApprovalID, summary string, parts *crmcontracts.ApprovalSummaryParts, target notices.Target, messages ...*systemtext.Message,
+	seat ids.UUID, approvalID ids.ApprovalID, summary string, parts *commonapi.ApprovalSummaryParts, target notices.Target, messages ...*systemtext.Message,
 ) notices.NewNotice {
 	var metadata *systemtext.Message
 	if len(messages) > 0 {
@@ -350,7 +351,7 @@ func approvalNoticeDedupeKey(approvalID ids.UUID) string {
 // approvalNoticeTarget is the record the card is about, when it is about one. A
 // staging that names no row — a step-up, a cold-start proposal — leaves the zero
 // value, which the store writes as two NULLs.
-func approvalNoticeTarget(staged crmcontracts.PublicEventApprovalRequested) notices.Target {
+func approvalNoticeTarget(staged eventsapi.PublicEventApprovalRequested) notices.Target {
 	if staged.TargetEntityId == nil {
 		return notices.Target{}
 	}

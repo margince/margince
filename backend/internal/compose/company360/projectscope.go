@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -53,7 +53,7 @@ func (o AssembleOptions) recipientTaskScope(arg func(any) int) string {
 // read's refusal, not a section's: a page narrowed to a project the caller
 // may not see has no honest sections at all. The report beside it is what
 // lets a surface say how much of the account the narrowing kept.
-func (o AssembleOptions) admit(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, out *crmcontracts.Company360) error {
+func (o AssembleOptions) admit(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, out *companiesapi.Company360) error {
 	if o.ProjectID == nil {
 		return nil
 	}

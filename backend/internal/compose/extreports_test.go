@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	extensionsapi "github.com/margince/margince/backend/internal/contracts/extensions"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/pkg/extension"
 )
@@ -44,10 +44,10 @@ func TestPreflightReportsRefusesWhatTheEngineCannotRun(t *testing.T) {
 }
 
 func TestTheReportKindsAreTheContractsKinds(t *testing.T) {
-	if crmcontracts.ExtensionReportKind(extReportCount) != crmcontracts.ExtensionReportKindCount ||
-		crmcontracts.ExtensionReportKind(extReportBreakdown) != crmcontracts.ExtensionReportKindBreakdown {
+	if extensionsapi.ExtensionReportKind(extReportCount) != extensionsapi.ExtensionReportKindCount ||
+		extensionsapi.ExtensionReportKind(extReportBreakdown) != extensionsapi.ExtensionReportKindBreakdown {
 		t.Errorf("the registry's kinds %q and %q drifted from the contract's %q and %q",
-			extReportCount, extReportBreakdown, crmcontracts.ExtensionReportKindCount, crmcontracts.ExtensionReportKindBreakdown)
+			extReportCount, extReportBreakdown, extensionsapi.ExtensionReportKindCount, extensionsapi.ExtensionReportKindBreakdown)
 	}
 }
 
@@ -102,7 +102,7 @@ func TestAFailingReportIsListedUnavailableAndTheReportsAfterItStillAnswer(t *tes
 	if len(got) != 2 {
 		t.Fatalf("directory = %+v, want the broken report and the healthy one; a refused or unserved report is left out", got)
 	}
-	if got[0].Name != broken.name || got[0].Status != crmcontracts.ExtensionReportStatusUnavailable {
+	if got[0].Name != broken.name || got[0].Status != extensionsapi.ExtensionReportStatusUnavailable {
 		t.Errorf("first = %s %s, want %s unavailable", got[0].Name, got[0].Status, broken.name)
 	}
 	if len(got[0].Groups) != 0 || got[0].Total != nil || got[0].ExcludedByPermission != nil || got[0].Withheld {
@@ -111,7 +111,7 @@ func TestAFailingReportIsListedUnavailableAndTheReportsAfterItStillAnswer(t *tes
 	if got[0].Label != broken.label || got[0].By == nil || *got[0].By != "site" {
 		t.Errorf("unavailable report = %+v, want its label and breakdown field kept so the screen can name it", got[0])
 	}
-	if got[1].Name != healthy.name || got[1].Status != crmcontracts.ExtensionReportStatusOk || got[1].Total == nil || *got[1].Total != total {
+	if got[1].Name != healthy.name || got[1].Status != extensionsapi.ExtensionReportStatusOk || got[1].Total == nil || *got[1].Total != total {
 		t.Errorf("second = %+v, want %s ok with its total %d", got[1], healthy.name, total)
 	}
 }

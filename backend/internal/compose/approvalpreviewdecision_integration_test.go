@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/notices"
@@ -149,7 +149,7 @@ func TestBundlePreflightReleasesItsConnectionAndPropagatesInfrastructureFailure(
 	}
 	outage := errors.New("preview store unavailable")
 	called := false
-	svc.WithPreview(func(context.Context, crmcontracts.Approval) (*crmcontracts.ApprovalPreview, error) {
+	svc.WithPreview(func(context.Context, commonapi.Approval) (*commonapi.ApprovalPreview, error) {
 		called = true
 		if held := e.Pool.Stat().AcquiredConns(); held != 0 {
 			t.Errorf("bundle held %d connections during external preflight", held)
@@ -190,10 +190,10 @@ func TestCommittedDeclinesSurvivePreviewReadFailure(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			svc.WithPreview(func(context.Context, crmcontracts.Approval) (*crmcontracts.ApprovalPreview, error) {
+			svc.WithPreview(func(context.Context, commonapi.Approval) (*commonapi.ApprovalPreview, error) {
 				return nil, errors.New("preview reader unavailable")
 			})
-			var result crmcontracts.Approval
+			var result commonapi.Approval
 			if bundled {
 				members, err := svc.DecideBundleWire(ctx, bundle, false, nil)
 				if err != nil || len(members) != 1 {

@@ -9,7 +9,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -17,18 +18,18 @@ import (
 )
 
 // ListDealRoomThreads returns the room's conversation.
-func (h Handlers) ListDealRoomThreads(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, params crmcontracts.ListDealRoomThreadsParams) {
+func (h Handlers) ListDealRoomThreads(w http.ResponseWriter, r *http.Request, id commonapi.Id, params dealsapi.ListDealRoomThreadsParams) {
 	threads, err := h.store.ListThreads(r.Context(), pathID(id), optionalUUID(params.DocumentId))
 	if err != nil {
 		httperr.Write(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.DealRoomThreadListResponse{Data: threads})
+	httperr.WriteJSON(w, http.StatusOK, dealsapi.DealRoomThreadListResponse{Data: threads})
 }
 
 // OpenDealRoomThread opens a thread as the seller's side.
-func (h Handlers) OpenDealRoomThread(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.OpenDealRoomThreadRequest
+func (h Handlers) OpenDealRoomThread(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req commonapi.OpenDealRoomThreadRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -47,8 +48,8 @@ func (h Handlers) OpenDealRoomThread(w http.ResponseWriter, r *http.Request, id 
 }
 
 // ReplyDealRoomThread answers in a thread as the seller's side.
-func (h Handlers) ReplyDealRoomThread(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, threadID openapi_types.UUID) {
-	var req crmcontracts.PostDealRoomCommentRequest
+func (h Handlers) ReplyDealRoomThread(w http.ResponseWriter, r *http.Request, id commonapi.Id, threadID openapi_types.UUID) {
+	var req commonapi.PostDealRoomCommentRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -67,7 +68,7 @@ func (h Handlers) ReplyDealRoomThread(w http.ResponseWriter, r *http.Request, id
 }
 
 // ResolveDealRoomThread closes a thread.
-func (h Handlers) ResolveDealRoomThread(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, threadID openapi_types.UUID) {
+func (h Handlers) ResolveDealRoomThread(w http.ResponseWriter, r *http.Request, id commonapi.Id, threadID openapi_types.UUID) {
 	thread, err := h.store.ResolveThread(r.Context(), pathID(id), ids.UUID(threadID))
 	if err != nil {
 		httperr.Write(w, r, err)
@@ -87,7 +88,7 @@ func optionalUUID(id *openapi_types.UUID) *ids.UUID {
 // openThreadInput validates a thread opening for either side. The seller's
 // transport requires a provenance source like every other seller write; the
 // buyer's edge has no source to state and records the credential's.
-func openThreadInput(req crmcontracts.OpenDealRoomThreadRequest, sellerSide bool) (OpenThreadInput, error) {
+func openThreadInput(req commonapi.OpenDealRoomThreadRequest, sellerSide bool) (OpenThreadInput, error) {
 	body, err := cleanBody(req.Body)
 	if err != nil {
 		return OpenThreadInput{}, err
@@ -108,7 +109,7 @@ func openThreadInput(req crmcontracts.OpenDealRoomThreadRequest, sellerSide bool
 	return in, nil
 }
 
-func commentInput(req crmcontracts.PostDealRoomCommentRequest, sellerSide bool) (body, source string, err error) {
+func commentInput(req commonapi.PostDealRoomCommentRequest, sellerSide bool) (body, source string, err error) {
 	body, err = cleanBody(req.Body)
 	if err != nil {
 		return "", "", err

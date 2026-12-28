@@ -18,7 +18,8 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/installseam"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
+	tagsapi "github.com/margince/margince/backend/internal/contracts/tags"
 	"github.com/margince/margince/backend/internal/modules/collections"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -27,7 +28,7 @@ import (
 
 // listedTagReach reads the tag list as ctx and answers each tag's carried_by
 // by name.
-func listedTagReach(ctx context.Context, t *testing.T, store *collections.Store, params crmcontracts.ListTagsParams) map[string]*int {
+func listedTagReach(ctx context.Context, t *testing.T, store *collections.Store, params tagsapi.ListTagsParams) map[string]*int {
 	t.Helper()
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v1/tags", nil).WithContext(ctx)
@@ -35,7 +36,7 @@ func listedTagReach(ctx context.Context, t *testing.T, store *collections.Store,
 	if rec.Code != http.StatusOK {
 		t.Fatalf("tag list: status %d, body %s", rec.Code, rec.Body.String())
 	}
-	var page crmcontracts.TagListResponse
+	var page tagsapi.TagListResponse
 	if err := json.Unmarshal(rec.Body.Bytes(), &page); err != nil {
 		t.Fatalf("decode the tag list: %v", err)
 	}
@@ -85,7 +86,7 @@ func TestTheTagListCountsOnlyWhatTheCallerMaySee(t *testing.T) {
 		{"a colleague", seat(e.Rep1, readsContacts), 1},
 		{"a seat that may not read contacts", seat(e.Rep2, map[string]principal.ObjectGrant{"tag": {Read: true}}), 0},
 	} {
-		reach := listedTagReach(c.reader, t, store, crmcontracts.ListTagsParams{WithCarriedBy: new(true)})
+		reach := listedTagReach(c.reader, t, store, tagsapi.ListTagsParams{WithCarriedBy: new(true)})
 		if got := reach[word.Name]; got == nil || *got != c.want {
 			t.Errorf("%s: carried_by = %s, want %d", c.name, countText(got), c.want)
 		}
@@ -111,7 +112,7 @@ func TestTheTagListCountsNothingUnlessAsked(t *testing.T) {
 		t.Fatalf("applying the tag: %v", err)
 	}
 	for name, asked := range map[string]*bool{"left off": nil, "false": new(false)} {
-		reach := listedTagReach(e.Admin(), t, store, crmcontracts.ListTagsParams{WithCarriedBy: asked})
+		reach := listedTagReach(e.Admin(), t, store, tagsapi.ListTagsParams{WithCarriedBy: asked})
 		got, listed := reach[word.Name]
 		if !listed {
 			t.Fatalf("with_carried_by %s: the tag is missing from the list", name)
@@ -140,7 +141,7 @@ func listedDealCounts(ctx context.Context, t *testing.T, e *Env) map[string]*int
 	if rec.Code != http.StatusOK {
 		t.Fatalf("acquisition sources: status %d, body %s", rec.Code, rec.Body.String())
 	}
-	var page crmcontracts.AcquisitionSourceListResponse
+	var page dealsapi.AcquisitionSourceListResponse
 	if err := json.Unmarshal(rec.Body.Bytes(), &page); err != nil {
 		t.Fatalf("decode the catalog: %v", err)
 	}

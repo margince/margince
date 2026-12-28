@@ -6,7 +6,7 @@ package activities
 import (
 	"context"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -15,7 +15,7 @@ import (
 
 // A meeting with a generated video call carries no location, so the guest
 // gets one meeting link and not the stored address beside it.
-func invitationAppointment(profile crmcontracts.SchedulingProfile, in crmcontracts.MeetingInvitationRequest) connector.CalendarAppointment {
+func invitationAppointment(profile activitiesapi.SchedulingProfile, in activitiesapi.MeetingInvitationRequest) connector.CalendarAppointment {
 	videoCall := videoCallFor(profile, in.VideoCall)
 	location := in.Location
 	if videoCall {
@@ -31,7 +31,7 @@ func invitationAppointment(profile crmcontracts.SchedulingProfile, in crmcontrac
 }
 
 // PreviewInvitation reads the proposed delivery without reserving time or contacting a provider.
-func (s *Store) PreviewInvitation(ctx context.Context, host ids.UserID, in crmcontracts.MeetingInvitationRequest) (connector.CalendarAppointment, error) {
+func (s *Store) PreviewInvitation(ctx context.Context, host ids.UserID, in activitiesapi.MeetingInvitationRequest) (connector.CalendarAppointment, error) {
 	actor, err := schedulingHost(ctx)
 	if err != nil {
 		return connector.CalendarAppointment{}, err

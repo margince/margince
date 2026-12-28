@@ -12,15 +12,10 @@ import {
 } from "../../testing/story-utils";
 import { LeadBulkBar } from "./leadbulk";
 
-// The bulk bar over selected leads: the count, the owner picker, the reason
-// picker, the two verbs. It renders inside ListTable's bulk-bar slot on the
-// leads list; here it stands alone over two selected rows so its states are
-// visible.
-//
-// Disqualify is REFUSED until a reason is chosen, so the bar's resting state
-// carries a sentence under that verb — `ReasonPicked` is the same bar with the
-// reason answered and the verb live, which is the state a screenshot of the
-// happy path has to show.
+// The bulk bar over selected leads: the count, the owner picker and its verb,
+// and More, which holds Disqualify. It renders inside ListTable's bulk-bar slot
+// on the leads list; here it stands alone over two selected rows so its states
+// are visible. Disqualify asks its reason in its own dialog.
 const meta: Meta = {
   title: "Records/Leads/Bulk bar",
   parameters: { layout: "padded" },
@@ -124,27 +119,60 @@ export const TwoSelected: Story = {
   },
 };
 
+// The listbox and the dialog are portalled to document.body, so neither is
+// inside the story canvas: reaching for them through `canvasElement` finds nothing.
+async function openDisqualify(canvasElement: HTMLElement, verb: string) {
+  await userEvent.click(
+    await within(canvasElement).findByRole("button", {
+      name: englishCopy["bulk.moreVerbs"],
+    }),
+  );
+  await userEvent.click(
+    await within(document.body).findByRole("button", { name: verb }),
+  );
+  return within(await within(document.body).findByRole("dialog"));
+}
+
+export const OwnerPicked: Story = {
+  render: () => {
+    stubBulkRoutes();
+    return <Bar />;
+  },
+  play: async ({ canvasElement }) => {
+    // state: the owner is picked from the list by presses
+    await userEvent.click(
+      await within(canvasElement).findByLabelText(englishCopy["bulk.owner"]),
+    );
+    await userEvent.click(
+      await within(document.body).findByRole("option", { name: "Mia Berg" }),
+    );
+  },
+};
+
 export const ReasonPicked: Story = {
   render: () => {
     stubBulkRoutes();
     return <Bar />;
   },
-  // The listbox is portalled to document.body, so the option is not inside
-  // the story canvas — reaching for it through `canvasElement` finds nothing.
   play: async ({ canvasElement }) => {
-    // state: the reason is picked from the list by presses
-    await userEvent.click(
-      await within(canvasElement).findByLabelText("Reason"),
+    // state: the dialog opens from More, and the reason is picked by presses
+    const dialog = await openDisqualify(
+      canvasElement,
+      englishCopy["lead.bulkDisqualify"],
     );
+    await userEvent.click(await dialog.findByLabelText("Reason"));
     await userEvent.click(
       await within(document.body).findByRole("option", { name: "No budget" }),
     );
-    await within(canvasElement).findByText("No budget");
+    // The picker shows the reason too, so the sentence is matched whole.
+    await dialog.findByText(
+      englishCopy["lead.bulkDisqualifyBody"].replace("{reason}", "No budget"),
+    );
   },
 };
 
-// Nothing administered to answer with: the picker is empty and the verb stays
-// refused. Better than a batch closed with a null reason, and the state an
+// Nothing administered to answer with: the picker is empty and the confirm
+// stays refused. Better than a batch closed with a null reason, and the state an
 // operator sees if they retire every reason in Settings › Data model.
 export const NoReasonsAdministered: Story = {
   render: () => {
@@ -159,6 +187,10 @@ export const NoReasonsAdministered: Story = {
     });
     return <Bar />;
   },
+  play: async ({ canvasElement }) => {
+    // state: the dialog opens from More
+    await openDisqualify(canvasElement, englishCopy["lead.bulkDisqualify"]);
+  },
 };
 
 export const DormantReview: Story = {
@@ -167,15 +199,14 @@ export const DormantReview: Story = {
     return <Bar dormant />;
   },
   play: async ({ canvasElement }) => {
-    // state: review opens after selecting a reason
-    const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByLabelText("Reason"));
+    // state: review opens from More, then a reason is picked
+    const dialog = await openDisqualify(
+      canvasElement,
+      englishCopy["lead.reviewArchive"],
+    );
+    await userEvent.click(await dialog.findByLabelText("Reason"));
     await userEvent.click(
       await within(document.body).findByRole("option", { name: "Not a fit" }),
     );
-    await userEvent.click(
-      canvas.getByRole("button", { name: englishCopy["lead.reviewArchive"] }),
-    );
-    await within(document.body).findByRole("dialog");
   },
 };

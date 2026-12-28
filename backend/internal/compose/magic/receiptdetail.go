@@ -19,7 +19,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -38,14 +38,14 @@ const (
 // NameWhoActed names who acted. This page reports only the machinery, so only a
 // surface that also reports members' acts names a member. A seat the reader
 // cannot name is a colleague, never an id.
-func NameWhoActed(actorType, actorID, memberName string) crmcontracts.MagicSentence {
+func NameWhoActed(actorType, actorID, memberName string) commonapi.MagicSentence {
 	if actorType != string(principal.PrincipalHuman) {
 		return actorLabel(entry{ActorType: actorType, ActorID: actorID})
 	}
 	if memberName == "" {
-		return crmcontracts.MagicSentence{Key: byColleague}
+		return commonapi.MagicSentence{Key: byColleague}
 	}
-	return crmcontracts.MagicSentence{Key: byMember, Values: &map[string]string{"name": memberName}}
+	return commonapi.MagicSentence{Key: byMember, Values: &map[string]string{"name": memberName}}
 }
 
 // ReceiptRecord is one receipt and the record its act wrote to.
@@ -61,14 +61,14 @@ type ReceiptRecord struct {
 // A receipt is absent when none of its audit rows can be read. The record may
 // be out of the reader's scope or of a type this page cannot place. Or the act
 // predates the link from an effect to its approval.
-func (s *Service) ReceiptChanges(ctx context.Context, records []ReceiptRecord) (map[ids.UUID][]crmcontracts.MagicFieldChange, error) {
+func (s *Service) ReceiptChanges(ctx context.Context, records []ReceiptRecord) (map[ids.UUID][]commonapi.MagicFieldChange, error) {
 	byType := map[string][]ReceiptRecord{}
 	for _, record := range records {
 		if _, placed := scopedTypes[record.EntityType]; placed {
 			byType[record.EntityType] = append(byType[record.EntityType], record)
 		}
 	}
-	out := map[ids.UUID][]crmcontracts.MagicFieldChange{}
+	out := map[ids.UUID][]commonapi.MagicFieldChange{}
 	if len(byType) == 0 {
 		return out, nil
 	}
@@ -150,19 +150,19 @@ func receiptEntries(ctx context.Context, tx pgx.Tx, entityType string, wanted []
 // value before the act's first write and after its last.
 func changesByReceipt(
 	ctx context.Context, entityType string, wanted []ReceiptRecord, entries []entry, held map[ids.UUID]heldCurrency,
-) (map[ids.UUID][]crmcontracts.MagicFieldChange, error) {
+) (map[ids.UUID][]commonapi.MagicFieldChange, error) {
 	recordOf := make(map[ids.UUID]ids.UUID, len(wanted))
 	for _, record := range wanted {
 		recordOf[record.ReceiptID] = record.EntityID
 	}
-	fields := map[ids.UUID]map[string]crmcontracts.MagicFieldChange{}
+	fields := map[ids.UUID]map[string]commonapi.MagicFieldChange{}
 	for _, e := range entries {
 		receipt := ids.UUID(receiptIdentity(e))
 		if record, asked := recordOf[receipt]; !asked || record != e.EntityID {
 			continue
 		}
 		if fields[receipt] == nil {
-			fields[receipt] = map[string]crmcontracts.MagicFieldChange{}
+			fields[receipt] = map[string]commonapi.MagicFieldChange{}
 		}
 		for _, change := range typedChangesOf(e, held) {
 			if earlier, seen := fields[receipt][change.Field]; seen {
@@ -171,9 +171,9 @@ func changesByReceipt(
 			fields[receipt][change.Field] = change
 		}
 	}
-	out := make(map[ids.UUID][]crmcontracts.MagicFieldChange, len(fields))
+	out := make(map[ids.UUID][]commonapi.MagicFieldChange, len(fields))
 	for receipt, moved := range fields {
-		list := make([]crmcontracts.MagicFieldChange, 0, len(moved))
+		list := make([]commonapi.MagicFieldChange, 0, len(moved))
 		for _, change := range moved {
 			list = append(list, change)
 		}

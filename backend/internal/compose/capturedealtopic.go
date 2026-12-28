@@ -40,6 +40,10 @@ const (
 	dealTopicRecentSubjects = 3
 )
 
+// dealTopicSite is the contract site this request is built for. A unit may
+// override its system text, so the request names it.
+const dealTopicSite = "deal_topic"
+
 // The verdicts the check answers per deal, under dealTopicVerdictKey.
 const (
 	dealTopicVerdictKey = "verdict"
@@ -105,7 +109,11 @@ func dealTopicDigest(in dealTopicInput) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("deal topic: digesting the input: %w", err)
 	}
-	sum := sha256.Sum256(append([]byte(dealtopicprompt.Ruleset+"\x00"), rendered...))
+	prompt := dealtopicprompt.Ruleset
+	if hash := ai.SiteOverrideHash(ai.TaskCaptureClassify, dealTopicSite); hash != "" {
+		prompt += "\x00override:" + hash
+	}
+	sum := sha256.Sum256(append([]byte(prompt+"\x00"), rendered...))
 	return hex.EncodeToString(sum[:]), nil
 }
 
@@ -187,6 +195,7 @@ func dealTopicOf(results []dealTopicResult) (capture.DealTopic, error) {
 func dealTopicRequest(in dealTopicInput, about *model.Subjects) model.Request {
 	fence := promptfence.New()
 	return model.Request{
+		Site:           dealTopicSite,
 		System:         dealtopicprompt.SystemFor(fence),
 		Messages:       []model.Message{{Role: chatRoleUser, Content: dealtopicprompt.Prompt(fence, in)}},
 		MaxTokens:      ai.ReasoningOutputMaxTokens,

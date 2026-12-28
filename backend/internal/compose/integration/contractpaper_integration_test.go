@@ -19,7 +19,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/contracts"
@@ -72,7 +72,7 @@ func paperDeal(t *testing.T, e *Env, state agreementState) paperFixture {
 
 // upload files a PDF on the company through the real upload, naming a contract
 // when contractID is given.
-func (f paperFixture) upload(t *testing.T, e *Env, category string, contractID *ids.UUID) crmcontracts.Attachment {
+func (f paperFixture) upload(t *testing.T, e *Env, category string, contractID *ids.UUID) commonapi.Attachment {
 	t.Helper()
 	att, err := f.files.UploadAttachment(e.Admin(), activities.AttachmentInput{
 		EntityType: "company", EntityID: f.company, Filename: "signed.pdf",

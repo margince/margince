@@ -92,6 +92,10 @@ type siteDef struct {
 	Kind     string   `yaml:"kind"`
 	Tools    []string `yaml:"tools"`
 	Thinking string   `yaml:"thinking"`
+	// Overridable lets an extension change the site's system text and add
+	// optional answer fields. Only a one_shot site that names itself on its
+	// request may say so.
+	Overridable bool `yaml:"overridable"`
 }
 
 // UnmarshalYAML accepts both spellings so the common case — a one-shot site —
@@ -102,15 +106,17 @@ func (s *siteDef) UnmarshalYAML(node *yaml.Node) error {
 		return nil
 	}
 	var raw struct {
-		Name     string   `yaml:"name"`
-		Kind     string   `yaml:"kind"`
-		Tools    []string `yaml:"tools"`
-		Thinking string   `yaml:"thinking"`
+		Name        string   `yaml:"name"`
+		Kind        string   `yaml:"kind"`
+		Tools       []string `yaml:"tools"`
+		Thinking    string   `yaml:"thinking"`
+		Overridable bool     `yaml:"overridable"`
 	}
 	if err := decodeMapping(node, &raw); err != nil {
 		return fmt.Errorf("site: %w", err)
 	}
 	s.Name, s.Kind, s.Tools, s.Thinking = raw.Name, raw.Kind, raw.Tools, raw.Thinking
+	s.Overridable = raw.Overridable
 	if s.Kind == "" {
 		s.Kind = kindOneShot
 	}
@@ -215,10 +221,13 @@ type taskDef struct {
 	NoPayload bool      `yaml:"no_payload"`
 	// LatencyScalesWithInput says the task takes longer the larger its input,
 	// so certified latency over fixed fixtures cannot set its time limit.
-	LatencyScalesWithInput bool               `yaml:"latency_scales_with_input"`
-	Decision               bool               `yaml:"decision"`
-	CompanyContext         *companyContextDef `yaml:"company_context"`
-	CostUnit               string             `yaml:"cost_unit"`
+	LatencyScalesWithInput bool `yaml:"latency_scales_with_input"`
+	Decision               bool `yaml:"decision"`
+	// DecisionTier is the decision tier a decision task starts on: default
+	// unless it names premium. An operator may move it under task_decisions.
+	DecisionTier   string             `yaml:"decision_tier"`
+	CompanyContext *companyContextDef `yaml:"company_context"`
+	CostUnit       string             `yaml:"cost_unit"`
 	// SubjectRestriction is honour or none: whether the task refuses to read
 	// a contact under a restriction of processing. none names its reason.
 	SubjectRestriction       string `yaml:"subject_restriction"`

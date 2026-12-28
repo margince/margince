@@ -9,7 +9,10 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/worklistsnap"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
+	tagsapi "github.com/margince/margince/backend/internal/contracts/tags"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/collections"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -39,21 +42,21 @@ func keysetPage[T any](t *testing.T, rows []T, position func(T) (string, error),
 
 type keysetApprovals struct {
 	t    *testing.T
-	rows []crmcontracts.Approval
+	rows []commonapi.Approval
 }
 
-func (k keysetApprovals) ApprovalsAfter(_ context.Context, query ApprovalQuery, after string) ([]Positioned[crmcontracts.Approval], bool, error) {
+func (k keysetApprovals) ApprovalsAfter(_ context.Context, query ApprovalQuery, after string) ([]Positioned[commonapi.Approval], bool, error) {
 	page, more := keysetPage(k.t, k.rows, approvals.PositionAfter, after, query.Limit)
 	return page, more, nil
 }
 
 type keysetDealSuggestions struct {
 	t    *testing.T
-	rows []crmcontracts.DealSuggestion
+	rows []dealsapi.DealSuggestion
 }
 
 func (k keysetDealSuggestions) SuggestionsAfter(_ context.Context, _ *storekit.OwnerSet, after string, limit int) (
-	[]Positioned[crmcontracts.DealSuggestion], bool, error,
+	[]Positioned[dealsapi.DealSuggestion], bool, error,
 ) {
 	page, more := keysetPage(k.t, k.rows, dealSuggestionPosition, after, limit)
 	return page, more, nil
@@ -61,32 +64,32 @@ func (k keysetDealSuggestions) SuggestionsAfter(_ context.Context, _ *storekit.O
 
 type keysetTagSuggestions struct {
 	t    *testing.T
-	rows []crmcontracts.TagSuggestion
+	rows []tagsapi.TagSuggestion
 }
 
 func (k keysetTagSuggestions) TagSuggestionsAfter(_ context.Context, after string, limit int) (
-	[]Positioned[crmcontracts.TagSuggestion], bool, error,
+	[]Positioned[tagsapi.TagSuggestion], bool, error,
 ) {
 	page, more := keysetPage(k.t, k.rows, tagSuggestionPosition, after, limit)
 	return page, more, nil
 }
 
-func dealSuggestionPosition(row crmcontracts.DealSuggestion) (string, error) {
+func dealSuggestionPosition(row dealsapi.DealSuggestion) (string, error) {
 	return deals.SuggestionPositionAfter(row.CreatedAt, ids.UUID(row.Id))
 }
 
-func tagSuggestionPosition(row crmcontracts.TagSuggestion) (string, error) {
+func tagSuggestionPosition(row tagsapi.TagSuggestion) (string, error) {
 	return collections.TagSuggestionPositionAfter(row.CreatedAt, ids.UUID(row.Id))
 }
 
 // newestFirstSuggestions is count deal and count tag suggestions, each kind
 // newest first, as their stores list them.
-func newestFirstSuggestions(count int) ([]crmcontracts.DealSuggestion, []crmcontracts.TagSuggestion) {
+func newestFirstSuggestions(count int) ([]dealsapi.DealSuggestion, []tagsapi.TagSuggestion) {
 	dealRows := suggestionRows(count)
-	tagRows := make([]crmcontracts.TagSuggestion, count)
+	tagRows := make([]tagsapi.TagSuggestion, count)
 	for i := range count {
 		dealRows[i].CreatedAt = readInstant.Add(-time.Duration(i) * time.Minute)
-		tagRows[i] = tagSuggestionRow(crmcontracts.TagSuggestionEntityTypeContact)
+		tagRows[i] = tagSuggestionRow(tagsapi.TagSuggestionEntityTypeContact)
 		tagRows[i].CreatedAt = dealRows[i].CreatedAt
 	}
 	return dealRows, tagRows
@@ -114,10 +117,10 @@ func TestTheSuggestionTailReachesEverySuggestionPastTheLane(t *testing.T) {
 		t.Fatalf("the deal suggestion tail starts at %q, want after the lane's last deal suggestion", got)
 	}
 
-	day := crmcontracts.Attention{AsOf: rankInstant}
+	day := briefapi.Attention{AsOf: rankInstant}
 	reading := svc.readingBacklog(pageReader(), day,
 		besideDay{until: rankInstant.Add(time.Hour), zone: time.UTC, resumeAt: count.resumeAt}, false)
-	bounded := map[crmcontracts.WorklistItemSource]bool{sourceDealSuggestion: true, sourceTagSuggestion: true}
+	bounded := map[briefapi.WorklistItemSource]bool{sourceDealSuggestion: true, sourceTagSuggestion: true}
 	page := tailPage{scope: scopeAll, day: day, bounded: bounded, first: true}
 	rest := reading.startTail(page)
 	served := map[worklistsnap.Row]int{}
@@ -131,7 +134,7 @@ func TestTheSuggestionTailReachesEverySuggestionPastTheLane(t *testing.T) {
 			t.Fatal("the suggestion tail did not end")
 		}
 		var rows []ranked
-		var failed []crmcontracts.WorklistSourceUnavailable
+		var failed []briefapi.WorklistSourceUnavailable
 		rows, rest, failed = reading.backlogTail(pageReader(), page, 5, rest, above)
 		if len(failed) > 0 {
 			t.Fatalf("the tail named failed sources %v", failed)
@@ -154,9 +157,9 @@ func TestTheSuggestionTailReachesEverySuggestionPastTheLane(t *testing.T) {
 // With its tail bound, a cut suggestion lane states the store's exact count:
 // scrolling reaches every suggestion it counts.
 func TestAContinuedSuggestionLaneStatesTheStoresTotal(t *testing.T) {
-	for _, source := range []crmcontracts.AttentionItemSource{sourceDealSuggestion, sourceTagSuggestion} {
+	for _, source := range []briefapi.AttentionItemSource{sourceDealSuggestion, sourceTagSuggestion} {
 		t.Run(string(source), func(t *testing.T) {
-			day := crmcontracts.Attention{AsOf: rankInstant, NeedsYou: suggestionItems(batchScanDepth, source)}
+			day := briefapi.Attention{AsOf: rankInstant, NeedsYou: suggestionItems(batchScanDepth, source)}
 			day.Counts.ApprovalsOpen = new(0)
 			open := batchScanDepth + 30
 			svc := (&Service{}).WithDealSuggestionBacklog(keysetDealSuggestions{t: t}).
@@ -235,7 +238,7 @@ func TestTheDecisionsWalkReachesEverySuggestionItsTotalNames(t *testing.T) {
 
 type unreadSuggestions struct{ t *testing.T }
 
-func (s unreadSuggestions) SuggestionsAfter(context.Context, *storekit.OwnerSet, string, int) ([]Positioned[crmcontracts.DealSuggestion], bool, error) {
+func (s unreadSuggestions) SuggestionsAfter(context.Context, *storekit.OwnerSet, string, int) ([]Positioned[dealsapi.DealSuggestion], bool, error) {
 	s.t.Error("suggestions behind the approval frontier must not be read")
 	return nil, false, nil
 }
@@ -246,7 +249,7 @@ func TestTheTailDefersSuggestionsUntilTheApprovalFrontierReachesThem(t *testing.
 		WithApprovalBacklog(keysetApprovals{t, staged}).WithDealSuggestionBacklog(unreadSuggestions{t})
 	svc.view = viewDecisions
 	from := &backlogCursor{At: map[string]string{"approval": "", sourceDealSuggestion: ""}, Window: tailWindow{AsOf: rankInstant, Until: rankInstant.Add(time.Hour), Zone: "UTC"}}
-	rows, rest, failed := svc.backlogTail(pageReader(), tailPage{scope: scopeAll, day: crmcontracts.Attention{AsOf: rankInstant}}, 25, from, nil)
+	rows, rest, failed := svc.backlogTail(pageReader(), tailPage{scope: scopeAll, day: briefapi.Attention{AsOf: rankInstant}}, 25, from, nil)
 	if len(rows) != 25 || rest == nil || len(failed) != 0 {
 		t.Fatalf("read %d approvals, rest %v, failures %v", len(rows), rest, failed)
 	}

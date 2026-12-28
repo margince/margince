@@ -11,7 +11,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/company360"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -124,11 +125,11 @@ func TestAFailedReadThatNeverSettledIsReadAgain(t *testing.T) {
 // The merged list: the rules first, the model's after, one row per
 // fingerprint, the cap reported.
 func TestTheMergeKeepsOneRowPerSituationAndReportsTheCap(t *testing.T) {
-	suggestion := func(fp string) crmcontracts.Company360Suggestion {
-		return crmcontracts.Company360Suggestion{Fingerprint: fp}
+	suggestion := func(fp string) companiesapi.Company360Suggestion {
+		return companiesapi.Company360Suggestion{Fingerprint: fp}
 	}
-	rules := []crmcontracts.Company360Suggestion{suggestion("a"), suggestion("b")}
-	read := []crmcontracts.Company360Suggestion{suggestion("b"), suggestion("c"), suggestion("d"), suggestion("e"), suggestion("f")}
+	rules := []companiesapi.Company360Suggestion{suggestion("a"), suggestion("b")}
+	read := []companiesapi.Company360Suggestion{suggestion("b"), suggestion("c"), suggestion("d"), suggestion("e"), suggestion("f")}
 
 	merged, dropped := applyCap(merge(rules, read))
 	if len(merged) != maxAdvice || dropped != 1 {
@@ -170,19 +171,19 @@ func activityID(last byte) openapi_types.UUID {
 	return openapi_types.UUID(raw)
 }
 
-func citing(list ...openapi_types.UUID) crmcontracts.Company360Suggestion {
+func citing(list ...openapi_types.UUID) companiesapi.Company360Suggestion {
 	return citingAs("fp", list...)
 }
 
-func citingAs(fingerprint string, list ...openapi_types.UUID) crmcontracts.Company360Suggestion {
-	evidence := make([]crmcontracts.CompanyBriefEvidence, 0, len(list))
+func citingAs(fingerprint string, list ...openapi_types.UUID) companiesapi.Company360Suggestion {
+	evidence := make([]commonapi.CompanyBriefEvidence, 0, len(list))
 	for _, id := range list {
-		evidence = append(evidence, crmcontracts.CompanyBriefEvidence{
-			EntityType: crmcontracts.CompanyBriefEvidenceEntityTypeActivity,
+		evidence = append(evidence, commonapi.CompanyBriefEvidence{
+			EntityType: commonapi.CompanyBriefEvidenceEntityTypeActivity,
 			EntityId:   id,
 		})
 	}
-	return crmcontracts.Company360Suggestion{Fingerprint: fingerprint, Evidence: evidence}
+	return companiesapi.Company360Suggestion{Fingerprint: fingerprint, Evidence: evidence}
 }
 
 func standingSet(list ...openapi_types.UUID) map[ids.UUID]bool {
@@ -195,14 +196,14 @@ func standingSet(list ...openapi_types.UUID) map[ids.UUID]bool {
 
 func TestAFindingWhoseOnlyCitedRecordIsGoneIsRetracted(t *testing.T) {
 	gone := activityID(1)
-	if kept := keepCited([]crmcontracts.Company360Suggestion{citing(gone)}, standingSet()); len(kept) != 0 {
+	if kept := keepCited([]companiesapi.Company360Suggestion{citing(gone)}, standingSet()); len(kept) != 0 {
 		t.Errorf("kept %d findings; want the archived one retracted", len(kept))
 	}
 }
 
 func TestAFindingWithOneStandingRecordAmongArchivedOnesStays(t *testing.T) {
 	gone, live := activityID(1), activityID(2)
-	kept := keepCited([]crmcontracts.Company360Suggestion{citing(gone, live)}, standingSet(live))
+	kept := keepCited([]companiesapi.Company360Suggestion{citing(gone, live)}, standingSet(live))
 	if len(kept) != 1 {
 		t.Errorf("kept %d findings; want the one with evidence left standing", len(kept))
 	}
@@ -211,8 +212,8 @@ func TestAFindingWithOneStandingRecordAmongArchivedOnesStays(t *testing.T) {
 // A rule that fires on the account's shape rather than on one record has no
 // citation to lose, so nothing about an archived email retracts it.
 func TestAFindingCitingNoActivityIsNeverRetracted(t *testing.T) {
-	shapeRule := crmcontracts.Company360Suggestion{Fingerprint: "no_next_step"}
-	if kept := keepCited([]crmcontracts.Company360Suggestion{shapeRule}, standingSet()); len(kept) != 1 {
+	shapeRule := companiesapi.Company360Suggestion{Fingerprint: "no_next_step"}
+	if kept := keepCited([]companiesapi.Company360Suggestion{shapeRule}, standingSet()); len(kept) != 1 {
 		t.Errorf("kept %d findings; want a rule with no citation untouched", len(kept))
 	}
 }
@@ -223,10 +224,10 @@ func TestAFindingCitingNoActivityIsNeverRetracted(t *testing.T) {
 func TestAFindingWhoseDraftAnchorIsGoneIsRetracted(t *testing.T) {
 	gone, live := activityID(1), activityID(2)
 	finding := citing(live)
-	finding.Action = company360.NewSuggestionAction(crmcontracts.Company360SuggestionActionKindDraftReply)
+	finding.Action = company360.NewSuggestionAction(companiesapi.Company360SuggestionActionKindDraftReply)
 	finding.Action.ActivityId = &gone
 
-	if kept := keepCited([]crmcontracts.Company360Suggestion{finding}, standingSet(live)); len(kept) != 0 {
+	if kept := keepCited([]companiesapi.Company360Suggestion{finding}, standingSet(live)); len(kept) != 0 {
 		t.Errorf("kept %d findings; want the one whose draft anchor is gone retracted", len(kept))
 	}
 }
@@ -234,7 +235,7 @@ func TestAFindingWhoseDraftAnchorIsGoneIsRetracted(t *testing.T) {
 // Nothing gone means nothing retracted — the ordinary read is untouched.
 func TestNothingIsRetractedWhenEveryCitedRecordStands(t *testing.T) {
 	first, second := activityID(1), activityID(2)
-	findings := []crmcontracts.Company360Suggestion{citing(first), citing(second)}
+	findings := []companiesapi.Company360Suggestion{citing(first), citing(second)}
 	if kept := keepCited(findings, standingSet(first, second)); len(kept) != 2 {
 		t.Errorf("kept %d findings; want both", len(kept))
 	}
@@ -244,7 +245,7 @@ func TestNothingIsRetractedWhenEveryCitedRecordStands(t *testing.T) {
 // against a live one and the reported drop count stays the cap's own.
 func TestARetractedFindingDoesNotHoldASlotAgainstALiveOne(t *testing.T) {
 	gone := activityID(99)
-	merged := make([]crmcontracts.Company360Suggestion, 0, maxAdvice+1)
+	merged := make([]companiesapi.Company360Suggestion, 0, maxAdvice+1)
 	merged = append(merged, citing(gone))
 	live := make([]openapi_types.UUID, 0, maxAdvice)
 	for i := range maxAdvice {
@@ -271,10 +272,10 @@ func TestARetractedFindingDoesNotHoldASlotAgainstALiveOne(t *testing.T) {
 func TestTheCitationCensusReachesTheActionAnchorAndDedupes(t *testing.T) {
 	anchor, shared := activityID(1), activityID(2)
 	withAnchor := citing(shared)
-	withAnchor.Action = company360.NewSuggestionAction(crmcontracts.Company360SuggestionActionKindDraftReply)
+	withAnchor.Action = company360.NewSuggestionAction(companiesapi.Company360SuggestionActionKindDraftReply)
 	withAnchor.Action.ActivityId = &anchor
 
-	cited := citedActivities([]crmcontracts.Company360Suggestion{withAnchor, citing(shared)})
+	cited := citedActivities([]companiesapi.Company360Suggestion{withAnchor, citing(shared)})
 	if len(cited) != 2 {
 		t.Fatalf("cited = %v; want the anchor and the shared record, each once", cited)
 	}

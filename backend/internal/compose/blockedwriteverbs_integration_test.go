@@ -15,7 +15,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/momentaction"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -50,7 +51,7 @@ func TestTheWorklistOffersAMailMoveOnlyToASeatThatMayWrite(t *testing.T) {
 			t.Fatalf("%s: the quiet contact is missing: %+v", name, page.OptionalRelationships)
 		}
 		move := (*page.OptionalRelationships)[0].Move
-		if move == nil || move.Action != crmcontracts.WorklistMoveActionDraftEmail {
+		if move == nil || move.Action != commonapi.WorklistMoveActionDraftEmail {
 			t.Fatalf("%s: the quiet contact offers no mail move: %+v", name, move)
 		}
 		if !sameReason(move.BlockedReason, reader.want) {
@@ -92,11 +93,11 @@ func TestTheCompanyPageOffersADraftReplyOnlyToASeatThatMayWrite(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: reading the account scan: %v", name, err)
 		}
-		for surface, rows := range map[string][]crmcontracts.Company360Suggestion{
+		for surface, rows := range map[string][]companiesapi.Company360Suggestion{
 			"company page": derefRows(page.Suggestions), "account scan": scanned.Findings,
 		} {
 			action := noReplyAction(t, rows).Action
-			if action.Kind != crmcontracts.Company360SuggestionActionKindDraftReply {
+			if action.Kind != companiesapi.Company360SuggestionActionKindDraftReply {
 				t.Fatalf("%s, %s: the unanswered quotation offers %q, want draft_reply", name, surface, action.Kind)
 			}
 			if !sameReason(action.BlockedReason, reader.want) {
@@ -139,18 +140,18 @@ func TestTheDealCardOffersItsTaskOnlyToASeatThatMayWrite(t *testing.T) {
 }
 
 // noReplyAction is the suggestion the unanswered message raised.
-func noReplyAction(t *testing.T, rows []crmcontracts.Company360Suggestion) crmcontracts.Company360Suggestion {
+func noReplyAction(t *testing.T, rows []companiesapi.Company360Suggestion) companiesapi.Company360Suggestion {
 	t.Helper()
 	for _, suggestion := range rows {
-		if suggestion.Kind == crmcontracts.Company360SuggestionKindNoReply && suggestion.Action != nil {
+		if suggestion.Kind == companiesapi.Company360SuggestionKindNoReply && suggestion.Action != nil {
 			return suggestion
 		}
 	}
 	t.Fatalf("the unanswered quotation raised no suggestion with an action: %+v", rows)
-	return crmcontracts.Company360Suggestion{}
+	return companiesapi.Company360Suggestion{}
 }
 
-func derefRows(rows *[]crmcontracts.Company360Suggestion) []crmcontracts.Company360Suggestion {
+func derefRows(rows *[]companiesapi.Company360Suggestion) []companiesapi.Company360Suggestion {
 	if rows == nil {
 		return nil
 	}

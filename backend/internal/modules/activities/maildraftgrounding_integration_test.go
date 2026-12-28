@@ -15,7 +15,7 @@ import (
 	"slices"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -40,7 +40,7 @@ func (e *sendEnv) asArchiver() context.Context {
 // and from one conversation, and answers the draft and the conversation.
 func groundedDraft(t *testing.T, e *sendEnv, store *Store, extra ...MailDraftAnchor) (MailDraft, MailDraftAnchor) {
 	t.Helper()
-	anchor := MailDraftAnchor{Type: crmcontracts.MailDraftAnchorTypeContact, ID: e.seedContact(t, "Buyer")}
+	anchor := MailDraftAnchor{Type: activitiesapi.MailDraftAnchorTypeContact, ID: e.seedContact(t, "Buyer")}
 	conversation := replyAnchor(e.seedAnchor(t, "", ""))
 	grounding := append([]MailDraftAnchor{anchor, conversation}, extra...)
 	saved, err := store.SaveAgentMailDraft(e.asAgentFor(t, principal.RowScopeAll), anchor, agentDraft("From what they said"), grounding)
@@ -89,7 +89,7 @@ func TestAnAgentsDraftRestingOnARecordItsReaderHoldsNoGrantForIsDiscardedOnRead(
 	t.Parallel()
 	e := setupSend(t)
 	store := draftStore(e)
-	project := MailDraftAnchor{Type: crmcontracts.MailDraftAnchorTypeProject, ID: e.seedProject(t, "ERP")}
+	project := MailDraftAnchor{Type: activitiesapi.MailDraftAnchorTypeProject, ID: e.seedProject(t, "ERP")}
 	saved, _ := groundedDraft(t, e, store, project)
 
 	// The rep's role holds no project grant, so the project the words drew on
@@ -129,8 +129,8 @@ func TestTheHumansEditKeepsWhatTheAgentsDraftWasWrittenFrom(t *testing.T) {
 func TestARouteSaveKeepsAnAgentsGroundingAndHonoursTheVersion(t *testing.T) {
 	t.Parallel()
 	e := setupSend(t)
-	anchor := MailDraftAnchor{Type: crmcontracts.MailDraftAnchorTypeContact, ID: e.seedContact(t, "Buyer")}
-	ground := MailDraftAnchor{Type: crmcontracts.MailDraftAnchorTypeContact, ID: e.seedContact(t, "Ground")}
+	anchor := MailDraftAnchor{Type: activitiesapi.MailDraftAnchorTypeContact, ID: e.seedContact(t, "Buyer")}
+	ground := MailDraftAnchor{Type: activitiesapi.MailDraftAnchorTypeContact, ID: e.seedContact(t, "Ground")}
 	store := draftStore(e)
 	agent := e.asAgentFor(t, principal.RowScopeAll)
 	saved, err := store.SaveAgentMailDraft(agent, anchor, agentDraft("From what they said"), []MailDraftAnchor{ground})

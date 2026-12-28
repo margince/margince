@@ -74,7 +74,7 @@ func TestNotificationPreferenceIsWrittenInTheWriteShapeAndOnlyWhenItMoves(t *tes
 	// OFF and not email: the immediate word is the approval class's alone, and
 	// what this case is about is the write shape rather than which transport a
 	// class admits.
-	if _, err := e.store.SaveNotificationPreference(seat, classLeadSLA, DeliveryOff); err != nil {
+	if _, err := e.store.SaveNotificationPreference(seat, ClassLeadSLA, DeliveryOff); err != nil {
 		t.Fatalf("saving a choice: %v", err)
 	}
 
@@ -95,8 +95,8 @@ func TestNotificationPreferenceIsWrittenInTheWriteShapeAndOnlyWhenItMoves(t *tes
 	if err := json.Unmarshal(raw, &payload); err != nil {
 		t.Fatalf("decoding the announcement: %v", err)
 	}
-	if class := string(payload["class"]); class != `"`+classLeadSLA+`"` {
-		t.Fatalf("the announcement names class %s, want %q", class, classLeadSLA)
+	if class := string(payload["class"]); class != `"`+ClassLeadSLA+`"` {
+		t.Fatalf("the announcement names class %s, want %q", class, ClassLeadSLA)
 	}
 	if _, told := payload["delivery"]; told {
 		t.Fatalf("the announcement carries the choice itself: %s", raw)
@@ -104,7 +104,7 @@ func TestNotificationPreferenceIsWrittenInTheWriteShapeAndOnlyWhenItMoves(t *tes
 
 	// The same choice saved again is not a change. A settings screen that saves
 	// on every render would otherwise fill the ledger with changes nobody made.
-	if _, err := e.store.SaveNotificationPreference(seat, classLeadSLA, DeliveryOff); err != nil {
+	if _, err := e.store.SaveNotificationPreference(seat, ClassLeadSLA, DeliveryOff); err != nil {
 		t.Fatalf("saving the same choice again: %v", err)
 	}
 	if audits, announcements = preferenceWrites(t, e); audits != 1 || announcements != 1 {
@@ -112,7 +112,7 @@ func TestNotificationPreferenceIsWrittenInTheWriteShapeAndOnlyWhenItMoves(t *tes
 	}
 
 	// A different choice IS a change, and the ledger says what it changed from.
-	if _, err := e.store.SaveNotificationPreference(seat, classLeadSLA, DeliveryDigest); err != nil {
+	if _, err := e.store.SaveNotificationPreference(seat, ClassLeadSLA, DeliveryDigest); err != nil {
 		t.Fatalf("changing the choice: %v", err)
 	}
 	var before, after string
@@ -120,7 +120,7 @@ func TestNotificationPreferenceIsWrittenInTheWriteShapeAndOnlyWhenItMoves(t *tes
 		`SELECT before->>$2, after->>$2 FROM audit_log
 		  WHERE entity_type = 'user' AND entity_id = $1 AND action = 'update'
 		  ORDER BY occurred_at DESC, id DESC LIMIT 1`,
-		e.recipient, classLeadSLA).Scan(&before, &after); err != nil {
+		e.recipient, ClassLeadSLA).Scan(&before, &after); err != nil {
 		t.Fatalf("reading the ledger entry: %v", err)
 	}
 	if before != DeliveryOff || after != DeliveryDigest {

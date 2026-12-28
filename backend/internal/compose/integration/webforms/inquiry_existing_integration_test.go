@@ -14,7 +14,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	webformsapi "github.com/margince/margince/backend/internal/contracts/webforms"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
@@ -23,14 +24,14 @@ func TestSelectedExistingInquiriesHaveIndependentResultsAndDoNotEnableAPausedPol
 	t.Parallel()
 	e := setupFormsApp(t)
 	form := createForm(t, e, integration.AnyMap{"name": "Inquiries", "sender": "browser", "allowed_origins": []string{siteOrigin}})
-	var notes []crmcontracts.Activity
+	var notes []commonapi.Activity
 	for _, email := range []string{"selected-a@visitor.example", "selected-b@visitor.example"} {
 		answer := browserPost(t, e, form.FormKey, url.Values{"email": {email}, "message": {"Please call"}}, siteOrigin)
 		if answer.Status != http.StatusAccepted {
 			t.Fatalf("submission: %d %s", answer.Status, answer.Body)
 		}
 		event := inquiryEvent(t, e, email, "activity.captured")
-		var note crmcontracts.Activity
+		var note commonapi.Activity
 		if status := e.Call(t, "GET", "/v1/activities/"+event.Entity.ID.String(), nil, nil, &note); status != http.StatusOK || note.Version == nil {
 			t.Fatalf("accepted source: %d %+v", status, note)
 		}
@@ -40,7 +41,7 @@ func TestSelectedExistingInquiriesHaveIndependentResultsAndDoNotEnableAPausedPol
 	if answer := browserPost(t, e, other.FormKey, url.Values{"email": {"other-form@visitor.example"}, "message": {"Separate form"}}, siteOrigin); answer.Status != http.StatusAccepted {
 		t.Fatalf("other form submission: %d", answer.Status)
 	}
-	var listed crmcontracts.ActivityListResponse
+	var listed commonapi.ActivityListResponse
 	if status := e.Call(t, "GET", "/v1/activities?website_form_id="+form.ID, nil, nil, &listed); status != http.StatusOK {
 		t.Fatalf("accepted inquiry list: %d", status)
 	}
@@ -63,7 +64,7 @@ func TestSelectedExistingInquiriesHaveIndependentResultsAndDoNotEnableAPausedPol
 		t.Fatal("coordinator fixture is missing")
 	}
 	config["mode"], config["routing"] = "one_colleague", integration.AnyMap{"owners": []string{coordinator}}
-	var saved crmcontracts.WebsiteInquiryHandling
+	var saved webformsapi.WebsiteInquiryHandling
 	if status := e.Call(t, "PUT", "/v1/web-forms/"+form.ID+"/handling", settings, map[string]string{"If-Match": strconv.FormatInt(form.Version, 10)}, &saved); status != http.StatusOK {
 		t.Fatalf("save paused handling: %d", status)
 	}
@@ -74,21 +75,21 @@ func TestSelectedExistingInquiriesHaveIndependentResultsAndDoNotEnableAPausedPol
 	}
 	body := integration.AnyMap{"automation_id": saved.Automation.Id, "automation_version": saved.Automation.Version, "selected": selected}
 	path := "/v1/web-forms/" + form.ID + "/handling/existing"
-	var result crmcontracts.WebsiteInquiryHandlingResults
+	var result webformsapi.WebsiteInquiryHandlingResults
 	if status := e.Call(t, "POST", path, body, nil, &result); status != http.StatusOK {
 		t.Fatalf("handle selection: %d", status)
 	}
-	if len(result.Items) != 3 || result.Items[0].Status != crmcontracts.WebsiteInquiryHandlingItemStatusTaskCreated || result.Items[1].Status != crmcontracts.WebsiteInquiryHandlingItemStatusChanged || result.Items[2].Status != crmcontracts.WebsiteInquiryHandlingItemStatusUnavailable {
+	if len(result.Items) != 3 || result.Items[0].Status != webformsapi.WebsiteInquiryHandlingItemStatusTaskCreated || result.Items[1].Status != webformsapi.WebsiteInquiryHandlingItemStatusChanged || result.Items[2].Status != webformsapi.WebsiteInquiryHandlingItemStatusUnavailable {
 		t.Fatalf("independent results: %+v", result)
 	}
 	if result.Items[0].TaskId == nil || result.Items[0].RunId == nil || result.Items[0].Version == nil || *result.Items[0].Version <= *notes[0].Version {
 		t.Fatalf("created task has no durable references: %+v", result.Items[0])
 	}
-	var current crmcontracts.Automation
+	var current commonapi.Automation
 	if status := e.Call(t, "GET", "/v1/automations/"+saved.Automation.Id.String(), nil, nil, &current); status != http.StatusOK || current.Status != "paused" {
 		t.Fatalf("explicit selection enabled future handling: %d %+v", status, current)
 	}
-	result = crmcontracts.WebsiteInquiryHandlingResults{}
+	result = webformsapi.WebsiteInquiryHandlingResults{}
 	if status := e.Call(t, "POST", path, body, nil, &result); status != http.StatusOK {
 		t.Fatalf("replay selection: %d", status)
 	}

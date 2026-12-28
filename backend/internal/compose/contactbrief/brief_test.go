@@ -15,7 +15,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 	"github.com/margince/margince/backend/internal/shared/schema"
@@ -225,7 +225,7 @@ func TestWriteFallsBackRatherThanFailing(t *testing.T) {
 			if laneFailed != (tc.lane != nil) {
 				t.Errorf("laneFailed = %v; only a configured lane that failed may keep its floor out of the cache", laneFailed)
 			}
-			if by != crmcontracts.WrittenByDeterministic {
+			if by != commonapi.WrittenByDeterministic {
 				t.Errorf("generated_by = %q, want the floor named honestly", by)
 			}
 			if len(written) == 0 {
@@ -250,7 +250,7 @@ func TestWriteKeepsWhatItGroundsAndNamesTheModel(t *testing.T) {
 	if laneFailed {
 		t.Fatal("a lane that answered was reported as failed")
 	}
-	if by != crmcontracts.WrittenByModel {
+	if by != commonapi.WrittenByModel {
 		t.Fatalf("generated_by = %q, want the model path", by)
 	}
 	if len(written) != 2 {

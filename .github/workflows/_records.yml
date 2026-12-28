@@ -57,7 +57,9 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
+          cache: false
+      - name: Restore the Go module cache
+        uses: ./.github/actions/go-module-cache
       - name: Restore the Go build cache
         uses: ./.github/actions/go-build-cache
         with:
@@ -159,7 +161,7 @@ jobs:
       # The App is installed on this repository only, with contents and pull
       # requests write. RECORDS_APP_CLIENT_ID and RECORDS_APP_PRIVATE_KEY hold it.
       - id: app-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           client-id: ${{ secrets.RECORDS_APP_CLIENT_ID }}
           private-key: ${{ secrets.RECORDS_APP_PRIVATE_KEY }}

@@ -279,7 +279,13 @@ export function LeadOriginsCard() {
   const [adding, setAdding] = useState(false);
   const [renaming, setRenaming] = useState<LeadOrigin | null>(null);
   const [removing, setRemoving] = useState<LeadOrigin | null>(null);
-  const removal = useRemovalFocus();
+  const {
+    titleId,
+    addVerb,
+    returnFocusTo,
+    opened: removalOpened,
+    landed: removalLanded,
+  } = useRemovalFocus();
   const failure = update.isError ? update : undefined;
   const toast = useToast();
   const refusalId = useId();
@@ -308,20 +314,20 @@ export function LeadOriginsCard() {
       setRenaming(origin);
     },
     onRemove: (origin) => {
-      removal.opened();
+      removalOpened();
       setRemoving(origin);
     },
   });
   return (
     <Panel
       title={
-        <span id={removal.titleId} tabIndex={-1}>
+        <span id={titleId} tabIndex={-1}>
           {t("leadOrigins.title")}
         </span>
       }
       titleAction={
         canCreate && (
-          <Button ref={removal.addVerb} onClick={() => setAdding(true)}>
+          <Button ref={addVerb} onClick={() => setAdding(true)}>
             {t("leadOrigins.addOpen")}
           </Button>
         )
@@ -389,7 +395,7 @@ export function LeadOriginsCard() {
           remove.reset();
           setRemoving(null);
         }}
-        returnFocusTo={removal.returnFocusTo}
+        returnFocusTo={returnFocusTo}
         title={t("leadOrigins.removeTitle")}
         confirmLabel={t("leadSources.remove")}
         confirmVariant="danger"
@@ -399,7 +405,7 @@ export function LeadOriginsCard() {
           if (removing) {
             remove.mutate(removing.id, {
               onSuccess: () => {
-                removal.landed();
+                removalLanded();
                 setRemoving(null);
               },
             });

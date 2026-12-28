@@ -90,11 +90,11 @@ describe("why a deal has its win chance", () => {
         effect_sample: 31,
       }),
     ).toBe(
-      "Typed at 60% on the stage Proposal. 40 deals from here have closed, 45% won. Combining the stage setting and those results gives 50%. No reply for 12 days lowers it (learned from 31 closed deals). The win chance is 41%.",
+      "The default for the stage Proposal is 60%. 40 deals from here have closed, 45% won. Those results adjust the estimate to 50%. No reply for 12 days lowers it (learned from 31 closed deals). The win chance is 41%.",
     );
   });
 
-  it("says the halving stands in while too few closed deals show the effect", () => {
+  it("explains the reduction in plain language", () => {
     expect(
       reasonOf(25, {
         ...base,
@@ -103,12 +103,12 @@ describe("why a deal has its win chance", () => {
         effect_learned: false,
         effect_sample: 3,
       }),
-    ).toContain("No reply for 12 days halves it, because too few closed deals");
+    ).toContain("No reply for 12 days lowered it to 25%.");
   });
 
   it("says when learning from closed deals is switched off", () => {
     expect(reasonOf(60, { ...base, in_use: 60, self_correcting: false })).toBe(
-      "Typed at 60% on the stage Proposal. Learning from closed deals is switched off. The win chance is 60%.",
+      "The default for the stage Proposal is 60%. Learning from closed deals is switched off.",
     );
   });
 });

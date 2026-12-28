@@ -20,6 +20,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/mailcapture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -67,6 +69,8 @@ func invitedColleague(t *testing.T, e *integration.Env, address string) (*identi
 		t.Fatal(err)
 	}
 	identity.NewHandlers(users).WithInstallationDescribed(installationDescribed(company))
+	// Redeeming the link asks the issuer's stored grants again.
+	testworkspace.GrantSystemRole(e.Admin(), t, e.Pool, e.AdminUser, "admin")
 	seat, token, err := users.InviteUser(e.Admin(), recoveryAdminIdentity(e), identity.InviteUserInput{
 		Email: address, DisplayName: "Invited colleague", Role: "rep",
 	})
@@ -507,7 +511,7 @@ func TestACaptureWaitsForAnAliasClaimOfItsSender(t *testing.T) {
 	captured, done := make(chan ids.UUID, 1), make(chan struct{})
 	go func() {
 		defer close(done)
-		ref, err := newCaptureSink(e.Pool, CaptureConfig{}).Upsert(mailboxOwnerCtx(e, e.Rep1), connector.NormalizedRecord{
+		ref, err := newCaptureSink(e.Pool, CaptureConfig{}).Upsert(mailcapture.MailboxOwnerCtx(e.Rep1), connector.NormalizedRecord{
 			EntityType: "activity",
 			NaturalKey: connector.NaturalKey{SourceSystem: connector.EmailSourceSystem, SourceID: "alias-race-1"},
 			Counterparty: connector.Counterparty{

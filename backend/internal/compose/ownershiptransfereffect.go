@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	bulkapi "github.com/margince/margince/backend/internal/contracts/bulk"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -32,8 +32,8 @@ var errTransferOwnerMoved = &contacts.OwnerAskRefusal{
 // the bulk change's, so a handed-over record is written as a reassignment is.
 func (t ownershipTransfers) transferTargets() map[string]bulkTarget {
 	return map[string]bulkTarget{
-		string(crmcontracts.BulkRecordTypeContact): contactBulkTarget{store: t.contacts},
-		string(crmcontracts.BulkRecordTypeCompany): companyBulkTarget{store: t.contacts},
+		string(bulkapi.BulkRecordTypeContact): contactBulkTarget{store: t.contacts},
+		string(bulkapi.BulkRecordTypeCompany): companyBulkTarget{store: t.contacts},
 	}
 }
 

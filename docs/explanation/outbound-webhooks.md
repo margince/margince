@@ -143,8 +143,8 @@ so nothing in it gets dropped:
   extensions.
 
 **The code that generates it.** `backend/tools/gen-payloads` runs `oapi-codegen` as a Go package
-(not its CLI) over this separate file, and writes `internal/contracts/publicevents_gen.go` (package
-`crmcontracts`). What it writes is generated Go `struct` types, plus two more parts that a normal
+(not its CLI) over this separate file, and writes `internal/contracts/events/publicevents_gen.go` (package
+`eventsapi`). What it writes is generated Go `struct` types, plus two more parts that a normal
 schema-to-`struct` tool does not have:
 
 - an `EventType()` and an `EntityType()` for every schema carrying `x-event-type`/`x-entity-type`,
@@ -599,7 +599,7 @@ but no buttons that change data.
 | The `cg:webhooks` consumer group | `internal/shared/kernel/events/catalog.go` |
 | The REST contract | `backend/api/crm.yaml` (`/webhook-subscriptions`) |
 | The public payload contract (§3) | `backend/api/public-events.yaml` |
-| The code that generates the payloads | `backend/tools/gen-payloads/` → `internal/contracts/publicevents_gen.go` |
+| The code that generates the payloads | `backend/tools/gen-payloads/` → `internal/contracts/events/publicevents_gen.go` |
 | The typed emit seam (compile-time payload↔event binding) | `internal/platform/database/storekit/storekit.go` (`EmitEvent`, `EmitEventForEntity`) |
 | The whole-catalog fitness gate (full cover, nothing left over, versions, delivery can resolve) | `backend/gates/publicevents_test.go` |
 | The Settings → Integrations UI (§9) | `frontend/src/features/settings/webhooks.tsx` |

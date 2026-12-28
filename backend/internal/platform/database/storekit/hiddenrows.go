@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/workforce"
 )
@@ -144,16 +144,16 @@ func readHidden(ctx context.Context, tx pgx.Tx, s HiddenSection, group string, a
 }
 
 // Wire is the contract shape of what was withheld: a count and who to ask.
-func (h HiddenRows) Wire() crmcontracts.HiddenRecords {
-	return crmcontracts.HiddenRecords{Count: h.Count, Holders: HoldersWire(h.Holders)}
+func (h HiddenRows) Wire() commonapi.HiddenRecords {
+	return commonapi.HiddenRecords{Count: h.Count, Holders: HoldersWire(h.Holders)}
 }
 
 // HoldersWire is the contract shape of who to ask: never nil, so a reader sees
 // an empty list and not a missing key.
-func HoldersWire(holders []HiddenHolder) []crmcontracts.HiddenRecordHolder {
-	out := make([]crmcontracts.HiddenRecordHolder, 0, len(holders))
+func HoldersWire(holders []HiddenHolder) []commonapi.HiddenRecordHolder {
+	out := make([]commonapi.HiddenRecordHolder, 0, len(holders))
 	for _, holder := range holders {
-		out = append(out, crmcontracts.HiddenRecordHolder{
+		out = append(out, commonapi.HiddenRecordHolder{
 			UserId:      openapi_types.UUID(holder.UserID),
 			DisplayName: holder.DisplayName,
 		})

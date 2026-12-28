@@ -8,14 +8,14 @@ package homeoutcome
 import (
 	"context"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // finish counts the attempts and reads the item back. A write has stored the
 // deal's new standing first, so the answer is the row the next read of Home shows.
-func (r *outcomeRun) finish(ctx context.Context) (crmcontracts.CallOutcomeResult, error) {
+func (r *outcomeRun) finish(ctx context.Context) (briefapi.CallOutcomeResult, error) {
 	taskID := r.in.taskID
 	if r.task != nil {
 		taskID = new(ids.UUID(r.task.Id))
@@ -30,7 +30,7 @@ func (r *outcomeRun) finish(ctx context.Context) (crmcontracts.CallOutcomeResult
 	if due := r.plan.task.due; due != nil {
 		r.result.NextAttemptAt, r.result.NextAttemptHasTime = &due.At, &due.HasTime
 	}
-	wrote := r.result.Status == crmcontracts.CallOutcomeResultStatusRecorded
+	wrote := r.result.Status == briefapi.CallOutcomeResultStatusRecorded
 	if err := r.o.readItem(ctx, r.user, &r.result, wrote); err != nil {
 		return r.result, err
 	}
@@ -39,9 +39,9 @@ func (r *outcomeRun) finish(ctx context.Context) (crmcontracts.CallOutcomeResult
 
 // readItem puts the item's row into the answer. A deal is read from its own
 // standing, which restands it first when the transaction changed something.
-func (o Service) readItem(ctx context.Context, user ids.UUID, res *crmcontracts.CallOutcomeResult, changed bool) error {
+func (o Service) readItem(ctx context.Context, user ids.UUID, res *briefapi.CallOutcomeResult, changed bool) error {
 	id := ids.UUID(res.Item.Id)
-	if res.Item.Kind == crmcontracts.CallOutcomeItemKindDeal {
+	if res.Item.Kind == briefapi.CallOutcomeItemKindDeal {
 		if changed {
 			if err := o.restand(ctx, id); err != nil {
 				return err

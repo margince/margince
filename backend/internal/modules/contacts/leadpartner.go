@@ -14,7 +14,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -43,7 +44,7 @@ func (e *PartnerLeadAcceptedError) MessageFault() (code, message string) {
 // setLeadPartner folds a new or cleared referring partner onto the patch. The
 // partner must be a live programme the caller can read, and the link is fixed
 // once the lead was accepted for it.
-func setLeadPartner(ctx context.Context, tx pgx.Tx, p *storekit.Patch, current crmcontracts.Lead, in UpdateLeadInput) error {
+func setLeadPartner(ctx context.Context, tx pgx.Tx, p *storekit.Patch, current commonapi.Lead, in UpdateLeadInput) error {
 	cleared := slices.Contains(in.Clear, leadPartnerField)
 	if in.PartnerCompanyID == nil && !cleared {
 		return nil
@@ -139,7 +140,7 @@ func (f LeadPartnerFilter) clauses(ctx context.Context, arg func(any) int) ([]st
 
 // withholdUnreadablePartners blanks the referring partner, and the acceptance
 // stamp for it, on every lead whose partner company the caller cannot open.
-func withholdUnreadablePartners(ctx context.Context, tx pgx.Tx, leads []crmcontracts.Lead) error {
+func withholdUnreadablePartners(ctx context.Context, tx pgx.Tx, leads []commonapi.Lead) error {
 	var partnerIDs []ids.UUID
 	for _, l := range leads {
 		if l.PartnerCompanyId != nil {
@@ -168,21 +169,21 @@ func withholdUnreadablePartners(ctx context.Context, tx pgx.Tx, leads []crmcontr
 // partner that referred it, and activates that partner when it is not yet. It
 // takes the partner update grant and write access to the lead and to the
 // partner company.
-func (s *Store) AcceptPartnerLead(ctx context.Context, id ids.LeadID) (crmcontracts.Lead, error) {
+func (s *Store) AcceptPartnerLead(ctx context.Context, id ids.LeadID) (commonapi.Lead, error) {
 	if err := auth.Require(ctx, partnerMaskObject, principal.ActionUpdate); err != nil {
-		return crmcontracts.Lead{}, err
+		return commonapi.Lead{}, err
 	}
 	if err := auth.Require(ctx, "lead", principal.ActionUpdate); err != nil {
-		return crmcontracts.Lead{}, err
+		return commonapi.Lead{}, err
 	}
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
-		return crmcontracts.Lead{}, err
+		return commonapi.Lead{}, err
 	}
 	by, err := storekit.CapturedBy(ctx)
 	if err != nil {
-		return crmcontracts.Lead{}, err
+		return commonapi.Lead{}, err
 	}
-	var out crmcontracts.Lead
+	var out commonapi.Lead
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		if err := auth.EnsureWritable(ctx, tx, "lead", id.UUID); err != nil {
 			return err
@@ -228,14 +229,14 @@ func (s *Store) AcceptPartnerLead(ctx context.Context, id ids.LeadID) (crmcontra
 // acceptablePartnerLead answers the partner a lead may be accepted for, or
 // why not. The lead may name no partner, have left the open ladder, or carry a
 // stamp already. The caller may also be unable to write the partner company.
-func acceptablePartnerLead(ctx context.Context, tx pgx.Tx, current crmcontracts.Lead, stored storedLeadPartner) (ids.CompanyID, error) {
+func acceptablePartnerLead(ctx context.Context, tx pgx.Tx, current commonapi.Lead, stored storedLeadPartner) (ids.CompanyID, error) {
 	switch {
 	case stored.acceptedAt != nil:
 		return ids.CompanyID{}, &PartnerLeadAcceptedError{code: "already_accepted"}
 	case current.MergedIntoId != nil:
 		return ids.CompanyID{}, httperr.Validation(leadPartnerField, "lead_merged",
 			"this lead was merged into another; accept the surviving lead instead")
-	case current.Status == crmcontracts.LeadStatusDisqualified:
+	case current.Status == commonapi.LeadStatusDisqualified:
 		return ids.CompanyID{}, httperr.Validation(leadPartnerField, "lead_disqualified",
 			"a disqualified lead cannot be accepted for a partner; reopen it first")
 	case current.ArchivedAt != nil:
@@ -256,7 +257,7 @@ func acceptablePartnerLead(ctx context.Context, tx pgx.Tx, current crmcontracts.
 
 // stampPartnerAcceptance writes who accepted the lead and when, with its audit
 // row and lead.updated.
-func stampPartnerAcceptance(ctx context.Context, tx pgx.Tx, lock storekit.RowLock, current crmcontracts.Lead, by string) error {
+func stampPartnerAcceptance(ctx context.Context, tx pgx.Tx, lock storekit.RowLock, current commonapi.Lead, by string) error {
 	p := storekit.NewPatch()
 	now := slaNow(ctx)
 	p.Set("partner_accepted_at", current.PartnerAcceptedAt, now)
@@ -268,5 +269,5 @@ func stampPartnerAcceptance(ctx context.Context, tx pgx.Tx, lock storekit.RowLoc
 	if err != nil {
 		return err
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, ids.UUID(current.Id), crmcontracts.PublicEventLeadUpdated{ChangedFields: p.After()})
+	return storekit.EmitEvent(ctx, tx, auditID, ids.UUID(current.Id), eventsapi.PublicEventLeadUpdated{ChangedFields: p.After()})
 }

@@ -6,6 +6,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it } from "vitest";
+import { en } from "../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -112,4 +113,55 @@ it("puts a tag back when Undo is pressed", async () => {
   expect(
     await screen.findByRole("button", { name: "Remove Key Account" }),
   ).toBeVisible();
+});
+
+const addTag = () => screen.findByRole("button", { name: en["tags.add"] });
+
+it("keeps Add tag on the tags' own line, after the last of them", async () => {
+  view();
+  const add = await addTag();
+
+  const line = add.closest(".tagspanel-set");
+  expect(line).toContainElement(
+    screen.getByRole("link", { name: /Churn Risk/ }),
+  );
+  expect(line?.lastElementChild).toContainElement(add);
+});
+
+it("keeps the same Add tag control, focused, through the first add", async () => {
+  const user = userEvent.setup();
+  let carried: unknown[] = [];
+  installFetchStub({
+    "GET /me": meRoute({ tag: ["read"] }),
+    "GET /tags": () =>
+      jsonResponse({
+        data: [{ id: "t-9", name: "Trade fair" }],
+        page: { has_more: false, next_cursor: null },
+      }),
+    [`GET /records/company/${COMPANY}/tags`]: () =>
+      jsonResponse({ data: carried, withheld: false }),
+    "POST /tags/t-9/apply": () => {
+      carried = [
+        {
+          tag_id: "t-9",
+          name: "Trade fair",
+          archived: false,
+          assigned_at: "2026-03-03T10:00:00Z",
+        },
+      ];
+      return new Response(null, { status: 204 });
+    },
+  });
+  render(
+    <StoryProviders>
+      <TagsPanel entityType="company" entityID={COMPANY} canEdit />
+    </StoryProviders>,
+  );
+  const add = await addTag();
+  await user.click(add);
+  await user.click(await screen.findByRole("option", { name: "Trade fair" }));
+
+  await screen.findByRole("link", { name: /Trade fair/ });
+  expect(await addTag()).toBe(add);
+  await waitFor(() => expect(add).toHaveFocus());
 });

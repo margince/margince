@@ -289,32 +289,28 @@ func (s *PendingStore) PurgeRawCaptureTx(ctx context.Context, tx pgx.Tx, activit
 }
 
 // disownedSenders gathers the addresses the workspace has disowned, and by
-// whose authority. Both arms reach the same mail through the same scope rule, and
-// they are one relation rather than two queries so that rule cannot come to
+// whose authority. Both arms reach the same mail through the same scope rule.
+// They are one relation rather than two queries, so the rule cannot come to
 // mean two things.
 //
-// The MACHINE arm is a judged ledger row. The HUMAN arm is a standing keep_out,
-// which has no ledger row at all: `keep_out` is recorded against an address a
-// seat typed, and the address may never have opened one — settled before the
-// decision, or never judged. That is the whole of what this second arm adds,
-// and without it the contract's "the mail this sender already brought in is
-// destroyed" was true only for a sender who happened to be mid-judgement.
+// The machine arm is a judged ledger row. The human arm is a standing `keep_out`,
+// which has no ledger row. A seat records `keep_out` against an address it typed,
+// and that address may never have opened one. It may have been settled before the
+// decision, or never judged. Without this arm, mail such a sender already brought
+// in would survive the refusal.
 //
-// `machine` is what the two arms disagree about downstream: the reach window
-// and the corroboration requirement below are both defences against a FORGED
-// From turning a model's verdict into authority, and neither has anything to
-// answer when the authority is a seat that typed the address itself.
+// `machine` is what the two arms disagree about downstream. The reach window and
+// the corroboration requirement below defend against a forged From turning a
+// model's verdict into authority. Neither applies when a seat typed the address.
 //
-// Not narrowed to the deciding seat, which is the shape the immediate effect
-// already takes: hideNoise reaches the address rather than the seat, on the
-// reasoning that the scope below has already excluded anything a colleague
-// linked, corresponds with or holds a contact for. What is left is mail no
-// colleague has a claim on.
+// Hiding reaches the address whoever decided, because it is reversible.
+// Destroying on a human's authority reaches only the deciding seat's own mail,
+// so the human arm names that seat.
 const disownedSenders = `(
-	  SELECT email, resolved_at, true AS machine
+	  SELECT email, resolved_at, true AS machine, kind, NULL::uuid AS decided_by
 	    FROM capture_pending_counterparty WHERE status = 'noise'
 	  UNION ALL
-	  SELECT address AS email, NULL::timestamptz, false
+	  SELECT address AS email, NULL::timestamptz, false, NULL, user_id
 	    FROM capture_sender_override WHERE decision = 'keep_out'
 	) p`
 

@@ -9,7 +9,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
@@ -20,8 +20,8 @@ import (
 func TestTheDealDoorsAdmitAnAuthorOnlyFromTheImporter(t *testing.T) {
 	seat := openapi_types.UUID(ids.NewV7())
 	hubspot := "mirror:hubspot"
-	body := func(sourceSystem *string) crmcontracts.CreateDealRequest {
-		return crmcontracts.CreateDealRequest{
+	body := func(sourceSystem *string) dealsapi.CreateDealRequest {
+		return dealsapi.CreateDealRequest{
 			Source: "manual",
 			Name:   "Imported", SourceSystem: sourceSystem, SourceAuthorId: &seat,
 			PipelineId: openapi_types.UUID(ids.NewV7()), StageId: openapi_types.UUID(ids.NewV7()),

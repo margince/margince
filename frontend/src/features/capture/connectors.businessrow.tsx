@@ -134,6 +134,7 @@ export function BusinessAccountRow({
   const row = useCaptureFocus(capturing, menuLabel, account.id);
   const [checking, setChecking] = useState(false);
   const handling = useHandlingLine(account.id, onPlan !== undefined);
+  const gap = handlingGap(account.status, handling);
   let action: ReactNode;
   if (renewWithMeta) {
     action = (
@@ -179,8 +180,16 @@ export function BusinessAccountRow({
         )}
         reason={progressReason([
           ...businessAccountProgressLines(account, t, date, health),
-          ...handlingGap(account.status, handling),
+          ...gap,
         ])}
+        notice={retryOutcome}
+        // Lost files, chats nobody handles and failed work keep the badge green.
+        attention={[
+          mediaFailure !== null,
+          gap.length > 0,
+          handling.unavailable === true,
+          Boolean(onRetry),
+        ].some(Boolean)}
         action={action}
         menu={
           <MessagingRowMenu
@@ -222,7 +231,6 @@ export function BusinessAccountRow({
           sentence={mediaFailure}
           latest={account.lastFailedMediaActivityId}
         />
-        {retryOutcome}
       </ProviderRow>
     </div>
   );

@@ -16,10 +16,12 @@ import (
 	"slices"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/signals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/timeorder"
 	"github.com/margince/margince/backend/internal/shared/kernel/workweek"
 )
 
@@ -106,14 +108,14 @@ type Standing struct {
 	// Move is the deal's next move as nextMove decides it. It is ActionNone
 	// when the deal has none, or when the reader set it aside or may not read
 	// the record it names (MoveWithheld).
-	Move         crmcontracts.DealStatusCardMove
+	Move         dealsapi.DealStatusCardMove
 	MoveWithheld bool
 }
 
 // standingExtras are the reads a standing needs beyond the move facts.
 type standingExtras struct {
 	// requests are the open, readable requests, newest first.
-	requests []crmcontracts.Activity
+	requests []commonapi.Activity
 	// tasks are the open tasks, soonest due first.
 	tasks     []activities.OpenTask
 	readiness []signals.Readiness
@@ -162,7 +164,7 @@ func standingOf(f facts, x standingExtras) Standing {
 		out.State = StateActNow
 		out.apply(today[0])
 		out.MoreRequests = max(0, openRequests-boolInt(today[0].request))
-	case len(freshReadiness(f, pieces)) >= suggestionMinReadiness && openRequests == 0 && f.deal.Status == crmcontracts.DealStatusOpen && !readinessStale(f, pieces) && !readinessContradicted(x, pieces):
+	case len(freshReadiness(f, pieces)) >= suggestionMinReadiness && openRequests == 0 && f.deal.Status == commonapi.DealStatusOpen && !readinessStale(f, pieces) && !readinessContradicted(x, pieces):
 		out.State, out.Owner = StateSuggested, OwnerMargince
 		suggested := x.hours.NextOpening(f.now, suggestionStep)
 		out.DueAt, out.DueHasTime = &suggested, true
@@ -274,11 +276,6 @@ func obligationsOf(f facts, x standingExtras) ([]obligation, []ids.UUID) {
 		}
 		out = append(out, o)
 	}
-	if met, ok := followUpOwed(f); ok {
-		at := met.SentAt
-		due := dayEnd(f.now, f.loc).Add(-time.Second)
-		out = append(out, obligation{kind: SourceFollowUp, id: met.ActivityID, due: &due, owner: OwnerSeller, at: &at})
-	}
 	if meeting, ok := meetingOwed(f); ok {
 		out = append(out, meeting)
 	}
@@ -315,28 +312,12 @@ func dayEnd(t time.Time, loc *time.Location) time.Time {
 
 func sortObligations(list []obligation) {
 	slices.SortStableFunc(list, func(a, b obligation) int {
-		if c := compareTime(a.due, b.due); c != 0 {
-			return c
-		}
-		if a.request != b.request {
-			return -boolInt(a.request) + boolInt(b.request)
-		}
-		return compareTime(a.at, b.at)
+		return cmp.Or(
+			timeorder.SoonestFirst(a.due, b.due),
+			boolInt(b.request)-boolInt(a.request),
+			timeorder.SoonestFirst(a.at, b.at),
+		)
 	})
-}
-
-// compareTime orders instants soonest first, with a missing one last.
-func compareTime(a, b *time.Time) int {
-	switch {
-	case a == nil && b == nil:
-		return 0
-	case a == nil:
-		return 1
-	case b == nil:
-		return -1
-	default:
-		return a.Compare(*b)
-	}
 }
 
 func boolInt(b bool) int {
@@ -348,7 +329,7 @@ func boolInt(b bool) int {
 
 // reviewRequest is the newest request the reader should look at, when no
 // request is open. It stands for something new and unseen without a request.
-func reviewRequest(f facts, openRequests int) *crmcontracts.Activity {
+func reviewRequest(f facts, openRequests int) *commonapi.Activity {
 	if openRequests > 0 {
 		return nil
 	}
@@ -358,43 +339,6 @@ func reviewRequest(f facts, openRequests int) *crmcontracts.Activity {
 		}
 	}
 	return nil
-}
-
-// rank orders the states: lower comes first on Home.
-func (s Standing) rank() int {
-	switch s.State {
-	case StateActNow:
-		return 0
-	case StateSuggested:
-		return 1
-	case StateReview:
-		return 2
-	case StateScheduled:
-		return 3
-	default:
-		return 4
-	}
-}
-
-// Compare orders standings as Home lists them. Act now goes by due time, the
-// soonest first. Suggested and Review go by the time of their event, the
-// newest first. Scheduled and Waiting go by their next date. The amount of a
-// deal never enters. Ties are left to the caller's softer signals.
-func Compare(a, b Standing) int {
-	if c := cmp.Compare(a.rank(), b.rank()); c != 0 {
-		return c
-	}
-	switch a.State {
-	case StateSuggested, StateReview:
-		if c := -compareTime(a.EventAt, b.EventAt); c != 0 && a.EventAt != nil && b.EventAt != nil {
-			return c
-		}
-	default:
-		if c := compareTime(a.DueAt, b.DueAt); c != 0 {
-			return c
-		}
-	}
-	return 0
 }
 
 // focus names the obligation a standing cites. The move engine then acts on
@@ -415,9 +359,6 @@ func focusedFacts(f facts, x standingExtras, s Standing) facts {
 	switch cited.Kind {
 	case SourceMeeting:
 		found = f.nextMeeting != nil && f.nextMeeting.ID == cited.ID
-	case SourceFollowUp:
-		met, ok := followUpOwed(f)
-		found = ok && met.ActivityID == cited.ID
 	case SourceTask:
 		for _, task := range x.tasks {
 			if task.ID == cited.ID && task.SourceSystem != activities.EmailRequestTaskSource {
@@ -427,7 +368,7 @@ func focusedFacts(f facts, x standingExtras, s Standing) facts {
 	case SourceRequest:
 		for _, request := range x.requests {
 			if ids.UUID(request.Id) == cited.ID {
-				f.currentRequests, f.requests, found = []crmcontracts.Activity{request}, []crmcontracts.Activity{request}, true
+				f.currentRequests, f.requests, found = []commonapi.Activity{request}, []commonapi.Activity{request}, true
 			}
 		}
 	}

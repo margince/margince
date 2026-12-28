@@ -49,6 +49,13 @@ type expectForRender struct {
 	// JudgeNoneReason mirrors Expectations.JudgeNoneReason.
 	JudgeNoneReason string `yaml:"judge_none_reason,omitempty"`
 	Privacy         bool   `yaml:"privacy,omitempty"`
+	// Route mirrors Expectations.Route, with its answer decoded like Answer.
+	Route *routeForRender `yaml:"route,omitempty"`
+}
+
+type routeForRender struct {
+	Answer any    `yaml:"answer"`
+	Reason string `yaml:"reason"`
 }
 
 // RenderScenario emits a scenario as the YAML the corpus format uses, suitable
@@ -77,6 +84,13 @@ func RenderScenario(sc Scenario) ([]byte, error) {
 			return nil, fmt.Errorf("aicert: the expected answer of %s is not decodable JSON: %w", sc.Name, err)
 		}
 		out.Expect.Answer = answer
+	}
+	if route := sc.Expect.Route; route != nil {
+		answer, err := decodePreservingNumbers(route.Answer)
+		if err != nil {
+			return nil, fmt.Errorf("aicert: the route answer of %s is not decodable JSON: %w", sc.Name, err)
+		}
+		out.Expect.Route = &routeForRender{Answer: answer, Reason: route.Reason}
 	}
 	// Refuse BEFORE marshaling: a scenario that cannot load back unchanged is
 	// not a starting point, and emitting one silently is the failure this whole

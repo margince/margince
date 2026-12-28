@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	customfieldsapi "github.com/margince/margince/backend/internal/contracts/customfields"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -47,32 +47,32 @@ func lockTimedOut(err error) bool {
 // margince_app role carries DML-only grants and cannot ALTER a core table.
 // The whole transaction runs as the owner role and never uses SET ROLE. The
 // owner is not a member of margince_app on a real install.
-func (s *Service) Create(ctx context.Context, spec FieldSpec) (crmcontracts.CustomField, error) {
+func (s *Service) Create(ctx context.Context, spec FieldSpec) (customfieldsapi.CustomField, error) {
 	if err := auth.Require(ctx, rbacObject, principal.ActionCreate); err != nil {
-		return crmcontracts.CustomField{}, err
+		return customfieldsapi.CustomField{}, err
 	}
 	if errs := Validate(spec); len(errs) > 0 {
-		return crmcontracts.CustomField{}, &ValidationError{Errors: errs}
+		return customfieldsapi.CustomField{}, &ValidationError{Errors: errs}
 	}
 	if err := requireLabelWithin(spec.Label); err != nil {
-		return crmcontracts.CustomField{}, err
+		return customfieldsapi.CustomField{}, err
 	}
 	if IsStructural(spec.Label) {
-		return crmcontracts.CustomField{}, ErrStructural
+		return customfieldsapi.CustomField{}, ErrStructural
 	}
 	slug := DeriveSlug(spec.Label)
 	if s.schemaPool == nil {
-		return crmcontracts.CustomField{}, ErrSchemaChangesUnavailable
+		return customfieldsapi.CustomField{}, ErrSchemaChangesUnavailable
 	}
 	creator, err := createdBy(ctx)
 	if err != nil {
-		return crmcontracts.CustomField{}, err
+		return customfieldsapi.CustomField{}, err
 	}
 
 	// pool-exempt: DDL runs as the schema owner, so the owner pool opens the transaction; the catalog row and its audit row commit in it.
 	tx, err := s.schemaPool.Begin(ctx)
 	if err != nil {
-		return crmcontracts.CustomField{}, fmt.Errorf("customfields: begin schema tx: %w", err)
+		return customfieldsapi.CustomField{}, fmt.Errorf("customfields: begin schema tx: %w", err)
 	}
 	// Error-path safety net only. After Commit this is pgx's ErrTxClosed
 	// no-op, and on the error path the caller must see the operation's own
@@ -82,24 +82,24 @@ func (s *Service) Create(ctx context.Context, spec FieldSpec) (crmcontracts.Cust
 
 	out, err := s.createInTx(ctx, tx, spec, creator, slug)
 	if err != nil {
-		return crmcontracts.CustomField{}, err
+		return customfieldsapi.CustomField{}, err
 	}
 	if err := tx.Commit(ctx); err != nil {
-		return crmcontracts.CustomField{}, fmt.Errorf("customfields: commit schema tx: %w", err)
+		return customfieldsapi.CustomField{}, fmt.Errorf("customfields: commit schema tx: %w", err)
 	}
 	return out, nil
 }
 
 // createInTx is Create's transaction body: add the column, then write the
 // catalog row and audit entry, all as the schema pool's owner role.
-func (s *Service) createInTx(ctx context.Context, tx pgx.Tx, spec FieldSpec, creator ids.UUID, slug string) (crmcontracts.CustomField, error) {
+func (s *Service) createInTx(ctx context.Context, tx pgx.Tx, spec FieldSpec, creator ids.UUID, slug string) (customfieldsapi.CustomField, error) {
 	spec.PipelineIDs = storedPipelines(spec.PipelineIDs)
 	if err := livePipelines(ctx, tx, spec.PipelineIDs); err != nil {
-		return crmcontracts.CustomField{}, err
+		return customfieldsapi.CustomField{}, err
 	}
 	column, err := addColumn(ctx, tx, spec, slug)
 	if err != nil {
-		return crmcontracts.CustomField{}, err
+		return customfieldsapi.CustomField{}, err
 	}
 	var currency *string
 	if spec.Type == TypeCurrency {
@@ -107,7 +107,7 @@ func (s *Service) createInTx(ctx context.Context, tx pgx.Tx, spec FieldSpec, cre
 	}
 	optionsArg, err := optionsJSON(spec)
 	if err != nil {
-		return crmcontracts.CustomField{}, err
+		return customfieldsapi.CustomField{}, err
 	}
 	out, err := insertCatalogRow(ctx, tx, []catalogBinding{
 		{fieldObject, spec.Object},
@@ -126,21 +126,21 @@ func (s *Service) createInTx(ctx context.Context, tx pgx.Tx, spec FieldSpec, cre
 		// The (object, slug/column_name) unique index fired: a duplicate
 		// that raced past the pre-check. The failed INSERT rolls the whole
 		// transaction back, ALTER included.
-		return crmcontracts.CustomField{}, &LabelTakenError{message: fmt.Sprintf(
+		return customfieldsapi.CustomField{}, &LabelTakenError{message: fmt.Sprintf(
 			"a custom field named %q already exists on %s", slug, spec.Object)}
 	}
 	if err != nil {
-		return crmcontracts.CustomField{}, fmt.Errorf("customfields: inserting catalog row: %w", err)
+		return customfieldsapi.CustomField{}, fmt.Errorf("customfields: inserting catalog row: %w", err)
 	}
 
 	if err := auditCreate(ctx, tx, out, column, spec.Source); err != nil {
-		return crmcontracts.CustomField{}, err
+		return customfieldsapi.CustomField{}, err
 	}
 	return out, nil
 }
 
 // auditCreate writes the create's audit entry.
-func auditCreate(ctx context.Context, tx pgx.Tx, out crmcontracts.CustomField, column, source string) error {
+func auditCreate(ctx context.Context, tx pgx.Tx, out customfieldsapi.CustomField, column, source string) error {
 	after := map[string]any{
 		fieldObject: string(out.Object), fieldSlug: out.Slug, fieldLabel: out.Label,
 		fieldType: string(out.Type), fieldColumn: column, fieldStatus: string(out.Status),
@@ -220,7 +220,7 @@ type catalogBinding struct {
 
 // insertCatalogRow writes one custom_field row and reads it back in the
 // catalogColumns shape. Every column is a compile-time literal of this package.
-func insertCatalogRow(ctx context.Context, tx pgx.Tx, bindings []catalogBinding) (crmcontracts.CustomField, error) {
+func insertCatalogRow(ctx context.Context, tx pgx.Tx, bindings []catalogBinding) (customfieldsapi.CustomField, error) {
 	columns := make([]string, len(bindings))
 	args := make([]any, len(bindings))
 	for i, b := range bindings {

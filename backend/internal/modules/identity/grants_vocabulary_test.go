@@ -6,7 +6,7 @@ package identity
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	accessapi "github.com/margince/margince/backend/internal/contracts/access"
 )
 
 // The record types a grant may name are spelled in two places a client can
@@ -16,19 +16,19 @@ import (
 // nobody can create. Either way the visibility predicate renders a grant arm
 // for a row no grant can ever widen.
 func TestTheGrantRecordTypesMatchTheContractEnum(t *testing.T) {
-	for _, rt := range []crmcontracts.CreateRecordGrantRequestRecordType{
-		crmcontracts.CreateRecordGrantRequestRecordTypeDeal,
-		crmcontracts.CreateRecordGrantRequestRecordTypeLead,
-		crmcontracts.CreateRecordGrantRequestRecordTypeCompany,
-		crmcontracts.CreateRecordGrantRequestRecordTypeContact,
-		crmcontracts.CreateRecordGrantRequestRecordTypeProject,
+	for _, rt := range []accessapi.CreateRecordGrantRequestRecordType{
+		accessapi.CreateRecordGrantRequestRecordTypeDeal,
+		accessapi.CreateRecordGrantRequestRecordTypeLead,
+		accessapi.CreateRecordGrantRequestRecordTypeCompany,
+		accessapi.CreateRecordGrantRequestRecordTypeContact,
+		accessapi.CreateRecordGrantRequestRecordTypeProject,
 	} {
 		if !shareableRecordTypes[string(rt)] {
 			t.Errorf("the contract admits record_type %q but CreateRecordGrant refuses it", rt)
 		}
 	}
 	for rt := range shareableRecordTypes {
-		if !crmcontracts.CreateRecordGrantRequestRecordType(rt).Valid() {
+		if !accessapi.CreateRecordGrantRequestRecordType(rt).Valid() {
 			t.Errorf("CreateRecordGrant admits record_type %q but the contract enum does not name it", rt)
 		}
 	}

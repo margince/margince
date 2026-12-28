@@ -51,7 +51,12 @@ export function WhenLine({
   formatStart,
 }: Readonly<{
   brief: MeetingBrief;
-  formatStart?: (utcIso: string, precision: OccurredPrecision) => string;
+  // `now` is the line's own clock, for dropping a year the reader is in.
+  formatStart?: (
+    utcIso: string,
+    precision: OccurredPrecision,
+    now: Date,
+  ) => string;
 }>) {
   const plural = usePlural();
   const { locale } = useLocale();
@@ -60,7 +65,8 @@ export function WhenLine({
     return null;
   }
   const precision = brief.starts_precision ?? "instant";
-  const when = formatStart?.(brief.starts_at, precision) ?? brief.starts_at;
+  const when =
+    formatStart?.(brief.starts_at, precision, new Date(now)) ?? brief.starts_at;
   const minutes =
     brief.duration_seconds != null && brief.duration_seconds > 0
       ? Math.round(brief.duration_seconds / 60)

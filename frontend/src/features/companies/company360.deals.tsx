@@ -22,7 +22,7 @@ import { openValue } from "../../lib/openvalue";
 import { navigate } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
 import type { Company360 } from "./company360";
-import "./company360.css";
+import "../../components/company360.css";
 
 type Deal360 = components["schemas"]["Company360Deal"];
 type Money = components["schemas"]["Money"];

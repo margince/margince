@@ -293,11 +293,11 @@ export function listQueryFromParams(
   params: UrlParams,
   opening: ListQuery,
   /**
-   * Whether this list has already written its opening state to the address.
+   * Whether a bare address means the reader cleared everything.
    *
-   * Until it has, a bare address means "arrived now" and the screen's own
-   * answers apply. Once it has, a bare address means the reader cleared
-   * everything, which is a different list. Some screens open pre-narrowed
+   * False on arrival, where a bare address means "arrived now" and the screen's
+   * own answers apply. True once the opening state has had its turn at the
+   * address, or the address has moved. Some screens open pre-narrowed
    * (the leads queue opens on a rep's own leads). There, this is the whole
    * behaviour of the owner chip's "all".
    */

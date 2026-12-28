@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -17,24 +17,23 @@ import (
 // sectionQuery is one section statement. A collapsed one selects
 // activities.SeatCopyColumns after the projection.
 type sectionQuery struct {
-	sql       string
-	args      []any
-	collapsed bool
-	// bounded says the fold read only the newest candidates.
-	bounded bool
+	sql           string
+	args          []any
+	collapsed     bool
+	more, bounded bool
 }
 
 // readSection runs a section read, caps it at sectionCap and finishes the rows
 // the way /activities does, the links of every copy included. A third result
 // of true means a bounded fold left the page short. The rows are then not
 // finished, and the caller reads again under a wider bound.
-func readSection(ctx context.Context, tx pgx.Tx, q sectionQuery, columns activities.CustomColumns, now time.Time) ([]crmcontracts.Activity, bool, bool, error) {
+func readSection(ctx context.Context, tx pgx.Tx, q sectionQuery, columns activities.CustomColumns, now time.Time) ([]commonapi.Activity, bool, bool, error) {
 	rows, err := tx.Query(ctx, q.sql, q.args...)
 	if err != nil {
 		return nil, false, false, err
 	}
 	defer rows.Close()
-	out := make([]crmcontracts.Activity, 0, sectionCap+1)
+	out := make([]commonapi.Activity, 0, sectionCap+1)
 	var copies []activities.SeatCopies
 	for rows.Next() {
 		if !q.collapsed {
@@ -54,7 +53,7 @@ func readSection(ctx context.Context, tx pgx.Tx, q sectionQuery, columns activit
 	if err := rows.Err(); err != nil {
 		return nil, false, false, err
 	}
-	if q.bounded && connector.FoldIncomplete(len(out), sectionCap+1, activities.FoldedInFull(copies)) {
+	if q.more && len(out) <= sectionCap || q.bounded && connector.FoldIncomplete(len(out), sectionCap+1, activities.FoldedInFull(copies)) {
 		return nil, false, true, nil
 	}
 	hasMore := len(out) > sectionCap

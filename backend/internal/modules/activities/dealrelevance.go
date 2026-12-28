@@ -18,7 +18,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -38,12 +39,15 @@ const (
 type dealMark struct {
 	relevance, source  string
 	decision, evidence map[string]any
+	// force writes the mark even when the link already carries it, so a
+	// decline that widens to the conversation is recorded.
+	force bool
 }
 
 // SetDealRelevance records a colleague's word that the activity is, or is not,
 // about deal. The caller must be able to change both the activity and the deal.
-func (s *Store) SetDealRelevance(ctx context.Context, id ids.ActivityID, deal ids.UUID, relevance string) (crmcontracts.ActivityDealRelevance, error) {
-	out := crmcontracts.ActivityDealRelevance{DealId: openapi_types.UUID(deal), RelevanceSource: relstrength.RelevanceByHuman}
+func (s *Store) SetDealRelevance(ctx context.Context, id ids.ActivityID, deal ids.UUID, relevance string) (activitiesapi.ActivityDealRelevance, error) {
+	out := activitiesapi.ActivityDealRelevance{DealId: openapi_types.UUID(deal), RelevanceSource: relstrength.RelevanceByHuman}
 	if err := httperr.RequireBodyID("deal_id", deal); err != nil {
 		return out, err
 	}
@@ -65,7 +69,7 @@ func (s *Store) SetDealRelevance(ctx context.Context, id ids.ActivityID, deal id
 			return err
 		}
 		if relevance == relstrength.DealUnrelated {
-			decline, err := declineDealTx(ctx, tx, id, deal)
+			decline, err := declineDealTx(ctx, tx, id, deal, declineMessage)
 			if err == nil && !decline.linked {
 				return apperrors.ErrNotFound
 			}
@@ -83,7 +87,7 @@ func (s *Store) SetDealRelevance(ctx context.Context, id ids.ActivityID, deal id
 	if errors.Is(err, pgx.ErrNoRows) {
 		return out, apperrors.ErrNotFound
 	}
-	out.DealRelevance = crmcontracts.ActivityDealRelevanceDealRelevance(relevance)
+	out.DealRelevance = activitiesapi.ActivityDealRelevanceDealRelevance(relevance)
 	return out, err
 }
 
@@ -146,7 +150,7 @@ func writeDealMarkTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID, deal ids
 	if mark.source == relstrength.RelevanceByClassifier && source != nil && *source == relstrength.RelevanceByHuman {
 		return false, nil
 	}
-	if relevance != nil && source != nil && *relevance == mark.relevance && *source == mark.source {
+	if !mark.force && relevance != nil && source != nil && *relevance == mark.relevance && *source == mark.source {
 		return false, nil
 	}
 	if _, err := tx.Exec(ctx, `UPDATE activity_link SET deal_relevance = $3, relevance_source = $4
@@ -163,7 +167,7 @@ func writeDealMarkTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID, deal ids
 	if err != nil {
 		return false, err
 	}
-	return true, storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventActivityUpdated{
+	return true, storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventActivityUpdated{
 		ChangedFields: relinkedChangedFields(linkEntityDeal, deal),
 	})
 }

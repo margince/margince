@@ -6,7 +6,7 @@ package ai
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -19,7 +19,7 @@ import (
 // verdict shows up in the next re-derivation of the surface they decided on,
 // not in this response.
 func (h Handlers) RecordAIFeedback(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.AIFeedbackInput
+	var req aiapi.AIFeedbackInput
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -41,7 +41,7 @@ func (h Handlers) RecordAIFeedback(w http.ResponseWriter, r *http.Request) {
 	// Carried through only for the verdict that defines it. The store refuses
 	// the mismatch, and passing a stray value here would make that refusal
 	// look like a server fault rather than the caller's.
-	if req.Verdict == crmcontracts.AIFeedbackInputVerdictCorrected {
+	if req.Verdict == aiapi.AIFeedbackInputVerdictCorrected {
 		in.CorrectedValue = req.CorrectedValue
 	}
 	if err := h.feedback.Record(r.Context(), in); err != nil {

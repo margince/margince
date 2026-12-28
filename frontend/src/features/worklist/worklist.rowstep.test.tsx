@@ -14,6 +14,7 @@ import {
   StoryProviders,
 } from "../../testing/story-utils";
 import { WorklistRow } from "./worklist.row";
+import { rowMenuLines } from "./worklist.row.testing";
 
 afterEach(cleanup);
 
@@ -52,19 +53,17 @@ function stubReads(reads: string[]) {
   });
 }
 
-it("a queue row offers the step its task's type asks for, beside Done", async () => {
+it("a queue row offers the step its task's type asks for, and Done in its menu", async () => {
   stubReads([]);
   render(
     <StoryProviders>
-      <WorklistRow item={queueRow("reach_out")} position={1} owner="" />
+      <WorklistRow item={queueRow("reach_out")} owner="" />
     </StoryProviders>,
   );
   expect(
     await screen.findByRole("link", { name: en["record.verb.email"] }),
   ).toBeTruthy();
-  expect(
-    screen.getByRole("button", { name: en["tasks.complete"] }),
-  ).toBeTruthy();
+  expect(await rowMenuLines()).toContain(en["tasks.complete"]);
 });
 
 it("a do task has no step beyond Done, so its row reads nothing more", async () => {
@@ -72,7 +71,7 @@ it("a do task has no step beyond Done, so its row reads nothing more", async () 
   stubReads(reads);
   render(
     <StoryProviders>
-      <WorklistRow item={queueRow("do")} position={1} owner="" />
+      <WorklistRow item={queueRow("do")} owner="" />
     </StoryProviders>,
   );
   expect(

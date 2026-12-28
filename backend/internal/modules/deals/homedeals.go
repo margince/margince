@@ -13,8 +13,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/labeltranslation"
 	"github.com/margince/margince/backend/internal/shared/kernel/elapsed"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -45,23 +46,23 @@ type HomeDeal struct {
 }
 
 // PastForecast excludes masked and provisional dates at the source.
-func (d HomeDeal) PastForecast(now time.Time) bool {
-	return d.ForecastClose != nil && CloseDateIsPast(*d.ForecastClose, elapsed.CalendarDay(now, now.Location()))
+func (d HomeDeal) PastForecast(now time.Time, ownerZone *time.Location) bool {
+	return d.ForecastClose != nil && ownerZone != nil && CloseDateIsPast(*d.ForecastClose, elapsed.CalendarDay(now, ownerZone))
 }
 
 // ReaderRole keeps the assessment and the deal row on the same ownership rules.
-func (d HomeDeal) ReaderRole(reader ids.UUID) crmcontracts.HomeDealRowReaderRole {
+func (d HomeDeal) ReaderRole(reader ids.UUID) commonapi.HomeDealRowReaderRole {
 	owner := d.OwnerID != nil && *d.OwnerID == reader
 	accountOwner := d.CompanyOwnerID != nil && *d.CompanyOwnerID == reader
 	switch {
 	case owner && accountOwner:
-		return crmcontracts.HomeDealRowReaderRoleBoth
+		return commonapi.HomeDealRowReaderRoleBoth
 	case owner:
-		return crmcontracts.HomeDealRowReaderRoleDealOwner
+		return commonapi.HomeDealRowReaderRoleDealOwner
 	case accountOwner:
-		return crmcontracts.HomeDealRowReaderRoleAccountOwner
+		return commonapi.HomeDealRowReaderRoleAccountOwner
 	}
-	return crmcontracts.HomeDealRowReaderRoleViewer
+	return commonapi.HomeDealRowReaderRoleViewer
 }
 
 // HomeDealsTx lists every open deal where the reader owns the deal or the
@@ -193,7 +194,8 @@ func homeDealColumns(ctx context.Context, tx pgx.Tx, base string, arg func(any) 
 	if err != nil {
 		return "", err
 	}
-	label, err := auth.MaskedExpressionSQL(ctx, tx, maskObject, stageIDColumn, "d", "st.name", arg)
+	stage := labeltranslation.SQL(ctx, "st.name", "st.name_translations", arg)
+	label, err := auth.MaskedExpressionSQL(ctx, tx, maskObject, stageIDColumn, "d", stage, arg)
 	if err != nil {
 		return "", err
 	}

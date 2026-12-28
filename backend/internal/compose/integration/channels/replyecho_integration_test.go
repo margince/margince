@@ -18,14 +18,14 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/platform/database"
 )
 
 // whatsappEchoes answers each listed number's lastEchoAt by its id.
 func (c *telegramEnv) whatsappEchoes(t *testing.T) map[string]*time.Time {
 	t.Helper()
-	var list crmcontracts.WhatsAppConnectionListResponse
+	var list connectorsapi.WhatsAppConnectionListResponse
 	if status := c.Call(t, http.MethodGet, "/v1/channel-connections/whatsapp", nil, nil, &list); status != http.StatusOK {
 		t.Fatalf("listing the numbers → %d, want 200", status)
 	}
@@ -50,7 +50,7 @@ func (c *telegramEnv) whatsappEcho(t *testing.T) *time.Time {
 
 func (c *telegramEnv) zaloEcho(t *testing.T) *time.Time {
 	t.Helper()
-	var list crmcontracts.ZaloOAConnectionListResponse
+	var list connectorsapi.ZaloOAConnectionListResponse
 	if status := c.Call(t, http.MethodGet, "/v1/channel-connections/zalo-oa", nil, nil, &list); status != http.StatusOK || len(list.Data) != 1 {
 		t.Fatalf("listing the Official Accounts → %d with %d rows, want 200 with one", status, len(list.Data))
 	}

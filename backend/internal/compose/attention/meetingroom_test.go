@@ -8,25 +8,26 @@ import (
 	"encoding/json"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // roomsSaying answers a fixed room per meeting, and records what it was asked.
 type roomsSaying struct {
-	rooms map[ids.UUID]crmcontracts.WorklistMeetingRoom
+	rooms map[ids.UUID]briefapi.WorklistMeetingRoom
 	asked []ids.UUID
 }
 
-func (r *roomsSaying) WorklistMeetingRooms(_ context.Context, meetingIDs []ids.UUID) (map[ids.UUID]crmcontracts.WorklistMeetingRoom, error) {
+func (r *roomsSaying) read(_ context.Context, want RowRequest) (RowFacts, error) {
+	meetingIDs := want.Rooms
 	r.asked = append(r.asked, meetingIDs...)
-	out := map[ids.UUID]crmcontracts.WorklistMeetingRoom{}
+	out := map[ids.UUID]briefapi.WorklistMeetingRoom{}
 	for _, id := range meetingIDs {
 		if room, ok := r.rooms[id]; ok {
 			out[id] = room
 		}
 	}
-	return out, nil
+	return RowFacts{Rooms: out}, nil
 }
 
 // A meeting still ahead says who is in its room. A meeting the reader may not
@@ -34,19 +35,19 @@ func (r *roomsSaying) WorklistMeetingRooms(_ context.Context, meetingIDs []ids.U
 func TestAMeetingRowAheadNamesWhoIsInTheRoom(t *testing.T) {
 	t.Parallel()
 	readable, withheld, over := ids.NewV7(), ids.NewV7(), ids.NewV7()
-	var buyer crmcontracts.WorklistMeetingRoom
+	var buyer briefapi.WorklistMeetingRoom
 	if err := json.Unmarshal([]byte(`{"participants":[{"contact_id":"`+ids.NewV7().String()+`","full_name":"Bea Buyer"}]}`), &buyer); err != nil {
 		t.Fatalf("decoding the room: %v", err)
 	}
-	rooms := &roomsSaying{rooms: map[ids.UUID]crmcontracts.WorklistMeetingRoom{readable: buyer, over: buyer}}
-	svc := &Service{rooms: rooms}
+	rooms := &roomsSaying{rooms: map[ids.UUID]briefapi.WorklistMeetingRoom{readable: buyer, over: buyer}}
+	svc := (&Service{}).WithRowBatch(rooms.read)
 	seat := ids.NewV7()
-	rows := []crmcontracts.WorklistItem{
+	rows := []briefapi.WorklistItem{
 		meetingRow(sourceMeeting, readable, seat),
 		meetingRow(sourceMeeting, withheld, seat),
 		meetingRow(sourceMeetingOutcome, over, seat),
 	}
-	if err := svc.nameTheRooms(context.Background(), rows); err != nil {
+	if err := svc.nameRows(context.Background(), rows, nil); err != nil {
 		t.Fatalf("naming the rooms: %v", err)
 	}
 	if room := rows[0].Room; room == nil || len(room.Participants) != 1 || room.Participants[0].FullName != "Bea Buyer" {

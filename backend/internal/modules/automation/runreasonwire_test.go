@@ -6,7 +6,7 @@ package automation
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -23,7 +23,7 @@ func TestTheRunHistoryNamesWhyARunStoppedInACode(t *testing.T) {
 		{"blocked", &blocked},
 		{"skipped", nil},
 	} {
-		run := wireAutomationRun(crmcontracts.Id(ids.NewV7()), AutomationRunRecord{ID: ids.NewV7(), Status: tc.status, Detail: &reason})
+		run := wireAutomationRun(commonapi.Id(ids.NewV7()), AutomationRunRecord{ID: ids.NewV7(), Status: tc.status, Detail: &reason})
 		switch {
 		case tc.want == nil && run.ReasonCode != nil:
 			t.Errorf("a %s run carries reason_code %q, want none", tc.status, *run.ReasonCode)

@@ -157,6 +157,12 @@ resolve_stack_environment() { # minio_port
 }
 resolve_stack_environment "$MINIO_PORT"
 
+if [[ "$cmd" == demo-finish ]]; then
+  export REDIS_PORT MARGINCE_BLOBSTORE_ENDPOINT MARGINCE_BLOBSTORE_REGION
+  export MARGINCE_BLOBSTORE_ACCESS_KEY MARGINCE_BLOBSTORE_SECRET_KEY
+  DEMO_LOCAL_BASE="${COMPOSE_APP_DSN%/*}/" exec bash scripts/demo/finish.sh
+fi
+
 # Slug, state root and bucket come from the shared helper — three scripts need
 # the same answers and dev.sh knowing them alone is how `make dev-logs` came to
 # look for a file `make dev` no longer wrote.
@@ -1119,12 +1125,7 @@ flush_slug_redis() { # redis_db
     echo "FAIL: --fresh will not flush Redis database ${redis_db}: it is outside the dev block ${DEV_REDIS_DB_MIN}..${DEV_REDIS_DB_MAX}" >&2
     return 1
   fi
-  container="$(docker ps --filter "publish=${REDIS_PORT}" \
-    --filter "label=com.docker.compose.service=redis" --format '{{.ID}}')"
-  if [[ -z "$container" || "$container" == *$'\n'* ]]; then
-    echo "FAIL: --fresh needs exactly one dev Redis container publishing :${REDIS_PORT}; found: ${container:-none}" >&2
-    return 1
-  fi
+  container="$(dev_redis_container "$REDIS_PORT")" || return 1
   docker exec "$container" redis-cli -n "$redis_db" FLUSHDB >/dev/null
 }
 
@@ -1148,6 +1149,10 @@ drop_stray_dev_dbs() { # every margince_dev_<slug> database an isolated env left
 
 case "$cmd" in
 up)
+  if [[ "$slug" =~ ^fictional-demo-(en|de|vi)- && ( "$MARGINCE_BLOBSTORE_BUCKET" != "$(dev_bucket_for_slug "$slug")" || "$MARGINCE_BLOBSTORE_ENDPOINT" != localhost:29000 ) ]]; then
+    echo "A fictional edition needs its own local bucket. Remove the storage overrides before starting it." >&2
+    exit 1
+  fi
   # `make dev` starts THIS worktree's stack and touches nobody else's. It used
   # to sweep the machine first — every margince process, every recorded stack,
   # every per-slug database — which made one engineer's routine command destroy
@@ -1445,10 +1450,27 @@ up)
   #
   # The directory is always present here: gen-composition runs in the boot
   # block above, and vanilla composes an empty registry rather than no file.
+  # A rehearsal stays open for hours. Keep an independent bundle per edition
+  # so the next build cannot replace the files that a presenter is using.
+  vite_args=(--port "$fe_port" --strictPort)
+  if [[ "$slug" =~ ^fictional-demo-(en|de|vi)-[a-z0-9-]+$ ]]; then
+    MARGINCE_COMPOSITION_FRONTEND="$PWD/build/composition/frontend" \
+      pnpm --dir frontend run build:bundle > >(log_as fe) 2>&1
+    mkdir -p "$rundir/web"
+    cp -R frontend/dist/. "$rundir/web/"
+    vite_args=(preview --outDir "$rundir/web" "${vite_args[@]}")
+  fi
   BACKEND_PORT="${api_port}" MARGINCE_BUILD_REVISION="${MARGINCE_BUILD_REVISION}" \
   MARGINCE_COMPOSITION_FRONTEND="$PWD/build/composition/frontend" \
-    pnpm --dir frontend exec vite --port "${fe_port}" --strictPort > >(log_as fe) 2>&1 &
+    pnpm --dir frontend exec vite "${vite_args[@]}" > >(log_as fe) 2>&1 &
   fe_pid=$!
+  if [[ "${vite_args[0]}" == preview ]]; then
+    # The API reads the view documents only at startup.
+    if ! wait_ready "http://localhost:${fe_port}/mcp-apps/digests.json" 30 "$fe_pid"; then
+      echo "FAIL: the preview did not serve the MCP app documents" >&2
+      exit 1
+    fi
+  fi
 
   # Run the compiled binary directly (not `go run`): it starts in <1s so the
   # poll window is real, and $be_pid is the actual server process for a clean

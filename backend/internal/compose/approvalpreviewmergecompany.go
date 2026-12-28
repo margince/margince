@@ -10,7 +10,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commissionsapi "github.com/margince/margince/backend/internal/contracts/commissions"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/finance"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -20,12 +21,12 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
 
-func (r approvalPreviewReader) companyMergeBusinessDetails(ctx context.Context, source, target ids.UUID) ([]crmcontracts.ApprovalPreviewDetail, error) {
+func (r approvalPreviewReader) companyMergeBusinessDetails(ctx context.Context, source, target ids.UUID) ([]commonapi.ApprovalPreviewDetail, error) {
 	refs, err := r.companyMergeReferences(ctx, source)
 	if err != nil {
 		return nil, err
 	}
-	details := []crmcontracts.ApprovalPreviewDetail{}
+	details := []commonapi.ApprovalPreviewDetail{}
 	for _, ref := range refs {
 		value, err := r.companyMergeReference(ctx, ref)
 		if err != nil {
@@ -37,7 +38,7 @@ func (r approvalPreviewReader) companyMergeBusinessDetails(ctx context.Context, 
 			if err != nil {
 				return nil, err
 			}
-			details = append(details, crmcontracts.ApprovalPreviewDetail{Field: "merge_company_parent_after", Value: parent})
+			details = append(details, commonapi.ApprovalPreviewDetail{Field: "merge_company_parent_after", Value: parent})
 		}
 	}
 	domains, err := contacts.NewStore(r.db).DomainTriageForCompany(ctx, ids.From[ids.CompanyKind](source))
@@ -56,15 +57,15 @@ func (r approvalPreviewReader) companyMergeBusinessDetails(ctx context.Context, 
 	return details, nil
 }
 
-func (r approvalPreviewReader) companyMergeParent(ctx context.Context, source, target, child ids.UUID) (crmcontracts.ApprovalPreviewValue, error) {
+func (r approvalPreviewReader) companyMergeParent(ctx context.Context, source, target, child ids.UUID) (commonapi.ApprovalPreviewValue, error) {
 	if err := creationFieldsVisible(ctx, string(recordTypeCompany), map[string]any{refColParentCompany: source}); err != nil {
-		return crmcontracts.ApprovalPreviewValue{}, err
+		return commonapi.ApprovalPreviewValue{}, err
 	}
 	parent := target
 	if child == target {
 		company, err := contacts.NewStore(r.db).GetCompany(ctx, ids.From[ids.CompanyKind](source), storekit.LiveOnly)
 		if err != nil {
-			return crmcontracts.ApprovalPreviewValue{}, err
+			return commonapi.ApprovalPreviewValue{}, err
 		}
 		if company.ParentCompanyId == nil {
 			return readPreviewText(""), nil
@@ -119,11 +120,11 @@ func (r approvalPreviewReader) companyMergeReferences(ctx context.Context, sourc
 	return refs, nil
 }
 
-func (r approvalPreviewReader) companyMergeReference(ctx context.Context, ref datasource.EntityRef) ([]crmcontracts.ApprovalPreviewDetail, error) {
+func (r approvalPreviewReader) companyMergeReference(ctx context.Context, ref datasource.EntityRef) ([]commonapi.ApprovalPreviewDetail, error) {
 	if ref.Type == "invoice" || ref.Type == "payment" || ref.Type == "customer_link" {
 		return r.mergeFinanceReference(ctx, ref)
 	}
-	var value crmcontracts.ApprovalPreviewValue
+	var value commonapi.ApprovalPreviewValue
 	var err error
 	switch ref.Type {
 	case datasource.EntityType(recordTypeOffer):
@@ -134,13 +135,13 @@ func (r approvalPreviewReader) companyMergeReference(ctx context.Context, ref da
 		if offer.OfferNumber == nil || *offer.OfferNumber == "" {
 			return nil, apperrors.ErrInvalidArgument
 		}
-		value = crmcontracts.ApprovalPreviewValue{Kind: previewValueReference, Text: *offer.OfferNumber, EntityType: new(string(recordTypeOffer)), EntityId: new(openapi_types.UUID(ref.ID))}
+		value = commonapi.ApprovalPreviewValue{Kind: previewValueReference, Text: *offer.OfferNumber, EntityType: new(string(recordTypeOffer)), EntityId: new(openapi_types.UUID(ref.ID))}
 	case datasource.EntityType(recordTypeCommission):
 		record, readErr := r.records.Read(ctx, ref)
 		if readErr != nil {
 			return nil, readErr
 		}
-		var entry crmcontracts.CommissionEntry
+		var entry commissionsapi.CommissionEntry
 		if err := json.Unmarshal(record.Fields, &entry); err != nil {
 			return nil, err
 		}
@@ -152,10 +153,10 @@ func (r approvalPreviewReader) companyMergeReference(ctx context.Context, ref da
 	if err != nil {
 		return nil, err
 	}
-	return []crmcontracts.ApprovalPreviewDetail{{Field: "merge_company_" + string(ref.Type), Value: value}}, nil
+	return []commonapi.ApprovalPreviewDetail{{Field: "merge_company_" + string(ref.Type), Value: value}}, nil
 }
 
-func (r approvalPreviewReader) mergeFinanceReference(ctx context.Context, ref datasource.EntityRef) ([]crmcontracts.ApprovalPreviewDetail, error) {
+func (r approvalPreviewReader) mergeFinanceReference(ctx context.Context, ref datasource.EntityRef) ([]commonapi.ApprovalPreviewDetail, error) {
 	entry, err := finance.NewStore(r.db, FinanceRates()).MergeReference(ctx, string(ref.Type), ref.ID)
 	if err != nil {
 		return nil, err
@@ -169,5 +170,5 @@ func (r approvalPreviewReader) mergeFinanceReference(ctx context.Context, ref da
 		label += " · " + entry.Number
 	}
 	detail := mergeIdentityDetail("merge_company_"+string(ref.Type), label, ref.ID)
-	return []crmcontracts.ApprovalPreviewDetail{detail, previewMoment("merge_payment_at", entry.PaidAt), previewMoment("merge_finance_archived", entry.ArchivedAt)}, nil
+	return []commonapi.ApprovalPreviewDetail{detail, previewMoment("merge_payment_at", entry.PaidAt), previewMoment("merge_finance_archived", entry.ArchivedAt)}, nil
 }

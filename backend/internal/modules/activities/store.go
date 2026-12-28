@@ -35,6 +35,7 @@ type Store struct {
 	calendar           SchedulingCalendar
 	schedulingBrand    SchedulingBrand
 	meetingVault       keyvault.Vault
+	bookedCopyFolder   BookedCopyFolder
 
 	// db binds the workspace this store runs for (ADR-0091 §9 step 3).
 	db *database.DB
@@ -246,6 +247,18 @@ func (s *Store) tx(ctx context.Context, fn func(pgx.Tx) error) error {
 // has no effect outside its transaction, so a deadlock victim is run again.
 func (s *Store) txRetryingLockCycles(ctx context.Context, isolation pgx.TxIsoLevel, fn func(pgx.Tx) error) error {
 	return storekit.RetryLockCycles(ctx, func() error { return s.db.TxIsolated(ctx, isolation, fn) })
+}
+
+// txQueuedForThread is txRetryingLockCycles that first waits for the anchor's
+// thread. Staging refuses a busy thread, so replies sent together line up here.
+// The transaction holds no row yet that a cancel or a move could need.
+func (s *Store) txQueuedForThread(ctx context.Context, anchor ids.ActivityID, fn func(pgx.Tx) error) error {
+	return s.txRetryingLockCycles(ctx, pgx.ReadCommitted, func(tx pgx.Tx) error {
+		if err := storekit.WaitActivityThreadTx(ctx, tx, anchor.UUID); err != nil {
+			return err
+		}
+		return fn(tx)
+	})
 }
 
 // sprintf keeps SQL assembly lines readable; arguments are always

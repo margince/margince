@@ -20,13 +20,6 @@ import { Field } from "./atoms";
 import { SEARCH_DEBOUNCE_MS } from "./debouncedsearch";
 import { RecordPicker, type RecordPickerCandidate } from "./recordpicker";
 
-// RecordPicker is the debounced search→candidate-list→pick pattern that
-// MergeAction (components/merge.tsx) and AddRelationshipAction
-// (components/relationships.tsx) share. These specs pin what those two
-// call sites rely on. The search waits 250ms, and an empty term clears the list
-// instead of searching. A search error shows inline rather than being thrown,
-// and a picked candidate reaches onPick.
-
 afterEach(cleanup);
 
 const candidates: RecordPickerCandidate[] = [
@@ -48,17 +41,17 @@ describe("RecordPicker", () => {
       />,
     );
     expect(searchTargets).not.toHaveBeenCalled();
-    await user.click(screen.getByRole("searchbox"));
-    await user.click(await screen.findByRole("button", { name: "Anna Weber" }));
+    await user.click(screen.getByRole("combobox"));
+    await user.click(await screen.findByRole("option", { name: "Anna Weber" }));
     expect(searchTargets).toHaveBeenCalledWith("");
     expect(onPick).toHaveBeenCalledWith(candidates[0]);
-    expect(screen.queryByRole("button", { name: "Anna Weber" })).toBeNull();
+    expect(screen.queryByRole("option", { name: "Anna Weber" })).toBeNull();
     searchTargets.mockResolvedValue([{ id: "c3", name: "New company" }]);
-    await user.click(screen.getByRole("searchbox"));
+    await user.click(screen.getByRole("combobox"));
     expect(
-      await screen.findByRole("button", { name: "New company" }),
+      await screen.findByRole("option", { name: "New company" }),
     ).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Anna Weber" })).toBeNull();
+    expect(screen.queryByRole("option", { name: "Anna Weber" })).toBeNull();
   });
 
   it("says nothing about an empty default answer until a term is typed", async () => {
@@ -74,11 +67,11 @@ describe("RecordPicker", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-      await user.click(screen.getByRole("searchbox"));
+      await user.click(screen.getByRole("combobox"));
       await act(() => vi.advanceTimersByTimeAsync(SEARCH_DEBOUNCE_MS));
       expect(searchTargets).toHaveBeenCalledWith("");
       expect(screen.queryByText("No match")).toBeNull();
-      await user.type(screen.getByRole("searchbox"), "acme");
+      await user.type(screen.getByRole("combobox"), "acme");
       await act(() => vi.advanceTimersByTimeAsync(SEARCH_DEBOUNCE_MS));
       expect(screen.getByText("No match")).toBeTruthy();
     } finally {
@@ -103,11 +96,11 @@ describe("RecordPicker", () => {
         onPick={vi.fn()}
       />,
     );
-    await user.click(screen.getByRole("searchbox"));
+    await user.click(screen.getByRole("combobox"));
     await waitFor(() => expect(searchTargets).toHaveBeenCalledWith(""));
-    await user.type(screen.getByRole("searchbox"), "typed");
+    await user.type(screen.getByRole("combobox"), "typed");
     expect(
-      await screen.findByRole("button", { name: "Typed result" }),
+      await screen.findByRole("option", { name: "Typed result" }),
     ).toBeTruthy();
     const resolve = resolveDefault;
     if (!resolve) throw new Error("The default search has no resolver");
@@ -115,8 +108,8 @@ describe("RecordPicker", () => {
       resolve([{ id: "old", name: "Old default" }]);
       await defaults;
     });
-    expect(screen.queryByRole("button", { name: "Old default" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Typed result" })).toBeTruthy();
+    expect(screen.queryByRole("option", { name: "Old default" })).toBeNull();
+    expect(screen.getByRole("option", { name: "Typed result" })).toBeTruthy();
   });
 
   it("debounces the typed term and renders the resolved candidates", async () => {
@@ -131,7 +124,7 @@ describe("RecordPicker", () => {
 
     vi.useFakeTimers();
     try {
-      fireEvent.change(screen.getByRole("searchbox"), {
+      fireEvent.change(screen.getByRole("combobox"), {
         target: { value: "anna" },
       });
       // Not yet at the debounce boundary — no search fired.
@@ -162,10 +155,10 @@ describe("RecordPicker", () => {
       />,
     );
 
-    await user.type(screen.getByRole("searchbox"), "anna");
+    await user.type(screen.getByRole("combobox"), "anna");
     await waitFor(() => expect(screen.getByText("Anna Weber")).toBeTruthy());
 
-    await user.clear(screen.getByRole("searchbox"));
+    await user.clear(screen.getByRole("combobox"));
     await waitFor(() => expect(screen.queryByText("Anna Weber")).toBeNull());
     // The clear itself never re-invokes the search transport.
     expect(searchTargets).toHaveBeenCalledTimes(1);
@@ -182,13 +175,13 @@ describe("RecordPicker", () => {
       />,
     );
 
-    await user.type(screen.getByRole("searchbox"), "anna");
+    await user.type(screen.getByRole("combobox"), "anna");
     await user.click(await screen.findByText("Anna Weber"));
 
     expect(onPick).toHaveBeenCalledWith({ id: "c-1", name: "Anna Weber" });
   });
 
-  it("marks the selected candidate as pressed", async () => {
+  it("marks the selected candidate", async () => {
     const user = steppedClock();
     rtlRender(
       <RecordPicker
@@ -199,13 +192,12 @@ describe("RecordPicker", () => {
       />,
     );
 
-    await user.type(screen.getByRole("searchbox"), "o");
-    // Scope to the list option (a button) — the name also appears in the
-    // always-visible selection summary below, which is not a button.
-    const picked = await screen.findByRole("button", { name: "Otto Fischer" });
-    expect(picked.getAttribute("aria-pressed")).toBe("true");
-    const notPicked = screen.getByRole("button", { name: "Anna Weber" });
-    expect(notPicked.getAttribute("aria-pressed")).toBe("false");
+    await user.type(screen.getByRole("combobox"), "o");
+    // By role: the name also appears in the always-visible selection summary.
+    const picked = await screen.findByRole("option", { name: "Otto Fischer" });
+    expect(picked.getAttribute("aria-selected")).toBe("true");
+    const notPicked = screen.getByRole("option", { name: "Anna Weber" });
+    expect(notPicked.getAttribute("aria-selected")).toBe("false");
   });
 
   it("surfaces the current selection even with no active search", async () => {
@@ -222,7 +214,7 @@ describe("RecordPicker", () => {
     );
 
     // Nothing typed ⇒ no candidate list, but the selection still shows.
-    expect(screen.queryByRole("button", { name: "Anna Weber" })).toBeNull();
+    expect(screen.queryByRole("option", { name: "Anna Weber" })).toBeNull();
     expect(screen.getByText("Anna Weber")).toBeTruthy();
   });
 
@@ -237,16 +229,16 @@ describe("RecordPicker", () => {
       />,
     );
 
-    await user.type(screen.getByRole("searchbox"), "anna");
-    await user.click(await screen.findByRole("button", { name: "Anna Weber" }));
+    await user.type(screen.getByRole("combobox"), "anna");
+    await user.click(await screen.findByRole("option", { name: "Anna Weber" }));
 
     expect(onPick).toHaveBeenCalledWith({ id: "c-1", name: "Anna Weber" });
     // The pick collapses the list and empties the field, so the resolved
     // selection reads cleanly instead of sitting under a stale result set.
     await waitFor(() =>
-      expect(screen.queryByRole("button", { name: "Otto Fischer" })).toBeNull(),
+      expect(screen.queryByRole("option", { name: "Otto Fischer" })).toBeNull(),
     );
-    expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("");
+    expect((screen.getByRole("combobox") as HTMLInputElement).value).toBe("");
   });
 
   it("renders a rejected search inline instead of throwing", async () => {
@@ -260,7 +252,7 @@ describe("RecordPicker", () => {
       />,
     );
 
-    await user.type(screen.getByRole("searchbox"), "anna");
+    await user.type(screen.getByRole("combobox"), "anna");
 
     // A plain Error is a failure nobody phrased for a reader — "search down"
     // is a sentence written for whoever reads a stack trace. The line the
@@ -296,7 +288,7 @@ describe("RecordPicker", () => {
       </LocaleProvider>,
     );
 
-    await user.type(screen.getByRole("searchbox"), "anna");
+    await user.type(screen.getByRole("combobox"), "anna");
 
     await waitFor(() =>
       expect(screen.getByText(/do not have permission/)).toBeTruthy(),
@@ -325,7 +317,7 @@ describe("RecordPicker", () => {
       </LocaleProvider>,
     );
 
-    await user.type(screen.getByRole("searchbox"), "anna");
+    await user.type(screen.getByRole("combobox"), "anna");
 
     await waitFor(() =>
       expect(screen.getByText(/the plan is rebuilt/)).toBeTruthy(),
@@ -353,11 +345,11 @@ describe("RecordPicker", () => {
       />,
     );
 
-    await user.type(screen.getByRole("searchbox"), "ann");
+    await user.type(screen.getByRole("combobox"), "ann");
     await waitFor(() => expect(searchTargets).toHaveBeenCalledTimes(1));
 
-    await user.clear(screen.getByRole("searchbox"));
-    await user.type(screen.getByRole("searchbox"), "otto");
+    await user.clear(screen.getByRole("combobox"));
+    await user.type(screen.getByRole("combobox"), "otto");
     await waitFor(() => expect(searchTargets).toHaveBeenCalledTimes(2));
 
     // The first (stale) search resolves after the second has already fired —
@@ -379,7 +371,7 @@ describe("RecordPicker", () => {
       />,
     );
     const type = (term: string) =>
-      fireEvent.change(screen.getByRole("searchbox"), {
+      fireEvent.change(screen.getByRole("combobox"), {
         target: { value: term },
       });
 
@@ -390,18 +382,18 @@ describe("RecordPicker", () => {
         await vi.advanceTimersByTimeAsync(250);
       });
       expect(
-        screen.getByRole("button", { name: "Answer to ann" }),
+        screen.getByRole("option", { name: "Answer to ann" }),
       ).toBeTruthy();
 
       type("anna");
       expect(
-        screen.queryByRole("button", { name: "Answer to ann" }),
+        screen.queryByRole("option", { name: "Answer to ann" }),
       ).toBeNull();
       await act(async () => {
         await vi.advanceTimersByTimeAsync(250);
       });
       expect(
-        screen.getByRole("button", { name: "Answer to anna" }),
+        screen.getByRole("option", { name: "Answer to anna" }),
       ).toBeTruthy();
     } finally {
       vi.useRealTimers();
@@ -429,7 +421,7 @@ describe("RecordPicker", () => {
       />,
     );
 
-    await user.type(screen.getByRole("searchbox"), "weber");
+    await user.type(screen.getByRole("combobox"), "weber");
     await waitFor(() => expect(screen.getByText("Anna Weber")).toBeTruthy());
 
     rerender(
@@ -447,7 +439,7 @@ describe("RecordPicker", () => {
 
     // The TERM survives, so the new space is searched for the same words and
     // the list refills without anybody retyping.
-    expect(screen.getByRole<HTMLInputElement>("searchbox").value).toBe("weber");
+    expect(screen.getByRole<HTMLInputElement>("combobox").value).toBe("weber");
     await waitFor(() => expect(screen.getByText("Weber GmbH")).toBeTruthy());
   });
 
@@ -463,7 +455,7 @@ describe("RecordPicker", () => {
       <RecordPicker label="Search…" searchTargets={failing} onPick={vi.fn()} />,
     );
 
-    await user.type(screen.getByRole("searchbox"), "weber");
+    await user.type(screen.getByRole("combobox"), "weber");
     await waitFor(() =>
       expect(screen.getByText(englishCopy["common.errorNoCause"])).toBeTruthy(),
     );
@@ -493,7 +485,7 @@ describe("RecordPicker", () => {
     );
 
     const user = userEvent.setup();
-    await user.type(screen.getByRole("searchbox"), "anna{Enter}");
+    await user.type(screen.getByRole("combobox"), "anna{Enter}");
     expect(submit).not.toHaveBeenCalled();
   });
 
@@ -505,7 +497,7 @@ describe("RecordPicker", () => {
         onPick={vi.fn()}
       />,
     );
-    const search = screen.getByRole("searchbox");
+    const search = screen.getByRole("combobox");
 
     // fireEvent answers false when the handler cancelled the key.
     expect(fireEvent.keyDown(search, { key: "Enter" })).toBe(false);
@@ -537,13 +529,244 @@ describe("RecordPicker", () => {
       </>,
     );
 
-    const employer = screen.getByRole("searchbox", { name: "Employer" });
+    const employer = screen.getByRole("combobox", { name: "Employer" });
     expect(employer.getAttribute("aria-label")).toBeNull();
     expect(employer.getAttribute("placeholder")).toBeNull();
-    const colleague = screen.getByRole("searchbox", {
+    const colleague = screen.getByRole("combobox", {
       name: "Find a colleague",
     });
     expect(colleague.getAttribute("placeholder")).toBe("Find a colleague");
+  });
+});
+
+const readOnlyMiddle: RecordPickerCandidate[] = [
+  { id: "c-1", name: "Anna Weber", detail: "Brandt Automotive" },
+  { id: "c-2", name: "Otto Fischer" },
+  { id: "c-3", name: "Lena Brandt" },
+];
+
+function ReadOnlyMiddlePicker({
+  onPick = vi.fn(),
+  disabled,
+}: Readonly<{
+  onPick?: (candidate: RecordPickerCandidate) => void;
+  disabled?: boolean;
+}>) {
+  return (
+    <RecordPicker
+      label="Colleague"
+      searchTargets={searchReadOnlyMiddle}
+      onPick={onPick}
+      disabled={disabled}
+      unavailableReason={(candidate) =>
+        candidate.id === "c-2" ? "Read only" : undefined
+      }
+    />
+  );
+}
+
+// One function, because a new one is a new search space.
+const searchReadOnlyMiddle = () => Promise.resolve(readOnlyMiddle);
+
+function activeName(): string | undefined {
+  const id = screen.getByRole("combobox").getAttribute("aria-activedescendant");
+  return id === null
+    ? undefined
+    : (document.getElementById(id)?.textContent ?? "no such row");
+}
+
+describe("RecordPicker as a combobox", () => {
+  it("says it is expanded, and names its listbox, only while rows are listed", async () => {
+    const user = steppedClock();
+    rtlRender(<ReadOnlyMiddlePicker />);
+    const field = screen.getByRole("combobox", { name: "Colleague" });
+    expect(field.getAttribute("aria-expanded")).toBe("false");
+    expect(field.getAttribute("aria-controls")).toBeNull();
+    expect(field.getAttribute("aria-autocomplete")).toBe("list");
+    expect(screen.queryByRole("listbox")).toBeNull();
+
+    await user.type(field, "a");
+    const list = await screen.findByRole("listbox", {
+      name: "Colleague",
+    });
+    expect(field.getAttribute("aria-expanded")).toBe("true");
+    expect(field.getAttribute("aria-controls")).toBe(list.id);
+    expect(activeName()).toBeUndefined();
+  });
+
+  it("names its listbox by the Field's label, without the required mark", async () => {
+    const user = steppedClock();
+    rtlRender(
+      <Field label="Employer" required>
+        {(control) => (
+          <RecordPicker
+            {...control}
+            searchTargets={searchReadOnlyMiddle}
+            onPick={vi.fn()}
+          />
+        )}
+      </Field>,
+    );
+    await user.type(screen.getByRole("combobox"), "a");
+    const list = await screen.findByRole("listbox", { name: "Employer" });
+    expect(list.getAttribute("aria-label")).toBe("Employer");
+  });
+
+  it("walks past an unavailable row with the arrows, Home and End, and picks on Enter", async () => {
+    const user = steppedClock();
+    const onPick = vi.fn();
+    rtlRender(<ReadOnlyMiddlePicker onPick={onPick} />);
+    await user.type(screen.getByRole("combobox"), "a");
+    await screen.findByRole("listbox");
+
+    await user.keyboard("{ArrowDown}");
+    expect(activeName()).toContain("Anna Weber");
+    await user.keyboard("{ArrowDown}");
+    expect(activeName()).toBe("Lena Brandt");
+    await user.keyboard("{ArrowUp}");
+    expect(activeName()).toContain("Anna Weber");
+    await user.keyboard("{End}");
+    expect(activeName()).toBe("Lena Brandt");
+    await user.keyboard("{Home}");
+    expect(activeName()).toContain("Anna Weber");
+
+    await user.keyboard("{Enter}");
+    expect(onPick).toHaveBeenCalledExactlyOnceWith(readOnlyMiddle[0]);
+    const field = screen.getByRole<HTMLInputElement>("combobox");
+    expect(field.value).toBe("");
+    expect(document.activeElement).toBe(field);
+    expect(screen.queryByRole("listbox")).toBeNull();
+  });
+
+  it("keeps an unavailable row listed with its sentence, and refuses its press", async () => {
+    const user = steppedClock();
+    const onPick = vi.fn();
+    rtlRender(<ReadOnlyMiddlePicker onPick={onPick} />);
+    await user.type(screen.getByRole("combobox"), "a");
+    const row = await screen.findByRole("option", {
+      name: /Otto Fischer.*Read only/,
+    });
+    expect(row.getAttribute("aria-disabled")).toBe("true");
+    await user.click(row);
+    expect(onPick).not.toHaveBeenCalled();
+    expect(screen.getByRole("listbox")).toBeTruthy();
+  });
+
+  it("refuses every row while the caller's write is out", async () => {
+    const user = steppedClock();
+    const onPick = vi.fn();
+    const { rerender } = rtlRender(<ReadOnlyMiddlePicker onPick={onPick} />);
+    await user.type(screen.getByRole("combobox"), "a");
+    await screen.findByRole("listbox");
+    rerender(<ReadOnlyMiddlePicker onPick={onPick} disabled />);
+    for (const row of screen.getAllByRole("option")) {
+      expect(row.getAttribute("aria-disabled")).toBe("true");
+      await user.click(row);
+    }
+    expect(onPick).not.toHaveBeenCalled();
+  });
+
+  it("forgets the active row when the reader types on", async () => {
+    const user = steppedClock();
+    rtlRender(<ReadOnlyMiddlePicker />);
+    await user.type(screen.getByRole("combobox"), "a");
+    await screen.findByRole("listbox");
+    await user.keyboard("{End}");
+    expect(activeName()).toBe("Lena Brandt");
+    await user.type(screen.getByRole("combobox"), "n");
+    await screen.findByRole("listbox");
+    expect(activeName()).toBeUndefined();
+  });
+
+  it("makes a row active under a moving pointer, not one drawn under a resting one", async () => {
+    const user = steppedClock();
+    rtlRender(<ReadOnlyMiddlePicker />);
+    await user.type(screen.getByRole("combobox"), "a");
+    const row = await screen.findByRole("option", { name: "Lena Brandt" });
+    fireEvent.mouseEnter(row);
+    expect(activeName()).toBeUndefined();
+    fireEvent.mouseMove(row);
+    expect(activeName()).toBe("Lena Brandt");
+  });
+
+  it("puts the list away on Escape before the layer around it hears one, and an arrow brings it back", async () => {
+    const user = steppedClock();
+    const onEscape = vi.fn();
+    const heard = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onEscape();
+      }
+    };
+    document.addEventListener("keydown", heard);
+    try {
+      rtlRender(<ReadOnlyMiddlePicker />);
+      const field = screen.getByRole<HTMLInputElement>("combobox");
+      await user.type(field, "a");
+      await screen.findByRole("listbox");
+
+      await user.keyboard("{Escape}");
+      expect(screen.queryByRole("listbox")).toBeNull();
+      expect(field.value).toBe("a");
+      expect(onEscape).not.toHaveBeenCalled();
+
+      await user.keyboard("{ArrowDown}");
+      expect(activeName()).toContain("Anna Weber");
+
+      await user.keyboard("{Escape}{Escape}");
+      expect(onEscape).toHaveBeenCalledTimes(1);
+    } finally {
+      document.removeEventListener("keydown", heard);
+    }
+  });
+
+  it("leaves an input method its own arrows and Escape", async () => {
+    const user = steppedClock();
+    rtlRender(<ReadOnlyMiddlePicker />);
+    const field = screen.getByRole("combobox");
+    await user.type(field, "a");
+    await screen.findByRole("listbox");
+    for (const key of ["ArrowDown", "Escape"]) {
+      expect(fireEvent.keyDown(field, { key, isComposing: true })).toBe(true);
+    }
+    expect(screen.getByRole("listbox")).toBeTruthy();
+    expect(activeName()).toBeUndefined();
+  });
+
+  it("leaves Home and End to the caret while no row is listed, and a modified press always", async () => {
+    const user = steppedClock();
+    rtlRender(<ReadOnlyMiddlePicker />);
+    const field = screen.getByRole("combobox");
+    expect(fireEvent.keyDown(field, { key: "Home" })).toBe(true);
+    await user.type(field, "a");
+    await screen.findByRole("listbox");
+    expect(fireEvent.keyDown(field, { key: "Home", shiftKey: true })).toBe(
+      true,
+    );
+    expect(activeName()).toBeUndefined();
+    expect(fireEvent.keyDown(field, { key: "Home" })).toBe(false);
+  });
+
+  it("announces the count and an empty answer through one standing live region", async () => {
+    const user = steppedClock();
+    const searchTargets = vi
+      .fn()
+      .mockResolvedValueOnce(candidates)
+      .mockResolvedValue([]);
+    const { container } = rtlRender(
+      <LocaleProvider initial="en">
+        <RecordPicker
+          label="Search…"
+          searchTargets={searchTargets}
+          onPick={vi.fn()}
+        />
+      </LocaleProvider>,
+    );
+    const status = container.querySelector('[aria-live="polite"]');
+    expect(status?.textContent).toBe("");
+    await user.type(screen.getByRole("combobox"), "a");
+    await waitFor(() => expect(status?.textContent).toBe("2 results"));
+    await user.type(screen.getByRole("combobox"), "x");
+    await waitFor(() => expect(status?.textContent).toBe("No match"));
   });
 });
 
@@ -570,18 +793,18 @@ describe("RecordPicker under a changing reader scope", () => {
         </QueryClientProvider>,
       );
       const user = userEvent.setup();
-      await user.type(screen.getByRole("searchbox"), "a");
+      await user.type(screen.getByRole("combobox"), "a");
       expect(
-        await screen.findByRole("button", { name: "Anna Weber" }),
+        await screen.findByRole("option", { name: "Anna Weber" }),
       ).toBeTruthy();
 
       act(() => {
         client.setQueryData(["me"], meFixture({ rowScope: to }));
       });
 
-      expect(screen.queryByRole("button", { name: "Anna Weber" })).toBeNull();
+      expect(screen.queryByRole("option", { name: "Anna Weber" })).toBeNull();
       expect(
-        await screen.findByRole("button", { name: "Otto Fischer" }),
+        await screen.findByRole("option", { name: "Otto Fischer" }),
       ).toBeTruthy();
       expect(searchTargets).toHaveBeenCalledTimes(2);
     },

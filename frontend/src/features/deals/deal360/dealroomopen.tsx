@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { DoorOpen } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../../api/client";
 import { keySpentBy, useIdempotencyKey } from "../../../api/idempotencykey";
@@ -13,6 +12,7 @@ import {
   TextInput,
 } from "../../../design-system/atoms";
 import { ConfirmModal } from "../../../design-system/confirmmodal";
+import { DoorOpen } from "../../../design-system/icons";
 import { Panel, PanelBody } from "../../../design-system/panel";
 import {
   RecordPicker,

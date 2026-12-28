@@ -6,7 +6,8 @@ package reporting
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy/langcopytest"
 )
@@ -21,8 +22,8 @@ func TestComparisonExplainsRefusalInTheSelectedEditionLanguage(t *testing.T) {
 		{"vi", "Bằng chứng lịch sử bị hạn chế truy cập hoặc đã được che", "Thành viên nhóm hoặc tập đối tượng đã thay đổi"},
 	} {
 		t.Run(tc.language, func(t *testing.T) {
-			left := crmcontracts.ReportingEdition{Withheld: true}
-			right := crmcontracts.ReportingEdition{Evaluation: crmcontracts.ReportingEvaluation{Context: crmcontracts.ReportingContext{ProseLanguage: &tc.language, PopulationFingerprint: "changed"}}}
+			left := reportsapi.ReportingEdition{Withheld: true}
+			right := reportsapi.ReportingEdition{Evaluation: commonapi.ReportingEvaluation{Context: commonapi.ReportingContext{ProseLanguage: &tc.language, PopulationFingerprint: "changed"}}}
 			if got := comparisonReason(left, right); got != tc.restricted {
 				t.Fatalf("restriction: %q", got)
 			}

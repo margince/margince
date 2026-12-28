@@ -20,14 +20,19 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/briefs"
+	"github.com/margince/margince/backend/internal/compose/capturehealth"
 	"github.com/margince/margince/backend/internal/compose/completedchanges"
+	"github.com/margince/margince/backend/internal/compose/correspondence"
 	"github.com/margince/margince/backend/internal/compose/dayrule"
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	"github.com/margince/margince/backend/internal/compose/magic"
 	"github.com/margince/margince/backend/internal/compose/managermove"
+	"github.com/margince/margince/backend/internal/compose/quietrelationships"
+	"github.com/margince/margince/backend/internal/compose/rowfacts"
 	"github.com/margince/margince/backend/internal/compose/suggestionlanes"
 	"github.com/margince/margince/backend/internal/compose/worklistsnap"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/compose/workmeetings"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/aiactivity"
 	"github.com/margince/margince/backend/internal/modules/approvals"
@@ -51,7 +56,7 @@ type attentionApprovals struct{ svc *approvals.Service }
 
 // ListWire's page is complete when the inbox has no row after it. The page and
 // CountPending judge the same filters, scope, decidability and expiry.
-func (a attentionApprovals) ListWire(ctx context.Context, in attention.ApprovalQuery) ([]crmcontracts.Approval, bool, error) {
+func (a attentionApprovals) ListWire(ctx context.Context, in attention.ApprovalQuery) ([]commonapi.Approval, bool, error) {
 	rows, page, err := a.svc.ListWire(ctx, approvalListInput(in))
 	return rows, !page.HasMore, err
 }
@@ -70,20 +75,20 @@ func (a attentionApprovals) CountPending(ctx context.Context, in attention.Appro
 // inbox keyset. A later page is decided by the same read as the first.
 func (a attentionApprovals) ApprovalsAfter(
 	ctx context.Context, in attention.ApprovalQuery, after string,
-) ([]attention.Positioned[crmcontracts.Approval], bool, error) {
+) ([]attention.Positioned[commonapi.Approval], bool, error) {
 	query := approvalListInput(in)
 	query.Cursor = after
 	rows, page, err := a.svc.ListWire(ctx, query)
 	if err != nil {
 		return nil, false, err
 	}
-	staged := make([]attention.Positioned[crmcontracts.Approval], len(rows))
+	staged := make([]attention.Positioned[commonapi.Approval], len(rows))
 	for i, row := range rows {
 		position, err := approvals.PositionAfter(row)
 		if err != nil {
 			return nil, false, err
 		}
-		staged[i] = attention.Positioned[crmcontracts.Approval]{Row: row, After: position}
+		staged[i] = attention.Positioned[commonapi.Approval]{Row: row, After: position}
 	}
 	return staged, page.HasMore, nil
 }
@@ -95,7 +100,7 @@ func (a attentionApprovals) PendingInScope(ctx context.Context, in attention.App
 // subjectOfActivity is the line a task shows. An activity always carries one
 // for a task — the create path refuses a blank subject — so the fallback is
 // for a row that predates that rule rather than a routine case.
-func subjectOfActivity(row crmcontracts.Activity) string {
+func subjectOfActivity(row commonapi.Activity) string {
 	if row.Subject != nil && *row.Subject != "" {
 		return *row.Subject
 	}
@@ -106,12 +111,12 @@ func subjectOfActivity(row crmcontracts.Activity) string {
 // first. A task raised for a lead is ABOUT that lead even when the same row
 // also names the company it came from, so the lead is what the reader wants to
 // open. A rank absent here is a record kind this surface does not route to.
-var linkPriority = map[crmcontracts.ActivityLinkEntityType]int{
-	entityLead: 1,
-	entityDeal: 2,
-	crmcontracts.ActivityLinkEntityTypeProject: 3,
-	entityContact: 4,
-	entityCompany: 5,
+var linkPriority = map[commonapi.ActivityLinkEntityType]int{
+	entityLead:                              1,
+	entityDeal:                              2,
+	commonapi.ActivityLinkEntityTypeProject: 3,
+	entityContact:                           4,
+	entityCompany:                           5,
 }
 
 // primaryLink picks the one record a task row points at.
@@ -123,7 +128,7 @@ var linkPriority = map[crmcontracts.ActivityLinkEntityType]int{
 //
 // The links this reads are already row-scope filtered by the activities read,
 // so a record the reader may not see never becomes a destination here.
-func primaryLink(row crmcontracts.Activity) (string, ids.UUID) {
+func primaryLink(row commonapi.Activity) (string, ids.UUID) {
 	if row.Links == nil {
 		return "", ids.UUID{}
 	}
@@ -194,16 +199,9 @@ func NewAttentionService(pool *pgxpool.Pool, svc *approvals.Service, now attenti
 	return newAttentionService(pool, svc, now)
 }
 
-// newAttentionServiceCapped binds every lane to the module that owns what it shows.
-//
-// Separate from the handler above so a test can assemble the day through the
-// SAME wiring the route serves. A test that arranged these seams itself would
-// keep passing while the shipped feed lost one — which is the failure the feed's
-// stub-driven unit tests already have, and the reason its producers went so long
-// without a test that reads them end to end.
+// Tests use the route's wiring so an omitted Worklist source fails there too.
 func newAttentionServiceCapped(pool *pgxpool.Pool, svc *approvals.Service, now attention.Clock, caps laneScanCaps, cfg ...CaptureConfig) *attention.Service {
 	db := InstallationDB(pool)
-	cards := newDealStatusService(pool, now)
 	waiting := newAttentionWaiting(db)
 	atRisk := attentionAtRisk{
 		lister: quietDealScanCapped(pool, deals.QuietThresholdDays, now, caps.slippingLimit()),
@@ -212,22 +210,23 @@ func newAttentionServiceCapped(pool *pgxpool.Pool, svc *approvals.Service, now a
 	}
 	// Each suggestion lane and its scroll tail read one store.
 	dealSuggestions, tagSuggestions := suggestionlanes.Deals{Store: deals.NewStore(db, DealsInstallation())}, suggestionlanes.Tags{Store: collections.NewStore(db)}
+	leadStore := newContactsStore(db)
 	return attention.NewService(
 		attentionApprovals{svc: svc},
-		attentionDuplicates{store: newContactsStore(db)},
-		attentionTasks{store: activities.NewStore(db), claims: newContactsStore(db), work: newInquiryWork(db), db: db},
+		attentionDuplicates{store: leadStore},
+		attentionTasks{store: activities.NewStore(db), claims: leadStore, work: newInquiryWork(db), db: db},
 		attentionReceipts{tasks: activities.NewStore(db).WithRecordZone(installationZoneTx), svc: svc, deals: deals.NewStore(db, DealsInstallation())},
 		attentionBriefing{
-			engine:  briefs.NewBriefEngine(pool, newContactsStore(db)).WithWinChances(chances.WinChances),
+			engine:  briefs.NewBriefEngine(pool, leadStore).WithWinChances(chances.WinChances),
 			figures: attentionDealFacts{store: deals.NewStore(db, DealsInstallation())},
 		},
 		nil, // Assigned promises are tasks; taskless claims name no personal owner.
 		atRisk,
-		attentionDecay{pool: pool, store: newContactsStore(db), now: now, caps: caps},
-		attentionMeetings{store: activities.NewStore(db)},
+		quietrelationships.New(pool, leadStore, now),
+		workmeetings.Meetings{Store: activities.NewStore(db)},
 		attentionFailedEffects{svc: svc},
 		attentionDSRs{store: consent.NewStore(db)},
-		attentionCaptureHealth{registry: captureHealthRegistry(db)},
+		attentionCaptureHealth{registry: capturehealth.Registry(db)},
 		attentionAIWork{store: aiactivity.NewStore(db)},
 		comms.NewStore(db, time.Now, activities.NewStore(db)),
 		attentionAutomations{store: automation.NewAutomationStore(db)},
@@ -235,15 +234,14 @@ func newAttentionServiceCapped(pool *pgxpool.Pool, svc *approvals.Service, now a
 		newAttentionNames(db),
 		now,
 		attention.WithZones(attentionZone(pool), dayrule.ActingReaderZone(pool)),
-		attention.WithMeetingsAwaitingOutcome(attentionMeetingsAwaitingOutcome{store: activities.NewStore(db)}),
 		attention.WithNoticeCases(attentionNoticeCases{store: consent.NewStore(db)}),
-		attention.WithContactCases(attentionContactCases{store: newContactsStore(db)}),
+		attention.WithContactCases(attentionContactCases{store: leadStore}),
 		attention.WithDecisionCensus(caps.decisionCensus),
 	).WithWaiting(waiting).
 		WithWaitingBacklog(waiting).
 		WithRiskBacklog(atRisk).WithApprovalBacklog(attentionApprovals{svc: svc}).
-		WithAwaiting(attentionAwaiting{
-			store: activities.NewStore(db).WithOwnDomains(
+		WithAwaiting(correspondence.FollowUps{
+			Activities: activities.NewStore(db).WithOwnDomains(
 				ownDomainReader{store: capture.NewOwnDomainStore(db)}),
 		}).
 		WithPins(attentionPins{pool: pool, store: activities.NewStore(db)}).
@@ -260,25 +258,24 @@ func newAttentionServiceCapped(pool *pgxpool.Pool, svc *approvals.Service, now a
 			store: introductions.NewStore(db, time.Now),
 		}).
 		WithUndelivered(attentionUndelivered{store: comms.NewStore(db, time.Now, activities.NewStore(db))}).
-		WithMachineSender(capture.IsMachineAddress).
+		WithMachineSender(capture.IsMachineAddress).WithPromiseAudience(newAttentionPromiseAudience(pool, activities.NewStore(db))).
 		WithMeetingHorizon(attentionMeetingHorizon{
-			registry: captureHealthRegistry(db), store: activities.NewStore(db),
+			registry: capturehealth.Registry(db), store: activities.NewStore(db),
 		}).
-		WithDomainQuestions(attentionDomainQuestions{store: newContactsStore(db)}).
+		WithDomainQuestions(attentionDomainQuestions{store: leadStore}).
 		WithRecipientSuggestions(attentionRecipientSuggestions(pool, cfg...)).
 		WithBookingHealth(newAttentionBookingHealth(pool, db)).
 		WithDealSuggestions(dealSuggestions).WithDealSuggestionBacklog(dealSuggestions).
 		WithTagSuggestions(tagSuggestions).WithTagSuggestionBacklog(tagSuggestions).
 		WithDealFacts(attentionDealFacts{store: deals.NewStore(db, DealsInstallation())}).
-		WithContactTouch(attentionContactTouch{pool: pool}).
-		WithCompanyTouch(attentionCompanyTouch{pool: pool, now: now}).
-		WithContactEmployers(newContactsStore(db)).
-		WithMeetingOrganizers(activities.NewStore(db)).WithMeetingRooms(activities.NewStore(db)).
+		WithRowBatch(rowfacts.Reader(pool, now)).
+		WithContactEmployers(leadStore).
 		// Cached cards keep queue reads from starting model work.
 		WithDealMoves(attentionDealMoves{cards: newDealMovesStatusService(pool, now)}).
-		WithDealStandings(attentionDealStandings{cards: cards}).
+		WithDealStandings(attentionDealStandings{cards: newDealStatusService(pool, now)}).
 		WithHomeDeals(newHomeDealSource(pool, now)).
 		WithHomeLeads(newHomeLeadSource(pool, now)).
+		WithWebsiteLeads(leadStore).
 		WithHomeChanges(deals.NewStore(db, DealsInstallation())).
 		WithWorkspaceHealth(attention.WorkspaceHealthStores{DB: db, Bookings: newAttentionBookingHealth(pool, db).store, AIWork: aiactivity.NewStore(db), Now: now}).WithOwnMessaging(attention.WorkspaceHealthStores{DB: db, Now: now}).
 		WithBaseMoney(AttentionBaseMoney{Pool: pool}).
@@ -391,11 +388,11 @@ func (a attentionDomainQuestions) OwnsDomainQuestion(ctx context.Context, domain
 	return a.store.OwnsDomainQuestion(ctx, domain)
 }
 
-func newAttentionWaiting(db *database.DB) attentionWaiting {
-	return attentionWaiting{
-		store: activities.NewStore(db).WithOwnDomains(
+func newAttentionWaiting(db *database.DB) correspondence.Waiting {
+	return correspondence.Waiting{
+		Activities: activities.NewStore(db).WithOwnDomains(
 			ownDomainReader{store: capture.NewOwnDomainStore(db)}),
-		deals:    deals.NewStore(db, DealsInstallation()),
-		contacts: newContactsStore(db),
+		Deals:    deals.NewStore(db, DealsInstallation()),
+		Contacts: newContactsStore(db),
 	}
 }

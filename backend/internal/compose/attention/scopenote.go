@@ -10,7 +10,7 @@ package attention
 // it, and putting it in either would make the other reach across.
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 )
 
 // teamRosterSource names the roster in a refusal. It is not one of the day's
@@ -65,12 +65,12 @@ func truncationOf(scoped scopeNote) *bool {
 // mark one strip while leaving the others reading as exact over rows nobody
 // could see.
 func withRosterRefusal(
-	missing []crmcontracts.WorklistSourceUnavailable, scoped scopeNote,
-) []crmcontracts.WorklistSourceUnavailable {
+	missing []briefapi.WorklistSourceUnavailable, scoped scopeNote,
+) []briefapi.WorklistSourceUnavailable {
 	if !scoped.failed {
 		return missing
 	}
-	return append(missing, crmcontracts.WorklistSourceUnavailable{
-		Source: teamRosterSource, Reason: crmcontracts.WorklistSourceUnavailableReasonFailed,
+	return append(missing, briefapi.WorklistSourceUnavailable{
+		Source: teamRosterSource, Reason: briefapi.WorklistSourceUnavailableReasonFailed,
 	})
 }

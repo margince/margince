@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
@@ -25,7 +25,7 @@ func TestASavedReportKeepsItsPurpose(t *testing.T) {
 	t.Parallel()
 	f := reportingBusiness(t)
 	purpose := "  Weekly pipeline review for the board.  "
-	input := crmcontracts.ReportingReportInput{
+	input := reportsapi.ReportingReportInput{
 		Name: "Board review", Description: &purpose, Audience: "private", Selection: f.selection(),
 	}
 	created, err := f.service.CreateReport(f.human, input)
@@ -75,7 +75,7 @@ func TestASavedReportKeepsItsPurpose(t *testing.T) {
 func TestAReportEditKeepsItsUnchangedEarlierLongDescription(t *testing.T) {
 	t.Parallel()
 	f := reportingBusiness(t)
-	input := crmcontracts.ReportingReportInput{Name: "Earlier purpose", Audience: "private", Selection: f.selection()}
+	input := reportsapi.ReportingReportInput{Name: "Earlier purpose", Audience: "private", Selection: f.selection()}
 	created, err := f.service.CreateReport(f.human, input)
 	if err != nil {
 		t.Fatal(err)

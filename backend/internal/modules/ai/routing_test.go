@@ -195,11 +195,12 @@ func TestUnboundLadderWarnings(t *testing.T) {
 	// with one is not — against tiers chosen so the two sets are non-empty and
 	// different.
 	bound := map[Tier]ProviderConfig{TierPremium: {Provider: "fake"}}
-	got := RoutingConfig{Tiers: bound}.UnboundLadderWarnings()
+	cfg := RoutingConfig{Tiers: bound}
+	got := cfg.UnboundLadderWarnings()
 
 	var wantNamed, wantSilent []Task
 	for _, task := range AllTasks() {
-		if slices.Contains(taskLadders[task], TierPremium) {
+		if slices.Contains(cfg.Ladder(task), TierPremium) {
 			wantSilent = append(wantSilent, task)
 			continue
 		}

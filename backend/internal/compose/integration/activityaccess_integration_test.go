@@ -24,7 +24,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -465,7 +465,7 @@ func TestAccessTakenBackBetweenTheReadAndTheCheckHidesTheRow(t *testing.T) {
 		},
 		"home sources": func(_ *activities.Store, db *database.DB) (found int, err error) {
 			err = db.Tx(reader, func(tx pgx.Tx) error {
-				sources, err := activities.HomeSourcesTx(reader, tx, call)
+				sources, err := activities.HomeSourcesTx(reader, tx, call, false)
 				found = len(sources)
 				return err
 			})
@@ -492,7 +492,7 @@ func TestAccessTakenBackBetweenTheReadAndTheCheckHidesTheRow(t *testing.T) {
 	}
 }
 
-func subjectsOf(rows []crmcontracts.Activity) []string {
+func subjectsOf(rows []commonapi.Activity) []string {
 	out := make([]string, 0, len(rows))
 	for _, row := range rows {
 		if row.Subject != nil {

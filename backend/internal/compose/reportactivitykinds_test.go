@@ -94,8 +94,9 @@ func TestEveryActivityReadInsideAReportExpressionIsBounded(t *testing.T) {
 		for _, expr := range exprs {
 			for _, m := range subqueryOverActivity.FindAllStringSubmatch(expr, -1) {
 				// The stored clock's own fold, which says only whether the newest
-				// entry is a date. Every kind the clock counts feeds it.
-				if m[1] == "clock_row" || m[1] == "la" {
+				// entry is a date. Every kind the clock counts feeds it. A seat
+				// touch walks one deal's stakeholders by contact index and answers yes or no.
+				if m[1] == "clock_row" || m[1] == "la" || m[1] == "seat_touch" {
 					continue
 				}
 				if !kindBoundFor(expr, m[1]) {

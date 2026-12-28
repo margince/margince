@@ -401,7 +401,10 @@ export function AgentRail({
       <div
         className="arhit"
         data-core-wake=""
-        onClick={hit}
+        onClick={(event) => {
+          tip.hide();
+          hit(event);
+        }}
         onPointerEnter={() => tip.raise("pointer")}
         onPointerLeave={tip.hide}
         ref={well}
@@ -414,7 +417,10 @@ export function AgentRail({
           aria-controls={open ? panelId : undefined}
           // The state and its line, which the phone bar draws nowhere else.
           aria-describedby={sayingId}
-          onFocus={() => tip.raise("focus")}
+          onFocus={(event) => {
+            if (event.currentTarget.matches(":focus-visible"))
+              tip.raise("focus");
+          }}
           onBlur={tip.hide}
           // The spend joins the NAME, not only the box.
           //

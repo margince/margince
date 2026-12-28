@@ -22,7 +22,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/margince/margince/backend/internal/compose/company360"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -431,7 +432,7 @@ func TestDeterministicKeepsTheCompanyHalfShort(t *testing.T) {
 
 func TestFoldProfileTakesAFixedOrderAndDropsTheEmpty(t *testing.T) {
 	var in Input
-	in.foldProfile([]crmcontracts.CompanyProfileField{
+	in.foldProfile([]companiesapi.CompanyProfileField{
 		{Field: "icp", Value: "Agencies"},
 		{Field: "offer_summary", Value: "Hosting"},
 		{Field: "usp", Value: "   "},
@@ -451,7 +452,7 @@ func TestFoldProfileTakesAFixedOrderAndDropsTheEmpty(t *testing.T) {
 
 func TestFoldProfileBoundsOneStatement(t *testing.T) {
 	var in Input
-	in.foldProfile([]crmcontracts.CompanyProfileField{
+	in.foldProfile([]companiesapi.CompanyProfileField{
 		{Field: "offer_summary", Value: strings.Repeat("x", briefProfileValueMax*3)},
 	})
 	value := in.Profile[0].Value
@@ -486,7 +487,7 @@ func TestModelBriefKeepsWhatItGroundsAndDropsWhatItDoesNot(t *testing.T) {
 	if laneFailed {
 		t.Fatal("a lane that answered was reported as failed")
 	}
-	if by != crmcontracts.WrittenByModel {
+	if by != commonapi.WrittenByModel {
 		t.Fatalf("generated_by = %q, want the model path", by)
 	}
 	byKind := map[string][]Sentence{}
@@ -535,7 +536,7 @@ func TestTheBriefReadsTheCompanyProfileAndAskDoesNot(t *testing.T) {
 		t.Errorf("the brief request lost the account itself:\n%s", brief)
 	}
 
-	ask := AskRequest(crmcontracts.CompanyQuestionWhatsOpen, in, string(textlang.English)).Messages[0].Content
+	ask := AskRequest(companiesapi.CompanyQuestionWhatsOpen, in, string(textlang.English)).Messages[0].Content
 	if strings.Contains(ask, "Managed hosting for shops") {
 		t.Errorf("Ask carries the approved company prose it should quote instead:\n%s", ask)
 	}
@@ -550,7 +551,7 @@ func TestFoldProfileCutsAtACharacterNotAByte(t *testing.T) {
 	// German prose: 400 bytes lands mid-umlaut, and a byte cut leaves a broken
 	// sequence that reaches the reader as the replacement character.
 	var in Input
-	in.foldProfile([]crmcontracts.CompanyProfileField{
+	in.foldProfile([]companiesapi.CompanyProfileField{
 		{Field: "offer_summary", Value: strings.Repeat("ä", briefProfileValueMax*2)},
 	})
 	value := in.Profile[0].Value
@@ -580,15 +581,15 @@ func TestQuotedCompanyLinesKeepTheAuthorsOwnTerminator(t *testing.T) {
 	}
 }
 
-type fixedAssembler struct{ view crmcontracts.Company360 }
+type fixedAssembler struct{ view companiesapi.Company360 }
 
-func (f fixedAssembler) AssembleScoped(context.Context, ids.CompanyID, company360.AssembleOptions) (crmcontracts.Company360, error) {
+func (f fixedAssembler) AssembleScoped(context.Context, ids.CompanyID, company360.AssembleOptions) (companiesapi.Company360, error) {
 	return f.view, nil
 }
 
 type failingProfile struct{ err error }
 
-func (f failingProfile) ListCompanyProfileFields(context.Context, ids.CompanyID) ([]crmcontracts.CompanyProfileField, error) {
+func (f failingProfile) ListCompanyProfileFields(context.Context, ids.CompanyID) ([]companiesapi.CompanyProfileField, error) {
 	return nil, f.err
 }
 
@@ -599,7 +600,7 @@ func (f failingProfile) ListCompanyProfileFields(context.Context, ids.CompanyID)
 func TestAssembleFailsRatherThanCachingABriefThatLostItsCompanyHalf(t *testing.T) {
 	boom := errors.New("connection reset")
 	s := &Service{
-		view:    fixedAssembler{view: crmcontracts.Company360{}},
+		view:    fixedAssembler{view: companiesapi.Company360{}},
 		profile: failingProfile{err: boom},
 	}
 	if _, _, err := s.assemble(context.Background(), ids.CompanyID{}, true, nil, "en"); !errors.Is(err, boom) {

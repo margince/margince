@@ -1,5 +1,5 @@
 import type { ChangeEvent, Dispatch, RefObject } from "react";
-import { useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import type { components } from "../../../api/schema";
 import {
   ConnectAiFirst,
@@ -47,7 +47,10 @@ type VoiceActProps = Readonly<{
 export function VoiceAct({ state, dispatch }: VoiceActProps) {
   const t = useT();
   const machine = useRef(state);
-  machine.current = state;
+  // A layout effect, so useVoiceBuild's passive effects of this commit read it.
+  useLayoutEffect(() => {
+    machine.current = state;
+  }, [state]);
   const corpus = useVoiceCorpus({ state, dispatch });
   const build = useVoiceBuild({
     dispatch,

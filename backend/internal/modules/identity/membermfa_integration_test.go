@@ -18,7 +18,8 @@ import (
 	"slices"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -159,7 +160,7 @@ func TestTheRosterOffersFactorRemovalOnlyForAMemberWhoHasOne(t *testing.T) {
 	e.enrolMember(t)
 	h := NewHandlers(e.svc)
 	offers := rosterActions(t, e, h, e.admin)
-	remove := crmcontracts.UserAllowedActions(actionRemoveMFA)
+	remove := identityapi.UserAllowedActions(actionRemoveMFA)
 	if slices.Contains(offers[e.admin.UserID.UUID], remove) {
 		t.Error("remove_mfa is offered on the admin's own row")
 	}
@@ -170,7 +171,7 @@ func TestTheRosterOffersFactorRemovalOnlyForAMemberWhoHasOne(t *testing.T) {
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodDelete, "/v1/users/"+e.member.UserID.String()+"/mfa", nil).
 		WithContext(withIdentity(e.wsCtx(e.admin), e.admin))
-	h.RemoveUserMfa(rec, req, crmcontracts.Id(e.member.UserID.UUID))
+	h.RemoveUserMfa(rec, req, commonapi.Id(e.member.UserID.UUID))
 	if rec.Code != http.StatusNoContent {
 		t.Fatalf("DELETE /users/{id}/mfa = %d: %s", rec.Code, rec.Body)
 	}
@@ -195,7 +196,7 @@ func TestTheFactorRemovalHandlerAnswersARefusalAsTheContractSays(t *testing.T) {
 		rec := httptest.NewRecorder()
 		req := httptest.NewRequest(http.MethodDelete, "/v1/users/"+e.member.UserID.String()+"/mfa", nil).
 			WithContext(tc.ctx)
-		h.RemoveUserMfa(rec, req, crmcontracts.Id(e.member.UserID.UUID))
+		h.RemoveUserMfa(rec, req, commonapi.Id(e.member.UserID.UUID))
 		if rec.Code != tc.want {
 			t.Errorf("%s: DELETE /users/{id}/mfa = %d, want %d", name, rec.Code, tc.want)
 		}

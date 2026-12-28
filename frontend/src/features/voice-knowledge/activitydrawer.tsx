@@ -9,7 +9,7 @@ import {
   useObjectCustomFields,
 } from "../../components/customfields.form";
 import { EntityRef } from "../../components/entityref";
-import { RecordMeetingOutcome } from "../../components/meetingoutcome";
+import { MeetingRecordDetails } from "../../components/meetingoutcome";
 import { mostSpecificFirst, RecordLinks } from "../../components/recordlinks";
 import { TaskDetailDialog, useTaskUpdate } from "../../components/taskactions";
 import { writtenAsMarkdown } from "../../design-system/activitytimeline";
@@ -27,7 +27,6 @@ import {
   AiAssistedFlag,
   TIMELINE_KIND_LABEL,
 } from "../../design-system/timelineentry";
-import { MeetingNotesText } from "../../design-system/timelinetext";
 import { isTranscriptActivity } from "../../design-system/transcriptread";
 import { formatActivityWhen } from "../../format/activitywhen";
 import { formatDue } from "../../format/format";
@@ -216,28 +215,6 @@ function ActivityContent({
     >
       {null}
     </SurfaceState>
-  );
-}
-
-function MeetingRecordDetails({ activity }: Readonly<{ activity: Activity }>) {
-  if (activity.kind !== "meeting" || activity.content_state === "withheld")
-    return null;
-  return (
-    <>
-      {activity.meeting_notes && activity.meeting_notes !== activity.body && (
-        <MeetingNotesText notes={activity.meeting_notes} />
-      )}
-      <Row>
-        <RecordMeetingOutcome
-          activity={activity}
-          invalidateKeys={[
-            ["activity", activity.id],
-            ["activities"],
-            worklistKey,
-          ]}
-        />
-      </Row>
-    </>
   );
 }
 

@@ -19,7 +19,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	bulkapi "github.com/margince/margince/backend/internal/contracts/bulk"
 	"github.com/margince/margince/backend/internal/modules/collections"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -36,7 +36,7 @@ func bulkRouter(e *integration.Env) chi.Router {
 	r.Get("/v1/bulk/{id}", func(w http.ResponseWriter, req *http.Request) { h.GetBulkChange(w, req, batch(req)) })
 	r.Post("/v1/bulk/{id}/undo/preview", func(w http.ResponseWriter, req *http.Request) { h.PreviewBulkUndo(w, req, batch(req)) })
 	r.Post("/v1/bulk/{id}/undo", func(w http.ResponseWriter, req *http.Request) {
-		h.UndoBulkChange(w, req, batch(req), crmcontracts.UndoBulkChangeParams{})
+		h.UndoBulkChange(w, req, batch(req), bulkapi.UndoBulkChangeParams{})
 	})
 	return r
 }
@@ -126,7 +126,7 @@ func TestAnUndoNamesATagLeftBehindOnlyToAReaderOfTags(t *testing.T) {
 		t.Errorf("the undo names %v to a seat that may not read tags", *undone.LeftBehind)
 	}
 	status, err := engine.Status(e.Admin(), ids.UUID(undone.BatchId))
-	if err != nil || len(status.LeftBehind) != 1 || status.LeftBehind[0].Kind != crmcontracts.BulkLeftBehindKindTag {
+	if err != nil || len(status.LeftBehind) != 1 || status.LeftBehind[0].Kind != bulkapi.BulkLeftBehindKindTag {
 		t.Errorf("an administrator reads %+v, %v; want the archived tag named", status.LeftBehind, err)
 	}
 }

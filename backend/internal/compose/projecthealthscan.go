@@ -23,7 +23,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/notices"
@@ -238,14 +238,14 @@ type projectHealthFinding struct {
 // state maps the finding onto a health state: both rules give off_track, one
 // gives at_risk, neither gives on_track. Whether on_track is written at all is
 // the store's call, because only the job's own alarm is taken back by it.
-func (f projectHealthFinding) state() crmcontracts.ProjectHealthState {
+func (f projectHealthFinding) state() projectsapi.ProjectHealthState {
 	switch {
 	case f.Quiet && f.Overdue:
-		return crmcontracts.ProjectHealthStateOffTrack
+		return projectsapi.ProjectHealthStateOffTrack
 	case f.Quiet || f.Overdue:
-		return crmcontracts.ProjectHealthStateAtRisk
+		return projectsapi.ProjectHealthStateAtRisk
 	default:
-		return crmcontracts.ProjectHealthStateOnTrack
+		return projectsapi.ProjectHealthStateOnTrack
 	}
 }
 
@@ -266,9 +266,9 @@ func (f projectHealthFinding) reason(words projectHealthCopy) string {
 func projectNoticeMetadata(name string, finding projectHealthFinding) *systemtext.Message {
 	state := "project.onTrack"
 	switch finding.state() {
-	case crmcontracts.ProjectHealthStateOffTrack:
+	case projectsapi.ProjectHealthStateOffTrack:
 		state = "project.offTrack"
-	case crmcontracts.ProjectHealthStateAtRisk:
+	case projectsapi.ProjectHealthStateAtRisk:
 		state = "project.atRisk"
 	}
 	reason := "project.active"

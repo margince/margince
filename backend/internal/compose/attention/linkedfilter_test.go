@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -71,7 +71,7 @@ func TestTheChangedFilterReachesThePageThroughWorklist(t *testing.T) {
 		t.Fatalf("the page kept %v, wanted the row the night did not see", title)
 	}
 	// The echo, so a client can tell which narrowing it got back.
-	if narrowed.Filter == nil || *narrowed.Filter != crmcontracts.WorklistFilter(filterChangedSinceBrief) {
+	if narrowed.Filter == nil || *narrowed.Filter != briefapi.WorklistFilter(filterChangedSinceBrief) {
 		t.Fatalf("the page reported filter %v, wanted the one it was asked for",
 			narrowed.Filter)
 	}
@@ -85,13 +85,13 @@ func TestTheChangedFilterReachesThePageThroughWorklist(t *testing.T) {
 func TestExceptDecisionsKeepsEveryKindButDecisions(t *testing.T) {
 	t.Parallel()
 
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf: rankInstant,
-		NeedsYou: []crmcontracts.AttentionItem{
+		NeedsYou: []briefapi.AttentionItem{
 			item("decision", "approval", withKind("send_email")),
 		},
 		AtRisk:  lane(item("deal", "deal_at_risk")),
-		Planned: []crmcontracts.AttentionItem{item("task", "task")},
+		Planned: []briefapi.AttentionItem{item("task", "task")},
 	}
 
 	kept := keepFiltered(
@@ -235,7 +235,7 @@ func TestChangedSinceBriefKeepsOnlyWhatTheNightMissed(t *testing.T) {
 	t.Parallel()
 
 	cutoff := rankInstant.Add(-time.Hour)
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf: rankInstant,
 		AtRisk: lane(
 			item("fresh", "deal_at_risk", withOccurred(cutoff.Add(time.Minute))),
@@ -260,7 +260,7 @@ func TestChangedSinceBriefKeepsOnlyWhatTheNightMissed(t *testing.T) {
 func TestChangedSinceBriefKeepsNothingWithoutARun(t *testing.T) {
 	t.Parallel()
 
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf:   rankInstant,
 		AtRisk: lane(item("r1", "deal_at_risk", withOccurred(rankInstant))),
 	}
@@ -285,9 +285,9 @@ func TestChangedSinceBriefDropsDecisionsTheDeckAlreadyDrew(t *testing.T) {
 
 	cutoff := rankInstant.Add(-time.Hour)
 	fresh := cutoff.Add(time.Minute)
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf: rankInstant,
-		NeedsYou: []crmcontracts.AttentionItem{
+		NeedsYou: []briefapi.AttentionItem{
 			item("decision", "approval", withKind("send_email"), withOccurred(fresh)),
 		},
 		AtRisk: lane(item("deal", "deal_at_risk", withOccurred(fresh))),
@@ -314,12 +314,12 @@ func TestChangedSinceBriefDropsDecisionsTheDeckAlreadyDrew(t *testing.T) {
 func TestAnIntroductionRequestIsNotOneOfTheDecksCards(t *testing.T) {
 	t.Parallel()
 
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf: rankInstant,
 		Introductions: lane(
 			item("intro", "introduction_request", withDue(rankInstant.Add(time.Hour))),
 		),
-		NeedsYou: []crmcontracts.AttentionItem{
+		NeedsYou: []briefapi.AttentionItem{
 			item("decision", "approval", withKind("send_email")),
 		},
 	}
@@ -424,12 +424,12 @@ func TestAGroupOfApprovalsIsNotItselfAnApproval(t *testing.T) {
 	t.Parallel()
 
 	group := ranked{
-		item: crmcontracts.WorklistItem{
+		item: briefapi.WorklistItem{
 			Id: "group", Source: "batch", Category: categoryDecisions,
 		},
-		foldedFrom: []crmcontracts.WorklistItemSource{"approval", "approval"},
+		foldedFrom: []briefapi.WorklistItemSource{"approval", "approval"},
 	}
-	loose := ranked{item: crmcontracts.WorklistItem{
+	loose := ranked{item: briefapi.WorklistItem{
 		Id: "loose", Source: "approval", Category: categoryDecisions,
 	}}
 
@@ -455,8 +455,8 @@ func TestAFoldedGroupCarriesItsMembersFreshness(t *testing.T) {
 
 	old, fresh := false, true
 	members := []ranked{
-		{item: crmcontracts.WorklistItem{ChangedSinceBrief: &old}},
-		{item: crmcontracts.WorklistItem{ChangedSinceBrief: &fresh}},
+		{item: briefapi.WorklistItem{ChangedSinceBrief: &old}},
+		{item: briefapi.WorklistItem{ChangedSinceBrief: &fresh}},
 	}
 
 	if answer := groupChangedSinceBrief(members); answer == nil || !*answer {
@@ -469,7 +469,7 @@ func TestAFoldedGroupCarriesItsMembersFreshness(t *testing.T) {
 	}
 	// Absent stays absent: a night that never ran leaves every member unflagged,
 	// and false would claim it had seen them.
-	unflagged := []ranked{{item: crmcontracts.WorklistItem{}}}
+	unflagged := []ranked{{item: briefapi.WorklistItem{}}}
 	if answer := groupChangedSinceBrief(unflagged); answer != nil {
 		t.Fatalf("a group of unflagged members answered %v, wanted no answer",
 			*answer)
@@ -485,19 +485,19 @@ func TestAFoldedGroupCarriesItsMembersFreshness(t *testing.T) {
 func TestANamedCategoryStillFiltersByEquality(t *testing.T) {
 	t.Parallel()
 
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf:     rankInstant,
-		NeedsYou: []crmcontracts.AttentionItem{item("d1", "approval", withKind("send_email"))},
+		NeedsYou: []briefapi.AttentionItem{item("d1", "approval", withKind("send_email"))},
 		AtRisk:   lane(item("r1", "deal_at_risk")),
 	}
 	rows := classifyDay(day, rankInstant, dayMoney{})
 
 	for _, want := range []struct {
-		filter crmcontracts.WorklistFilter
+		filter briefapi.WorklistFilter
 		id     string
 	}{
 		{"deals_at_risk", "r1"},
-		{crmcontracts.WorklistFilter(categoryDecisions), "d1"},
+		{briefapi.WorklistFilter(categoryDecisions), "d1"},
 	} {
 		kept := keepFiltered(rows, want.filter)
 		if ids := rankedIDs(kept); len(ids) != 1 || ids[0] != want.id {
@@ -536,14 +536,14 @@ func TestEveryFoldableCategoryOpensItsOwnGroup(t *testing.T) {
 	// that starts folding by reusing one of these shapes.
 	held, capture := kindHeldDraft, "capture_counterparty"
 	cause := "one-broken-rule"
-	shapes := []crmcontracts.WorklistItem{
+	shapes := []briefapi.WorklistItem{
 		{Level: levelRoutine, Source: "dedupe_candidate"},
 		{Level: levelRoutine, Source: "approval", Kind: &held},
 		{Level: levelRoutine, Source: "approval", Kind: &capture},
 		{Source: "automation_run", CauseRef: &cause},
 	}
 
-	folds := map[crmcontracts.WorklistItemCategory]bool{}
+	folds := map[briefapi.WorklistItemCategory]bool{}
 	for category := range everyCategory() {
 		for _, shape := range shapes {
 			row := ranked{item: shape}
@@ -573,15 +573,15 @@ func TestEveryFoldableCategoryOpensItsOwnGroup(t *testing.T) {
 
 // everyCategory is the contract's own vocabulary, which the classifiers assign
 // and gates/contractvocabulary_test.go holds complete.
-func everyCategory() map[crmcontracts.WorklistItemCategory]bool {
-	return map[crmcontracts.WorklistItemCategory]bool{
-		crmcontracts.WorklistItemCategoryCustomerWaiting: true,
-		crmcontracts.WorklistItemCategoryDealsAtRisk:     true,
-		crmcontracts.WorklistItemCategoryDecisions:       true,
-		crmcontracts.WorklistItemCategoryLeads:           true,
-		crmcontracts.WorklistItemCategoryMeetings:        true,
-		crmcontracts.WorklistItemCategorySystem:          true,
-		crmcontracts.WorklistItemCategoryTasks:           true,
+func everyCategory() map[briefapi.WorklistItemCategory]bool {
+	return map[briefapi.WorklistItemCategory]bool{
+		briefapi.WorklistItemCategoryCustomerWaiting: true,
+		briefapi.WorklistItemCategoryDealsAtRisk:     true,
+		briefapi.WorklistItemCategoryDecisions:       true,
+		briefapi.WorklistItemCategoryLeads:           true,
+		briefapi.WorklistItemCategoryMeetings:        true,
+		briefapi.WorklistItemCategorySystem:          true,
+		briefapi.WorklistItemCategoryTasks:           true,
 	}
 }
 
@@ -596,13 +596,13 @@ func TestOnlyAFoldableCategoryOpensTheFoldedDeck(t *testing.T) {
 	t.Parallel()
 
 	folded := map[string]bool{
-		string(categoryDecisions):              true,
-		string(categorySystem):                 true,
-		string(filterExceptDecisions):          false,
-		string(filterChangedSinceBrief):        false,
-		string(crmcontracts.WorklistFilterAll): false,
-		"deals_at_risk":                        false,
-		"":                                     false,
+		string(categoryDecisions):          true,
+		string(categorySystem):             true,
+		string(filterExceptDecisions):      false,
+		string(filterChangedSinceBrief):    false,
+		string(briefapi.WorklistFilterAll): false,
+		"deals_at_risk":                    false,
+		"":                                 false,
 	}
 	for filter, want := range folded {
 		if got := opensTheDeck(filter); got != want {
@@ -637,7 +637,7 @@ func TestTheChangedCountMatchesWhatTheLaneOpens(t *testing.T) {
 	cutoff := rankInstant.Add(-time.Hour)
 	fresh := cutoff.Add(time.Minute)
 	stale := cutoff.Add(-time.Minute)
-	var lanes []crmcontracts.AttentionItem
+	var lanes []briefapi.AttentionItem
 	for at := range 40 {
 		when := stale
 		if at%2 == 0 {
@@ -646,7 +646,7 @@ func TestTheChangedCountMatchesWhatTheLaneOpens(t *testing.T) {
 		lanes = append(lanes,
 			item(strconv.Itoa(at), "deal_at_risk", withOccurred(when)))
 	}
-	day := crmcontracts.Attention{AsOf: rankInstant, AtRisk: lane(lanes...)}
+	day := briefapi.Attention{AsOf: rankInstant, AtRisk: lane(lanes...)}
 
 	considered := markChangedSinceBrief(classifyDay(day, rankInstant, dayMoney{}), cutoff)
 	readings := readingsOf(considered, considered, "", nil, nil)
@@ -672,9 +672,9 @@ func TestTheChangedCountLeavesOutWhatTheDeckAlreadyDrew(t *testing.T) {
 
 	cutoff := rankInstant.Add(-time.Hour)
 	fresh := cutoff.Add(time.Minute)
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf: rankInstant,
-		NeedsYou: []crmcontracts.AttentionItem{
+		NeedsYou: []briefapi.AttentionItem{
 			item("decision", "approval", withKind("send_email"), withOccurred(fresh)),
 		},
 		AtRisk: lane(item("risk", "deal_at_risk", withOccurred(fresh))),
@@ -696,13 +696,13 @@ func TestTheChangedCountHoldsOnlyDatedNewsTheDoorDraws(t *testing.T) {
 	t.Parallel()
 
 	cutoff := rankInstant.Add(-time.Hour)
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf: rankInstant,
-		Planned: []crmcontracts.AttentionItem{
+		Planned: []briefapi.AttentionItem{
 			item("due-today", "task", withDue(rankInstant.Add(time.Hour)),
-				withDueGroup(crmcontracts.AttentionItemDueGroupToday)),
+				withDueGroup(briefapi.AttentionItemDueGroupToday)),
 			item("due-next-week", "task", withDue(rankInstant.Add(7*24*time.Hour)),
-				withDueGroup(crmcontracts.AttentionItemDueGroupLater)),
+				withDueGroup(briefapi.AttentionItemDueGroupLater)),
 		},
 		AtRisk: lane(item("fresh", "deal_at_risk", withOccurred(cutoff.Add(time.Minute)))),
 	}

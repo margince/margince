@@ -10,29 +10,29 @@ import (
 	"context"
 	"fmt"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 const (
-	viewToday     = string(crmcontracts.WorklistViewToday)
-	viewDecisions = string(crmcontracts.WorklistViewDecisions)
-	viewSystem    = string(crmcontracts.WorklistViewSystem)
+	viewToday     = string(briefapi.WorklistViewToday)
+	viewDecisions = string(briefapi.WorklistViewDecisions)
+	viewSystem    = string(briefapi.WorklistViewSystem)
 
-	categoryUpcoming = crmcontracts.WorklistItemCategoryUpcoming
+	categoryUpcoming = briefapi.WorklistItemCategoryUpcoming
 )
 
 // viewOfFilter names the view a filter value belongs to. `all` belongs to every
 // view, so it answers empty. Every other value is Today work.
 func viewOfFilter(filter string) string {
-	switch crmcontracts.WorklistFilter(filter) {
-	case "", crmcontracts.WorklistFilterAll:
+	switch briefapi.WorklistFilter(filter) {
+	case "", briefapi.WorklistFilterAll:
 		return ""
-	case crmcontracts.WorklistFilterDecisions:
+	case briefapi.WorklistFilterDecisions:
 		return viewDecisions
-	case crmcontracts.WorklistFilterSystem:
+	case briefapi.WorklistFilterSystem:
 		return viewSystem
 	default:
 		return viewToday
@@ -58,7 +58,7 @@ func resolveView(view, filter string) (string, error) {
 }
 
 // inView says whether a category belongs to a view. No view keeps every one.
-func inView(category crmcontracts.WorklistItemCategory, view string) bool {
+func inView(category briefapi.WorklistItemCategory, view string) bool {
 	switch view {
 	case viewDecisions:
 		return category == categoryDecisions
@@ -84,7 +84,7 @@ func keepInView(rows []ranked, view, filter string) []ranked {
 }
 
 // shownIn is keepInView's test for one category.
-func shownIn(category crmcontracts.WorklistItemCategory, view, filter string) bool {
+func shownIn(category briefapi.WorklistItemCategory, view, filter string) bool {
 	return inView(category, view) && (category == categoryUpcoming) == (filter == string(categoryUpcoming))
 }
 
@@ -101,7 +101,7 @@ func askedFor(view, filter string) string {
 	if view == "" {
 		return filter
 	}
-	if filter == view || filter == string(crmcontracts.WorklistFilterAll) {
+	if filter == view || filter == string(briefapi.WorklistFilterAll) {
 		filter = ""
 	}
 	return view + "/" + filter
@@ -111,7 +111,7 @@ func askedFor(view, filter string) string {
 // the page carries, never what is read, so the counts describe the same day.
 func (s *Service) Worklist(
 	ctx context.Context, scope, filter string, owner ids.UUID, limit int, token string,
-) (crmcontracts.Worklist, error) {
+) (briefapi.Worklist, error) {
 	return s.WorklistView(ctx, "", scope, filter, owner, limit, token)
 }
 
@@ -119,17 +119,17 @@ func (s *Service) Worklist(
 // whole day, except that a decisions or system filter opens its view.
 func (s *Service) WorklistView(
 	ctx context.Context, view, scope, filter string, owner ids.UUID, limit int, token string,
-) (crmcontracts.Worklist, error) {
+) (briefapi.Worklist, error) {
 	view, err := resolveView(view, filter)
 	if err != nil {
-		return crmcontracts.Worklist{}, err
+		return briefapi.Worklist{}, err
 	}
 	// Refused before the snapshot, so a refused caller costs no pooled
 	// connection. One snapshot then holds every lane read at one instant.
 	if err := auth.RequireMember(ctx); err != nil {
-		return crmcontracts.Worklist{}, err
+		return briefapi.Worklist{}, err
 	}
-	var out crmcontracts.Worklist
+	var out briefapi.Worklist
 	viewing := *s
 	viewing.view = view
 	err = s.inSnapshot(ctx, ReadWorklist, func(ctx context.Context) error {
@@ -159,11 +159,11 @@ func (s *Service) ShapedForHome() *Service {
 }
 
 // echoAsked tells the client which narrowing and which view this page answers.
-func (s *Service) echoAsked(out *crmcontracts.Worklist, filter string) {
+func (s *Service) echoAsked(out *briefapi.Worklist, filter string) {
 	if filter != "" {
-		out.Filter = new(crmcontracts.WorklistFilter(filter))
+		out.Filter = new(briefapi.WorklistFilter(filter))
 	}
 	if s.view != "" {
-		out.View = new(crmcontracts.WorklistView(s.view))
+		out.View = new(briefapi.WorklistView(s.view))
 	}
 }

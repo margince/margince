@@ -15,7 +15,8 @@ package agents
 import (
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -45,8 +46,8 @@ type CommitmentItem struct {
 	DueAt *time.Time `json:"due_at,omitempty"`
 	// DueHasTime is true when due_at names an agreed time of day. Absent, the
 	// promise is due by the day due_at falls on in time_zone.
-	DueHasTime bool                     `json:"due_has_time,omitempty"`
-	DueIntent  *crmcontracts.IntentTime `json:"due_intent,omitempty"`
+	DueHasTime bool                  `json:"due_has_time,omitempty"`
+	DueIntent  *commonapi.IntentTime `json:"due_intent,omitempty"`
 	// State is undated | overdue | upcoming, judged against the answer's own
 	// as_of instant. There is deliberately no "due today": see the note on the
 	// vocabulary in tools_commitments.go.
@@ -150,5 +151,5 @@ type PreparedHandoff struct {
 	// SectionsOmitted names the lists this caller may not read, as the project
 	// page does. Deals, stakeholders or open_commitments missing from the
 	// answer for that reason are withheld, not empty.
-	SectionsOmitted []crmcontracts.Project360Section `json:"sections_omitted"`
+	SectionsOmitted []projectsapi.Project360Section `json:"sections_omitted"`
 }

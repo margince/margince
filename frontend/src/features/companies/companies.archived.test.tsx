@@ -7,7 +7,6 @@ import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { company, company360 } from "../../testing/company.fixtures";
 import { recordNamesRoutes } from "../../testing/recordnames.testkit";
-import { RecordShell } from "../../testing/recordshell.testkit";
 import {
   installFetchStub,
   jsonResponse,
@@ -84,9 +83,7 @@ function mountArchived(
   render(
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
-        <RecordShell>
-          <CompanyScreen id="o-1" />
-        </RecordShell>
+        <CompanyScreen id="o-1" />
       </LocaleProvider>
     </QueryClientProvider>,
   );

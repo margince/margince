@@ -114,6 +114,10 @@ const (
 	ChatSummaryOrigin = "chat_links"
 )
 
+// ChatScreenshotSource keys a chat filed from a screenshot on the reading it was
+// read by, so filing one reading twice lands on the same message.
+const ChatScreenshotSource = "chat_screenshot"
+
 // WebsiteInquirySource binds a task and its handling run to one accepted submission.
 const WebsiteInquirySource = "website_inquiry"
 
@@ -184,6 +188,13 @@ var internalSourceSystems = map[string]bool{
 	ChatSummarySource:            true,
 	FirstMeetingPrepSource:       true,
 	HolderReviewTaskSource:       true,
+	LeadSLATaskSource:            true,
+	LeadQualifyTaskSource:        true,
+	AssuranceTaskSource:          true,
+	OvernightReconcileSource:     true,
+	PrivacyRequestTaskSource:     true,
+	DealRoomSource:               true,
+	ChatScreenshotSource:         true,
 }
 
 // ReservedSourceSystem reports whether a client-supplied source system
@@ -249,8 +260,8 @@ func RoutedTaskSource(source string) bool {
 }
 
 // RetiredTaskSources are automatic task families whose writers were removed.
-// Their rows remain current until a user completes them.
-func RetiredTaskSources() []string { return []string{LeadQualifyTaskSource} }
+// Their historical rows keep their original source.
+func RetiredTaskSources() []string { return []string{LeadQualifyTaskSource, FirstMeetingPrepSource} }
 
 // InternalSourceSystems lists the exact reserved identities, sorted. It is the
 // one place that knows the membership, so the refusal message and any census

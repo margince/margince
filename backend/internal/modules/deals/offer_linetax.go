@@ -20,7 +20,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -184,7 +184,7 @@ func stagedLineTax(ctx context.Context, tx pgx.Tx, basis lazyTaxBasis, in *Stage
 
 // patchedCategoryRate turns a patch's tax category into the rate the sheet
 // holds for the draft today, so the patch writes both together.
-func (s *Store) patchedCategoryRate(ctx context.Context, tx pgx.Tx, current crmcontracts.Offer, in UpdateOfferLineInput) (UpdateOfferLineInput, error) {
+func (s *Store) patchedCategoryRate(ctx context.Context, tx pgx.Tx, current offersapi.Offer, in UpdateOfferLineInput) (UpdateOfferLineInput, error) {
 	if err := checkLineTaxCategory(in.TaxCategory, in.TaxRate); err != nil || in.TaxCategory == nil {
 		return in, err
 	}
@@ -248,7 +248,7 @@ func retaxCategoryLines(ctx context.Context, tx pgx.Tx, offerID ids.OfferID, bas
 
 // retaxAtSend reads the offer's category lines again on the send day, and
 // carries moved totals into current so the offer.sent payload states them.
-func (s *Store) retaxAtSend(ctx context.Context, tx pgx.Tx, current *crmcontracts.Offer, sendDay time.Time) (offerRetax, error) {
+func (s *Store) retaxAtSend(ctx context.Context, tx pgx.Tx, current *offersapi.Offer, sendDay time.Time) (offerRetax, error) {
 	entity := legalEntityIDOf(*current)
 	basis := sync.OnceValues(func() (taxBasis, error) { return s.offerTaxBasis(ctx, tx, entity, sendDay) })
 	retax, err := retaxOffer(ctx, tx, ids.From[ids.OfferKind](ids.UUID(current.Id)), basis)
@@ -274,7 +274,7 @@ func (s *Store) retaxForEntity(ctx context.Context, tx pgx.Tx, offerID ids.Offer
 
 // auditHeaderEdit audits and announces a draft's header edit. An edit that names a legal
 // entity first moves the category lines to that entity's rates, as of today.
-func (s *Store) auditHeaderEdit(ctx context.Context, tx pgx.Tx, current crmcontracts.Offer, p *storekit.Patch, entity *ids.LegalEntityID) error {
+func (s *Store) auditHeaderEdit(ctx context.Context, tx pgx.Tx, current offersapi.Offer, p *storekit.Patch, entity *ids.LegalEntityID) error {
 	id := ids.From[ids.OfferKind](ids.UUID(current.Id))
 	retax, err := s.retaxForEntity(ctx, tx, id, entity)
 	if err != nil {

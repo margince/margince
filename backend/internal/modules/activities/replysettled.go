@@ -37,6 +37,14 @@ func (s *Store) StampReplySettledBatch(ctx context.Context, limit int) (int, err
 	return stamped, err
 }
 
+// The uncorrelated subquery runs once per statement. Legacy stamps lack
+// this proof and are replaced in bounded batches by the normal worker.
+const replyBasisSQL = `(SELECT sha256(convert_to(coalesce(string_agg(domain, ',' ORDER BY domain),''),'UTF8')) FROM (` + auth.TrustedOwnDomainsFoldedSQL + `) trusted)`
+
+// UnsettledReplySQL is shared by the minute check and the locked batch.
+const UnsettledReplySQL = `(reply_settled_at IS NULL OR reply_settled_basis IS NULL
+ OR reply_settled_basis < ` + replyBasisSQL + ` OR reply_settled_basis > ` + replyBasisSQL + `) AND direction = 'inbound' AND kind IN ('email', 'message') AND restricted_at IS NULL AND hidden_at IS NULL`
+
 // stampReplySettled locks the batch before it reads the threads. A write that
 // would clear a stamp waits on that lock, so it clears what this pass wrote. A
 // write that committed first is in the snapshot the read takes. The database
@@ -44,8 +52,7 @@ func (s *Store) StampReplySettledBatch(ctx context.Context, limit int) (int, err
 func stampReplySettled(ctx context.Context, tx pgx.Tx, limit int) (int, error) {
 	rows, err := tx.Query(ctx, `
 		SELECT id FROM activity
-		 WHERE reply_settled_at IS NULL AND direction = 'inbound' AND kind IN ('email', 'message')
-		   AND restricted_at IS NULL
+		 WHERE `+UnsettledReplySQL+`
 		 ORDER BY occurred_at DESC, id
 		 LIMIT $1
 		   FOR UPDATE SKIP LOCKED`, limit)
@@ -59,7 +66,7 @@ func stampReplySettled(ctx context.Context, tx pgx.Tx, limit int) (int, error) {
 	read, err := tx.Query(ctx, `
 		SELECT a.id, coalesce(least(
 		         (SELECT min(newer.occurred_at) FROM activity newer WHERE `+newerInboundSQL("'infinity'::timestamptz")+`),
-		         `+storekit.ThreadAnsweredAtSQL("a")+`), 'infinity')
+		         `+storekit.ThreadAnsweredAtSQL("a")+`), 'infinity'), `+replyBasisSQL+`
 		  FROM activity a WHERE a.id = ANY($1)`, batch)
 	if err != nil {
 		return 0, fmt.Errorf("activities: reading when messages were settled: %w", err)
@@ -68,14 +75,15 @@ func stampReplySettled(ctx context.Context, tx pgx.Tx, limit int) (int, error) {
 	var settled []pgtype.Timestamptz
 	var message ids.UUID
 	var at pgtype.Timestamptz
-	if _, err := pgx.ForEachRow(read, []any{&message, &at}, func() error {
+	var basis []byte
+	if _, err := pgx.ForEachRow(read, []any{&message, &at, &basis}, func() error {
 		messages, settled = append(messages, message), append(settled, at)
 		return nil
 	}); err != nil {
 		return 0, fmt.Errorf("activities: reading when messages were settled: %w", err)
 	}
 	var kept int
-	if err := tx.QueryRow(ctx, `SELECT keep_reply_settled($1, $2)`, messages, settled).Scan(&kept); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT keep_reply_settled_with_basis($1, $2, $3)`, messages, settled, basis).Scan(&kept); err != nil {
 		return 0, fmt.Errorf("activities: stamping when messages were settled: %w", err)
 	}
 	return kept, nil

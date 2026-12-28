@@ -4,22 +4,24 @@
 // Package healthrank orders System health's conditions and findings.
 package healthrank
 
-import crmcontracts "github.com/margince/margince/backend/internal/contracts"
+import (
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
+)
 
 // ConditionPriority ranks a condition, the most urgent first.
-func ConditionPriority(condition crmcontracts.HealthSourceCondition) int {
+func ConditionPriority(condition identityapi.HealthSourceCondition) int {
 	switch condition {
-	case crmcontracts.HealthSourceConditionTechnical:
+	case identityapi.HealthSourceConditionTechnical:
 		return 0
-	case crmcontracts.HealthSourceConditionUnverified:
+	case identityapi.HealthSourceConditionUnverified:
 		return 1
-	case crmcontracts.HealthSourceConditionWaitingHuman:
+	case identityapi.HealthSourceConditionWaitingHuman:
 		return 2
-	case crmcontracts.HealthSourceConditionRetrying:
+	case identityapi.HealthSourceConditionRetrying:
 		return 3
-	case crmcontracts.HealthSourceConditionUnknown:
+	case identityapi.HealthSourceConditionUnknown:
 		return 4
-	case crmcontracts.HealthSourceConditionProcessing:
+	case identityapi.HealthSourceConditionProcessing:
 		return 5
 	default:
 		return 6
@@ -28,7 +30,7 @@ func ConditionPriority(condition crmcontracts.HealthSourceCondition) int {
 
 // FindingLess orders findings by urgency, then by what they are about, so one
 // report always lists them alike.
-func FindingLess(a, b crmcontracts.HealthFinding) bool {
+func FindingLess(a, b identityapi.HealthFinding) bool {
 	if a.Urgency != b.Urgency {
 		return a.Urgency < b.Urgency
 	}
@@ -38,7 +40,7 @@ func FindingLess(a, b crmcontracts.HealthFinding) bool {
 	if a.Scope != b.Scope {
 		return a.Scope < b.Scope
 	}
-	unit := func(f crmcontracts.HealthFinding) string {
+	unit := func(f identityapi.HealthFinding) string {
 		if f.Unit == nil {
 			return ""
 		}

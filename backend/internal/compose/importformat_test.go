@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/importguide"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 	"github.com/margince/margince/backend/internal/shared/ports/fieldcatalog"
@@ -87,7 +87,7 @@ func TestTheFormatNamesEachFileSoAnUploadDetectsIt(t *testing.T) {
 	}
 	// A deal needs its stage, and a deal or activity row its ref.
 	for _, needed := range [][2]string{{"deal", dealTargetStage}, {"deal", csvTargetRef}, {"activity", csvTargetRef}} {
-		if !columnOf(t, f, crmcontracts.ImportObject(needed[0]), needed[1]).RequiredOnNewRow {
+		if !columnOf(t, f, importapi.ImportObject(needed[0]), needed[1]).RequiredOnNewRow {
 			t.Errorf("%s.%s is not marked needed on a new row", needed[0], needed[1])
 		}
 	}
@@ -101,12 +101,12 @@ func TestACoreColumnIsItsTargetWithNoHeaderLabelAndAFieldLabelInTheCallersLangua
 	if err != nil {
 		t.Fatal(err)
 	}
-	name := columnOf(t, f, crmcontracts.ImportObjectCompany, fieldDisplayName)
+	name := columnOf(t, f, importapi.ImportObjectCompany, fieldDisplayName)
 	if name.Label != nil || name.FieldLabel == nil || *name.FieldLabel != "Unternehmensname" || name.Custom || !name.RequiredOnNewRow ||
 		name.Description != importguide.Columns["company.display_name"].Description.De {
 		t.Fatalf("display_name = %+v, want the German company guide and field label, no header label, needed on a new row", name)
 	}
-	if email := columnOf(t, f, crmcontracts.ImportObjectContact, fieldEmail); email.RequiredOnNewRow {
+	if email := columnOf(t, f, importapi.ImportObjectContact, fieldEmail); email.RequiredOnNewRow {
 		t.Errorf("a contact's email is marked needed on a new row: %+v", email)
 	}
 }
@@ -118,7 +118,7 @@ func TestACustomColumnIsNamedByItsKeyAndShowsItsLabel(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	col := columnOf(t, f, crmcontracts.ImportObjectCompany, "cf_tier")
+	col := columnOf(t, f, importapi.ImportObjectCompany, "cf_tier")
 	if col.Label == nil || *col.Label != "Tier" || !col.Custom || col.Type == nil || *col.Type != fieldcatalog.TypePicklist {
 		t.Fatalf("cf_tier = %+v, want label Tier, custom, picklist", col)
 	}
@@ -146,7 +146,7 @@ func TestTheFormatOmitsCustomColumnsFromACallerWithoutCustomFieldRead(t *testing
 	}
 }
 
-func columnOf(t *testing.T, f crmcontracts.ImportFormat, object crmcontracts.ImportObject, name string) crmcontracts.ImportFormatColumn {
+func columnOf(t *testing.T, f importapi.ImportFormat, object importapi.ImportObject, name string) importapi.ImportFormatColumn {
 	t.Helper()
 	for _, file := range f.Files {
 		if file.Object != object {
@@ -159,7 +159,7 @@ func columnOf(t *testing.T, f crmcontracts.ImportFormat, object crmcontracts.Imp
 		}
 	}
 	t.Fatalf("%s has no column %s", object, name)
-	return crmcontracts.ImportFormatColumn{}
+	return importapi.ImportFormatColumn{}
 }
 
 func TestNoCoreColumnShowsItsInternalNameToTheCaller(t *testing.T) {

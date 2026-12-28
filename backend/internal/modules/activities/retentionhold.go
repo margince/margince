@@ -19,7 +19,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -127,7 +127,7 @@ func activityArchivedFilter(held bool) storekit.ArchivedFilter {
 // when held is true — the same dispatch activityArchivedFilter makes for the
 // archived filter, kept as its own function so a call site never has to
 // choose between readActivity and readHeldActivity by hand.
-func readActivityForWrite(ctx context.Context, tx pgx.Tx, id ids.ActivityID, held bool, asOf time.Time) (crmcontracts.Activity, error) {
+func readActivityForWrite(ctx context.Context, tx pgx.Tx, id ids.ActivityID, held bool, asOf time.Time) (commonapi.Activity, error) {
 	if held {
 		return readHeldActivity(ctx, tx, id, storekit.IncludeArchived, asOf)
 	}

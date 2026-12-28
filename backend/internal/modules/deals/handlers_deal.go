@@ -9,7 +9,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -40,7 +41,8 @@ func dayArg(day *openapi_types.Date) *time.Time {
 	return &day.Time
 }
 
-func (h Handlers) ListDeals(w http.ResponseWriter, r *http.Request, params crmcontracts.ListDealsParams) {
+// ListDeals implements GET /deals.
+func (h Handlers) ListDeals(w http.ResponseWriter, r *http.Request, params dealsapi.ListDealsParams) {
 	in := ListDealsInput{
 		Cursor:          params.Cursor,
 		Offset:          params.Offset,
@@ -106,15 +108,16 @@ func (h Handlers) ListDeals(w http.ResponseWriter, r *http.Request, params crmco
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.DealListResponse{Data: deals, Page: pageInfo(page)})
+	httperr.WriteJSON(w, http.StatusOK, dealsapi.DealListResponse{Data: deals, Page: pageInfo(page)})
 }
 
 // amountIsJudged leaves the amount's lower bound to the store, whose refusal
 // answers amount_negative, the code the contract and the create form name.
 func amountIsJudged(path string) bool { return path == amountField }
 
-func (h Handlers) CreateDeal(w http.ResponseWriter, r *http.Request, _ crmcontracts.CreateDealParams) {
-	var req crmcontracts.CreateDealRequest
+// CreateDeal implements POST /deals.
+func (h Handlers) CreateDeal(w http.ResponseWriter, r *http.Request, _ dealsapi.CreateDealParams) {
+	var req dealsapi.CreateDealRequest
 	if !httperr.DecodeJudged(w, r, &req, amountIsJudged) {
 		return
 	}
@@ -140,7 +143,8 @@ func (h Handlers) CreateDeal(w http.ResponseWriter, r *http.Request, _ crmcontra
 	httperr.WriteJSON(w, http.StatusCreated, deal)
 }
 
-func (h Handlers) GetDeal(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+// GetDeal implements GET /deals/{id}.
+func (h Handlers) GetDeal(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	deal, err := h.store.GetDeal(r.Context(), pathID[ids.DealKind](id), storekit.IncludeArchived)
 	if err != nil {
 		writeStoreErr(w, r, err)
@@ -149,12 +153,13 @@ func (h Handlers) GetDeal(w http.ResponseWriter, r *http.Request, id crmcontract
 	httperr.WriteJSON(w, http.StatusOK, deal)
 }
 
-func (h Handlers) UpdateDeal(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.UpdateDealParams) {
+// UpdateDeal implements PATCH /deals/{id}.
+func (h Handlers) UpdateDeal(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ dealsapi.UpdateDealParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
 	}
-	var req crmcontracts.UpdateDealRequest
+	var req dealsapi.UpdateDealRequest
 	if !httperr.DecodeJudged(w, r, &req, amountIsJudged) {
 		return
 	}
@@ -176,12 +181,12 @@ func (h Handlers) UpdateDeal(w http.ResponseWriter, r *http.Request, id crmcontr
 // AdvanceDeal is the stage-move verb. Won/lost derives from the target
 // stage's semantic server-side; the request's optional status field is
 // advisory and never trusted over the pipeline configuration.
-func (h Handlers) AdvanceDeal(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.AdvanceDealParams) {
+func (h Handlers) AdvanceDeal(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ dealsapi.AdvanceDealParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
 	}
-	var req crmcontracts.AdvanceDealRequest
+	var req dealsapi.AdvanceDealRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -206,12 +211,12 @@ func (h Handlers) AdvanceDeal(w http.ResponseWriter, r *http.Request, id crmcont
 
 // MoveDealPipeline moves an open deal to another pipeline through the stage
 // advance path, so the same gates, history and audit rows apply.
-func (h Handlers) MoveDealPipeline(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.MoveDealPipelineParams) {
+func (h Handlers) MoveDealPipeline(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ dealsapi.MoveDealPipelineParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
 	}
-	var req crmcontracts.MoveDealPipelineRequest
+	var req dealsapi.MoveDealPipelineRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -235,7 +240,7 @@ func (h Handlers) MoveDealPipeline(w http.ResponseWriter, r *http.Request, id cr
 
 // UndoDealPipelineMove puts a deal back where its latest move to another
 // pipeline took it from.
-func (h Handlers) UndoDealPipelineMove(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.UndoDealPipelineMoveParams) {
+func (h Handlers) UndoDealPipelineMove(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ dealsapi.UndoDealPipelineMoveParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
@@ -255,12 +260,12 @@ func (h Handlers) UndoDealPipelineMove(w http.ResponseWriter, r *http.Request, i
 
 // CorrectDealCloseDay moves a closed deal's close day. The store refuses an
 // agent; the contract's human-only mark refuses it at the gate first.
-func (h Handlers) CorrectDealCloseDay(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.CorrectDealCloseDayParams) {
+func (h Handlers) CorrectDealCloseDay(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ dealsapi.CorrectDealCloseDayParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
 	}
-	var req crmcontracts.CorrectDealCloseDayRequest
+	var req dealsapi.CorrectDealCloseDayRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -275,8 +280,8 @@ func (h Handlers) CorrectDealCloseDay(w http.ResponseWriter, r *http.Request, id
 
 // MergeDeal serves POST /deals/{id}/merge: it merges this deal (A, the path id)
 // into target_id (B, the survivor) and returns the survivor.
-func (h Handlers) MergeDeal(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.MergeDealParams) {
-	var req crmcontracts.MergeDealJSONBody
+func (h Handlers) MergeDeal(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ dealsapi.MergeDealParams) {
+	var req dealsapi.MergeDealJSONBody
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -294,7 +299,7 @@ func (h Handlers) MergeDeal(w http.ResponseWriter, r *http.Request, id crmcontra
 
 // ArchiveDeal retires one deal and the edges hanging off it, honouring
 // If-Match where the caller named a version.
-func (h Handlers) ArchiveDeal(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.ArchiveDealParams) {
+func (h Handlers) ArchiveDeal(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ dealsapi.ArchiveDealParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return

@@ -55,7 +55,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/oidctoken"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/identity"
 )
@@ -440,7 +440,7 @@ func WithMicrosoftSignIn(cfg MicrosoftSignInConfig) Option {
 		// lists, so one missing here is a sign-in that fails at Microsoft's
 		// consent screen with AADSTS50011 — naming no URI.
 		if base := apiV1Base(cfg.RedirectBase); base != "" {
-			s.addRedirectURI(capture.AppProviderMicrosoft, crmcontracts.ConnectorAppRedirectUriPurposeSignIn,
+			s.addRedirectURI(capture.AppProviderMicrosoft, identityapi.ConnectorAppRedirectUriPurposeSignIn,
 				identity.SignInRedirectURI(base, microsoftProviderKey))
 		}
 		if !cfg.Enabled() {

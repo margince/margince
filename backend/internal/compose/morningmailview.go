@@ -12,7 +12,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/briefs"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -105,7 +105,7 @@ func (w *briefGenerateWorker) morningMessageItems(ctx context.Context, now time.
 	return message, useful, chosen.included, nil
 }
 
-func (s *morningSelection) finish(home crmcontracts.HomeDeals, now time.Time, settings identity.Delivery, words mailcopy.Copy) (emailview.Message, bool) {
+func (s *morningSelection) finish(home briefapi.HomeDeals, now time.Time, settings identity.Delivery, words mailcopy.Copy) (emailview.Message, bool) {
 	if s.partial {
 		s.body.Paragraph(words.MailCoverage)
 	}
@@ -146,9 +146,9 @@ func (w *briefGenerateWorker) teamMorning(ctx context.Context, service *attentio
 		}
 		allowed[member.UserID] = true
 	}
-	scope := string(crmcontracts.WorklistScopeTeam)
+	scope := string(briefapi.WorklistScopeTeam)
 	if auth.TeamWeekReachOf(ctx) == auth.ReachesEveryTeam {
-		scope = string(crmcontracts.WorklistScopeAll)
+		scope = string(briefapi.WorklistScopeAll)
 	}
 	cursor := ""
 	remaining := 3
@@ -166,7 +166,7 @@ func (w *briefGenerateWorker) teamMorning(ctx context.Context, service *attentio
 			if item.Owner == nil || item.Owner.Id == nil || !allowed[ids.UUID(*item.Owner.Id)] {
 				continue
 			}
-			remaining -= chosen.append([]crmcontracts.WorklistItem{item}, 1, settings, w.mail.PublicBaseURL, words)
+			remaining -= chosen.append([]briefapi.WorklistItem{item}, 1, settings, w.mail.PublicBaseURL, words)
 			if remaining == 0 {
 				break
 			}
@@ -189,7 +189,7 @@ func (w *briefGenerateWorker) teamMorning(ctx context.Context, service *attentio
 	return nil
 }
 
-func (s *morningSelection) append(items []crmcontracts.WorklistItem, limit int, settings identity.Delivery, base string, words mailcopy.Copy) int {
+func (s *morningSelection) append(items []briefapi.WorklistItem, limit int, settings identity.Delivery, base string, words mailcopy.Copy) int {
 	shown := 0
 	for _, item := range items {
 		if s.seen[item.Id] {
@@ -221,7 +221,7 @@ func (s *morningSelection) append(items []crmcontracts.WorklistItem, limit int, 
 // appendHome writes the deals Home lists as the email's body. It names the
 // deals that owe a move, then the other work due today, then the one
 // suggested call. It ends with a count of the rest.
-func (s *morningSelection) appendHome(home crmcontracts.HomeDeals, settings identity.Delivery, base string, words mailcopy.Copy) {
+func (s *morningSelection) appendHome(home briefapi.HomeDeals, settings identity.Delivery, base string, words mailcopy.Copy) {
 	plan := planHomeMail(home.Deals)
 	s.appendHomeObligations(plan.obligations, base, words)
 	s.appendHomeLeads(home.Leads.Rows, base, words)
@@ -236,7 +236,7 @@ func (s *morningSelection) appendHome(home crmcontracts.HomeDeals, settings iden
 
 // appendWork adds up to three work items. After a deals block they get a
 // heading of their own, and a heading that ends up over nothing is taken back.
-func (s *morningSelection) appendWork(items []crmcontracts.WorklistItem, headed bool, settings identity.Delivery, base string, words mailcopy.Copy) {
+func (s *morningSelection) appendWork(items []briefapi.WorklistItem, headed bool, settings identity.Delivery, base string, words mailcopy.Copy) {
 	kept := len(s.body.Blocks)
 	if headed {
 		s.body.Heading(words.MorningTop)
@@ -248,8 +248,8 @@ func (s *morningSelection) appendWork(items []crmcontracts.WorklistItem, headed 
 
 // morningWork is the other work Home lists that is due today, then today's
 // meetings.
-func morningWork(home crmcontracts.HomeDeals, now time.Time, zone *time.Location) []crmcontracts.WorklistItem {
-	var items []crmcontracts.WorklistItem
+func morningWork(home briefapi.HomeDeals, now time.Time, zone *time.Location) []briefapi.WorklistItem {
+	var items []briefapi.WorklistItem
 	for _, item := range home.OtherWork {
 		if attention.DueOnHomeDay(item, now, zone) {
 			items = append(items, item)
@@ -259,9 +259,9 @@ func morningWork(home crmcontracts.HomeDeals, now time.Time, zone *time.Location
 }
 
 // homeSectionsLoaded says every source of Home's read answered.
-func homeSectionsLoaded(sections crmcontracts.HomeDealsSections) bool {
-	for _, section := range []crmcontracts.HomeSectionState{sections.Deals, sections.Leads, sections.OtherWork, sections.Meetings} {
-		if section.State != crmcontracts.HomeSectionStateStateLoaded {
+func homeSectionsLoaded(sections briefapi.HomeDealsSections) bool {
+	for _, section := range []briefapi.HomeSectionState{sections.Deals, sections.Leads, sections.OtherWork, sections.Meetings} {
+		if section.State != briefapi.HomeSectionStateStateLoaded {
 			return false
 		}
 	}

@@ -19,7 +19,6 @@ import {
 } from "./create";
 import { EditRecordModal, refusedSave } from "./edit";
 import { prefillFromRecord, prefillRowsFromRecord } from "./edit.prefill";
-import { useDetailsFieldTarget } from "./pageaside";
 import type {
   FieldGroup,
   FieldRecord,
@@ -114,7 +113,6 @@ function RecordField({
 >) {
   const t = useT();
   const [opened, setOpened] = useState(props.record);
-  const target = useDetailsFieldTarget(field.key);
   const [editing, setEditing] = useState(false);
   const [dirty, setDirty] = useState(false);
   useUnsavedGuard(dirty, "details");
@@ -143,9 +141,9 @@ function RecordField({
   const reason = props.fields
     .map((entry) => props.readOnlyFields?.[entry.key])
     .find(Boolean);
+  const canEdit = props.canEdit && !reason;
   // A save elsewhere on the record pauses this field, never its own open editor.
-  const editable = props.canEdit && !reason;
-  const canEdit = editable && (!pending || editing);
+  const paused = pending && !editing;
   const saveValue = async (next: string) => {
     checkFieldValue(field, next, t);
     await mutation.mutateAsync({
@@ -186,12 +184,12 @@ function RecordField({
   const refusal = mutation.error;
   if (grouped)
     return (
-      <FieldRow valueRef={target} label={label} align="top">
+      <FieldRow label={label} align="top">
         <GroupReading
           props={props}
           field={field}
-          editable={editable}
           canEdit={canEdit}
+          paused={paused}
           reason={reason}
           label={label}
           onEdit={() => {
@@ -227,7 +225,6 @@ function RecordField({
   return (
     <RecordScalarField
       field={field}
-      valueRef={target}
       link={props.links?.[field.key]}
       rendered={renderedValue}
       display={props.displayValues?.[field.key]}
@@ -235,6 +232,7 @@ function RecordField({
       label={label}
       values={values}
       canEdit={canEdit}
+      paused={paused}
       reason={reason}
       onEditingChange={onEditingChange}
       onSave={saveValue}
@@ -246,16 +244,16 @@ function RecordField({
 function GroupReading({
   props,
   field,
-  editable,
   canEdit,
+  paused,
   reason,
   label,
   onEdit,
 }: Readonly<{
   props: Props;
   field: CreateField;
-  editable: boolean;
   canEdit: boolean;
+  paused: boolean;
   reason?: string;
   label: string;
   onEdit: () => void;
@@ -275,7 +273,7 @@ function GroupReading({
         props.maskedFields,
         props.readOnlyFields,
       ));
-  if (!editable || (!rendered && !canEdit))
+  if (!canEdit)
     return (
       rendered ?? (
         <ReadOnlyValue reason={reason}>
@@ -290,7 +288,7 @@ function GroupReading({
       }
       placeholder={t("field.unset")}
       link={Boolean(rendered)}
-      editable={canEdit}
+      paused={paused}
       onEdit={onEdit}
     >
       {rendered ?? value}
@@ -300,7 +298,6 @@ function GroupReading({
 
 function RecordScalarField({
   field,
-  valueRef,
   link,
   rendered,
   display,
@@ -308,13 +305,13 @@ function RecordScalarField({
   label,
   values,
   canEdit,
+  paused,
   reason,
   onEditingChange,
   onDirtyChange,
   onSave,
 }: Readonly<{
   field: CreateField;
-  valueRef: ReturnType<typeof useDetailsFieldTarget>;
   link?: { href: string; label: string };
   rendered?: ReactNode;
   display?: string;
@@ -322,6 +319,7 @@ function RecordScalarField({
   label: string;
   values: Record<string, string>;
   canEdit: boolean;
+  paused: boolean;
   reason?: string;
   onEditingChange: (editing: boolean) => void;
   onDirtyChange: (dirty: boolean) => void;
@@ -332,7 +330,7 @@ function RecordScalarField({
   const stored = values[field.key] ?? "";
   const options = selectOptions(field, values, t);
   return (
-    <FieldRow valueRef={valueRef} label={label}>
+    <FieldRow label={label}>
       {field.type === "select" ? (
         <InlineChoice
           label={label}
@@ -346,6 +344,7 @@ function RecordScalarField({
                 value)
           }
           canEdit={canEdit}
+          paused={paused}
           readOnlyReason={reason}
           onEditingChange={onEditingChange}
           onDirtyChange={onDirtyChange}
@@ -362,6 +361,7 @@ function RecordScalarField({
           type={inlineTextKind(field)}
           maxLength={field.maxLength}
           canEdit={canEdit}
+          paused={paused}
           readOnlyReason={reason}
           onEditingChange={onEditingChange}
           onDirtyChange={onDirtyChange}

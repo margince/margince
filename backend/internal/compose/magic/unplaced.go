@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/auditentity"
@@ -39,11 +39,11 @@ func UnplacedTotal(changes []UnplacedChange) int {
 const maxUnplacedKinds = 50
 
 // UnplacedBreakdown keeps the first maxUnplacedKinds kinds and the whole total.
-func UnplacedBreakdown(changes []UnplacedChange) (int, []crmcontracts.HealthUnplacedChange) {
+func UnplacedBreakdown(changes []UnplacedChange) (int, []identityapi.HealthUnplacedChange) {
 	kept := changes[:min(len(changes), maxUnplacedKinds)]
-	breakdown := make([]crmcontracts.HealthUnplacedChange, 0, len(kept))
+	breakdown := make([]identityapi.HealthUnplacedChange, 0, len(kept))
 	for _, change := range kept {
-		breakdown = append(breakdown, crmcontracts.HealthUnplacedChange{EntityType: change.EntityType, Action: change.Action, Count: change.Count})
+		breakdown = append(breakdown, identityapi.HealthUnplacedChange{EntityType: change.EntityType, Action: change.Action, Count: change.Count})
 	}
 	return UnplacedTotal(changes), breakdown
 }

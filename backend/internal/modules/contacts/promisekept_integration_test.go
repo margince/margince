@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -76,9 +76,9 @@ func (f looksKeptFixture) status(t *testing.T) string {
 	return status
 }
 
-func (f looksKeptFixture) claimRead(t *testing.T) crmcontracts.ConversationClaim {
+func (f looksKeptFixture) claimRead(t *testing.T) contactsapi.ConversationClaim {
 	t.Helper()
-	var claims []crmcontracts.ConversationClaim
+	var claims []contactsapi.ConversationClaim
 	if err := f.e.store.tx(f.ctx, func(tx pgx.Tx) error {
 		var err error
 		claims, err = f.e.store.ClaimsForContact(f.ctx, tx, ids.From[ids.ContactKind](f.holder), nil, 10)
@@ -92,7 +92,7 @@ func (f looksKeptFixture) claimRead(t *testing.T) crmcontracts.ConversationClaim
 		}
 	}
 	t.Fatal("the claim is not on the contact")
-	return crmcontracts.ConversationClaim{}
+	return contactsapi.ConversationClaim{}
 }
 
 func TestAnAcceptedLaterMeetingClosesTheOwnersPromiseAndNamesTheEvidence(t *testing.T) {
@@ -366,7 +366,7 @@ func TestAMergedContactKeepsWhoClosedItsPromise(t *testing.T) {
 		t.Fatalf("merge: %v", err)
 	}
 	assertRecordWriteReadsBack(t, f.e.store, "contact", f.holder, "contact.merged", "merge")
-	var claims []crmcontracts.ConversationClaim
+	var claims []contactsapi.ConversationClaim
 	if err := f.e.store.tx(f.ctx, func(tx pgx.Tx) error {
 		var err error
 		claims, err = f.e.store.ClaimsForContact(f.ctx, tx, ids.From[ids.ContactKind](survivor), nil, 10)

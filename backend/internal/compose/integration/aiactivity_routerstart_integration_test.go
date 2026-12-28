@@ -63,7 +63,7 @@ func TestACallSaysItIsRunningBeforeItSaysWhatItDid(t *testing.T) {
 		t.Fatalf("state after the start announcement = %q, want running", live.State)
 	}
 	if live.StartedAt == nil {
-		t.Error("a running occurrence carries no started_at, which ai_task_run_queued_has_no_start forbids for any non-queued state")
+		t.Error("a running occurrence carries no started_at, which ai_task_run_queued_has_no_start forbids for running work")
 	}
 	if live.FinishedAt != nil {
 		t.Errorf("a running occurrence carries finished_at %s, so the settled feed would order by a finish that has not happened", live.FinishedAt)

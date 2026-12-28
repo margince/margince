@@ -15,7 +15,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -69,7 +69,7 @@ func (r reminderEnv) task(t *testing.T, subject string, due time.Time, remind *t
 	return id
 }
 
-func (r reminderEnv) worklist(ctx context.Context, t *testing.T, scope string, owner ids.UUID) crmcontracts.Worklist {
+func (r reminderEnv) worklist(ctx context.Context, t *testing.T, scope string, owner ids.UUID) briefapi.Worklist {
 	t.Helper()
 	svc := newAttentionService(r.e.Pool, approvals.NewService(r.e.DB()), func() time.Time { return r.now })
 	page, err := svc.Worklist(ctx, scope, "all", owner, 100, "")
@@ -79,7 +79,7 @@ func (r reminderEnv) worklist(ctx context.Context, t *testing.T, scope string, o
 	return page
 }
 
-func rowFor(page crmcontracts.Worklist, id ids.ActivityID) (int, *crmcontracts.WorklistItem) {
+func rowFor(page briefapi.Worklist, id ids.ActivityID) (int, *briefapi.WorklistItem) {
 	for i := range page.Queue {
 		if page.Queue[i].Id == id.String() {
 			return i, &page.Queue[i]
@@ -88,9 +88,9 @@ func rowFor(page crmcontracts.Worklist, id ids.ActivityID) (int, *crmcontracts.W
 	return -1, nil
 }
 
-func saysReminderDue(item *crmcontracts.WorklistItem) bool {
+func saysReminderDue(item *briefapi.WorklistItem) bool {
 	for _, because := range item.Because {
-		if because.Kind == crmcontracts.WorklistReasonKindReminderDue {
+		if because.Kind == briefapi.WorklistReasonKindReminderDue {
 			return true
 		}
 	}
@@ -112,7 +112,7 @@ func TestADueReminderLeadsOnlyItsAssigneesWorklist(t *testing.T) {
 	if at != 0 || !saysReminderDue(row) {
 		t.Fatalf("the reminded task sits at %d on its assignee's Worklist, want first and saying why", at)
 	}
-	if row.AboveNext == nil || row.AboveNext.Comparator != crmcontracts.WorklistComparisonComparatorReminder {
+	if row.AboveNext == nil || row.AboveNext.Comparator != briefapi.WorklistComparisonComparatorReminder {
 		t.Errorf("the reminded task explains its place as %+v, want the reminder", row.AboveNext)
 	}
 	if mine.Focus == nil || len(mine.Focus.Items) == 0 || mine.Focus.Items[0].Id != reminded.String() {
@@ -224,7 +224,7 @@ func TestEveryDueReminderReachesTheWorklist(t *testing.T) {
 		t.Errorf("the Worklist lists %d of the %d due reminders", listed, len(want))
 	}
 	for _, reach := range mine.Reach {
-		if reach.Source == crmcontracts.WorklistReachSourceTask && reach.MoreAvailable {
+		if reach.Source == briefapi.WorklistReachSourceTask && reach.MoreAvailable {
 			t.Error("the task lane says more are available when it lists every reminder")
 		}
 	}
@@ -361,7 +361,7 @@ func TestATaskTheReaderMayNotReadIsNotOnTheirWorklist(t *testing.T) {
 		t.Error("the readable task is missing from the same Worklist")
 	}
 	for _, count := range page.Counts {
-		if count.Category == crmcontracts.WorklistCountCategoryTasks && count.Considered != 1 {
+		if count.Category == briefapi.WorklistCountCategoryTasks && count.Considered != 1 {
 			t.Errorf("tasks considered = %d, want only the readable one", count.Considered)
 		}
 	}

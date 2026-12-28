@@ -1,0 +1,26 @@
+name: context_check_disputed_direction
+task: mail_assessment
+site: context_check
+source: hand_authored
+sanitized_by: hand_authored/claude
+fixture:
+  subject: "Re: Revised quote"
+  direction: outbound
+  recorded: inbound
+  body: |-
+    Hi Jordan,
+
+    Understood. I will send the revised quote with the new volume tiers by Thursday.
+
+    Best,
+    Ada
+
+    On Monday, Jordan Vale wrote:
+    > Could you rework the quote for 400 seats instead of 250?
+expect:
+  outcome: accepted
+  answer: "yes"
+  judge: none
+  judge_none_reason: >
+    The reader checks the closed decision against a known answer. A positive
+    action also needs a complete clause from the current message.

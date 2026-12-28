@@ -20,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/mailcapture"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -404,7 +405,7 @@ func TestNewMailFromTheAddressWaitsForARunningRelease(t *testing.T) {
 		if _, err := releaseHeldContactTx(ctx, tx, newCounterpartyStore(e.Pool), id); err != nil {
 			return err
 		}
-		waiting, cancel := context.WithTimeout(mailboxOwnerCtx(e, e.Rep1), 500*time.Millisecond)
+		waiting, cancel := context.WithTimeout(mailcapture.MailboxOwnerCtx(e.Rep1), 500*time.Millisecond)
 		defer cancel()
 		_, err := newCaptureSink(e.Pool, CaptureConfig{}).Upsert(waiting, connector.NormalizedRecord{
 			EntityType:   "activity",

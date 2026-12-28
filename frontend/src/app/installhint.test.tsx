@@ -251,6 +251,8 @@ describe("the install hint on Home", () => {
       { selector: ".callout-text" },
     );
     expect(step.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+    // Safari's own button: a square with an arrow out of it, not linked dots.
+    expect(step.querySelector("svg")?.dataset.icon).toBe("share-sheet");
     expect(
       screen.getAllByRole("button").map((button) => button.textContent),
     ).toEqual([en["installHint.notNow"]]);

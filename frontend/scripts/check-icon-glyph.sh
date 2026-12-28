@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Icon-glyph gate: UI glyphs are icon components (lucide-react, or
-# src/design-system/materialsymbols.tsx) — no emoji/pictographic Unicode in
+# Icon-glyph gate: UI glyphs are icon components (src/design-system/icons,
+# or src/design-system/materialsymbols.tsx) — no emoji/pictographic Unicode in
 # rendered frontend code. The sanctioned 🟢/🟡 autonomy semantics render
 # through the CSS .dot component (design-system/trust.tsx AutonomyDot), never
 # as text glyphs.
@@ -60,7 +60,7 @@ EXIT=0
 # VS-16 (U+FE0F). U+2022 "•" (the FieldGuard mask) is outside all of them.
 while IFS= read -r hit; do
   [[ -z "$hit" ]] && continue
-  echo "FAIL (emoji glyph in rendered code — use a lucide or Material icon): $hit"
+  echo "FAIL (emoji glyph in rendered code — use a line icon or a Material one): $hit"
   EXIT=1
 done < <(
   printf '%s\0' "${FILES[@]}" \
@@ -81,7 +81,7 @@ if [[ "$EXIT" == "0" ]]; then
   echo "PASS — no emoji glyphs in rendered code"
 else
   echo ""
-  echo "Replace the glyph with a lucide or Material icon, or — for autonomy tiers —"
+  echo "Replace the glyph with a line icon or a Material one, or — for autonomy tiers —"
   echo "the AutonomyDot component (design-system/trust.tsx)."
 fi
 

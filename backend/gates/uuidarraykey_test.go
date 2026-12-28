@@ -49,6 +49,7 @@ var keylessUUIDArrays = gatekit.Waive(map[string]string{
 	"deal_advice.evidence":                              "the activities a generated Home sentence cites, a subset of seen, written whole with its text each time the sentence is rewritten and never searched",
 	"deal_advice.seen":                                  "every activity the model was shown for a generated Home sentence, written whole with its text each time the sentence is rewritten and found by deal_advice_seen_ix",
 	"standing_line.evidence":                            "the activities a generated status line cites, written whole with its text each time the line is rewritten and found by standing_line_evidence_ix",
+	"web_form.claimant_ids":                             "the colleagues who share out a form's leads, in the order named and written whole with the form, so one check holds them apart from its owner and team; " + seatsAreRetired,
 	"tag_interest_read.tag_ids":                         "a cached model answer read only under the vocabulary digest it was made with; tagsuggest.VocabularyDigest covers every tag id, so a removed tag retires the answer",
 })
 

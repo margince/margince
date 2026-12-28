@@ -16,15 +16,15 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/importwire"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/modules/migration"
 )
 
-func toContractImportReport(run migration.Run) crmcontracts.ImportRunReport {
-	out := crmcontracts.ImportRunReport{
+func toContractImportReport(run migration.Run) importapi.ImportRunReport {
+	out := importapi.ImportRunReport{
 		RunId:  openapi_types.UUID(run.ID),
-		Status: crmcontracts.ImportRunStatus(run.Status),
-		Issues: []crmcontracts.ImportRowIssue{},
+		Status: importapi.ImportRunStatus(run.Status),
+		Issues: []importapi.ImportRowIssue{},
 	}
 	if run.Mapping != nil {
 		out.SourceKeyUsed = run.Mapping.SourceKey
@@ -43,7 +43,7 @@ func toContractImportReport(run migration.Run) crmcontracts.ImportRunReport {
 	// that row's skip.
 	seen, seenWarnings := map[string]bool{}, map[string]bool{}
 	duplicates := 0
-	parts := make([]crmcontracts.ImportPartReport, 0, len(run.Report.Objects))
+	parts := make([]importapi.ImportPartReport, 0, len(run.Report.Objects))
 	reached := rowsReachedOf(run)
 	for i, o := range run.Report.Objects {
 		rowsRead := reached[i]
@@ -57,8 +57,8 @@ func toContractImportReport(run migration.Run) crmcontracts.ImportRunReport {
 		out.Disposition.Skipped += d.Skipped
 		out.Disposition.Unchanged += d.Unchanged
 		duplicates += *d.Duplicates
-		parts = append(parts, crmcontracts.ImportPartReport{
-			File: partFileOf(run, o), Object: crmcontracts.ImportObject(o.Object),
+		parts = append(parts, importapi.ImportPartReport{
+			File: partFileOf(run, o), Object: importapi.ImportObject(o.Object),
 			RowsRead: rowsRead, Disposition: d,
 			ClosedWon: countOrAbsent(o.ClosedWon), ClosedLost: countOrAbsent(o.ClosedLost),
 		})
@@ -141,7 +141,7 @@ type runTense struct {
 }
 
 // retell words each issue in the tense of its run.
-func retell(issues []crmcontracts.ImportRowIssue, tense runTense) {
+func retell(issues []importapi.ImportRowIssue, tense runTense) {
 	for i := range issues {
 		why, reworded := retold(issues[i], tense)
 		if !reworded {
@@ -155,7 +155,7 @@ func retell(issues []crmcontracts.ImportRowIssue, tense runTense) {
 
 // retold is the reason an issue takes in the tense of its run, and whether
 // that is another reason than the one it carries.
-func retold(issue crmcontracts.ImportRowIssue, tense runTense) (migration.Reason, bool) {
+func retold(issue importapi.ImportRowIssue, tense runTense) (migration.Reason, bool) {
 	if kind := issue.Kind; tense.tagsCreated && kind != nil && string(*kind) == migration.ProblemNewTag {
 		return createdTagWhy, true
 	}
@@ -178,8 +178,8 @@ const walksWithoutAResume = 2
 
 // importDispositionOf is one object's four counts, predicted before approval and
 // observed after it. Totals and parts both add from here.
-func importDispositionOf(o migration.ObjectReport, committed bool) crmcontracts.ImportRunDisposition {
-	d := crmcontracts.ImportRunDisposition{Created: o.WillCreate, Updated: o.WillUpdate}
+func importDispositionOf(o migration.ObjectReport, committed bool) importapi.ImportRunDisposition {
+	d := importapi.ImportRunDisposition{Created: o.WillCreate, Updated: o.WillUpdate}
 	// After the commit its own counts stand. The estate moves between preview
 	// and approval, so a finished report must say what happened, not what was
 	// expected.
@@ -199,7 +199,7 @@ func importDispositionOf(o migration.ObjectReport, committed bool) crmcontracts.
 // A dry-run skip can commit as a create and leave a stale skip beside it.
 // A resume can also count a row twice, and then the skip is real. Only the
 // walk count tells them apart: two walks (dry run, commit) is no resume.
-func withoutStaleSkips(d crmcontracts.ImportRunDisposition, rowsRead, walks int) crmcontracts.ImportRunDisposition {
+func withoutStaleSkips(d importapi.ImportRunDisposition, rowsRead, walks int) importapi.ImportRunDisposition {
 	surplus := d.Created + d.Updated + d.Skipped - rowsRead
 	if surplus > 0 && walks <= walksWithoutAResume {
 		d.Skipped = max(d.Skipped-surplus, 0)
@@ -211,7 +211,7 @@ func withoutStaleSkips(d crmcontracts.ImportRunDisposition, rowsRead, walks int)
 // unchangedOf derives the rows read and neither created, updated nor skipped.
 // The stored figure adds the dry run's count to the commit's. Carrying it would
 // break the rule that the four sum to the rows read.
-func unchangedOf(d crmcontracts.ImportRunDisposition, rowsRead int) int {
+func unchangedOf(d importapi.ImportRunDisposition, rowsRead int) int {
 	return max(rowsRead-d.Created-d.Updated-d.Skipped, 0)
 }
 
@@ -237,10 +237,10 @@ func partFileOf(run migration.Run, o migration.ObjectReport) string {
 //
 // Always non-nil for the same reason `duplicates` is: "0 links" answers the
 // question, an absent field reads as "not checked".
-func linksOf(rep *migration.Report, committed bool) *crmcontracts.ImportRunLinks {
-	links := crmcontracts.ImportRunLinks{}
+func linksOf(rep *migration.Report, committed bool) *importapi.ImportRunLinks {
+	links := importapi.ImportRunLinks{}
 	if rep == nil {
-		empty := []crmcontracts.ImportUnresolvedLink{}
+		empty := []importapi.ImportUnresolvedLink{}
 		links.Unresolved = &empty
 		return &links
 	}
@@ -254,14 +254,14 @@ func linksOf(rep *migration.Report, committed bool) *crmcontracts.ImportRunLinks
 		links.Applied = rep.Associations
 	}
 	links.Offered = rep.Associations
-	unresolved := make([]crmcontracts.ImportUnresolvedLink, 0, len(rep.AssociationsSkipped))
+	unresolved := make([]importapi.ImportUnresolvedLink, 0, len(rep.AssociationsSkipped))
 	for _, s := range rep.AssociationsSkipped {
 		// The link of a row that did not land is that row's skip, already
 		// reported as one, and no link was there to make.
 		if !s.RowSkipped && !linkOfAnUnlandedRow[s.Code] {
 			links.Offered++
 		}
-		unresolved = append(unresolved, crmcontracts.ImportUnresolvedLink{
+		unresolved = append(unresolved, importapi.ImportUnresolvedLink{
 			From: s.From, To: s.To, Reason: s.Reason,
 			ReasonCode: importwire.ReasonCodeOrAbsent(s.Code), Params: importwire.ParamsOrAbsent(s.Params),
 		})
@@ -279,41 +279,41 @@ var linkOfAnUnlandedRow = map[migration.ReasonCode]bool{
 // undoErroredRow is the generated ImportUndoReport.Errored item, declared here
 // for the slice and the literals that fill it.
 type undoErroredRow = struct {
-	Id         openapi_types.UUID             `json:"id"` //nolint:staticcheck // matches the generated item shape
-	Object     crmcontracts.ImportObject      `json:"object"`
-	Reason     string                         `json:"reason"`
-	ReasonCode *crmcontracts.ImportReasonCode `json:"reason_code,omitempty"`
+	Id         openapi_types.UUID          `json:"id"` //nolint:staticcheck // matches the generated item shape
+	Object     importapi.ImportObject      `json:"object"`
+	Reason     string                      `json:"reason"`
+	ReasonCode *importapi.ImportReasonCode `json:"reason_code,omitempty"`
 }
 
 // undoKeptRow is the generated ImportUndoReport.Kept item, declared here for
 // the slice and the literals that fill it.
 type undoKeptRow = struct {
-	Id         openapi_types.UUID             `json:"id"` //nolint:staticcheck // matches the generated item shape
-	Object     crmcontracts.ImportObject      `json:"object"`
-	Params     *map[string]string             `json:"params,omitempty"`
-	Reason     *string                        `json:"reason,omitempty"`
-	ReasonCode *crmcontracts.ImportReasonCode `json:"reason_code,omitempty"`
+	Id         openapi_types.UUID          `json:"id"` //nolint:staticcheck // matches the generated item shape
+	Object     importapi.ImportObject      `json:"object"`
+	Params     *map[string]string          `json:"params,omitempty"`
+	Reason     *string                     `json:"reason,omitempty"`
+	ReasonCode *importapi.ImportReasonCode `json:"reason_code,omitempty"`
 }
 
 // toContractUndoReport renders the reversal outcome (IEM-WIRE-9).
-func toContractUndoReport(id migration.RunID, status string, rep migration.UndoReport) *crmcontracts.ImportUndoReport {
+func toContractUndoReport(id migration.RunID, status string, rep migration.UndoReport) *importapi.ImportUndoReport {
 	kept := make([]undoKeptRow, 0, len(rep.Kept))
 	for _, k := range rep.Kept {
 		kept = append(kept, undoKeptRow{
-			Id: openapi_types.UUID(k.ID), Object: crmcontracts.ImportObject(k.Object),
+			Id: openapi_types.UUID(k.ID), Object: importapi.ImportObject(k.Object),
 			Reason: importwire.TextOrAbsent(k.Reason), ReasonCode: importwire.ReasonCodeOrAbsent(k.Code), Params: importwire.ParamsOrAbsent(k.Params),
 		})
 	}
 	errored := make([]undoErroredRow, 0, len(rep.Errored))
 	for _, e := range rep.Errored {
 		errored = append(errored, undoErroredRow{
-			Id: openapi_types.UUID(e.ID), Object: crmcontracts.ImportObject(e.Object),
+			Id: openapi_types.UUID(e.ID), Object: importapi.ImportObject(e.Object),
 			Reason: e.Reason, ReasonCode: importwire.ReasonCodeOrAbsent(e.Code),
 		})
 	}
-	out := &crmcontracts.ImportUndoReport{
+	out := &importapi.ImportUndoReport{
 		RunId:         openapi_types.UUID(id),
-		Status:        crmcontracts.ImportRunStatus(status),
+		Status:        importapi.ImportRunStatus(status),
 		ReversedCount: rep.ReversedCount,
 		Kept:          kept,
 		Errored:       errored,

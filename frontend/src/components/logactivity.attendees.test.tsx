@@ -105,7 +105,7 @@ function render(entityType: "contact" | "company" | "deal", entityId: string) {
 
 async function addAttendee(user: UserEvent, label: string, name: RegExp) {
   await user.type(screen.getByLabelText(label), "e");
-  await user.click(await screen.findByRole("button", { name }));
+  await user.click(await screen.findByRole("option", { name }));
 }
 
 async function logMeeting(user: UserEvent, posted: unknown[]) {
@@ -130,9 +130,9 @@ describe("everyone on a logged meeting", () => {
       screen.getByLabelText(englishCopy["log.otherAttendees"]),
       "e",
     );
-    await screen.findByRole("button", { name: /Bea Brandt · Brandt AG/ });
-    expect(screen.queryByRole("button", { name: /Ada Open/ })).toBeNull();
-    await user.click(screen.getByRole("button", { name: /Bea Brandt/ }));
+    await screen.findByRole("option", { name: /Bea Brandt · Brandt AG/ });
+    expect(screen.queryByRole("option", { name: /Ada Open/ })).toBeNull();
+    await user.click(screen.getByRole("option", { name: /Bea Brandt/ }));
     await addAttendee(user, "Other attendees", /Cem Celik/);
 
     expect(await logMeeting(user, posted)).toMatchObject({

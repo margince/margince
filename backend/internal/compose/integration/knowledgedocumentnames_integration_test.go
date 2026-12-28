@@ -17,20 +17,20 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	knowledgeapi "github.com/margince/margince/backend/internal/contracts/knowledge"
 	"github.com/margince/margince/backend/internal/modules/knowledge"
 	"github.com/margince/margince/backend/internal/modules/knowledge/handbook"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func documentsByFilename(t *testing.T, ie *ingestEnv, store *knowledge.Store, corpus ids.UUID) map[string]crmcontracts.KnowledgeDocument {
+func documentsByFilename(t *testing.T, ie *ingestEnv, store *knowledge.Store, corpus ids.UUID) map[string]knowledgeapi.KnowledgeDocument {
 	t.Helper()
 	docs, err := store.ListDocuments(ie.ctx, corpus)
 	if err != nil {
 		t.Fatalf("list documents: %v", err)
 	}
-	out := make(map[string]crmcontracts.KnowledgeDocument, len(docs))
+	out := make(map[string]knowledgeapi.KnowledgeDocument, len(docs))
 	for _, doc := range docs {
 		out[doc.Filename] = doc
 	}
@@ -77,7 +77,7 @@ func TestOnlyAShippedPageIsNamedByItsHeading(t *testing.T) {
 // assertDocumentsSumToTheirCorpus holds the row and the set to one rule. The
 // documents' vectored passages add up to the corpus figure. The corpus is
 // complete when every document is, and only then.
-func assertDocumentsSumToTheirCorpus(t *testing.T, ee *embedEnv, store *knowledge.Store, step string) map[ids.UUID]crmcontracts.KnowledgeDocument {
+func assertDocumentsSumToTheirCorpus(t *testing.T, ee *embedEnv, store *knowledge.Store, step string) map[ids.UUID]knowledgeapi.KnowledgeDocument {
 	t.Helper()
 	corpus, err := store.ReadCorpus(ee.ctx, ee.corpus)
 	if err != nil {
@@ -87,17 +87,17 @@ func assertDocumentsSumToTheirCorpus(t *testing.T, ee *embedEnv, store *knowledg
 	if err != nil {
 		t.Fatalf("%s: list documents: %v", step, err)
 	}
-	byID := make(map[ids.UUID]crmcontracts.KnowledgeDocument, len(docs))
+	byID := make(map[ids.UUID]knowledgeapi.KnowledgeDocument, len(docs))
 	sum, allComplete := 0, true
 	for _, doc := range docs {
 		byID[ids.UUID(doc.Id)] = doc
 		sum += doc.ChunksEmbedded
-		allComplete = allComplete && doc.EmbedState == crmcontracts.KnowledgeEmbedStateComplete
+		allComplete = allComplete && doc.EmbedState == knowledgeapi.KnowledgeEmbedStateComplete
 	}
 	if sum != corpus.Coverage.ChunksEmbedded {
 		t.Errorf("%s: documents carry %d vectored passages, the corpus reports %d", step, sum, corpus.Coverage.ChunksEmbedded)
 	}
-	if corpusComplete := corpus.Coverage.EmbedState == crmcontracts.KnowledgeEmbedStateComplete; corpusComplete != allComplete {
+	if corpusComplete := corpus.Coverage.EmbedState == knowledgeapi.KnowledgeEmbedStateComplete; corpusComplete != allComplete {
 		t.Errorf("%s: corpus complete = %v while every document complete = %v", step, corpusComplete, allComplete)
 	}
 	return byID
@@ -115,10 +115,10 @@ func TestADocumentsSearchableCountAgreesWithItsCorpus(t *testing.T) {
 
 	half := assertDocumentsSumToTheirCorpus(t, ee, bound, "one of two embedded")
 	first := half[ee.doc]
-	if first.ChunkCount == nil || first.ChunksEmbedded != *first.ChunkCount || first.EmbedState != crmcontracts.KnowledgeEmbedStateComplete {
+	if first.ChunkCount == nil || first.ChunksEmbedded != *first.ChunkCount || first.EmbedState != knowledgeapi.KnowledgeEmbedStateComplete {
 		t.Errorf("the embedded document: %d of %v passages, state %q, want all of them and complete", first.ChunksEmbedded, first.ChunkCount, first.EmbedState)
 	}
-	if waiting := half[second]; waiting.ChunksEmbedded != 0 || waiting.EmbedState != crmcontracts.KnowledgeEmbedStateIndexing {
+	if waiting := half[second]; waiting.ChunksEmbedded != 0 || waiting.EmbedState != knowledgeapi.KnowledgeEmbedStateIndexing {
 		t.Errorf("the unembedded document: %d passages, state %q, want 0 and indexing", waiting.ChunksEmbedded, waiting.EmbedState)
 	}
 
@@ -128,11 +128,11 @@ func TestADocumentsSearchableCountAgreesWithItsCorpus(t *testing.T) {
 	for _, step := range []struct {
 		name  string
 		store *knowledge.Store
-		want  crmcontracts.KnowledgeEmbedState
+		want  knowledgeapi.KnowledgeEmbedState
 	}{
-		{"both embedded", bound, crmcontracts.KnowledgeEmbedStateComplete},
-		{"vectors under a superseded model", ee.store.WithEmbedIdentity(func() string { return "fake/other@8" }), crmcontracts.KnowledgeEmbedStateIndexing},
-		{"no model bound", ee.store, crmcontracts.KnowledgeEmbedStateNoEmbeddingModel},
+		{"both embedded", bound, knowledgeapi.KnowledgeEmbedStateComplete},
+		{"vectors under a superseded model", ee.store.WithEmbedIdentity(func() string { return "fake/other@8" }), knowledgeapi.KnowledgeEmbedStateIndexing},
+		{"no model bound", ee.store, knowledgeapi.KnowledgeEmbedStateNoEmbeddingModel},
 	} {
 		for id, doc := range assertDocumentsSumToTheirCorpus(t, ee, step.store, step.name) {
 			if doc.EmbedState != step.want {

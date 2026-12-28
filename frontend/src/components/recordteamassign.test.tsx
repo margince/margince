@@ -76,6 +76,7 @@ function stubFetch(
   seen: URL[],
   users: readonly unknown[] = USERS,
   patches?: unknown[],
+  saved: Promise<void> = Promise.resolve(),
 ) {
   vi.stubGlobal(
     "fetch",
@@ -86,6 +87,7 @@ function stubFetch(
       if (req.method === "PATCH") {
         if (!patches) throw new Error("Unexpected assignment write");
         patches.push(await req.json());
+        await saved;
         return Response.json(invitedAssignment);
       }
       const body = req.url.includes("/record-roles")
@@ -246,4 +248,86 @@ it("says who and which role are required on Assign, and sends nothing", async ()
     screen.getByPlaceholderText(englishCopy["assignments.findColleague"]),
   );
   expect(seen.some((url) => url.pathname.includes("assignments"))).toBe(false);
+});
+
+const secondAssignment: RecordAssignment = {
+  ...invitedAssignment,
+  id: "a2",
+  subject_id: "u1",
+  subject_name: "Mara Feld",
+};
+
+function assignDialog(existing: RecordAssignment | null, onClose: () => void) {
+  return (
+    <RecordTeamAssign
+      open={existing !== null}
+      onClose={onClose}
+      recordType="deal"
+      recordId={RECORD_ID}
+      existing={existing ?? undefined}
+    />
+  );
+}
+
+it("keeps what the reader picked when a refetch hands it the same row again", async () => {
+  stubFetch([]);
+  const client = new QueryClient();
+  const user = userEvent.setup();
+  const wrapped = (existing: RecordAssignment) => (
+    <QueryClientProvider client={client}>
+      <LocaleProvider>{assignDialog(existing, () => {})}</LocaleProvider>
+    </QueryClientProvider>
+  );
+  const { rerender } = rtlRender(wrapped(invitedAssignment));
+  const team = await screen.findByRole("button", { name: "Team" });
+  await user.click(team);
+  expect(team.getAttribute("aria-pressed")).toBe("true");
+
+  rerender(wrapped({ ...invitedAssignment }));
+  expect(team.getAttribute("aria-pressed")).toBe("true");
+  expect(screen.queryByText("Jonas Reed")).toBeNull();
+});
+
+it("leaves the next opening alone when an earlier save lands late", async () => {
+  let land = () => {};
+  const patches: unknown[] = [];
+  stubFetch(
+    [],
+    USERS,
+    patches,
+    new Promise((resolve) => {
+      land = resolve;
+    }),
+  );
+  const client = new QueryClient();
+  const settled = vi.spyOn(client, "invalidateQueries");
+  const onClose = vi.fn();
+  const user = userEvent.setup();
+  const wrapped = (existing: RecordAssignment | null) => (
+    <QueryClientProvider client={client}>
+      <LocaleProvider>{assignDialog(existing, onClose)}</LocaleProvider>
+    </QueryClientProvider>
+  );
+  const { rerender } = rtlRender(wrapped(invitedAssignment));
+  await screen.findByText(englishCopy["recordRoles.builtin.account_manager"]);
+  await user.click(screen.getByRole("button", { name: "Save change" }));
+  await waitFor(() => expect(patches).toHaveLength(1));
+
+  rerender(wrapped(null));
+  rerender(wrapped(secondAssignment));
+  await act(async () => land());
+  await waitFor(() => expect(settled).toHaveBeenCalled());
+  await waitFor(() => expect(client.isMutating()).toBe(0));
+  expect(onClose).not.toHaveBeenCalled();
+  expect(screen.getByText("Mara Feld")).toBeTruthy();
+});
+
+it("closes once the save it is waiting for lands", async () => {
+  const patches: unknown[] = [];
+  stubFetch([], USERS, patches);
+  const onClose = vi.fn();
+  render(assignDialog(invitedAssignment, onClose));
+  await screen.findByText("Account manager");
+  await userEvent.click(screen.getByRole("button", { name: "Save change" }));
+  await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
 });

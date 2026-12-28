@@ -1,6 +1,6 @@
-import { ChevronDown, SquareKanban } from "lucide-react";
 import { useId, useState } from "react";
 import { Radio } from "../../design-system/atoms";
+import { ChevronDown, SquareKanban } from "../../design-system/icons";
 import { MenuHead } from "../../design-system/listmenu";
 import { PopoverSheet } from "../../design-system/popover";
 import { useT } from "../../i18n";

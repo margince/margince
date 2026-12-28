@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -45,7 +45,7 @@ func TestTheProgressWorkListNamesATaskMarginceWroteInTheReadersLanguage(t *testi
 		t.Fatal(err)
 	}
 
-	var work crmcontracts.SalesProgressDealPage
+	var work reportsapi.SalesProgressDealPage
 	if status := e.Call(t, "GET", "/v1/analytics/progress/deals?limit=10", nil,
 		map[string]string{"X-Margince-Display-Locale": "de"}, &work); status != http.StatusOK {
 		t.Fatalf("reading the work list → %d", status)

@@ -11,7 +11,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -33,9 +34,9 @@ func (workspaceCaptureOnly) OthersAIWork(context.Context, time.Time, int) ([]Wor
 func TestAMessagingAccountTheReaderAlreadySeesAsTheirOwnIsListedOnce(t *testing.T) {
 	t.Parallel()
 	ownSeat, ownAccount, otherSeat, otherAccount, workspaceAccount := ids.NewV7(), ids.NewV7(), ids.NewV7(), ids.NewV7(), ids.NewV7()
-	own := []crmcontracts.HomeSystemIssue{{
-		Id: ownSeat.String(), Kind: crmcontracts.HomeSystemIssueKindCapture,
-		Fix: crmcontracts.HomeSystemFix{RecordId: new(openapi_types.UUID(ownSeat))},
+	own := []briefapi.HomeSystemIssue{{
+		Id: ownSeat.String(), Kind: briefapi.HomeSystemIssueKindCapture,
+		Fix: briefapi.HomeSystemFix{RecordId: new(openapi_types.UUID(ownSeat))},
 	}}
 	s := (&Service{}).WithWorkspaceHealth(workspaceCaptureOnly{
 		{ConnectionID: ownAccount, SeatID: &ownSeat},
@@ -63,9 +64,9 @@ func TestAMessagingAccountTheReaderAlreadySeesAsTheirOwnIsListedOnce(t *testing.
 func TestARefusedBotIsLeftToTheOwnIssueOfAReaderWhoOwnsOneOfItsLinks(t *testing.T) {
 	t.Parallel()
 	ownLinkSeat, bot, otherBot := ids.NewV7(), ids.NewV7(), ids.NewV7()
-	own := []crmcontracts.HomeSystemIssue{{
-		Id: ownLinkSeat.String(), Kind: crmcontracts.HomeSystemIssueKindCapture,
-		Fix: crmcontracts.HomeSystemFix{RecordId: new(openapi_types.UUID(ownLinkSeat))},
+	own := []briefapi.HomeSystemIssue{{
+		Id: ownLinkSeat.String(), Kind: briefapi.HomeSystemIssueKindCapture,
+		Fix: briefapi.HomeSystemFix{RecordId: new(openapi_types.UUID(ownLinkSeat))},
 	}}
 	s := (&Service{}).WithWorkspaceHealth(workspaceCaptureOnly{
 		{ConnectionID: bot, LinkSeats: []ids.UUID{ids.NewV7(), ownLinkSeat}},
@@ -86,14 +87,14 @@ func TestAMessagingAccountIsNamedAndFixedOnItsRow(t *testing.T) {
 		ConnectionID: account, Provider: "zalo_oa", Concern: capture.MessagingPermissionMissing,
 	})})
 
-	if issue.Kind != crmcontracts.HomeSystemIssueKindMessaging || issue.Fix.Screen != crmcontracts.HomeSystemFixScreenMessagingAccounts {
+	if issue.Kind != briefapi.HomeSystemIssueKindMessaging || issue.Fix.Screen != briefapi.HomeSystemFixScreenMessagingAccounts {
 		t.Errorf("kind %q screen %q, want messaging on the Messaging accounts page", issue.Kind, issue.Fix.Screen)
 	}
 	if issue.Fix.RecordId == nil || ids.UUID(*issue.Fix.RecordId) != account {
 		t.Errorf("record %v, want the account %s", issue.Fix.RecordId, account)
 	}
 	if issue.Messaging == nil || issue.Messaging.Provider != "zalo_oa" ||
-		issue.Messaging.Concern != crmcontracts.HomeSystemMessagingConcernPermissionMissing {
+		issue.Messaging.Concern != briefapi.HomeSystemMessagingConcernPermissionMissing {
 		t.Errorf("messaging %+v, want Zalo OA with a missing permission", issue.Messaging)
 	}
 }
@@ -105,7 +106,7 @@ func TestARefusedTelegramBotIsFixedOnItsRow(t *testing.T) {
 		ConnectionID: bot, Provider: capture.ProviderTelegram, Concern: capture.MessagingTokenRefused,
 	})})
 
-	if issue.Kind != crmcontracts.HomeSystemIssueKindMessaging || issue.Fix.Screen != crmcontracts.HomeSystemFixScreenMessagingAccounts {
+	if issue.Kind != briefapi.HomeSystemIssueKindMessaging || issue.Fix.Screen != briefapi.HomeSystemFixScreenMessagingAccounts {
 		t.Errorf("kind %q screen %q, want the bot's row under Messaging accounts", issue.Kind, issue.Fix.Screen)
 	}
 }
@@ -113,10 +114,10 @@ func TestARefusedTelegramBotIsFixedOnItsRow(t *testing.T) {
 func TestAChannelOffTheMessagingAccountsPageStaysACaptureIssue(t *testing.T) {
 	t.Parallel()
 	issue := captureIssue(WorkspaceCapture{ConnectionID: ids.NewV7(), Messaging: messagingOf(capture.MessagingConcern{
-		Provider: string(crmcontracts.ChannelConnectionProviderSlack), Concern: capture.MessagingStopped,
+		Provider: string(connectorsapi.ChannelConnectionProviderSlack), Concern: capture.MessagingStopped,
 	})})
 
-	if issue.Kind != crmcontracts.HomeSystemIssueKindCapture || issue.Messaging != nil {
+	if issue.Kind != briefapi.HomeSystemIssueKindCapture || issue.Messaging != nil {
 		t.Errorf("kind %q messaging %+v, want a plain capture issue", issue.Kind, issue.Messaging)
 	}
 }
@@ -124,7 +125,7 @@ func TestAChannelOffTheMessagingAccountsPageStaysACaptureIssue(t *testing.T) {
 func TestEveryMessagingConcernIsOneHomeNames(t *testing.T) {
 	t.Parallel()
 	for _, concern := range capture.MessagingConcernKinds {
-		if !crmcontracts.HomeSystemMessagingConcern(concern).Valid() {
+		if !briefapi.HomeSystemMessagingConcern(concern).Valid() {
 			t.Errorf("System health counts %q, which HomeSystemMessaging.concern does not declare", concern)
 		}
 	}
@@ -139,22 +140,22 @@ func (o ownMessagingOnly) OwnMessaging(context.Context) ([]WorkspaceCapture, err
 	return o.accounts, o.err
 }
 
-func ownChatSeatIssue(seat ids.UUID) crmcontracts.HomeSystemIssue {
-	return crmcontracts.HomeSystemIssue{
-		Id: seat.String(), Kind: crmcontracts.HomeSystemIssueKindMessaging, Title: new("7300"), Occurrences: 1,
-		Fix: crmcontracts.HomeSystemFix{Screen: crmcontracts.HomeSystemFixScreenMessagingAccounts},
+func ownChatSeatIssue(seat ids.UUID) briefapi.HomeSystemIssue {
+	return briefapi.HomeSystemIssue{
+		Id: seat.String(), Kind: briefapi.HomeSystemIssueKindMessaging, Title: new("7300"), Occurrences: 1,
+		Fix: briefapi.HomeSystemFix{Screen: briefapi.HomeSystemFixScreenMessagingAccounts},
 	}
 }
 
 func TestAnOwnSeatsIssueIsNamedByItsAccountAndOpensItsRow(t *testing.T) {
 	t.Parallel()
 	seat, account := ids.NewV7(), ids.NewV7()
-	messaging := &crmcontracts.HomeSystemMessaging{Provider: "whatsapp", Concern: crmcontracts.HomeSystemMessagingConcernTokenRefused}
+	messaging := &briefapi.HomeSystemMessaging{Provider: "whatsapp", Concern: briefapi.HomeSystemMessagingConcernTokenRefused}
 	s := (&Service{}).WithOwnMessaging(ownMessagingOnly{accounts: []WorkspaceCapture{
 		{ConnectionID: account, SeatID: &seat, AccountLabel: "+49 30 7300", Messaging: messaging},
 	}})
 
-	issues, failed := s.ownMessagingIssues(context.Background(), []crmcontracts.HomeSystemIssue{ownChatSeatIssue(seat)})
+	issues, failed := s.ownMessagingIssues(context.Background(), []briefapi.HomeSystemIssue{ownChatSeatIssue(seat)})
 
 	if len(failed) != 0 || len(issues) != 1 {
 		t.Fatalf("issues %+v failed %v, want the one issue", issues, failed)
@@ -176,10 +177,10 @@ func TestARefusedBotTwoOwnLinksStandForIsListedOnce(t *testing.T) {
 	first, second, bot := ids.NewV7(), ids.NewV7(), ids.NewV7()
 	s := (&Service{}).WithOwnMessaging(ownMessagingOnly{accounts: []WorkspaceCapture{{
 		ConnectionID: bot, LinkSeats: []ids.UUID{first, second},
-		Messaging: &crmcontracts.HomeSystemMessaging{Provider: "telegram", Concern: crmcontracts.HomeSystemMessagingConcernTokenRefused},
+		Messaging: &briefapi.HomeSystemMessaging{Provider: "telegram", Concern: briefapi.HomeSystemMessagingConcernTokenRefused},
 	}}})
 
-	issues, _ := s.ownMessagingIssues(context.Background(), []crmcontracts.HomeSystemIssue{ownChatSeatIssue(first), ownChatSeatIssue(second)})
+	issues, _ := s.ownMessagingIssues(context.Background(), []briefapi.HomeSystemIssue{ownChatSeatIssue(first), ownChatSeatIssue(second)})
 
 	if len(issues) != 1 || issues[0].Fix.RecordId == nil || ids.UUID(*issues[0].Fix.RecordId) != bot {
 		t.Errorf("issues %+v, want the bot once, opened on its row", issues)
@@ -191,12 +192,12 @@ func TestAnOwnSeatsIssueStaysAndItsSourceIsNamedWhenTheAccountsDoNotAnswer(t *te
 	seat := ids.NewV7()
 	s := (&Service{}).WithOwnMessaging(ownMessagingOnly{err: errors.New("down")})
 
-	issues, failed := s.ownMessagingIssues(context.Background(), []crmcontracts.HomeSystemIssue{ownChatSeatIssue(seat)})
+	issues, failed := s.ownMessagingIssues(context.Background(), []briefapi.HomeSystemIssue{ownChatSeatIssue(seat)})
 
 	if len(issues) != 1 || issues[0].Fix.RecordId != nil {
 		t.Errorf("issues %+v, want the seat's issue kept with no record", issues)
 	}
-	if len(failed) != 1 || failed[0] != string(crmcontracts.WorklistItemSourceCaptureHealth) {
+	if len(failed) != 1 || failed[0] != string(briefapi.WorklistItemSourceCaptureHealth) {
 		t.Errorf("failed %v, want capture health named", failed)
 	}
 }

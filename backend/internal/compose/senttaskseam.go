@@ -17,10 +17,15 @@ import (
 )
 
 func sentPartySettlement(pool *pgxpool.Pool) func(context.Context, ids.UUID) error {
+	return deliverySink(pool).store.SettlePartyAdmission
+}
+
+func deliverySink(pool *pgxpool.Pool, opts ...comms.StoreOption) commsBounceSink {
 	db := InstallationDB(pool)
 	tasks := activities.NewStore(db)
-	return comms.NewStore(db, time.Now, tasks, comms.WithPartySettlement(func(ctx context.Context, tx pgx.Tx, email ids.ActivityID) error {
-		_, err := tasks.CompleteContactTasksAnsweredByTx(principal.SystemActing(ctx, "system:task-completion"), tx, email)
+	settle := comms.WithPartySettlement(func(ctx context.Context, tx pgx.Tx, message ids.ActivityID) error {
+		_, err := tasks.CompleteContactTasksAnsweredByTx(principal.SystemActing(ctx, "system:task-completion"), tx, message)
 		return err
-	})).SettlePartyAdmission
+	})
+	return commsBounceSink{tasks: tasks, clock: time.Now, store: comms.NewStore(db, time.Now, tasks, append(opts, settle)...)}
 }

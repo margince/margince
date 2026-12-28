@@ -18,6 +18,9 @@ export type StandingSources =
 export type StandingVerdict = Readonly<{
   word: string;
   sentence?: ReactNode;
+  // The sentence is not Margince's reading but a quote, a recorded fact, an
+  // absence or a fault, so the card sets it as plain text.
+  typed?: boolean;
   note?: string;
   tone: ReadingTone;
 }>;

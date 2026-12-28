@@ -525,11 +525,16 @@ async function serveArchivable(
   );
 }
 
+// The record head's menu by its whole name. The list the reader left stays
+// drawn until the record's code has loaded. A partial match would press that
+// list's "Weitere Aktionen für den Filter …" instead.
 async function archiveFromHeader(page: Page) {
   await page
     .getByRole("main")
-    .getByRole("button", { name: de["record.moreActions"] })
-    .first()
+    .getByRole("button", {
+      name: `${de["record.verb.more"]}, ${de["record.moreActions"]}`,
+      exact: true,
+    })
     .click();
   await page.getByRole("button", { name: de["record.archive"] }).click();
   await page

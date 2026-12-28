@@ -20,7 +20,6 @@ import {
   jsonResponse,
 } from "../../testing/company.fixtures";
 import { stubFetch } from "../../testing/company.testkit";
-import { RecordShell } from "../../testing/recordshell.testkit";
 import { CompanyScreen } from "./companies";
 
 afterEach(() => {
@@ -118,9 +117,7 @@ function drawAccount(three60: unknown = company360) {
   return rtlRender(
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
-        <RecordShell>
-          <CompanyScreen id="o-1" />
-        </RecordShell>
+        <CompanyScreen id="o-1" />
       </LocaleProvider>
     </QueryClientProvider>,
   );

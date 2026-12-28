@@ -6,7 +6,8 @@ package deals
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -18,14 +19,14 @@ func (h Handlers) ListAcquisitionSources(w http.ResponseWriter, r *http.Request)
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.AcquisitionSourceListResponse{Data: out})
+	httperr.WriteJSON(w, http.StatusOK, dealsapi.AcquisitionSourceListResponse{Data: out})
 }
 
 // CreateAcquisitionSource adds a business channel to the catalog.
 func (h Handlers) CreateAcquisitionSource(
-	w http.ResponseWriter, r *http.Request, _ crmcontracts.CreateAcquisitionSourceParams,
+	w http.ResponseWriter, r *http.Request, _ dealsapi.CreateAcquisitionSourceParams,
 ) {
-	var req crmcontracts.CreateAcquisitionSourceRequest
+	var req dealsapi.CreateAcquisitionSourceRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -48,13 +49,13 @@ func (h Handlers) CreateAcquisitionSource(
 // UpdateAcquisitionSource relabels, reorders or retires one. There is no
 // delete: a key a deal carries has to stay resolvable.
 func (h Handlers) UpdateAcquisitionSource(
-	w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.UpdateAcquisitionSourceParams,
+	w http.ResponseWriter, r *http.Request, id commonapi.Id, _ dealsapi.UpdateAcquisitionSourceParams,
 ) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
 	}
-	var req crmcontracts.UpdateAcquisitionSourceRequest
+	var req dealsapi.UpdateAcquisitionSourceRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}

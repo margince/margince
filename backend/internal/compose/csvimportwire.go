@@ -23,7 +23,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/importwire"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -33,7 +33,7 @@ import (
 // with. A single CSV sends object and mapping, and a ZIP sends one part per
 // file. A request with both shapes or neither is refused. catalogs holds each
 // named object's custom fields; an object missing from it has none.
-func stagedMappingFrom(req crmcontracts.CreateImportRunRequest, catalogs map[string]importCatalog) (migration.RunMapping, error) {
+func stagedMappingFrom(req importapi.CreateImportRunRequest, catalogs map[string]importCatalog) (migration.RunMapping, error) {
 	single := req.Object != nil || req.Mapping != nil
 	if single == (req.Parts != nil) || (req.Parts != nil && req.SourceKey != nil) {
 		return migration.RunMapping{}, httperr.Validation("parts", "one_shape",
@@ -65,7 +65,7 @@ func stagedMappingFrom(req crmcontracts.CreateImportRunRequest, catalogs map[str
 
 // partsMappingFrom validates a ZIP's parts: each names its own file and its own
 // object, and each mapping holds as a single CSV's would.
-func partsMappingFrom(requested []crmcontracts.ImportPartRequest, catalogs map[string]importCatalog) ([]migration.PartMapping, error) {
+func partsMappingFrom(requested []importapi.ImportPartRequest, catalogs map[string]importCatalog) ([]migration.PartMapping, error) {
 	if len(requested) == 0 {
 		return nil, httperr.Validation("parts", "empty", "Name at least one file of the ZIP to import.")
 	}
@@ -184,8 +184,8 @@ func partMappingFrom(
 
 // runOptionsFrom reads what a request decides for the whole run, whichever of
 // the two shapes it takes.
-func runOptionsFrom(req crmcontracts.CreateImportRunRequest) (migration.RunMapping, error) {
-	onDuplicate := string(crmcontracts.ImportOnDuplicateCreate)
+func runOptionsFrom(req importapi.CreateImportRunRequest) (migration.RunMapping, error) {
+	onDuplicate := string(importapi.ImportOnDuplicateCreate)
 	if req.OnDuplicate != nil {
 		if !req.OnDuplicate.Valid() {
 			return migration.RunMapping{}, httperr.Validation("on_duplicate", "invalid_enum",
@@ -205,7 +205,7 @@ func runOptionsFrom(req crmcontracts.CreateImportRunRequest) (migration.RunMappi
 		}
 		contextTag = req.ContextTagId.String()
 	}
-	onBrokenLink := string(crmcontracts.ImportOnBrokenLinkSkipRow)
+	onBrokenLink := string(importapi.ImportOnBrokenLinkSkipRow)
 	if req.OnBrokenLink != nil {
 		if !req.OnBrokenLink.Valid() {
 			return migration.RunMapping{}, httperr.Validation("on_broken_link", "invalid_enum",
@@ -303,23 +303,23 @@ func columnFor(fields map[string]string, target string) string {
 	return ""
 }
 
-func toContractColumns(p migration.Profile) []crmcontracts.ImportColumn {
-	out := make([]crmcontracts.ImportColumn, 0, len(p.Columns))
+func toContractColumns(p migration.Profile) []importapi.ImportColumn {
+	out := make([]importapi.ImportColumn, 0, len(p.Columns))
 	for _, c := range p.Columns {
 		samples := c.Samples
 		if samples == nil {
 			samples = []string{}
 		}
-		out = append(out, crmcontracts.ImportColumn{Header: c.Header, FillRate: float32(c.FillRate), Samples: samples})
+		out = append(out, importapi.ImportColumn{Header: c.Header, FillRate: float32(c.FillRate), Samples: samples})
 	}
 	return out
 }
 
-func toContractImportRun(run migration.Run) crmcontracts.ImportRun {
-	out := crmcontracts.ImportRun{
+func toContractImportRun(run migration.Run) importapi.ImportRun {
+	out := importapi.ImportRun{
 		Id:         openapi_types.UUID(run.ID),
-		Connector:  crmcontracts.ImportRunConnector(run.Connector),
-		Status:     crmcontracts.ImportRunStatus(run.Status),
+		Connector:  importapi.ImportRunConnector(run.Connector),
+		Status:     importapi.ImportRunStatus(run.Status),
 		Checkpoint: run.Checkpoint,
 		Source:     importSourceProvenance,
 		CapturedBy: &run.CapturedBy,
@@ -413,9 +413,9 @@ func readAllUpload(file multipart.File) ([]byte, error) {
 
 // applyImportMapping copies what the run's mapping says about its files onto
 // the contract run.
-func applyImportMapping(out *crmcontracts.ImportRun, run migration.Run, m *migration.RunMapping) {
+func applyImportMapping(out *importapi.ImportRun, run migration.Run, m *migration.RunMapping) {
 	if len(m.Parts) == 0 {
-		object := crmcontracts.ImportObject(m.Object)
+		object := importapi.ImportObject(m.Object)
 		out.Object = &object
 	}
 	if m.FileName != "" {
@@ -429,14 +429,14 @@ func applyImportMapping(out *crmcontracts.ImportRun, run migration.Run, m *migra
 		out.ContextTagId = &id
 	}
 	if m.OnBrokenLink != "" {
-		policy := crmcontracts.ImportOnBrokenLink(m.OnBrokenLink)
+		policy := importapi.ImportOnBrokenLink(m.OnBrokenLink)
 		out.OnBrokenLink = &policy
 	}
 	out.PresetLinks = presetLinksOnWire(m.PresetLinks)
-	parts := make([]crmcontracts.ImportRunPart, 0, len(m.PartList()))
+	parts := make([]importapi.ImportRunPart, 0, len(m.PartList()))
 	for _, p := range m.PartList() {
-		parts = append(parts, crmcontracts.ImportRunPart{
-			File: p.File, Object: crmcontracts.ImportObject(p.Object), RowCount: rowsOf(run.Report, p.Object),
+		parts = append(parts, importapi.ImportRunPart{
+			File: p.File, Object: importapi.ImportObject(p.Object), RowCount: rowsOf(run.Report, p.Object),
 			RowsWritten: rowsWrittenOf(run, p.Object), Mapping: savedMappingOf(p),
 		})
 	}

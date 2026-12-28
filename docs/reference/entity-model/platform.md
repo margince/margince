@@ -53,9 +53,9 @@ The 17 tables owned by `platform`, as the migrations build them. [Back to the en
 
 **Triggers**
 
-- `forget_home_on_scrub`: `AFTER INSERT FOR EACH ROW WHEN ((new.action = ANY (ARRAY['erase', 'anonymize', 'restrict']))) EXECUTE FUNCTION forget_home_reviews()`
-- `home_day_version_fence_scrub`: `AFTER INSERT FOR EACH ROW WHEN ((new.action = ANY (ARRAY['erase', 'anonymize', 'restrict']))) EXECUTE FUNCTION home_day_version_everyone()`
-- `home_read_fence_scrub`: `AFTER INSERT FOR EACH ROW WHEN ((new.action = ANY (ARRAY['erase', 'anonymize', 'restrict']))) EXECUTE FUNCTION advance_home_read_fence()`
+- `forget_home_on_scrub`: `AFTER INSERT FOR EACH ROW WHEN (home_scrub_required(new.action, new.entity_type, new.actor_type, new.evidence)) EXECUTE FUNCTION forget_home_reviews()`
+- `home_read_fence_scrub`: `AFTER INSERT FOR EACH ROW WHEN (home_scrub_required(new.action, new.entity_type, new.actor_type, new.evidence)) EXECUTE FUNCTION advance_home_read_fence()`
+- `scrub_home_priority_order`: `AFTER INSERT FOR EACH ROW WHEN (home_scrub_required(new.action, new.entity_type, new.actor_type, new.evidence)) EXECUTE FUNCTION scrub_home_priority_order()`
 - `trg_audit_no_mutate`: `BEFORE DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION audit_log_immutable()`
 
 ## currency_minor_digits
@@ -341,8 +341,8 @@ The 17 tables owned by `platform`, as the migrations build them. [Back to the en
 
 **Triggers**
 
-- `forget_home_on_authority`: `AFTER UPDATE FOR EACH ROW EXECUTE FUNCTION forget_home_reviews()`
-- `home_day_version_fence_authority`: `AFTER UPDATE FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()`
+- `forget_home_on_authority`: `AFTER UPDATE FOR EACH ROW WHEN ((old.generation IS DISTINCT FROM new.generation)) EXECUTE FUNCTION forget_home_reviews()`
+- `home_day_version_fence_authority`: `AFTER UPDATE OF generation FOR EACH ROW WHEN ((old.generation IS DISTINCT FROM new.generation)) EXECUTE FUNCTION home_day_version_everyone()`
 - `home_read_fence_authority`: `AFTER UPDATE FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()`
 
 ## setting
@@ -372,7 +372,7 @@ The 17 tables owned by `platform`, as the migrations build them. [Back to the en
 
 ## standing_line
 
-7 columns · primary key `(entity_type, entity_id)` · referenced by 0 foreign keys
+8 columns · primary key `(entity_type, entity_id)` · referenced by 0 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -381,6 +381,7 @@ The 17 tables owned by `platform`, as the migrations build them. [Back to the en
 | `evidence` | `uuid[]` | yes |  |
 | `fingerprint` | `text` | yes |  |
 | `language` | `text` | yes | Points at `language.code`. |
+| `retry_after` | `timestamp with time zone` |  |  |
 | `text` | `text` | yes |  |
 | `written_at` | `timestamp with time zone`, default `now()` | yes |  |
 
@@ -397,6 +398,7 @@ The 17 tables owned by `platform`, as the migrations build them. [Back to the en
 
 **Indexes**
 
+- `idx_standing_line_due`: `btree (written_at, entity_type, entity_id)`
 - `standing_line_evidence_ix`: `gin (evidence)`
 - `standing_line_pkey`: `unique, btree (entity_type, entity_id)`
 

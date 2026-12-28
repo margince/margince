@@ -29,12 +29,18 @@ export type ChannelReplyProps = Readonly<{
   // it is not a REPLY: calling it one claims access to the message answered.
   contentWithheld?: boolean;
   /**
-   * This reply is the move a rule PREPARED. The button is indigo because the
-   * press has the model write: the composer drafts on open from `intent`.
+   * This reply is the move a rule PREPARED. The button carries the ✦ because
+   * the press has the model write: the composer drafts on open from `intent`.
    * `label` is the caller's, since the word belongs to the ranking surface.
+   * `filled` where the draft is the panel's one main step.
    * The timelines leave it out: nothing proposed their replies.
    */
-  prepared?: { label: string; intent: string };
+  prepared?: {
+    label: string;
+    intent: string;
+    guard?: components["schemas"]["FollowUpGuard"];
+    filled?: boolean;
+  };
   /**
    * The row is a calendar invitation the reader can still answer
    * (`email_summary.calendar_invitation`). It asks for an RSVP, so the answers
@@ -115,4 +121,27 @@ export function ChannelReplyProvider({
       {children}
     </HostedComposerContext.Provider>
   );
+}
+
+export function guardedReply(
+  move?: components["schemas"]["WorklistMove"] | null,
+) {
+  if (
+    !move?.task_id ||
+    !move.task_version ||
+    !move.basis?.source_version ||
+    move.action !== "draft_reply" ||
+    !move.activity_id ||
+    move.activity_id !== move.basis.source_activity_id ||
+    move.blocker
+  )
+    return undefined;
+  return {
+    activityId: move.activity_id,
+    guard: {
+      task_id: move.task_id,
+      task_version: move.task_version,
+      source_version: move.basis.source_version,
+    },
+  };
 }

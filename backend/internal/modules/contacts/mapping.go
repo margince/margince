@@ -13,7 +13,9 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/greetingregister"
@@ -48,7 +50,7 @@ func (e *RequiredFieldError) FieldFault() (field, code, message string) {
 // pathID asserts a contract path id as entity K's id — the widening
 // point between the wire and the typed store surface (the route already
 // names the entity, so the assertion lives here, not in the store).
-func pathID[K ids.EntityKind](id crmcontracts.Id) ids.ID[K] {
+func pathID[K ids.EntityKind](id commonapi.Id) ids.ID[K] {
 	return ids.From[K](ids.UUID(id))
 }
 
@@ -80,7 +82,7 @@ func leadIDsArg(leads *[]openapi_types.UUID) []ids.LeadID {
 // One function because create and update mean the same thing by an address, and
 // the store replaces the whole set either way. Two loops would be two answers to
 // "what does position default to" that nothing would notice disagreeing.
-func contactEmailInputs(emails *[]crmcontracts.ContactEmailInput) []ContactEmailInput {
+func contactEmailInputs(emails *[]contactsapi.ContactEmailInput) []ContactEmailInput {
 	if emails == nil {
 		return nil
 	}
@@ -108,7 +110,7 @@ func contactEmailInputs(emails *[]crmcontracts.ContactEmailInput) []ContactEmail
 // addresses, and for the same reason: create and update mean the same thing by
 // a number, and two loops would be two answers to "what does position default
 // to" that nothing would notice disagreeing.
-func contactPhoneInputs(phones *[]crmcontracts.ContactPhoneInput) []ContactPhoneInput {
+func contactPhoneInputs(phones *[]contactsapi.ContactPhoneInput) []ContactPhoneInput {
 	if phones == nil {
 		return nil
 	}
@@ -147,7 +149,7 @@ const manualSource = "manual"
 // A typed enum on the wire and a text column underneath: the contract's own
 // values are the CHECK constraint's, so there is nothing to translate and a
 // mapping table here would be a second place for them to disagree.
-func contactVisibilityArg(v *crmcontracts.UpdateContactRequestVisibility) *string {
+func contactVisibilityArg(v *contactsapi.UpdateContactRequestVisibility) *string {
 	if v == nil {
 		return nil
 	}
@@ -155,7 +157,7 @@ func contactVisibilityArg(v *crmcontracts.UpdateContactRequestVisibility) *strin
 	return &s
 }
 
-func contactUpdateInput(req crmcontracts.UpdateContactRequest, ifVersion *int64) UpdateContactInput {
+func contactUpdateInput(req contactsapi.UpdateContactRequest, ifVersion *int64) UpdateContactInput {
 	in := UpdateContactInput{
 		FullName:       req.FullName,
 		Salutation:     req.Salutation,
@@ -188,20 +190,20 @@ func contactUpdateInput(req crmcontracts.UpdateContactRequest, ifVersion *int64)
 }
 
 // LeadCreationInput refuses reserved source keys so ordinary callers cannot divert an import replay.
-func LeadCreationInput(req crmcontracts.CreateLeadRequest) (CreateLeadInput, error) {
+func LeadCreationInput(req leadsapi.CreateLeadRequest) (CreateLeadInput, error) {
 	return leadCreateInputAdmitting(req, false)
 }
 
 // Only a declared human importer can retain source keys across retries.
 // Agents carrying that human's grants still use the ordinary mapper.
-func leadCreateInputFromImporter(req crmcontracts.CreateLeadRequest) (CreateLeadInput, error) {
+func leadCreateInputFromImporter(req leadsapi.CreateLeadRequest) (CreateLeadInput, error) {
 	return leadCreateInputAdmitting(req, true)
 }
 
 // One body behind both doors, because the admission is the only difference: a
 // second mapping beside this one would be a second set of rules about the
 // reserved namespace, and the two would drift.
-func leadCreateInputAdmitting(req crmcontracts.CreateLeadRequest, importer bool) (CreateLeadInput, error) {
+func leadCreateInputAdmitting(req leadsapi.CreateLeadRequest, importer bool) (CreateLeadInput, error) {
 	if req.SourceSystem != nil {
 		// The importer's namespace ALONE. The three exact internal identities
 		// stay refused for it too — they are the automation engine's, and a
@@ -280,7 +282,7 @@ func leadCreateInputAdmitting(req crmcontracts.CreateLeadRequest, importer bool)
 //
 // Held by: TestEveryLeadUpdateDecodeKeepsTheNullGesture (backend/internal/modules/contacts/onederivation_test.go)
 type LeadUpdateRequest struct {
-	crmcontracts.UpdateLeadRequest
+	leadsapi.UpdateLeadRequest
 	scoreNull  bool
 	reasonNull bool
 }

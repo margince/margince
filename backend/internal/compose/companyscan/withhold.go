@@ -8,7 +8,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -42,7 +43,7 @@ import (
 // audience narrowing is not a retraction, and deleting advice about a record
 // the reader may still open would lose guidance they are entitled to.
 func (s *Service) withholdQuotedWords(
-	ctx context.Context, findings []crmcontracts.Company360Suggestion,
+	ctx context.Context, findings []companiesapi.Company360Suggestion,
 ) error {
 	cited := citedActivities(findings)
 	if len(cited) == 0 {
@@ -65,12 +66,12 @@ func (s *Service) withholdQuotedWords(
 // Only the activity arm: a deal's name and a signal's sentence are reached by
 // their own records' gates, and blanking them on an activity's answer would
 // withhold evidence nobody narrowed.
-func blankUnreadable(findings []crmcontracts.Company360Suggestion, readable map[ids.UUID]bool) {
+func blankUnreadable(findings []companiesapi.Company360Suggestion, readable map[ids.UUID]bool) {
 	for i := range findings {
 		evidence := findings[i].Evidence
 		for j := range evidence {
 			row := &evidence[j]
-			if row.EntityType != crmcontracts.CompanyBriefEvidenceEntityTypeActivity {
+			if row.EntityType != commonapi.CompanyBriefEvidenceEntityTypeActivity {
 				continue
 			}
 			if readable[ids.UUID(row.EntityId)] {

@@ -27,7 +27,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
@@ -54,8 +54,8 @@ func cardClock() time.Time { return time.Date(2026, 8, 24, 9, 0, 0, 0, time.UTC)
 func cardFacts(t *testing.T) facts {
 	t.Helper()
 	return facts{
-		deal: crmcontracts.Deal{Name: "Nordwind", Status: "open"},
-		timeline: []crmcontracts.Activity{{
+		deal: commonapi.Deal{Name: "Nordwind", Status: "open"},
+		timeline: []commonapi.Activity{{
 			Id:         openapi_types.UUID(ids.NewV7()),
 			Kind:       "email",
 			Subject:    new("Angebot"),
@@ -83,7 +83,7 @@ func TestAWiredLaneThatDidNotAnswerIsReportedSoItsFallbackIsNotCached(t *testing
 	}
 	// The reader still gets a working card — the degrade is declared. Refusing
 	// the page would be the worse answer.
-	if card.GeneratedBy != crmcontracts.WrittenByDeterministic {
+	if card.GeneratedBy != commonapi.WrittenByDeterministic {
 		t.Errorf("the fallback card is not labelled deterministic: %s", card.GeneratedBy)
 	}
 }
@@ -100,7 +100,7 @@ func TestAnAbsentLaneIsNotAFailureAndItsCardIsCacheable(t *testing.T) {
 		t.Error("a deployment with no lane was reported as a lane failure, so every card it writes would " +
 			"be recomputed on every read rather than cached")
 	}
-	if card.GeneratedBy != crmcontracts.WrittenByDeterministic {
+	if card.GeneratedBy != commonapi.WrittenByDeterministic {
 		t.Errorf("the card is not labelled deterministic: %s", card.GeneratedBy)
 	}
 }
@@ -147,7 +147,7 @@ func TestTheLaneIsNotAskedAboutADealWithNothingToCite(t *testing.T) {
 	if laneFailed {
 		t.Error("not asking was reported as a lane failure, which would stop the floor being cached")
 	}
-	if card.GeneratedBy != crmcontracts.WrittenByDeterministic {
+	if card.GeneratedBy != commonapi.WrittenByDeterministic {
 		t.Errorf("the card claims to be %q when no model wrote it", card.GeneratedBy)
 	}
 }

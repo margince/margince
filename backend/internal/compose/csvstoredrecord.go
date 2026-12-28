@@ -8,7 +8,8 @@ import (
 	"encoding/json"
 	"fmt"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -57,7 +58,7 @@ func (w *csvWriters) read(ctx context.Context, id ids.UUID) ([]byte, error) {
 
 // encodeRecord renders one stored record as JSON. Generic so no wire type
 // is widened to an empty interface on the way through.
-func encodeRecord[T crmcontracts.Lead | crmcontracts.Company | crmcontracts.Contact | crmcontracts.Deal | crmcontracts.Activity](record T) ([]byte, error) {
+func encodeRecord[T commonapi.Lead | companiesapi.Company | commonapi.Contact | commonapi.Deal | commonapi.Activity](record T) ([]byte, error) {
 	encoded, err := json.Marshal(record)
 	if err != nil {
 		return nil, fmt.Errorf("import: reading the stored record: %w", err)

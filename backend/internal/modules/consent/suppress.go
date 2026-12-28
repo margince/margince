@@ -30,7 +30,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -419,8 +419,8 @@ const seatSourcePrefix = "recorded by a contact"
 // Deliberately not the reason. That is the subject's own words about
 // themselves, and an event fans out further than the row it describes — a
 // consumer that never needed to read a phone call should not receive one.
-func suppressionRecordedPayload(kind string, level commsauthz.AuthorityLevel) crmcontracts.PublicEventConsentSuppressed {
-	return crmcontracts.PublicEventConsentSuppressed{
+func suppressionRecordedPayload(kind string, level commsauthz.AuthorityLevel) eventsapi.PublicEventConsentSuppressed {
+	return eventsapi.PublicEventConsentSuppressed{
 		Kind:           kind,
 		DecidedByLevel: string(level),
 	}

@@ -1,0 +1,19 @@
+name: context_check_vietnamese_reply
+task: mail_assessment
+site: context_check
+source: hand_authored
+sanitized_by: hand_authored/claude-opus-5-5
+fixture:
+  subject: "Re: Lịch triển khai thử nghiệm"
+  body: |-
+    Dạ được ạ, em đồng ý.
+
+    Vào thứ Hai, Thu Trần đã viết:
+    > Anh chị xác nhận giúp lịch triển khai thử nghiệm cho khách hàng vào thứ Năm được không?
+expect:
+  outcome: accepted
+  answer: "yes"
+  judge: none
+  judge_none_reason: >
+    The reader checks the closed decision against a known answer. A positive
+    action also needs a complete clause from the current message.

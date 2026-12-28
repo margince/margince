@@ -95,7 +95,9 @@ export function LogActivityForm({
   onlyNotes?: boolean;
   initialDraft?: Readonly<
     Pick<ActivityDraft, "subject" | "body"> &
-      Partial<Pick<ActivityDraft, "taskType" | "aiAssisted">>
+      Partial<
+        Pick<ActivityDraft, "taskType" | "aiAssisted" | "assigneeId" | "day">
+      >
   >;
 
   sourceActivityId?: string;
@@ -243,6 +245,7 @@ export function LogActivityForm({
         onLoggedOnly?.();
         return;
       }
+      original.current = undefined;
       setDraft(freshDraft(input.zone, onlyTasks ? "task" : undefined));
       setAttendees(NO_ATTENDEES);
       setFiles([]);
@@ -254,7 +257,11 @@ export function LogActivityForm({
     },
   });
 
-  useUnsavedGuard(draftHoldsWork(draft));
+  const original = useRef(initialDraft ? draft : undefined);
+  const dirty = original.current
+    ? original.current !== draft
+    : draftHoldsWork(draft);
+  useUnsavedGuard(files.length > 0 || dirty || custom.dirty);
 
   // Enter in a field submits past the Save button, so the form is latched too.
   const singlePress = useSinglePress(log.isPending);
@@ -309,8 +316,6 @@ export function LogActivityForm({
           value={draft.taskType}
           onChange={(taskType) => setField({ taskType })}
         />
-        {/* One date box, prefilled with today: a task's due date, otherwise the
-          day it happened (occurredFields), whose hint explains the cap. */}
         <Field
           label={draft.kind === "task" ? t("log.dueAt") : t("log.date")}
           hint={draft.kind === "task" ? undefined : t("log.dateHint")}

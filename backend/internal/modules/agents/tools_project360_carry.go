@@ -12,11 +12,12 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func project360Project(p crmcontracts.Project) Project360Project {
+func project360Project(p projectsapi.Project) Project360Project {
 	out := Project360Project{
 		ProjectID:     ids.UUID(p.Id),
 		Name:          p.Name,
@@ -35,7 +36,7 @@ func project360Project(p crmcontracts.Project) Project360Project {
 	return out
 }
 
-func project360History(h crmcontracts.Project360PhaseHistory) *Project360PhaseHistory {
+func project360History(h projectsapi.Project360PhaseHistory) *Project360PhaseHistory {
 	out := &Project360PhaseHistory{
 		Transitions: make([]Project360Transition, 0, len(h.Data)),
 		Durations:   make([]Project360PhaseDuration, 0, len(h.PhaseDurations)),
@@ -58,7 +59,7 @@ func project360History(h crmcontracts.Project360PhaseHistory) *Project360PhaseHi
 	return out
 }
 
-func project360Cause(c *crmcontracts.Project360PhaseCause) *Project360Cause {
+func project360Cause(c *projectsapi.Project360PhaseCause) *Project360Cause {
 	if c == nil {
 		return nil
 	}
@@ -70,7 +71,7 @@ func project360Cause(c *crmcontracts.Project360PhaseCause) *Project360Cause {
 	return out
 }
 
-func project360Attribution(a *crmcontracts.PrincipalAttribution) *Project360Attribution {
+func project360Attribution(a *commonapi.PrincipalAttribution) *Project360Attribution {
 	if a == nil {
 		return nil
 	}
@@ -83,7 +84,7 @@ func project360Attribution(a *crmcontracts.PrincipalAttribution) *Project360Attr
 	}
 }
 
-func project360Deals(rows []crmcontracts.Deal) []HandoffDeal {
+func project360Deals(rows []commonapi.Deal) []HandoffDeal {
 	out := make([]HandoffDeal, 0, len(rows))
 	for _, d := range rows {
 		out = append(out, HandoffDeal{
@@ -94,7 +95,7 @@ func project360Deals(rows []crmcontracts.Deal) []HandoffDeal {
 	return out
 }
 
-func project360Stakeholders(rows []crmcontracts.Project360Stakeholder) []HandoffStakeholder {
+func project360Stakeholders(rows []projectsapi.Project360Stakeholder) []HandoffStakeholder {
 	out := make([]HandoffStakeholder, 0, len(rows))
 	for _, s := range rows {
 		out = append(out, HandoffStakeholder{
@@ -104,7 +105,7 @@ func project360Stakeholders(rows []crmcontracts.Project360Stakeholder) []Handoff
 	return out
 }
 
-func project360Contracts(rows []crmcontracts.Contract) []Project360Contract {
+func project360Contracts(rows []commonapi.Contract) []Project360Contract {
 	out := make([]Project360Contract, 0, len(rows))
 	for _, c := range rows {
 		item := Project360Contract{
@@ -130,7 +131,7 @@ func project360Contracts(rows []crmcontracts.Contract) []Project360Contract {
 	return out
 }
 
-func project360Documents(rows []crmcontracts.Attachment) []Project360Document {
+func project360Documents(rows []commonapi.Attachment) []Project360Document {
 	out := make([]Project360Document, 0, len(rows))
 	for _, a := range rows {
 		item := Project360Document{
@@ -150,7 +151,7 @@ func project360Documents(rows []crmcontracts.Attachment) []Project360Document {
 // project360Commitments judges each open task against the page's own as_of,
 // through the same carry review_commitments uses, so a promise reads the same
 // state on both surfaces.
-func project360Commitments(rows []crmcontracts.Project360Commitment, asOf time.Time) []CommitmentItem {
+func project360Commitments(rows []projectsapi.Project360Commitment, asOf time.Time) []CommitmentItem {
 	out := make([]CommitmentItem, 0, len(rows))
 	for _, c := range rows {
 		// The project page reads open TASKS, so every row here is task-sourced.
@@ -167,7 +168,7 @@ func project360Commitments(rows []crmcontracts.Project360Commitment, asOf time.T
 	return out
 }
 
-func project360Activities(rows []crmcontracts.Activity, writerSide ActivityWriterSide) []Project360Activity {
+func project360Activities(rows []commonapi.Activity, writerSide ActivityWriterSide) []Project360Activity {
 	out := make([]Project360Activity, 0, len(rows))
 	for _, a := range rows {
 		out = append(out, Project360Activity{
@@ -178,7 +179,7 @@ func project360Activities(rows []crmcontracts.Activity, writerSide ActivityWrite
 	return out
 }
 
-func project360Rollups(r crmcontracts.Project360Rollups) *Project360Rollups {
+func project360Rollups(r projectsapi.Project360Rollups) *Project360Rollups {
 	out := &Project360Rollups{
 		Currency:        orBlank(r.OpenDealValue.Currency),
 		OpenCommitments: r.OpenCommitments,

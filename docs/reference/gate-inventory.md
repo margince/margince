@@ -96,6 +96,7 @@ The eight shapes, what each is for, and how each one silently passes:
 | `frontendcatalogwords_test.go` | H2 | The automation library reads in the reader's language. |
 | `frontendcollapsespace_test.go` | H3 | The viewer and the server must fold whitespace by the same set, or a citation opens a document with nothing marked. |
 | `frontenddatenotation_test.go` | H3 | A server-written brief and the app around it must write one day the same way, or the reader sees 16/11/2026 beside 2026-11-16 on one screen. |
+| `frontenddeliveryreasons_test.go` | H3 | The app has a sentence for every reason a delivery can stop, so a sender never reads the neutral one for a known cause. |
 | `frontendeffectfailures_test.go` | H2 | A failed approval's line reads in the reader's language when the browser has words for its code. |
 | `frontendemailtext_test.go` | H3 | The browser and the server split a mail body by the same rules, or a row's preview and the message it opens disagree about where the sender stopped writing. |
 | `frontendentrymounts_test.go` | H3 | Every slot pkg/extension accepts is mounted on a core screen, read from the screens themselves. |
@@ -121,7 +122,7 @@ The eight shapes, what each is for, and how each one silently passes:
 | `frontendminorunits_test.go` | H3 | The browser and the server must scale money by the same table, or the integer they exchange means two different amounts. |
 | `frontendoauthoutcomes_test.go` | H3 | The OAuth landing outcome is one vocabulary spelled on both sides of a redirect: the api puts it in the URL the provider sends a human back to, and the SPA turns it into the sentence that human reads. |
 | `frontendpasswordrule_test.go` | H3 | The sign-in screens refuse a password before the server is asked, and the server refuses it again. |
-| `frontendphoneparse_test.go` | H3 | The browser reads a phone number with ParsePhone's trunk mark, separators, dial prefix and E.164 pattern. |
+| `frontendphoneparse_test.go` | H3 | The browser reads a phone number with ParsePhone's trunk mark, separators, dial prefix, E.164 pattern and calling codes. |
 | `frontendpicturelimits_test.go` | H3 | The profile picture row refuses a file before it is sent, so its list and its cap must be the server's. |
 | `frontendportfaultcopy_test.go` | H3 | A port error that answers a reader with its own code through MessageFault needs catalog copy on the screen. |
 | `frontendpriceinput_test.go` | H3 | The frontend's price pattern accepts what the server's price parser and the contract pattern accept, so a value the form lets through is not refused for its shape. |
@@ -165,6 +166,7 @@ The eight shapes, what each is for, and how each one silently passes:
 | `listsortdeclared_test.go` | H2 | An operation that declares the shared `Sort` parameter has a handler that reads it. |
 | `listsortvocabulary_test.go` | H3 | A sort the list offers is a sort the server accepts. |
 | `localedoc_test.go` | H2 | The docs name the locales the tree ships, and the catalogs are the set the Go validators admit. |
+| `localfrontendscope_test.go` | H2 | A local `make check` leaves out the frontend lane when the change touches no path of ci.yml's `frontend` filter. |
 | `lockspelling_test.go` | H2 | One lock, two modules, and no import between them. |
 | `logokeycolumns_test.go` | H3 | The mark reference check reads every column a mark's key can be stored in. |
 | `magiccaptureconcerns_test.go` | H2 | Every condition capture can raise is a condition the watching lane draws. |
@@ -301,6 +303,7 @@ The eight shapes, what each is for, and how each one silently passes:
 | `boundedfixture_test.go` | H3 | An integration suite that only ever acts unbounded proves nothing about row scope. |
 | `briefevidencestrip_test.go` | H2 | "Never persist an email summary" is spelled once, and every writer that caches evidence says it that way. |
 | `briefsectioncensus_test.go` | H2 | Every worklist category reaches a section of the morning. |
+| `buildcachemainonly_test.go` | H3 | Every save of the Go build cache runs on the default branch only. |
 | `buildinputfetch_test.go` | H3 | A build input fetched over the network survives a transient failure. |
 | `cachedtestinputs_test.go` | H2 | A cached test file that runs a process declares what that process read through gatekit. |
 | `calendaroccurrenceexpansion_test.go` | H2 | Every calendar pull lists occurrences, never recurring series masters. |
@@ -439,7 +442,7 @@ The eight shapes, what each is for, and how each one silently passes:
 | `meetingoverspelling_test.go` | H2 | When a meeting ENDS is spelled once, in occurredday.EndSQL. |
 | `meetingresponsibility_test.go` | H3 | Every reader of "whose meeting is this" asks storekit.MeetingResponsibilitySQL or UnclaimedMeetingSQL, or the meeting credit rule built on it. |
 | `memberprincipal_test.go` | H2 | A member's principal is built in authz.MemberPrincipal or authz.HumanPrincipal. |
-| `memberretirementreferences_test.go` | H3 | PostgreSQL deparses `IN` as `ANY` arrays and adds casts and parentheses. |
+| `memberretirementreferences_test.go` | H3 | A list of members has no foreign key, so its column stands for one. |
 | `mergequeuereach_test.go` | H3 | Every workflow that reports a check on a pull request also runs on the merge queue, unless it is waived as one no ruleset requires. |
 | `mergereferences_test.go` | H2 | A merge of a contact or a lead carries every column that references it, or the register says why the row stays. |
 | `messagevoice_test.go` | H1 | Who wrote a message has one answer: Activity.voice. |
@@ -535,6 +538,7 @@ The eight shapes, what each is for, and how each one silently passes:
 | `settingreaders_test.go` | H2 | `setting` carries neither row-level security nor a row-scope clause. |
 | `settingscacheable_test.go` | H2 | controlWords name the settings a reader must see change at once. |
 | `settingscatalog_test.go` | H3 | Every registered setting key is unique, well-formed and governed, names the module that declares it, and does not also exist in margince.yaml's runtime surface. |
+| `setupgocache_test.go` | H3 | Every actions/setup-go step turns its own cache off. |
 | `singleliteralcheck_test.go` | H2 | A CHECK that admits one value and no other is a discriminator or it is nothing. |
 | `sonarbinaryexclusions_test.go` | H3 | The scan's file-encoding obligation. |
 | `sonarwaivers_test.go` | H3 | A rule waiver in sonar-project.properties has to keep pointing at something, and there are two ways one stops, neither of which announces itself. |
@@ -674,6 +678,7 @@ The eight shapes, what each is for, and how each one silently passes:
 | `catalogrequirementcodes_test.go` | H2 | No internal requirement code reaches the copy a model reads. |
 | `catalogvocabulary_test.go` | H2 | The tool catalog calls the record a company, and the other word for it fails here. |
 | `claimpickonce_test.go` | H2 | A claim query picks its rows once, in a MATERIALIZED CTE, and never in an IN subquery. |
+| `colleaguetestleadreaders_test.go` | H2 | A lead a colleague's website form test made is nobody's work and no report's count. |
 | `commentnamedtests_test.go` | H1 | A test named in a comment exists. |
 | `committedrecording_test.go` | H1 | A recording of the app is attached to its pull request, never committed. |
 | `companyvocabulary_test.go` | H1 | The record type is called company, and its retired name fails here. |
@@ -681,6 +686,7 @@ The eight shapes, what each is for, and how each one silently passes:
 | `constraintnameleak_test.go` | H2 | A constraint's name goes in the operator's log, never in the caller's refusal. |
 | `contactvocabulary_test.go` | H1 | The record is called a contact, and its retired name fails here. |
 | `contentionprobe_test.go` | H2 | A contention probe that cannot see the backend it is waiting for. |
+| `contractlayers_test.go` | H2 | Platform and shared code import no contract package but common and events. |
 | `crmyamlcopystyle_test.go` | H2 | Every summary, description and prose x- member of api/crm.yaml is written in the English of ui-copy-style.md. |
 | `dealmoneypairwriters_test.go` | H2 | The deal money pairing rule is decided in one function, and this fails when a second place decides it. |
 | `dealstandingreader_test.go` | H2 | standingDocumentReaders are the files allowed to call ReadStandingsTx. |

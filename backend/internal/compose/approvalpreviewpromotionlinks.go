@@ -10,13 +10,13 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 )
 
-func (r approvalPreviewReader) promotionConsentLinkDetails(ctx context.Context, links commsauthz.CarriedConsentLinks) ([]crmcontracts.ApprovalPreviewDetail, error) {
-	details := []crmcontracts.ApprovalPreviewDetail{}
+func (r approvalPreviewReader) promotionConsentLinkDetails(ctx context.Context, links commsauthz.CarriedConsentLinks) ([]commonapi.ApprovalPreviewDetail, error) {
+	details := []commonapi.ApprovalPreviewDetail{}
 	for _, link := range links.WithdrawalCredentials {
 		address := previewDetail("promotion_withdrawal_address", link.Address)
 		address.Value.EntityId = new(openapi_types.UUID(link.ID))
@@ -41,7 +41,7 @@ func (r approvalPreviewReader) promotionConsentLinkDetails(ctx context.Context, 
 			if err != nil {
 				return nil, err
 			}
-			details = append(details, crmcontracts.ApprovalPreviewDetail{Field: "promotion_basis_activity", Value: value})
+			details = append(details, commonapi.ApprovalPreviewDetail{Field: "promotion_basis_activity", Value: value})
 		}
 	}
 	confirmations, err := r.consentConfirmationDetails(ctx, links)
@@ -51,7 +51,7 @@ func (r approvalPreviewReader) promotionConsentLinkDetails(ctx context.Context, 
 	return append(details, confirmations...), nil
 }
 
-func previewMoment(field string, moment *time.Time) crmcontracts.ApprovalPreviewDetail {
+func previewMoment(field string, moment *time.Time) commonapi.ApprovalPreviewDetail {
 	detail := previewDetail(field, "")
 	if moment != nil {
 		detail.Value.Kind, detail.Value.Text = previewValueDate, moment.Format(time.RFC3339Nano)
@@ -59,6 +59,6 @@ func previewMoment(field string, moment *time.Time) crmcontracts.ApprovalPreview
 	return detail
 }
 
-func previewRevoked(moment *time.Time) crmcontracts.ApprovalPreviewDetail {
-	return crmcontracts.ApprovalPreviewDetail{Field: "promotion_record_revoked", Value: crmcontracts.ApprovalPreviewValue{Kind: previewValueBoolean, Text: strconv.FormatBool(moment != nil)}}
+func previewRevoked(moment *time.Time) commonapi.ApprovalPreviewDetail {
+	return commonapi.ApprovalPreviewDetail{Field: "promotion_record_revoked", Value: commonapi.ApprovalPreviewValue{Kind: previewValueBoolean, Text: strconv.FormatBool(moment != nil)}}
 }

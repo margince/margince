@@ -2,10 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronDown } from "lucide-react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Button, OverflowMenu } from "../../design-system/atoms";
+import { ChevronDown } from "../../design-system/icons";
 import { WriteRefused } from "../../design-system/querystates";
 import { type Translator, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
@@ -126,6 +126,7 @@ export function NotRight({ row }: Readonly<{ row: HomeDealRow }>) {
             {reasonWord(reason, t)}
           </Button>
         ))}
+        <p className="t-caption">{t("home.focus.notRightHelp")}</p>
       </OverflowMenu>
       {away.failure && (
         <WriteRefused

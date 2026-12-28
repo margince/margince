@@ -16,7 +16,9 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 )
 
 func TestCoreFeatureSwitchesBlockBothDoorsAndKeepDataForReenable(t *testing.T) {
@@ -28,7 +30,7 @@ func TestCoreFeatureSwitchesBlockBothDoorsAndKeepDataForReenable(t *testing.T) {
 	apptest.BootstrapWorkspaceSession(t, e, "Feature switches", "switches@fable.test", "Admin")
 	company := createdRecord(t, e, "/v1/companies", AnyMap{"display_name": "Kept company", "source": "manual"})
 	contact := createdRecord(t, e, "/v1/contacts", AnyMap{"linkedin_url": apptest.ContactProfile(), "full_name": "Kept contact", "source": "manual"})
-	var before crmcontracts.MeResponse
+	var before identityapi.MeResponse
 	mustCall(t, e, http.MethodGet, "/v1/me", nil, http.StatusOK, &before)
 	for _, phase := range []string{"enabled", "only deals disabled", "only contacts disabled", "only analytics disabled", "disabled", "enabled again"} {
 		t.Run(phase, func(t *testing.T) {
@@ -55,27 +57,27 @@ func TestCoreFeatureSwitchesBlockBothDoorsAndKeepDataForReenable(t *testing.T) {
 			}
 			assertCoreFeatureDoors(t, e, disabled)
 			if phase == "only contacts disabled" {
-				var page crmcontracts.Company360
+				var page companiesapi.Company360
 				mustCall(t, e, http.MethodGet, "/v1/companies/"+company+"/360", nil, http.StatusOK, &page)
-				if page.Contacts != nil || !slices.Contains(page.SectionsOmitted, crmcontracts.Company360SectionsOmitted("contacts")) {
+				if page.Contacts != nil || !slices.Contains(page.SectionsOmitted, companiesapi.Company360SectionsOmitted("contacts")) {
 					t.Fatalf("company page exposed disabled contacts: %+v", page)
 				}
 			}
 			if phase == "only deals disabled" {
-				var account crmcontracts.Company
+				var account companiesapi.Company
 				mustCall(t, e, http.MethodGet, "/v1/companies/"+company, nil, http.StatusOK, &account)
 				if account.ComputedFields != nil || account.OpenDealCount != nil {
 					t.Fatal("company disclosed a disabled deal aggregate")
 				}
-				var page crmcontracts.Contact360
+				var page contactsapi.Contact360
 				mustCall(t, e, http.MethodGet, "/v1/contacts/"+contact+"/360", nil, http.StatusOK, &page)
-				if page.Commercial != nil || !slices.Contains(page.SectionsOmitted, crmcontracts.Contact360SectionsOmitted("commercial")) {
+				if page.Commercial != nil || !slices.Contains(page.SectionsOmitted, contactsapi.Contact360SectionsOmitted("commercial")) {
 					t.Fatalf("contact page exposed disabled deals: %+v", page)
 				}
 			}
 
 			mustCall(t, e, http.MethodGet, "/v1/contacts/"+contact, nil, want, nil)
-			var me crmcontracts.MeResponse
+			var me identityapi.MeResponse
 			mustCall(t, e, http.MethodGet, "/v1/me", nil, http.StatusOK, &me)
 			if me.SettingsAvailability == nil || me.SettingsAvailability.DisabledFeatures == nil || len(*me.SettingsAvailability.DisabledFeatures) != len(disabled) {
 				t.Fatalf("feature availability=%+v, want %v", me.SettingsAvailability, disabled)

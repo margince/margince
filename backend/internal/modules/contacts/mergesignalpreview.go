@@ -8,12 +8,12 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	signalsapi "github.com/margince/margince/backend/internal/contracts/signals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // MergeSignalReader keeps preview reads under the owning module’s authorization policy.
-type MergeSignalReader func(context.Context, pgx.Tx, string, ids.UUID) ([]crmcontracts.Signal, error)
+type MergeSignalReader func(context.Context, pgx.Tx, string, ids.UUID) ([]signalsapi.Signal, error)
 
 // WithMergeSignalReader uses the owning module’s authorized reader so preview and execution share its policy.
 func (s *Store) WithMergeSignalReader(read MergeSignalReader) *Store {
@@ -27,6 +27,6 @@ func (h Handlers) WithMergeSignalReader(read MergeSignalReader) Handlers {
 	return h
 }
 
-func (s *Store) previewMergeSignals(ctx context.Context, tx pgx.Tx, kind string, source ids.UUID) ([]crmcontracts.Signal, error) {
+func (s *Store) previewMergeSignals(ctx context.Context, tx pgx.Tx, kind string, source ids.UUID) ([]signalsapi.Signal, error) {
 	return readMergeDependencies(ctx, tx, kind, source, s.mergeSignalReader, `SELECT EXISTS (SELECT 1 FROM signal WHERE entity_type=@kind AND entity_id=@source)`)
 }

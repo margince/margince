@@ -12,7 +12,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/attention"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -24,16 +25,16 @@ func attentionRecipientSuggestions(pool *pgxpool.Pool, configs ...CaptureConfig)
 		cfg = configs[0]
 	}
 	sink := sync.OnceValue(func() *capture.Sink { return newCaptureSink(pool, cfg) })
-	return func(ctx context.Context) ([]crmcontracts.AttentionItem, bool, error) {
+	return func(ctx context.Context) ([]briefapi.AttentionItem, bool, error) {
 		suggestions, err := sink().WorklistRecipientSuggestions(ctx, recipientSuggestionOmissions(pool))
 		if err != nil {
 			return nil, false, err
 		}
-		out := make([]crmcontracts.AttentionItem, 0, len(suggestions.Data))
+		out := make([]briefapi.AttentionItem, 0, len(suggestions.Data))
 		for _, mail := range suggestions.Data {
-			recipients := make([]crmcontracts.ConversationSuggestion, 0, len(mail.Recipients))
+			recipients := make([]commonapi.ConversationSuggestion, 0, len(mail.Recipients))
 			for _, recipient := range mail.Recipients {
-				recipients = append(recipients, crmcontracts.ConversationSuggestion{Address: recipient.Address, DisplayName: recipient.DisplayName, ActivityId: openapi_types.UUID(recipient.Activity.UUID)})
+				recipients = append(recipients, commonapi.ConversationSuggestion{Address: recipient.Address, DisplayName: recipient.DisplayName, ActivityId: openapi_types.UUID(recipient.Activity.UUID)})
 			}
 			out = append(out, attention.RecipientSuggestionItem(mail.Activity.ID.UUID, mail.Subject, mail.OccurredAt, recipients))
 		}

@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -148,11 +148,11 @@ func (s *Store) ReadyForRecap(ctx context.Context, id ids.ActivityID, asOf time.
 
 // meetingReadyForRecapTx is shared by event admission and the recap worker.
 // Provider descriptions alone are not rep notes; old body edits need their audit proof.
-func meetingReadyForRecapTx(ctx context.Context, tx pgx.Tx, meeting crmcontracts.Activity) (bool, error) {
+func meetingReadyForRecapTx(ctx context.Context, tx pgx.Tx, meeting commonapi.Activity) (bool, error) {
 	if meeting.SourceSystem != nil && provenance.ImporterNamespace(*meeting.SourceSystem) {
 		return false, nil
 	}
-	if meeting.Kind != crmcontracts.ActivityKindMeeting || meeting.MeetingStatus == nil || *meeting.MeetingStatus != crmcontracts.ActivityMeetingStatusHeld {
+	if meeting.Kind != commonapi.ActivityKindMeeting || meeting.MeetingStatus == nil || *meeting.MeetingStatus != commonapi.ActivityMeetingStatusHeld {
 		return false, nil
 	}
 	if meeting.MeetingNotes != nil {
@@ -170,7 +170,7 @@ func meetingReadyForRecapTx(ctx context.Context, tx pgx.Tx, meeting crmcontracts
 	return notes, err
 }
 
-func meetingReadyForRecap(meeting crmcontracts.Activity) bool {
-	return meeting.Kind == crmcontracts.ActivityKindMeeting && meeting.MeetingStatus != nil &&
-		*meeting.MeetingStatus == crmcontracts.ActivityMeetingStatusHeld && values.HasVisibleText(meetingNotesText(meeting))
+func meetingReadyForRecap(meeting commonapi.Activity) bool {
+	return meeting.Kind == commonapi.ActivityKindMeeting && meeting.MeetingStatus != nil &&
+		*meeting.MeetingStatus == commonapi.ActivityMeetingStatusHeld && values.HasVisibleText(meetingNotesText(meeting))
 }

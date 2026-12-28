@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -16,29 +16,11 @@ import { formatNumber } from "../../format/format";
 import { typedAmountText, typedMinorUnits } from "../../format/minorunits";
 import { type Locale, useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
-import { throwProblem, unwrap } from "../../lib/problem";
+import { isBillingTerm, useDealFacts } from "../../lib/dealfacts";
+import { unwrap } from "../../lib/problem";
 import { GroundedField, OmittedList } from "./documentextraction.fields";
 
-// What a document says, staged for a human to accept onto the deal.
-//
-// The panel reads one attached file for four deal facts — its name, its amount,
-// its currency, its close date — and offers each one with the text it was read
-// from. Nothing here writes anything: accepting is what writes, and accepting is
-// a human's click.
-//
-// THREE STATES, AND THEY MUST NOT COLLAPSE INTO EACH OTHER. A reading that has
-// not answered yet, a reading that answered and could ground nothing, and a
-// reading that could not read the file at all are three different things to a
-// rep, and only the middle one means "this document does not say". Rendering the
-// last two the same way is how a rep learns to distrust a correct empty answer —
-// or, worse, trusts a broken one.
-//
-// WHAT THE PANEL WILL NOT DO. It does not offer a value the reading omitted,
-// however plausible: a field below the confidence floor is reported as omitted
-// with its reason, not shown greyed out with a number in it. And it does not
-// re-read the document to check itself before accepting — it sends the id of the
-// reading it is showing, so what lands on the deal is the value on this screen.
-
+// Accept by reading ID so a later extraction cannot replace what the seller reviewed.
 type Extraction = components["schemas"]["AttachmentExtraction"];
 
 export type ExtractedField = components["schemas"]["ExtractedField"];
@@ -71,13 +53,15 @@ export const FIELD_LABELS: Record<string, MessageKey> = {
   amount_minor: "extraction.field.amount",
   currency: "extraction.field.currency",
   expected_close_date: "extraction.field.closeDate",
+  work_starts_on: "deals.workStarts",
+  billing_months: "deals.winBillingMonths",
+  billing_model: "deals.winBillingModel",
 };
 
 // A reading still moving is worth polling; a terminal one never changes again.
 // The interval is the client's only cost for the whole asynchronous shape, so it
 // is deliberately unhurried: a document reading takes seconds, and a rep who
 // started it is looking at the panel.
-const POLL_MS = 2000;
 
 // The contract says `medium`, the design language says `med`. Two vocabularies
 // for one band, and the mapping lives here rather than either being renamed:
@@ -125,10 +109,6 @@ export function minorUnits(
   return "minor" in typed ? String(typed.minor) : null;
 }
 
-function isLive(extraction: Extraction | undefined): boolean {
-  return extraction?.status === "queued" || extraction?.status === "running";
-}
-
 export function DocumentExtractionPanel({
   attachmentId,
   canAccept,
@@ -141,34 +121,7 @@ export function DocumentExtractionPanel({
   const [accepted, setAccepted] = useState<number | null>(null);
   const [dismissed, setDismissed] = useState(false);
 
-  const query = useQuery({
-    queryKey: ["attachment-extraction", attachmentId],
-    queryFn: async () => {
-      // This panel reviews deal facts only: a chat reading is not a deal fact
-      // and is never offered for Accept.
-      const { data, error, response } = await api.GET(
-        "/attachments/{id}/extraction",
-        {
-          params: {
-            path: { id: attachmentId },
-            query: { question: "deal_facts" },
-          },
-        },
-      );
-      // 204 means "nobody has read this file", not a failure. The offer to
-      // read one is rendered from it.
-      if (response.status === 204) {
-        return null;
-      }
-      if (error) {
-        throwProblem(error);
-      }
-      return data?.question === "deal_facts" ? data : null;
-    },
-    refetchInterval: (q) =>
-      isLive(q.state.data ?? undefined) ? POLL_MS : false,
-  });
-
+  const query = useDealFacts(attachmentId);
   const read = useMutation({
     mutationFn: async () => {
       unwrap(
@@ -425,6 +378,7 @@ function ExtractionBody({
     );
   }
 
+  const plain = extraction.fields.filter((f) => !isBillingTerm(f.field));
   return (
     <StagingCard>
       <p>
@@ -440,22 +394,25 @@ function ExtractionBody({
             currency={groundedCurrency(extraction)}
             draft={edits[field.field]}
             onEdit={(value) => onEdit(field.field, value)}
-            canEdit={canAccept}
+            canEdit={canAccept && !isBillingTerm(field.field)}
           />
         ))}
       </ul>
       <OmittedList omitted={extraction.omitted} />
-      {canAccept && (
+      {plain.length !== extraction.fields.length && (
+        <p>{t("extraction.confirmBilling")}</p>
+      )}
+      {canAccept && plain.length > 0 && (
         <ActionRow
           className="approval-gate"
           primary={
             <Button
               variant="primary"
-              onClick={() => onAccept(extraction.fields)}
+              onClick={() => onAccept(plain)}
               disabled={accepting}
             >
-              {plural("extraction.accept", extraction.fields.length, {
-                count: formatNumber(extraction.fields.length, locale),
+              {plural("extraction.accept", plain.length, {
+                count: formatNumber(plain.length, locale),
               })}
             </Button>
           }

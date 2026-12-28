@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/weekly"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -44,8 +44,8 @@ func TestAWeekBeforeTheRepsFirstRecordIsNotRecordedRatherThanZero(t *testing.T) 
 
 	review := assembleCoverageWeek(t, e)
 	coverage := review.NumericSummary.FigureCoverage
-	for family, figure := range map[string]*crmcontracts.WeeklyFigureCoverage{"deals": coverage.Deals, "tasks": coverage.Tasks} {
-		if figure == nil || figure.Status != crmcontracts.WeeklyFigureCoverageStatusNotRecorded {
+	for family, figure := range map[string]*briefapi.WeeklyFigureCoverage{"deals": coverage.Deals, "tasks": coverage.Tasks} {
+		if figure == nil || figure.Status != briefapi.WeeklyFigureCoverageStatusNotRecorded {
 			t.Fatalf("%s for a week before the rep's first record = %+v, want not_recorded", family, figure)
 		}
 		if figure.RecordedSince == nil || figure.RecordedSince.Before(coverageWeekEnd) || figure.Reason == nil {
@@ -64,7 +64,7 @@ func TestASeatThatReadsLeadsIsToldItsLeadsWereNotRecorded(t *testing.T) {
 	review := assembleCoverageWeekAs(leadReadingActor(t, e), t, e)
 
 	leads := review.NumericSummary.FigureCoverage.Leads
-	if leads == nil || leads.Status != crmcontracts.WeeklyFigureCoverageStatusNotRecorded || leads.RecordedSince != nil {
+	if leads == nil || leads.Status != briefapi.WeeklyFigureCoverageStatusNotRecorded || leads.RecordedSince != nil {
 		t.Errorf("leads for a rep who holds none = %+v, want not_recorded with no first record", leads)
 	}
 }
@@ -104,11 +104,11 @@ func TestAFigureCountsFromItsFirstRecordAndAnImportCanMeasureAWholeWeek(t *testi
 
 	review := assembleCoverageWeek(t, e)
 	coverage := review.NumericSummary.FigureCoverage
-	if coverage.Deals == nil || coverage.Deals.Status != crmcontracts.WeeklyFigureCoverageStatusRecorded {
+	if coverage.Deals == nil || coverage.Deals.Status != briefapi.WeeklyFigureCoverageStatusRecorded {
 		t.Fatalf("a deal imported as closed before the week left deals at %+v, want recorded", coverage.Deals)
 	}
 	meetings := coverage.Meetings
-	if meetings == nil || meetings.Status != crmcontracts.WeeklyFigureCoverageStatusPartial ||
+	if meetings == nil || meetings.Status != briefapi.WeeklyFigureCoverageStatusPartial ||
 		meetings.RecordedSince == nil || !meetings.RecordedSince.Equal(occurred) {
 		t.Fatalf("meetings whose first record falls mid-week = %+v, want partial from %s", meetings, occurred)
 	}

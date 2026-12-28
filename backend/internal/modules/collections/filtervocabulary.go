@@ -43,7 +43,7 @@ import (
 	"slices"
 	"sort"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	viewsapi "github.com/margince/margince/backend/internal/contracts/views"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -235,14 +235,14 @@ func (s *Store) offerableCustomColumns(ctx context.Context, resource string) (ma
 // Re-validating here instead would silently drop a value the engine admits,
 // turning a contract that has fallen behind into a vocabulary that has quietly
 // shrunk.
-func wireVocabularyField(f VocabularyField) crmcontracts.FilterVocabularyField {
-	operators := make([]crmcontracts.FilterVocabularyFieldOperators, 0, len(f.Operators))
+func wireVocabularyField(f VocabularyField) viewsapi.FilterVocabularyField {
+	operators := make([]viewsapi.FilterVocabularyFieldOperators, 0, len(f.Operators))
 	for _, op := range f.Operators {
-		operators = append(operators, crmcontracts.FilterVocabularyFieldOperators(op))
+		operators = append(operators, viewsapi.FilterVocabularyFieldOperators(op))
 	}
-	wire := crmcontracts.FilterVocabularyField{
+	wire := viewsapi.FilterVocabularyField{
 		Name:      f.Name,
-		Type:      crmcontracts.FilterVocabularyFieldType(f.Type),
+		Type:      viewsapi.FilterVocabularyFieldType(f.Type),
 		Operators: operators,
 		Options:   optionsOrNil(f.Options),
 		Custom:    f.Custom,
@@ -256,7 +256,7 @@ func wireVocabularyField(f VocabularyField) crmcontracts.FilterVocabularyField {
 	// contract forbids on the wire, which a strict client rejects outright. The
 	// key is therefore absent for every non-id field.
 	if f.References != "" {
-		ref := crmcontracts.FilterVocabularyFieldReferences(f.References)
+		ref := viewsapi.FilterVocabularyFieldReferences(f.References)
 		wire.References = &ref
 	}
 	return wire

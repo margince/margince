@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture/zalo"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -243,8 +243,8 @@ const zaloRegistrationSample = `{"app_id":"1111222233334444","event_name":"user_
 // acceptingZaloReceiver answers as the edge does for an event it skips.
 type acceptingZaloReceiver struct{}
 
-func (acceptingZaloReceiver) Receive(context.Context, []byte, string) (crmcontracts.ZaloWebhookReceipt, error) {
-	return crmcontracts.ZaloWebhookReceipt{Skipped: 1}, nil
+func (acceptingZaloReceiver) Receive(context.Context, []byte, string) (connectorsapi.ZaloWebhookReceipt, error) {
+	return connectorsapi.ZaloWebhookReceipt{Skipped: 1}, nil
 }
 
 func TestOnlyZalosOwnChecksMarkTheWebhookReached(t *testing.T) {

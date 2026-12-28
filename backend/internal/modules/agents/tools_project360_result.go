@@ -12,7 +12,7 @@ package agents
 import (
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -230,7 +230,7 @@ func (r Project360Result) truncated() bool {
 // project360Result carries the page onto the surface's shape. It is a
 // rename and a flattening, never a judgement: every row the page holds is
 // here, and nothing the page withheld is invented.
-func project360Result(page crmcontracts.Project360, writerSide ActivityWriterSide) Project360Result {
+func project360Result(page projectsapi.Project360, writerSide ActivityWriterSide) Project360Result {
 	out := Project360Result{
 		AsOf:            page.AsOf,
 		Project:         project360Project(page.Project),
@@ -289,7 +289,7 @@ func project360Result(page crmcontracts.Project360, writerSide ActivityWriterSid
 	return out
 }
 
-func project360Health(current *crmcontracts.ProjectHealthAssessment) *Project360Health {
+func project360Health(current *projectsapi.ProjectHealthAssessment) *Project360Health {
 	if current == nil {
 		return &Project360Health{}
 	}

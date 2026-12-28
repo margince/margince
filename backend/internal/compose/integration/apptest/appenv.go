@@ -217,7 +217,12 @@ func (e *AppEnv) serve(t *testing.T, jar http.CookieJar) *AppEnv {
 	e.TS = ts
 	e.Client = ts.Client()
 	e.Client.Jar = jar
-	t.Cleanup(e.Close)
+	t.Cleanup(func() {
+		e.Close()
+		// A retained test client or server must not keep the entire
+		// application and its route registries alive after shutdown.
+		ts.Config.Handler = nil
+	})
 	return e
 }
 

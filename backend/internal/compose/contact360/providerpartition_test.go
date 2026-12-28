@@ -20,7 +20,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/provider"
 )
@@ -153,12 +153,12 @@ func TestAnImpairedConnectionSaysWhatIsWrongRatherThanReadingAsStale(t *testing.
 
 	for _, tc := range []struct {
 		status string
-		want   crmcontracts.ContactProviderProfileState
+		want   contactsapi.ContactProviderProfileState
 	}{
-		{"invalid_credentials", crmcontracts.ContactProviderProfileStateInvalidCredentials},
-		{"insufficient_credits", crmcontracts.ContactProviderProfileStateInsufficientCredits},
-		{"rate_limited", crmcontracts.ContactProviderProfileStateRateLimited},
-		{"provider_error", crmcontracts.ContactProviderProfileStateProviderError},
+		{"invalid_credentials", contactsapi.ContactProviderProfileStateInvalidCredentials},
+		{"insufficient_credits", contactsapi.ContactProviderProfileStateInsufficientCredits},
+		{"rate_limited", contactsapi.ContactProviderProfileStateRateLimited},
+		{"provider_error", contactsapi.ContactProviderProfileStateProviderError},
 	} {
 		t.Run(tc.status, func(t *testing.T) {
 			statuses := map[string]string{"surfe": tc.status}

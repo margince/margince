@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
@@ -87,7 +87,7 @@ func TestAnOfferCreateNamingNoFieldIsRefusedByName(t *testing.T) {
 }
 
 func TestAnOfferPatchCarriesItsClears(t *testing.T) {
-	var req crmcontracts.UpdateOfferRequest
+	var req offersapi.UpdateOfferRequest
 	if err := json.Unmarshal([]byte(`{"valid_until":"2099-06-30","intro_text":"Hello"}`), &req); err != nil {
 		t.Fatal(err)
 	}

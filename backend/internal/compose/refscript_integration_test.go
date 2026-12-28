@@ -20,7 +20,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
@@ -47,7 +47,7 @@ var requestShown = shownBy{
 	key: "source_id", query: `SELECT body FROM activity WHERE id = $1`,
 	render: func(body string) string {
 		opening, _, _ := strings.Cut(strings.TrimSpace(settleMessageBody(threadMessage{
-			Direction: string(crmcontracts.ActivityDirectionInbound), Body: body,
+			Direction: string(commonapi.ActivityDirectionInbound), Body: body,
 		})), "\n")
 		return opening
 	},

@@ -227,6 +227,11 @@ export const ArchivedPressed: Story = {
   },
 };
 
+export const ArchivedPressedDark: Story = {
+  ...ArchivedPressed,
+  globals: { theme: "dark" },
+};
+
 // A row opens its step in place of the rows, headed by the way back.
 export const SortStepOpen: Story = {
   render: () => <Surface />,

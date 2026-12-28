@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -59,7 +59,7 @@ func TestACardFillsAnEmptyAddressAndLeavesATypedOne(t *testing.T) {
 	e := setupDedupe(t)
 	ctx := e.as()
 	typedLine := "Typed Road 1"
-	create := func(name, email string, address *crmcontracts.Address) ids.ContactID {
+	create := func(name, email string, address *commonapi.Address) ids.ContactID {
 		// The source a request may name is not the import's evidence.
 		made, err := e.store.CreateContact(ctx, CreateContactInput{
 			FullName: name, Source: vcardSource, Address: address,
@@ -71,9 +71,9 @@ func TestACardFillsAnEmptyAddressAndLeavesATypedOne(t *testing.T) {
 		return ids.From[ids.ContactKind](ids.UUID(made.Id))
 	}
 	empty := create("Empty Address", "empty.address@split.example.test", nil)
-	typed := create("Typed Address", "typed.address@split.example.test", &crmcontracts.Address{Line1: &typedLine})
+	typed := create("Typed Address", "typed.address@split.example.test", &commonapi.Address{Line1: &typedLine})
 	edited := *importCard(t, e, cardWithAddress("edited.address@split.example.test", "Card Street 3", "Card Town", "33333")).ContactID
-	if _, err := e.store.UpdateContact(ctx, edited, UpdateContactInput{Address: &crmcontracts.Address{Line1: &typedLine}}); err != nil {
+	if _, err := e.store.UpdateContact(ctx, edited, UpdateContactInput{Address: &commonapi.Address{Line1: &typedLine}}); err != nil {
 		t.Fatalf("editing the address: %v", err)
 	}
 

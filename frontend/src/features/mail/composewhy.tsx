@@ -1,7 +1,7 @@
-import { ShieldAlert } from "lucide-react";
 import { memo } from "react";
 import { Field } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
+import { ShieldAlert } from "../../design-system/icons";
 import { Select } from "../../design-system/select";
 import { useT } from "../../i18n";
 import {

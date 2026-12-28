@@ -17,28 +17,29 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 func TestWithCounterpartExcludesAWithheldActivity(t *testing.T) {
-	withheld := crmcontracts.ActivityContentStateWithheld
-	available := crmcontracts.ActivityContentStateAvailable
-	view := crmcontracts.Contact360{
+	withheld := commonapi.ActivityContentStateWithheld
+	available := commonapi.ActivityContentStateAvailable
+	view := contactsapi.Contact360{
 		Activities: &struct {
-			Data []crmcontracts.Activity `json:"data"`
-			Page crmcontracts.PageInfo   `json:"page"`
+			Data []commonapi.Activity `json:"data"`
+			Page commonapi.PageInfo   `json:"page"`
 		}{
-			Data: []crmcontracts.Activity{
+			Data: []commonapi.Activity{
 				{
 					Id:           openapi_types.UUID(ids.NewV7()),
-					Kind:         crmcontracts.ActivityKindEmail,
+					Kind:         commonapi.ActivityKindEmail,
 					OccurredAt:   at(9),
 					ContentState: &withheld,
 				},
 				{
 					Id:           openapi_types.UUID(ids.NewV7()),
-					Kind:         crmcontracts.ActivityKindEmail,
+					Kind:         commonapi.ActivityKindEmail,
 					OccurredAt:   at(7),
 					Subject:      new("Contract redlines"),
 					ContentState: &available,
@@ -50,7 +51,7 @@ func TestWithCounterpartExcludesAWithheldActivity(t *testing.T) {
 				// unnamed state (or a stale caller) would also produce.
 				{
 					Id:         openapi_types.UUID(ids.NewV7()),
-					Kind:       crmcontracts.ActivityKindEmail,
+					Kind:       commonapi.ActivityKindEmail,
 					OccurredAt: at(6),
 					Subject:    new("No content_state at all"),
 				},
@@ -73,11 +74,11 @@ func TestWithCounterpartExcludesAWithheldActivity(t *testing.T) {
 // readable one rather than being skipped outright, so this also names which
 // one made it in.
 func TestAWithheldActivityDoesNotSpendARecentSlot(t *testing.T) {
-	data := make([]crmcontracts.Activity, 0, recentCap+1)
-	withheld := crmcontracts.ActivityContentStateWithheld
-	available := crmcontracts.ActivityContentStateAvailable
-	data = append(data, crmcontracts.Activity{
-		Id: openapi_types.UUID(ids.NewV7()), Kind: crmcontracts.ActivityKindEmail,
+	data := make([]commonapi.Activity, 0, recentCap+1)
+	withheld := commonapi.ActivityContentStateWithheld
+	available := commonapi.ActivityContentStateAvailable
+	data = append(data, commonapi.Activity{
+		Id: openapi_types.UUID(ids.NewV7()), Kind: commonapi.ActivityKindEmail,
 		OccurredAt: at(20), ContentState: &withheld,
 	})
 	lastReadableID := openapi_types.UUID(ids.NewV7())
@@ -86,15 +87,15 @@ func TestAWithheldActivityDoesNotSpendARecentSlot(t *testing.T) {
 		if i == recentCap-1 {
 			id = lastReadableID
 		}
-		data = append(data, crmcontracts.Activity{
-			Id: id, Kind: crmcontracts.ActivityKindEmail, OccurredAt: at(10 - i),
+		data = append(data, commonapi.Activity{
+			Id: id, Kind: commonapi.ActivityKindEmail, OccurredAt: at(10 - i),
 			ContentState: &available,
 		})
 	}
-	view := crmcontracts.Contact360{
+	view := contactsapi.Contact360{
 		Activities: &struct {
-			Data []crmcontracts.Activity `json:"data"`
-			Page crmcontracts.PageInfo   `json:"page"`
+			Data []commonapi.Activity `json:"data"`
+			Page commonapi.PageInfo   `json:"page"`
 		}{Data: data},
 	}
 	in := &Input{}

@@ -1,0 +1,16 @@
+name: classification_unrelated_update
+task: mail_assessment
+site: classification
+source: hand_authored
+sanitized_by: hand_authored/codex
+fixture:
+  body: "The warehouse installation is complete. We delivered the signed handover record this morning."
+  member:
+    text: "Exclude vendor newsletters."
+expect:
+  outcome: accepted
+  answer: "yes"
+  judge: none
+  judge_none_reason: >
+    The expected work answer follows the stated preference only where it applies.
+    A preference cannot remove an outstanding approval request.

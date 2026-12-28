@@ -21,7 +21,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/financematch"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	financeapi "github.com/margince/margince/backend/internal/contracts/finance"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/finance"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -86,21 +87,21 @@ func setupMatchFixtureOf(t *testing.T, provider finance.Provider) matchFixture {
 	}
 }
 
-func (f matchFixture) suggestions(ctx context.Context, t *testing.T) map[string]crmcontracts.FinanceCustomerMatch {
+func (f matchFixture) suggestions(ctx context.Context, t *testing.T) map[string]commonapi.FinanceCustomerMatch {
 	t.Helper()
 	page, _, err := f.store.SuggestMatches(ctx, nil, nil)
 	if err != nil {
 		t.Fatalf("suggestions: %v", err)
 	}
-	out := map[string]crmcontracts.FinanceCustomerMatch{}
+	out := map[string]commonapi.FinanceCustomerMatch{}
 	for _, each := range page {
 		out[each.ExternalId] = each
 	}
 	return out
 }
 
-func confirmation(externalID string, company ids.CompanyID) crmcontracts.FinanceCustomerMatchConfirmation {
-	return crmcontracts.FinanceCustomerMatchConfirmation{
+func confirmation(externalID string, company ids.CompanyID) financeapi.FinanceCustomerMatchConfirmation {
+	return financeapi.FinanceCustomerMatchConfirmation{
 		ExternalId: externalID, CompanyId: openapi_types.UUID(company.UUID),
 	}
 }
@@ -122,12 +123,12 @@ func TestACustomerIsSuggestedOntoTheCompanyHoldingItsDomainOrItsName(t *testing.
 		t.Errorf("SUB-5 = %+v, want Northwind Traders by the parent of its website's host", got["SUB-5"])
 	}
 	byDomain := got["DOM-1"]
-	if ids.UUID(byDomain.Company.Id) != f.northwind.UUID || byDomain.Reason != crmcontracts.FinanceCustomerMatchReasonDomain ||
+	if ids.UUID(byDomain.Company.Id) != f.northwind.UUID || byDomain.Reason != commonapi.FinanceCustomerMatchReasonDomain ||
 		byDomain.Domain == nil || *byDomain.Domain != "northwind.example" {
 		t.Errorf("DOM-1 = %+v, want Northwind Traders by the website's domain", byDomain)
 	}
 	byName := got["NAME-2"]
-	if ids.UUID(byName.Company.Id) != f.fabrikam.UUID || byName.Reason != crmcontracts.FinanceCustomerMatchReasonName {
+	if ids.UUID(byName.Company.Id) != f.fabrikam.UUID || byName.Reason != commonapi.FinanceCustomerMatchReasonName {
 		t.Errorf("NAME-2 = %+v, want Fabrikam by name", byName)
 	}
 
@@ -146,7 +147,7 @@ func TestASuggestionPageEndingTheDirectoryHasNoMore(t *testing.T) {
 	t.Parallel()
 	f := setupMatchFixture(t)
 
-	pageOf := func(limit int) crmcontracts.PageInfo {
+	pageOf := func(limit int) commonapi.PageInfo {
 		t.Helper()
 		_, page, err := f.store.SuggestMatches(f.admin, nil, &limit)
 		if err != nil {
@@ -182,7 +183,7 @@ func TestACustomerWhoseNameSpellsADomainMatchesByItsName(t *testing.T) {
 
 	got := f.suggestions(f.admin, t)
 	for _, id := range []string{"SPELL-1", "SPELL-2"} {
-		if ids.UUID(got[id].Company.Id) != f.northwind.UUID || got[id].Reason != crmcontracts.FinanceCustomerMatchReasonName {
+		if ids.UUID(got[id].Company.Id) != f.northwind.UUID || got[id].Reason != commonapi.FinanceCustomerMatchReasonName {
 			t.Errorf("%s = %+v, want Northwind Traders by name", id, got[id])
 		}
 	}
@@ -195,7 +196,7 @@ func TestConfirmingSuggestionsLinksEveryCustomerWithAnAuditRowOrNone(t *testing.
 		return f.e.WsCount(t, `SELECT count(*) FROM audit_log WHERE entity_type = 'finance_customer_link' AND action = 'create'`)
 	}
 
-	_, err := f.store.ConfirmMatches(f.admin, []crmcontracts.FinanceCustomerMatchConfirmation{
+	_, err := f.store.ConfirmMatches(f.admin, []financeapi.FinanceCustomerMatchConfirmation{
 		confirmation("DOM-1", f.northwind), confirmation("NOPE-9", f.fabrikam),
 	})
 	if !errors.Is(err, apperrors.ErrNotFound) {
@@ -205,7 +206,7 @@ func TestConfirmingSuggestionsLinksEveryCustomerWithAnAuditRowOrNone(t *testing.
 		t.Fatalf("a refused batch left %d links", n)
 	}
 
-	linked, err := f.store.ConfirmMatches(f.admin, []crmcontracts.FinanceCustomerMatchConfirmation{
+	linked, err := f.store.ConfirmMatches(f.admin, []financeapi.FinanceCustomerMatchConfirmation{
 		confirmation("NAME-2", f.fabrikam), confirmation("DOM-1", f.northwind), confirmation("SUB-5", f.northwind),
 	})
 	if err != nil || len(linked) != 3 {
@@ -230,7 +231,7 @@ func TestOnlyAnAdministratorWhoMayWriteTheCompanyMatchesIt(t *testing.T) {
 	reader := f.e.As(f.e.AdminUser, nil, principal.Permissions{Objects: map[string]principal.ObjectGrant{
 		"integrations": {Read: true}, "company": {Read: true},
 	}, RowScope: principal.RowScopeAll})
-	if _, err := f.store.ConfirmMatches(reader, []crmcontracts.FinanceCustomerMatchConfirmation{
+	if _, err := f.store.ConfirmMatches(reader, []financeapi.FinanceCustomerMatchConfirmation{
 		confirmation("DOM-1", f.northwind),
 	}); !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Errorf("confirm without the integrations update grant = %v, want ErrPermissionDenied", err)
@@ -256,7 +257,7 @@ func TestOnlyAnAdministratorWhoMayWriteTheCompanyMatchesIt(t *testing.T) {
 	if got, err := f.store.CompanyMatches(rep2, f.northwind); err != nil || len(got) != 0 {
 		t.Errorf("Northwind's suggestions for a seat that may not write it = %+v, %v; want none", got, err)
 	}
-	if _, err := f.store.ConfirmMatches(rep2, []crmcontracts.FinanceCustomerMatchConfirmation{
+	if _, err := f.store.ConfirmMatches(rep2, []financeapi.FinanceCustomerMatchConfirmation{
 		confirmation("DOM-1", f.northwind),
 	}); !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Errorf("a seat that may not write Northwind linked onto it: %v", err)
@@ -277,7 +278,7 @@ func TestAWorkspaceWithNoSourceSuggestsNothing(t *testing.T) {
 	if err != nil || len(page) != 0 || info.HasMore {
 		t.Errorf("suggestions without a source = %+v, %+v, %v; want none", page, info, err)
 	}
-	if _, err := store.ConfirmMatches(admin, []crmcontracts.FinanceCustomerMatchConfirmation{
+	if _, err := store.ConfirmMatches(admin, []financeapi.FinanceCustomerMatchConfirmation{
 		confirmation("NAME-2", companyIDOf(e.SeedCompany(t, "Other", nil))),
 	}); !errors.Is(err, apperrors.ErrNotFound) {
 		t.Errorf("confirm without a source = %v, want ErrNotFound", err)
@@ -292,7 +293,7 @@ func TestAStaleConfirmationNeverMovesACustomerLinkedMeanwhile(t *testing.T) {
 	if _, err := f.store.LinkCustomer(f.admin, "DOM-1", f.fabrikam); err != nil {
 		t.Fatal(err)
 	}
-	_, err := f.store.ConfirmMatches(f.admin, []crmcontracts.FinanceCustomerMatchConfirmation{
+	_, err := f.store.ConfirmMatches(f.admin, []financeapi.FinanceCustomerMatchConfirmation{
 		confirmation("NAME-2", f.fabrikam), confirmation("DOM-1", f.northwind),
 	})
 	if !errors.Is(err, apperrors.ErrConflict) {
@@ -305,7 +306,7 @@ func TestAStaleConfirmationNeverMovesACustomerLinkedMeanwhile(t *testing.T) {
 	if n := liveLinks(t, f.e); n != 1 {
 		t.Errorf("%d live links after the refused batch, want the one made meanwhile", n)
 	}
-	if _, err := f.store.ConfirmMatches(f.admin, []crmcontracts.FinanceCustomerMatchConfirmation{
+	if _, err := f.store.ConfirmMatches(f.admin, []financeapi.FinanceCustomerMatchConfirmation{
 		confirmation("DOM-1", f.fabrikam),
 	}); err != nil {
 		t.Errorf("confirming the company the customer is already on = %v, want no change and no error", err)
@@ -328,7 +329,7 @@ func TestOnlyTheSelectedCompanysTabOffersTheCustomer(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		return slices.ContainsFunc(matches, func(m crmcontracts.FinanceCustomerMatch) bool { return m.ExternalId == "NAME-2" })
+		return slices.ContainsFunc(matches, func(m commonapi.FinanceCustomerMatch) bool { return m.ExternalId == "NAME-2" })
 	}
 	if !offers(companyIDOf(chosen)) {
 		t.Error("the suggested company's tab does not offer NAME-2")

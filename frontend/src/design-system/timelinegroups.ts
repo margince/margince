@@ -99,6 +99,12 @@ function foldKeyOf(
   return bulkable ? key : undefined;
 }
 
+// Hidden and visible mail never share a row, threads included. The server may
+// list a hidden and a visible copy of one mail under one thread key.
+function isHidden(entry: TimelineEntry): boolean {
+  return entry.mailHidden === true;
+}
+
 // joinNewsletterRun adds a received mailing to the run the list is in, or
 // starts a run where the entry before it was something else.
 function joinNewsletterRun(
@@ -130,11 +136,22 @@ function isWithheldEmail(entry: TimelineEntry): boolean {
 function threadsWithReadable(entries: readonly TimelineEntry[]): Set<string> {
   const keys = new Set<string>();
   for (const entry of entries) {
-    if (entry.threadKey && !isWithheldEmail(entry)) {
+    if (entry.threadKey && !isWithheldEmail(entry) && !isHidden(entry)) {
       keys.add(entry.threadKey);
     }
   }
   return keys;
+}
+
+// foldsAsWithheld is a withheld email of no conversation the reader can open.
+function foldsAsWithheld(
+  entry: TimelineEntry,
+  readableThreads: ReadonlySet<string>,
+): boolean {
+  return (
+    isWithheldEmail(entry) &&
+    !(entry.threadKey && readableThreads.has(entry.threadKey))
+  );
 }
 
 // joinWithheldRun adds a withheld email to the run the list is in. A run of one
@@ -159,6 +176,10 @@ function joinWithheldRun(
   return started;
 }
 
+// The runs the list is in: neighbouring newsletters, and neighbouring emails
+// withheld from the reader. Any other entry of the same visibility ends them.
+type OpenRuns = { newsletters?: TimelineGroup; withheld?: TimelineGroup };
+
 /**
  * groupChronology folds a newest-first entry list into groups, preserving that
  * order. A group takes the position of its newest member, so the reader's
@@ -166,8 +187,7 @@ function joinWithheldRun(
  * whatever falls between its messages: a conversation split around a call
  * read as two conversations.
  *
- * `hasMore` says the underlying page was cut. It marks only the OLDEST group,
- * because that is the only one whose members could continue past the edge.
+ * `hasMore` says the underlying page was cut, which marks the group at its edge.
  */
 export function groupChronology(
   entries: readonly TimelineEntry[],
@@ -176,27 +196,27 @@ export function groupChronology(
   const bulk = bulkMembership(entries);
   const groups: TimelineGroup[] = [];
   const byKey = new Map<string, TimelineGroup>();
-  // The run of newsletters the list is in, until any other entry ends it.
-  let newsletters: TimelineGroup | undefined;
-  // Likewise the run of emails withheld from the reader.
-  let withheld: TimelineGroup | undefined;
+  // Kept apart, so the visible rows are the same with hidden mail listed or not.
+  const visible: OpenRuns = {};
+  const hidden: OpenRuns = {};
   const readableThreads = threadsWithReadable(entries);
 
   for (const entry of entries) {
-    if (
-      isWithheldEmail(entry) &&
-      !(entry.threadKey && readableThreads.has(entry.threadKey))
-    ) {
-      newsletters = undefined;
-      withheld = joinWithheldRun(withheld, entry, groups);
+    const runs = isHidden(entry) ? hidden : visible;
+    if (entry.kind !== "email") {
+      hidden.newsletters = undefined;
+    }
+    if (foldsAsWithheld(entry, readableThreads)) {
+      runs.newsletters = undefined;
+      runs.withheld = joinWithheldRun(runs.withheld, entry, groups);
       continue;
     }
-    withheld = undefined;
+    runs.withheld = undefined;
     if (inboundBulk(entry)) {
-      newsletters = joinNewsletterRun(newsletters, entry, groups);
+      runs.newsletters = joinNewsletterRun(runs.newsletters, entry, groups);
       continue;
     }
-    newsletters = undefined;
+    runs.newsletters = undefined;
     const groupable = foldKeyOf(entry, bulk);
     if (!groupable) {
       groups.push({
@@ -224,15 +244,22 @@ export function groupChronology(
     groups.push(group);
   }
 
-  // Only the group touching the page edge may continue beyond the loaded rows.
-  const oldest = entries.at(-1);
-  if (hasMore && oldest !== undefined) {
-    const cut = groups.find((group) => group.entries.includes(oldest));
-    if (cut) {
-      cut.partial = true;
-    }
+  if (hasMore) {
+    markCut(groups, entries);
   }
   return groups;
+}
+
+// Only a group touching the page edge may continue beyond the loaded rows.
+// Hidden mail at that edge does not stand between it and the visible rows.
+function markCut(
+  groups: readonly TimelineGroup[],
+  entries: readonly TimelineEntry[],
+) {
+  const edges = [entries.at(-1), entries.findLast((entry) => !isHidden(entry))];
+  for (const group of groups) {
+    group.partial = group.entries.some((entry) => edges.includes(entry));
+  }
 }
 
 /**
@@ -245,6 +272,7 @@ function groupKeyOf(
   if (entry.kind === "change") {
     return undefined;
   }
+  const shown = isHidden(entry) ? "hidden" : "visible";
   // A thread key groups a conversation — EXCEPT on a message the sender
   // attested as bulk, where it is not a conversation key at all.
   //
@@ -260,7 +288,7 @@ function groupKeyOf(
   // than inferred here, so a real conversation never loses its grouping to a
   // guess about subjects.
   if (entry.threadKey && !entry.bulkAttested) {
-    return { kind: "thread", value: `thread:${entry.threadKey}` };
+    return { kind: "thread", value: `thread:${shown}:${entry.threadKey}` };
   }
   if (entry.kind !== "email") {
     return undefined;
@@ -283,7 +311,7 @@ function groupKeyOf(
   // alike — which is the reasoning this file refuses everywhere else, because
   // it merges two unrelated "Re: Update" exchanges.
   const key = entry.bulkAttested ? withoutSalutation(subject) : subject;
-  return { kind: "bulk", value: `bulk:${key}:${dayOf(entry.atIso)}` };
+  return { kind: "bulk", value: `bulk:${shown}:${key}:${dayOf(entry.atIso)}` };
 }
 
 /**

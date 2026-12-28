@@ -13,7 +13,7 @@ import { renderWithQueryClient } from "../../testing/queryrender";
 import { installFetchStub, meRoute } from "../../testing/story-utils";
 import { row } from "./worklist.fixtures";
 import type { WorklistItem } from "./worklist.queries";
-import { WorklistWhy } from "./worklist.why";
+import { RowReasons } from "./worklist.why";
 
 afterEach(() => {
   cleanup();
@@ -39,7 +39,7 @@ function blankParagraphs(container: HTMLElement) {
 
 function whyIn(item: WorklistItem) {
   installFetchStub({ "GET /me": meRoute({ activity: ["read", "update"] }) });
-  return renderWithQueryClient(<WorklistWhy item={item} />);
+  return renderWithQueryClient(<RowReasons item={item} />);
 }
 
 function why(item: WorklistItem) {
@@ -64,7 +64,6 @@ describe("a row's Details", () => {
     expect(
       screen.getByText(/^The automation Welcome sequence stopped on /),
     ).toBeVisible();
-    expect(screen.queryByText(en["worklist.why.consequence"])).toBeNull();
     expect(screen.queryByText(/believe/)).toBeNull();
   });
 
@@ -89,7 +88,6 @@ describe("a row's Details", () => {
     ).toBeVisible();
     expect(screen.queryByText(/keeps waiting/)).toBeNull();
     expect(screen.queryByText("Reply to Alice Müller.")).toBeNull();
-    expect(screen.queryByText(en["worklist.why.todo"])).toBeNull();
   });
 
   it("leave a deal's figures to say what happened, with no prediction or step", () => {
@@ -150,7 +148,6 @@ describe("a row's Details", () => {
       en["worklist.consequence.legal_deadline_missed"],
     );
     expect(warning.closest("ul")).toHaveTextContent(/Alice Müller wrote on/);
-    expect(screen.queryByText(en["worklist.why.consequence"])).toBeNull();
   });
 
   it("keep the legal deadline when the row has no event, without a heading", () => {
@@ -221,19 +218,6 @@ describe("a row's Details", () => {
       ),
     );
     expect(screen.getByText(en["worklist.ask.invitation"])).toBeVisible();
-  });
-
-  it("show no heading of its own over the next step", () => {
-    why(
-      row({
-        id: "bounce-2",
-        source: "bounce",
-        category: "system",
-        occurred_at: "2026-11-09T06:00:00Z",
-        contact: ALICE,
-      }),
-    );
-    expect(screen.queryByText(en["worklist.why.todo"])).toBeNull();
   });
 
   it("states the failure and the recovery once for an undated bounce", () => {

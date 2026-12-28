@@ -79,13 +79,13 @@ type RungHealth struct {
 func (r RungHealth) Healthy() bool { return r.Calls > 0 && !r.LastOutcomeFailed }
 
 // RungHealthReport reads what every model tier has been doing for the last
-// hour. On each tier in bound it counts only the attempts its bound model made.
+// hour. On each tier in bound it counts only attempts by a currently bound model.
 //
 // Admin-gated through the automation-config write grant, the same door
 // UsageReport uses and for the same reason: the closed RBAC object set carries
 // no AI-runtime entry, and this is operational configuration rather than
 // anybody's own data.
-func (m *Meter) RungHealthReport(ctx context.Context, bound map[Tier]ModelRef) ([]RungHealth, error) {
+func (m *Meter) RungHealthReport(ctx context.Context, bound map[Tier][]ModelRef) ([]RungHealth, error) {
 	return m.rungHealthOver(ctx, bound, HealthWindow)
 }
 
@@ -95,7 +95,7 @@ const answerWindow = 7 * 24 * time.Hour
 // LastAnswer is when a model bound now last answered, and zero when none has in
 // answerWindow. A tier counts only while it is bound and its latest attempt
 // answered, so a removed tier or one that has failed since adds nothing.
-func (m *Meter) LastAnswer(ctx context.Context, bound map[Tier]ModelRef) (time.Time, error) {
+func (m *Meter) LastAnswer(ctx context.Context, bound map[Tier][]ModelRef) (time.Time, error) {
 	rungs, err := m.rungHealthOver(ctx, bound, answerWindow)
 	if err != nil {
 		return time.Time{}, err
@@ -119,7 +119,7 @@ func (m *Meter) LastAnswer(ctx context.Context, bound map[Tier]ModelRef) (time.T
 // would show a healthy model as failing, or a broken one as fine once the
 // old failures aged out. A tier absent from bound keeps every attempt, since
 // nothing says which model it serves now.
-func (m *Meter) rungHealthOver(ctx context.Context, bound map[Tier]ModelRef, window time.Duration) ([]RungHealth, error) {
+func (m *Meter) rungHealthOver(ctx context.Context, bound map[Tier][]ModelRef, window time.Duration) ([]RungHealth, error) {
 	if err := auth.Require(ctx, "ai_diagnostics", principal.ActionRead); err != nil {
 		return nil, err
 	}
@@ -219,20 +219,22 @@ func (m *Meter) rungHealthOver(ctx context.Context, bound map[Tier]ModelRef, win
 // boundColumns spreads bound into three parallel columns for unnest. Never nil:
 // a nil slice binds as NULL, and `tier = ANY(NULL)` would drop every attempt
 // rather than keep them all.
-func boundColumns(bound map[Tier]ModelRef) (tiers, providers, models []string) {
+func boundColumns(bound map[Tier][]ModelRef) (tiers, providers, models []string) {
 	tiers = make([]string, 0, len(bound))
 	providers = make([]string, 0, len(bound))
 	models = make([]string, 0, len(bound))
-	for tier, ref := range bound {
-		tiers = append(tiers, string(tier))
-		providers = append(providers, ref.Provider)
-		models = append(models, ref.Model)
+	for tier, refs := range bound {
+		for _, ref := range refs {
+			tiers = append(tiers, string(tier))
+			providers = append(providers, ref.Provider)
+			models = append(models, ref.Model)
+		}
 	}
 	return tiers, providers, models
 }
 
-// madeByBoundModelSQL tests whether the ai_call row aliased alias came from its
-// tier's current model, or from a tier the binding does not name. The
+// madeByBoundModelSQL tests whether the ai_call row aliased alias came from
+// one of its current models, or from a tier the binding does not name. The
 // three columns boundColumns returns are bound from firstArg on.
 func madeByBoundModelSQL(alias string, firstArg int) string {
 	return fmt.Sprintf(`(NOT %[1]s.tier = ANY($%[2]d::text[])

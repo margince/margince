@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Clock, ExternalLink, MapPin, Video } from "lucide-react";
 import type { components } from "../../api/schema";
 import { Button, Card } from "../../design-system/atoms";
 import { CompanyLogo } from "../../design-system/companylogo";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
+import { Clock, ExternalLink, MapPin, Video } from "../../design-system/icons";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { SettingList, SettingRow } from "../../design-system/settingrow";
 import { Switch } from "../../design-system/switch";

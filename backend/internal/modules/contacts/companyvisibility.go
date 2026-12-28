@@ -25,7 +25,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -66,7 +66,7 @@ import (
 // never reaches here — and the header panel sends one; this protects every
 // OTHER client.
 func refuseStaleCompanyVisibility(
-	ctx context.Context, tx pgx.Tx, id ids.CompanyID, current crmcontracts.Company,
+	ctx context.Context, tx pgx.Tx, id ids.CompanyID, current companiesapi.Company,
 ) error {
 	var live string
 	if err := tx.QueryRow(ctx,
@@ -108,7 +108,7 @@ func refuseStaleCompanyVisibility(
 // and that constraint is the enforcement. This is the refusal the constraint
 // cannot give: a check violation reaches a client as a server fault naming a
 // constraint, where this names the field the caller has to supply.
-func refuseUnreadableCompany(current crmcontracts.Company, in UpdateCompanyInput) error {
+func refuseUnreadableCompany(current companiesapi.Company, in UpdateCompanyInput) error {
 	if err := refuseUnknownVisibility(in.Visibility); err != nil {
 		return err
 	}

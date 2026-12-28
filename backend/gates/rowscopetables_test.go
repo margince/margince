@@ -372,7 +372,11 @@ const (
 	// The waivers name functions, and one function can hold several unscoped
 	// statements. This counts statements, so a new one inside a waived function
 	// still fails. It may only fall. Raised by 1 for spokenBuyerContactSQL, the buyer lookup of a call request.
-	modulesTierUnscopedCeiling = 181
+	// Raised by 5 for Home's reads: HomeSourcesTx, HomeWithheldSourcesTx and the three statements of queueQualifyingEvents.
+	// Raised by 5 for carryMissingLinksTx, which copies a calendar copy's record links onto its booking.
+	// Raised by 1 for phoneHolders, which lists who holds one number for the duplicate pass.
+	// Raised by 1 for withheldDealFields, which names withheld fields and returns no reference.
+	modulesTierUnscopedCeiling = 188
 )
 
 // modulesTierUnscopedReads names, per function, what bounds a module read that
@@ -382,6 +386,8 @@ const (
 // narrow to. Narrowing such a pass to one seat would leave every other seat's
 // records unrepaired while the pass reported success.
 var modulesTierUnscopedReads = gatekit.Waive(map[string]string{
+	"internal/modules/webhooks:withheldDealFields":           "fan-out reaches it only for a subscriber whose visibility probe already admitted the record; it returns withheld field names and no reference",
+	"internal/modules/activities:reviewBuyersSQL":            "tests whether any or all original addressees received a follow-up from the task holder. No contact identifier or address leaves the predicate",
 	"internal/modules/activities:DeliveryReportsTx":          "the delivery-report repair pages imported mail under auth.RequireSystem over the whole workspace; each lead id goes only to contacts.ReDeriveLeadFromRemainingTouchesTx, which probes writability",
 	"internal/modules/activities:LockBusinessReplyTx":        "a conversation plan's hand-out runs on the engine's system principal; the contact id goes only to contacts.LockContactOwnerTx and OwnUnownedContactTx, which gate the contact themselves, and no caller is shown it",
 	"internal/modules/activities:HomeSourcesTx":              "the contact id is the first contact an activity the reader may open is filed under; it reaches a reader only through contacts.HomeContactsTx, which applies ScopeClauseFor for contact, and a contact it does not return is never named",
@@ -392,12 +398,11 @@ var modulesTierUnscopedReads = gatekit.Waive(map[string]string{
 	"internal/modules/activities:askLeadsToQualifyTx":        "files the qualify task on each lead a held meeting is filed on, inside the write that recorded it held; the lead ids feed that task writer and are returned to no caller",
 	"internal/modules/activities:attachAttendeeResponses":    "reads each meeting answer, then keeps a contact's answer only when the contact is in shownContacts, the links the reader already sees on the meeting",
 	"internal/modules/activities:backfillParticipants":       "the participant backfill is one INSERT ... SELECT over the workspace's stored mail; contact ids move between tables inside the statement and only a row count is returned",
+	"internal/modules/activities:carryMissingLinksTx":        "files a booked meeting under the records its calendar copy is filed under, inside the fold's own transaction under a system job or a calendar sync; the ids move between two link rows of one meeting and only the record types are returned",
 	"internal/modules/activities:carryMissingParticipantsTx": "copies a folded meeting copy's guests onto the meeting that stays, under a system job or a calendar sync; the contacts move between two rows of one meeting and none is returned",
 	"internal/modules/activities:copyEchoLinks":              "an echo's links are copied onto the human send that survives it, inside the fold's own transaction; the company, deal, lead and project ids move between link rows and none is returned",
 	"internal/modules/activities:lastTouchCandidateQuery":    "the quiet-account candidate scan, behind auth.RequireReadForReaders; the account arm groups by company to fold its last touch, and the reminder writer applies each record's scope before a card shows",
-	"internal/modules/activities:linkedLeads":                "the follow-up auto-resolve consumer asks which leads a captured activity touches, as the event worker; the lead ids select tasks to close and never reach a reader",
 	"internal/modules/activities:lockMeetingFacts":           "reads a meeting's participant contact ids only to hash them into the preparation's guest-list fingerprint; changeReadiness has already taken EnsureActivityContentVisibleLive on the meeting, and no id is returned",
-	"internal/modules/activities:meetingAttendeesSQL":        "a CTE fragment that resolves each follow-up candidate's recipients; meetingFollowUpsPage wraps it in the follow-up gates and the addressable-contact clause before any contact is named",
 	"internal/modules/activities:reachableOnConversation":    "the reply goes to this conversation's counterparty: the links were visibility-checked when the anchor was read under EnsureActivityContentVisible, and each is re-checked when the reply's own links are inserted",
 	"internal/modules/activities:readPreparations":           "reads attendee contact ids only to hash them into the preparation fingerprint, for meetings the caller already read under the content clause; no id is returned",
 	"internal/modules/activities:refoldTargetsTx":            "the clock refold reads the contact, deal, company and project an activity whose time has come is filed under, behind auth.RequireSystem; the ids go straight into the refold and none reaches a reader",
@@ -411,6 +416,7 @@ var modulesTierUnscopedReads = gatekit.Waive(map[string]string{
 
 	"internal/modules/capture:ParkedEnrichments":         "the operator recovery's list of companies an enrichment outage exhausted, with no seat to narrow to; the ids reopen each company's own backoff cursor and none is returned to a reader",
 	"internal/modules/capture:channelReplyContact":       "the capture sink resolves a messaging counterparty to the contact on file, by the provider's own identity key; the id files the inbound reply and is never served",
+	"internal/modules/capture:filedOn":                   "the one contact a member's own forwards were filed on; the id goes only to NameFor, which reads the name under that member's rights, and is never served",
 	"internal/modules/capture:insertFurtherParticipants": "the capture write matches each party's address to a contact inside the INSERT that stores the participant rows; only a row count leaves it",
 	"internal/modules/capture:mailContacts":              "the deal rule reads every contact on a mail; a seat that sees only some would file on a guess, so the ids stay in the rule and its link passes EnsureLinkTarget",
 	"internal/modules/capture:mailReplyContact":          "the capture sink resolves a mail counterparty to the contact on file by address; the id files the inbound reply and is never served",
@@ -488,6 +494,7 @@ var modulesTierUnscopedReads = gatekit.Waive(map[string]string{
 	"internal/modules/contacts:retractUnsupportedPhones":            "reads contact ids to lock and audit unsupported signature numbers; its caller requires the system actor and the repair returns a count",
 	"internal/modules/contacts:subdomainClaimants":                  "the dedupe ladder's subdomain rival, unscoped like nameDomainClaimant; the ladder scores every company and the id becomes a review row",
 	"internal/modules/contacts:switchboardNumbers":                  "counts the companies stating each number, to tell a switchboard from a shared line; it returns a flag per number, never a company id",
+	"internal/modules/contacts:phoneHolders":                        "the duplicate pass runs on the system principal and lists who holds one number, to tell a company line from a private one. Only ids and addresses go to isCompanyLine, which decides whether to file a pair, and no caller is shown them",
 	"internal/modules/contacts:takeBackSignatureFieldsTx":           "the misattribution repair's ordered locks on the contacts its rows name; the ids are locked, never served, under RetractSignatureFieldsByIDTx's terms",
 	"internal/modules/contacts:workedFromContact":                   "lead writers that keep one live lead per contact must see the link whether or not the caller may open the contact; every lead read withholds it through withholdUnreadableSourceContacts",
 

@@ -15,7 +15,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	approvalsapi "github.com/margince/margince/backend/internal/contracts/approvals"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -50,7 +50,7 @@ func TestPersonalApprovalMutesAgreeAcrossHTTPToolsAndHomeCounts(t *testing.T) {
 		if recorder.Code != http.StatusOK {
 			t.Fatalf("read personal preference: %d %s", recorder.Code, recorder.Body.String())
 		}
-		var preferences crmcontracts.ApprovalPreferences
+		var preferences approvalsapi.ApprovalPreferences
 		if err := json.Unmarshal(recorder.Body.Bytes(), &preferences); err != nil {
 			t.Fatal(err)
 		}
@@ -91,11 +91,11 @@ func TestPersonalApprovalMutesAgreeAcrossHTTPToolsAndHomeCounts(t *testing.T) {
 			for range 4 {
 				request := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/approvals?include_muted=%t", include), nil).WithContext(e.Admin())
 				recorder := httptest.NewRecorder()
-				approvals.NewHandlers(svc).ListApprovals(recorder, request, crmcontracts.ListApprovalsParams{IncludeMuted: &include, Limit: new(1), Cursor: cursor})
+				approvals.NewHandlers(svc).ListApprovals(recorder, request, approvalsapi.ListApprovalsParams{IncludeMuted: &include, Limit: new(1), Cursor: cursor})
 				if recorder.Code != http.StatusOK {
 					t.Fatalf("HTTP status %d: %s", recorder.Code, recorder.Body.String())
 				}
-				var response crmcontracts.ApprovalListResponse
+				var response approvalsapi.ApprovalListResponse
 				if err := json.Unmarshal(recorder.Body.Bytes(), &response); err != nil {
 					t.Fatal(err)
 				}

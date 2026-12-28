@@ -117,9 +117,11 @@ const retirableTableFloor = 20
 // obligation is MET some other way — never that it is owed and unpaid.
 var livenessUnstated = gatekit.Waive(map[string]string{
 	"internal/modules/privacy:redactSignals":                  "redacts archived signals on purpose: an archived signal about the erased contact holds the same free text and personal members a live one does",
+	"internal/modules/capture:liftRuleHideForNewImporter":     "runs in the capture transaction of the message that resolved onto this row, after the same-message proof, and clears a hide only; an archived row stays archived",
 	"internal/modules/activities:StampSenderAuthenticationTx": "system-only repair of sender-authentication evidence from a retained original. Archiving a message does not change its sender authentication; restricted content is excluded explicitly",
 	"internal/modules/automation:claimStarterAuthorizer":      "UpdateAutomation holds a storekit.LiveOnly row lock before settleRuleOwner calls this claim, and retains it through the update transaction",
 	"internal/modules/contacts:refreshContactPhoneEvidence":   "lockOpenPairs selects only open, unarchived candidates FOR UPDATE OF d before stillFiled refreshes their evidence in the same transaction",
+	"internal/modules/contacts:keepSharedPhoneEvidence":       "recheckBatch holds every open candidate FOR UPDATE through lockOpenPairs before stillFiled points its evidence at the number that keeps it, in the same transaction",
 	"internal/modules/identity:applyMemberRetirement":         "retireMemberTx reads and locks its source through readRetirementSource/readRetirementMember, whose query requires archived_at IS NULL, before applying the removal",
 	"internal/modules/identity:recordMemberSurvivor":          "retireMemberTx locks the surviving member through readRetirementTarget/readRetirementMember with archived_at IS NULL before the merge stamps its change",
 	"internal/modules/identity:recordTeamChange":              "the membership writer first requires the user to have archived_at and removed_at unset. This statement only stamps updated_at after the membership changes, under lockAuthorization",

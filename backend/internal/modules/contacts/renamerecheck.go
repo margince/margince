@@ -36,7 +36,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -153,7 +153,7 @@ func renamesACompany(in UpdateCompanyInput) bool {
 	// today, and a second answer spelled here is how they would stop. The
 	// current values that map carries are the audit image; nothing in this
 	// question reads them, so the zero record is the honest argument.
-	clearable := clearableCompanyColumns(crmcontracts.Company{})
+	clearable := clearableCompanyColumns(companiesapi.Company{})
 	for _, field := range in.Clear {
 		if companyNameColumns[clearable[field].Column] {
 			return true

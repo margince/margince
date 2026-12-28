@@ -56,7 +56,7 @@ type workWorld struct {
 func newWorkWorld(t *testing.T) workWorld {
 	t.Helper()
 	e := recordfixture.Setup(t)
-	e.Contacts.WithLeadReview(sellerday.LeadReviewTx)
+	e.Contacts.WithLeadReview(sellerday.LeadReviewTx, sellerday.LeadOrderTx)
 	e.Activities.WithTaskWork(tasktaken.WorkHook())
 	e.GrantRoleToEach(t, "rep", e.Rep1, e.Rep3)
 	w := workWorld{e: e, contact: e.SeedContact(t, "Ada Example", &e.Rep1)}

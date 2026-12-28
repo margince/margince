@@ -19,6 +19,7 @@ import {
   type TimelineFilters,
 } from "./recordtimeline";
 import { Select } from "./select";
+import { Switch } from "./switch";
 import "./timelinefilterbar.css";
 
 const KIND_LABEL: Readonly<Record<ActivityKind, MessageKey>> = {
@@ -114,6 +115,9 @@ export function TimelineFilterBar({
       label: t(labelFor(KIND_LABEL, kind)),
     })),
   ];
+  // Hidden mail is mail, so the switch stands only where mail can show.
+  const offersHidden =
+    kinds.includes("email") && (!value.kind || value.kind === "email");
   return (
     <div className="timeline-filters">
       <div className="timeline-filters-row">
@@ -190,6 +194,15 @@ export function TimelineFilterBar({
             />
           </DateBound>
         </span>
+        {offersHidden && (
+          <Switch
+            label={t("timeline.filters.showHidden")}
+            checked={Boolean(value.include_hidden)}
+            onChange={(next) =>
+              onChange({ ...value, include_hidden: next || undefined })
+            }
+          />
+        )}
       </div>
       {(value.q || value.chat_provider) && (
         <p className="t-caption">

@@ -17,7 +17,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -32,7 +33,7 @@ func horizonReader(e *integration.Env) context.Context {
 }
 
 // readOwnDay reads Rep1's Worklist with the clock pinned at now.
-func readOwnDay(t *testing.T, e *integration.Env, now time.Time) crmcontracts.Worklist {
+func readOwnDay(t *testing.T, e *integration.Env, now time.Time) briefapi.Worklist {
 	t.Helper()
 	feed := newAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return now })
 	day, err := feed.Worklist(horizonReader(e), "mine", "", ids.Nil, 25, "")
@@ -77,12 +78,12 @@ func TestTheReadersCalendarSaysWhetherItFeedsTheMeetingsCount(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		seed []connection
-		want crmcontracts.ReaderCalendar
+		want commonapi.ReaderCalendar
 	}{
-		{"none", nil, crmcontracts.ReaderCalendarNotConnected},
-		{"only a mailbox", []connection{{"gmail", "connected", false}}, crmcontracts.ReaderCalendarNotConnected},
-		{"connected", []connection{{"gcal", "connected", false}}, crmcontracts.ReaderCalendarConnected},
-		{"sync failing", []connection{{"gcal", "connected", true}}, crmcontracts.ReaderCalendarUnreadable},
+		{"none", nil, commonapi.ReaderCalendarNotConnected},
+		{"only a mailbox", []connection{{"gmail", "connected", false}}, commonapi.ReaderCalendarNotConnected},
+		{"connected", []connection{{"gcal", "connected", false}}, commonapi.ReaderCalendarConnected},
+		{"sync failing", []connection{{"gcal", "connected", true}}, commonapi.ReaderCalendarUnreadable},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			e := integration.Setup(t)
@@ -90,7 +91,7 @@ func TestTheReadersCalendarSaysWhetherItFeedsTheMeetingsCount(t *testing.T) {
 				seedCalendar(t, e, conn.provider, conn.status, conn.failing)
 			}
 
-			day := readOwnDay(t, e, todayAt(9*time.Hour))
+			day := readOwnDay(t, e, integration.TodayAt(9*time.Hour))
 
 			if day.Calendar == nil || *day.Calendar != tc.want {
 				t.Fatalf("calendar = %v, want %q", day.Calendar, tc.want)
@@ -148,7 +149,7 @@ func bookMeetingFor(
 func TestAnEmptyDayNamesTheNextCustomerMeetingWithOnlyVisibleAttendees(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	now := todayAt(9 * time.Hour)
+	now := integration.TodayAt(9 * time.Hour)
 	visible, hidden := horizonContacts(t, e)
 	bookOwnMeeting(t, e, "Team sync", now.Add(48*time.Hour), "")
 	// Linked to a record, but only a colleague is on it.
@@ -186,7 +187,7 @@ func TestNoNextMeetingPastTheWindowOrBesideOneLeftToday(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			e := integration.Setup(t)
-			now := todayAt(9 * time.Hour)
+			now := integration.TodayAt(9 * time.Hour)
 			visible, _ := horizonContacts(t, e)
 			bookOwnMeeting(t, e, "The meeting", now.Add(tc.at), "", visible)
 			if tc.at < 24*time.Hour {

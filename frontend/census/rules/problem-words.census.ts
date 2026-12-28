@@ -42,7 +42,7 @@ export const WAIVED: ReadonlyMap<string, string> = new Map([
     "matches an older server's unknown-field sentence to tell a version gap apart; prints nothing",
   ],
   [
-    "src/features/capture/capturevalue.ts",
+    "src/lib/capturevalue.ts",
     "matches the refusal's reason to pick catalog copy; prints only that copy or problemMessageOf",
   ],
   [

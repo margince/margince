@@ -20,7 +20,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/claims"
 	"github.com/margince/margince/backend/internal/compose/contactbrief"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -101,9 +101,9 @@ type contactBriefExpectation struct {
 // follows, and the reason a rename upstream fails to compile here instead of
 // leaving a fixture describing a shape the product no longer has.
 const (
-	fixtureKindEmail = string(crmcontracts.ActivityKindEmail)
-	fixtureInbound   = string(crmcontracts.ActivityDirectionInbound)
-	fixtureOutbound  = string(crmcontracts.ActivityDirectionOutbound)
+	fixtureKindEmail = string(commonapi.ActivityKindEmail)
+	fixtureInbound   = string(commonapi.ActivityDirectionInbound)
+	fixtureOutbound  = string(commonapi.ActivityDirectionOutbound)
 )
 
 // contactBriefInput assembles what the service assembles, with minted ids.
@@ -160,7 +160,7 @@ func contactBriefWriters(messages []contactBriefMessage, pageID string) (map[str
 			return nil, fmt.Errorf("message %q: %w", message.Label, err)
 		}
 		if id, writer, ok := contactbrief.ContactAuthor(voice); ok {
-			if message.Author.Role == string(crmcontracts.ActivityVoiceContactRoleAuthor) {
+			if message.Author.Role == string(commonapi.ActivityVoiceContactRoleAuthor) {
 				out[message.Label] = struct{ id, name string }{pageID, writer}
 				continue
 			}

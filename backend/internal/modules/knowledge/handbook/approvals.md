@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/automations/approvalrow.tsx frontend/src/design-system/decisionhead.tsx frontend/src/features/automations/approvaldrawer.tsx frontend/src/features/automations/approvaleditor.tsx frontend/src/features/automations/approvaldetail.tsx frontend/src/features/automations/approval-preferences.tsx frontend/src/features/settings/autonomy-settings.tsx backend/internal/modules/approvals/decide.go backend/internal/modules/approvals/expiry.go backend/internal/modules/approvals/authority.go frontend/src/components/handoverrequest.tsx frontend/src/components/editaccessrequest.tsx frontend/src/features/records/handoveroffer.tsx backend/internal/compose/editaccess/editaccess.go backend/internal/compose/ownershiptransfer.go backend/internal/compose/ownershipoffer.go backend/internal/compose/approvalpreviewsight.go -->
+<!-- describes: frontend/src/features/automations/approvalrow.tsx frontend/src/design-system/decisionhead.tsx frontend/src/features/automations/approvaldrawer.tsx frontend/src/features/automations/approvaleditor.tsx frontend/src/features/automations/approvaldetail.tsx frontend/src/features/automations/approval-preferences.tsx frontend/src/features/settings/autonomy-settings.tsx backend/internal/modules/approvals/decide.go backend/internal/modules/approvals/expiry.go backend/internal/modules/approvals/authority.go frontend/src/components/handoverrequest.tsx frontend/src/components/editaccessrequest.tsx frontend/src/components/handoveroffer.tsx backend/internal/compose/editaccess/editaccess.go backend/internal/compose/ownershiptransfer.go backend/internal/compose/ownershipoffer.go backend/internal/compose/approvalpreviewsight.go -->
 # Approvals
 
 An approval in Margince is a change an agent proposed but was not allowed to make on its own. The agent does not do it. It writes down what it means to do and puts it before a human, who accepts, edits or rejects it. The product calls the waiting items **Approvals**.
@@ -39,7 +39,7 @@ or a list of fields does not tell you what you are confirming.
 ## Answering approvals
 
 ### How do I approve an action in Margince?
-To approve a proposed change in Margince, open **Home** and show the **Worklist**. Find the approval row and choose **Decide**, then **Approve**. The open card on **Home** shows the proposal too, and its **View details** answers it.
+To approve a proposed change in Margince, open **Home** and show the **Worklist**. Find the approval row and choose **Decide**, then **Approve**. Or press the row: its details show the proposal and answer it too.
 1. Open **Home** and choose **Show Worklist** if it is hidden.
 2. Open the **Decisions** tab to see only approvals.
 3. On the row, choose **Decide**. The **Your decision** panel opens.
@@ -101,9 +101,9 @@ The email goes out about three minutes after the approval is staged. Approvals w
 Also called: approval email, decision needed, who gets notified, approval notice.
 
 ### Who is asked about a promise read from mail or a meeting?
-A promise one of your colleagues made goes only to that colleague, as their task or as a request they confirm. Nobody else can see, answer or be told about it. A colleague who was invited and has not signed in yet counts: the task or request waits for them, and a request waits 30 days.
+A promise one of your colleagues made goes only to that colleague, as their task or as a request they confirm. Nobody else can see, answer or be told about it. A colleague who was invited and has not signed in yet counts: the task or request waits for them, and a request waits 30 days. The card ranks as work a customer waits on only when the promise was made to a contact outside your company. It shows **Promised by** only when Margince knows who made it. A source line from a note written by AI starts with "AI summary:".
 
-When Margince cannot give the promise to the colleague who made it, it asks nobody. That happens when nobody is named, the colleague has left, or the promise is in mail only another colleague may read. The promise then stays on the contact's record.
+When Margince cannot give the promise to the colleague who made it, it asks nobody. That happens when nobody is named, the colleague has left, or the promise is in mail only another colleague may read. The promise then stays on the contact's record. **Create task** adds a task with this text for the colleague named on the card. **Reject** removes the card, and the same quote is not proposed again. The edit button changes the text or the owner first, and **Approval detail** shows who asked and why you can decide.
 
 To keep such a promise yourself, press **I’ll take this** beside it on the contact's record. It becomes your task, and the record shows that you took it and when. Only one colleague can take a promise, and Margince names whoever was first. Opening or reading a promise never takes it. Mail private to another colleague is theirs alone to take. Margince refuses, and says why, a promise from mail that reaches more than one company or was added by hand to a thread.
 
@@ -178,8 +178,8 @@ An approval card in Margince holds four things:
 1. **What is proposed**: the change itself, in full.
 2. **The evidence it was formed on**: the records, the passage, the part of the text.
 3. **How confident** the proposal is: high, medium or low.
-4. **Who proposed it**: the agent, tagged "Automated by {agent}", with the
-   action it was trying to take.
+4. **Who proposed it**: the agent, tagged **Agent**, with the action it was trying to
+   take. Point at the tag to read "Automated by {agent}".
 
 Nothing has happened yet. The card is a request, not a receipt. **Approval
 detail** shows when it was **Asked** and **Decided**, and **Technical details**

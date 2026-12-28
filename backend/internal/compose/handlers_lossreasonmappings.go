@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/adminadmit"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/datatask"
@@ -34,7 +34,7 @@ func (h dataTaskHandlers) ApplyLegacyLossReasons(w http.ResponseWriter, r *http.
 		httperr.Write(w, r, err)
 		return
 	}
-	var req crmcontracts.ApplyLegacyLossReasonsRequest
+	var req dealsapi.ApplyLegacyLossReasonsRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -47,7 +47,7 @@ func (h dataTaskHandlers) ApplyLegacyLossReasons(w http.ResponseWriter, r *http.
 		httperr.Write(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusAccepted, crmcontracts.ApplyLegacyLossReasonsResponse{Mappings: plan.mappings, Deals: plan.deals})
+	httperr.WriteJSON(w, http.StatusAccepted, dealsapi.ApplyLegacyLossReasonsResponse{Mappings: plan.mappings, Deals: plan.deals})
 }
 
 // activateLossMappings starts the run a plan describes. A plan that changes

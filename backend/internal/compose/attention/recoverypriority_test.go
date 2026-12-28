@@ -29,14 +29,14 @@ func TestDatedDealRecoveryDoesNotDependOnPortfolioValue(t *testing.T) {
 				t.Fatalf("dated recovery level = %d", row.item.Level)
 			}
 			lead := classifyTask(taskItem(Task{ID: ids.NewV7(), Subject: "Call selected prospect", LinkType: "lead", LinkID: ids.NewV7()}, rankInstant, rankInstant.AddDate(0, 0, 7), time.UTC), rankInstant)
-			if !less(row, lead) {
+			if !less(&row, &lead) {
 				t.Fatal("generic prospecting outranked a recovery due within two weeks")
 			}
 			if row.item.Deal == nil || row.item.Deal.CloseDateProvisional == nil || !*row.item.Deal.CloseDateProvisional || row.item.Deal.WinProbability == nil || *row.item.Deal.WinProbability != probability {
 				t.Fatal("the recovery row lost its provisional date or forecast category")
 			}
 			breached := classifyWaiting(WaitingCustomer{ActivityID: ids.NewV7(), Engaged: true, Since: rankInstant.Add(-time.Hour)}, rankInstant)
-			if !less(breached, row) {
+			if !less(&breached, &row) {
 				t.Fatal("deal recovery displaced an actual breached response")
 			}
 		})
@@ -48,7 +48,7 @@ func TestProspectingLabelsDoNotOverrideExistingWorkFacts(t *testing.T) {
 	risk := classifyRisk(riskItem(RiskyDeal{DealID: ids.NewV7(), QuietDays: 40, AmountMinor: &value}), rankInstant,
 		materialBar{minor: value, known: true}, dayMoney{})
 	lead := classifyTask(taskItem(Task{ID: ids.NewV7(), Subject: "Call selected prospect", LinkType: "lead", LinkID: ids.NewV7()}, rankInstant, rankInstant.AddDate(0, 0, 7), time.UTC), rankInstant)
-	if !less(risk, lead) {
+	if !less(&risk, &lead) {
 		t.Fatal("a generic lead category outranked the known value of a quiet deal")
 	}
 	future := rankInstant.AddDate(0, 0, 7)

@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -74,14 +74,14 @@ func settledAfterScheduling(ctx context.Context, tx pgx.Tx, request ids.UUID, cr
 	return "", nil
 }
 
-func changedFollowup(source crmcontracts.Activity, created time.Time) string {
+func changedFollowup(source commonapi.Activity, created time.Time) string {
 	if !source.UpdatedAt.After(created) {
 		return ""
 	}
-	if source.MeetingStatus != nil && *source.MeetingStatus == crmcontracts.ActivityMeetingStatusCanceled {
+	if source.MeetingStatus != nil && *source.MeetingStatus == commonapi.ActivityMeetingStatusCanceled {
 		return HeldMeetingCanceled
 	}
-	if source.Kind == crmcontracts.ActivityKindTask && source.IsDone != nil && *source.IsDone {
+	if source.Kind == commonapi.ActivityKindTask && source.IsDone != nil && *source.IsDone {
 		return HeldFollowupSettled
 	}
 	return ""

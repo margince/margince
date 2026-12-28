@@ -2,17 +2,28 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
-import { browserZone } from "../../format/timezone";
+import { type ReactNode, useState } from "react";
 import type { HomeDealRow } from "../../lib/homedeals";
-import { dealRow, homeDeals, taskRow } from "../../testing/home.fixtures";
-import { StoryProviders } from "../../testing/story-utils";
+import {
+  dealRow,
+  homeDeals,
+  leadRow,
+  taskRow,
+} from "../../testing/home.fixtures";
+import {
+  installFetchStub,
+  meRoute,
+  StoryProviders,
+} from "../../testing/story-utils";
+import { DailyRoundHead } from "./daily.drawer";
 import { HomeDial } from "./home.dial";
+import type { ListView } from "./home.drawerread";
 import { HomeFocus } from "./home.focus";
 import { HomeNothingDue } from "./home.nothingdue";
 import { pinnedAt } from "./home.pinned";
 import { HomePinnedFocus } from "./home.pinnedfocus";
-import { buildQueue } from "./home.queue";
+import { buildQueue, type QueueEntry } from "./home.queue";
+import { queueGroups } from "./home.queuegroups";
 import { HomeQueueList } from "./home.queuelist";
 import "./home.css";
 import "./home.drawer.css";
@@ -34,7 +45,6 @@ export default meta;
 
 type Story = StoryObj;
 
-const NOW = Date.parse("2026-12-11T09:12:00Z");
 const day = homeDeals(
   [
     dealRow("a", "act_now", { name: "Pilot rollout" }),
@@ -45,13 +55,16 @@ const day = homeDeals(
 );
 
 function Drawer() {
-  const entries = buildQueue(day, NOW, "en", browserZone());
+  installFetchStub({
+    "GET /me": meRoute({ deal: ["read"], activity: ["read"] }),
+  });
+  const entries = buildQueue(day);
   const [key, setKey] = useState(entries[0]?.key);
   const entry = entries.find((e) => e.key === key);
   return (
     <div className="home-drawer">
       <HomeQueueList
-        entries={entries}
+        groups={queueGroups("today", entries)}
         selectedKey={key}
         onPick={(e) => setKey(e.key)}
         lane="story:home-drawer"
@@ -81,17 +94,156 @@ const waiting = dealRow("w", "waiting", {
   counts_for_today: false,
 });
 
-/** The Waiting list: a deal in Waiting says so where a deadline would stand. */
-export const WaitingRows: Story = {
-  render: () => (
+function List({
+  view,
+  entries,
+  startKey,
+  head,
+}: Readonly<{
+  view: ListView;
+  entries: readonly QueueEntry[];
+  startKey?: string;
+  head?: ReactNode;
+}>) {
+  installFetchStub({
+    "GET /me": meRoute({ deal: ["read"], activity: ["read"] }),
+  });
+  const [key, setKey] = useState(startKey ?? entries[0]?.key);
+  return (
     <div className="home-drawer">
       <HomeQueueList
-        entries={[{ key: "deal:w", kind: "deal", deal: waiting }]}
-        selectedKey="deal:w"
-        onPick={() => {}}
-        lane="story:home-drawer-waiting"
+        groups={queueGroups(view, entries, startKey)}
+        selectedKey={key}
+        onPick={(entry) => setKey(entry.key)}
+        lane={`story:home-drawer-${view}`}
+        head={head}
       />
     </div>
+  );
+}
+
+const asDeal = (deal: HomeDealRow): QueueEntry => ({
+  key: `deal:${deal.id}`,
+  kind: "deal",
+  deal,
+});
+
+const NAMES = [
+  "Ruth Calloway",
+  "Kenji Arata",
+  "Ines Ferreira",
+  "Jonas Weber",
+  "Mai Tran",
+  "Oskar Lind",
+  "Priya Nair",
+  "Tomas Brandt",
+  "Lena Vogt",
+  "Casey Lane",
+];
+
+const inquiries: QueueEntry[] = NAMES.map((name, at) => ({
+  key: `lead:${name}`,
+  kind: "lead",
+  lead: leadRow(name, {
+    name,
+    rank: at,
+    ...(at > 1 && { state: "attempt_due", reply: undefined }),
+  }),
+}));
+
+const work = buildQueue(day);
+
+/** Today by kind of work: the review's first pick alone, and a long group folded. */
+export const TodayByKind: Story = {
+  render: () => (
+    <List view="today" entries={[...work, ...inquiries]} startKey="deal:b" />
+  ),
+};
+
+/** Deals by state: a send that failed and a check with a colleague say so. */
+export const DealsByState: Story = {
+  render: () => (
+    <List
+      view="deals"
+      entries={[
+        asDeal(dealRow("a", "act_now", { name: "Pilot rollout" })),
+        asDeal(
+          dealRow("m", "review", {
+            name: "Quarterly audit",
+            source: { kind: "review", activity_kind: "email" },
+          }),
+        ),
+        asDeal(
+          dealRow("f", "review", {
+            name: "Framework agreement",
+            source: { kind: "follow_up", delivery_issue: "bounced" },
+          }),
+        ),
+        {
+          key: "deal:c",
+          kind: "deal",
+          reviewAction: "check",
+          deal: dealRow("c", "review", {
+            name: "Support renewal",
+            source: {
+              kind: "task",
+              task_title: "Confirm the scope",
+              task_assignee_id: "u1",
+              task_assignee: "Pat Reed",
+            },
+          }),
+        },
+        asDeal(dealRow("s", "suggested", { name: "Warehouse rollout" })),
+        asDeal(waiting),
+      ]}
+    />
+  ),
+};
+
+/** Waiting: a mail nobody answered, a paused deal, and one with no deadline. */
+export const WaitingRows: Story = {
+  render: () => (
+    <List
+      view="waiting"
+      entries={[
+        {
+          key: "other:sent",
+          kind: "other",
+          item: {
+            ...taskRow("sent", "The revised quote"),
+            source: "awaiting_reply",
+            occurred_at: "2026-12-04T09:00:00Z",
+          },
+        },
+        asDeal({
+          ...waiting,
+          id: "p",
+          name: "Team enablement",
+          pause_ends_at: "2027-01-11T08:00:00Z",
+        }),
+        asDeal(waiting),
+      ]}
+    />
+  ),
+};
+
+/** Focus keeps its round as one plain list under the round's head. */
+export const FocusRound: Story = {
+  render: () => (
+    <List
+      view="focus"
+      entries={work}
+      head={
+        <DailyRoundHead
+          round={{
+            rows: work,
+            total: work.length + 1,
+            cleared: 1,
+            begun: true,
+          }}
+        />
+      }
+    />
   ),
 };
 
@@ -133,16 +285,14 @@ export const CallGoneFromTheList: Story = {
 
 export const Dial: Story = {
   render: () => (
-    <div className="home-focus-go">
-      <div className="home-focus-call">
-        <HomeDial
-          phone="+49 151 5550 0198"
-          label="Call Mira"
-          record={{ entityType: "contact", entityId: "c1" }}
-          onDial={() => {}}
-          otherwise={null}
-        />
-      </div>
+    <div className="home-focus-call">
+      <HomeDial
+        phone="+49 151 5550 0198"
+        label="Call Mira"
+        record={{ entityType: "contact", entityId: "c1" }}
+        onDial={() => {}}
+        otherwise={null}
+      />
     </div>
   ),
 };

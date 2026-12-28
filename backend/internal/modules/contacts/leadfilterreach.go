@@ -10,7 +10,7 @@ import (
 	"context"
 	"strconv"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -18,8 +18,8 @@ import (
 // leadProbeOperands are tried on each filter in turn: one of each kind a
 // filter binds, then the codes a clause checks for itself.
 var leadProbeOperands = []string{
-	ids.Nil.String(), strconv.FormatBool(true), strconv.Itoa(0), string(crmcontracts.ListLeadsParamsCapturedByKindHuman),
-	string(crmcontracts.ListLeadsParamsIndustryAgriculture), string(crmcontracts.ListLeadsParamsSizeBandN110),
+	ids.Nil.String(), strconv.FormatBool(true), strconv.Itoa(0), string(leadsapi.ListLeadsParamsCapturedByKindHuman),
+	string(leadsapi.ListLeadsParamsIndustryAgriculture), string(leadsapi.ListLeadsParamsSizeBandN110),
 	storekit.ProbeAlpha2,
 }
 

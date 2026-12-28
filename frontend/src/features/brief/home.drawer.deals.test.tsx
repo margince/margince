@@ -11,7 +11,9 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import { wholeEnd } from "../../design-system/voiceend";
 import { formatTimeOfDay } from "../../format/format";
+import { formatDateTime } from "../../format/format.dates";
 import { browserZone } from "../../format/timezone";
 import { en } from "../../i18n/en";
 import { ChannelReplyProvider } from "../../lib/channelreply";
@@ -25,12 +27,7 @@ import {
 import { dealRow, homeDeals } from "../../testing/home.fixtures";
 import { meFixture, WRITES_RECORDS } from "../../testing/mefixture";
 import { BriefScreen } from "./brief";
-import { SentenceMadeBy } from "./home.detail";
-
-vi.mock("./brief.deferred", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./brief.deferred")>()),
-  warmWhenIdle: () => {},
-}));
+import { HomeDealDetail } from "./home.detail";
 
 afterEach(() => {
   cleanup();
@@ -66,9 +63,11 @@ async function dealWithDetails(name: string) {
     ".daily-deal",
   );
   if (!row) throw new Error(`no row for ${name}`);
-  fireEvent.click(
-    within(row).getByRole("button", { name: en["daily.deals.details"] }),
-  );
+  const details = within(row).queryByRole("button", {
+    name: en["daily.deals.detailsOf"].replace("{name}", name),
+  });
+  if (!details) throw new Error(`nothing behind Details for ${name}`);
+  fireEvent.click(details);
   return within(row);
 }
 
@@ -191,7 +190,13 @@ it("keeps an open Add task form and its draft while the open tasks are read agai
       ),
     "GET /me": () =>
       jsonResponse(meFixture({ rowScope: "all", allow: WRITES_RECORDS })),
-    "GET /activities": () => {
+    "GET /activities": (_, params) => {
+      if (params.get("my_meetings"))
+        return jsonResponse({
+          data: [],
+          page: { has_more: false },
+          calendar: "connected",
+        });
       reads += 1;
       const page = jsonResponse({ data: [], page: { has_more: false } });
       if (reads === 1) return page;
@@ -309,9 +314,10 @@ it("shows a shared account's deadline and task without assigning the reader work
           activity_kind: "task",
           task_title: "Check delivery dates",
           task_assignee: "Sam May",
+          task_assignee_id: "sam",
           at: "2026-09-15T15:40:00Z",
         },
-        due: { owner: "seller", at: "2026-12-03T12:30:00Z", has_time: false },
+        due: { owner: "seller", at: "2099-12-03T12:30:00Z", has_time: false },
       }),
     ]),
   );
@@ -325,14 +331,20 @@ it("shows a shared account's deadline and task without assigning the reader work
   ).toBeNull();
   const row = await dealWithDetails("Deal team");
   expect(row.getAllByText(/Check delivery dates/).length).toBeGreaterThan(0);
-  expect(row.getByText(/Assigned to Sam May · Task created/)).toBeTruthy();
+  expect(
+    row.getByText("Assigned to Sam May").closest(".fact-line")?.textContent,
+  ).toMatch(/^Assigned to Sam May · Task created /);
   expect(row.getByText(/^Due /)).toBeTruthy();
   expect(shared.getByText("Robin Adler’s deal")).toBeTruthy();
   expect(
     shared.queryByText(/Act now|Your follow-up|is answering|Mail is captured/),
   ).toBeNull();
-  // No entry of the reader's Worklist stands for it.
-  expect(shared.queryByRole("button", { name: /Deal team/ })).toBeNull();
+  // No entry of the reader's Worklist stands for it: only its details open here.
+  expect(
+    shared
+      .getAllByRole("button", { name: /Deal team/ })
+      .map((button) => button.getAttribute("aria-label")),
+  ).toEqual([en["daily.deals.detailsOf"].replace("{name}", "Deal team")]);
 });
 
 it("dates the review from its email even if it predates the brief", async () => {
@@ -349,8 +361,10 @@ it("dates the review from its email even if it predates the brief", async () => 
     ]),
   );
   render(<BriefScreen />);
-  const row = await dealWithDetails("Deal review");
-  expect(row.getByText(/Mail from Mira Hoff · /)).toBeTruthy();
+  const source = await screen.findByText("Mail from Mira Hoff");
+  expect(source.closest(".fact-line")?.textContent).toMatch(
+    /^Mail from Mira Hoff · \S/,
+  );
   expect(screen.queryByText(/New since the morning brief/)).toBeNull();
   expect(screen.queryByText("The sentence for review.")).toBeNull();
 });
@@ -401,8 +415,11 @@ it("shows the buyer's timing beside a real pause without inventing a deadline", 
   });
   answer(homeDeals([row]));
   render(<BriefScreen />);
-  const text = await screen.findByText(new RegExp(email));
-  expect(text.textContent).toContain(row.sentence.text);
+  const quote = await screen.findByText(new RegExp(email));
+  expect(quote.closest("[data-voice]")).toBeNull();
+  expect(
+    screen.getByText(row.sentence.text).closest("[data-voice]"),
+  ).not.toBeNull();
   const card = await dealWithDetails(row.name);
   expect(card.getByText(/Mail from Ari Chan/)).toBeTruthy();
   fireEvent.click(card.getByRole("button", { name: row.name }));
@@ -473,17 +490,17 @@ it("does not attribute the task title to the model after the reason is cleared",
     sentence: { text: "", made_by: "model", made_at: "2026-08-31T06:42:00Z" },
     source: { kind: "task", task_title: "Check the timeline" },
   });
-  const { rerender } = render(<SentenceMadeBy row={row} />);
-  expect(screen.queryByText(en["home.detail.madeBy"])).toBeNull();
+  const { rerender } = render(<HomeDealDetail row={row} />);
+  expect(screen.queryByText(/^AI summary/)).toBeNull();
   rerender(
-    <SentenceMadeBy
+    <HomeDealDetail
       row={{
         ...row,
         sentence: { ...row.sentence, text: "The buyer presents tomorrow." },
       }}
     />,
   );
-  expect(screen.getByText(en["home.detail.madeBy"])).toBeTruthy();
+  expect(screen.getByText(/^AI summary/)).toBeTruthy();
 });
 
 it.each([0, 2])(
@@ -497,17 +514,11 @@ it.each([0, 2])(
     });
     answer({ ...day, counts: { ...day.counts, new_since_brief: fresh } });
     render(<BriefScreen />);
-    const time = formatTimeOfDay(fresh ? brief : reviewed, "en", browserZone());
+    const time = formatTimeOfDay(reviewed, "en", browserZone());
     const caption = await screen.findByText(/Prepared at/);
     expect(caption.textContent).toContain(time);
-    expect(caption.textContent?.includes("2 updates since then")).toBe(
-      Boolean(fresh),
-    );
-    expect(
-      screen
-        .getByRole("link", { name: en["homeReview.access"] })
-        .getAttribute("href"),
-    ).toContain("account");
+    expect(caption.textContent).not.toContain("updates since then");
+    expect(document.querySelector(".daily-front-note a")).toBeNull();
   },
 );
 
@@ -573,15 +584,20 @@ it("keeps a waiting deal visible with the last review and a way to open it", asy
   expect(mine.getByText(why)).toBeTruthy();
   expect(mine.getByText(`Company ${id}`)).toBeTruthy();
   expect(screen.getAllByText(why)).toHaveLength(2);
-  expect(screen.getByText(/Last reviewed/)).toBeTruthy();
+  expect(
+    screen.getByText(
+      en["homeReview.prepared"].replace(
+        "{when}",
+        formatDateTime(asOf, "en", browserZone()),
+      ),
+    ),
+  ).toBeTruthy();
   fireEvent.click(
-    screen.getByRole("button", { name: en["daily.check.private"] }),
+    screen.getByRole("button", { name: en["task.next.reviewDeal"] }),
   );
   const drawer = within(await screen.findByRole("dialog"));
   expect(
-    (
-      await drawer.findByRole("link", { name: en["deal.openDeal"] })
-    ).getAttribute("href"),
+    (await drawer.findByRole("link", { name: "Pilot" })).getAttribute("href"),
   ).toContain(id);
 });
 
@@ -608,10 +624,48 @@ it("keeps another holder’s task read-only even when the reader may update acti
   render(<BriefScreen />);
   const drawer = within(await screen.findByRole("dialog"));
   expect(
-    await drawer.findByRole("heading", { name: "Confirm revised scope" }),
+    await drawer.findByRole("heading", {
+      name: wholeEnd("Confirm revised scope"),
+    }),
   ).toBeTruthy();
   expect(
     drawer.queryByRole("button", { name: en["tasks.complete"] }),
   ).toBeNull();
   expect(drawer.queryByRole("button", { name: /draft email/i })).toBeNull();
+});
+
+it("opens a seller task from Deals even when its deal has a separate check", async () => {
+  const task = "0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d00";
+  const row = dealRow("0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d01", "act_now", {
+    counts_for_today: true,
+    action: { kind: "open_task", task_id: task, label: { verb: "Open" } },
+    source: {
+      kind: "task",
+      task_title: "Freight",
+      task_instructions: "Compare both shipping options.",
+    },
+  });
+  window.location.hash = `#/home?queue=1&queue_view=deals&queue_item=activity:${task}`;
+  answer(
+    homeDeals([row], [], {
+      plan: {
+        mode: "personal",
+        items: [
+          {
+            obligation: `deal:${row.id}`,
+            action: "check",
+            why: "Ask the engineer about dimensions.",
+          },
+        ],
+      },
+    }),
+  );
+  render(<BriefScreen />);
+  const drawer = within(await screen.findByRole("dialog"));
+  await waitFor(() =>
+    expect(window.location.hash).not.toContain("queue_view=deals"),
+  );
+  expect(
+    (await drawer.findAllByText(/Compare both shipping options/)).length,
+  ).toBeGreaterThan(0);
 });

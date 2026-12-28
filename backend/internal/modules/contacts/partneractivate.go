@@ -14,7 +14,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -63,7 +64,7 @@ func activatePartnerTx(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, 
 	if err != nil {
 		return false, err
 	}
-	target, err := activationStage(ctx, tx, crmcontracts.PartnerStageMeaning(meaning))
+	target, err := activationStage(ctx, tx, commonapi.PartnerStageMeaning(meaning))
 	if err != nil {
 		return false, err
 	}
@@ -81,7 +82,7 @@ func activatePartnerTx(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, 
 	if err != nil {
 		return false, err
 	}
-	return true, storekit.EmitEvent(ctx, tx, auditID, companyID.UUID, crmcontracts.PublicEventCompanyUpdated{
+	return true, storekit.EmitEvent(ctx, tx, auditID, companyID.UUID, eventsapi.PublicEventCompanyUpdated{
 		ChangedFields: map[string]any{eventKeyDelta: map[string]any{eventKeyPartner: map[string]any{
 			"activation_basis": ev.basis, partnerFieldStage: row.RelationshipStage,
 		}}},
@@ -91,9 +92,9 @@ func activatePartnerTx(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, 
 // activationStage is where an activated partner stands: unchanged when its
 // stage already means active, dormant or ended, else the first active stage
 // meaning active. Nil keeps the stage; so does a ladder with no active stage.
-func activationStage(ctx context.Context, tx pgx.Tx, meaning crmcontracts.PartnerStageMeaning) (*string, error) {
+func activationStage(ctx context.Context, tx pgx.Tx, meaning commonapi.PartnerStageMeaning) (*string, error) {
 	switch meaning {
-	case crmcontracts.PartnerStageMeaningCandidate, crmcontracts.PartnerStageMeaningSigned, crmcontracts.PartnerStageMeaningReady:
+	case commonapi.PartnerStageMeaningCandidate, commonapi.PartnerStageMeaningSigned, commonapi.PartnerStageMeaningReady:
 	default:
 		return nil, nil //nolint:nilnil // nil is "keep the stage", not a failure
 	}

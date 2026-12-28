@@ -11,7 +11,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/schema"
 )
 
@@ -31,7 +31,7 @@ var (
 
 var commitmentRangeOnly = regexp.MustCompile(`(?i)^(?:(?:by|during|sometime|in|bis|im|trong)\s+)?(?:(?:next|this|the coming)\s+(?:week|month|quarter|year)|nächste[nrsm]?\s+(?:woche|monat|quartal|jahr)|diese[nrsm]?\s+(?:woche|monat|quartal|jahr)|(?:tuần|tháng|quý|năm)\s+(?:tới|sau|này))$`)
 
-type commitmentMeaning crmcontracts.CommitmentMeaning
+type commitmentMeaning commonapi.CommitmentMeaning
 
 func commitmentMeaningSchema() schema.Node {
 	return schema.Object(map[string]schema.Node{

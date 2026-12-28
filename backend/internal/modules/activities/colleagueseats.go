@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -45,8 +45,8 @@ func ColleagueSeats(ctx context.Context, tx pgx.Tx, activityID ids.UUID) ([]ids.
 
 // attachColleagues fills colleague_ids and guests on one activity read whole. A
 // withheld row gets neither: who sat in a meeting is part of what its audience limits.
-func attachColleagues(ctx context.Context, tx pgx.Tx, a *crmcontracts.Activity) error {
-	if a.ContentState != nil && *a.ContentState == crmcontracts.ActivityContentStateWithheld {
+func attachColleagues(ctx context.Context, tx pgx.Tx, a *commonapi.Activity) error {
+	if a.ContentState != nil && *a.ContentState == commonapi.ActivityContentStateWithheld {
 		return nil
 	}
 	seats, err := ColleagueSeats(ctx, tx, ids.UUID(a.Id))

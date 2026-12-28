@@ -189,11 +189,11 @@ describe("what a tool is called on screen", () => {
 
   it("names an agent in the reader's language, never by its id", () => {
     expect(tagText("agent:signal-scan", "de")).toBe(
-      "Automatisiert durch E-Mail-Analyse",
+      "Agent Automatisiert durch E-Mail-Analyse",
     );
     cleanup();
     expect(tagText("agent:capture_counterparty_verdict", "en")).toBe(
-      "Automated by Mail sender check",
+      "Agent Automated by Mail sender check",
     );
   });
 
@@ -201,7 +201,7 @@ describe("what a tool is called on screen", () => {
   // id. History still names them, and the new rows by the same job.
   it("names a retired agent id and the system id that replaced it", () => {
     expect(tagText("agent:tag-scout", "en")).toBe(
-      "Automated by Tag suggestions",
+      "Agent Automated by Tag suggestions",
     );
     cleanup();
     expect(tagText("system:tag-scout", "en")).toBe(
@@ -211,15 +211,15 @@ describe("what a tool is called on screen", () => {
 
   it("says only the kind for an agent the catalogue cannot name", () => {
     expect(tagText("agent:ext:notes:summarise", "de")).toBe(
-      "Automatisiert durch einen Agenten",
+      "Agent Automatisiert durch einen Agenten",
     );
     cleanup();
     expect(tagText("agent:01a05500-0000-7000-8000-000000000001", "en")).toBe(
-      englishCopy["trust.agentUnnamed"],
+      `Agent ${englishCopy["trust.agentUnnamed"]}`,
     );
     cleanup();
     expect(tagText("agent:signal_scanner_v2", "en")).toBe(
-      englishCopy["trust.agentUnnamed"],
+      `Agent ${englishCopy["trust.agentUnnamed"]}`,
     );
   });
 
@@ -236,7 +236,7 @@ describe("what a tool is called on screen", () => {
   // keeps its unit and job as words rather than losing its name.
   it("names an extension dispatcher from its kind", () => {
     expect(tagText("agent:ext_openchannel_drain", "de")).toBe(
-      "Automatisiert durch openchannel drain",
+      "Agent Automatisiert durch openchannel drain",
     );
   });
 });
@@ -382,16 +382,16 @@ describe("withCreator", () => {
 
   it("names the tool and the colleague the agent worked for", () => {
     expect(said({ ...agent, agent_client: "Claude" })).toBe(
-      "Made by Claude for Anna Weber",
+      "Agent Made by Claude for Anna Weber",
     );
   });
 
   it("names the colleague when the tool is not recorded", () => {
-    expect(said(agent)).toBe("Made by an agent for Anna Weber");
+    expect(said(agent)).toBe("Agent Made by an agent for Anna Weber");
   });
 
   it("says the kind alone when no create row is known", () => {
-    expect(said(undefined)).toBe(englishCopy["trust.agentUnnamed"]);
+    expect(said(undefined)).toBe(`Agent ${englishCopy["trust.agentUnnamed"]}`);
   });
 
   // A human's or a connector's create row says nothing about an agent tag.

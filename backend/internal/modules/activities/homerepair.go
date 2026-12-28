@@ -15,6 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
 // HomeRepairTask carries no source content; its reader must authorize the source separately.
@@ -79,7 +80,9 @@ func readHomeRepairTasksTx(ctx context.Context, tx pgx.Tx, after ids.UUID, exact
 // Initial selected-audience setup increments the row before its creation audit.
 // Only creation and traced metadata corrections prove non-adoption; other writes preserve work.
 func pristineRepairTaskSQL(alias string) string {
-	return storekit.SQLf(`(%[1]s.kind='task' AND NOT %[1]s.is_done AND %[1]s.archived_at IS NULL AND %[1]s.remind_at IS NULL AND EXISTS (
+	return storekit.SQLf(`(%[1]s.kind='task' AND NOT %[1]s.is_done AND %[1]s.archived_at IS NULL
+ AND (%[1]s.remind_at IS NULL OR (coalesce(%[1]s.source_system,'')='`+provenance.FirstMeetingPrepSource+`'
+ AND %[1]s.due_has_time AND %[1]s.remind_at=%[1]s.due_at)) AND EXISTS (
  SELECT 1 FROM audit_log creation WHERE creation.entity_type='activity' AND creation.entity_id=%[1]s.id
  AND creation.action='create' AND creation.actor_type IN ('system','agent')
  AND %[1]s.version=CASE WHEN creation.after->>'audience'='selected' THEN 2 ELSE 1 END

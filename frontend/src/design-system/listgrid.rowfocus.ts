@@ -41,32 +41,22 @@ function rowCommand(event: globalThis.KeyboardEvent): RowCommand | undefined {
   return letter === null ? undefined : LETTER_COMMANDS.get(letter);
 }
 
-/** Focus the next row that takes focus; a detail row between two takes none. */
-function stepRow(from: Element, step: 1 | -1): void {
-  let next = step === 1 ? from.nextElementSibling : from.previousElementSibling;
-  while (next !== null && !next.hasAttribute("tabindex")) {
-    next = step === 1 ? next.nextElementSibling : next.previousElementSibling;
-  }
-  if (next instanceof HTMLElement) {
-    next.focus();
-  }
-}
-
-export type RowFocusProps = Readonly<{
-  tabIndex: 0 | -1;
-  ref: ((node: HTMLTableRowElement | null) => void) | undefined;
-  onFocus: () => void;
-  onKeyDown: (event: KeyboardEvent<HTMLTableRowElement>) => void;
-}>;
+export type RowFocusProps<E extends HTMLElement = HTMLTableRowElement> =
+  Readonly<{
+    tabIndex: 0 | -1;
+    ref: (node: E | null) => void;
+    onFocus: () => void;
+    onKeyDown: (event: KeyboardEvent<E>) => void;
+  }>;
 
 /**
- * Roving focus over a table's rows. One row is in the tab order. The arrows,
- * J and K move between rows; Enter opens one and X selects it.
+ * Roving focus over a list's `<tr>` or `<li>` rows: one is in the tab order.
+ * Arrows, J and K step through `rows` across groups; Enter opens, X selects.
  *
- * The table keeps its `table` role, and the row takes focus as a whole. A
+ * A table keeps its `table` role, and the row takes focus as a whole. A
  * `grid` would promise a cell-by-cell walk that these rows do not offer.
  */
-export function useRowFocus<Row>({
+export function useRowFocus<Row, E extends HTMLElement = HTMLTableRowElement>({
   rows,
   rowKey,
   onOpen,
@@ -79,20 +69,28 @@ export function useRowFocus<Row>({
   onSelect?: (row: Row) => void;
   /** J and K bring focus into the rows from anywhere on the page. */
   fromPage?: boolean;
-}>): (row: Row) => RowFocusProps {
+}>): (row: Row) => RowFocusProps<E> {
   const [held, setHeld] = useState<string>();
-  const roving = useRef<HTMLTableRowElement | null>(null);
+  const drawn = useRef(new Map<string, E>());
   const keys = rows.map(rowKey);
   const current = held !== undefined && keys.includes(held) ? held : keys[0];
-  const enter = () => roving.current?.focus();
+  const enter = () => {
+    if (current !== undefined) drawn.current.get(current)?.focus();
+  };
   const reachable = fromPage && keys.length > 0;
   useShortcutHandler("list.down", enter, reachable);
   useShortcutHandler("list.up", enter, reachable);
 
+  // Not DOM siblings: rows split over groups have no sibling across the gap.
+  const step = (from: string, by: 1 | -1) => {
+    const next = keys[keys.indexOf(from) + by];
+    if (next !== undefined) drawn.current.get(next)?.focus();
+  };
+
   // An arrow is spent at either end too, so it never scrolls the page instead.
-  const run = (command: RowCommand, row: Row, from: Element): boolean => {
+  const run = (command: RowCommand, row: Row): boolean => {
     if (command === "down" || command === "up") {
-      stepRow(from, command === "down" ? 1 : -1);
+      step(rowKey(row), command === "down" ? 1 : -1);
       return true;
     }
     const act = command === "open" ? onOpen : onSelect;
@@ -104,12 +102,10 @@ export function useRowFocus<Row>({
     const key = rowKey(row);
     return {
       tabIndex: key === current ? 0 : -1,
-      ref:
-        key === current
-          ? (node) => {
-              roving.current = node;
-            }
-          : undefined,
+      ref: (node) => {
+        if (node) drawn.current.set(key, node);
+        else drawn.current.delete(key);
+      },
       onFocus: () => setHeld(key),
       onKeyDown: (event) => {
         // A control inside the row answers its own keys.
@@ -117,7 +113,7 @@ export function useRowFocus<Row>({
           return;
         }
         const command = rowCommand(event.nativeEvent);
-        if (command && run(command, row, event.currentTarget)) {
+        if (command && run(command, row)) {
           event.preventDefault();
         }
       },

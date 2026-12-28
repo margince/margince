@@ -14,7 +14,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
 )
 
@@ -56,11 +56,11 @@ func TestSegmentPassagesHardCutsUnpunctuatedText(t *testing.T) {
 func snippetFixtureIndex() snippetIndex {
 	return newSnippetIndex([]crawlPage{
 		{
-			URL: seedURL + "/services", Kind: crmcontracts.SiteReadPageKindServices,
+			URL: seedURL + "/services", Kind: companiesapi.SiteReadPageKindServices,
 			Text: "Cloud Cost Audit\nA line-by-line review of cloud spend identifying waste across compute, storage, networking and observability tooling.",
 		},
 		{
-			URL: seedURL + "/about", Kind: crmcontracts.SiteReadPageKindAbout,
+			URL: seedURL + "/about", Kind: companiesapi.SiteReadPageKindAbout,
 			Text: "Wir sind Acme Robotics — Automatisierung seit 1998, mit Werken in Stuttgart und Hanoi fuer industrielle Kunden.",
 		},
 	})

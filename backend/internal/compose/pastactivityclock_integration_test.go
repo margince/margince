@@ -107,7 +107,7 @@ func newAccountFixture(t *testing.T) accountFixture {
 	f := accountFixture{clockFixture: newClockFixture(t)}
 	f.company = f.e.SeedCompany(t, "Past Clock Co", nil)
 	companyID := ids.From[ids.CompanyKind](f.company)
-	f.contact = employedAt(t, f.e, f.company, "Pia Past")
+	f.contact = integration.EmployedAt(t, f.e, f.company, "Pia Past")
 	f.deal = f.newDeal(t, "Past clock deal", &companyID)
 	return f
 }
@@ -126,9 +126,20 @@ func (f accountFixture) log(t *testing.T, kind string, at time.Time) {
 	if kind == "email" {
 		in.Direction = new("inbound")
 	}
+	syncedFromPhone(&in, at)
 	if _, _, err := f.e.Activities.LogActivity(f.e.Admin(), in); err != nil {
 		t.Fatalf("logging the %s: %v", kind, err)
 	}
+}
+
+// syncedFromPhone files a note or call as synced, since a hand-logged one may
+// not be dated ahead and these cases need one that is.
+func syncedFromPhone(in *activities.LogActivityInput, at time.Time) {
+	if in.Kind != "note" && in.Kind != "call" {
+		return
+	}
+	in.Source, in.SourceSystem = "capture", new("phone-system")
+	in.SourceID = new(*in.Subject + at.Format(time.RFC3339Nano))
 }
 
 // assertClocks holds the contact, company and deal clock to want.
@@ -202,6 +213,7 @@ func (f accountFixture) logDay(t *testing.T, kind string, date time.Time) time.T
 		Kind: kind, Subject: &subject, OccurredAt: &at, OccurredPrecision: activities.PrecisionDay, Source: "manual",
 		Links: []activities.ActivityLinkInput{onRecord("contact", f.contact), onRecord("deal", f.deal)},
 	}
+	syncedFromPhone(&in, at)
 	if _, _, err := f.e.Activities.LogActivity(f.e.Admin(), in); err != nil {
 		t.Fatalf("logging the day %s: %v", kind, err)
 	}
@@ -410,7 +422,7 @@ func TestASecondRefoldWritesNothing(t *testing.T) {
 func TestOverlappingRefoldsAndAWriteDoNotDeadlock(t *testing.T) {
 	t.Parallel()
 	f := newAccountFixture(t)
-	second := employedAt(t, f.e, f.company, "Quinn Past")
+	second := integration.EmployedAt(t, f.e, f.company, "Quinn Past")
 	ctx := principal.SystemActing(context.Background(), pastActivityClockActor)
 	sets := []storekit.LastActivityTargets{
 		{Contacts: []ids.UUID{f.contact, second}, Deals: []ids.UUID{f.deal}},

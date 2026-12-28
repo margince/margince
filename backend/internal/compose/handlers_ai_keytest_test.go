@@ -8,7 +8,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -73,7 +73,7 @@ func TestAKeyTestCarriesOnlyTheFieldsOfItsOutcome(t *testing.T) {
 		t.Fatalf("a listing pass confirms the key: %+v", passed)
 	}
 	failed := toContractKeyTest(ai.KeyTest{Provider: "openai", Reason: ai.KeyTestAuthFailed})
-	want := crmcontracts.AiProviderKeyTestResultReasonAuthFailed
+	want := aiapi.AiProviderKeyTestResultReasonAuthFailed
 	if failed.Ok || failed.ModelCount != nil || failed.Reason == nil || *failed.Reason != want {
 		t.Fatalf("a failure carries its reason and no count: %+v", failed)
 	}
@@ -86,7 +86,7 @@ func TestEveryKeyTestReasonIsOnTheWire(t *testing.T) {
 		ai.KeyTestNoKey, ai.KeyTestProfileForbids, ai.KeyTestNotPublished, ai.KeyTestNoEndpoint,
 		ai.KeyTestAuthFailed, ai.KeyTestRateLimited, ai.KeyTestUnreachable,
 	} {
-		if !crmcontracts.AiProviderKeyTestResultReason(reason).Valid() {
+		if !aiapi.AiProviderKeyTestResultReason(reason).Valid() {
 			t.Errorf("reason %q is not in the contract's enum", reason)
 		}
 	}

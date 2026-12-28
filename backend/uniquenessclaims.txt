@@ -54,7 +54,6 @@ gates/restrictedreaders_test.go#var activityReaderScope
 gates/tableownerregistry_test.go#var tableOwners
 internal/compose/agentcommand.go#const block at const opApproveApproval
 internal/compose/agentcommand_integration_test.go#func archivableRecordTypes
-internal/compose/agentgatecanon.go#const keyBindsTheRetry
 internal/compose/agentgatestaging.go#func resolveStagedTarget
 internal/compose/agenttasks.go#const taskColumns
 internal/compose/aicert/record.go#type Record.Scenarios
@@ -121,7 +120,6 @@ internal/compose/deepread_integration_test.go#func TestDeepReadAttributesItsWrit
 internal/compose/deepreadprincipal.go#func withClaimedRequester
 internal/compose/deploymentsecretseal.go#method vaultBinding.open
 internal/compose/dispatch.go#func fanOutChildren
-internal/compose/documentextract.go#func documentFieldOrder
 internal/compose/documentextract.go#func toModelField
 internal/compose/extensionpolicy.go#func preflightRetentionClasses
 internal/compose/extensiontools.go#method extensionTool.OwningUnit
@@ -467,7 +465,6 @@ internal/platform/database/storekit/sqlstate.go#func pgViolation
 internal/platform/database/storekit/storekit.go#func EmitPipelinePayload
 internal/platform/database/storekit/storekit.go#package storekit
 internal/platform/events/dedupe.go#const DedupeKeyPrefix
-internal/platform/events/relay.go#func ClientOptions
 internal/platform/extsecrets/store.go#package extsecrets
 internal/platform/extsecrets/store_integration_test.go#func TestSecretsUserScopeRefusesAnUnknownUser
 internal/platform/htmltext/htmltext.go#func linkText

@@ -219,17 +219,6 @@ test.describe("§3.8: 390px mobile", () => {
   // Measured against the VIEWPORT rather than a fixed pixel budget, because the
   // number that matters is whether a thumb can reach it without scrolling. The
   // page is not scrolled first: this asserts the arriving screen.
-  // PASSES since the decision moved into a drawer.
-  //
-  // It failed for as long as the first seeded row was an approval drawing its
-  // whole decision inline — evidence, draft and three answers — 440px of card
-  // inside a row whose ceiling is 208. "Übernehmen" ended at 920px on an 844px
-  // screen and a rep had to scroll past one decision to reach their work.
-  //
-  // The row now offers the verb and the drawer holds the card, so the row is
-  // 205px and the first action is inside the fold. It was left failing rather
-  // than relaxed to 950px through several sessions, which is why it could go
-  // green on the fix instead of being quietly tightened to agree with it.
   test("AC-WORKLIST-SDR-01: the first primary action is above the fold at 390x844", async ({
     page,
   }) => {
@@ -239,10 +228,10 @@ test.describe("§3.8: 390px mobile", () => {
     await page.goto("/#/home?queue=1");
     await page.waitForLoadState("networkidle");
     await settleAnimations(page);
-    const first = page.locator(".home-queue li button.home-q").first();
+    const first = page.locator(".home-queue .work-row").first();
     await expect(first).toBeVisible();
     await first.click();
-    const main = page.locator(".home-focus .home-focus-go .home-main").first();
+    const main = page.locator(".home-focus .home-main").first();
     await expect(main).toBeVisible();
     await settleAnimations(page);
 
@@ -272,9 +261,8 @@ test.describe("§3.8: 390px mobile", () => {
 
   // The drawer itself, on the screen size it was built for.
   //
-  // SDR-01 above proves the row got shorter, and a row that lost its card and
-  // gained a button that opens nothing would pass it. This asserts the other
-  // half: the decision is still answerable, and only once the reader asks.
+  // SDR-01 above measures where the verb stands, so a verb that answers nothing
+  // passes it. Here the decision is answerable, and only once the reader asks.
   test("AC-WORKLIST-SDR-03: a decision is answered in a drawer, not in the row", async ({
     page,
   }) => {
@@ -288,7 +276,7 @@ test.describe("§3.8: 390px mobile", () => {
     ).toHaveCount(0);
 
     // Selecting the proposal shows the draft and its answers in this drawer.
-    await page.locator(".home-queue li button.home-q").first().click();
+    await page.locator(".home-queue .work-row").first().click();
     const decision = page.getByRole("dialog");
     await expect(decision).toHaveCount(1);
     await expect(decision.getByText("Hi Anna", { exact: false })).toBeVisible();
@@ -299,71 +287,41 @@ test.describe("§3.8: 390px mobile", () => {
     }
   });
 
-  // The height a row is allowed to take before it has to fold.
-  //
-  // The fold test above measures the FIRST row's reach; this one measures every
-  // row's own height, because a queue is only workable if a reader can travel
-  // it. A row that draws its whole decision inline — evidence, draft, three
-  // answers — takes 601px on a phone, so two rows fill a screen and a half and
-  // the queue stops being a list a thumb can work through.
-  //
-  // 208px for a row carrying an inline decision, 176px for one that does not:
-  // the two ceilings the product's own row anatomy sets.
-  //
-  // FAILS TODAY on TWO rows, and they have different causes — which is why
-  // this note no longer says "the same one cause" as it once did.
-  //
-  // The approval is FIXED: its decision moved into a drawer, and the row went
-  // from 657px to 205px, inside its 208px ceiling.
-  //
-  // The second is an ORDINARY TASK, and no drawer touches it. It measures
-  // 205px against a 176px ceiling. Its parts: title 49 (the category badge
-  // wraps to a second line at 390px), the three facts on ONE line 19,
-  // consequence 19, the primary verbs 44, rank 19, and the rest gap and
-  // padding.
-  //
-  // Two rounds have now taken what can be taken. The set-aside verbs left the
-  // row for a swipe (284 -> 227), and the deadline stopped being printed twice
-  // — `when` gives the hour and `due_today` gave the day underneath it, so the
-  // phrase gives way and the remaining facts share one line (227 -> 205).
-  //
-  // What is left is not padding. The 44px band is the row's PRIMARY actions,
-  // which is how a rep does the work; 44px is the touch target rather than a
-  // style. The 49px title is 49 because the category badge wraps, and the badge
-  // says what kind of work the row is. Closing the last 29px means dropping a
-  // fact rather than a duplicate — or raising a ceiling that was never measured
-  // and which the decision rows already set at 208.
-  //
-  // Left failing rather than relaxed, so the decision is made by someone rather
-  // than by a number quietly rising to agree with the defect.
-  test.fixme("AC-WORKLIST-SDR-07: no row outgrows its ceiling at 390x844", async ({
-    page,
-  }) => {
-    await page.goto("/#/worklist");
-    await page.waitForLoadState("networkidle");
-    await expect(page.locator(".worklist-list li").first()).toBeVisible();
+  // A row is its title's 24px lines, at most two, one 18px line for its record
+  // and time, and 29px of inset, gap and rule. One more line of anything is over.
+  for (const view of ["today", "decisions", "focus"]) {
+    test(`AC-WORKLIST-SDR-07: no row outgrows its ceiling at 390x844 (${view})`, async ({
+      page,
+    }) => {
+      await page.goto(`/#/home?queue=1&queue_view=${view}`);
+      await page.waitForLoadState("networkidle");
+      const rows = page.locator(".home-queue .work-row");
+      await expect(rows.first()).toBeVisible();
+      await settleAnimations(page);
 
-    const tall = await page.evaluate(() => {
-      return Array.from(document.querySelectorAll(".worklist-list li"))
-        .map((row) => {
-          const decides =
-            row.querySelector("[data-testid='worklist-row-decision']") !== null;
-          return {
-            height: row.getBoundingClientRect().height,
-            ceiling: decides ? 208 : 176,
-            title: (row.querySelector(".worklist-row-title")?.textContent ?? "")
-              .trim()
-              .slice(0, 40),
-          };
-        })
-        .filter(({ height, ceiling }) => height > ceiling)
-        .map(
-          ({ height, ceiling, title }) =>
-            `${title}: ${Math.round(height)}px over a ${ceiling}px ceiling`,
-        );
+      const tall = await rows.evaluateAll((found) =>
+        found
+          .map((row) => {
+            const title = row.querySelector(".work-row-title");
+            const lines = Math.floor(
+              (title?.getBoundingClientRect().height ?? 0) / 24,
+            );
+            const facts = row.querySelector(".work-row-detail, .work-row-time");
+            return {
+              height: row.getBoundingClientRect().height,
+              ceiling: Math.min(lines, 2) * 24 + (facts ? 18 : 0) + 29,
+              title: (title?.textContent ?? "").trim().slice(0, 40),
+            };
+          })
+          .filter(({ height, ceiling }) => height > ceiling)
+          .map(
+            ({ height, ceiling, title }) =>
+              `${title}: ${Math.round(height)}px over a ${ceiling}px ceiling`,
+          ),
+      );
+      expect(tall).toEqual([]);
     });
-    expect(tall).toEqual([]);
-  });
+  }
 
   // A THUMB, not a mouse aimed at a phone-sized window. Every touch floor in
   // this product is declared under `@media (pointer: coarse)`, and Chromium
@@ -388,8 +346,9 @@ test.describe("§3.8: 390px mobile", () => {
       await page.goto("/#/home?queue=1");
       await page.waitForLoadState("networkidle");
       await settleAnimations(page);
+      // A bubble ties its last words with no-break spaces, which \s matches.
       await expect(
-        page.getByText(/Send the follow-up to Anna Weber/).first(),
+        page.getByText(/Send the follow-up\sto\sAnna\sWeber/).first(),
       ).toBeVisible();
 
       // Nothing runs off the side. The row wraps instead of pushing the page
@@ -403,7 +362,7 @@ test.describe("§3.8: 390px mobile", () => {
       // longer verb.
       const narrow = await page.evaluate(() => {
         const floor = 390 / 2;
-        return Array.from(document.querySelectorAll(".daily-entry-name"))
+        return Array.from(document.querySelectorAll(".work-row-title"))
           .map((element) => ({
             width: element.getBoundingClientRect().width,
             text: (element.textContent ?? "").slice(0, 40),
@@ -943,4 +902,61 @@ test("AC-filters-and-views-6: a new condition names no field, and each picker it
   await expect(
     page.getByRole("button", { name: de["filters.changeRecord"] }),
   ).toBeFocused();
+});
+
+test("AC-meetings-row-menu: a past meeting's verbs wait in a menu named for it, which opens inside 390px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const subject = "Werksbesuch Halle 2";
+  await page.route(/\/v1\/activities\?/, (route) =>
+    route.fulfill({
+      json: listPage([
+        {
+          id: "a-werksbesuch",
+          kind: "meeting",
+          subject,
+          occurred_at: "2026-06-10T08:00:00Z",
+          occurred_precision: "instant",
+          duration_seconds: 3600,
+          meeting_status: "held",
+          meeting_notes: "Pilot startet in Halle 2.",
+          writable: true,
+          is_done: false,
+          offers_email: false,
+          source: "manual",
+          captured_by: "human:u-admin",
+          content_state: "available",
+          links: [{ entity_type: "contact", entity_id: "p-anna" }],
+          version: 1,
+          created_at: "2026-06-10T08:00:00Z",
+          updated_at: "2026-06-10T08:00:00Z",
+        },
+      ]),
+    }),
+  );
+  await page.goto("/#/contacts/p-anna/meetings");
+  await expectShellRendered(page);
+  const menu = page.getByRole("button", {
+    name: de["record.moreActionsFor"].replace("{subject}", subject),
+  });
+  await expect(menu).toBeVisible();
+  await settleAnimations(page);
+  expect(await pageOverflow(page)).toEqual([]);
+
+  await menu.click();
+  const items = page.locator(`#${await menu.getAttribute("aria-controls")}`);
+  const verb = (key: keyof typeof de) =>
+    items.getByRole("button", { name: de[key], exact: true });
+  await expect(verb("contact.meeting.readBrief")).toBeVisible();
+  await expect(verb("meeting.transcripts")).toBeVisible();
+  await expect(verb("record.edit")).toBeVisible();
+  expect(await pageOverflow(page)).toEqual([]);
+  await expectNoAaViolations(
+    page,
+    "meetings tab, a past meeting's menu open (390px)",
+  );
+  await page.keyboard.press("Escape");
+  await expect(verb("record.edit")).toBeHidden();
+  await expect(menu).toBeFocused();
 });

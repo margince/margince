@@ -7,7 +7,7 @@ import (
 	"context"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -42,28 +42,28 @@ func customRole() context.Context {
 
 // card carries one writing verb as the recommendation and both a writing and a
 // reading verb underneath, which is the shape every real ladder produces.
-func card() crmcontracts.ContactMoment {
-	surface := &crmcontracts.ContactMomentDestination{
-		Surface: crmcontracts.ContactMomentDestinationSurfaceActivityLog,
+func card() commonapi.ContactMoment {
+	surface := &commonapi.ContactMomentDestination{
+		Surface: commonapi.ContactMomentDestinationSurfaceActivityLog,
 	}
-	return crmcontracts.ContactMoment{
-		RecommendedAction: crmcontracts.ContactMomentAction{
-			Kind:        crmcontracts.ContactMomentActionKindLogActivity,
+	return commonapi.ContactMoment{
+		RecommendedAction: commonapi.ContactMomentAction{
+			Kind:        commonapi.ContactMomentActionKindLogActivity,
 			Label:       "Log an interaction",
-			State:       crmcontracts.ContactMomentActionStateAvailable,
+			State:       commonapi.ContactMomentActionStateAvailable,
 			Destination: surface,
 		},
-		SecondaryActions: &[]crmcontracts.ContactMomentAction{
+		SecondaryActions: &[]commonapi.ContactMomentAction{
 			{
-				Kind:        crmcontracts.ContactMomentActionKindCompleteTask,
+				Kind:        commonapi.ContactMomentActionKindCompleteTask,
 				Label:       "Mark it done",
-				State:       crmcontracts.ContactMomentActionStateWillConfirm,
+				State:       commonapi.ContactMomentActionStateWillConfirm,
 				Destination: surface,
 			},
 			{
-				Kind:  crmcontracts.ContactMomentActionKindOpenRecord,
+				Kind:  commonapi.ContactMomentActionKindOpenRecord,
 				Label: "Open the deal",
-				State: crmcontracts.ContactMomentActionStateAvailable,
+				State: commonapi.ContactMomentActionStateAvailable,
 			},
 		},
 	}
@@ -74,9 +74,9 @@ func TestWithholdBlocksBothWritingVerbsForAReaderWhoCannotLog(t *testing.T) {
 
 	Withhold(reader(principal.ObjectGrant{Read: true}), "en", "contact", &moment)
 
-	for _, action := range append([]crmcontracts.ContactMomentAction{moment.RecommendedAction},
+	for _, action := range append([]commonapi.ContactMomentAction{moment.RecommendedAction},
 		(*moment.SecondaryActions)[0]) {
-		if action.State != crmcontracts.ContactMomentActionStateBlocked {
+		if action.State != commonapi.ContactMomentActionStateBlocked {
 			t.Errorf("%s state = %q, want blocked — its save is refused", action.Kind, action.State)
 		}
 		if action.BlockedReason == nil || *action.BlockedReason == "" {
@@ -99,7 +99,7 @@ func TestWithholdLeavesAReadingVerbAlone(t *testing.T) {
 	Withhold(reader(principal.ObjectGrant{Read: true}), "en", "contact", &moment)
 
 	open := (*moment.SecondaryActions)[1]
-	if open.State != crmcontracts.ContactMomentActionStateAvailable {
+	if open.State != commonapi.ContactMomentActionStateAvailable {
 		t.Errorf("open_record state = %q, want available — it writes nothing", open.State)
 	}
 }
@@ -109,10 +109,10 @@ func TestWithholdLeavesTheCardAloneForAReaderWhoMayLog(t *testing.T) {
 
 	Withhold(reader(principal.ObjectGrant{Read: true, Create: true}), "en", "contact", &moment)
 
-	if moment.RecommendedAction.State != crmcontracts.ContactMomentActionStateAvailable {
+	if moment.RecommendedAction.State != commonapi.ContactMomentActionStateAvailable {
 		t.Errorf("recommended state = %q, want available", moment.RecommendedAction.State)
 	}
-	if got := (*moment.SecondaryActions)[0].State; got != crmcontracts.ContactMomentActionStateWillConfirm {
+	if got := (*moment.SecondaryActions)[0].State; got != commonapi.ContactMomentActionStateWillConfirm {
 		t.Errorf("complete_task state = %q, want the will_confirm it was minted with — "+
 			"the withholding must not flatten a staging verb into an available one", got)
 	}
@@ -121,17 +121,17 @@ func TestWithholdLeavesTheCardAloneForAReaderWhoMayLog(t *testing.T) {
 // A card with no secondary actions is the common one (the account page mints
 // exactly one verb), and the recommendation still has to be reached.
 func TestWithholdBlocksTheRecommendationOnACardWithNoSecondaries(t *testing.T) {
-	moment := crmcontracts.ContactMoment{
-		RecommendedAction: crmcontracts.ContactMomentAction{
-			Kind:  crmcontracts.ContactMomentActionKindLogActivity,
+	moment := commonapi.ContactMoment{
+		RecommendedAction: commonapi.ContactMomentAction{
+			Kind:  commonapi.ContactMomentActionKindLogActivity,
 			Label: "Log something",
-			State: crmcontracts.ContactMomentActionStateWillConfirm,
+			State: commonapi.ContactMomentActionStateWillConfirm,
 		},
 	}
 
 	Withhold(reader(principal.ObjectGrant{Read: true}), "en", "contact", &moment)
 
-	if moment.RecommendedAction.State != crmcontracts.ContactMomentActionStateBlocked {
+	if moment.RecommendedAction.State != commonapi.ContactMomentActionStateBlocked {
 		t.Errorf("recommended state = %q, want blocked", moment.RecommendedAction.State)
 	}
 }
@@ -142,11 +142,11 @@ func TestWithholdBlocksTheRecommendationOnACardWithNoSecondaries(t *testing.T) {
 // explain a control that was already unavailable with the wrong cause.
 func TestWithholdLeavesAnAlreadyBlockedVerbSayingWhatItSaid(t *testing.T) {
 	reason := "The task names no record to open"
-	moment := crmcontracts.ContactMoment{
-		RecommendedAction: crmcontracts.ContactMomentAction{
-			Kind:          crmcontracts.ContactMomentActionKindCompleteTask,
+	moment := commonapi.ContactMoment{
+		RecommendedAction: commonapi.ContactMomentAction{
+			Kind:          commonapi.ContactMomentActionKindCompleteTask,
 			Label:         "Open it from the task list",
-			State:         crmcontracts.ContactMomentActionStateBlocked,
+			State:         commonapi.ContactMomentActionStateBlocked,
 			BlockedReason: &reason,
 		},
 	}
@@ -165,19 +165,19 @@ func TestWithholdLeavesAnAlreadyBlockedVerbSayingWhatItSaid(t *testing.T) {
 // The composer's send asks `activity.create`, so a reader without it is told
 // before the composer opens rather than at Send.
 func TestWithholdBlocksDraftReplyForAReaderWhoCannotSend(t *testing.T) {
-	draft := func() crmcontracts.ContactMoment {
-		return crmcontracts.ContactMoment{RecommendedAction: crmcontracts.ContactMomentAction{
-			Kind:        crmcontracts.ContactMomentActionKindDraftReply,
+	draft := func() commonapi.ContactMoment {
+		return commonapi.ContactMoment{RecommendedAction: commonapi.ContactMomentAction{
+			Kind:        commonapi.ContactMomentActionKindDraftReply,
 			Label:       "Draft a reply",
-			State:       crmcontracts.ContactMomentActionStateAvailable,
-			Destination: &crmcontracts.ContactMomentDestination{Surface: crmcontracts.ContactMomentDestinationSurfaceComposer},
+			State:       commonapi.ContactMomentActionStateAvailable,
+			Destination: &commonapi.ContactMomentDestination{Surface: commonapi.ContactMomentDestinationSurfaceComposer},
 		}}
 	}
 
 	readOnly := draft()
 	Withhold(reader(principal.ObjectGrant{Read: true}), "en", "contact", &readOnly)
 	got := readOnly.RecommendedAction
-	if got.State != crmcontracts.ContactMomentActionStateBlocked || got.Destination != nil {
+	if got.State != commonapi.ContactMomentActionStateBlocked || got.Destination != nil {
 		t.Fatalf("draft_reply for a read-only reader = %q with destination %+v, want blocked with none", got.State, got.Destination)
 	}
 	if got.BlockedReason == nil || *got.BlockedReason != RoleReadsOnly().En {
@@ -186,7 +186,7 @@ func TestWithholdBlocksDraftReplyForAReaderWhoCannotSend(t *testing.T) {
 
 	writer := draft()
 	Withhold(reader(principal.ObjectGrant{Read: true, Create: true}), "en", "contact", &writer)
-	if writer.RecommendedAction.State != crmcontracts.ContactMomentActionStateAvailable {
+	if writer.RecommendedAction.State != commonapi.ContactMomentActionStateAvailable {
 		t.Errorf("draft_reply for a reader who may send = %q, want available", writer.RecommendedAction.State)
 	}
 }
@@ -198,13 +198,13 @@ func TestWithholdBlocksTheWritingVerbsForAReadSeatWhoseRoleMayLog(t *testing.T) 
 
 	Withhold(seated(principal.SeatRead, principal.ObjectGrant{Read: true, Create: true}), "en", "contact", &moment)
 
-	if got := moment.RecommendedAction.State; got != crmcontracts.ContactMomentActionStateBlocked {
+	if got := moment.RecommendedAction.State; got != commonapi.ContactMomentActionStateBlocked {
 		t.Errorf("log_activity state for a read seat = %q, want blocked", got)
 	}
-	if got := (*moment.SecondaryActions)[0].State; got != crmcontracts.ContactMomentActionStateBlocked {
+	if got := (*moment.SecondaryActions)[0].State; got != commonapi.ContactMomentActionStateBlocked {
 		t.Errorf("complete_task state for a read seat = %q, want blocked", got)
 	}
-	if got := (*moment.SecondaryActions)[1].State; got != crmcontracts.ContactMomentActionStateAvailable {
+	if got := (*moment.SecondaryActions)[1].State; got != commonapi.ContactMomentActionStateAvailable {
 		t.Errorf("open_record state for a read seat = %q, want available — it writes nothing", got)
 	}
 }

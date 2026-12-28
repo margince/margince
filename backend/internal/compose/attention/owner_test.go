@@ -10,7 +10,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -30,6 +31,7 @@ import (
 func TestEveryProducerStatesAnOwner(t *testing.T) {
 	t.Parallel()
 	rows := classifyDay(dayOfEveryLane(), rankInstant, dayMoney{})
+	rows = append(rows, websiteReply(commonapi.Lead{Id: openapi_types.UUID(ids.NewV7()), OwnerId: new(openapi_types.UUID(ids.NewV7()))}, rankInstant))
 	rows = append(rows, relationshipCandidates(dayOfEveryLane())...)
 	planService := meetingPrepService(nil).WithWeeklyPlans(planWorkStub{entries: []PlanWork{{ID: ids.NewV7(), OwnerID: readerOf(meetingPrepReader()), Label: "Prepare proposal", DueAt: rankInstant}}})
 	planService.taskScope = TasksMine
@@ -39,13 +41,9 @@ func TestEveryProducerStatesAnOwner(t *testing.T) {
 	}
 	rows = append(rows, planRows.planRows...)
 	// Waiting messages are read beside the assembled day.
-	met, actionable := classifyMeetingFollowUp(AwaitedReply{SentAt: rankInstant, DealID: ids.NewV7()}, rankInstant, time.UTC)
-	if !actionable {
-		t.Fatal("a meeting filed on a deal produced no follow-up row, so this census misses its lane")
-	}
 	rows = append(rows,
 		classifyWaiting(WaitingCustomer{Since: rankInstant}, rankInstant),
-		classifyAwaiting(AwaitedReply{SentAt: rankInstant}, rankInstant, time.UTC), met)
+		classifyAwaiting(AwaitedReply{SentAt: rankInstant}, rankInstant, time.UTC))
 	// And the FOLD, which mints rows of its own after everything above has run.
 	// A census that stopped at the classifiers never met the one producer that
 	// synthesises a row rather than classifying one, so a batch reached readers
@@ -59,7 +57,7 @@ func TestEveryProducerStatesAnOwner(t *testing.T) {
 	if len(rows) == 0 {
 		t.Fatal("the fixture produced no rows, so this census would pass over nothing")
 	}
-	seen := map[crmcontracts.WorklistItemSource]bool{}
+	seen := map[briefapi.WorklistItemSource]bool{}
 	for _, row := range rows {
 		seen[row.item.Source] = true
 		if row.ownerRef.kind == ownerUnstated {
@@ -72,8 +70,8 @@ func TestEveryProducerStatesAnOwner(t *testing.T) {
 	// passes on a day that produced three sources: a producer added later would
 	// be as unexamined as it was before anybody wrote this test.
 	for _, source := range ClassifiedSources() {
-		// The public enum retains the retired bare-lead source for older clients.
-		if source == sourceLeadResponse {
+		// Saved worklists can still carry retired source names.
+		if retiredSource(source) {
 			continue
 		}
 		if !seen[source] {
@@ -94,7 +92,7 @@ func TestAReaderLaneNamesTheReader(t *testing.T) {
 	t.Parallel()
 	reader := ids.MustParse("01a05500-0000-7000-8000-00000000feed")
 	row := ranked{
-		item:     crmcontracts.WorklistItem{Source: crmcontracts.WorklistItemSourceNotice},
+		item:     briefapi.WorklistItem{Source: briefapi.WorklistItemSourceNotice},
 		ownerRef: ownedByWhoeverIsReading(),
 	}
 
@@ -103,7 +101,7 @@ func TestAReaderLaneNamesTheReader(t *testing.T) {
 	if owner == nil {
 		t.Fatal("a personal lane's row carries no owner, which reads as a lane that never answered")
 	}
-	if owner.Kind != crmcontracts.WorklistOwnerKindWorklistOwnerUser {
+	if owner.Kind != briefapi.WorklistOwnerKindWorklistOwnerUser {
 		t.Errorf("a personal lane's row answers %q, want a named user", owner.Kind)
 	}
 	if owner.Id == nil || ids.UUID(*owner.Id) != reader {
@@ -120,7 +118,7 @@ func TestAReaderLaneNamesTheReader(t *testing.T) {
 func TestAnAgentGetsNoOwnerRatherThanAnUnassignedClaim(t *testing.T) {
 	t.Parallel()
 	row := ranked{
-		item:     crmcontracts.WorklistItem{Source: crmcontracts.WorklistItemSourceNotice},
+		item:     briefapi.WorklistItem{Source: briefapi.WorklistItemSourceNotice},
 		ownerRef: ownedByWhoeverIsReading(),
 	}
 
@@ -140,13 +138,13 @@ func TestAnAgentGetsNoOwnerRatherThanAnUnassignedClaim(t *testing.T) {
 func TestUnassignedIsSaidRatherThanImplied(t *testing.T) {
 	t.Parallel()
 	stated := ranked{
-		item:     crmcontracts.WorklistItem{Source: crmcontracts.WorklistItemSourceTask},
+		item:     briefapi.WorklistItem{Source: briefapi.WorklistItemSourceTask},
 		ownerRef: unassigned(),
 	}
-	silent := ranked{item: crmcontracts.WorklistItem{Source: crmcontracts.WorklistItemSourceTask}}
+	silent := ranked{item: briefapi.WorklistItem{Source: briefapi.WorklistItemSourceTask}}
 
 	said := ownerOnTheWire(stated, ids.UUID{})
-	if said == nil || said.Kind != crmcontracts.WorklistOwnerKindWorklistOwnerUnassigned {
+	if said == nil || said.Kind != briefapi.WorklistOwnerKindWorklistOwnerUnassigned {
 		t.Errorf("a lane that found no owner answered %v, want an explicit unassigned", said)
 	}
 	if quiet := ownerOnTheWire(silent, ids.UUID{}); quiet != nil {
@@ -165,7 +163,7 @@ func TestATasksOwnerAgreesWithItsOwnReason(t *testing.T) {
 	t.Parallel()
 	for _, probe := range []struct {
 		name       string
-		task       crmcontracts.AttentionItem
+		task       briefapi.AttentionItem
 		unassigned bool
 	}{
 		{"nobody has taken it", item("t1", "task"), true},
@@ -180,7 +178,7 @@ func TestATasksOwnerAgreesWithItsOwnReason(t *testing.T) {
 				}
 			}
 			owner := ownerOnTheWire(row, ids.UUID{})
-			ownerSaysUnassigned := owner != nil && owner.Kind == crmcontracts.WorklistOwnerKindWorklistOwnerUnassigned
+			ownerSaysUnassigned := owner != nil && owner.Kind == briefapi.WorklistOwnerKindWorklistOwnerUnassigned
 			if saysUnassigned != ownerSaysUnassigned {
 				t.Errorf("the row's reasons say unassigned=%v and its owner says %v: "+
 					"a reader is told two different things about one fact",
@@ -194,7 +192,7 @@ func TestATasksOwnerAgreesWithItsOwnReason(t *testing.T) {
 }
 
 // assignedTask is a task somebody holds.
-func assignedTask(id string) crmcontracts.AttentionItem {
+func assignedTask(id string) briefapi.AttentionItem {
 	at := item(id, "task")
 	assignee := openapi_types.UUID(ids.MustParse("01a05500-0000-7000-8000-00000000a551"))
 	at.AssigneeId = &assignee
@@ -203,21 +201,20 @@ func assignedTask(id string) crmcontracts.AttentionItem {
 
 // dayOfEveryLane drives every producer classifyDay knows, so the census reads
 // the whole set rather than the lanes somebody remembered.
-func dayOfEveryLane() crmcontracts.Attention {
-	return crmcontracts.Attention{
-		AsOf:               rankInstant,
-		Meetings:           lane(item("meeting", "meeting")),
-		MeetingsUnreported: lane(item("meeting-over", "meeting_outcome")),
-		ThisMorning:        []crmcontracts.AttentionItem{item("brief", "brief_item", withCurrentIntervention())},
-		Commitments:        lane(item("promise", "conversation_claim")),
-		DidNotRun:          lane(item("failed", "failed_approval")),
-		Dsr:                lane(item("dsr", "dsr")),
-		NoticeCases:        lane(item("notice_case", "notice_case")),
-		AtRisk:             lane(item("deal", "deal_at_risk")),
-		Planned:            []crmcontracts.AttentionItem{item("task", "task")},
-		Bounces:            lane(item("bounce", "bounce")),
-		Undelivered:        lane(item("undelivered", "undelivered")),
-		NeedsYou: []crmcontracts.AttentionItem{
+func dayOfEveryLane() briefapi.Attention {
+	return briefapi.Attention{
+		AsOf:        rankInstant,
+		Meetings:    lane(item("meeting", "meeting")),
+		ThisMorning: []briefapi.AttentionItem{item("brief", "brief_item", withCurrentIntervention())},
+		Commitments: lane(item("promise", "conversation_claim")),
+		DidNotRun:   lane(item("failed", "failed_approval")),
+		Dsr:         lane(item("dsr", "dsr")),
+		NoticeCases: lane(item("notice_case", "notice_case")),
+		AtRisk:      lane(item("deal", "deal_at_risk")),
+		Planned:     []briefapi.AttentionItem{item("task", "task")},
+		Bounces:     lane(item("bounce", "bounce")),
+		Undelivered: lane(item("undelivered", "undelivered")),
+		NeedsYou: []briefapi.AttentionItem{
 			item("approval", "approval"), item("pair", "dedupe_candidate"), item("suggestion", "deal_suggestion"),
 			item("tag-suggestion", "tag_suggestion"), item("case", "contact_case"),
 		},
@@ -247,7 +244,7 @@ func dayOfEveryLane() crmcontracts.Attention {
 // changing what a lane reads, and it should cost them this test.
 func TestOnlyAReaderBoundLaneNamesTheReader(t *testing.T) {
 	t.Parallel()
-	readerBound := map[crmcontracts.WorklistItemSource]string{
+	readerBound := map[briefapi.WorklistItemSource]string{
 		"failed_approval":      "ListWire with FailedForDecider carries the decider",
 		"introduction_request": "AwaitingMyAnswer is the reader's own asks",
 		"bounce":               "HardBouncesFor is the comms store's per-user read",
@@ -329,7 +326,7 @@ func TestATeamPageDropsAnOutsideTeamTask(t *testing.T) {
 }
 
 // taskAssignedTo is a task one named contact holds.
-func taskAssignedTo(assignee ids.UUID) crmcontracts.AttentionItem {
+func taskAssignedTo(assignee ids.UUID) briefapi.AttentionItem {
 	at := item("assigned", "task")
 	held := openapi_types.UUID(assignee)
 	at.AssigneeId = &held

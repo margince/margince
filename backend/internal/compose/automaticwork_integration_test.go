@@ -16,7 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -117,10 +117,10 @@ func (f *workFixture) update(t *testing.T, task ids.ActivityID, in activities.Up
 	}
 }
 
-func (f *workFixture) report(t *testing.T, now time.Time, days int) crmcontracts.AutomaticWorkHealth {
+func (f *workFixture) report(t *testing.T, now time.Time, days int) identityapi.AutomaticWorkHealth {
 	t.Helper()
 	ctx := f.e.Admin()
-	var out crmcontracts.AutomaticWorkHealth
+	var out identityapi.AutomaticWorkHealth
 	if err := database.WithTx(ctx, f.e.Pool, func(tx pgx.Tx) error {
 		var err error
 		out, err = readAutomaticWorkHealth(ctx, tx, now, days)
@@ -131,7 +131,7 @@ func (f *workFixture) report(t *testing.T, now time.Time, days int) crmcontracts
 	return out
 }
 
-func tallyOf(t *testing.T, health crmcontracts.AutomaticWorkHealth, user ids.UUID, kind crmcontracts.AutomaticWorkKindName) (crmcontracts.AutomaticWorkColleague, crmcontracts.AutomaticWorkTally) {
+func tallyOf(t *testing.T, health identityapi.AutomaticWorkHealth, user ids.UUID, kind identityapi.AutomaticWorkKindName) (identityapi.AutomaticWorkColleague, identityapi.AutomaticWorkTally) {
 	t.Helper()
 	for _, colleague := range health.Colleagues {
 		if ids.UUID(colleague.UserId) != user {
@@ -145,7 +145,7 @@ func tallyOf(t *testing.T, health crmcontracts.AutomaticWorkHealth, user ids.UUI
 		t.Fatalf("%s has no %s tally", user, kind)
 	}
 	t.Fatalf("%s is not in the report", user)
-	return crmcontracts.AutomaticWorkColleague{}, crmcontracts.AutomaticWorkTally{}
+	return identityapi.AutomaticWorkColleague{}, identityapi.AutomaticWorkTally{}
 }
 
 func TestAutomaticWorkCountsEachOutcomeOncePerColleagueAndKind(t *testing.T) {
@@ -204,8 +204,8 @@ func TestAutomaticWorkCountsEachOutcomeOncePerColleagueAndKind(t *testing.T) {
 
 	health := f.report(t, f.dbNow(t), 7)
 
-	_, promises := tallyOf(t, health, e.Rep1, crmcontracts.AutomaticWorkKindNamePromiseTask)
-	want := crmcontracts.AutomaticWorkCounts{Created: 10, NotMine: 2, Dismissed: 1, Completed: 3, Open: 4}
+	_, promises := tallyOf(t, health, e.Rep1, identityapi.AutomaticWorkKindNamePromiseTask)
+	want := identityapi.AutomaticWorkCounts{Created: 10, NotMine: 2, Dismissed: 1, Completed: 3, Open: 4}
 	if promises.Counts != want {
 		t.Errorf("Rep1's promise tasks = %+v, want %+v", promises.Counts, want)
 	}
@@ -218,12 +218,12 @@ func TestAutomaticWorkCountsEachOutcomeOncePerColleagueAndKind(t *testing.T) {
 	}
 
 	// The two tasks handed to Rep2 count for the one they were made for.
-	_, handed := tallyOf(t, health, e.Rep2, crmcontracts.AutomaticWorkKindNamePromiseTask)
+	_, handed := tallyOf(t, health, e.Rep2, identityapi.AutomaticWorkKindNamePromiseTask)
 	if handed.Counts.Created != 0 {
 		t.Errorf("Rep2 is counted %d promise tasks that were made for Rep1", handed.Counts.Created)
 	}
-	_, reminders := tallyOf(t, health, e.Rep2, crmcontracts.AutomaticWorkKindNameReplyReminder)
-	if reminders.Counts != (crmcontracts.AutomaticWorkCounts{Created: 2, NotMine: 1, Open: 1}) {
+	_, reminders := tallyOf(t, health, e.Rep2, identityapi.AutomaticWorkKindNameReplyReminder)
+	if reminders.Counts != (identityapi.AutomaticWorkCounts{Created: 2, NotMine: 1, Open: 1}) {
 		t.Errorf("Rep2's reminders = %+v", reminders.Counts)
 	}
 	if reminders.NotMineShare == nil || *reminders.NotMineShare != 0.5 || !reminders.SmallSample || reminders.AboveThreshold {
@@ -231,8 +231,8 @@ func TestAutomaticWorkCountsEachOutcomeOncePerColleagueAndKind(t *testing.T) {
 			reminders.NotMineShare, reminders.SmallSample, reminders.AboveThreshold)
 	}
 
-	_, decided := tallyOf(t, health, e.Rep3, crmcontracts.AutomaticWorkKindNameApprovalRequest)
-	if decided.Counts != (crmcontracts.AutomaticWorkCounts{Created: 3, Rejected: 1, Completed: 1, Open: 1}) {
+	_, decided := tallyOf(t, health, e.Rep3, identityapi.AutomaticWorkKindNameApprovalRequest)
+	if decided.Counts != (identityapi.AutomaticWorkCounts{Created: 3, Rejected: 1, Completed: 1, Open: 1}) {
 		t.Errorf("Rep3's requests = %+v", decided.Counts)
 	}
 	if decided.NotMineShare != nil {
@@ -240,13 +240,13 @@ func TestAutomaticWorkCountsEachOutcomeOncePerColleagueAndKind(t *testing.T) {
 	}
 
 	// The proposal Rep1's own agent staged is Rep1's work, not automation's.
-	if _, own := tallyOf(t, health, e.Rep1, crmcontracts.AutomaticWorkKindNameApprovalRequest); own.Counts.Created != 0 {
+	if _, own := tallyOf(t, health, e.Rep1, identityapi.AutomaticWorkKindNameApprovalRequest); own.Counts.Created != 0 {
 		t.Errorf("Rep1 is counted %d approval requests, want none: their agent's proposal is their own", own.Counts.Created)
 	}
 
 	// A colleague with no automatic work reads as zero.
-	_, none := tallyOf(t, health, e.AdminUser, crmcontracts.AutomaticWorkKindNamePromiseTask)
-	if none.Counts != (crmcontracts.AutomaticWorkCounts{}) || none.NotMineShare != nil || len(none.ByDay) != 0 {
+	_, none := tallyOf(t, health, e.AdminUser, identityapi.AutomaticWorkKindNamePromiseTask)
+	if none.Counts != (identityapi.AutomaticWorkCounts{}) || none.NotMineShare != nil || len(none.ByDay) != 0 {
 		t.Errorf("a colleague with nothing reads %+v", none)
 	}
 }
@@ -261,7 +261,7 @@ func TestAutomaticWorkCountsALateOutcomeOnTheCreationDay(t *testing.T) {
 	created := f.dbNow(t)
 
 	later := f.report(t, created.Add(72*time.Hour), 7)
-	_, tally := tallyOf(t, later, f.e.Rep1, crmcontracts.AutomaticWorkKindNamePromiseTask)
+	_, tally := tallyOf(t, later, f.e.Rep1, identityapi.AutomaticWorkKindNamePromiseTask)
 	if tally.Counts.Completed != 1 || len(tally.ByDay) != 1 {
 		t.Fatalf("read three days later: %+v", tally)
 	}
@@ -270,7 +270,7 @@ func TestAutomaticWorkCountsALateOutcomeOnTheCreationDay(t *testing.T) {
 	}
 
 	past := f.report(t, created.Add(72*time.Hour), 2)
-	if _, gone := tallyOf(t, past, f.e.Rep1, crmcontracts.AutomaticWorkKindNamePromiseTask); gone.Counts.Created != 0 {
+	if _, gone := tallyOf(t, past, f.e.Rep1, identityapi.AutomaticWorkKindNamePromiseTask); gone.Counts.Created != 0 {
 		t.Errorf("a two-day window three days on still counts the item: %+v", gone.Counts)
 	}
 }
@@ -285,8 +285,8 @@ func TestAutomaticWorkKeepsADeactivatedColleaguesItems(t *testing.T) {
 		`UPDATE app_user SET status = 'deactivated' WHERE id = $1`, f.e.Rep3); err != nil {
 		t.Fatal(err)
 	}
-	colleague, tally := tallyOf(t, f.report(t, f.dbNow(t), 7), f.e.Rep3, crmcontracts.AutomaticWorkKindNamePromiseTask)
-	if colleague.Status != crmcontracts.AutomaticWorkColleagueStatusDeactivated || tally.Counts.Created != 1 {
+	colleague, tally := tallyOf(t, f.report(t, f.dbNow(t), 7), f.e.Rep3, identityapi.AutomaticWorkKindNamePromiseTask)
+	if colleague.Status != identityapi.AutomaticWorkColleagueStatusDeactivated || tally.Counts.Created != 1 {
 		t.Errorf("a deactivated seat handed work reads %s with %d items", colleague.Status, tally.Counts.Created)
 	}
 }
@@ -310,7 +310,7 @@ func TestAutomaticWorkCountsAWaitingMessageMarkedNotMineOnce(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	colleague, _ := tallyOf(t, f.report(t, f.dbNow(t), 7), f.e.Rep2, crmcontracts.AutomaticWorkKindNamePromiseTask)
+	colleague, _ := tallyOf(t, f.report(t, f.dbNow(t), 7), f.e.Rep2, identityapi.AutomaticWorkKindNamePromiseTask)
 	if colleague.WaitingNotMine != 1 {
 		t.Errorf("waiting_not_mine = %d, want the one message marked twice", colleague.WaitingNotMine)
 	}
@@ -323,7 +323,7 @@ func TestAutomaticWorkHealthIsForAnAdminOnly(t *testing.T) {
 	call := func(ctx context.Context, days *int) int {
 		w := httptest.NewRecorder()
 		r := httptest.NewRequestWithContext(ctx, http.MethodGet, "/v1/admin/automatic-work-health", nil)
-		h.GetAutomaticWorkHealth(w, r, crmcontracts.GetAutomaticWorkHealthParams{Days: days})
+		h.GetAutomaticWorkHealth(w, r, identityapi.GetAutomaticWorkHealthParams{Days: days})
 		return w.Code
 	}
 	rep := f.e.As(f.e.Rep1, []ids.UUID{f.e.Team1}, principal.Permissions{
@@ -359,7 +359,7 @@ func TestAutomaticWorkLeavesOutATaskAColleagueCreatedFirst(t *testing.T) {
 	health := f.report(t, created, 7)
 	for _, colleague := range health.Colleagues {
 		for _, tally := range colleague.Tallies {
-			if tally.Kind == crmcontracts.AutomaticWorkKindNamePromiseTask && tally.Counts.Created != 0 {
+			if tally.Kind == identityapi.AutomaticWorkKindNamePromiseTask && tally.Counts.Created != 0 {
 				t.Errorf("a task a colleague created first counts as automatic work: %+v", tally.Counts)
 			}
 		}
@@ -377,7 +377,7 @@ func TestAutomaticWorkCountsAReplayedMachineCreateOnce(t *testing.T) {
 		SELECT actor_type, actor_id, 'create', entity_type, entity_id, occurred_at + interval '1 hour'
 		  FROM audit_log WHERE entity_type = 'activity' AND entity_id = $1 AND action = 'create'`, task.UUID)
 
-	_, tally := tallyOf(t, f.report(t, created.Add(2*time.Hour), 7), f.e.Rep1, crmcontracts.AutomaticWorkKindNamePromiseTask)
+	_, tally := tallyOf(t, f.report(t, created.Add(2*time.Hour), 7), f.e.Rep1, identityapi.AutomaticWorkKindNamePromiseTask)
 	if tally.Counts.Created != 1 {
 		t.Errorf("a task whose machine create was replayed counts %d times, want once", tally.Counts.Created)
 	}

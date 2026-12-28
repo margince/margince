@@ -226,7 +226,11 @@ func assigningPrincipal(ctx context.Context) (*ids.UUID, *string) {
 }
 
 func (s *Store) ApplyTag(ctx context.Context, tagID ids.TagID, entityType string, entityID ids.UUID) (taggableRow, error) {
-	// Required by the contract, true only if checked: the zero UUID would reach
+	return s.applyTagPolicy(ctx, tagID, entityType, entityID, false)
+}
+
+func (s *Store) applyTagPolicy(ctx context.Context, tagID ids.TagID, entityType string, entityID ids.UUID, keepRemoval bool) (taggableRow, error) {
+	// Required by the contract, true only if checked. The zero UUID would reach
 	// the row-scope link gate and answer not-found for a record nobody named.
 	if err := httperr.RequireBodyID(entityIDField, entityID); err != nil {
 		return taggableRow{}, err
@@ -253,7 +257,7 @@ func (s *Store) ApplyTag(ctx context.Context, tagID ids.TagID, entityType string
 	var out taggableRow
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		var applyErr error
-		out, applyErr = applyTagTx(ctx, tx, tagID, entityType, entityID, nil)
+		out, applyErr = applyTagWithRemovalPolicyTx(ctx, tx, tagID, entityType, entityID, nil, keepRemoval)
 		return applyErr
 	})
 	return out, err

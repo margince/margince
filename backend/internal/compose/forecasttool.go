@@ -20,7 +20,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/forecasting"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
@@ -148,7 +149,7 @@ func addForecastAssertions(
 }
 
 // forecastLandingToTool is the endpoint's landing in the tool's shape.
-func forecastLandingToTool(in crmcontracts.ForecastLanding) *agents.ForecastLandingResult {
+func forecastLandingToTool(in commonapi.ForecastLanding) *agents.ForecastLandingResult {
 	out := &agents.ForecastLandingResult{
 		AmountMinor: in.AmountMinor, Measure: string(in.Measure),
 		WonMinor: in.WonMinor, RemainingMinor: in.RemainingMinor, SystemMinor: in.SystemMinor,
@@ -260,9 +261,9 @@ func forecastCallToTool(call forecasting.Call) map[string]any {
 	if call.SupersedesID != nil {
 		out[fieldSupersedesID] = call.SupersedesID.String()
 	}
-	out["baseline"] = string(crmcontracts.ForecastCallBaselineUnavailable)
+	out["baseline"] = string(reportsapi.ForecastCallBaselineUnavailable)
 	if call.HasBaseline {
-		out["baseline"] = string(crmcontracts.ForecastCallBaselineCaptured)
+		out["baseline"] = string(reportsapi.ForecastCallBaselineCaptured)
 	}
 	return out
 }

@@ -1,9 +1,14 @@
-import { ArrowRight, Ban, FileText, Lightbulb } from "lucide-react";
 import { useState } from "react";
 import type { components } from "../../api/schema";
 import { Voiceprint } from "../../components/voiceprint";
 import { Badge, Card, SegmentedControl } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
+import {
+  ArrowRight,
+  Ban,
+  FileText,
+  Lightbulb,
+} from "../../design-system/icons";
 import { StatCard } from "../../design-system/statcard";
 import { StatStrip } from "../../design-system/statstrip";
 import {
@@ -207,11 +212,11 @@ export function VoicePortrait({
   return (
     <div className="vdna-portrait">
       <p className="vdna-provenance">
-        <Badge tone="ai">
+        <span className="t-caption">
           {t("voice.insights.provenance", {
             n: identifierNumber(profileVersion),
           })}
-        </Badge>
+        </span>
         {data.modelName && data.modelName !== "unrecorded" && (
           <span className="t-caption">{data.modelName}</span>
         )}
@@ -380,7 +385,7 @@ export function DraftShowcase({
           <div className="vdna-letter-head">
             <FileText aria-hidden />
             {shown.subject && <b>{shown.subject}</b>}
-            <Badge tone="ai">{t("voice.insights.draftOnly")}</Badge>
+            <span className="t-caption">{t("voice.insights.draftOnly")}</span>
           </div>
           <p className="vdna-letter-body">{shown.body}</p>
           <p className="t-caption vdna-disclosure">

@@ -21,7 +21,7 @@ import (
 	"strings"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/mcp"
@@ -110,8 +110,8 @@ func (t previewImport) Handle(ctx context.Context, in json.RawMessage) (json.Raw
 		}
 	}
 
-	req := crmcontracts.CreateImportRunRequest{
-		Connector: crmcontracts.CreateImportRunRequestConnector(importConnectorCSV),
+	req := importapi.CreateImportRunRequest{
+		Connector: importapi.CreateImportRunRequestConnector(importConnectorCSV),
 		Object:    profile.Object,
 		SourceRef: profile.SourceRef,
 		Mapping:   &mapping,
@@ -198,7 +198,7 @@ const discardTimeout = 10 * time.Second
 // The proposal matches names only, and a tool caller has no blanks to fill.
 // A partial proposal could commit an import that writes nothing. A caller who
 // named one column chose the rest, and `unmapped` reports it.
-func proposalCoversTheFile(profile crmcontracts.ImportSourceProfile, mapping map[string]string) error {
+func proposalCoversTheFile(profile importapi.ImportSourceProfile, mapping map[string]string) error {
 	unplaced := unmappedColumns(profile, mapping)
 	if len(unplaced) == 0 {
 		return nil
@@ -235,7 +235,7 @@ func quoted(names []string) []string {
 
 // columnNames lists what the file actually contains, so a caller that guessed
 // a mapping can see the header it guessed against.
-func columnNames(p crmcontracts.ImportSourceProfile) []string {
+func columnNames(p importapi.ImportSourceProfile) []string {
 	out := make([]string, 0, len(p.Columns))
 	for _, c := range p.Columns {
 		out = append(out, c.Header)
@@ -249,7 +249,7 @@ func columnNames(p crmcontracts.ImportSourceProfile) []string {
 // product has no field for, and dropping them is the normal outcome. What is
 // not acceptable is dropping them SILENTLY — a caller who mistyped a field
 // name would otherwise see a clean report and a column quietly missing.
-func unmappedColumns(p crmcontracts.ImportSourceProfile, mapping map[string]string) []string {
+func unmappedColumns(p importapi.ImportSourceProfile, mapping map[string]string) []string {
 	var out []string
 	for _, c := range p.Columns {
 		if field, ok := mapping[c.Header]; !ok || field == "" {

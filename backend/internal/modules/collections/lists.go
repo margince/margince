@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -333,7 +333,7 @@ func (s *Store) CreateList(ctx context.Context, in CreateListInput) (listRow, er
 		if err != nil {
 			return err
 		}
-		return storekit.EmitEvent(ctx, tx, auditID, out.ID.UUID, crmcontracts.PublicEventListCreated{
+		return storekit.EmitEvent(ctx, tx, auditID, out.ID.UUID, eventsapi.PublicEventListCreated{
 			RecordType: out.EntityType, ListType: out.ListType, Sharing: out.Sharing,
 		})
 	})

@@ -12,19 +12,19 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 func TestStrengthBucketToWireCoversTheDomainVocabulary(t *testing.T) {
-	cases := map[string]crmcontracts.RelationshipStrengthBucket{
-		"weak":     crmcontracts.RelationshipStrengthBucketWeak,
-		"moderate": crmcontracts.RelationshipStrengthBucketModerate,
-		"strong":   crmcontracts.RelationshipStrengthBucketStrong,
-		"none":     crmcontracts.RelationshipStrengthBucketNone,
+	cases := map[string]commonapi.RelationshipStrengthBucket{
+		"weak":     commonapi.RelationshipStrengthBucketWeak,
+		"moderate": commonapi.RelationshipStrengthBucketModerate,
+		"strong":   commonapi.RelationshipStrengthBucketStrong,
+		"none":     commonapi.RelationshipStrengthBucketNone,
 		// A value the domain never emits must still land on a declared
 		// enum member — a wire value the contract does not declare is worse
 		// than a conservative one.
-		"something-new": crmcontracts.RelationshipStrengthBucketNone,
+		"something-new": commonapi.RelationshipStrengthBucketNone,
 	}
 	for domain, want := range cases {
 		if got := StrengthBucketToWire(domain); got != want {
@@ -45,7 +45,7 @@ func TestStrengthToWireDerivesDirectionFromTheTwoCounts(t *testing.T) {
 	if wire.Score != 71 {
 		t.Errorf("score = %d, want 71", wire.Score)
 	}
-	if wire.Bucket != crmcontracts.RelationshipStrengthBucketStrong {
+	if wire.Bucket != commonapi.RelationshipStrengthBucketStrong {
 		t.Errorf("bucket = %q, want strong", wire.Bucket)
 	}
 	// direction = 1 - |3-1|/(3+1) = 0.5
@@ -71,7 +71,7 @@ func TestStrengthToWireReportsNoDirectionWithoutInteractions(t *testing.T) {
 	if wire.Factors.Direction != 0 {
 		t.Errorf("factors.direction = %v with no interactions, want 0", wire.Factors.Direction)
 	}
-	if wire.Bucket != crmcontracts.RelationshipStrengthBucketNone {
+	if wire.Bucket != commonapi.RelationshipStrengthBucketNone {
 		t.Errorf("bucket = %q, want none", wire.Bucket)
 	}
 }

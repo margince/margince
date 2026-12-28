@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/settings/chatidentities.tsx backend/internal/modules/identity/chatidentity.go backend/internal/modules/capture/chatforward.go backend/internal/modules/capture/chatasker.go backend/internal/modules/capture/chatclarifyreply.go -->
+<!-- describes: frontend/src/features/settings/chatidentities.tsx backend/internal/modules/identity/chatidentity.go backend/internal/modules/capture/chatforward.go backend/internal/modules/capture/chatasker.go backend/internal/modules/capture/chatclarifyreply.go backend/internal/modules/capture/chatnotice.go backend/internal/modules/capture/chatasker_notice.go backend/internal/modules/capture/chatclarifycopy.go -->
 # Your chat accounts
 
 The code you enter here only tells Margince who forwarded a customer message to a company account. It does not connect your account to Margince or sync its chats. Confirm each of your own WhatsApp, Telegram and Zalo accounts before you forward customer messages to a company account. Forwarded messages are filed when Margince knows who the customer is. Messages whose writer Margince cannot name wait for your answer instead of creating a colleague contact.
@@ -10,7 +10,7 @@ To confirm your own chat account in Margince, open **Settings**, then **Account*
 2. Margince shows a short code. It works for 10 minutes. Choose **Copy code** to copy it.
 3. Send that code as a message from your own account to a company account on the same network.
 
-Margince files nothing for that message. While the code waits, the row says so and offers **Remove** to start again. Once the code arrives, the row reads **Confirmed for forwarding** with most of your account number hidden. Click **Remove** to take it off.
+Margince files nothing for that message. While the code waits, the row says so and offers **Remove** to start again. Once the code arrives, the company account tells you that it worked. The row reads **Confirmed for forwarding** with most of your account number hidden. Click **Remove** to take it off.
 
 An administrator sets up the company accounts you forward to (WhatsApp Business, Telegram Business and Zalo OA) under **Settings**, **Integrations**, **Messaging accounts**. The card links there for those who may open that page.
 
@@ -26,10 +26,11 @@ If your account is not confirmed, the message is filed as yours, and you appear 
 ### How does Margince ask who wrote a message?
 Margince asks in the same chat, from the same company account.
 1. You pass on one or more customer messages. Messages you pass on within 2 minutes of each other count as one set.
-2. Two minutes after the last one, the company account writes to you: "Who wrote this? Reply with their contact card or phone number." On Telegram and Zalo it asks for the contact card only. Those networks know a customer by account, not by phone number.
-3. Reply to that question with the customer's contact card or, on WhatsApp, with their phone number.
-4. Margince finds the customer's contact, or creates it, and files every message of the set on it.
-5. You are recorded as the one who passed them on.
+2. The company account answers the first one at once: "Got it. Forward any other messages from this customer now." It also says when the question comes.
+3. About 2 minutes after the last one, it asks, for example: "Who wrote the 3 messages you forwarded, starting "price for 20 seats?"?" It quotes the start of the first message. A photo or file shows as its kind, such as [photo].
+4. Reply to that question with the customer's contact card or, on WhatsApp, with their phone number. On Telegram and Zalo it asks for the contact card only. Those networks know a customer by account, not by phone number.
+5. Margince finds the customer's contact, or creates it, and files every message of the set on it. The account tells you, for example: "Filed 3 messages on Anna Weber."
+6. You are recorded as the one who passed them on.
 
 Send messages from one customer at a time. Wait for that question before sending another customer's messages.
 
@@ -37,13 +38,43 @@ The question, your reply and any copy of them that the network sends back are no
 
 If you have passed on several sets and answer without replying to a question, Margince files nothing. It sends you one message that lists the sets, each with the time and the start of its first message. Then reply to the question you mean. If only one set is waiting, your reply goes to that one.
 
-On WhatsApp and Telegram, a confirmed colleague's own messages are not customer messages. Replies to that colleague from the provider app are excluded on all three networks. Margince deletes the stored copy when it is no code, forward or answer. If a set is waiting for you to say who wrote it, Margince sends one short reminder to reply with the customer's contact card.
+On WhatsApp and Telegram, a confirmed colleague's own messages are not customer messages. Replies to that colleague from the provider app are excluded on all three networks. Margince deletes the stored copy when it is no code, forward or answer.
 
-If you file the messages by hand in Margince first, the set is closed. A later reply to its question is used up and changes nothing.
+If you file the messages by hand in Margince first, the set is closed. A later contact card or phone number for its question changes nothing, and the account tells you that the set was already filed.
+
+A message you forwarded offers no reply in Margince, because a reply there would reach you and not the customer. Write to the customer in their own chat.
 
 WhatsApp lets a company account write to you for 24 hours after you last wrote to it, and Zalo for 48 hours. After that Margince cannot ask, and the messages wait until they expire. A forward still held after 7 days is deleted, also while the installation is locked. If the network refuses the question for another reason, such as a limit, Margince tries again after a pause. It never sends the same question twice when it does not know whether the first one arrived.
 
-The question is in your language in Margince: English, German or Vietnamese.
+The question and every answer are in your language in Margince: English, German or Vietnamese.
+
+### What does the company account write back to me?
+Once your account is confirmed, the company account answers what you send it. The answer comes a short time later, in the same chat.
+
+| You send | You get |
+|---|---|
+| Your confirmation code | A note that you can forward customer messages now |
+| Customer messages whose writer the network does not name | One note for the set. It asks for the rest of that customer's messages now and says when the question comes |
+| A Telegram forward that names the customer | "Filed on" and the name of the contact |
+| A Telegram forward from a colleague | How to file a message |
+| A contact card or words of your own before the question comes | A note that says when the question comes. Reply to the question with the card |
+| A contact card or phone number that files the set | "Filed on" and the name of the contact, with the number of messages when there are several |
+| A second reply to the same question, or a reply after you filed the set by hand | A note that it was already filed, and how to change it |
+| Words of your own while no question waits | How to file a message |
+| Words that are no answer, or a colleague's card, while a question waits | "Nothing was filed", and what to reply with instead. It comes for each such reply, up to three times for a set |
+
+If the question comes before the note about a new set, you get the question only. Messages you send close together that need the same answer get it once.
+
+Some answers come at most three times each in an hour. They are how to file a message, the note that a set was already filed, and the list of sets.
+
+The account names a contact only if you may read that contact in Margince. If you may not, or the messages are not on one contact, it says they are filed and names nobody.
+
+To change where a message is filed, find it in **History**. Open **More actions** on it and choose **File under another record…**.
+
+On Zalo, words of your own count as a customer message, unless you reply to a message from the company account. You get the note about a new set, and then the question.
+
+An account that no member confirmed gets no answer. No answer comes after those 24 or 48 hours have passed.
+Also called: no reply from the company number, forwarded message was ignored.
 
 ### Can someone else confirm my account?
 No. One account belongs to one member. A member has one Zalo account, and it counts for one Zalo company account.

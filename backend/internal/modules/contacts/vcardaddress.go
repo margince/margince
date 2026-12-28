@@ -8,7 +8,7 @@ package contacts
 import (
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // The order a card's addresses are preferred in: the one it marks PREF, then
@@ -49,7 +49,7 @@ func vcardAddressRank(params []string) int {
 // postalAddressFromStructured reads ADR: pobox;ext;street;locality;region;code;country
 // into the address columns. The post-office box and the extended address go to
 // line 2, and so does a country no column can store, so no text is lost.
-func postalAddressFromStructured(params []string, raw string) crmcontracts.Address {
+func postalAddressFromStructured(params []string, raw string) commonapi.Address {
 	parts := splitVCardComponents(params, raw)
 	part := func(i int) *string {
 		if i < len(parts) && parts[i] != "" {
@@ -57,7 +57,7 @@ func postalAddressFromStructured(params []string, raw string) crmcontracts.Addre
 		}
 		return nil
 	}
-	out := crmcontracts.Address{Line1: part(2), City: part(3), Region: part(4), PostalCode: part(5)}
+	out := commonapi.Address{Line1: part(2), City: part(3), Region: part(4), PostalCode: part(5)}
 	var line2 []string
 	for _, i := range []int{0, 1} {
 		if p := part(i); p != nil {

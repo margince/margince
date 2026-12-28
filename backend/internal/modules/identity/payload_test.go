@@ -22,7 +22,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -55,7 +55,7 @@ func TestUserInvitedPayload(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	var decoded crmcontracts.PublicEventUserInvited
+	var decoded eventsapi.PublicEventUserInvited
 	if json.Unmarshal(raw, &decoded) != nil {
 		t.Fatalf("unexpected error: %v", json.Unmarshal(raw, &decoded))
 	}
@@ -91,7 +91,7 @@ func TestUserDeactivatedPayload_WithReason(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	var decoded crmcontracts.PublicEventUserDeactivated
+	var decoded eventsapi.PublicEventUserDeactivated
 	if json.Unmarshal(raw, &decoded) != nil {
 		t.Fatalf("unexpected error: %v", json.Unmarshal(raw, &decoded))
 	}
@@ -142,7 +142,7 @@ func TestUserReactivatedPayload(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	var decoded crmcontracts.PublicEventUserReactivated
+	var decoded eventsapi.PublicEventUserReactivated
 	if json.Unmarshal(raw, &decoded) != nil {
 		t.Fatalf("unexpected error: %v", json.Unmarshal(raw, &decoded))
 	}
@@ -181,7 +181,7 @@ func TestRoleChangedPayload_WithFromRole(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	var decoded crmcontracts.PublicEventRoleChanged
+	var decoded eventsapi.PublicEventRoleChanged
 	if json.Unmarshal(raw, &decoded) != nil {
 		t.Fatalf("unexpected error: %v", json.Unmarshal(raw, &decoded))
 	}
@@ -226,7 +226,7 @@ func TestPassportRevokedPayload(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	var decoded crmcontracts.PublicEventPassportRevoked
+	var decoded eventsapi.PublicEventPassportRevoked
 	if json.Unmarshal(raw, &decoded) != nil {
 		t.Fatalf("unexpected error: %v", json.Unmarshal(raw, &decoded))
 	}
@@ -272,7 +272,7 @@ func TestOnboardingStateChangedPayload(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	var decoded crmcontracts.PublicEventOnboardingStateChanged
+	var decoded eventsapi.PublicEventOnboardingStateChanged
 	if json.Unmarshal(raw, &decoded) != nil {
 		t.Fatalf("unexpected error: %v", json.Unmarshal(raw, &decoded))
 	}

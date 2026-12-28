@@ -9,7 +9,8 @@ import (
 	"errors"
 	"fmt"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -75,13 +76,13 @@ func (w postMeetingRecap) Match(ctx context.Context, ev workflow.Event) (bool, e
 func meetingRecapCandidate(ev workflow.Event) (bool, error) {
 	switch ev.Type {
 	case eventActivityCaptured:
-		var captured crmcontracts.PublicEventActivityCaptured
+		var captured eventsapi.PublicEventActivityCaptured
 		if err := json.Unmarshal(ev.Payload, &captured); err != nil {
 			return false, fmt.Errorf("automation: decoding meeting capture: %w", err)
 		}
-		return captured.Kind == string(crmcontracts.ActivityKindMeeting), nil
+		return captured.Kind == string(commonapi.ActivityKindMeeting), nil
 	case eventActivityUpdated:
-		var updated crmcontracts.PublicEventActivityUpdated
+		var updated eventsapi.PublicEventActivityUpdated
 		if err := json.Unmarshal(ev.Payload, &updated); err != nil {
 			return false, fmt.Errorf("automation: decoding meeting update: %w", err)
 		}

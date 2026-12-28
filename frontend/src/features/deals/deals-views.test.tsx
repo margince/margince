@@ -230,14 +230,16 @@ describe("a saved view over the deals board", () => {
     expect(viewTab(VIEW_NAME).getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("states the filter that narrowed the board as a pressed chip, and clears it there", async () => {
+  it("states the filter that narrowed the board as a pressed chip in the drawer, and clears it there", async () => {
     const dealUrls: string[] = [];
     const user = await pickOnTable(dealUrls);
     await showLayout(user, "Board");
 
-    // The pressed chip already says what narrowed the board, so no applied row
-    // says it a second time.
-    const chip = screen.getByRole("button", { name: STALLED_CHIP });
+    // The pressed chip in the Filters drawer already says what narrowed the
+    // board, so no applied row says it a second time.
+    await user.click(screen.getByRole("button", { name: /^Filters/ }));
+    const drawer = await screen.findByRole("dialog", { name: "Filters" });
+    const chip = within(drawer).getByRole("button", { name: STALLED_CHIP });
     expect(chip.getAttribute("aria-pressed")).toBe("true");
     expect(
       screen.queryByRole("group", { name: `${STALLED_CHIP}: ${STALLED_CHIP}` }),

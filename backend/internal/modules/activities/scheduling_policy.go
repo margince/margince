@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -35,7 +35,7 @@ func (s *Store) strictHours(ctx context.Context, host ids.UserID) (WorkingHours,
 
 // calendarBusy reads the host's calendars. exclude names the host's own event
 // on the booking calendar, which holds no time against its own move.
-func (s *Store) calendarBusy(ctx context.Context, host ids.UserID, p crmcontracts.SchedulingProfile, from, to time.Time, exclude string) ([]slot, error) {
+func (s *Store) calendarBusy(ctx context.Context, host ids.UserID, p activitiesapi.SchedulingProfile, from, to time.Time, exclude string) ([]slot, error) {
 	return s.providerBusy(ctx, host, p, from, to, func(calendar string, interval connector.CalendarInterval) bool {
 		return exclude != "" && calendar == p.CalendarId && interval.EventID == exclude
 	})
@@ -43,7 +43,7 @@ func (s *Store) calendarBusy(ctx context.Context, host ids.UserID, p crmcontract
 
 // providerBusy reads busy time from every calendar the settings name, padded
 // by their buffer. skip leaves out the one event a move must not count.
-func (s *Store) providerBusy(ctx context.Context, host ids.UserID, p crmcontracts.SchedulingProfile, from, to time.Time, skip func(calendar string, interval connector.CalendarInterval) bool) ([]slot, error) {
+func (s *Store) providerBusy(ctx context.Context, host ids.UserID, p activitiesapi.SchedulingProfile, from, to time.Time, skip func(calendar string, interval connector.CalendarInterval) bool) ([]slot, error) {
 	if s.calendar == nil {
 		return nil, apperrors.ErrPermissionDenied
 	}
@@ -81,7 +81,7 @@ func (s *Store) providerBusy(ctx context.Context, host ids.UserID, p crmcontract
 	return busy, nil
 }
 
-func (s *Store) reliableBusy(ctx context.Context, host ids.UserID, p crmcontracts.SchedulingProfile, from, to time.Time, exclude ids.UUID, event string) ([]slot, error) {
+func (s *Store) reliableBusy(ctx context.Context, host ids.UserID, p activitiesapi.SchedulingProfile, from, to time.Time, exclude ids.UUID, event string) ([]slot, error) {
 	busy, err := s.calendarBusy(ctx, host, p, from, to, event)
 	if err != nil {
 		return nil, err
@@ -90,7 +90,7 @@ func (s *Store) reliableBusy(ctx context.Context, host ids.UserID, p crmcontract
 }
 
 // withLocalBusy adds the local holds of host to busy, padded by the buffer of p.
-func (s *Store) withLocalBusy(ctx context.Context, host ids.UserID, p crmcontracts.SchedulingProfile, from, to time.Time, exclude ids.UUID, busy []slot) ([]slot, error) {
+func (s *Store) withLocalBusy(ctx context.Context, host ids.UserID, p activitiesapi.SchedulingProfile, from, to time.Time, exclude ids.UUID, busy []slot) ([]slot, error) {
 	buffer := time.Duration(p.BufferMinutes) * time.Minute
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		local, err := localMeetingSlots(ctx, tx, host, from.Add(-buffer), to.Add(buffer), exclude)
@@ -142,15 +142,15 @@ func mayReadLiveCalendar(ctx context.Context, host ids.UserID) error {
 // calendarReadable asks calendarBlocker, the one readiness decision, and words
 // the answer as a refusal. The host can connect a calendar, but only an
 // operator can add a missing calendar service.
-func (s *Store) calendarReadable(ctx context.Context, host ids.UserID, profile crmcontracts.SchedulingProfile) error {
+func (s *Store) calendarReadable(ctx context.Context, host ids.UserID, profile activitiesapi.SchedulingProfile) error {
 	blocker, err := s.calendarBlocker(ctx, host, profile)
 	if err != nil {
 		return err
 	}
 	switch {
-	case blocker == crmcontracts.SchedulingProfileBlockerNoCalendar:
+	case blocker == activitiesapi.SchedulingProfileBlockerNoCalendar:
 		return fmt.Errorf("%w: %w", errNoCalendarToRead, errCalendarNotConnected())
-	case blocker != crmcontracts.SchedulingProfileBlockerCalendarUnavailable:
+	case blocker != activitiesapi.SchedulingProfileBlockerCalendarUnavailable:
 		return nil
 	case s.calendar == nil:
 		return connector.NewCalendarUnavailable("", "no_service", nil)
@@ -184,7 +184,7 @@ func (s *Store) hostReliableAvailability(ctx context.Context, host ids.UserID, f
 
 // freeTime walks the window for the host and the team: each one's busy time
 // and working hours.
-func (s *Store) freeTime(ctx context.Context, host ids.UserID, profile crmcontracts.SchedulingProfile, from, to time.Time, duration time.Duration, team []teamCalendar) ([]slot, bool, error) {
+func (s *Store) freeTime(ctx context.Context, host ids.UserID, profile activitiesapi.SchedulingProfile, from, to time.Time, duration time.Duration, team []teamCalendar) ([]slot, bool, error) {
 	hours, err := s.strictHours(ctx, host)
 	if err != nil {
 		return nil, false, err
@@ -201,7 +201,7 @@ func (s *Store) freeTime(ctx context.Context, host ids.UserID, profile crmcontra
 	return free, truncated, nil
 }
 
-func (s *Store) bookingWindow(profile crmcontracts.SchedulingProfile, from, to time.Time) (time.Time, time.Time, error) {
+func (s *Store) bookingWindow(profile activitiesapi.SchedulingProfile, from, to time.Time) (time.Time, time.Time, error) {
 	now := s.now()
 	earliest := now.Add(time.Duration(profile.NoticeMinutes) * time.Minute)
 	latest := now.AddDate(0, 0, profile.HorizonDays)
@@ -245,7 +245,7 @@ func policySlots(from, to time.Time, duration time.Duration, busy []slot, hours 
 	return free, false
 }
 
-func (s *Store) validateInvitationTime(ctx context.Context, host ids.UserID, start, end time.Time) (crmcontracts.SchedulingProfile, error) {
+func (s *Store) validateInvitationTime(ctx context.Context, host ids.UserID, start, end time.Time) (activitiesapi.SchedulingProfile, error) {
 	profile, err := s.hostSchedulingProfile(ctx, host)
 	if err != nil {
 		return profile, err
@@ -267,7 +267,7 @@ func (s *Store) validateInvitationTime(ctx context.Context, host ids.UserID, sta
 	return profile, nil
 }
 
-func (s *Store) validatePolicyTime(ctx context.Context, host ids.UserID, profile crmcontracts.SchedulingProfile, start, end time.Time) error {
+func (s *Store) validatePolicyTime(ctx context.Context, host ids.UserID, profile activitiesapi.SchedulingProfile, start, end time.Time) error {
 	hours, err := s.strictHours(ctx, host)
 	if err != nil {
 		return err

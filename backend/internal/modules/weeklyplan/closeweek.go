@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -124,7 +124,7 @@ func (s *Store) CloseWeek(ctx context.Context, now time.Time) (Outcome, error) {
 		if err != nil {
 			return err
 		}
-		return storekit.EmitEvent(ctx, tx, auditID, owner, crmcontracts.PublicEventWeeklyPlanUpdated{
+		return storekit.EmitEvent(ctx, tx, auditID, owner, eventsapi.PublicEventWeeklyPlanUpdated{
 			PlanId: openapi_types.UUID(plan.ID), OwnerUserId: openapi_types.UUID(owner),
 			ChangedFields: []string{"status"},
 		})

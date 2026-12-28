@@ -24,7 +24,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/httpserver"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -236,7 +236,7 @@ func TestSessionsOverHTTPMarkCurrentRevokeAndNeverLeakIP(t *testing.T) {
 	if strings.Contains(listRec.Body.String(), `"ip"`) {
 		t.Errorf("session list leaked an ip field: %s", listRec.Body.String())
 	}
-	var list crmcontracts.MySessionList
+	var list identityapi.MySessionList
 	if err := json.Unmarshal(listRec.Body.Bytes(), &list); err != nil {
 		t.Fatalf("decode list: %v", err)
 	}

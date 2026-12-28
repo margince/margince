@@ -10,16 +10,16 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // ourReplyAt is the request's our_reply as the deal card's current-request
 // read sees it at asOf. The bool says whether the request is current.
-func ourReplyAt(t *testing.T, e *loadEnv, request ids.UUID, asOf time.Time) (*crmcontracts.RequestReply, bool) {
+func ourReplyAt(t *testing.T, e *loadEnv, request ids.UUID, asOf time.Time) (*commonapi.RequestReply, bool) {
 	t.Helper()
-	kind := string(crmcontracts.ActivityKindEmail)
+	kind := string(commonapi.ActivityKindEmail)
 	rows, _, err := readingAt(storeKnowing(e), asOf).ListActivities(asRepCompleting(t, e), ListActivitiesInput{
 		RequestCurrentAsOf: &asOf, Kind: &kind, ReadableOnly: true,
 	})
@@ -174,7 +174,7 @@ func TestCompletingTheNamedReminderSettlesTheRequest(t *testing.T) {
 
 // summaryAs is the request's email summary as reader reads it, the one
 // History draws its badge from.
-func summaryAs(reader context.Context, t *testing.T, e *loadEnv, request ids.UUID) crmcontracts.EmailSummary {
+func summaryAs(reader context.Context, t *testing.T, e *loadEnv, request ids.UUID) commonapi.EmailSummary {
 	t.Helper()
 	summaries, err := readingAtRequest(storeKnowing(e)).EmailSummariesByID(reader, []ids.UUID{request})
 	if err != nil {
@@ -194,12 +194,12 @@ func TestHistoryStopsSayingNeedsReplyOnceWeReplied(t *testing.T) {
 	e := setupLoad(t)
 	request := seedEmailRequest(t, e, "Badge after reply", "commitment", OwedVerdictAsksUs)
 	mintReminder(t, e, requestInstant.Add(time.Hour))
-	if move := summaryAs(e.as(), t, e, request).Move; move != crmcontracts.EmailSummaryMoveNeedsReply {
+	if move := summaryAs(e.as(), t, e, request).Move; move != commonapi.EmailSummaryMoveNeedsReply {
 		t.Fatalf("before our reply the badge reads %q", move)
 	}
 	replyTo(t, e, request, "On it.", requestInstant.Add(2*time.Hour))
 	summary := summaryAs(e.as(), t, e, request)
-	if summary.OurReply == nil || summary.Move != crmcontracts.EmailSummaryMoveNone {
+	if summary.OurReply == nil || summary.Move != commonapi.EmailSummaryMoveNone {
 		t.Fatalf("after our reply the badge reads %q (our reply %+v)", summary.Move, summary.OurReply)
 	}
 }
@@ -258,7 +258,7 @@ func TestAnUndeliveredReplyIsNotOurReply(t *testing.T) {
 				ids.NewV7(), reply, e.rep, ids.NewV7().String()+"@undelivered.test")
 
 			summary := summaryAs(e.as(), t, e, request)
-			if summary.OurReply != nil || summary.Move != crmcontracts.EmailSummaryMoveNeedsReply {
+			if summary.OurReply != nil || summary.Move != commonapi.EmailSummaryMoveNeedsReply {
 				t.Fatalf("an undelivered reply counts (badge %q, our reply %+v)", summary.Move, summary.OurReply)
 			}
 		})

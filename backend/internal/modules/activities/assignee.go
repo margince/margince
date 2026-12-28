@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -106,7 +106,7 @@ const fieldAssignee = "assignee_id"
 // unassigned, the product's own job for a colleague included: it names its
 // assignee, and none named means the work has no holder.
 func taskAssignee(ctx context.Context, in LogActivityInput) *ids.UserID {
-	if in.AssigneeID != nil || in.Kind != string(crmcontracts.ActivityKindTask) {
+	if in.AssigneeID != nil || in.Kind != string(commonapi.ActivityKindTask) {
 		return in.AssigneeID
 	}
 	actor, ok := principal.Actor(ctx)

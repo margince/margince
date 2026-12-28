@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { de } from "../src/i18n/de";
 import type { MessageKey } from "../src/i18n/en";
+import { contact360 } from "./mockapi/records";
 import { type MockApiOptions, mockApi } from "./seed";
 
 // The meeting brief a rep opens two minutes before a room.
@@ -141,8 +142,9 @@ test("AC-meeting-brief-1: a rep opens the brief and meets the ask before the det
   page,
 }) => {
   await openBrief(page);
+  // The brief is titled with the booked meeting the contact read names.
   await expect(
-    page.getByRole("heading", { name: copy("contact.meeting.title") }),
+    page.getByRole("heading", { name: contact360.next_meeting.subject }),
   ).toBeVisible();
 
   // The goal as the headline, then what the meeting is about, then the detail.
@@ -270,7 +272,7 @@ test.describe("on a phone", () => {
   }) => {
     await openBrief(page, { meetingBrief: "plan" });
     const drawer = await boxOf(page, DRAWER);
-    const objective = await boxOf(page, ".mb-headline");
+    const objective = await boxOf(page, '[data-testid="meeting-headline"]');
     const arc = await boxOf(page, ".mb-line");
     // The headline and the history line stay inside the 390px sheet.
     for (const box of [objective, arc]) {

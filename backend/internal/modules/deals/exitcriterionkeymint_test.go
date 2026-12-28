@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	pipelinesapi "github.com/margince/margince/backend/internal/contracts/pipelines"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -40,7 +40,7 @@ func TestAnOmittedKeyIsToldFromAnEmptyOne(t *testing.T) {
 		`{"key":"","label":"A","kind":"custom"}`:    false,
 		`{"key":"a_b","label":"A","kind":"custom"}`: false,
 	} {
-		var req crmcontracts.CreateStageExitCriterionRequest
+		var req pipelinesapi.CreateStageExitCriterionRequest
 		if err := json.Unmarshal([]byte(body), &req); err != nil {
 			t.Fatal(err)
 		}

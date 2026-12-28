@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
@@ -38,7 +38,12 @@ func (e *Eraser) eraseRequestReminders(ctx context.Context, tx pgx.Tx, source id
 		return err
 	}
 	for _, reminder := range reminders {
-		if err := e.eraseRequestReminder(ctx, tx, reminder, act); err != nil {
+		// Each locked copy has its own audit and may itself be a review source.
+		scope := ctx
+		if id, ok := ctx.Value(messagePurgeKey{}).(ids.UUID); ok && id == source {
+			scope = context.WithValue(ctx, messagePurgeKey{}, reminder)
+		}
+		if err := e.eraseRequestReminder(scope, tx, reminder, act); err != nil {
 			return err
 		}
 	}
@@ -52,8 +57,9 @@ func (e *Eraser) eraseRequestReminder(ctx context.Context, tx pgx.Tx, reminder i
 	if err := e.purgeContentDerivedFrom(ctx, tx, reminder, act); err != nil {
 		return err
 	}
-	auditID, err := storekit.AuditWithEvidence(ctx, tx, actionErase, "activity", reminder, nil, nil,
-		map[string]any{evidenceKeyReason: act.collateralReason, evidenceKeyCause: act.cause})
+	evidence := map[string]any{evidenceKeyReason: act.collateralReason, evidenceKeyCause: act.cause}
+	bindMessagePurge(ctx, evidence)
+	auditID, err := storekit.AuditWithEvidence(ctx, tx, actionErase, "activity", reminder, nil, nil, evidence)
 	if err != nil {
 		return err
 	}
@@ -61,5 +67,5 @@ func (e *Eraser) eraseRequestReminder(ctx context.Context, tx pgx.Tx, reminder i
 		return err
 	}
 	return storekit.EmitEventForEntity(ctx, tx, auditID, "activity", reminder,
-		retentionAppliedPayload(crmcontracts.RetentionAppliedErase, nil, &act.collateralReason))
+		retentionAppliedPayload(eventsapi.RetentionAppliedErase, nil, &act.collateralReason))
 }

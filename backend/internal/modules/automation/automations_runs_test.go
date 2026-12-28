@@ -15,7 +15,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	automationsapi "github.com/margince/margince/backend/internal/contracts/automations"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/ports/fieldcatalog"
 )
 
@@ -25,7 +26,7 @@ func TestRunOutcomeAndStatusMapsAreTotalInverses(t *testing.T) {
 			len(runStatusByOutcome), len(runOutcomeByStatus))
 	}
 	for outcome, status := range runStatusByOutcome {
-		if !crmcontracts.AutomationRunOutcome(outcome).Valid() {
+		if !automationsapi.AutomationRunOutcome(outcome).Valid() {
 			t.Errorf("outcome %q is not a contract AutomationRunOutcome member", outcome)
 		}
 		if back := runOutcomeByStatus[status]; back != outcome {
@@ -39,7 +40,7 @@ func TestRunOutcomeAndStatusMapsAreTotalInverses(t *testing.T) {
 			t.Errorf("workflow_run status %q has no wire outcome — a stored run would render an empty enum", status)
 			continue
 		}
-		if !crmcontracts.AutomationRunOutcome(outcome).Valid() {
+		if !automationsapi.AutomationRunOutcome(outcome).Valid() {
 			t.Errorf("status %q maps to %q, not a contract outcome", status, outcome)
 		}
 	}
@@ -117,7 +118,7 @@ func TestEveryCountedStatusIsALastRunOutcome(t *testing.T) {
 			continue
 		}
 		outcome := RunSummary{LastRunStatus: &status}.LastOutcome()
-		if !crmcontracts.AutomationLastRunOutcome(*outcome).Valid() {
+		if !commonapi.AutomationLastRunOutcome(*outcome).Valid() {
 			t.Errorf("status %q renders %q, not a contract last_run_outcome", status, *outcome)
 		}
 	}
@@ -136,7 +137,7 @@ func TestOnlyAListedRuleCarriesItsRunSummaryOnTheWire(t *testing.T) {
 	status := "requires_approval"
 	busy, err := WireAutomation(Automation{Key: stageChangeNotifyName, Runs: &RunSummary{LastRunAt: &ranAt, LastRunStatus: &status, RecentRuns: 4}})
 	if err != nil || busy.LastRunAt == nil || !busy.LastRunAt.Equal(ranAt) ||
-		busy.LastRunOutcome == nil || *busy.LastRunOutcome != crmcontracts.AutomationLastRunOutcomeQueuedForApproval ||
+		busy.LastRunOutcome == nil || *busy.LastRunOutcome != commonapi.AutomationLastRunOutcomeQueuedForApproval ||
 		busy.RunsLast30Days == nil || *busy.RunsLast30Days != 4 {
 		t.Fatalf("a listed rule wires %+v (%v), want its last run queued for approval and 4 runs", busy, err)
 	}

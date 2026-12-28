@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Panel } from "../../design-system/panel";
+import { WorkGroup } from "../../design-system/workrow";
 import { meFixture } from "../../testing/mefixture";
 import {
   installFetchStub,
@@ -20,9 +20,9 @@ export const DueCommitment: StoryObj = {
     installFetchStub({ "GET /me": () => jsonResponse(me) });
     return (
       <StoryProviders>
-        <Panel title="Today">
+        <WorkGroup heading="Now">
           <WorklistRow
-            density="compact"
+            key="commitment-1"
             owner=""
             onReview={() => {}}
             item={{
@@ -45,7 +45,7 @@ export const DueCommitment: StoryObj = {
               },
             }}
           />
-        </Panel>
+        </WorkGroup>
       </StoryProviders>
     );
   },

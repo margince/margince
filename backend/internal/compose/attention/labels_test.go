@@ -11,7 +11,7 @@ import (
 	"context"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -144,7 +144,7 @@ func TestEveryLanesSubjectsAreNamed(t *testing.T) {
 	if work.SourceRecord != source || work.Subject == nil || ids.UUID(work.Subject.Id) != contact {
 		t.Fatal("worklist lost the evidence or its counterparty")
 	}
-	for name, lane := range map[string]*[]crmcontracts.AttentionItem{
+	for name, lane := range map[string]*[]briefapi.AttentionItem{
 		"commitments": out.Commitments, "at_risk": out.AtRisk, "relationship_decay": out.RelationshipDecay,
 	} {
 		if lane == nil || len(*lane) == 0 {

@@ -18,7 +18,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/chattasks"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	attachmentsapi "github.com/margince/margince/backend/internal/contracts/attachments"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -46,17 +47,17 @@ func WithChatTasks(lane completer) Option {
 // File resolves the reading the user was shown, decides whose words the body
 // is, and files the chat.
 func (c *ChatCaptureFile) File(
-	ctx context.Context, attachmentID ids.UUID, req crmcontracts.FileChatCaptureRequest,
-) (crmcontracts.FiledChatCapture, error) {
+	ctx context.Context, attachmentID ids.UUID, req attachmentsapi.FileChatCaptureRequest,
+) (attachmentsapi.FiledChatCapture, error) {
 	readID := ids.UUID(req.ExtractionId)
 	if readID == (ids.UUID{}) {
-		return crmcontracts.FiledChatCapture{}, &activities.ChatCaptureError{
+		return attachmentsapi.FiledChatCapture{}, &activities.ChatCaptureError{
 			Field: extractionIDField, Code: refusalRequired, Message: "name the reading the chat was read by",
 		}
 	}
 	read, err := c.attachments.GetExtractionRead(ctx, attachmentID, readID)
 	if err != nil {
-		return crmcontracts.FiledChatCapture{}, err
+		return attachmentsapi.FiledChatCapture{}, err
 	}
 	body := ""
 	if req.Body != nil {
@@ -74,7 +75,7 @@ func (c *ChatCaptureFile) File(
 	}
 	filed, err := c.attachments.FileChatCapture(ctx, filing)
 	if err != nil {
-		return crmcontracts.FiledChatCapture{}, err
+		return attachmentsapi.FiledChatCapture{}, err
 	}
 	// A repeated confirm is read never again; a failed reading changes no task.
 	if !filed.Refiled {
@@ -82,7 +83,7 @@ func (c *ChatCaptureFile) File(
 			slog.WarnContext(ctx, "chat task reading changed no task", "activity_id", filed.ActivityID, "error", err)
 		}
 	}
-	return crmcontracts.FiledChatCapture{ActivityId: openapi_types.UUID(filed.ActivityID)}, nil
+	return attachmentsapi.FiledChatCapture{ActivityId: openapi_types.UUID(filed.ActivityID)}, nil
 }
 
 // bodyIsTheReading reports whether the body is the text the reading grounded,
@@ -115,8 +116,8 @@ type chatCaptureHandlers struct {
 	file *ChatCaptureFile
 }
 
-func (h chatCaptureHandlers) FileChatCapture(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.FileChatCaptureRequest
+func (h chatCaptureHandlers) FileChatCapture(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req attachmentsapi.FileChatCaptureRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}

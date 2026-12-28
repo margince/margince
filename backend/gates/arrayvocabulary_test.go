@@ -91,7 +91,7 @@ var arrayVocabularySources = map[string]func(t *testing.T) []string{
 	"oauth_grant.work_areas":              workAreaKeys,
 	"oauth_authorization_code.work_areas": workAreaKeys,
 	"oauth_authorization_code.scopes":     authorizationCodeScopes,
-	"custom_field.activity_kinds":         typedSet("internal/contracts.ActivityKind"),
+	"custom_field.activity_kinds":         typedContractSet("ActivityKind"),
 	"deal.manager_request_reasons":        func(*testing.T) []string { return asSet(deals.ManagerRequestReasons) },
 }
 
@@ -111,6 +111,14 @@ func workAreaKeys(*testing.T) []string {
 		keys = append(keys, area.Key)
 	}
 	return asSet(keys)
+}
+
+// typedContractSet answers the values of one generated contract string type.
+func typedContractSet(typeName string) func(t *testing.T) []string {
+	return func(t *testing.T) []string {
+		t.Helper()
+		return typedSet(goTypeKey(contractDir, typeName))(t)
+	}
 }
 
 // typedSet answers the values of one Go string type, read by the vocabulary census.

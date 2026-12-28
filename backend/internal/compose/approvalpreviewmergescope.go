@@ -9,23 +9,23 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func mergeIdentityDetail(field, label string, id ids.UUID) crmcontracts.ApprovalPreviewDetail {
+func mergeIdentityDetail(field, label string, id ids.UUID) commonapi.ApprovalPreviewDetail {
 	detail := previewDetail(field, label)
 	detail.Value.EntityId = new(openapi_types.UUID(id))
 	return detail
 }
 
-func mergeBooleanDetail(field string, value bool) crmcontracts.ApprovalPreviewDetail {
-	return crmcontracts.ApprovalPreviewDetail{Field: field, Value: crmcontracts.ApprovalPreviewValue{Kind: previewValueBoolean, Text: strconv.FormatBool(value)}}
+func mergeBooleanDetail(field string, value bool) commonapi.ApprovalPreviewDetail {
+	return commonapi.ApprovalPreviewDetail{Field: field, Value: commonapi.ApprovalPreviewValue{Kind: previewValueBoolean, Text: strconv.FormatBool(value)}}
 }
 
-func (r approvalPreviewReader) mergeLinkDetails(ctx context.Context, scope contacts.MergeSurvivorship) ([]crmcontracts.ApprovalPreviewDetail, error) {
-	details := []crmcontracts.ApprovalPreviewDetail{}
+func (r approvalPreviewReader) mergeLinkDetails(ctx context.Context, scope contacts.MergeSurvivorship) ([]commonapi.ApprovalPreviewDetail, error) {
+	details := []commonapi.ApprovalPreviewDetail{}
 	for _, link := range scope.Links {
 		value, err := r.referenceValue(ctx, link.Kind+"_id", link.ID.String())
 		if err != nil {
@@ -35,7 +35,7 @@ func (r approvalPreviewReader) mergeLinkDetails(ctx context.Context, scope conta
 		if link.Collapsed {
 			field = "merge_collapse_link"
 		}
-		details = append(details, crmcontracts.ApprovalPreviewDetail{Field: field, Value: value})
+		details = append(details, commonapi.ApprovalPreviewDetail{Field: field, Value: value})
 		if link.Note != nil {
 			details = append(details, previewDetail("merge_link_note", *link.Note))
 		}
@@ -58,14 +58,14 @@ func (r approvalPreviewReader) mergeLinkDetails(ctx context.Context, scope conta
 	return details, nil
 }
 
-func (r approvalPreviewReader) mergeConversationDetails(ctx context.Context, scope contacts.MergeSurvivorship) ([]crmcontracts.ApprovalPreviewDetail, error) {
-	details := []crmcontracts.ApprovalPreviewDetail{}
+func (r approvalPreviewReader) mergeConversationDetails(ctx context.Context, scope contacts.MergeSurvivorship) ([]commonapi.ApprovalPreviewDetail, error) {
+	details := []commonapi.ApprovalPreviewDetail{}
 	for _, claim := range scope.Claims {
 		source, err := r.referenceValue(ctx, "activity_id", claim.SourceActivityId.String())
 		if err != nil {
 			return nil, err
 		}
-		details = append(details, mergeIdentityDetail("merge_claim", claim.Body, ids.UUID(claim.Id)), crmcontracts.ApprovalPreviewDetail{Field: "merge_claim_source", Value: source}, previewDetail("merge_claim_quote", claim.SourceQuote))
+		details = append(details, mergeIdentityDetail("merge_claim", claim.Body, ids.UUID(claim.Id)), commonapi.ApprovalPreviewDetail{Field: "merge_claim_source", Value: source}, previewDetail("merge_claim_quote", claim.SourceQuote))
 	}
 	for _, commitment := range scope.Commitments {
 		details = append(details, mergeIdentityDetail("merge_commitment", commitment.Label, ids.UUID(commitment.Id)))
@@ -86,7 +86,7 @@ func (r approvalPreviewReader) mergeConversationDetails(ctx context.Context, sco
 			if err != nil {
 				return nil, err
 			}
-			details = append(details, crmcontracts.ApprovalPreviewDetail{Field: actor.field, Value: value})
+			details = append(details, commonapi.ApprovalPreviewDetail{Field: actor.field, Value: value})
 		}
 	}
 	return details, nil

@@ -20,7 +20,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -268,7 +268,7 @@ func TestMergeCompany_theAddressFills(t *testing.T) {
 	line1, city, country := "Hauptstrasse 1", "Berlin", "DE"
 	source, err := e.Contacts.CreateCompany(admin, contacts.CreateCompanyInput{
 		DisplayName: "Addressed Source", Source: "manual",
-		Address: &crmcontracts.Address{Line1: &line1, City: &city, Country: &country},
+		Address: &commonapi.Address{Line1: &line1, City: &city, Country: &country},
 	})
 	if err != nil {
 		t.Fatalf("create source: %v", err)

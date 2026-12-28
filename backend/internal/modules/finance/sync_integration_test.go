@@ -24,7 +24,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -191,7 +192,7 @@ func euroOnlyRates() Rates {
 // last_success_at with now, and pinning one side would pass for the wrong reason.
 func (e *financeEnv) summaryAtEpoch(
 	t *testing.T, companyID ids.CompanyID,
-) crmcontracts.CompanyFinanceSummary {
+) companiesapi.CompanyFinanceSummary {
 	t.Helper()
 	at := NewStore(e.store.db, e.store.rates).WithSources(e.store.sources).
 		SetClock(func() time.Time { return ledgerEpoch })
@@ -303,7 +304,7 @@ func TestAfterASyncTheCardHasFiguresToShow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if before.State != crmcontracts.FinanceSummaryStateSyncing {
+	if before.State != commonapi.FinanceSummaryStateSyncing {
 		t.Fatalf("state before the first sync = %q, want syncing", before.State)
 	}
 	if before.NetInvoiced != nil || before.OpenBalance != nil {
@@ -317,7 +318,7 @@ func TestAfterASyncTheCardHasFiguresToShow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if after.State != crmcontracts.FinanceSummaryStateConnected {
+	if after.State != commonapi.FinanceSummaryStateConnected {
 		t.Fatalf("state after the sync = %q, want connected", after.State)
 	}
 
@@ -473,7 +474,7 @@ func TestCrossingADueDateDoesNotRewriteTheLedger(t *testing.T) {
 			continue
 		}
 		owed++
-		if inv.Status != crmcontracts.FinanceInvoiceStatus(statusOverdue) {
+		if inv.Status != companiesapi.FinanceInvoiceStatus(statusOverdue) {
 			t.Errorf("invoice %v owes %d a year past its date and reads %q, want overdue",
 				inv.Id, inv.OpenMinor, inv.Status)
 		}

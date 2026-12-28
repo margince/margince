@@ -19,7 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -154,12 +154,12 @@ func TestListConnectorContainersOverHTTP(t *testing.T) {
 		rec := httptest.NewRecorder()
 		req := httptest.NewRequest(http.MethodGet, "/v1/connectors/imap/containers", nil)
 		h.ListConnectorContainers(rec,
-			req.WithContext(e.As(e.Rep1, nil, integration.AccountRepPerms)), "imap", crmcontracts.ListConnectorContainersParams{})
+			req.WithContext(e.As(e.Rep1, nil, integration.AccountRepPerms)), "imap", connectorsapi.ListConnectorContainersParams{})
 
 		if rec.Code != http.StatusOK {
 			t.Fatalf("status = %d, want 200; body %s", rec.Code, rec.Body)
 		}
-		var got crmcontracts.ConnectorContainers
+		var got connectorsapi.ConnectorContainers
 		if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
 			t.Fatalf("body is not the contract's shape: %v", err)
 		}
@@ -172,7 +172,7 @@ func TestListConnectorContainersOverHTTP(t *testing.T) {
 		rec := httptest.NewRecorder()
 		req := httptest.NewRequest(http.MethodGet, "/v1/connectors/imap/containers", nil)
 		h.ListConnectorContainers(rec,
-			req.WithContext(e.As(e.Rep2, nil, integration.AccountRepPerms)), "imap", crmcontracts.ListConnectorContainersParams{})
+			req.WithContext(e.As(e.Rep2, nil, integration.AccountRepPerms)), "imap", connectorsapi.ListConnectorContainersParams{})
 
 		if rec.Code != http.StatusNotFound {
 			t.Fatalf("status = %d, want 404 rather than a refusal that confirms the connection exists", rec.Code)

@@ -3,7 +3,11 @@
 
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
-import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
+import {
+  type HomeDealRow,
+  type HomeDeals,
+  visibleLeads,
+} from "../../lib/homedeals";
 import { useAddressWriters, useUrlParams } from "../../lib/urlstate";
 import {
   QUEUE_ITEM_PARAM,
@@ -11,13 +15,19 @@ import {
 } from "../../lib/worklistrouting";
 import type { ListView } from "./home.drawerread";
 import { useLoggedOutcomes } from "./home.outcomelog";
+import { liveEntry } from "./home.pinned";
 import { usePinnedPanel } from "./home.pinnedpanel";
-import { isDecision, type QueueEntry } from "./home.queue";
+import {
+  isDecision,
+  isSeparateDealTask,
+  namesEntry,
+  type QueueEntry,
+} from "./home.queue";
 
 export const TASK_KEY = "task:";
 
 const holds = (rows: readonly QueueEntry[], key: string | null) =>
-  key !== null && rows.some((entry) => entry.key === key);
+  key !== null && rows.some((entry) => namesEntry(entry, key));
 
 // The row each tab last showed. Kept with the query client that read the rows,
 // so it lasts as long as the page load and a new session starts with none.
@@ -91,9 +101,12 @@ function firstState(
 
 /** The tab that lists an entry the open tab does not: its kind's own list, else Today. */
 function listOf(entry: QueueEntry): ListView {
+  if (isSeparateDealTask(entry)) return "today";
   if (entry.kind === "lead") return "leads";
   if (entry.kind === "deal") {
-    return entry.deal.state === "waiting" ? "waiting" : "deals";
+    return entry.reviewAction !== "check" && entry.deal.state === "waiting"
+      ? "waiting"
+      : "deals";
   }
   return isDecision(entry) ? "decisions" : "today";
 }
@@ -114,7 +127,7 @@ function useAskedTab(
   const listed = holds(shown, viewKey);
   const elsewhere = listed
     ? undefined
-    : known.find((entry) => entry.key === viewKey);
+    : known.find((entry) => namesEntry(entry, viewKey));
   const target = elsewhere ? listOf(elsewhere) : undefined;
   useEffect(() => {
     if (target && target !== view) {
@@ -200,7 +213,7 @@ function useSelection(
 ) {
   const settled = useLoggedOutcomes();
   const [place, setPlace] = useState(0);
-  const found = shown.findIndex((entry) => entry.key === picked);
+  const found = shown.findIndex((entry) => namesEntry(entry, picked));
   if (found >= 0 && found !== place) setPlace(found);
   const mine = settled.some(
     (entry) => `${entry.item_kind}:${entry.item_id}` === picked,
@@ -222,6 +235,26 @@ function useSelection(
 
 // The displayed item can be outside the active list or held open for a call or draft.
 
+function useReadablePanel(
+  asked: string | null,
+  view: ListView,
+  data: HomeDeals | undefined,
+) {
+  const current = usePinnedPanel(asked, view);
+  const lost =
+    !!current.pinned &&
+    !!data &&
+    !liveEntry(data, current.pinned.key) &&
+    !visibleLeads(data).some(
+      (lead) => current.pinned?.key === `lead:${lead.id}`,
+    );
+  const { leave } = current;
+  useEffect(() => {
+    if (lost) leave();
+  }, [lost, leave]);
+  return lost ? { ...current, pinned: null, mail: undefined } : current;
+}
+
 export function useDrawerPlace(
   view: ListView,
   shown: readonly QueueEntry[],
@@ -230,7 +263,7 @@ export function useDrawerPlace(
 ) {
   const request = useRequestedRow(view, shown, known, data);
   const { setPicked, setViewKey, setStep } = request;
-  const panel = usePinnedPanel(request.asked, view);
+  const panel = useReadablePanel(request.asked, view, data);
   // A task, or a deal outside the lists, is shown as a view, not as a row.
   const show = (key: string) => {
     const listed = holds(shown, key);
@@ -271,7 +304,11 @@ export function useDrawerPlace(
     selected,
     beside: choice.beside,
     left: choice.left,
-    lastShown,
+    lastShown:
+      lastShown &&
+      (holds(known, lastShown.key) || liveEntry(data, lastShown.key))
+        ? lastShown
+        : undefined,
   };
 }
 

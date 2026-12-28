@@ -7,7 +7,7 @@ import (
 	"regexp"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	listsapi "github.com/margince/margince/backend/internal/contracts/lists"
 )
 
 // The history statement spells each change in SQL, where the contract's enum
@@ -18,7 +18,7 @@ func TestEveryChangeARevisionNamesIsOneTheContractKnows(t *testing.T) {
 		t.Fatal("revisionChangesSQL names no change; the pattern no longer reads it")
 	}
 	for _, word := range words {
-		if !crmcontracts.ListHistoryEntryChanges(word[1]).Valid() {
+		if !listsapi.ListHistoryEntryChanges(word[1]).Valid() {
 			t.Errorf("revisionChangesSQL names %q, which ListHistoryEntry.changes does not list", word[1])
 		}
 	}

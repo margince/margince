@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation } from "@tanstack/react-query";
-import { Settings } from "lucide-react";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { AiPending } from "../design-system/aipending";
 import { AiReveal } from "../design-system/aireveal";
@@ -10,6 +9,7 @@ import { EmptyState } from "../design-system/atoms";
 import { Button } from "../design-system/button";
 import { Callout } from "../design-system/callout";
 import { Eyebrow } from "../design-system/eyebrow";
+import { Settings } from "../design-system/icons";
 import { useVisibleSettingsPages } from "../features/settings/settingsnav";
 import {
   type Answer,

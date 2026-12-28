@@ -9,7 +9,6 @@ import { type Locale, LocaleProvider } from "../../i18n";
 import { ViewerZoneProvider } from "../../lib/viewerzone";
 import { carryCard } from "../../testing/boardcarry";
 import { meFixture } from "../../testing/mefixture";
-import { RecordShell } from "../../testing/recordshell.testkit";
 
 export function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -32,7 +31,7 @@ export const render = (
           machine the suite runs on. */}
         <ViewerZoneProvider zone={UTC_ZONE}>
           <ToastProvider>
-            <RecordShell>{ui}</RecordShell>
+            {ui}
             <ToastRegion />
           </ToastProvider>
         </ViewerZoneProvider>

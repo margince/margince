@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/capturehealth"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/continuity"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -42,7 +42,7 @@ func SeedSystemHealthFixture(ctx context.Context, pool *pgxpool.Pool, owner ids.
 		_, err := sink.Upsert(principal.WithCorrelationID(connectorCtx, ids.NewV7()), connector.NormalizedRecord{
 			EntityType: datasource.EntityActivity, NaturalKey: connector.NaturalKey{SourceSystem: connector.EmailSourceSystem, SourceID: source},
 			Counterparty: connector.Counterparty{Email: sender, DisplayName: "Synthetic Sender", Domain: fmt.Sprintf("health-%d.test", i), Direction: connector.DirectionInbound},
-			Fields:       capture.ActivityFields{Kind: string(crmcontracts.ActivityKindEmail), Subject: "Synthetic health evidence", Body: "Synthetic capture fixture", Direction: connector.DirectionInbound, OccurredAt: now.UTC()},
+			Fields:       capture.ActivityFields{Kind: string(commonapi.ActivityKindEmail), Subject: "Synthetic health evidence", Body: "Synthetic capture fixture", Direction: connector.DirectionInbound, OccurredAt: now.UTC()},
 			ThreadKey:    source, Addresses: []string{sender, ownerEmail}, Source: provider + ":" + source, CapturedBy: actorID,
 		})
 		if err != nil {

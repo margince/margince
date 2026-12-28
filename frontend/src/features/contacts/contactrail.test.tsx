@@ -383,7 +383,7 @@ describe("adding a company", () => {
 
   async function openAndPickEmployer(user: ReturnType<typeof driver>) {
     await user.click(screen.getByRole("button", { name: "Add company" }));
-    await user.type(screen.getByRole("searchbox"), "emp");
+    await user.type(screen.getByRole("combobox", { name: /^Employer/ }), "emp");
     await user.click(await screen.findByText("Employer GmbH"));
   }
 
@@ -444,7 +444,7 @@ describe("adding a company", () => {
     // modal deciding the field only on interaction cannot honour.
     expect(primaryEmployerTicked()).toBe(true);
 
-    await user.type(screen.getByRole("searchbox"), "emp");
+    await user.type(screen.getByRole("combobox", { name: /^Employer/ }), "emp");
     await user.click(await screen.findByText("Employer GmbH"));
     await user.click(screen.getByRole("button", { name: "Create" }));
 

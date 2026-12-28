@@ -19,7 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/company360"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -60,7 +60,7 @@ func (o *owedEnv) shareMailbox(t *testing.T, seat ids.UUID) {
 
 // whoseMove reads the account as the reader sees it: the strip's state, whether
 // the no-reply advice fired, and the one contact's engagement.
-func (o *owedEnv) whoseMove(t *testing.T, company ids.CompanyID) (string, bool, crmcontracts.ContactEngagement) {
+func (o *owedEnv) whoseMove(t *testing.T, company ids.CompanyID) (string, bool, companiesapi.ContactEngagement) {
 	t.Helper()
 	service := company360.NewService(o.e.Pool, o.e.Contacts, o.e.Deals, o.e.Projects,
 		approvals.NewService(InstallationDB(o.e.Pool)), func() time.Time { return o.now })
@@ -74,7 +74,7 @@ func (o *owedEnv) whoseMove(t *testing.T, company ids.CompanyID) (string, bool, 
 	advised := false
 	if page.Suggestions != nil {
 		for _, s := range *page.Suggestions {
-			advised = advised || s.Kind == crmcontracts.Company360SuggestionKindNoReply
+			advised = advised || s.Kind == companiesapi.Company360SuggestionKindNoReply
 		}
 	}
 	list, err := service.ContactPage(o.reader(), company, company360.ContactListQuery{})
@@ -114,12 +114,12 @@ func TestCompany360ReadsWhoseMoveByTheBadgesRules(t *testing.T) {
 		advised bool
 		// engagement is the contact's state. Empty asks only that the mail moved
 		// it to neither waiting nor answered.
-		engagement crmcontracts.ContactEngagement
+		engagement companiesapi.ContactEngagement
 	}{
 		{"a colleague's mail", colleagues, "active", false, ""},
-		{"an unchecked old invitation", unchecked, "active", false, crmcontracts.ContactEngagementUntried},
-		{"the reader's plain mail", ours, "waiting_on_them", true, crmcontracts.ContactEngagementNoReply},
-		{"their plain request", theirs, "waiting_on_us", false, crmcontracts.ContactEngagementWaiting},
+		{"an unchecked old invitation", unchecked, "active", false, companiesapi.ContactEngagementUntried},
+		{"the reader's plain mail", ours, "waiting_on_them", true, companiesapi.ContactEngagementNoReply},
+		{"their plain request", theirs, "waiting_on_us", false, companiesapi.ContactEngagementWaiting},
 	} {
 		state, advised, engagement := o.whoseMove(t, c.company)
 		if state != c.state {
@@ -129,8 +129,8 @@ func TestCompany360ReadsWhoseMoveByTheBadgesRules(t *testing.T) {
 			t.Errorf("%s: no-reply advice fired = %v, want %v", c.name, advised, c.advised)
 		}
 		switch {
-		case c.engagement == "" && (engagement == crmcontracts.ContactEngagementWaiting ||
-			engagement == crmcontracts.ContactEngagementAnswered):
+		case c.engagement == "" && (engagement == companiesapi.ContactEngagementWaiting ||
+			engagement == companiesapi.ContactEngagementAnswered):
 			t.Errorf("%s: the contact reads %q, want neither waiting nor answered", c.name, engagement)
 		case c.engagement != "" && engagement != c.engagement:
 			t.Errorf("%s: the contact reads %q, want %q", c.name, engagement, c.engagement)
@@ -163,7 +163,7 @@ func TestCompany360DoesNotReadTheMoveOfAMailTheReaderMayNotRead(t *testing.T) {
 	if state != "never_contacted" || advised {
 		t.Errorf("the strip reads %q with advice %v, want never_contacted and no advice", state, advised)
 	}
-	if engagement != crmcontracts.ContactEngagementUntried {
+	if engagement != companiesapi.ContactEngagementUntried {
 		t.Errorf("the contact reads %q, want untried: the reader's strength holds none of the private mail", engagement)
 	}
 }

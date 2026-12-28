@@ -101,7 +101,7 @@ export function MeetingRow({
         )}
         {onPrepare && (
           <Button
-            variant="ai"
+            variant="aiQuiet"
             className="rail-schedule-prep"
             onClick={() => onPrepare(item.id)}
           >

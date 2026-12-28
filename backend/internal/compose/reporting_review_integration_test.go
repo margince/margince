@@ -10,7 +10,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -26,8 +27,8 @@ func TestReportingCompanyUsesCurrentOwnersForLegacyAndDepartedBookings(t *testin
 		t.Fatal(err)
 	}
 	selection := f.selection()
-	selection.Metrics = []crmcontracts.ReportingMetricID{"bookings_won"}
-	selection.Blocks = []crmcontracts.ReportingBlockKind{"owner_attainment"}
+	selection.Metrics = []commonapi.ReportingMetricID{"bookings_won"}
+	selection.Blocks = []commonapi.ReportingBlockKind{"owner_attainment"}
 	result, err := f.service.Evaluate(f.human, selection)
 	if err != nil {
 		t.Fatal(err)
@@ -57,9 +58,9 @@ func TestReportingNarrowEditionStripsRosterAndTargetsWithoutHiddenFacts(t *testi
 	f := reportingBusiness(t)
 	f.at = time.Date(2026, 12, 3, 12, 0, 0, 0, time.UTC)
 	selection := f.selection()
-	selection.Metrics = []crmcontracts.ReportingMetricID{"bookings_won"}
-	selection.Blocks = []crmcontracts.ReportingBlockKind{"owner_attainment"}
-	report, err := f.service.CreateReport(f.human, crmcontracts.ReportingReportInput{Name: "Empty monthly review", Audience: "workspace", Selection: selection})
+	selection.Metrics = []commonapi.ReportingMetricID{"bookings_won"}
+	selection.Blocks = []commonapi.ReportingBlockKind{"owner_attainment"}
+	report, err := f.service.CreateReport(f.human, reportsapi.ReportingReportInput{Name: "Empty monthly review", Audience: "workspace", Selection: selection})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -102,7 +103,7 @@ func TestReportingNarrowEditionStripsRosterAndTargetsWithoutHiddenFacts(t *testi
 func TestReportingLatestRevisionFreezeReplayKeepsItsOriginalRevision(t *testing.T) {
 	t.Parallel()
 	f := reportingBusiness(t)
-	input := crmcontracts.ReportingReportInput{Name: "Original", Audience: "private", Selection: f.selection()}
+	input := reportsapi.ReportingReportInput{Name: "Original", Audience: "private", Selection: f.selection()}
 	report, err := f.service.CreateReport(f.human, input)
 	if err != nil {
 		t.Fatal(err)

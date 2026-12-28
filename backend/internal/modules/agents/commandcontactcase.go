@@ -12,7 +12,7 @@ import (
 	"errors"
 	"fmt"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 	"github.com/margince/margince/backend/internal/shared/ports/baselanguage"
@@ -22,8 +22,8 @@ import (
 // ContactCaseMerger is the contacts module's case decision, the engine the
 // review screen posts to.
 type ContactCaseMerger interface {
-	PreviewContactCaseMerge(ctx context.Context, cmd ContactCaseCommand) (crmcontracts.ContactCaseOutcome, error)
-	MergeContactCase(ctx context.Context, cmd ContactCaseCommand) (crmcontracts.ContactCaseOutcome, error)
+	PreviewContactCaseMerge(ctx context.Context, cmd ContactCaseCommand) (contactsapi.ContactCaseOutcome, error)
+	MergeContactCase(ctx context.Context, cmd ContactCaseCommand) (contactsapi.ContactCaseOutcome, error)
 }
 
 // WithContactCaseMerger binds the case decision merge_records reaches.

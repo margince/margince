@@ -9,7 +9,7 @@ import (
 	"errors"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -81,7 +81,7 @@ func TestARescheduledPastInvitationBooksTheSameMeetingAtItsNewTime(t *testing.T)
 		t.Fatalf("rescheduled outcome = %+v", saved)
 	}
 	start, end := monday(15), monday(16)
-	if _, err := f.store.ChangeInvitation(f.ctx, ids.UUID(meeting.Id), crmcontracts.MeetingInvitationChange{Action: "reschedule", Version: meeting.Version, Start: &start, End: &end}); err != nil {
+	if _, err := f.store.ChangeInvitation(f.ctx, ids.UUID(meeting.Id), commonapi.MeetingInvitationChange{Action: "reschedule", Version: meeting.Version, Start: &start, End: &end}); err != nil {
 		t.Fatal(err)
 	}
 	if err := f.store.DeliverInvitations(f.ctx); err != nil {

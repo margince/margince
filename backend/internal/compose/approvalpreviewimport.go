@@ -7,14 +7,14 @@ import (
 	"context"
 	"errors"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func (r approvalPreviewReader) importPreview(ctx context.Context, approval crmcontracts.Approval, out *crmcontracts.ApprovalPreview) (*crmcontracts.ApprovalPreview, error) {
+func (r approvalPreviewReader) importPreview(ctx context.Context, approval commonapi.Approval, out *commonapi.ApprovalPreview) (*commonapi.ApprovalPreview, error) {
 	out.Version = 2
 	if approval.TargetEntityId == nil || approval.TargetEntityType == nil || *approval.TargetEntityType != string(recordTypeImportRun) {
 		return out, nil
@@ -28,7 +28,7 @@ func (r approvalPreviewReader) importPreview(ctx context.Context, approval crmco
 	}
 	out.State = previewIncompleteState
 	if !completeImportReview(run) {
-		out.Conflicts = &[]crmcontracts.ApprovalPreviewConflict{{Kind: "import_scope_unavailable", BlocksApproval: true, Summary: "The complete row plan is unavailable. Review this import in Data import, split larger files or resolve overlapping rows, and run a new test before requesting approval."}}
+		out.Conflicts = &[]commonapi.ApprovalPreviewConflict{{Kind: "import_scope_unavailable", BlocksApproval: true, Summary: "The complete row plan is unavailable. Review this import in Data import, split larger files or resolve overlapping rows, and run a new test before requesting approval."}}
 		return out, nil
 	}
 	if run.Report.ReviewPlan.Version != 1 || len(run.Report.ReviewPlan.Rows) > migration.ReviewRowLimit {
@@ -61,7 +61,7 @@ func (r approvalPreviewReader) importPreview(ctx context.Context, approval crmco
 	return out, nil
 }
 
-func importApprovalRequest(approval crmcontracts.Approval, run migration.Run) error {
+func importApprovalRequest(approval commonapi.Approval, run migration.Run) error {
 	request, err := commercialRequest[struct {
 		RunID   ids.UUID `json:"run_id"`
 		Version *int     `json:"version"`

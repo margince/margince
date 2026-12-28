@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/commitmentparty"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/signals"
 	"github.com/margince/margince/backend/internal/platform/mailidentity"
@@ -44,7 +44,7 @@ func validateReadinessEvidence(event extractedEvent, thread settledThread) strin
 	if !found {
 		return "a readiness event cites a message outside the conversation"
 	}
-	if message.Direction != string(crmcontracts.ActivityDirectionInbound) {
+	if message.Direction != string(commonapi.ActivityDirectionInbound) {
 		return "readiness is what the buyer wrote, so the cited message must be inbound"
 	}
 	if message.Machine {

@@ -10,7 +10,6 @@ import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { jsonResponse } from "../../testing/company.fixtures";
 import { project } from "../../testing/projects.fixtures";
-import { RecordShell } from "../../testing/recordshell.testkit";
 import { ProjectScreen } from "./project360";
 import { project360Key } from "./project360.key";
 import type { ArchivedHistory } from "./projectarchived";
@@ -33,9 +32,7 @@ function render(ui: ReactNode) {
   });
   return rtlRender(
     <QueryClientProvider client={client}>
-      <LocaleProvider initial="en">
-        <RecordShell>{ui}</RecordShell>
-      </LocaleProvider>
+      <LocaleProvider initial="en">{ui}</LocaleProvider>
     </QueryClientProvider>,
   );
 }
@@ -52,7 +49,7 @@ describe("ProjectScreen on a project the 360 refuses", () => {
       projects: [project({ archived_at: "2026-11-01T09:00:00Z" })],
       respond: refused360,
     });
-    // The shell passes the records feature's panel in; it gets the row's version.
+    // The shell passes the shared history panel in; it gets the row's version.
     const History: ArchivedHistory = ({ kind, id, version }) => (
       <p>{`${kind} ${id} history at version ${version}`}</p>
     );

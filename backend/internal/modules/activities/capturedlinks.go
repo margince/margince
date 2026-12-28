@@ -16,7 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -112,7 +112,7 @@ func (s *Store) RetireCapturedLinks(
 		if err != nil {
 			return 0, fmt.Errorf("activities: auditing an archived link: %w", err)
 		}
-		if err := storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.PublicEventAttachmentArchived{
+		if err := storekit.EmitEvent(ctx, tx, auditID, id, eventsapi.PublicEventAttachmentArchived{
 			ParentType: linkEntityActivity, ParentId: openapi_types.UUID(activityID.UUID),
 		}); err != nil {
 			return 0, fmt.Errorf("activities: announcing an archived link: %w", err)
@@ -164,7 +164,7 @@ func (s *Store) RestoreCapturedLinks(
 		if err != nil {
 			return 0, fmt.Errorf("activities: auditing a restored link: %w", err)
 		}
-		if err := storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.PublicEventAttachmentRestored{
+		if err := storekit.EmitEvent(ctx, tx, auditID, id, eventsapi.PublicEventAttachmentRestored{
 			ParentType: linkEntityActivity, ParentId: openapi_types.UUID(activityID.UUID),
 		}); err != nil {
 			return 0, fmt.Errorf("activities: announcing a restored link: %w", err)

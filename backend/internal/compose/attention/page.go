@@ -4,10 +4,11 @@
 package attention
 
 import (
+	"cmp"
+	"slices"
 	"sort"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
-	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 )
 
 // pageFrom cuts the candidates to what one read carries, starting at the offset
@@ -39,14 +40,56 @@ func pageFrom(
 	return rows, false, from + len(rows)
 }
 
-// sortByRank puts the day in the order the comparator decides.
-//
-// Its own function because two pagers now need it and neither may skip it: a
-// fresh page cuts this order, and a frozen walk's stored sequence IS a previous
-// run of it, so the identities it holds were minted from a ranking rather than
-// from whatever the lanes returned.
-func sortByRank(rows []ranked) {
-	sort.SliceStable(rows, func(i, j int) bool { return less(rows[i], rows[j]) })
+// The steps before review settle which rows may still trade places.
+// A personal lead order can only exchange lead slots inside that tie.
+func sortByRank(rows []ranked) bool {
+	sort.SliceStable(rows, func(i, j int) bool { return less(&rows[i], &rows[j]) })
+	reviewed := false
+	var slots []int
+	for start := 0; start < len(rows); {
+		// Review ranks descend within each tie. Unranked work before
+		// its first lead cannot affect either the lead order or review credit.
+		if rows[start].reviewRank == 0 && rows[start].leadPosition == 0 {
+			start++
+			continue
+		}
+		slots = slots[:0]
+		end := start
+		for {
+			if rows[end].leadPosition > 0 {
+				slots = append(slots, end)
+			}
+			end++
+			if end == len(rows) {
+				break
+			}
+			if _, step := rankDecision(&rows[start], &rows[end], beforeReview); step != nil {
+				break
+			}
+		}
+		// A review rank between leads alone disappears when their own order returns.
+		if len(slots) < end-start && rows[start].reviewRank != rows[end-1].reviewRank {
+			reviewed = true
+		}
+		if len(slots) > 1 {
+			restoreLeadOrder(rows, slots)
+		}
+		start = end
+	}
+	return reviewed
+}
+
+func restoreLeadOrder(rows []ranked, slots []int) {
+	leads := make([]ranked, len(slots))
+	for i, slot := range slots {
+		leads[i] = rows[slot]
+	}
+	slices.SortFunc(leads, func(a, b ranked) int {
+		return cmp.Compare(a.leadPosition, b.leadPosition)
+	})
+	for i, slot := range slots {
+		rows[slot] = leads[i]
+	}
 }
 
 // The two filter values that are not a category.
@@ -57,14 +100,14 @@ func sortByRank(rows []ranked) {
 const (
 	// filterExceptDecisions is the complement of `decisions`: what a surface
 	// drawing its own decisions deck has not already answered.
-	filterExceptDecisions = crmcontracts.WorklistFilter("except_decisions")
+	filterExceptDecisions = briefapi.WorklistFilter("except_decisions")
 	// filterChangedSinceBrief is the rows the overnight run did not see.
-	filterChangedSinceBrief = crmcontracts.WorklistFilter("changed_since_brief")
+	filterChangedSinceBrief = briefapi.WorklistFilter("changed_since_brief")
 	// filterUrgent is the population `summary.urgent` counts: somebody waiting
 	// or a promise breaking. It exists because the strip's first figure had no
 	// door of its own and opened the WHOLE queue — a count of 4 landing a
 	// reader in a list of 30, which is the reading this filter closes.
-	filterUrgent = crmcontracts.WorklistFilter("urgent")
+	filterUrgent = briefapi.WorklistFilter("urgent")
 )
 
 // opensTheDeck says whether a filter is a request to see inside a folded group.
@@ -81,7 +124,7 @@ const (
 // alike rows the unfiltered page draws as one makes the door hold more than the
 // count that sent the reader — the same disagreement in the other direction.
 func opensTheDeck(filter string) bool {
-	return foldableCategories[crmcontracts.WorklistItemCategory(filter)]
+	return foldableCategories[briefapi.WorklistItemCategory(filter)]
 }
 
 // The categories batchKeyOf can fold, and therefore the ones a reader can ask
@@ -96,9 +139,9 @@ func opensTheDeck(filter string) bool {
 // that gate — it recognises a vocabulary by its keys being contract constants —
 // which is the quiet half of this kind of drift: the map is checked by nothing
 // and reports no shortfall because nobody is counting.
-var foldableCategories = map[crmcontracts.WorklistItemCategory]bool{
-	crmcontracts.WorklistItemCategoryDecisions: true,
-	crmcontracts.WorklistItemCategorySystem:    true,
+var foldableCategories = map[briefapi.WorklistItemCategory]bool{
+	briefapi.WorklistItemCategoryDecisions: true,
+	briefapi.WorklistItemCategorySystem:    true,
 }
 
 // keepFiltered narrows the candidates to what one filter value asks for.
@@ -114,7 +157,7 @@ var foldableCategories = map[crmcontracts.WorklistItemCategory]bool{
 // moment to date, and absent is refused rather than kept: "the night saw this"
 // and "there was no night" are different facts, and answering the whole queue to
 // a reader who asked what changed would report a quiet morning as a busy one.
-func keepFiltered(rows []ranked, want crmcontracts.WorklistFilter) []ranked {
+func keepFiltered(rows []ranked, want briefapi.WorklistFilter) []ranked {
 	kept := make([]ranked, 0, len(rows))
 	for _, row := range rows {
 		if keepsRow(row, want) {
@@ -124,13 +167,13 @@ func keepFiltered(rows []ranked, want crmcontracts.WorklistFilter) []ranked {
 	return kept
 }
 
-func keepsRow(row ranked, want crmcontracts.WorklistFilter) bool {
+func keepsRow(row ranked, want briefapi.WorklistFilter) bool {
 	switch want {
-	case crmcontracts.WorklistFilter("website_inquiries"):
-		return row.item.Source == sourceTask && row.item.Kind != nil && *row.item.Kind == provenance.WebsiteInquirySource
-	case crmcontracts.WorklistFilterProspecting:
-		return buildsPipeline(row.item) || row.item.Source == crmcontracts.WorklistItemSourceMeeting || row.item.Source == crmcontracts.WorklistItemSourceMeetingOutcome || row.item.Source == sourceMeetingFollowUp
-	case crmcontracts.WorklistFilterLeads:
+	case briefapi.WorklistFilter("website_inquiries"):
+		return websiteInquiry(row.item)
+	case briefapi.WorklistFilterProspecting:
+		return buildsPipeline(row.item) || row.item.Source == briefapi.WorklistItemSourceMeeting || row.item.Source == briefapi.WorklistItemSourceMeetingOutcome || row.item.Source == sourceMeetingFollowUp
+	case briefapi.WorklistFilterLeads:
 		return prospectingWork(row.item)
 	case filterUrgent:
 		// The row's OWN level, through the same predicate the summary counts
@@ -180,8 +223,8 @@ func alreadyACard(row ranked) bool {
 // The client names the same constant beside its own filter, and the gate below
 // holds the pair: two spellings of one exclusion drift the first time either
 // side learns a new source.
-const deckAnswers = crmcontracts.WorklistItemSource("approval")
+const deckAnswers = briefapi.WorklistItemSource("approval")
 
-func prospectingWork(item crmcontracts.WorklistItem) bool {
-	return item.Source == sourceTask && buildsPipeline(item)
+func prospectingWork(item briefapi.WorklistItem) bool {
+	return item.Source == sourceLeadResponse || item.Source == sourceTask && buildsPipeline(item)
 }

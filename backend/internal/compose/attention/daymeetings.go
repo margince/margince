@@ -10,7 +10,7 @@ import (
 	"context"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 )
 
@@ -46,7 +46,7 @@ func plannedAndUnprepared(read []Meeting) []Meeting {
 	days, timed := 0, 0
 	for _, meeting := range read {
 		seen := &timed
-		if meeting.Precision == crmcontracts.OccurredPrecisionOccurredPrecisionDay {
+		if meeting.Precision == commonapi.OccurredPrecisionOccurredPrecisionDay {
 			seen = &days
 		}
 		*seen++
@@ -55,19 +55,4 @@ func plannedAndUnprepared(read []Meeting) []Meeting {
 		}
 	}
 	return kept
-}
-
-// meetingsOwingAnOutcome is the outcome lane: meetings since unansweredSince
-// that started before asOf, and the day meetings whose date is over.
-func (s *Service) meetingsOwingAnOutcome(ctx context.Context, asOf time.Time) ([]MeetingAwaitingOutcome, error) {
-	began, err := s.unansweredSince(ctx, asOf)
-	if err != nil {
-		return nil, err
-	}
-	loc, err := s.location(ctx)
-	if err != nil {
-		return nil, err
-	}
-	window := MeetingWindow{From: began, Until: asOf, DaysFrom: occurredday.AnchorIn(began, loc), DaysUntil: occurredday.AnchorIn(asOf, loc)}
-	return s.meetingsAwaitingOutcome.Since(ctx, window, plannedCap, s.taskScope, s.taskOwner)
 }

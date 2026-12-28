@@ -21,7 +21,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -61,7 +61,7 @@ type accessSubject struct {
 	table      string
 	id         ids.UUID
 	ownerID    *ids.UUID
-	visibility crmcontracts.RecordAccessVisibility
+	visibility commonapi.RecordAccessVisibility
 	archived   bool
 }
 
@@ -82,12 +82,12 @@ type judgedMember struct {
 // cannot open it gets the read path's own 404.
 func (r RecordAccessReads) Read(
 	ctx context.Context, table string, id ids.UUID, cursor *string, limit *int,
-) (crmcontracts.RecordAccess, error) {
+) (commonapi.RecordAccess, error) {
 	caller, ok := principal.Actor(ctx)
 	if !ok {
-		return crmcontracts.RecordAccess{}, errors.New("compose: a record access read with no caller bound")
+		return commonapi.RecordAccess{}, errors.New("compose: a record access read with no caller bound")
 	}
-	var out crmcontracts.RecordAccess
+	var out commonapi.RecordAccess
 	err := database.WithSnapshot(ctx, r.pool, func(ctx context.Context) error {
 		subject, err := r.subject(ctx, table, id)
 		if err != nil {
@@ -149,9 +149,9 @@ func (r RecordAccessReads) subject(ctx context.Context, table string, id ids.UUI
 	}
 	out.ownerID, out.archived = owner, archivedAt != nil
 	// The column's default is workspace; only an explicit owner narrows it.
-	out.visibility = crmcontracts.RecordAccessVisibilityWorkspace
-	if visibility == string(crmcontracts.RecordAccessVisibilityOwner) {
-		out.visibility = crmcontracts.RecordAccessVisibilityOwner
+	out.visibility = commonapi.RecordAccessVisibilityWorkspace
+	if visibility == string(commonapi.RecordAccessVisibilityOwner) {
+		out.visibility = commonapi.RecordAccessVisibilityOwner
 	}
 	return out, nil
 }
@@ -257,7 +257,7 @@ func (r RecordAccessReads) judge(ctx context.Context, subject accessSubject, ps 
 	return out, err
 }
 
-func optionalUUID(v *crmcontracts.Id) *ids.UUID {
+func optionalUUID(v *commonapi.Id) *ids.UUID {
 	if v == nil {
 		return nil
 	}

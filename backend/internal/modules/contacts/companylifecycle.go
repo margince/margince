@@ -26,7 +26,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -115,12 +115,12 @@ func (s *Store) SetCompanyLifecycleTx(
 // companyUpdatedEvent is the company.updated payload of a column change.
 // Version 1 named the status column `lifecycle`, so a change to it carries the
 // value under both keys and a receiver of version 1 keeps reading it.
-func companyUpdatedEvent(changed map[string]any) crmcontracts.PublicEventCompanyUpdated {
+func companyUpdatedEvent(changed map[string]any) eventsapi.PublicEventCompanyUpdated {
 	fields := maps.Clone(changed)
 	if status, ok := changed[filterStatus]; ok {
 		fields[companyEventLegacyStatus] = status
 	}
-	return crmcontracts.PublicEventCompanyUpdated{ChangedFields: fields}
+	return eventsapi.PublicEventCompanyUpdated{ChangedFields: fields}
 }
 
 // companyEventLegacyStatus is the key company.updated version 1 gave the status.

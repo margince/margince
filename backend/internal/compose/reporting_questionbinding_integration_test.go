@@ -21,7 +21,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/analyticsquery"
 	"github.com/margince/margince/backend/internal/compose/installseam"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/reporting"
@@ -124,7 +125,7 @@ func dealsAt(company ids.UUID) analyticsquery.Query {
 }
 
 // report places one card bound to a saved question, over a scope.
-func (b *boundBook) report(ctx context.Context, t *testing.T, run ids.UUID, scope crmcontracts.ReportingScope) crmcontracts.ReportingReport {
+func (b *boundBook) report(ctx context.Context, t *testing.T, run ids.UUID, scope commonapi.ReportingScope) reportsapi.ReportingReport {
 	t.Helper()
 	report, err := b.service.CreateReport(ctx, reportInput(boundCard(run), scope))
 	if err != nil {
@@ -133,43 +134,43 @@ func (b *boundBook) report(ctx context.Context, t *testing.T, run ids.UUID, scop
 	return report
 }
 
-func boundCard(run ids.UUID) crmcontracts.ReportingCard {
+func boundCard(run ids.UUID) commonapi.ReportingCard {
 	saved := openapi_types.UUID(run)
-	return crmcontracts.ReportingCard{
-		Id: "bound", Kind: "question", Width: crmcontracts.ReportingCardWidthFull,
-		Question: &crmcontracts.ReportingCardQuestion{
-			Entity: "open-deals-per-company", Measures: []crmcontracts.AnalyticsMeasure{{Fn: "count"}}, SavedQuestionId: &saved,
+	return commonapi.ReportingCard{
+		Id: "bound", Kind: "question", Width: commonapi.ReportingCardWidthFull,
+		Question: &commonapi.ReportingCardQuestion{
+			Entity: "open-deals-per-company", Measures: []commonapi.AnalyticsMeasure{{Fn: "count"}}, SavedQuestionId: &saved,
 		},
 	}
 }
 
-func reportInput(card crmcontracts.ReportingCard, scope crmcontracts.ReportingScope) crmcontracts.ReportingReportInput {
-	layout := []crmcontracts.ReportingSection{{Cards: []crmcontracts.ReportingCard{card}}}
-	return crmcontracts.ReportingReportInput{
+func reportInput(card commonapi.ReportingCard, scope commonapi.ReportingScope) reportsapi.ReportingReportInput {
+	layout := []commonapi.ReportingSection{{Cards: []commonapi.ReportingCard{card}}}
+	return reportsapi.ReportingReportInput{
 		Name: "Bound", Audience: "workspace",
-		Selection: crmcontracts.ReportingSelection{
+		Selection: commonapi.ReportingSelection{
 			Scope: scope, Period: "this_month", TargetBasis: "month", CloseWindow: "all_open",
-			Metrics: []crmcontracts.ReportingMetricID{"bookings_won"}, Layout: &layout,
+			Metrics: []commonapi.ReportingMetricID{"bookings_won"}, Layout: &layout,
 		},
 	}
 }
 
-var workspaceScope = crmcontracts.ReportingScope{Kind: "workspace"}
+var workspaceScope = commonapi.ReportingScope{Kind: "workspace"}
 
 // ask calls the card's answer route as the reader, under a floor.
-func (b *boundBook) ask(ctx context.Context, t *testing.T, report crmcontracts.ReportingReport, floor analyticsquery.Floor) (int, string) {
+func (b *boundBook) ask(ctx context.Context, t *testing.T, report reportsapi.ReportingReport, floor analyticsquery.Floor) (int, string) {
 	t.Helper()
 	h := newAnalyticsQueryHandlers(InstallationDB(b.e.Pool), floor, newAttentionNames(InstallationDB(b.e.Pool)))
 	h.reportMetrics = b.service
 	recorder := httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodGet, "/", nil).WithContext(ctx)
-	h.AnswerReportingQuestionCard(recorder, request, report.Id, "bound", crmcontracts.AnswerReportingQuestionCardParams{})
+	h.AnswerReportingQuestionCard(recorder, request, report.Id, "bound", reportsapi.AnswerReportingQuestionCardParams{})
 	return recorder.Code, recorder.Body.String()
 }
 
-func decodeAnswer(t *testing.T, body string) crmcontracts.ReportingQuestionAnswer {
+func decodeAnswer(t *testing.T, body string) reportsapi.ReportingQuestionAnswer {
 	t.Helper()
-	var out crmcontracts.ReportingQuestionAnswer
+	var out reportsapi.ReportingQuestionAnswer
 	if err := json.Unmarshal([]byte(body), &out); err != nil {
 		t.Fatalf("decoding %s: %v", body, err)
 	}
@@ -185,7 +186,7 @@ func TestABoundQuestionAsksItsFilteredPopulationForAnAuthorizedReader(t *testing
 
 	code, body := b.ask(b.rep3(), t, report, analyticsquery.Floor(1))
 	answer := decodeAnswer(t, body)
-	if code != http.StatusOK || answer.Status != crmcontracts.ReportingQuestionAnswerStatusAnswered || answer.Answer == nil {
+	if code != http.StatusOK || answer.Status != reportsapi.ReportingQuestionAnswerStatusAnswered || answer.Answer == nil {
 		t.Fatalf("the bound card answered %d %s, want an answer", code, body)
 	}
 	if got := fmt.Sprint(answer.Answer.Rows[0]["count"]); got != "6" {
@@ -212,7 +213,7 @@ func TestAReaderDeniedAFilteredRecordLearnsNothingOfIt(t *testing.T) {
 
 	code, body := b.ask(b.admin(), t, report, analyticsquery.Floor(1))
 	answer := decodeAnswer(t, body)
-	if code != http.StatusOK || answer.Status != crmcontracts.ReportingQuestionAnswerStatusRestricted || answer.Answer != nil {
+	if code != http.StatusOK || answer.Status != reportsapi.ReportingQuestionAnswerStatusRestricted || answer.Answer != nil {
 		t.Fatalf("a reader who may not open the company was answered %d %s, want restricted with no answer", code, body)
 	}
 	for _, reader := range []context.Context{b.admin(), b.rep3()} {
@@ -237,7 +238,7 @@ func TestAReaderDeniedAFilteredRecordLearnsNothingOfIt(t *testing.T) {
 	h.reportMetrics = b.service
 	recorder := httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(`{}`)).WithContext(b.admin())
-	h.ExplainReportingQuestionCard(recorder, request, report.Id, "bound", crmcontracts.ExplainReportingQuestionCardParams{})
+	h.ExplainReportingQuestionCard(recorder, request, report.Id, "bound", reportsapi.ExplainReportingQuestionCardParams{})
 	if recorder.Code != http.StatusNotFound || strings.Contains(recorder.Body.String(), hidden) {
 		t.Errorf("the restricted card's evidence answered %d %s, want 404 naming nothing", recorder.Code, recorder.Body.String())
 	}
@@ -255,7 +256,7 @@ func TestABoundQuestionThatCannotHoldIsRefusedWithItsReason(t *testing.T) {
 	b := seedBoundBook(t)
 	mine := dealsAt(b.open)
 	mine.ScopeKind, mine.ScopeID = ScopeKindOwner, b.e.AdminUser.String()
-	team := crmcontracts.ReportingScope{Kind: "team", Id: ptrUUID(b.e.Team2)}
+	team := commonapi.ReportingScope{Kind: "team", Id: ptrUUID(b.e.Team2)}
 	report := b.report(b.rep3(), t, b.save(b.rep3(), t, mine), team)
 	code, body := b.ask(b.rep3(), t, report, analyticsquery.Floor(1))
 	if code != http.StatusBadRequest || !strings.Contains(body, "different team or member") {
@@ -276,7 +277,7 @@ func TestACardKeepsItsBindingByReferenceAndRefusesAForeignOne(t *testing.T) {
 	b := seedBoundBook(t)
 	report := b.report(b.rep3(), t, b.save(b.rep3(), t, dealsAt(b.open)), workspaceScope)
 	selection := report.Selection
-	if _, err := b.service.SaveReportDraft(b.rep3(), ids.UUID(report.Id), report.Version, crmcontracts.ReportingReportDraftInput{Selection: selection}); err != nil {
+	if _, err := b.service.SaveReportDraft(b.rep3(), ids.UUID(report.Id), report.Version, reportsapi.ReportingReportDraftInput{Selection: selection}); err != nil {
 		t.Fatalf("a draft keeping the card's reference was refused: %v", err)
 	}
 	draft, err := b.service.GetReport(b.rep3(), ids.UUID(report.Id))
@@ -292,13 +293,13 @@ func TestACardKeepsItsBindingByReferenceAndRefusesAForeignOne(t *testing.T) {
 	}
 
 	foreign := ids.NewV7().String()
-	stranger := crmcontracts.ReportingCard{
-		Id: "bound", Kind: "question", Width: crmcontracts.ReportingCardWidthFull,
-		Question: &crmcontracts.ReportingCardQuestion{Entity: "open-deals-per-company", Measures: []crmcontracts.AnalyticsMeasure{{Fn: "count"}}, Binding: &foreign},
+	stranger := commonapi.ReportingCard{
+		Id: "bound", Kind: "question", Width: commonapi.ReportingCardWidthFull,
+		Question: &commonapi.ReportingCardQuestion{Entity: "open-deals-per-company", Measures: []commonapi.AnalyticsMeasure{{Fn: "count"}}, Binding: &foreign},
 	}
-	layout := []crmcontracts.ReportingSection{{Cards: []crmcontracts.ReportingCard{stranger}}}
+	layout := []commonapi.ReportingSection{{Cards: []commonapi.ReportingCard{stranger}}}
 	selection.Layout = &layout
-	if _, err := b.service.SaveReportDraft(b.rep3(), ids.UUID(report.Id), draft.Version, crmcontracts.ReportingReportDraftInput{Selection: selection}); err == nil {
+	if _, err := b.service.SaveReportDraft(b.rep3(), ids.UUID(report.Id), draft.Version, reportsapi.ReportingReportDraftInput{Selection: selection}); err == nil {
 		t.Fatal("a reference this report never held was kept")
 	}
 }
@@ -308,9 +309,9 @@ func TestACardKeepsItsBindingByReferenceAndRefusesAForeignOne(t *testing.T) {
 func TestAnUnboundCardKeepsAskingItsShape(t *testing.T) {
 	t.Parallel()
 	b := seedBoundBook(t)
-	card := crmcontracts.ReportingCard{
-		Id: "bound", Kind: "question", Width: crmcontracts.ReportingCardWidthFull,
-		Question: &crmcontracts.ReportingCardQuestion{Entity: "open-deals-per-company", Measures: []crmcontracts.AnalyticsMeasure{{Fn: "count"}}},
+	card := commonapi.ReportingCard{
+		Id: "bound", Kind: "question", Width: commonapi.ReportingCardWidthFull,
+		Question: &commonapi.ReportingCardQuestion{Entity: "open-deals-per-company", Measures: []commonapi.AnalyticsMeasure{{Fn: "count"}}},
 	}
 	report, err := b.service.CreateReport(b.rep3(), reportInput(card, workspaceScope))
 	if err != nil {

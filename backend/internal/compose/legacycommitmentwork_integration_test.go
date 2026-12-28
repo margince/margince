@@ -14,8 +14,9 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/company360"
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/contactmoments"
 	"github.com/margince/margince/backend/internal/compose/project360"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	bulkapi "github.com/margince/margince/backend/internal/contracts/bulk"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -162,7 +163,7 @@ func TestHistoricalAutomaticTasksRequireCurrentEvidenceOrHumanAdoption(t *testin
 			if found != (state != "automatic" && state != "undated automatic" && state != "imported") {
 				t.Errorf("task in personal queue=%v for %s: %+v", found, state, page.Queue)
 			}
-			contactPage, err := pageAsOf(e, now).Assemble(e.Admin(), ids.From[ids.ContactKind](contact))
+			contactPage, err := contactmoments.PageAsOf(e, now).Assemble(e.Admin(), ids.From[ids.ContactKind](contact))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -220,7 +221,7 @@ func TestHistoricalClaimBatchUndoStillRestoresItsRecord(t *testing.T) {
 		}
 		change := completeItems(promise)
 		return recordBulkOperation(ctx, tx, batch, change, bulkRun{
-			changed:  []crmcontracts.BulkSampleRow{{Id: promise.Id, Label: "A colleague will send the plan"}},
+			changed:  []bulkapi.BulkSampleRow{{Id: promise.Id, Label: "A colleague will send the plan"}},
 			outcomes: []bulkOutcome{{ID: promise.Id, Version: version}},
 		})
 	}); err != nil {

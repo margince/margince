@@ -42,6 +42,20 @@ const rows = [
     owner_id: null,
     last_activity_at: null,
   }),
+  // A customer this seat may not see, and a project with none at all.
+  project({
+    id: "pr-5",
+    name: "Data migration",
+    key: null,
+    company_id: null,
+    masked_fields: ["company_id"],
+  }),
+  project({
+    id: "pr-6",
+    name: "Internal tooling",
+    key: null,
+    company_id: null,
+  }),
 ];
 
 // The list itself plus the directory reads its cells resolve names through: an
@@ -94,10 +108,7 @@ export const ListPhone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   render: () => {
-    installList([
-      ...rows,
-      project({ id: "pr-4", name: "Internal tooling", company_id: null }),
-    ]);
+    installList(rows);
     return (
       <StoryProviders>
         <ProjectsScreen />

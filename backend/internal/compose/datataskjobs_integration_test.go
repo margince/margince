@@ -195,7 +195,7 @@ func TestReconciliationQueuesCompletedCorrectionsAtANewerCodeVersion(t *testing.
 		t.Fatal(err)
 	}
 	ctx = rivertest.WorkContext(ctx, client)
-	if err := reconcileDataTasks(ctx, upgraded); err != nil {
+	if _, err := reconcileDataTaskProgress(ctx, upgraded); err != nil {
 		t.Fatal(err)
 	}
 	if got := e.WsCount(t, `SELECT count(*) FROM river_job WHERE kind='data_task_run'`); got != 1 {

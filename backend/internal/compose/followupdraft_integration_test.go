@@ -5,14 +5,6 @@
 
 package compose
 
-// The nightly pass's drafted reply, over real migrated Postgres.
-//
-// What these hold is the claim the design rests on: held_draft's release path
-// was written for an automation that parked a workflow run, and the overnight
-// pass parks none. If completing that run were required rather than
-// conditional, every drafted follow-up would fail at release — after a human
-// had already approved it, which is the worst place to find out.
-
 import (
 	"context"
 	"encoding/json"
@@ -27,12 +19,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// seedAnswerableThread plants the inbound email a reply can be drafted to: a
-// contact with an address, that address on the thread, and the consent purpose
-// the send is gated against. It returns the anchor activity.
-// The address is derived from the subject so two threads on one deal are two
-// counterparties: contact_email is unique per address, and a helper that always
-// seeded the same one could only ever be called once per test.
+// Distinct subjects give each thread its own contact and unique address.
 func (e *reconcileEnv) seedAnswerableThread(t *testing.T, dealID ids.UUID, subject string) ids.UUID {
 	t.Helper()
 	to := strings.ToLower(strings.ReplaceAll(subject, " ", ".")) + "@example.test"
@@ -43,8 +30,6 @@ func (e *reconcileEnv) seedAnswerableThread(t *testing.T, dealID ids.UUID, subje
 	return anchor
 }
 
-// attachReachableCounterparty puts a contact with a real address on the
-// activity, which is what makes a reply address resolvable.
 func (e *reconcileEnv) attachReachableCounterparty(t *testing.T, activityID ids.UUID, address string) {
 	t.Helper()
 	e.attachReachableCounterpartyAs(t, activityID, e.SeedContact(t, "Counterparty "+address, nil), address)
@@ -54,9 +39,7 @@ func (e *reconcileEnv) attachReachableCounterpartyAs(
 	t *testing.T, activityID, contact ids.UUID, address string,
 ) {
 	t.Helper()
-	// The purpose the send is gated against. Its class is the one that is never
-	// consent-gated: answering somebody who wrote to you rests on contract or
-	// legitimate interest, not on a consent record.
+	// Replies use the business correspondence purpose.
 	e.WsExec(t, `
 		INSERT INTO consent_purpose (key, label, requires_double_opt_in, class)
 		VALUES ('business_correspondence', 'Business correspondence', false, 'business_correspondence')
@@ -133,12 +116,7 @@ func TestAnEmailThreadWithNoNextStepStagesADraftedReply(t *testing.T) {
 
 // The drafted body is a message, not a machine note.
 //
-// This is what clicking through caught and seven passing tests did not: the
-// deterministic floor appends the caller's intent to the body VERBATIM, so an
-// internal label like "Follow up on <deal>" became a sentence in the middle of
-// a German email addressed to a customer. The deal name is our word for the
-// account, not theirs, and a rep who sends it without noticing has sent our
-// CRM's internal shorthand to the buyer.
+// The internal deal label is not part of the customer message.
 func TestTheDraftedBodyCarriesNoInternalLabels(t *testing.T) {
 	t.Parallel()
 	e := setupReconcile(t)
@@ -181,9 +159,6 @@ func TestTheDraftedReplySummaryDescribesAReply(t *testing.T) {
 		deal).Scan(&summary); err != nil {
 		t.Fatal(err)
 	}
-	// The task proposal's line opens "Draft a follow-up on" — a reply that is
-	// already written is not that, and saying so asks the rep to do work the
-	// product already did.
 	if strings.HasPrefix(summary, "Draft a follow-up") {
 		t.Errorf("the drafted reply reuses the TASK proposal's line (%q), which tells "+
 			"the rep to write something that is already written", summary)
@@ -194,13 +169,6 @@ func TestTheDraftedReplySummaryDescribesAReply(t *testing.T) {
 	}
 }
 
-// OUR OWN last email is not a message to answer.
-//
-// The candidate query never filtered direction, and ReplyAddressFor is built
-// to resolve the counterparty on an outbound message too — so the pass would
-// draft a "reply" to a mail the rep themselves had sent. Approving it creates
-// another outbound email, which becomes the next night's latest evidence, and
-// the deal generates a fresh approval every night forever.
 func TestOurOwnOutboundEmailIsNotAThreadToAnswer(t *testing.T) {
 	t.Parallel()
 	e := setupReconcile(t)
@@ -224,11 +192,55 @@ func TestOurOwnOutboundEmailIsNotAThreadToAnswer(t *testing.T) {
 	}
 }
 
-// One deal, one pending reply — never two a rep can approve independently.
-//
-// The pending check asks about the TASK kind, and a drafted reply is staged
-// under held_draft, so a second email arriving while the first draft still
-// waits produced two approvable replies on one deal. Approving both sends both.
+func TestOurReplyClosesTheQuestionOnThatThread(t *testing.T) {
+	t.Parallel()
+	e := setupReconcile(t)
+	deal := e.SeedDeal(t, "Delivery question", e.pipeline, e.open, &e.Rep1)
+	question := e.seedAnswerableThread(t, deal, "Delivery")
+	sent := e.seedInteraction(t, deal, "email", "Delivery dates", 1)
+	e.WsExec(t, `UPDATE activity SET thread_key='delivery',occurred_at=now()-interval '5 hours' WHERE id=$1`, question)
+	e.WsExec(t, `UPDATE activity SET direction='outbound',thread_key='delivery',
+		channel_provider=(SELECT channel_provider FROM activity WHERE id=$1) WHERE id=$2`, question, sent)
+	if err := e.reconcile(); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.followUps(t, deal); got != 0 {
+		t.Fatalf("got %d reminders after answering the question", got)
+	}
+	if got := e.WsCount(t, `SELECT count(*) FROM approval WHERE kind='held_draft' AND target_entity_id=$1`, deal); got != 0 {
+		t.Fatalf("got %d drafts for the answered question", got)
+	}
+	e.WsExec(t, `UPDATE activity SET audience='participants' WHERE id=$1`, sent)
+	if err := e.reconcile(); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.WsCount(t, `SELECT count(*) FROM approval WHERE kind='held_draft' AND target_entity_id=$1`, deal); got != 1 {
+		t.Fatalf("a private message changed the shared question: %d drafts", got)
+	}
+}
+
+func TestOurReplyDoesNotRestartAnOvernightFollowUp(t *testing.T) {
+	t.Parallel()
+	e := setupReconcile(t)
+	deal := e.SeedDeal(t, "Replied to buyer", e.pipeline, e.open, &e.Rep1)
+	original := e.seedInteraction(t, deal, "email", "Proposal", 20)
+	sent := e.seedInteraction(t, deal, "email", "Updated proposal", 1)
+	e.WsExec(t, `UPDATE activity SET direction='outbound',thread_key='quote' WHERE id IN ($1,$2)`, original, sent)
+	if err := e.reconcile(); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.followUps(t, deal); got != 0 {
+		t.Fatalf("another task after replying: %d", got)
+	}
+	e.WsExec(t, `UPDATE activity SET thread_key='separate' WHERE id=$1`, sent)
+	if err := e.reconcile(); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.followUps(t, deal); got != 1 {
+		t.Fatalf("first offer on another thread got %d tasks", got)
+	}
+}
+
 func TestASecondEmailDoesNotStackASecondPendingReply(t *testing.T) {
 	t.Parallel()
 	e := setupReconcile(t)
@@ -254,10 +266,7 @@ func TestACallWithNoNextStepStillStagesTheTaskProposal(t *testing.T) {
 	t.Parallel()
 	e := setupReconcile(t)
 	deal := e.SeedDeal(t, "Unanswerable", e.pipeline, e.open, &e.Rep1)
-	// A counterparty WITH a reachable address, so what keeps this on the task
-	// proposal is the kind rule and nothing else. Without the address the
-	// unanswerable-thread fallback would carry the test, and dropping the kind
-	// check entirely would not fail it.
+	// A reachable address isolates the rule for calls.
 	call := e.seedInteraction(t, deal, "call", "Discovery call", 1)
 	e.attachReachableCounterparty(t, call, "caller@example.test")
 	if err := e.reconcile(); err != nil {
@@ -272,12 +281,6 @@ func TestACallWithNoNextStepStillStagesTheTaskProposal(t *testing.T) {
 	}
 }
 
-// An email thread whose counterparty cannot be reached falls back to the task.
-//
-// The rep is still told about the deal. Dropping the candidate would be the
-// tempting alternative and the wrong one: the deal genuinely has no next step,
-// which is the thing worth saying, and the missing address only decides HOW it
-// can be answered.
 func TestAThreadWithNoReplyAddressFallsBackToTheTaskProposal(t *testing.T) {
 	t.Parallel()
 	e := setupReconcile(t)
@@ -373,12 +376,7 @@ func TestANewThreadIsDraftedAfterAnEarlierDraftWasDeclined(t *testing.T) {
 	}
 }
 
-// The claim the whole design rests on: the release path completes a parked
-// workflow run, and the overnight pass parks none.
-//
-// If that completion were required rather than conditional, this send would
-// fail AFTER a human approved it — the one place a failure cannot be taken
-// back. The assertion is that the mail goes out and the approval is spent.
+// A nightly draft has no parked workflow to resume on approval.
 func TestADraftedFollowUpReleasesWithNoWorkflowRunBehindIt(t *testing.T) {
 	t.Parallel()
 	e := setupReconcile(t)
@@ -447,24 +445,7 @@ func TestTheDraftedFollowUpUsesTheExistingHeldDraftKind(t *testing.T) {
 	}
 }
 
-// The reply is composed under the DEAL OWNER's authority, never the sweep's.
-//
-// This is the security argument for the whole drafting path. ReplyAddressFor
-// opens with a contact-read gate whose own comment forbids exactly this — "a
-// caller who may read activities but not contacts must not be told through this
-// door what the contacts surface withholds" — and auth.Require passes a system
-// principal unconditionally, so the overnight pass walked straight past it. The
-// address it resolved was stored in proposed_change, where reading the card
-// back needs only activity:create plus deal visibility, and contact:read is not
-// in that set.
-//
-// The message the draft answers is already safe by a different rule: the
-// reconciler picks evidence only from audience = 'workspace' activities, so its
-// subject and body are readable by every decider. The address is the one field
-// with no such filter behind it.
-//
-// An owner who lacks contact:read gets the TASK proposal: the rep is still told
-// the deal has no next step, and no address reaches the card.
+// A system sweep must not expose an address to an owner who cannot read contacts.
 func TestADraftIsNotComposedForAnOwnerWhoMayNotReadContacts(t *testing.T) {
 	t.Parallel()
 	e := setupReconcileWithOwnerPolicy(t, `{"objects":{"activity":{"create":true,"read":true,"update":true},
@@ -488,9 +469,6 @@ func TestADraftIsNotComposedForAnOwnerWhoMayNotReadContacts(t *testing.T) {
 	}
 }
 
-// A deal nobody owns has nobody to follow it up. owner_id is nullable, and ON
-// DELETE SET NULL clears it when a member is removed, so this state is ordinary.
-// It stages nothing: no draft under the sweep's own principal, and no task.
 func TestAnUnownedDealGetsNoFollowUp(t *testing.T) {
 	t.Parallel()
 	e := setupReconcile(t)
@@ -546,5 +524,22 @@ func TestTheNightlyDraftAnswersTheLatestEligibleDealMessage(t *testing.T) {
 	_, draft := e.heldDraftFor(t, deal)
 	if draft.AnchorActivityID != latest {
 		t.Fatalf("nightly draft anchor = %s, want latest %s", draft.AnchorActivityID, latest)
+	}
+}
+
+func TestReplyLeavesAnotherThreadsQuestionOnTheSameDeal(t *testing.T) {
+	t.Parallel()
+	e := setupReconcile(t)
+	deal := e.SeedDeal(t, "Two questions", e.pipeline, e.open, &e.Rep1)
+	question := e.seedAnswerableThread(t, deal, "Delivery")
+	e.WsExec(t, `UPDATE activity SET thread_key='delivery',occurred_at=now()-interval '30 hours' WHERE id=$1`, question)
+	offer := e.seedInteraction(t, deal, "email", "Offer", 72)
+	reply := e.seedInteraction(t, deal, "email", "Offer follow-up", 1)
+	e.WsExec(t, `UPDATE activity SET direction='outbound',thread_key='offer' WHERE id IN ($1,$2)`, offer, reply)
+	if err := e.reconcile(); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.WsCount(t, `SELECT count(*) FROM approval WHERE kind='held_draft' AND target_entity_id=$1 AND status='pending'`, deal); got != 1 {
+		t.Fatalf("got %d drafts for the unanswered delivery question", got)
 	}
 }

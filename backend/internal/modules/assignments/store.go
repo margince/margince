@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	assignmentsapi "github.com/margince/margince/backend/internal/contracts/assignments"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -55,7 +55,7 @@ func unknownRecordType() error {
 // caller must be able to see the record itself. Out of scope reads as not
 // found, so asking for the assignments of a record you cannot open never
 // confirms that the record exists.
-func ensureParentReadable(ctx context.Context, tx pgx.Tx, rt crmcontracts.AssignmentRecordType, id ids.UUID, live bool) error {
+func ensureParentReadable(ctx context.Context, tx pgx.Tx, rt assignmentsapi.AssignmentRecordType, id ids.UUID, live bool) error {
 	// BOTH halves, in this order. auth.Require answers "may this caller read
 	// records of this kind at all", and EnsureVisible answers "is THIS row one
 	// of theirs" — row scope alone admits a caller holding no read permission
@@ -66,7 +66,7 @@ func ensureParentReadable(ctx context.Context, tx pgx.Tx, rt crmcontracts.Assign
 	// the row-scope gate reads the table name from this call site, and a name it
 	// cannot see is a reference it has to report as unbounded.
 	switch rt {
-	case crmcontracts.AssignmentRecordTypeCompany:
+	case assignmentsapi.AssignmentRecordTypeCompany:
 		if err := auth.Require(ctx, "company", principal.ActionRead); err != nil {
 			return err
 		}
@@ -74,7 +74,7 @@ func ensureParentReadable(ctx context.Context, tx pgx.Tx, rt crmcontracts.Assign
 			return auth.EnsureVisibleLive(ctx, tx, "company", id)
 		}
 		return auth.EnsureVisibleExisting(ctx, tx, "company", id)
-	case crmcontracts.AssignmentRecordTypeDeal:
+	case assignmentsapi.AssignmentRecordTypeDeal:
 		if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
 			return err
 		}
@@ -82,7 +82,7 @@ func ensureParentReadable(ctx context.Context, tx pgx.Tx, rt crmcontracts.Assign
 			return auth.EnsureVisibleLive(ctx, tx, "deal", id)
 		}
 		return auth.EnsureVisibleExisting(ctx, tx, "deal", id)
-	case crmcontracts.AssignmentRecordTypeProject:
+	case assignmentsapi.AssignmentRecordTypeProject:
 		if err := auth.Require(ctx, "project", principal.ActionRead); err != nil {
 			return err
 		}
@@ -103,7 +103,7 @@ func ensureParentReadable(ctx context.Context, tx pgx.Tx, rt crmcontracts.Assign
 // Live, not merely visible: staffing an archived record is a write nobody can
 // act on, and the row lock EnsureWritableLive takes is what makes a concurrent
 // archive and this write take turns.
-func ensureParentWritable(ctx context.Context, tx pgx.Tx, rt crmcontracts.AssignmentRecordType, id ids.UUID) error {
+func ensureParentWritable(ctx context.Context, tx pgx.Tx, rt assignmentsapi.AssignmentRecordType, id ids.UUID) error {
 	// THREE checks, narrowing each time: may this caller update records of this
 	// kind at all, is this row one they can see, and is it one they may write.
 	// auth.Require is the half row scope does not answer — without it a caller
@@ -122,17 +122,17 @@ func ensureParentWritable(ctx context.Context, tx pgx.Tx, rt crmcontracts.Assign
 	// hanging off it, so a writer taking its own rows first would deadlock
 	// against it and cost somebody their erasure.
 	switch rt {
-	case crmcontracts.AssignmentRecordTypeCompany:
+	case assignmentsapi.AssignmentRecordTypeCompany:
 		if err := auth.Require(ctx, "company", principal.ActionUpdate); err != nil {
 			return err
 		}
 		return auth.HoldWritableLive(ctx, tx, "company", id)
-	case crmcontracts.AssignmentRecordTypeDeal:
+	case assignmentsapi.AssignmentRecordTypeDeal:
 		if err := auth.Require(ctx, "deal", principal.ActionUpdate); err != nil {
 			return err
 		}
 		return auth.HoldWritableLive(ctx, tx, "deal", id)
-	case crmcontracts.AssignmentRecordTypeProject:
+	case assignmentsapi.AssignmentRecordTypeProject:
 		if err := auth.Require(ctx, "project", principal.ActionUpdate); err != nil {
 			return err
 		}
@@ -145,14 +145,14 @@ func ensureParentWritable(ctx context.Context, tx pgx.Tx, rt crmcontracts.Assign
 // the API exposes. Exactly one is non-null — the record_assignment_one_parent
 // CHECK guarantees it — so a row that reaches here with none is a schema
 // violation rather than a case to handle politely.
-func parentOf(company, deal, project *ids.UUID) (crmcontracts.AssignmentRecordType, ids.UUID, error) {
+func parentOf(company, deal, project *ids.UUID) (assignmentsapi.AssignmentRecordType, ids.UUID, error) {
 	switch {
 	case company != nil:
-		return crmcontracts.AssignmentRecordTypeCompany, *company, nil
+		return assignmentsapi.AssignmentRecordTypeCompany, *company, nil
 	case deal != nil:
-		return crmcontracts.AssignmentRecordTypeDeal, *deal, nil
+		return assignmentsapi.AssignmentRecordTypeDeal, *deal, nil
 	case project != nil:
-		return crmcontracts.AssignmentRecordTypeProject, *project, nil
+		return assignmentsapi.AssignmentRecordTypeProject, *project, nil
 	}
 	return "", ids.UUID{}, errors.New("record_assignment row has no parent")
 }

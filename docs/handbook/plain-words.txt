@@ -506,7 +506,6 @@ guess
 guest
 had
 half
-halve
 halved
 hand
 handbook
@@ -1142,6 +1141,7 @@ store
 straight
 strength
 strictest
+strongest
 stuck
 style
 subcontractor

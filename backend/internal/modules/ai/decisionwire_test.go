@@ -209,8 +209,8 @@ func TestSelectDeciderNamesTheMissingKey(t *testing.T) {
 	if _, err := selectDecider(DecisionsConfig{Provider: providerOllama, Model: "m"}, noCloudKeys()); err == nil {
 		t.Fatal("a chat provider built a decision client")
 	}
-	unbound, err := RoutingConfig{}.buildDecisionLane()
-	if unbound != nil || err != nil {
+	unbound, err := RoutingConfig{}.buildDecisionLanes()
+	if unbound != (decisionLanes{}) || err != nil {
 		t.Fatalf("an unbound config built a lane: %v, %v", unbound, err)
 	}
 }

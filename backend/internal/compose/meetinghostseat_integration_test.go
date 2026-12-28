@@ -17,7 +17,6 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/platform/auth"
-	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -38,22 +37,22 @@ func TestAMeetingRowIsHostedByItsOrganizerNotTheCalendarThatSyncedFirst(t *testi
 	// Rep2's calendar stored every meeting here, so Rep2 is each one's
 	// host_user_id.
 	invitee := e.As(e.Rep2, []ids.UUID{e.Team1}, integration.AdminPerms)
-	ours := partiesMeeting(invitee, t, e, "Organized by Rep1", customer)
-	theirs := partiesMeeting(invitee, t, e, "Organized by the customer", customer)
-	disputed := partiesMeeting(invitee, t, e, "Organizer bound twice", customer)
+	ours := upcomingPartyMeeting(invitee, t, e, "Organized by Rep1", customer)
+	theirs := upcomingPartyMeeting(invitee, t, e, "Organized by the customer", customer)
+	disputed := upcomingPartyMeeting(invitee, t, e, "Organizer bound twice", customer)
 
 	organizedBy(t, e, ours, "rep1@example.test", &e.Rep1)
 	organizedBy(t, e, theirs, "buyer@customer.test", nil)
 	organizedBy(t, e, disputed, "shared@example.test", &e.Rep1)
 	organizedBy(t, e, disputed, "shared-alias@example.test", &e.Rep3)
 
-	feed := newAttentionService(e.Pool, approvals.NewService(e.DB()), time.Now)
+	feed := newAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return integration.LaneDay })
 	day, err := feed.Worklist(e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms), "all", "all", ids.Nil, 100, "")
 	if err != nil {
 		t.Fatalf("reading the Worklist: %v", err)
 	}
 	for meeting, want := range map[ids.UUID]ids.UUID{ours: e.Rep1, theirs: e.Rep2, disputed: e.Rep2} {
-		row := outcomeRow(t, day.Queue, meeting)
+		row := upcomingRow(t, day.Queue, meeting)
 		if row.Host == nil || row.Host.Id == nil || ids.UUID(*row.Host.Id) != want {
 			t.Errorf("meeting %v: host = %+v, want %v", meeting, row.Host, want)
 		}
@@ -71,7 +70,7 @@ func TestAFoldedMeetingRowIsOwnedByItsOrganiser(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	customer := partiesContact(t, e, "Customer Buyer", e.Rep1, nil)
-	meeting := partiesMeeting(e.As(e.Rep3, []ids.UUID{e.Team2}, integration.AdminPerms), t, e, "Quarterly review", customer)
+	meeting := upcomingPartyMeeting(e.As(e.Rep3, []ids.UUID{e.Team2}, integration.AdminPerms), t, e, "Quarterly review", customer)
 	e.WsExec(t, `UPDATE activity SET captured_by = $2, host_user_id = $3 WHERE id = $1`,
 		meeting, "connector:gcal:"+e.Rep3.String(), e.Rep3)
 	organizedBy(t, e, meeting, "rep1@example.test", &e.Rep1)
@@ -80,13 +79,13 @@ func TestAFoldedMeetingRowIsOwnedByItsOrganiser(t *testing.T) {
 
 	runCalendarDescriptionTask(principal.SystemActing(e.Admin(), "system:datatask-test"), t, e, meetingOrganizerHostDataTask(e.Pool))
 
-	now := clocktest.Now(t)
+	now := integration.LaneDay
 	feed := newAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return now })
 	day, err := feed.Worklist(e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms), "team", "all", ids.Nil, 100, "")
 	if err != nil {
 		t.Fatalf("reading the Worklist: %v", err)
 	}
-	row := outcomeRow(t, day.Queue, meeting)
+	row := upcomingRow(t, day.Queue, meeting)
 	if row.Owner == nil || row.Owner.Id == nil || ids.UUID(*row.Owner.Id) != e.Rep1 {
 		t.Errorf("owner = %+v, want the organizer %v", row.Owner, e.Rep1)
 	}

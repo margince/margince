@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -18,7 +18,7 @@ import (
 
 // directionReading is one page's answer to "which way does it run".
 type directionReading struct {
-	direction crmcontracts.RelationshipDirection
+	direction commonapi.RelationshipDirection
 	inboundAt *time.Time
 }
 
@@ -53,7 +53,7 @@ func TestOneContactCompanyReadsItsContactsDirection(t *testing.T) {
 	f.logOnCompanyOnly(t, 4)
 
 	contact, company, inbound := f.readings(t)
-	if contact.direction != crmcontracts.RelationshipDirectionOutboundOnly || contact.inboundAt != nil || inbound != 0 {
+	if contact.direction != commonapi.RelationshipDirectionOutboundOnly || contact.inboundAt != nil || inbound != 0 {
 		t.Errorf("a colleague's reply read as the contact writing: direction %q, last inbound %v, inbound_90d %d",
 			contact.direction, contact.inboundAt, inbound)
 	}
@@ -63,7 +63,7 @@ func TestOneContactCompanyReadsItsContactsDirection(t *testing.T) {
 
 	f.reply(t, "anna-answer", "proposal", f.contactAddr, f.seatAddr, 2)
 	contact, company, inbound = f.readings(t)
-	if contact.direction != crmcontracts.RelationshipDirectionTwoWay || contact.inboundAt == nil || inbound != 1 {
+	if contact.direction != commonapi.RelationshipDirectionTwoWay || contact.inboundAt == nil || inbound != 1 {
 		t.Errorf("the contact's own reply did not count: direction %q, last inbound %v, inbound_90d %d",
 			contact.direction, contact.inboundAt, inbound)
 	}
@@ -94,7 +94,7 @@ func TestAMailThatLostItsSenderRowStillCountsAsTheContacts(t *testing.T) {
 	f.e.WsExec(t, `DELETE FROM activity_participant WHERE activity_id = $1 AND role = 'from'`, older)
 
 	contact, company, inbound := f.readings(t)
-	if contact.direction != crmcontracts.RelationshipDirectionInboundOnly || contact.inboundAt == nil || inbound != 1 {
+	if contact.direction != commonapi.RelationshipDirectionInboundOnly || contact.inboundAt == nil || inbound != 1 {
 		t.Errorf("the mail without its sender row vanished: direction %q, last inbound %v, inbound_90d %d",
 			contact.direction, contact.inboundAt, inbound)
 	}

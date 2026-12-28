@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -19,17 +19,14 @@ import (
 )
 
 // ListActivitiesTx keeps a composite read inside its existing transaction.
-func ListActivitiesTx(ctx context.Context, tx pgx.Tx, in ListActivitiesInput) ([]crmcontracts.Activity, storekit.Page, error) {
+func ListActivitiesTx(ctx context.Context, tx pgx.Tx, in ListActivitiesInput) ([]commonapi.Activity, storekit.Page, error) {
 	if err := requireActivityListScope(ctx, tx, in); err != nil {
 		return nil, storekit.Page{}, err
 	}
-	var err error
-	if in.mailIdentities, err = listMailSeatIdentities(ctx, tx, in); err != nil {
+	if err := resolveListAccess(ctx, tx, &in); err != nil {
 		return nil, storekit.Page{}, err
 	}
-	if in.WithOutsideParty || in.AwaitingOutcomeAsOf != nil {
-		in.outsideParty = outsidePartyClause(ctx, tx)
-	}
+	var err error
 	limit := storekit.ClampLimit(in.Limit)
 	scan := func(query timelinePage, sorted *storekit.ListSort, row pgx.CollectableRow) (pagedRow, error) {
 		var copies SeatCopies
@@ -68,8 +65,32 @@ func ListActivitiesTx(ctx context.Context, tx pgx.Tx, in ListActivitiesInput) ([
 	return activities, page, nil
 }
 
+// resolveListAccess settles which mail seats, outside parties and waiting or
+// company rows this caller may see, before any row is read.
+func resolveListAccess(ctx context.Context, tx pgx.Tx, in *ListActivitiesInput) error {
+	var err error
+	if in.mailIdentities, err = listMailSeatIdentities(ctx, tx, *in); err != nil {
+		return err
+	}
+	if in.WithOutsideParty || in.AwaitingOutcomeAsOf != nil {
+		in.outsideParty = outsidePartyClause(ctx, tx)
+	}
+	if in.waitingAccess, err = waitingAccess(ctx, tx, *in); err != nil {
+		return err
+	}
+	if !in.IncludeArchived && in.CollapseSeatCopies && in.EntityType != nil && *in.EntityType == linkEntityCompany && in.EntityID != nil && in.WithoutCopiesOf == nil {
+		in.companyAccess, err = companyActivityAccess(ctx, tx, *in.EntityID)
+	}
+	return err
+}
+
 // finishListedRows fills a page with the facts its list asked for.
-func finishListedRows(ctx context.Context, tx pgx.Tx, in ListActivitiesInput, activities []crmcontracts.Activity) error {
+func finishListedRows(ctx context.Context, tx pgx.Tx, in ListActivitiesInput, activities []commonapi.Activity) error {
+	if in.AuthorsOnly || in.FactsOnly {
+		if err := withOvernightEvidence(ctx, tx, activities, listClock(in)); err != nil {
+			return err
+		}
+	}
 	switch {
 	case in.AuthorsOnly:
 		if err := withCorrespondents(ctx, tx, activities); err != nil {
@@ -82,7 +103,7 @@ func finishListedRows(ctx context.Context, tx pgx.Tx, in ListActivitiesInput, ac
 		if err := WithEmailRowFacts(ctx, tx, activities, listClock(in)); err != nil {
 			return err
 		}
-		return AttachLinks(ctx, tx, activities)
+		return withTaskLinks(ctx, tx, activities, listClock(in))
 	default:
 		return FinishActivityRows(ctx, tx, in.Columns, activities, listClock(in))
 	}
@@ -93,11 +114,11 @@ func finishListedRows(ctx context.Context, tx pgx.Tx, in ListActivitiesInput, ac
 // facts, links, creators, affordances and custom-field values. A reader outside
 // this module that scans rows itself calls it, so its rows answer the same.
 // A FactsOnly list stops after the first step, the mail facts.
-func FinishActivityRows(ctx context.Context, tx pgx.Tx, columns CustomColumns, activities []crmcontracts.Activity, asOf time.Time) error {
+func FinishActivityRows(ctx context.Context, tx pgx.Tx, columns CustomColumns, activities []commonapi.Activity, asOf time.Time) error {
 	if err := WithEmailRowFacts(ctx, tx, activities, asOf); err != nil {
 		return err
 	}
-	if err := AttachLinks(ctx, tx, activities); err != nil {
+	if err := withTaskLinks(ctx, tx, activities, asOf); err != nil {
 		return err
 	}
 	if err := WithCreators(ctx, tx, activities); err != nil {
@@ -106,7 +127,13 @@ func FinishActivityRows(ctx context.Context, tx pgx.Tx, columns CustomColumns, a
 	if err := WithOffersEmail(ctx, tx, activities); err != nil {
 		return err
 	}
+	if err := WithFollowUpMail(ctx, tx, activities, asOf); err != nil {
+		return err
+	}
 	if err := WithCommitmentAdmissions(ctx, tx, activities); err != nil {
+		return err
+	}
+	if err := WithHeldAnswers(ctx, tx, activities); err != nil {
 		return err
 	}
 	if err := StampActivityAffordances(ctx, tx, activities, asOf); err != nil {
@@ -156,15 +183,15 @@ func orWallClock(at *time.Time) time.Time {
 
 // pagedRow is one scanned row with its sort key and the copies folded into it.
 type pagedRow struct {
-	activity crmcontracts.Activity
+	activity commonapi.Activity
 	key      *string
 	copies   SeatCopies
 }
 
 // pageListedRows cuts the scanned rows to the page and encodes where the next
 // page starts, and each row's position when the caller asked for them.
-func pageListedRows(in ListActivitiesInput, sorted *storekit.ListSort, paged []pagedRow, limit int) ([]crmcontracts.Activity, storekit.Page, error) {
-	activities := make([]crmcontracts.Activity, 0, len(paged))
+func pageListedRows(in ListActivitiesInput, sorted *storekit.ListSort, paged []pagedRow, limit int) ([]commonapi.Activity, storekit.Page, error) {
+	activities := make([]commonapi.Activity, 0, len(paged))
 	for _, row := range paged {
 		activities = append(activities, row.activity)
 	}
@@ -235,4 +262,11 @@ func readTimelinePage(
 		}
 	}
 	return sorted, paged, nil
+}
+
+func withTaskLinks(ctx context.Context, tx pgx.Tx, page []commonapi.Activity, asOf time.Time) error {
+	if err := AttachLinks(ctx, tx, page); err != nil {
+		return err
+	}
+	return withOvernightEvidence(ctx, tx, page, asOf)
 }

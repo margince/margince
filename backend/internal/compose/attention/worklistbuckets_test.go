@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 )
 
 // TestTheBucketsPartitionTheDay is the property the additive sentence rests on.
@@ -66,9 +66,9 @@ func TestTheBucketsPartitionTheDay(t *testing.T) {
 // sentence a rep reads as work they can execute.
 func TestAJudgementIsNeverUrgentSellerWork(t *testing.T) {
 	t.Parallel()
-	buckets := crmcontracts.WorklistBuckets{}
-	judgement := ranked{item: crmcontracts.WorklistItem{
-		Source: crmcontracts.WorklistItemSourceApproval,
+	buckets := briefapi.WorklistBuckets{}
+	judgement := ranked{item: briefapi.WorklistItem{
+		Source: briefapi.WorklistItemSourceApproval,
 		Level:  levelWaiting,
 	}}
 	bucketOf(judgement, levelWaiting, &buckets)
@@ -88,9 +88,9 @@ func TestAJudgementIsNeverUrgentSellerWork(t *testing.T) {
 func TestAnOverdueSellerRowIsCountedOnce(t *testing.T) {
 	t.Parallel()
 	overdue := true
-	buckets := crmcontracts.WorklistBuckets{}
-	promise := ranked{item: crmcontracts.WorklistItem{
-		Source:  crmcontracts.WorklistItemSourceConversationClaim,
+	buckets := briefapi.WorklistBuckets{}
+	promise := ranked{item: briefapi.WorklistItem{
+		Source:  briefapi.WorklistItemSourceConversationClaim,
 		Level:   levelPromise,
 		Overdue: &overdue,
 	}}
@@ -114,9 +114,9 @@ func TestAnOverdueSellerRowIsCountedOnce(t *testing.T) {
 func TestAnOverdueTaskIsDueRatherThanPlanned(t *testing.T) {
 	t.Parallel()
 	overdue := true
-	buckets := crmcontracts.WorklistBuckets{}
-	task := ranked{item: crmcontracts.WorklistItem{
-		Source:  crmcontracts.WorklistItemSourceTask,
+	buckets := briefapi.WorklistBuckets{}
+	task := ranked{item: briefapi.WorklistItem{
+		Source:  briefapi.WorklistItemSourceTask,
 		Level:   levelAgreed,
 		Overdue: &overdue,
 	}}
@@ -129,9 +129,9 @@ func TestAnOverdueTaskIsDueRatherThanPlanned(t *testing.T) {
 	}
 	// And the same task without the deadline is planned, which is what makes
 	// the assertion above about the DEADLINE rather than about the source.
-	fresh := crmcontracts.WorklistBuckets{}
-	bucketOf(ranked{item: crmcontracts.WorklistItem{
-		Source: crmcontracts.WorklistItemSourceTask,
+	fresh := briefapi.WorklistBuckets{}
+	bucketOf(ranked{item: briefapi.WorklistItem{
+		Source: briefapi.WorklistItemSourceTask,
 		Level:  levelAgreed,
 	}}, levelAgreed, &fresh)
 	if fresh.Planned != 1 {
@@ -151,8 +151,8 @@ func TestAnOverdueTaskIsDueRatherThanPlanned(t *testing.T) {
 func TestAPinnedRowIsCountedAtWhatItMeans(t *testing.T) {
 	t.Parallel()
 	hygiene := ranked{
-		item: crmcontracts.WorklistItem{
-			Source: crmcontracts.WorklistItemSourceTask,
+		item: briefapi.WorklistItem{
+			Source: briefapi.WorklistItemSourceTask,
 			// What the pin overwrote it with: the sort level.
 			Level: levelPinned,
 		},
@@ -180,10 +180,10 @@ func TestAPinnedRowIsCountedAtWhatItMeans(t *testing.T) {
 // The approvals are what make the fixture worth having: a day of tasks alone
 // sums correctly under any classifier, including one that sends every row to
 // the same place.
-func mixedDestinationsDay() crmcontracts.Attention {
-	return crmcontracts.Attention{
+func mixedDestinationsDay() briefapi.Attention {
+	return briefapi.Attention{
 		AsOf: rankInstant,
-		Planned: []crmcontracts.AttentionItem{
+		Planned: []briefapi.AttentionItem{
 			// A clock inside the day, and one with no clock at all. Both are
 			// seller work, and they must reach DIFFERENT buckets — a fixture
 			// where every seller row carried a deadline could not tell
@@ -191,7 +191,7 @@ func mixedDestinationsDay() crmcontracts.Attention {
 			item("task-due", "task", withDue(rankInstant.Add(time.Hour))),
 			item("task-someday", "task"),
 		},
-		NeedsYou: []crmcontracts.AttentionItem{
+		NeedsYou: []briefapi.AttentionItem{
 			item("approval-one", "approval"),
 			item("approval-two", "approval"),
 		},

@@ -14,7 +14,7 @@ import (
 	"slices"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -34,7 +34,7 @@ func TestOnlyAFailedFiringOffersToRunAgain(t *testing.T) {
 				Name:         "Notify sales on a new lead",
 				Outcome:      tc.outcome,
 			})
-			offered := slices.Contains(item.Actions, crmcontracts.AttentionItemActionsRetry)
+			offered := slices.Contains(item.Actions, briefapi.AttentionItemActionsRetry)
 			if offered != tc.offers {
 				t.Fatalf("a %s firing offers retry = %v, want %v: %s",
 					tc.outcome, offered, tc.offers, tc.because)
@@ -69,7 +69,7 @@ func TestAFailedFiringCarriesItsReasonCodeToTheWorklist(t *testing.T) {
 		ID: ids.NewV7(), AutomationID: ids.New[ids.AutomationKind](), Name: "Notify sales",
 		Outcome: "failed", Reason: "the target record could not be found", ReasonCode: "target_missing",
 	})
-	row := base(item, 1, crmcontracts.WorklistItemCategory("work"), crmcontracts.WorklistItemConsequence("none"))
+	row := base(item, 1, briefapi.WorklistItemCategory("work"), briefapi.WorklistItemConsequence("none"))
 	if row.RunReasonCode == nil || *row.RunReasonCode != "target_missing" {
 		t.Fatalf("the worklist row's run_reason_code = %v, want target_missing", row.RunReasonCode)
 	}

@@ -74,6 +74,26 @@ describe("InviteUserForm when the answer is not a member", () => {
     expect(invalidated).toHaveBeenCalled();
   });
 
+  it.each([
+    { status: 403, copy: "common.errorNoCause", rereads: false },
+    { status: 500, copy: "users.inviteUnconfirmed", rereads: true },
+  ] as const)(
+    "reads an empty $status as it reads one with a body",
+    async ({ status, copy, rereads }) => {
+      const user = userEvent.setup();
+      const { invalidated } = renderForm(
+        () => new Response(null, { status }),
+        "en",
+      );
+      await user.click(await fillAndFind(user));
+
+      expect(
+        await screen.findByText(translate("en", copy)),
+      ).toBeInTheDocument();
+      expect(invalidated.mock.calls.length > 0).toBe(rereads);
+    },
+  );
+
   it("names a waiting invitation in the reader's language", async () => {
     const user = userEvent.setup();
     const { invalidated } = renderForm(

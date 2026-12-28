@@ -16,7 +16,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	searchapi "github.com/margince/margince/backend/internal/contracts/search"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -59,13 +60,13 @@ func link(entityType string, id ids.UUID) activities.ActivityLinkInput {
 
 // followUpContexts searches the title as reader and keys each activity hit's
 // context by id.
-func followUpContexts(reader context.Context, t *testing.T, e *Env) map[ids.UUID]*crmcontracts.SearchHitActivity {
+func followUpContexts(reader context.Context, t *testing.T, e *Env) map[ids.UUID]*searchapi.SearchHitActivity {
 	t.Helper()
 	page, err := search.NewStore(e.DB()).Search(reader, search.Input{Query: "follow", Types: []string{"activity"}})
 	if err != nil {
 		t.Fatalf("search: %v", err)
 	}
-	found := map[ids.UUID]*crmcontracts.SearchHitActivity{}
+	found := map[ids.UUID]*searchapi.SearchHitActivity{}
 	for _, hit := range page.Hits {
 		found[hit.ID] = hit.Activity
 	}
@@ -84,7 +85,7 @@ func contextReader(e *Env, objects ...string) context.Context {
 	})
 }
 
-func linkedName(found *crmcontracts.SearchHitActivity) string {
+func linkedName(found *searchapi.SearchHitActivity) string {
 	if found == nil || found.Linked == nil {
 		return ""
 	}
@@ -109,7 +110,7 @@ func TestAnActivityHitSaysItsKindDayAndRecord(t *testing.T) {
 		t.Fatalf("the task on the account carried no context: %+v", found)
 	}
 	if account.Kind != "task" || !account.OccurredAt.Equal(day) ||
-		account.OccurredPrecision != crmcontracts.OccurredPrecisionOccurredPrecisionDay {
+		account.OccurredPrecision != commonapi.OccurredPrecisionOccurredPrecisionDay {
 		t.Errorf("context = %s %v %s, want a task on %v by its day", account.Kind, account.OccurredAt,
 			account.OccurredPrecision, day)
 	}
@@ -204,7 +205,7 @@ func TestATaskHitCarriesTheZoneItsDueDayWasChosenIn(t *testing.T) {
 	e := Setup(t)
 	day := followUpDay(t)
 	company := e.SeedCompany(t, "Brandt Automotive GmbH", &e.Rep1)
-	chosen := crmcontracts.IntentTime{
+	chosen := commonapi.IntentTime{
 		WallClock: day.AddDate(0, 0, 8).Format("2006-01-02") + "T23:59:59", Timezone: "Europe/Berlin",
 	}
 	task := logFollowUpAs(t, e, day, activities.LogActivityInput{
@@ -232,7 +233,7 @@ func TestABookedMeetingHitCarriesTheStartHistoryShows(t *testing.T) {
 	e := Setup(t)
 	day := followUpDay(t)
 	contact := e.SeedContact(t, "Jonas Brandt", &e.Rep1)
-	chosen := crmcontracts.IntentTime{WallClock: day.Format("2006-01-02") + "T11:00:00", Timezone: "Europe/Berlin"}
+	chosen := commonapi.IntentTime{WallClock: day.Format("2006-01-02") + "T11:00:00", Timezone: "Europe/Berlin"}
 	berlin, err := time.LoadLocation("Europe/Berlin")
 	if err != nil {
 		t.Fatal(err)

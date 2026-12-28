@@ -10,7 +10,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -18,8 +18,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
 
-func (r approvalPreviewReader) referenceValue(ctx context.Context, field, text string) (crmcontracts.ApprovalPreviewValue, error) {
-	var value crmcontracts.ApprovalPreviewValue
+func (r approvalPreviewReader) referenceValue(ctx context.Context, field, text string) (commonapi.ApprovalPreviewValue, error) {
+	var value commonapi.ApprovalPreviewValue
 	id, err := ids.Parse(text)
 	if err != nil {
 		return value, apperrors.ErrInvalidArgument
@@ -43,7 +43,7 @@ func (r approvalPreviewReader) referenceValue(ctx context.Context, field, text s
 	if field == fieldStageID {
 		kind = dealTargetStage
 	}
-	return crmcontracts.ApprovalPreviewValue{Kind: kind, Text: approvals.SanitizeSummary(label), EntityType: &entityType, EntityId: new(openapi_types.UUID(id))}, nil
+	return commonapi.ApprovalPreviewValue{Kind: kind, Text: approvals.SanitizeSummary(label), EntityType: &entityType, EntityId: new(openapi_types.UUID(id))}, nil
 }
 
 func previewReferenceType(field string) string {
@@ -92,15 +92,15 @@ func (r approvalPreviewReader) referenceNames(ctx context.Context, current, chan
 	return labels, nil
 }
 
-func previewDetail(field, value string) crmcontracts.ApprovalPreviewDetail {
+func previewDetail(field, value string) commonapi.ApprovalPreviewDetail {
 	kind := previewValueText
 	if value == "" {
 		kind = previewValueEmpty
 	}
-	return crmcontracts.ApprovalPreviewDetail{Field: field, Value: crmcontracts.ApprovalPreviewValue{Kind: kind, Text: value}}
+	return commonapi.ApprovalPreviewDetail{Field: field, Value: commonapi.ApprovalPreviewValue{Kind: kind, Text: value}}
 }
 
-func (r approvalPreviewReader) previewFiles(ctx context.Context, attachments *[]openapi_types.UUID) ([]crmcontracts.ApprovalPreviewFile, error) {
+func (r approvalPreviewReader) previewFiles(ctx context.Context, attachments *[]openapi_types.UUID) ([]commonapi.ApprovalPreviewFile, error) {
 	requested := []ids.UUID{}
 	if attachments != nil {
 		for _, id := range *attachments {
@@ -119,8 +119,8 @@ func (r approvalPreviewReader) previewFiles(ctx context.Context, attachments *[]
 	return activities.ApprovalPreviewFiles(files), nil
 }
 
-func (r approvalPreviewReader) previewLinkedRecords(ctx context.Context, links []activities.ActivityLinkInput) ([]crmcontracts.ApprovalPreviewDetail, error) {
-	details := make([]crmcontracts.ApprovalPreviewDetail, 0, len(links))
+func (r approvalPreviewReader) previewLinkedRecords(ctx context.Context, links []activities.ActivityLinkInput) ([]commonapi.ApprovalPreviewDetail, error) {
+	details := make([]commonapi.ApprovalPreviewDetail, 0, len(links))
 	for _, link := range links {
 		record, err := r.records.Read(ctx, datasource.EntityRef{Type: datasource.EntityType(link.EntityType), ID: link.EntityID})
 		if previewUnavailable(err) {
@@ -137,14 +137,14 @@ func (r approvalPreviewReader) previewLinkedRecords(ctx context.Context, links [
 		if !ok || label == "" {
 			return nil, apperrors.ErrInvalidArgument
 		}
-		details = append(details, crmcontracts.ApprovalPreviewDetail{Field: "filed_under", Value: crmcontracts.ApprovalPreviewValue{
+		details = append(details, commonapi.ApprovalPreviewDetail{Field: "filed_under", Value: commonapi.ApprovalPreviewValue{
 			Kind: previewValueReference, Text: label, EntityType: new(string(link.EntityType)), EntityId: new(openapi_types.UUID(link.EntityID)),
 		}})
 	}
 	return details, nil
 }
 
-func previewLinkDetail(field, value string) crmcontracts.ApprovalPreviewDetail {
+func previewLinkDetail(field, value string) commonapi.ApprovalPreviewDetail {
 	detail := previewDetail(field, value)
 	if value != "" {
 		detail.Value.Kind = "link"

@@ -18,8 +18,8 @@ import (
 )
 
 var decisionColumns = []string{
-	"SITE", "STATUS", "VERDICT", "CERTIFIED_ROW", "PROVIDER", "MODEL", "ENV",
-	"RUNS", "KEPT", "KEPT_WRONG", "FALLBACK_RATE", "FALLBACKS", "SERVED_PASS_RATE",
+	siteColumn, statusColumn, "VERDICT", "CERTIFIED_ROW", "PROVIDER", "MODEL", envColumn,
+	runsColumn, "KEPT", "KEPT_WRONG", "FALLBACK_RATE", "FALLBACKS", "SERVED_PASS_RATE",
 }
 
 // renderDecisions reports the decision records. With none it says no site has

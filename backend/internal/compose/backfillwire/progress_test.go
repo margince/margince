@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/backfillwire"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/capture"
 )
 
@@ -25,7 +25,7 @@ func TestCourseReportsARestartedScanAndARetryApart(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			var st crmcontracts.BackfillStatus
+			var st commonapi.BackfillStatus
 			backfillwire.Course(&st, &tc.run)
 			if st.WindowRestarts == nil || *st.WindowRestarts != tc.wantRestarts {
 				t.Errorf("window_restarts = %v, want %d", st.WindowRestarts, tc.wantRestarts)

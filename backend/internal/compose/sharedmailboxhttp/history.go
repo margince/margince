@@ -13,7 +13,8 @@ import (
 	"github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/costestimate"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -31,7 +32,7 @@ type History struct {
 	// Refuse answers a start that opened no run.
 	Refuse func(http.ResponseWriter, *http.Request, error)
 	// Accepted renders a queued run.
-	Accepted func(*capture.BackfillRun) crmcontracts.BackfillStatus
+	Accepted func(*capture.BackfillRun) commonapi.BackfillStatus
 	// Estimator projects the AI cost of reading a message count; nil leaves a
 	// preview with the count alone.
 	Estimator interface {
@@ -41,8 +42,8 @@ type History struct {
 }
 
 // Start queues the import for one window.
-func (h History) Start(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.SharedMailboxHistoryImportRequest
+func (h History) Start(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req connectorsapi.SharedMailboxHistoryImportRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -64,8 +65,8 @@ func (h History) Start(w http.ResponseWriter, r *http.Request, id crmcontracts.I
 }
 
 // Preview answers the scope and the AI cost of a window before it is started.
-func (h History) Preview(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.SharedMailboxHistoryImportRequest
+func (h History) Preview(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req connectorsapi.SharedMailboxHistoryImportRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -76,8 +77,8 @@ func (h History) Preview(w http.ResponseWriter, r *http.Request, id crmcontracts
 	}
 	counted, err := h.Registry.EstimateSharedBackfill(r.Context(), ids.UUID(id), months)
 	h.answer(w, r, err, func(ctx context.Context) {
-		preview := crmcontracts.BackfillPreview{
-			Window:            crmcontracts.BackfillPreviewWindow(req.Window),
+		preview := commonapi.BackfillPreview{
+			Window:            commonapi.BackfillPreviewWindow(req.Window),
 			EstimatedMessages: counted.Messages,
 			ComputedAt:        time.Now().UTC(),
 			AfterDate:         &types.Date{Time: counted.AfterDate},

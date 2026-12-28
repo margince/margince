@@ -1,4 +1,5 @@
 /** @vitest-environment happy-dom */
+
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
@@ -13,6 +14,7 @@ import {
 import { row } from "../../testing/worklist.testkit";
 import { rowActivityId } from "./worklist.noticesource";
 import { WorklistRow } from "./worklist.row";
+import { openRowMenu, rowDetail } from "./worklist.row.testing";
 
 const originalFetch = globalThis.fetch;
 afterEach(() => {
@@ -56,18 +58,12 @@ it.each(["task", "meeting", "meeting_outcome", "conversation_claim"] as const)(
             subject: { type: "contact", id: "contact-one", label: "Mira" },
             actions: [],
           })}
-          position={1}
           owner=""
         />
       </StoryProviders>,
     );
-    // A meeting that needs its outcome is named by what it asks.
-    const title = screen.getByRole("button", {
-      name:
-        source === "meeting_outcome"
-          ? "Record the outcome of Discuss pricing"
-          : "Discuss pricing",
-    });
+    const title = screen.getByRole("button", { name: "Mira" });
+    expect(rowDetail()).toContain("Discuss pricing");
     title.focus();
     await user.keyboard("{Enter}");
     expect(
@@ -125,7 +121,6 @@ it("reads an unnamed source and explains a current denial without exposing its i
           subject: { type: "activity", id: "private-evidence" },
           actions: [],
         })}
-        position={1}
         owner=""
       />
     </StoryProviders>,
@@ -162,47 +157,25 @@ it("opens a commitment's named evidence while retaining its counterparty", () =>
   ).toBe("private-source");
 });
 
-it.each(["default", "compact"] as const)(
-  "keeps the record link when a %s title opens source context",
-  async (density) => {
-    const named =
-      density === "compact" ? "Send pricing · Mira" : "Send pricing";
-    const user = userEvent.setup();
-    installFetchStub({ "GET /me": meRoute({ activity: ["read"] }) });
-    const item = row({
-      source: "task",
-      id: "task-one",
-      title: "Send pricing",
-      subject: { type: "contact", id: "contact-one", label: "Mira" },
-      actions: ["open"],
-    });
-    render(
-      <StoryProviders>
-        <WorklistRow
-          item={item}
-          owner=""
-          {...(density === "compact"
-            ? { density: "compact" as const }
-            : { position: 1 })}
-        />
-      </StoryProviders>,
-    );
-    expect(
-      // A compact row has no chip line, so its title still names Mira.
-      screen.getByRole("button", { name: named }),
-    ).toBeTruthy();
-    await user.click(
-      screen.getByRole("button", {
-        name: `More actions for ${named}`,
-      }),
-    );
-    expect(
-      screen
-        .getAllByRole("link")
-        .some((link) => link.getAttribute("href") === `/${rowHref(item)}`),
-    ).toBe(true);
-  },
-);
+it("keeps the record link when the title opens source context", async () => {
+  installFetchStub({ "GET /me": meRoute({ activity: ["read"] }) });
+  const item = row({
+    source: "task",
+    id: "task-one",
+    title: "Send pricing",
+    subject: { type: "contact", id: "contact-one", label: "Mira" },
+    actions: ["open"],
+  });
+  render(
+    <StoryProviders>
+      <WorklistRow item={item} owner="" />
+    </StoryProviders>,
+  );
+  expect(screen.getByRole("button", { name: "Mira" })).toBeTruthy();
+  expect(
+    (await openRowMenu()).map((line) => line.getAttribute("href")),
+  ).toContain(`/${rowHref(item)}`);
+});
 
 it.each([false, true])(
   "opens an unnamed source with archived=%s",
@@ -230,7 +203,6 @@ it.each([false, true])(
             source_record: { type: "activity", id: "unnamed-source" },
             actions: [],
           })}
-          position={1}
           owner=""
         />
       </StoryProviders>,

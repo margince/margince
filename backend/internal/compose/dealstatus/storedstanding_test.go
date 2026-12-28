@@ -9,7 +9,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/signals"
 	"github.com/margince/margince/backend/internal/shared/kernel/buyerreadiness"
@@ -112,7 +113,7 @@ func TestTheStoredDocumentCarriesEvidenceIdsAndNoWords(t *testing.T) {
 	piece := readinessFrom(mail, buyerreadiness.BudgetConfirmed, standingNow.Add(-time.Hour))
 	piece.Passage = "Finance approved the budget of 90000 euros."
 	request := inboundMail(standingNow.Add(-time.Hour))
-	x := standingExtras{requests: []crmcontracts.Activity{request}, readiness: []signals.Readiness{piece}}
+	x := standingExtras{requests: []commonapi.Activity{request}, readiness: []signals.Readiness{piece}}
 	standing := standingOfFacts(f, standingExtras{requests: x.requests, readiness: x.readiness, hours: nineToFiveHours})
 	row, err := storedRow(f, x, standing, standingNow, 30)
 	if err != nil {
@@ -139,7 +140,7 @@ func TestTheStoredDocumentCarriesEvidenceIdsAndNoWords(t *testing.T) {
 
 func TestTheStoredDocumentRoundTripsAndIsStable(t *testing.T) {
 	f := standingFacts()
-	x := standingExtras{requests: []crmcontracts.Activity{inboundMail(standingNow.Add(-time.Hour))}}
+	x := standingExtras{requests: []commonapi.Activity{inboundMail(standingNow.Add(-time.Hour))}}
 	standing := standingOfFacts(f, standingExtras{requests: x.requests, hours: nineToFiveHours})
 	first, err := storedRow(f, x, standing, standingNow, 30)
 	if err != nil {
@@ -160,7 +161,7 @@ func TestTheStoredDocumentRoundTripsAndIsStable(t *testing.T) {
 
 func TestAStoredMoveKeepsIdsAndDropsEveryWrittenArgument(t *testing.T) {
 	contact, activity := ids.NewV7(), ids.NewV7()
-	move := crmcontracts.DealStatusCardMove{Action: ActionCreateTask, Arguments: &map[string]any{
+	move := dealsapi.DealStatusCardMove{Action: ActionCreateTask, Arguments: &map[string]any{
 		"subject": "Call Annabelle about the 90000 euro budget", "request_activity_id": activity,
 		"links": []map[string]any{{"entity_type": "contact", "entity_id": contact}},
 	}}
@@ -171,10 +172,10 @@ func TestAStoredMoveKeepsIdsAndDropsEveryWrittenArgument(t *testing.T) {
 	if _, has := (*kept)["subject"]; has || len(*kept) != 2 {
 		t.Errorf("kept %v, want only the activity id and the links", *kept)
 	}
-	if named, ok := NamedActivity(crmcontracts.DealStatusCardMove{Arguments: kept}); !ok || named != activity {
+	if named, ok := NamedActivity(dealsapi.DealStatusCardMove{Arguments: kept}); !ok || named != activity {
 		t.Errorf("the kept arguments name %v, want %v", named, activity)
 	}
-	if got := NamedContacts(crmcontracts.DealStatusCardMove{Arguments: kept}); len(got) != 1 || got[0] != contact {
+	if got := NamedContacts(dealsapi.DealStatusCardMove{Arguments: kept}); len(got) != 1 || got[0] != contact {
 		t.Errorf("the kept arguments name contacts %v, want %v", got, contact)
 	}
 }

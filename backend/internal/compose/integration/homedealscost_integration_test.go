@@ -33,9 +33,10 @@ import (
 // The ceilings of the read are the measured count on the 30-deal fixture, so
 // any added statement or round trip fails. Lower them in the diff that removes
 // a statement or a round trip. One of each reads the deal owners' zones.
+// The live win chance costs the same however many deals have no review.
 const (
-	homeDealsStatementCeiling = 121
-	homeDealsRoundTripCeiling = 64
+	homeDealsStatementCeiling = 127
+	homeDealsRoundTripCeiling = 70
 )
 
 // The ceilings of the first read on a new connection, which plans every
@@ -51,9 +52,10 @@ type homeDealsCost struct {
 	statements, exchanges, roundTrips int64
 	stages                            map[attention.StageKey]attention.StageCost
 	// sql is the text of every statement sent, in order.
-	sql  []string
-	took time.Duration
-	rows int
+	sql    []string
+	took   time.Duration
+	rows   int
+	folded int
 }
 
 // homeMeter runs GET /home/deals as the fixture's seller on a pool of its own.
@@ -99,7 +101,12 @@ func (m *homeMeter) read(t *testing.T) homeDealsCost {
 	took := time.Since(began)
 	sent, _, _ := m.sql.Recorded()
 	cost := meter.Cost()
+	folded := 0
+	if home.Leads.Folded != nil {
+		folded = home.Leads.Folded.Count
+	}
 	return homeDealsCost{
+		folded:     folded,
 		statements: cost.Statements, exchanges: cost.Exchanges, roundTrips: m.trips.Load() - before,
 		stages: log.Costs(), sql: sent, took: took, rows: len(home.Deals),
 	}
@@ -253,5 +260,37 @@ func TestHomeDealsCostTheSameForOneFiveAndThirtyOwners(t *testing.T) {
 		if cost.statements != want {
 			t.Errorf("%d owners: %d statements, want the %d one owner costs", owners, cost.statements, want)
 		}
+	}
+}
+
+func TestAdministratorHomeCost(t *testing.T) {
+	t.Parallel()
+	h := buildHomeFixture(t, "en", smallMail)
+	newStoredEnv(t, h.e, homeNow).recompute(t, slices.Collect(maps.Values(h.deal)))
+	m := h.homeMeter(t)
+	m.ctx = h.e.As(h.e.Rep1, []ids.UUID{h.e.Team1}, integration.AdminPerms)
+	h.e.WsExec(t, `INSERT INTO lead(full_name,company_name,email,title,status,source,captured_by,owner_id,score,created_at)
+ SELECT 'Reader '||i, 'Account '||i, 'reader'||i||'@example.test','Manager','new','manual','human:x',$1,i%100,$2 FROM generate_series(1,3000) i`, h.e.Rep1, homeNow)
+	m.read(t)
+	cost := m.read(t)
+	cost.logStages(t, "administrator")
+	t.Logf("total %s, folded %d", cost.took, cost.folded)
+	// The companies of the rows' deals are one statement in the batch that names the rows.
+	if cost.statements > 158 || cost.exchanges > 79 || cost.roundTrips > 79 {
+		t.Error("administrator Home exceeded 158 statements or 79 round trips")
+	}
+	for stage, limit := range map[string]int64{"home_deal_rows": 61, "planned": 8, "row_names": 4, "capture_health": 5, "ai_work_health": 3, "booking_health": 3} {
+		var statements int64
+		for key, part := range cost.stages {
+			if key.Stage == stage {
+				statements += part.Statements
+			}
+		}
+		if statements == 0 || statements > limit {
+			t.Errorf("administrator %s ran %d statements, want 1 to %d", stage, statements, limit)
+		}
+	}
+	if cost.folded < 3000 {
+		t.Fatalf("only %d quiet leads", cost.folded)
 	}
 }

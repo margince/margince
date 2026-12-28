@@ -15,7 +15,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -27,7 +28,7 @@ import (
 
 // TaskTaken is a task that has just been taken, with the seat that took it.
 type TaskTaken struct {
-	Task  crmcontracts.Activity
+	Task  commonapi.Activity
 	Taker ids.UserID
 }
 
@@ -56,15 +57,15 @@ func (h Handlers) WithTaskTaken(hook TaskTakenHook) Handlers {
 //
 // Two takers of one version are serialized by the row lock. The second finds
 // the task held and is refused with a conflict.
-func (s *Store) TakeTask(ctx context.Context, id ids.ActivityID, version int64) (crmcontracts.Activity, error) {
+func (s *Store) TakeTask(ctx context.Context, id ids.ActivityID, version int64) (commonapi.Activity, error) {
 	if err := MayTakeTasks(ctx); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	actor, _ := principal.Actor(ctx)
 	taker := new(ids.From[ids.UserKind](actor.UserID))
 	at := s.now()
 	in := UpdateActivityInput{AssigneeID: taker, IfVersion: &version, takesUnassigned: true, recordedAt: &at, recordZone: s.recordZone}
-	var out crmcontracts.Activity
+	var out commonapi.Activity
 	err := s.txRetryingLockCycles(ctx, pgx.ReadCommitted, func(tx pgx.Tx) error {
 		if err := admitTake(ctx, tx, id); err != nil {
 			return err
@@ -125,7 +126,7 @@ func (in UpdateActivityInput) isReplyTaskPatch() bool {
 // admitBusinessReplyPatch lets a reader of the account mark a reply task done
 // or reopen it, and lets its holder pass it to another reader. A reopen keeps
 // one open task per conversation.
-func (in UpdateActivityInput) admitBusinessReplyPatch(ctx context.Context, tx pgx.Tx, task crmcontracts.Activity, held bool) error {
+func (in UpdateActivityInput) admitBusinessReplyPatch(ctx context.Context, tx pgx.Tx, task commonapi.Activity, held bool) error {
 	if held || !isBusinessReply(task) || in.takesUnassigned {
 		return nil
 	}
@@ -150,7 +151,7 @@ func (in UpdateActivityInput) admitBusinessReplyPatch(ctx context.Context, tx pg
 
 // admitReplyTaskReceiver admits a new assignee for a reply task who reads its
 // account. The caller holds the task, or hands over the holder's work.
-func (in UpdateActivityInput) admitReplyTaskReceiver(ctx context.Context, tx pgx.Tx, task crmcontracts.Activity, actor principal.Principal) error {
+func (in UpdateActivityInput) admitReplyTaskReceiver(ctx context.Context, tx pgx.Tx, task commonapi.Activity, actor principal.Principal) error {
 	if !in.handsOverWork {
 		if err := MayTakeTasks(ctx); err != nil {
 			return err
@@ -207,7 +208,7 @@ func admitTake(ctx context.Context, tx pgx.Tx, id ids.ActivityID) error {
 	return refuseUntakeable(current)
 }
 
-func isBusinessReply(task crmcontracts.Activity) bool {
+func isBusinessReply(task commonapi.Activity) bool {
 	return task.SourceSystem != nil && *task.SourceSystem == provenance.BusinessReplyTaskSource
 }
 
@@ -228,8 +229,8 @@ func businessReplyReaderSQL(task, seat string) string {
 // TakeableTask reports whether a stored activity is an open task nobody holds
 // and no writer routes. A website-inquiry task keeps its own flow, which also
 // hands on its lead. The Worklist offers "Take it" by this same rule.
-func TakeableTask(task crmcontracts.Activity) bool {
-	if task.Kind != crmcontracts.ActivityKindTask || task.AssigneeId != nil || (task.IsDone != nil && *task.IsDone) {
+func TakeableTask(task commonapi.Activity) bool {
+	if task.Kind != commonapi.ActivityKindTask || task.AssigneeId != nil || (task.IsDone != nil && *task.IsDone) {
 		return false
 	}
 	if task.SourceSystem == nil {
@@ -256,7 +257,7 @@ func MayTakeTasks(ctx context.Context) error {
 	return nil
 }
 
-func refuseUntakeable(current crmcontracts.Activity) error {
+func refuseUntakeable(current commonapi.Activity) error {
 	if !TakeableTask(current) {
 		return apperrors.ErrConflict
 	}
@@ -264,7 +265,7 @@ func refuseUntakeable(current crmcontracts.Activity) error {
 }
 
 // TakeTask serves POST /activities/{id}/take. It needs If-Match.
-func (h Handlers) TakeTask(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.TakeTaskParams) {
+func (h Handlers) TakeTask(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ activitiesapi.TakeTaskParams) {
 	version, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return

@@ -4,9 +4,10 @@
 package ai
 
 import (
+	"errors"
 	"reflect"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 )
 
 func decisionSkipFor(lane *DecisionsConfig) string {
@@ -16,16 +17,23 @@ func decisionSkipFor(lane *DecisionsConfig) string {
 	return ""
 }
 
-func decisionRoute(row *crmcontracts.AiFeatureRoute, cfg RoutingConfig, task Task, blocked bool) {
+func decisionRoute(row *aiapi.AiFeatureRoute, cfg RoutingConfig, task Task, blocked bool) {
 	if !TaskDecides(task) {
 		return
 	}
+	tier := cfg.DecisionTierOf(task)
+	row.DecisionTier = (*string)(&tier)
+	skip := decisionSkipFor(cfg.DecisionsOn(tier))
+	if task == TaskMailAssessment {
+		var problem mailBindingError
+		if _, err := cfg.mailPlanOrReason(); errors.As(err, &problem) {
+			skip = problem.skip
+		}
+	}
 	// The lane reads its host from its provider, as every planned lane does.
-	cfg = cfg.canonical().resolveProviders()
-	skip := decisionSkipFor(cfg.Decisions)
-	if lane := cfg.Decisions; lane != nil {
-		row.DecisionCandidate = &crmcontracts.AiRouteCandidate{
-			Tier: string(TierDecideLane), Provider: lane.Provider, Model: lane.Model,
+	if lane := cfg.canonical().resolveProviders().DecisionsOn(tier); lane != nil {
+		row.DecisionCandidate = &aiapi.AiRouteCandidate{
+			Tier: string(decisionLaneTier(tier)), Provider: lane.Provider, Model: lane.Model,
 			Processing: decisionProcessing(*lane),
 		}
 	}
@@ -50,11 +58,11 @@ func decisionProcessing(lane DecisionsConfig) string {
 // stopped answering it, or answers it on another binding. after is the
 // proposed document's row, already stamped. A lane that answers the feature in
 // neither document changes nothing a caller sees, whatever its skip reason.
-func decisionLeadChanged(before, proposed RoutingConfig, task Task, beforeBlocked bool, after crmcontracts.AiFeatureRoute) bool {
-	var was crmcontracts.AiFeatureRoute
+func decisionLeadChanged(before, proposed RoutingConfig, task Task, beforeBlocked bool, after aiapi.AiFeatureRoute) bool {
+	var was aiapi.AiFeatureRoute
 	decisionRoute(&was, before, task, beforeBlocked)
 	if was.DecisionFirst != after.DecisionFirst {
 		return true
 	}
-	return after.DecisionFirst && !reflect.DeepEqual(before.Decisions, proposed.Decisions)
+	return after.DecisionFirst && !reflect.DeepEqual(before.PlanFor(task).Decisions, proposed.PlanFor(task).Decisions)
 }

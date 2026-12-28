@@ -22,7 +22,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/dealrooms"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
@@ -104,7 +105,7 @@ func (w *adviceWorld) humanTask(deal ids.UUID, due time.Time, holder ids.UUID) i
 	return ids.UUID(task.Id)
 }
 
-func (w *adviceWorld) meetingHeld(deal ids.UUID, at time.Time) crmcontracts.Activity {
+func (w *adviceWorld) meetingHeld(deal ids.UUID, at time.Time) commonapi.Activity {
 	w.t.Helper()
 	subject, held := "Kick-off call", "held"
 	meeting, _, err := w.store.LogActivity(w.reader, activities.LogActivityInput{
@@ -148,7 +149,7 @@ func (w *adviceWorld) proposalMail(deal ids.UUID, at time.Time) ids.UUID {
 
 func (w *adviceWorld) markOffer(file ids.UUID) {
 	w.t.Helper()
-	offer := string(crmcontracts.AttachmentCategoryOffer)
+	offer := string(commonapi.AttachmentCategoryOffer)
 	if _, err := w.store.UpdateAttachmentMetadataByUser(w.reader, file, activities.DocumentMetadata{Category: &offer}); err != nil {
 		w.t.Fatalf("marking the file as an offer: %v", err)
 	}
@@ -156,7 +157,7 @@ func (w *adviceWorld) markOffer(file ids.UUID) {
 
 // move is the advice the Home queue reads, through the same adapter the
 // Worklist is wired with.
-func (w *adviceWorld) move(deal ids.UUID) (crmcontracts.DealStatusCardMove, bool) {
+func (w *adviceWorld) move(deal ids.UUID) (dealsapi.DealStatusCardMove, bool) {
 	w.t.Helper()
 	moves, err := compose.DealMovesForHomeForTest(w.svc).CurrentMoves(w.reader, []ids.UUID{deal})
 	if err != nil {
@@ -167,16 +168,16 @@ func (w *adviceWorld) move(deal ids.UUID) (crmcontracts.DealStatusCardMove, bool
 }
 
 // onDeal is the advice the deal's own card carries, read through the card path.
-func (w *adviceWorld) onDeal(deal ids.UUID) (crmcontracts.DealStatusCardMove, bool) {
+func (w *adviceWorld) onDeal(deal ids.UUID) (dealsapi.DealStatusCardMove, bool) {
 	w.t.Helper()
 	card := w.card(deal)
 	if card.Next == nil {
-		return crmcontracts.DealStatusCardMove{}, false
+		return dealsapi.DealStatusCardMove{}, false
 	}
 	return *card.Next, true
 }
 
-func (w *adviceWorld) card(deal ids.UUID) crmcontracts.DealStatusCard {
+func (w *adviceWorld) card(deal ids.UUID) dealsapi.DealStatusCard {
 	w.t.Helper()
 	card, err := w.svc.ReadFacts(w.reader, ids.From[ids.DealKind](deal))
 	if err != nil {
@@ -187,7 +188,7 @@ func (w *adviceWorld) card(deal ids.UUID) crmcontracts.DealStatusCard {
 
 // accept files the task a move names the way the accept button does: through
 // the task writer, carrying the move's receipt.
-func (w *adviceWorld) accept(mv crmcontracts.DealStatusCardMove) (crmcontracts.Activity, error) {
+func (w *adviceWorld) accept(mv dealsapi.DealStatusCardMove) (commonapi.Activity, error) {
 	w.t.Helper()
 	if mv.Arguments == nil {
 		w.t.Fatal("the move carries no arguments to accept")
@@ -196,7 +197,7 @@ func (w *adviceWorld) accept(mv crmcontracts.DealStatusCardMove) (crmcontracts.A
 	if err != nil {
 		w.t.Fatal(err)
 	}
-	var request crmcontracts.CreateTaskRequest
+	var request commonapi.CreateTaskRequest
 	if err := json.Unmarshal(encoded, &request); err != nil {
 		w.t.Fatal(err)
 	}
@@ -237,7 +238,7 @@ func TestAdviceOpensTheExistingReviewAndOffersNoCreate(t *testing.T) {
 		t.Fatalf("the card evidence holds no review: %+v", card.Evidence)
 	}
 	got := card.Evidence.Review
-	if got.Origin != crmcontracts.DealAdviceTaskOriginMargince || got.DueAt == nil || !got.DueAt.Equal(due) {
+	if got.Origin != dealsapi.DealAdviceTaskOriginMargince || got.DueAt == nil || !got.DueAt.Equal(due) {
 		t.Fatalf("the review is %+v, want an internal review due %v", got, due)
 	}
 	if card.Evidence.NextSteps != nil {
@@ -369,7 +370,7 @@ func TestAdviceLinksTheSentProposalAndNamesTheReview(t *testing.T) {
 		t.Fatalf("the scheduled review is not named: %+v", card.Evidence.Review)
 	}
 	if card.Evidence.LastExchange == nil || card.Evidence.LastExchange.WrittenBy == nil ||
-		*card.Evidence.LastExchange.WrittenBy != crmcontracts.DealAdviceExchangeWrittenByOurs {
+		*card.Evidence.LastExchange.WrittenBy != dealsapi.DealAdviceExchangeWrittenByOurs {
 		t.Errorf("the last exchange is not named as ours: %+v", card.Evidence.LastExchange)
 	}
 }
@@ -387,7 +388,7 @@ func TestAdviceNeverSaysTheBuyerHasNotReplied(t *testing.T) {
 	if card.Next != nil {
 		said = append(said, card.Next.Reason)
 	}
-	for _, section := range []*crmcontracts.DealStatusCardSection{&card.Story, card.Blocker, card.Buyer} {
+	for _, section := range []*dealsapi.DealStatusCardSection{&card.Story, card.Blocker, card.Buyer} {
 		if section != nil {
 			for _, s := range section.Sentences {
 				said = append(said, s.Text)
@@ -421,7 +422,7 @@ func TestAdviceIgnoresAColleaguesTaskAndReview(t *testing.T) {
 	colleagueReview := w.systemTask(deal, clocktest.Now(t).Add(72*time.Hour), provenance.NoActivityReminderSource, w.e.Rep2)
 	colleagueTask := w.humanTask(deal, clocktest.Now(t).Add(48*time.Hour), w.e.Rep2)
 
-	for label, read := range map[string]func(ids.UUID) (crmcontracts.DealStatusCardMove, bool){"Home": w.move, "deal": w.onDeal} {
+	for label, read := range map[string]func(ids.UUID) (dealsapi.DealStatusCardMove, bool){"Home": w.move, "deal": w.onDeal} {
 		mv, ok := read(deal)
 		if ok && mv.Action == dealstatus.ActionOpenTask {
 			id, _ := dealstatus.NamedActivity(mv)

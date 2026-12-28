@@ -15,7 +15,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -152,11 +152,13 @@ func TestEveryRoutingFieldSurvivesTheRoundTrip(t *testing.T) {
 		},
 	}
 	full := ai.RoutingConfig{
-		Profile:     ai.ProfileEUHosted,
-		Tiers:       map[ai.Tier]ai.ProviderConfig{ai.TierPremium: openRouter},
-		Embeddings:  ai.EmbeddingsConfig{ProviderConfig: openRouter, Dimensions: 768},
-		Decisions:   &ai.DecisionsConfig{Provider: "jev_compatible", Model: "typesafe/jev-1.13", BaseURL: "https://openrouter.ai/api/alpha/decisions"},
-		TaskLadders: map[ai.Task][]ai.Tier{ai.TaskAgentLoop: {ai.TierPremium, ai.TierCheapCloud}},
+		Profile:          ai.ProfileEUHosted,
+		Tiers:            map[ai.Tier]ai.ProviderConfig{ai.TierPremium: openRouter},
+		Embeddings:       ai.EmbeddingsConfig{ProviderConfig: openRouter, Dimensions: 768},
+		Decisions:        &ai.DecisionsConfig{Provider: "jev_compatible", Model: "typesafe/jev-1.13", BaseURL: "https://openrouter.ai/api/alpha/decisions"},
+		PremiumDecisions: &ai.DecisionsConfig{Provider: "jev_compatible", Model: "typesafe/jev-2", BaseURL: "https://openrouter.ai/api/alpha/decisions"},
+		TaskDecisions:    map[ai.Task]ai.DecisionTier{ai.TaskSiteTriage: ai.DecisionTierPremium},
+		TaskLadders:      map[ai.Task][]ai.Tier{ai.TaskAgentLoop: {ai.TierPremium, ai.TierCheapCloud}},
 		Providers: map[string]ai.ProviderSettings{
 			"openai_compatible": {
 				BaseURL: "https://openrouter.ai/api",
@@ -279,7 +281,7 @@ func roundTrip(t *testing.T, cfg ai.RoutingConfig) ai.RoutingConfig {
 	return mustConfig(t, mustWire(t, cfg))
 }
 
-func mustWire(t *testing.T, cfg ai.RoutingConfig) crmcontracts.AiRouting {
+func mustWire(t *testing.T, cfg ai.RoutingConfig) aiapi.AiRouting {
 	t.Helper()
 	wire, err := toContractAiRouting(cfg)
 	if err != nil {
@@ -288,7 +290,7 @@ func mustWire(t *testing.T, cfg ai.RoutingConfig) crmcontracts.AiRouting {
 	return wire
 }
 
-func mustConfig(t *testing.T, wire crmcontracts.AiRouting) ai.RoutingConfig {
+func mustConfig(t *testing.T, wire aiapi.AiRouting) ai.RoutingConfig {
 	t.Helper()
 	cfg, err := fromContractAiRouting(wire, nil)
 	if err != nil {
@@ -312,7 +314,7 @@ func TestAnUnboundInstallationReportsAnEmptyTierMapNotNull(t *testing.T) {
 // A submitted document with no tiers maps to the unconfigured config, which is
 // what lets an operator unbind every model deliberately.
 func TestASubmittedDocumentWithNoTiersIsUnconfigured(t *testing.T) {
-	cfg := mustConfig(t, crmcontracts.AiRouting{Profile: "eu_hosted"})
+	cfg := mustConfig(t, aiapi.AiRouting{Profile: "eu_hosted"})
 	if !cfg.Unconfigured() {
 		t.Errorf("tiers = %v, want unconfigured", cfg.Tiers)
 	}

@@ -44,13 +44,56 @@ test("the deals stack, their summary column follows, nothing scrolls sideways", 
   expect(rail?.x).toBeLessThan(40);
 });
 
+test("the masthead stands in two rows of 44-pixel presses", async ({
+  page,
+}) => {
+  test.skip(!!process.env.BASE_URL, "The review is a mock fixture.");
+  await mockCallHome(page, {
+    deals,
+    review: {
+      coverage: "complete",
+      as_of: "2026-12-11T06:32:00Z",
+      decisions: [],
+    },
+  });
+  await page.reload();
+  const head = page.locator(".daily-head");
+  const weekly = head.getByRole("button", { name: "Weekly report" });
+  const add = head.getByRole("button", { name: "Add task" });
+  const refresh = head.getByRole("button", { name: /Refresh AI review$/ });
+  for (const button of [weekly, add, refresh]) {
+    await expect(button).toBeVisible();
+    // The press reaches past the words, up and down, to its row's edges.
+    const reached = await button.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const middle = box.y + box.height / 2;
+      return [-21, 21].map((off) =>
+        el.contains(
+          document.elementFromPoint(box.x + box.width / 2, middle + off),
+        ),
+      );
+    });
+    expect(reached).toEqual([true, true]);
+  }
+  const date = head.locator(".daily-dateline-row > span").first();
+  const row = await date.boundingBox();
+  const time = await refresh.boundingBox();
+  expect(Math.abs((row?.y ?? 0) - (time?.y ?? 0))).toBeLessThan(8);
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
+
+  await weekly.tap();
+  await expect(page.locator("#brief-weekly")).toBeVisible();
+  await head.getByRole("button", { name: "Today" }).tap();
+  await expect(weekly).toBeVisible();
+});
+
 async function openDrawer(page: Page) {
   await page
     .getByRole("button", { name: "Open Worklist", exact: true })
     .first()
     .tap();
   const drawer = page.getByRole("dialog");
-  await expect(drawer.locator(".home-q").first()).toBeVisible();
+  await expect(drawer.locator(".home-queue .work-row").first()).toBeVisible();
   return drawer;
 }
 
@@ -63,7 +106,7 @@ test("the drawer fills the screen and the queue and the item are two steps", asy
   expect(box?.height).toBe(844);
   expect(await sideways(page)).toBeLessThanOrEqual(0);
   await expect(drawer.locator(".home-focus")).toBeHidden();
-  await drawer.locator(".home-q").nth(2).tap();
+  await drawer.locator(".home-queue .work-row").nth(2).tap();
   await expect(drawer.locator(".home-queue")).toBeHidden();
   await expect(
     drawer.getByRole("heading", { level: 2, name: /Werk 3$/ }),
@@ -76,24 +119,27 @@ test("Back keeps the selected row and the place in the queue", async ({
 }) => {
   const drawer = await openDrawer(page);
   await drawer.getByRole("button", { name: /^Today\s*,/ }).tap();
+  await drawer.getByRole("button", { name: /^Show \d+ more$/ }).tap();
   const queue = drawer.locator(".home-queue");
   await queue.evaluate((el) => {
     el.scrollTop = el.scrollHeight;
   });
   const before = await queue.evaluate((el) => el.scrollTop);
-  expect(before).toBeGreaterThan(100);
+  expect(before).toBeGreaterThan(40);
   // A click in the page, so the test tool does not scroll the row into view
   // first and move the place this test is checking.
   await drawer
-    .locator(".home-q")
+    .locator(".home-queue .work-row")
     .last()
     .evaluate((row) => (row as HTMLElement).click());
   await drawer.getByRole("button", { name: "Queue" }).tap();
   await expect(queue).toBeVisible();
-  await expect(drawer.locator(".home-q[aria-current='true']")).toContainText(
-    "Werk 14",
-  );
-  await expect(drawer.locator(".home-q[aria-current='true']")).toBeFocused();
+  await expect(
+    drawer.locator(".home-queue .work-row[aria-current='true']"),
+  ).toContainText("Werk 14");
+  await expect(
+    drawer.locator(".home-queue .work-row[aria-current='true']"),
+  ).toBeFocused();
   const after = await queue.evaluate((el) => el.scrollTop);
   expect(Math.abs(after - before)).toBeLessThan(2);
 });
@@ -102,7 +148,7 @@ test("neighbouring outcomes are separated and each is a 44-pixel target", async 
   page,
 }) => {
   const drawer = await openDrawer(page);
-  await drawer.locator(".home-q").first().tap();
+  await drawer.locator(".home-queue .work-row").first().tap();
   const buttons = drawer.locator(".home-outcome-group [data-outcome]");
   await expect(buttons.first()).toBeVisible();
   const boxes = await buttons.evaluateAll((els) =>

@@ -9,13 +9,13 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 func TestAContactCreateNamingBothAnIDAndANameIsRefused(t *testing.T) {
-	_, err := ContactCreationInput(crmcontracts.CreateContactRequest{
+	_, err := ContactCreationInput(contactsapi.CreateContactRequest{
 		LinkedinUrl: new("https://www.linkedin.com/in/fixture-contact"),
 		FullName:    "Both Ways", Source: "manual",
 		CompanyId: new(openapi_types.UUID(ids.NewV7())), CompanyName: new("Also New GmbH"),
@@ -27,7 +27,7 @@ func TestAContactCreateNamingBothAnIDAndANameIsRefused(t *testing.T) {
 }
 
 func TestABlankCompanyNameNamesNoEmployer(t *testing.T) {
-	in, err := ContactCreationInput(crmcontracts.CreateContactRequest{
+	in, err := ContactCreationInput(contactsapi.CreateContactRequest{
 		LinkedinUrl: new("https://www.linkedin.com/in/fixture-contact"),
 		FullName:    "No Employer", Source: "manual", CompanyName: new("   "),
 	})

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ArrowUpRight, ChevronDown } from "lucide-react";
 import { useRef } from "react";
 import { useT } from "../i18n";
 import { AppLink } from "./applink";
 import { Button, OverflowMenu } from "./atoms";
+import { ArrowUpRight, ChevronDown } from "./icons";
 import type { ListView } from "./listsurface.dials";
 import { clippedClass, useClippedEdges } from "./scrollregion";
 import "./listtable.css";
@@ -42,7 +42,7 @@ export function ViewTabs({
   const shown = indexed.filter((tab) => !tucked.includes(tab));
   return (
     <fieldset
-      className={clippedClass("lt-views", edges)}
+      className={clippedClass("lt-views segmented", edges)}
       ref={rail}
       aria-label={label}
     >

@@ -14,7 +14,7 @@ import (
 	"github.com/riverqueue/river"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -26,7 +26,7 @@ func TestAReviewedLeadRowNamingAHeldEmailIsSkippedAndTheNextRowLands(t *testing.
 	e.GrantRole(t, e.AdminUser, "admin")
 	h, _ := leadSourceHandlers(t, e)
 	ctx := importAdmin(e)
-	object := crmcontracts.ImportObject(migration.ObjectLead)
+	object := importapi.ImportObject(migration.ObjectLead)
 	mapping := map[string]string{"Ref": "ref", "Email": "email", "Full Name": "full_name"}
 	key := "Ref"
 	stage := func(file string) migration.Run {
@@ -34,8 +34,8 @@ func TestAReviewedLeadRowNamingAHeldEmailIsSkippedAndTheNextRowLands(t *testing.
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := h.stageRun(ctx, crmcontracts.CreateImportRunRequest{
-			Connector: crmcontracts.CreateImportRunRequestConnectorCsv, Object: &object,
+		if _, err := h.stageRun(ctx, importapi.CreateImportRunRequest{
+			Connector: importapi.CreateImportRunRequestConnectorCsv, Object: &object,
 			SourceRef: profile.SourceRef, Mapping: &mapping, SourceKey: &key,
 		}); err != nil {
 			t.Fatal(err)

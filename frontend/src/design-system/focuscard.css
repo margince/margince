@@ -80,11 +80,24 @@
   font: var(--fontBody);
   color: inherit;
 }
+/* A bubble too long for the word's line keeps clear of it below. The line gives
+   the room back, so a bubble beside the word costs no height. */
+.focus-card-driver[data-bubble] {
+  display: inline-flex;
+  max-inline-size: 100%;
+  margin-block: var(--space-1);
+}
+.focus-card-line:has([data-bubble]) {
+  margin-block: calc(-1 * var(--space-1));
+}
+/* One box, so a line of receipts too long to follow the driver starts whole on
+   a line of its own, at the edge. */
 .focus-card-receipts {
-  margin-inline-start: var(--space-2);
+  display: inline-block;
+  max-inline-size: 100%;
   font: var(--fontBodySmall);
 }
-.focus-card .focus-card-receipts > * {
+.focus-card .focus-card-receipts > :not(.fact-line) {
   display: inline;
   margin: 0;
 }
@@ -100,8 +113,10 @@
   }
   .focus-card-head > * {
     grid-column: 1 / -1;
+    justify-self: start;
   }
   .focus-card-head > .focus-card-line {
+    justify-self: stretch;
     grid-row: 1;
   }
   .focus-card-head > .focus-card-measures-toggle {
@@ -109,20 +124,27 @@
     grid-row: 1;
     align-self: start;
   }
-  .focus-card-status > .focus-card-sep {
-    display: none;
+  .focus-card-status > .focus-card-driver {
+    display: block;
+    margin-block: var(--space-2) var(--space-1);
   }
-  .focus-card-status > .focus-card-driver::before {
-    content: "\A";
-    white-space: pre;
+  .focus-card-line:has([data-bubble]) {
+    margin-block: 0;
+  }
+  /* The driver is a block here, and a margin after it would hold a line open. */
+  .focus-card-line > .focus-card-status:has(> .focus-card-driver) {
+    margin-inline-end: 0;
   }
 }
+/* The gap trails the word, so a driver that wraps starts at the line's edge. */
 .focus-card-word {
+  margin-inline-end: var(--space-2);
   font-weight: var(--fontWeightBold);
   color: var(--focus-ink);
 }
-.focus-card-sep {
-  margin-inline: var(--space-2);
+/* The gap trails each part too, so whatever wraps starts at the edge. */
+.focus-card-line > :not(:last-child) {
+  margin-inline-end: var(--space-2);
 }
 .focus-card-updated {
   font: var(--fontBodySmall);
@@ -169,7 +191,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-4);
+  gap: var(--space-4);
 }
 .focus-card-move-text {
   display: flex;
@@ -190,6 +212,7 @@
   text-wrap: pretty;
 }
 .focus-card-move {
+  row-gap: var(--space-2);
   font: var(--fontHeadingMedium);
   text-wrap: balance;
 }
@@ -256,6 +279,11 @@
 }
 .focus-card-more-list > li {
   padding-block: var(--space-2);
+}
+.focus-card-more-list > li:first-child {
+  padding-block-start: 0;
+}
+.focus-card-more-list > li + li {
   border-block-start: 1px solid var(--borderSubtle);
 }
 .focus-card-row .focus-card-detail,
@@ -272,9 +300,6 @@
 @container (max-width: 520px) {
   .focus-card-insight {
     display: block;
-  }
-  .focus-card-insight > .focus-card-sep {
-    display: none;
   }
 }
 .focus-card-insight .btn.btn-link.source-link {
@@ -463,6 +488,16 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+}
+.focus-card-behind {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+/* The first line runs on from the chip. */
+.focus-card-behind-line:not(:first-child) {
+  display: block;
 }
 .focus-card-measures .standing-dims {
   min-inline-size: 18rem;

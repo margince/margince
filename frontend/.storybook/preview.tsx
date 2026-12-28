@@ -25,6 +25,8 @@ import "../src/design-system/composed.css";
 // not. Loading it here closes that for the catalog rather than one story at a
 // time.
 import "../src/design-system/atoms.css";
+// The app loads the icons' motion once a page is idle; here it is always on.
+import "../src/design-system/icons/motion";
 // settings.css for the third time in this list and the same reason: the
 // settings row language reaches `.settings-panel-commit` BY CLASS from the card
 // files, none of which imports the sheet — `settings.tsx` does, and a story that
@@ -37,6 +39,7 @@ import { setEdgeLightShown } from "../src/app/agent-edge-preference";
 import { settleFirstScreen } from "../src/lib/journeymarks";
 import { startPointerTarget } from "../src/lib/pointertarget";
 import { setSingleKeyShortcutsOn } from "../src/lib/shortcuts";
+import { loadStoryFonts } from "../src/testing/storyfonts";
 
 // Theme decorator — sets data-theme on <html>, the same mechanism the shell
 // uses (src/app/shell.tsx), so a story previews in light and dark.
@@ -88,7 +91,7 @@ const preview: Preview = {
   },
   loaders: [
     async () => {
-      await Promise.all(LOCALES.map(loadLocale));
+      await Promise.all([...LOCALES.map(loadLocale), loadStoryFonts()]);
       return {};
     },
   ],

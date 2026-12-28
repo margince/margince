@@ -32,14 +32,14 @@ func newHomeLeadSource(pool *pgxpool.Pool, now func() time.Time) homeLeadSource 
 }
 
 // HomeLeads reads the reader's leads in one transaction.
-func (h homeLeadSource) HomeLeads(ctx context.Context) ([]contacts.HomeLead, error) {
+func (h homeLeadSource) HomeLeads(ctx context.Context, page *contacts.LeadCardWindow) ([]contacts.HomeLead, error) {
 	actor, ok := principal.Actor(ctx)
 	if !ok || actor.UserID.IsZero() {
 		return nil, auth.RequireMember(ctx)
 	}
 	var leads []contacts.HomeLead
 	err := database.WithTx(ctx, h.pool, func(tx pgx.Tx) (err error) {
-		leads, err = contacts.HomeLeadsTx(ctx, tx, actor.UserID, h.now().UTC(), sdrTeamSeatSQL)
+		leads, err = page.ReadTx(ctx, tx, actor.UserID, h.now().UTC(), sdrTeamSeatSQL)
 		return err
 	})
 	return leads, err

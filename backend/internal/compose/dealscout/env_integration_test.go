@@ -20,7 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/dealscout"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -134,7 +134,7 @@ func (e *requestEnv) opportunity(message, buyer ids.UUID, kind, budget string) m
 		"quote": "Please send a quotation.", "due_date": "", "confidence": 0.9,
 		"commercial_role": "buyer", "buyer_ref": "contact:" + buyer.String(),
 		dealscout.RequestKindKey: kind, dealscout.BudgetQuoteKey: budget,
-		dealscout.DecisionDateKey: e.decisionDay(),
+		dealscout.ModelDecisionDateKey: e.decisionDay(),
 	}
 }
 
@@ -143,7 +143,7 @@ func (e *requestEnv) decisionDay() string { return e.now.AddDate(0, 1, 0).Format
 // request captures a buyer's mail and has the signal pass file it as kind.
 func (e *requestEnv) request(t *testing.T, company ids.UUID, kind, budget string, m mail) ids.UUID {
 	t.Helper()
-	message, buyer := e.capture(t, company, "We need a platform for 40 seats. Please send a quotation. "+budget, m)
+	message, buyer := e.capture(t, company, "We need a platform for 40 seats. Please send a quotation. "+budget+". We decide on "+e.decisionDay()+".", m)
 	e.read(t, e.opportunity(message, buyer, kind, budget))
 	return message
 }
@@ -166,7 +166,7 @@ func (e *requestEnv) openScouted(t *testing.T) int {
 }
 
 // openedDeal is the company's one opened deal as the reader in ctx reads it.
-func (e *requestEnv) openedDeal(ctx context.Context, t *testing.T, company ids.UUID) crmcontracts.Deal {
+func (e *requestEnv) openedDeal(ctx context.Context, t *testing.T, company ids.UUID) commonapi.Deal {
 	t.Helper()
 	id, err := ids.Parse(e.WsScalar(t, `SELECT id::text FROM deal WHERE company_id = $1 AND archived_at IS NULL`, company))
 	if err != nil {

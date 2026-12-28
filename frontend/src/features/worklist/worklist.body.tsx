@@ -1,12 +1,11 @@
-import { type ReactNode, Suspense } from "react";
+import { Suspense } from "react";
 import { rosterOwnerNaming } from "../../components/entityref";
+import { AiTag } from "../../design-system/aitag";
 import { Button } from "../../design-system/atoms";
-import { PageZones } from "../../design-system/pagezones";
 import { ScrollSentinel } from "../../design-system/scrollsentinel";
 import { useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
 import { useMemberNames } from "../../lib/membernames";
-import { rowIdentity } from "../../lib/worklistrouting";
 import type { WorklistView } from "../../lib/worklistviews";
 import { TeamBoard } from "./worklist.board";
 import {
@@ -16,10 +15,10 @@ import {
 } from "./worklist.bulkdone";
 import { clearSentence, offersDecisions } from "./worklist.clear";
 import { CoachControl, coachableDeals } from "./worklist.coach";
+import { DomainReviewLauncher } from "./worklist.domainreview";
 import { HandledForYouPanel } from "./worklist.handled";
 import { WorklistHeader } from "./worklist.header";
 import { LinkSuggestionsPanel } from "./worklist.linksuggestions";
-import { hasPane, WorklistPane } from "./worklist.pane";
 import type {
   Worklist,
   WorklistFilter,
@@ -27,13 +26,7 @@ import type {
   WorklistScope,
   WorklistWalk,
 } from "./worklist.queries";
-import {
-  NOTHING_IN_HAND,
-  type RowContext,
-  rowInHand,
-  TodayPanel,
-  ViewPanel,
-} from "./worklist.queue";
+import { type RowContext, TodayRows, WorklistRows } from "./worklist.queue";
 import { WorklistReadings } from "./worklist.readings";
 import { OptionalRelationships } from "./worklist.relationships";
 import { TeamMarginceChangesPanel } from "./worklist.teamchanges";
@@ -64,12 +57,10 @@ export function WorklistBody({
   view,
   filter,
   owner,
-  selectedId,
   onScope,
   onView,
   onFilter,
   onOwner,
-  onSelect,
   onOpenEmail,
   cursor,
   complete,
@@ -85,11 +76,9 @@ export function WorklistBody({
   onView: (next: WorklistView) => void;
   filter: WorklistFilter;
   owner: string;
-  selectedId: string;
   onScope: (next: WorklistScope) => void;
   onFilter: (next: WorklistFilter) => void;
   onOwner: (next: string) => void;
-  onSelect: (next: string) => void;
   // Opens a waiting email into the page's one drawer.
   onOpenEmail: (activityId: string) => void;
   // What has moved since this walk started, from the latest page. The two
@@ -113,12 +102,6 @@ export function WorklistBody({
     owner,
   );
   const hasMore = cursor !== undefined;
-  // Only Today opens a row's context by default; another view opens it when
-  // the reader picks a row.
-  const selected = rowInHand(
-    view === "today" || selectedId !== "" ? queue : [],
-    selectedId,
-  );
   const selection = useWorklistPicks(
     queue,
     `${scope}/${view}/${filter}/${owner}`,
@@ -129,22 +112,7 @@ export function WorklistBody({
   };
 
   const rowProps: RowContext = {
-    // Numbered within the panel each row is drawn in, not across the day.
-    //
-    // A rank over the whole queue is correct but reads as a fault. The split
-    // puts 1, 4, 7 in one panel and 2, 3, 5 in the other. A reader meeting a
-    // list that starts at 4 and skips 5 cannot tell a correct number from a
-    // broken one. A rank answers "where in this list", and the day's own order
-    // is what put the rows in these lists.
-    positions: new Map(
-      queue.map((item, at) => [rowIdentity(item), at] as const),
-    ),
     owner,
-    // The resolved selection, not the raw state. The pane falls back to the
-    // first row when the reader has chosen nothing. A highlight reading the
-    // state alone would mark no row while the pane describes one.
-    selectedId: selected ? rowIdentity(selected) : "",
-    onSelect,
     onOpenEmail,
     onView,
     picks: selection.picks,
@@ -169,6 +137,7 @@ export function WorklistBody({
             view={view}
             filter={filter}
             owner={owner}
+            tools={<ListTools day={day} view={view} selection={selection} />}
             onScope={onScope}
             onView={onView}
             onFilter={onFilter}
@@ -226,8 +195,6 @@ export function WorklistBody({
             // you" read as "you have no work" to a rep who could see three tasks
             // on the company beside it. The page offered nothing to reconcile them.
             <EmptyView
-              view={view}
-              rows={rowProps}
               sentence={clearSentence(
                 dayPartlyRead(day, queue),
                 filter,
@@ -246,49 +213,11 @@ export function WorklistBody({
               })}
             />
           ) : (
-            // The queue, and beside it what the selected row is about.
-            //
-            // PageZones is used only where there is a pane. Its aside shape
-            // reserves a 7fr/3fr grid whatever the aside holds. Wrapping an
-            // unselected page would leave the queue at seventy per cent width.
-            // The empty third beside it reads as a pane which failed to load.
-            //
-            // hasPane is asked before the element is made. A component returning
-            // null is still an element, and an element still gets the aside column
-            // and its landmark. The rule lives beside the component that obeys it.
-            <PageZonesWhenPaned
-              active={selectedId !== ""}
-              onClose={() => onSelect(NOTHING_IN_HAND)}
-              pane={
-                // Not in the drawer, the one surface the pane is withheld from.
-                // The pane says whom a row is about, when they last wrote and
-                // when we did. The row says all three itself, on every surface.
-                // On the queue's own page the column beside it is free, and the
-                // pane adds the record's own reading. In a drawer it spends a
-                // third of a narrow list repeating the line above it.
-                !embedded && selected && hasPane(selected) ? (
-                  <WorklistPane item={selected} />
-                ) : null
-              }
-              label={t("worklist.pane.title")}
-              queue={
-                view !== "today" ? (
-                  <ViewPanel
-                    view={view}
-                    items={queue}
-                    rows={rowProps}
-                    select={<WorklistSelect selection={selection} />}
-                  />
-                ) : (
-                  <TodayPanel
-                    day={day}
-                    items={queue}
-                    hasMore={hasMore}
-                    rows={rowProps}
-                    select={<WorklistSelect selection={selection} />}
-                  />
-                )
-              }
+            <ViewRows
+              view={view}
+              items={queue}
+              hasMore={hasMore}
+              rows={rowProps}
             />
           )}
           {/* The view loads its next batch as the reader nears its end. */}
@@ -358,16 +287,32 @@ function decisionsOffer(
     : undefined;
 }
 
-// A view with no rows says so in one line. An empty Decisions view keeps its
-// domain review launcher.
-function EmptyView({
+// What acts on the whole list, on the line of its filter: the domain review on
+// Decisions, and Select. The tag says when a model's review took part in the
+// order; a server that does not say it gets none.
+function ListTools({
+  day,
   view,
-  rows,
+  selection,
+}: Readonly<{
+  day: Worklist;
+  view: WorklistView;
+  selection: ReturnType<typeof useWorklistPicks>;
+}>) {
+  return (
+    <div className="worklist-tools">
+      {view === "today" && day.ordered_by_review === true && <AiTag />}
+      {view === "decisions" && <DomainReviewLauncher />}
+      <WorklistSelect selection={selection} />
+    </div>
+  );
+}
+
+// A view with no rows says so in one line.
+function EmptyView({
   sentence,
   onOpenDecisions,
 }: Readonly<{
-  view: WorklistView;
-  rows: RowContext;
   sentence: string;
   onOpenDecisions?: () => void;
 }>) {
@@ -380,7 +325,6 @@ function EmptyView({
           {t("worklist.clearDecisionsOpen")}
         </Button>
       )}
-      {view !== "today" && <ViewPanel view={view} items={[]} rows={rows} />}
     </>
   );
 }
@@ -423,44 +367,23 @@ function ScopePanels({
   );
 }
 
-// The queue, with a pane beside it only where there is one to draw.
-//
-// A shape decision rather than a component. PageZones reserves its aside
-// column unconditionally, and a page with nothing selected should read as it
-// did before selection existed.
-function PageZonesWhenPaned({
-  queue,
-  pane,
-  label,
-  active,
-  onClose,
+// Today reads in groups. Decisions and System are one list each, which the tab
+// already names.
+function ViewRows({
+  view,
+  items,
+  hasMore,
+  rows,
 }: Readonly<{
-  queue: ReactNode;
-  pane: ReactNode;
-  label: string;
-  active: boolean;
-  onClose: () => void;
+  view: WorklistView;
+  items: readonly WorklistItem[];
+  hasMore: boolean;
+  rows: RowContext;
 }>) {
-  const t = useT();
-  if (!pane) {
-    return <>{queue}</>;
-  }
-  return (
-    <PageZones
-      shape="aside"
-      className={active ? "worklist-context-open" : "worklist-context-idle"}
-      mainClassName="worklist-main"
-      aside={
-        <>
-          <Button className="worklist-context-back" onClick={onClose}>
-            {t("brief.queue.back")}
-          </Button>
-          {pane}
-        </>
-      }
-      asideLabel={label}
-      main={queue}
-    />
+  return view === "today" ? (
+    <TodayRows items={items} hasMore={hasMore} rows={rows} />
+  ) : (
+    <WorklistRows items={items} {...rows} />
   );
 }
 

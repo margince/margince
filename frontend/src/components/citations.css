@@ -9,6 +9,27 @@
   gap: var(--space-2);
   margin: 0;
 }
+/* The sources of the whole list, as the last bubble's own line. */
+.co-brief-lines > .co-brief-sources {
+  margin-block-start: calc(var(--space-1) - var(--space-2));
+}
+.co-brief-sources > .co-brief-cites {
+  margin-block-start: 0;
+}
+/* The leading claim, parted from the lines that support it by one rule. */
+.co-brief-read {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.co-brief-lead {
+  margin: 0;
+  color: var(--textPrimary);
+}
+.co-brief-lead:not(:last-child) {
+  padding-block-end: var(--space-4);
+  border-block-end: 1px solid var(--borderSubtle);
+}
 /* What kind of claim a line is, as the line's first word in a firmer weight:
    a suggestion in the accent's text ink, an assessment in the page's own. */
 .co-brief-nature {

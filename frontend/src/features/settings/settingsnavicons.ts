@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { LucideIcon } from "lucide-react";
 import {
   BadgeCheck,
   Bell,
@@ -29,7 +28,6 @@ import {
   ScrollText,
   ShieldCheck,
   SlidersHorizontal,
-  Sparkles,
   SquareKanban,
   Target,
   TextCursorInput,
@@ -38,18 +36,19 @@ import {
   UsersRound,
   Webhook,
   Zap,
-} from "lucide-react";
+} from "../../design-system/icons";
+import type { Glyph } from "../../design-system/materialsymbols";
+import { SparksGlyph } from "../../design-system/sparksmark";
 import type { SettingsPageId } from "../../lib/settingscatalog";
 
 /**
- * A lucide glyph per catalog page.
+ * A glyph per catalog page: a line icon, or the sparks for the AI models.
  *
- * Here rather than in the catalog because the catalog is React-free by
- * construction — it is imported by a node test and a plain script, and one
- * lucide import would end that. A page missing from this map is a TypeScript
+ * The catalog is React-free, because a node test and a plain script import it.
+ * One icon import would end that, so the glyphs are here. A page missing from this map is a TypeScript
  * error, so the table cannot fall behind the catalog silently.
  */
-export const PAGE_ICONS: Readonly<Record<SettingsPageId, LucideIcon>> = {
+export const PAGE_ICONS: Readonly<Record<SettingsPageId, Glyph>> = {
   account: CircleUserRound,
   meetings: CalendarDays,
   voice: PenLine,
@@ -72,7 +71,7 @@ export const PAGE_ICONS: Readonly<Record<SettingsPageId, LucideIcon>> = {
   "web-forms": Globe,
   knowledge: BookOpen,
   import: Upload,
-  models: Sparkles,
+  models: SparksGlyph,
   automations: Zap,
   usage: Gauge,
   mcp: Cable,

@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { type RefObject, useEffect, useRef, useState } from "react";
+import {
+  type RefObject,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import "./tokenspecimen.css";
 
 // Shared by the Foundations stories that print a token beside its live value.
@@ -56,33 +63,46 @@ function readAll(tokens: readonly string[]): Map<string, string> {
 export function useThemeValues(
   tokens: readonly string[],
 ): ReadonlyMap<string, ThemedValue> {
-  const [values, setValues] = useState<ReadonlyMap<string, ThemedValue>>(
-    new Map(),
-  );
   const key = tokens.join(" ");
-  useEffect(() => {
-    const root = document.documentElement;
-    const original = root.getAttribute("data-theme");
-    const wanted = key.split(" ");
-    root.setAttribute("data-theme", "light");
-    const light = readAll(wanted);
-    root.setAttribute("data-theme", "dark");
-    const dark = readAll(wanted);
-    if (original === null) {
-      root.removeAttribute("data-theme");
-    } else {
-      root.setAttribute("data-theme", original);
-    }
-    setValues(
-      new Map(
-        wanted.map((token) => [
-          token,
-          { light: light.get(token) ?? "", dark: dark.get(token) ?? "" },
-        ]),
-      ),
-    );
-  }, [key]);
-  return values;
+  const { subscribe, read } = useMemo(() => themeReading(key), [key]);
+  return useSyncExternalStore(subscribe, read);
+}
+
+const UNREAD: ReadonlyMap<string, ThemedValue> = new Map();
+
+// Read on subscribing, since a flip of the root has no place in a render.
+function themeReading(key: string) {
+  let values = UNREAD;
+  return {
+    subscribe: (changed: () => void) => {
+      values = readBothThemes(key.split(" "));
+      changed();
+      return () => undefined;
+    },
+    read: () => values,
+  };
+}
+
+function readBothThemes(
+  tokens: readonly string[],
+): ReadonlyMap<string, ThemedValue> {
+  const root = document.documentElement;
+  const original = root.getAttribute("data-theme");
+  root.setAttribute("data-theme", "light");
+  const light = readAll(tokens);
+  root.setAttribute("data-theme", "dark");
+  const dark = readAll(tokens);
+  if (original === null) {
+    root.removeAttribute("data-theme");
+  } else {
+    root.setAttribute("data-theme", original);
+  }
+  return new Map(
+    tokens.map((token) => [
+      token,
+      { light: light.get(token) ?? "", dark: dark.get(token) ?? "" },
+    ]),
+  );
 }
 
 export const specimenColumn = "specimen-column";

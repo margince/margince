@@ -12,9 +12,9 @@ import (
 	"net/http"
 	"strconv"
 
+	webformsapi "github.com/margince/margince/backend/internal/contracts/webforms"
 	"github.com/margince/margince/backend/internal/platform/ratelimit"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
@@ -40,8 +40,8 @@ func (h Handlers) SubmitWebForm(w http.ResponseWriter, r *http.Request, formKey 
 		return
 	}
 	if !wantsPage(r) {
-		httperr.WriteJSON(w, http.StatusAccepted, crmcontracts.WebFormReceipt{
-			Status: crmcontracts.WebFormReceiptStatusReceived, Message: receipt.Message, RedirectUrl: receipt.RedirectURL,
+		httperr.WriteJSON(w, http.StatusAccepted, webformsapi.WebFormReceipt{
+			Status: webformsapi.WebFormReceiptStatusReceived, Message: receipt.Message, RedirectUrl: receipt.RedirectURL,
 		})
 		return
 	}

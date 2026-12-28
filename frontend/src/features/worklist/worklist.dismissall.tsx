@@ -4,6 +4,7 @@
 import { Button } from "../../design-system/atoms";
 import { useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
+import { useSeatUndo } from "../../lib/seatundo";
 import { useNudgeDismissal } from "../../lib/worklistwrites";
 import type { WorklistItem } from "./worklist.queries";
 
@@ -31,6 +32,7 @@ export function QuietDismissAll({
 }: Readonly<{ rows: readonly WorklistItem[] }>) {
   const t = useT();
   const toast = useToast();
+  const seatUndo = useSeatUndo();
   const { dismissAll, restore } = useNudgeDismissal();
   const contactIds = dismissibleQuietRows(rows).map((item) => item.id);
   if (contactIds.length < 2) {
@@ -54,11 +56,7 @@ export function QuietDismissAll({
           {
             onSuccess: () =>
               toast.show(t("worklist.verb.dismissedAll"), {
-                action: {
-                  kind: "undo",
-                  label: t("worklist.verb.dismissUndo"),
-                  onAct: undo,
-                },
+                action: seatUndo(t("worklist.verb.dismissUndo"), undo),
               }),
             onError: () =>
               toast.show(t("worklist.verb.dismissAllFailed"), {

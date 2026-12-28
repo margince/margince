@@ -2,25 +2,21 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQuery } from "@tanstack/react-query";
-import { ClipboardCheck } from "lucide-react";
 import { api } from "../../../api/client";
 import type { components } from "../../../api/schema";
 import { DismissClaimButton } from "../../../components/claimdismiss";
 import { useClaimSettle } from "../../../components/taskactions";
 import { Badge, Button } from "../../../design-system/atoms";
 import { ErrorLine } from "../../../design-system/errorline";
+import { ClipboardCheck } from "../../../design-system/icons";
 import {
   OverviewCard,
   OverviewList,
   OverviewRow,
   OverviewText,
 } from "../../../design-system/overviewcard";
-import { foldForMatch } from "../../../format/collate";
-import {
-  formatDate,
-  formatMoneyWhole,
-  INTL_LOCALE,
-} from "../../../format/format";
+import { foldForMatch, openingCase } from "../../../format/collate";
+import { formatDate, formatMoneyWhole } from "../../../format/format";
 import { type Locale, useLocale, useT } from "../../../i18n";
 import { DEAL_COMMITMENTS_KEY } from "../../../lib/activitykeys";
 import { useCanWrite } from "../../../lib/capability";
@@ -113,7 +109,7 @@ function withoutSpeaker(body: string, speaker: string, locale: Locale): string {
   if (rest === "") {
     return body;
   }
-  return rest.charAt(0).toLocaleUpperCase(INTL_LOCALE[locale]) + rest.slice(1);
+  return openingCase(rest, locale);
 }
 
 function CommitmentRow({

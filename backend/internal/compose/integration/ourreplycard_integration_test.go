@@ -11,7 +11,8 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -58,7 +59,7 @@ func TestTheDealCardSaysWeRepliedUntilTheBuyerWritesAgain(t *testing.T) {
 	reminder := takeTheRequest(t, e, deal)
 
 	card := readDealCard(t, e, deal)
-	if card.ReplyTo == nil || *card.ReplyTo != crmcontracts.Id(request) || card.OurReply != nil {
+	if card.ReplyTo == nil || *card.ReplyTo != commonapi.Id(request) || card.OurReply != nil {
 		t.Fatalf("before our reply the card does not say the reply is owed: %+v", card)
 	}
 
@@ -74,7 +75,7 @@ func TestTheDealCardSaysWeRepliedUntilTheBuyerWritesAgain(t *testing.T) {
 
 	mail("inbound", "Any news on the pricing?", replied.Add(time.Hour))
 	card = readDealCard(t, e, deal)
-	if card.OurReply != nil || card.ReplyTo == nil || *card.ReplyTo != crmcontracts.Id(request) {
+	if card.OurReply != nil || card.ReplyTo == nil || *card.ReplyTo != commonapi.Id(request) {
 		t.Fatalf("their newer message did not make it our move again: %+v", card)
 	}
 }
@@ -88,16 +89,16 @@ func takeTheRequest(t *testing.T, e *apptest.AppEnv, deal string) ids.UUID {
 	if card.Next == nil || card.Next.Action != "create_task" {
 		t.Fatalf("the card does not offer to take the request: %+v", card.Next)
 	}
-	var task crmcontracts.Activity
+	var task commonapi.Activity
 	if code := e.Call(t, "POST", "/v1/tasks", card.Next.Arguments, nil, &task); code != http.StatusCreated {
 		t.Fatalf("taking the request: %d", code)
 	}
 	return ids.UUID(task.Id)
 }
 
-func readDealCard(t *testing.T, e *apptest.AppEnv, deal string) crmcontracts.DealStatusCard {
+func readDealCard(t *testing.T, e *apptest.AppEnv, deal string) dealsapi.DealStatusCard {
 	t.Helper()
-	var card crmcontracts.DealStatusCard
+	var card dealsapi.DealStatusCard
 	if code := e.Call(t, "GET", "/v1/deals/"+deal+"/status", nil, nil, &card); code != http.StatusOK {
 		t.Fatalf("reading the deal card: %d", code)
 	}

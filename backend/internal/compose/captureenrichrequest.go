@@ -30,9 +30,9 @@ import (
 // certification lane — without re-creating it, because a re-creation certifies a
 // copy rather than the prompt that ships.
 //
-// The lines arrive already derived by signatureBlock rather than being derived
-// here: the evidence gate matches every quote against the SAME window the model
-// was shown, so one derivation feeds both readers and neither can drift.
+// The lines arrive already derived by signatureBlockFor. The evidence gate
+// matches every quote against the window the model was shown, so one
+// derivation feeds both readers and neither can drift.
 //
 // The fence is minted here, per request: a boundary reused across calls is one a
 // previous sender has already been shown, and every field of this prompt is
@@ -68,15 +68,10 @@ func signatureEnrichRequest(cand contacts.SignatureCandidate, lines string) mode
 	}
 }
 
-// signatureBlock returns the signature window of the lines the sender of this
-// mail typed (textlang.SenderLines). A quoted reply or a forward carries
-// somebody else's signature. The stored envelope names the contact. Neither may
-// reach the window.
-func signatureBlock(body string) string {
-	lines := salutation.SignatureWindow(textlang.SenderLines(body), signatureLineCount)
-	return strings.TrimSpace(strings.Join(lines, "\n"))
-}
-
+// signatureBlockFor returns the signature window the contact signed, else the
+// one at the last sign-off. It reads only the lines the sender typed
+// (textlang.SenderLines). A quoted reply or a forward carries somebody else's
+// signature, and the stored envelope names the contact.
 func signatureBlockFor(cand contacts.SignatureCandidate) string {
 	first := ""
 	for window := range salutation.SignatureWindows(textlang.SenderLines(cand.Body), signatureLineCount) {

@@ -52,7 +52,6 @@ var dealEvidenceExempt = map[string]string{
 	"internal/modules/activities/lasttouch.go":       "the no-activity reminder of any record, the relationship's clock",
 	"internal/modules/activities/projectcoverage.go": "a project's last update",
 	"internal/modules/activities/awaitingreply.go":   "who owes a reply on a thread, not whether a deal is alive",
-	"internal/modules/activities/meetingfollowup.go": "follow-up for a meeting that took place, not a deal judgement",
 }
 
 var (

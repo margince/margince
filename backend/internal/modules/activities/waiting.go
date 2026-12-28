@@ -183,7 +183,7 @@ const waitingHorizonDays = storekit.DefaultWaitingHorizonDays
 // than work.
 const (
 	openDealPredicate    = `%[1]s.status = 'open' AND %[1]s.archived_at IS NULL`
-	workingLeadPredicate = `%[1]s.status IN ('new', 'contacted', 'engaged') AND %[1]s.archived_at IS NULL`
+	workingLeadPredicate = `%[1]s.status IN ('new', 'contacted', 'engaged') AND %[1]s.archived_at IS NULL AND %[1]s.colleague_test_at IS NULL`
 )
 
 // neverRelaxed is the relaxation predicate an ordinary caller passes: a literal
@@ -265,7 +265,11 @@ func (s *Store) scanWaitingReplies(ctx context.Context, asOf time.Time, before W
 	var waiting []WaitingReply
 	err := s.readWaitingQueue(ctx, asOf, seats, waitingShape{drawsRows: true},
 		func(slots waitingSlots, arg func(any) int) string {
-			slots.values[waitingKeysetSlot] = olderThan(before, arg)
+			keyset := olderThan(before, arg)
+			if seats.confirmedOnly {
+				keyset += " AND (" + storekit.AsksUsClause("a") + ")"
+			}
+			slots.values[waitingKeysetSlot] = keyset
 			slots.values[waitingCapSlot] = waitingLimitSQL(arg, WaitingScanCap)
 			return "SELECT waiting.*, " + mailAnswerersSQL(slots.identities) + " FROM (" + fmt.Sprintf(waitingRepliesSQL, slots.values...) +
 				") waiting JOIN activity a ON a.id = waiting.id ORDER BY waiting.occurred_at DESC, waiting.id DESC"
@@ -383,8 +387,7 @@ func (s *Store) ownDomainList(ctx context.Context, tx pgx.Tx) ([]string, error) 
 
 // ownDomainSenderAtSQL is "this message came from one of our own domains" under
 // a caller's activity alias. domains names the placeholder that holds Set's
-// folded domains. The waiting queue, the response reading and
-// invitationNeverOwedSQL share it so they agree on who is a colleague. It compares the sender's folded domain, never the address, so it
+// folded domains. It compares the sender's folded domain, so it
 // agrees with the reply path's owndomain.Set.Covers. An unfolded row stays in
 // the queue as an outside sender.
 //

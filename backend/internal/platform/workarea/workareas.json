@@ -853,6 +853,7 @@
     "setDealRoomExpiry": "business",
     "setFxRate": "admin_settings",
     "setLeadManualSignal": "business",
+    "setMailAttention": "business",
     "setProjectCompany": "business",
     "setProjectStakeholder": "business",
     "setThreadAudience": "business",
@@ -874,6 +875,7 @@
     "undoBulkChange": "business",
     "undoDedupeDisposition": "business",
     "undoImportRun": "business",
+    "undoMarkAllNoticesRead": "business",
     "undoMeetingReady": "business",
     "unhideDealDocument": "business",
     "unlinkChannel": "capture",
@@ -965,6 +967,7 @@
     "acknowledgeCompanyView": "companies",
     "acknowledgeContactView": "contacts",
     "activateHomeRepair": "system_health",
+    "activateMailHide": "system_health",
     "addAttachmentLink": "documents",
     "addConsumerMailDomain": "capture_rules",
     "addDealLine": "deals",
@@ -1108,6 +1111,7 @@
     "createFilteredExport": "exports",
     "createForecastShare": "forecast",
     "createFormerMember": "members",
+    "createHideRule": "capture_triage",
     "createImportRun": "imports",
     "createIntroRequest": "contacts",
     "createLead": "leads",
@@ -1175,6 +1179,7 @@
     "deleteCompanyFact": "companies",
     "deleteCorpusDocument": "knowledge",
     "deleteGoogleDirectory": "installation",
+    "deleteHideRule": "capture_triage",
     "deleteLeadDisqualifyReason": "sales_lists",
     "deleteLeadOrigin": "sales_lists",
     "deleteLegalEntityLogo": "company_profile",
@@ -1286,6 +1291,7 @@
     "getAiRoutingSchema": "ai_models",
     "getAiStatus": "ai_models",
     "getAiTaskFlow": "ai_models",
+    "getAiTaskInstruction": "ai_models",
     "getAiTaskOverrides": "ai_models",
     "getAiTeamRules": "ai_models",
     "getAiUsage": "ai_models",
@@ -1437,6 +1443,7 @@
     "getMorningBrief": "worklist",
     "getMorningDigest": "capture_triage",
     "getMyAiActivity": "own_profile",
+    "getMyAiTaskInstruction": "own_profile",
     "getMyBriefDelivery": "own_profile",
     "getMyEmailSignature": "own_profile",
     "getMyGmailSignature": "own_profile",
@@ -1537,6 +1544,7 @@
     "handleExistingWebFormInquiries": "web_forms",
     "headStatus": "sign_in",
     "hideDealDocument": "documents",
+    "hideMailThread": "activities",
     "importCardPhoto": "contacts",
     "importLinkedInConnections": "own_profile",
     "importVCards": "contacts",
@@ -1646,6 +1654,8 @@
     "listFxRateCurrencies": "rates",
     "listFxRates": "rates",
     "listHeldThreads": "capture_triage",
+    "listHiddenMail": "capture_triage",
+    "listHideRules": "capture_triage",
     "listImportRuns": "imports",
     "listInputChecks": "forecast",
     "listIntroPaths": "companies",
@@ -1810,6 +1820,7 @@
     "previewHomeRepair": "system_health",
     "previewLeadPromotion": "leads",
     "previewMailDealRepair": "system_health",
+    "previewMailHide": "system_health",
     "previewMemberRetirement": "members",
     "previewNoticeSource": "privacy_notices",
     "previewReportingReportAsRole": "reports",
@@ -1873,6 +1884,7 @@
     "refreshAiModelRates": "rates",
     "refreshCompanyDossier": "companies",
     "refreshCompanyGrowthFit": "companies",
+    "refreshHomeReview": "worklist",
     "refreshOfferFromDeal": "offers",
     "refuseUnroutedAddress": "capture_triage",
     "regenerateCompanyBrief": "companies",
@@ -1960,6 +1972,7 @@
     "restoreLegalEntity": "company_profile",
     "restoreList": "lists",
     "restoreListMember": "lists",
+    "restoreMailThread": "activities",
     "restorePipeline": "pipelines",
     "restoreRecordChange": "audit",
     "restoreRelationshipNudge": "contacts",
@@ -1998,10 +2011,12 @@
     "runAnalyticsQuery": "reports",
     "runContactResearch": "contacts",
     "runReport": "reports",
+    "saveAiTaskInstruction": "ai_models",
     "saveChatConversationHandling": "connectors",
     "saveContactResearch": "contacts",
     "saveEmailSignatureTemplate": "sales_rules",
     "saveMailDraft": "activities",
+    "saveMyAiTaskInstruction": "own_profile",
     "saveMyBriefDelivery": "own_profile",
     "saveMyDisplayName": "own_profile",
     "saveMyEmailSignature": "own_profile",
@@ -2048,6 +2063,7 @@
     "setFxRate": "rates",
     "setGoogleDirectory": "installation",
     "setLeadManualSignal": "leads",
+    "setMailAttention": "activities",
     "setMyAgentGrant": "agent_limits",
     "setOauthApp": "installation",
     "setPassportAreas": "passports",
@@ -2056,6 +2072,7 @@
     "setRoleObjectGrant": "members",
     "setSalesGoalYear": "reports",
     "setThreadAudience": "activities",
+    "setThreadAudiences": "activities",
     "setTransitionPolicy": "pipelines",
     "setUpPartner": "companies",
     "setWeeklyPlanCommitmentState": "worklist",
@@ -2095,6 +2112,7 @@
     "undoDedupeDisposition": "duplicates",
     "undoImportRun": "imports",
     "undoMarginceChanges": "deals",
+    "undoMarkAllNoticesRead": "worklist",
     "undoMeetingReady": "worklist",
     "undoProjectHealthAssessment": "projects",
     "unhideDealDocument": "documents",
@@ -4144,6 +4162,9 @@
     "set_lead_manual_signal": [
       "leads"
     ],
+    "set_mail_attention": [
+      "activities"
+    ],
     "set_thread_audience": [
       "activities"
     ],
@@ -4197,6 +4218,9 @@
     ],
     "undo_import_run": [
       "imports"
+    ],
+    "undo_mark_all_notices_read": [
+      "worklist"
     ],
     "undo_meeting_ready": [
       "worklist"
@@ -6286,6 +6310,9 @@
     "set_lead_manual_signal": [
       "business"
     ],
+    "set_mail_attention": [
+      "business"
+    ],
     "set_thread_audience": [
       "business"
     ],
@@ -6338,6 +6365,9 @@
       "business"
     ],
     "undo_import_run": [
+      "business"
+    ],
+    "undo_mark_all_notices_read": [
       "business"
     ],
     "undo_meeting_ready": [

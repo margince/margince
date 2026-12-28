@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useCallback, useRef } from "react";
+import { useCallback, useState } from "react";
 import { LogActivityAction } from "../../components/logactivity.action";
 import type { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
@@ -19,6 +19,7 @@ import { NOTICE_CASE_PARAM } from "../../lib/privacycaselink";
 import { navigate } from "../../lib/router";
 import { settingsHref } from "../../lib/settingsrouting";
 import { useUrlParams } from "../../lib/urlstate";
+import { navigateKeepingReturn } from "../../lib/worklist.return";
 import {
   useWriteTo,
   type WriteTo,
@@ -26,7 +27,6 @@ import {
   type WriteToTarget,
 } from "../../lib/writeto";
 import { ComposeModal } from "../mail/compose";
-import { navigateKeepingReturn } from "../worklist/worklist.return";
 import type { Contact360, ContactMomentAction } from "./contactpage";
 
 // The intent phrases a moment action can ask the composer to open with. The
@@ -405,11 +405,11 @@ export function ContactMailDrawer({
   // Nothing until the drawer is first opened, and mounted from then on. A
   // composer mounted with the page would read on every render, even when nobody
   // is writing. One unmounted the moment it closes has no frame to animate out on.
-  const everOpened = useRef(false);
-  if (open) {
-    everOpened.current = true;
+  const [everOpened, setEverOpened] = useState(open);
+  if (open && !everOpened) {
+    setEverOpened(true);
   }
-  if (!everOpened.current) {
+  if (!everOpened) {
     return null;
   }
   return (

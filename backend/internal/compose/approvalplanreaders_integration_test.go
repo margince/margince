@@ -16,7 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
@@ -26,7 +26,7 @@ import (
 )
 
 // panelApproval is approval id as the record panel lists it for reader.
-func (s *promotionSight) panelApproval(reader context.Context, targetType string, target ids.UUID, id ids.ApprovalID) crmcontracts.Approval {
+func (s *promotionSight) panelApproval(reader context.Context, targetType string, target ids.UUID, id ids.ApprovalID) commonapi.Approval {
 	s.t.Helper()
 	var panel approvals.PendingOnTarget
 	if err := s.e.DB().Tx(reader, func(tx pgx.Tx) (err error) {
@@ -41,7 +41,7 @@ func (s *promotionSight) panelApproval(reader context.Context, targetType string
 		}
 	}
 	s.t.Fatalf("the record panel does not list the proposal for its reader: %+v", panel.Approvals)
-	return crmcontracts.Approval{}
+	return commonapi.Approval{}
 }
 
 // The record panel answers the same plan check the inbox does. The rep who

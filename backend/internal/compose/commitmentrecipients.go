@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/commitmentparty"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -81,11 +81,11 @@ func (d *CommitmentDispatcher) fileRecipientClaims(ctx context.Context, tx pgx.T
 		if err != nil {
 			return nil, false, err
 		}
-		if unlinkedOnly && (claim.TaskActivityId != nil || claim.Status != crmcontracts.ConversationClaimStatusOpen) {
+		if unlinkedOnly && (claim.TaskActivityId != nil || claim.Status != contactsapi.ConversationClaimStatusOpen) {
 			continue
 		}
 		claims = append(claims, ids.UUID(claim.Id))
-		open = open || claim.Status == crmcontracts.ConversationClaimStatusOpen
+		open = open || claim.Status == contactsapi.ConversationClaimStatusOpen
 	}
 	return claims, open, nil
 }

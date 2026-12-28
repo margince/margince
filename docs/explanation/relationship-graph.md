@@ -115,10 +115,10 @@ links the contact. An activity that is no longer held gets none of those writes.
 
 ### Who sent a received message
 
-A follow-up the contact asked for needs a message they wrote. `inboundQualifyingEvent` counts a
-received message filed under the contact only when its `from` participant names them. It asks
-through `authorIsTheSubject`, the same rule a reply uses. That rule matches the contact record.
-On a row that names no record, it matches the recipient's address or channel account.
+For follow-ups and replies, `inboundQualifyingEvent` and `authorIsTheSubject` ask whether the
+contact wrote the message. The [sender row](../../backend/internal/shared/kernel/relstrength/sender.go)
+names the contact or, if it names no record, gives their address or channel account.
+A row that names only a member cannot count for a contact who has the same address.
 
 A message logged by hand names its sender like this:
 
@@ -541,20 +541,20 @@ Article 17 transaction as the rest of the erasure:
 - **Edges**: `DELETE FROM graph_interaction_edge WHERE contact_id = $1`, **here**, not in the
   `cg:graph-edge` consumer.
 
-Erasure deletes edges in its own transaction. An Article 17 duty carried out by an event fails, and
-nobody sees it, when the bus is behind. The table-owner gate records this as the agreement
-for `privacy` writing a table `search` owns. The projection holds who interacted with the subject, how much and
-how recently.
+Erasure deletes edges in its own transaction. An Article 17 duty carried out by an event fails, and nobody
+sees it, when the bus is behind. The table-owner gate records this as the agreement for `privacy` writing a
+table `search` owns. The projection holds who interacted with the subject, how much and how recently.
 
 Two other rules follow the same shape:
 
 - **Deactivation** deletes the leaving member's imported LinkedIn network in the single deactivation
   transaction. It is all one transaction with the revoke of their sessions and passports. The rows are
   deleted, not turned into a tombstone, because a tombstone still holds the names.
-- **Retention** uses the *one* fold again and does not write a second statement. The retention sweep
-  archives and erases under `retention.applied`, which the `cg:graph-edge` consumer handles by name. A
-  separate delete statement would copy the formula. It would also leave a pair that lives on with old
-  counts, each time the activity is not its last evidence.
+- **Retention** of an activity uses the *one* fold in its own transaction, because a delete statement would
+  leave a pair with old counts. It folds only the pairs on the activity. While any `activity.updated` for it
+  is not sent yet, or without `WithEdgeWithdrawal`, it folds every pair of everyone on it. On
+  `retention.applied` the consumer folds only the pairs on the activity. An admin who ends a restriction
+  early does not send that event. Making a contact anonymous deletes that contact's edges.
 
 Both tables are reached only through `database.WithTx`, as every other module statement is.
 See [authorization.md](authorization.md) and [privacy-and-consent.md](privacy-and-consent.md).

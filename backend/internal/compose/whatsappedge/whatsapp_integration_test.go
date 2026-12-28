@@ -29,7 +29,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/whatsappedge"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
 	"github.com/margince/margince/backend/internal/modules/privacy"
@@ -199,7 +199,7 @@ func (e *env) challenge(token string) *httptest.ResponseRecorder {
 	q := url.Values{"hub.mode": {"subscribe"}, "hub.verify_token": {token}, "hub.challenge": {"abc123"}}
 	req := httptest.NewRequest(http.MethodGet, "/v1/channel-events/whatsapp?"+q.Encode(), nil).WithContext(e.anon)
 	rec := httptest.NewRecorder()
-	e.handlers.VerifyWhatsAppWebhook(rec, req, crmcontracts.VerifyWhatsAppWebhookParams{})
+	e.handlers.VerifyWhatsAppWebhook(rec, req, connectorsapi.VerifyWhatsAppWebhookParams{})
 	return rec
 }
 

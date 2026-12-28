@@ -74,6 +74,7 @@ export function companyActivityVerdict(
           : "co.verdict.noActivity",
         { date: day(view.company.created_at) },
       ),
+      absent: true,
       tone,
     };
   }

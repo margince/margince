@@ -32,7 +32,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -290,8 +291,8 @@ func archiveOverREST(as context.Context, t *testing.T, e *integration.Env,
 	req = req.WithContext(context.WithValue(as, chi.RouteCtxKey, rctx))
 
 	rec := httptest.NewRecorder()
-	contacts.NewHandlers(e.DB()).ArchiveContact(rec, req, crmcontracts.Id(contact),
-		crmcontracts.ArchiveContactParams{})
+	contacts.NewHandlers(e.DB()).ArchiveContact(rec, req, commonapi.Id(contact),
+		contactsapi.ArchiveContactParams{})
 	return rec
 }
 

@@ -224,24 +224,24 @@ it.each(scenarios)(
       }),
     );
     const dialog = screen.getByRole("dialog");
-    const input = within(dialog).getByRole("searchbox");
+    const input = within(dialog).getByRole("combobox");
     await user.click(input);
     if (withheld || contextFailure) {
       await within(dialog).findByText(englishCopy["rel.employerUnavailable"]);
       expect(queries).toHaveLength(0);
     } else if (employers.length) {
-      await within(dialog).findByRole("button", { name: /Employer A renewal/ });
+      await within(dialog).findByRole("option", { name: /Employer A renewal/ });
       expect(
-        within(dialog).getByRole("button", { name: /Employer B renewal/ }),
+        within(dialog).getByRole("option", { name: /Employer B renewal/ }),
       ).toBeTruthy();
       expect(
-        within(dialog).queryByRole("button", { name: /Partner renewal/ }),
+        within(dialog).queryByRole("option", { name: /Partner renewal/ }),
       ).toBeNull();
       expect(
         new Set(queries.map((url) => url.searchParams.get("company_id"))),
       ).toEqual(new Set(employers));
     } else {
-      await within(dialog).findByRole("button", { name: /Partner renewal/ });
+      await within(dialog).findByRole("option", { name: /Partner renewal/ });
       expect(queries.some((url) => !url.searchParams.has("company_id"))).toBe(
         true,
       );
@@ -256,9 +256,9 @@ it.each(scenarios)(
         ),
       ).toBe(true),
     );
-    await within(dialog).findByRole("button", { name: /Partner renewal/ });
+    await within(dialog).findByRole("option", { name: /Partner renewal/ });
     expect(
-      within(dialog).getByRole("button", { name: /Won renewal 0/ }),
+      within(dialog).getByRole("option", { name: /Won renewal 0/ }),
     ).toBeTruthy();
     expect(
       new Set(
@@ -268,8 +268,8 @@ it.each(scenarios)(
       ),
     ).toEqual(new Set(["open", "won", "lost"]));
     const results = within(dialog)
-      .getAllByRole("button")
-      .map((button) => button.textContent ?? "");
+      .getAllByRole("option")
+      .map((option) => option.textContent ?? "");
     expect(
       results.findIndex((text) => text.includes("Partner renewal")),
     ).toBeLessThan(results.findIndex((text) => text.includes("Won renewal 0")));
@@ -303,13 +303,13 @@ it.each(scenarios)(
       ).toBe(true);
     }
     expect(
-      await within(dialog).findByRole("button", { name: /Won renewal 0.*Won/ }),
+      await within(dialog).findByRole("option", { name: /Won renewal 0.*Won/ }),
     ).toBeTruthy();
     expect(
-      within(dialog).getByRole("button", { name: /Lost renewal.*Lost/ }),
+      within(dialog).getByRole("option", { name: /Lost renewal.*Lost/ }),
     ).toBeTruthy();
     if (employers.length) {
-      const candidates = within(dialog).getAllByRole("button", {
+      const candidates = within(dialog).getAllByRole("option", {
         name: /Employer [AB] renewal|Partner renewal/,
       });
       expect(candidates).toHaveLength(3);
@@ -318,7 +318,7 @@ it.each(scenarios)(
       expect(candidates[2]?.textContent).toContain("Partner renewal");
     }
     await user.click(
-      within(dialog).getByRole("button", { name: /Partner renewal/ }),
+      within(dialog).getByRole("option", { name: /Partner renewal/ }),
     );
     expect(
       within(dialog).getByRole("button", { name: "Create" }),

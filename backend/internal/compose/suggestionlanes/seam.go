@@ -9,7 +9,8 @@ import (
 	"context"
 
 	"github.com/margince/margince/backend/internal/compose/attention"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
+	tagsapi "github.com/margince/margince/backend/internal/contracts/tags"
 	"github.com/margince/margince/backend/internal/modules/collections"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -28,7 +29,7 @@ type Deals struct{ Store *deals.Store }
 // OpenSuggestions is complete when its shared list/count predicate has no next page.
 func (a Deals) OpenSuggestions(
 	ctx context.Context, owners *storekit.OwnerSet, limit int,
-) ([]crmcontracts.DealSuggestion, bool, error) {
+) ([]dealsapi.DealSuggestion, bool, error) {
 	var list []deals.Suggestion
 	var next string
 	err := database.ReuseGenericPlans(ctx, func(ctx context.Context) error {
@@ -39,7 +40,7 @@ func (a Deals) OpenSuggestions(
 	if err != nil {
 		return nil, false, err
 	}
-	out := make([]crmcontracts.DealSuggestion, 0, len(list))
+	out := make([]dealsapi.DealSuggestion, 0, len(list))
 	for _, suggestion := range list {
 		out = append(out, deals.SuggestionWire(suggestion))
 	}
@@ -50,7 +51,7 @@ func (a Deals) OpenSuggestions(
 // own keyset, under the same owners and visibility rule.
 func (a Deals) SuggestionsAfter(
 	ctx context.Context, owners *storekit.OwnerSet, after string, limit int,
-) ([]attention.Positioned[crmcontracts.DealSuggestion], bool, error) {
+) ([]attention.Positioned[dealsapi.DealSuggestion], bool, error) {
 	var list []deals.Suggestion
 	var next string
 	err := database.ReuseGenericPlans(ctx, func(ctx context.Context) error {
@@ -61,13 +62,13 @@ func (a Deals) SuggestionsAfter(
 	if err != nil {
 		return nil, false, err
 	}
-	out := make([]attention.Positioned[crmcontracts.DealSuggestion], len(list))
+	out := make([]attention.Positioned[dealsapi.DealSuggestion], len(list))
 	for i, suggestion := range list {
 		position, err := deals.SuggestionPositionAfter(suggestion.CreatedAt, suggestion.ID)
 		if err != nil {
 			return nil, false, err
 		}
-		out[i] = attention.Positioned[crmcontracts.DealSuggestion]{Row: deals.SuggestionWire(suggestion), After: position}
+		out[i] = attention.Positioned[dealsapi.DealSuggestion]{Row: deals.SuggestionWire(suggestion), After: position}
 	}
 	return out, next != "", nil
 }
@@ -88,7 +89,7 @@ func (a Deals) CountOpen(ctx context.Context, owners *storekit.OwnerSet) (int, e
 type Tags struct{ Store *collections.Store }
 
 // OpenTagSuggestions reads the newest open tags under their visibility rule.
-func (a Tags) OpenTagSuggestions(ctx context.Context, limit int) ([]crmcontracts.TagSuggestion, error) {
+func (a Tags) OpenTagSuggestions(ctx context.Context, limit int) ([]tagsapi.TagSuggestion, error) {
 	var list []collections.TagSuggestion
 	err := database.ReuseGenericPlans(ctx, func(ctx context.Context) error {
 		var err error
@@ -98,7 +99,7 @@ func (a Tags) OpenTagSuggestions(ctx context.Context, limit int) ([]crmcontracts
 	if err != nil {
 		return nil, err
 	}
-	out := make([]crmcontracts.TagSuggestion, 0, len(list))
+	out := make([]tagsapi.TagSuggestion, 0, len(list))
 	for _, suggestion := range list {
 		out = append(out, collections.WireTagSuggestion(suggestion))
 	}
@@ -109,7 +110,7 @@ func (a Tags) OpenTagSuggestions(ctx context.Context, limit int) ([]crmcontracts
 // store's keyset, under the same visibility rule.
 func (a Tags) TagSuggestionsAfter(
 	ctx context.Context, after string, limit int,
-) ([]attention.Positioned[crmcontracts.TagSuggestion], bool, error) {
+) ([]attention.Positioned[tagsapi.TagSuggestion], bool, error) {
 	var list []collections.TagSuggestion
 	var more bool
 	err := database.ReuseGenericPlans(ctx, func(ctx context.Context) error {
@@ -120,13 +121,13 @@ func (a Tags) TagSuggestionsAfter(
 	if err != nil {
 		return nil, false, err
 	}
-	out := make([]attention.Positioned[crmcontracts.TagSuggestion], len(list))
+	out := make([]attention.Positioned[tagsapi.TagSuggestion], len(list))
 	for i, suggestion := range list {
 		position, err := collections.TagSuggestionPositionAfter(suggestion.CreatedAt, suggestion.ID)
 		if err != nil {
 			return nil, false, err
 		}
-		out[i] = attention.Positioned[crmcontracts.TagSuggestion]{Row: collections.WireTagSuggestion(suggestion), After: position}
+		out[i] = attention.Positioned[tagsapi.TagSuggestion]{Row: collections.WireTagSuggestion(suggestion), After: position}
 	}
 	return out, more, nil
 }

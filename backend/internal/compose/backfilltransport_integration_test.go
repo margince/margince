@@ -37,7 +37,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/costestimate"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	captureapi "github.com/margince/margince/backend/internal/contracts/capture"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/capture"
@@ -278,9 +279,9 @@ func TestAFlooredEstimateSaysSoOnThePreviewAndOnTheRun(t *testing.T) {
 	b := setupBackfillWire(t)
 	b.gmail.estimateFloor = true
 
-	var preview crmcontracts.BackfillPreview
+	var preview commonapi.BackfillPreview
 	code, _ := b.do(b.human, t, func(w http.ResponseWriter, r *http.Request) {
-		b.handlers.PreviewConnectorBackfill(w, r, crmcontracts.CaptureProviderGmail, crmcontracts.PreviewConnectorBackfillParams{})
+		b.handlers.PreviewConnectorBackfill(w, r, commonapi.CaptureProviderGmail, captureapi.PreviewConnectorBackfillParams{})
 	}, `{"window":"6m"}`, &preview)
 	if code != http.StatusOK {
 		t.Fatalf("preview = %d, want 200", code)
@@ -290,9 +291,9 @@ func TestAFlooredEstimateSaysSoOnThePreviewAndOnTheRun(t *testing.T) {
 			preview.EstimateIsFloor)
 	}
 
-	var started crmcontracts.BackfillStatus
+	var started commonapi.BackfillStatus
 	code, _ = b.do(b.human, t, func(w http.ResponseWriter, r *http.Request) {
-		b.handlers.StartConnectorBackfill(w, r, crmcontracts.CaptureProviderGmail, crmcontracts.StartConnectorBackfillParams{})
+		b.handlers.StartConnectorBackfill(w, r, commonapi.CaptureProviderGmail, captureapi.StartConnectorBackfillParams{})
 	}, `{"window":"6m"}`, &started)
 	if code != http.StatusAccepted && code != http.StatusOK {
 		t.Fatalf("start = %d, want the run to be accepted", code)
@@ -305,9 +306,9 @@ func TestAFlooredEstimateSaysSoOnThePreviewAndOnTheRun(t *testing.T) {
 	// absent — a field sent false on every ordinary preview would make the
 	// distinction invisible again by being always present.
 	b.gmail.estimateFloor = false
-	var exact crmcontracts.BackfillPreview
+	var exact commonapi.BackfillPreview
 	if code, _ := b.do(b.human, t, func(w http.ResponseWriter, r *http.Request) {
-		b.handlers.PreviewConnectorBackfill(w, r, crmcontracts.CaptureProviderGmail, crmcontracts.PreviewConnectorBackfillParams{})
+		b.handlers.PreviewConnectorBackfill(w, r, commonapi.CaptureProviderGmail, captureapi.PreviewConnectorBackfillParams{})
 	}, `{"window":"12m"}`, &exact); code != http.StatusOK {
 		t.Fatalf("preview of an exactly counted window = %d, want 200", code)
 	}
@@ -324,9 +325,9 @@ func TestBackfillPreviewDegradesOnEstimatorFault(t *testing.T) {
 	h.estimator = faultyEstimator{err: errors.New("rate store unreachable")}
 	h.log = slog.New(slog.NewTextHandler(&logbuf, nil))
 
-	var out crmcontracts.BackfillPreview
+	var out commonapi.BackfillPreview
 	code, _ := b.do(b.human, t, func(w http.ResponseWriter, r *http.Request) {
-		h.PreviewConnectorBackfill(w, r, crmcontracts.CaptureProviderGmail, crmcontracts.PreviewConnectorBackfillParams{})
+		h.PreviewConnectorBackfill(w, r, commonapi.CaptureProviderGmail, captureapi.PreviewConnectorBackfillParams{})
 	}, `{"window":"6m"}`, &out)
 
 	if code != http.StatusOK {
@@ -410,27 +411,27 @@ func driveBackfillToTerminal(t *testing.T, b *backfillWireEnv, w *captureBackfil
 }
 
 // previewBackfill, startBackfill, backfillStatus and cancelBackfill bind one op to the wired handlers.
-func (b *backfillWireEnv) previewBackfill(p crmcontracts.CaptureProvider) func(http.ResponseWriter, *http.Request) {
+func (b *backfillWireEnv) previewBackfill(p commonapi.CaptureProvider) func(http.ResponseWriter, *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
-		b.handlers.PreviewConnectorBackfill(w, r, p, crmcontracts.PreviewConnectorBackfillParams{})
+		b.handlers.PreviewConnectorBackfill(w, r, p, captureapi.PreviewConnectorBackfillParams{})
 	}
 }
 
-func (b *backfillWireEnv) startBackfill(p crmcontracts.CaptureProvider) func(http.ResponseWriter, *http.Request) {
+func (b *backfillWireEnv) startBackfill(p commonapi.CaptureProvider) func(http.ResponseWriter, *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
-		b.handlers.StartConnectorBackfill(w, r, p, crmcontracts.StartConnectorBackfillParams{})
+		b.handlers.StartConnectorBackfill(w, r, p, captureapi.StartConnectorBackfillParams{})
 	}
 }
 
-func (b *backfillWireEnv) backfillStatus(p crmcontracts.CaptureProvider) func(http.ResponseWriter, *http.Request) {
+func (b *backfillWireEnv) backfillStatus(p commonapi.CaptureProvider) func(http.ResponseWriter, *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
-		b.handlers.GetConnectorBackfillStatus(w, r, p, crmcontracts.GetConnectorBackfillStatusParams{})
+		b.handlers.GetConnectorBackfillStatus(w, r, p, captureapi.GetConnectorBackfillStatusParams{})
 	}
 }
 
-func (b *backfillWireEnv) cancelBackfill(p crmcontracts.CaptureProvider) func(http.ResponseWriter, *http.Request) {
+func (b *backfillWireEnv) cancelBackfill(p commonapi.CaptureProvider) func(http.ResponseWriter, *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
-		b.handlers.CancelConnectorBackfill(w, r, p, crmcontracts.CancelConnectorBackfillParams{})
+		b.handlers.CancelConnectorBackfill(w, r, p, captureapi.CancelConnectorBackfillParams{})
 	}
 }
 
@@ -458,16 +459,16 @@ func assertUnwiredAndAnonymousOpsAreRefused(t *testing.T, b *backfillWireEnv) {
 		unwired := backfillHandlers{}
 		for name, invoke := range map[string]func(http.ResponseWriter, *http.Request){
 			"preview": func(w http.ResponseWriter, r *http.Request) {
-				unwired.PreviewConnectorBackfill(w, r, crmcontracts.CaptureProviderGmail, crmcontracts.PreviewConnectorBackfillParams{})
+				unwired.PreviewConnectorBackfill(w, r, commonapi.CaptureProviderGmail, captureapi.PreviewConnectorBackfillParams{})
 			},
 			"start": func(w http.ResponseWriter, r *http.Request) {
-				unwired.StartConnectorBackfill(w, r, crmcontracts.CaptureProviderGmail, crmcontracts.StartConnectorBackfillParams{})
+				unwired.StartConnectorBackfill(w, r, commonapi.CaptureProviderGmail, captureapi.StartConnectorBackfillParams{})
 			},
 			"status": func(w http.ResponseWriter, r *http.Request) {
-				unwired.GetConnectorBackfillStatus(w, r, crmcontracts.CaptureProviderGmail, crmcontracts.GetConnectorBackfillStatusParams{})
+				unwired.GetConnectorBackfillStatus(w, r, commonapi.CaptureProviderGmail, captureapi.GetConnectorBackfillStatusParams{})
 			},
 			"cancel": func(w http.ResponseWriter, r *http.Request) {
-				unwired.CancelConnectorBackfill(w, r, crmcontracts.CaptureProviderGmail, crmcontracts.CancelConnectorBackfillParams{})
+				unwired.CancelConnectorBackfill(w, r, commonapi.CaptureProviderGmail, captureapi.CancelConnectorBackfillParams{})
 			},
 		} {
 			if code, _ := b.do(b.human, t, invoke, "", nil); code != http.StatusNotImplemented {
@@ -479,8 +480,8 @@ func assertUnwiredAndAnonymousOpsAreRefused(t *testing.T, b *backfillWireEnv) {
 	t.Run("every op is a signed-in human action", func(t *testing.T) {
 		anon := context.Background()
 		for name, invoke := range map[string]func(http.ResponseWriter, *http.Request){
-			"preview": b.previewBackfill(crmcontracts.CaptureProviderGmail), "start": b.startBackfill(crmcontracts.CaptureProviderGmail),
-			"status": b.backfillStatus(crmcontracts.CaptureProviderGmail), "cancel": b.cancelBackfill(crmcontracts.CaptureProviderGmail),
+			"preview": b.previewBackfill(commonapi.CaptureProviderGmail), "start": b.startBackfill(commonapi.CaptureProviderGmail),
+			"status": b.backfillStatus(commonapi.CaptureProviderGmail), "cancel": b.cancelBackfill(commonapi.CaptureProviderGmail),
 		} {
 			code, pcode := b.do(anon, t, invoke, `{"window":"6m"}`, nil)
 			if code != http.StatusUnauthorized || pcode != "unauthorized" {
@@ -493,10 +494,10 @@ func assertUnwiredAndAnonymousOpsAreRefused(t *testing.T, b *backfillWireEnv) {
 func assertPreviewValidatesItsWindowAndPricesHonestly(t *testing.T, b *backfillWireEnv) {
 	t.Helper()
 	t.Run("preview refuses malformed and out-of-set windows", func(t *testing.T) {
-		if code, pcode := b.do(b.human, t, b.previewBackfill(crmcontracts.CaptureProviderGmail), `{`, nil); code != http.StatusUnprocessableEntity || pcode != "window_required" {
+		if code, pcode := b.do(b.human, t, b.previewBackfill(commonapi.CaptureProviderGmail), `{`, nil); code != http.StatusUnprocessableEntity || pcode != "window_required" {
 			t.Fatalf("malformed body = %d/%s, want 422/window_required", code, pcode)
 		}
-		if code, pcode := b.do(b.human, t, b.previewBackfill(crmcontracts.CaptureProviderGmail), `{"window":"9m"}`, nil); code != http.StatusUnprocessableEntity || pcode != "window_invalid" {
+		if code, pcode := b.do(b.human, t, b.previewBackfill(commonapi.CaptureProviderGmail), `{"window":"9m"}`, nil); code != http.StatusUnprocessableEntity || pcode != "window_invalid" {
 			t.Fatalf("9m window = %d/%s, want 422/window_invalid", code, pcode)
 		}
 	})
@@ -509,8 +510,8 @@ func assertPreviewValidatesItsWindowAndPricesHonestly(t *testing.T, b *backfillW
 	t.Run("preview accepts every window the contract offers", func(t *testing.T) {
 		for _, months := range capture.BackfillWindowMonths() {
 			window := fmt.Sprintf("%dm", months)
-			var out crmcontracts.BackfillPreview
-			code, pcode := b.do(b.human, t, b.previewBackfill(crmcontracts.CaptureProviderGmail),
+			var out commonapi.BackfillPreview
+			code, pcode := b.do(b.human, t, b.previewBackfill(commonapi.CaptureProviderGmail),
 				fmt.Sprintf(`{"window":%q}`, window), &out)
 			if code != http.StatusOK {
 				t.Errorf("%s preview = %d/%s, want 200 — the picker offers it", window, code, pcode)
@@ -528,8 +529,8 @@ func assertPreviewValidatesItsWindowAndPricesHonestly(t *testing.T, b *backfillW
 	})
 
 	t.Run("preview 'none' is an honest zero — no scan, no spend", func(t *testing.T) {
-		var out crmcontracts.BackfillPreview
-		if code, _ := b.do(b.human, t, b.previewBackfill(crmcontracts.CaptureProviderGmail), `{"window":"none"}`, &out); code != http.StatusOK {
+		var out commonapi.BackfillPreview
+		if code, _ := b.do(b.human, t, b.previewBackfill(commonapi.CaptureProviderGmail), `{"window":"none"}`, &out); code != http.StatusOK {
 			t.Fatalf("none preview = %d, want 200", code)
 		}
 		if out.EstimatedMessages != 0 || string(out.Window) != "none" || out.AfterDate != nil {
@@ -538,8 +539,8 @@ func assertPreviewValidatesItsWindowAndPricesHonestly(t *testing.T, b *backfillW
 	})
 
 	t.Run("preview carries the estimate and suppresses an unpriced cost honestly", func(t *testing.T) {
-		var out crmcontracts.BackfillPreview
-		if code, _ := b.do(b.human, t, b.previewBackfill(crmcontracts.CaptureProviderGmail), `{"window":"6m"}`, &out); code != http.StatusOK {
+		var out commonapi.BackfillPreview
+		if code, _ := b.do(b.human, t, b.previewBackfill(commonapi.CaptureProviderGmail), `{"window":"6m"}`, &out); code != http.StatusOK {
 			t.Fatalf("preview = %d, want 200", code)
 		}
 		if out.EstimatedMessages != 25 {
@@ -552,7 +553,7 @@ func assertPreviewValidatesItsWindowAndPricesHonestly(t *testing.T, b *backfillW
 		if out.EstimatedAiTokens == nil || *out.EstimatedAiTokens <= 0 {
 			t.Fatalf("estimated_ai_tokens = %+v, want floor tokens > 0", out.EstimatedAiTokens)
 		}
-		if out.EstimateQuality == nil || *out.EstimateQuality != crmcontracts.BackfillPreviewEstimateQualityHeuristic {
+		if out.EstimateQuality == nil || *out.EstimateQuality != commonapi.BackfillPreviewEstimateQualityHeuristic {
 			t.Fatalf("estimate_quality = %+v, want heuristic (cold-start floor)", out.EstimateQuality)
 		}
 		if out.EstimatedCostMinor != nil {
@@ -568,8 +569,8 @@ func assertOpsRefuseProvidersTheyCannotBackfill(t *testing.T, b *backfillWireEnv
 	t.Helper()
 	t.Run("a mailbox without a connection is a 404 on every op", func(t *testing.T) {
 		for name, invoke := range map[string]func(http.ResponseWriter, *http.Request){
-			"preview": b.previewBackfill(crmcontracts.CaptureProviderImap), "start": b.startBackfill(crmcontracts.CaptureProviderImap),
-			"status": b.backfillStatus(crmcontracts.CaptureProviderImap), "cancel": b.cancelBackfill(crmcontracts.CaptureProviderImap),
+			"preview": b.previewBackfill(commonapi.CaptureProviderImap), "start": b.startBackfill(commonapi.CaptureProviderImap),
+			"status": b.backfillStatus(commonapi.CaptureProviderImap), "cancel": b.cancelBackfill(commonapi.CaptureProviderImap),
 		} {
 			code, pcode := b.do(b.human, t, invoke, `{"window":"6m"}`, nil)
 			if code != http.StatusNotFound || pcode != "connection_not_found" {
@@ -585,8 +586,8 @@ func assertOpsRefuseProvidersTheyCannotBackfill(t *testing.T, b *backfillWireEnv
 	// names the thing that will actually work.
 	t.Run("a calendar is refused as no mailbox, connection or not", func(t *testing.T) {
 		for name, invoke := range map[string]func(http.ResponseWriter, *http.Request){
-			"preview": b.previewBackfill(crmcontracts.CaptureProviderGcal), "start": b.startBackfill(crmcontracts.CaptureProviderGcal),
-			"status": b.backfillStatus(crmcontracts.CaptureProviderGcal), "cancel": b.cancelBackfill(crmcontracts.CaptureProviderGcal),
+			"preview": b.previewBackfill(commonapi.CaptureProviderGcal), "start": b.startBackfill(commonapi.CaptureProviderGcal),
+			"status": b.backfillStatus(commonapi.CaptureProviderGcal), "cancel": b.cancelBackfill(commonapi.CaptureProviderGcal),
 		} {
 			code, pcode := b.do(b.human, t, invoke, `{"window":"6m"}`, nil)
 			if code != http.StatusUnprocessableEntity || pcode != "not_a_mailbox" {
@@ -596,7 +597,7 @@ func assertOpsRefuseProvidersTheyCannotBackfill(t *testing.T, b *backfillWireEnv
 	})
 
 	t.Run("a connector that cannot page backward is refused as unsupported", func(t *testing.T) {
-		code, pcode := b.do(b.human, t, b.previewBackfill(crmcontracts.CaptureProviderGraph), `{"window":"6m"}`, nil)
+		code, pcode := b.do(b.human, t, b.previewBackfill(commonapi.CaptureProviderGraph), `{"window":"6m"}`, nil)
 		if code != http.StatusUnprocessableEntity || pcode != "connector_unsupported" {
 			t.Fatalf("non-Backfiller preview = %d/%s, want 422/connector_unsupported", code, pcode)
 		}
@@ -605,7 +606,7 @@ func assertOpsRefuseProvidersTheyCannotBackfill(t *testing.T, b *backfillWireEnv
 	t.Run("a provider outage on preview is the 502, never a fake estimate", func(t *testing.T) {
 		b.gmail.estimateErr = errors.New("google is down")
 		defer func() { b.gmail.estimateErr = nil }()
-		code, pcode := b.do(b.human, t, b.previewBackfill(crmcontracts.CaptureProviderGmail), `{"window":"6m"}`, nil)
+		code, pcode := b.do(b.human, t, b.previewBackfill(commonapi.CaptureProviderGmail), `{"window":"6m"}`, nil)
 		if code != http.StatusBadGateway || pcode != "provider_unreachable" {
 			t.Fatalf("outage preview = %d/%s, want 502/provider_unreachable", code, pcode)
 		}
@@ -617,22 +618,22 @@ func assertOpsRefuseProvidersTheyCannotBackfill(t *testing.T, b *backfillWireEnv
 func startTheRunAndAssertItIsQueued(t *testing.T, b *backfillWireEnv) string {
 	t.Helper()
 	t.Run("start validates its window like preview", func(t *testing.T) {
-		if code, pcode := b.do(b.human, t, b.startBackfill(crmcontracts.CaptureProviderGmail), `{`, nil); code != http.StatusUnprocessableEntity || pcode != "window_required" {
+		if code, pcode := b.do(b.human, t, b.startBackfill(commonapi.CaptureProviderGmail), `{`, nil); code != http.StatusUnprocessableEntity || pcode != "window_required" {
 			t.Fatalf("malformed start = %d/%s, want 422/window_required", code, pcode)
 		}
-		if code, pcode := b.do(b.human, t, b.startBackfill(crmcontracts.CaptureProviderGmail), `{"window":"none"}`, nil); code != http.StatusUnprocessableEntity || pcode != "window_invalid" {
+		if code, pcode := b.do(b.human, t, b.startBackfill(commonapi.CaptureProviderGmail), `{"window":"none"}`, nil); code != http.StatusUnprocessableEntity || pcode != "window_invalid" {
 			t.Fatalf("start 'none' = %d/%s, want 422/window_invalid ('none' is not starting)", code, pcode)
 		}
 	})
 
 	var runID string
 	t.Run("start records the run, enqueues the pager, and answers 202", func(t *testing.T) {
-		var out crmcontracts.BackfillStatus
-		code, _ := b.do(b.human, t, b.startBackfill(crmcontracts.CaptureProviderGmail), `{"window":"6m"}`, &out)
+		var out commonapi.BackfillStatus
+		code, _ := b.do(b.human, t, b.startBackfill(commonapi.CaptureProviderGmail), `{"window":"6m"}`, &out)
 		if code != http.StatusAccepted {
 			t.Fatalf("start = %d, want 202", code)
 		}
-		if out.State != crmcontracts.BackfillStatusStateQueued || out.BackfillId == nil {
+		if out.State != commonapi.BackfillStatusStateQueued || out.BackfillId == nil {
 			t.Fatalf("started run = %+v, want queued with an id", out)
 		}
 		if out.Window == nil || string(*out.Window) != "6m" {
@@ -645,18 +646,18 @@ func startTheRunAndAssertItIsQueued(t *testing.T, b *backfillWireEnv) string {
 	})
 
 	t.Run("a second start while running is the 409", func(t *testing.T) {
-		code, pcode := b.do(b.human, t, b.startBackfill(crmcontracts.CaptureProviderGmail), `{"window":"6m"}`, nil)
+		code, pcode := b.do(b.human, t, b.startBackfill(commonapi.CaptureProviderGmail), `{"window":"6m"}`, nil)
 		if code != http.StatusConflict || pcode != "backfill_running" {
 			t.Fatalf("second start = %d/%s, want 409/backfill_running", code, pcode)
 		}
 	})
 
 	t.Run("status is the single-row activation read", func(t *testing.T) {
-		var out crmcontracts.BackfillStatus
-		if code, _ := b.do(b.human, t, b.backfillStatus(crmcontracts.CaptureProviderGmail), "", &out); code != http.StatusOK {
+		var out commonapi.BackfillStatus
+		if code, _ := b.do(b.human, t, b.backfillStatus(commonapi.CaptureProviderGmail), "", &out); code != http.StatusOK {
 			t.Fatalf("status = %d, want 200", code)
 		}
-		if out.State != crmcontracts.BackfillStatusStateQueued || out.Counts == nil {
+		if out.State != commonapi.BackfillStatusStateQueued || out.Counts == nil {
 			t.Fatalf("status = %+v, want queued with counts", out)
 		}
 	})
@@ -677,11 +678,11 @@ func assertThePagerWalksTheRunToDone(t *testing.T, b *backfillWireEnv, worker *c
 		// One page per tick: the worker snoozes between pages, so drive it as
 		// River would — re-invoke until it stops snoozing (the run terminated).
 		driveBackfillToTerminal(t, b, worker, CaptureBackfillArgs{BackfillID: runID})
-		var out crmcontracts.BackfillStatus
-		if code, _ := b.do(b.human, t, b.backfillStatus(crmcontracts.CaptureProviderGmail), "", &out); code != http.StatusOK {
+		var out commonapi.BackfillStatus
+		if code, _ := b.do(b.human, t, b.backfillStatus(commonapi.CaptureProviderGmail), "", &out); code != http.StatusOK {
 			t.Fatalf("status = %d, want 200", code)
 		}
-		if out.State != crmcontracts.BackfillStatusStateDone {
+		if out.State != commonapi.BackfillStatusStateDone {
 			t.Fatalf("state = %s, want done (25 messages at 10/page across three ticks)", out.State)
 		}
 		if out.Counts == nil || out.Counts.MessagesScanned == nil || *out.Counts.MessagesScanned != 25 {
@@ -693,7 +694,7 @@ func assertThePagerWalksTheRunToDone(t *testing.T, b *backfillWireEnv, worker *c
 func assertNarrowingAWindowIsRefused(t *testing.T, b *backfillWireEnv) {
 	t.Helper()
 	t.Run("windows only widen — narrowing is the 409", func(t *testing.T) {
-		code, pcode := b.do(b.human, t, b.startBackfill(crmcontracts.CaptureProviderGmail), `{"window":"3m"}`, nil)
+		code, pcode := b.do(b.human, t, b.startBackfill(commonapi.CaptureProviderGmail), `{"window":"3m"}`, nil)
 		if code != http.StatusConflict || pcode != "window_narrowing" {
 			t.Fatalf("narrowing start = %d/%s, want 409/window_narrowing", code, pcode)
 		}
@@ -707,17 +708,17 @@ func assertAFailedPageFinishesTheRunInError(t *testing.T, b *backfillWireEnv, wo
 		// unclassified fault would be retried under the give-up cap instead.
 		b.gmail.pageErr = fmt.Errorf("mailbox went away: %w", connector.ErrAuthRejected)
 		defer func() { b.gmail.pageErr = nil }()
-		var out crmcontracts.BackfillStatus
-		if code, _ := b.do(b.human, t, b.startBackfill(crmcontracts.CaptureProviderGmail), `{"window":"12m"}`, &out); code != http.StatusAccepted {
+		var out commonapi.BackfillStatus
+		if code, _ := b.do(b.human, t, b.startBackfill(commonapi.CaptureProviderGmail), `{"window":"12m"}`, &out); code != http.StatusAccepted {
 			t.Fatalf("widened start = %d, want 202", code)
 		}
 		// A page fault is recorded on the row, not retried by River.
 		driveBackfillToTerminal(t, b, worker, CaptureBackfillArgs{BackfillID: out.BackfillId.String()})
-		var after crmcontracts.BackfillStatus
-		if code, _ := b.do(b.human, t, b.backfillStatus(crmcontracts.CaptureProviderGmail), "", &after); code != http.StatusOK {
+		var after commonapi.BackfillStatus
+		if code, _ := b.do(b.human, t, b.backfillStatus(commonapi.CaptureProviderGmail), "", &after); code != http.StatusOK {
 			t.Fatalf("status = %d, want 200", code)
 		}
-		if after.State != crmcontracts.BackfillStatusStateError || after.LastErrorClass == nil {
+		if after.State != commonapi.BackfillStatusStateError || after.LastErrorClass == nil {
 			t.Fatalf("failed run = %+v, want state error with a recorded class", after)
 		}
 	})
@@ -729,8 +730,8 @@ func assertAFailedPageFinishesTheRunInError(t *testing.T, b *backfillWireEnv, wo
 func assertAContinuedRunIsNotLeftWithoutAJob(t *testing.T, b *backfillWireEnv, worker *captureBackfillWorker) {
 	t.Helper()
 	t.Run("a job ending a run that was continued meanwhile comes back for it", func(t *testing.T) {
-		var out crmcontracts.BackfillStatus
-		if code, _ := b.do(b.human, t, b.backfillStatus(crmcontracts.CaptureProviderGmail), "", &out); code != http.StatusOK || out.BackfillId == nil {
+		var out commonapi.BackfillStatus
+		if code, _ := b.do(b.human, t, b.backfillStatus(commonapi.CaptureProviderGmail), "", &out); code != http.StatusOK || out.BackfillId == nil {
 			t.Fatalf("status = %d %+v, want the failed run", code, out)
 		}
 		runID := ids.UUID(*out.BackfillId)
@@ -759,18 +760,18 @@ func setRunStatus(t *testing.T, b *backfillWireEnv, runID ids.UUID, status strin
 func assertCancelStopsALiveRun(t *testing.T, b *backfillWireEnv) {
 	t.Helper()
 	t.Run("cancel stops a live run and keeps what was captured", func(t *testing.T) {
-		var started crmcontracts.BackfillStatus
-		if code, _ := b.do(b.human, t, b.startBackfill(crmcontracts.CaptureProviderGmail), `{"window":"12m"}`, &started); code != http.StatusAccepted {
+		var started commonapi.BackfillStatus
+		if code, _ := b.do(b.human, t, b.startBackfill(commonapi.CaptureProviderGmail), `{"window":"12m"}`, &started); code != http.StatusAccepted {
 			t.Fatalf("start = %d, want 202", code)
 		}
-		var out crmcontracts.BackfillStatus
-		if code, _ := b.do(b.human, t, b.cancelBackfill(crmcontracts.CaptureProviderGmail), "", &out); code != http.StatusAccepted {
+		var out commonapi.BackfillStatus
+		if code, _ := b.do(b.human, t, b.cancelBackfill(commonapi.CaptureProviderGmail), "", &out); code != http.StatusAccepted {
 			t.Fatalf("cancel = %d, want 202", code)
 		}
-		if out.State != crmcontracts.BackfillStatusStateCancelled {
+		if out.State != commonapi.BackfillStatusStateCancelled {
 			t.Fatalf("cancelled run state = %s, want cancelled", out.State)
 		}
-		if code, pcode := b.do(b.human, t, b.cancelBackfill(crmcontracts.CaptureProviderGmail), "", nil); code != http.StatusConflict || pcode != "not_running" {
+		if code, pcode := b.do(b.human, t, b.cancelBackfill(commonapi.CaptureProviderGmail), "", nil); code != http.StatusConflict || pcode != "not_running" {
 			t.Fatalf("cancel with nothing live = %d/%s, want 409/not_running", code, pcode)
 		}
 	})
@@ -787,8 +788,8 @@ func assertAcceptedAnswersDeclareJSON(t *testing.T, b *backfillWireEnv) {
 			invoke func(http.ResponseWriter, *http.Request)
 			body   string
 		}{
-			{"start", b.startBackfill(crmcontracts.CaptureProviderGmail), `{"window":"12m"}`},
-			{"cancel", b.cancelBackfill(crmcontracts.CaptureProviderGmail), ""},
+			{"start", b.startBackfill(commonapi.CaptureProviderGmail), `{"window":"12m"}`},
+			{"cancel", b.cancelBackfill(commonapi.CaptureProviderGmail), ""},
 		} {
 			req := httptest.NewRequest(http.MethodPost, "/v1/backfill-op", bytes.NewReader([]byte(op.body))).WithContext(b.human)
 			rec := httptest.NewRecorder()
@@ -910,16 +911,16 @@ func TestAnAgentStartsAndCancelsItsOwnUsersBackfill(t *testing.T) {
 	colleaguePassport := b.env.SeedPassportFor(t, integration.OwnerConn(t), "colleague's agent", b.env.Rep2)
 	colleague := b.env.AgentOnPassport(t, b.env.Rep2, []ids.UUID{b.env.Team1}, perms, ids.From[ids.PassportKind](colleaguePassport))
 	start := func(w http.ResponseWriter, r *http.Request) {
-		b.handlers.StartConnectorBackfill(w, r, crmcontracts.CaptureProviderGmail, crmcontracts.StartConnectorBackfillParams{})
+		b.handlers.StartConnectorBackfill(w, r, commonapi.CaptureProviderGmail, captureapi.StartConnectorBackfillParams{})
 	}
 	cancel := func(w http.ResponseWriter, r *http.Request) {
-		b.handlers.CancelConnectorBackfill(w, r, crmcontracts.CaptureProviderGmail, crmcontracts.CancelConnectorBackfillParams{})
+		b.handlers.CancelConnectorBackfill(w, r, commonapi.CaptureProviderGmail, captureapi.CancelConnectorBackfillParams{})
 	}
 
 	if code, problem := b.do(colleague, t, start, `{"window":"6m"}`, nil); code == http.StatusAccepted || code == http.StatusOK {
 		t.Errorf("a colleague's agent started a backfill on a mailbox its user does not hold: %d %s", code, problem)
 	}
-	var started crmcontracts.BackfillStatus
+	var started commonapi.BackfillStatus
 	if code, problem := b.do(agent, t, start, `{"window":"6m"}`, &started); code != http.StatusAccepted && code != http.StatusOK {
 		t.Fatalf("the agent's start answered %d %s", code, problem)
 	}

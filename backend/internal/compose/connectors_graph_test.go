@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture/graph"
 	"github.com/margince/margince/backend/internal/modules/capture/oauthflow"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -42,7 +42,7 @@ func TestConnectGraphReturnsMicrosoftAuthorizeURL(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200 (body %s)", rec.Code, rec.Body)
 	}
-	var resp crmcontracts.ConnectConnectorResponse
+	var resp connectorsapi.ConnectConnectorResponse
 	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
@@ -111,7 +111,7 @@ func TestGraphCallbackRejectsGmailState(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/v1/connectors/graph/callback", nil)
 	req.AddCookie(&http.Cookie{Name: oauthCSRFCookie, Value: "n", HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode})
 
-	h.ConnectorOAuthCallback(rec, req, "graph", crmcontracts.ConnectorOAuthCallbackParams{State: state, Code: &code})
+	h.ConnectorOAuthCallback(rec, req, "graph", connectorsapi.ConnectorOAuthCallbackParams{State: state, Code: &code})
 
 	if rec.Code != http.StatusFound {
 		t.Fatalf("status = %d, want 302", rec.Code)
@@ -126,7 +126,7 @@ func TestGraphCallbackNotImplementedWhenUnwired(t *testing.T) {
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v1/connectors/graph/callback", nil)
 
-	h.ConnectorOAuthCallback(rec, req, "graph", crmcontracts.ConnectorOAuthCallbackParams{})
+	h.ConnectorOAuthCallback(rec, req, "graph", connectorsapi.ConnectorOAuthCallbackParams{})
 
 	if rec.Code != http.StatusNotImplemented {
 		t.Fatalf("status = %d, want 501", rec.Code)

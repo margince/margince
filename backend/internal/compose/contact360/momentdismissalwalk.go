@@ -14,7 +14,8 @@ import (
 	"context"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 )
 
 // rungPast asks one rung for the best card its reader has NOT dismissed.
@@ -28,16 +29,16 @@ import (
 // rejected, so the walk is as long as the record's own promise list and no
 // longer.
 func rungPast(
-	ctx context.Context, now time.Time, page *crmcontracts.Contact360,
-	rung func(context.Context, time.Time, *crmcontracts.Contact360) (crmcontracts.ContactMoment, bool),
-	dismissed func(crmcontracts.ContactMoment) bool,
-) (crmcontracts.ContactMoment, bool) {
+	ctx context.Context, now time.Time, page *contactsapi.Contact360,
+	rung func(context.Context, time.Time, *contactsapi.Contact360) (commonapi.ContactMoment, bool),
+	dismissed func(commonapi.ContactMoment) bool,
+) (commonapi.ContactMoment, bool) {
 	seen := map[string]bool{}
 	trimmed := *page
 	for {
 		moment, ok := rung(ctx, now, &trimmed)
 		if !ok || seen[moment.ClaimKey] {
-			return crmcontracts.ContactMoment{}, false
+			return commonapi.ContactMoment{}, false
 		}
 		if !dismissed(moment) {
 			return moment, true
@@ -55,7 +56,7 @@ func rungPast(
 // — the next meeting, the last inbound message — would return the same card
 // again from the same row, so trimming nothing leaves it to the caller's
 // seen-key check and its moment is passed over.
-func withoutMoment(page crmcontracts.Contact360, moment crmcontracts.ContactMoment) crmcontracts.Contact360 {
+func withoutMoment(page contactsapi.Contact360, moment commonapi.ContactMoment) contactsapi.Contact360 {
 	if len(moment.Evidence) == 0 || moment.Evidence[0].Id == nil {
 		return page
 	}
@@ -64,7 +65,7 @@ func withoutMoment(page crmcontracts.Contact360, moment crmcontracts.ContactMome
 	// the claim key keeps this independent of how a key is spelled.
 	spoken := *moment.Evidence[0].Id
 	if page.Claims != nil {
-		kept := make([]crmcontracts.ConversationClaim, 0, len(*page.Claims))
+		kept := make([]contactsapi.ConversationClaim, 0, len(*page.Claims))
 		for _, claim := range *page.Claims {
 			if claim.SourceActivityId != spoken || claim.Body != moment.Evidence[0].Label {
 				kept = append(kept, claim)
@@ -74,7 +75,7 @@ func withoutMoment(page crmcontracts.Contact360, moment crmcontracts.ContactMome
 	}
 	if page.NextSteps != nil {
 		steps := *page.NextSteps
-		kept := make([]crmcontracts.Activity, 0, len(steps.Data))
+		kept := make([]commonapi.Activity, 0, len(steps.Data))
 		for _, task := range steps.Data {
 			if task.Id != spoken {
 				kept = append(kept, task)

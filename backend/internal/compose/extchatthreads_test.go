@@ -6,6 +6,7 @@ package compose
 import (
 	"context"
 	"errors"
+	"strconv"
 	"testing"
 	"time"
 
@@ -18,18 +19,24 @@ import (
 
 var chatQuery = extension.ChatThreadQuery{Provider: "teams", Channel: "TEAM/CHANNEL"}
 
-// oneRootChat serves a single root, so a door call needs no database.
-type oneRootChat struct{ chatlinks.Chat }
-
-func (oneRootChat) Roots(context.Context, string, time.Time, string) (chatwire.RootPage, error) {
-	return chatwire.RootPage{Roots: []chatwire.RootRef{{ID: "R1"}}}, nil
+type channelThreads struct {
+	chatlinks.Chat
+	count int
 }
 
-func (oneRootChat) Thread(context.Context, string, string, string) (chatwire.ThreadPage, error) {
+func (chat channelThreads) Roots(context.Context, string, time.Time, string) (chatwire.RootPage, error) {
+	page := chatwire.RootPage{Roots: []chatwire.RootRef{}}
+	for i := range chat.count {
+		page.Roots = append(page.Roots, chatwire.RootRef{ID: "R" + strconv.Itoa(i)})
+	}
+	return page, nil
+}
+
+func (channelThreads) Thread(context.Context, string, string, string) (chatwire.ThreadPage, error) {
 	return chatwire.ThreadPage{}, nil
 }
 
-func (oneRootChat) Audience(context.Context, string) (messaging.Conversation, error) {
+func (channelThreads) Audience(context.Context, string) (messaging.Conversation, error) {
 	return messaging.Conversation{}, nil
 }
 
@@ -37,7 +44,7 @@ func chatCore(unit string) extensionCore {
 	core := attendedCore(unit)
 	core.audit = &readAudit{}
 	core.deps.chats = func(context.Context, string) (chatlinks.Session, error) {
-		return chatlinks.Session{Chat: oneRootChat{}}, nil
+		return chatlinks.Session{Chat: channelThreads{count: 1}}, nil
 	}
 	return core
 }
@@ -68,13 +75,11 @@ func TestChatThreadsMapTheChatsRefusalsAndRecordTheExport(t *testing.T) {
 	if _, err := core.ChatThreads().List(asSystem(), chatQuery); err == nil {
 		t.Error("a list with no audit queue succeeded")
 	}
-	unwired := chatCore("chat-unwired")
-	unwired.deps.chats = nil
-	if _, err := unwired.ChatThreads().List(asSystem(), chatQuery); err == nil {
-		t.Error("a role that bound no chat listed threads")
+	core.deps.chats = func(context.Context, string) (chatlinks.Session, error) {
+		return chatlinks.Session{}, chatlinks.ErrBotNotConnected
 	}
-	if got := chatThreadRefusal(extension.ErrNotFound); !errors.Is(got, extension.ErrNotFound) {
-		t.Errorf("a published refusal became %v", got)
+	if _, err := core.ChatThreads().List(asSystem(), chatQuery); !errors.Is(err, extension.ErrNotFound) {
+		t.Errorf("disconnected chat: %v, want ErrNotFound", err)
 	}
 }
 

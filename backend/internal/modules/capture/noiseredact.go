@@ -17,8 +17,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/retentionscope"
 )
 
 // NoiseMessage is one message the redaction sweep found due, with the position
@@ -32,9 +32,9 @@ type NoiseMessage struct {
 // whose undo window has passed and that still has content to destroy. A nil
 // after starts at the oldest message; otherwise the page starts past it.
 //
-// The window is measured from when this message was hidden, not from the
-// verdict. A sender keeps writing after a verdict, and a window keyed on the
-// verdict would give later mail no undo window at all.
+// The window runs from when this message was hidden, or from when its address
+// last left a contact if that is later. A window keyed on the verdict would
+// give mail that arrives after it no undo window at all.
 //
 // "Still has content" includes the provider original. A message whose activity
 // is already nulled while its raw_capture row survives is unfinished work. That
@@ -107,21 +107,23 @@ func (s *PendingStore) ClaimNoiseMailForRedactionTx(
 // the statutory floor's two arguments after those already in args.
 //
 // The protections are the ones the purge selectors apply, through the same
-// fragments. withheldReason covers a hold, the floor and an open request.
-// HeldThroughAnyLink covers a hold on a linked record. importersOfActivity
-// covers a colleague's copy.
+// fragments. withheldReason covers a legal hold, the floor and an open request.
+// importersOfActivity covers a colleague's copy, and a human decision destroys
+// only what no other seat imported.
 func noiseMailDestroyable(window time.Duration, floor StatutoryFloor, args []any) (string, []any) {
 	shielded, args := floor.column(len(args), args)
 	return `a.restricted_at IS NULL
 		   AND ` + noiseMailScope + withinVerdictReach() + `
-		   AND (NOT p.machine OR (p.resolved_at IS NOT NULL AND a.bulk_mail_attested))
+		   AND (NOT p.machine OR (p.kind IS DISTINCT FROM '` + KindPersonal + `' AND p.resolved_at IS NOT NULL AND a.bulk_mail_attested))
 		   AND a.archived_at IS NOT NULL
-		   AND a.archived_at <= now() - ` + quoteInterval(window) + `
-		   AND (a.subject IS NOT NULL OR a.body IS NOT NULL OR a.raw IS NOT NULL OR a.calendar_event IS NOT NULL
+		   AND greatest(a.archived_at, ` + addressReleasedSQL("p.email") + `) <= now() - ` + quoteInterval(window) + `
+		   AND ((a.subject IS NOT NULL AND NOT ` + storekit.ActivityErasedSQL("a") + `)
+		        OR a.body IS NOT NULL OR a.raw IS NOT NULL OR a.calendar_event IS NOT NULL
 		        OR EXISTS (
 		          SELECT 1 FROM raw_capture r
 		           WHERE r.source_system = a.source_system AND r.source_id = a.source_id))
-		   AND NOT ` + retentionscope.HeldThroughAnyLink("a.id") + `
 		   AND (` + withheldReason(shielded, floor.shieldedAs()) + `) = ''
-		   AND ` + importersOfActivity + ` <= 1`, args
+		   AND ` + importersOfActivity + ` <= 1
+		   AND (p.machine OR NOT EXISTS (SELECT 1 FROM capture_import o
+		        WHERE o.activity_id = a.id AND o.user_id IS DISTINCT FROM p.decided_by))`, args
 }

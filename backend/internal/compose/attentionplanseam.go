@@ -13,7 +13,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/dayrule"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/weeklyplan"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
@@ -101,7 +101,7 @@ func dueCommitments(plan weeklyplan.Plan, location *time.Location, now time.Time
 		}
 		row := attention.PlanWork{ID: commitment.ID, OwnerID: plan.OwnerID, Label: commitment.Label, DueAt: due}
 		if !commitment.LinkedRecordID.IsZero() {
-			row.Subject = &crmcontracts.AttentionSubject{Type: crmcontracts.AttentionSubjectType(commitment.LinkedRecordType), Id: openapi_types.UUID(commitment.LinkedRecordID)}
+			row.Subject = &commonapi.AttentionSubject{Type: commonapi.AttentionSubjectType(commitment.LinkedRecordType), Id: openapi_types.UUID(commitment.LinkedRecordID)}
 		}
 		out = append(out, row)
 	}

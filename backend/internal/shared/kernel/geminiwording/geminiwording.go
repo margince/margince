@@ -17,6 +17,9 @@ import (
 	"time"
 )
 
+// NotesSender identifies Google’s notes service only after inbound sender authentication.
+const NotesSender = "gemini-notes@google.com"
+
 // quotes are the marks Google puts around the meeting title in the subject.
 // They are straight, English curly, German low and high, single, French
 // guillemets (either way round) and Japanese corner brackets.

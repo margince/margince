@@ -32,8 +32,8 @@ func (e *loadEnv) owedAt(t *testing.T, messages []ids.UUID, instants []time.Time
 	owed := map[ids.UUID][]bool{}
 	for _, at := range instants {
 		rows, err := e.owner.Query(context.Background(), `SELECT a.id, coalesce(`+
-			owedSQL("$1::timestamptz", "$3", neverRelaxed, neverRelaxed, neverRelaxed)+`, false)
-			FROM activity a WHERE a.id = ANY($2)`, at, messages, []string{})
+			owedSQL("$1::timestamptz", neverRelaxed, neverRelaxed, neverRelaxed)+`, false)
+			FROM activity a WHERE a.id = ANY($2)`, at, messages)
 		if err != nil {
 			t.Fatalf("asking what is owed: %v", err)
 		}
@@ -320,5 +320,44 @@ func TestOneParticipantStatementClearsEachThreadFromItsOwnEarliestMessage(t *tes
 	}
 	if !e.stamped(t, late.answered) {
 		t.Error("the other sender's earlier mail decided where this thread cleared from")
+	}
+}
+func TestLateBounceReopensASettledReply(t *testing.T) {
+	t.Parallel()
+	e := setupLoad(t)
+	now := clocktest.Now(t)
+	buyer := "buyer@customer.test"
+	thread := ids.NewV7().String()
+	a := e.mailAt(t, thread, "inbound", buyer, now.Add(-5*time.Hour))
+	r := e.mailAt(t, thread, "outbound", buyer, now.Add(-3*time.Hour))
+	id := e.deliveredAs(t, r, "sent", true, "", nil)
+	owed := func() bool { return e.owedAt(t, []ids.UUID{a}, []time.Time{now})[a][0] }
+	e.stampSettled(t)
+	if stamp, _ := e.stampOf(t, a); stamp == nil || owed() {
+		t.Fatal("fixture not settled")
+	}
+	e.exec(t, `UPDATE comms_outbound SET bounced_at=now(), bounce_kind='hard',bounce_reason='unknown',bounce_recipient=$2 WHERE id=$1`, id, buyer)
+	stamp, _ := e.stampOf(t, a)
+	if stamp != nil || !owed() {
+		t.Fatal("a bounced delivery still settles the request")
+	}
+}
+
+func TestColleagueReplyCannotSettleBuyerMail(t *testing.T) {
+	t.Parallel()
+	e := setupLoad(t)
+	now := clocktest.Now(t)
+	thread := ids.NewV7().String()
+	buyer := e.mailAt(t, thread, "inbound", "buyer@customer.test", now.Add(-2*time.Hour))
+	copyID := e.mailAt(t, thread, "inbound", "rep@team.test", now.Add(-time.Hour))
+	e.exec(t, `INSERT INTO activity_participant(id,activity_id,role,address,address_domain_folded) VALUES($1,$2,'from','rep@team.test','team.test')`, ids.NewV7(), copyID)
+	e.stampSettled(t)
+	owed := func() bool { return e.owedAt(t, []ids.UUID{buyer}, []time.Time{now})[buyer][0] }
+	if owed() {
+		t.Fatal("external follow-up failed to supersede original mail")
+	}
+	e.exec(t, `INSERT INTO workspace_email_domain(domain,verified) VALUES('team.test',true)`)
+	if !owed() {
+		t.Fatal("cached settlement survived domain verification")
 	}
 }

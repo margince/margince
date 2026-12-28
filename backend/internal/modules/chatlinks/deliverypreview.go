@@ -9,7 +9,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -51,7 +52,7 @@ func (s *Store) managedLinkAs(ctx context.Context, kind string, record ids.UUID,
 }
 
 // PreviewChannelDelivery shares the preview engine used by actual outbound delivery.
-func (h Handlers) PreviewChannelDelivery(w http.ResponseWriter, r *http.Request, kind crmcontracts.ChannelLinkRecordType, id crmcontracts.Id) {
+func (h Handlers) PreviewChannelDelivery(w http.ResponseWriter, r *http.Request, kind connectorsapi.ChannelLinkRecordType, id commonapi.Id) {
 	if !h.composed(w, r) {
 		return
 	}

@@ -8,6 +8,7 @@ import { writeMessage } from "../../design-system/richtext-testing";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
 import { CONNECTED_ROSTER } from "../../testing/mailroster.testkit";
+import { READER, signIn } from "../../testing/seat.testkit";
 import {
   allowedPreview,
   isPreviewDoor,
@@ -97,6 +98,7 @@ export function stubRoutes(overrides: Record<string, Route> = {}) {
       if (override) return override();
       if (key === "GET /mail-drafts")
         return new Response(null, { status: 204 });
+      if (key === "GET /me") return jsonResponse(READER);
       if (key === "GET /consent-purposes") return jsonResponse(PURPOSES);
       if (key === "GET /voice-profiles") return jsonResponse({ data: [] });
       if (isPreviewDoor(url.pathname)) {
@@ -113,6 +115,7 @@ export function render(ui: ReactNode) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
+  signIn(client);
   return rtlRender(
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">

@@ -31,7 +31,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -182,7 +182,7 @@ func notShownSince(ctx context.Context, tx pgx.Tx, since time.Time) (map[string]
 		return nil, false, err
 	}
 	if unplaceable := UnplacedTotal(changes); unplaceable > 0 {
-		notShown[string(crmcontracts.MagicNotShownReasonMagicNotShownUnknownEntityType)] = unplaceable
+		notShown[string(briefapi.MagicNotShownReasonMagicNotShownUnknownEntityType)] = unplaceable
 	}
 	return notShown, false, nil
 }
@@ -246,7 +246,7 @@ func doneForType(
 	}
 	// Done FOR YOU: a deal is readable by every seat, and what a machine did
 	// to another team's deal is not this reader's business.
-	worksOn, err := auth.WorksOnClause(ctx, table, "e", arg)
+	worksOn, err := completedScope(ctx, table, "e", arg)
 	if err != nil {
 		return nil, err
 	}

@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -43,7 +43,7 @@ func TestAGuestChangeTellsTheHostAndTeamWhatTheGuestDid(t *testing.T) {
 	store := (&Store{}).WithGuestBookingNotice(heard)
 	row := bookedByAGuest()
 
-	if err := store.tellOfGuestChange(actingAs(publicBookingActor), nil, row, GuestMoved); err != nil {
+	if err := store.tellOfGuestChange(actingAs(publicBookingActor), nil, row, GuestMoved, connector.CalendarAppointment{Start: row.Appointment.Start.Add(-time.Hour)}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -51,7 +51,7 @@ func TestAGuestChangeTellsTheHostAndTeamWhatTheGuestDid(t *testing.T) {
 		t.Fatalf("heard %d changes, want 1", len(heard.heard))
 	}
 	got := heard.heard[0]
-	if got.Change != GuestMoved || got.Meeting != row.ID || got.Version != 3 || got.Host != row.Host {
+	if !got.PreviousStart.Equal(row.Appointment.Start.Add(-time.Hour)) || got.Change != GuestMoved || got.Meeting != row.ID || got.Version != 3 || got.Host != row.Host {
 		t.Errorf("the change names %+v, want the moved meeting at its new version for its host", got)
 	}
 	if len(got.Team) != 1 || got.Team[0] != row.Team[0] {
@@ -67,7 +67,7 @@ func TestTheHostsOwnChangeTellsNobody(t *testing.T) {
 	heard := &heardGuestChanges{}
 	store := (&Store{}).WithGuestBookingNotice(heard)
 
-	if err := store.tellOfGuestChange(actingAs("user:host"), nil, bookedByAGuest(), GuestCanceled); err != nil {
+	if err := store.tellOfGuestChange(actingAs("user:host"), nil, bookedByAGuest(), GuestCanceled, connector.CalendarAppointment{}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -78,10 +78,10 @@ func TestTheHostsOwnChangeTellsNobody(t *testing.T) {
 
 func TestOnlyAMoveOrACancelIsAGuestChange(t *testing.T) {
 	t.Parallel()
-	for action, want := range map[crmcontracts.MeetingInvitationChangeAction]string{
-		crmcontracts.MeetingInvitationChangeActionReschedule: GuestMoved,
-		crmcontracts.MeetingInvitationChangeActionCancel:     GuestCanceled,
-		crmcontracts.MeetingInvitationChangeActionRetry:      "",
+	for action, want := range map[commonapi.MeetingInvitationChangeAction]string{
+		commonapi.MeetingInvitationChangeActionReschedule: GuestMoved,
+		commonapi.MeetingInvitationChangeActionCancel:     GuestCanceled,
+		commonapi.MeetingInvitationChangeActionRetry:      "",
 	} {
 		if got := guestChangeOf(action); got != want {
 			t.Errorf("guestChangeOf(%q) = %q, want %q", action, got, want)

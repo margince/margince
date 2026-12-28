@@ -20,7 +20,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/database/textbounds"
@@ -233,14 +233,14 @@ func coldStartApplyPayload(created bool, in ApplyColdStartProfileInput, host, by
 		primaryDomain := host
 		source := companySourceSiteRead
 		capturedBy := by
-		return crmcontracts.PublicEventCompanyCreated{
+		return eventsapi.PublicEventCompanyCreated{
 			DisplayName:   &displayName,
 			PrimaryDomain: &primaryDomain,
 			Source:        &source,
 			CapturedBy:    &capturedBy,
 		}
 	}
-	return crmcontracts.PublicEventCompanyUpdated{
+	return eventsapi.PublicEventCompanyUpdated{
 		ChangedFields: map[string]any{
 			eventKeyDelta: applied, auditKeySource: companySourceSiteRead, auditKeySourceURL: in.SourceURL,
 		},

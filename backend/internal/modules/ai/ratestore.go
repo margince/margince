@@ -84,7 +84,7 @@ func rateForInTx(ctx context.Context, tx pgx.Tx, provider, modelID string, at ti
 }
 
 // CostReport prices the [from, to) window's ai_call rows against their
-// as-of-date rate and sums per (calendar day, task, tier). It is the one money
+// as-of-date rate and sums per (UTC day, task, tier). It is the one money
 // computation that runs at read time; the router, meter and adapters never
 // compute a cost.
 //
@@ -139,6 +139,9 @@ var rateKeyColumns = strings.Fields("provider model_id served_model served_ident
 // window, then joins it back to the calls. A lookup per call was the read's
 // whole cost.
 func costReportSQL() string {
+	// Meter.Record counts in UTC. The installation date selects the rate,
+	// even when a single UTC bucket spans two different rates.
+	meterDay := occurredday.NamedDateSQL("ac.occurred_at")
 	const inWindow = `ac.occurred_at >= $1 AND ac.occurred_at < $2`
 	keyMatch := make([]string, 0, len(rateKeyColumns)+1)
 	for _, column := range rateKeyColumns {
@@ -161,7 +164,7 @@ func costReportSQL() string {
 			  LEFT JOIN LATERAL (` + pricedRate("k", 3, 4) + `) r ON true
 			)
 			SELECT
-			  ` + callDaySQL("ac") + ` AS day,
+			  ` + meterDay + ` AS day,
 			  ac.task,
 			  ac.tier,
 			  COALESCE(SUM(` + callCostMicroUSD("ac") + `), 0) AS cost_microusd,
@@ -169,7 +172,7 @@ func costReportSQL() string {
 			FROM ai_call ac
 			LEFT JOIN key_rate r ON ` + strings.Join(keyMatch, " AND ") + `
 			WHERE ` + inWindow + `
-			GROUP BY ` + callDaySQL("ac") + `, ac.task, ac.tier
+			GROUP BY ` + meterDay + `, ac.task, ac.tier
 			ORDER BY day, ac.task, ac.tier`
 }
 

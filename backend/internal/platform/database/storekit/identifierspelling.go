@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/owndomain"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
@@ -166,7 +166,7 @@ func (c IdentifierColumn) writeRow(ctx context.Context, tx pgx.Tx, row identifie
 	if err != nil {
 		return err
 	}
-	return EmitEventForEntity(ctx, tx, audit, c.Object, row.Parent, crmcontracts.InternalEventIdentifierSpellingChanged{Column: c.Column})
+	return EmitEventForEntity(ctx, tx, audit, c.Object, row.Parent, eventsapi.InternalEventIdentifierSpellingChanged{Column: c.Column})
 }
 
 // Count inspects at most maximum+1 primary keys, including unchanged rows.

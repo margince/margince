@@ -30,11 +30,6 @@ import "./home.drawer";
 import { ChangeRow } from "./brief.doneforyou.change";
 import { HomeRow } from "./home.row";
 
-vi.mock("./brief.deferred", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./brief.deferred")>()),
-  warmWhenIdle: () => {},
-}));
-
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -148,7 +143,7 @@ it("shows a German seller no English sentence on Home or in the drawer, except t
     return line;
   });
   expect(lead.textContent).toBe(de["daily.priority.quiet"]);
-  expect(document.body.textContent).toContain("Mira wollte:");
+  expect(document.body.textContent).toContain("Wunschtermin von Mira:");
   expectNoEnglish(document.body);
   const article = lead.closest("section");
   if (!article) throw new Error("the lead is not a section");
@@ -208,11 +203,7 @@ it("labels a sentence the fixed rules wrote as such, in German", async () => {
   renderGerman(<BriefScreen />);
   await user.click(await screen.findByRole("button", { name: "Deal w" }));
   const dialog = await screen.findByRole("dialog");
-  expect(
-    await within(dialog).findByText(de["home.detail.madeBy"]),
-  ).toBeTruthy();
-  expect(dialog.querySelector("details")?.open).toBe(false);
-  await user.click(within(dialog).getByText(de["home.detail.madeBy"]));
+  expect(await within(dialog).findByText(de["home.pane.why"])).toBeTruthy();
   expect(within(dialog).getByText(/^Aus dem Datensatz · /)).toBeTruthy();
   expect(within(dialog).queryByText(/By a fixed rule/)).toBeNull();
 });
@@ -238,7 +229,7 @@ it("sends nothing to the buyer when Enter ends a German note in an outcome", asy
   const user = userEvent.setup();
   renderGerman(<BriefScreen />);
   await user.click(
-    await screen.findByRole("button", { name: "Worklist öffnen" }),
+    await screen.findByRole("button", { name: de["home.workThrough"] }),
   );
   await user.click(
     await screen.findByRole("button", { name: de["home.outcome.reached"] }),
@@ -269,7 +260,9 @@ it("keeps the whole of a long German company and deal name, so two rows stay apa
           quiet
           title={`${prefix} ${tail}`}
           context="Donaueschingen"
-          sentence="Die Käuferseite ist am Zug, und es liegt noch nichts Neues vor."
+          words={{
+            said: "Die Käuferseite ist am Zug, und es liegt noch nichts Neues vor.",
+          }}
         />
       ))}
     </div>,
@@ -304,10 +297,10 @@ function leafTexts(): Set<string> {
   return out;
 }
 
-// What the fixture itself supplies (names, titles and figures) and the paper's
-// own name. They read the same in both languages; nothing else may match.
+// What the fixture itself supplies (names, titles and figures), the paper's
+// own name and the product's. They read the same in both languages; nothing else may match.
 const FROM_THE_DATA =
-  /^(The sentence for |Margince Daily$|Deals$|Leads$|Worklist$|Deal |Company |Lead |Vertrag|Mira|Felix|Anna|Jonas|Proposal|[\d\s.,:€$%+\-·]+$)/;
+  /^([A-Z]{2}$|The sentence for |Margince( Daily)?$|Deals$|Leads$|Worklist$|Update$|Deal |Company |Lead |Vertrag|Mira|Felix|Anna|Jonas|Proposal|[\d\s.,:€$%+\-·]+$)/;
 
 const everyState: HomeDealRow[] = [
   callRow("act_now", {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import type { ReactNode } from "react";
 import { userEvent, within } from "storybook/test";
 import type { components } from "../api/schema";
 import { en as englishCopy } from "../i18n/en";
@@ -106,7 +107,61 @@ export function noticesRoute(notices: readonly Notice[]): RouteMap {
   };
 }
 
-export function bellStage(routes: RouteMap) {
+// Two presses, so a test can tell one press's undo from the other's.
+const PRESSES = ["press-1", "press-2"] as const;
+
+// The centre as the server keeps it: a bulk settle reads what is unread, and
+// its undo puts back only that. `arriving` lands after the first press.
+export function settlingRoutes(
+  notices: readonly Notice[],
+  arriving: readonly Notice[] = [],
+): RouteMap {
+  let rows = notices;
+  const settledBy = new Map<string, ReadonlyMap<string, Notice>>();
+  const undoRoute = (press: string) => () => {
+    const settled = settledBy.get(press);
+    rows = rows.map((row) => settled?.get(row.id) ?? row);
+    settledBy.set(press, new Map());
+    return new Response(null, { status: 204 });
+  };
+  return {
+    "GET /notices": () =>
+      jsonResponse({
+        items: rows,
+        unread_count: rows.filter((row) => row.counted).length,
+      }),
+    "POST /notices/read-all": () => {
+      const press = PRESSES[settledBy.size];
+      const unread = rows.filter((row) => row.read_at === undefined);
+      if (press === undefined || unread.length === 0) {
+        return new Response(null, { status: 204 });
+      }
+      const first = settledBy.size === 0;
+      settledBy.set(press, new Map(unread.map((row) => [row.id, row])));
+      rows = rows.map((row) =>
+        row.read_at === undefined
+          ? { ...row, read_at: hoursAgo(0), counted: false }
+          : row,
+      );
+      rows = first ? [...arriving, ...rows] : rows;
+      return jsonResponse({
+        id: press,
+        marked_read_count: unread.filter((row) => row.counted).length,
+      });
+    },
+    ...Object.fromEntries(
+      PRESSES.map((press) => [
+        `POST /notices/read-all/${press}/undo`,
+        undoRoute(press),
+      ]),
+    ),
+  };
+}
+
+export function bellStage(
+  routes: RouteMap,
+  around: (bell: ReactNode) => ReactNode = (bell) => bell,
+) {
   return () => {
     installFetchStub({ "GET /me": meRoute({}), ...routes });
     return (
@@ -116,7 +171,7 @@ export function bellStage(routes: RouteMap) {
           <div />
           <div className="topbar-trail">
             <OpenSourceProvider openSource={() => undefined}>
-              <NotificationBell />
+              {around(<NotificationBell />)}
             </OpenSourceProvider>
           </div>
         </div>
@@ -135,6 +190,17 @@ export async function openCentre({
     }),
   );
   await centreHeading();
+}
+
+// Presses Mark all read in the open centre, and answers once its toast is up.
+export async function markAllRead(): Promise<void> {
+  const page = within(document.body);
+  await userEvent.click(
+    await page.findByRole("button", {
+      name: englishCopy["notifications.markAllRead"],
+    }),
+  );
+  await page.findByRole("button", { name: englishCopy["common.undo"] });
 }
 
 export function centreHeading(): Promise<HTMLElement> {

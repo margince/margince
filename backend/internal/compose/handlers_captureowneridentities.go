@@ -13,7 +13,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	captureapi "github.com/margince/margince/backend/internal/contracts/capture"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -29,8 +30,8 @@ func (h captureOwnerIdentityHandlers) ListCaptureOwnerIdentities(w http.Response
 		httperr.Write(w, r, err)
 		return
 	}
-	out := crmcontracts.CaptureOwnerIdentityListResponse{
-		Data: make([]crmcontracts.CaptureOwnerIdentity, 0, len(identities)),
+	out := captureapi.CaptureOwnerIdentityListResponse{
+		Data: make([]captureapi.CaptureOwnerIdentity, 0, len(identities)),
 	}
 	for _, identity := range identities {
 		out.Data = append(out.Data, toContractOwnerIdentity(identity))
@@ -39,7 +40,7 @@ func (h captureOwnerIdentityHandlers) ListCaptureOwnerIdentities(w http.Response
 }
 
 func (h captureOwnerIdentityHandlers) CreateCaptureOwnerIdentity(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.CreateCaptureOwnerIdentityRequest
+	var req captureapi.CreateCaptureOwnerIdentityRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -51,7 +52,7 @@ func (h captureOwnerIdentityHandlers) CreateCaptureOwnerIdentity(w http.Response
 	httperr.WriteJSON(w, http.StatusCreated, toContractOwnerIdentity(identity))
 }
 
-func (h captureOwnerIdentityHandlers) DeleteCaptureOwnerIdentity(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h captureOwnerIdentityHandlers) DeleteCaptureOwnerIdentity(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if err := h.store.Remove(r.Context(), ids.UUID(id)); err != nil {
 		httperr.Write(w, r, err)
 		return
@@ -59,7 +60,7 @@ func (h captureOwnerIdentityHandlers) DeleteCaptureOwnerIdentity(w http.Response
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (h captureOwnerIdentityHandlers) RestoreCaptureOwnerIdentity(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h captureOwnerIdentityHandlers) RestoreCaptureOwnerIdentity(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	identity, err := h.store.RestoreRemoval(r.Context(), ids.UUID(id))
 	if err != nil {
 		httperr.Write(w, r, err)
@@ -68,12 +69,12 @@ func (h captureOwnerIdentityHandlers) RestoreCaptureOwnerIdentity(w http.Respons
 	httperr.WriteJSON(w, http.StatusOK, toContractOwnerIdentity(identity))
 }
 
-func toContractOwnerIdentity(identity capture.OwnerIdentity) crmcontracts.CaptureOwnerIdentity {
-	return crmcontracts.CaptureOwnerIdentity{
+func toContractOwnerIdentity(identity capture.OwnerIdentity) captureapi.CaptureOwnerIdentity {
+	return captureapi.CaptureOwnerIdentity{
 		Id:        openapi_types.UUID(identity.ID),
-		Kind:      crmcontracts.CaptureOwnerIdentityKind(identity.Kind),
+		Kind:      captureapi.CaptureOwnerIdentityKind(identity.Kind),
 		Value:     identity.Value,
-		Source:    crmcontracts.CaptureOwnerIdentitySource(identity.Source),
+		Source:    captureapi.CaptureOwnerIdentitySource(identity.Source),
 		CreatedAt: identity.CreatedAt,
 	}
 }

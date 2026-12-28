@@ -309,9 +309,12 @@ export const ClosedDealSearch: Story = {
       }),
     );
     const dialog = await screen.findByRole("dialog");
-    await userEvent.type(within(dialog).getByRole("searchbox"), "Renewal");
+    await userEvent.type(
+      within(dialog).getByRole("combobox", { name: /^Deal/ }),
+      "Renewal",
+    );
     await expect(
-      await within(dialog).findByRole("button", {
+      await within(dialog).findByRole("option", {
         name: "Renewal paperwork Won",
       }),
     ).toBeVisible();

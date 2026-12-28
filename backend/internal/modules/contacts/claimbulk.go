@@ -14,7 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -24,7 +24,7 @@ import (
 
 // claimStatusDone is the status a kept promise settles to, as the settle
 // request spells it.
-const claimStatusDone = string(crmcontracts.SettleClaimRequestOutcomeDone)
+const claimStatusDone = string(contactsapi.SettleClaimRequestOutcomeDone)
 
 // BulkClaim is one claim as a bulk change found it under its row lock.
 type BulkClaim struct {

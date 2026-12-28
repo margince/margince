@@ -21,7 +21,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	approvalsapi "github.com/margince/margince/backend/internal/contracts/approvals"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -245,7 +245,7 @@ func TestListApprovalsRefusesHalfATargetReference(t *testing.T) {
 	targetType := "company"
 	targetID := openapi_types.UUID(ids.NewV7())
 
-	for name, params := range map[string]crmcontracts.ListApprovalsParams{
+	for name, params := range map[string]approvalsapi.ListApprovalsParams{
 		"type without id": {TargetEntityType: &targetType},
 		"id without type": {TargetEntityId: &targetID},
 	} {
@@ -288,14 +288,14 @@ func TestTheWholeTargetPairAndKindBind(t *testing.T) {
 	targetType := "company"
 	targetID := ids.NewV7()
 	kind := "site_lead"
-	status := crmcontracts.ListApprovalsParamsStatusPending
+	status := approvalsapi.ListApprovalsParamsStatusPending
 	limit := 25
 	cursor, err := storekit.EncodeCursor("approval_inbox", time.Date(2026, 6, 1, 12, 0, 0, 0, time.UTC), ids.NewV7())
 	if err != nil {
 		t.Fatalf("minting the cursor: %v", err)
 	}
 
-	in, invalid := listInput(crmcontracts.ListApprovalsParams{
+	in, invalid := listInput(approvalsapi.ListApprovalsParams{
 		Status: &status, Kind: &kind, Limit: &limit, Cursor: &cursor,
 		TargetEntityType: &targetType, TargetEntityId: (*openapi_types.UUID)(&targetID),
 	})
@@ -322,7 +322,7 @@ func TestTheWholeTargetPairAndKindBind(t *testing.T) {
 	}
 
 	// Neither half supplied is the unfiltered inbox, not a validation error.
-	if in, invalid := listInput(crmcontracts.ListApprovalsParams{}); invalid != nil || in.targeted() {
+	if in, invalid := listInput(approvalsapi.ListApprovalsParams{}); invalid != nil || in.targeted() {
 		t.Errorf("an unfiltered request gave (%+v, %v), want the whole inbox", in, invalid)
 	}
 }

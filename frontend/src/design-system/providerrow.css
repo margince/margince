@@ -45,6 +45,11 @@
   width: var(--providerMarkSize);
   height: var(--providerMarkSize);
 }
+/* A messenger's mark names the account here, so it wears its own colour,
+ * which provider-mark.tsx sets: beside a number it stays one ink. */
+.provider-row-mark > .provider-mark-chat {
+  color: var(--providerMarkBrand, currentColor);
+}
 
 .provider-row-text {
   display: flex;
@@ -95,6 +100,24 @@
 .provider-row-body {
   grid-column: 2 / -1;
   min-width: 0;
+}
+
+/* Under ProviderRowFolds a connected account is one line until it is opened.
+ * The fold takes the text and verb columns, so its facts start under the name
+ * and what hangs under the row keeps the width it has today. */
+.provider-row-folds {
+  cursor: pointer;
+}
+.provider-row-fold {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  cursor: auto;
+}
+.provider-row-fold[hidden] {
+  display: none;
 }
 
 /* Narrow: a right-hand verb would leave the name three words wide, so the

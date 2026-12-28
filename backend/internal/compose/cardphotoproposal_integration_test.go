@@ -15,7 +15,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -98,7 +98,7 @@ func TestPhotoCardsBecomeApprovalsAndCreateNothingUntilApproved(t *testing.T) {
 }
 
 // stagePhotoCard proposes one model-read card and returns its pending approval.
-func stagePhotoCard(ctx context.Context, t *testing.T, e *integration.Env, entry contacts.VCardEntry) crmcontracts.Approval {
+func stagePhotoCard(ctx context.Context, t *testing.T, e *integration.Env, entry contacts.VCardEntry) commonapi.Approval {
 	t.Helper()
 	results, err := e.Contacts.ProposeCardsFromPhoto(ctx, []contacts.VCardEntry{entry})
 	if err != nil || len(results) != 1 || !results[0].Outcome.AwaitsApproval() {

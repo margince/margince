@@ -14,7 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
@@ -73,7 +73,7 @@ func admitLeadOrigin(ctx context.Context, tx pgx.Tx, in CreateLeadInput) (Create
 // setLeadOrigin folds the origin and its note onto the patch. A blank origin is
 // refused rather than stored: clearing is the explicit null, which reaches the
 // patch through Clear.
-func setLeadOrigin(p *storekit.Patch, current crmcontracts.Lead, in UpdateLeadInput) error {
+func setLeadOrigin(p *storekit.Patch, current commonapi.Lead, in UpdateLeadInput) error {
 	if in.Origin != nil {
 		origin := strings.TrimSpace(*in.Origin)
 		if origin == "" {
@@ -96,7 +96,7 @@ func setLeadOrigin(p *storekit.Patch, current crmcontracts.Lead, in UpdateLeadIn
 // better. This runs under the row lock, so a human's edit that lands between the
 // import's read and its write still wins. Wording that does not resolve becomes
 // the note, and never replaces one.
-func settleOriginHint(ctx context.Context, tx pgx.Tx, current crmcontracts.Lead, in UpdateLeadInput) (UpdateLeadInput, error) {
+func settleOriginHint(ctx context.Context, tx pgx.Tx, current commonapi.Lead, in UpdateLeadInput) (UpdateLeadInput, error) {
 	hint := strings.TrimSpace(in.OriginHint)
 	if hint == "" || current.Origin != nil || in.Origin != nil {
 		return in, nil

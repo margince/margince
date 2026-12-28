@@ -8,7 +8,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -24,20 +25,20 @@ type claimHandlers struct {
 	deals    *deals.Store
 }
 
-func (h claimHandlers) ClaimRecord(w http.ResponseWriter, r *http.Request, recordType string, id crmcontracts.Id, _ crmcontracts.ClaimRecordParams) {
+func (h claimHandlers) ClaimRecord(w http.ResponseWriter, r *http.Request, recordType string, id commonapi.Id, _ identityapi.ClaimRecordParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
 	}
 	ctx := r.Context()
-	out := crmcontracts.RecordClaim{RecordType: crmcontracts.RecordClaimRecordType(recordType), RecordId: id}
+	out := identityapi.RecordClaim{RecordType: identityapi.RecordClaimRecordType(recordType), RecordId: id}
 	if recordType == "deal" {
 		claim, err := h.deals.ClaimDeal(ctx, ids.From[ids.DealKind](ids.UUID(id)), ifVersion)
 		if err != nil {
 			httperr.Write(w, r, err)
 			return
 		}
-		version := crmcontracts.RowVersion(claim.Version)
+		version := commonapi.RowVersion(claim.Version)
 		out.OwnerId, out.Version = openapi_types.UUID(claim.OwnerID), &version
 		httperr.WriteJSON(w, http.StatusOK, out)
 		return
@@ -47,7 +48,7 @@ func (h claimHandlers) ClaimRecord(w http.ResponseWriter, r *http.Request, recor
 		httperr.Write(w, r, err)
 		return
 	}
-	version := crmcontracts.RowVersion(claim.Version)
+	version := commonapi.RowVersion(claim.Version)
 	out.OwnerId, out.Version = openapi_types.UUID(claim.OwnerID), &version
 	httperr.WriteJSON(w, http.StatusOK, out)
 }

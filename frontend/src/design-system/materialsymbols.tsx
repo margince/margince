@@ -14,7 +14,13 @@ import Lightbulb2Svg from "./material-symbols/lightbulb_2-fill.svg?react";
 import WarningSvg from "./material-symbols/warning-fill.svg?react";
 
 /** A glyph from either icon source, so a slot that takes one takes the other. */
-export type Glyph = ComponentType<Readonly<{ size?: number }>>;
+export type Glyph = ComponentType<
+  Readonly<{
+    size?: number;
+    className?: string;
+    "aria-hidden"?: boolean | "true";
+  }>
+>;
 
 type MaterialSymbolProps = ComponentProps<"svg"> &
   Readonly<{ size?: number | string }>;

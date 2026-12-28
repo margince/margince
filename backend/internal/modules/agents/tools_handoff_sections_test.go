@@ -6,7 +6,7 @@ package agents
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 )
 
 // A list the caller may not read is not an empty list. The answer names it and
@@ -14,7 +14,7 @@ import (
 func TestAListTheCallerMayNotReadIsNamedAndSupportsNoAbsenceClaim(t *testing.T) {
 	for _, tc := range []struct {
 		name    string
-		section crmcontracts.Project360Section
+		section projectsapi.Project360Section
 		omit    func(*HandoffFacts)
 		gap     string
 	}{
@@ -26,7 +26,7 @@ func TestAListTheCallerMayNotReadIsNamedAndSupportsNoAbsenceClaim(t *testing.T) 
 		if _, raised := gapNamed(prepared(t, facts), tc.gap); !raised {
 			t.Fatalf("%s: an empty list the caller MAY read raised no %q, so the withholding below proves nothing", tc.name, tc.gap)
 		}
-		facts.SectionsOmitted = []crmcontracts.Project360Section{tc.section}
+		facts.SectionsOmitted = []projectsapi.Project360Section{tc.section}
 		out := prepared(t, facts)
 		if _, raised := gapNamed(out, tc.gap); raised {
 			t.Errorf("%s: %q was raised over a list the caller may not read", tc.name, tc.gap)

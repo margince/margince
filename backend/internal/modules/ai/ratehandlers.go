@@ -11,13 +11,13 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	ratesapi "github.com/margince/margince/backend/internal/contracts/rates"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
-func toContractModelRate(r ModelRateRow) crmcontracts.AiModelRate {
-	return crmcontracts.AiModelRate{
+func toContractModelRate(r ModelRateRow) ratesapi.AiModelRate {
+	return ratesapi.AiModelRate{
 		Provider:          r.Provider,
 		ModelId:           r.ModelID,
 		InputPerMtok:      r.InputUsd,
@@ -25,17 +25,17 @@ func toContractModelRate(r ModelRateRow) crmcontracts.AiModelRate {
 		CacheReadPerMtok:  r.CacheReadUsd,
 		CacheWritePerMtok: r.CacheWriteUsd,
 		EffectiveDate:     openapi_types.Date{Time: r.EffectiveDate},
-		Lane:              crmcontracts.AiModelRateLane(r.Lane),
-		Source:            crmcontracts.AiModelRateSource(r.Source),
+		Lane:              ratesapi.AiModelRateLane(r.Lane),
+		Source:            ratesapi.AiModelRateSource(r.Source),
 		LongContext:       toContractBand(r.LongContext),
 	}
 }
 
-func toContractBand(b *ModelRateBand) *crmcontracts.AiModelRateLongContext {
+func toContractBand(b *ModelRateBand) *ratesapi.AiModelRateLongContext {
 	if b == nil {
 		return nil
 	}
-	return &crmcontracts.AiModelRateLongContext{
+	return &ratesapi.AiModelRateLongContext{
 		AboveTokens:       b.AboveTokens,
 		InputPerMtok:      b.InputUsd,
 		OutputPerMtok:     b.OutputUsd,
@@ -56,7 +56,7 @@ func writeRateErr(w http.ResponseWriter, r *http.Request, err error) {
 
 // ListAiModelRates returns the latest price per model, or (with both
 // provider and model_id) one model's effective-dated history. Admin/ops-gated.
-func (h Handlers) ListAiModelRates(w http.ResponseWriter, r *http.Request, params crmcontracts.ListAiModelRatesParams) {
+func (h Handlers) ListAiModelRates(w http.ResponseWriter, r *http.Request, params ratesapi.ListAiModelRatesParams) {
 	if err := auth.RequireHumanOrItsAgent(r.Context()); err != nil {
 		httperr.Write(w, r, err)
 		return
@@ -97,11 +97,11 @@ func (h Handlers) ListAiModelRates(w http.ResponseWriter, r *http.Request, param
 		writeRateErr(w, r, err)
 		return
 	}
-	out := make([]crmcontracts.AiModelRate, 0, len(rows))
+	out := make([]ratesapi.AiModelRate, 0, len(rows))
 	for _, row := range rows {
 		out = append(out, toContractModelRate(row))
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.AiModelRateListResponse{Data: out})
+	httperr.WriteJSON(w, http.StatusOK, ratesapi.AiModelRateListResponse{Data: out})
 }
 
 // SetAiModelRate appends (or same-day corrects) one effective-dated model
@@ -111,7 +111,7 @@ func (h Handlers) SetAiModelRate(w http.ResponseWriter, r *http.Request) {
 		httperr.Write(w, r, err)
 		return
 	}
-	var req crmcontracts.SetAiModelRateRequest
+	var req ratesapi.SetAiModelRateRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -154,7 +154,7 @@ func (h Handlers) SetAiModelRate(w http.ResponseWriter, r *http.Request) {
 // DeleteAiModelRate removes one model's entry from the sheet, every effective
 // date of it. A signed-in user only, because history goes with it. 204 with no body: the
 // entry is gone, and there is nothing left to show.
-func (h Handlers) DeleteAiModelRate(w http.ResponseWriter, r *http.Request, params crmcontracts.DeleteAiModelRateParams) {
+func (h Handlers) DeleteAiModelRate(w http.ResponseWriter, r *http.Request, params ratesapi.DeleteAiModelRateParams) {
 	if err := auth.RequireHuman(r.Context()); err != nil {
 		httperr.Write(w, r, err)
 		return

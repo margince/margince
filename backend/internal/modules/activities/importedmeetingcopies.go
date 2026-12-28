@@ -191,5 +191,5 @@ func importedCopyMayFold(ctx context.Context, tx pgx.Tx, importer ImporterPrinci
 	if err != nil || !live {
 		return false, err
 	}
-	return importerMayChangeMeeting(principal.WithActor(ctx, acting), tx, calendar)
+	return importerMayChange(principal.WithActor(ctx, acting), tx, calendar)
 }

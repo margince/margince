@@ -12,6 +12,7 @@ package dbmigrate
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"strings"
 )
 
@@ -30,13 +31,31 @@ var markerFold = strings.NewReplacer("-", "", "_", "", " ", "", "\t", "")
 // counts every task as unfinished.
 type DataTaskDone func(ctx context.Context, q Querier, taskID string) (bool, error)
 
-// Deferral is a gated migration that Up left pending because its task has not
-// finished here.
+// AfterNoRowMarker names, on a line of its own, rows the task may not write and
+// the migration also waits out: `-- pgmigrate:after-no-row SELECT 1 FROM ...`.
+const AfterNoRowMarker = "-- pgmigrate:after-no-row"
+
+// afterNoRowWord is AfterNoRowMarker folded as afterDataTaskWord is.
+const afterNoRowWord = "pgmigrate:afternorow"
+
+// rowQuery is the one statement an after-no-row line may name.
+var rowQuery = regexp.MustCompile(`(?i)^select\s[^;]+$`)
+
+// isRowQuery also refuses a comment, which would swallow the parenthesis that
+// closes the EXISTS around the query.
+func isRowQuery(query string) bool {
+	return rowQuery.MatchString(query) && !strings.Contains(query, "--") && !strings.Contains(query, "/*")
+}
+
+// Deferral is a gated migration that Up left pending. Its task has not finished
+// here, or rows its after-no-row query names are still there.
 type Deferral struct {
 	Namespace string
 	Version   string
 	Name      string
 	Task      string
+	// Rows is the after-no-row query that still found a row.
+	Rows string
 }
 
 // AfterDataTask returns the task this migration waits for, or "" for none. A
@@ -58,26 +77,74 @@ func (m Migration) AfterDataTask() (string, error) {
 	return task, nil
 }
 
-// waitsForDataTask reports the task that holds m back on this run, or "".
+// AfterNoRow returns the query whose rows this migration waits out, or "". Its
+// line is held to the task marker's rules, and needs a task marker beside it.
+func (m Migration) AfterNoRow() (string, error) {
+	query := ""
+	for line := range strings.SplitSeq(m.UpSQL, "\n") {
+		if !strings.Contains(markerFold.Replace(strings.ToLower(line)), afterNoRowWord) {
+			continue
+		}
+		rest, marked := strings.CutPrefix(strings.TrimSpace(line), AfterNoRowMarker+" ")
+		rest = strings.TrimSpace(rest)
+		if !marked || query != "" || !isRowQuery(rest) {
+			return "", fmt.Errorf("pgmigrate: %s_%s: want one line %q naming one query", m.Version, m.Name,
+				AfterNoRowMarker+" SELECT …")
+		}
+		query = rest
+	}
+	if query == "" {
+		return "", nil
+	}
+	task, err := m.AfterDataTask()
+	if err != nil || task == "" {
+		return "", fmt.Errorf("pgmigrate: %s_%s: %s needs a %s line too, so the migration stays out of the readiness probe",
+			m.Version, m.Name, AfterNoRowMarker, AfterDataTaskMarker)
+	}
+	return query, nil
+}
+
+// waitsForDataTask reports the task holding m back, and its rows once it finished.
 //
 // A namespace whose ledger was empty when the run began is built from nothing.
 // Its migrations wrote every row it holds, under the rules they add, so no task
 // has anything to correct. Such a run applies the gated file at once, or a new
 // installation would keep the unvalidated schema until its next upgrade.
-func (ns Namespace) waitsForDataTask(ctx context.Context, q Querier, m Migration, fresh bool) (string, error) {
-	task, err := m.AfterDataTask()
+func (ns Namespace) waitsForDataTask(ctx context.Context, q Querier, m Migration, fresh bool) (task, rows string, err error) {
+	task, err = m.AfterDataTask()
 	if err != nil || task == "" || fresh {
-		return "", err
+		return "", "", err
 	}
 	if ns.DataTaskDone == nil {
-		return task, nil
+		return task, "", nil
 	}
 	finished, err := ns.DataTaskDone(ctx, q, task)
 	if err != nil {
-		return "", fmt.Errorf("pgmigrate: %s %s_%s: reading data task %s: %w", ns.Name, m.Version, m.Name, task, err)
+		return "", "", fmt.Errorf("pgmigrate: %s %s_%s: reading data task %s: %w", ns.Name, m.Version, m.Name, task, err)
 	}
-	if finished {
-		return "", nil
+	if !finished {
+		return task, "", nil
 	}
-	return task, nil
+	rows, err = ns.rowsLeft(ctx, q, m)
+	if err != nil || rows == "" {
+		return "", "", err
+	}
+	return task, rows, nil
+}
+
+// rowsLeft returns m's after-no-row query when it still finds a row, or "".
+func (ns Namespace) rowsLeft(ctx context.Context, q Querier, m Migration) (string, error) {
+	query, err := m.AfterNoRow()
+	if err != nil || query == "" {
+		return "", err
+	}
+	var found bool
+	// The query is the migration file's own SQL, embedded at build time.
+	if err := q.QueryRow(ctx, `SELECT EXISTS (`+query+`)`).Scan(&found); err != nil {
+		return "", fmt.Errorf("pgmigrate: %s %s_%s: asking for the rows it waits out: %w", ns.Name, m.Version, m.Name, err)
+	}
+	if found {
+		return query, nil
+	}
+	return "", nil
 }

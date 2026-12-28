@@ -2,10 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Calendar, Globe, Mail, Server, Webhook } from "lucide-react";
 import { useState } from "react";
+import { expect, within } from "storybook/test";
 import { Card } from "./atoms";
 import { ChoiceList } from "./choicelist";
+import { Calendar, Globe, Mail, Server, Webhook } from "./icons";
 import { ProviderMark } from "./provider-mark";
 
 // One question, every answer readable at rest , the control a binary decision
@@ -261,6 +262,58 @@ export const SingleCardsWithMarkDark: Story = {
   globals: { theme: "dark" },
 };
 
+// What the pick does, said over the plates. They still fill the row, and a name
+// longer than its plate wraps inside it.
+export const CardsWithDetail: Story = {
+  render: () => (
+    <ChoiceList
+      legend="Which company is this?"
+      detail={<p>Your pick fills in the address and the register number.</p>}
+      layout="cards"
+      value="stuttgart"
+      onChange={() => {}}
+      choices={[
+        {
+          value: "stuttgart",
+          label: "Brandt Automotive GmbH",
+          description: "Werkstraße 14, 70565 Stuttgart",
+        },
+        {
+          value: "hamburg",
+          label: "Brandt Nutzfahrzeugkomponentenvertriebsgesellschaft mbH",
+          description: "Hafenkai 3, 20457 Hamburg",
+        },
+      ]}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: layout
+    const canvas = within(canvasElement);
+    const question = canvas.getByRole("group").getBoundingClientRect();
+    const plates = canvas
+      .getAllByRole("radio")
+      .map((radio) => radio.closest("label"));
+    const last = plates.at(-1);
+    await expect(last?.getBoundingClientRect().right).toBeCloseTo(
+      question.right,
+      0,
+    );
+    for (const plate of plates) {
+      await expect(plate?.scrollWidth).toBeLessThanOrEqual(
+        plate?.clientWidth ?? 0,
+      );
+    }
+  },
+};
+export const CardsWithDetailDark: Story = {
+  ...CardsWithDetail,
+  globals: { theme: "dark" },
+};
+export const CardsWithDetailPhone: Story = {
+  ...CardsWithDetail,
+  globals: { viewport: { value: "phone" } },
+};
+
 const SOURCES = [
   {
     value: "site" as const,
@@ -272,7 +325,7 @@ const SOURCES = [
   {
     value: "server" as const,
     label: "Website server",
-    description: "Your server forwards each enquiry, signed.",
+    description: "Your server forwards each inquiry, signed.",
     mark: <Server aria-hidden="true" />,
     group: "For developers",
   },

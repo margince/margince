@@ -35,10 +35,13 @@ func TestHeldLeadMeetingsUseTheQualificationWriterAndDeduplicate(t *testing.T) {
 	writer := newLeadWorkTasks(l.e.DB(), slog.Default())
 	writer.now = func() time.Time { return now }
 	store := l.e.Activities.WithLeadQualifyTasks(writer)
+	member := l.ownedLead(t, memberLogin(t, l, l.e.Rep1), l.e.Rep2)
+	marked := l.ownedLead(t, "old@prospect.example", l.e.Rep2)
+	l.e.WsExec(t, `UPDATE lead SET colleague_test_at=now() WHERE id=$1`, marked.UUID)
 	for _, status := range []string{"booked", "held"} {
 		meeting, _, err := store.LogActivity(l.e.Admin(), activities.LogActivityInput{
 			Kind: "meeting", Subject: new("Lead demo"), OccurredAt: new(now.Add(-time.Hour)), MeetingStatus: &status, Source: "manual", CounterpartyEmail: "lena@prospect.example",
-			Links: []activities.ActivityLinkInput{{EntityType: "lead", EntityID: lead.UUID}},
+			Links: []activities.ActivityLinkInput{{EntityType: "lead", EntityID: lead.UUID}, {EntityType: "lead", EntityID: member.UUID}, {EntityType: "lead", EntityID: marked.UUID}},
 		})
 		if err != nil {
 			t.Fatal(err)
@@ -53,6 +56,24 @@ func TestHeldLeadMeetingsUseTheQualificationWriterAndDeduplicate(t *testing.T) {
 			if _, err := store.UpdateActivity(l.e.Admin(), ids.From[ids.ActivityKind](ids.UUID(meeting.Id)), activities.UpdateActivityInput{MeetingStatus: new("held")}); err != nil {
 				t.Fatal(err)
 			}
+		}
+		for _, test := range []ids.LeadID{member, marked} {
+			if l.qualifyAsks(t, test, l.e.Rep2) != 0 {
+				t.Fatalf("qualified colleague lead %s", test)
+			}
+		}
+		tasks, _, err := l.e.Activities.ListOpenTasks(l.e.Admin(), activities.ListOpenTasksInput{AssigneeID: &l.e.Rep2, AsOf: now})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var translated bool
+		for _, task := range tasks {
+			if task.TitleIn("vi") == "Xem xét điều kiện của Lena Prospect sau cuộc họp" && task.TitleIn("en") == task.Subject {
+				translated = true
+			}
+		}
+		if !translated {
+			t.Fatalf("missing reader title in %d open tasks", len(tasks))
 		}
 		if n := l.qualifyAsks(t, lead, l.e.Rep2); n != 1 {
 			t.Fatalf("held meetings left %d open qualification tasks", n)
@@ -210,5 +231,24 @@ func TestLegacyQualificationTextDistinguishesAnUnnamedLeadFromAName(t *testing.T
 				t.Fatalf("named=%t: display=%+v, want %q", named, row.SystemDisplay, expected)
 			}
 		})
+	}
+}
+
+func TestColleagueWorkRepairKeepsAnEditedQualification(t *testing.T) {
+	t.Parallel()
+	l := setupLeadMail(t)
+	lead := l.ownedLead(t, "former@prospect.example", l.e.Rep2)
+	tasks := legacyQualificationTasks(t, l, lead, 2)
+	if _, err := l.e.Activities.UpdateActivity(l.e.Admin(), tasks[0], activities.UpdateActivityInput{Subject: new("Personal follow-up")}); err != nil {
+		t.Fatal(err)
+	}
+	l.e.WsExec(t, `UPDATE lead SET colleague_test_at=now() WHERE id=$1`, lead.UUID)
+	system := principal.SystemActing(l.e.Admin(), leadRepliedActor)
+	runMachineAddressTask(system, t, l.e, qualifytasks.RetireInapplicableWork(func() time.Time { return clocktest.Now(t) }))
+	if l.qualifyAsks(t, lead, l.e.Rep2) != 1 {
+		t.Fatal("expected just the edited task")
+	}
+	if _, err := l.e.Activities.GetActivity(l.e.Admin(), tasks[0], storekit.LiveOnly); err != nil {
+		t.Fatal(err)
 	}
 }

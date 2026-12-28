@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/adminadmit"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/continuity"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
@@ -36,7 +36,7 @@ func (h recoveryHealthHandlers) GetRecoveryHealth(w http.ResponseWriter, r *http
 		httperr.Write(w, r, err)
 		return
 	}
-	out := crmcontracts.RecoveryHealth{
+	out := identityapi.RecoveryHealth{
 		GeneratedAt:           h.now(),
 		RecoveryTargetSeconds: int(continuity.RecoveryTarget.Seconds()),
 		DataLossTargetSeconds: int(continuity.DataLossTarget.Seconds()),
@@ -49,14 +49,14 @@ func (h recoveryHealthHandlers) GetRecoveryHealth(w http.ResponseWriter, r *http
 
 // restoreDrillReport takes both windows from the drill's own methods, which
 // derive them from the row's timestamps.
-func restoreDrillReport(d continuity.Drill) *crmcontracts.RestoreDrill {
+func restoreDrillReport(d continuity.Drill) *identityapi.RestoreDrill {
 	assessment := continuity.AssessDrill(&d)
-	report := &crmcontracts.RestoreDrill{
+	report := &identityapi.RestoreDrill{
 		RecoveryWithinTarget: assessment.RecoveryWithinTarget, DataLossWithinTarget: assessment.DataLossWithinTarget,
 		StartedAt:       d.StartedAt,
 		FinishedAt:      d.FinishedAt,
 		RestoredTo:      d.RestoredTo,
-		Outcome:         crmcontracts.RestoreDrillOutcome(d.Outcome),
+		Outcome:         identityapi.RestoreDrillOutcome(d.Outcome),
 		Operator:        d.Operator,
 		DataLossSeconds: int(d.DataLossWindow().Seconds()),
 	}

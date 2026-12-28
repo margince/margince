@@ -10,7 +10,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -65,26 +66,26 @@ func NewHandlers(db *database.DB) Handlers {
 	return Handlers{store: store, inviteRecords: store}
 }
 
-func pathID(id crmcontracts.Id) ids.DealRoomID {
+func pathID(id commonapi.Id) ids.DealRoomID {
 	return ids.DealRoomID{UUID: ids.UUID(id)}
 }
 
 // ListDealRooms pages the rooms whose deals the caller can see.
-func (h Handlers) ListDealRooms(w http.ResponseWriter, r *http.Request, params crmcontracts.ListDealRoomsParams) {
+func (h Handlers) ListDealRooms(w http.ResponseWriter, r *http.Request, params dealsapi.ListDealRoomsParams) {
 	rooms, page, err := h.store.ListRooms(r.Context(), listInput(params))
 	if err != nil {
 		httperr.Write(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.DealRoomListResponse{
+	httperr.WriteJSON(w, http.StatusOK, dealsapi.DealRoomListResponse{
 		Data: rooms,
 		Page: pageInfo(page),
 	})
 }
 
 // CreateDealRoom opens a room on a deal.
-func (h Handlers) CreateDealRoom(w http.ResponseWriter, r *http.Request, _ crmcontracts.CreateDealRoomParams) {
-	var req crmcontracts.CreateDealRoomRequest
+func (h Handlers) CreateDealRoom(w http.ResponseWriter, r *http.Request, _ dealsapi.CreateDealRoomParams) {
+	var req dealsapi.CreateDealRoomRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -103,7 +104,7 @@ func (h Handlers) CreateDealRoom(w http.ResponseWriter, r *http.Request, _ crmco
 }
 
 // GetDealRoom reads one room.
-func (h Handlers) GetDealRoom(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetDealRoom(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	room, err := h.store.GetRoom(r.Context(), pathID(id))
 	if err != nil {
 		httperr.Write(w, r, err)
@@ -114,12 +115,12 @@ func (h Handlers) GetDealRoom(w http.ResponseWriter, r *http.Request, id crmcont
 
 // UpdateDealRoom edits the working copy. A live room keeps serving its last
 // release until somebody publishes again.
-func (h Handlers) UpdateDealRoom(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.UpdateDealRoomParams) {
+func (h Handlers) UpdateDealRoom(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ dealsapi.UpdateDealRoomParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
 	}
-	var req crmcontracts.UpdateDealRoomRequest
+	var req dealsapi.UpdateDealRoomRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -137,7 +138,7 @@ func (h Handlers) UpdateDealRoom(w http.ResponseWriter, r *http.Request, id crmc
 }
 
 // ArchiveDealRoom ends the room and revokes buyer access.
-func (h Handlers) ArchiveDealRoom(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.ArchiveDealRoomParams) {
+func (h Handlers) ArchiveDealRoom(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ dealsapi.ArchiveDealRoomParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
@@ -151,24 +152,24 @@ func (h Handlers) ArchiveDealRoom(w http.ResponseWriter, r *http.Request, id crm
 }
 
 // PauseDealRoom refuses buyer reads while credentials stay valid.
-func (h Handlers) PauseDealRoom(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) PauseDealRoom(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	h.writeMove(w, r, h.store.PauseRoom, id)
 }
 
 // ResumeDealRoom returns a paused room to live on its existing release.
-func (h Handlers) ResumeDealRoom(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) ResumeDealRoom(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	h.writeMove(w, r, h.store.ResumeRoom, id)
 }
 
 // CloseDealRoom freezes content while leaving access intact.
-func (h Handlers) CloseDealRoom(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) CloseDealRoom(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	h.writeMove(w, r, h.store.CloseRoom, id)
 }
 
 // writeMove runs one lifecycle transition and writes its room. The three moves
 // differ only in which store method they call, so they share this.
 func (h Handlers) writeMove(w http.ResponseWriter, r *http.Request,
-	move func(ctx context.Context, id ids.DealRoomID) (crmcontracts.DealRoom, error), id crmcontracts.Id,
+	move func(ctx context.Context, id ids.DealRoomID) (dealsapi.DealRoom, error), id commonapi.Id,
 ) {
 	room, err := move(r.Context(), pathID(id))
 	if err != nil {
@@ -179,12 +180,12 @@ func (h Handlers) writeMove(w http.ResponseWriter, r *http.Request,
 }
 
 // SetDealRoomExpiry moves or clears when buyer access lapses.
-func (h Handlers) SetDealRoomExpiry(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.SetDealRoomExpiryParams) {
+func (h Handlers) SetDealRoomExpiry(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ dealsapi.SetDealRoomExpiryParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
 	}
-	var req crmcontracts.SetDealRoomExpiryRequest
+	var req dealsapi.SetDealRoomExpiryRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}

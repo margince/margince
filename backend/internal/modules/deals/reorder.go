@@ -22,7 +22,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -249,7 +250,7 @@ func markLadderChanged(ctx context.Context, tx pgx.Tx, pipelineID ids.PipelineID
 // emitStagePositions publishes a ladder's moves as ONE pipeline.updated — a
 // reorder is a fact about the pipeline, never N stage.updated.
 func emitStagePositions(ctx context.Context, tx pgx.Tx, auditID ids.UUID, pipelineID ids.PipelineID, after map[string]any) error {
-	if err := storekit.EmitEvent(ctx, tx, auditID, pipelineID.UUID, crmcontracts.PublicEventPipelineUpdated{
+	if err := storekit.EmitEvent(ctx, tx, auditID, pipelineID.UUID, eventsapi.PublicEventPipelineUpdated{
 		ChangedFields: map[string]any{stagePositionsField: after},
 	}); err != nil {
 		return fmt.Errorf("emit pipeline reorder: %w", err)
@@ -259,11 +260,11 @@ func emitStagePositions(ctx context.Context, tx pgx.Tx, auditID ids.UUID, pipeli
 
 // ReorderStages puts a pipeline's live stages in the order named, as positions
 // 1..n, refusing an order that puts a closing stage above an open one.
-func (s *Store) ReorderStages(ctx context.Context, pipelineID ids.PipelineID, stageIDs []ids.UUID, ifVersion *int64) (crmcontracts.Pipeline, error) {
+func (s *Store) ReorderStages(ctx context.Context, pipelineID ids.PipelineID, stageIDs []ids.UUID, ifVersion *int64) (commonapi.Pipeline, error) {
 	if err := auth.Require(ctx, "pipeline", principal.ActionUpdate); err != nil {
-		return crmcontracts.Pipeline{}, err
+		return commonapi.Pipeline{}, err
 	}
-	var out crmcontracts.Pipeline
+	var out commonapi.Pipeline
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		if err := lockLadder(ctx, tx, pipelineID); err != nil {
 			return err
@@ -324,11 +325,11 @@ func writeStageOrder(ctx context.Context, tx pgx.Tx, pipelineID ids.PipelineID, 
 
 // ReorderPipelines puts the live pipelines in the order named. Pipeline
 // positions carry no uniqueness, so each mover goes straight to its rank.
-func (s *Store) ReorderPipelines(ctx context.Context, pipelineIDs []ids.UUID) ([]crmcontracts.Pipeline, error) {
+func (s *Store) ReorderPipelines(ctx context.Context, pipelineIDs []ids.UUID) ([]commonapi.Pipeline, error) {
 	if err := auth.Require(ctx, "pipeline", principal.ActionUpdate); err != nil {
 		return nil, err
 	}
-	var out []crmcontracts.Pipeline
+	var out []commonapi.Pipeline
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		catalog, err := lockCatalog(ctx, tx)
 		if err != nil {
@@ -397,7 +398,7 @@ func movePipeline(ctx context.Context, tx pgx.Tx, m placement) error {
 	if err != nil {
 		return fmt.Errorf("audit pipeline move: %w", err)
 	}
-	if err := storekit.EmitEvent(ctx, tx, auditID, m.id, crmcontracts.PublicEventPipelineUpdated{
+	if err := storekit.EmitEvent(ctx, tx, auditID, m.id, eventsapi.PublicEventPipelineUpdated{
 		ChangedFields: map[string]any{positionField: m.to},
 	}); err != nil {
 		return fmt.Errorf("emit pipeline move: %w", err)

@@ -21,7 +21,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/adminadmit"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -196,19 +196,19 @@ func deadWorkWindow(ctx context.Context, pool *pgxpool.Pool) (time.Duration, err
 // rendering. A banner that names a number without naming its span asks a reader
 // to guess, and the guess a reader makes is "since forever" — which is the
 // reading this whole change exists to stop.
-func jobHealthResponse(ctx context.Context, table jobs.Composed, health jobs.Health, window time.Duration) crmcontracts.JobHealth {
-	kinds := make([]crmcontracts.JobKindHealth, 0, len(health.Kinds))
+func jobHealthResponse(ctx context.Context, table jobs.Composed, health jobs.Health, window time.Duration) identityapi.JobHealth {
+	kinds := make([]identityapi.JobKindHealth, 0, len(health.Kinds))
 	for _, k := range health.Kinds {
 		assessment := table.AssessHealth(k)
-		condition := crmcontracts.JobKindHealthCondition(assessment.Condition)
-		code := crmcontracts.JobKindHealthConditionCode(assessment.Code)
+		condition := identityapi.JobKindHealthCondition(assessment.Condition)
+		code := identityapi.JobKindHealthConditionCode(assessment.Code)
 		var expectation *int
 		if assessment.Expectation > 0 {
 			seconds := int(assessment.Expectation.Seconds())
 			expectation = &seconds
 		}
 		discarded, cancelled := int(k.Discarded), int(k.Cancelled)
-		kinds = append(kinds, crmcontracts.JobKindHealth{
+		kinds = append(kinds, identityapi.JobKindHealth{
 			Kind:      k.Kind,
 			Condition: &condition, ConditionCode: &code, ExpectationSeconds: expectation, Discarded: &discarded, Cancelled: &cancelled,
 			Queue:                   k.Queue,
@@ -224,7 +224,7 @@ func jobHealthResponse(ctx context.Context, table jobs.Composed, health jobs.Hea
 
 	failures := jobFailuresResponse(ctx, table, health.Failures)
 
-	return crmcontracts.JobHealth{
+	return identityapi.JobHealth{
 		GeneratedAt:     time.Now().UTC(),
 		DeadWindowHours: int(window / time.Hour),
 		Kinds:           kinds,
@@ -232,8 +232,8 @@ func jobHealthResponse(ctx context.Context, table jobs.Composed, health jobs.Hea
 	}
 }
 
-func jobFailuresResponse(ctx context.Context, table jobs.Composed, rows []jobs.Failure) []crmcontracts.JobFailure {
-	failures := make([]crmcontracts.JobFailure, 0, len(rows))
+func jobFailuresResponse(ctx context.Context, table jobs.Composed, rows []jobs.Failure) []identityapi.JobFailure {
+	failures := make([]identityapi.JobFailure, 0, len(rows))
 	for _, f := range rows {
 		rendered := renderFailure(table, f)
 		rendered.Reason = jobs.SubstituteInLanguage(rendered.Reason, systemtext.Locale(ctx))
@@ -245,9 +245,9 @@ func jobFailuresResponse(ctx context.Context, table jobs.Composed, rows []jobs.F
 				rendered.Remedy = &detail.Remedy
 			}
 		}
-		failures = append(failures, crmcontracts.JobFailure{
+		failures = append(failures, identityapi.JobFailure{
 			Kind:        f.Kind,
-			State:       crmcontracts.JobFailureState(f.State),
+			State:       identityapi.JobFailureState(f.State),
 			Attempt:     f.Attempt,
 			MaxAttempts: f.MaxAttempts,
 			FailedAt:    f.FailedAt,

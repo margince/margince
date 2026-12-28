@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+/** @vitest-environment happy-dom */
+
 // Answering a waiting buyer from the row that named the wait.
 //
 // The row a rep meets most often is somebody who wrote and nobody answered, and
 // it used to send them to the record to press Reply there.
 
-/** @vitest-environment happy-dom */
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { en } from "../../i18n/en";
 import { draftButton } from "../../testing/composedraft.testkit";
 import {
   day,
@@ -18,6 +20,8 @@ import {
   row,
   stub,
 } from "../../testing/worklist.testkit";
+import { replyTarget, taskConversation } from "./worklist.reply";
+import { linksIn, openDetails } from "./worklist.row.testing";
 
 afterEach(() => {
   cleanup();
@@ -46,11 +50,43 @@ function aDayWith(item: ReturnType<typeof aWaitingBuyer>) {
 }
 
 describe("a buyer waiting on a reply", () => {
+  it("requires a source email even when both activity IDs are missing", () => {
+    const task = aWaitingBuyer({
+      id: "review",
+      source: "task",
+      actions: ["complete", "reply"],
+      subject: { type: "deal", id: "proposal" },
+      move: {
+        action: "draft_reply",
+        intent: "follow_up",
+        task_id: "review",
+        task_version: 2,
+        basis: { source_version: 3 },
+      },
+    });
+    expect(replyTarget(task)).toBeUndefined();
+    expect(taskConversation(task)).toBeUndefined();
+  });
+
   it("can be answered from the row", async () => {
     stub(aDayWith(aWaitingBuyer()));
     renderWorklist();
 
     await screen.findByText(/can you resend the quote/);
+    expect(
+      await screen.findByRole("button", { name: /^reply$/i }),
+    ).not.toBeNull();
+  });
+
+  it("keeps a manual reply after the calendar has answered the invitation", async () => {
+    stub(
+      aDayWith(
+        aWaitingBuyer({
+          move: { action: "none", blocker: "answered_on_calendar" },
+        }),
+      ),
+    );
+    renderWorklist();
     expect(
       await screen.findByRole("button", { name: /^reply$/i }),
     ).not.toBeNull();
@@ -119,7 +155,7 @@ describe("a meeting the reader has sent nothing after", () => {
 
     await screen.findByText(/Discovery workshop/);
     const draft = await screen.findByRole("button", {
-      name: /draft follow-up/i,
+      name: en["compose.newEmail"],
     });
     expect(screen.queryByRole("button", { name: /^reply$/i })).toBeNull();
     await userEvent.click(draft);
@@ -172,7 +208,7 @@ describe("a meeting the reader has sent nothing after", () => {
     renderWorklist();
 
     await userEvent.click(
-      await screen.findByRole("button", { name: /draft follow-up/i }),
+      await screen.findByRole("button", { name: en["compose.newEmail"] }),
     );
     await userEvent.click(await waitFor(() => draftButton()));
     await screen.findByDisplayValue("Thanks for today");
@@ -201,13 +237,14 @@ describe("a meeting the reader has sent nothing after", () => {
     );
     renderWorklist();
 
-    // The title links the deal, so the row needs no Open of its own.
-    const title = await screen.findByRole("link", { name: /Pricing review/ });
-    expect(title.getAttribute("href")).toContain(
+    const drawer = await openDetails(
+      (name) => name.endsWith("Pricing review") && !name.startsWith("More"),
+    );
+    expect(linksIn(drawer).join()).toContain(
       "01a05500-0000-7000-8000-0000000000e1",
     );
     expect(
-      screen.queryByRole("button", { name: /draft follow-up/i }),
+      screen.queryByRole("button", { name: en["compose.newEmail"] }),
     ).toBeNull();
   });
 });

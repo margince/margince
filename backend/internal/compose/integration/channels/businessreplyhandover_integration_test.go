@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -187,7 +187,7 @@ func replyTaskVersion(t *testing.T, r replyWorkEnv, task ids.UUID) int64 {
 	return version
 }
 
-func completeReplyTask(t *testing.T, r replyWorkEnv, task ids.UUID) crmcontracts.Activity {
+func completeReplyTask(t *testing.T, r replyWorkEnv, task ids.UUID) commonapi.Activity {
 	t.Helper()
 	version := replyTaskVersion(t, r, task)
 	done, err := r.e.Activities.UpdateActivity(r.rep1, ids.From[ids.ActivityKind](task), activities.UpdateActivityInput{IsDone: new(true), IfVersion: &version})

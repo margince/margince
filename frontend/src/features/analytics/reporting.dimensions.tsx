@@ -2,10 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../api/client";
 import { Badge, Button, Field } from "../../design-system/atoms";
+import { ChevronDown } from "../../design-system/icons";
 import { Select } from "../../design-system/select";
 import { TokenList } from "../../design-system/tokeninput";
 import { countryOptions } from "../../format/assignedcountries";

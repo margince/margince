@@ -12,6 +12,8 @@ package integration
 import (
 	"testing"
 
+	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
+	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -38,7 +40,7 @@ func TestTheAccountCardListsADealOnlyToWhoMayReadItsCompanyReference(t *testing.
 		if maskedField != "" {
 			perms.FieldMasks = []principal.FieldMask{{Object: "deal", Field: maskedField, Condition: principal.MaskAlways}}
 		}
-		page, err := companySurfaceService(e).Assemble(e.As(e.Rep1, []ids.UUID{e.Team1}, perms), companyID)
+		page, err := viewfixture.Company(&e.Env, approvals.NewService(e.DB())).Assemble(e.As(e.Rep1, []ids.UUID{e.Team1}, perms), companyID)
 		if err != nil {
 			t.Fatalf("assembling the account card with %q masked: %v", maskedField, err)
 		}

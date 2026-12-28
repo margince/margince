@@ -9,14 +9,14 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 func floorFor(in Input) Plan {
 	return DeterministicPlan(in, rankClaims(in))
 }
 
-func writtenPlan(t *testing.T, reply string, in Input) (Plan, crmcontracts.WrittenBy) {
+func writtenPlan(t *testing.T, reply string, in Input) (Plan, commonapi.WrittenBy) {
 	t.Helper()
 	lane := &laneReturning{in: &in, reply: reply}
 	return WritePlan(context.Background(), lane, in, floorFor(in), "en")
@@ -26,7 +26,7 @@ func writtenPlan(t *testing.T, reply string, in Input) (Plan, crmcontracts.Writt
 func TestNoLaneKeepsTheFloorPlan(t *testing.T) {
 	in := fullInput()
 	got, by := WritePlan(context.Background(), nil, in, floorFor(in), "en")
-	if by != crmcontracts.WrittenByDeterministic {
+	if by != commonapi.WrittenByDeterministic {
 		t.Errorf("writer = %q, want deterministic", by)
 	}
 	if got.Objective == nil {
@@ -40,7 +40,7 @@ func TestAFailedLaneFallsToTheFloorPlan(t *testing.T) {
 	in := fullInput()
 	lane := &laneReturning{err: errors.New("over budget")}
 	got, by := WritePlan(context.Background(), lane, in, floorFor(in), "en")
-	if by != crmcontracts.WrittenByDeterministic {
+	if by != commonapi.WrittenByDeterministic {
 		t.Errorf("writer = %q, want deterministic after a lane error", by)
 	}
 	if got.Objective == nil {
@@ -55,7 +55,7 @@ func TestASparseReplyKeepsTheFloorsCoveragePerField(t *testing.T) {
 	floor := floorFor(in)
 	got, by := writtenPlan(t, `{"opening":{"text":"Open on the security pack.",
 		"nature":"recommendation","evidence":[{"entity_type":"activity","entity_id":"`+activityID+`"}]}}`, in)
-	if by != crmcontracts.WrittenByModel {
+	if by != commonapi.WrittenByModel {
 		t.Errorf("writer = %q, want model — a written opening is a written plan", by)
 	}
 	if got.Opening == nil || !strings.Contains(got.Opening.Text, "security pack") {
@@ -171,7 +171,7 @@ func TestAReplyThatSurvivesNothingFallsToTheFloor(t *testing.T) {
 	elsewhere := "0198f000-0000-7000-8000-0000000000ff"
 	got, by := writtenPlan(t, `{"objective":{"text":"Invented.","nature":"recommendation",
 		"evidence":[{"entity_type":"activity","entity_id":"`+elsewhere+`"}]}}`, in)
-	if by != crmcontracts.WrittenByDeterministic {
+	if by != commonapi.WrittenByDeterministic {
 		t.Errorf("writer = %q, want deterministic — nothing the model said survived", by)
 	}
 	if got.Objective == nil {

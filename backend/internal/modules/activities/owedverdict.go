@@ -50,11 +50,12 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
@@ -105,8 +106,8 @@ type OwedCandidate struct {
 	// tell a direct ask from a copy. Bounded by the caller.
 	To []string
 	Cc []string
-	// HasCalendarPart says the message carried a calendar payload. Evidence,
-	// not a verdict: an invitation that asks a question is still work.
+	// HasCalendarPart says the message carried a calendar payload. A guest
+	// can include a written request when replying to an invitation.
 	HasCalendarPart bool
 	// CalendarMethod is that part's RFC 5546 method, "" when none is known. A
 	// REPLY is an attendee answering an invitation rather than one.
@@ -141,7 +142,7 @@ const candidateGroupBy = `a.id, a.kind, a.subject, a.body, a.has_calendar_part, 
 
 // scanCandidates reads the rows both candidate queries return, each body cut
 // to the sender's current message of at most bodyLimit runes.
-func scanCandidates(rows pgx.Rows, bodyLimit int) ([]OwedCandidate, error) {
+func scanCandidates(rows pgx.Rows, bodyLimit, priorBodyLimit int) ([]OwedCandidate, error) {
 	defer rows.Close()
 	var out []OwedCandidate
 	for rows.Next() {
@@ -149,7 +150,7 @@ func scanCandidates(rows pgx.Rows, bodyLimit int) ([]OwedCandidate, error) {
 		if err != nil {
 			return nil, err
 		}
-		m.Body = ClassifyBody(m.Body, bodyLimit)
+		m.Body = m.classifierBody(bodyLimit, priorBodyLimit)
 		out = append(out, m)
 	}
 	return out, rows.Err()
@@ -245,8 +246,11 @@ func (s *Store) OwedBacklog(ctx context.Context, ruleset string, asOf time.Time,
 		if err != nil {
 			return err
 		}
-		waiting, err := waitingReplyExistsClause(ctx, arg, asOf, nil, nil, own, nil, horizon,
-			`a.owed_verdict IS NULL AND `+owedVerdictDecline.offeredSQL("a.", fmt.Sprintf("$%d", arg(ruleset)))+
+		waiting, err := waitingReplyExistsClause(ctx, arg, asOf, nil, nil, own, activitySet{}, horizon,
+			// The floor bounds the walk before the cap, so a large mailbox is
+			// read newest first and the rest waits for a later hour.
+			occurredday.FromSQL("a", fmt.Sprintf("$%d", arg(owedBacklogFloor(asOf))))+" AND "+
+				`a.owed_verdict IS NULL AND `+owedVerdictDecline.offeredSQL("a.", fmt.Sprintf("$%d", arg(ruleset)))+
 				` AND `+judgeableAudienceSQL("a", private)+` AND `+provenance.MailBodyCompleteSQL("a")+
 				` AND NOT `+auth.ActivityRestrictedSQL("a.id")+
 				` AND `+priorContextComplete(private),
@@ -269,7 +273,7 @@ func (s *Store) OwedBacklog(ctx context.Context, ruleset string, asOf time.Time,
 		if err != nil {
 			return err
 		}
-		out, err = scanCandidates(rows, bodyLimit)
+		out, err = scanCandidates(rows, bodyLimit, priorBodyLimit)
 		return err
 	})
 	if err != nil {
@@ -348,18 +352,7 @@ func (s *Store) OwedRestale(ctx context.Context, ruleset string, limit, bodyLimi
 			   -- Declined by every rung under THESE rules (MarkOwedVerdictDeclined):
 			   -- its verdict stands. A decline under older rules is re-offered.
 			   AND `+owedVerdictDecline.offeredSQL("a.", "$%[2]d")+`
-			   -- A human saying "this is not sales work" is the one rule from the
-			   -- waiting query this read keeps, and it is kept because it is a
-			   -- DECISION rather than a derivation. The clauses left behind are
-			   -- derived from the verdict and would exclude the rows this exists
-			   -- to correct; this one is set by a rep, about their dentist or
-			   -- their lawyer, and nothing about re-judging can feed back into
-			   -- it. Dropping it would ship a thread somebody dismissed back to
-			   -- the model every time the prompt moved.
-			   AND NOT EXISTS (SELECT 1 FROM activity_sales_state judged
-			         WHERE judged.thread_key = a.thread_key
-			           AND judged.kind = a.kind
-			           AND judged.channel_provider = coalesce(a.channel_provider, ''))
+			   AND `+notDismissedSQL+`
 			 GROUP BY `+candidateGroupBy+`
 			 ORDER BY a.occurred_at DESC
 			 LIMIT $%[3]d`, body, arg(ruleset), arg(limit), prior)
@@ -367,7 +360,7 @@ func (s *Store) OwedRestale(ctx context.Context, ruleset string, limit, bodyLimi
 		if err != nil {
 			return err
 		}
-		out, err = scanCandidates(rows, bodyLimit)
+		out, err = scanCandidates(rows, bodyLimit, priorBodyLimit)
 		return err
 	})
 	if err != nil {
@@ -453,7 +446,7 @@ func setOwedVerdictTx(ctx context.Context, tx pgx.Tx, id ids.UUID, verdict, rule
 	if err != nil {
 		return false, err
 	}
-	return true, storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.PublicEventActivityUpdated{})
+	return true, storekit.EmitEvent(ctx, tx, auditID, id, eventsapi.PublicEventActivityUpdated{})
 }
 
 func humanReviewedOwedSQL(alias string) string {

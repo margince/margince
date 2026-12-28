@@ -261,3 +261,19 @@ dev_seed_override() { # dsn api bucket [seed_args]
   echo "  A partial override sends this seed's records to one stack and its rows to another." >&2
   return 1
 }
+
+# A normal stop removes the process directory but retains the database.
+dev_edition_dir() {
+  printf '%s' "$(dev_state_root)-editions/$DEV_SLUG"
+}
+
+dev_redis_container() {
+  local container
+  container="$(docker ps --filter "publish=${1}" \
+    --filter "label=com.docker.compose.service=redis" --format '{{.ID}}')" || return 1
+  if [[ -z "$container" || "$container" == *$'\n'* ]]; then
+    echo "FAIL: expected exactly one dev Redis container publishing :${1}; found: ${container:-none}" >&2
+    return 1
+  fi
+  printf '%s' "$container"
+}

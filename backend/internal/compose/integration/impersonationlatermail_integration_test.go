@@ -19,7 +19,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -99,7 +99,7 @@ func laterMailOwner(e *integration.Env) context.Context {
 }
 
 // laterWarningOn reads the warning the contact read serves the mailbox owner.
-func laterWarningOn(t *testing.T, e *integration.Env, contact ids.ContactID) *crmcontracts.ContactImpersonationWarning {
+func laterWarningOn(t *testing.T, e *integration.Env, contact ids.ContactID) *commonapi.ContactImpersonationWarning {
 	t.Helper()
 	read, err := e.Contacts.GetContact(laterMailOwner(e), contact, storekit.LiveOnly)
 	if err != nil {
@@ -145,7 +145,7 @@ func TestALaterMailShowingASignLabelsAContactWithNoVerdict(t *testing.T) {
 
 	got := laterWarningOn(t, e, contact)
 	if got == nil || got.Reason == nil ||
-		*got.Reason != crmcontracts.ContactImpersonationWarningReasonDisplayNameOtherDomain {
+		*got.Reason != commonapi.ContactImpersonationWarningReasonDisplayNameOtherDomain {
 		t.Fatalf("after a mail with a sign the contact serves warning %+v, want the display-name sign", got)
 	}
 	if n := raisedAudits(t, e, contact); n != 1 {

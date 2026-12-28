@@ -56,6 +56,6 @@ func WithLaneHealthBindings(router *ai.Router) Option {
 		if router == nil {
 			return
 		}
-		s.voiceHandlers = s.WithBoundModels(router.BoundModels).WithTaskOrder(router.TaskOrder)
+		s.voiceHandlers = s.WithTaskRouter(router)
 	}
 }

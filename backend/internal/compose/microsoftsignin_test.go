@@ -14,7 +14,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/oidctoken"
 	"github.com/margince/margince/backend/internal/compose/oidctoken/oidctokentest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/identity"
 )
@@ -92,7 +92,7 @@ func TestWithMicrosoftSignInCompleteMountsAndReportsCapability(t *testing.T) {
 	}
 
 	rec := httptest.NewRecorder()
-	s.StartOidcSignIn(rec, httptest.NewRequest(http.MethodGet, "/v1/auth/oidc/microsoft/start", nil), "microsoft", crmcontracts.StartOidcSignInParams{})
+	s.StartOidcSignIn(rec, httptest.NewRequest(http.MethodGet, "/v1/auth/oidc/microsoft/start", nil), "microsoft", identityapi.StartOidcSignInParams{})
 	if rec.Code != http.StatusFound {
 		t.Fatalf("StartOidcSignIn status = %d, want 302 — the route the capability advertised must be mounted", rec.Code)
 	}
@@ -123,9 +123,9 @@ func TestBothSignInProvidersSurviveEachOther(t *testing.T) {
 			}
 			// Advertised is not enough: the route each button points at has to
 			// answer, or the login screen offers a dead button.
-			for _, key := range []crmcontracts.StartOidcSignInParamsProvider{"google", "microsoft"} {
+			for _, key := range []identityapi.StartOidcSignInParamsProvider{"google", "microsoft"} {
 				rec := httptest.NewRecorder()
-				s.StartOidcSignIn(rec, httptest.NewRequest(http.MethodGet, "/v1/auth/oidc/"+string(key)+"/start", nil), key, crmcontracts.StartOidcSignInParams{})
+				s.StartOidcSignIn(rec, httptest.NewRequest(http.MethodGet, "/v1/auth/oidc/"+string(key)+"/start", nil), key, identityapi.StartOidcSignInParams{})
 				if rec.Code != http.StatusFound {
 					t.Errorf("StartOidcSignIn(%s) = %d, want 302", key, rec.Code)
 				}

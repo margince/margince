@@ -20,8 +20,6 @@ package gates
 // list is short enough that a reviewer notices when it should have grown.
 
 import (
-	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/shared/gatekit"
@@ -45,23 +43,23 @@ var aggregateReaders = map[string]string{
 func TestEveryAggregateAsksTheAudience(t *testing.T) {
 	t.Parallel()
 	for path, why := range aggregateReaders {
-		body, err := gatekit.ReadText(filepath.Join(strings.Split(path, "/")...))
+		body, err := gatekit.ParseFileWithoutComments(path)
 		if err != nil {
 			t.Errorf("reading %s (%s): %v — a named aggregate that moved must be re-pointed here, "+
 				"not dropped, or the rule stops being checked for it", path, why, err)
 			continue
 		}
-		text := body
-		// Either spelling: the shared helper, or the literal for a statement
-		// assembled with positional verbs where a concatenated fragment would
-		// land inside one.
-		if !strings.Contains(text, "AudienceWorkspaceOnly") &&
-			!strings.Contains(text, "WorkspaceAudienceSQL") &&
-			!strings.Contains(text, "audience = 'workspace'") {
-			t.Errorf("%s counts activities and asks no audience question (%s). "+
-				"A held message must not be visible in the shape of a number either — "+
-				"compose auth.AudienceWorkspaceOnly, or spell the literal where a "+
-				"concatenated fragment cannot go", path, why)
+		// Last touch is personal. Both the window and the fallback must check content.
+		if path == "internal/compose/contact360/lasttouch.go" {
+			for _, gate := range []string{"ActivityContentSubset", "ContentReadableActivitiesSQL", "ReaderlessAudience"} {
+				if !gatekit.CallsAny(body, []string{gate}) {
+					t.Errorf("%s must check %s for %s", path, gate, why)
+				}
+			}
+			continue
+		}
+		if !gatekit.CallsAny(body, []string{"AudienceWorkspaceOnly", "WorkspaceAudienceSQL"}) {
+			t.Errorf("%s must check the workspace audience for %s", path, why)
 		}
 	}
 }

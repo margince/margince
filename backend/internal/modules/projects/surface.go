@@ -16,7 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/employment"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -29,7 +29,7 @@ import (
 // say where it stands and who holds it, never the whole row. The contract
 // shape is returned directly because the company page and the contact page
 // render the same rows, and one mapping is what keeps them reading alike.
-type ProjectCard = crmcontracts.Company360Project
+type ProjectCard = commonapi.Company360Project
 
 // projectSurfaceCap bounds a record page's project list. A company with more
 // live projects than this is a portfolio, which the projects list answers.
@@ -127,7 +127,7 @@ func (s *Store) ListProjectsForCompanyTx(ctx context.Context, tx pgx.Tx, company
 	// thing in flight — and a caller reporting "1+ in flight" off a bare
 	// overflow flag would overstate the work on the account.
 	dropped := cards[projectSurfaceCap]
-	return cards[:projectSurfaceCap], dropped.Phase != crmcontracts.Company360ProjectPhaseClosed, nil
+	return cards[:projectSurfaceCap], dropped.Phase != commonapi.Company360ProjectPhaseClosed, nil
 }
 
 // ListProjectsForContactTx lists the unarchived projects a contact is part of:
@@ -228,12 +228,12 @@ func scanProjectCard(row pgx.CollectableRow) (ProjectCard, error) {
 		return ProjectCard{}, err
 	}
 	card.ProjectId = openapi_types.UUID(id)
-	card.Phase = crmcontracts.Company360ProjectPhase(phase)
+	card.Phase = commonapi.Company360ProjectPhase(phase)
 	if targetEnd != nil {
 		card.TargetEndDate = &openapi_types.Date{Time: *targetEnd}
 	}
 	card.OwnerId = uuidPtr(ownerID)
-	card.LastActivityPrecision = occurredday.ClockPrecision[crmcontracts.OccurredPrecision](card.LastActivityAt, lastActivityDay)
+	card.LastActivityPrecision = occurredday.ClockPrecision[commonapi.OccurredPrecision](card.LastActivityAt, lastActivityDay)
 	// An empty name is "no active owner", which the wire says as null rather
 	// than as a member with no name.
 	if ownerName != "" {

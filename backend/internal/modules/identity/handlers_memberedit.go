@@ -6,7 +6,8 @@ package identity
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -20,12 +21,12 @@ func (h Handlers) WithMemberWork(work MemberWork) Handlers {
 }
 
 // UpdateMember applies profile, role and team edits in one transaction.
-func (h Handlers) UpdateMember(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) UpdateMember(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	actor, ok := h.actingFor(w, r)
 	if !ok {
 		return
 	}
-	var req crmcontracts.UpdateMemberRequest
+	var req identityapi.UpdateMemberRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -57,12 +58,12 @@ func memberEditRefusal(err error) error {
 }
 
 // RemoveMember requires a reviewed dependency snapshot before permanent removal.
-func (h Handlers) RemoveMember(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) RemoveMember(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	actor, ok := h.actingFor(w, r)
 	if !ok {
 		return
 	}
-	var req crmcontracts.RemoveMemberRequest
+	var req identityapi.RemoveMemberRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -79,7 +80,7 @@ func (h Handlers) RemoveMember(w http.ResponseWriter, r *http.Request, id crmcon
 }
 
 // GetMember returns the current revision for an administrator editing an account.
-func (h Handlers) GetMember(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetMember(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	actor, ok := h.actingFor(w, r)
 	if !ok {
 		return

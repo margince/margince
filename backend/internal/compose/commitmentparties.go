@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/commitmentparty"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -28,7 +28,7 @@ func verifiedCommitmentParties(parties activities.MessageParties) []commitmentPa
 	var out []commitmentParty
 	for _, header := range []struct {
 		role    string
-		parties []crmcontracts.EmailParty
+		parties []commonapi.EmailParty
 	}{
 		{commitmentSenderRole, parties.From},
 		{"to", parties.To},

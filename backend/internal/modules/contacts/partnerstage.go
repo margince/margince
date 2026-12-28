@@ -18,7 +18,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
+	partnersapi "github.com/margince/margince/backend/internal/contracts/partners"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -53,7 +55,7 @@ var partnerStageKeyShape = regexp.MustCompile(`^[a-z][a-z0-9_]{0,63}$`)
 type CreatePartnerStageInput struct {
 	Key       string // optional; derived from Label when empty
 	Label     string
-	Meaning   crmcontracts.PartnerStageMeaning
+	Meaning   commonapi.PartnerStageMeaning
 	SortOrder int
 }
 
@@ -61,7 +63,7 @@ type CreatePartnerStageInput struct {
 // key is absent: it is the value partners carry.
 type UpdatePartnerStageInput struct {
 	Label     *string
-	Meaning   *crmcontracts.PartnerStageMeaning
+	Meaning   *commonapi.PartnerStageMeaning
 	SortOrder *int
 	Active    *bool
 }
@@ -81,11 +83,11 @@ func (e *PartnerStageMeaningError) FieldFault() (field, code, message string) {
 // ListPartnerStages answers the whole ladder, retired stages included, so a
 // partner on a retired stage still renders its label. It is read under the
 // data-model grant every administered list shares.
-func (s *Store) ListPartnerStages(ctx context.Context) (crmcontracts.PartnerStageListResponse, error) {
+func (s *Store) ListPartnerStages(ctx context.Context) (partnersapi.PartnerStageListResponse, error) {
 	if err := auth.Require(ctx, leadVocabularyObject, principal.ActionRead); err != nil {
-		return crmcontracts.PartnerStageListResponse{}, err
+		return partnersapi.PartnerStageListResponse{}, err
 	}
-	out := crmcontracts.PartnerStageListResponse{Data: []crmcontracts.PartnerStage{}}
+	out := partnersapi.PartnerStageListResponse{Data: []partnersapi.PartnerStage{}}
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `SELECT `+partnerStageColumns+` FROM partner_stage ORDER BY sort_order, key`)
 		if err != nil {
@@ -109,31 +111,31 @@ func (s *Store) ListPartnerStages(ctx context.Context) (crmcontracts.PartnerStag
 
 // CreatePartnerStage adds a stage. A key already in the list is a 409; a blank
 // label, a bad key or an unknown meaning is a 422.
-func (s *Store) CreatePartnerStage(ctx context.Context, in CreatePartnerStageInput) (crmcontracts.PartnerStage, error) {
+func (s *Store) CreatePartnerStage(ctx context.Context, in CreatePartnerStageInput) (partnersapi.PartnerStage, error) {
 	if err := auth.Require(ctx, leadVocabularyObject, principal.ActionCreate); err != nil {
-		return crmcontracts.PartnerStage{}, err
+		return partnersapi.PartnerStage{}, err
 	}
 	label := strings.TrimSpace(in.Label)
 	if label == "" {
-		return crmcontracts.PartnerStage{}, &values.ParseError{Field: leadOriginLabelField, Code: codeRequired, Message: msgLabelRequired}
+		return partnersapi.PartnerStage{}, &values.ParseError{Field: leadOriginLabelField, Code: codeRequired, Message: msgLabelRequired}
 	}
 	if err := requireVocabularyLabelWithin(label); err != nil {
-		return crmcontracts.PartnerStage{}, err
+		return partnersapi.PartnerStage{}, err
 	}
 	key := strings.TrimSpace(in.Key)
 	if key == "" {
 		key = values.CatalogKey(label)
 	}
 	if !partnerStageKeyShape.MatchString(key) {
-		return crmcontracts.PartnerStage{}, &values.ParseError{
+		return partnersapi.PartnerStage{}, &values.ParseError{
 			Field: leadOriginKeyField, Code: codeInvalidKey,
 			Message: "key must start with a letter and hold only lowercase letters, digits and underscores",
 		}
 	}
 	if !in.Meaning.Valid() {
-		return crmcontracts.PartnerStage{}, &PartnerStageMeaningError{}
+		return partnersapi.PartnerStage{}, &PartnerStageMeaningError{}
 	}
-	var out crmcontracts.PartnerStage
+	var out partnersapi.PartnerStage
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		id := ids.NewV7()
 		_, err := tx.Exec(ctx,
@@ -153,7 +155,7 @@ func (s *Store) CreatePartnerStage(ctx context.Context, in CreatePartnerStageInp
 		if out, err = readPartnerStage(ctx, tx, id); err != nil {
 			return err
 		}
-		return partnerCountsForCaller(ctx, tx, []crmcontracts.PartnerStage{out})
+		return partnerCountsForCaller(ctx, tx, []partnersapi.PartnerStage{out})
 	})
 	return out, err
 }
@@ -161,14 +163,14 @@ func (s *Store) CreatePartnerStage(ctx context.Context, in CreatePartnerStageInp
 // UpdatePartnerStage renames, reorders, re-means or retires a stage. The
 // meaning is fixed while any partner carries the stage, and the last active
 // candidate stage stays: every new programme starts on one.
-func (s *Store) UpdatePartnerStage(ctx context.Context, id ids.UUID, in UpdatePartnerStageInput) (crmcontracts.PartnerStage, error) {
+func (s *Store) UpdatePartnerStage(ctx context.Context, id ids.UUID, in UpdatePartnerStageInput) (partnersapi.PartnerStage, error) {
 	if err := auth.Require(ctx, leadVocabularyObject, principal.ActionUpdate); err != nil {
-		return crmcontracts.PartnerStage{}, err
+		return partnersapi.PartnerStage{}, err
 	}
 	if err := checkPartnerStagePatch(in); err != nil {
-		return crmcontracts.PartnerStage{}, err
+		return partnersapi.PartnerStage{}, err
 	}
-	var out crmcontracts.PartnerStage
+	var out partnersapi.PartnerStage
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		lock, before, err := lockPartnerStage(ctx, tx, id)
 		if err != nil {
@@ -198,7 +200,7 @@ func (s *Store) UpdatePartnerStage(ctx context.Context, id ids.UUID, in UpdatePa
 		if out, err = readPartnerStage(ctx, tx, id); err != nil {
 			return err
 		}
-		return partnerCountsForCaller(ctx, tx, []crmcontracts.PartnerStage{out})
+		return partnerCountsForCaller(ctx, tx, []partnersapi.PartnerStage{out})
 	})
 	return out, err
 }
@@ -207,7 +209,7 @@ func (s *Store) UpdatePartnerStage(ctx context.Context, id ids.UUID, in UpdatePa
 // of companies this caller may read. A seat that may not read partners and
 // companies gets no count, because the count reads the register. The refusals
 // that rest on use are decided before this, from every partner.
-func partnerCountsForCaller(ctx context.Context, tx pgx.Tx, stages []crmcontracts.PartnerStage) error {
+func partnerCountsForCaller(ctx context.Context, tx pgx.Tx, stages []partnersapi.PartnerStage) error {
 	if !auth.ReadGranted(ctx, partnerMaskObject) || !auth.ReadGranted(ctx, companyEntity) {
 		for i := range stages {
 			stages[i].PartnerCount = nil
@@ -299,13 +301,13 @@ func checkPartnerStagePatch(in UpdatePartnerStageInput) error {
 // meaning other than candidate, so the last candidate check must run.
 func (in UpdatePartnerStageInput) removesCandidate() bool {
 	retires := in.Active != nil && !*in.Active
-	remeans := in.Meaning != nil && *in.Meaning != crmcontracts.PartnerStageMeaningCandidate
+	remeans := in.Meaning != nil && *in.Meaning != commonapi.PartnerStageMeaningCandidate
 	return retires || remeans
 }
 
 // refuseStageMeaningChange keeps the meaning of a stage partners stand on. An
 // edit to the list must not make a candidate partner active.
-func refuseStageMeaningChange(before crmcontracts.PartnerStage, in UpdatePartnerStageInput) error {
+func refuseStageMeaningChange(before partnersapi.PartnerStage, in UpdatePartnerStageInput) error {
 	if in.Meaning == nil || *in.Meaning == before.Meaning || *before.PartnerCount == 0 {
 		return nil
 	}
@@ -316,8 +318,8 @@ func refuseStageMeaningChange(before crmcontracts.PartnerStage, in UpdatePartner
 // stage, which every new programme starts on. Two writers retiring different
 // candidates would each see the other still active. So each such write takes
 // one lock first and counts under it.
-func refuseLastCandidateStage(ctx context.Context, tx pgx.Tx, stage crmcontracts.PartnerStage) error {
-	if !stage.Active || stage.Meaning != crmcontracts.PartnerStageMeaningCandidate {
+func refuseLastCandidateStage(ctx context.Context, tx pgx.Tx, stage partnersapi.PartnerStage) error {
+	if !stage.Active || stage.Meaning != commonapi.PartnerStageMeaningCandidate {
 		return nil
 	}
 	if err := storekit.LockWriteIdentity(ctx, tx, partnerStageObject, "active_candidates"); err != nil {
@@ -335,7 +337,7 @@ func refuseLastCandidateStage(ctx context.Context, tx pgx.Tx, stage crmcontracts
 	return nil
 }
 
-func partnerStagePatch(before crmcontracts.PartnerStage, in UpdatePartnerStageInput) *storekit.Patch {
+func partnerStagePatch(before partnersapi.PartnerStage, in UpdatePartnerStageInput) *storekit.Patch {
 	p := storekit.NewPatch()
 	if in.Label != nil {
 		p.Set(leadOriginLabelField, before.Label, strings.TrimSpace(*in.Label))
@@ -356,30 +358,30 @@ func partnerStagePatch(before crmcontracts.PartnerStage, in UpdatePartnerStageIn
 // reporting.changed, which a reader of stage labels re-reads on.
 func announcePartnerStageChange(ctx context.Context, tx pgx.Tx, auditID ids.UUID, action string, id ids.UUID) error {
 	return storekit.Emit(ctx, tx, auditID, "reporting.changed", partnerStageObject, id,
-		crmcontracts.InternalEventReportingChanged{Object: partnerStageObject, Action: action})
+		eventsapi.InternalEventReportingChanged{Object: partnerStageObject, Action: action})
 }
 
 // lockPartnerStage takes the row FOR UPDATE and reads it. A patch or delete
 // decided from the read then cannot be overtaken by a concurrent writer.
-func lockPartnerStage(ctx context.Context, tx pgx.Tx, id ids.UUID) (storekit.RowLock, crmcontracts.PartnerStage, error) {
+func lockPartnerStage(ctx context.Context, tx pgx.Tx, id ids.UUID) (storekit.RowLock, partnersapi.PartnerStage, error) {
 	lock, err := storekit.LockRow(ctx, tx, partnerStageTable, id, storekit.NoArchiveColumn)
 	if err != nil {
-		return lock, crmcontracts.PartnerStage{}, err
+		return lock, partnersapi.PartnerStage{}, err
 	}
 	stage, err := readPartnerStage(ctx, tx, id)
 	return lock, stage, err
 }
 
-func readPartnerStage(ctx context.Context, tx pgx.Tx, id ids.UUID) (crmcontracts.PartnerStage, error) {
+func readPartnerStage(ctx context.Context, tx pgx.Tx, id ids.UUID) (partnersapi.PartnerStage, error) {
 	return scanPartnerStage(tx.QueryRow(ctx, `SELECT `+partnerStageColumns+` FROM partner_stage WHERE id = $1`, id))
 }
 
-func scanPartnerStage(row pgx.Row) (crmcontracts.PartnerStage, error) {
-	var out crmcontracts.PartnerStage
+func scanPartnerStage(row pgx.Row) (partnersapi.PartnerStage, error) {
+	var out partnersapi.PartnerStage
 	var id ids.UUID
 	var meaning string
 	var system bool
-	var version crmcontracts.RowVersion
+	var version commonapi.RowVersion
 	var count int
 	if err := row.Scan(&id, &out.Key, &out.Label, &out.LabelKey, &meaning, &out.SortOrder, &out.Active, &system,
 		&version, &out.CreatedAt, &out.UpdatedAt, &count); err != nil {
@@ -389,7 +391,7 @@ func scanPartnerStage(row pgx.Row) (crmcontracts.PartnerStage, error) {
 		return out, fmt.Errorf("scan partner stage: %w", err)
 	}
 	out.Id = openapi_types.UUID(id)
-	out.Meaning = crmcontracts.PartnerStageMeaning(meaning)
+	out.Meaning = commonapi.PartnerStageMeaning(meaning)
 	out.System, out.Version, out.PartnerCount = &system, &version, &count
 	return out, nil
 }

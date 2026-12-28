@@ -15,18 +15,18 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // chatSenderUnstated is an inbound chat message whose sender the parties name
 // nobody for: no seat, no contact and no address.
-func chatSenderUnstated(a crmcontracts.Activity, author *crmcontracts.ActivityAuthor) bool {
-	return a.Kind == crmcontracts.ActivityKindMessage && author != nil &&
-		author.Kind == crmcontracts.ActivityAuthorKindUnresolved && author.Address == nil &&
+func chatSenderUnstated(a commonapi.Activity, author *commonapi.ActivityAuthor) bool {
+	return a.Kind == commonapi.ActivityKindMessage && author != nil &&
+		author.Kind == commonapi.ActivityAuthorKindUnresolved && author.Address == nil &&
 		author.ContactId == nil && author.UserId == nil &&
-		a.Direction != nil && *a.Direction == crmcontracts.ActivityDirectionInbound
+		a.Direction != nil && *a.Direction == commonapi.ActivityDirectionInbound
 }
 
 // resolveChatSenders names each such sender by the one contact its message is

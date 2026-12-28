@@ -22,7 +22,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/modules/privacy"
+	"github.com/margince/margince/backend/internal/compose/integration/historyfixture"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -39,7 +39,7 @@ func TestRecordHistoryNamesTheClientADelegatedChangeCameThrough(t *testing.T) {
 		// the read is newest first, so a forward-dated row is served FIRST.
 		time.Now().Add(time.Hour).UTC().Truncate(time.Microsecond))
 
-	page := readRecordHistory(t, e, contact)
+	page := historyfixture.RecordHistory(t, &e.Fixture, contact)
 	if len(page.Entries) == 0 {
 		t.Fatal("the history is empty; the seeded row should be in it")
 	}
@@ -71,7 +71,7 @@ func TestAHandMintedPassportKeepsTheGenericQualifier(t *testing.T) {
 	seedDelegatedAuditRow(t, e, contact, human, passport,
 		time.Now().Add(time.Hour).UTC().Truncate(time.Microsecond))
 
-	page := readRecordHistory(t, e, contact)
+	page := historyfixture.RecordHistory(t, &e.Fixture, contact)
 	newest := page.Entries[0]
 	if newest.Summary != "Ada Authority, via an agent, updated the record" {
 		t.Errorf("the line reads %q, want the generic qualifier", newest.Summary)
@@ -146,17 +146,4 @@ func seedDelegatedAuditRow(t *testing.T, e *Env, contact, human, passport ids.UU
 	if err != nil {
 		t.Fatalf("seeding the delegated audit row: %v", err)
 	}
-}
-
-// readRecordHistory reads the whole page through the same call the transport
-// makes.
-func readRecordHistory(t *testing.T, e *Env, contact ids.UUID) privacy.RecordHistoryPage {
-	t.Helper()
-	page, err := privacy.ListRecordHistory(e.Admin(), e.DB(), privacy.RecordHistoryFilter{
-		EntityType: "contact", EntityID: contact,
-	})
-	if err != nil {
-		t.Fatalf("reading the record history: %v", err)
-	}
-	return page
 }

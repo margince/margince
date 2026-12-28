@@ -8,7 +8,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -25,8 +25,8 @@ var _ attention.DealMoves = attentionDealMoves{}
 
 func (a attentionDealMoves) CurrentMoves(
 	ctx context.Context, dealIDs []ids.UUID,
-) (map[ids.UUID]crmcontracts.DealStatusCardMove, error) {
-	var moves map[ids.UUID]crmcontracts.DealStatusCardMove
+) (map[ids.UUID]dealsapi.DealStatusCardMove, error) {
+	var moves map[ids.UUID]dealsapi.DealStatusCardMove
 	err := database.ReuseGenericPlans(ctx, func(ctx context.Context) error {
 		var err error
 		moves, err = a.cards.CurrentMoves(ctx, dealIDs)

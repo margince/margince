@@ -6,10 +6,11 @@ import type { Translator } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { labelFor } from "./labelfor";
 
-// The rung the decision lane stamps on its calls (decidetrace.go). It is not a
-// tier of the ladder, and the task contract never declares it. So it is spelled
-// here once, for every screen that meets it in a health or usage row.
+// The rungs the two decision lanes stamp on their calls (decidetrace.go). No
+// ladder holds them, and the task contract never declares them. So they are
+// spelled here once, for every screen that meets them in a health or usage row.
 export const DECIDE_RUNG = "decide";
+export const DECIDE_PREMIUM_RUNG = "decide_premium";
 
 // Cheapest first. Typed by the task contract's enum, so a tier it grows
 // without a name here fails the typecheck.
@@ -30,6 +31,8 @@ const LANE_NAMES = {
   embed: "aiTier.embeddings",
   decisions: "aiTier.decide",
   [DECIDE_RUNG]: "aiTier.decide",
+  premium_decisions: "aiTier.decidePremium",
+  [DECIDE_PREMIUM_RUNG]: "aiTier.decidePremium",
 } as const satisfies Record<string, MessageKey>;
 
 function isLane(key: string): key is keyof typeof LANE_NAMES {

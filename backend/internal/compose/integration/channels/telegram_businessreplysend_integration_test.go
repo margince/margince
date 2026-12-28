@@ -27,7 +27,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
 	"github.com/margince/margince/backend/internal/modules/search"
@@ -197,7 +197,11 @@ func TestTwoLostRepliesWithTheSameWordsTakeOneCopyEach(t *testing.T) {
 func TestACustomerMessageFiledBeforeTheReplyWentStillAwaitsAnAnswer(t *testing.T) {
 	t.Parallel()
 	c := setupTelegramConnected(t)
-	_, _ = c.replyStagedUnsent(t, 880078, "bc-between")
+	_, staged := c.replyStagedUnsent(t, 880078, "bc-between")
+	if err := activities.NewStore(c.DB()).SettleSentBusinessReply(c.adminCtx(t), ids.From[ids.ActivityKind](ids.MustParse(staged)), clocktest.Now(t)); err != nil {
+		t.Fatal(err)
+	}
+	c.assertNativeReplyWork(t, false)
 	c.holdJobs(t, compose.SendEmailArgs{}.Kind(), true)
 
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{SendRegistry: c.sendRegistry()})
@@ -273,7 +277,7 @@ func (c *telegramEnv) askOnHeldAccount(t *testing.T, sub <-chan *river.Event, ac
 // replyTo stages a reader's reply to the question and answers its id.
 func (c *telegramEnv) replyTo(t *testing.T, asked filedMessage) string {
 	t.Helper()
-	var sent crmcontracts.Activity
+	var sent commonapi.Activity
 	if status := c.Call(t, http.MethodPost, "/v1/activities/"+asked.id+"/send-message", integration.AnyMap{
 		"body": replyText, "consent_purpose": "transactional",
 	}, nil, &sent); status != http.StatusAccepted {
@@ -428,7 +432,7 @@ func listsWord(ctx context.Context, t *testing.T, store *activities.Store, in ac
 	if err != nil {
 		t.Fatalf("listing activities: %v", err)
 	}
-	return slices.ContainsFunc(rows, func(row crmcontracts.Activity) bool {
+	return slices.ContainsFunc(rows, func(row commonapi.Activity) bool {
 		return row.Id.String() == activity && row.Body != nil && strings.Contains(*row.Body, word)
 	})
 }

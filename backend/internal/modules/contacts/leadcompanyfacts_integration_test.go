@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -90,7 +90,7 @@ func TestTheLinkOfferMatchesTheClaimedDomainBeforeTheName(t *testing.T) {
 		t.Fatal(err)
 	}
 	if offered.CompanyMatch == nil || ids.UUID(offered.CompanyMatch.Id) != byDomain.UUID ||
-		offered.CompanyMatch.MatchedBy != crmcontracts.LeadCompanyMatchMatchedByDomain {
+		offered.CompanyMatch.MatchedBy != commonapi.LeadCompanyMatchMatchedByDomain {
 		t.Fatalf("company_match = %+v, want the company claiming nordwind.test, matched by domain", offered.CompanyMatch)
 	}
 	_, err = e.store.LinkLeadCompany(ctx, lead, byName)
@@ -178,7 +178,7 @@ func TestOnlyAClaimedDomainMatchesALead(t *testing.T) {
 			t.Fatal(err)
 		}
 		if offered.CompanyMatch == nil || ids.UUID(offered.CompanyMatch.Id) != byName.UUID ||
-			offered.CompanyMatch.MatchedBy != crmcontracts.LeadCompanyMatchMatchedByName {
+			offered.CompanyMatch.MatchedBy != commonapi.LeadCompanyMatchMatchedByName {
 			t.Errorf("key %s: company_match = %+v, want the company the name names, matched by name", key, offered.CompanyMatch)
 		}
 	}
@@ -217,7 +217,7 @@ func TestALeadListsUnderTheFactsOfItsLinkedCompanyElseItsOwnIndustry(t *testing.
 	ctx := e.linker(e.owner, principal.RowScopeOwn)
 	company := e.factCompany(ctx, t, CreateCompanyInput{
 		DisplayName: "Harbor Lines", Industry: new("logistics_transport"), SizeBand: new("51-200"),
-		Address: &crmcontracts.Address{Country: new("DE")},
+		Address: &commonapi.Address{Country: new("DE")},
 	})
 	linked := e.factLead(ctx, t, e.owner, CreateLeadInput{
 		Email: new("lou@harbor.test"), CompanyName: new("Harbor Lines"), Industry: new("Manufacturing"),
@@ -243,7 +243,7 @@ func TestALeadListsUnderTheFactsOfItsLinkedCompanyElseItsOwnIndustry(t *testing.
 		deref(read.CompanyFacts.Country) != "DE" || deref((*string)(read.CompanyFacts.SizeBand)) != "51-200" {
 		t.Errorf("company_facts = %+v, want the linked company's industry, country and size band", read.CompanyFacts)
 	}
-	if read.Industry == nil || *read.Industry != crmcontracts.LeadIndustryManufacturing {
+	if read.Industry == nil || *read.Industry != commonapi.LeadIndustryManufacturing {
 		t.Errorf("industry = %v, want the label the rep typed stored as its code", read.Industry)
 	}
 	for _, tc := range []struct {
@@ -288,7 +288,7 @@ func TestASeatWithoutCompanyReadKeepsTheTypedIndustryAndIsRefusedTheDials(t *tes
 	if read.CompanyFacts != nil || read.CompanyId != nil {
 		t.Errorf("a seat without company read was shown company %v with facts %+v", read.CompanyId, read.CompanyFacts)
 	}
-	if read.Industry == nil || *read.Industry != crmcontracts.LeadIndustryConstruction {
+	if read.Industry == nil || *read.Industry != commonapi.LeadIndustryConstruction {
 		t.Errorf("industry = %v, want the lead's own construction", read.Industry)
 	}
 	for _, filters := range []LeadCompanyFactFilters{
@@ -307,7 +307,7 @@ func TestACompanyOutsideTheRowScopeLendsTheLeadNoFacts(t *testing.T) {
 	e := setupCapturePrivacy(t)
 	ownerCtx := e.linker(e.owner, principal.RowScopeOwn)
 	company := e.factCompany(ownerCtx, t, CreateCompanyInput{
-		DisplayName: "Silent Partners", Industry: new("financial_services"), Address: &crmcontracts.Address{Country: new("CH")},
+		DisplayName: "Silent Partners", Industry: new("financial_services"), Address: &commonapi.Address{Country: new("CH")},
 	})
 	teammate := e.linker(e.teammate, principal.RowScopeTeam)
 	lead := e.factLead(teammate, t, e.teammate, CreateLeadInput{
@@ -490,7 +490,7 @@ func TestALeadsIndustryIsWrittenAndClearedThroughTheUpdatePath(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if set.Industry == nil || *set.Industry != crmcontracts.LeadIndustryLogisticsTransport {
+	if set.Industry == nil || *set.Industry != commonapi.LeadIndustryLogisticsTransport {
 		t.Errorf("industry = %v, want logistics_transport", set.Industry)
 	}
 	if _, err := e.store.UpdateLead(ctx, lead, UpdateLeadInput{Industry: new("widgets")}); faultedField(err) != leadIndustryField {

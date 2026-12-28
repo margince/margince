@@ -18,7 +18,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -42,7 +42,7 @@ const authorJoins = `LEFT JOIN deal_room_participant bp ON bp.id = %[1]s.author_
 	LEFT JOIN app_user su ON su.id = %[1]s.author_user_id`
 
 // threadRows reads a room's threads with their comments, oldest first.
-func threadRows(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID, documentID *ids.UUID) ([]crmcontracts.DealRoomThread, error) {
+func threadRows(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID, documentID *ids.UUID) ([]commonapi.DealRoomThread, error) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	where := fmt.Sprintf("t.room_id = $%d", arg(roomID))
@@ -58,7 +58,7 @@ func threadRows(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID, documentI
 		return nil, fmt.Errorf("list deal room threads: %w", err)
 	}
 	defer rows.Close()
-	var out []crmcontracts.DealRoomThread
+	var out []commonapi.DealRoomThread
 	byID := map[openapi_types.UUID]int{}
 	for rows.Next() {
 		th, err := scanThread(rows)
@@ -72,7 +72,7 @@ func threadRows(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID, documentI
 		return nil, fmt.Errorf("read deal room threads: %w", err)
 	}
 	if len(out) == 0 {
-		return []crmcontracts.DealRoomThread{}, nil
+		return []commonapi.DealRoomThread{}, nil
 	}
 	if err := attachComments(ctx, tx, roomID, out, byID); err != nil {
 		return nil, err
@@ -86,13 +86,13 @@ func threadRows(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID, documentI
 // buyerSeesThread is the one answer to "can the buyer read this conversation":
 // a room-level thread always, a document thread while its document is in view.
 // The buyer's list filters on it and the seller's list marks with it.
-func buyerSeesThread(inView map[openapi_types.UUID]bool, th crmcontracts.DealRoomThread) bool {
+func buyerSeesThread(inView map[openapi_types.UUID]bool, th commonapi.DealRoomThread) bool {
 	return th.DocumentId == nil || inView[*th.DocumentId]
 }
 
 // markBuyerSight sets VisibleToBuyer on every thread from buyerSeesThread. Room
 // state is left out: a paused room says so to both sides already.
-func markBuyerSight(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID, threads []crmcontracts.DealRoomThread) error {
+func markBuyerSight(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID, threads []commonapi.DealRoomThread) error {
 	inView, err := documentsInViewSet(ctx, tx, roomID)
 	if err != nil {
 		return err
@@ -116,20 +116,20 @@ func documentsInViewSet(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID) (
 	return inView, nil
 }
 
-func scanThread(row rowScanner) (crmcontracts.DealRoomThread, error) {
-	var th crmcontracts.DealRoomThread
+func scanThread(row rowScanner) (commonapi.DealRoomThread, error) {
+	var th commonapi.DealRoomThread
 	var resolvedAt *time.Time
 	if err := row.Scan(&th.Id, &th.RoomId, &th.DocumentId, &th.RequiredChange, &th.State,
 		&th.CreatedAt, &resolvedAt, &th.Version, &th.Author.Side, &th.Author.Name); err != nil {
-		return crmcontracts.DealRoomThread{}, fmt.Errorf("scan deal room thread: %w", err)
+		return commonapi.DealRoomThread{}, fmt.Errorf("scan deal room thread: %w", err)
 	}
 	th.ResolvedAt = resolvedAt
-	th.Comments = []crmcontracts.DealRoomComment{}
+	th.Comments = []commonapi.DealRoomComment{}
 	return th, nil
 }
 
 // attachComments fills every thread's comments in one query over the room.
-func attachComments(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID, threads []crmcontracts.DealRoomThread, byID map[openapi_types.UUID]int) error {
+func attachComments(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID, threads []commonapi.DealRoomThread, byID map[openapi_types.UUID]int) error {
 	rows, err := tx.Query(ctx, storekit.SQLf(
 		`SELECT c.id, c.thread_id, c.body, c.created_at, `+authorColumns+`
 		   FROM deal_room_comment c `+authorJoins+`
@@ -140,7 +140,7 @@ func attachComments(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID, threa
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var c crmcontracts.DealRoomComment
+		var c commonapi.DealRoomComment
 		if err := rows.Scan(&c.Id, &c.ThreadId, &c.Body, &c.CreatedAt, &c.Author.Side, &c.Author.Name); err != nil {
 			return fmt.Errorf("scan deal room comment: %w", err)
 		}
@@ -156,35 +156,35 @@ func attachComments(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID, threa
 
 // readThread returns one thread of a room with its comments. A thread of
 // another room is absent, never refused.
-func readThread(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID, threadID ids.UUID) (crmcontracts.DealRoomThread, error) {
+func readThread(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID, threadID ids.UUID) (commonapi.DealRoomThread, error) {
 	row := tx.QueryRow(ctx, storekit.SQLf(
 		`SELECT t.id, t.room_id, t.document_id, t.required_change, t.state, t.created_at, t.resolved_at, t.version, `+authorColumns+`
 		   FROM deal_room_thread t `+authorJoins+`
 		  WHERE t.room_id = $1 AND t.id = $2`, "t"), roomID, threadID)
 	th, err := scanThread(row)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return crmcontracts.DealRoomThread{}, apperrors.ErrNotFound
+		return commonapi.DealRoomThread{}, apperrors.ErrNotFound
 	}
 	if err != nil {
-		return crmcontracts.DealRoomThread{}, err
+		return commonapi.DealRoomThread{}, err
 	}
-	threads := []crmcontracts.DealRoomThread{th}
+	threads := []commonapi.DealRoomThread{th}
 	if err := attachComments(ctx, tx, roomID, threads, map[openapi_types.UUID]int{th.Id: 0}); err != nil {
-		return crmcontracts.DealRoomThread{}, err
+		return commonapi.DealRoomThread{}, err
 	}
 	if err := markBuyerSight(ctx, tx, roomID, threads); err != nil {
-		return crmcontracts.DealRoomThread{}, err
+		return commonapi.DealRoomThread{}, err
 	}
 	return threads[0], nil
 }
 
 // GetThread reads one thread by its own id, under its room's read. The room is
 // what the caller's deal scope admits; a thread of a hidden room is absent.
-func (s *Store) GetThread(ctx context.Context, threadID ids.UUID) (crmcontracts.DealRoomThread, error) {
+func (s *Store) GetThread(ctx context.Context, threadID ids.UUID) (commonapi.DealRoomThread, error) {
 	if err := requireRoomRead(ctx); err != nil {
-		return crmcontracts.DealRoomThread{}, err
+		return commonapi.DealRoomThread{}, err
 	}
-	var out crmcontracts.DealRoomThread
+	var out commonapi.DealRoomThread
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		var roomID ids.DealRoomID
 		err := tx.QueryRow(ctx, `SELECT room_id FROM deal_room_thread WHERE id = $1`, threadID).Scan(&roomID)
@@ -204,11 +204,11 @@ func (s *Store) GetThread(ctx context.Context, threadID ids.UUID) (crmcontracts.
 }
 
 // ListThreads is the seller's read.
-func (s *Store) ListThreads(ctx context.Context, roomID ids.DealRoomID, documentID *ids.UUID) ([]crmcontracts.DealRoomThread, error) {
+func (s *Store) ListThreads(ctx context.Context, roomID ids.DealRoomID, documentID *ids.UUID) ([]commonapi.DealRoomThread, error) {
 	if err := requireRoomRead(ctx); err != nil {
 		return nil, err
 	}
-	var out []crmcontracts.DealRoomThread
+	var out []commonapi.DealRoomThread
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		if _, err := readRoom(ctx, tx, roomID); err != nil {
 			return err

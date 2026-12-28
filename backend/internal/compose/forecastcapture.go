@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/livepipeline"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/forecasting"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -21,7 +21,7 @@ import (
 )
 
 func (w *forecastSnapshotSweepWorker) freeze(ctx context.Context, ws ids.UUID) error {
-	contexts := []crmcontracts.ReportingCaptureContext{{Scope: crmcontracts.ReportingScope{Kind: ScopeKindWorkspace}}}
+	contexts := []commonapi.ReportingCaptureContext{{Scope: commonapi.ReportingScope{Kind: ScopeKindWorkspace}}}
 	framework, frameworkErr := newReportingService(w.pool, w.now).GetFramework(ctx)
 	if frameworkErr == nil {
 		contexts = append(contexts, framework.Definition.CaptureContexts...)
@@ -70,7 +70,7 @@ func (w *forecastSnapshotSweepWorker) freeze(ctx context.Context, ws ids.UUID) e
 	return errors.Join(failures...)
 }
 
-func (w *forecastSnapshotSweepWorker) freezeContext(ctx context.Context, capture crmcontracts.ReportingCaptureContext) error {
+func (w *forecastSnapshotSweepWorker) freezeContext(ctx context.Context, capture commonapi.ReportingCaptureContext) error {
 	store := newForecastStoreFor(w.pool)
 	at := w.now()
 	return store.InTx(ctx, func(ctx context.Context, tx pgx.Tx) error {
@@ -98,7 +98,7 @@ func (w *forecastSnapshotSweepWorker) freezeContext(ctx context.Context, capture
 			return err
 		}
 		snapshot.StampChances(captured.Assembly)
-		goal, set, err := newReportingService(w.pool, w.now).CaptureGoal(ctx, tx, capture, crmcontracts.ReportingWindow{StartAt: period.Start, EndAt: period.End})
+		goal, set, err := newReportingService(w.pool, w.now).CaptureGoal(ctx, tx, capture, commonapi.ReportingWindow{StartAt: period.Start, EndAt: period.End})
 		if err != nil {
 			return err
 		}
@@ -118,7 +118,7 @@ func (w *forecastSnapshotSweepWorker) freezeContext(ctx context.Context, capture
 // daily capture, a call's baseline and the comparison with it all read here.
 // So a call is compared with today on one definition.
 func captureReadings(
-	ctx context.Context, tx pgx.Tx, scope crmcontracts.ReportingScope, pipeline *ids.UUID,
+	ctx context.Context, tx pgx.Tx, scope commonapi.ReportingScope, pipeline *ids.UUID,
 	period forecasting.Period, at time.Time, currency string,
 ) (forecasting.Baseline, error) {
 	out := forecasting.Baseline{BaseCurrency: currency}

@@ -11,15 +11,16 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // GetDocument reads one room document by its own id, under its room's read, as
 // the record seam names it. A document of a hidden room is absent.
-func (s *Store) GetDocument(ctx context.Context, id ids.UUID) (crmcontracts.DealRoomDocument, error) {
-	var out crmcontracts.DealRoomDocument
+func (s *Store) GetDocument(ctx context.Context, id ids.UUID) (dealsapi.DealRoomDocument, error) {
+	var out dealsapi.DealRoomDocument
 	err := s.inPartsRoom(ctx, documentObject, id, func(tx pgx.Tx, roomID ids.DealRoomID) (err error) {
 		out, err = readDocument(ctx, tx, roomID, ids.DealRoomDocumentID{UUID: id})
 		return err
@@ -28,8 +29,8 @@ func (s *Store) GetDocument(ctx context.Context, id ids.UUID) (crmcontracts.Deal
 }
 
 // GetParticipant reads one participant by its own id, under its room's read.
-func (s *Store) GetParticipant(ctx context.Context, id ids.UUID) (crmcontracts.DealRoomParticipant, error) {
-	var out crmcontracts.DealRoomParticipant
+func (s *Store) GetParticipant(ctx context.Context, id ids.UUID) (dealsapi.DealRoomParticipant, error) {
+	var out dealsapi.DealRoomParticipant
 	err := s.inPartsRoom(ctx, participantObject, id, func(tx pgx.Tx, roomID ids.DealRoomID) (err error) {
 		out, err = readParticipant(ctx, tx, roomID, ids.DealRoomParticipantID{UUID: id})
 		return err
@@ -38,8 +39,8 @@ func (s *Store) GetParticipant(ctx context.Context, id ids.UUID) (crmcontracts.D
 }
 
 // GetComment reads one comment by its own id, as its thread carries it.
-func (s *Store) GetComment(ctx context.Context, id ids.UUID) (crmcontracts.DealRoomComment, error) {
-	var out crmcontracts.DealRoomComment
+func (s *Store) GetComment(ctx context.Context, id ids.UUID) (commonapi.DealRoomComment, error) {
+	var out commonapi.DealRoomComment
 	err := s.inPartsRoom(ctx, commentObject, id, func(tx pgx.Tx, roomID ids.DealRoomID) error {
 		var threadID ids.UUID
 		if err := tx.QueryRow(ctx, `SELECT thread_id FROM deal_room_comment WHERE id = $1`, id).Scan(&threadID); err != nil {
@@ -49,7 +50,7 @@ func (s *Store) GetComment(ctx context.Context, id ids.UUID) (crmcontracts.DealR
 		if err != nil {
 			return err
 		}
-		at := slices.IndexFunc(thread.Comments, func(c crmcontracts.DealRoomComment) bool { return ids.UUID(c.Id) == id })
+		at := slices.IndexFunc(thread.Comments, func(c commonapi.DealRoomComment) bool { return ids.UUID(c.Id) == id })
 		if at < 0 {
 			return apperrors.ErrNotFound
 		}

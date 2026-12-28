@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Mail } from "lucide-react";
 import type { ReactNode } from "react";
 import { mailbox } from "../format/contacturi";
 import { useT } from "../i18n";
@@ -11,6 +10,7 @@ import { AppLink } from "./applink";
 import { Button, useActionGlyph } from "./button";
 import { CallAction, linkVerb } from "./callaction";
 import { CopyAction } from "./clipboardcopy";
+import { Mail } from "./icons";
 import "./contactlink.css";
 
 // An address or a number a reader can ACT on — an address opens the product's
@@ -39,8 +39,8 @@ import "./contactlink.css";
 type ContactValue = {
   appearance?: "value";
   value: string;
-  // What the reader sees. Defaults to the value itself; a caller that leads
-  // with an icon, or shortens a long address, passes its own.
+  // What the reader sees. Defaults to the value itself, a number spaced for
+  // reading; a caller that leads with an icon, or shortens an address, passes its own.
   children?: ReactNode;
   // The affordance this control wears. The product's secondary text
   // affordance by default; a surface that styles its own passes its class.
@@ -79,7 +79,8 @@ type ContactVerb = {
   // The AI verb in place of the plain one: the composer drafts on arrival.
   // Without a composer the reader's own client gets the plain `label`, since
   // nothing would draft there.
-  draft?: Readonly<{ label: string; intent: string }>;
+  // `filled` where drafting is the panel's one main step.
+  draft?: Readonly<{ label: string; intent: string; filled?: boolean }>;
   // A line in a menu: its glyph follows the menu's `glyphs`, as `CallAction`'s `bare`.
   bare?: boolean;
 };
@@ -102,7 +103,7 @@ function EmailButton(props: ContactVerb) {
   if (draft) {
     return (
       <Button
-        variant="ai"
+        variant={draft.filled ? "ai" : "aiQuiet"}
         onClick={() =>
           writeTo({ ...props.record, address, draftIntent: draft.intent })
         }
@@ -138,7 +139,7 @@ export function ContactLink(props: Contact) {
         className={className}
         textClassName={textClassName}
       >
-        {body}
+        {children}
       </CallAction>
     );
   }

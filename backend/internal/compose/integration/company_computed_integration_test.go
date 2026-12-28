@@ -29,7 +29,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -79,19 +79,19 @@ func directOpenPipelineReadPriced(
 
 // computedFieldByKey indexes the assembled rows for the reason/floor
 // assertions that don't care about row order.
-func computedFieldByKey(rows []crmcontracts.ComputedField, key string) crmcontracts.ComputedField {
+func computedFieldByKey(rows []companiesapi.ComputedField, key string) companiesapi.ComputedField {
 	for _, r := range rows {
 		if r.Key == key {
 			return r
 		}
 	}
-	return crmcontracts.ComputedField{}
+	return companiesapi.ComputedField{}
 }
 
 // assertDetailOpenDealCount checks the open_deal_count the single company read
 // prints. It comes from the same rollup row as open_pipeline, so every pricing
 // state below must still count each open deal, priced or not.
-func assertDetailOpenDealCount(t *testing.T, company crmcontracts.Company, want int) {
+func assertDetailOpenDealCount(t *testing.T, company companiesapi.Company, want int) {
 	t.Helper()
 	if company.OpenDealCount == nil || *company.OpenDealCount != want {
 		t.Fatalf("open_deal_count = %v, want %d", company.OpenDealCount, want)
@@ -101,7 +101,7 @@ func assertDetailOpenDealCount(t *testing.T, company crmcontracts.Company, want 
 // assertHonestFloors checks the four non-computable rows: weighted_pipeline
 // names the read that actually serves it (poc-v1 HAS that read, unlike
 // the poc-1 reference this ports), the other three are genuinely unbuilt.
-func assertHonestFloors(t *testing.T, rows []crmcontracts.ComputedField) {
+func assertHonestFloors(t *testing.T, rows []companiesapi.ComputedField) {
 	t.Helper()
 	want := map[string]string{
 		"weighted_pipeline":     "served_by_hierarchy_rollup",
@@ -124,28 +124,6 @@ func assertHonestFloors(t *testing.T, rows []crmcontracts.ComputedField) {
 			t.Fatalf("%s must carry no value while computable=false, got %+v", key, row)
 		}
 	}
-}
-
-// pipelineFixtureFor is DealFixture's body, parameterized over ctx so a
-// second workspace (the cross-tenant suite below) can seed its own
-// default pipeline — DealFixture itself is hard-wired to e.Admin(),
-// which is always bound to the harness's primary workspace.
-func pipelineFixtureFor(ctx context.Context, t *testing.T, store *deals.Store) (pipeline ids.PipelineID, open ids.StageID) {
-	t.Helper()
-	if err := store.SeedDefaults(ctx); err != nil {
-		t.Fatal(err)
-	}
-	p, err := store.DefaultPipeline(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, st := range *p.Stages {
-		if st.Semantic == "open" {
-			open = ids.From[ids.StageKind](ids.UUID(st.Id))
-			break
-		}
-	}
-	return ids.From[ids.PipelineKind](ids.UUID(p.Id)), open
 }
 
 // computedFieldNoGrantPerms mirrors a real role's company:read grant
@@ -171,7 +149,7 @@ var computedFieldNoGrantPerms = principal.Permissions{
 func TestCompanyComputed_GatedVisible_RealValueMatchesDirectViewRead(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	pipeline, open := pipelineFixtureFor(e.Admin(), t, e.Deals)
+	pipeline, open := PipelineFixtureFor(e.Admin(), t, e.Deals)
 	companyID := e.SeedCompany(t, "Acme Corp", nil)
 
 	// The two deals are EUR against a EUR base, so the rollup view converts
@@ -211,7 +189,7 @@ func TestCompanyComputed_GatedVisible_RealValueMatchesDirectViewRead(t *testing.
 	if open0.ValueMinor == nil || *open0.ValueMinor != *wantMinor {
 		t.Fatalf("open_pipeline.value_minor = %v, want %d (the direct view read)", open0.ValueMinor, *wantMinor)
 	}
-	if open0.Kind != crmcontracts.ComputedFieldKindCurrencyMinor {
+	if open0.Kind != companiesapi.ComputedFieldKindCurrencyMinor {
 		t.Fatalf("open_pipeline.kind = %q, want currency_minor", open0.Kind)
 	}
 	if open0.FormulaSql == "" {
@@ -258,7 +236,7 @@ func TestCompanyComputed_NoOpenDeals_FloorsToZero(t *testing.T) {
 func TestCompanyComputed_SomeDealsUnpriceable_RefusesTheShortTotal(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	pipeline, open := pipelineFixtureFor(e.Admin(), t, e.Deals)
+	pipeline, open := PipelineFixtureFor(e.Admin(), t, e.Deals)
 	companyID := e.SeedCompany(t, "Half Priced GmbH", nil)
 
 	for _, deal := range []struct {
@@ -300,7 +278,7 @@ func TestCompanyComputed_SomeDealsUnpriceable_RefusesTheShortTotal(t *testing.T)
 func TestCompanyComputed_OpenDealsInTheBaseCurrency_ReportTheirTotal(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	pipeline, open := pipelineFixtureFor(e.Admin(), t, e.Deals)
+	pipeline, open := PipelineFixtureFor(e.Admin(), t, e.Deals)
 	companyID := e.SeedCompany(t, "Ordinary Pipeline GmbH", nil)
 
 	for _, amount := range []int64{75_000, 125_000} {
@@ -345,7 +323,7 @@ func TestCompanyComputed_OpenDealsInTheBaseCurrency_ReportTheirTotal(t *testing.
 func TestCompanyComputed_OpenDealsWithNoUsableRate_AwaitingFX(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	pipeline, open := pipelineFixtureFor(e.Admin(), t, e.Deals)
+	pipeline, open := PipelineFixtureFor(e.Admin(), t, e.Deals)
 	companyID := e.SeedCompany(t, "Unpriced Pipeline LLC", nil)
 
 	for _, amount := range []int64{75000, 125000} {
@@ -461,7 +439,7 @@ func TestCompanyComputed_UngatedPrincipal_ComputedFieldsKeyAbsentFromWire(t *tes
 func TestCompanyComputed_AnUnrepresentableDeal_RefusesOneFigureNotTheRecord(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	pipeline, open := pipelineFixtureFor(e.Admin(), t, e.Deals)
+	pipeline, open := PipelineFixtureFor(e.Admin(), t, e.Deals)
 	companyID := e.SeedCompany(t, "Overflow Logistics", nil)
 
 	// The largest rate the column can hold, against the largest amount the
@@ -552,7 +530,7 @@ func TestCompanyComputed_AnUnrepresentableDeal_RefusesOneFigureNotTheRecord(t *t
 func TestCompanyComputed_ATotalThatCannotBeRepresented_RefusesTheFigure(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	pipeline, open := pipelineFixtureFor(e.Admin(), t, e.Deals)
+	pipeline, open := PipelineFixtureFor(e.Admin(), t, e.Deals)
 	companyID := e.SeedCompany(t, "Big Numbers GmbH", nil)
 
 	// Deals each a legal bigint, whose SUM is not. No conversion is involved —

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { LucideIcon } from "lucide-react";
 import type { JSX } from "react";
 import { AppLink } from "./applink";
+import type { LineIcon } from "./icons";
 import { useTruncationTooltip } from "./tooltip";
 import "./breadcrumb.css";
 
@@ -22,7 +22,7 @@ import "./breadcrumb.css";
 export type Crumb = {
   readonly label: string;
   readonly href?: string;
-  readonly icon?: LucideIcon;
+  readonly icon?: LineIcon;
   readonly lang?: string;
 };
 
@@ -152,19 +152,16 @@ function CrumbStop({
  * a different question and answers "no" exactly when the text is cut.
  */
 function CrumbFace({ crumb }: Readonly<{ crumb: Crumb }>) {
-  const tip = useTruncationTooltip<HTMLSpanElement>(crumb.label);
+  const { ref, trigger, tip } = useTruncationTooltip<HTMLSpanElement>(
+    crumb.label,
+  );
   const Glyph = crumb.icon;
   return (
     <>
       {Glyph && <Glyph size={14} strokeWidth={1.8} aria-hidden="true" />}
-      <span
-        className="crumbs-label"
-        lang={crumb.lang}
-        ref={tip.ref}
-        {...tip.trigger}
-      >
+      <span className="crumbs-label" lang={crumb.lang} ref={ref} {...trigger}>
         {crumb.label}
-        {tip.tip}
+        {tip}
       </span>
     </>
   );

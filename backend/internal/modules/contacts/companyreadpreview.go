@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -32,7 +32,7 @@ type CompanyReadValue struct {
 
 // CompanyReadPreview groups authorized enrichment effects with the current company.
 type CompanyReadPreview struct {
-	Company  crmcontracts.Company
+	Company  companiesapi.Company
 	Columns  []CompanyReadValue
 	Profiles []CompanyReadValue
 	Facts    []CompanyReadValue
@@ -69,7 +69,7 @@ func (s *Store) PreviewCompanyRead(ctx context.Context, in DeepReadProposal) (Co
 	return out, nil
 }
 
-func previewReadColumns(ctx context.Context, tx pgx.Tx, id ids.CompanyID, current crmcontracts.Company, fields []ColdStartFieldInput) ([]CompanyReadValue, error) {
+func previewReadColumns(ctx context.Context, tx pgx.Tx, id ids.CompanyID, current companiesapi.Company, fields []ColdStartFieldInput) ([]CompanyReadValue, error) {
 	if err := auth.Require(ctx, companyEntity, principal.ActionRead); err != nil {
 		return nil, err
 	}
@@ -99,18 +99,11 @@ func previewReadColumns(ctx context.Context, tx pgx.Tx, id ids.CompanyID, curren
 		if err := previewFieldsVisible(ctx, companyEntity, stored); err != nil {
 			return nil, err
 		}
-		value := field.Value
-		if column == columnIndustry {
-			code, ok := ResolveIndustry(value)
-			if !ok {
-				continue
-			}
-			value = code
-		}
-		var err error
-		if value == "" {
+		value, proposed := proposedColumnValue(column, field.Value)
+		if !proposed {
 			continue
 		}
+		var err error
 		// The preview asks the question the write will ask, with the value the
 		// write will bind: text that names no industry code writes nothing.
 		bound, unmapped := companyColumnArgument(column, value)
@@ -132,6 +125,19 @@ func previewReadColumns(ctx context.Context, tx pgx.Tx, id ids.CompanyID, curren
 		out = append(out, CompanyReadValue{Field: stored, Before: before, After: after, Proposed: value, Retained: !applies, Quote: field.EvidenceSnippet, SourceURL: field.SourceURL})
 	}
 	return out, nil
+}
+
+// proposedColumnValue is the value a read proposes for a column, as the write
+// would store it. An industry the read names by text proposes its code.
+func proposedColumnValue(column, value string) (string, bool) {
+	if column == columnIndustry {
+		code, ok := ResolveIndustry(value)
+		if !ok {
+			return "", false
+		}
+		value = code
+	}
+	return value, value != ""
 }
 
 func appendReadSizeBand(ctx context.Context, out *CompanyReadPreview) error {

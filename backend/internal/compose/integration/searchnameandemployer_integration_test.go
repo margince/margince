@@ -15,7 +15,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	searchapi "github.com/margince/margince/backend/internal/contracts/search"
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -172,7 +172,7 @@ func TestAFirstNameAndPartOfTheCompanyFindAContactMadeThroughTheApp(t *testing.T
 	}
 
 	asked := url.Values{"q": {"alice dem"}, "with_employees": {"true"}}
-	var page crmcontracts.SearchResponse
+	var page searchapi.SearchResponse
 	if status := e.Call(t, "GET", "/v1/search?"+asked.Encode(), nil, nil, &page); status != 200 {
 		t.Fatalf("search → %d", status)
 	}

@@ -22,7 +22,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/recordowner"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -87,7 +88,7 @@ type Source struct {
 
 // Result is what one press did and where each holder's request stands.
 type Result struct {
-	Holders []crmcontracts.EmailHolder
+	Holders []activitiesapi.EmailHolder
 	// Filed is false when the caller had asked every holder who can be asked.
 	Filed bool
 }
@@ -118,7 +119,7 @@ func (e Engine) Ask(ctx context.Context, message ids.UUID, from Source) (Result,
 			case holder.AskTo.IsZero():
 			case holder.Declined:
 				declined++
-			case holder.Request == crmcontracts.EmailHolderRequestAsked:
+			case holder.Request == activitiesapi.EmailHolderRequestAsked:
 				asked++
 			default:
 				result, err := e.fileTx(ctx, tx, asker, message, from, holder)
@@ -206,7 +207,7 @@ func admitTx(ctx context.Context, tx pgx.Tx, message ids.UUID, from Source) erro
 // sourceOf is the record the request names. A record the colleague gave must be
 // one the email is filed under, so a request never names a record picked to
 // show the holder. Without one, the first record the email is filed under.
-func (e Engine) sourceOf(ctx context.Context, tx pgx.Tx, message ids.UUID, from Source, filed []crmcontracts.ActivityLink) (Source, error) {
+func (e Engine) sourceOf(ctx context.Context, tx pgx.Tx, message ids.UUID, from Source, filed []commonapi.ActivityLink) (Source, error) {
 	if from.RecordType == "" {
 		for _, link := range filed {
 			if recordowner.Known(string(link.EntityType)) {
@@ -373,7 +374,7 @@ func (e Engine) Withdraw(ctx context.Context, message ids.UUID) error {
 		}
 		taken := 0
 		for _, holder := range mail.Holders {
-			if holder.Request != crmcontracts.EmailHolderRequestAsked {
+			if holder.Request != activitiesapi.EmailHolderRequestAsked {
 				continue
 			}
 			if err := e.takeBackTx(ctx, tx, asker.UserID, holder); err != nil {

@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/forecasting"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -40,10 +40,10 @@ const forecastObject = "forecast"
 // that is not set has nothing to stand a case against. Closed revenue that is
 // partial or withheld means the reader cannot see every amount. The cases
 // would then be as short as the closed figure the page refuses to state.
-func (h Reading) fillScenarios(ctx context.Context, tx pgx.Tx, frame progressFrame, out *crmcontracts.SalesProgress) error {
+func (h Reading) fillScenarios(ctx context.Context, tx pgx.Tx, frame progressFrame, out *reportsapi.SalesProgress) error {
 	goal := out.Goal
-	if h.Forecast == nil || frame.period.yearly() || out.State == crmcontracts.SalesProgressStateEnded ||
-		goal.Status != crmcontracts.SalesProgressGoalStatusSet || goal.AmountMinor == nil || !wholeAmounts(*out) || !auth.ReadGranted(ctx, forecastObject) {
+	if h.Forecast == nil || frame.period.yearly() || out.State == reportsapi.SalesProgressStateEnded ||
+		goal.Status != reportsapi.SalesProgressGoalStatusSet || goal.AmountMinor == nil || !wholeAmounts(*out) || !auth.ReadGranted(ctx, forecastObject) {
 		return nil
 	}
 	scope := forecasting.Scope{Kind: string(out.Scope.Kind), ID: (*ids.UUID)(out.Scope.Id)}
@@ -58,12 +58,12 @@ func (h Reading) fillScenarios(ctx context.Context, tx pgx.Tx, frame progressFra
 	if err != nil {
 		return err
 	}
-	versus := func(amount int64) crmcontracts.SalesProgressScenario {
-		_, delta := compared(crmcontracts.SalesProgressAmount{Status: crmcontracts.SalesProgressAmountStatusOk, AmountMinor: &amount}, goal)
-		return crmcontracts.SalesProgressScenario{AmountMinor: amount, DeltaMinor: *delta}
+	versus := func(amount int64) reportsapi.SalesProgressScenario {
+		_, delta := compared(reportsapi.SalesProgressAmount{Status: reportsapi.SalesProgressAmountStatusOk, AmountMinor: &amount}, goal)
+		return reportsapi.SalesProgressScenario{AmountMinor: amount, DeltaMinor: *delta}
 	}
 	readings := read.Readings
-	out.Scenarios = &crmcontracts.SalesProgressScenarios{
+	out.Scenarios = &reportsapi.SalesProgressScenarios{
 		AsOf: frame.now, Worst: versus(cases.WorstMinor), Expected: versus(cases.Expected.AmountMinor), Best: versus(cases.BestMinor),
 		Landing:       forecasting.LandingToWire(cases.Expected),
 		EligibleCount: readings.EligibleCount, PricedCount: readings.PricedCount, FxMissingCount: readings.FxMissingCount,
@@ -74,9 +74,9 @@ func (h Reading) fillScenarios(ctx context.Context, tx pgx.Tx, frame progressFra
 
 // wholeAmounts answers whether the reader sees every amount the cases add up.
 // A month that has not started has no closed revenue, so its open deals say.
-func wholeAmounts(out crmcontracts.SalesProgress) bool {
-	if out.State == crmcontracts.SalesProgressStateNotStarted {
-		return out.Planned.Status == crmcontracts.SalesProgressAmountStatusOk
+func wholeAmounts(out reportsapi.SalesProgress) bool {
+	if out.State == reportsapi.SalesProgressStateNotStarted {
+		return out.Planned.Status == reportsapi.SalesProgressAmountStatusOk
 	}
-	return out.Closed.Status == crmcontracts.SalesProgressAmountStatusOk
+	return out.Closed.Status == reportsapi.SalesProgressAmountStatusOk
 }

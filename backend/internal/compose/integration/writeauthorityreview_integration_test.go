@@ -27,7 +27,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contractsapi "github.com/margince/margince/backend/internal/contracts/contracts"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/contracts"
@@ -99,7 +99,7 @@ func TestAReadShareOfADealCannotRewriteItsContracts(t *testing.T) {
 	id := ids.From[ids.ContractKind](ids.UUID(contract.Id))
 	retitle := func() error {
 		title := "Rewritten by a reader"
-		_, err := store.UpdateContract(holder, id, crmcontracts.UpdateContractRequest{Title: &title}, nil, nil)
+		_, err := store.UpdateContract(holder, id, contractsapi.UpdateContractRequest{Title: &title}, nil, nil)
 		return err
 	}
 

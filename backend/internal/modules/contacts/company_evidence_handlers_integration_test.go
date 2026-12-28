@@ -15,7 +15,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -29,11 +30,11 @@ func TestListCompanyFactsHandler(t *testing.T) {
 	// Populated company → 200 with its facts.
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/companies/x/facts", nil).WithContext(ctx)
-	h.ListCompanyFacts(rec, req, crmcontracts.Id(companyID.UUID))
+	h.ListCompanyFacts(rec, req, commonapi.Id(companyID.UUID))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("facts handler status = %d, want 200 (body: %s)", rec.Code, rec.Body.String())
 	}
-	var facts crmcontracts.CompanyFactListResponse
+	var facts companiesapi.CompanyFactListResponse
 	if err := json.Unmarshal(rec.Body.Bytes(), &facts); err != nil {
 		t.Fatalf("decode facts response: %v", err)
 	}
@@ -57,7 +58,7 @@ func TestListCompanyFactsHandler(t *testing.T) {
 
 	// A foreign/absent company is existence-hidden as 404.
 	rec = httptest.NewRecorder()
-	h.ListCompanyFacts(rec, req, crmcontracts.Id(ids.NewV7()))
+	h.ListCompanyFacts(rec, req, commonapi.Id(ids.NewV7()))
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("absent-company facts status = %d, want 404", rec.Code)
 	}
@@ -72,11 +73,11 @@ func TestListCompanyProfileFieldsHandler(t *testing.T) {
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/companies/x/profile-fields", nil).WithContext(ctx)
-	h.ListCompanyProfileFields(rec, req, crmcontracts.Id(companyID.UUID))
+	h.ListCompanyProfileFields(rec, req, commonapi.Id(companyID.UUID))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("profile-fields handler status = %d, want 200 (body: %s)", rec.Code, rec.Body.String())
 	}
-	var fields crmcontracts.CompanyProfileFieldListResponse
+	var fields companiesapi.CompanyProfileFieldListResponse
 	if err := json.Unmarshal(rec.Body.Bytes(), &fields); err != nil {
 		t.Fatalf("decode profile-fields response: %v", err)
 	}
@@ -99,7 +100,7 @@ func TestListCompanyProfileFieldsHandler(t *testing.T) {
 	}
 
 	rec = httptest.NewRecorder()
-	h.ListCompanyProfileFields(rec, req, crmcontracts.Id(ids.NewV7()))
+	h.ListCompanyProfileFields(rec, req, commonapi.Id(ids.NewV7()))
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("absent-company profile-fields status = %d, want 404", rec.Code)
 	}

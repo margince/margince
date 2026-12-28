@@ -22,7 +22,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/aiactivity"
 	kevents "github.com/margince/margince/backend/internal/shared/kernel/events"
@@ -53,7 +53,7 @@ func newTranscriptFixture(t *testing.T) *transcriptFixture {
 	// a body is a transcript, and the reading has nothing to read without it.
 	raw := "Anna: we will send the quote on Friday.\nBen: thanks."
 	sourceSystem := "transcript"
-	in, err := activities.LogActivityInputFrom(crmcontracts.CreateActivityRequest{
+	in, err := activities.LogActivityInputFrom(activitiesapi.CreateActivityRequest{
 		Kind: "meeting", Subject: new("Acme kickoff"), Body: &raw,
 		SourceSystem: &sourceSystem, Source: "manual",
 	})

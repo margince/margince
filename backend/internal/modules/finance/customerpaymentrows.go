@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	financeapi "github.com/margince/margince/backend/internal/contracts/finance"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -68,9 +68,9 @@ func scanPaymentRow(rows pgx.Rows) (paymentRow, error) {
 	return row, nil
 }
 
-func (row paymentRow) overdue(now time.Time) (crmcontracts.CustomerPaymentInvoice, bool) {
+func (row paymentRow) overdue(now time.Time) (financeapi.CustomerPaymentInvoice, bool) {
 	if row.invoiceID == nil || row.currency == nil || row.status == nil || row.open == nil || row.due == nil {
-		return crmcontracts.CustomerPaymentInvoice{}, false
+		return financeapi.CustomerPaymentInvoice{}, false
 	}
 	// Reuse eligibility while leaving amounts in their invoice currency.
 	inv := Invoice{
@@ -78,9 +78,9 @@ func (row paymentRow) overdue(now time.Time) (crmcontracts.CustomerPaymentInvoic
 		Disputed: row.disputed != nil && *row.disputed,
 	}
 	if !invoiceOverdue(inv, now) {
-		return crmcontracts.CustomerPaymentInvoice{}, false
+		return financeapi.CustomerPaymentInvoice{}, false
 	}
-	return crmcontracts.CustomerPaymentInvoice{
+	return financeapi.CustomerPaymentInvoice{
 		InvoiceId: openapi_types.UUID(*row.invoiceID), CompanyId: openapi_types.UUID(row.companyID),
 		CompanyName: row.companyName, Number: row.number, Currency: *row.currency,
 		OpenMinor: *row.open, DueAt: openapi_types.Date{Time: *row.due}, DaysOverdue: daysBetween(*row.due, now),

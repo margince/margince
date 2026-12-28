@@ -11,7 +11,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 )
 
-// MailFooterPreview describes owed disclosures without minting recipient tokens.
+// MailFooterPreview describes the disclosures the mail prints under the
+// signature, without minting recipient tokens. Findings cover everything owed.
 type MailFooterPreview struct {
 	Disclosures       []DisclosureLine
 	Findings          []commsauthz.FooterFinding
@@ -19,9 +20,10 @@ type MailFooterPreview struct {
 }
 
 // PreviewMailFooter never calls the linker that creates recipient tokens. It
-// takes the category the send will use: the caller's claim, widened to
-// marketing when the engine reads a recipient as advertising.
-func (s *Store) PreviewMailFooter(ctx context.Context, origin SendOrigin, links []ActivityLinkInput, in SendEmailInput, gate ConsentGate) (MailFooterPreview, error) {
+// takes the sign-off the send will carry. It takes the category the send will
+// use: the caller's claim, widened to marketing when the engine reads a
+// recipient as advertising.
+func (s *Store) PreviewMailFooter(ctx context.Context, origin SendOrigin, links []ActivityLinkInput, in SendEmailInput, sign SignOff, gate ConsentGate) (MailFooterPreview, error) {
 	if err := auth.Require(ctx, "activity", principal.ActionCreate); err != nil {
 		return MailFooterPreview{}, err
 	}
@@ -39,5 +41,6 @@ func (s *Store) PreviewMailFooter(ctx context.Context, origin SendOrigin, links 
 		return MailFooterPreview{}, err
 	}
 	findings := s.footerFindings(owed, in.Recipients, surface.privateLinks())
-	return MailFooterPreview{Disclosures: owed, Findings: findings, OffersUnsubscribe: s.offersUnsubscribe(in.Recipients, surface)}, nil
+	shown, _ := withoutStatedBySignature(owed, sign)
+	return MailFooterPreview{Disclosures: shown, Findings: findings, OffersUnsubscribe: s.offersUnsubscribe(in.Recipients, surface)}, nil
 }

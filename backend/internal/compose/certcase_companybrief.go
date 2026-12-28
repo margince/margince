@@ -32,7 +32,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
 	"github.com/margince/margince/backend/internal/compose/companybrief"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -159,7 +159,7 @@ func companyBriefInput(f companyBriefFixture) (companybrief.Input, map[string]st
 	}
 	// A reader who can see deals is sent the 360's lost count, as foldDeals
 	// sends it; none of these accounts has lost one.
-	if !slices.Contains(f.SectionsOmitted, string(crmcontracts.Company360SectionsOmittedDeals)) {
+	if !slices.Contains(f.SectionsOmitted, string(companiesapi.Company360SectionsOmittedDeals)) {
 		in.LostCount = new(0)
 	}
 	// label maps a corpus label to the id minted for it, so Evaluate can ask
@@ -193,8 +193,8 @@ func companyBriefInput(f companyBriefFixture) (companybrief.Input, map[string]st
 		if err := refuseUnnameable(promise.Label, "commitment", label); err != nil {
 			return in, nil, err
 		}
-		if side := crmcontracts.Company360CommitmentKind(promise.Side); side != crmcontracts.Company360CommitmentKindOurs &&
-			side != crmcontracts.Company360CommitmentKindTheirs {
+		if side := companiesapi.Company360CommitmentKind(promise.Side); side != companiesapi.Company360CommitmentKindOurs &&
+			side != companiesapi.Company360CommitmentKindTheirs {
 			return in, nil, fmt.Errorf("commitment %q has side %q, which the contract does not carry", promise.Label, promise.Side)
 		}
 		activity := ids.NewV7().String()

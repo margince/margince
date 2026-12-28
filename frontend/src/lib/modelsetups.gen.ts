@@ -54,6 +54,7 @@ export const MODEL_SETUPS = {
         agent_loop: ["premium"],
         draft_reply: ["premium"],
         growth_fit: ["premium", "cheap_cloud"],
+        mail_assessment: ["premium"],
         nl_search: ["premium", "cheap_cloud"],
         rewrite: ["premium"],
         summarize: ["premium"],

@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/freemail"
@@ -113,7 +113,7 @@ type promotionEmployerFacts struct {
 	Domain        *employerDomainFacts `json:"domain"`
 }
 
-func (s *Store) promotionEmployerFactsTx(ctx context.Context, tx pgx.Tx, lead crmcontracts.Lead, createCompany bool) (promotionEmployerFacts, error) {
+func (s *Store) promotionEmployerFactsTx(ctx context.Context, tx pgx.Tx, lead commonapi.Lead, createCompany bool) (promotionEmployerFacts, error) {
 	facts := promotionEmployerFacts{
 		Format: promotionContextFormat, CreateCompany: createCompany, TypedName: strings.TrimSpace(deref(lead.CompanyName)),
 	}
@@ -204,7 +204,7 @@ func (s *Store) PromotionContextDigestTx(ctx context.Context, tx pgx.Tx, id ids.
 // Lock order, all FOR SHARE: the lead, the companies holding its mail domain,
 // their company_domain rows, the domain's admission row. Company writers also
 // lock a company before its domains. A claim between the two reads is refused.
-func (s *Store) lockedPromotionEmployer(ctx context.Context, tx pgx.Tx, lead crmcontracts.Lead, in PromoteLeadInput, candidate ids.ContactID) (EmployerChoice, string, error) {
+func (s *Store) lockedPromotionEmployer(ctx context.Context, tx pgx.Tx, lead commonapi.Lead, in PromoteLeadInput, candidate ids.ContactID) (EmployerChoice, string, error) {
 	read, err := s.promotionEmployerFactsTx(ctx, tx, lead, in.CreateCompany)
 	if err != nil {
 		return EmployerChoice{}, "", err

@@ -35,7 +35,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -106,7 +106,7 @@ func importsOr(given agents.Imports, db *database.DB) agents.Imports {
 
 func (i importSeam) ProfileSource(
 	ctx context.Context, object, csv string,
-) (crmcontracts.ImportSourceProfile, error) {
+) (importapi.ImportSourceProfile, error) {
 	// THE GRANT IS TAKEN BEFORE THE FILE IS STORED. profileAndStore parses the
 	// CSV and puts it in the object store, and the first authorization check on
 	// the REST path is the one CreateImportRun makes before calling it. The
@@ -115,10 +115,10 @@ func (i importSeam) ProfileSource(
 	// blob each time before the refusal arrived — storage a stranger can spend,
 	// and a probe of whether their CSV parses.
 	if err := auth.Require(ctx, importRunGrant, principal.ActionCreate); err != nil {
-		return crmcontracts.ImportSourceProfile{}, err
+		return importapi.ImportSourceProfile{}, err
 	}
 	if err := i.ready(); err != nil {
-		return crmcontracts.ImportSourceProfile{}, err
+		return importapi.ImportSourceProfile{}, err
 	}
 	return i.door().profileAndStore(ctx, object, "", []byte(csv))
 }
@@ -136,18 +136,18 @@ func (i importSeam) DiscardSource(ctx context.Context, ref string) error {
 }
 
 func (i importSeam) StageRun(
-	ctx context.Context, req crmcontracts.CreateImportRunRequest,
-) (crmcontracts.ImportRun, error) {
+	ctx context.Context, req importapi.CreateImportRunRequest,
+) (importapi.ImportRun, error) {
 	if err := i.ready(); err != nil {
-		return crmcontracts.ImportRun{}, err
+		return importapi.ImportRun{}, err
 	}
 	return i.door().stageRun(ctx, req)
 }
 
-func (i importSeam) ReadRun(ctx context.Context, id ids.UUID) (crmcontracts.ImportRun, error) {
+func (i importSeam) ReadRun(ctx context.Context, id ids.UUID) (importapi.ImportRun, error) {
 	run, err := i.door().stagedFor(ctx, openapi_types.UUID(id))
 	if err != nil {
-		return crmcontracts.ImportRun{}, err
+		return importapi.ImportRun{}, err
 	}
 	return toContractImportRun(run), nil
 }
@@ -157,10 +157,10 @@ func (i importSeam) ReadRun(ctx context.Context, id ids.UUID) (crmcontracts.Impo
 // commit reads the state.
 func (i importSeam) ReadReport(
 	ctx context.Context, id ids.UUID,
-) (crmcontracts.ImportRun, *crmcontracts.ImportRunReport, error) {
+) (importapi.ImportRun, *importapi.ImportRunReport, error) {
 	run, err := i.door().stagedFor(ctx, openapi_types.UUID(id))
 	if err != nil {
-		return crmcontracts.ImportRun{}, nil, err
+		return importapi.ImportRun{}, nil, err
 	}
 	if run.Report == nil {
 		return toContractImportRun(run), nil, nil
@@ -171,11 +171,11 @@ func (i importSeam) ReadReport(
 
 // DescribeFormat answers the format the template and the column guide read,
 // in the language asked for, else the installation's.
-func (i importSeam) DescribeFormat(ctx context.Context, lang string) (crmcontracts.ImportFormat, error) {
+func (i importSeam) DescribeFormat(ctx context.Context, lang string) (importapi.ImportFormat, error) {
 	door := i.door()
 	limitMB, err := door.uploadLimitMB()
 	if err != nil {
-		return crmcontracts.ImportFormat{}, err
+		return importapi.ImportFormat{}, err
 	}
 	written := installationLanguage(door.db.Pool())(ctx)
 	if lang != "" {
@@ -190,16 +190,16 @@ func (i importSeam) DescribeFormat(ctx context.Context, lang string) (crmcontrac
 // does.
 func (i importSeam) ProfileFiles(
 	ctx context.Context, files []agents.ImportFile,
-) (crmcontracts.ImportSourceProfile, error) {
+) (importapi.ImportSourceProfile, error) {
 	if err := auth.Require(ctx, importRunGrant, principal.ActionCreate); err != nil {
-		return crmcontracts.ImportSourceProfile{}, err
+		return importapi.ImportSourceProfile{}, err
 	}
 	if err := i.ready(); err != nil {
-		return crmcontracts.ImportSourceProfile{}, err
+		return importapi.ImportSourceProfile{}, err
 	}
 	body, err := zipImportFiles(files)
 	if err != nil {
-		return crmcontracts.ImportSourceProfile{}, err
+		return importapi.ImportSourceProfile{}, err
 	}
 	return i.door().profileBundle(ctx, importUpload{FileName: pastedBundleName, Body: body})
 }
@@ -231,9 +231,9 @@ func zipImportFiles(files []agents.ImportFile) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-func (i importSeam) Commit(ctx context.Context, id ids.UUID) (crmcontracts.ImportRun, error) {
+func (i importSeam) Commit(ctx context.Context, id ids.UUID) (importapi.ImportRun, error) {
 	if err := i.ready(); err != nil {
-		return crmcontracts.ImportRun{}, err
+		return importapi.ImportRun{}, err
 	}
 	return i.door().commitRun(ctx, openapi_types.UUID(id), 0)
 }

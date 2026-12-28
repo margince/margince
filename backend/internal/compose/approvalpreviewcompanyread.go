@@ -7,12 +7,12 @@ import (
 	"context"
 	"encoding/json"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func directCompanyRead(approval crmcontracts.Approval) bool {
+func directCompanyRead(approval commonapi.Approval) bool {
 	if approval.Kind == deepReadProposalKind {
 		return true
 	}
@@ -24,7 +24,7 @@ func directCompanyRead(approval crmcontracts.Approval) bool {
 	return fields && target
 }
 
-func (r approvalPreviewReader) companyReadPreview(ctx context.Context, approval crmcontracts.Approval, out *crmcontracts.ApprovalPreview) (*crmcontracts.ApprovalPreview, error) {
+func (r approvalPreviewReader) companyReadPreview(ctx context.Context, approval commonapi.Approval, out *commonapi.ApprovalPreview) (*commonapi.ApprovalPreview, error) {
 	out.Version, out.State = 2, previewIncompleteState
 	raw, err := json.Marshal(approval.ProposedChange)
 	if err != nil {
@@ -58,9 +58,9 @@ func (r approvalPreviewReader) companyReadPreview(ctx context.Context, approval 
 	if err != nil {
 		return nil, err
 	}
-	details := []crmcontracts.ApprovalPreviewDetail{{Field: refColCompany, Value: target}, previewLinkDetail("read_source_url", proposal.SourceURL)}
+	details := []commonapi.ApprovalPreviewDetail{{Field: refColCompany, Value: target}, previewLinkDetail("read_source_url", proposal.SourceURL)}
 	for _, column := range plan.Columns {
-		out.Changes = append(out.Changes, crmcontracts.ApprovalPreviewChange{Field: column.Field, Before: readPreviewText(column.Before), After: readPreviewText(column.After)})
+		out.Changes = append(out.Changes, commonapi.ApprovalPreviewChange{Field: column.Field, Before: readPreviewText(column.Before), After: readPreviewText(column.After)})
 	}
 	details = append(details, companyReadEvidenceDetails(plan.Profiles, "read_profile_field")...)
 	details = append(details, companyReadEvidenceDetails(plan.Facts, "read_fact_field")...)
@@ -69,21 +69,21 @@ func (r approvalPreviewReader) companyReadPreview(ctx context.Context, approval 
 	return out, nil
 }
 
-func companyReadEvidenceDetails(values []contacts.CompanyReadValue, fieldKey string) []crmcontracts.ApprovalPreviewDetail {
-	details := make([]crmcontracts.ApprovalPreviewDetail, 0, len(values)*7)
+func companyReadEvidenceDetails(values []contacts.CompanyReadValue, fieldKey string) []commonapi.ApprovalPreviewDetail {
+	details := make([]commonapi.ApprovalPreviewDetail, 0, len(values)*7)
 	for _, value := range values {
 		details = append(details, previewDetail(fieldKey, value.Field), previewDetail("read_value_before", value.Before), previewDetail("read_value_after", value.After), previewDetail("read_value_proposed", value.Proposed), previewLinkDetail("read_source_url", value.SourceURL), previewDetail("read_source_quote", value.Quote), mergeBooleanDetail("read_value_retained", value.Retained))
 	}
 	return details
 }
 
-func readPreviewText(value string) crmcontracts.ApprovalPreviewValue {
+func readPreviewText(value string) commonapi.ApprovalPreviewValue {
 	if value == "" {
-		return crmcontracts.ApprovalPreviewValue{Kind: previewValueEmpty, Text: ""}
+		return commonapi.ApprovalPreviewValue{Kind: previewValueEmpty, Text: ""}
 	}
-	return crmcontracts.ApprovalPreviewValue{Kind: previewValueText, Text: value}
+	return commonapi.ApprovalPreviewValue{Kind: previewValueText, Text: value}
 }
 
-func companyReadTargetMatches(approval crmcontracts.Approval, company ids.UUID) bool {
+func companyReadTargetMatches(approval commonapi.Approval, company ids.UUID) bool {
 	return approval.TargetEntityType != nil && *approval.TargetEntityType == string(recordTypeCompany) && approval.TargetEntityId != nil && ids.UUID(*approval.TargetEntityId) == company
 }

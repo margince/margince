@@ -25,7 +25,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -214,7 +214,7 @@ func (e *forecastEnv) explainReport(ctx context.Context, t *testing.T, report, h
 	t.Helper()
 	req := httptest.NewRequest(http.MethodGet, handleURL, nil).WithContext(ctx)
 	rec := httptest.NewRecorder()
-	e.handlers.ExplainReport(rec, req, report, crmcontracts.ExplainReportParams{})
+	e.handlers.ExplainReport(rec, req, report, reportsapi.ExplainReportParams{})
 	var result derivationWire
 	decodeWire(t, rec, http.StatusOK, &result)
 	return result

@@ -19,7 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/deliveryreason"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -81,10 +81,12 @@ const confirmedPark = ` AND undelivered.inflight_at IS NULL
       AND undelivered.reason IS DISTINCT FROM 'sent_by_hand'
       AND undelivered.sent_by_hand_activity_id IS NULL`
 
+const parkedWithoutReceipt = `undelivered.status = 'parked' AND undelivered.sent_at IS NULL
+      AND coalesce(undelivered.provider_message_id, '') = ''`
+
 func deliveryIssueSQL(activity, parkCondition string) string {
 	return `SELECT CASE
-    WHEN undelivered.status = 'parked' AND undelivered.sent_at IS NULL
-      AND coalesce(undelivered.provider_message_id, '') = ''` + parkCondition + ` THEN 'unsent'
+    WHEN ` + parkedWithoutReceipt + parkCondition + ` THEN 'unsent'
     WHEN undelivered.bounce_kind = 'hard' AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements_text(
       undelivered.recipients || coalesce(undelivered.cc, '[]') || coalesce(undelivered.bcc, '[]')) reached
       WHERE lower(btrim(reached)) IS DISTINCT FROM lower(btrim(undelivered.bounce_recipient))) THEN 'bounced'
@@ -117,7 +119,7 @@ func bouncedFromContactSQL(activity, contact string) string {
 //
 // The timeline page and the single-message presentation both reach the delivery
 // through here, the latter as a page of one.
-func applyEmailStates(page []crmcontracts.Activity, states map[ids.UUID]EmailRowState) {
+func applyEmailStates(page []commonapi.Activity, states map[ids.UUID]EmailRowState) {
 	for i := range page {
 		summary := page[i].EmailSummary
 		if summary == nil {
@@ -143,9 +145,9 @@ func applyEmailStates(page []crmcontracts.Activity, states map[ids.UUID]EmailRow
 //
 // It answers the message's controller-send mark, read with its delivery.
 func withEmailStateOn(
-	ctx context.Context, tx pgx.Tx, id openapi_types.UUID, summary *crmcontracts.EmailSummary, asOf time.Time,
-) (*crmcontracts.ControllerSend, error) {
-	row := []crmcontracts.Activity{{Id: id, EmailSummary: summary}}
+	ctx context.Context, tx pgx.Tx, id openapi_types.UUID, summary *commonapi.EmailSummary, asOf time.Time,
+) (*commonapi.ControllerSend, error) {
+	row := []commonapi.Activity{{Id: id, EmailSummary: summary}}
 	states, err := EmailStatesFor(ctx, tx, emailIDsOf(row), asOf)
 	if err != nil {
 		return nil, err
@@ -165,22 +167,22 @@ func withEmailStateOn(
 // `sent`, because each is meaningless beside the others: a reason on a sent
 // message would be the last park it recovered from, and a delivered_at on a
 // parked one is the attempt that failed.
-func contractDelivery(state DeliveryState, known bool) *crmcontracts.EmailDelivery {
+func contractDelivery(state DeliveryState, known bool) *commonapi.EmailDelivery {
 	if !known {
 		return nil
 	}
-	out := crmcontracts.EmailDelivery{
-		State: crmcontracts.EmailDeliveryState(state.Status),
+	out := commonapi.EmailDelivery{
+		State: commonapi.EmailDeliveryState(state.Status),
 		Files: contractDeliveryFiles(state.Files),
 	}
 	sendAgain := state.CanSendAgain
 	out.CanSendAgain = &sendAgain
 	switch {
 	case state.BouncedAt != nil:
-		out.State = crmcontracts.EmailDeliveryStateBounced
+		out.State = commonapi.EmailDeliveryStateBounced
 		out.Reason = state.BounceReason
 		out.ReasonCode = ptrOrNil(bounceReasonCode(state))
-	case out.State == crmcontracts.EmailDeliveryStateParked:
+	case out.State == commonapi.EmailDeliveryStateParked:
 		out.Reason = state.Reason
 		out.ReasonCode = ptrOrNil(deliveryreason.Code(derefString(state.Reason)))
 		if out.ReasonCode != nil && *out.ReasonCode == deliveryreason.SentByHand {
@@ -189,7 +191,7 @@ func contractDelivery(state DeliveryState, known bool) *crmcontracts.EmailDelive
 			out.SentByHandAt = state.HandSentAt
 			out.CanRetryDelivery = &state.CanRetryDelivery
 		}
-	case out.State == crmcontracts.EmailDeliveryStateSent:
+	case out.State == commonapi.EmailDeliveryStateSent:
 		out.DeliveredAt = state.SentAt
 	}
 	return &out
@@ -213,10 +215,10 @@ func bounceReasonCode(state DeliveryState) string {
 // not say what it carried" are the same answer here, because every delivery row
 // records its attachments and an empty array is what the column holds when
 // there were none.
-func contractDeliveryFiles(files []OutboundFile) *[]crmcontracts.EmailDeliveryFile {
-	out := make([]crmcontracts.EmailDeliveryFile, 0, len(files))
+func contractDeliveryFiles(files []OutboundFile) *[]commonapi.EmailDeliveryFile {
+	out := make([]commonapi.EmailDeliveryFile, 0, len(files))
 	for _, file := range files {
-		rendered := crmcontracts.EmailDeliveryFile{Filename: file.Filename}
+		rendered := commonapi.EmailDeliveryFile{Filename: file.Filename}
 		if file.ContentType != "" {
 			rendered.ContentType = &file.ContentType
 		}
@@ -231,7 +233,7 @@ func contractDeliveryFiles(files []OutboundFile) *[]crmcontracts.EmailDeliveryFi
 // withMessageDeliveries stamps on each readable chat message the send that
 // carried it, read and rendered as a mail's is. A message captured from the
 // chat has no send of ours and gets none.
-func withMessageDeliveries(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activity) error {
+func withMessageDeliveries(ctx context.Context, tx pgx.Tx, page []commonapi.Activity) error {
 	messages := messageIDsOf(page)
 	if len(messages) == 0 {
 		return nil

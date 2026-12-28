@@ -12,7 +12,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/platform/testdb"
@@ -26,7 +27,7 @@ type questionEditions struct {
 	e       *forecastEnv
 	service *reporting.Service
 	human   context.Context
-	report  crmcontracts.ReportingReport
+	report  reportsapi.ReportingReport
 	worker  *reportScheduleSweepWorker
 	sends   int
 }
@@ -49,18 +50,18 @@ func newQuestionEditionsShowing(t *testing.T, limit *int) *questionEditions {
 	at := time.Date(2026, 9, 24, 13, 0, 0, 0, time.UTC)
 	service := newReportingService(e.Pool, func() time.Time { return at })
 	human := reportingActor(e)
-	question := crmcontracts.ReportingCardQuestion{
+	question := commonapi.ReportingCardQuestion{
 		Entity:   "open-deals-per-company",
 		GroupBy:  &[]string{"company_id"},
-		Measures: []crmcontracts.AnalyticsMeasure{{Fn: "count", As: new("deals")}},
+		Measures: []commonapi.AnalyticsMeasure{{Fn: "count", As: new("deals")}},
 		Limit:    limit,
 	}
-	layout := []crmcontracts.ReportingSection{{Cards: []crmcontracts.ReportingCard{
-		{Id: "trend", Kind: "bookings_trend", Width: crmcontracts.ReportingCardWidthFull},
-		{Id: "open-deals", Kind: "question", Question: &question, Width: crmcontracts.ReportingCardWidthFull},
+	layout := []commonapi.ReportingSection{{Cards: []commonapi.ReportingCard{
+		{Id: "trend", Kind: "bookings_trend", Width: commonapi.ReportingCardWidthFull},
+		{Id: "open-deals", Kind: "question", Question: &question, Width: commonapi.ReportingCardWidthFull},
 	}}}
-	selection := crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep1)}, Period: "this_month", TargetBasis: "month", CloseWindow: "all_open", Metrics: []crmcontracts.ReportingMetricID{"bookings_won"}, Layout: &layout}
-	report, err := service.CreateReport(human, crmcontracts.ReportingReportInput{Name: "Open deals review", Audience: "workspace", Selection: selection})
+	selection := commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep1)}, Period: "this_month", TargetBasis: "month", CloseWindow: "all_open", Metrics: []commonapi.ReportingMetricID{"bookings_won"}, Layout: &layout}
+	report, err := service.CreateReport(human, reportsapi.ReportingReportInput{Name: "Open deals review", Audience: "workspace", Selection: selection})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,7 +77,7 @@ func newQuestionEditionsShowing(t *testing.T, limit *int) *questionEditions {
 }
 
 // send publishes one edition and reads it back as its sender.
-func (q *questionEditions) send(t *testing.T) crmcontracts.ReportingEdition {
+func (q *questionEditions) send(t *testing.T) reportsapi.ReportingEdition {
 	t.Helper()
 	q.sends++
 	request, err := q.service.Freeze(q.human, ids.UUID(q.report.Id), q.report.Revision, fmt.Sprintf("question-%d", q.sends))
@@ -93,7 +94,7 @@ func (q *questionEditions) send(t *testing.T) crmcontracts.ReportingEdition {
 	return q.read(q.human, t, ids.UUID(*done.EditionId))
 }
 
-func (q *questionEditions) read(reader context.Context, t *testing.T, edition ids.UUID) crmcontracts.ReportingEdition {
+func (q *questionEditions) read(reader context.Context, t *testing.T, edition ids.UUID) reportsapi.ReportingEdition {
 	t.Helper()
 	out, err := q.service.GetEdition(reader, edition)
 	if err != nil {
@@ -109,7 +110,7 @@ func (q *questionEditions) keepForAYear(t *testing.T) {
 	}
 }
 
-func onlyQuestion(t *testing.T, edition crmcontracts.ReportingEdition) crmcontracts.ReportingEditionQuestion {
+func onlyQuestion(t *testing.T, edition reportsapi.ReportingEdition) reportsapi.ReportingEditionQuestion {
 	t.Helper()
 	if edition.Questions == nil || len(*edition.Questions) != 1 || (*edition.Questions)[0].CardId != "open-deals" {
 		t.Fatalf("the edition's question cards read %+v, want the one card", edition.Questions)
@@ -125,15 +126,15 @@ func TestASentEditionKeepsItsQuestionAnswerUnderARetentionPolicy(t *testing.T) {
 	q := newQuestionEditions(t)
 
 	unkept := onlyQuestion(t, q.send(t))
-	if unkept.Status != crmcontracts.ReportingEditionQuestionStatusNotKept || unkept.Reason == nil ||
-		*unkept.Reason != crmcontracts.ReportingEditionQuestionReasonRetentionUnconfigured || unkept.Answer != nil {
+	if unkept.Status != reportsapi.ReportingEditionQuestionStatusNotKept || unkept.Reason == nil ||
+		*unkept.Reason != reportsapi.ReportingEditionQuestionReasonRetentionUnconfigured || unkept.Answer != nil {
 		t.Fatalf("with no retention policy the card reads %+v, want not kept for that reason", unkept)
 	}
 
 	q.keepForAYear(t)
 	edition := q.send(t)
 	kept := onlyQuestion(t, edition)
-	if kept.Status != crmcontracts.ReportingEditionQuestionStatusKept || kept.Answer == nil || len(kept.Answer.Rows) != 1 {
+	if kept.Status != reportsapi.ReportingEditionQuestionStatusKept || kept.Answer == nil || len(kept.Answer.Rows) != 1 {
 		t.Fatalf("under a retention policy the card reads %+v, want the kept answer", kept)
 	}
 	if got := kept.Answer.Rows[0]["deals"]; got != float64(7) && got != int64(7) {
@@ -164,7 +165,7 @@ func TestAKeptAnswerShowsNothingToAReaderWhoMayNotAskIt(t *testing.T) {
 	reader = principal.WithActor(reader, actor)
 
 	seen := onlyQuestion(t, q.read(reader, t, ids.UUID(edition.Id)))
-	if seen.Status == crmcontracts.ReportingEditionQuestionStatusKept && seen.Answer != nil {
+	if seen.Status == reportsapi.ReportingEditionQuestionStatusKept && seen.Answer != nil {
 		for _, row := range seen.Answer.Rows {
 			if row["_withheld"] != true {
 				t.Fatalf("a rep who may not measure Rep1's deals read the kept row %v", row)
@@ -172,7 +173,7 @@ func TestAKeptAnswerShowsNothingToAReaderWhoMayNotAskIt(t *testing.T) {
 		}
 		return
 	}
-	if seen.Status != crmcontracts.ReportingEditionQuestionStatusWithheld || seen.Answer != nil {
+	if seen.Status != reportsapi.ReportingEditionQuestionStatusWithheld || seen.Answer != nil {
 		t.Fatalf("the narrower reader's card reads %+v, want it withheld", seen)
 	}
 }
@@ -204,7 +205,7 @@ func TestALegalHoldBehindAKeptAnswerHoldsItsEdition(t *testing.T) {
 		t.Fatal(err)
 	}
 	held := q.read(q.human, t, ids.UUID(edition.Id))
-	if held.Expired != nil && *held.Expired || onlyQuestion(t, held).Status != crmcontracts.ReportingEditionQuestionStatusKept {
+	if held.Expired != nil && *held.Expired || onlyQuestion(t, held).Status != reportsapi.ReportingEditionQuestionStatusKept {
 		t.Fatalf("a held record behind the answer did not hold the edition: %+v", held)
 	}
 
@@ -274,7 +275,7 @@ func TestAKeptAnswerIsWithheldOnceOneOfItsRecordsLeavesTheReadersReach(t *testin
 		t.Fatal(err)
 	}
 	seen := onlyQuestion(t, q.read(q.human, t, ids.UUID(edition.Id)))
-	if seen.Status != crmcontracts.ReportingEditionQuestionStatusWithheld || seen.Answer != nil {
+	if seen.Status != reportsapi.ReportingEditionQuestionStatusWithheld || seen.Answer != nil {
 		t.Fatalf("the card reads %+v after one of its deals left the scope, want it withheld", seen)
 	}
 }
@@ -286,7 +287,7 @@ func TestAKeptAnswerIsWithheldOnceOneOfItsRecordsChangesGroup(t *testing.T) {
 	q := newQuestionEditions(t)
 	q.keepForAYear(t)
 	edition := q.send(t)
-	if before := onlyQuestion(t, q.read(q.human, t, ids.UUID(edition.Id))); before.Status != crmcontracts.ReportingEditionQuestionStatusKept {
+	if before := onlyQuestion(t, q.read(q.human, t, ids.UUID(edition.Id))); before.Status != reportsapi.ReportingEditionQuestionStatusKept {
 		t.Fatalf("the sender's card reads %+v before anything moved, want the kept answer", before)
 	}
 	company := q.e.seedID(t, `INSERT INTO company(id,display_name,source,captured_by) VALUES($1,'Moved To GmbH','manual','human:x')`)
@@ -294,7 +295,7 @@ func TestAKeptAnswerIsWithheldOnceOneOfItsRecordsChangesGroup(t *testing.T) {
 		t.Fatal(err)
 	}
 	seen := onlyQuestion(t, q.read(q.human, t, ids.UUID(edition.Id)))
-	if seen.Status != crmcontracts.ReportingEditionQuestionStatusWithheld {
+	if seen.Status != reportsapi.ReportingEditionQuestionStatusWithheld {
 		t.Fatalf("the card reads %+v after a counted deal changed company, want it withheld", seen)
 	}
 }
@@ -332,7 +333,7 @@ func TestTheRecordBoundCountsOnlyTheRecordsBehindShownRows(t *testing.T) {
 	q.seedCompanyDeals(t, largeCompany, maxQuestionSources+1)
 	edition := q.send(t)
 	kept := onlyQuestion(t, edition)
-	if kept.Status != crmcontracts.ReportingEditionQuestionStatusKept || kept.Answer == nil || len(kept.Answer.Rows) != 1 {
+	if kept.Status != reportsapi.ReportingEditionQuestionStatusKept || kept.Answer == nil || len(kept.Answer.Rows) != 1 {
 		t.Fatalf("the card reads %+v, want the one shown row kept", kept)
 	}
 	var sources int
@@ -352,7 +353,7 @@ func TestAnAnswerShowingMoreRecordsThanAnEditionKeepsIsNotKept(t *testing.T) {
 	q.seedCompanyDeals(t, smallCompany, 6)
 	q.seedCompanyDeals(t, largeCompany, maxQuestionSources+1)
 	unkept := onlyQuestion(t, q.send(t))
-	if unkept.Reason == nil || *unkept.Reason != crmcontracts.ReportingEditionQuestionReasonTooManyRecords {
+	if unkept.Reason == nil || *unkept.Reason != reportsapi.ReportingEditionQuestionReasonTooManyRecords {
 		t.Fatalf("the card reads %+v, want not kept for too many records", unkept)
 	}
 }

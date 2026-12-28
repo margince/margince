@@ -1,10 +1,11 @@
-import { UserRound } from "lucide-react";
 import { Suspense, useCallback, useId, useRef, useState } from "react";
 import { Avatar, Button } from "../design-system/atoms";
 import { CardBoundary } from "../design-system/cardboundary";
+import { UserRound } from "../design-system/icons";
 import { useT } from "../i18n";
 import { lazy } from "../i18n/lazy";
 import { buildRelease } from "../lib/buildrelease";
+import { useClosesWithPage } from "../lib/pageleave";
 import { useMe } from "../lib/session";
 import { useShortcutHandler } from "../lib/shortcuts";
 import { identityOf } from "./accountidentity";
@@ -100,6 +101,7 @@ export function AccountMenu({
   // One dismissal for every popover in the chrome (app/popover.ts): Escape from
   // anywhere inside, any outside click, and the opening click deferred past.
   usePopoverDismiss(open, menu, dismiss);
+  useClosesWithPage({ open, close: dismiss });
 
   return (
     <div className="account">

@@ -15,7 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -140,7 +140,7 @@ func (s *Store) SubmitHandoff(ctx context.Context, in NewSDRHandoff) (ids.UUID, 
 		if err != nil {
 			return err
 		}
-		return storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.InternalEventSdrHandoffCreated{})
+		return storekit.EmitEvent(ctx, tx, auditID, id, eventsapi.InternalEventSdrHandoffCreated{})
 	})
 	return id, err
 }
@@ -234,7 +234,7 @@ func (s *Store) DecideHandoff(ctx context.Context, id ids.UUID, in HandoffDecisi
 		if err != nil {
 			return err
 		}
-		return storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.InternalEventSdrHandoffUpdated{})
+		return storekit.EmitEvent(ctx, tx, auditID, id, eventsapi.InternalEventSdrHandoffUpdated{})
 	})
 }
 
@@ -424,7 +424,7 @@ func (s *Store) ResubmitHandoff(ctx context.Context, id ids.UUID, assignTo *ids.
 		if err != nil {
 			return err
 		}
-		return storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.InternalEventSdrHandoffUpdated{})
+		return storekit.EmitEvent(ctx, tx, auditID, id, eventsapi.InternalEventSdrHandoffUpdated{})
 	})
 }
 

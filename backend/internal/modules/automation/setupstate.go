@@ -9,13 +9,13 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/workforce"
 )
 
 type configurationState struct {
-	State  crmcontracts.AutomationSetupState
+	State  commonapi.AutomationSetupState
 	Reason string
 }
 
@@ -23,25 +23,25 @@ func configurationOf(a Automation, authorizerActive bool) configurationState {
 	entry, known := CatalogEntryByKey(a.Key)
 	var params map[string]any
 	if !known || json.Unmarshal(a.Params, &params) != nil || setupIncomplete(entry, params) {
-		return configurationState{crmcontracts.AutomationSetupStateNeedsSetup, "configuration_incomplete"}
+		return configurationState{commonapi.AutomationSetupStateNeedsSetup, "configuration_incomplete"}
 	}
 	needsAuthorizer, err := starterNeedsAuthorizer(entry, a.Params)
 	if err != nil {
-		return configurationState{crmcontracts.AutomationSetupStateNeedsSetup, "configuration_incomplete"}
+		return configurationState{commonapi.AutomationSetupStateNeedsSetup, "configuration_incomplete"}
 	}
 	if needsAuthorizer && a.OwnerID == nil {
-		return configurationState{crmcontracts.AutomationSetupStateNeedsSetup, "authorizer_missing"}
+		return configurationState{commonapi.AutomationSetupStateNeedsSetup, "authorizer_missing"}
 	}
 	if a.OwnerID != nil && !authorizerActive {
-		return configurationState{crmcontracts.AutomationSetupStateNeedsAttention, "authorizer_inactive"}
+		return configurationState{commonapi.AutomationSetupStateNeedsAttention, "authorizer_inactive"}
 	}
 	if a.PausedReason != nil {
-		return configurationState{crmcontracts.AutomationSetupStateNeedsAttention, "paused_by_system"}
+		return configurationState{commonapi.AutomationSetupStateNeedsAttention, "paused_by_system"}
 	}
 	if a.Enabled {
-		return configurationState{State: crmcontracts.AutomationSetupStateOn}
+		return configurationState{State: commonapi.AutomationSetupStateOn}
 	}
-	return configurationState{State: crmcontracts.AutomationSetupStatePaused}
+	return configurationState{State: commonapi.AutomationSetupStatePaused}
 }
 
 func (s *AutomationStore) readConfigurationStates(ctx context.Context, records []Automation) error {

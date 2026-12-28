@@ -35,11 +35,11 @@ func TestIsStalled(t *testing.T) {
 		{"expired wait un-suppresses", "open", now.AddDate(0, 0, -90), at(80), at(5), true},
 	}
 	for _, c := range cases {
-		if got := IsStalled(c.status, c.created, c.lastAct, c.wait, false, now); got != c.want {
+		if got := IsStalled(c.status, c.created, c.lastAct, nil, c.wait, false, now); got != c.want {
 			t.Errorf("%s: IsStalled = %v, want %v", c.name, got, c.want)
 		}
 	}
-	if IsStalled("open", now.AddDate(0, 0, -90), at(80), nil, true, now) {
+	if IsStalled("open", now.AddDate(0, 0, -90), at(80), nil, nil, true, now) {
 		t.Error("an idle deal with a booked meeting ahead reads as stalled, want not stalled")
 	}
 }
@@ -57,22 +57,29 @@ func TestIsQuietForIsTheSameRuleAtADifferentWindow(t *testing.T) {
 	created := now.AddDate(0, 0, -90)
 
 	// Twenty days idle: quiet at the shorter window, not yet stalled.
-	if !IsQuietFor(QuietThresholdDays, "open", created, at(20), nil, false, now) {
+	if !IsQuietFor(QuietThresholdDays, "open", created, at(20), nil, nil, false, now) {
 		t.Error("a deal idle 20 days is not quiet at the 19-day window, want quiet")
 	}
-	if IsStalled("open", created, at(20), nil, false, now) {
+	if IsStalled("open", created, at(20), nil, nil, false, now) {
 		t.Error("a deal idle 20 days reads as stalled, want not stalled")
 	}
 
 	// Every suppression the stalled rule keeps, the shorter window keeps too.
-	if IsQuietFor(QuietThresholdDays, "won", created, at(300), nil, false, now) {
+	if IsQuietFor(QuietThresholdDays, "won", created, at(300), nil, nil, false, now) {
 		t.Error("a closed deal reads as quiet, want never")
 	}
-	if IsQuietFor(QuietThresholdDays, "open", created, at(80), at(-10), false, now) {
+	if IsQuietFor(QuietThresholdDays, "open", created, at(80), nil, at(-10), false, now) {
 		t.Error("an active wait failed to suppress quiet, want suppressed")
 	}
-	if IsQuietFor(QuietThresholdDays, "open", created, at(80), nil, true, now) {
+	if IsQuietFor(QuietThresholdDays, "open", created, at(80), nil, nil, true, now) {
 		t.Error("a booked meeting ahead failed to suppress quiet, want suppressed")
+	}
+	// Mail with a seat that was never filed on the deal still dates its silence.
+	if IsQuietFor(QuietThresholdDays, "open", created, at(80), at(1), nil, false, now) {
+		t.Error("an exchange with a seat yesterday left the deal quiet, want it measured from that exchange")
+	}
+	if !IsQuietFor(QuietThresholdDays, "open", created, at(80), at(40), nil, false, now) {
+		t.Error("an exchange with a seat 40 days ago kept the deal from going quiet, want quiet")
 	}
 
 	// The stalled spelling IS the quiet one at its own threshold. Asserted over
@@ -80,8 +87,8 @@ func TestIsQuietForIsTheSameRuleAtADifferentWindow(t *testing.T) {
 	// them disagree fails here rather than in whichever surface noticed first.
 	for _, idle := range []int{0, 5, 18, 19, 20, 59, 60, 61, 200} {
 		for _, ahead := range []bool{false, true} {
-			if got, want := IsQuietFor(StalledThresholdDays, "open", created, at(idle), nil, ahead, now),
-				IsStalled("open", created, at(idle), nil, ahead, now); got != want {
+			if got, want := IsQuietFor(StalledThresholdDays, "open", created, at(idle), nil, nil, ahead, now),
+				IsStalled("open", created, at(idle), nil, nil, ahead, now); got != want {
 				t.Errorf("idle %dd, meeting ahead %v: IsQuietFor(stalled window) = %v, IsStalled = %v — one rule, two answers",
 					idle, ahead, got, want)
 			}

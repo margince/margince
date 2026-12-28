@@ -31,7 +31,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -192,10 +192,10 @@ func (s *Store) expireOne(ctx context.Context, id ids.UUID) (bool, error) {
 		// follow-ups, and a consumer that could not distinguish them would
 		// treat a colleague's silence as the rep's own decision.
 		if emitErr := storekit.EmitEvent(ctx, tx, auditID, contactID,
-			crmcontracts.PublicEventIntroRequestClosed{
+			eventsapi.PublicEventIntroRequestClosed{
 				IntroRequestId: openapi_types.UUID(id),
 				ContactId:      openapi_types.UUID(contactID),
-				Reason:         crmcontracts.IntroRequestClosedExpired,
+				Reason:         eventsapi.IntroRequestClosedExpired,
 			}); emitErr != nil {
 			return emitErr
 		}

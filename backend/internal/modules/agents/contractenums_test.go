@@ -9,7 +9,7 @@ import (
 	"slices"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // A contract enum a model must spell is served with its values and the
@@ -49,8 +49,8 @@ func TestSelectionCloseWindowAndValueBasisCarryTheContractsValues(t *testing.T) 
 	}
 	selection := served.Properties["selection"].Properties
 	for field, valid := range map[string]func(string) bool{
-		"close_window": func(v string) bool { return crmcontracts.ReportingSelectionCloseWindow(v).Valid() },
-		"value_basis":  func(v string) bool { return crmcontracts.ReportingValueBasis(v).Valid() },
+		"close_window": func(v string) bool { return commonapi.ReportingSelectionCloseWindow(v).Valid() },
+		"value_basis":  func(v string) bool { return commonapi.ReportingValueBasis(v).Valid() },
 	} {
 		values := selection[field].Enum
 		if len(values) == 0 || selection[field].Description == "" {
@@ -71,7 +71,7 @@ func TestSelectionCloseWindowAndValueBasisCarryTheContractsValues(t *testing.T) 
 // string. The next contract enum in an input cannot slip through.
 func TestAContractEnumTheTableLacksFailsTheInputSchema(t *testing.T) {
 	type unlisted struct {
-		Status crmcontracts.ReportingStatus `json:"status"`
+		Status commonapi.ReportingStatus `json:"status"`
 	}
 	shape, err := describeType(reflect.TypeFor[unlisted]())
 	if err != nil {

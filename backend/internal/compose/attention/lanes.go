@@ -7,7 +7,8 @@ import (
 	"context"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -26,7 +27,7 @@ import (
 // ListWire says whether its page holds every pending row, which is then the count.
 type Approvals interface {
 	PendingInScope(ctx context.Context, in ApprovalQuery, named []ids.ApprovalID) (map[ids.ApprovalID]bool, error)
-	ListWire(ctx context.Context, in ApprovalQuery) (rows []crmcontracts.Approval, complete bool, err error)
+	ListWire(ctx context.Context, in ApprovalQuery) (rows []commonapi.Approval, complete bool, err error)
 	CountPending(ctx context.Context, in ApprovalQuery) (int, error)
 }
 
@@ -180,31 +181,42 @@ type PlannedTasks struct {
 
 // Task is one piece of agreed work.
 type Task struct {
-	BusinessReply    *crmcontracts.BusinessReplyWork
-	Inquiry          *crmcontracts.WebsiteInquiryWork
-	WebsiteInquiry   bool
-	SystemDisplay    *crmcontracts.SystemDisplay
+	BusinessReply  *briefapi.BusinessReplyWork
+	Inquiry        *briefapi.WebsiteInquiryWork
+	WebsiteInquiry bool
+	// HolderReview marks the question to a mail holder about who may read a
+	// conversation. Only its answers close it, so the row offers no Done.
+	HolderReview    bool
+	OvernightReview bool
+	FollowUpMove    *commonapi.WorklistMove
+	// HeldAnswers are the answers the reader may give to that question.
+	HeldAnswers      []commonapi.ActivityHeldConversationAnswers
+	SystemDisplay    *commonapi.SystemDisplay
 	SourceActivityID *ids.UUID
-	Recipients       []crmcontracts.WorklistPromiseRecipient
+	Recipients       []briefapi.WorklistPromiseRecipient
+	// Chased are the customers whose open promise this follow-up task chases.
+	// Our later mail to them may have done the chasing.
+	Chased []ids.UUID
 	// Commitment marks a task written for a promise read out of a message.
-	Commitment bool
+	Commitment     bool
+	PersonalSource *string
 	// MayBeDone is the question whether our later mail kept the promise, set
 	// when one asks it (momentaction.DoneKey).
-	MayBeDone *crmcontracts.WorklistMayBeDone
+	MayBeDone *commonapi.WorklistMayBeDone
 	// RequestCheck says why a reminder taken from a request will not close by
 	// itself, set when Margince cannot check whether it was answered.
-	RequestCheck           *crmcontracts.TaskRequestCheck
+	RequestCheck           *briefapi.TaskRequestCheck
 	LeadResponseEscalation bool
 	ID                     ids.UUID
 	Subject                string
 	// Why is the reason its maker gave for the task, nil when they gave none.
-	Why   *crmcontracts.WorkGrounds
+	Why   *commonapi.WorkGrounds
 	DueAt *time.Time
 	// DueHasTime is true when DueAt names an agreed time of day.
 	DueHasTime bool
-	DueIntent  *crmcontracts.IntentTime
+	DueIntent  *commonapi.IntentTime
 	// TaskType is the kind of work the task asks for, as the task reads it.
-	TaskType *crmcontracts.TaskType
+	TaskType *commonapi.TaskType
 	// The record this task was raised for, when it names one. A follow-up task
 	// says "Follow up with the new lead" and nothing else, so without the link
 	// the row is a sentence the reader cannot act on: the lane knows which lead
@@ -313,7 +325,7 @@ type NoticeCase struct {
 	OpenedAt time.Time
 	// Acquisition is the evidence the deadline was computed from, nil when none
 	// resolves, so a card never shows a bare date as authoritative.
-	Acquisition *crmcontracts.NoticeAcquisition
+	Acquisition *commonapi.NoticeAcquisition
 }
 
 // Briefing is the overnight brief's queue for the acting rep, best-ranked
@@ -469,9 +481,9 @@ type Notices interface {
 
 // UnreadNotice is one line still waiting to be seen.
 type UnreadNotice struct {
-	SystemDisplay *crmcontracts.SystemDisplay
+	SystemDisplay *commonapi.SystemDisplay
 	ApprovalID    *ids.ApprovalID
-	Origin        *crmcontracts.NoticeOrigin
+	Origin        *commonapi.NoticeOrigin
 	ID            ids.UUID
 	Kind          string
 	Subject       string

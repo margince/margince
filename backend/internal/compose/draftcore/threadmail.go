@@ -6,7 +6,7 @@ package draftcore
 import (
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // Exchange is a recent activity as a draft surface reads it.
@@ -21,7 +21,7 @@ type Exchange interface {
 // the thread a draft answers.
 func ThreadMail[A Exchange](recent []A) (A, bool) {
 	for _, act := range recent {
-		if act.ActivityKind() == string(crmcontracts.ActivityKindEmail) {
+		if act.ActivityKind() == string(commonapi.ActivityKindEmail) {
 			return act, act.ActivitySubject() != ""
 		}
 	}

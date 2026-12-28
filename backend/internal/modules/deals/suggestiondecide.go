@@ -17,7 +17,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -260,10 +261,6 @@ func openSuggestionForDecision(ctx context.Context, tx pgx.Tx, id ids.UUID) (Sug
 
 // acceptedDealInput folds the rep's corrections over the suggestion.
 func (s *Store) acceptedDealInput(ctx context.Context, tx pgx.Tx, current Suggestion, in AcceptSuggestionInput) (CreateDealInput, error) {
-	name := current.CompanyName
-	if in.Name != nil && strings.TrimSpace(*in.Name) != "" {
-		name = strings.TrimSpace(*in.Name)
-	}
 	amount, currency := current.AmountMinor, current.Currency
 	switch {
 	case in.NoAmount && (in.AmountMinor != nil || in.Currency != nil):
@@ -278,6 +275,10 @@ func (s *Store) acceptedDealInput(ctx context.Context, tx pgx.Tx, current Sugges
 		pipeline, stage = nil, in.StageID
 	}
 	pipelineID, stageID, err := BirthStageTx(ctx, tx, pipeline, stage)
+	if err != nil {
+		return CreateDealInput{}, err
+	}
+	name, err := s.acceptedDealName(ctx, tx, current.CompanyName, pipelineID, in.Name)
 	if err != nil {
 		return CreateDealInput{}, err
 	}
@@ -399,7 +400,7 @@ func recordDecision(ctx context.Context, tx pgx.Tx, id ids.UUID, state string, d
 		if len(reasons) > 0 {
 			reason = reasons[0]
 		}
-		if !crmcontracts.DismissDealSuggestionRequestReason(reason).Valid() {
+		if !dealsapi.DismissDealSuggestionRequestReason(reason).Valid() {
 			return apperrors.ErrInvalidArgument
 		}
 		after["dismiss_reason"] = reason
@@ -413,12 +414,26 @@ func recordDecision(ctx context.Context, tx pgx.Tx, id ids.UUID, state string, d
 		return fmt.Errorf("deals: auditing the decision: %w", err)
 	}
 	if state == SuggestionAccepted {
-		err = storekit.EmitPipelinePayload(ctx, tx, auditID, crmcontracts.InternalEventDealSuggestionAccepted{})
+		err = storekit.EmitPipelinePayload(ctx, tx, auditID, eventsapi.InternalEventDealSuggestionAccepted{})
 	} else {
-		err = storekit.EmitPipelinePayload(ctx, tx, auditID, crmcontracts.InternalEventDealSuggestionDismissed{})
+		err = storekit.EmitPipelinePayload(ctx, tx, auditID, eventsapi.InternalEventDealSuggestionDismissed{})
 	}
 	if err != nil {
 		return fmt.Errorf("deals: emitting the decision: %w", err)
 	}
 	return nil
+}
+
+// acceptedDealName is a typed name when there is one, else the pipeline's
+// template filled for the company, else the company name.
+func (s *Store) acceptedDealName(ctx context.Context, tx pgx.Tx, company string, pipeline ids.PipelineID, typed *string) (string, error) {
+	if typed != nil && strings.TrimSpace(*typed) != "" {
+		return strings.TrimSpace(*typed), nil
+	}
+	var pipelineName string
+	var template *string
+	if err := tx.QueryRow(ctx, `SELECT name, deal_name_template FROM pipeline WHERE id = $1`, pipeline).Scan(&pipelineName, &template); err != nil {
+		return "", fmt.Errorf("read pipeline deal name template: %w", err)
+	}
+	return renderDealName(template, company, pipelineName), nil
 }

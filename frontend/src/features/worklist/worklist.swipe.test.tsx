@@ -81,7 +81,7 @@ function rowUnderTest(dispositions: readonly WorklistDisposition[]) {
         <ToastProvider>
           <PutDownByThumb item={item}>
             <p>{TITLE}</p>
-            <RowActs item={item} title={TITLE} href={undefined} owner="" />
+            <RowActs item={item} title={TITLE} href={undefined} />
           </PutDownByThumb>
           <ToastRegion />
         </ToastProvider>
@@ -112,7 +112,7 @@ function draw(dispositions: readonly WorklistDisposition[]) {
               the row rather than on one control in it. */}
           <PutDownByThumb item={item}>
             <p>{TITLE}</p>
-            <RowActs item={item} title={TITLE} href={undefined} owner="" />
+            <RowActs item={item} title={TITLE} href={undefined} />
           </PutDownByThumb>
           <ToastRegion />
         </ToastProvider>
@@ -147,7 +147,7 @@ function drawRows(count: number) {
             return (
               <PutDownByThumb key={item.id} item={item}>
                 <p>{TITLE}</p>
-                <RowActs item={item} title={TITLE} href={undefined} owner="" />
+                <RowActs item={item} title={TITLE} href={undefined} />
               </PutDownByThumb>
             );
           })}
@@ -208,18 +208,13 @@ describe("putting a row down below the fold", () => {
     expect(screen.queryByTestId("swipe-row")).toBeNull();
   });
 
-  // The band is what pushed the row over its ceiling, so below the fold the
-  // verbs must be GONE rather than rearranged: a smaller row of the same
-  // buttons is the defect this change exists to remove.
-  it("draws no verb buttons below the fold", () => {
+  it("draws one verb and the menu below the fold", () => {
     atWidth(true);
     draw(EVERY_JUDGEMENT);
 
-    for (const disposition of EVERY_JUDGEMENT) {
-      expect(
-        screen.queryByRole("button", { name: verb(disposition) }),
-      ).toBeNull();
-    }
+    expect(
+      screen.getAllByRole("button").map((button) => button.textContent),
+    ).toEqual([verb("handled"), ""]);
   });
 
   // THE CENSUS. Every judgement the server offered has to be reachable by some
@@ -237,7 +232,8 @@ describe("putting a row down below the fold", () => {
       swipe(from, to);
       for (const disposition of EVERY_JUDGEMENT) {
         if (
-          screen.queryByRole("button", { name: verb(disposition) }) !== null
+          screen.queryAllByRole("button", { name: verb(disposition) }).length >
+          (disposition === "handled" ? 1 : 0)
         ) {
           reached.add(disposition);
         }
@@ -272,8 +268,7 @@ describe("putting a row down below the fold", () => {
   });
 
   // THE KEYBOARD PATH. A swipe is not a control a keyboard, a switch or a
-  // screen reader can operate. The row's menu is one tab stop carrying every
-  // judgement, without bringing back the 44px band the fold removed.
+  // screen reader can operate. The row's menu carries every judgement the line does not.
   it("offers every judgement to a keyboard below the fold", async () => {
     const user = userEvent.setup();
     atWidth(true);
@@ -282,8 +277,8 @@ describe("putting a row down below the fold", () => {
     // passes over a page where every other row's trigger comes first.
     drawRows(2);
 
-    // Reachable by TAB, not merely present: a control a keyboard cannot land
-    // on is the gap this closes, not a fix for it.
+    // Past the row's own verb, Done.
+    await user.tab();
     await user.tab();
     const trigger = screen.getAllByRole("button", {
       name: MENU,
@@ -296,17 +291,16 @@ describe("putting a row down below the fold", () => {
     // portalled to the body, so asserting the items merely RENDER proves
     // nothing about reaching them: a reader would Tab to the next row's
     // trigger, then through the rest of the page, and meet these last.
-    const first = screen.getByRole("button", {
-      name: verb(EVERY_JUDGEMENT[0]),
-    });
-    expect(document.activeElement).toBe(first);
     const panel = document.getElementById(
       trigger.getAttribute("aria-controls") ?? "",
     );
+    expect(panel?.contains(document.activeElement)).toBe(true);
 
     // And Tab walks the rest of them, among the menu's other lines, rather
     // than leaving for the page.
-    for (const disposition of EVERY_JUDGEMENT.slice(1)) {
+    for (const disposition of EVERY_JUDGEMENT.filter(
+      (each) => each !== "handled",
+    )) {
       const line = screen.getByRole("button", { name: verb(disposition) });
       for (let step = 0; document.activeElement !== line; step++) {
         expect(step, `tabbing never reached ${disposition}`).toBeLessThan(12);

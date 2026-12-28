@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -33,7 +33,7 @@ func TestACommitmentCardCitesTheSameConversationItLinksTo(t *testing.T) {
 	if card.SourceEvidence == nil {
 		t.Fatal("the card carries no citation, so the one renderer cannot decide whether to open it")
 	}
-	if card.SourceEvidence.EntityType != crmcontracts.CompanyBriefEvidenceEntityTypeActivity {
+	if card.SourceEvidence.EntityType != commonapi.CompanyBriefEvidenceEntityTypeActivity {
 		t.Errorf("cited a %s; the receipt is the conversation it was read from", card.SourceEvidence.EntityType)
 	}
 	if card.SourceEvidence.EntityId != *card.SourceActivityId {

@@ -372,15 +372,19 @@ func TestAnotherStandingMeetingKeepsTheTaskDoneWhenTheFirstIsCalledOff(t *testin
 
 func TestAReplyOfOursKeepsTheTaskDoneWhenTheMeetingThatClosedItIsCalledOff(t *testing.T) {
 	t.Parallel()
-	f := newMeetingAnswerFixture(t)
-	id := f.hosted("evt-and-reply", clocktest.Now(t).Add(72*time.Hour), f.lena(connector.ResponseAccepted)).CaptureThrough(t, f.e, f.sink)
-	f.deliver(t)
-	f.wantDone(t, true, "the meeting")
-	f.e.LogThreadMail(f.e.Admin(), t, f.p.Contact, "thread-after-meeting", f.p.Address, "outbound", clocktest.Now(t))
-	f.deliver(t)
-	f.update(t, id, activities.UpdateActivityInput{MeetingStatus: new("canceled")})
-	f.deliver(t)
-	f.wantDone(t, true, "the meeting called off after we wrote to the contact")
+	for thread, wantDone := range map[string]bool{"thread-listing": true, "thread-after-meeting": false} {
+		t.Run(thread, func(t *testing.T) {
+			f := newMeetingAnswerFixture(t)
+			id := f.hosted("evt-and-reply", clocktest.Now(t).Add(72*time.Hour), f.lena(connector.ResponseAccepted)).CaptureThrough(t, f.e, f.sink)
+			f.deliver(t)
+			f.wantDone(t, true, "the meeting")
+			f.e.LogThreadMail(f.e.Admin(), t, f.p.Contact, thread, f.p.Address, "outbound", clocktest.Now(t))
+			f.deliver(t)
+			f.update(t, id, activities.UpdateActivityInput{MeetingStatus: new("canceled")})
+			f.deliver(t)
+			f.wantDone(t, wantDone, "the meeting called off after we wrote to the contact")
+		})
+	}
 }
 
 func TestALeadTaskStaysOpenWhenTheLeadDeclinedTheMeeting(t *testing.T) {

@@ -10,6 +10,7 @@ const SETTLED_SERVER_REFUSALS: ReadonlySet<number> = new Set([501, 505]);
 // A gateway that gave up may still be running the model call behind it, and a
 // host calendar stays unreadable until the host repairs it.
 const SETTLED_CODES: ReadonlySet<string> = new Set([
+  "request_timed_out",
   "gateway_unavailable",
   "calendar_unavailable",
 ]);

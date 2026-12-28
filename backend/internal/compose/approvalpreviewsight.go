@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contracts"
 	"github.com/margince/margince/backend/internal/modules/finance"
@@ -29,8 +29,8 @@ import (
 // as, and whether that principal is an agent rather than the caller.
 type previewEffect func(context.Context) (context.Context, bool, error)
 
-func (r approvalPreviewReader) read(ctx context.Context, approval crmcontracts.Approval) (*crmcontracts.ApprovalPreview, error) {
-	if approval.Status != crmcontracts.ApprovalStatusPending {
+func (r approvalPreviewReader) read(ctx context.Context, approval commonapi.Approval) (*commonapi.ApprovalPreview, error) {
+	if approval.Status != commonapi.ApprovalStatusPending {
 		return nil, nil //nolint:nilnil // A plan no longer pending is read through its footprint.
 	}
 	preview, _, err := r.readAs(ctx, approval, approvals.EffectContext)
@@ -39,7 +39,7 @@ func (r approvalPreviewReader) read(ctx context.Context, approval crmcontracts.A
 
 // footprint builds approval's plan as a pending read does and keeps only what
 // it touched. A writer stores it whatever the status now reads.
-func (r approvalPreviewReader) footprint(ctx context.Context, approval crmcontracts.Approval) (*approvalplan.Footprint, error) {
+func (r approvalPreviewReader) footprint(ctx context.Context, approval commonapi.Approval) (*approvalplan.Footprint, error) {
 	_, footprint, err := r.readAs(ctx, approval, approvals.EffectContext)
 	return footprint, err
 }
@@ -48,11 +48,11 @@ func (r approvalPreviewReader) footprint(ctx context.Context, approval crmcontra
 // built as the agent, whose retry runs it. Only a viewer who can open every
 // record it touches sees it, and with that viewer's field masks. The
 // footprint is taken from the build, before any viewer's sight narrows it.
-func (r approvalPreviewReader) readAs(ctx context.Context, approval crmcontracts.Approval, effectOf previewEffect) (*crmcontracts.ApprovalPreview, *approvalplan.Footprint, error) {
+func (r approvalPreviewReader) readAs(ctx context.Context, approval commonapi.Approval, effectOf previewEffect) (*commonapi.ApprovalPreview, *approvalplan.Footprint, error) {
 	effect, asAgent, err := effectOf(ctx)
 	if previewUnavailable(err) {
 		// An agent that can no longer call cannot spend the approval.
-		return &crmcontracts.ApprovalPreview{Version: 1, State: previewUnavailableState, Changes: []crmcontracts.ApprovalPreviewChange{}, ReviewerReason: previewReviewer(ctx, approval)}, nil, nil
+		return &commonapi.ApprovalPreview{Version: 1, State: previewUnavailableState, Changes: []commonapi.ApprovalPreviewChange{}, ReviewerReason: previewReviewer(ctx, approval)}, nil, nil
 	}
 	if err != nil {
 		return nil, nil, err
@@ -91,12 +91,12 @@ func (r approvalPreviewReader) readAs(ctx context.Context, approval crmcontracts
 // planFootprint keeps what the sight and mask checks read of a built plan. A
 // plan its build state withholds from every reader keeps none, and a kind
 // with no preview names only its target.
-func planFootprint(approval crmcontracts.Approval, preview *crmcontracts.ApprovalPreview, touched *previewTouched, asAgent bool) *approvalplan.Footprint {
+func planFootprint(approval commonapi.Approval, preview *commonapi.ApprovalPreview, touched *previewTouched, asAgent bool) *approvalplan.Footprint {
 	if (approvalplan.PreviewRead{Preview: preview, BuiltAsAgent: asAgent}).PayloadWithheld() {
 		return nil
 	}
 	if preview == nil {
-		preview = &crmcontracts.ApprovalPreview{}
+		preview = &commonapi.ApprovalPreview{}
 	}
 	refs := previewReferences(approval, preview, touched)
 	objects := previewMaskObjects(approval, refs)
@@ -105,7 +105,7 @@ func planFootprint(approval crmcontracts.Approval, preview *crmcontracts.Approva
 		for i := range *preview.ImportRows {
 			row := &(*preview.ImportRows)[i]
 			objects = append(objects, row.Object)
-			fields := previewFieldNames(&crmcontracts.ApprovalPreview{Changes: row.Changes, Details: &row.Details})
+			fields := previewFieldNames(&commonapi.ApprovalPreview{Changes: row.Changes, Details: &row.Details})
 			rows = append(rows, approvalplan.ImportRowFields{Object: row.Object, Fields: fields})
 		}
 	}
@@ -117,7 +117,7 @@ func planFootprint(approval crmcontracts.Approval, preview *crmcontracts.Approva
 // record its stored plan touched and sees every field it named. Without a
 // footprint only a kind no preview covers clears, as its pending card showed
 // its plan to every decider.
-func (r approvalPreviewReader) viewerClears(ctx context.Context, approvals []crmcontracts.Approval, footprints []*approvalplan.Footprint) ([]bool, error) {
+func (r approvalPreviewReader) viewerClears(ctx context.Context, approvals []commonapi.Approval, footprints []*approvalplan.Footprint) ([]bool, error) {
 	clears := make([]bool, len(approvals))
 	seen := make([]bool, len(approvals))
 	refs := make([]map[string][]ids.UUID, len(approvals))
@@ -151,7 +151,7 @@ func (r approvalPreviewReader) viewerClears(ctx context.Context, approvals []crm
 
 // viewerSeesFields answers whether no mask of the caller's hides a field the
 // footprint names.
-func (r approvalPreviewReader) viewerSeesFields(ctx context.Context, approval crmcontracts.Approval, footprint *approvalplan.Footprint) (bool, error) {
+func (r approvalPreviewReader) viewerSeesFields(ctx context.Context, approval commonapi.Approval, footprint *approvalplan.Footprint) (bool, error) {
 	viewer, ok := principal.Actor(ctx)
 	if !ok {
 		return false, apperrors.ErrPermissionDenied
@@ -176,7 +176,7 @@ func (r approvalPreviewReader) viewerSeesFields(ctx context.Context, approval cr
 // viewerWritesTarget answers whether the viewer may still write the approval's
 // target. Only then does a mask conditioned on write authority lift, because a
 // reader who lost that authority after deciding must not see the value again.
-func (r approvalPreviewReader) viewerWritesTarget(ctx context.Context, viewer principal.Principal, approval crmcontracts.Approval) (bool, error) {
+func (r approvalPreviewReader) viewerWritesTarget(ctx context.Context, viewer principal.Principal, approval commonapi.Approval) (bool, error) {
 	target := approvalTargetType(approval)
 	if target == "" || approval.TargetEntityId == nil {
 		return false, nil
@@ -220,7 +220,7 @@ func (p recordedReads) Read(ctx context.Context, ref datasource.EntityRef) (data
 
 // withholdConflictSummaries keeps a conflict's kind and drops its sentence,
 // which an agent's build may have written from records the viewer cannot open.
-func withholdConflictSummaries(preview *crmcontracts.ApprovalPreview) {
+func withholdConflictSummaries(preview *commonapi.ApprovalPreview) {
 	if preview.Conflicts == nil {
 		return
 	}
@@ -255,7 +255,7 @@ func (r approvalPreviewReader) touch(byType map[string][]ids.UUID) {
 }
 
 // previewReferences lists the target and every record the preview refers to.
-func previewReferences(approval crmcontracts.Approval, preview *crmcontracts.ApprovalPreview, touched *previewTouched) *previewTouched {
+func previewReferences(approval commonapi.Approval, preview *commonapi.ApprovalPreview, touched *previewTouched) *previewTouched {
 	out := &previewTouched{}
 	if touched != nil {
 		for entityType, want := range touched.byType {
@@ -289,26 +289,26 @@ func previewReferences(approval crmcontracts.Approval, preview *crmcontracts.App
 	return out
 }
 
-func (t *previewTouched) addValue(value *crmcontracts.ApprovalPreviewValue) {
+func (t *previewTouched) addValue(value *commonapi.ApprovalPreviewValue) {
 	if value != nil && value.EntityType != nil && value.EntityId != nil {
 		t.add(*value.EntityType, ids.UUID(*value.EntityId))
 	}
 }
 
-func (t *previewTouched) addChanges(changes []crmcontracts.ApprovalPreviewChange) {
+func (t *previewTouched) addChanges(changes []commonapi.ApprovalPreviewChange) {
 	for i := range changes {
 		t.addValue(&changes[i].Before)
 		t.addValue(&changes[i].After)
 	}
 }
 
-func (t *previewTouched) addDetails(details []crmcontracts.ApprovalPreviewDetail) {
+func (t *previewTouched) addDetails(details []commonapi.ApprovalPreviewDetail) {
 	for i := range details {
 		t.addValue(&details[i].Value)
 	}
 }
 
-func (r approvalPreviewReader) viewerOpensPreview(ctx context.Context, approval crmcontracts.Approval, preview *crmcontracts.ApprovalPreview, touched *previewTouched) (bool, error) {
+func (r approvalPreviewReader) viewerOpensPreview(ctx context.Context, approval commonapi.Approval, preview *commonapi.ApprovalPreview, touched *previewTouched) (bool, error) {
 	open, err := r.viewerReadsEvery(ctx, previewReferences(approval, preview, touched).byType)
 	if err != nil || !open {
 		return open, err
@@ -331,7 +331,7 @@ func (r approvalPreviewReader) viewerSendsFiles(ctx context.Context, files []ids
 	return true, nil
 }
 
-func previewFiles(preview *crmcontracts.ApprovalPreview) []ids.UUID {
+func previewFiles(preview *commonapi.ApprovalPreview) []ids.UUID {
 	if preview.Files == nil {
 		return nil
 	}
@@ -445,10 +445,10 @@ func (r approvalPreviewReader) viewerOpens(ctx context.Context, entityType strin
 }
 
 // withholdPreview leaves a preview that shows nothing of the plan.
-func withholdPreview(preview *crmcontracts.ApprovalPreview) {
+func withholdPreview(preview *commonapi.ApprovalPreview) {
 	preview.State = approvals.PreviewNeedsWiderSight
-	preview.Changes = []crmcontracts.ApprovalPreviewChange{}
-	preview.Evidence = &[]crmcontracts.ApprovalEvidence{}
+	preview.Changes = []commonapi.ApprovalPreviewChange{}
+	preview.Evidence = &[]commonapi.ApprovalEvidence{}
 	preview.Details, preview.Effects, preview.Files, preview.ImportRows = nil, nil, nil, nil
 	preview.Conflicts, preview.LifecycleEvidence, preview.CurrentVersion = nil, nil, nil
 }

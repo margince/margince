@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	"github.com/margince/margince/backend/internal/compose/claims"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 )
@@ -17,9 +17,9 @@ import (
 // The citable record types, derived from the contract's enum so a rename
 // upstream fails to compile rather than silently stops grounding.
 const (
-	citeParticipant = string(crmcontracts.DealRoomBriefEvidenceEntityTypeParticipant)
-	citeDocument    = string(crmcontracts.DealRoomBriefEvidenceEntityTypeDocument)
-	citeThread      = string(crmcontracts.DealRoomBriefEvidenceEntityTypeThread)
+	citeParticipant = string(dealsapi.DealRoomBriefEvidenceEntityTypeParticipant)
+	citeDocument    = string(dealsapi.DealRoomBriefEvidenceEntityTypeDocument)
+	citeThread      = string(dealsapi.DealRoomBriefEvidenceEntityTypeThread)
 )
 
 // maxSentences bounds the brief; it sits above a tab already full of the

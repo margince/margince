@@ -7,7 +7,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	automationsapi "github.com/margince/margince/backend/internal/contracts/automations"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 	"github.com/margince/margince/backend/internal/shared/ports/workflow"
@@ -18,7 +18,7 @@ func TestARunWhoseTaskAnotherRuleMadeNamesNoCreatedTask(t *testing.T) {
 	trace := []workflow.Action{{
 		Kind: workflow.ActionCreateTask, Target: deal, Args: json.RawMessage(`{"subject":"Send the proposal"}`), Deduplicated: true,
 	}}
-	var run crmcontracts.AutomationRun
+	var run automationsapi.AutomationRun
 	describeRun(AutomationRunRecord{Status: runStatusApplied, Planned: trace, Applied: trace, TriggerEvent: ids.NewV7()}, &run)
 
 	if run.ActionKinds == nil || len(*run.ActionKinds) != 0 {

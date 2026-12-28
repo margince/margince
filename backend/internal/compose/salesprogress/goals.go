@@ -4,18 +4,18 @@
 package salesprogress
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 )
 
 // compared fills completion and delta, which only a complete goal over a
 // complete amount supports. A zero goal has a delta and no completion.
-func compared(closed crmcontracts.SalesProgressAmount, goal crmcontracts.SalesProgressGoal) (completion *float64, delta *int64) {
-	if closed.Status != crmcontracts.SalesProgressAmountStatusOk || closed.AmountMinor == nil || goal.AmountMinor == nil || (goal.Status != crmcontracts.SalesProgressGoalStatusSet && goal.Status != crmcontracts.SalesProgressGoalStatusZero) {
+func compared(closed reportsapi.SalesProgressAmount, goal reportsapi.SalesProgressGoal) (completion *float64, delta *int64) {
+	if closed.Status != reportsapi.SalesProgressAmountStatusOk || closed.AmountMinor == nil || goal.AmountMinor == nil || (goal.Status != reportsapi.SalesProgressGoalStatusSet && goal.Status != reportsapi.SalesProgressGoalStatusZero) {
 		return nil, nil
 	}
 	difference := *closed.AmountMinor - *goal.AmountMinor
 	delta = &difference
-	if goal.Status == crmcontracts.SalesProgressGoalStatusSet {
+	if goal.Status == reportsapi.SalesProgressGoalStatusSet {
 		ratio := float64(*closed.AmountMinor) / float64(*goal.AmountMinor)
 		completion = &ratio
 	}

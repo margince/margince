@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import {
   arrivalStamps,
   type CrawlNode,
@@ -31,7 +31,7 @@ export type CrawlPage = Readonly<{
  * hang off the pages that linked to them, so the picture is the site's own
  * structure appearing, and a reader can see their own site in it.
  *
- * WHY IT IS THE AGENT'S COLOUR. Indigo throughout, because every mark here is
+ * Indigo throughout, because every mark here is
  * something a machine did (see the README's provenance rule). The evidence
  * flying into the Core is the same claim in motion: what the crawl found is
  * going somewhere, and that somewhere is the thing doing the reading.
@@ -75,16 +75,10 @@ export function CrawlCanvas({
   // The frame loop reads the latest pages without being torn down and rebuilt
   // every poll: re-running the effect on each arrival would restart the
   // animation clock and pop every node in again from nothing.
-  const latest = useRef<readonly CrawlPage[]>(pages);
-  latest.current = pages;
-  // Under reduced motion `runCrawl` paints one frame and stops, so a page
-  // arriving afterwards would never be drawn — and pages arrive by poll, so
-  // the still picture a reader was left with was usually the empty one. That
-  // mode therefore re-runs the effect per arrival to repaint.
-  //
-  // The animated path must NOT take this dependency: re-running its effect
-  // restarts the clock and pops every node in again from nothing, which is
-  // exactly what `latest` being a ref exists to prevent.
+  const latest = useEffectEvent(() => pages);
+  // Under reduced motion `runCrawl` paints one frame and stops, so a page that
+  // arrives later needs a repaint. The animated path must not take this
+  // dependency, because that would restart its clock.
   const stillPaints = reduced ? pages.length : 0;
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: trigger-only dep — `stillPaints` is not read in the body; re-running the effect IS the repaint, and it holds at 0 while the loop is animating so the clock is never restarted.
@@ -94,7 +88,7 @@ export function CrawlCanvas({
     if (!el || !ctx) {
       return;
     }
-    return runCrawl(el, ctx, latest, reduced, motes, flowToId);
+    return runCrawl(el, ctx, () => latest(), reduced, motes, flowToId);
   }, [reduced, flowToId, stillPaints]);
 
   return (
@@ -135,7 +129,7 @@ export function CrawlCanvas({
 function runCrawl(
   el: HTMLCanvasElement,
   ctx: CanvasRenderingContext2D,
-  pages: { current: readonly CrawlPage[] },
+  pages: () => readonly CrawlPage[],
   reduced: boolean,
   motes: { current: HTMLCanvasElement | null },
   flowToId?: string,
@@ -148,7 +142,7 @@ function runCrawl(
   let stamps: number[] = [];
 
   const stamp = (now: number, reduced: boolean) => {
-    stamps = arrivalStamps(stamps, pages.current.length, now, reduced);
+    stamps = arrivalStamps(stamps, pages().length, now, reduced);
   };
 
   // The box in CSS pixels, or null when the canvas has no size to draw in (a
@@ -161,7 +155,7 @@ function runCrawl(
       return null;
     }
     fitBackingStore(el, ctx, box);
-    nodes = layOutCrawl(pages.current.length, box.width, box.height);
+    nodes = layOutCrawl(pages().length, box.width, box.height);
     return { width: box.width, height: box.height };
   };
 

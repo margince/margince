@@ -91,3 +91,38 @@ func TestAKelvinSignLabelInsideAWordIsMasked(t *testing.T) {
 		t.Errorf("MaskText = %q, want the value masked", got)
 	}
 }
+
+func TestBookingLinksKeepTheRouteWithoutGuestControl(t *testing.T) {
+	const input = `{"mail":"https://app.example/#/book/manage-Ab_12-C, /#/book/proposal-x_y and /#/book/public, %2F%23%2Fbook%2Fmanage-Abcd, \/#\/book\/proposal-Abcd"}`
+	const want = `{"mail":"https://app.example/#/book/manage-[masked], /#/book/proposal-[masked] and /#/book/public, %2F%23%2Fbook%2Fmanage-[masked], \/#\/book\/proposal-[masked]"}`
+	for _, lane := range []Lane{Text, JSON} {
+		got, kinds := Replace([]byte(input), lane, func(string) string { return Marker })
+		if string(got) != want || len(kinds) != 4 || MaskText(string(got)) != want {
+			t.Fatalf("lane %d: %q, kinds %v", lane, got, kinds)
+		}
+	}
+}
+
+func TestSigningLinksProtectTheDocumentAfterMasking(t *testing.T) {
+	for _, route := range []string{"https://app.hellosign.com/t/", "https://na1.docusign.net/Signing/EmailStart.aspx?", "https://gateway.example/?url=https%3A%2F%2Fapp.hellosign.com%2Ft%2F"} {
+		input := route + "test-token?view=private&user=first"
+		masked := MaskText(input)
+		if masked != route+Marker || !ContainsSigningLink(masked) || MaskText(masked) != masked {
+			t.Fatalf("unsafe link %q", masked)
+		}
+	}
+	for _, ordinary := range []string{"https://app.hellosign.com.example/t/test", "https://docusign.net/support", "a signed NDA"} {
+		if ContainsSigningLink(ordinary) || MaskText(ordinary) != ordinary {
+			t.Fatalf("ordinary text changed: %q", ordinary)
+		}
+	}
+}
+
+func TestSigningTokenEndsAtTheJSONField(t *testing.T) {
+	const input = `{"body":"https:\/\/eu.docusign.net\/Signing\/EmailStart.aspx?a=one\u0026b=two\nnext","keep":true}`
+	const want = `{"body":"https:\/\/eu.docusign.net\/Signing\/EmailStart.aspx?[masked]\nnext","keep":true}`
+	got, kinds := Replace([]byte(input), JSON, func(string) string { return Marker })
+	if string(got) != want || len(kinds) != 1 {
+		t.Fatalf("wrong boundary %s", got)
+	}
+}

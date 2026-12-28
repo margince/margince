@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	signalsapi "github.com/margince/margince/backend/internal/contracts/signals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -43,11 +43,11 @@ func OfCompanyWhere(companyPos int) string {
 }
 
 // ListSignals applies row visibility before returning evidence.
-func (s *Store) ListSignals(ctx context.Context, in ListSignalsInput) ([]crmcontracts.Signal, storekit.Page, error) {
+func (s *Store) ListSignals(ctx context.Context, in ListSignalsInput) ([]signalsapi.Signal, storekit.Page, error) {
 	if err := auth.Require(ctx, "signal", principal.ActionRead); err != nil {
 		return nil, storekit.Page{}, err
 	}
-	var records []crmcontracts.Signal
+	var records []signalsapi.Signal
 	var page storekit.Page
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		var err error
@@ -59,7 +59,7 @@ func (s *Store) ListSignals(ctx context.Context, in ListSignalsInput) ([]crmcont
 
 // ListSignalsTx shares the visible signal reader with transactional callers.
 // Nil words keep the stored summaries.
-func ListSignalsTx(ctx context.Context, tx pgx.Tx, in ListSignalsInput, words SummaryWords) ([]crmcontracts.Signal, storekit.Page, error) {
+func ListSignalsTx(ctx context.Context, tx pgx.Tx, in ListSignalsInput, words SummaryWords) ([]signalsapi.Signal, storekit.Page, error) {
 	if err := auth.Require(ctx, "signal", principal.ActionRead); err != nil {
 		return nil, storekit.Page{}, err
 	}
@@ -70,7 +70,7 @@ func ListSignalsTx(ctx context.Context, tx pgx.Tx, in ListSignalsInput, words Su
 		return nil, storekit.Page{}, err
 	}
 
-	var signals []crmcontracts.Signal
+	var signals []signalsapi.Signal
 	var page storekit.Page
 	rows, err := tx.Query(ctx,
 		`SELECT `+signalColumns("s")+` FROM signal s`+signalResolutionJoin+` WHERE `+strings.Join(where, " AND ")+
@@ -100,7 +100,7 @@ func ListSignalsTx(ctx context.Context, tx pgx.Tx, in ListSignalsInput, words Su
 		page = storekit.Page{HasMore: true, NextCursor: next}
 	}
 	if signals == nil {
-		signals = []crmcontracts.Signal{}
+		signals = []signalsapi.Signal{}
 	}
 	return signals, page, nil
 }

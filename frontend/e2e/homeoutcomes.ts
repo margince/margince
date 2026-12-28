@@ -110,6 +110,7 @@ export async function mockCallHome(
     deals?: HomeDealRow[];
     leads?: HomeDeals["leads"]["rows"];
     tasks?: readonly TaskFixture[];
+    review?: HomeDeals["review"];
   } = {},
 ): Promise<OutcomeFake> {
   await mockApi(page, { homeWalk: true });
@@ -121,6 +122,7 @@ export async function mockCallHome(
   const tasks = options.tasks ?? [];
   const body = (): HomeDeals => ({
     ...homeWalkDeals,
+    review: options.review,
     deals: open,
     other_work: tasks
       .filter((task) => !task.onDeal && !taskDone.has(task.id))

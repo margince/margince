@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -69,7 +69,7 @@ func newListFixture() *listFixture {
 }
 
 // event is a check of the live list, as the rule with params sees it.
-func (f *listFixture) event(t *testing.T, params map[string]any, check crmcontracts.PublicEventListEvaluated) workflow.Event {
+func (f *listFixture) event(t *testing.T, params map[string]any, check eventsapi.PublicEventListEvaluated) workflow.Event {
 	t.Helper()
 	if params == nil {
 		params = map[string]any{}
@@ -93,8 +93,8 @@ func (f *listFixture) rule(action ActionType, lists scriptedLists) listRule {
 	return listRule{name: listNotifyName, action: action, ex: Executors{Lists: lists}}
 }
 
-func currentCheck() crmcontracts.PublicEventListEvaluated {
-	return crmcontracts.PublicEventListEvaluated{DefinitionVersion: 2, EvaluatedAt: time.Unix(0, 0).UTC()}
+func currentCheck() eventsapi.PublicEventListEvaluated {
+	return eventsapi.PublicEventListEvaluated{DefinitionVersion: 2, EvaluatedAt: time.Unix(0, 0).UTC()}
 }
 
 func TestAnOwnerWhoMayNoLongerReadTheListPausesTheRule(t *testing.T) {
@@ -111,7 +111,7 @@ func TestAnOwnerWhoMayNoLongerReadTheListPausesTheRule(t *testing.T) {
 type expandCase struct {
 	name  string
 	lists func(scriptedLists) scriptedLists
-	check func(*crmcontracts.PublicEventListEvaluated)
+	check func(*eventsapi.PublicEventListEvaluated)
 	pause string
 	fires int
 }
@@ -123,8 +123,8 @@ func expandCases(f *listFixture) []expandCase {
 		return func(s scriptedLists) scriptedLists { s.lists = map[ids.UUID]ListRef{f.live.ID: l}; return s }
 	}
 	return []expandCase{
-		{name: "the first check after a filter change", check: func(c *crmcontracts.PublicEventListEvaluated) { c.FilterChanged = true }},
-		{name: "a check under an older filter", check: func(c *crmcontracts.PublicEventListEvaluated) { c.DefinitionVersion = 1 }},
+		{name: "the first check after a filter change", check: func(c *eventsapi.PublicEventListEvaluated) { c.FilterChanged = true }},
+		{name: "a check under an older filter", check: func(c *eventsapi.PublicEventListEvaluated) { c.DefinitionVersion = 1 }},
 		{name: "an archived list", lists: only(archived), pause: PausedListArchived},
 		{name: "a broken filter", lists: only(invalid), pause: PausedListInvalid},
 		{name: "a list nobody can find", lists: func(s scriptedLists) scriptedLists { s.lists = nil; return s }, pause: PausedListUnavailable},

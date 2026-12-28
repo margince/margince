@@ -340,7 +340,7 @@ one edit behind the contract, and could miss a task that reports nothing.
 | The router's start and settle pair | `internal/modules/ai/railstart.go`, `railemit.go` |
 | The carriers | `internal/modules/agents/runner/activity.go`, `internal/modules/activities/extractionactivity.go`, `internal/modules/activities/transcriptactivity.go`, `internal/modules/ai/voicebuildactivity.go`, `internal/modules/contacts/sitereadactivity.go`, `internal/compose/companyscan/` |
 | Who owns the work | `aiactivity/actor.go`: `ResolveActor` |
-| The event | `ai_task.state_changed` (`shared/kernel/events/catalog.go`; payload generated into `internalevents_gen.go`) |
+| The event | `ai_task.state_changed` (`shared/kernel/events/catalog.go`; payload generated into `contracts/events/internalevents_gen.go`) |
 | The wire | `AiActivity` / `AiActivityKind` / `AiActivityItem` + `GET /me/ai-activity` (`backend/api/crm.yaml`) |
 | What is shown, and what is not | `frontend/src/app/ai-activity-lines.ts` |
 | The rail part + poll | `frontend/src/app/agentrail.tsx`, `ai-activity.ts` |

@@ -13,10 +13,11 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	communicationapi "github.com/margince/margince/backend/internal/contracts/communication"
 )
 
-func approvedHeldWording(t *testing.T) (*consentEnv, string, crmcontracts.WordingCorrectionContext) {
+func approvedHeldWording(t *testing.T) (*consentEnv, string, commonapi.WordingCorrectionContext) {
 	t.Helper()
 	c := setupConsent(t)
 	c.useReviewableMarketingProfile(t)
@@ -40,14 +41,14 @@ func approvedHeldWording(t *testing.T) (*consentEnv, string, crmcontracts.Wordin
 	if _, err := c.Owner.Exec(t.Context(), `DROP FUNCTION reject_wording_staging() CASCADE`); err != nil {
 		t.Fatal(err)
 	}
-	var current crmcontracts.CommunicationReview
+	var current commonapi.CommunicationReview
 	if status := c.Call(t, "GET", "/v1/communication-reviews/"+review, nil, nil, &current); status != http.StatusOK || current.WordingCorrection == nil {
 		t.Fatalf("approved wording unavailable: status=%d review=%+v", status, current)
 	}
 	return c, review, *current.WordingCorrection
 }
 
-func spellingCorrection(current crmcontracts.WordingCorrectionContext) AnyMap {
+func spellingCorrection(current commonapi.WordingCorrectionContext) AnyMap {
 	return AnyMap{
 		"version": current.Version, "expected_wording": current.WordingDigest,
 		"subject": current.Subject, "body": "The requested information.",
@@ -59,14 +60,14 @@ func TestTheOriginalApprovalKeepsAnAttestedSpellingCorrection(t *testing.T) {
 	t.Parallel()
 	c, review, original := approvedHeldWording(t)
 	path := "/v1/communication-reviews/" + review + "/correct-wording"
-	var result crmcontracts.WordingCorrectionResult
+	var result communicationapi.WordingCorrectionResult
 	if status := c.Call(t, "POST", path, spellingCorrection(original), nil, &result); status != http.StatusOK || result.Version != original.Version+1 {
 		t.Fatalf("correction=%d result=%+v", status, result)
 	}
 	if status := c.Call(t, "POST", path, spellingCorrection(original), nil, nil); status != http.StatusConflict {
 		t.Fatalf("stale correction=%d", status)
 	}
-	var current crmcontracts.CommunicationReview
+	var current commonapi.CommunicationReview
 	if status := c.Call(t, "GET", "/v1/communication-reviews/"+review, nil, nil, &current); status != http.StatusOK || current.WordingCorrection == nil {
 		t.Fatalf("corrected review=%d", status)
 	}
@@ -158,7 +159,7 @@ func TestAnotherApproverCannotCorrectSomebodyElsesDecision(t *testing.T) {
 	const password = "Test-approver-password-23!"
 	apptest.SetPasswordByLink(t, c.AppEnv, invited.ID, password)
 	other := c.AsSecondSeat(t, "other-approver@consent.test", password)
-	var read crmcontracts.CommunicationReview
+	var read commonapi.CommunicationReview
 	if status := other.Call(t, "GET", "/v1/communication-reviews/"+review, nil, nil, &read); status != http.StatusOK || read.WordingCorrection != nil {
 		t.Fatalf("another approver's correction preview=%d %+v", status, read.WordingCorrection)
 	}
@@ -172,7 +173,7 @@ func TestAReadSeatCanReadItsReviewButCannotRetainACorrection(t *testing.T) {
 	c, review, original := approvedHeldWording(t)
 	c.SetWorkspaceSeat(t, "read")
 	t.Cleanup(func() { c.SetWorkspaceSeat(t, "full") })
-	var read crmcontracts.CommunicationReview
+	var read commonapi.CommunicationReview
 	if status := c.Call(t, "GET", "/v1/communication-reviews/"+review, nil, nil, &read); status != http.StatusOK || read.WordingCorrection != nil {
 		t.Fatalf("read-seat review=%d correction=%+v", status, read.WordingCorrection)
 	}
@@ -289,7 +290,7 @@ func TestEachCorrectionKeepsTheOriginalDecisionAndNeedsTheLatestSnapshot(t *test
 	if status := c.Call(t, "POST", path, spellingCorrection(original), nil, nil); status != http.StatusOK {
 		t.Fatalf("first correction=%d", status)
 	}
-	var current crmcontracts.CommunicationReview
+	var current commonapi.CommunicationReview
 	if status := c.Call(t, "GET", "/v1/communication-reviews/"+review, nil, nil, &current); status != http.StatusOK || current.WordingCorrection == nil {
 		t.Fatalf("reading first correction=%d", status)
 	}

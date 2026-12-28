@@ -24,7 +24,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -44,7 +45,7 @@ const (
 // RecordHealthInput is an appended judgement.
 type RecordHealthInput struct {
 	ProjectID  ids.ProjectID
-	State      crmcontracts.ProjectHealthState
+	State      projectsapi.ProjectHealthState
 	Note       *string
 	AssessedAt *time.Time
 	// SourceAuthor names who judged it when that is not the caller — a lead
@@ -58,7 +59,7 @@ type RecordHealthInput struct {
 type CorrectHealthInput struct {
 	ProjectID    ids.ProjectID
 	AssessmentID ids.UUID
-	State        crmcontracts.ProjectHealthState
+	State        projectsapi.ProjectHealthState
 	Note         *string
 	SourceAuthor *string
 }
@@ -66,8 +67,8 @@ type CorrectHealthInput struct {
 // RecordHealth appends a judgement about how a project is going.
 func (s *Store) RecordHealth(
 	ctx context.Context, in RecordHealthInput,
-) (crmcontracts.ProjectHealthAssessment, error) {
-	var out crmcontracts.ProjectHealthAssessment
+) (projectsapi.ProjectHealthAssessment, error) {
+	var out projectsapi.ProjectHealthAssessment
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		var err error
 		out, err = s.RecordHealthTx(ctx, tx, in)
@@ -79,17 +80,17 @@ func (s *Store) RecordHealth(
 // RecordHealthTx is RecordHealth inside a caller-opened transaction.
 func (s *Store) RecordHealthTx(
 	ctx context.Context, tx pgx.Tx, in RecordHealthInput,
-) (crmcontracts.ProjectHealthAssessment, error) {
+) (projectsapi.ProjectHealthAssessment, error) {
 	if err := auth.Require(ctx, projectObject, principal.ActionUpdate); err != nil {
-		return crmcontracts.ProjectHealthAssessment{}, err
+		return projectsapi.ProjectHealthAssessment{}, err
 	}
 	note, err := checkHealthJudgement(in.State, in.Note)
 	if err != nil {
-		return crmcontracts.ProjectHealthAssessment{}, err
+		return projectsapi.ProjectHealthAssessment{}, err
 	}
 	by, err := storekit.CapturedBy(ctx)
 	if err != nil {
-		return crmcontracts.ProjectHealthAssessment{}, err
+		return projectsapi.ProjectHealthAssessment{}, err
 	}
 	assessedAt := s.clock()
 	if in.AssessedAt != nil {
@@ -99,7 +100,7 @@ func (s *Store) RecordHealthTx(
 	// landed and stay current until the clock caught up, hiding every real
 	// judgement made in between.
 	if assessedAt.After(s.clock()) {
-		return crmcontracts.ProjectHealthAssessment{}, &values.ParseError{
+		return projectsapi.ProjectHealthAssessment{}, &values.ParseError{
 			Field: "assessed_at", Code: "future_assessment",
 			Message: "a judgement cannot be dated in the future",
 		}
@@ -110,7 +111,7 @@ func (s *Store) RecordHealthTx(
 	// Holding the parent first is also the order Art. 17 erasure takes, so this
 	// writer never deadlocks against it.
 	if err := auth.HoldWritableLive(ctx, tx, projectObject, in.ProjectID.UUID); err != nil {
-		return crmcontracts.ProjectHealthAssessment{}, err
+		return projectsapi.ProjectHealthAssessment{}, err
 	}
 	return insertHealthRow(ctx, tx, healthRow{
 		ProjectID: in.ProjectID, State: in.State, Note: note, AssessedAt: assessedAt,
@@ -122,19 +123,19 @@ func (s *Store) RecordHealthTx(
 // said.
 func (s *Store) CorrectHealth(
 	ctx context.Context, in CorrectHealthInput,
-) (crmcontracts.ProjectHealthAssessment, error) {
+) (projectsapi.ProjectHealthAssessment, error) {
 	if err := auth.Require(ctx, projectObject, principal.ActionUpdate); err != nil {
-		return crmcontracts.ProjectHealthAssessment{}, err
+		return projectsapi.ProjectHealthAssessment{}, err
 	}
 	note, err := checkHealthJudgement(in.State, in.Note)
 	if err != nil {
-		return crmcontracts.ProjectHealthAssessment{}, err
+		return projectsapi.ProjectHealthAssessment{}, err
 	}
 	by, err := storekit.CapturedBy(ctx)
 	if err != nil {
-		return crmcontracts.ProjectHealthAssessment{}, err
+		return projectsapi.ProjectHealthAssessment{}, err
 	}
-	var out crmcontracts.ProjectHealthAssessment
+	var out projectsapi.ProjectHealthAssessment
 	err = s.Tx(ctx, func(tx pgx.Tx) error {
 		if err := auth.HoldWritableLive(ctx, tx, projectObject, in.ProjectID.UUID); err != nil {
 			return err
@@ -204,7 +205,7 @@ func lockHealthTarget(
 // healthRow is one row of the history, as every writer appends it.
 type healthRow struct {
 	ProjectID    ids.ProjectID
-	State        crmcontracts.ProjectHealthState
+	State        projectsapi.ProjectHealthState
 	Note         *string
 	AssessedAt   time.Time
 	Source       string
@@ -218,7 +219,7 @@ type healthRow struct {
 // through it. So each of them writes its audit row and its event the same way.
 func insertHealthRow(
 	ctx context.Context, tx pgx.Tx, row healthRow,
-) (crmcontracts.ProjectHealthAssessment, error) {
+) (projectsapi.ProjectHealthAssessment, error) {
 	id := ids.NewV7()
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
@@ -231,9 +232,9 @@ func insertHealthRow(
 		arg(row.Source), arg(row.SourceAuthor), arg(row.CapturedBy), arg(row.Supersedes))
 	if _, err := tx.Exec(ctx, query, args...); err != nil {
 		if storekit.IsUniqueViolation(err) {
-			return crmcontracts.ProjectHealthAssessment{}, apperrors.ErrConflict
+			return projectsapi.ProjectHealthAssessment{}, apperrors.ErrConflict
 		}
-		return crmcontracts.ProjectHealthAssessment{}, fmt.Errorf("insert project health assessment: %w", err)
+		return projectsapi.ProjectHealthAssessment{}, fmt.Errorf("insert project health assessment: %w", err)
 	}
 	after := map[string]any{
 		"project_id": row.ProjectID.String(), healthStateColumn: string(row.State), "source": row.Source,
@@ -243,12 +244,12 @@ func insertHealthRow(
 	}
 	auditID, err := storekit.Audit(ctx, tx, "create", healthObject, id, nil, after)
 	if err != nil {
-		return crmcontracts.ProjectHealthAssessment{}, err
+		return projectsapi.ProjectHealthAssessment{}, err
 	}
-	if err := storekit.EmitEvent(ctx, tx, auditID, row.ProjectID.UUID, crmcontracts.PublicEventProjectHealthAssessed{
+	if err := storekit.EmitEvent(ctx, tx, auditID, row.ProjectID.UUID, eventsapi.PublicEventProjectHealthAssessed{
 		AssessmentId: openapi_types.UUID(id), State: string(row.State), Source: row.Source,
 	}); err != nil {
-		return crmcontracts.ProjectHealthAssessment{}, fmt.Errorf("emit project.health_assessed: %w", err)
+		return projectsapi.ProjectHealthAssessment{}, fmt.Errorf("emit project.health_assessed: %w", err)
 	}
 	return readHealthAssessment(ctx, tx, id)
 }
@@ -256,7 +257,7 @@ func insertHealthRow(
 // checkHealthJudgement holds the rules a judgement must satisfy, applied by
 // the append, the correction and the health job.
 func checkHealthJudgement(
-	state crmcontracts.ProjectHealthState, note *string,
+	state projectsapi.ProjectHealthState, note *string,
 ) (*string, error) {
 	if !state.Valid() {
 		return nil, &values.ParseError{
@@ -274,7 +275,7 @@ func checkHealthJudgement(
 	}
 	// Anything but on_track owes a reason: a risk nobody explained is an alarm
 	// nobody can act on, and whoever could say why is the one filing it.
-	if state != crmcontracts.ProjectHealthStateOnTrack && trimmed == nil {
+	if state != projectsapi.ProjectHealthStateOnTrack && trimmed == nil {
 		return nil, &values.ParseError{
 			Field: healthNoteColumn, Code: "note_required",
 			Message: "say what is wrong: a note is required unless the project is on track",

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/httperr/faulttest"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
@@ -19,7 +19,7 @@ func TestADealNameOverItsLimitIsRefusedAtTheField(t *testing.T) {
 	s := &Store{}
 
 	_, createErr := s.readyDealCreate(systemFilterCtx(), CreateDealInput{Source: "manual", Name: long})
-	_, updateErr := s.dealUpdatePatch(systemFilterCtx(), nil, crmcontracts.Deal{Name: "Before"},
+	_, updateErr := s.dealUpdatePatch(systemFilterCtx(), nil, commonapi.Deal{Name: "Before"},
 		UpdateDealInput{Name: &long})
 
 	for name, err := range map[string]error{"create": createErr, "update": updateErr} {

@@ -9,7 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -29,14 +29,14 @@ func callerCaptureRefusal(ctx context.Context) error {
 
 // seatCapture is the connect screen's one answer for the caller's role, so it
 // hides every connect button instead of offering ones that refuse.
-func seatCapture(ctx context.Context) *crmcontracts.SeatCapture {
+func seatCapture(ctx context.Context) *connectorsapi.SeatCapture {
 	refusal, refused := errors.AsType[*capture.RoleCannotCaptureError](callerCaptureRefusal(ctx))
 	if !refused {
-		return &crmcontracts.SeatCapture{Allowed: true}
+		return &connectorsapi.SeatCapture{Allowed: true}
 	}
-	reason := crmcontracts.SeatCaptureReasonRoleCannotCapture
-	missing := crmcontracts.SeatCaptureMissing(refusal.Missing)
-	return &crmcontracts.SeatCapture{Allowed: false, Reason: &reason, Missing: &missing}
+	reason := connectorsapi.SeatCaptureReasonRoleCannotCapture
+	missing := connectorsapi.SeatCaptureMissing(refusal.Missing)
+	return &connectorsapi.SeatCapture{Allowed: false, Reason: &reason, Missing: &missing}
 }
 
 // requireCapturingGrantor is liveGrantorAuthority plus capture.CaptureRefusal,
@@ -78,7 +78,7 @@ func (h connectorHandlers) storeConnection(ctx context.Context, w http.ResponseW
 	for _, v := range views {
 		if v.Provider == provider {
 			conn := toContractConnection(v)
-			httperr.WriteJSON(w, http.StatusOK, crmcontracts.ConnectConnectorResponse{Connection: &conn})
+			httperr.WriteJSON(w, http.StatusOK, connectorsapi.ConnectConnectorResponse{Connection: &conn})
 			return
 		}
 	}

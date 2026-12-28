@@ -18,18 +18,18 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/claims"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 )
 
 // bandRank orders the vocabulary (DOSS-PARAM-8) so a cap can be applied by
 // comparison rather than by enumerating the pairs it lowers. `unknown` is
 // deliberately the LOWEST: it is an abstention, so a cap can never turn a
 // judgment into one, and capping an abstention leaves it alone.
-var bandRank = map[crmcontracts.GrowthFitBand]int{
-	crmcontracts.GrowthFitBandUnknown:  0,
-	crmcontracts.GrowthFitBandWeak:     1,
-	crmcontracts.GrowthFitBandModerate: 2,
-	crmcontracts.GrowthFitBandStrong:   3,
+var bandRank = map[companiesapi.GrowthFitBand]int{
+	companiesapi.GrowthFitBandUnknown:  0,
+	companiesapi.GrowthFitBandWeak:     1,
+	companiesapi.GrowthFitBandModerate: 2,
+	companiesapi.GrowthFitBandStrong:   3,
 }
 
 // The abstention floor: the share of required inputs an assembly must hold
@@ -64,17 +64,17 @@ const freshness = 30 * 24 * time.Hour
 // would never be found. The figure would then be short by one, reported with
 // total confidence.
 type requiredInput struct {
-	code   crmcontracts.GrowthFitInput
+	code   companiesapi.GrowthFitInput
 	counts func(in Input, now time.Time) (bool, time.Time)
 }
 
-func profileInput(code crmcontracts.GrowthFitInput, field crmcontracts.CompanyProfileFieldField) requiredInput {
+func profileInput(code companiesapi.GrowthFitInput, field companiesapi.CompanyProfileFieldField) requiredInput {
 	return requiredInput{code: code, counts: func(in Input, now time.Time) (bool, time.Time) {
 		return freshProfileField(in, field, now)
 	}}
 }
 
-func factInput(code crmcontracts.GrowthFitInput, field crmcontracts.CompanyFactField) requiredInput {
+func factInput(code companiesapi.GrowthFitInput, field companiesapi.CompanyFactField) requiredInput {
 	return requiredInput{code: code, counts: func(in Input, now time.Time) (bool, time.Time) {
 		return freshFact(in, field, now)
 	}}
@@ -85,13 +85,13 @@ func factInput(code crmcontracts.GrowthFitInput, field crmcontracts.CompanyFactF
 // technology they run, and who does the buying. The prose halves are profile fields; size and
 // technology are extracted facts, because that is where this system records them.
 var requiredInputs = []requiredInput{
-	profileInput(crmcontracts.GrowthFitInputOfferSummary, crmcontracts.CompanyProfileFieldFieldOfferSummary),
-	profileInput(crmcontracts.GrowthFitInputIcp, crmcontracts.CompanyProfileFieldFieldIcp),
-	{code: crmcontracts.GrowthFitInputIndustry, counts: industryKnown},
-	profileInput(crmcontracts.GrowthFitInputBuyingCenter, crmcontracts.CompanyProfileFieldFieldBuyingCenter),
-	profileInput(crmcontracts.GrowthFitInputBuyingIntents, crmcontracts.CompanyProfileFieldFieldBuyingIntents),
-	{code: crmcontracts.GrowthFitInputEmployeeRange, counts: employeesKnown},
-	factInput(crmcontracts.GrowthFitInputTechnology, crmcontracts.CompanyFactFieldTechnology),
+	profileInput(companiesapi.GrowthFitInputOfferSummary, companiesapi.CompanyProfileFieldFieldOfferSummary),
+	profileInput(companiesapi.GrowthFitInputIcp, companiesapi.CompanyProfileFieldFieldIcp),
+	{code: companiesapi.GrowthFitInputIndustry, counts: industryKnown},
+	profileInput(companiesapi.GrowthFitInputBuyingCenter, companiesapi.CompanyProfileFieldFieldBuyingCenter),
+	profileInput(companiesapi.GrowthFitInputBuyingIntents, companiesapi.CompanyProfileFieldFieldBuyingIntents),
+	{code: companiesapi.GrowthFitInputEmployeeRange, counts: employeesKnown},
+	factInput(companiesapi.GrowthFitInputTechnology, companiesapi.CompanyFactFieldTechnology),
 }
 
 // industryKnown decides whether a company's industry is known, so the screen,
@@ -104,7 +104,7 @@ func industryKnown(in Input, now time.Time) (bool, time.Time) {
 	if strings.TrimSpace(in.Industry) != "" {
 		return true, time.Time{}
 	}
-	return freshProfileField(in, crmcontracts.CompanyProfileFieldFieldIndustry, now)
+	return freshProfileField(in, companiesapi.CompanyProfileFieldFieldIndustry, now)
 }
 
 // employeesKnown is industryKnown for size: the company's own size band counts
@@ -113,7 +113,7 @@ func employeesKnown(in Input, now time.Time) (bool, time.Time) {
 	if in.SizeBand != "" {
 		return true, time.Time{}
 	}
-	return freshFact(in, crmcontracts.CompanyFactFieldEmployeeRange, now)
+	return freshFact(in, companiesapi.CompanyFactFieldEmployeeRange, now)
 }
 
 // Offering is what this workspace knows about ITSELF, as the growth fit needs
@@ -144,7 +144,7 @@ type SelfOffering func(ctx context.Context, entityID string) (Offering, error)
 
 // Completeness counts how many required inputs this assembly actually holds,
 // and names the ones it does not (DOSS-FORM-2).
-func Completeness(in Input, now time.Time) crmcontracts.DataCompleteness {
+func Completeness(in Input, now time.Time) companiesapi.DataCompleteness {
 	counted, _ := completenessAt(in, now)
 	return counted
 }
@@ -158,14 +158,14 @@ func Completeness(in Input, now time.Time) crmcontracts.DataCompleteness {
 // fingerprint catches all of those. Ageing out is the one change that happens
 // with no write at all, so without this a company assessed while its values
 // were fresh would keep serving that band forever.
-func completenessAt(in Input, now time.Time) (crmcontracts.DataCompleteness, time.Time) {
+func completenessAt(in Input, now time.Time) (companiesapi.DataCompleteness, time.Time) {
 	present := 0
-	missing := []crmcontracts.GrowthFitInput{}
-	inputs := make([]crmcontracts.GrowthFitInputState, 0, len(requiredInputs))
+	missing := []companiesapi.GrowthFitInput{}
+	inputs := make([]companiesapi.GrowthFitInputState, 0, len(requiredInputs))
 	var earliest time.Time
 	for _, want := range requiredInputs {
 		counts, expires := want.counts(in, now)
-		inputs = append(inputs, crmcontracts.GrowthFitInputState{Input: want.code, Present: counts})
+		inputs = append(inputs, companiesapi.GrowthFitInputState{Input: want.code, Present: counts})
 		if !counts {
 			missing = append(missing, want.code)
 			continue
@@ -178,7 +178,7 @@ func completenessAt(in Input, now time.Time) (crmcontracts.DataCompleteness, tim
 			earliest = expires
 		}
 	}
-	return crmcontracts.DataCompleteness{
+	return companiesapi.DataCompleteness{
 		Present:  present,
 		Expected: len(requiredInputs),
 		Needed:   neededOf(len(requiredInputs)),
@@ -190,23 +190,23 @@ func completenessAt(in Input, now time.Time) (crmcontracts.DataCompleteness, tim
 // A profile field is unique per company, so the first match settles it. A fact
 // is not — a company can carry several `technology` rows — so any one of them
 // being present and fresh satisfies the input.
-func freshProfileField(in Input, field crmcontracts.CompanyProfileFieldField, now time.Time) (bool, time.Time) {
+func freshProfileField(in Input, field companiesapi.CompanyProfileFieldField, now time.Time) (bool, time.Time) {
 	for _, have := range in.ProfileFields {
 		if have.Field != field {
 			continue
 		}
-		human := have.Source == crmcontracts.CompanyProfileFieldSourceHuman
+		human := have.Source == companiesapi.CompanyProfileFieldSourceHuman
 		return valueCounts(have.Value, human, have.RetrievedAt, have.UpdatedAt, now)
 	}
 	return false, time.Time{}
 }
 
-func freshFact(in Input, field crmcontracts.CompanyFactField, now time.Time) (bool, time.Time) {
+func freshFact(in Input, field companiesapi.CompanyFactField, now time.Time) (bool, time.Time) {
 	for _, have := range in.Facts {
 		if have.Field != field {
 			continue
 		}
-		human := have.Source == crmcontracts.CompanyFactSourceHuman
+		human := have.Source == companiesapi.CompanyFactSourceHuman
 		if counts, expires := valueCounts(have.Value, human, have.RetrievedAt, have.UpdatedAt, now); counts {
 			return true, expires
 		}
@@ -318,19 +318,19 @@ const JudgeableBandCount = 3
 // BandIsJudgeable reports whether a band is one the MODEL may propose.
 // `unknown` is not: abstention is the counting step's verdict, so a scenario
 // that accepted it would be certifying a decision the model does not make.
-func BandIsJudgeable(band crmcontracts.GrowthFitBand) bool {
+func BandIsJudgeable(band companiesapi.GrowthFitBand) bool {
 	rank, known := bandRank[band]
-	return known && rank > bandRank[crmcontracts.GrowthFitBandUnknown]
+	return known && rank > bandRank[companiesapi.GrowthFitBandUnknown]
 }
 
 // Assessment is the growth fit before it is dressed for the wire: the band that
 // survived both gates, why it could not go higher, what to do next, and — when
 // a band was actually reached — the claims behind it.
 type Assessment struct {
-	Band         crmcontracts.GrowthFitBand
+	Band         companiesapi.GrowthFitBand
 	CappedReason string
-	NextStep     crmcontracts.GrowthFitNextStep
-	Completeness crmcontracts.DataCompleteness
+	NextStep     companiesapi.GrowthFitNextStep
+	Completeness companiesapi.DataCompleteness
 	Claims       GrowthFitClaims
 	// StaleAt is when this completeness figure stops being true on the clock
 	// alone, or the zero time when nothing it counted can age out. The cache
@@ -365,7 +365,7 @@ type nowFunc func() time.Time
 // values and grading is not a restatement. A model lane proposes a real band
 // and meets the same two gates, which is the point of them living here rather
 // than in either writer.
-func Assess(in Input, proposed crmcontracts.GrowthFitBand, selfConfirmed bool,
+func Assess(in Input, proposed companiesapi.GrowthFitBand, selfConfirmed bool,
 	why AbstentionReason, now time.Time,
 ) Assessment {
 	completeness, staleAt := completenessAt(in, now)
@@ -375,20 +375,20 @@ func Assess(in Input, proposed crmcontracts.GrowthFitBand, selfConfirmed bool,
 	// it. Treating it as one would let an unrecognized string past the cap,
 	// which compares by rank and ranks the unknown at zero.
 	if !BandIsJudgeable(proposed) {
-		proposed = crmcontracts.GrowthFitBandUnknown
+		proposed = companiesapi.GrowthFitBandUnknown
 	}
 
 	if !aboveFloor(completeness) {
 		// The floor overrides whatever the facts suggested. Nothing was
 		// "capped" — the assembly declined to judge — so the reader is given
 		// the gap to close instead of a reason a number is lower than it looks.
-		out.Band = crmcontracts.GrowthFitBandUnknown
+		out.Band = companiesapi.GrowthFitBandUnknown
 		out.NextStep = gatherNextStep(completeness)
 		return out
 	}
 
 	out.Band = proposed
-	if proposed == crmcontracts.GrowthFitBandUnknown {
+	if proposed == companiesapi.GrowthFitBandUnknown {
 		// An abstention with the facts all present did not come from the
 		// counting — nothing was missing. It still needs a reason: `unknown`
 		// means "we could not tell", and a reader given that with nothing
@@ -397,12 +397,12 @@ func Assess(in Input, proposed crmcontracts.GrowthFitBand, selfConfirmed bool,
 		out.NextStep = abstentionNextStep(why)
 		return out
 	}
-	if !selfConfirmed && bandRank[proposed] > bandRank[crmcontracts.GrowthFitBandModerate] {
-		out.Band = crmcontracts.GrowthFitBandModerate
+	if !selfConfirmed && bandRank[proposed] > bandRank[companiesapi.GrowthFitBandModerate] {
+		out.Band = companiesapi.GrowthFitBandModerate
 		out.CappedReason = unconfirmedOfferingCap.En
 	}
 	if !selfConfirmed {
-		out.NextStep = crmcontracts.GrowthFitNextStepConfirmOffering
+		out.NextStep = companiesapi.GrowthFitNextStepConfirmOffering
 	}
 	return out
 }
@@ -410,16 +410,16 @@ func Assess(in Input, proposed crmcontracts.GrowthFitBand, selfConfirmed bool,
 // abstentionNextStep names the thing that would actually unblock the answer.
 // Telling an administrator to configure a model they already configured sends
 // them to check a binding that is correct, which is worse than saying nothing.
-func abstentionNextStep(why AbstentionReason) crmcontracts.GrowthFitNextStep {
+func abstentionNextStep(why AbstentionReason) companiesapi.GrowthFitNextStep {
 	if why == AbstainedLaneFailed {
-		return crmcontracts.GrowthFitNextStepRetryLater
+		return companiesapi.GrowthFitNextStepRetryLater
 	}
-	return crmcontracts.GrowthFitNextStepConfigureModel
+	return companiesapi.GrowthFitNextStepConfigureModel
 }
 
 // aboveFloor compares against neededOf, which rounds in integers: four of
 // eight is the floor and passes, three of eight does not.
-func aboveFloor(c crmcontracts.DataCompleteness) bool {
+func aboveFloor(c companiesapi.DataCompleteness) bool {
 	if c.Expected <= 0 {
 		// An assembly that wants nothing cannot be complete enough to judge on.
 		// This is unreachable while the required set is a non-empty literal, and
@@ -438,9 +438,9 @@ func neededOf(expected int) int {
 // gatherNextStep is the named thing to go and find that DOSS-AC-12 asks for.
 // Below the floor with nothing named is a contradiction the counting cannot
 // produce, so the reader is pointed at the record instead.
-func gatherNextStep(c crmcontracts.DataCompleteness) crmcontracts.GrowthFitNextStep {
+func gatherNextStep(c companiesapi.DataCompleteness) companiesapi.GrowthFitNextStep {
 	if c.Missing == nil || len(*c.Missing) == 0 {
-		return crmcontracts.GrowthFitNextStepRecordProfile
+		return companiesapi.GrowthFitNextStepRecordProfile
 	}
-	return crmcontracts.GrowthFitNextStepGatherInputs
+	return companiesapi.GrowthFitNextStepGatherInputs
 }

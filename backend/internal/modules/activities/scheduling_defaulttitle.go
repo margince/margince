@@ -4,12 +4,12 @@
 package activities
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 )
 
 type storedSchedulingProfile struct {
-	crmcontracts.SchedulingProfile
+	activitiesapi.SchedulingProfile
 	DefaultTitle bool `json:"_default_title,omitempty"` //nolint:tagliatelle // The private envelope key cannot collide with a public contract field.
 }
 
@@ -25,7 +25,7 @@ func (p storedSchedulingProfile) shownTitle() string {
 // schedulingProfileToStore keeps a page on the default when a client omits the
 // flag and sends back any wording of it. A reader may have been shown it in
 // another locale than the one the save carries.
-func schedulingProfileToStore(profile crmcontracts.SchedulingProfile, before *storedSchedulingProfile, canonicalDefault string) storedSchedulingProfile {
+func schedulingProfileToStore(profile activitiesapi.SchedulingProfile, before *storedSchedulingProfile, canonicalDefault string) storedSchedulingProfile {
 	defaultTitle := profile.UseDefaultTitle != nil && *profile.UseDefaultTitle
 	if profile.UseDefaultTitle == nil && before != nil && before.DefaultTitle {
 		defaultTitle = profile.Title == before.Title || systemtext.SaysInAnyLanguage("booking.meeting", profile.Title)

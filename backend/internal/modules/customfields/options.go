@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	customfieldsapi "github.com/margince/margince/backend/internal/contracts/customfields"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/labeltranslation"
@@ -27,26 +27,26 @@ import (
 // removed choices off the records, runs the owner ALTER, then writes the
 // catalog UPDATE and one audit row. All of it runs as the schema pool's owner role. The
 // answer's RecordsChanged counts the records that lost a choice.
-func (s *Service) SetOptions(ctx context.Context, id ids.UUID, options []string) (crmcontracts.CustomField, error) {
+func (s *Service) SetOptions(ctx context.Context, id ids.UUID, options []string) (customfieldsapi.CustomField, error) {
 	if err := auth.Require(ctx, rbacObject, principal.ActionUpdate); err != nil {
-		return crmcontracts.CustomField{}, err
+		return customfieldsapi.CustomField{}, err
 	}
 	if len(options) == 0 {
-		return crmcontracts.CustomField{}, ErrLastOption
+		return customfieldsapi.CustomField{}, ErrLastOption
 	}
 	for _, o := range options {
 		if !validOptionText(o) {
-			return crmcontracts.CustomField{}, &ValidationError{Errors: []FieldError{{Field: fieldOptions, Code: codeInvalidCharacters}}}
+			return customfieldsapi.CustomField{}, &ValidationError{Errors: []FieldError{{Field: fieldOptions, Code: codeInvalidCharacters}}}
 		}
 	}
 	if s.schemaPool == nil {
-		return crmcontracts.CustomField{}, ErrSchemaChangesUnavailable
+		return customfieldsapi.CustomField{}, ErrSchemaChangesUnavailable
 	}
 
 	// pool-exempt: DDL runs as the schema owner, so the owner pool opens the transaction; the catalog row and its audit row commit in it.
 	tx, err := s.schemaPool.Begin(ctx)
 	if err != nil {
-		return crmcontracts.CustomField{}, fmt.Errorf("customfields: begin schema tx: %w", err)
+		return customfieldsapi.CustomField{}, fmt.Errorf("customfields: begin schema tx: %w", err)
 	}
 	// Error-path safety net only. After Commit this is pgx's ErrTxClosed
 	// no-op, and on the error path the caller must see the operation's own
@@ -56,10 +56,10 @@ func (s *Service) SetOptions(ctx context.Context, id ids.UUID, options []string)
 
 	out, err := s.setOptionsInTx(ctx, tx, id, options)
 	if err != nil {
-		return crmcontracts.CustomField{}, err
+		return customfieldsapi.CustomField{}, err
 	}
 	if err := tx.Commit(ctx); err != nil {
-		return crmcontracts.CustomField{}, fmt.Errorf("customfields: commit schema tx: %w", err)
+		return customfieldsapi.CustomField{}, fmt.Errorf("customfields: commit schema tx: %w", err)
 	}
 	return out, nil
 }
@@ -92,18 +92,18 @@ func lockPicklistField(ctx context.Context, tx pgx.Tx, id ids.UUID) (lockedField
 // setOptionsInTx is SetOptions' transaction body: row lock →
 // picklist check → advisory lock → CHECK regeneration → catalog UPDATE +
 // audit, all as the schema pool's owner role.
-func (s *Service) setOptionsInTx(ctx context.Context, tx pgx.Tx, id ids.UUID, options []string) (crmcontracts.CustomField, error) {
+func (s *Service) setOptionsInTx(ctx context.Context, tx pgx.Tx, id ids.UUID, options []string) (customfieldsapi.CustomField, error) {
 	f, err := lockPicklistField(ctx, tx, id)
 	if err != nil {
-		return crmcontracts.CustomField{}, err
+		return customfieldsapi.CustomField{}, err
 	}
 	ddl, err := buildTypedOptionsDDL(f.Object, f.ColumnName, f.Type, options)
 	if err != nil {
-		return crmcontracts.CustomField{}, err
+		return customfieldsapi.CustomField{}, err
 	}
 	oldOptions, err := unmarshalOptions(f.OptionsRaw)
 	if err != nil {
-		return crmcontracts.CustomField{}, err
+		return customfieldsapi.CustomField{}, err
 	}
 	// The stored list sent again, in its order, needs no DDL and no history.
 	if slices.Equal(oldOptions, options) {
@@ -116,31 +116,31 @@ func (s *Service) setOptionsInTx(ctx context.Context, tx pgx.Tx, id ids.UUID, op
 	// table at a time). Lock order is row-then-advisory in every flow
 	// that holds both, so the two DDL paths cannot deadlock each other.
 	if err := serializeSchemaChange(ctx, tx, f.Object); err != nil {
-		return crmcontracts.CustomField{}, err
+		return customfieldsapi.CustomField{}, err
 	}
 	if err := lockForTheAlter(ctx, tx, f.Object); err != nil {
-		return crmcontracts.CustomField{}, err
+		return customfieldsapi.CustomField{}, err
 	}
 	changed, err := s.clearRemovedChoices(ctx, tx, f, removedChoices(oldOptions, options))
 	if err != nil {
-		return crmcontracts.CustomField{}, err
+		return customfieldsapi.CustomField{}, err
 	}
 	if _, err := tx.Exec(ctx, ddl); err != nil {
 		if _, ok := storekit.CheckViolation(err); ok {
 			// ADD CONSTRAINT validates existing rows. Only an object no
 			// remover clears can still hold a removed choice here.
-			return crmcontracts.CustomField{}, fmt.Errorf(
+			return customfieldsapi.CustomField{}, fmt.Errorf(
 				"existing %s values still use a removed option; migrate them first: %w", f.Object, apperrors.ErrConflict)
 		}
 		if lockTimedOut(err) {
-			return crmcontracts.CustomField{}, ErrTableBusy
+			return customfieldsapi.CustomField{}, ErrTableBusy
 		}
-		return crmcontracts.CustomField{}, fmt.Errorf("customfields: regenerating options CHECK: %w", err)
+		return customfieldsapi.CustomField{}, fmt.Errorf("customfields: regenerating options CHECK: %w", err)
 	}
 
 	optionsArg, err := marshalOptions(options)
 	if err != nil {
-		return crmcontracts.CustomField{}, err
+		return customfieldsapi.CustomField{}, err
 	}
 	if _, err := tx.Exec(ctx,
 		`UPDATE custom_field SET options = $1,
@@ -148,19 +148,19 @@ func (s *Service) setOptionsInTx(ctx context.Context, tx pgx.Tx, id ids.UUID, op
 		                                          FROM jsonb_each(option_translations)
 		                                         WHERE key = ANY ($3::text[])), '{}'::jsonb)
 		  WHERE id = $2`, optionsArg, id, options); err != nil {
-		return crmcontracts.CustomField{}, fmt.Errorf("customfields: updating options: %w", err)
+		return customfieldsapi.CustomField{}, fmt.Errorf("customfields: updating options: %w", err)
 	}
 	forgetActiveColumns(tx, f.Object)
 	out, err := readField(ctx, tx, id)
 	if err != nil {
-		return crmcontracts.CustomField{}, err
+		return customfieldsapi.CustomField{}, err
 	}
 	out.RecordsChanged = &changed
 
 	if _, err := storekit.Audit(ctx, tx, "update", rbacObject, id,
 		map[string]any{fieldOptions: oldOptions, fieldOptionTranslations: f.OptionTranslations},
 		map[string]any{fieldOptions: options, fieldOptionTranslations: labeltranslation.OptionsFromWire(out.OptionTranslations)}); err != nil {
-		return crmcontracts.CustomField{}, fmt.Errorf("customfields: audit write: %w", err)
+		return customfieldsapi.CustomField{}, fmt.Errorf("customfields: audit write: %w", err)
 	}
 	return out, nil
 }

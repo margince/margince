@@ -8,17 +8,17 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	signalsapi "github.com/margince/margince/backend/internal/contracts/signals"
 )
 
 // The edit request reaches the store with its kind and evidence. A correction
 // is not dropped on the way.
 func TestUpdateInputCarriesKindAndEvidence(t *testing.T) {
-	kind := crmcontracts.UpdateSignalRequestKindRisk
-	evidence := []crmcontracts.SignalEvidence{{Snippet: "the buyer asked to pause"}}
+	kind := signalsapi.UpdateSignalRequestKindRisk
+	evidence := []signalsapi.SignalEvidence{{Snippet: "the buyer asked to pause"}}
 	version := int64(3)
 
-	in := updateInput(crmcontracts.UpdateSignalRequest{Kind: &kind, Evidence: &evidence}, &version)
+	in := updateInput(signalsapi.UpdateSignalRequest{Kind: &kind, Evidence: &evidence}, &version)
 
 	if in.Kind == nil || *in.Kind != "risk" {
 		t.Fatalf("kind = %v, want risk", in.Kind)

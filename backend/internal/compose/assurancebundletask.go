@@ -18,7 +18,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/assurance"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -277,7 +277,7 @@ func adoptOpenTask(
 // linksToSubject reports whether a task still names the subject it was raised
 // for. A link is a live fact about the task; the bundling row records only
 // where it was filed on the night it was minted.
-func linksToSubject(act crmcontracts.Activity, subject subjectFindings) bool {
+func linksToSubject(act commonapi.Activity, subject subjectFindings) bool {
 	if act.Links == nil {
 		return false
 	}

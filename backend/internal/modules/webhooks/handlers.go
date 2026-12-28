@@ -8,7 +8,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	webhooksapi "github.com/margince/margince/backend/internal/contracts/webhooks"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -31,7 +32,7 @@ func NewHandlers(store *Store, deliverer *Deliverer) Handlers {
 
 // ListWebhookSubscriptions lists the workspace's subscriptions (RBAC-gated,
 // existence-hiding); the signing secret is never in this view.
-func (h Handlers) ListWebhookSubscriptions(w http.ResponseWriter, r *http.Request, params crmcontracts.ListWebhookSubscriptionsParams) {
+func (h Handlers) ListWebhookSubscriptions(w http.ResponseWriter, r *http.Request, params webhooksapi.ListWebhookSubscriptionsParams) {
 	archived := storekit.LiveOnly
 	if params.IncludeArchived != nil && *params.IncludeArchived {
 		archived = storekit.IncludeArchived
@@ -41,12 +42,12 @@ func (h Handlers) ListWebhookSubscriptions(w http.ResponseWriter, r *http.Reques
 		writeErr(w, r, err)
 		return
 	}
-	data := make([]crmcontracts.WebhookSubscription, 0, len(subs))
+	data := make([]webhooksapi.WebhookSubscription, 0, len(subs))
 	for _, s := range subs {
 		data = append(data, wireSubscription(s))
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.WebhookSubscriptionListResponse{
-		Data: data, Page: crmcontracts.PageInfo{HasMore: false},
+	httperr.WriteJSON(w, http.StatusOK, webhooksapi.WebhookSubscriptionListResponse{
+		Data: data, Page: commonapi.PageInfo{HasMore: false},
 		DeliveryEnabled: h.store.DeliveryEnabled(),
 	})
 }
@@ -54,7 +55,7 @@ func (h Handlers) ListWebhookSubscriptions(w http.ResponseWriter, r *http.Reques
 // CreateWebhookSubscription registers a subscription and returns the
 // one-time signing secret; 503 when no deployment key is configured.
 func (h Handlers) CreateWebhookSubscription(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.CreateWebhookSubscriptionRequest
+	var req webhooksapi.CreateWebhookSubscriptionRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -77,7 +78,7 @@ func (h Handlers) CreateWebhookSubscription(w http.ResponseWriter, r *http.Reque
 
 // GetWebhookSubscription returns one subscription by id, or 404 when it is
 // archived, absent, or outside the caller's scope (existence-hiding).
-func (h Handlers) GetWebhookSubscription(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetWebhookSubscription(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	sub, err := h.store.GetSubscription(r.Context(), ids.UUID(id))
 	if err != nil {
 		writeErr(w, r, err)
@@ -88,12 +89,12 @@ func (h Handlers) GetWebhookSubscription(w http.ResponseWriter, r *http.Request,
 
 // UpdateWebhookSubscription pauses/resumes or re-targets a subscription,
 // guarded by the If-Match version.
-func (h Handlers) UpdateWebhookSubscription(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.UpdateWebhookSubscriptionParams) {
+func (h Handlers) UpdateWebhookSubscription(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ webhooksapi.UpdateWebhookSubscriptionParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
 	}
-	var req crmcontracts.UpdateWebhookSubscriptionRequest
+	var req webhooksapi.UpdateWebhookSubscriptionRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -133,7 +134,7 @@ func (h Handlers) UpdateWebhookSubscription(w http.ResponseWriter, r *http.Reque
 // PreviewWebhookBody renders a body template against a sample event with
 // the delivery engine; nothing is sent or stored.
 func (h Handlers) PreviewWebhookBody(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.WebhookBodyPreviewRequest
+	var req webhooksapi.WebhookBodyPreviewRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -142,13 +143,13 @@ func (h Handlers) PreviewWebhookBody(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.WebhookBodyPreview{
+	httperr.WriteJSON(w, http.StatusOK, webhooksapi.WebhookBodyPreview{
 		Body: string(body), ContentType: contentType, ByteLength: len(body),
 	})
 }
 
 // ArchiveWebhookSubscription archives a subscription, stopping all delivery.
-func (h Handlers) ArchiveWebhookSubscription(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) ArchiveWebhookSubscription(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	sub, err := h.store.ArchiveSubscription(r.Context(), ids.UUID(id))
 	if err != nil {
 		writeErr(w, r, err)
@@ -159,7 +160,7 @@ func (h Handlers) ArchiveWebhookSubscription(w http.ResponseWriter, r *http.Requ
 
 // RotateWebhookSecret mints a new signing secret and returns it once; 503
 // when no deployment key is configured.
-func (h Handlers) RotateWebhookSecret(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) RotateWebhookSecret(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	sub, secret, err := h.store.RotateSecret(r.Context(), ids.UUID(id))
 	if err != nil {
 		writeErr(w, r, err)
@@ -170,7 +171,7 @@ func (h Handlers) RotateWebhookSecret(w http.ResponseWriter, r *http.Request, id
 
 // ListWebhookDeliveries returns a subscription's delivery attempts
 // newest-first — the dead-letter inspection surface — a page at a time.
-func (h Handlers) ListWebhookDeliveries(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, params crmcontracts.ListWebhookDeliveriesParams) {
+func (h Handlers) ListWebhookDeliveries(w http.ResponseWriter, r *http.Request, id commonapi.Id, params webhooksapi.ListWebhookDeliveriesParams) {
 	limit := 0
 	if params.Limit != nil {
 		limit = *params.Limit
@@ -184,20 +185,20 @@ func (h Handlers) ListWebhookDeliveries(w http.ResponseWriter, r *http.Request, 
 		writeErr(w, r, err)
 		return
 	}
-	data := make([]crmcontracts.WebhookDelivery, 0, len(deliveries))
+	data := make([]webhooksapi.WebhookDelivery, 0, len(deliveries))
 	for _, d := range deliveries {
 		data = append(data, wireDelivery(d))
 	}
-	info := crmcontracts.PageInfo{HasMore: page.HasMore}
+	info := commonapi.PageInfo{HasMore: page.HasMore}
 	if page.NextCursor != "" {
 		info.NextCursor = &page.NextCursor
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.WebhookDeliveryListResponse{Data: data, Page: info})
+	httperr.WriteJSON(w, http.StatusOK, webhooksapi.WebhookDeliveryListResponse{Data: data, Page: info})
 }
 
 // ReplayWebhookDelivery re-attempts a parked delivery on demand; 503 when
 // no deployment key is configured to sign it.
-func (h Handlers) ReplayWebhookDelivery(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, deliveryID openapi_types.UUID) {
+func (h Handlers) ReplayWebhookDelivery(w http.ResponseWriter, r *http.Request, id commonapi.Id, deliveryID openapi_types.UUID) {
 	// Replay itself refuses (ErrNotConfigured → 503) when no signing key is
 	// configured, before touching state — the handler need not pre-check.
 	delivery, err := h.deliverer.Replay(r.Context(), ids.UUID(id), ids.UUID(deliveryID))

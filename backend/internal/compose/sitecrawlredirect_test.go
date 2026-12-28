@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 )
 
 func TestCrawlFollowsTheSeedRedirectOntoAnotherDomain(t *testing.T) {
@@ -125,7 +125,7 @@ func TestCrawlDiscardsALaterPageThatRedirectsOffSite(t *testing.T) {
 			t.Fatalf("an off-site-redirecting page was committed as %q", page.URL)
 		}
 	}
-	want := crawlSkip{URL: partner, Reason: crmcontracts.SiteReadSkipReasonSiteReadSkipReasonOffDomain}
+	want := crawlSkip{URL: partner, Reason: companiesapi.SiteReadSkipReasonSiteReadSkipReasonOffDomain}
 	var recorded bool
 	for _, skip := range crawl.Skipped {
 		if skip == want {
@@ -210,14 +210,14 @@ func TestCrawlClassifiesARedirectedPageByItsDestination(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	kinds := map[string]crmcontracts.SiteReadPageKind{}
+	kinds := map[string]companiesapi.SiteReadPageKind{}
 	for _, page := range crawl.Pages {
 		kinds[page.URL] = page.Kind
 	}
-	if kinds[seedURL+"/jobs"] != crmcontracts.SiteReadPageKindOther {
+	if kinds[seedURL+"/jobs"] != companiesapi.SiteReadPageKindOther {
 		t.Fatalf("the careers destination was committed as %q, want other: %v", kinds[seedURL+"/jobs"], kinds)
 	}
-	if kinds[seedURL+"/imprint"] != crmcontracts.SiteReadPageKindImpressum {
+	if kinds[seedURL+"/imprint"] != companiesapi.SiteReadPageKindImpressum {
 		t.Fatalf("the impressum kind was closed by a redirected probe; pages = %v", kinds)
 	}
 }

@@ -15,7 +15,7 @@ package attention
 import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
@@ -38,21 +38,21 @@ import (
 // leaving the reader to go and find it by hand is a warning they cannot act on.
 // The `deal` facts ride along so the card states value, stage and ownership
 // without a second read per row.
-func riskItem(deal RiskyDeal) crmcontracts.AttentionItem {
+func riskItem(deal RiskyDeal) briefapi.AttentionItem {
 	name := deal.Name
 	ground := "quiet"
 	if deal.CloseOverdue {
 		ground = "close_overdue"
 	}
-	item := crmcontracts.AttentionItem{
+	item := briefapi.AttentionItem{
 		Id:      deal.DealID.String(),
-		Source:  crmcontracts.AttentionItemSource("deal_at_risk"),
+		Source:  briefapi.AttentionItemSource("deal_at_risk"),
 		Kind:    &ground,
 		Title:   &name,
 		Subject: subjectOf("deal", deal.DealID),
 		Overdue: &deal.CloseOverdue,
 		Deal:    dealFacts(deal),
-		Actions: []crmcontracts.AttentionItemActions{actionOpen},
+		Actions: []briefapi.AttentionItemActions{actionOpen},
 	}
 	// The idle count travels TYPED, so the card can say the window the server
 	// actually applied instead of implying one — and so `detail` stays the
@@ -96,14 +96,14 @@ func riskItem(deal RiskyDeal) crmcontracts.AttentionItem {
 // and the card had no way through to the one page where reaching that contact is
 // possible. The subject is the CONTACT, so the destination is their record and
 // the composer lives on it.
-func lapsedItem(quiet QuietRelationship) crmcontracts.AttentionItem {
+func lapsedItem(quiet QuietRelationship) briefapi.AttentionItem {
 	name := quiet.Name
 	days := quiet.QuietDays
 	lastAt := quiet.LastAt
 	funded := quiet.HasOpenDeal
-	return crmcontracts.AttentionItem{
+	return briefapi.AttentionItem{
 		Id:     quiet.ContactID.String(),
-		Source: crmcontracts.AttentionItemSource("relationship_decay"),
+		Source: briefapi.AttentionItemSource("relationship_decay"),
 		Title:  &name,
 		// Typed, for the reason riskItem's is: `detail` is a sentence on every
 		// other source, and the client writes "quiet N days" in the reader's
@@ -113,7 +113,7 @@ func lapsedItem(quiet QuietRelationship) crmcontracts.AttentionItem {
 		// reason: the client writes the phrase, and the queue READS the band —
 		// a weak, unfunded silence is routine work and a strong or funded one
 		// is not.
-		Relationship: &crmcontracts.AttentionRelationshipFacts{
+		Relationship: &briefapi.AttentionRelationshipFacts{
 			Strength:    relationshipBand(quiet.Strength.Bucket),
 			HasOpenDeal: &funded,
 			OwnerId:     optionalUUID(quiet.OwnerID),
@@ -124,7 +124,7 @@ func lapsedItem(quiet QuietRelationship) crmcontracts.AttentionItem {
 		// has needed since it shipped: nobody is waiting on a quiet contact, so
 		// a rep who had decided not to chase this one met the same row every
 		// morning with no way to say so.
-		Actions: []crmcontracts.AttentionItemActions{actionOpen, actionDismiss},
+		Actions: []briefapi.AttentionItemActions{actionOpen, actionDismiss},
 	}
 }
 
@@ -137,17 +137,17 @@ func lapsedItem(quiet QuietRelationship) crmcontracts.AttentionItem {
 // and the reader would get a band their client cannot translate. An unmapped
 // bucket is ABSENT, which the client already draws the way it draws a lane that
 // scored none.
-func relationshipBand(bucket string) *crmcontracts.AttentionRelationshipFactsStrength {
-	var band crmcontracts.AttentionRelationshipFactsStrength
+func relationshipBand(bucket string) *briefapi.AttentionRelationshipFactsStrength {
+	var band briefapi.AttentionRelationshipFactsStrength
 	switch bucket {
 	case relstrength.BucketNone:
-		band = crmcontracts.AttentionRelationshipFactsStrengthNone
+		band = briefapi.AttentionRelationshipFactsStrengthNone
 	case relstrength.BucketWeak:
-		band = crmcontracts.AttentionRelationshipFactsStrengthWeak
+		band = briefapi.AttentionRelationshipFactsStrengthWeak
 	case relstrength.BucketModerate:
-		band = crmcontracts.AttentionRelationshipFactsStrengthModerate
+		band = briefapi.AttentionRelationshipFactsStrengthModerate
 	case relstrength.BucketStrong:
-		band = crmcontracts.AttentionRelationshipFactsStrengthStrong
+		band = briefapi.AttentionRelationshipFactsStrengthStrong
 	default:
 		return nil
 	}
@@ -156,13 +156,13 @@ func relationshipBand(bucket string) *crmcontracts.AttentionRelationshipFactsStr
 
 // dealFacts carries the at-risk deal's card facts onto the wire, or nothing:
 // a facts object with every field empty says less than its absence.
-func dealFacts(deal RiskyDeal) *crmcontracts.AttentionDealFacts {
+func dealFacts(deal RiskyDeal) *briefapi.AttentionDealFacts {
 	if deal.StageID == nil && deal.OwnerID == nil && deal.AmountMinor == nil &&
 		deal.Currency == nil && deal.NoChampion == nil && deal.CloseDateProvisional == nil && deal.WinProbability == nil &&
 		!deal.NoNextStep && !deal.ChampionUnknown {
 		return nil
 	}
-	facts := &crmcontracts.AttentionDealFacts{
+	facts := &briefapi.AttentionDealFacts{
 		AmountMinor:          deal.AmountMinor,
 		CloseDateProvisional: deal.CloseDateProvisional,
 		WinProbability:       deal.WinProbability,

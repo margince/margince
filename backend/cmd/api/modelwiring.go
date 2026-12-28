@@ -214,6 +214,8 @@ func coldStartOptions(modelPath *compose.ModelPath) []compose.Option {
 		compose.WithScrape(fetch, modelPath.ColdStart),
 		compose.WithBrief(modelPath.BriefRanking),
 		compose.WithHomeRepairClassifier(modelPath.OwedVerdict),
+		compose.WithHomeRepairReplyClassifier(modelPath.CaptureClassify),
+		compose.WithHomeRepairDealClassifier(modelPath.DealVerdict),
 		compose.WithCompanyBrief(modelPath.Summarize, routingVersion),
 		compose.WithCompanyDossier(modelPath.Summarize, routingVersion),
 		compose.WithGrowthFit(modelPath.GrowthFit, routingVersion),

@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -18,24 +18,24 @@ import (
 
 // BackfillEmploymentImport uses a keyset cursor, so an administrator can pause
 // between bounded batches. Preview calls only reads and never provider APIs.
-func (s *Store) BackfillEmploymentImport(ctx context.Context, after *ids.UUID, limit int, apply bool) (crmcontracts.EmploymentBackfillReport, error) {
+func (s *Store) BackfillEmploymentImport(ctx context.Context, after *ids.UUID, limit int, apply bool) (contactsapi.EmploymentBackfillReport, error) {
 	if err := auth.RequireAdmin(ctx); err != nil {
-		return crmcontracts.EmploymentBackfillReport{}, err
+		return contactsapi.EmploymentBackfillReport{}, err
 	}
 	contacts, more, err := s.employmentImportContacts(ctx, after, limit, false)
 	if err != nil {
-		return crmcontracts.EmploymentBackfillReport{}, err
+		return contactsapi.EmploymentBackfillReport{}, err
 	}
-	out := crmcontracts.EmploymentBackfillReport{Applied: apply, HasMore: more, Reports: []crmcontracts.EmploymentImportReport{}}
+	out := contactsapi.EmploymentBackfillReport{Applied: apply, HasMore: more, Reports: []contactsapi.EmploymentImportReport{}}
 	for _, contact := range contacts {
-		var report crmcontracts.EmploymentImportReport
+		var report contactsapi.EmploymentImportReport
 		if apply {
-			report, err = s.ApplyEmploymentImport(ctx, contact, crmcontracts.EmploymentImportRequest{})
+			report, err = s.ApplyEmploymentImport(ctx, contact, contactsapi.EmploymentImportRequest{})
 		} else {
 			report, err = s.PreviewEmploymentImport(ctx, contact)
 		}
 		if err != nil {
-			return crmcontracts.EmploymentBackfillReport{}, err
+			return contactsapi.EmploymentBackfillReport{}, err
 		}
 		out.Reports = append(out.Reports, report)
 		next := openapi_types.UUID(contact.UUID)
@@ -58,7 +58,7 @@ func (s *Store) SweepEmploymentImports(ctx context.Context) error {
 			return err
 		}
 		for _, contact := range contacts {
-			_, err := s.ApplyEmploymentImport(ctx, contact, crmcontracts.EmploymentImportRequest{})
+			_, err := s.ApplyEmploymentImport(ctx, contact, contactsapi.EmploymentImportRequest{})
 			if err != nil {
 				terminal, retryErr := s.deferEmploymentImport(ctx, contact, err)
 				if retryErr != nil {

@@ -6,8 +6,12 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en as englishCopy } from "../../i18n/en";
 import { useMe } from "../../lib/session";
-import { openFilterValues, showLayout } from "../../testing/listquery.testkit";
-import { openView, openViewStep } from "../../testing/listview.testkit";
+import {
+  openFiltersStep,
+  openFilterValues,
+  showLayout,
+} from "../../testing/listquery.testkit";
+import { openView } from "../../testing/listview.testkit";
 import { meFixture } from "../../testing/mefixture";
 import { DealsScreen } from "./deals";
 import {
@@ -265,7 +269,7 @@ describe("the partner filter", () => {
     await showLayout(user, "Table");
 
     // A picker with nothing in it asks a question that has no answers.
-    const menu = await openViewStep(user, "Filters");
+    const menu = await openFiltersStep(user);
     expect(within(menu).queryByRole("button", { name: "Partner" })).toBeNull();
   });
 });
@@ -325,7 +329,7 @@ describe("DealsScreen range dials the reader cannot use", () => {
   }
 
   function openFilterMenu(user: UserEvent) {
-    return openViewStep(user, "Filters");
+    return openFiltersStep(user);
   }
 
   const ADDRESS = "#/deals?value=..5000000&country=DE";

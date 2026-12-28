@@ -217,12 +217,8 @@ export const BASELINE = new Map<string, string>([
     "a trigger whose face and chevron stand apart (space-between), which align would undo",
   ],
   [
-    "src/features/records/share.css .share-subject-row text-align",
+    "src/components/share.css .share-subject-row text-align",
     "a picker row whose name and level stand apart (space-between), which align would undo",
-  ],
-  [
-    "src/design-system/atoms.css .recordpicker-option text-align",
-    "a column whose label is centred on the block axis, which align's justify-content would move",
   ],
   [
     "src/design-system/stageladder.css .stage-ladder-bar-step text-align",

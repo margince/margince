@@ -13,7 +13,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 )
 
 const zaloDomainPath = "/v1/channel-connections/zalo-oa/domain-verification"
@@ -46,7 +46,7 @@ func TestTheFileAnAdminSavesIsWhatZaloFetches(t *testing.T) {
 		t.Fatalf("with nothing saved the file answered %d, want 404", status)
 	}
 
-	var saved crmcontracts.ZaloDomainVerification
+	var saved connectorsapi.ZaloDomainVerification
 	pasted := `<meta property="zalo-platform-site-verification" content="` + code + `" />`
 	if status := e.Call(t, http.MethodPut, zaloDomainPath, map[string]any{"value": pasted}, nil, &saved); status != http.StatusOK {
 		t.Fatalf("saving Zalo's tag answered %d", status)
@@ -54,7 +54,7 @@ func TestTheFileAnAdminSavesIsWhatZaloFetches(t *testing.T) {
 	if saved.FileName == nil || *saved.FileName != "zalo_verifier"+code+".html" {
 		t.Fatalf("saved %+v, want the file Zalo names", saved)
 	}
-	var read crmcontracts.ZaloDomainVerification
+	var read connectorsapi.ZaloDomainVerification
 	if status := e.Call(t, http.MethodGet, zaloDomainPath, nil, nil, &read); status != http.StatusOK || read.FileName == nil || *read.FileName != *saved.FileName {
 		t.Fatalf("reading it back answered %d %+v", status, read)
 	}
@@ -74,7 +74,7 @@ func TestTheFileAnAdminSavesIsWhatZaloFetches(t *testing.T) {
 		t.Errorf("a body without value stopped the file: it answered %d", status)
 	}
 
-	var cleared crmcontracts.ZaloDomainVerification
+	var cleared connectorsapi.ZaloDomainVerification
 	if status := e.Call(t, http.MethodPut, zaloDomainPath, map[string]any{"value": ""}, nil, &cleared); status != http.StatusOK || cleared.FileName != nil {
 		t.Fatalf("clearing answered %d %+v", status, cleared)
 	}
@@ -93,7 +93,7 @@ func TestABootSetCodeIsServedAndLockedOnTheScreen(t *testing.T) {
 	if status != http.StatusOK || !strings.Contains(body, `content="`+code+`"`) {
 		t.Fatalf("the boot-set file answered %d %q", status, body)
 	}
-	var read crmcontracts.ZaloDomainVerification
+	var read connectorsapi.ZaloDomainVerification
 	if status := e.Call(t, http.MethodGet, zaloDomainPath, nil, nil, &read); status != http.StatusOK || read.Locks == nil || len(*read.Locks) != 1 {
 		t.Fatalf("reading it answered %d %+v, want the boot source's lock", status, read)
 	}

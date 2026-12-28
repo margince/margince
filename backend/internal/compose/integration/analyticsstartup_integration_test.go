@@ -16,15 +16,17 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
+	pipelinesapi "github.com/margince/margince/backend/internal/contracts/pipelines"
 )
 
 func TestAnalyticsStartupMatchesTheAuthorizedIndividualReads(t *testing.T) {
 	t.Parallel()
 	e := apptest.SetupApp(t)
 	e.BootstrapWorkspace(t)
-	var plain, prepared crmcontracts.MeResponse
-	for path, out := range map[string]*crmcontracts.MeResponse{"/v1/me": &plain, "/v1/me?prepare=analytics": &prepared} {
+	var plain, prepared identityapi.MeResponse
+	for path, out := range map[string]*identityapi.MeResponse{"/v1/me": &plain, "/v1/me?prepare=analytics": &prepared} {
 		if status := e.Call(t, http.MethodGet, path, nil, nil, out); status != http.StatusOK {
 			t.Fatalf("%s = %d", path, status)
 		}
@@ -36,12 +38,12 @@ func TestAnalyticsStartupMatchesTheAuthorizedIndividualReads(t *testing.T) {
 	if startup == nil {
 		t.Fatal("requested Analytics startup data is absent")
 	}
-	var context crmcontracts.AnalyticsContext
-	var catalog crmcontracts.ReportingCatalog
-	var framework crmcontracts.ReportingFramework
-	var settings crmcontracts.InstallationSettings
-	var company crmcontracts.CompanyContextCapabilities
-	var pipelines crmcontracts.PipelineListResponse
+	var context commonapi.AnalyticsContext
+	var catalog commonapi.ReportingCatalog
+	var framework commonapi.ReportingFramework
+	var settings identityapi.InstallationSettings
+	var company commonapi.CompanyContextCapabilities
+	var pipelines pipelinesapi.PipelineListResponse
 	mustCall(t, e, http.MethodGet, "/v1/analytics/context", nil, http.StatusOK, &context)
 	mustCall(t, e, http.MethodGet, "/v1/analytics/metrics", nil, http.StatusOK, &catalog)
 	mustCall(t, e, http.MethodGet, "/v1/analytics/framework", nil, http.StatusOK, &framework)
@@ -91,7 +93,7 @@ func TestAnalyticsStartupUsesEachSeatsLiveReportGrants(t *testing.T) {
 			const password = "analytics-startup-test-password"
 			apptest.SetPasswordByLink(t, e, user.ID, password)
 			seat := e.AsSecondSeat(t, email, password)
-			var me crmcontracts.MeResponse
+			var me identityapi.MeResponse
 			if status := seat.Call(t, http.MethodGet, "/v1/me?prepare=analytics", nil, nil, &me); status != http.StatusOK {
 				t.Fatalf("session = %d", status)
 			}
@@ -107,7 +109,7 @@ func TestAnalyticsStartupUsesEachSeatsLiveReportGrants(t *testing.T) {
 			if me.AnalyticsStartup == nil {
 				t.Fatal("seat with report grants received no Analytics data")
 			}
-			var frame crmcontracts.AnalyticsContext
+			var frame commonapi.AnalyticsContext
 			if status := seat.Call(t, http.MethodGet, "/v1/analytics/context", nil, nil, &frame); status != http.StatusOK {
 				t.Fatalf("individual context = %d", status)
 			}
@@ -129,7 +131,7 @@ func TestPreparedSessionNegotiatesCompressionWithoutLosingIdentityOrMetadata(t *
 	t.Parallel()
 	e := apptest.SetupApp(t)
 	e.BootstrapWorkspace(t)
-	var plain crmcontracts.MeResponse
+	var plain identityapi.MeResponse
 	mustCall(t, e, http.MethodGet, "/v1/me", nil, http.StatusOK, &plain)
 	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, e.TS.URL+"/v1/me?prepare=analytics", nil)
 	if err != nil {
@@ -169,7 +171,7 @@ func TestPreparedSessionNegotiatesCompressionWithoutLosingIdentityOrMetadata(t *
 	if len(encoded) >= len(decoded) {
 		t.Fatal("prepared metadata did not shrink on the wire")
 	}
-	var prepared crmcontracts.MeResponse
+	var prepared identityapi.MeResponse
 	if err := json.Unmarshal(decoded, &prepared); err != nil {
 		t.Fatal(err)
 	}
@@ -179,7 +181,7 @@ func TestPreparedSessionNegotiatesCompressionWithoutLosingIdentityOrMetadata(t *
 	if prepared.AnalyticsStartup == nil {
 		t.Fatal("compressed session lost its prepared metadata")
 	}
-	var catalog crmcontracts.ReportingCatalog
+	var catalog commonapi.ReportingCatalog
 	mustCall(t, e, http.MethodGet, "/v1/analytics/metrics", nil, http.StatusOK, &catalog)
 	if !reflect.DeepEqual(prepared.AnalyticsStartup.Catalog, catalog) {
 		t.Fatal("compressed metadata differs from its authorized individual read")

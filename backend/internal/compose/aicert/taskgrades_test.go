@@ -92,7 +92,7 @@ func TestTheTaskGradeTableIsCurrent(t *testing.T) {
 	}
 	completion := 0
 	for _, rec := range trees.records {
-		if rec.Kind != KindDecision {
+		if rec.completion() {
 			completion++
 		}
 	}

@@ -7,7 +7,8 @@ import (
 	"context"
 	"errors"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -15,7 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func (r approvalPreviewReader) demotionPreview(ctx context.Context, approval crmcontracts.Approval, out *crmcontracts.ApprovalPreview) (*crmcontracts.ApprovalPreview, error) {
+func (r approvalPreviewReader) demotionPreview(ctx context.Context, approval commonapi.Approval, out *commonapi.ApprovalPreview) (*commonapi.ApprovalPreview, error) {
 	out.Version, out.State = 2, previewIncompleteState
 	id, reason, err := demotionPreviewRequest(approval)
 	if previewUnavailable(err) {
@@ -58,9 +59,9 @@ func (r approvalPreviewReader) demotionPreview(ctx context.Context, approval crm
 	if err != nil {
 		return nil, err
 	}
-	out.Details = &[]crmcontracts.ApprovalPreviewDetail{previewDetail("demotion_reason", reason), {Field: "demotion_contact", Value: contact}}
+	out.Details = &[]commonapi.ApprovalPreviewDetail{previewDetail("demotion_reason", reason), {Field: "demotion_contact", Value: contact}}
 	effect := "restore_lead_preserve_contact"
-	if plan.Unwind == crmcontracts.DemoteLeadResponseUnwindDemoteUnwindReversed {
+	if plan.Unwind == leadsapi.DemoteLeadResponseUnwindDemoteUnwindReversed {
 		effect = "restore_lead_archive_contact"
 	}
 	out.Effects = &[]string{effect}
@@ -68,7 +69,7 @@ func (r approvalPreviewReader) demotionPreview(ctx context.Context, approval crm
 	return out, r.currentEvidence(ctx, approval, out)
 }
 
-func demotionPreviewRequest(approval crmcontracts.Approval) (ids.LeadID, string, error) {
+func demotionPreviewRequest(approval commonapi.Approval) (ids.LeadID, string, error) {
 	in, err := commercialRequest[struct {
 		LeadID ids.UUID `json:"lead_id"`
 		Reason string   `json:"reason"`

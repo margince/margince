@@ -17,6 +17,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"path"
 	"slices"
 	"strings"
 	"time"
@@ -128,10 +129,32 @@ type EffectiveTask struct {
 // (interactiveLimit). Otherwise it is CallCeiling on each try and no walk bound.
 func TaskDefaults(task Task, rungs []boundModel) EffectiveTask {
 	out := EffectiveTask{DecisionTimeout: DecisionCallTimeout, AttemptTimeout: CallCeiling}
+	// Home pays for reasoning and its whole portfolio from one allowance.
+	if task == TaskHomeReview {
+		out.Thinking = homeThinking(rungs)
+	}
 	if limit, ok := interactiveLimit(task, rungs); ok {
 		out.AttemptTimeout, out.WalkTimeout = limit, walkBound(limit)
 	}
 	return out
+}
+
+func homeThinking(rungs []boundModel) string {
+	if len(rungs) != 1 {
+		return effortLow
+	}
+	lead := rungs[0]
+	// A tier-wide high setting can exhaust Hydrogen's allowance before it writes the review.
+	if (lead.provider == providerGemini || lead.provider == providerGeminiVertex) && path.Base(lead.model) == geminiHydrogen {
+		return effortLow
+	}
+	if lead.thinking != "" {
+		return lead.thinking
+	}
+	if lead.provider == providerAnthropic && lead.model == claudeSonnet55 {
+		return effortHigh
+	}
+	return effortLow
 }
 
 // Effective is what task's calls on rungs are sent with. An override stored for
@@ -142,7 +165,9 @@ func (v TaskOverrides) Effective(task Task, rungs []boundModel) EffectiveTask {
 	if _, known := taskLadders[task]; !known {
 		return out
 	}
-	out.Thinking = o.Thinking
+	if o.Thinking != "" {
+		out.Thinking = taskThinking(o.Thinking, rungs)
+	}
 	if o.DecisionTimeoutMs != 0 {
 		out.DecisionTimeout = time.Duration(o.DecisionTimeoutMs) * time.Millisecond
 	}
@@ -155,6 +180,24 @@ func (v TaskOverrides) Effective(task Task, rungs []boundModel) EffectiveTask {
 		}
 	}
 	return out
+}
+
+// One override and one cache key cover the whole walk. Use the lowest
+// level every model on this route can take before looking up a result.
+func taskThinking(level string, rungs []boundModel) string {
+	if level != effortMinimal {
+		return level
+	}
+	for _, rung := range rungs {
+		if rung.provider != providerGemini && rung.provider != providerGeminiVertex {
+			continue
+		}
+		switch path.Base(rung.model) {
+		case geminiHydrogen, gemini38Flash, gemini31ProPreview:
+			return effortLow
+		}
+	}
+	return level
 }
 
 // Stale lists the stored overrides for tasks the contract no longer declares.

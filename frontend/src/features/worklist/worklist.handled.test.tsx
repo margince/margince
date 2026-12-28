@@ -409,7 +409,11 @@ describe("a link to the Change history", () => {
     window.location.hash = "#/?queue=1&queue_at=history";
 
     render(panel());
-    await screen.findByText("Sent the confirmation to Kirsten");
+    expect(
+      (await screen.findByText("Sent the confirmation to Kirsten")).closest(
+        "details",
+      )?.open,
+    ).toBe(true);
 
     await waitFor(() =>
       expect(scrolled).toHaveBeenCalledWith(CHANGE_HISTORY_ID),

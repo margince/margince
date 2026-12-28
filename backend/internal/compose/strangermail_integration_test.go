@@ -18,7 +18,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -84,7 +84,7 @@ func (o *owedEnv) fileUnderSender(t *testing.T, message ids.UUID, from string) {
 }
 
 // worklistRow reads one reader's Worklist and returns the row for one message.
-func (o *owedEnv) worklistRow(reader context.Context, t *testing.T, message ids.UUID) crmcontracts.WorklistItem {
+func (o *owedEnv) worklistRow(reader context.Context, t *testing.T, message ids.UUID) briefapi.WorklistItem {
 	t.Helper()
 	feed := newAttentionService(o.e.Pool, approvals.NewService(o.e.DB()), func() time.Time { return o.now })
 	page, err := feed.Worklist(reader, "all", "all", ids.Nil, 100, "")
@@ -97,10 +97,10 @@ func (o *owedEnv) worklistRow(reader context.Context, t *testing.T, message ids.
 		}
 	}
 	t.Fatalf("message %s is not on the Worklist; it must be demoted, never hidden", message)
-	return crmcontracts.WorklistItem{}
+	return briefapi.WorklistItem{}
 }
 
-func says(row crmcontracts.WorklistItem, kind crmcontracts.WorklistReasonKind) bool {
+func says(row briefapi.WorklistItem, kind briefapi.WorklistReasonKind) bool {
 	for _, because := range row.Because {
 		if because.Kind == kind {
 			return true

@@ -126,9 +126,11 @@ type dealHealthInputs struct {
 	// lastActivityDateOnly says the activity behind lastActivityAt names only
 	// a date.
 	lastActivityDateOnly bool
-	waitUntil            *time.Time
-	meetingAhead         bool
-	stageID              ids.StageID
+	// seatTouch is SeatTouchSQL: the newest exchange with one of its seats.
+	seatTouch    *time.Time
+	waitUntil    *time.Time
+	meetingAhead bool
+	stageID      ids.StageID
 
 	// stageEnteredAt is the latest history entry into the current stage,
 	// falling back to createdAt when the deal never moved.
@@ -158,7 +160,7 @@ func healthFromInputs(in dealHealthInputs, now time.Time) DealHealth {
 	}
 	age := daysBetween(in.stageEnteredAt, now)
 
-	stalled := IsStalled(in.status, in.createdAt, in.lastActivityAt, in.waitUntil, in.meetingAhead, now)
+	stalled := IsStalled(in.status, in.createdAt, in.lastActivityAt, in.seatTouch, in.waitUntil, in.meetingAhead, now)
 	factors := DealHealthFactors{
 		ActivityRecency: recencyScore(in.lastActivityAt, in.meetingAhead, now),
 		StageVelocity:   velocityScore(age, expected),
@@ -328,10 +330,10 @@ func healthInputs(ctx context.Context, tx pgx.Tx, now time.Time, in *dealHealthI
 		           `+auth.OriginIsEngagement("a")+auth.AudienceWorkspaceOnly("a")+`
 		         ORDER BY a.occurred_at DESC, a.id DESC
 		         LIMIT 1),
-		       `+LastActivityDaySQL("d")+`, `+MeetingAheadSQL("d")+`
+		       `+LastActivityDaySQL("d")+`, `+MeetingAheadSQL("d")+`, `+SeatTouchSQL("d", storekit.SQLf("$%d::timestamptz", nowPos))+`
 		FROM deal d WHERE d.id = $1 AND d.archived_at IS NULL`, args...).
 		Scan(&in.status, &in.createdAt, &in.lastActivityAt, &in.waitUntil, &in.stageID, &pipelineID, &recent,
-			&in.lastActivityDateOnly, &in.meetingAhead)
+			&in.lastActivityDateOnly, &in.meetingAhead, &in.seatTouch)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return apperrors.ErrNotFound
 	}

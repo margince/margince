@@ -19,7 +19,8 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/worklistsnap"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
@@ -71,11 +72,16 @@ const meetingHorizon = 2 * time.Hour
 // item rather than on it: the client renders an order, and the arithmetic that
 // produced it is the server's business.
 type ranked struct {
-	reviewRank int
-	item       crmcontracts.WorklistItem
+	imminentPromise bool
+	confirmedBuyer  bool
+	reviewRank      int
+	leadPosition    int
+	// offeredToReader is an unowned row the reader was asked to keep or hand on.
+	offeredToReader bool
+	item            briefapi.WorklistItem
 	// lane is the source of the lane that produced the row; empty for a row
 	// read outside the day's lanes, whose own source names it.
-	lane crmcontracts.WorklistItemSource
+	lane briefapi.WorklistItemSource
 	// deadlineAt is the moment this item's clock runs out, zero when it has
 	// none. Overdue items carry a past instant and sort first by that fact.
 	deadlineAt time.Time
@@ -178,7 +184,7 @@ type ranked struct {
 	// what the reader can see has to attribute it back to them — otherwise
 	// every folded source reports zero shown, which reads as "nothing from
 	// this source" rather than "folded into one row".
-	foldedFrom []crmcontracts.WorklistItemSource
+	foldedFrom []briefapi.WorklistItemSource
 	// members names the rows this one stands for, by their own identities.
 	//
 	// A folded group's id is SYNTHETIC — minted from its key and cause — so it
@@ -214,21 +220,11 @@ func stampAsOf(rows []ranked, asOf time.Time) []ranked {
 	return rows
 }
 
-// rankAll orders the day and explains itself.
-//
-// The explanation is produced HERE, during the sort, rather than by re-comparing
-// on the client: the tie-breaks depend on the base-currency conversion and the
-// material threshold, both of which the server holds and the browser does not.
-func rankAllFor(rows []ranked, reader ids.UUID) []crmcontracts.WorklistItem {
-	sortByRank(rows)
-	return renderInOrder(rows, reader)
-}
-
 // renderInOrder stamps the wire fields onto rows ALREADY in the order they are
 // to be drawn.
 //
-// Split from the sort above because a frozen walk arrives pre-ordered and must
-// stay that way: its sequence is a previous run of the comparator, and running
+// Split from sortByRank because a frozen walk arrives pre-ordered and must
+// stay that way, as its sequence is a previous run of the comparator. Running
 // the comparator again returns the same rows in today's order instead of the
 // one the reader was shown. That was a real defect and not a hypothetical —
 // the walk's own pager kept its order correctly and this function undid it two
@@ -238,8 +234,8 @@ func rankAllFor(rows []ranked, reader ids.UUID) []crmcontracts.WorklistItem {
 // Everything below is a function of a row's POSITION among the rows given, so
 // it is correct for either caller: the comparison names the row that follows,
 // and the band describes where this row sits on the page it is on.
-func renderInOrder(rows []ranked, reader ids.UUID) []crmcontracts.WorklistItem {
-	out := make([]crmcontracts.WorklistItem, 0, len(rows))
+func renderInOrder(rows []ranked, reader ids.UUID) []briefapi.WorklistItem {
+	out := make([]briefapi.WorklistItem, 0, len(rows))
 	for i, row := range rows {
 		item := row.item
 		urgent := urgentWork(row)
@@ -250,7 +246,7 @@ func renderInOrder(rows []ranked, reader ids.UUID) []crmcontracts.WorklistItem {
 		// A row past the ranking was never compared with its neighbours. So
 		// neither it nor the ranked row above it claims an order over the other.
 		if i+1 < len(rows) && !row.pastRanking && !rows[i+1].pastRanking {
-			comparison := compare(row, rows[i+1])
+			comparison := compare(&rows[i], &rows[i+1])
 			item.AboveNext = &comparison
 		}
 		// What this row offers a reader who is NOT going to answer it now, and
@@ -265,7 +261,7 @@ func renderInOrder(rows []ranked, reader ids.UUID) []crmcontracts.WorklistItem {
 		item.OccurredPrecision = precisionOf(&item.OccurredPrecision)
 		// The heading this row sits under. Stamped after the sort, so it
 		// describes a row's place on the page it is actually on.
-		band := crmcontracts.WorklistItemBand(bandOfRow(row))
+		band := briefapi.WorklistItemBand(bandOfRow(&rows[i]))
 		item.Band = &band
 		// Which part of the morning it belongs to — a LABEL, not an order.
 		// Stamped after the band because it reads the band, and after the sort
@@ -305,22 +301,21 @@ func renderInOrder(rows []ranked, reader ids.UUID) []crmcontracts.WorklistItem {
 	return out
 }
 
-// less orders one pair by walking rankSteps until one of them decides.
-//
-// The steps live in ranksteps.go beside their own explanations, so the order a
-// reader is shown and the reason they are given come from one list rather than
-// from two functions kept in step by hand. They had already come apart there:
-// crowding was the first thing this compared and the one thing the explanation
-// never mentioned.
-func less(a, b ranked) bool {
-	for _, step := range rankSteps {
-		if decided, aFirst := step.decides(a, b); decided {
-			return aFirst
+func less(a, b *ranked) bool {
+	first, _ := rankDecision(a, b, rankSteps)
+	return first
+}
+
+// Sort and explanation must agree on the first decisive step. Passing each
+// row by reference avoids copying the entire card at every step of every tie.
+func rankDecision(a, b *ranked, steps []rankStep) (bool, *rankStep) {
+	for i := range steps {
+		step := &steps[i]
+		if decided, first := step.decides(a, b); decided {
+			return first, step
 		}
 	}
-	// The ids break a complete tie, so one read's order is the next read's
-	// order. An unstable queue teaches a reader that the ranking means nothing.
-	return a.item.Id < b.item.Id
+	return a.item.Id < b.item.Id, nil
 }
 
 // byDeadline answers whether a date decided this pair.
@@ -328,11 +323,11 @@ func less(a, b ranked) bool {
 // Overdue beats merely due, and sooner beats later. An item with no date loses
 // to one that has a near date and beats nothing — a task with no due date is
 // not urgent, but it is not ahead of a deal closing tomorrow either.
-func byDeadline(a, b ranked) (decided, order bool) {
+func byDeadline(a, b *ranked) (decided, order bool) {
 	if a.overdue != b.overdue {
 		return true, a.overdue
 	}
-	aNear, bNear := nearDeadline(a), nearDeadline(b)
+	aNear, bNear := !a.deadlineAt.IsZero(), !b.deadlineAt.IsZero()
 	if aNear != bNear {
 		return true, aNear
 	}
@@ -345,7 +340,7 @@ func byDeadline(a, b ranked) (decided, order bool) {
 // byExpected answers whether money decided this pair. A deal whose value is
 // unknown sorts BELOW one whose value is known, never above: absence of a figure
 // is not a large figure.
-func byExpected(a, b ranked) (decided, order bool) {
+func byExpected(a, b *ranked) (decided, order bool) {
 	if a.hasExpected != b.hasExpected {
 		return true, a.hasExpected
 	}
@@ -355,26 +350,13 @@ func byExpected(a, b ranked) (decided, order bool) {
 	return false, false
 }
 
-func nearDeadline(r ranked) bool {
-	return !r.deadlineAt.IsZero()
-}
-
-// compare names the FIRST step that decided a pair, with both sides' values.
-//
-// Walks the SAME slice less() walks, in the same order, and asks the step that
-// decided to describe its own decision — so a row cannot claim a reason that
-// did not decide it, and a step cannot join the ordering without being given
-// words to explain itself.
-func compare(a, b ranked) crmcontracts.WorklistComparison {
-	for _, step := range rankSteps {
-		if decided, _ := step.decides(a, b); decided {
-			return step.explain(a, b)
-		}
+func compare(a, b *ranked) briefapi.WorklistComparison {
+	first, step := rankDecision(a, b, rankSteps)
+	// Lead slots can restore source order after the sort.
+	if step == nil || !first && (a.leadPosition > 0 || b.leadPosition > 0) {
+		return briefapi.WorklistComparison{Comparator: briefapi.WorklistComparisonComparatorOrder}
 	}
-	// Everything tied and the ids broke it. Saying so honestly is better than
-	// naming a comparator that decided nothing; the client draws no reason line
-	// for this case.
-	return crmcontracts.WorklistComparison{Comparator: crmcontracts.WorklistComparisonComparatorOrder}
+	return step.explain(*a, *b)
 }
 
 // sameMinute reports whether two instants read alike on screen. The card shows
@@ -384,25 +366,25 @@ func sameMinute(a, b time.Time) bool {
 	return a.Truncate(time.Minute).Equal(b.Truncate(time.Minute))
 }
 
-func levelValue(level int) *crmcontracts.WorklistValue {
+func levelValue(level int) *briefapi.WorklistValue {
 	value := level
-	return &crmcontracts.WorklistValue{Kind: "level", Level: &value}
+	return &briefapi.WorklistValue{Kind: "level", Level: &value}
 }
 
-func dateValue(r ranked) *crmcontracts.WorklistValue {
+func dateValue(r ranked) *briefapi.WorklistValue {
 	if r.deadlineAt.IsZero() {
-		return &crmcontracts.WorklistValue{Kind: valueNone}
+		return &briefapi.WorklistValue{Kind: valueNone}
 	}
 	at := r.deadlineAt
-	return &crmcontracts.WorklistValue{Kind: valueDate, Date: &at}
+	return &briefapi.WorklistValue{Kind: valueDate, Date: &at}
 }
 
-func moneyValue(r ranked) *crmcontracts.WorklistValue {
+func moneyValue(r ranked) *briefapi.WorklistValue {
 	if !r.hasExpected {
-		return &crmcontracts.WorklistValue{Kind: valueNone}
+		return &briefapi.WorklistValue{Kind: valueNone}
 	}
 	minor := r.expectedBase
-	value := &crmcontracts.WorklistValue{Kind: valueMoney, Minor: &minor}
+	value := &briefapi.WorklistValue{Kind: valueMoney, Minor: &minor}
 	if r.expectedCurrency != "" {
 		currency := r.expectedCurrency
 		value.Currency = &currency
@@ -422,9 +404,9 @@ func calendarDaysSince(from occurredday.Moment, asOf time.Time, loc *time.Locati
 	return max(occurredday.DaysSince(from, asOf, loc), 0)
 }
 
-func daysValue(days int) *crmcontracts.WorklistValue {
+func daysValue(days int) *briefapi.WorklistValue {
 	value := days
-	return &crmcontracts.WorklistValue{Kind: "days", Days: &value}
+	return &briefapi.WorklistValue{Kind: "days", Days: &value}
 }
 
 // scoreValue carries a ranking judgement between 0 and 1 onto a comparison.
@@ -432,9 +414,9 @@ func daysValue(days int) *crmcontracts.WorklistValue {
 // Typed as its own kind rather than reused as a day count or a level, because a
 // client draws it differently: the number orders the queue and is not a figure a
 // reader can check, so the copy for it is a band and not a decimal.
-func scoreValue(score float64) *crmcontracts.WorklistValue {
+func scoreValue(score float64) *briefapi.WorklistValue {
 	value := float32(score)
-	return &crmcontracts.WorklistValue{Kind: "score", Score: &value}
+	return &briefapi.WorklistValue{Kind: "score", Score: &value}
 }
 
 // overdueAt reports whether a due moment is behind the read instant, through the
@@ -448,6 +430,6 @@ func overdueAt(due *time.Time, asOf time.Time) bool {
 
 // taskLateAt keeps a task that asks whether our later mail kept it off the
 // late list. Not yet removes the question, and the task is late again.
-func taskLateAt(due *time.Time, asOf time.Time, asks *crmcontracts.WorklistMayBeDone) bool {
+func taskLateAt(due *time.Time, asOf time.Time, asks *commonapi.WorklistMayBeDone) bool {
 	return asks == nil && overdueAt(due, asOf)
 }

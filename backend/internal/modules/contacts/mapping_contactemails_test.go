@@ -16,11 +16,11 @@ package contacts
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 )
 
 func TestContactUpdateInputCarriesTheAddressesItIsGiven(t *testing.T) {
-	var req crmcontracts.UpdateContactRequest
+	var req contactsapi.UpdateContactRequest
 	decodeInto(t, `{"emails":[
 		{"email":"ada@new.example","email_type":"work","is_primary":true,"position":0},
 		{"email":"ada@home.example","email_type":"personal"}
@@ -50,13 +50,13 @@ func TestContactUpdateInputCarriesTheAddressesItIsGiven(t *testing.T) {
 // nil leaves the addresses alone, an empty set removes them. A mapping that
 // collapsed the two would make "this contact has no working address" unsayable.
 func TestAnAbsentAddressListIsNotAnEmptyOne(t *testing.T) {
-	var absent crmcontracts.UpdateContactRequest
+	var absent contactsapi.UpdateContactRequest
 	decodeInto(t, `{"full_name":"Ada Lovelace"}`, &absent)
 	if got := contactUpdateInput(absent, nil).Emails; got != nil {
 		t.Errorf("a patch that said nothing about addresses carried %v", got)
 	}
 
-	var cleared crmcontracts.UpdateContactRequest
+	var cleared contactsapi.UpdateContactRequest
 	decodeInto(t, `{"emails":[]}`, &cleared)
 	if got := contactUpdateInput(cleared, nil).Emails; got == nil {
 		t.Error("a patch clearing every address carried nil, which the store reads " +
@@ -69,14 +69,14 @@ func TestAnAbsentAddressListIsNotAnEmptyOne(t *testing.T) {
 func TestCreateAndUpdateMapAnAddressTheSameWay(t *testing.T) {
 	const body = `{"emails":[{"email":"ada@new.example","email_type":"personal"}]}`
 
-	var create crmcontracts.CreateContactRequest
+	var create contactsapi.CreateContactRequest
 	decodeInto(t, `{"full_name":"Ada Lovelace","source":"manual",`+body[1:], &create)
 	made, err := ContactCreationInput(create)
 	if err != nil {
 		t.Fatalf("mapping the create: %v", err)
 	}
 
-	var update crmcontracts.UpdateContactRequest
+	var update contactsapi.UpdateContactRequest
 	decodeInto(t, body, &update)
 	patched := contactUpdateInput(update, nil)
 
@@ -99,7 +99,7 @@ func TestCreateAndUpdateMapAnAddressTheSameWay(t *testing.T) {
 // directly and pass `Source: "test"` themselves, which is the request mapper's
 // job and exactly the step they skip.
 func TestAnAddressAddedByPatchCarriesItsOrigin(t *testing.T) {
-	var req crmcontracts.UpdateContactRequest
+	var req contactsapi.UpdateContactRequest
 	decodeInto(t, `{"emails":[{"email":"ada@new.example"}]}`, &req)
 
 	if got := contactUpdateInput(req, nil).Source; got != "manual" {

@@ -9,6 +9,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
+import { translate } from "../../i18n";
 import { en } from "../../i18n/en";
 import { CONTACT_TABS } from "../../lib/contacttab";
 import {
@@ -26,6 +27,7 @@ import {
   type RouteMap,
   StoryProviders,
 } from "../../testing/story-utils";
+import "../../testing/composewindow.preload";
 import { ContactPageV2 } from "./contactpage";
 
 afterEach(() => {
@@ -365,7 +367,7 @@ describe("the header's writing verb", () => {
       expect((await leadVerb("Email")).disabled).toBe(false);
     });
     const lead = await leadVerb("Email");
-    expect(lead.querySelector(".lucide-mail")).toBeTruthy();
+    expect(lead.querySelector("[data-icon='mail']")).toBeTruthy();
   });
 
   it("names the channel when a chat conversation is the only way", async () => {
@@ -379,7 +381,7 @@ describe("the header's writing verb", () => {
     });
     const lead = await leadVerb("Message on Zalo OA");
     expect(lead.querySelector('[data-action="message"]')).toBeTruthy();
-    expect(lead.querySelector(".lucide-mail")).toBeNull();
+    expect(lead.querySelector("[data-icon='mail']")).toBeNull();
     expect(lead.querySelector(".verb-word")?.textContent).toBe("Message");
   });
 
@@ -393,9 +395,9 @@ describe("the header's writing verb", () => {
       expect((await leadVerb("Write")).disabled).toBe(false);
     });
     const lead = await leadVerb("Write");
-    expect(lead.querySelector(".lucide-send")).toBeTruthy();
-    expect(lead.querySelector(".lucide-mail")).toBeNull();
-    expect(lead.querySelector(".lucide-message-square")).toBeNull();
+    expect(lead.querySelector("[data-icon='send-to']")).toBeTruthy();
+    expect(lead.querySelector("[data-icon='mail']")).toBeNull();
+    expect(lead.querySelector("[data-icon='chat']")).toBeNull();
     expect(lead.querySelector(".verb-word")?.textContent).toBe("Write");
 
     // And the picker it stayed neutral for is really there.
@@ -428,7 +430,7 @@ describe("the header's writing verb", () => {
     // is disabled and points at its reason, and this one does neither.
     expect(lead.getAttribute("aria-describedby")).toBeNull();
     // The verb still names the transport it opens.
-    expect(lead.querySelector(".lucide-mail")).toBeTruthy();
+    expect(lead.querySelector("[data-icon='mail']")).toBeTruthy();
   });
 
   it("still refuses when there is nowhere to write to", async () => {
@@ -514,16 +516,28 @@ describe("which meeting the brief drawer asks about", () => {
       </StoryProviders>,
     );
 
+    const user = userEvent.setup();
     await screen.findByText("Depot walkthrough");
-    const actions = screen.getAllByRole("button", {
-      name: en["contact.meeting.brief"],
-    });
-    // The booked meeting leads the tab and the held one follows it, so the
-    // second verb is the one that used to be unreachable.
-    await userEvent.setup().click(actions[1]);
+    // The held meeting's brief waits in its row's menu, under the booked one.
+    await user.click(
+      screen.getByRole("button", {
+        name: translate("en", "record.moreActionsFor", {
+          subject: "Depot walkthrough",
+        }),
+      }),
+    );
+    await user.click(
+      await screen.findByRole("button", {
+        name: en["contact.meeting.readBrief"],
+      }),
+    );
 
     await waitFor(() => expect(asked.length).toBe(1));
     expect(asked).toEqual(["a-held"]);
+    // The drawer is titled for the meeting it was opened on, not generically.
+    expect(
+      await screen.findByRole("heading", { name: "Depot walkthrough" }),
+    ).toBeTruthy();
   });
 
   // The brief is the one drawer another SCREEN sends a reader to, so it is the

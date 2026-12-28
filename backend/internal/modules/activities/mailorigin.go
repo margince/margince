@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -24,13 +24,13 @@ import (
 // The mail is read under the activity content gate, as the email viewer reads
 // it. A caller who may not read the mail learns neither subject nor sender.
 // The lists admit a mail's file only past that gate, and the origin asks again.
-func withMailOrigins(ctx context.Context, tx pgx.Tx, files []crmcontracts.Attachment) error {
+func withMailOrigins(ctx context.Context, tx pgx.Tx, files []commonapi.Attachment) error {
 	origins, err := mailOrigins(ctx, tx, mailsOf(files))
 	if err != nil {
 		return err
 	}
 	for i := range files {
-		if files[i].EntityType == crmcontracts.AttachmentEntityTypeActivity {
+		if files[i].EntityType == commonapi.AttachmentEntityTypeActivity {
 			files[i].Origin = origins[ids.UUID(files[i].EntityId)]
 		}
 	}
@@ -38,12 +38,12 @@ func withMailOrigins(ctx context.Context, tx pgx.Tx, files []crmcontracts.Attach
 }
 
 // mailsOf is the distinct mails the files hang off.
-func mailsOf(files []crmcontracts.Attachment) []ids.UUID {
+func mailsOf(files []commonapi.Attachment) []ids.UUID {
 	seen := map[ids.UUID]bool{}
 	var mails []ids.UUID
 	for _, file := range files {
 		mail := ids.UUID(file.EntityId)
-		if file.EntityType == crmcontracts.AttachmentEntityTypeActivity && !seen[mail] {
+		if file.EntityType == commonapi.AttachmentEntityTypeActivity && !seen[mail] {
 			seen[mail] = true
 			mails = append(mails, mail)
 		}
@@ -54,8 +54,8 @@ func mailsOf(files []crmcontracts.Attachment) []ids.UUID {
 // mailOrigins reads the origin of each live email or chat message the caller
 // may read. A meeting, call, note or task names no origin, and neither does a
 // mail outside the caller's content gate.
-func mailOrigins(ctx context.Context, tx pgx.Tx, mails []ids.UUID) (map[ids.UUID]*crmcontracts.AttachmentOrigin, error) {
-	out := make(map[ids.UUID]*crmcontracts.AttachmentOrigin, len(mails))
+func mailOrigins(ctx context.Context, tx pgx.Tx, mails []ids.UUID) (map[ids.UUID]*commonapi.AttachmentOrigin, error) {
+	out := make(map[ids.UUID]*commonapi.AttachmentOrigin, len(mails))
 	if len(mails) == 0 {
 		return out, nil
 	}
@@ -74,7 +74,7 @@ func mailOrigins(ctx context.Context, tx pgx.Tx, mails []ids.UUID) (map[ids.UUID
 	}
 	rows, err := tx.Query(ctx, sprintf(`SELECT a.id, a.kind, a.subject, a.occurred_at, a.occurred_precision, a.direction FROM activity a
 		 WHERE a.id = ANY($%d) AND a.kind IN ('%s', '%s') AND a.archived_at IS NULL AND %s`,
-		set, crmcontracts.ActivityKindEmail, crmcontracts.ActivityKindMessage, orUnbounded(content)), args...)
+		set, commonapi.ActivityKindEmail, commonapi.ActivityKindMessage, orUnbounded(content)), args...)
 	if err != nil {
 		return nil, fmt.Errorf("activities: reading where the files came from: %w", err)
 	}
@@ -82,7 +82,7 @@ func mailOrigins(ctx context.Context, tx pgx.Tx, mails []ids.UUID) (map[ids.UUID
 	var readable []ids.UUID
 	for rows.Next() {
 		var mail ids.UUID
-		origin := &crmcontracts.AttachmentOrigin{}
+		origin := &commonapi.AttachmentOrigin{}
 		if err := rows.Scan(&mail, &origin.Kind, &origin.Subject, &origin.OccurredAt, &origin.OccurredPrecision, &origin.Direction); err != nil {
 			return nil, fmt.Errorf("activities: reading where the files came from: %w", err)
 		}

@@ -16,7 +16,6 @@
 // so a board of a hundred cards asks for nothing until a pointer settles.
 
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight } from "lucide-react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { boardMail } from "../../components/boarddeal";
@@ -24,6 +23,7 @@ import { AppLink } from "../../design-system/applink";
 import { DealMailChip } from "../../design-system/dealcard";
 import { EmailReference } from "../../design-system/emailreference";
 import { Eyebrow } from "../../design-system/eyebrow";
+import { ArrowRight } from "../../design-system/icons";
 import type { ListColumn } from "../../design-system/listtable";
 import type { BoardDeal } from "../../design-system/pipelineboard";
 import { QueryStates } from "../../design-system/querystates";

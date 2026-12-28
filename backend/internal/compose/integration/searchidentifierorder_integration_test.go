@@ -8,7 +8,7 @@ package integration
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	searchapi "github.com/margince/margince/backend/internal/contracts/search"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -193,11 +193,11 @@ func TestIdentifierTiersCarryEvidenceAcrossRankedPages(t *testing.T) {
 	in := search.Input{Query: "A_B%tag@EXAMPLE.com", Types: []string{"contact"}, Limit: 1}
 	for _, want := range []struct {
 		id    ids.UUID
-		match crmcontracts.SearchResultIdentifierMatch
+		match searchapi.SearchResultIdentifierMatch
 		tier  float64
 	}{
-		{exact, crmcontracts.SearchResultIdentifierMatchExact, 16},
-		{prefix, crmcontracts.SearchResultIdentifierMatchPrefix, 8},
+		{exact, searchapi.SearchResultIdentifierMatchExact, 16},
+		{prefix, searchapi.SearchResultIdentifierMatchPrefix, 8},
 	} {
 		page, err := store.Search(e.Admin(), in)
 		if err != nil {

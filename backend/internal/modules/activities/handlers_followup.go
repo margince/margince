@@ -9,7 +9,8 @@ import (
 	"fmt"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -31,7 +32,7 @@ func (h Handlers) GetFollowUpSettings(w http.ResponseWriter, r *http.Request) {
 
 // UpdateFollowUpSettings serves PATCH /activities/follow-up-settings (admin/ops, human only).
 func (h Handlers) UpdateFollowUpSettings(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.FollowUpSettings
+	var req activitiesapi.FollowUpSettings
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -88,20 +89,20 @@ func (h Handlers) writeFollowUpSettings(w http.ResponseWriter, r *http.Request) 
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.FollowUpSettings{
+	httperr.WriteJSON(w, http.StatusOK, activitiesapi.FollowUpSettings{
 		FollowUpAfterDays: days, PrivateMailRequests: &private, SharePrivateQuoteRequests: &share,
 		Locks: h.settingLocks(r.Context(), ConfigSettings()...),
 	})
 }
 
 // WithLocks binds what reports the settings a boot source sets.
-func (h Handlers) WithLocks(locks func(ctx context.Context, surface []config.Any) *[]crmcontracts.SettingLock) Handlers {
+func (h Handlers) WithLocks(locks func(ctx context.Context, surface []config.Any) *[]commonapi.SettingLock) Handlers {
 	h.locks = locks
 	return h
 }
 
 // settingLocks are the locks among surface, the settings one response carries.
-func (h Handlers) settingLocks(ctx context.Context, surface ...config.Any) *[]crmcontracts.SettingLock {
+func (h Handlers) settingLocks(ctx context.Context, surface ...config.Any) *[]commonapi.SettingLock {
 	if h.locks == nil {
 		return nil
 	}

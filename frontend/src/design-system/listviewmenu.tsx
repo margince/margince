@@ -2,12 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import {
-  Check,
-  ChevronDown,
-  ChevronRight,
-  SlidersHorizontal,
-} from "lucide-react";
-import {
   type ReactNode,
   type RefObject,
   useEffect,
@@ -19,6 +13,7 @@ import { formatNumber } from "../format/format";
 import { useLocale, usePlural, useT } from "../i18n";
 import { OptionCount } from "./atoms";
 import { coveredByDialog, panelsOpenedFrom } from "./dialogfocus";
+import { Check, ChevronDown, ChevronRight, SlidersHorizontal } from "./icons";
 import { MenuHead } from "./listmenu";
 import { PopoverSheet } from "./popover";
 
@@ -86,7 +81,7 @@ export function ListViewMenu({
   };
 
   return (
-    <span className="lt-menu-wrap" ref={anchor}>
+    <span className="lt-menu-wrap lt-viewmenu" ref={anchor}>
       <PopoverSheet
         label={<ViewLabel filterCount={filterCount} changed={changed} />}
         title={t("list.viewMenu")}
@@ -197,12 +192,13 @@ export function ViewStep({
   children,
 }: Readonly<{
   head: string;
-  back: { label: string; onBack: () => void };
+  /** Absent where the step is a drawer's whole body, which names itself. */
+  back?: { label: string; onBack: () => void };
   children: ReactNode;
 }>) {
   return (
     <fieldset className="lt-vstep" aria-label={head}>
-      <MenuHead head={head} back={back} />
+      {back && <MenuHead head={head} back={back} />}
       {children}
     </fieldset>
   );

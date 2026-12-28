@@ -16,7 +16,8 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
@@ -29,7 +30,7 @@ import (
 const replyCorrespondent = "buyer@customer.test"
 
 // logReplyMessage logs our attested mail to replyCorrespondent.
-func logReplyMessage(ctx context.Context, t *testing.T, e *integration.Env, thread, subject, body string, offset time.Duration) crmcontracts.Activity {
+func logReplyMessage(ctx context.Context, t *testing.T, e *integration.Env, thread, subject, body string, offset time.Duration) commonapi.Activity {
 	t.Helper()
 	at := time.Date(2026, 9, 1, 9, 0, 0, 0, time.UTC).Add(offset)
 	direction := "outbound"
@@ -161,7 +162,7 @@ func TestReplyEndpointNormalizesTheSubjectForEveryDraftAdapter(t *testing.T) {
 			response := httptest.NewRecorder()
 			request := httptest.NewRequest("POST", "/draft-email", nil).WithContext(e.Admin())
 			handler.DraftEmail(response, request, anchor.Id)
-			var draft crmcontracts.EmailDraft
+			var draft activitiesapi.EmailDraft
 			if err := json.Unmarshal(response.Body.Bytes(), &draft); err != nil {
 				t.Fatal(err)
 			}
@@ -183,7 +184,7 @@ func TestAnOldInboundMessageStillDecidesTheReplyLanguageBehindManyNewerOutboundO
 		messageID: "angebot-1@customer.test", at: at, authenticated: true,
 	})
 	thread := e.WsScalar(t, `SELECT thread_key FROM activity WHERE id = $1`, first)
-	var anchor crmcontracts.Activity
+	var anchor commonapi.Activity
 	for i := range 10 {
 		anchor = logReplyMessage(e.Admin(), t, e, thread, "Angebot", "ok", time.Duration(i+1)*time.Hour)
 	}

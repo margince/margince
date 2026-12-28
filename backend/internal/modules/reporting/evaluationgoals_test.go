@@ -10,13 +10,14 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func window(zone *time.Location, month time.Month, months int) crmcontracts.ReportingWindow {
+func window(zone *time.Location, month time.Month, months int) commonapi.ReportingWindow {
 	start := time.Date(2026, month, 1, 0, 0, 0, 0, zone)
-	return crmcontracts.ReportingWindow{StartAt: start, EndAt: start.AddDate(0, months, 0)}
+	return commonapi.ReportingWindow{StartAt: start, EndAt: start.AddDate(0, months, 0)}
 }
 
 func TestATargetWindowCoversWholeMonthsOfTheReportingZone(t *testing.T) {
@@ -26,7 +27,7 @@ func TestATargetWindowCoversWholeMonthsOfTheReportingZone(t *testing.T) {
 	}
 	cases := []struct {
 		name   string
-		window crmcontracts.ReportingWindow
+		window commonapi.ReportingWindow
 		want   map[int][]int
 	}{
 		{"a calendar quarter", window(berlin, time.October, 3), map[int][]int{2026: {10, 11, 12}}},
@@ -82,28 +83,28 @@ func TestAGoalInAnotherCurrencyFillsNoWindow(t *testing.T) {
 
 func TestATargetSummedFromGoalsIsToldFromAStoredOne(t *testing.T) {
 	interval := window(time.UTC, time.October, 3)
-	frame := crmcontracts.ReportingContext{TargetInterval: &interval, Currency: "EUR"}
-	derived := goalTarget(frame, crmcontracts.ReportingScope{Kind: reportingOwner}, 3000)
+	frame := commonapi.ReportingContext{TargetInterval: &interval, Currency: "EUR"}
+	derived := goalTarget(frame, commonapi.ReportingScope{Kind: reportingOwner}, 3000)
 	if !fromGoals(derived) || derived.Definition.Value != 3000 || derived.Unit != "EUR" {
 		t.Fatalf("a goal target = %+v, want 3000 EUR marked as summed from goals", derived)
 	}
-	if fromGoals(crmcontracts.ReportingTarget{Revision: 1}) {
+	if fromGoals(reportsapi.ReportingTarget{Revision: 1}) {
 		t.Fatal("a stored target reads as summed from goals")
 	}
 }
 
 func TestASellersMonthlyGoalIsNamedASalesGoal(t *testing.T) {
 	seller := openapi_types.UUID(ids.NewV7())
-	month := crmcontracts.ReportingTargetInput{
-		Metric: goalMetric, Scope: crmcontracts.ReportingScope{Kind: reportingOwner, Id: &seller},
-		PeriodKind: crmcontracts.ReportingTargetInputPeriodKindMonth,
+	month := reportsapi.ReportingTargetInput{
+		Metric: goalMetric, Scope: commonapi.ReportingScope{Kind: reportingOwner, Id: &seller},
+		PeriodKind: reportsapi.ReportingTargetInputPeriodKindMonth,
 	}
 	quarter := month
-	quarter.PeriodKind = crmcontracts.ReportingTargetInputPeriodKindFiscalQuarter
-	if got := targetSource(crmcontracts.ReportingTarget{Revision: 1, Definition: month}); got != crmcontracts.ReportingMetricTargetSourceSalesGoals {
+	quarter.PeriodKind = reportsapi.ReportingTargetInputPeriodKindFiscalQuarter
+	if got := targetSource(reportsapi.ReportingTarget{Revision: 1, Definition: month}); got != commonapi.ReportingMetricTargetSourceSalesGoals {
 		t.Errorf("a seller's stored month = %q, want a sales goal", got)
 	}
-	if got := targetSource(crmcontracts.ReportingTarget{Revision: 1, Definition: quarter}); got != crmcontracts.ReportingMetricTargetSourceTarget {
+	if got := targetSource(reportsapi.ReportingTarget{Revision: 1, Definition: quarter}); got != commonapi.ReportingMetricTargetSourceTarget {
 		t.Errorf("a seller's stored quarter = %q, want a target", got)
 	}
 }

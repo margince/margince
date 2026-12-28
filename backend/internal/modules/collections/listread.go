@@ -249,11 +249,17 @@ func (s *Store) History(ctx context.Context, listID ids.ListID, limit int, curso
 		}
 		after = &decoded
 	}
+	var withheld []string
+	if !removed {
+		if withheld, err = s.withheldFilterFields(ctx, list.EntityType); err != nil {
+			return nil, storekit.Page{}, err
+		}
+	}
 	var out []HistoryEntry
 	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
 		var args []any
 		arg := func(v any) int { args = append(args, v); return len(args) }
-		sql, err := historySQL(ctx, list, after, limit, arg)
+		sql, err := historySQL(ctx, tx, list, withheld, after, limit, arg)
 		if err != nil {
 			return err
 		}
@@ -287,9 +293,9 @@ func (s *Store) History(ctx context.Context, listID ids.ListID, limit int, curso
 
 // historySQL is the union of the list's revisions and the membership changes
 // of records this reader can see, keyset-paged newest first.
-func historySQL(ctx context.Context, list listRow, after *storekit.Cursor, limit int, arg func(any) int) (string, error) {
+func historySQL(ctx context.Context, tx pgx.Tx, list listRow, withheld []string, after *storekit.Cursor, limit int, arg func(any) int) (string, error) {
 	listPos := arg(list.ID)
-	visible, err := observedVisibleClause(ctx, list.EntityType, arg)
+	visible, err := listEventClause(ctx, tx, list, withheld, arg)
 	if err != nil {
 		return "", err
 	}

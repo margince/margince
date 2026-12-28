@@ -15,7 +15,7 @@ import (
 	"slices"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
@@ -143,13 +143,13 @@ func (w *csvWriters) unsplitAddressWarning(row migration.Row) *migration.Skipped
 	return &warning
 }
 
-func addressMergedOnto(current []byte, mapped *crmcontracts.Address, cells map[string]string) (*crmcontracts.Address, bool, error) {
+func addressMergedOnto(current []byte, mapped *commonapi.Address, cells map[string]string) (*commonapi.Address, bool, error) {
 	if mapped == nil {
 		return nil, false, nil
 	}
 
 	var record struct {
-		Address *crmcontracts.Address `json:"address"`
+		Address *commonapi.Address `json:"address"`
 	}
 	if err := json.Unmarshal(current, &record); err != nil {
 		return nil, false, fmt.Errorf("import: reading the stored address: %w", err)
@@ -184,13 +184,13 @@ func addressMergedOnto(current []byte, mapped *crmcontracts.Address, cells map[s
 // value both the create and the patch input take. It is absent when the row
 // names no address cell. The update path would read an empty address as an
 // instruction to clear one.
-func addressFrom(fields map[string]string) *crmcontracts.Address {
+func addressFrom(fields map[string]string) *commonapi.Address {
 	given := false
 	for _, target := range recordAddressTargets {
 		_, present := fields[target]
 		given = given || present
 	}
-	addr := crmcontracts.Address{
+	addr := commonapi.Address{
 		Line1:      importString(fields, addressLine1Target),
 		Line2:      importString(fields, addressLine2Target),
 		City:       importString(fields, addressCityTarget),
@@ -206,7 +206,7 @@ func addressFrom(fields map[string]string) *crmcontracts.Address {
 
 // clearEmptiedParts drops each stored part whose cell is present and empty. Only
 // a split line 1 writes such a cell, so the split replaces the whole address.
-func clearEmptiedParts(stored *crmcontracts.Address, cells map[string]string) {
+func clearEmptiedParts(stored *commonapi.Address, cells map[string]string) {
 	for target, part := range map[string]**string{
 		addressLine1Target: &stored.Line1, addressLine2Target: &stored.Line2, addressCityTarget: &stored.City,
 		addressRegionTarget: &stored.Region, addressPostalCodeTarget: &stored.PostalCode, fieldAddressCountry: &stored.Country,

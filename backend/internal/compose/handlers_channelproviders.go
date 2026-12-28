@@ -23,7 +23,7 @@ import (
 	"net/http"
 	"sort"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/comms"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -71,7 +71,7 @@ type channelProvidersHandlers struct {
 // handler runs — hence no gate call in the body, unlike ListExtensions.
 func (h channelProvidersHandlers) ListChannelProviders(w http.ResponseWriter, r *http.Request) {
 	registered, sending := h.extensions.channelDirectory()
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ChannelProviderDirectory{
+	httperr.WriteJSON(w, http.StatusOK, activitiesapi.ChannelProviderDirectory{
 		Data:           publishedChannelProviders(registered, sending),
 		CaptureSources: publishedCaptureSources(h.extensions.Units()),
 	})
@@ -90,14 +90,14 @@ func (h channelProvidersHandlers) ListChannelProviders(w http.ResponseWriter, r 
 //
 // Nil rather than an empty slice, which is what the field's optionality on the
 // wire means; the test that pins it says why.
-func publishedCaptureSources(exts []extension.Extension) *[]crmcontracts.CaptureSourceEntry {
+func publishedCaptureSources(exts []extension.Extension) *[]activitiesapi.CaptureSourceEntry {
 	facts := captureSourceFactsFor(exts)
 	if len(facts) == 0 {
 		return nil
 	}
-	out := make([]crmcontracts.CaptureSourceEntry, 0, len(facts))
+	out := make([]activitiesapi.CaptureSourceEntry, 0, len(facts))
 	for _, f := range facts {
-		out = append(out, crmcontracts.CaptureSourceEntry{Source: f.source, Label: f.label})
+		out = append(out, activitiesapi.CaptureSourceEntry{Source: f.source, Label: f.label})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Source < out[j].Source })
 	return &out
@@ -120,14 +120,14 @@ func publishedCaptureSources(exts []extension.Extension) *[]crmcontracts.Capture
 // reply box that parks every message it takes. Carriage rides along for the same
 // reason: what a transport can carry alongside a message is a property of the
 // sender, not of the registration.
-func publishedChannelProviders(registered []channelProviderFacts, sending map[string]connector.Carriage) []crmcontracts.ChannelProviderEntry {
-	out := make([]crmcontracts.ChannelProviderEntry, 0, len(registered))
+func publishedChannelProviders(registered []channelProviderFacts, sending map[string]connector.Carriage) []activitiesapi.ChannelProviderEntry {
+	out := make([]activitiesapi.ChannelProviderEntry, 0, len(registered))
 	for _, f := range registered {
 		carriage, sends := sending[f.provider]
-		entry := crmcontracts.ChannelProviderEntry{
+		entry := activitiesapi.ChannelProviderEntry{
 			Provider:          f.provider,
 			Label:             f.label,
-			CredentialModel:   crmcontracts.ChannelProviderEntryCredentialModel(f.credentialModel),
+			CredentialModel:   activitiesapi.ChannelProviderEntryCredentialModel(f.credentialModel),
 			SuppliesTransport: sends,
 		}
 		// Field by field rather than a shared struct: the contract's entry

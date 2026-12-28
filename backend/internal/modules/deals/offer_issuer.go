@@ -16,7 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -136,7 +136,7 @@ func (s *Store) issuerOf(ctx context.Context, tx pgx.Tx, entity IssuerEntity) (s
 }
 
 // liveIssuer resolves the entity an unsent offer names, and its name.
-func (s *Store) liveIssuer(ctx context.Context, tx pgx.Tx, offer crmcontracts.Offer) (IssuerEntity, string, error) {
+func (s *Store) liveIssuer(ctx context.Context, tx pgx.Tx, offer offersapi.Offer) (IssuerEntity, string, error) {
 	entity, err := s.installation.IssuerEntity(ctx, tx, legalEntityIDOf(offer))
 	if err != nil {
 		return IssuerEntity{}, "", fmt.Errorf("resolve the offer's legal entity: %w", err)
@@ -151,7 +151,7 @@ func (s *Store) liveIssuer(ctx context.Context, tx pgx.Tx, offer crmcontracts.Of
 // resolveRenderIssuer is the issuer block a render prints: the frozen
 // snapshot once sent, else the offer's entity read live. Both halves read the
 // one resolver the send freezes from, so a draft and its sent copy agree.
-func (s *Store) resolveRenderIssuer(ctx context.Context, tx pgx.Tx, offer crmcontracts.Offer) (OfferIssuer, error) {
+func (s *Store) resolveRenderIssuer(ctx context.Context, tx pgx.Tx, offer offersapi.Offer) (OfferIssuer, error) {
 	if offer.IssuerSnapshot != nil {
 		if issuer, ok := issuerFromSnapshot(*offer.IssuerSnapshot); ok {
 			return issuer, nil
@@ -159,7 +159,7 @@ func (s *Store) resolveRenderIssuer(ctx context.Context, tx pgx.Tx, offer crmcon
 	}
 	// A sent offer never reads the entity as it is now. One with no snapshot
 	// predates snapshots, and issued under the installation's own name.
-	if offer.Status != crmcontracts.OfferStatusDraft {
+	if offer.Status != offersapi.OfferStatusDraft {
 		name, err := s.issuerName(ctx, tx)
 		return OfferIssuer{Name: name}, err
 	}
@@ -175,7 +175,7 @@ func (s *Store) resolveRenderIssuer(ctx context.Context, tx pgx.Tx, offer crmcon
 	return issuer, nil
 }
 
-func legalEntityIDOf(offer crmcontracts.Offer) *ids.LegalEntityID {
+func legalEntityIDOf(offer offersapi.Offer) *ids.LegalEntityID {
 	if offer.LegalEntityId == nil {
 		return nil
 	}
@@ -274,7 +274,7 @@ func joinNonEmpty(sep string, parts ...string) string {
 // refuses the render. The snapshot then never holds a name the document
 // could not print for the same caller.
 func (s *Store) sendSnapshots(ctx context.Context, tx pgx.Tx, baseCurrency string,
-	offer crmcontracts.Offer,
+	offer offersapi.Offer,
 ) (buyer, issuer map[string]any, err error) {
 	buyer, err = readReadableBuyer(ctx, tx, offer)
 	if err != nil {
@@ -353,7 +353,7 @@ func languageOf(language *string) string {
 // and answers the rendering the edit retires. Naming the language or entity
 // the draft already names is no edit. Another issuer retires the rendering,
 // which prints the old one.
-func (s *Store) issuerPatch(ctx context.Context, tx pgx.Tx, p *storekit.Patch, current crmcontracts.Offer,
+func (s *Store) issuerPatch(ctx context.Context, tx pgx.Tx, p *storekit.Patch, current offersapi.Offer,
 	in UpdateOfferInput, dropped *string,
 ) (*string, error) {
 	if in.Language != nil && (current.Language == nil || *current.Language != *in.Language) {

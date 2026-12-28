@@ -127,33 +127,33 @@ fixture:
           kind: task
           obligation: true
           owner: me
-          summary: Visitenkarten der Messe einscannen; recorded 2026-05-28
+          summary: Visitenkarten der Messe einscannen; due at end of day; recorded 2026-05-28
         - due: "2026-06-11"
           id: desk-2
           kind: task
           obligation: true
           owner: me
-          summary: Fotos vom Rundgang ablegen; recorded 2026-06-03
-        - due: "2026-06-12"
-          id: weber-minutes
-          kind: task
-          obligation: true
-          owner: me
-          record: 0198f3a1-7c42-7e0b-9d51-000000000001
-          summary: Protokoll an Karoline Wintermantel schicken; recorded 2026-06-10; contact Karoline Wintermantel; deal Waagen Halle 2
+          summary: Fotos vom Rundgang ablegen; due at end of day; recorded 2026-06-03
         - due: "2026-06-12"
           id: glass-sheet
           kind: task
           obligation: true
           owner: me
           record: 0198f3a1-7c42-7e0b-9d51-000000000002
-          summary: Datenblatt an Konrad Wintermantel schicken; recorded 2026-06-09; contact Konrad Wintermantel; deal Waagen Glashütte
+          summary: Datenblatt an Konrad Wintermantel schicken; due at end of day; recorded 2026-06-09; contact Konrad Wintermantel; deal Waagen Glashütte
+        - due: "2026-06-12"
+          id: weber-minutes
+          kind: task
+          obligation: true
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d51-000000000001
+          summary: Protokoll an Karoline Wintermantel schicken; due at end of day; recorded 2026-06-10; contact Karoline Wintermantel; deal Waagen Halle 2
         - due: "2026-06-16"
           id: desk-1
           kind: task
           obligation: true
           owner: me
-          summary: Reisekosten Mai einreichen; recorded 2026-06-08
+          summary: Reisekosten Mai einreichen; due at end of day; recorded 2026-06-08
         - due: "2026-06-17T09:45:00+02:00"
           id: demo-prep
           kind: task
@@ -167,98 +167,98 @@ fixture:
           obligation: true
           owner: me
           record: 0198f3a1-7c42-7e0b-9d51-000000000004
-          summary: Installationsplan vorbereiten für Eisental Guss; recorded 2026-06-12; contact Cäcilie Rohrdommel; deal Beleuchtung Eisental Guss
+          summary: Installationsplan vorbereiten für Eisental Guss; due at end of day; recorded 2026-06-12; contact Cäcilie Rohrdommel; deal Beleuchtung Eisental Guss
         - due: "2026-07-07"
           id: later-2
           kind: task
           obligation: true
           owner: me
           record: 0198f3a1-7c42-7e0b-9d51-000000000005
-          summary: Teileliste abgleichen für Tannried Holz; recorded 2026-06-12; contact Detlef Auental; deal Steuerung Tannried Holz
+          summary: Teileliste abgleichen für Tannried Holz; due at end of day; recorded 2026-06-12; contact Detlef Auental; deal Steuerung Tannried Holz
         - due: "2026-07-08"
           id: later-3
           kind: task
           obligation: true
           owner: me
           record: 0198f3a1-7c42-7e0b-9d51-000000000006
-          summary: Prüfstand buchen für Seidenfaden Weberei; recorded 2026-06-12; contact Elfriede Kornfeld; deal Toranlage Seidenfaden Weberei
+          summary: Prüfstand buchen für Seidenfaden Weberei; due at end of day; recorded 2026-06-12; contact Elfriede Kornfeld; deal Toranlage Seidenfaden Weberei
         - due: "2026-07-09"
           id: later-4
           kind: task
           obligation: true
           owner: me
           record: 0198f3a1-7c42-7e0b-9d51-000000000007
-          summary: Lagerbestand der Halterungen prüfen für Goldähre Mühlen; recorded 2026-06-11; contact Friedhelm Lindgrün; deal Kameras Goldähre Mühlen
+          summary: Lagerbestand der Halterungen prüfen für Goldähre Mühlen; due at end of day; recorded 2026-06-11; contact Friedhelm Lindgrün; deal Kameras Goldähre Mühlen
         - due: "2026-07-10"
           id: later-5
           kind: task
           obligation: true
           owner: me
           record: 0198f3a1-7c42-7e0b-9d51-000000000008
-          summary: Schulungsunterlagen drucken für Felsquell Getränke; recorded 2026-06-10; contact Gesa Steinbrück; deal Waagen Felsquell Getränke
+          summary: Schulungsunterlagen drucken für Felsquell Getränke; due at end of day; recorded 2026-06-10; contact Gesa Steinbrück; deal Waagen Felsquell Getränke
         - due: "2026-07-13"
           id: later-6
           kind: task
           obligation: true
           owner: me
           record: 0198f3a1-7c42-7e0b-9d51-000000000009
-          summary: Installationsplan vorbereiten für Rotbuche Möbel; recorded 2026-06-09; contact Holger Wiesengrund; deal Pumpen Rotbuche Möbel
+          summary: Installationsplan vorbereiten für Rotbuche Möbel; due at end of day; recorded 2026-06-09; contact Holger Wiesengrund; deal Pumpen Rotbuche Möbel
         - due: "2026-07-13"
           id: later-7
           kind: task
           obligation: true
           owner: me
           record: 0198f3a1-7c42-7e0b-9d51-000000000010
-          summary: Teileliste abgleichen für Glashütte Nebeltal; recorded 2026-06-08; contact Irmgard Talblick; deal Sensorik Glashütte Nebeltal
+          summary: Teileliste abgleichen für Glashütte Nebeltal; due at end of day; recorded 2026-06-08; contact Irmgard Talblick; deal Sensorik Glashütte Nebeltal
         - due: "2026-07-13"
           id: later-8
           kind: task
           obligation: true
           owner: me
           record: 0198f3a1-7c42-7e0b-9d51-000000000011
-          summary: Prüfstand buchen für Hopfengrund Brauerei; recorded 2026-06-05; contact Joachim Seerose; deal Scanner Hopfengrund Brauerei
+          summary: Prüfstand buchen für Hopfengrund Brauerei; due at end of day; recorded 2026-06-05; contact Joachim Seerose; deal Scanner Hopfengrund Brauerei
         - due: "2026-07-14"
           id: later-9
           kind: task
           obligation: true
           owner: me
           record: 0198f3a1-7c42-7e0b-9d51-000000000004
-          summary: Lagerbestand der Halterungen prüfen für Eisental Guss; recorded 2026-06-05; contact Cäcilie Rohrdommel; deal Beleuchtung Eisental Guss
+          summary: Lagerbestand der Halterungen prüfen für Eisental Guss; due at end of day; recorded 2026-06-05; contact Cäcilie Rohrdommel; deal Beleuchtung Eisental Guss
         - due: "2026-07-15"
           id: later-10
           kind: task
           obligation: true
           owner: me
           record: 0198f3a1-7c42-7e0b-9d51-000000000005
-          summary: Schulungsunterlagen drucken für Tannried Holz; recorded 2026-06-12; contact Detlef Auental; deal Steuerung Tannried Holz
+          summary: Schulungsunterlagen drucken für Tannried Holz; due at end of day; recorded 2026-06-12; contact Detlef Auental; deal Steuerung Tannried Holz
         - due: "2026-07-16"
           id: later-11
           kind: task
           obligation: true
           owner: me
           record: 0198f3a1-7c42-7e0b-9d51-000000000006
-          summary: Installationsplan vorbereiten für Seidenfaden Weberei; recorded 2026-06-12; contact Elfriede Kornfeld; deal Toranlage Seidenfaden Weberei
+          summary: Installationsplan vorbereiten für Seidenfaden Weberei; due at end of day; recorded 2026-06-12; contact Elfriede Kornfeld; deal Toranlage Seidenfaden Weberei
         - due: "2026-07-17"
           id: later-12
           kind: task
           obligation: true
           owner: me
           record: 0198f3a1-7c42-7e0b-9d51-000000000007
-          summary: Teileliste abgleichen für Goldähre Mühlen; recorded 2026-06-12; contact Friedhelm Lindgrün; deal Kameras Goldähre Mühlen
+          summary: Teileliste abgleichen für Goldähre Mühlen; due at end of day; recorded 2026-06-12; contact Friedhelm Lindgrün; deal Kameras Goldähre Mühlen
         - due: "2026-07-20"
           id: later-13
           kind: task
           obligation: true
           owner: me
           record: 0198f3a1-7c42-7e0b-9d51-000000000008
-          summary: Prüfstand buchen für Felsquell Getränke; recorded 2026-06-11; contact Gesa Steinbrück; deal Waagen Felsquell Getränke
+          summary: Prüfstand buchen für Felsquell Getränke; due at end of day; recorded 2026-06-11; contact Gesa Steinbrück; deal Waagen Felsquell Getränke
         - due: "2026-07-20"
           id: later-14
           kind: task
           obligation: true
           owner: me
           record: 0198f3a1-7c42-7e0b-9d51-000000000009
-          summary: Lagerbestand der Halterungen prüfen für Rotbuche Möbel; recorded 2026-06-10; contact Holger Wiesengrund; deal Pumpen Rotbuche Möbel
+          summary: Lagerbestand der Halterungen prüfen für Rotbuche Möbel; due at end of day; recorded 2026-06-10; contact Holger Wiesengrund; deal Pumpen Rotbuche Möbel
         - id: idea-1
           kind: task
           obligation: true
@@ -312,7 +312,7 @@ fixture:
         - entries:
             - head: TASK 2026-06-11T10:00, task by you [assigned to reader, done=false, due 2026-06-17T09:45:00+02:00]
               record: 0198f3a1-7c42-7e0b-9d51-000000000020
-              text: Vorführung Leitstand vorbereiten [text is in its own fact]
+              text: '[subject is in its own fact]'
             - head: RECEIVED 2026-06-09T08:15, email by Wendelin Ackermoor
               keep: true
               record: 0198f3a1-7c42-7e0b-9d51-000000000021
@@ -393,7 +393,7 @@ fixture:
               text: 'Termin mit Karoline Wintermantel. Drei Punkte besprochen: Standort, Anzeige, Wartung. Der Brandschutzbeauftragte hat den Plan gesehen und nur die Farbe der Schilder bemängelt. Die Messpunkte bleiben, wo sie sind, und die Kabelwege an der Nordwand sind wieder frei. Im Kompressorraum ist es wärmer als gedacht, das Gehäuse muss vierzig Grad aushalten.'
             - head: TASK 2026-06-10T10:00, task by you [assigned to reader, done=false, due 2026-06-12]
               record: 0198f3a1-7c42-7e0b-9d51-000000000036
-              text: Protokoll an Karoline Wintermantel schicken [text is in its own fact]
+              text: '[subject is in its own fact]'
           id: weber
           kind: deal
           owner: me
@@ -408,7 +408,7 @@ fixture:
               text: Telefonat mit Konrad Wintermantel. Herr Wintermantel hat unser Datenblatt bekommen. Er ruft nach der Ofenreise Ende Juli wieder an. Unsere Instandhaltung arbeitet in zwei Schichten, die Halle ist also von sechs bis zweiundzwanzig Uhr offen. Zwei der sechs Schränke sind abgeschlossen, den Schlüssel hat vormittags der Hausmeister. Der Brandschutzbeauftragte hat den Plan gesehen und nur die Farbe der Schilder bemängelt.
             - head: TASK 2026-06-09T10:00, task by you [assigned to reader, done=false, due 2026-06-12]
               record: 0198f3a1-7c42-7e0b-9d51-000000000038
-              text: Datenblatt an Konrad Wintermantel schicken [text is in its own fact]
+              text: '[subject is in its own fact]'
           id: glass
           kind: deal
           owner: me
@@ -471,14 +471,14 @@ fixture:
         - entries:
             - head: TASK 2026-06-12T10:00, task by you [assigned to reader, done=false, due 2026-07-06]
               record: 0198f3a1-7c42-7e0b-9d51-000000000050
-              text: Installationsplan vorbereiten für Eisental Guss [text is in its own fact]
+              text: '[subject is in its own fact]'
             - head: RECEIVED 2026-06-11T15:10, email by Cäcilie Rohrdommel
               keep: true
               record: 0198f3a1-7c42-7e0b-9d51-000000000051
               text: 'AW: Angebot Beleuchtung. Guten Tag Frau Keller, vielen Dank für das Angebot. Wir beraten darüber am 25.06. und melden uns danach bei Ihnen. Bis dahin brauchen wir nichts weiter. Wir haben die Werte vom letzten Winter verglichen, die Streuung lag unter einem Grad. Die Einweisung der Bediener kann im kleinen Besprechungsraum im ersten Stock stattfinden. Unsere Instandhaltung arbeitet in zwei Schichten, die Halle ist also von sechs bis zweiundzwanzig Uhr offen.'
             - head: TASK 2026-06-05T10:00, task by you [assigned to reader, done=false, due 2026-07-14]
               record: 0198f3a1-7c42-7e0b-9d51-000000000052
-              text: Lagerbestand der Halterungen prüfen für Eisental Guss [text is in its own fact]
+              text: '[subject is in its own fact]'
             - head: SENT 2026-05-29T10:00, email by you, counterparty Cäcilie Rohrdommel
               record: 0198f3a1-7c42-7e0b-9d51-000000000053
               text: Angebot Beleuchtung. Guten Tag Cäcilie Rohrdommel, anbei unser Angebot für das Thema Beleuchtung. Unser Monteur braucht etwa eine Stunde für jedes Gerät. Die Halter bringen wir mit, sie passen an Wände und an Regale. Eine App zeigt alle Geräte, auch auf einem älteren Telefon. Die Garantie gilt drei Jahre und schließt die Batterie ein. Jedes Gerät hat eine eigene Batterie, neue Kabel sind also nicht nötig.
@@ -495,10 +495,10 @@ fixture:
         - entries:
             - head: TASK 2026-06-12T10:00, task by you [assigned to reader, done=false, due 2026-07-15]
               record: 0198f3a1-7c42-7e0b-9d51-000000000055
-              text: Schulungsunterlagen drucken für Tannried Holz [text is in its own fact]
+              text: '[subject is in its own fact]'
             - head: TASK 2026-06-12T10:00, task by you [assigned to reader, done=false, due 2026-07-07]
               record: 0198f3a1-7c42-7e0b-9d51-000000000056
-              text: Teileliste abgleichen für Tannried Holz [text is in its own fact]
+              text: '[subject is in its own fact]'
             - head: NOTE 2026-06-05T17:15, note by you
               keep: true
               record: 0198f3a1-7c42-7e0b-9d51-000000000057
@@ -516,10 +516,10 @@ fixture:
         - entries:
             - head: TASK 2026-06-12T10:00, task by you [assigned to reader, done=false, due 2026-07-16]
               record: 0198f3a1-7c42-7e0b-9d51-000000000059
-              text: Installationsplan vorbereiten für Seidenfaden Weberei [text is in its own fact]
+              text: '[subject is in its own fact]'
             - head: TASK 2026-06-12T10:00, task by you [assigned to reader, done=false, due 2026-07-08]
               record: 0198f3a1-7c42-7e0b-9d51-000000000060
-              text: Prüfstand buchen für Seidenfaden Weberei [text is in its own fact]
+              text: '[subject is in its own fact]'
             - head: CALL, OUTBOUND 2026-05-06T11:20, call by you
               record: 0198f3a1-7c42-7e0b-9d51-000000000061
               text: Telefonat mit Elfriede Kornfeld. Alle Unterlagen liegen vor. Der nächste Anruf kommt von dort, frühestens nach den Werksferien im August. Wir haben die Werte vom letzten Winter verglichen, die Streuung lag unter einem Grad. Die Einweisung der Bediener kann im kleinen Besprechungsraum im ersten Stock stattfinden. Unsere Instandhaltung arbeitet in zwei Schichten, die Halle ist also von sechs bis zweiundzwanzig Uhr offen. Zwei der sechs Schränke sind abgeschlossen, den Schlüssel hat vormittags der Hausmeister.
@@ -536,10 +536,10 @@ fixture:
         - entries:
             - head: TASK 2026-06-12T10:00, task by you [assigned to reader, done=false, due 2026-07-17]
               record: 0198f3a1-7c42-7e0b-9d51-000000000063
-              text: Teileliste abgleichen für Goldähre Mühlen [text is in its own fact]
+              text: '[subject is in its own fact]'
             - head: TASK 2026-06-11T10:00, task by you [assigned to reader, done=false, due 2026-07-09]
               record: 0198f3a1-7c42-7e0b-9d51-000000000064
-              text: Lagerbestand der Halterungen prüfen für Goldähre Mühlen [text is in its own fact]
+              text: '[subject is in its own fact]'
             - head: RECEIVED 2026-06-08T15:10, email by Friedhelm Lindgrün
               keep: true
               record: 0198f3a1-7c42-7e0b-9d51-000000000065
@@ -566,10 +566,10 @@ fixture:
               text: 'Mein Urlaub. Guten Tag Gesa Steinbrück, ein kurzer Hinweis: Von Donnerstag, 18. Juni, bis 3. Juli bin ich im Urlaub und lese keine Mails. In dringenden Fällen hilft Ihnen mein Kollege Tom Adler.'
             - head: TASK 2026-06-11T10:00, task by you [assigned to reader, done=false, due 2026-07-20]
               record: 0198f3a1-7c42-7e0b-9d51-000000000070
-              text: Prüfstand buchen für Felsquell Getränke [text is in its own fact]
+              text: '[subject is in its own fact]'
             - head: TASK 2026-06-10T10:00, task by you [assigned to reader, done=false, due 2026-07-10]
               record: 0198f3a1-7c42-7e0b-9d51-000000000071
-              text: Schulungsunterlagen drucken für Felsquell Getränke [text is in its own fact]
+              text: '[subject is in its own fact]'
             - head: MEETING 2026-06-05T09:30, meeting by you status=held
               record: 0198f3a1-7c42-7e0b-9d51-000000000072
               text: Ortstermin Waagen. Rundgang mit Gesa Steinbrück. Zwei der sechs Schränke sind abgeschlossen, den Schlüssel hat vormittags der Hausmeister. Der Brandschutzbeauftragte hat den Plan gesehen und nur die Farbe der Schilder bemängelt. Die Messpunkte bleiben, wo sie sind, und die Kabelwege an der Nordwand sind wieder frei. Im Kompressorraum ist es wärmer als gedacht, das Gehäuse muss vierzig Grad aushalten. Bitte behalten Sie die Teilenummern bei, unser Lagersystem kann sie im laufenden Jahr nicht ändern. Das Netz im Anbau ist langsam, das Gateway sendet aber nur wenige Byte pro Minute. Am Grundriss hat sich seit der Fassung vom Frühjahr nichts geändert.
@@ -583,10 +583,10 @@ fixture:
         - entries:
             - head: TASK 2026-06-10T10:00, task by you [assigned to reader, done=false, due 2026-07-20]
               record: 0198f3a1-7c42-7e0b-9d51-000000000073
-              text: Lagerbestand der Halterungen prüfen für Rotbuche Möbel [text is in its own fact]
+              text: '[subject is in its own fact]'
             - head: TASK 2026-06-09T10:00, task by you [assigned to reader, done=false, due 2026-07-13]
               record: 0198f3a1-7c42-7e0b-9d51-000000000074
-              text: Installationsplan vorbereiten für Rotbuche Möbel [text is in its own fact]
+              text: '[subject is in its own fact]'
             - head: NOTE 2026-06-01T17:15, note by you
               keep: true
               record: 0198f3a1-7c42-7e0b-9d51-000000000075
@@ -608,7 +608,7 @@ fixture:
               text: 'AW: Angebot Sensorik. Guten Tag Frau Keller, vielen Dank für das Angebot. Wir beraten darüber am 01.07. und melden uns danach bei Ihnen. Bis dahin brauchen wir nichts weiter. Am Grundriss hat sich seit der Fassung vom Frühjahr nichts geändert. Die alten Geräte holt der Schrotthändler am ersten Montag im Monat ab. Wir haben die Werte vom letzten Winter verglichen, die Streuung lag unter einem Grad.'
             - head: TASK 2026-06-08T10:00, task by you [assigned to reader, done=false, due 2026-07-13]
               record: 0198f3a1-7c42-7e0b-9d51-000000000078
-              text: Teileliste abgleichen für Glashütte Nebeltal [text is in its own fact]
+              text: '[subject is in its own fact]'
             - head: SENT 2026-05-29T10:00, email by you, counterparty Irmgard Talblick
               record: 0198f3a1-7c42-7e0b-9d51-000000000079
               text: Angebot Sensorik. Guten Tag Irmgard Talblick, anbei unser Angebot für das Thema Sensorik. Unser Monteur braucht etwa eine Stunde für jedes Gerät. Die Halter bringen wir mit, sie passen an Wände und an Regale. Eine App zeigt alle Geräte, auch auf einem älteren Telefon. Die Garantie gilt drei Jahre und schließt die Batterie ein. Jedes Gerät hat eine eigene Batterie, neue Kabel sind also nicht nötig.
@@ -625,7 +625,7 @@ fixture:
         - entries:
             - head: TASK 2026-06-05T10:00, task by you [assigned to reader, done=false, due 2026-07-13]
               record: 0198f3a1-7c42-7e0b-9d51-000000000081
-              text: Prüfstand buchen für Hopfengrund Brauerei [text is in its own fact]
+              text: '[subject is in its own fact]'
             - head: CALL, OUTBOUND 2026-05-01T11:20, call by you
               record: 0198f3a1-7c42-7e0b-9d51-000000000082
               text: Telefonat mit Joachim Seerose. Alle Unterlagen liegen vor. Der nächste Anruf kommt von dort, frühestens nach den Werksferien im August. Unsere Instandhaltung arbeitet in zwei Schichten, die Halle ist also von sechs bis zweiundzwanzig Uhr offen. Zwei der sechs Schränke sind abgeschlossen, den Schlüssel hat vormittags der Hausmeister. Der Brandschutzbeauftragte hat den Plan gesehen und nur die Farbe der Schilder bemängelt. Die Messpunkte bleiben, wo sie sind, und die Kabelwege an der Nordwand sind wieder frei.

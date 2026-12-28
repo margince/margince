@@ -244,8 +244,11 @@ answers it as `422 validation_error`, with your sentence as the message. `extens
 
 You declare an operation in a **contract fragment** under `extensions/<name>/api/`. The **file name names the
 core contract it adds to**. `api/crm.yaml` adds to `backend/api/crm.yaml`, and `api/jobs.yaml` adds to the job
-contract. `api/ai-tasks.yaml` adds the unit's AI tasks (see [what an extension can use from the core](../reference/extension-capabilities.md)). `gen-composition` merges them into `build/composition/api/`. The operator manifest, the generated
+contract. `api/ai-tasks.yaml` adds the unit's AI tasks (see [what an extension can use from the core](../reference/extension-capabilities.md)).
+`gen-composition` merges them into `build/composition/api/`. The operator manifest, the generated
 client types, the mounted routes and the docs all read the merged document.
+
+The file `ai-task-overrides.yaml` in the same folder changes a core AI site's prompt. It is not a fragment. [How](override-a-core-ai-site.md).
 
 Copy `extensions/openchannel/api/crm.yaml`. These rules fail you if you miss them:
 
@@ -793,6 +796,13 @@ A reader without `read` on `Object` sees no row, and the address answers the unk
 the route ask the same question, so they cannot disagree. The app links to its setting page, and the unit's row in
 Settings links to the app. A unit that declares no app works as before. The reason the drawer may carry a
 unit is in [explanation/extension-apps-in-the-drawer.md](../explanation/extension-apps-in-the-drawer.md).
+
+## Change Home
+
+A unit can hide, move or add a section of Home, or swap the whole screen, with a reason for each change. Declare
+one `extension.Home` on the `Extension`, with the unit's changes or its one swap. The core draws each part with
+its own loading and failure handling. It fences an added section or a swap by the unit's RBAC object. A hide or a move applies to every reader. The steps and the limits are in
+[tailor-home-from-an-extension.md](tailor-home-from-an-extension.md).
 
 ## Offer an entry on a core screen
 

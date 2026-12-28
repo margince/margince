@@ -19,7 +19,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	publicapi "github.com/margince/margince/backend/internal/contracts/public"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -41,9 +43,9 @@ func (c *teamCalendarFake) Busy(ctx context.Context, user ids.UserID, provider, 
 	return c.invitationCalendar.Busy(ctx, user, provider, calendar, from, to)
 }
 
-func (c *teamCalendarFake) Blocker(ctx context.Context, user ids.UserID, provider string) (crmcontracts.SchedulingProfileBlocker, error) {
+func (c *teamCalendarFake) Blocker(ctx context.Context, user ids.UserID, provider string) (activitiesapi.SchedulingProfileBlocker, error) {
 	if c.unreadable[user] {
-		return crmcontracts.SchedulingProfileBlockerCalendarUnavailable, nil
+		return activitiesapi.SchedulingProfileBlockerCalendarUnavailable, nil
 	}
 	return c.invitationCalendar.Blocker(ctx, user, provider)
 }
@@ -142,12 +144,12 @@ func (f *teamFixture) door() context.Context {
 	return principal.SystemActing(f.ctx, "system:public_booking")
 }
 
-func teamLinkRequest(members ...ids.UserID) crmcontracts.SchedulingTeamLinkRequest {
-	team := []crmcontracts.SchedulingTeamMember{}
+func teamLinkRequest(members ...ids.UserID) activitiesapi.SchedulingTeamLinkRequest {
+	team := []activitiesapi.SchedulingTeamMember{}
 	for _, member := range members {
-		team = append(team, crmcontracts.SchedulingTeamMember{UserId: openapi_types.UUID(member.UUID)})
+		team = append(team, activitiesapi.SchedulingTeamMember{UserId: openapi_types.UUID(member.UUID)})
 	}
-	return crmcontracts.SchedulingTeamLinkRequest{Title: "Meet the team", TeamMembers: team}
+	return activitiesapi.SchedulingTeamLinkRequest{Title: "Meet the team", TeamMembers: team}
 }
 
 // name puts members on the host's team link, making it the first time; each
@@ -167,7 +169,7 @@ func (f *teamFixture) name(t *testing.T, confirm bool, members ...ids.UserID) {
 		return
 	}
 	for _, member := range members {
-		if err := f.store.AnswerSchedulingTeamRequest(f.as(member), f.link, crmcontracts.SchedulingTeamAnswerStateConfirmed); err != nil {
+		if err := f.store.AnswerSchedulingTeamRequest(f.as(member), f.link, activitiesapi.SchedulingTeamAnswerStateConfirmed); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -192,7 +194,7 @@ func (f *teamFixture) page() BookingPage {
 }
 
 // teamLink is the host's team link as Settings shows it.
-func (f *teamFixture) teamLink(t *testing.T) crmcontracts.SchedulingTeamLink {
+func (f *teamFixture) teamLink(t *testing.T) activitiesapi.SchedulingTeamLink {
 	t.Helper()
 	link, err := f.store.ownTeamLink(f.ctx, f.host, f.link)
 	if err != nil {
@@ -201,21 +203,21 @@ func (f *teamFixture) teamLink(t *testing.T) crmcontracts.SchedulingTeamLink {
 	return link
 }
 
-func (f *teamFixture) blocker(t *testing.T) crmcontracts.SchedulingProfileBlocker {
+func (f *teamFixture) blocker(t *testing.T) activitiesapi.SchedulingProfileBlocker {
 	t.Helper()
-	return crmcontracts.SchedulingProfileBlocker(f.teamLink(t).Blocker)
+	return activitiesapi.SchedulingProfileBlocker(f.teamLink(t).Blocker)
 }
 
 // book books start through the host's team link and answers the HTTP status.
-func (f *teamFixture) book(t *testing.T, start time.Time) (int, crmcontracts.MeetingInvitation) {
+func (f *teamFixture) book(t *testing.T, start time.Time) (int, commonapi.MeetingInvitation) {
 	t.Helper()
 	return f.bookOn(t, f.page(), start)
 }
 
 // bookOn books start through page and answers the HTTP status.
-func (f *teamFixture) bookOn(t *testing.T, page BookingPage, start time.Time) (int, crmcontracts.MeetingInvitation) {
+func (f *teamFixture) bookOn(t *testing.T, page BookingPage, start time.Time) (int, commonapi.MeetingInvitation) {
 	t.Helper()
-	var req crmcontracts.BookPublicMeetingJSONRequestBody
+	var req publicapi.BookPublicMeetingJSONRequestBody
 	body := fmt.Sprintf(`{"booker":{"name":"Guest","email":"guest@example.test"},"start":%q,"end":%q,"consent":{"policy_version":"1"}}`,
 		start.Format(time.RFC3339), start.Add(30*time.Minute).Format(time.RFC3339))
 	if err := json.Unmarshal([]byte(body), &req); err != nil {
@@ -318,7 +320,7 @@ func TestATeamLinkWaitsForEveryMemberToConfirm(t *testing.T) {
 	f := newTeamFixture(t)
 	first, second := f.colleague(t, "First"), f.colleague(t, "Second")
 	f.name(t, false, first, second)
-	if got := f.blocker(t); got != crmcontracts.SchedulingProfileBlockerTeamNotReady {
+	if got := f.blocker(t); got != activitiesapi.SchedulingProfileBlockerTeamNotReady {
 		t.Fatalf("a link no member confirmed reads %q", got)
 	}
 	if _, open := f.store.openForBooking(f.door(), f.page()); open.err != nil || !open.paused {
@@ -328,7 +330,7 @@ func TestATeamLinkWaitsForEveryMemberToConfirm(t *testing.T) {
 	if len(asked) != 1 || asked[0].Host != f.host || asked[0].Page != f.link || asked[0].HostName == "" || asked[0].Title != "Meet the team" {
 		t.Fatalf("the save asked the second member %+v, want one request naming the host and the link", asked)
 	}
-	if err := f.store.AnswerSchedulingTeamRequest(f.as(first), f.link, crmcontracts.SchedulingTeamAnswerStateConfirmed); err != nil {
+	if err := f.store.AnswerSchedulingTeamRequest(f.as(first), f.link, activitiesapi.SchedulingTeamAnswerStateConfirmed); err != nil {
 		t.Fatal(err)
 	}
 	if !slices.Contains(f.requests.settled, first) {
@@ -338,28 +340,28 @@ func TestATeamLinkWaitsForEveryMemberToConfirm(t *testing.T) {
 	if len(f.requests.askedOf(first)) != 1 || len(f.requests.askedOf(second)) != 1 {
 		t.Fatalf("a save that kept both members asked again: %+v", f.requests.asked)
 	}
-	if got := f.blocker(t); got != crmcontracts.SchedulingProfileBlockerTeamNotReady {
+	if got := f.blocker(t); got != activitiesapi.SchedulingProfileBlockerTeamNotReady {
 		t.Fatalf("a link one of two members confirmed reads %q", got)
 	}
-	if err := f.store.AnswerSchedulingTeamRequest(f.as(second), f.link, crmcontracts.SchedulingTeamAnswerStateConfirmed); err != nil {
+	if err := f.store.AnswerSchedulingTeamRequest(f.as(second), f.link, activitiesapi.SchedulingTeamAnswerStateConfirmed); err != nil {
 		t.Fatal(err)
 	}
-	if got := f.blocker(t); got != crmcontracts.SchedulingProfileBlockerNone {
+	if got := f.blocker(t); got != activitiesapi.SchedulingProfileBlockerNone {
 		t.Fatalf("a link every member confirmed reads %q", got)
 	}
 	requests, err := f.store.SchedulingTeamRequests(f.as(first))
-	if err != nil || len(requests) != 1 || requests[0].State != crmcontracts.SchedulingTeamRequestStateConfirmed ||
+	if err != nil || len(requests) != 1 || requests[0].State != activitiesapi.SchedulingTeamRequestStateConfirmed ||
 		ids.UUID(requests[0].PageId) != f.link || ids.UUID(requests[0].HostUserId) != f.host.UUID {
 		t.Fatalf("the member's requests: %+v %v", requests, err)
 	}
 
-	if err := f.store.AnswerSchedulingTeamRequest(f.as(second), f.link, crmcontracts.SchedulingTeamAnswerStateLeft); err != nil {
+	if err := f.store.AnswerSchedulingTeamRequest(f.as(second), f.link, activitiesapi.SchedulingTeamAnswerStateLeft); err != nil {
 		t.Fatal(err)
 	}
 	if !slices.Contains(f.requests.settled, second) {
 		t.Fatalf("a request the member left is not settled: %v", f.requests.settled)
 	}
-	if got := f.blocker(t); got != crmcontracts.SchedulingProfileBlockerTeamNotReady {
+	if got := f.blocker(t); got != activitiesapi.SchedulingProfileBlockerTeamNotReady {
 		t.Fatalf("a link a member left reads %q", got)
 	}
 	if states := memberStates(f.teamLink(t).TeamMembers); !slices.Equal(states, []string{"confirmed", "left"}) {
@@ -387,7 +389,7 @@ func TestAMemberTakenOffTheLinkHasTheRequestSettled(t *testing.T) {
 	}
 }
 
-func memberStates(members []crmcontracts.SchedulingTeamMember) []string {
+func memberStates(members []activitiesapi.SchedulingTeamMember) []string {
 	out := []string{}
 	for _, m := range members {
 		out = append(out, string(memberState(m)))
@@ -400,7 +402,7 @@ func TestTheOwnerCannotConfirmForAMember(t *testing.T) {
 	f := newTeamFixture(t)
 	member := f.colleague(t, "Member")
 	f.name(t, false, member)
-	confirmed := crmcontracts.SchedulingTeamMemberStateConfirmed
+	confirmed := activitiesapi.SchedulingTeamMemberStateConfirmed
 	added := f.colleague(t, "Added")
 	request := teamLinkRequest(member, added)
 	for i := range request.TeamMembers {
@@ -413,7 +415,7 @@ func TestTheOwnerCannotConfirmForAMember(t *testing.T) {
 	if states := memberStates(saved.TeamMembers); !slices.Equal(states, []string{"pending", "pending"}) {
 		t.Fatalf("the owner's own write answered for its members: %v", states)
 	}
-	if err := f.store.AnswerSchedulingTeamRequest(f.ctx, f.link, crmcontracts.SchedulingTeamAnswerStateConfirmed); !errors.Is(err, apperrors.ErrNotFound) {
+	if err := f.store.AnswerSchedulingTeamRequest(f.ctx, f.link, activitiesapi.SchedulingTeamAnswerStateConfirmed); !errors.Is(err, apperrors.ErrNotFound) {
 		t.Fatalf("the owner answered as a member: %v", err)
 	}
 }
@@ -426,7 +428,7 @@ func TestAMemberWhoLeftTheWorkspaceStopsTheLink(t *testing.T) {
 	if _, err := f.env.owner.Exec(f.ctx, `UPDATE app_user SET status='deactivated' WHERE id=$1`, member.UUID); err != nil {
 		t.Fatal(err)
 	}
-	if got := f.blocker(t); got != crmcontracts.SchedulingProfileBlockerTeamNotReady {
+	if got := f.blocker(t); got != activitiesapi.SchedulingProfileBlockerTeamNotReady {
 		t.Fatalf("a link whose member left the workspace reads %q", got)
 	}
 	members := f.teamLink(t).TeamMembers
@@ -519,7 +521,7 @@ func TestATeamBookingClosesEachMembersOpenTask(t *testing.T) {
 
 // bookAndDeliver books start through the page and lets the provider hold it,
 // so the meeting can move.
-func (f *teamFixture) bookAndDeliver(t *testing.T, start time.Time) crmcontracts.MeetingInvitation {
+func (f *teamFixture) bookAndDeliver(t *testing.T, start time.Time) commonapi.MeetingInvitation {
 	t.Helper()
 	code, meeting := f.book(t, start)
 	if code != http.StatusCreated {
@@ -535,9 +537,9 @@ func (f *teamFixture) bookAndDeliver(t *testing.T, start time.Time) crmcontracts
 	return meeting
 }
 
-func (f *teamFixture) move(meeting crmcontracts.MeetingInvitation, start time.Time) error {
+func (f *teamFixture) move(meeting commonapi.MeetingInvitation, start time.Time) error {
 	end := start.Add(30 * time.Minute)
-	_, err := f.store.ChangeInvitation(f.ctx, ids.UUID(meeting.Id), crmcontracts.MeetingInvitationChange{Action: "reschedule", Version: meeting.Version, Start: &start, End: &end})
+	_, err := f.store.ChangeInvitation(f.ctx, ids.UUID(meeting.Id), commonapi.MeetingInvitationChange{Action: "reschedule", Version: meeting.Version, Start: &start, End: &end})
 	return err
 }
 
@@ -648,10 +650,10 @@ func TestADepartingColleagueIsMarkedOnEveryLinkThatNamesThem(t *testing.T) {
 	if err := f.env.owner.QueryRow(f.ctx, `SELECT scheduling_policy->'team_members'->0->>'state' FROM booking_page WHERE id=$1`, f.link).Scan(&stored); err != nil {
 		t.Fatal(err)
 	}
-	if stored != string(crmcontracts.SchedulingTeamMemberStateUnavailable) {
+	if stored != string(activitiesapi.SchedulingTeamMemberStateUnavailable) {
 		t.Fatalf("the departing colleague is stored as %q", stored)
 	}
-	if got := f.blocker(t); got != crmcontracts.SchedulingProfileBlockerTeamNotReady {
+	if got := f.blocker(t); got != activitiesapi.SchedulingProfileBlockerTeamNotReady {
 		t.Fatalf("a link whose colleague departed reads %q", got)
 	}
 }
@@ -663,7 +665,7 @@ func TestARescheduleReadsOnlyTheMembersStillOnTheLink(t *testing.T) {
 	f.name(t, true, member)
 	meeting := f.bookAndDeliver(t, monday(11))
 	f.calendar.busyOf[member] = []connector.CalendarInterval{{Start: monday(13), End: monday(14)}}
-	if err := f.store.AnswerSchedulingTeamRequest(f.as(member), f.link, crmcontracts.SchedulingTeamAnswerStateLeft); err != nil {
+	if err := f.store.AnswerSchedulingTeamRequest(f.as(member), f.link, activitiesapi.SchedulingTeamAnswerStateLeft); err != nil {
 		t.Fatal(err)
 	}
 	free, _, err := f.store.invitationAvailability(f.ctx, f.host, ids.UUID(meeting.Id), monday(12), monday(15))
@@ -683,7 +685,7 @@ func TestABookingRefusesAMemberWhoLeftAfterThePageOpened(t *testing.T) {
 	member := f.colleague(t, "Leaver")
 	f.name(t, true, member)
 	team := f.openTeam(t)
-	if err := f.store.AnswerSchedulingTeamRequest(f.as(member), f.link, crmcontracts.SchedulingTeamAnswerStateLeft); err != nil {
+	if err := f.store.AnswerSchedulingTeamRequest(f.as(member), f.link, activitiesapi.SchedulingTeamAnswerStateLeft); err != nil {
 		t.Fatal(err)
 	}
 	request := f.request

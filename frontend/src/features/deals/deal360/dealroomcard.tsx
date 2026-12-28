@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { DoorOpen } from "lucide-react";
 import type { components } from "../../../api/schema";
 import { RoomStateBadge, useDealRoom } from "../../../components/dealroom";
 import { Button } from "../../../design-system/atoms";
+import { DoorOpen } from "../../../design-system/icons";
 import {
   OverviewCard,
   OverviewList,

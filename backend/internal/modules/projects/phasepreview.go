@@ -8,7 +8,7 @@ import (
 	"encoding/json"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -21,7 +21,7 @@ type PhaseTransitionPreview struct {
 }
 
 func (in *AdvanceProjectPhaseInput) normalize() error {
-	if !crmcontracts.AdvanceProjectPhaseRequestToPhase(in.ToPhase).Valid() {
+	if !projectsapi.AdvanceProjectPhaseRequestToPhase(in.ToPhase).Valid() {
 		return &ProjectPhaseError{}
 	}
 	if in.ToPhase == PhaseClosed {
@@ -33,7 +33,7 @@ func (in *AdvanceProjectPhaseInput) normalize() error {
 	return nil
 }
 
-func phaseTransitionPatch(current crmcontracts.Project, in AdvanceProjectPhaseInput) *storekit.Patch {
+func phaseTransitionPatch(current projectsapi.Project, in AdvanceProjectPhaseInput) *storekit.Patch {
 	p := storekit.NewPatch()
 	p.Set("phase", string(*current.Phase), in.ToPhase)
 	// A reopened project no longer carries the reason for its former closed state.

@@ -9,7 +9,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -17,13 +18,13 @@ import (
 
 // BusinessReplyBrief carries the latest message and the current reader team’s claim.
 type BusinessReplyBrief struct {
-	Work         crmcontracts.BusinessReplyWork
+	Work         briefapi.BusinessReplyWork
 	ClaimCurrent bool
 }
 
 // BusinessReplyBriefs reads the latest evidence through the task's live team and
 // source audience gate. The activity remains the sole store of message text.
-func (s *Store) BusinessReplyBriefs(ctx context.Context, tasks []crmcontracts.Activity) (map[ids.UUID]*BusinessReplyBrief, error) {
+func (s *Store) BusinessReplyBriefs(ctx context.Context, tasks []commonapi.Activity) (map[ids.UUID]*BusinessReplyBrief, error) {
 	var wanted []ids.UUID
 	for _, task := range tasks {
 		if isBusinessReply(task) {

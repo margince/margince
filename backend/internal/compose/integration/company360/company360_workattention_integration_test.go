@@ -20,7 +20,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -55,7 +56,7 @@ func TestCompany360_ADealCarriesItsMostOverdueTaskAsTheReason(t *testing.T) {
 
 	view := assemble(t, e, companyID)
 	attention := dealAttention(t, view, dealID)
-	if attention.Kind != crmcontracts.Company360WorkAttentionKindWorkAttentionOverdueTask {
+	if attention.Kind != commonapi.Company360WorkAttentionKindWorkAttentionOverdueTask {
 		t.Fatalf("kind = %q, want an overdue task", attention.Kind)
 	}
 	// Most overdue wins, and it must be stable: without the id tiebreaker two
@@ -111,7 +112,7 @@ func TestCompany360_AProjectCarriesTheOpenCommitmentTheyMade(t *testing.T) {
 
 	view := assemble(t, e, companyID)
 	attention := projectAttention(t, view, projectID)
-	if attention.Kind != crmcontracts.Company360WorkAttentionKindWorkAttentionCommitmentTheirs {
+	if attention.Kind != commonapi.Company360WorkAttentionKindWorkAttentionCommitmentTheirs {
 		t.Fatalf("kind = %q, want a commitment they made", attention.Kind)
 	}
 	// Verbatim: the card quotes the body, and a paraphrase here would be the
@@ -187,7 +188,7 @@ func TestCompany360_AReaderWithoutTheActivityGrantGetsRowsAndIsToldTheReasonsAre
 	}
 }
 
-func assemble(t *testing.T, e *recordfixture.Env, companyID ids.UUID) crmcontracts.Company360 {
+func assemble(t *testing.T, e *recordfixture.Env, companyID ids.UUID) companiesapi.Company360 {
 	t.Helper()
 	view, err := company360Service(e).Assemble(e.Admin(), ids.From[ids.CompanyKind](companyID))
 	if err != nil {
@@ -247,7 +248,7 @@ func recordClaim(
 	}
 }
 
-func findDeal(t *testing.T, view crmcontracts.Company360, dealID ids.UUID) crmcontracts.Company360Deal {
+func findDeal(t *testing.T, view companiesapi.Company360, dealID ids.UUID) companiesapi.Company360Deal {
 	t.Helper()
 	if view.Deals == nil {
 		t.Fatal("no deals section, so no row to read")
@@ -258,10 +259,10 @@ func findDeal(t *testing.T, view crmcontracts.Company360, dealID ids.UUID) crmco
 		}
 	}
 	t.Fatal("the deal is not on the page")
-	return crmcontracts.Company360Deal{}
+	return companiesapi.Company360Deal{}
 }
 
-func findProject(t *testing.T, view crmcontracts.Company360, projectID ids.UUID) crmcontracts.Company360Project {
+func findProject(t *testing.T, view companiesapi.Company360, projectID ids.UUID) commonapi.Company360Project {
 	t.Helper()
 	if view.Projects == nil {
 		t.Fatal("no projects section, so no row to read")
@@ -272,10 +273,10 @@ func findProject(t *testing.T, view crmcontracts.Company360, projectID ids.UUID)
 		}
 	}
 	t.Fatal("the project is not on the page")
-	return crmcontracts.Company360Project{}
+	return commonapi.Company360Project{}
 }
 
-func dealAttention(t *testing.T, view crmcontracts.Company360, dealID ids.UUID) crmcontracts.Company360WorkAttention {
+func dealAttention(t *testing.T, view companiesapi.Company360, dealID ids.UUID) commonapi.Company360WorkAttention {
 	t.Helper()
 	row := findDeal(t, view, dealID)
 	if row.Attention == nil {
@@ -284,7 +285,7 @@ func dealAttention(t *testing.T, view crmcontracts.Company360, dealID ids.UUID) 
 	return *row.Attention
 }
 
-func projectAttention(t *testing.T, view crmcontracts.Company360, projectID ids.UUID) crmcontracts.Company360WorkAttention {
+func projectAttention(t *testing.T, view companiesapi.Company360, projectID ids.UUID) commonapi.Company360WorkAttention {
 	t.Helper()
 	row := findProject(t, view, projectID)
 	if row.Attention == nil {
@@ -436,7 +437,7 @@ func TestCompany360_ClosedProjectsOverflowingTheCapDoNotClaimMoreWorkInFlight(t 
 	if view.ProjectsPage.HasMore {
 		t.Error("the page reports more work in flight, though every project the cap cut is closed")
 	}
-	if findProject(t, view, ids.UUID(live.Id)).Phase == crmcontracts.Company360ProjectPhaseClosed {
+	if findProject(t, view, ids.UUID(live.Id)).Phase == commonapi.Company360ProjectPhaseClosed {
 		t.Fatal("the live project is missing from the page, so the assertion above is vacuous")
 	}
 }
@@ -460,7 +461,7 @@ func TestCompany360_AnOldMachineCommitmentDoesNotStateAnObligation(t *testing.T)
 	}
 	actor := principal.SystemActing(e.Admin(), "system:signal_scan")
 	e.RecordClaim(actor, t, contacts.ClaimInput{ContactID: contact, Kind: "commitment_theirs", Body: quote, ActivityID: ids.UUID(message.Id), Quote: quote, Source: "manual", Locator: "old-depot-slot"})
-	admission := crmcontracts.CommitmentAdmission{Locator: "old-depot-slot", Summary: quote, SourceQuote: quote, CurrentWork: true, RuleVersion: activities.CommitmentAdmissionVersion, EvidenceIds: []crmcontracts.Id{message.Id}, EvaluatedAt: old, Meaning: &crmcontracts.CommitmentMeaning{State: "open", DeadlinePrecision: "none"}}
+	admission := commonapi.CommitmentAdmission{Locator: "old-depot-slot", Summary: quote, SourceQuote: quote, CurrentWork: true, RuleVersion: activities.CommitmentAdmissionVersion, EvidenceIds: []commonapi.Id{message.Id}, EvaluatedAt: old, Meaning: &commonapi.CommitmentMeaning{State: "open", DeadlinePrecision: "none"}}
 	if err := e.DB().Tx(actor, func(tx pgx.Tx) error {
 		return activities.RecordCommitmentAdmissionTx(actor, tx, ids.From[ids.ActivityKind](ids.UUID(message.Id)), admission)
 	}); err != nil {

@@ -11,7 +11,7 @@ import (
 	"slices"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -72,7 +72,7 @@ func TestARefusedBookingHealthReadIsNamedAsWithheld(t *testing.T) {
 	if out.BookingHealth != nil {
 		t.Fatalf("booking_health = %v, want the lane withheld", out.BookingHealth)
 	}
-	if out.LanesOmitted == nil || !slices.Contains(*out.LanesOmitted, crmcontracts.AttentionLanesOmitted("booking_health")) {
+	if out.LanesOmitted == nil || !slices.Contains(*out.LanesOmitted, briefapi.AttentionLanesOmitted("booking_health")) {
 		t.Fatal("a refused booking_health read was not named in lanes_omitted")
 	}
 }

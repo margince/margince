@@ -16,7 +16,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
 	"github.com/margince/margince/backend/internal/compose/readerrendering"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -63,7 +63,7 @@ func (readerRenderingCases) Prepare(fixture, expected json.RawMessage) (aitasks.
 	if f.Source != "" && !textlang.Known(f.Source) {
 		return nil, fmt.Errorf("%s: source %q is not a shipped language; leave it empty for an unknown one", readerRenderingSite, f.Source)
 	}
-	body := readerrendering.ReadableBody(crmcontracts.ActivityKind(f.Kind), f.Body)
+	body := readerrendering.ReadableBody(commonapi.ActivityKind(f.Kind), f.Body)
 	if strings.TrimSpace(f.Subject+body) == "" {
 		return nil, fmt.Errorf("%s: the fixture has no text; the endpoint answers 404 for that", readerRenderingSite)
 	}

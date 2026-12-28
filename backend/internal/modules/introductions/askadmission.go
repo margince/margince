@@ -7,7 +7,7 @@ import (
 	"context"
 	"fmt"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
@@ -50,10 +50,10 @@ func validateAsk(req NewRequest) error {
 	if err := tooLong("forwardable_note", req.ForwardableNote, noteBound); err != nil {
 		return err
 	}
-	if !crmcontracts.IntroNoteOrigin(req.NoteGeneratedBy).Valid() {
+	if !contactsapi.IntroNoteOrigin(req.NoteGeneratedBy).Valid() {
 		return notAllowed("note_generated_by", "human, model or deterministic")
 	}
-	if !crmcontracts.IntroFallbackPolicy(req.FallbackPolicy).Valid() {
+	if !contactsapi.IntroFallbackPolicy(req.FallbackPolicy).Valid() {
 		return notAllowed("fallback_policy", "none, name_drop or next_route")
 	}
 	return nil

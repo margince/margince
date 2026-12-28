@@ -9,13 +9,8 @@ import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { expect } from "vitest";
 import { LocaleProvider } from "../../i18n";
-import { RecordShell } from "../../testing/recordshell.testkit";
 import { WriteToHost } from "../settings/writetohost";
 
-// The page's context column belongs to the shell, and the record fills it
-// through a portal. So these renders carry the real region, not a stand-in.
-// A test with its own column would prove nothing about the one the product
-// draws, and the record's context cards would have nowhere to land.
 export function render(ui: ReactNode): RenderResult {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -25,9 +20,7 @@ export function render(ui: ReactNode): RenderResult {
       <LocaleProvider initial="en">
         {/* The composer host is the shell's in the running app (`App.tsx`);
             the contacts cards' addresses are buttons into it. */}
-        <WriteToHost>
-          <RecordShell>{ui}</RecordShell>
-        </WriteToHost>
+        <WriteToHost>{ui}</WriteToHost>
       </LocaleProvider>
     </QueryClientProvider>,
   );

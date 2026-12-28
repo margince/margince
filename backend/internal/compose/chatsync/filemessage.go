@@ -17,7 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/chatsummary"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
@@ -30,7 +30,6 @@ import (
 
 // Filer files a chosen channel message on its record.
 type Filer struct {
-	Reconfirm  ReconfirmationWriter
 	Pool       *pgxpool.Pool
 	Store      *chatlinks.Store
 	Chats      chatlinks.Chats
@@ -54,48 +53,48 @@ func (f *Filer) restricted(ctx context.Context, emails []string) (map[string]boo
 // FileMessage reads the message ref names in the record's channel, or its
 // whole thread, and files one summary note. A ref is a seq, a #slug:seq, the
 // chat's <m:#slug:seq|…> mention, or a message link.
-func (f *Filer) FileMessage(ctx context.Context, kind string, id ids.UUID, ref string, thread bool) (crmcontracts.Activity, error) {
+func (f *Filer) FileMessage(ctx context.Context, kind string, id ids.UUID, ref string, thread bool) (commonapi.Activity, error) {
 	var err error
 	if f.Reauthorize != nil {
 		ctx, err = f.Reauthorize(ctx)
 		if err != nil {
-			return crmcontracts.Activity{}, err
+			return commonapi.Activity{}, err
 		}
 	}
 	link, err := f.Store.FilingLink(ctx, kind, id)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 
 	session, err := chatlinks.OpenProvider(ctx, f.Chats, link.Provider)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	if session.ConnectionID != link.ConnectionID {
-		return crmcontracts.Activity{}, chatlinks.ErrBotNotConnected
+		return commonapi.Activity{}, chatlinks.ErrBotNotConnected
 	}
 	if _, err := chatlinks.LinkedChannel(ctx, session.Chat, link); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	if reader, ok := session.Chat.(chatwire.RootReader); ok {
 		return f.fileNativeMessage(ctx, session, link, reader, ref, thread)
 	}
 	seq, ok := dispact.MessageSequence(ref, link.ChannelSlug, thread)
 	if !ok {
-		return crmcontracts.Activity{}, chatlinks.ErrMessageNotFound
+		return commonapi.Activity{}, chatlinks.ErrMessageNotFound
 	}
 	messages, err := chosenMessages(ctx, session.Chat, link, seq, thread)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	reply, err := f.summariseChosen(ctx, link, messages)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	if f.Reauthorize != nil {
 		ctx, err = f.Reauthorize(ctx)
 		if err != nil {
-			return crmcontracts.Activity{}, err
+			return commonapi.Activity{}, err
 		}
 	}
 	key := link.ChannelSlug + ":" + strconv.FormatInt(seq, 10) + ":message"
@@ -103,7 +102,7 @@ func (f *Filer) FileMessage(ctx context.Context, kind string, id ids.UUID, ref s
 		key = link.ChannelSlug + ":" + strconv.FormatInt(seq, 10) + ":thread"
 	}
 	url := chatlinks.ChannelURL(session.Address, link.ChannelSlug)
-	return fileNote(ctx, filing{reconfirm: f.Reconfirm, pool: f.Pool, store: f.Store, acts: f.Activities, link: link}, talkOf(key, url, messages), reply)
+	return fileNote(ctx, filing{pool: f.Pool, store: f.Store, acts: f.Activities, link: link}, talkOf(key, url, messages), reply)
 }
 
 // chosenMessages reads the message at seq and, for a thread, the replies in

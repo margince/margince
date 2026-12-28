@@ -14,7 +14,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -29,7 +30,7 @@ type invitationFixture struct {
 	store    *Store
 	calendar *invitationCalendar
 	now      time.Time
-	request  crmcontracts.MeetingInvitationRequest
+	request  activitiesapi.MeetingInvitationRequest
 }
 
 func newInvitationFixture(t *testing.T) *invitationFixture {
@@ -48,11 +49,11 @@ func newInvitationFixture(t *testing.T) *invitationFixture {
 	if _, err := e.owner.Exec(f.ctx, `INSERT INTO contact(id,full_name,source,captured_by)VALUES(`+args.add(contact)+`,'Guest','manual','human:test')`, args...); err != nil {
 		t.Fatal(err)
 	}
-	f.request = crmcontracts.MeetingInvitationRequest{ContactId: crmcontracts.Id(contact), AttendeeEmail: "guest@example.test", Subject: "Project meeting", Start: monday(10), End: monday(11)}
+	f.request = activitiesapi.MeetingInvitationRequest{ContactId: commonapi.Id(contact), AttendeeEmail: "guest@example.test", Subject: "Project meeting", Start: monday(10), End: monday(11)}
 	return f
 }
 
-func (f *invitationFixture) book(t *testing.T) crmcontracts.MeetingInvitation {
+func (f *invitationFixture) book(t *testing.T) commonapi.MeetingInvitation {
 	t.Helper()
 	meeting, err := f.store.CreateInvitation(f.ctx, f.request)
 	if err != nil {
@@ -99,7 +100,7 @@ func TestRescheduleKeepsTheOriginalReservationUntilAcknowledged(t *testing.T) {
 	f := newInvitationFixture(t)
 	meeting := f.book(t)
 	start, end := monday(13), monday(14)
-	_, err := f.store.ChangeInvitation(f.ctx, ids.UUID(meeting.Id), crmcontracts.MeetingInvitationChange{Action: "reschedule", Version: meeting.Version, Start: &start, End: &end})
+	_, err := f.store.ChangeInvitation(f.ctx, ids.UUID(meeting.Id), commonapi.MeetingInvitationChange{Action: "reschedule", Version: meeting.Version, Start: &start, End: &end})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,12 +140,12 @@ func TestAHeldMeetingRescheduledSettlesBooked(t *testing.T) {
 			meeting := f.book(t)
 			id := ids.From[ids.ActivityKind](ids.UUID(meeting.Id))
 			f.now = monday(12)
-			held := string(crmcontracts.ActivityMeetingStatusHeld)
+			held := string(commonapi.ActivityMeetingStatusHeld)
 			if _, err := f.store.UpdateActivity(f.ctx, id, UpdateActivityInput{MeetingStatus: &held}); err != nil {
 				t.Fatalf("recording the meeting as held: %v", err)
 			}
 			start, end := monday(15), monday(16)
-			if _, err := f.store.ChangeInvitation(f.ctx, ids.UUID(meeting.Id), crmcontracts.MeetingInvitationChange{Action: "reschedule", Version: meeting.Version, Start: &start, End: &end}); err != nil {
+			if _, err := f.store.ChangeInvitation(f.ctx, ids.UUID(meeting.Id), commonapi.MeetingInvitationChange{Action: "reschedule", Version: meeting.Version, Start: &start, End: &end}); err != nil {
 				t.Fatalf("rescheduling: %v", err)
 			}
 			f.calendar.saved = func() { f.now = settledAt }
@@ -170,14 +171,14 @@ func TestAHeldRescheduledMeetingKeepsItsOutcomeWhenTheProviderMovesOnlyTheEnd(t 
 	meeting := f.book(t)
 	id := ids.From[ids.ActivityKind](ids.UUID(meeting.Id))
 	start, end := monday(13), monday(14)
-	if _, err := f.store.ChangeInvitation(f.ctx, ids.UUID(meeting.Id), crmcontracts.MeetingInvitationChange{Action: "reschedule", Version: meeting.Version, Start: &start, End: &end}); err != nil {
+	if _, err := f.store.ChangeInvitation(f.ctx, ids.UUID(meeting.Id), commonapi.MeetingInvitationChange{Action: "reschedule", Version: meeting.Version, Start: &start, End: &end}); err != nil {
 		t.Fatalf("rescheduling: %v", err)
 	}
 	if err := f.store.DeliverInvitations(f.ctx); err != nil {
 		t.Fatalf("settling the reschedule: %v", err)
 	}
 	f.now = monday(15)
-	held := string(crmcontracts.ActivityMeetingStatusHeld)
+	held := string(commonapi.ActivityMeetingStatusHeld)
 	if _, err := f.store.UpdateActivity(f.ctx, id, UpdateActivityInput{MeetingStatus: &held}); err != nil {
 		t.Fatalf("recording the moved meeting as held: %v", err)
 	}
@@ -223,14 +224,14 @@ func TestSettlingASubMicrosecondRescheduleAgainKeepsItsOutcome(t *testing.T) {
 	meeting := f.book(t)
 	id := ids.From[ids.ActivityKind](ids.UUID(meeting.Id))
 	start, end := monday(13).Add(789*time.Nanosecond), monday(14)
-	if _, err := f.store.ChangeInvitation(f.ctx, ids.UUID(meeting.Id), crmcontracts.MeetingInvitationChange{Action: "reschedule", Version: meeting.Version, Start: &start, End: &end}); err != nil {
+	if _, err := f.store.ChangeInvitation(f.ctx, ids.UUID(meeting.Id), commonapi.MeetingInvitationChange{Action: "reschedule", Version: meeting.Version, Start: &start, End: &end}); err != nil {
 		t.Fatalf("rescheduling: %v", err)
 	}
 	if err := f.store.DeliverInvitations(f.ctx); err != nil {
 		t.Fatalf("settling the reschedule: %v", err)
 	}
 	f.now = monday(15)
-	held := string(crmcontracts.ActivityMeetingStatusHeld)
+	held := string(commonapi.ActivityMeetingStatusHeld)
 	if _, err := f.store.UpdateActivity(f.ctx, id, UpdateActivityInput{MeetingStatus: &held}); err != nil {
 		t.Fatalf("recording the moved meeting as held: %v", err)
 	}
@@ -255,7 +256,7 @@ func TestSettlingASubMicrosecondRescheduleAgainKeepsItsOutcome(t *testing.T) {
 func TestAProposalIsConsumedInTheInvitationTransaction(t *testing.T) {
 	t.Parallel()
 	f := newInvitationFixture(t)
-	link, err := f.store.CreateProposal(f.ctx, crmcontracts.MeetingProposalRequest{ContactId: f.request.ContactId, AttendeeEmail: f.request.AttendeeEmail, Subject: f.request.Subject, DurationMinutes: 60})
+	link, err := f.store.CreateProposal(f.ctx, activitiesapi.MeetingProposalRequest{ContactId: f.request.ContactId, AttendeeEmail: f.request.AttendeeEmail, Subject: f.request.Subject, DurationMinutes: 60})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -395,7 +396,7 @@ func TestAnUncertainCancellationKeepsTheTimeReserved(t *testing.T) {
 	if meeting.Status != invitationNeedsAttention {
 		t.Fatalf("unexpected delivery state: %s", meeting.Status)
 	}
-	if _, err := f.store.ChangeInvitation(f.ctx, ids.UUID(meeting.Id), crmcontracts.MeetingInvitationChange{Action: "cancel", Version: meeting.Version}); err != nil {
+	if _, err := f.store.ChangeInvitation(f.ctx, ids.UUID(meeting.Id), commonapi.MeetingInvitationChange{Action: "cancel", Version: meeting.Version}); err != nil {
 		t.Fatal(err)
 	}
 	if err := f.store.DeliverInvitations(f.ctx); err != nil {

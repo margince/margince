@@ -7,7 +7,8 @@ import (
 	"context"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
@@ -21,20 +22,20 @@ var (
 
 func TestAReaderIsRefusedEveryMoveThatWritesAndNoneThatReads(t *testing.T) {
 	ctx := reader(readerOnly)
-	for _, action := range []crmcontracts.WorklistMoveAction{
-		crmcontracts.WorklistMoveActionDraftReply,
-		crmcontracts.WorklistMoveActionDraftEmail,
-		crmcontracts.WorklistMoveActionCreateTask,
+	for _, action := range []commonapi.WorklistMoveAction{
+		commonapi.WorklistMoveActionDraftReply,
+		commonapi.WorklistMoveActionDraftEmail,
+		commonapi.WorklistMoveActionCreateTask,
 	} {
 		got := MoveRefusal(ctx, "contact", action)
 		if got == nil || *got != RoleReadsOnly().En {
 			t.Errorf("%s: refusal %v, want the role sentence", action, got)
 		}
 	}
-	for _, action := range []crmcontracts.WorklistMoveAction{
-		crmcontracts.WorklistMoveActionOpenTask,
-		crmcontracts.WorklistMoveActionOpenMeetingBrief,
-		crmcontracts.WorklistMoveActionReconnect,
+	for _, action := range []commonapi.WorklistMoveAction{
+		commonapi.WorklistMoveActionOpenTask,
+		commonapi.WorklistMoveActionOpenMeetingBrief,
+		commonapi.WorklistMoveActionReconnect,
 	} {
 		if got := MoveRefusal(ctx, "contact", action); got != nil {
 			t.Errorf("%s only reads, and was refused: %q", action, *got)
@@ -43,7 +44,7 @@ func TestAReaderIsRefusedEveryMoveThatWritesAndNoneThatReads(t *testing.T) {
 }
 
 func TestASeatThatMayNotWriteIsRefusedEvenWithTheGrant(t *testing.T) {
-	got := MoveRefusal(seated(principal.SeatRead, writer), "deal", crmcontracts.WorklistMoveActionCreateTask)
+	got := MoveRefusal(seated(principal.SeatRead, writer), "deal", commonapi.WorklistMoveActionCreateTask)
 	if got == nil || *got != SeatReadsOnly().En {
 		t.Fatalf("a read seat holding activity.create got %v for create_task, want the seat sentence", got)
 	}
@@ -51,7 +52,7 @@ func TestASeatThatMayNotWriteIsRefusedEvenWithTheGrant(t *testing.T) {
 
 func TestARoleThatUpdatesTheRowButWritesNoActivityHearsTheActionSentence(t *testing.T) {
 	for _, record := range []string{"contact", "deal", ""} {
-		got := MoveRefusal(customRole(), record, crmcontracts.WorklistMoveActionDraftEmail)
+		got := MoveRefusal(customRole(), record, commonapi.WorklistMoveActionDraftEmail)
 		if got == nil || *got != ActionRefused().En {
 			t.Errorf("a row about %q: refusal %v, want the action sentence", record, got)
 		}
@@ -59,7 +60,7 @@ func TestARoleThatUpdatesTheRowButWritesNoActivityHearsTheActionSentence(t *test
 }
 
 func TestARowAboutNoRecordNeverBlamesTheRole(t *testing.T) {
-	got := MoveRefusal(reader(readerOnly), "", crmcontracts.WorklistMoveActionCreateTask)
+	got := MoveRefusal(reader(readerOnly), "", commonapi.WorklistMoveActionCreateTask)
 	if got == nil || *got != ActionRefused().En {
 		t.Fatalf("a row about no record got %v, want the action sentence", got)
 	}
@@ -85,17 +86,17 @@ func TestAnUnclassifiedMoveIsRefusedLikeAWrite(t *testing.T) {
 
 func TestTheRefusalSpeaksTheReadersLanguage(t *testing.T) {
 	ctx := systemtext.WithLocale(reader(readerOnly), textlang.German)
-	got := MoveRefusal(ctx, "contact", crmcontracts.WorklistMoveActionCreateTask)
+	got := MoveRefusal(ctx, "contact", commonapi.WorklistMoveActionCreateTask)
 	if want := RoleReadsOnly().De; got == nil || *got != want {
 		t.Fatalf("refusal %v, want %q", got, want)
 	}
 }
 
 func TestACompanyBriefRowBlocksOnlyItsWritingAction(t *testing.T) {
-	rows := []crmcontracts.Company360Suggestion{
-		suggestion(crmcontracts.Company360SuggestionActionKindAddTask),
-		suggestion(crmcontracts.Company360SuggestionActionKindDraftReply),
-		suggestion(crmcontracts.Company360SuggestionActionKindOpenDeal),
+	rows := []companiesapi.Company360Suggestion{
+		suggestion(companiesapi.Company360SuggestionActionKindAddTask),
+		suggestion(companiesapi.Company360SuggestionActionKindDraftReply),
+		suggestion(companiesapi.Company360SuggestionActionKindOpenDeal),
 		{},
 	}
 	MarkRefusedSuggestions(reader(readerOnly), rows)
@@ -122,8 +123,8 @@ func TestACompanyBriefRowBlocksOnlyItsWritingAction(t *testing.T) {
 }
 
 // suggestion builds a row whose generated action type this test never spells.
-func suggestion(kind crmcontracts.Company360SuggestionActionKind) crmcontracts.Company360Suggestion {
-	var row crmcontracts.Company360Suggestion
+func suggestion(kind companiesapi.Company360SuggestionActionKind) companiesapi.Company360Suggestion {
+	var row companiesapi.Company360Suggestion
 	row.Action = newOf(row.Action)
 	row.Action.Kind = kind
 	return row
@@ -141,17 +142,17 @@ func TestAskingTheManagerAsksTheDealGrantNotTheActivityGrant(t *testing.T) {
 			},
 		})
 	}
-	got := MoveRefusal(asWho(readerOnly), "deal", crmcontracts.WorklistMoveActionBringInManager)
+	got := MoveRefusal(asWho(readerOnly), "deal", commonapi.WorklistMoveActionBringInManager)
 	if got == nil || *got != RoleReadsOnly().En {
 		t.Errorf("a reader of deals who may write activities got %v, want the role sentence", got)
 	}
-	if got := MoveRefusal(asWho(principal.ObjectGrant{Read: true, Update: true}), "deal", crmcontracts.WorklistMoveActionBringInManager); got != nil {
+	if got := MoveRefusal(asWho(principal.ObjectGrant{Read: true, Update: true}), "deal", commonapi.WorklistMoveActionBringInManager); got != nil {
 		t.Errorf("a seat that may update deals was refused: %q", *got)
 	}
 }
 
 func TestAskingTheManagerOnAReadSeatSaysTheSeatSentence(t *testing.T) {
-	got := MoveRefusal(seated(principal.SeatRead, writer), "deal", crmcontracts.WorklistMoveActionBringInManager)
+	got := MoveRefusal(seated(principal.SeatRead, writer), "deal", commonapi.WorklistMoveActionBringInManager)
 	if got == nil || *got != SeatReadsOnly().En {
 		t.Errorf("a read seat got %v, want the seat sentence", got)
 	}

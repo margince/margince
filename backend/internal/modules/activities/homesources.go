@@ -14,8 +14,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/mailquote"
@@ -25,13 +26,20 @@ import (
 // HomeSource is the outline of one activity a Home row cites: what kind it is,
 // when it happened and who it concerns. Only an open task carries its title and assignee.
 type HomeSource struct {
-	EmailExcerpt  *string
-	DeliveryIssue *crmcontracts.HomeDealSourceDeliveryIssue
-	TaskTitle     *string
-	TaskAssignee  *ids.UUID
-	ID            ids.UUID
-	Kind          string
-	OccurredAt    time.Time
+	FollowUpMove        *commonapi.WorklistMove
+	taskSource, taskKey string
+	version             int64
+	EmailExcerpt        *string
+	DeliveryIssue       *commonapi.HomeDealSourceDeliveryIssue
+	TaskDone            bool
+	PastDealSuggestion  bool
+
+	RepliedAt    *time.Time
+	TaskTitle    *string
+	TaskAssignee *ids.UUID
+	ID           ids.UUID
+	Kind         string
+	OccurredAt   time.Time
 	// Inbound is true when the exchange came from the other side.
 	Inbound bool
 	// AuthorID is the colleague who wrote it, when a colleague did.
@@ -49,7 +57,7 @@ type HomeSource struct {
 
 // HomeSourcesTx reads the outline of each activity the reader may open.
 // One that the reader may not open, or that is archived, is absent.
-func HomeSourcesTx(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID) (map[ids.UUID]HomeSource, error) {
+func HomeSourcesTx(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID, checkReplies bool) (map[ids.UUID]HomeSource, error) {
 	out := map[ids.UUID]HomeSource{}
 	if len(activityIDs) == 0 {
 		return out, nil
@@ -57,10 +65,16 @@ func HomeSourcesTx(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID) (map[
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
 		return nil, err
 	}
-	rows, err := tx.Query(ctx, `SELECT a.id, a.kind, a.occurred_at, COALESCE(a.direction = 'inbound', false), a.source_author_id,
+	// Unreviewed standings have no advice to retire. Avoid planning the thread joins for them.
+	replyAt := "NULL::timestamptz"
+	if checkReplies {
+		replyAt = homeReplyAtSQL
+	}
+	rows, err := tx.Query(ctx, `SELECT a.id, a.kind, a.version, coalesce(a.source_system,''), coalesce(a.source_id,''), a.occurred_at, COALESCE(a.direction = 'inbound', false), a.source_author_id,
             CASE WHEN a.kind = 'email' AND a.direction = 'outbound' THEN (`+deliveryIssueSQL("a", confirmedPark)+`) END,
             CASE WHEN a.kind = 'email' AND a.direction = 'inbound' THEN left(a.body, 2048) END,
             CASE WHEN a.kind = 'email' AND a.direction = 'inbound' THEN a.subject END, a.body_completeness,
+            a.kind = 'task' AND a.is_done IS TRUE, `+pastDealSuggestionSQL(ctx)+`, `+replyAt+`,
             CASE WHEN a.kind = 'task' AND a.is_done IS NOT TRUE THEN a.subject END,
             CASE WHEN a.kind = 'task' AND a.is_done IS NOT TRUE THEN a.assignee_id END,
 			(SELECT l.contact_id FROM activity_link l WHERE l.activity_id = a.id AND l.contact_id IS NOT NULL
@@ -68,7 +82,7 @@ func HomeSourcesTx(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID) (map[
 			(a.kind = 'meeting' AND a.captured_by = '`+publicBookingActor+`'), a.created_at,
 			(a.kind IN ('email', 'message') AND COALESCE(a.direction, '') = 'inbound'
 			  AND EXISTS (SELECT 1 FROM activity o WHERE `+answersOurMailSQL("a", "o")+`))
-		FROM activity a WHERE a.id = ANY($1) AND `+activityLive+` AND `+auth.ActivityAvailableClause("a"), activityIDs)
+		FROM activity a WHERE a.id = ANY($1) AND `+activityLive+` AND `+auth.ActivityReadableClause("a"), activityIDs)
 	if err != nil {
 		return nil, fmt.Errorf("read the outline of the activities a row cites: %w", err)
 	}
@@ -77,7 +91,7 @@ func HomeSourcesTx(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID) (map[
 		var s HomeSource
 		var body, subject *string
 		var completeness string
-		if err := rows.Scan(&s.ID, &s.Kind, &s.OccurredAt, &s.Inbound, &s.AuthorID, &s.DeliveryIssue, &body, &subject, &completeness, &s.TaskTitle, &s.TaskAssignee, &s.ContactID, &s.BookedByBuyer, &s.CreatedAt, &s.IsReply); err != nil {
+		if err := rows.Scan(&s.ID, &s.Kind, &s.version, &s.taskSource, &s.taskKey, &s.OccurredAt, &s.Inbound, &s.AuthorID, &s.DeliveryIssue, &body, &subject, &completeness, &s.TaskDone, &s.PastDealSuggestion, &s.RepliedAt, &s.TaskTitle, &s.TaskAssignee, &s.ContactID, &s.BookedByBuyer, &s.CreatedAt, &s.IsReply); err != nil {
 			return nil, err
 		}
 		s.EmailExcerpt = homeEmailExcerpt(body, subject, completeness)
@@ -223,4 +237,14 @@ func openHolderReviews(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, reade
 		return nil, fmt.Errorf("read who is asked to share a deal's mail: %w", err)
 	}
 	return asked, nil
+}
+
+// A second inbound message alone never proves a reply. Confirmed requests keep their own lifecycle.
+var homeReplyAtSQL = `CASE WHEN a.direction='inbound' AND a.kind IN ('email','message')
+ AND NOT COALESCE((` + outstandingRequestSQL + `), false)
+ THEN ` + storekit.ThreadAnsweredAtSQL("a") + ` END`
+
+// AnsweredBy excludes replies outside the review window.
+func (s HomeSource) AnsweredBy(now time.Time) bool {
+	return s.RepliedAt != nil && !s.RepliedAt.After(now)
 }

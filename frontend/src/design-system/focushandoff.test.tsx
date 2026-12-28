@@ -5,16 +5,21 @@
 import "@testing-library/jest-dom/vitest";
 
 import { cleanup, render, screen } from "@testing-library/react";
-import { useRef } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { StrictMode, useLayoutEffect, useRef } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { useFocusHandoff } from "./focushandoff";
 
 function Row({
   landing,
   ready = true,
-}: Readonly<{ landing: () => HTMLElement | null; ready?: boolean }>) {
+  preventScroll,
+}: Readonly<{
+  landing: () => HTMLElement | null;
+  ready?: boolean;
+  preventScroll?: boolean;
+}>) {
   const row = useRef<HTMLDivElement | null>(null);
-  useFocusHandoff(row, landing);
+  useFocusHandoff(row, landing, { preventScroll });
   return ready ? (
     <div ref={row}>
       <button type="button">Remove</button>
@@ -26,19 +31,27 @@ function Strip({
   withRow,
   ready = true,
   landOn = "strip",
+  preventScroll,
+  focusRow = false,
 }: Readonly<{
   withRow: boolean;
+  focusRow?: boolean;
   ready?: boolean;
   landOn?: "strip" | "aside";
+  preventScroll?: boolean;
 }>) {
   const strip = useRef<HTMLDivElement | null>(null);
   const aside = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    if (focusRow) strip.current?.querySelector("button")?.focus();
+  }, [focusRow]);
   return (
     <>
       <div ref={strip} tabIndex={-1} data-testid="strip">
         {withRow && (
           <Row
             ready={ready}
+            preventScroll={preventScroll}
             landing={() => (landOn === "strip" ? strip.current : aside.current)}
           />
         )}
@@ -99,5 +112,36 @@ describe("useFocusHandoff", () => {
     rerender(<Strip withRow={false} />);
 
     expect(screen.getByTestId("strip")).toHaveFocus();
+  });
+
+  it("scrolls the landing into view", () => {
+    const { rerender } = render(<Strip withRow />);
+    screen.getByRole("button", { name: "Remove" }).focus();
+    const focused = vi.spyOn(screen.getByTestId("strip"), "focus");
+
+    rerender(<Strip withRow={false} />);
+
+    expect(focused).toHaveBeenCalledWith({ preventScroll: false });
+  });
+
+  it("keeps the page still when the caller asks for it", () => {
+    const { rerender } = render(<Strip withRow preventScroll />);
+    screen.getByRole("button", { name: "Remove" }).focus();
+    const focused = vi.spyOn(screen.getByTestId("strip"), "focus");
+
+    rerender(<Strip withRow={false} preventScroll />);
+
+    expect(focused).toHaveBeenCalledWith({ preventScroll: true });
+  });
+
+  // StrictMode unmounts a new component and mounts it again at once.
+  it("leaves focus on a new row that StrictMode mounts twice", () => {
+    const { rerender } = render(<Strip withRow={false} />, {
+      wrapper: StrictMode,
+    });
+
+    rerender(<Strip withRow focusRow />);
+
+    expect(screen.getByRole("button", { name: "Remove" })).toHaveFocus();
   });
 });

@@ -6,7 +6,7 @@ package compose
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
@@ -19,7 +19,7 @@ func TestTheInvitationCardMarksHiddenAndUnknownAddressesAlike(t *testing.T) {
 		{Address: "stranger@elsewhere.test", Basis: connector.AttendeeHostNamed},
 	}}
 	fields := map[string]string{}
-	for _, detail := range invitationRecipients(crmcontracts.MeetingInvitationRequest{}, appointment) {
+	for _, detail := range invitationRecipients(activitiesapi.MeetingInvitationRequest{}, appointment) {
 		fields[detail.Value.Text] = detail.Field
 	}
 	if fields["hidden@buyer.test"] != previewHostNamedAttendee || fields["stranger@elsewhere.test"] != previewHostNamedAttendee {

@@ -27,7 +27,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/mailmap"
@@ -46,13 +46,13 @@ const ownerAddr = "rep@ws.example"
 // system's own bookkeeping, and the message's own Message-ID. The subject and
 // body are that system's rendering — stripped of the formatting the mailbox
 // still holds, which is why the read copy is the better one.
-func importedFromAnotherCRM(messageID, subject, body string) crmcontracts.CreateActivityRequest {
-	direction := crmcontracts.CreateActivityRequestDirectionInbound
+func importedFromAnotherCRM(messageID, subject, body string) activitiesapi.CreateActivityRequest {
+	direction := activitiesapi.CreateActivityRequestDirectionInbound
 	from := "pat@counterparty.example"
 	system := "hubspot"
 	sourceID := "engagement-4471"
-	return crmcontracts.CreateActivityRequest{
-		Kind:         crmcontracts.CreateActivityRequestKindCreateActivityRequestKindEmail,
+	return activitiesapi.CreateActivityRequest{
+		Kind:         activitiesapi.CreateActivityRequestKindCreateActivityRequestKindEmail,
 		Subject:      &subject,
 		Body:         &body,
 		Direction:    &direction,
@@ -484,7 +484,7 @@ func activitiesDescribing(t *testing.T, e *integration.Env, messageID string) in
 // importThrough runs the create through the shared contract mapper and the
 // real store, as the HTTP handler and the tool surface both do.
 func importThrough(
-	t *testing.T, e *integration.Env, seat ids.UUID, req crmcontracts.CreateActivityRequest,
+	t *testing.T, e *integration.Env, seat ids.UUID, req activitiesapi.CreateActivityRequest,
 ) {
 	t.Helper()
 	in, err := activities.LogActivityInputFrom(req)

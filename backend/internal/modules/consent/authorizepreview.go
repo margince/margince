@@ -17,6 +17,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -47,15 +49,17 @@ func (g *Gate) Preview(ctx context.Context, req commsauthz.Request) (commsauthz.
 		return commsauthz.DecisionSet{}, err
 	}
 	var set commsauthz.DecisionSet
-	err := g.store.db.Tx(ctx, func(tx pgx.Tx) error {
-		var err error
-		if set, err = g.decidePreviewTx(ctx, tx, req); err != nil {
-			return err
-		}
-		// The rollback IS the contract. Returning an error is how pgx.Tx is
-		// told to roll back, and errPreviewComplete is not a failure — the
-		// caller never sees it.
-		return errPreviewComplete
+	// Safe to run again: the rollback below undoes everything an attempt wrote.
+	err := storekit.RetryLockCycles(ctx, func() error {
+		return g.store.db.Tx(ctx, func(tx pgx.Tx) error {
+			var err error
+			if set, err = g.decidePreviewTx(ctx, tx, req); err != nil {
+				return err
+			}
+			// The rollback is the contract. Returning an error is how pgx.Tx is
+			// told to roll back, and the caller never sees errPreviewComplete.
+			return errPreviewComplete
+		})
 	})
 	if err != nil && !errors.Is(err, errPreviewComplete) {
 		return commsauthz.DecisionSet{}, err
@@ -64,7 +68,8 @@ func (g *Gate) Preview(ctx context.Context, req commsauthz.Request) (commsauthz.
 }
 
 // PreviewTx is Preview on the caller's transaction, inside a savepoint it
-// rolls back, so it sees what the caller's transaction has written.
+// rolls back, so it sees what the caller's transaction has written. It may wait
+// for the anchor's thread, so ask about a reply before locking any row.
 func (g *Gate) PreviewTx(ctx context.Context, tx pgx.Tx, req commsauthz.Request) (commsauthz.DecisionSet, error) {
 	if err := previewable(req); err != nil {
 		return commsauthz.DecisionSet{}, err
@@ -97,6 +102,14 @@ func previewable(req commsauthz.Request) error {
 
 func (g *Gate) decidePreviewTx(ctx context.Context, tx pgx.Tx, req commsauthz.Request) (commsauthz.DecisionSet, error) {
 	var set commsauthz.DecisionSet
+	// recordBasis takes the thread's lock without waiting, so previews of one
+	// thread would refuse each other faster than a retry clears them. An ambient
+	// transaction may already hold rows, so it does not queue.
+	if !database.InTransaction(ctx) {
+		if err := storekit.WaitActivityThreadTx(ctx, tx, req.AnchorActivityID); err != nil {
+			return set, err
+		}
+	}
 	modes, err := authorizationModesTx(ctx, tx)
 	if err != nil {
 		return set, err

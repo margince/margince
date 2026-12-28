@@ -118,7 +118,12 @@ export function ConversationHandlingDialog({
 /** What a row says about the account's conversation handling: who gets a new
  *  conversation as a quiet fact, or, when nothing hands them out, a reason
  *  line that says so and names the fix. */
-export type HandlingLine = Readonly<{ fact?: string; gap?: string }>;
+export type HandlingLine = Readonly<{
+  fact?: string;
+  gap?: string;
+  /** The fact names someone who gets no work, so the row must not fold it. */
+  unavailable?: boolean;
+}>;
 
 /** The account's handling line, read only by a reader who may open the plan,
  *  under the key the plan's save refreshes. */
@@ -158,7 +163,7 @@ export function useHandlingLine(
     names.includes(undefined) ||
     owners.some((id) => !readers.has(id))
   )
-    return { fact: t("chatplan.factUnavailable") };
+    return { fact: t("chatplan.factUnavailable"), unavailable: true };
   if (policy.mode === "coordinator")
     return { fact: t("chatplan.factCoordinator", { name }) };
   if (owners.length > 1) {

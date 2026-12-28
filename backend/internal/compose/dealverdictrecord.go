@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
@@ -48,8 +48,8 @@ const (
 
 // verdictSourceKinds maps each activity kind a verdict reads to its source.
 var verdictSourceKinds = map[string]string{
-	string(crmcontracts.ActivityKindEmail): verdictSourceMail, string(crmcontracts.ActivityKindMeeting): verdictSourceMeetings,
-	string(crmcontracts.ActivityKindCall): verdictSourceCalls, string(crmcontracts.ActivityKindNote): verdictSourceNotes,
+	string(commonapi.ActivityKindEmail): verdictSourceMail, string(commonapi.ActivityKindMeeting): verdictSourceMeetings,
+	string(commonapi.ActivityKindCall): verdictSourceCalls, string(commonapi.ActivityKindNote): verdictSourceNotes,
 }
 
 // verdictRecord is one verdict as stored.

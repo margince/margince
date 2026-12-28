@@ -24,7 +24,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -139,7 +139,7 @@ func (s *Store) AlignSystemTaskAssigneeToLead(ctx context.Context, leadID ids.Le
 			  AND a.assignee_id IS DISTINCT FROM $6
 			  AND NOT `+provenance.WebsiteInquiryTaskSQL("a")+`
 			ORDER BY a.id`,
-			leadID, string(crmcontracts.ActivityKindTask), systemTaskSources,
+			leadID, string(commonapi.ActivityKindTask), systemTaskSources,
 			systemCapturedBy, systemCapturedByPattern, owner)
 		if err != nil {
 			return err

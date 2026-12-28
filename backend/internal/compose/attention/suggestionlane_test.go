@@ -10,7 +10,9 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -19,7 +21,7 @@ import (
 // stubSuggestions records the owner set each read was narrowed to; listed and
 // counted stay unset until that read is made.
 type stubSuggestions struct {
-	rows     []crmcontracts.DealSuggestion
+	rows     []dealsapi.DealSuggestion
 	open     int
 	err      error
 	countErr error
@@ -33,7 +35,7 @@ type ownerSetSeen struct{ owners *storekit.OwnerSet }
 // suggestions than its rows and the limit allows.
 func (s *stubSuggestions) OpenSuggestions(
 	_ context.Context, owners *storekit.OwnerSet, limit int,
-) ([]crmcontracts.DealSuggestion, bool, error) {
+) ([]dealsapi.DealSuggestion, bool, error) {
 	s.listed = &ownerSetSeen{owners}
 	if s.err != nil {
 		return nil, false, s.err
@@ -52,16 +54,16 @@ func (s *stubSuggestions) CountOpen(_ context.Context, owners *storekit.OwnerSet
 	return len(s.rows), nil
 }
 
-func suggestionRow(hint crmcontracts.DealSuggestionNameHint) crmcontracts.DealSuggestion {
-	return crmcontracts.DealSuggestion{
+func suggestionRow(hint dealsapi.DealSuggestionNameHint) dealsapi.DealSuggestion {
+	return dealsapi.DealSuggestion{
 		Id: openapi_types.UUID(ids.NewV7()), Kind: "open_deal", State: "open", NameHint: hint,
 		CompanyId: openapi_types.UUID(ids.NewV7()), CompanyName: "Acme", Confidence: 0.8,
 		CreatedAt: readInstant,
 	}
 }
 
-func suggestionRows(n int) []crmcontracts.DealSuggestion {
-	rows := make([]crmcontracts.DealSuggestion, 0, n)
+func suggestionRows(n int) []dealsapi.DealSuggestion {
+	rows := make([]dealsapi.DealSuggestion, 0, n)
 	for range n {
 		rows = append(rows, suggestionRow("meeting_held"))
 	}
@@ -74,7 +76,7 @@ func decisionsService(approvals stubApprovals, duplicates stubDuplicates) *Servi
 		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, fixedClock)
 }
 
-func tallyBySource(lane []crmcontracts.AttentionItem) map[string]int {
+func tallyBySource(lane []briefapi.AttentionItem) map[string]int {
 	seen := map[string]int{}
 	for _, item := range lane {
 		seen[string(item.Source)]++
@@ -84,7 +86,7 @@ func tallyBySource(lane []crmcontracts.AttentionItem) map[string]int {
 
 func TestAFloodOfSuggestionsBuriesNeitherDecisionsNorPairs(t *testing.T) {
 	svc := decisionsService(
-		stubApprovals{rows: []crmcontracts.Approval{approval("a staged send"), approval("another")}},
+		stubApprovals{rows: []commonapi.Approval{approval("a staged send"), approval("another")}},
 		stubDuplicates{pairs: []DuplicatePair{
 			{ID: ids.NewV7(), EntityType: "contact", Confidence: 0.9, LeftID: ids.NewV7(), RightID: ids.NewV7()},
 		}, open: 1},
@@ -133,7 +135,7 @@ func TestADealSuggestionNamesTheCompanyOwnerAsDecider(t *testing.T) {
 }
 
 func TestAReaderWhoMayNotReadSuggestionsKeepsTheRestOfTheLane(t *testing.T) {
-	svc := decisionsService(stubApprovals{rows: []crmcontracts.Approval{approval("a staged send")}}, stubDuplicates{}).
+	svc := decisionsService(stubApprovals{rows: []commonapi.Approval{approval("a staged send")}}, stubDuplicates{}).
 		WithDealSuggestions(&stubSuggestions{err: apperrors.ErrPermissionDenied})
 
 	day, err := svc.Assemble(pageReader())
@@ -155,7 +157,7 @@ func TestABrokenSuggestionReadIsNamedFailedAndTheRestOfTheDayStillLoads(t *testi
 		"the list answers and then the count fails": {rows: suggestionRows(3), open: 40, countErr: stalled},
 	} {
 		t.Run(name, func(t *testing.T) {
-			svc := decisionsService(stubApprovals{rows: []crmcontracts.Approval{approval("a staged send")}}, stubDuplicates{}).
+			svc := decisionsService(stubApprovals{rows: []commonapi.Approval{approval("a staged send")}}, stubDuplicates{}).
 				WithDealSuggestions(suggestions)
 
 			day, err := svc.Worklist(meetingPrepReader(), scopeAll, "", ids.UUID{}, 25, "")
@@ -167,7 +169,7 @@ func TestABrokenSuggestionReadIsNamedFailedAndTheRestOfTheDayStillLoads(t *testi
 			}
 			named := false
 			for _, missing := range day.SourcesUnavailable {
-				if missing.Source == sourceDealSuggestion && missing.Reason == crmcontracts.WorklistSourceUnavailableReasonFailed {
+				if missing.Source == sourceDealSuggestion && missing.Reason == briefapi.WorklistSourceUnavailableReasonFailed {
 					named = true
 				}
 			}
@@ -187,7 +189,7 @@ func TestABrokenSuggestionReadIsNamedFailedAndTheRestOfTheDayStillLoads(t *testi
 	}
 }
 
-func tallyByWorklistSource(queue []crmcontracts.WorklistItem) map[string]int {
+func tallyByWorklistSource(queue []briefapi.WorklistItem) map[string]int {
 	seen := map[string]int{}
 	for _, item := range queue {
 		seen[string(item.Source)]++

@@ -12,7 +12,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	publicapi "github.com/margince/margince/backend/internal/contracts/public"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -43,7 +45,7 @@ func (s *Store) ResolveMeetingToken(ctx context.Context, token string) (ids.UUID
 
 // GetPublicSchedulingProfile returns the host-approved public identity and
 // meeting policy. A paused page answers only whose page it is.
-func (h Handlers) GetPublicSchedulingProfile(w http.ResponseWriter, r *http.Request, slug string, params crmcontracts.GetPublicSchedulingProfileParams) {
+func (h Handlers) GetPublicSchedulingProfile(w http.ResponseWriter, r *http.Request, slug string, params publicapi.GetPublicSchedulingProfileParams) {
 	page, err := h.store.ResolveBookingPage(r.Context(), slug)
 	if err != nil {
 		writeStoreErr(w, r, err)
@@ -92,7 +94,7 @@ func (h Handlers) ChangePublicMeetingInvitation(w http.ResponseWriter, r *http.R
 		writeStoreErr(w, r, err)
 		return
 	}
-	var in crmcontracts.MeetingInvitationChange
+	var in commonapi.MeetingInvitationChange
 	if !httperr.Decode(w, r, &in) {
 		return
 	}
@@ -108,7 +110,7 @@ func (h Handlers) ChangePublicMeetingInvitation(w http.ResponseWriter, r *http.R
 	httperr.WriteJSON(w, http.StatusAccepted, guestInvitationView(out))
 }
 
-func (h Handlers) bookPublicInvitation(w http.ResponseWriter, r *http.Request, page BookingPage, req crmcontracts.BookPublicMeetingJSONRequestBody, contact ids.UUID, marketing MarketingOutcome, intent *publicBookingIntent, length *int) {
+func (h Handlers) bookPublicInvitation(w http.ResponseWriter, r *http.Request, page BookingPage, req publicapi.BookPublicMeetingJSONRequestBody, contact ids.UUID, marketing MarketingOutcome, intent *publicBookingIntent, length *int) {
 	out, ok := h.reservePublicInvitation(w, r, page, req, contact, invitationIntent{Public: intent, DescriptionFromBooker: true}, marketing, length)
 	if !ok {
 		return
@@ -121,22 +123,22 @@ func (h Handlers) bookPublicInvitation(w http.ResponseWriter, r *http.Request, p
 
 // reservePublicInvitation reserves the booked slot for the contact, or for the
 // lead the intent names, and writes the refusal when it cannot.
-func (h Handlers) reservePublicInvitation(w http.ResponseWriter, r *http.Request, page BookingPage, req crmcontracts.BookPublicMeetingJSONRequestBody, contact ids.UUID, booking invitationIntent, marketing MarketingOutcome, length *int) (crmcontracts.MeetingInvitation, bool) {
+func (h Handlers) reservePublicInvitation(w http.ResponseWriter, r *http.Request, page BookingPage, req publicapi.BookPublicMeetingJSONRequestBody, contact ids.UUID, booking invitationIntent, marketing MarketingOutcome, length *int) (commonapi.MeetingInvitation, bool) {
 	profile, team, ok := h.openBookingPage(w, r, page)
 	if !ok {
-		return crmcontracts.MeetingInvitation{}, false
+		return commonapi.MeetingInvitation{}, false
 	}
 	profile, err := chosenLength(profile, length)
 	if err != nil {
 		httperr.Write(w, r, err)
-		return crmcontracts.MeetingInvitation{}, false
+		return commonapi.MeetingInvitation{}, false
 	}
 	if req.End.Sub(req.Start) != time.Duration(profile.DurationMinutes)*time.Minute {
 		httperr.Write(w, r, apperrors.ErrPermissionDenied)
-		return crmcontracts.MeetingInvitation{}, false
+		return commonapi.MeetingInvitation{}, false
 	}
-	in := crmcontracts.MeetingInvitationRequest{
-		ContactId: crmcontracts.Id(contact), AttendeeEmail: req.Booker.Email,
+	in := activitiesapi.MeetingInvitationRequest{
+		ContactId: commonapi.Id(contact), AttendeeEmail: req.Booker.Email,
 		Start: req.Start, End: req.End, Subject: profile.Title, Location: profile.Location,
 	}
 	if req.Subject != nil {
@@ -149,25 +151,25 @@ func (h Handlers) reservePublicInvitation(w http.ResponseWriter, r *http.Request
 	out, err := h.store.reserveAndQueueInvitation(r.Context(), page.HostUserID, in, booking)
 	if err != nil {
 		writeStoreErr(w, r, err)
-		return crmcontracts.MeetingInvitation{}, false
+		return commonapi.MeetingInvitation{}, false
 	}
 	return out, true
 }
 
-func writePublicInvitation(w http.ResponseWriter, out crmcontracts.MeetingInvitation, marketing MarketingOutcome) {
+func writePublicInvitation(w http.ResponseWriter, out commonapi.MeetingInvitation, marketing MarketingOutcome) {
 	httperr.WriteJSON(w, http.StatusCreated, struct {
-		Booking    crmcontracts.MeetingInvitationStatus `json:"booking"`
-		Start      time.Time                            `json:"start"`
-		End        time.Time                            `json:"end"`
-		Marketing  MarketingOutcome                     `json:"marketing"`
-		Invitation crmcontracts.MeetingInvitation       `json:"invitation"`
+		Booking    commonapi.MeetingInvitationStatus `json:"booking"`
+		Start      time.Time                         `json:"start"`
+		End        time.Time                         `json:"end"`
+		Marketing  MarketingOutcome                  `json:"marketing"`
+		Invitation commonapi.MeetingInvitation       `json:"invitation"`
 	}{out.Status, out.Start, out.End, marketing, guestInvitationView(out)})
 }
 
 // openBookingPage reads the profile of a page that takes bookings now. A
 // paused page answers as an unknown slug does. The slug is the capability,
 // and a paused one must not confirm that it exists.
-func (h Handlers) openBookingPage(w http.ResponseWriter, r *http.Request, page BookingPage) (crmcontracts.SchedulingProfile, []teamCalendar, bool) {
+func (h Handlers) openBookingPage(w http.ResponseWriter, r *http.Request, page BookingPage) (activitiesapi.SchedulingProfile, []teamCalendar, bool) {
 	profile, open := h.store.openForBooking(r.Context(), page)
 	if open.err != nil {
 		writeStoreErr(w, r, open.err)
@@ -188,7 +190,7 @@ type pageOpenness struct {
 	err    error
 }
 
-func (s *Store) openForBooking(ctx context.Context, page BookingPage) (crmcontracts.SchedulingProfile, pageOpenness) {
+func (s *Store) openForBooking(ctx context.Context, page BookingPage) (activitiesapi.SchedulingProfile, pageOpenness) {
 	profile, err := s.bookingPageProfile(ctx, page)
 	if err != nil {
 		return profile, pageOpenness{err: err}

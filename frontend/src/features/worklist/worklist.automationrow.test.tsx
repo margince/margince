@@ -10,6 +10,7 @@ import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
 import { day, renderWorklist, row, stub } from "../../testing/worklist.testkit";
 import { WorklistScreen } from "./worklist";
+import { linksIn, openDetails } from "./worklist.row.testing";
 
 // A failed rule says where to go and look at it.
 //
@@ -51,12 +52,6 @@ function aFailedRule(over = {}) {
   });
 }
 
-function linksIn(container: HTMLElement): (string | null)[] {
-  return [...container.querySelectorAll(".worklist-list li a")].map((link) =>
-    link.getAttribute("href"),
-  );
-}
-
 describe("a failed automation reaches the page that owns it", () => {
   it("links the row to the automations page", async () => {
     stub(
@@ -65,12 +60,12 @@ describe("a failed automation reaches the page that owns it", () => {
         summary: { urgent: 0, due: 0, lower_priority: 1, total: 1 },
       }),
     );
-    const { container } = renderWorklist();
+    renderWorklist();
 
-    await screen.findByText(/Notify sales on a new lead/);
+    const drawer = await openDetails(/^Notify sales on a new lead/);
     // The ADDRESS, not merely that a link exists: a row pointing at the wrong
     // screen renders exactly like one pointing at the right screen.
-    expect(linksIn(container)).toContain("/#/settings/models");
+    expect(linksIn(drawer)).toContain("/#/settings/models");
   });
 
   it("gives the same address to the AI work a rule set off", async () => {
@@ -86,10 +81,10 @@ describe("a failed automation reaches the page that owns it", () => {
         summary: { urgent: 0, due: 0, lower_priority: 1, total: 1 },
       }),
     );
-    const { container } = renderWorklist();
+    renderWorklist();
 
-    await screen.findByText(/A drafting run did not finish/);
-    expect(linksIn(container)).toContain("/#/settings/models");
+    const drawer = await openDetails(/^A drafting run did not finish/);
+    expect(linksIn(drawer)).toContain("/#/settings/models");
   });
 
   // The queue can send a reader somewhere; it cannot fix a rule. A button here

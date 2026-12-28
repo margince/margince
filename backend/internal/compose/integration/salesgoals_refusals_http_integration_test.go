@@ -14,7 +14,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 )
 
@@ -81,7 +81,7 @@ func TestASalesGoalPlanRefusesWhatItCannotKeep(t *testing.T) {
 		t.Errorf("withdrawing a plan never published → %d, want 422", status)
 	}
 
-	var kept crmcontracts.SalesGoalPlan
+	var kept reportsapi.SalesGoalPlan
 	mustCall(t, e, "GET", plan, nil, http.StatusOK, &kept)
 	if kept.Version != version || kept.Published != nil || kept.Draft == nil {
 		t.Errorf("after the refusals the plan is %+v, want the last draft at version %d and nothing published", kept, version)
@@ -146,7 +146,7 @@ func TestProgressRefusesATeamsDealsWhileIndividualPerformanceIsOff(t *testing.T)
 		"source": "manual", "amount_minor": 40_000, "currency": "EUR", "owner_id": colleague,
 	})
 	teamDeals := "/v1/analytics/progress/deals?scope_kind=team&scope_id=" + team
-	var work crmcontracts.SalesProgressDealPage
+	var work reportsapi.SalesProgressDealPage
 	mustCall(t, e, http.MethodGet, teamDeals, nil, http.StatusOK, &work)
 	if dealWorkOf(work, theirs) == nil {
 		t.Fatalf("with the switch on the team list misses the colleague's deal: %+v", work.Data)

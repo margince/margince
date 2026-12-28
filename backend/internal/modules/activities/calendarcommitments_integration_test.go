@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/datatask"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
@@ -24,6 +24,8 @@ func TestCalendarCommitmentsRepairPreservesHumanRepliesAndRenewals(t *testing.T)
 	e := setupLoad(t)
 	invite := seedCalendarMail(t, e, "REQUEST", "")
 	reply := seedCalendarMailSaying(t, e, "REPLY", "", "I will send the offer.")
+	rsvp := seedCalendarMailSaying(t, e, "REPLY", "", "Sam has accepted this invitation.")
+	e.exec(t, `UPDATE activity SET subject=$2 WHERE id=$1`, rsvp, "Accepted: Review")
 	reminder := seedCalendarMail(t, e, "", "")
 	renewed := seedCalendarMail(t, e, "REQUEST", "")
 	notice := mailcopy.For("en").MeetingMessage("Offer review", "", "", "https://example.test", requestInstant, requestInstant.Add(time.Hour))
@@ -31,24 +33,24 @@ func TestCalendarCommitmentsRepairPreservesHumanRepliesAndRenewals(t *testing.T)
 	now := requestInstant.Add(time.Hour)
 	repair := CalendarCommitmentsDataTask(func() time.Time { return now })
 	ctx := datatask.Acting(context.Background(), repair.ID)
-	want := map[ids.UUID]bool{invite: false, reminder: false, reply: true, renewed: true}
+	want := map[ids.UUID]bool{invite: false, rsvp: false, reminder: false, reply: true, renewed: true}
 	err := database.WithTx(ctx, e.pool, func(tx pgx.Tx) error {
 		for id := range want {
-			decision := crmcontracts.CommitmentAdmission{
+			decision := commonapi.CommitmentAdmission{
 				Locator: "call", Summary: "Call the buyer", SourceQuote: "Offer review", CurrentWork: true,
 				RuleVersion: CommitmentAdmissionVersion, Outcome: "task", EvaluatedAt: requestInstant,
-				EvidenceIds: []crmcontracts.Id{crmcontracts.Id(id)},
-				Meaning:     &crmcontracts.CommitmentMeaning{State: "open", DeadlinePrecision: "none"},
+				EvidenceIds: []commonapi.Id{commonapi.Id(id)},
+				Meaning:     &commonapi.CommitmentMeaning{State: "open", DeadlinePrecision: "none"},
 			}
 			if id == renewed {
-				decision.RenewedBy = new(crmcontracts.Id(reply))
+				decision.RenewedBy = new(commonapi.Id(reply))
 				decision.RenewedAt = &requestInstant
 			}
 			if err := RecordCommitmentAdmissionTx(ctx, tx, ids.From[ids.ActivityKind](id), decision); err != nil {
 				return err
 			}
 		}
-		for _, expected := range []int{2, 0} {
+		for _, expected := range []int{3, 0} {
 			out, err := repair.Steps[0].Batch(ctx, tx, datatask.BatchIn{Limit: 20})
 			if err != nil {
 				return err

@@ -18,7 +18,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/analyticsquery"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -134,7 +134,7 @@ func TestARowHandleNamingAColleagueIsRefusedForARep(t *testing.T) {
 	rep := e.dealReadCtx(e.Rep1, nil, principal.RowScopeOwn)
 	req := httptest.NewRequest(http.MethodGet, colleagueHandle, nil).WithContext(rep)
 	rec := httptest.NewRecorder()
-	e.handlers.ExplainReport(rec, req, "win-loss", crmcontracts.ExplainReportParams{})
+	e.handlers.ExplainReport(rec, req, "win-loss", reportsapi.ExplainReportParams{})
 	if rec.Code != http.StatusForbidden {
 		t.Fatalf("a rep opening a colleague's cell got %d %s, want 403", rec.Code, rec.Body.String())
 	}

@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 )
 
 type onboardingStateDTO struct {
@@ -158,14 +158,14 @@ func TestOnboardingStateAcceptsEveryStepTheContractNames(t *testing.T) {
 	}
 
 	// Everything after the confirmation, ending on the terminal checkpoint.
-	walk := []crmcontracts.PutOnboardingStateRequestStep{
-		crmcontracts.PutOnboardingStateRequestStepBasis,
-		crmcontracts.PutOnboardingStateRequestStepInvite,
-		crmcontracts.PutOnboardingStateRequestStepTeam,
-		crmcontracts.PutOnboardingStateRequestStepVoice,
-		crmcontracts.PutOnboardingStateRequestStepResults,
-		crmcontracts.PutOnboardingStateRequestStepConnect,
-		crmcontracts.PutOnboardingStateRequestStepComplete,
+	walk := []identityapi.PutOnboardingStateRequestStep{
+		identityapi.PutOnboardingStateRequestStepBasis,
+		identityapi.PutOnboardingStateRequestStepInvite,
+		identityapi.PutOnboardingStateRequestStepTeam,
+		identityapi.PutOnboardingStateRequestStepVoice,
+		identityapi.PutOnboardingStateRequestStepResults,
+		identityapi.PutOnboardingStateRequestStepConnect,
+		identityapi.PutOnboardingStateRequestStepComplete,
 	}
 	for _, step := range walk {
 		if !step.Valid() {

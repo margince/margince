@@ -6,15 +6,16 @@ package activities
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // AnswerCalendarInvitation accepts, tentatively accepts or declines the event
 // an emailed invitation names, on the caller's own calendar.
-func (h Handlers) AnswerCalendarInvitation(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.AnswerCalendarInvitationRequest
+func (h Handlers) AnswerCalendarInvitation(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req activitiesapi.AnswerCalendarInvitationRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}

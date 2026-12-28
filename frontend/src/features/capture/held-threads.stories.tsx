@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
+import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { en as englishCopy } from "../../i18n/en";
 import {
   CAPTURE_CONTACT_PARAM,
@@ -11,12 +12,16 @@ import {
 } from "../../lib/capturereview";
 import { routeHash } from "../../lib/router";
 import { hashWithParams } from "../../lib/urlstate";
-import { heldThreadList } from "../../testing/heldthreads.fixtures";
+import {
+  heldThreadList,
+  heldThreadPresentation,
+} from "../../testing/heldthreads.fixtures";
 import { linkedInReachFixture } from "../../testing/reachfixture";
 import {
   installFetchStub,
   jsonResponse,
   meRoute,
+  type RouteMap,
   StoryProviders,
 } from "../../testing/story-utils";
 import { ConnectionOutcomesCard } from "./connection-outcomes";
@@ -131,10 +136,12 @@ const FURTHER: HeldThread = {
   kind: "personal",
 };
 
+// The mail behind a row, as the review reads it.
 function story(
   rows: HeldThread[],
   over: Partial<HeldThreadList> = {},
   further: HeldThread[] = [],
+  routes: RouteMap = {},
 ) {
   return () => {
     let asked = 0;
@@ -152,10 +159,22 @@ function story(
       "GET /capture/contacts-awaiting-decision": () =>
         jsonResponse({ data: [] }),
       "GET /me/linkedin-reach": () => jsonResponse(linkedInReachFixture()),
+      ...Object.fromEntries(
+        rows
+          .filter((row) => row.activity_id)
+          .map((row) => [
+            `GET /activities/${row.activity_id}/email-presentation`,
+            () => jsonResponse(heldThreadPresentation(row)),
+          ]),
+      ),
+      ...routes,
     });
     return (
       <StoryProviders>
-        <ConnectionOutcomesCard />
+        <ToastProvider>
+          <ConnectionOutcomesCard />
+          <ToastRegion />
+        </ToastProvider>
       </StoryProviders>
     );
   };
@@ -201,6 +220,61 @@ export const Mixed: Story = {
   },
 };
 
+// Two rows ticked: the bar counts them and offers both answers for the lot.
+export const TickedRows: Story = {
+  render: story(MIXED),
+  play: async ({ canvasElement }) => {
+    // state: the bar's verbs show only once rows are ticked
+    const drawer = await openHeld(canvasElement);
+    await userEvent.click(
+      await within(drawer).findByRole("checkbox", {
+        name: "Select Angebot Q4 — Rückfragen",
+      }),
+    );
+    await userEvent.click(
+      within(drawer).getByRole("checkbox", {
+        name: "Select Entwurf Aufhebungsvertrag",
+      }),
+    );
+    await within(drawer).findByText("2 selected");
+  },
+};
+
+// Escape takes the ticks away and leaves the drawer open on its list.
+export const TicksClearedByEscape: Story = {
+  render: story(MIXED),
+  play: async ({ canvasElement }) => {
+    // browser: keys, Escape clears the ticks before it closes the drawer
+    const drawer = await openHeld(canvasElement);
+    const box = await within(drawer).findByRole("checkbox", {
+      name: "Select Angebot Q4 — Rückfragen",
+    });
+    await userEvent.click(box);
+    await within(drawer).findByText("1 selected");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(box).not.toBeChecked());
+    await expect(drawer).toBeVisible();
+    await expect(drawer.closest("[inert]")).toBeNull();
+  },
+};
+
+// One thread at a time: the mail, what comes next, and the three answers.
+export const ReviewOneByOne: Story = {
+  render: story(MIXED),
+  play: async ({ canvasElement }) => {
+    // state: the review opens only from its button inside the drawer
+    const drawer = await openHeld(canvasElement);
+    await userEvent.click(
+      within(drawer).getByRole("button", {
+        name: englishCopy["heldThreads.review"],
+      }),
+    );
+    await within(drawer).findByRole("heading", {
+      name: "Angebot Q4 — Rückfragen",
+    });
+  },
+};
+
 // A mailbox holding more than a page: the counts are the whole list's, and
 // the rest arrives behind "Show more".
 export const ALongList: Story = {
@@ -230,6 +304,85 @@ export const ALongList: Story = {
         within(drawer).queryByRole("button", { name: "Load more" }),
       ).toBeNull();
     });
+  },
+};
+
+const SHARED_TWO = ["t-1", "t-2"];
+
+// Shares two threads, then answers their Undo with `undone`.
+function undoAnswers(undone: () => Response) {
+  return () => {
+    let asked = 0;
+    return story(MIXED, {}, [], {
+      "POST /activities/threads/audience": () => {
+        asked += 1;
+        return asked === 1 ? batchAnswer(true, SHARED_TWO) : undone();
+      },
+    })();
+  };
+}
+
+function batchAnswer(
+  shared: boolean,
+  reached: string[],
+  unfinished: string[] = [],
+) {
+  return jsonResponse({
+    decided: reached.map((thread_key) => ({
+      thread_key,
+      outcome: { messages: 1, shared, held_by_others: 0, activity_ids: [] },
+    })),
+    skipped: [],
+    unfinished,
+  });
+}
+
+async function shareTwoThenUndo(canvasElement: HTMLElement) {
+  const drawer = await openHeld(canvasElement);
+  for (const subject of [
+    "Angebot Q4 — Rückfragen",
+    "Entwurf Aufhebungsvertrag",
+  ]) {
+    await userEvent.click(
+      await within(drawer).findByRole("checkbox", {
+        name: `Select ${subject}`,
+      }),
+    );
+  }
+  const bar = (await within(drawer).findByText("2 selected")).parentElement;
+  if (!bar) throw new Error("the ticked rows have no bar");
+  await userEvent.click(
+    within(bar).getByRole("button", { name: englishCopy["heldThreads.share"] }),
+  );
+  const page = within(canvasElement.ownerDocument.body);
+  await userEvent.click(
+    await page.findByRole("button", { name: englishCopy["common.undo"] }),
+  );
+  await page.findByRole("button", { name: englishCopy["common.retry"] });
+}
+
+// A failed Undo leaves the threads shared, so its message stays with a Retry.
+export const UndoFailed: Story = {
+  render: undoAnswers(() =>
+    jsonResponse({ title: "Unavailable", status: 503 }, 503),
+  ),
+  play: async ({ canvasElement }) => {
+    // state: the message follows only a press on the share's Undo
+    await shareTwoThenUndo(canvasElement);
+  },
+};
+
+export const UndoFailedDark: Story = {
+  ...UndoFailed,
+  globals: { theme: "dark" },
+};
+
+// The server kept one thread private again and stopped before the other.
+export const UndoStoppedPartWay: Story = {
+  render: undoAnswers(() => batchAnswer(false, ["t-1"], ["t-2"])),
+  play: async ({ canvasElement }) => {
+    // state: the message follows only a press on the share's Undo
+    await shareTwoThenUndo(canvasElement);
   },
 };
 

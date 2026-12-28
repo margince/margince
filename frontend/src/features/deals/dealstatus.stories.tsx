@@ -20,6 +20,7 @@ const replied = {
     action: "open_task",
     reason:
       "You replied 3 days ago. If nothing more is owed, mark the reminder done.",
+    reason_by: "deterministic",
     arguments: { activity_id: "demo-reminder" },
     evidence: [
       {
@@ -51,6 +52,7 @@ function panel(
           situation === "covered"
             ? "This request already has a reminder. The reply still needs to be handled."
             : `Review whether this conversation needs a follow-up: ${subject}`,
+        reason_by: "deterministic",
         arguments:
           situation === "covered"
             ? {}
@@ -79,6 +81,7 @@ function panel(
     : {
         action: "open_task",
         reason: "Complete the existing task: Follow up on the proposal",
+        reason_by: "deterministic",
         arguments: { activity_id: "demo-task" },
         evidence: [
           { activity_id: "demo-task", text: "Follow up on the proposal" },

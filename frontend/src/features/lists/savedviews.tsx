@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Bookmark } from "lucide-react";
 import { useContext, useState } from "react";
 import {
   isNarrowed,
@@ -15,6 +14,7 @@ import {
 } from "../../components/listqueryviews";
 import { Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
+import { Bookmark } from "../../design-system/icons";
 import { NamePrompt } from "../../design-system/nameprompt";
 import { useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";

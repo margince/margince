@@ -19,7 +19,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -29,19 +29,19 @@ func TestEveryRequiredReviewBodyIDIsNamedWhenAbsent(t *testing.T) {
 
 	for _, c := range []struct {
 		name string
-		req  crmcontracts.CreateOutcomeReviewRequest
+		req  dealsapi.CreateOutcomeReviewRequest
 		want string
 	}{
 		{
 			name: "no closing named",
-			req: crmcontracts.CreateOutcomeReviewRequest{
+			req: dealsapi.CreateOutcomeReviewRequest{
 				SubmissionId: openapi_types.UUID(ids.NewV7()),
 			},
 			want: "closing_occurrence_id",
 		},
 		{
 			name: "no submission id",
-			req: crmcontracts.CreateOutcomeReviewRequest{
+			req: dealsapi.CreateOutcomeReviewRequest{
 				ClosingOccurrenceId: openapi_types.UUID(ids.NewV7()),
 			},
 			want: "submission_id",

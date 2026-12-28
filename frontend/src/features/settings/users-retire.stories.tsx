@@ -102,8 +102,8 @@ export const Merge: Story = {
   play: async ({ canvasElement }) => {
     // state: the survivor list narrows only once a search is typed.
     const canvas = within(canvasElement.ownerDocument.body);
-    await userEvent.type(canvas.getByRole("searchbox"), SURVIVOR.email);
-    await canvas.findByRole("button", {
+    await userEvent.type(canvas.getByRole("combobox"), SURVIVOR.email);
+    await canvas.findByRole("option", {
       name: `${SURVIVOR.display_name} ${SURVIVOR.email}`,
     });
   },

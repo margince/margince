@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -60,7 +60,7 @@ func RenderMeetingBodyTx(ctx context.Context, tx pgx.Tx, r MeetingBodyRender) (b
 		language = &detected
 	}
 	tag, err := tx.Exec(ctx, `
-		UPDATE activity a SET body = $2, body_own_end = NULL, language = $3
+		UPDATE activity a SET body = $2, body_own_end = NULL, closes_thread = NULL, language = $3
 		 WHERE a.id = $1 AND a.version = $4 AND a.body = $5 AND a.kind = 'meeting' AND a.restricted_at IS NULL
 		   AND NOT EXISTS (SELECT 1 FROM audit_log edit
 		         WHERE edit.entity_type = 'activity' AND edit.entity_id = a.id
@@ -82,8 +82,8 @@ func RenderMeetingBodyTx(ctx context.Context, tx pgx.Tx, r MeetingBodyRender) (b
 		return false, err
 	}
 	touched := true
-	if err := storekit.EmitEvent(ctx, tx, auditID, r.Activity, crmcontracts.PublicEventActivityUpdated{
-		ChangedFields: crmcontracts.PublicEventActivityChangedFields{Body: &touched},
+	if err := storekit.EmitEvent(ctx, tx, auditID, r.Activity, eventsapi.PublicEventActivityUpdated{
+		ChangedFields: eventsapi.PublicEventActivityChangedFields{Body: &touched},
 	}); err != nil {
 		return false, err
 	}

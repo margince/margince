@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -115,7 +115,7 @@ func restoreOwnAddressUnlinkTx(ctx context.Context, tx pgx.Tx, u ownAddressUnlin
 	if err != nil {
 		return false, err
 	}
-	if err := storekit.EmitEvent(ctx, tx, auditID, u.activity.UUID, crmcontracts.PublicEventActivityUpdated{
+	if err := storekit.EmitEvent(ctx, tx, auditID, u.activity.UUID, eventsapi.PublicEventActivityUpdated{
 		ChangedFields: relinkedChangedFields(linkEntityContact, link.Contact),
 	}); err != nil {
 		return false, err

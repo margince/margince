@@ -31,7 +31,13 @@ Strongest first:
    `ProviderOptions["openai"].reasoning_effort`, `ProviderOptions["ollama"].think`.
 2. A level an admin sets for the task, in the task sheet under AI tasks, stored in
    `ai.task_overrides` (`thinking`). Margince sends this level as set, even below a floor.
-   It holds for every site of the task, and each provider gets it in its own form:
+
+   Three Gemini and Vertex models need at least `low` — `gemini-4-hydrogen`, `gemini-3.8-flash` and `gemini-3.1-pro-preview`.
+   If the route includes one, a task set to `minimal` uses `low` for the whole route.
+   This is the [lowest level those models accept](https://ai.google.dev/gemini-api/docs/thinking).
+   The preview, cache key and call log use that level. The saved setting stays the same.
+
+   The level holds for every site of the task, and each provider gets it in its own form:
    - OpenRouter gets it as `reasoning.effort`.
    - Gemini gets it as `thinkingLevel` on a model that takes one.
    - OpenAI gets it as `reasoning.effort` on a model that thinks.

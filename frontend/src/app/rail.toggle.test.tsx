@@ -55,6 +55,7 @@ describe("the sidebar toggle at the rail's foot", () => {
     expect(screen.getByRole("tooltip").textContent).toMatch(
       /^Expand sidebar · (⌘|Ctrl) B$/,
     );
+    expect(screen.getByRole("tooltip").querySelectorAll("kbd")).toHaveLength(2);
   });
 
   it("stands after the agent, as the panel's last row", () => {

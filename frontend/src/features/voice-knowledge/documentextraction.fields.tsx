@@ -38,7 +38,13 @@ export function GroundedField({
   const money = field.field === AMOUNT_FIELD && currency !== "";
   const shown = money
     ? formatMoney(Number(field.value), currency, locale)
-    : field.value;
+    : field.field === "billing_model"
+      ? t(
+          field.value === "recurring"
+            ? "deals.winBillingMonthly"
+            : "deals.winBillingOneTime",
+        )
+      : field.value;
   return (
     <li>
       <span>{label ? t(label) : field.field}</span>

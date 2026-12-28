@@ -11,7 +11,8 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -36,7 +37,7 @@ func TestTheProgressWorkListCarriesATasksPickedDate(t *testing.T) {
 	actor.Permissions.Objects["activity"] = principal.ObjectGrant{Read: true, Create: true}
 	actor.UserID = ids.MustParse(signedInUser(t, e))
 	actor.ID = "human:" + actor.UserID.String()
-	intent := &crmcontracts.IntentTime{WallClock: "2026-11-16T23:59:59", Timezone: "America/Los_Angeles"}
+	intent := &commonapi.IntentTime{WallClock: "2026-11-16T23:59:59", Timezone: "America/Los_Angeles"}
 	if _, _, err := activities.NewStore(e.DB()).LogActivity(principal.WithActor(ctx, actor), activities.LogActivityInput{
 		Kind: "task", Subject: new("Send the contract"), Source: "manual", DueIntent: intent,
 		AssigneeID: new(ids.From[ids.UserKind](actor.UserID)),
@@ -44,7 +45,7 @@ func TestTheProgressWorkListCarriesATasksPickedDate(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	var work crmcontracts.SalesProgressDealPage
+	var work reportsapi.SalesProgressDealPage
 	if status := e.Call(t, "GET", "/v1/analytics/progress/deals?limit=10", nil, nil, &work); status != http.StatusOK {
 		t.Fatalf("reading the work list → %d", status)
 	}

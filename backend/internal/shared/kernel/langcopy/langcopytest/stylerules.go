@@ -12,7 +12,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
-// Rule ids lead with the language, so a baseline entry names its language.
+// Rule ids lead with the language, so a finding names its language.
 const (
 	ruleEnDash        = "en.dash"
 	ruleEnContraction = "en.contraction"
@@ -41,16 +41,13 @@ const (
 )
 
 // styleRule is one mechanical rule of a style page. breaks reads the sentence
-// and, for a rule that readsEnglish, the English it was translated from.
+// and the English it was translated from.
 type styleRule struct {
-	id           string
-	lang         textlang.Lang
-	advice       string
-	readsEnglish bool
-	breaks       func(src sources, text, english string) bool
+	id     string
+	lang   textlang.Lang
+	advice string
+	breaks func(src sources, text, english string) bool
 }
-
-const besideEnglish, alone = true, false
 
 var (
 	englishLostDeal = regexp.MustCompile(`(?i)\b(?:lost|loss)\b`)
@@ -109,7 +106,7 @@ func erase(pattern *regexp.Regexp, text string) string {
 
 var styleRules = []styleRule{
 	{
-		ruleDeFormal, textlang.German, "addresses the reader as Sie; German member copy says du", alone,
+		ruleDeFormal, textlang.German, "addresses the reader as Sie; German member copy says du",
 		func(_ sources, text, _ string) bool {
 			return formalAddress.MatchString(pluralIhr.ReplaceAllString(text, " "))
 		},
@@ -117,88 +114,88 @@ var styleRules = []styleRule{
 	// ui-copy-style.md fails the marks the Vietnamese census fails, wider than
 	// the English catalog gate's em and en dash.
 	{
-		ruleEnDash, textlang.English, "uses a dash as punctuation; rewrite with a period, colon, comma or parentheses", alone,
+		ruleEnDash, textlang.English, "uses a dash as punctuation; rewrite with a period, colon, comma or parentheses",
 		matches(patternDash, padded),
 	},
 	{
-		ruleEnContraction, textlang.English, "uses a contraction; write it out (cannot, is not)", alone,
+		ruleEnContraction, textlang.English, "uses a contraction; write it out (cannot, is not)",
 		matches(ruleEnContraction, enProse),
 	},
 	{
-		ruleEnWe, textlang.English, "speaks as we; Margince is software, so name the actor or drop the pronoun", alone,
+		ruleEnWe, textlang.English, "speaks as we; Margince is software, so name the actor or drop the pronoun",
 		matches(ruleEnWe, enProse),
 	},
-	{ruleEnI, textlang.English, "speaks as I; only an agent in a chat bubble says I", alone, matches(ruleEnI, enProse)},
+	{ruleEnI, textlang.English, "speaks as I; only an agent in a chat bubble says I", matches(ruleEnI, enProse)},
 	{
-		ruleEnSpelling, textlang.English, "uses a British spelling; write American English", alone,
+		ruleEnSpelling, textlang.English, "uses a British spelling; write American English",
 		matches(ruleEnSpelling, enProse),
 	},
 	{
-		ruleEnAmpersand, textlang.English, "uses &; write and", alone,
+		ruleEnAmpersand, textlang.English, "uses &; write and",
 		matches(ruleEnAmpersand, without(patternEnQuoted, asWritten)),
 	},
 
 	{
-		ruleViToneOpen, textlang.Vietnamese, "marks an open oa, oe or uy on the second vowel; write hòa, xóa, tùy", alone,
+		ruleViToneOpen, textlang.Vietnamese, "marks an open oa, oe or uy on the second vowel; write hòa, xóa, tùy",
 		matches(ruleViToneOpen, viProse),
 	},
 	{
-		ruleViToneClosed, textlang.Vietnamese, "marks the first vowel before a final consonant; write hoàn, khuyên", alone,
+		ruleViToneClosed, textlang.Vietnamese, "marks the first vowel before a final consonant; write hoàn, khuyên",
 		matches(ruleViToneClosed, viProse),
 	},
 	{
-		ruleViDash, textlang.Vietnamese, "uses a dash as punctuation; rewrite with a comma, period, colon or parentheses", alone,
+		ruleViDash, textlang.Vietnamese, "uses a dash as punctuation; rewrite with a comma, period, colon or parentheses",
 		matches(patternDash, padded),
 	},
 	{
-		ruleViExclamation, textlang.Vietnamese, "uses !; state the fact without it", alone,
+		ruleViExclamation, textlang.Vietnamese, "uses !; state the fact without it",
 		matches(ruleViExclamation, asWritten),
 	},
 	{
-		ruleViCombiningMark, textlang.Vietnamese, "holds a combining mark; write each letter precomposed", alone,
+		ruleViCombiningMark, textlang.Vietnamese, "holds a combining mark; write each letter precomposed",
 		func(_ sources, text, _ string) bool { return strings.ContainsFunc(text, isCombiningMark) },
 	},
 	{
-		ruleViQuotes, textlang.Vietnamese, `quotes with a straight " or ', or with „, » or «; write “…” and ’`, alone,
+		ruleViQuotes, textlang.Vietnamese, `quotes with a straight " or ', or with „, » or «; write “…” and ’`,
 		matches(ruleViQuotes, asWritten),
 	},
 	{
-		ruleViToi, textlang.Vietnamese, "speaks as tôi; the product never speaks as itself", besideEnglish,
+		ruleViToi, textlang.Vietnamese, "speaks as tôi; the product never speaks as itself",
 		func(src sources, text, english string) bool {
 			return matches(ruleViToi, without(patternToiWe, viProse))(src, text, english) &&
 				!src.patterns[patternSaysMe].MatchString(english)
 		},
 	},
 	{
-		ruleViChungToi, textlang.Vietnamese, "speaks as chúng tôi; only the data controller does", alone,
+		ruleViChungToi, textlang.Vietnamese, "speaks as chúng tôi; only the data controller does",
 		matches(ruleViChungToi, viProse),
 	},
 	{
-		ruleViChungTa, textlang.Vietnamese, "speaks as chúng ta or mình", alone,
+		ruleViChungTa, textlang.Vietnamese, "speaks as chúng ta or mình",
 		matches(ruleViChungTa, without(patternReflexive, viProse)),
 	},
 	{
-		ruleViFormal, textlang.Vietnamese, "addresses the reader as quý vị, anh/chị or kính thưa", alone,
+		ruleViFormal, textlang.Vietnamese, "addresses the reader as quý vị, anh/chị or kính thưa",
 		func(src sources, text, _ string) bool { return formal.MatchString(erase(siblings, viProse(src, text))) },
 	},
-	{ruleViParticle, textlang.Vietnamese, "ends on nhé, nha or ạ", alone, matchesHere(particle, viProse)},
+	{ruleViParticle, textlang.Vietnamese, "ends on nhé, nha or ạ", matchesHere(particle, viProse)},
 	{
-		ruleViMemberAddress, textlang.Vietnamese, "says quý khách or vui lòng to a member; those are for an outsider", alone,
+		ruleViMemberAddress, textlang.Vietnamese, "says quý khách or vui lòng to a member; those are for an outsider",
 		matches(ruleViMemberAddress, viProse),
 	},
 	{
-		ruleViOutsiderAddress, textlang.Vietnamese, "says bạn to an outsider; write quý khách", alone,
+		ruleViOutsiderAddress, textlang.Vietnamese, "says bạn to an outsider; write quý khách",
 		matches(ruleViOutsiderAddress, viProse),
 	},
 	{
-		ruleViDealLost, textlang.Vietnamese, "uses thất bại for a lost deal; write thua", besideEnglish,
+		ruleViDealLost, textlang.Vietnamese, "uses thất bại for a lost deal; write thua",
 		func(src sources, text, english string) bool {
 			return englishDeal.MatchString(english) && englishLostDeal.MatchString(english) &&
 				strings.Contains(strings.ToLower(viProse(src, text)), "thất bại")
 		},
 	},
 	{
-		ruleViRetired, textlang.Vietnamese, "uses a word the Vocabulary table of ui-copy-style-vi.md retires", alone,
+		ruleViRetired, textlang.Vietnamese, "uses a word the Vocabulary table of ui-copy-style-vi.md retires",
 		func(src sources, text, _ string) bool {
 			return src.retired.MatchString(erase(src.ordinary, withoutPaths(src, text)))
 		},
@@ -217,16 +214,6 @@ func withoutPaths(src sources, text string) string {
 	return without(patternFileName, without(patternWebAddress, without(patternViQuoted, viProse)))(src, text)
 }
 
-// ruleNamed answers the rule an id names, for a baseline entry.
-func ruleNamed(id string) (styleRule, bool) {
-	for _, rule := range styleRules {
-		if rule.id == id {
-			return rule, true
-		}
-	}
-	return styleRule{}, false
-}
-
 // styleEntry holds one phrase to the English and Vietnamese pages. The English
 // sentence comes along so "Giao cho tôi" may stand for "Assign to me".
 func styleEntry(r Register) phraseCheck {
@@ -238,8 +225,7 @@ func styleEntry(r Register) phraseCheck {
 	}
 }
 
-// judge reports every rule of lang that a sentence breaks in this register,
-// unless the style baseline already holds that finding.
+// judge reports every rule of lang that a sentence breaks in this register.
 func judge(t reporter, r Register, lang textlang.Lang, name, text, english string) {
 	t.Helper()
 	if text == "" {
@@ -253,10 +239,7 @@ func judge(t reporter, r Register, lang textlang.Lang, name, text, english strin
 		if rule.lang != lang || !r.holds(rule.id) || !rule.breaks(src, text, english) {
 			continue
 		}
-		if waived(t, rule, text, english) {
-			continue
-		}
-		t.Errorf("%s %s %s (%s, %s): %q\nRewrite the sentence. A line added to %s by hand is an exception that review must accept.",
-			lang, name, rule.advice, rule.id, r.name, text, baselinePath)
+		t.Errorf("%s %s %s (%s, %s): %q\nRewrite the sentence.",
+			lang, name, rule.advice, rule.id, r.name, text)
 	}
 }

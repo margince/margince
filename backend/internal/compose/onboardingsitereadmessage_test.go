@@ -14,7 +14,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -203,15 +203,15 @@ func TestCompanyReadReplyValidationRejectsEveryUnsafeShape(t *testing.T) {
 }
 
 func TestCompanyReadConversationValidatesAndTrimsBoundedHistory(t *testing.T) {
-	turns := []crmcontracts.CompanySiteReadConversationTurn{
-		{Role: crmcontracts.CompanySiteReadConversationTurnRoleUser, Message: " Earlier question "},
-		{Role: crmcontracts.CompanySiteReadConversationTurnRoleAssistant, Message: " Earlier answer "},
+	turns := []companiesapi.CompanySiteReadConversationTurn{
+		{Role: companiesapi.CompanySiteReadConversationTurnRoleUser, Message: " Earlier question "},
+		{Role: companiesapi.CompanySiteReadConversationTurnRoleAssistant, Message: " Earlier answer "},
 	}
 	history, err := companyReadConversation(&turns)
 	if err != nil || len(history) != 2 || history[0].Content != "Earlier question" || history[1].Role != "assistant" {
 		t.Fatalf("history = %+v, err = %v", history, err)
 	}
-	tooMany := make([]crmcontracts.CompanySiteReadConversationTurn, companyReadHistoryLimit+1)
+	tooMany := make([]companiesapi.CompanySiteReadConversationTurn, companyReadHistoryLimit+1)
 	if _, err := companyReadConversation(&tooMany); err == nil {
 		t.Fatal("oversized conversation history was accepted")
 	}
@@ -264,11 +264,11 @@ func TestOnboardingCompanyStatusQuestionsNeverBecomeChanges(t *testing.T) {
 		t.Fatal("an in-scope company question was classified as a workspace status question")
 	}
 
-	reply := onboardingCompanyReply(string(crmcontracts.OnboardingActOnboardingActCompany), companyReadModelReply{
+	reply := onboardingCompanyReply(string(companiesapi.OnboardingActOnboardingActCompany), companyReadModelReply{
 		Kind: "status", Message: onboardingStatusMessage("en", onboardingResearchState{ready: true}, 2),
 	}, nil, []string{"display_name", "icp"}, onboardingResearchState{ready: true}, ai.RunSummary{Currency: "USD"})
-	if reply.Kind != crmcontracts.CompanyConversationResponseKindCompanyConversationStatus || len(reply.ProposedChanges) != 0 ||
-		reply.NextRequiredField == nil || *reply.NextRequiredField != crmcontracts.OnboardingCompanyMessageReplyNextRequiredFieldOnboardingNextRequiredDisplayName ||
+	if reply.Kind != companiesapi.CompanyConversationResponseKindCompanyConversationStatus || len(reply.ProposedChanges) != 0 ||
+		reply.NextRequiredField == nil || *reply.NextRequiredField != companiesapi.OnboardingCompanyMessageReplyNextRequiredFieldOnboardingNextRequiredDisplayName ||
 		reply.AvailableAction != nil {
 		t.Fatalf("status reply = %+v", reply)
 	}

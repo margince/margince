@@ -52,8 +52,10 @@ func TestADayCallCountsInTheThirtyDaysItsDateFallsIn(t *testing.T) {
 			inside, buyer := logCallsOn(t, e, "Inside Freight", today, today.AddDate(0, 0, -29))
 			outside, _ := logCallsOn(t, e, "Outside Freight", today.AddDate(0, 0, -30), today.AddDate(0, 0, 1))
 			// The window is half open: a call at the very instant read is not in it yet.
+			// The writer's clock is that instant, so neither call reads as still to come.
+			writer := e.Activities.WithClock(func() time.Time { return now })
 			for subject, at := range map[string]time.Time{"Called an hour ago": now.Add(-time.Hour), "Calling now": now} {
-				if _, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{
+				if _, _, err := writer.LogActivity(e.Admin(), activities.LogActivityInput{
 					Kind: "call", Subject: &subject, Source: "manual", OccurredAt: &at,
 					Links: []activities.ActivityLinkInput{{EntityType: "contact", EntityID: buyer}},
 				}); err != nil {
@@ -77,8 +79,9 @@ func TestADayCallCountsInTheThirtyDaysItsDateFallsIn(t *testing.T) {
 	}
 }
 
-// logCallsOn logs a day call for each date with a buyer a new account employs.
-// It returns the account and the buyer.
+// logCallsOn logs a day call a phone system recorded for each date, with a
+// buyer a new account employs. A recorded source keeps a date still to come,
+// which a typed call may not have. It returns the account and the buyer.
 func logCallsOn(t *testing.T, e *integration.Env, name string, dates ...time.Time) (company, buyer ids.UUID) {
 	t.Helper()
 	company = e.SeedCompany(t, name, nil)
@@ -90,9 +93,10 @@ func logCallsOn(t *testing.T, e *integration.Env, name string, dates ...time.Tim
 		t.Fatalf("employing the buyer: %v", err)
 	}
 	for _, date := range dates {
-		subject := "Called on " + date.Format(time.DateOnly)
+		subject, system := "Called on "+date.Format(time.DateOnly), "phone-system"
 		if _, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{
-			Kind: "call", Subject: &subject, Source: "manual", OccurredAt: &date, OccurredPrecision: activities.PrecisionDay,
+			Kind: "call", Subject: &subject, Source: "capture", SourceSystem: &system, SourceID: new(name + subject),
+			OccurredAt: &date, OccurredPrecision: activities.PrecisionDay,
 			Links: []activities.ActivityLinkInput{{EntityType: "contact", EntityID: buyer}},
 		}); err != nil {
 			t.Fatalf("logging a call on %s: %v", date.Format(time.DateOnly), err)

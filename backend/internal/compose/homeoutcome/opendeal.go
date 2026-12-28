@@ -16,7 +16,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -54,7 +54,7 @@ func (r *outcomeRun) fileTaskUnder(ctx context.Context, deal ids.UUID) error {
 		return nil
 	}
 	if _, err := r.o.activities.RelinkActivity(ctx, ids.From[ids.ActivityKind](ids.UUID(r.task.Id)), activities.RelinkActivityInput{
-		EntityType: string(crmcontracts.ActivityLinkEntityTypeDeal), EntityID: deal,
+		EntityType: string(commonapi.ActivityLinkEntityTypeDeal), EntityID: deal,
 	}); err != nil {
 		return fmt.Errorf("homeoutcome: filing the meeting under the new deal: %w", err)
 	}

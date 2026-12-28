@@ -19,7 +19,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -173,7 +173,7 @@ func (s *sharedMailboxSuite) replyableFor(t *testing.T, seat, team ids.UUID) []s
 	if rec.Code != http.StatusOK {
 		t.Fatalf("the replyable list answered %d: %s", rec.Code, rec.Body)
 	}
-	var list crmcontracts.ReplyableSharedMailboxList
+	var list connectorsapi.ReplyableSharedMailboxList
 	if err := json.Unmarshal(rec.Body.Bytes(), &list); err != nil {
 		t.Fatal(err)
 	}

@@ -13,7 +13,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -21,7 +21,7 @@ func TestAContactPromiseMovedToTodayComesBackFromASetAside(t *testing.T) {
 	now := time.Date(2026, 8, 23, 12, 0, 0, 0, time.UTC)
 	subject := "Send the signed contract"
 	later, today := now.AddDate(0, 1, 0), now
-	task := crmcontracts.Activity{
+	task := commonapi.Activity{
 		Id: openapi_types.UUID(ids.NewV7()), Subject: &subject,
 		OccurredAt: now.AddDate(0, 0, -10), DueAt: &later,
 	}

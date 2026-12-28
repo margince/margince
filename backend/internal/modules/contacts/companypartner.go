@@ -14,7 +14,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -35,11 +36,11 @@ func (f partnerProgramFilter) empty() bool {
 // check refuses a kind or meaning outside its vocabulary, naming the caller's
 // own parameter. A filter nothing can match is a client mistake.
 func (f partnerProgramFilter) check(kindField, meaningField string) error {
-	if f.Kind != nil && !crmcontracts.PartnerKind(*f.Kind).Valid() {
+	if f.Kind != nil && !commonapi.PartnerKind(*f.Kind).Valid() {
 		return httperr.Validation(kindField, "not_a_known_value",
 			"filter by hosting, consulting, strategic or referral, or leave the parameter off")
 	}
-	if f.Meaning != nil && !crmcontracts.PartnerStageMeaning(*f.Meaning).Valid() {
+	if f.Meaning != nil && !commonapi.PartnerStageMeaning(*f.Meaning).Valid() {
 		return httperr.Validation(meaningField, "not_a_known_value",
 			"filter by candidate, signed, ready, active, dormant or ended, or leave the parameter off")
 	}
@@ -85,7 +86,7 @@ func companyPartnerClause(ctx context.Context, f partnerProgramFilter, arg func(
 // attachCompanyPartners fills each company's live partner programme for a
 // caller who may read partners. The companies are already scoped to the
 // caller, so the partner rows need no scope of their own.
-func attachCompanyPartners(ctx context.Context, tx pgx.Tx, companies []crmcontracts.Company) error {
+func attachCompanyPartners(ctx context.Context, tx pgx.Tx, companies []companiesapi.Company) error {
 	if len(companies) == 0 || !auth.Allows(ctx, partnerMaskObject, principal.ActionRead) {
 		return nil
 	}
@@ -115,7 +116,7 @@ func attachCompanyPartners(ctx context.Context, tx pgx.Tx, companies []crmcontra
 	if err != nil {
 		return err
 	}
-	byCompany := make(map[ids.UUID]*crmcontracts.Partner, len(partners))
+	byCompany := make(map[ids.UUID]*commonapi.Partner, len(partners))
 	for i := range partners {
 		byCompany[ids.UUID(partners[i].CompanyId)] = &partners[i]
 	}

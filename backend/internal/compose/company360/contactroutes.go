@@ -32,7 +32,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -80,14 +81,14 @@ func mayReadRoutes(ctx context.Context) (bool, error) {
 
 func contactRoutes(
 	ctx context.Context, tx pgx.Tx, contactIDs []ids.UUID, now time.Time,
-) (map[ids.UUID]crmcontracts.Company360ContactRoutes, error) {
-	routes := map[ids.UUID]crmcontracts.Company360ContactRoutes{}
+) (map[ids.UUID]companiesapi.Company360ContactRoutes, error) {
+	routes := map[ids.UUID]companiesapi.Company360ContactRoutes{}
 	for _, id := range contactIDs {
 		// Every contact gets an answer, including the ones no edge mentions.
 		// Leaving them out of the map would make "untried" indistinguishable
 		// from "this section did not run".
-		routes[id] = crmcontracts.Company360ContactRoutes{
-			Top:       []crmcontracts.Company360Route{},
+		routes[id] = companiesapi.Company360ContactRoutes{
+			Top:       []companiesapi.Company360Route{},
 			Remainder: 0,
 			Untried:   true,
 		}
@@ -107,7 +108,7 @@ func contactRoutes(
 		return nil, fmt.Errorf("company360: reading the contacts' internal routes: %w", err)
 	}
 	type scored struct {
-		route crmcontracts.Company360Route
+		route companiesapi.Company360Route
 		score int
 	}
 	byContact := map[ids.UUID][]scored{}
@@ -127,12 +128,12 @@ func contactRoutes(
 		strength := stored.StrengthOf(now)
 		at := stored.LastAt
 		byContact[contactID] = append(byContact[contactID], scored{
-			route: crmcontracts.Company360Route{
+			route: companiesapi.Company360Route{
 				UserId:            openapi_types.UUID(userID),
 				DisplayName:       displayName,
 				StrengthBucket:    routeBucket(strength.Bucket),
 				LastInteractionAt: &at,
-				LastInteractionPrecision: occurredday.ClockPrecision[crmcontracts.OccurredPrecision](
+				LastInteractionPrecision: occurredday.ClockPrecision[commonapi.OccurredPrecision](
 					&at, stored.LastAtDateOnly),
 			},
 			score: strength.Strength,
@@ -158,11 +159,11 @@ func contactRoutes(
 			}
 			return strings.Compare(a.route.DisplayName, b.route.DisplayName)
 		})
-		top := make([]crmcontracts.Company360Route, 0, routeCap)
+		top := make([]companiesapi.Company360Route, 0, routeCap)
 		for _, entry := range found[:min(len(found), routeCap)] {
 			top = append(top, entry.route)
 		}
-		routes[contactID] = crmcontracts.Company360ContactRoutes{
+		routes[contactID] = companiesapi.Company360ContactRoutes{
 			Top:       top,
 			Remainder: len(found) - len(top),
 			// Somebody has exchanged messages with them, so the account is not
@@ -185,12 +186,12 @@ func contactRoutes(
 // An unscored edge reads COLD rather than being dropped: the colleague has
 // exchanged messages, so the route exists, and hiding it would misreport the
 // account as having fewer ways in than it has.
-func routeBucket(bucket string) crmcontracts.Company360RouteStrengthBucket {
+func routeBucket(bucket string) companiesapi.Company360RouteStrengthBucket {
 	switch bucket {
 	case relstrength.BucketStrong:
-		return crmcontracts.Company360RouteStrengthBucketStrong
+		return companiesapi.Company360RouteStrengthBucketStrong
 	case relstrength.BucketModerate:
-		return crmcontracts.Company360RouteStrengthBucketDeveloping
+		return companiesapi.Company360RouteStrengthBucketDeveloping
 	}
-	return crmcontracts.Company360RouteStrengthBucketCold
+	return companiesapi.Company360RouteStrengthBucketCold
 }

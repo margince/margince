@@ -9,7 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -21,7 +22,7 @@ func TestAnExpiryBodyThatOmitsExpiresAtIsRefusedBeforeTheStore(t *testing.T) {
 	r.Header.Set("If-Match", "3")
 	w := httptest.NewRecorder()
 
-	Handlers{}.SetDealRoomExpiry(w, r, crmcontracts.Id(ids.NewV7()), crmcontracts.SetDealRoomExpiryParams{})
+	Handlers{}.SetDealRoomExpiry(w, r, commonapi.Id(ids.NewV7()), dealsapi.SetDealRoomExpiryParams{})
 
 	if w.Code != http.StatusUnprocessableEntity || !strings.Contains(w.Body.String(), "expires_at") {
 		t.Errorf("got %d %s, want a 422 naming expires_at", w.Code, w.Body.String())

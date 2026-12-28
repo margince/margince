@@ -17,7 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -46,11 +46,11 @@ func ensureCompanyReadable(ctx context.Context, tx pgx.Tx, id ids.CompanyID) err
 
 // ListCompanyFacts returns the company's confirmed facts, ordered for a
 // stable grouped render (category, then field, then the per-value key).
-func (s *Store) ListCompanyFacts(ctx context.Context, id ids.CompanyID) ([]crmcontracts.CompanyFact, error) {
+func (s *Store) ListCompanyFacts(ctx context.Context, id ids.CompanyID) ([]companiesapi.CompanyFact, error) {
 	if err := auth.Require(ctx, "company", principal.ActionRead); err != nil {
 		return nil, err
 	}
-	var out []crmcontracts.CompanyFact
+	var out []companiesapi.CompanyFact
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		var err error
 		out, err = readCompanyFactsTx(ctx, tx, id)
@@ -59,8 +59,8 @@ func (s *Store) ListCompanyFacts(ctx context.Context, id ids.CompanyID) ([]crmco
 	return out, err
 }
 
-func readCompanyFactsTx(ctx context.Context, tx pgx.Tx, id ids.CompanyID) ([]crmcontracts.CompanyFact, error) {
-	var out []crmcontracts.CompanyFact
+func readCompanyFactsTx(ctx context.Context, tx pgx.Tx, id ids.CompanyID) ([]companiesapi.CompanyFact, error) {
+	var out []companiesapi.CompanyFact
 	if err := ensureCompanyReadable(ctx, tx, id); err != nil {
 		return nil, err
 	}
@@ -78,7 +78,7 @@ func readCompanyFactsTx(ctx context.Context, tx pgx.Tx, id ids.CompanyID) ([]crm
 	defer rows.Close()
 	for rows.Next() {
 		var (
-			fact                    crmcontracts.CompanyFact
+			fact                    companiesapi.CompanyFact
 			factID                  ids.UUID
 			category, field, source string
 		)
@@ -93,13 +93,13 @@ func readCompanyFactsTx(ctx context.Context, tx pgx.Tx, id ids.CompanyID) ([]crm
 		// cite something the reader can open.
 		id := openapi_types.UUID(factID)
 		fact.Id = &id
-		fact.Category = crmcontracts.CompanyFactCategory(category)
-		fact.Field = crmcontracts.CompanyFactField(field)
-		fact.Source = crmcontracts.CompanyFactSource(source)
+		fact.Category = companiesapi.CompanyFactCategory(category)
+		fact.Field = companiesapi.CompanyFactField(field)
+		fact.Source = companiesapi.CompanyFactSource(source)
 		// Evaluate current rules on read so stored facts do not retain
 		// an outdated verdict.
 		if reason := factSuspectReason(fact.Field, fact.Value); reason != "" {
-			suspect := crmcontracts.CompanyFactSuspectReason(reason)
+			suspect := companiesapi.CompanyFactSuspectReason(reason)
 			fact.SuspectReason = &suspect
 		}
 		out = append(out, fact)
@@ -110,11 +110,12 @@ func readCompanyFactsTx(ctx context.Context, tx pgx.Tx, id ids.CompanyID) ([]crm
 	return out, nil
 }
 
-func (s *Store) ListCompanyProfileFields(ctx context.Context, id ids.CompanyID) ([]crmcontracts.CompanyProfileField, error) {
+// ListCompanyProfileFields reads a company's profile fields, once the caller may see the company.
+func (s *Store) ListCompanyProfileFields(ctx context.Context, id ids.CompanyID) ([]companiesapi.CompanyProfileField, error) {
 	if err := auth.Require(ctx, "company", principal.ActionRead); err != nil {
 		return nil, err
 	}
-	var out []crmcontracts.CompanyProfileField
+	var out []companiesapi.CompanyProfileField
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		var err error
 		out, err = readCompanyProfileFieldsTx(ctx, tx, id)
@@ -123,8 +124,8 @@ func (s *Store) ListCompanyProfileFields(ctx context.Context, id ids.CompanyID) 
 	return out, err
 }
 
-func readCompanyProfileFieldsTx(ctx context.Context, tx pgx.Tx, id ids.CompanyID) ([]crmcontracts.CompanyProfileField, error) {
-	var out []crmcontracts.CompanyProfileField
+func readCompanyProfileFieldsTx(ctx context.Context, tx pgx.Tx, id ids.CompanyID) ([]companiesapi.CompanyProfileField, error) {
+	var out []companiesapi.CompanyProfileField
 	if err := ensureCompanyReadable(ctx, tx, id); err != nil {
 		return nil, err
 	}
@@ -148,7 +149,7 @@ func readCompanyProfileFieldsTx(ctx context.Context, tx pgx.Tx, id ids.CompanyID
 	defer rows.Close()
 	for rows.Next() {
 		var (
-			pf            crmcontracts.CompanyProfileField
+			pf            companiesapi.CompanyProfileField
 			rowID         ids.UUID
 			field, source string
 		)
@@ -162,8 +163,8 @@ func readCompanyProfileFieldsTx(ctx context.Context, tx pgx.Tx, id ids.CompanyID
 		// field can cite something the reader can open.
 		wireID := openapi_types.UUID(rowID)
 		pf.Id = &wireID
-		pf.Field = crmcontracts.CompanyProfileFieldField(field)
-		pf.Source = crmcontracts.CompanyProfileFieldSource(source)
+		pf.Field = companiesapi.CompanyProfileFieldField(field)
+		pf.Source = companiesapi.CompanyProfileFieldSource(source)
 		out = append(out, pf)
 	}
 	if err := rows.Err(); err != nil {

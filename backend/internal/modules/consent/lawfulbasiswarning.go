@@ -24,7 +24,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	communicationapi "github.com/margince/margince/backend/internal/contracts/communication"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -260,7 +261,7 @@ func statedCountryFromWire(country *string) (commsauthz.CountryOverride, error) 
 
 // ConfirmSendWithoutLawfulBasis serves POST /lawful-basis-confirmations.
 func (h Handlers) ConfirmSendWithoutLawfulBasis(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.LawfulBasisConfirmationRequest
+	var req communicationapi.LawfulBasisConfirmationRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -282,10 +283,10 @@ func (h Handlers) ConfirmSendWithoutLawfulBasis(w http.ResponseWriter, r *http.R
 		httperr.Write(w, r, err)
 		return
 	}
-	out := crmcontracts.LawfulBasisConfirmation{Confirmed: make([]crmcontracts.CommunicationEvidenceSubject, 0, len(confirmed))}
+	out := communicationapi.LawfulBasisConfirmation{Confirmed: make([]commonapi.CommunicationEvidenceSubject, 0, len(confirmed))}
 	for _, c := range confirmed {
-		out.Confirmed = append(out.Confirmed, crmcontracts.CommunicationEvidenceSubject{
-			EntityType: crmcontracts.CommunicationEvidenceSubjectEntityType(c.Kind), EntityId: openapi_types.UUID(c.ID),
+		out.Confirmed = append(out.Confirmed, commonapi.CommunicationEvidenceSubject{
+			EntityType: commonapi.CommunicationEvidenceSubjectEntityType(c.Kind), EntityId: openapi_types.UUID(c.ID),
 		})
 	}
 	httperr.WriteJSON(w, http.StatusOK, out)

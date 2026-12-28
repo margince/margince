@@ -7,6 +7,7 @@
 
 import type { QueryClient } from "@tanstack/react-query";
 import type { components } from "../api/schema";
+import { healthScope } from "./healthscopekey";
 import {
   type HomeDealRow,
   type HomeDealState,
@@ -79,37 +80,89 @@ export function dueToday(item: WorklistItem): boolean {
   return item.due_group === "overdue" || item.due_group === "today";
 }
 
+function withoutPlanItems(home: HomeDeals, keys: readonly string[]): HomeDeals {
+  const plan = home.plan;
+  if (!plan) return home;
+  const items = plan.items.filter((item) => !keys.includes(item.obligation));
+  if (items.length === plan.items.length) return home;
+  return {
+    ...home,
+    plan: { ...plan, items, mode: items.length ? plan.mode : "working" },
+  };
+}
+
+export function leadReplies(home: HomeDeals) {
+  const replies = new Map<string, HomeDeals["leads"]["rows"][number]>();
+  for (const lead of home.leads.rows) {
+    if (lead.state === "reply_due" && lead.last_inbound_id)
+      replies.set(lead.last_inbound_id, lead);
+  }
+  return replies;
+}
+
+export function workKey({ source, id }: HomeRow) {
+  if (source === "awaiting_reply") return `sent:${id}`;
+  if (source === "customer_waiting") return `mail:${id}`;
+  if (source === "task" || source === "conversation_claim")
+    return `activity:${id}`;
+  return "";
+}
+
 /**
  * Home's read without the rows, matched by source and id. The counts follow
  * the rows that were due today, so the sentence and the button name only what
  * stays. A task that is a deal's main action also takes that deal out of the
- * day's work. The deal stays listed but no longer counts for today, so the
- * queue and the counts drop it. The next read brings back any row that returns.
+ * day's work. The deal stays listed without that action and no longer counts
+ * for today. The queue, the counts and the recommendation that named the task
+ * drop it. The next read brings back any row that returns.
  */
 export function homeWithoutRows(
   rows: readonly HomeRow[],
-  home: HomeDeals,
+  original: HomeDeals,
 ): HomeDeals {
+  const home = withoutPlanItems(original, rows.map(workKey));
   const named = (item: { id: string }, source: string) =>
     rows.some((row) => row.id === item.id && row.source === source);
   const gone = home.other_work.filter((item) => named(item, item.source));
-  const settled = home.deals.filter(
+  const linked = home.deals.filter(
     (deal) =>
-      deal.counts_for_today &&
       deal.action?.kind === "open_task" &&
       !!deal.action.task_id &&
       named({ id: deal.action.task_id }, "task"),
   );
-  if (gone.length === 0 && settled.length === 0) return home;
-  const today = gone.filter(dueToday).length;
-  const own = (state: string) =>
-    settled.filter((deal) => deal.state === state).length;
-  const needYou = own("act_now") + own("review");
-  const suggested = own("suggested");
+  const settled = linked.filter(needsReaderNow);
+  if (gone.length === 0 && linked.length === 0) return home;
+  const replies = leadReplies(home);
+  const today = gone.filter(
+    (item) =>
+      dueToday(item) &&
+      !(item.source === "customer_waiting" && replies.has(item.id)) &&
+      !(
+        item.source === "task" &&
+        settled.some((deal) => deal.action?.task_id === item.id)
+      ),
+  ).length;
+  const remainingChecks = settled.filter(
+    (deal) => !deal.separate_task && hasDealCheck(home, deal.id),
+  ).length;
+  const suggested = settled.filter(
+    (row) => shareOf(row, home).suggested,
+  ).length;
+  const needYou = settled.length - suggested;
   return {
     ...home,
     deals: home.deals.map((deal) =>
-      settled.includes(deal) ? { ...deal, counts_for_today: false } : deal,
+      linked.includes(deal)
+        ? {
+            ...deal,
+            action: undefined,
+            due: deal.due?.owner === "seller" ? undefined : deal.due,
+            source:
+              deal.source.kind === "task" ? { kind: "none" } : deal.source,
+            separate_task: undefined,
+            counts_for_today: false,
+          }
+        : deal,
     ),
     other_work: home.other_work.filter((item) => !gone.includes(item)),
     counts: {
@@ -119,7 +172,11 @@ export function homeWithoutRows(
       other_things: Math.max(0, home.counts.other_things - today),
       work_through: Math.max(
         0,
-        home.counts.work_through - today - needYou - suggested,
+        home.counts.work_through -
+          today -
+          needYou -
+          suggested +
+          remainingChecks,
       ),
     },
   };
@@ -138,9 +195,7 @@ export async function patchHome(
   client: QueryClient,
   change: (home: HomeDeals) => HomeDeals,
 ): Promise<() => void> {
-  const seat = client.getQueryData<{ user?: { id?: string } }>(
-    sessionOptions.queryKey,
-  )?.user?.id;
+  const seat = healthScope(client.getQueryData(sessionOptions.queryKey));
   if (seat === undefined) return () => {};
   const queryKey = homeDealsKeyFor(seat);
   const cache = client.getQueryCache();
@@ -165,12 +220,37 @@ export function hideHomeRows(
   return patchHome(client, (home) => homeWithoutRows(rows, home));
 }
 
-// What a deal adds to the counts that name the day's work.
-function shareOf(deal: HomeDealRow) {
-  const today = deal.counts_for_today;
+/** Act now, Suggested and Review are full rows with a button. */
+export function isFullRow(state: HomeDealState): boolean {
+  return state === "act_now" || state === "suggested" || state === "review";
+}
+
+function needsReaderNow(row: HomeDealRow) {
+  return (
+    row.counts_for_today &&
+    !row.pause_ends_at &&
+    (row.private_check || isFullRow(row.state))
+  );
+}
+
+function hasDealCheck(home: HomeDeals, id: string) {
+  return home.plan?.items.some(
+    (item) => item.obligation === `deal:${id}` && item.action === "check",
+  );
+}
+
+function shareOf(deal: HomeDealRow, home: HomeDeals) {
+  const today = needsReaderNow(deal);
   return {
-    needYou: today && (deal.state === "act_now" || deal.state === "review"),
-    suggested: today && deal.state === "suggested",
+    separate: Number(
+      today
+        ? !!deal.separate_task
+        : !deal.pause_ends_at &&
+            deal.state !== "scheduled" &&
+            !!hasDealCheck(home, deal.id),
+    ),
+    needYou: today && (deal.private_check || deal.state !== "suggested"),
+    suggested: today && !deal.private_check && deal.state === "suggested",
   };
 }
 
@@ -179,10 +259,11 @@ function shareOf(deal: HomeDealRow) {
  * The counts and the header lose what it stood for. A deal the read does not
  * hold leaves it as it was.
  */
-export function homeWithoutDeal(home: HomeDeals, id: string): HomeDeals {
+export function homeWithoutDeal(original: HomeDeals, id: string): HomeDeals {
+  const home = withoutPlanItems(original, [`deal:${id}`]);
   const old = home.deals.find((deal) => deal.id === id);
   if (!old) return home;
-  const share = shareOf(old);
+  const share = shareOf(old, original);
   const needYou = Number(share.needYou);
   const suggested = Number(share.suggested);
   const { header, counts } = home;
@@ -205,7 +286,10 @@ export function homeWithoutDeal(home: HomeDeals, id: string): HomeDeals {
       open_deals: Math.max(0, counts.open_deals - 1),
       deals_need_you: Math.max(0, counts.deals_need_you - needYou),
       suggested: Math.max(0, counts.suggested - suggested),
-      work_through: Math.max(0, counts.work_through - needYou - suggested),
+      work_through: Math.max(
+        0,
+        counts.work_through - needYou - suggested - share.separate,
+      ),
       by_state: {
         ...counts.by_state,
         [old.state]: Math.max(0, valueFor(counts.by_state, old.state, 0) - 1),
@@ -219,7 +303,8 @@ export function homeWithoutDeal(home: HomeDeals, id: string): HomeDeals {
  * interested or turned into a deal. The count of leads that need the seller
  * follows the row. A lead the read does not hold leaves it as it was.
  */
-export function homeWithoutLead(home: HomeDeals, id: string): HomeDeals {
+export function homeWithoutLead(original: HomeDeals, id: string): HomeDeals {
+  const home = withoutPlanItems(original, [`lead:${id}`]);
   const rows = home.leads.rows.filter((lead) => lead.id !== id);
   if (rows.length === home.leads.rows.length) return home;
   return {
@@ -253,9 +338,25 @@ export function homeWithAnswered(home: HomeDeals, id: string): HomeDeals {
  */
 export function homeWithDeal(home: HomeDeals, row: HomeDealRow): HomeDeals {
   const old = home.deals.find((deal) => deal.id === row.id);
-  if (!old) return home;
-  const was = shareOf(old);
-  const now = shareOf(row);
+  const updated =
+    row.pause_ends_at ||
+    row.state === "scheduled" ||
+    (old?.counts_for_today && !row.counts_for_today)
+      ? withoutPlanItems(home, [`deal:${row.id}`])
+      : home;
+  if (!old) return updated;
+  const preserveCheck =
+    old.separate_task &&
+    row.separate_task === undefined &&
+    updated === home &&
+    needsReaderNow(row) &&
+    !row.private_check &&
+    row.action?.task_id &&
+    old.action?.task_id === row.action.task_id &&
+    hasDealCheck(home, row.id);
+  const replacement = preserveCheck ? { ...row, separate_task: true } : row;
+  const was = shareOf(old, home);
+  const now = shareOf(replacement, updated);
   const needYou = Number(now.needYou) - Number(was.needYou);
   const suggested = Number(now.suggested) - Number(was.suggested);
   const { by_state: states } = home.counts;
@@ -267,15 +368,22 @@ export function homeWithDeal(home: HomeDeals, row: HomeDealRow): HomeDeals {
         Number(old.state === state),
     );
   return {
-    ...home,
+    ...updated,
     deals: home.deals.map((deal) =>
-      deal.id === row.id ? { ...row, rank: old.rank } : deal,
+      deal.id === row.id ? { ...replacement, rank: old.rank } : deal,
     ),
     counts: {
       ...home.counts,
       deals_need_you: Math.max(0, home.counts.deals_need_you + needYou),
       suggested: Math.max(0, home.counts.suggested + suggested),
-      work_through: Math.max(0, home.counts.work_through + needYou + suggested),
+      work_through: Math.max(
+        0,
+        home.counts.work_through +
+          needYou +
+          suggested +
+          now.separate -
+          was.separate,
+      ),
       by_state: {
         act_now: moved("act_now"),
         suggested: moved("suggested"),

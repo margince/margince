@@ -15,7 +15,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/attention"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -203,7 +203,7 @@ const (
 var homeStages = []string{
 	"ai_work_health", "at_risk", "automation_health", "awaiting", "booking_health", "bounces",
 	"capture_health", "deal_moves", "did_not_run", "domain_questions", "dsr", "introductions",
-	"meeting_horizon", "meetings", "meetings_unreported", "needs_you", "notice_case", "notices",
+	"meeting_horizon", "meetings", "needs_you", "notice_case", "notices",
 	attention.OutsideStages, "plan", "planned", "rank", "recipient_suggestions", "row_names", "subject_labels",
 	"this_morning", "undelivered", "waiting_customers",
 }
@@ -347,7 +347,7 @@ func TestACutWaitingScanAsksForTheDealsPastItOnce(t *testing.T) {
 	stage := attention.StageKey{Read: attention.ReadWorklist, Stage: "waiting_customers"}
 	read := func() (int64, int64, map[string]bool) {
 		t.Helper()
-		var page crmcontracts.Worklist
+		var page briefapi.Worklist
 		delta, _ := meterRead(c.rep1, t, pool, func(ctx context.Context) error {
 			var err error
 			page, err = service.Worklist(ctx, "mine", "all", ids.UUID{}, 0, "")
@@ -355,7 +355,7 @@ func TestACutWaitingScanAsksForTheDealsPastItOnce(t *testing.T) {
 		})
 		atRisk := map[string]bool{}
 		for _, row := range page.Queue {
-			if row.Source == crmcontracts.WorklistItemSourceDealAtRisk {
+			if row.Source == briefapi.WorklistItemSourceDealAtRisk {
 				atRisk[row.Id] = true
 			}
 		}

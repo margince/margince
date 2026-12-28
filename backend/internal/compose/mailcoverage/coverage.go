@@ -10,28 +10,28 @@ import (
 	"log/slog"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
 
 // Reader keeps capture authority outside record-page transactions.
-type Reader func(context.Context, *time.Time, time.Time) (crmcontracts.MailCaptureCoverage, error)
+type Reader func(context.Context, *time.Time, time.Time) (commonapi.MailCaptureCoverage, error)
 
 // An optional connection read cannot spend the record page's response window.
 const observationBudget = time.Second
 
 // Read preserves record access when the optional capture observation is unavailable.
-func Read(ctx context.Context, read Reader, from *time.Time, at time.Time) crmcontracts.MailCaptureCoverage {
-	out := crmcontracts.MailCaptureCoverage{
-		Channel:      crmcontracts.MailCaptureCoverageChannelEmail,
-		State:        crmcontracts.MailCaptureCoverageStateUnknown,
+func Read(ctx context.Context, read Reader, from *time.Time, at time.Time) commonapi.MailCaptureCoverage {
+	out := commonapi.MailCaptureCoverage{
+		Channel:      commonapi.MailCaptureCoverageChannelEmail,
+		State:        commonapi.MailCaptureCoverageStateUnknown,
 		IntervalFrom: from, IntervalTo: at, EvaluatedAt: at,
 	}
 	if read == nil {
 		return out
 	}
-	var coverage crmcontracts.MailCaptureCoverage
+	var coverage commonapi.MailCaptureCoverage
 	err := database.WithDegradableRead(ctx, observationBudget, func(ctx context.Context) error {
 		var err error
 		coverage, err = read(ctx, from, at)
@@ -41,7 +41,7 @@ func Read(ctx context.Context, read Reader, from *time.Time, at time.Time) crmco
 		return coverage
 	}
 	if errors.Is(err, apperrors.ErrPermissionDenied) {
-		out.State = crmcontracts.MailCaptureCoverageStateWithheld
+		out.State = commonapi.MailCaptureCoverageStateWithheld
 	} else {
 		slog.WarnContext(ctx, "mail capture coverage could not be observed", "reason", err)
 	}

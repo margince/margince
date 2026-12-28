@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -34,16 +34,16 @@ type fakeAttachments struct {
 	fetched []ids.UUID
 }
 
-func (f *fakeAttachments) OpenAttachment(_ context.Context, id ids.UUID) (crmcontracts.Attachment, io.ReadCloser, error) {
+func (f *fakeAttachments) OpenAttachment(_ context.Context, id ids.UUID) (commonapi.Attachment, io.ReadCloser, error) {
 	f.fetched = append(f.fetched, id)
 	file, ok := f.files[id]
 	if !ok {
-		return crmcontracts.Attachment{}, nil, apperrors.ErrNotFound
+		return commonapi.Attachment{}, nil, apperrors.ErrNotFound
 	}
 	if file.err != nil {
-		return crmcontracts.Attachment{}, nil, file.err
+		return commonapi.Attachment{}, nil, file.err
 	}
-	return crmcontracts.Attachment{ContentType: &file.contentType}, io.NopCloser(bytes.NewReader(file.raw)), nil
+	return commonapi.Attachment{ContentType: &file.contentType}, io.NopCloser(bytes.NewReader(file.raw)), nil
 }
 
 func salarySheet(t *testing.T) []byte {
@@ -209,7 +209,7 @@ func TestAnImageCannotBecomeAReadableMarkupExcerpt(t *testing.T) {
 		t.Run(c.filename+c.mediaType, func(t *testing.T) {
 			doc := capture.ThreadDocument{Filename: c.filename}
 			raw := []byte(`<svg xmlns="http://www.w3.org/2000/svg"><text>Demo picture</text></svg>`)
-			if err := (&threadDocuments{}).excerpt(context.Background(), &doc, raw, c.mediaType); err != nil {
+			if err := (&threadDocuments{}).excerpt(context.Background(), &doc, raw, c.mediaType, false); err != nil {
 				t.Fatal(err)
 			}
 			if !doc.Unreadable || doc.Excerpt != "" {
@@ -223,7 +223,7 @@ func TestAnImageNeedsNoObjectFetchWithoutAnImageReader(t *testing.T) {
 	files := &fakeAttachments{}
 	reader := &threadDocuments{files: files, slots: make(chan struct{}, 1)}
 	doc := capture.ThreadDocument{AttachmentID: ids.NewV7(), Filename: "diagram.svg", ContentType: "image/svg+xml", ByteSize: 100}
-	if err := reader.readOne(context.Background(), &doc, newDocumentPass()); err != nil {
+	if err := reader.readOne(context.Background(), &doc, newDocumentPass(), false); err != nil {
 		t.Fatal(err)
 	}
 	if !doc.Unreadable || len(files.fetched) != 0 {
@@ -240,6 +240,10 @@ func (e *compilingPDFEngine) Start() error {
 	return nil
 }
 
+func (e *compilingPDFEngine) ReadWhole(ctx context.Context, raw []byte, limit int) (string, error) {
+	return e.Read(ctx, raw, limit)
+}
+
 func (e *compilingPDFEngine) Read(ctx context.Context, _ []byte, _ int) (string, error) {
 	if !e.started {
 		<-ctx.Done()
@@ -251,10 +255,28 @@ func (e *compilingPDFEngine) Read(ctx context.Context, _ []byte, _ int) (string,
 func TestACompilingPDFEngineDoesNotSpendTheFilesParseBudget(t *testing.T) {
 	reader := &threadDocuments{pdf: &compilingPDFEngine{}, fileBudget: time.Millisecond}
 	doc := capture.ThreadDocument{Filename: "anna-berger.pdf"}
-	if err := reader.excerpt(context.Background(), &doc, []byte("%PDF-1.4"), documentPDFMIME); err != nil {
+	if err := reader.excerpt(context.Background(), &doc, []byte("%PDF-1.4"), documentPDFMIME, false); err != nil {
 		t.Fatal(err)
 	}
 	if doc.Unreadable || !doc.Personnel {
 		t.Fatalf("a CV behind a cold engine: unreadable=%v personnel=%v, want read as personnel", doc.Unreadable, doc.Personnel)
+	}
+}
+
+func TestMailReviewFindsStaffCostsPastThePreview(t *testing.T) {
+	const costs = "Bùi Văn An | Senior Frontend | 4990 | 4990 | 4651\nNguyễn Thị Hoa | Senior Frontend | 5990 | 5990 | 5806\nTrần Minh Đức | QC | 4590 | 4590 | 6053"
+	body := strings.Repeat("a", confidentialityDocumentChars+1) + "\n" + costs
+	if !isPersonnelWithoutAModel(capture.PendingThread{Body: body}) {
+		t.Fatal("ignored staff costs after body preview")
+	}
+	for name, text := range map[string]string{"invoice.txt": body, "invite.ics": "BEGIN:VCALENDAR\nCOMMENT:" + strings.ReplaceAll(costs, "\n", "\nCOMMENT:") + "\nEND:VCALENDAR"} {
+		doc := capture.ThreadDocument{Filename: name}
+		reader := threadDocuments{fileBudget: time.Second}
+		if err := reader.excerpt(context.Background(), &doc, []byte(text), "text/plain", true); err != nil {
+			t.Fatal(err)
+		}
+		if !doc.Personnel {
+			t.Errorf("missed staff costs in %s", name)
+		}
 	}
 }

@@ -14,7 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -62,11 +62,11 @@ func (s *Store) RecordOfferedValues(ctx context.Context, id ids.CompanyID, sourc
 
 // ListOfferedValues answers what each source last offered for the company, one
 // row per source and field, under the caller's own read gates.
-func (s *Store) ListOfferedValues(ctx context.Context, id ids.CompanyID) ([]crmcontracts.CompanyOfferedValue, error) {
+func (s *Store) ListOfferedValues(ctx context.Context, id ids.CompanyID) ([]companiesapi.CompanyOfferedValue, error) {
 	if err := auth.Require(ctx, "company", principal.ActionRead); err != nil {
 		return nil, err
 	}
-	out := []crmcontracts.CompanyOfferedValue{}
+	out := []companiesapi.CompanyOfferedValue{}
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		if err := auth.EnsureReadable(ctx, tx, "company", id.UUID); err != nil {
 			return err
@@ -84,7 +84,7 @@ func (s *Store) ListOfferedValues(ctx context.Context, id ids.CompanyID) ([]crmc
 		}
 		defer rows.Close()
 		for rows.Next() {
-			var v crmcontracts.CompanyOfferedValue
+			var v companiesapi.CompanyOfferedValue
 			var at time.Time
 			if err := rows.Scan(&v.SourceSystem, &v.Field, &v.Value, &at); err != nil {
 				return err

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { components } from "../../api/schema";
 import { useRunAsOwnerOptions } from "../../components/assigneepicker";
 import { EntityRef, RosterFailedLine } from "../../components/entityref";
@@ -89,12 +89,12 @@ export function ConfiguredAutomations({
     patch: AutomationPatch;
   } | null>(null);
   // An edit form whose grant was revoked could only end in a 403.
-  useEffect(() => {
-    if (!canEdit) {
-      setEditing(shut);
-      setPopulationReview(null);
-    }
-  }, [canEdit]);
+  if (!canEdit && editing?.open) {
+    setEditing(shut);
+  }
+  if (!canEdit && populationReview) {
+    setPopulationReview(null);
+  }
   // Settled, not only succeeded: a refusal such as version_skew means the list
   // is stale. Only a fresh read gives the next write the right version.
   const edit = useMutation({

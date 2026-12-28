@@ -6,6 +6,18 @@
   overflow: hidden;
 }
 
+/* On paper no mark is indigo: what the connected AI draws takes the brand's ink. */
+.daily,
+.home-drawer {
+  --ai: var(--accentText);
+  --aiText: var(--accentText);
+  --aiLight: var(--accentLight);
+  --aiMed: var(--accentMed);
+  --aiChip: var(--accentLight);
+  --aiChipGround: var(--accentLight);
+  --focus-glow-ai: var(--focus-glow);
+  --focus-field-ai: 0 0 0 1px var(--aiText), var(--focus-glow);
+}
 .home-drawer {
   display: grid;
   grid-template-columns: 18rem minmax(0, 1fr);
@@ -15,9 +27,10 @@
 
 .home-queue {
   position: relative;
-  padding: 0 0 var(--space-4);
+  padding-block-end: var(--space-4);
   overflow: auto;
   border-inline-end: 1px solid var(--borderSubtle);
+  scroll-padding-block-start: var(--space-10);
 }
 
 .home-queue-rows {
@@ -26,45 +39,57 @@
   list-style: none;
 }
 
-/* A row: the step on line one, the record with its deadline on line two. */
-.home-q {
-  display: grid;
-  gap: var(--space-1);
-  inline-size: 100%;
+/* A row: what to do on line one, its record and the time on line two. */
+.home-queue .work-row-press {
+  grid-template-columns: minmax(0, 1fr) auto;
+  row-gap: var(--space-1);
   padding: var(--space-3) var(--space-4);
-  border: 0;
   border-inline-start: 3px solid transparent;
-  border-bottom: 1px solid var(--borderSubtle);
-  background: none;
-  color: var(--textPrimary);
-  text-align: start;
-  cursor: pointer;
+  border-block-end: 1px solid var(--borderSubtle);
+  border-radius: 0;
 }
 
-/* One size for every step, Margince's serif or the reader's own sans, so the
-   queue keeps one rhythm whoever wrote each row. */
-.home-q .daily-entry-name:not(.t-voice) {
-  font: var(--fontBodyLarge);
-}
-
-.home-q .daily-entry-meta > :first-child {
-  min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.home-q:hover:not(:disabled, [aria-disabled="true"]) {
-  background: var(--groundHover);
-}
-
-.home-q:hover:not(:disabled, [aria-disabled="true"]) .daily-entry-name {
-  color: var(--accentText);
-}
-
-.home-q[aria-current="true"] {
-  background: var(--accentLight);
+.home-queue .work-row-press[aria-current="true"] {
   border-inline-start-color: var(--accent);
+}
+
+/* One size for every title, in the serif or the sans, and never cut. */
+.home-queue .work-row.work-row-press > .work-row-title {
+  display: block;
+  grid-area: 1 / 1 / auto / -1;
+  margin: 0;
+  font: var(
+    --fontBodyLarge
+  ); /* ds:ignore a step in the serif and a name in the sans keep one size */
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+/* The record and the time are the paper's small print, on one 18px line. */
+.home-queue .work-row-press > :is(.work-row-detail, .work-row-time) {
+  font: var(--fontDailyMeta); /* ds:ignore the drawer is the paper's */
+}
+
+.home-queue .work-row-press > .work-row-detail {
+  grid-area: 2 / 1;
+}
+
+.home-queue .work-row.work-row-press > .work-row-time {
+  grid-area: 2 / 2;
+  margin-block-start: 0;
+}
+
+@media (hover: hover) {
+  .home-queue
+    .work-row-press:hover:not(:disabled, [aria-disabled="true"])
+    > .work-row-title {
+    color: var(--accentText);
+  }
+}
+
+/* With no mark on the rows, a heading and the fold start where the words do. */
+.home-queue :is(.work-group-head, .work-group-more) {
+  padding-inline: calc(var(--space-4) + 3px) var(--space-4);
 }
 
 .home-focus {
@@ -78,7 +103,12 @@
 .home-focus-body,
 .home-focus-empty {
   flex: 1;
-  padding: var(--space-8);
+  padding: var(--space-5) var(--space-6) var(--space-8);
+}
+
+/* The parts keep their own height however short the pane's work is. */
+.home-focus-body {
+  align-content: start;
 }
 
 .home-focus-empty {
@@ -90,75 +120,28 @@
 
 .home-focus-back {
   display: none;
-  margin-bottom: var(--space-4);
 }
 
-.home-focus-meta {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-4);
-  margin-bottom: var(--space-2);
-  font: var(--fontBodySmall);
-  color: var(--textSecondary);
+/* The one sentence a pane leads with; every other one keeps a row's size. */
+.home-lead-say {
+  --fontPaper: var(--fontDailyDek);
 }
 
-.home-focus-meta > [data-urgent] {
-  color: var(--dangerText);
-  font-weight: var(--fontWeightMedium);
+:is(.home-lead-say, .task-home-story):empty {
+  display: none;
 }
 
-.home-focus-who {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
+.task-home-story {
+  max-inline-size: 54ch;
 }
 
-.home-chip {
-  display: inline-flex;
-  flex: none;
-  white-space: nowrap;
-  padding-inline: var(--space-2);
-  border-radius: var(--r-full);
-  background: var(--accentLight);
-  color: var(--accentText);
-  font: var(--fontBodySmall);
-  font-weight: var(--fontWeightMedium);
+/* Centred apart from its heading, so it takes no `VoiceBlock` label. */
+.home-focus-empty > .home-focus-say {
+  margin-block-start: var(--space-2);
 }
 
-.home-chip[data-mark="act_now"] {
-  background: var(--accent);
-  color: var(--textOnAccent);
-}
-
-.home-chip[data-mark="suggested"] {
-  background: var(--aiChip);
-  color: var(--aiText);
-}
-
-.home-focus-title {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-4);
-}
-
-.home-focus-amount {
-  font-weight: var(--fontWeightBold);
-}
-
-.home-focus-say {
-  margin: var(--space-2) 0 0;
-}
-
-.home-focus-source {
-  margin: var(--space-4) 0 0;
-}
-
-.home-focus-go {
-  display: grid;
-  gap: var(--space-2);
-  justify-items: start;
-  margin-top: var(--space-6);
+.home-focus-note {
+  margin: 0;
 }
 
 /* The call control and the number beside it, which is plain text to copy. */
@@ -169,24 +152,59 @@
   gap: var(--space-2) var(--space-4);
 }
 
-/* The one main action of the panel stands taller than the rest. */
-.home-focus-go .home-main {
+/* The one main action of the pane stands taller than the rest. */
+.home-focus .work-detail-verbs .home-main {
   --controlHeight: var(--space-10);
 }
 
+/* A task's own step is taller still, and every other verb is a quiet word. */
+.home-task .work-detail-verbs {
+  gap: var(--space-2) var(--space-4);
+}
+
+.home-task .work-detail-verbs .btn-primary {
+  --controlHeight: var(--space-12);
+}
+
+.home-task .work-detail-verbs .btn-ghost {
+  min-inline-size: 0;
+  padding-inline: 0;
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+  color: var(--textSecondary);
+}
+
+.home-task
+  .work-detail-verbs
+  .btn-ghost:hover:not(:disabled, [aria-disabled="true"]) {
+  color: var(--textPrimary);
+}
+
+/* Skip at the start, the full list at the end, what is left between them. */
 .home-drawer-foot {
-  margin: 0;
-  padding: var(--space-3) var(--space-8);
-  border-top: 1px solid var(--borderSubtle);
   display: flex;
-  align-items: baseline;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-3) var(--space-6);
+  border-top: 1px solid var(--borderSubtle);
+}
+
+/* With nothing to skip, the full list still stands at the end. */
+.home-drawer-foot > .link-button {
+  font: var(--fontBodySmall);
+  font-weight: var(--fontWeightMedium);
 }
 
 @media (max-width: 700px) {
   .home-drawer {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home-queue {
+    border-inline-end: 0;
   }
 
   .home-drawer[data-step="queue"] > .home-focus,
@@ -196,6 +214,10 @@
 
   .home-focus-back {
     display: inline-flex;
+  }
+
+  .home-task .work-detail-verbs > .btn-primary {
+    flex-basis: 100%;
   }
 
   .home-focus-body,
@@ -215,10 +237,6 @@
   align-items: stretch;
   gap: var(--space-2);
   padding-inline-end: var(--space-16);
-}
-
-.home-focus-go {
-  margin-bottom: var(--space-6);
 }
 
 .modal > .drawer-head.home-drawer-head > .modal-title:first-child {
@@ -242,22 +260,31 @@
   position: relative;
   block-size: 100%;
   overflow: auto;
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-2) var(--space-6);
 }
 
-/* The task's own view sits in the panel; its Dismiss, where offered, follows it. */
-.home-task {
+.home-system-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-system-row {
   display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
   gap: var(--space-4);
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--borderSubtle);
 }
 
-.home-task-dismiss:empty {
-  display: none;
+.home-system-row p {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
-.home-task-dismiss {
-  padding-inline: var(--space-4);
-  padding-block-end: var(--space-4);
+.home-system-title {
+  font-weight: var(--fontWeightMedium);
 }
 
 /* The Daily drawer: a mail begins on the reader's press, and a row can be
@@ -270,22 +297,36 @@
   margin: 0;
 }
 .home-draft-go,
-.home-drawer-skip {
+.home-verbs {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--gapActions);
 }
-.home-drawer-skip {
-  justify-content: space-between;
-  padding: var(--space-3) var(--space-8);
-  border-top: 1px solid var(--borderSubtle);
+.home-verbs {
+  justify-self: stretch;
+  min-inline-size: 0;
+}
+.home-verbs:empty {
+  display: none;
+}
+.home-verbs > small {
+  flex-basis: 100%;
+}
+/* A task's subject is data of any length. */
+.home-task-open > span {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* In a pane's row of verbs a step's own buttons stand beside the others. */
+.work-detail-verbs > :is(.home-verbs, .home-focus-call, .home-draft-start),
+.work-detail-verbs > .home-draft-start > .home-draft-go {
+  display: contents;
 }
 
-@media (max-width: 700px) {
-  .home-drawer-skip {
-    padding-inline: var(--space-4);
-  }
+.home-draft-start > .home-draft-to {
+  flex-basis: 100%;
 }
 
 /* The progress bar's own top margin spaces it from the line above. */

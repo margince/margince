@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Phone } from "lucide-react";
 import type { MouseEvent, ReactNode } from "react";
 import {
+  groupedPhone,
   type MessengerUris,
   messengerUris,
   telUri,
@@ -14,14 +14,17 @@ import { type CallRecord, useCallStart } from "../lib/callstart";
 import { opensElsewhere } from "../lib/linkclick";
 import { AppLink } from "./applink";
 import { useActionGlyph } from "./button";
+import { Phone } from "./icons";
 import "./callaction.css";
 import { IconAction } from "./iconaction";
 import { ProviderMark } from "./provider-mark";
+import { useQuietVerbs } from "./verbvolume";
 
 type CallActionProps = { record: CallRecord } & (
   | {
       appearance: "value";
       number: string;
+      /** Defaults to the number spaced for reading; the `tel:` keeps its digits. */
       children?: ReactNode;
       className?: string;
       /** What a refused number wears instead of the link's class. */
@@ -114,7 +117,7 @@ function numberValue(
   href: string | null,
   onClick: ((event: MouseEvent<HTMLAnchorElement>) => void) | undefined,
 ) {
-  const body = props.children ?? props.number;
+  const body = props.children ?? groupedPhone(props.number);
   if (!href) {
     return <span className={props.textClassName}>{body}</span>;
   }
@@ -137,23 +140,46 @@ function callVerb(
   onClick: ((event: MouseEvent<HTMLAnchorElement>) => void) | undefined,
   glyph: ReactNode,
 ) {
-  const look = filled ? "btn btn-primary" : undefined;
-  return linkVerb(href, glyph, label, onClick, look);
+  return linkVerb(href, glyph, label, onClick, filled);
 }
 
-// A labelled verb that goes somewhere: `Button`'s ghost look on an anchor, which
+// A labelled verb that goes somewhere: `Button`'s look on an anchor, which
 // `Button` cannot render.
 export function linkVerb(
   href: string,
   glyph: ReactNode,
   label: string,
   onClick?: (event: MouseEvent<HTMLAnchorElement>) => void,
-  className = "btn btn-ghost",
+  filled = false,
 ) {
   return (
-    <AppLink className={className} href={href} onClick={onClick}>
+    <VerbLink href={href} filled={filled} onClick={onClick}>
       {glyph}
       {label}
+    </VerbLink>
+  );
+}
+
+// Its own component, so a quiet region takes the fill as it does a Button's.
+function VerbLink({
+  href,
+  filled,
+  onClick,
+  children,
+}: Readonly<{
+  href: string;
+  filled: boolean;
+  onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
+  children: ReactNode;
+}>) {
+  const quiet = useQuietVerbs();
+  return (
+    <AppLink
+      className={filled && !quiet ? "btn btn-primary" : "btn btn-ghost"}
+      href={href}
+      onClick={onClick}
+    >
+      {children}
     </AppLink>
   );
 }

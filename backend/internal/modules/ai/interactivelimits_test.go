@@ -392,7 +392,7 @@ func TestTheSnapshotRecordsTheTryLimitAndTheWalkBound(t *testing.T) {
 	fcs := &fakeCallStore{}
 	r := twoRungRouter(t, stubClient{}, stubClient{resp: model.Response{Text: "ok", InputTokens: 1, OutputTokens: 1}}, fcs)
 	lane := ProviderConfig{Provider: providerOpenAICompatible, BaseURL: "https://openrouter.ai/api", Model: "m"}
-	r.install(r.binding().withConfig(RoutingConfig{Tiers: map[Tier]ProviderConfig{TierCheapCloud: lane}}, nil))
+	r.install(r.binding().withConfig(RoutingConfig{Tiers: map[Tier]ProviderConfig{TierCheapCloud: lane}}, decisionLanes{}))
 	if _, _, err := r.serveCompletion(wsCtx(), TaskColdStart, []Tier{TierCheapCloud}, model.Request{}); err != nil {
 		t.Fatal(err)
 	}

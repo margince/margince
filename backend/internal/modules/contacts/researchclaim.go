@@ -26,7 +26,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -181,7 +181,7 @@ func (s *Store) SaveResearchClaims(ctx context.Context, contactID ids.ContactID,
 		// this: a signature-enrichment fill is the same shape as a research
 		// fill, and both are a change-set rather than a fixed field list.
 		return storekit.EmitEvent(ctx, tx, auditID, contactID.UUID,
-			crmcontracts.PublicEventContactUpdated{
+			eventsapi.PublicEventContactUpdated{
 				ChangedFields: map[string]any{
 					"profile_fields": map[string]any{"saved": saved, auditKeySource: researchSource},
 				},

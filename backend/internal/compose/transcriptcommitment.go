@@ -44,7 +44,7 @@ func sameJobFilers(extractor string) []string {
 // commitmentFrom rechecks the quoted promiser against the meeting participants.
 func (p *TranscriptProposer) commitmentFrom(
 	ctx context.Context, tx pgx.Tx, step proposedStep,
-	reading activities.TranscriptReading, activityID ids.ActivityID, asOf time.Time,
+	reading activities.TranscriptReading, activityID ids.ActivityID, asOf time.Time, evidence meetingEvidence,
 ) (Commitment, error) {
 	cited := quotedFromTranscript(step, reading.Lines)
 	owner := strings.TrimSpace(step.Owner)
@@ -84,6 +84,14 @@ func (p *TranscriptProposer) commitmentFrom(
 	}
 	c.Span = span
 	c.Locator = commitmentLocator(activityID.UUID, kind, party, span)
+	contactNames := make([]string, 0, len(verified))
+	for _, party := range verified {
+		contactNames = append(contactNames, party.Name)
+	}
+	contactNames = append(contactNames, evidence.ContactNames...)
+	if err := p.groundCompanyNames(ctx, tx, &c, evidence, contactNames, activityID); err != nil {
+		return Commitment{}, err
+	}
 	return c, nil
 }
 

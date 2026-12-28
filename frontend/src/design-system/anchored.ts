@@ -48,11 +48,10 @@ export function useAnchoredToTrigger(
       const width = panel.current?.offsetWidth ?? 0;
       const card = within?.current?.getBoundingClientRect();
       const floor = Math.max(MENU_EDGE_GAP, card?.left ?? 0);
-      const room =
-        Math.min(
-          globalThis.innerWidth - MENU_EDGE_GAP,
-          card?.right ?? Infinity,
-        ) - width;
+      const ceiling = Math.min(
+        globalThis.innerWidth - MENU_EDGE_GAP,
+        card?.right ?? Infinity,
+      );
       const wanted = {
         start: anchor.left,
         end: anchor.right - width,
@@ -60,7 +59,7 @@ export function useAnchoredToTrigger(
       }[align];
       setAt({
         ...verticalPlacement(anchor, wantedHeight(panel.current)),
-        left: Math.max(floor, Math.min(wanted, room)),
+        left: horizontalPlacement(anchor, width, wanted, floor, ceiling),
       });
     };
     place();
@@ -137,6 +136,29 @@ export function verticalPlacement(
     top: Math.max(MENU_EDGE_GAP, anchor.top - MENU_EDGE_GAP - height),
     maxHeight: above,
   };
+}
+
+// A panel too wide to hang from either edge centres, so a phone shows no
+// lopsided gap. A narrower one, such as a calendar, stays by its field.
+function horizontalPlacement(
+  anchor: DOMRect,
+  width: number,
+  wanted: number,
+  floor: number,
+  ceiling: number,
+): number {
+  const pushed = Math.max(floor, Math.min(wanted, ceiling - width));
+  const fitsFrom = (left: number) => left >= floor && left + width <= ceiling;
+  if (
+    fitsFrom(wanted) ||
+    fitsFrom(anchor.left) ||
+    fitsFrom(anchor.right - width)
+  ) {
+    return pushed;
+  }
+  const even = Math.max(floor, floor + (ceiling - floor - width) / 2);
+  const middle = anchor.left + anchor.width / 2;
+  return even <= middle && middle <= even + width ? even : pushed;
 }
 
 // The breathing room between the panel and both the trigger above it and the

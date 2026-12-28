@@ -107,7 +107,7 @@ func companyByDomain(ctx context.Context, tx pgx.Tx, domain string) (ids.Company
 // No first_observed_at: a provider answer is no message, and the purchase
 // date would cut off all the contact's mail from before it. The bought title is
 // the role, as the company's contact list reads it; empty stays NULL.
-func plantProviderEmploymentEdge(ctx context.Context, tx pgx.Tx, contactID ids.UUID, companyID ids.CompanyID, providerName, title string) (ids.UUID, bool, error) {
+func plantProviderEmploymentEdge(ctx context.Context, tx pgx.Tx, contactID ids.UUID, companyID ids.CompanyID, providerName, title string, matcher ConsumerMailReader) (ids.UUID, bool, error) {
 	subject := ids.ContactID{UUID: contactID}
 	// The edge hangs off the contact, so an archive in flight must not be
 	// outrun — the same reason the capture path's edge takes it. The hand-off
@@ -142,7 +142,7 @@ func plantProviderEmploymentEdge(ctx context.Context, tx pgx.Tx, contactID ids.U
 	if err := auditCapturedEmployment(ctx, tx, edgeID, subject, companyID, relationshipOriginProvider, title); err != nil {
 		return ids.UUID{}, false, err
 	}
-	if err := fileEmployerTwins(ctx, tx, subject, connectorCapturedBy(providerName)); err != nil {
+	if err := fileEmployerTwins(ctx, tx, subject, connectorCapturedBy(providerName), matcher); err != nil {
 		return ids.UUID{}, false, err
 	}
 	return edgeID, true, nil

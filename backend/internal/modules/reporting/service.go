@@ -10,7 +10,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/settings"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -20,24 +21,24 @@ import (
 // Fact retains contribution provenance so frozen values can be safely projected later.
 type Fact struct {
 	// EvidenceAt is a display date, independent of period and privacy buckets.
-	EvidenceAt    *time.Time                     `json:"evidence_at,omitempty"`
-	StagePosition int                            `json:"stage_position,omitempty"`
-	Scope         *crmcontracts.ReportingScope   `json:"scope,omitempty"`
-	StageID       string                         `json:"stage_id,omitempty"`
-	StageLabel    string                         `json:"stage_label,omitempty"`
-	OwnerLabel    string                         `json:"owner_label,omitempty"`
-	Outcome       string                         `json:"outcome,omitempty"`
-	Money         *int64                         `json:"money,omitempty"`
-	Provenance    string                         `json:"provenance,omitempty"`
-	Metric        crmcontracts.ReportingMetricID `json:"metric"`
-	ContextID     string                         `json:"context_id"`
-	GroupKey      string                         `json:"group_key"`
+	EvidenceAt    *time.Time                  `json:"evidence_at,omitempty"`
+	StagePosition int                         `json:"stage_position,omitempty"`
+	Scope         *commonapi.ReportingScope   `json:"scope,omitempty"`
+	StageID       string                      `json:"stage_id,omitempty"`
+	StageLabel    string                      `json:"stage_label,omitempty"`
+	OwnerLabel    string                      `json:"owner_label,omitempty"`
+	Outcome       string                      `json:"outcome,omitempty"`
+	Money         *int64                      `json:"money,omitempty"`
+	Provenance    string                      `json:"provenance,omitempty"`
+	Metric        commonapi.ReportingMetricID `json:"metric"`
+	ContextID     string                      `json:"context_id"`
+	GroupKey      string                      `json:"group_key"`
 	// GroupLabel names GroupKey's group for a reader, in the base language.
-	GroupLabel string                            `json:"group_label,omitempty"`
-	Row        crmcontracts.ReportingEvidenceRow `json:"row"`
-	SourceID   ids.UUID                          `json:"source_id"`
-	SourceType string                            `json:"source_type"`
-	OwnerID    ids.UUID                          `json:"owner_id"`
+	GroupLabel string                          `json:"group_label,omitempty"`
+	Row        reportsapi.ReportingEvidenceRow `json:"row"`
+	SourceID   ids.UUID                        `json:"source_id"`
+	SourceType string                          `json:"source_type"`
+	OwnerID    ids.UUID                        `json:"owner_id"`
 	// OwnerWithheld marks a fact whose owner the reader may not measure one by
 	// one. It still counts in totals; per-owner outputs skip it. Absent on
 	// stored contributions, which decode as false.
@@ -70,7 +71,7 @@ func (f Fact) At() *time.Time {
 
 // Evaluation keeps calculated values and supporting facts in one result.
 type Evaluation struct {
-	Result crmcontracts.ReportingEvaluation
+	Result commonapi.ReportingEvaluation
 	Facts  []Fact
 	// Forecast is what the forecast landing was read from, nil when the
 	// selection holds no forecast or its reading failed. The comparison it
@@ -80,17 +81,17 @@ type Evaluation struct {
 
 // Evaluator shares calculations across transport and publication boundaries.
 type Evaluator interface {
-	FeaturesAvailable(context.Context, crmcontracts.ReportingSelection) bool
-	ProjectFrozen(crmcontracts.ReportingEvaluation, []Fact) (crmcontracts.ReportingEvaluation, error)
-	Catalog(context.Context, textlang.Lang) (crmcontracts.ReportingCatalog, error)
-	Evaluate(context.Context, pgx.Tx, crmcontracts.ReportingSelection, crmcontracts.ReportingFramework, time.Time) (Evaluation, error)
+	FeaturesAvailable(context.Context, commonapi.ReportingSelection) bool
+	ProjectFrozen(commonapi.ReportingEvaluation, []Fact) (commonapi.ReportingEvaluation, error)
+	Catalog(context.Context, textlang.Lang) (commonapi.ReportingCatalog, error)
+	Evaluate(context.Context, pgx.Tx, commonapi.ReportingSelection, commonapi.ReportingFramework, time.Time) (Evaluation, error)
 	// MetricVersions is each named metric's current definition version.
-	MetricVersions([]crmcontracts.ReportingMetricID) MetricVersions
+	MetricVersions([]commonapi.ReportingMetricID) MetricVersions
 }
 
 // Authority injects live identity and source visibility without sibling imports.
 type Authority interface {
-	MembersFor(context.Context, pgx.Tx, crmcontracts.ReportingScope) ([]ids.UUID, error)
+	MembersFor(context.Context, pgx.Tx, commonapi.ReportingScope) ([]ids.UUID, error)
 	PublicationHuman(context.Context, pgx.Tx, ids.UUID) (context.Context, error)
 	Pipeline(context.Context, pgx.Tx, *ids.UUID) error
 	// MeasurableOwnerSet answers whose figures the reader may see one by one.
@@ -102,17 +103,17 @@ type Authority interface {
 	// TargetFloor answers which whole-scope targets stay shown while the
 	// installation shows no individual performance.
 	TargetFloor(context.Context, pgx.Tx) (TargetFloor, error)
-	ValidateFramework(context.Context, pgx.Tx, crmcontracts.ReportingFrameworkInput) error
-	Scope(context.Context, pgx.Tx, crmcontracts.ReportingScope, bool) (crmcontracts.ReportingScope, error)
+	ValidateFramework(context.Context, pgx.Tx, commonapi.ReportingFrameworkInput) error
+	Scope(context.Context, pgx.Tx, commonapi.ReportingScope, bool) (commonapi.ReportingScope, error)
 	// AssertedScope resolves the scope a report revision records. A revision is
 	// published about its population, so it needs the strict tier rule that a
 	// read of the totals does not.
-	AssertedScope(context.Context, pgx.Tx, crmcontracts.ReportingScope) (crmcontracts.ReportingScope, error)
+	AssertedScope(context.Context, pgx.Tx, commonapi.ReportingScope) (commonapi.ReportingScope, error)
 	// Visible narrows frozen facts to what the reader may see today, owners
 	// being their measurable owners. The context is the one they were
 	// captured under; a population the small-group floor holds back today
 	// shows none of them.
-	Visible(context.Context, pgx.Tx, MeasurableOwners, crmcontracts.ReportingContext, []Fact) ([]Fact, bool, error)
+	Visible(context.Context, pgx.Tx, MeasurableOwners, commonapi.ReportingContext, []Fact) ([]Fact, bool, error)
 }
 
 // MeasurableOwners is whose figures a reader may see one by one.

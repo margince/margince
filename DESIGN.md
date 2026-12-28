@@ -160,8 +160,8 @@ Gates already hold rules 1 and 5; this file adds 2, 3 and 4.
 
 The meaning of each colour stays as it is. `--accent` (deep teal) is the brand and the primary
 action. `--ai*` (indigo) says an agent made something. The five state hues report how something
-turned out. These names are the ones `tokens.test.ts` pins, together with `--ai`, `--aiLight`, `--aiMed`
-and `--aiText`. What changes is the ground, which is one flat light teal, and the surfaces, which
+turned out. These names are the ones `tokens.test.ts` pins, together with `--ai`, `--aiLight`, `--aiChip`,
+`--aiMed` and `--aiText`. What changes is the ground, which is one flat light teal, and the surfaces, which
 step one level down for each pane inside a pane.
 
 **Five states, and never one more**. A screen may not make up a new one.
@@ -217,7 +217,7 @@ as a value still to come. Today the shipped name of the agent tint is `--aiLight
 | `--textPrimary` / `--textSecondary` | `#182c28` / `#55645f` | Names, values and body / labels, meta, dates and placeholders. |
 | `--accent` / `--accentText` / `--accentLight` | `#045647` / `#045647` / `#d7ede5` | The one filled verb; a link; the accent's tint, behind the current `Checklist` step and in the focus glow. |
 | `--accentBrand` | `#045647` | The brand mark: the workspace chip, the app icon and the browser's title bar. One value in both themes. |
-| `--ai` / `--aiText` / `--aiBg` / `--aiLine` | `#5b61d6` / `#3f45b0` / `rgba(91,97,214,.09)` / `.35` | The agent's filled verb; its label; the tinted row; the dashed edge of a staged row. |
+| `--ai` / `--aiText` / `--aiBg` / `--aiLine` | `#5b61d6` / `#3f45b0` / `rgba(91,97,214,.08)` / `.3` | A solid fill or line of the agent's; its label, its badge and the ✦ of its verb; the tinted row; the dashed edge of a staged row. |
 | `--info` / `--success` / `--warning` / `--danger` / `--discovery` | `#0485f7` / `#17c964` / `#f5a524` / `#ff383c` / `#964ac0` | The five states, as a soft badge (the `Surface` of the tone behind a word, in its `Text` ink, with an edge in its `Border`), or as a solid one for a count and the one state that must not be missed. |
 
 ### Dark
@@ -242,7 +242,8 @@ then `[data-theme="dark"]`.
 - **At most one filled control in view**, in the accent: the move the page names. Every other button is
   a pane with an outline.
 - **The indigo tint marks the agent's work**. The agent's read is a row on `--aiBg`. A staged change is a row
-  with a dashed `--aiLine` edge until a human accepts it. Nothing else is indigo.
+  with a dashed `--aiLine` edge until a human accepts it. The bubble Margince
+  speaks in (section 4) is a plain pane, and its chip or its mark is indigo.
 - **States are soft badges first**. A column of states is a column of soft badges, one weight down
   the page. The solid fill is for a count and the one state a reader must not miss.
 - **A chip with no picture shows a tone**. Most records never get a logo or a picture. So the
@@ -258,14 +259,36 @@ then `[data-theme="dark"]`.
 
 ## 4. Type
 
-Four families, which is the limit `check-font-lock.sh` holds. The third is for code alone. A mono
+Four families on every screen, and a fifth for Home's paper alone. That is the limit `check-font-lock.sh` holds. The third is for code alone. A mono
 face made an amount or a date look like machine text. In a full row, it pulled the eye too much. `tabular-nums` gives a column the lined-up figures that mono was once used for.
 
-The fourth is Newsreader: **Margince speaks in serif**, on every screen. It sets what Margince wrote itself, by a model or by a fixed rule: a full sentence, and the title of a task Margince filed. Names, numbers, labels, buttons, chips, empty states, system notices and the buyer's own words stay in the sans face. So does text that has become the user's: a draft once it is in the composer, a task the user typed or renamed. A short line of computed facts ("Best route Alice, of 3 contacts") is a label, not a sentence. A reader sees at once which words are Margince's and which are the buyer's or their own.
+The fourth is `Aleo`: **Margince speaks in its own face**, on every screen. It sets what Margince says to the reader: a reason, advice, a suggestion, a summary or a brief. It also sets the task Margince puts forward as the next step. The place on the screen decides, and the writer does not. A model, a fixed rule and the catalog all speak there in the same bubble, so all rows of one list look alike. One exception is the company overview: it is in the bubble only when a model wrote it.
 
-An element gets the face from a class in `base.css`. `t-voice` is for a sentence, and `t-voice-lead` for the one sentence a screen leads with. `t-voice-greeting` is for Home's greeting. A name, a link or a citation chip inside such a sentence keeps the sans. A task title is Margince's when the server sends its subject in `system_display` (`subjectByMargince`), which it stops doing once someone edits the subject.
+The bubble makes no claim that a model wrote the words. That claim is the "AI" badge and the indigo head of a panel. They show only where a model or an agent did the work. For served prose, the server says which (`generated_by`).
 
-Newsreader ships weight 400 only, with the Latin and Vietnamese letters, so it covers English, German and Vietnamese. It does not switch for Vietnamese the way the heading face does. Only the three `t-voice*` classes read the tokens `--fontVoiceGreeting`, `--fontVoiceLead` and `--fontVoice`; a feature uses a class instead. `census/rules/voice.census.ts` fails a token read or the family's name anywhere else, and `check-font-lock.sh` refuses the family outside the tokens. The product serves the face from its own origin and never loads a font from a third-party host.
+Names, numbers, labels, buttons and chips stay in the sans face. So does typed text that the app only lists: a field, a note, a message, a task in a record's list. The subject of an email or a meeting is typed text too. A quoted message stands in quotation marks beside the bubble, never in it. A draft in the composer is the user's too. A short line of computed facts ("Best route Alice, of 3 contacts") is a label, not a sentence.
+
+Facts that only repeat the record stay in the sans face too. One case is a company overview that no model wrote. A fact that Margince worked out for the reader is different. "The last exchange was 27 days ago." is Margince speaking, so it gets the bubble.
+
+A screen sets these words with the `Voice` component (`frontend/src/design-system/voice.tsx`): `Aleo` in a bubble, at one size everywhere. A chip before the first word names what the text is (Suggested, Summary, Insights or Update). `inline` is for a line of other words, such as a row title or a link. It draws a small bubble with no chip: the mark, then the words. `quiet` and `follows` drop the chip where the place or an earlier bubble already says it.
+
+A chip is for a bubble that stands alone, once in a card or a panel. Every repeated list uses `inline`, and so does a bubble beside other words. A panel whose heading already carries the mark uses `quiet`.
+
+The space around a bubble is one system, and `VoiceBlock` (`voiceblock.tsx`) holds it. A bubble stands 8px from its label, from the next bubble and from the quote it rests on. Its own meta line (a source, a date) stands 4px under it. The holder of the bubble keeps 16px to the buttons, a rule or the next block.
+
+A bubble is 34rem wide at most. It is drawn as a pane inside a pane, with the same 8px corners. Its solid ground and its hairline are one ladder level deeper than what it stands in, and never less deep than level 3. Its words are in `--textPrimary`.
+
+In both bubbles, words that wrap go on under the chip or the mark. A name, a link or a citation chip inside such a sentence keeps the sans. The title of a task that Margince puts forward as a next step is in the bubble, also when a user typed or edited it. In the task's own detail outside Home, the title is in the bubble only while the words are Margince's (`subjectByMargince`).
+
+`Aleo` loads weights 400 and 700, with the Latin and Vietnamese letters, so it covers English, German and Vietnamese. It does not switch for Vietnamese the way the heading face does. A rare letter it has no glyph for comes from a system font. Margince's words are 400.
+
+On Home, Margince's words are print, as in a paper. The Daily holds more of these sentences than any other page, and a bubble for each made the page hard to read. `VoicePaper` (`voice.tsx`) sets every `Voice` on the page in the paper's face and the page's own ink, with no bubble, chip or mark. The foot of the page says once that Margince wrote them and that a task keeps its own words. No row repeats either.
+
+The Worklist, the list of changes and the story behind a won deal open from Home as drawers of the same paper. Every other dialog and screen keeps the bubble.
+
+The paper's face is `Newsreader`, the fifth family, read as `--fontFamilyPaper`. Home also sets its date line, tabs and titles in it, as a paper does. There the face is only the look of a paper, and Margince does not speak. The titles and the open tab are 700. The names of deals and leads stay in the sans face. No other screen reads this token.
+
+Only `voice.css` reads the token `--fontVoice` (13 on a line of 18); a feature uses the component instead. `frontend/census/rules/voice.census.ts` fails a token read or the family's name anywhere else, and `check-font-lock.sh` refuses the family outside the tokens. The product serves the face from its own origin and never loads a font from a third-party host.
 
 **Size answers the context; level answers the structure**. The size of a heading says what it
 leads into, and where. Brand and sales pages sit at the top of the ladder. The title of a product
@@ -303,7 +326,7 @@ target for that new build. The shipped sheet may not match it.
 | Display figure | **Outfit**, tabular | The one figure a report view leads with, such as Sales won, at `--fontDisplayFigure`. It sits beside the line of how it was reached. It stays smaller than the greeting, so the readings and the first action fit the first screen. |
 | Body and UI | **Geist** | Everything else, prose included. |
 | Figures | **Geist**, tabular (`.t-num`) | Every amount, count, share in %, length of time and date in a row or a cell. An id is plain body type. |
-| Margince's words | **Newsreader**, weight 400 | What Margince wrote, on every screen: its sentences and the titles of tasks it filed, through `t-voice`, `t-voice-lead` and `t-voice-greeting`. Never a name, a number, a label, a button, the buyer's words or the user's own. |
+| Margince's words | **Aleo**, weight 400 | What Margince says to the reader, on every screen, through the `Voice` component: at 13 on a line of 18, in a bubble or in the small inline one. On Home it is print without a bubble, in **Newsreader** (400, and 700 for titles). Never a label, a button, or typed text that the app only lists. |
 | Code | **Geist** `Mono` | `<pre>`, `<code>` and `<samp>` through one rule in `base.css`, and the `.code-block` surface; nothing else. A `<kbd>` is body type. |
 
 ## 5. Space, shape, depth
@@ -660,7 +683,7 @@ draws its panes from them, and the tab pages carry the rest, one more click in.
 4. **What needs you**. The moment as the lead row.
 
    That row has an indigo ground, the verdict word in the display face, what it rests on, and the
-   agent's action in the agent's fill. Then come the agent's finds, the late and due tasks, and the
+   agent's action with its ✦. Then come the agent's finds, the late and due tasks, and the
    next meeting. The foot names what was hidden from the reader.
 5. **Commercial**. Contract state, won and lost on one line. Then each open deal with its one short status
    line, then the project it is part of.
@@ -906,8 +929,8 @@ write.
 Every other page is the same shell. It has the top bar, a title in the display face, one facts line,
 and verbs with the more button. It has five readings where the page has figures, and panes below. Each has its own content:
 
-- the **Worklist**: one list in order of need, with a kind column (what happened / why now / what is
-  at risk / the verb). It has scope and filter pills, the side pane about the selected row, and the
+- the **Worklist**: one list in order of need, in groups. Each row names who, what to do, when and
+  one verb, and a press on it opens its details over the list. It has scope and filter pills and the
   team board;
 - **Reports**: three reports, with "Explain this number" opening the plan and the rows on an indigo
   dashed pane;
@@ -944,7 +967,7 @@ The primitives in the catalog keep their names and `props`; this is how each one
 | `Button` ghost | No outline, `--ink2` text; hover `--bg3`. |
 | `Button` danger | An outline in `--bad`; fills only inside a `ConfirmModal`. |
 | `TextInput` / `Select` | White, `--line2` outline, `--controlHeight`, `--r-control` (8px) radius; focus is a 2px accent ring. Label above at 12px 500; help text below at 12px in `--ink3`. |
-| `Badge` | One size (20px: an 18px line inside a 1px edge, 12px 500, full radius), never in upper case. `soft` by default: the tint of the tone behind the word, in the ink of the tone, with a hairline of the same tone as its edge (the record's standing badges beside its name, a status in a row). `primary` is the solid fill with its edge left clear, for a count and the one status that must not be missed. A glyph, when there is one, sits left of the word; the agent's badge always carries the `Sparkles` glyph. |
+| `Badge` | One size (20px: an 18px line inside a 1px edge, 12px 500, full radius), in upper case only for `ai`. `soft` by default: the tint of the tone behind the word, in the ink of the tone, with a hairline of the same tone as its edge (the record's standing badges beside its name, a status in a row). `primary` is the solid fill with its edge left clear, for a count and the one status that must not be missed. A glyph, when there is one, sits left of the word; the agent's badge always carries the `SparksMark`. That `ai` badge is the chip of a `Voice`: 10px 700 in upper case, 9px corners, no edge, on `--aiChipGround`. |
 | `Chip` | A fact a reader can use: a pill on the raised ground with a neutral hairline and a glyph, a link when the fact has a place to go, and a hover that says so. A badge is a tinted status, with an edge in its tone, that nobody presses. |
 | `Panel` | Becomes a **zone pane**: the ground and edge of its level (`--pane` and `--paneEdge` on the page) and an 8px corner; inside, a title in the display face with its count and its verb, a hairline, and rows. `PanelPlate` is a row one level down from the pane. |
 | `StatCard` | The **reading card**: the ground of its level with its hairline and an 8px corner, 138px tall. The eyebrow is its label, with the basis as words with a dotted underline at the end of the label. The figure is at 26px in the display face, tabular (down to 20px where five share a small row). The basis is at 12.5px at the foot. |
@@ -955,8 +978,8 @@ The primitives in the catalog keep their names and `props`; this is how each one
 | `SegmentedControl` | `--bg3` track, the pressed part white on the resting shadow, 12px. |
 | `Modal` | White, `--r-lg` (8px) radius, `--shadow-pop`, a scrim of `rgba(24,24,27,.4)`. Five intents, each one a fixed width, but never wider than the glass: a confirm at 440px, a form at 600px, a drawer at 560px, a reading drawer at 880px, and the lightbox at 1240px. The drawers come in from the right with the same surface. On a phone a confirm stays a card over the scrim, and the rest become a full-screen sheet. On a desktop, a form, or a drawer with no bands whose body is one form stack followed by its action row, scrolls that stack, so the title and the actions stay put. A drawer with bands scrolls its body between its head and foot. |
 | `EmptyState` | Aligned left in its own zone, `--ink3`, one sentence and one verb. A record list's empty line is the same: left-aligned at every width, with the verb as a link after the sentence ("No deals yet. New deal"). A list the reader's role cannot read says so in that line, with no tabs, count or pager above it. |
-| `Callout` | A card on a soft wash of the tone's colour. The glyph of the tone and the heading sit on one line, with a body below if there is one. The glyph is in the ink of the tone: a filled Material mark, except `ai`, which keeps the lucide `Sparkles`. The heading (bold) and the body are in plain ink. The verbs are aligned right at the end of the heading line, with the dismiss after them. A callout must have a heading; a heading alone is the most common callout. In a narrow card the verbs drop under the words. Six tones: `info`, `success`, `warning`, `danger`, `discovery` (new to this reader; no verdict) and `ai`. Borders inside the card follow the wash. No `className`. |
-| `StagingCard` / `DecisionCard` | The agent's row: `--aiBg`, `--r-md` (8px) radius, the indigo mark on its own tile (no label beside it: the tile is the claim), the verdict word at 15px 600 (amber when warning, green when calm), the sentence in `--ink`, `What this rests on · n sources` in `--aiText`, and the agent's verb in `--ai`. A staged change is a row with a dashed `--aiLine` edge, Accept and Dismiss. |
+| `Callout` | A card on a soft wash of the tone's colour. The glyph of the tone and the heading sit on one line, with a body below if there is one. The glyph is in the ink of the tone: a filled Material mark, except `ai`, which draws the `SparksGlyph`. The heading (bold) and the body are in plain ink. The verbs are aligned right at the end of the heading line, with the dismiss after them. A callout must have a heading; a heading alone is the most common callout. In a narrow card the verbs drop under the words. Six tones: `info`, `success`, `warning`, `danger`, `discovery` (new to this reader; no verdict) and `ai`. Borders inside the card follow the wash. No `className`. |
+| `StagingCard` / `DecisionCard` | The agent's row: `--aiBg`, `--r-md` (8px) radius, the indigo mark on its own tile (no label beside it: the tile is the claim), the verdict word at 15px 600 (amber when warning, green when calm), the sentence in `--ink`, `What this rests on · n sources` in `--aiText`, and the agent's verb with its ✦ in `--aiText`. A staged change is a row with a dashed `--aiLine` edge, Accept and Dismiss. |
 | `Kbd` | 10px legend on a 20px cap, at least 20px wide, with a `--line` outline and a 4px radius. On the search field and the ask field. |
 | `Spine` | The product's own spine: per stop a date, a 2px accent rule with a 9px dot at its start, a title, and a detail. The gap stop is at 1.5× width, as a 26px amber day count over a dashed amber rule with no dot. Today is a 2px black bar with TODAY and the date under it, and dotted grey and hollow dots come after it. |
 | `RecordTimeline` | The rail: a 76px date column in tabular figures, and a 1px rail of full height with a mark per kind (solid, hollow, indigo, dashed indigo, a glyph in a circle for a thread). Then the kind in upper case, direction words, title, the message text cut to three lines, and a meta line; threads as a card on the rail. |
@@ -1002,9 +1025,9 @@ The current times stay: `--dur-tap` 90ms, `--dur-state` 140ms, `--dur-move` 200m
 - Does not tint anything indigo that a human wrote.
 - Does not set a number in the proportional face.
 - Does not centre a title, a section or a table.
-- Does not use upper case outside an eyebrow, a reading label and the kind in the timeline. Does not use
+- Does not use upper case outside an eyebrow, a reading label, the `ai` badge (the chip of a `Voice`) and the kind in the timeline. Does not use
   weight 700 outside a heading and a few cases of emphasis.
-- Does not add a fifth typeface. Does not set a label, a buyer's word or the user's own words in Newsreader. Does not read a `--fontVoice*` token outside the `t-voice*` classes.
+- Does not add another typeface, and does not use `Newsreader` outside Home's paper. Does not set a label, a buyer's word or the user's own words in `Aleo`. Does not read a `--fontVoice*` token outside `voice.css`.
 - Does not use an emoji glyph, a gradient hero, or a shadow under a shadow.
 - Does not make a component that the catalog already names. Search the tree first.
 

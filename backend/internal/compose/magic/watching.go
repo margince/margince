@@ -18,7 +18,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -67,21 +68,21 @@ const sourceCaptureHealth = "capture_health"
 // day they lost the grant to check.
 func (s *Service) watching(
 	ctx context.Context, asOf time.Time,
-) ([]crmcontracts.MagicLine, *crmcontracts.WorklistSourceUnavailable, error) {
+) ([]commonapi.MagicLine, *briefapi.WorklistSourceUnavailable, error) {
 	if s.sources == nil {
-		return []crmcontracts.MagicLine{}, nil, nil
+		return []commonapi.MagicLine{}, nil, nil
 	}
 	concerns, err := s.sources.CaptureConcerns(ctx)
 	if err != nil {
 		if errors.Is(err, apperrors.ErrPermissionDenied) {
-			return []crmcontracts.MagicLine{}, &crmcontracts.WorklistSourceUnavailable{
+			return []commonapi.MagicLine{}, &briefapi.WorklistSourceUnavailable{
 				Source: sourceCaptureHealth,
-				Reason: crmcontracts.WorklistSourceUnavailableReasonWithheld,
+				Reason: briefapi.WorklistSourceUnavailableReasonWithheld,
 			}, nil
 		}
 		return nil, nil, err
 	}
-	lines := make([]crmcontracts.MagicLine, 0, len(concerns))
+	lines := make([]commonapi.MagicLine, 0, len(concerns))
 	for _, concern := range concerns {
 		line, ok := concernLine(concern, asOf)
 		if !ok {
@@ -133,10 +134,10 @@ var watchedConcerns = map[string]watchedCondition{
 // A kind this build cannot name is DROPPED, as lineOf drops an unknown action:
 // a condition with no sentence is not a call to action, and a blank line in a
 // lane that only ever asks for a hand would read as one.
-func concernLine(c CaptureConcern, asOf time.Time) (crmcontracts.MagicLine, bool) {
+func concernLine(c CaptureConcern, asOf time.Time) (commonapi.MagicLine, bool) {
 	condition, ok := watchedConcerns[c.Kind]
 	if !ok {
-		return crmcontracts.MagicLine{}, false
+		return commonapi.MagicLine{}, false
 	}
 	values := map[string]string{"provider": c.Provider}
 	if c.AccountLabel != "" {
@@ -150,19 +151,19 @@ func concernLine(c CaptureConcern, asOf time.Time) (crmcontracts.MagicLine, bool
 	if c.FailingSince != nil {
 		values["failing_since"] = c.FailingSince.UTC().Format(time.RFC3339)
 	}
-	return crmcontracts.MagicLine{
+	return commonapi.MagicLine{
 		Id: openapi_types.UUID(c.ConnectionID),
 		// The instant this condition was OBSERVED, uniformly across the lane —
 		// the one thing every standing condition has. The contract's occurred_at
 		// says so for this lane, because everywhere else on the receipt it means
 		// when the thing happened.
 		OccurredAt: asOf,
-		Lane:       crmcontracts.MagicLineLaneMagicLaneWatching,
-		Summary: crmcontracts.MagicSentence{
+		Lane:       commonapi.MagicLineLaneMagicLaneWatching,
+		Summary: commonapi.MagicSentence{
 			Key:    condition.sentence,
 			Values: &values,
 		},
-		Entity: &crmcontracts.MagicEntityRef{
+		Entity: &commonapi.MagicEntityRef{
 			Type: "capture_connection",
 			Id:   openapi_types.UUID(c.ConnectionID),
 			// The mailbox as its owner named it. Absent rather than invented
@@ -171,12 +172,12 @@ func concernLine(c CaptureConcern, asOf time.Time) (crmcontracts.MagicLine, bool
 			Label: labelOrNil(c.AccountLabel),
 		},
 		Consequence: &condition.consequence,
-		Actor: crmcontracts.MagicActor{
-			Type: crmcontracts.MagicActorTypeMagicActorSystem,
+		Actor: commonapi.MagicActor{
+			Type: commonapi.MagicActorTypeMagicActorSystem,
 			Id:   "system:capture",
 		},
 		// A condition is not a change, so there is nothing to put back.
-		Undo: &crmcontracts.MagicUndo{Undoable: false, Reason: &nothingToUndo},
+		Undo: &commonapi.MagicUndo{Undoable: false, Reason: &nothingToUndo},
 	}, true
 }
 

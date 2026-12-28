@@ -30,7 +30,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/fieldcatalog"
@@ -54,21 +54,21 @@ const (
 type maskedReference struct {
 	table string
 	field string
-	ref   func(*crmcontracts.Contract) **openapi_types.UUID
+	ref   func(*commonapi.Contract) **openapi_types.UUID
 }
 
 var maskedReferences = []maskedReference{
 	{
 		table: companyTable, field: filterCompanyID,
-		ref: func(c *crmcontracts.Contract) **openapi_types.UUID { return &c.CompanyId },
+		ref: func(c *commonapi.Contract) **openapi_types.UUID { return &c.CompanyId },
 	},
 	{
 		table: dealTable, field: filterDealID,
-		ref: func(c *crmcontracts.Contract) **openapi_types.UUID { return &c.DealId },
+		ref: func(c *commonapi.Contract) **openapi_types.UUID { return &c.DealId },
 	},
 	{
 		table: projectTable, field: filterProjectID,
-		ref: func(c *crmcontracts.Contract) **openapi_types.UUID { return &c.ProjectId },
+		ref: func(c *commonapi.Contract) **openapi_types.UUID { return &c.ProjectId },
 	},
 }
 
@@ -83,10 +83,10 @@ var maskedReferences = []maskedReference{
 func readContractForCaller(
 	ctx context.Context, tx pgx.Tx, id ids.ContractID, asOf time.Time,
 	active []fieldcatalog.Column,
-) (crmcontracts.Contract, error) {
+) (commonapi.Contract, error) {
 	out, err := readContract(ctx, tx, id, asOf, active)
 	if err != nil {
-		return crmcontracts.Contract{}, err
+		return commonapi.Contract{}, err
 	}
 	return maskContractForCaller(ctx, tx, out)
 }
@@ -94,11 +94,11 @@ func readContractForCaller(
 // maskContractForCaller applies the read mask to ONE row about to leave the
 // store.
 func maskContractForCaller(
-	ctx context.Context, tx pgx.Tx, c crmcontracts.Contract,
-) (crmcontracts.Contract, error) {
-	one := []crmcontracts.Contract{c}
+	ctx context.Context, tx pgx.Tx, c commonapi.Contract,
+) (commonapi.Contract, error) {
+	one := []commonapi.Contract{c}
 	if err := maskContracts(ctx, tx, one); err != nil {
-		return crmcontracts.Contract{}, err
+		return commonapi.Contract{}, err
 	}
 	return one[0], nil
 }
@@ -106,7 +106,7 @@ func maskContractForCaller(
 // maskContracts withholds, per row, the references naming a record this reader
 // could not open. ONE statement per referenced table for the whole page, never
 // a probe per row.
-func maskContracts(ctx context.Context, tx pgx.Tx, page []crmcontracts.Contract) error {
+func maskContracts(ctx context.Context, tx pgx.Tx, page []commonapi.Contract) error {
 	withheld := make([][]string, len(page))
 	for _, reference := range maskedReferences {
 		named := make([]ids.UUID, 0, len(page))

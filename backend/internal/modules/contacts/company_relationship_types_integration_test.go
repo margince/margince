@@ -21,7 +21,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -80,7 +80,7 @@ func TestCompanyStartsAtUnknownRatherThanClaimingToBeAProspect(t *testing.T) {
 	// The retired classification defaulted to 'prospect' and had no writer, so
 	// every untouched account rendered that default as though someone had
 	// judged it. 'unknown' is the honest answer to a question nobody asked.
-	if company.Status == nil || *company.Status != crmcontracts.CompanyStatusUnknown {
+	if company.Status == nil || *company.Status != companiesapi.CompanyStatusUnknown {
 		t.Errorf("lifecycle at birth = %v, want unknown", company.Status)
 	}
 	if company.RelationshipTypes == nil || len(*company.RelationshipTypes) != 0 {
@@ -100,7 +100,7 @@ func TestUpdateCompanyRelationshipTypesReplaceSet(t *testing.T) {
 	}
 	companyID := ids.From[ids.CompanyKind](ids.UUID(company.Id))
 
-	lifecycle := string(crmcontracts.CompanyStatusFormerCustomer)
+	lifecycle := string(companiesapi.CompanyStatusFormerCustomer)
 	types := []string{"customer", "supplier"}
 	updated, err := e.store.UpdateCompany(ctx, companyID, UpdateCompanyInput{
 		Status:            &lifecycle,
@@ -111,7 +111,7 @@ func TestUpdateCompanyRelationshipTypesReplaceSet(t *testing.T) {
 	}
 	// The account the whole arc is named for: its contract ended AND it is
 	// still several things to us. The retired enum could hold one of these.
-	if updated.Status == nil || *updated.Status != crmcontracts.CompanyStatusFormerCustomer {
+	if updated.Status == nil || *updated.Status != companiesapi.CompanyStatusFormerCustomer {
 		t.Errorf("lifecycle = %v, want former_customer", updated.Status)
 	}
 	if live := liveTypesOf(ctx, t, e, companyID); !live["customer"] || !live["supplier"] || len(live) != 2 {

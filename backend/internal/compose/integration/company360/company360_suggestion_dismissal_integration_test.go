@@ -27,7 +27,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/company360"
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/projects"
@@ -92,7 +92,7 @@ func TestDismissingASuggestionRevealsTheNextOne(t *testing.T) {
 }
 
 // stalledFingerprints is the stalled-deal rows of one answer, in order.
-func stalledFingerprints(found []crmcontracts.Company360Suggestion) []string {
+func stalledFingerprints(found []companiesapi.Company360Suggestion) []string {
 	out := make([]string, 0, len(found))
 	for _, suggestion := range found {
 		if string(suggestion.Kind) == "stalled_deal" {
@@ -446,7 +446,7 @@ func TestNoNextStepFingerprintFollowsUnlistedDeals(t *testing.T) {
 // scenario did not produce it — a test that silently found nothing would pass by
 // comparing two empty strings.
 func fingerprintOfKind(
-	t *testing.T, found []crmcontracts.Company360Suggestion, kind string,
+	t *testing.T, found []companiesapi.Company360Suggestion, kind string,
 ) string {
 	t.Helper()
 	for _, suggestion := range found {
@@ -783,7 +783,7 @@ func TestASuggestionDismissedOnAScopedPageStaysDismissed(t *testing.T) {
 
 // noReplyFingerprints is stalledFingerprints' sibling for the rule whose
 // evidence the project scope actually narrows.
-func noReplyFingerprints(found []crmcontracts.Company360Suggestion) []string {
+func noReplyFingerprints(found []companiesapi.Company360Suggestion) []string {
 	out := make([]string, 0, len(found))
 	for _, suggestion := range found {
 		if string(suggestion.Kind) == "no_reply" {

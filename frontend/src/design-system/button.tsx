@@ -1,4 +1,3 @@
-import { LoaderCircle, Lock, Sparkles } from "lucide-react";
 import {
   type ComponentPropsWithRef,
   createContext,
@@ -8,7 +7,9 @@ import {
 } from "react";
 import { ActionGlyph, type ActionKey } from "./actionicons";
 import { describedByIds } from "./describedby";
+import { LoaderCircle, Lock } from "./icons";
 import { swallowWhileBusy, useSinglePress } from "./presslatch";
+import { SparksMark } from "./sparksmark";
 import { atRegionVolume, useQuietVerbs } from "./verbvolume";
 
 // `federated` is the door into another company's sign-in: full-width,
@@ -20,9 +21,9 @@ import { atRegionVolume, useQuietVerbs } from "./verbvolume";
 /**
  * How loud a control is, and on whose behalf it acts.
  *
- * `ai` and `aiQuiet` say the press starts a model, and both draw the ✦. `ai`
- * is filled like `primary`, and a screen, panel or card in hand has one of the
- * two at most. Every other AI verb is `aiQuiet`, a ghost with an indigo ✦. An
+ * `ai` and `aiQuiet` say the press starts a model, and the ✦ alone says so.
+ * `aiQuiet`, a ghost with an indigo ✦, is the normal one. `ai` is `primary`
+ * with the ✦ in its own ink, for the one main step of a form or dialog. An
  * agent's destructive verb is still danger. Accepting a proposal is `primary`.
  *
  * `link` is the quietest rung: the text affordance `.link-button` already draws
@@ -192,10 +193,11 @@ export function Button({
    */
   pending?: boolean;
   /**
-   * The data this button acts on is still loading, and nothing is in flight.
-   * Refused through `aria-disabled` so focus stays put, with no busy mark and
-   * no sentence. Its fill and ink fade to half; its focus ring does not.
-   * `reason`, `disabled`, `unavailable` and `pending` all outrank it.
+   * This button waits on something it did not start: data still loading, or
+   * another control's write. Refused through `aria-disabled` so focus stays
+   * put, with no busy mark and no sentence. Its fill and ink fade to half; its
+   * focus ring does not. `reason`, `disabled`, `unavailable` and `pending` all
+   * outrank it.
    */
   waiting?: boolean;
   /**
@@ -264,6 +266,7 @@ export function Button({
     ...attrs
   } = rest;
   const glyph = useActionMark(action, iconOnly === true, busy);
+  const leading = useLeadingMark(refused, marked);
   const describedBy = describedByFor({
     callerDescribedBy,
     reason,
@@ -284,7 +287,7 @@ export function Button({
       onClick={held ? swallowWhileBusy : singlePress(onClick)}
     >
       {busy && <BusyMark />}
-      <LeadingMark refused={refused} marked={marked} />
+      {leading}
       {glyph}
       {/* The children stay, always. An icon-only control has no room for two
           16px marks side by side, so the glyph is hidden, but in CSS, by the
@@ -384,23 +387,21 @@ function useActionMark(
 
 // The mark before the label. A refused control gets a lock, which base.css
 // keys its locked face on. Otherwise an AI verb gets its ✦.
-function LeadingMark({
-  refused,
-  marked,
-}: Readonly<{ refused: boolean; marked: boolean }>) {
+function useLeadingMark(refused: boolean, marked: boolean): ReactNode {
   const asLine = useContext(MenuRowsGlyphs) !== null;
   if (refused) {
     return asLine ? null : <Lock aria-hidden="true" className="btn-lock" />;
   }
-  return marked ? <Sparkles aria-hidden="true" /> : null;
+  return marked ? <SparksMark /> : null;
 }
 
 /**
- * The class a variant's face is drawn by. `aiQuiet` is a ghost that carries
- * the ✦ in indigo, so it wears the ghost rules rather than a copy of them. An
- * anchor drawn with the button classes takes its face from here too.
+ * The class a variant's face is drawn by. An AI verb wears the rules of the
+ * face it shares, `primary` or `ghost`, rather than a copy of them. An anchor
+ * drawn with the button classes takes its face from here too.
  */
 export function faceClass(variant: ButtonVariant | "bare"): string {
+  if (variant === "ai") return "btn-primary";
   return variant === "aiQuiet" ? "btn-ghost btn-aiQuiet" : `btn-${variant}`;
 }
 

@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -42,7 +42,7 @@ func (d systemDeals) GetAs(ctx context.Context, actAs extension.UserID, dealID s
 		return extension.DealSummary{}, err
 	}
 	var (
-		got   crmcontracts.Deal
+		got   commonapi.Deal
 		stage string
 	)
 	err = database.WithTx(seatCtx, d.rt.deps.pool, func(tx pgx.Tx) error {
@@ -67,7 +67,7 @@ func (d systemDeals) GetAs(ctx context.Context, actAs extension.UserID, dealID s
 
 // seatDealSummary is the summary of a deal the store already masked for the
 // seat: a withheld amount arrives nil and stays empty here.
-func seatDealSummary(d crmcontracts.Deal, stage string) extension.DealSummary {
+func seatDealSummary(d commonapi.Deal, stage string) extension.DealSummary {
 	out := extension.DealSummary{
 		ID: ids.UUID(d.Id).String(), Name: d.Name, StageName: stage, Status: string(d.Status),
 		AmountMinor: d.AmountMinor, Currency: d.Currency, Archived: d.ArchivedAt != nil,

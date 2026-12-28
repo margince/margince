@@ -18,7 +18,8 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	financeapi "github.com/margince/margince/backend/internal/contracts/finance"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -169,7 +170,7 @@ func TestTheSourceCardShowsTheLiveConnectionAndWhatIsOnOffer(t *testing.T) {
 
 	rec := call(a.admin(), http.MethodGet, "", a.handlers.GetFinanceSource)
 	expect(t, rec, http.StatusOK, "")
-	state := decode[crmcontracts.FinanceSourceState](t, rec)
+	state := decode[financeapi.FinanceSourceState](t, rec)
 	if state.Connection == nil || state.Connection.Provider != fixtureProviderName {
 		t.Fatalf("connection = %+v, want the fixture's live %s", state.Connection, fixtureProviderName)
 	}
@@ -186,7 +187,7 @@ func TestTheSourceCardShowsTheLiveConnectionAndWhatIsOnOffer(t *testing.T) {
 
 	bare := Handlers{store: NewStore(a.store.db, a.store.rates)}
 	rec = call(a.admin(), http.MethodGet, "", bare.GetFinanceSource)
-	if got := decode[crmcontracts.FinanceSourceState](t, rec); len(got.Available) != 0 || got.Available == nil {
+	if got := decode[financeapi.FinanceSourceState](t, rec); len(got.Available) != 0 || got.Available == nil {
 		t.Errorf("an unwired build offers %+v, want an empty list rather than null", got.Available)
 	}
 
@@ -226,7 +227,7 @@ func TestConnectingAnUnreadableSourceLeavesNothingBehind(t *testing.T) {
 		}
 	}
 
-	state := decode[crmcontracts.FinanceSourceState](t, call(ctx, http.MethodGet, "", a.handlers.GetFinanceSource))
+	state := decode[financeapi.FinanceSourceState](t, call(ctx, http.MethodGet, "", a.handlers.GetFinanceSource))
 	if state.Connection != nil {
 		t.Errorf("a refused connect left %+v connected", state.Connection)
 	}
@@ -244,7 +245,7 @@ func TestConnectingRecordsOneSourceAndQueuesItsFirstSync(t *testing.T) {
 
 	rec := call(ctx, http.MethodPut, `{"provider":"other_ledger"}`, a.handlers.ConnectFinanceSource)
 	expect(t, rec, http.StatusOK, "")
-	first := decode[crmcontracts.FinanceSourceState](t, rec).Connection
+	first := decode[financeapi.FinanceSourceState](t, rec).Connection
 	if first == nil || first.Provider != otherProvider || first.Status != statusConnectionConnecting {
 		t.Fatalf("connection = %+v, want %s connecting", first, otherProvider)
 	}
@@ -256,7 +257,7 @@ func TestConnectingRecordsOneSourceAndQueuesItsFirstSync(t *testing.T) {
 	}
 
 	// Connecting the source already connected answers it unchanged.
-	again := decode[crmcontracts.FinanceSourceState](t,
+	again := decode[financeapi.FinanceSourceState](t,
 		call(ctx, http.MethodPut, `{"provider":"other_ledger"}`, a.handlers.ConnectFinanceSource)).Connection
 	if again == nil || again.Id != first.Id {
 		t.Errorf("a repeated connect answered %+v, want connection %s unchanged", again, first.Id)
@@ -316,7 +317,7 @@ func TestASyncIsQueuedOnlyForAConnectedSource(t *testing.T) {
 
 	rec := call(ctx, http.MethodPost, "", a.handlers.SyncFinanceSource)
 	expect(t, rec, http.StatusAccepted, "")
-	if got := decode[crmcontracts.RefreshAccepted](t, rec); got.Status != crmcontracts.RefreshAcceptedStatusEnqueued {
+	if got := decode[commonapi.RefreshAccepted](t, rec); got.Status != commonapi.RefreshAcceptedStatusEnqueued {
 		t.Errorf("accepted status = %q, want enqueued", got.Status)
 	}
 	if a.queue.queued != 1 {

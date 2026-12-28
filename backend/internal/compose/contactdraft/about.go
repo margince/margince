@@ -13,7 +13,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/activitywhen"
 	"github.com/margince/margince/backend/internal/compose/draftcore"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -26,7 +26,7 @@ import (
 // AboutActivities reads the activity a draft follows up, under the caller's
 // content visibility. One they may not use answers apperrors.ErrNotFound.
 type AboutActivities interface {
-	GetActivityContent(ctx context.Context, id ids.ActivityID, archived storekit.ArchivedFilter) (crmcontracts.Activity, error)
+	GetActivityContent(ctx context.Context, id ids.ActivityID, archived storekit.ArchivedFilter) (commonapi.Activity, error)
 }
 
 var errNoAboutReader = errors.New("contactdraft: about_activity_id named with no activity reader wired")
@@ -56,7 +56,7 @@ func (s *Service) aboutActivity(ctx context.Context, id ids.ActivityID, envelope
 
 // foldAbout is the activity as the writer reads it, with the deal it is filed
 // under so the follow-up knows which deal it continues.
-func foldAbout(activity crmcontracts.Activity, now time.Time, zone *time.Location) *ActIn {
+func foldAbout(activity commonapi.Activity, now time.Time, zone *time.Location) *ActIn {
 	folded := ActIn{
 		ID:   activity.Id.String(),
 		Kind: string(activity.Kind),
@@ -68,7 +68,7 @@ func foldAbout(activity crmcontracts.Activity, now time.Time, zone *time.Locatio
 	if activity.Subject != nil {
 		folded.Subject = *activity.Subject
 	}
-	if ours, known := activities.WroteItOurSide(activity); known && ours && activity.Kind == crmcontracts.ActivityKindEmail {
+	if ours, known := activities.WroteItOurSide(activity); known && ours && activity.Kind == commonapi.ActivityKindEmail {
 		if body := activities.MeetingRecordBody(activity); body != nil {
 			folded.Said = draftcore.TurnText(*body)
 		}
@@ -78,7 +78,7 @@ func foldAbout(activity crmcontracts.Activity, now time.Time, zone *time.Locatio
 	}
 	if activity.Links != nil {
 		for _, link := range *activity.Links {
-			if link.EntityType == crmcontracts.ActivityLinkEntityTypeDeal {
+			if link.EntityType == commonapi.ActivityLinkEntityTypeDeal {
 				folded.DealID = link.EntityId.String()
 				break
 			}

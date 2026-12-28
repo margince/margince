@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -48,9 +48,9 @@ type backlogMix struct {
 
 // backlogDay renders size candidates through the lanes' own renderers: overdue
 // tasks, customers waiting and quiet deals, each owned by the reader.
-func backlogDay(reader ids.UUID, size int, mix backlogMix) (crmcontracts.Attention, waitingRead) {
+func backlogDay(reader ids.UUID, size int, mix backlogMix) (briefapi.Attention, waitingRead) {
 	until := rankInstant.Truncate(24 * time.Hour).Add(24 * time.Hour)
-	day := crmcontracts.Attention{AsOf: rankInstant}
+	day := briefapi.Attention{AsOf: rankInstant}
 	var waiting waitingRead
 	waiting.read = true
 	amount, currency := int64(500_000), "EUR"
@@ -78,9 +78,9 @@ func backlogDay(reader ids.UUID, size int, mix backlogMix) (crmcontracts.Attenti
 	return day, waiting
 }
 
-func appendItem(lane *[]crmcontracts.AttentionItem, row crmcontracts.AttentionItem) *[]crmcontracts.AttentionItem {
+func appendItem(lane *[]briefapi.AttentionItem, row briefapi.AttentionItem) *[]briefapi.AttentionItem {
 	if lane == nil {
-		lane = &[]crmcontracts.AttentionItem{}
+		lane = &[]briefapi.AttentionItem{}
 	}
 	*lane = append(*lane, row)
 	return lane

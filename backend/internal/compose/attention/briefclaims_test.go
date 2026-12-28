@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -31,7 +31,7 @@ func TestMeetingPreparationClaimsRequireKnownEvidence(t *testing.T) {
 	for _, tc := range []struct {
 		known, needs bool
 		kind         string
-		consequence  crmcontracts.WorklistItemConsequence
+		consequence  briefapi.WorklistItemConsequence
 	}{
 		{false, false, "", "none"}, {true, false, "prepared", "none"}, {true, true, "unprepared", "meeting_unprepared"},
 	} {
@@ -131,7 +131,7 @@ func TestADutyRecordedAfterItsDeadlineIsBacklogNotToday(t *testing.T) {
 	if row.item.DueAt == nil || !row.item.DueAt.Equal(due) {
 		t.Fatalf("the legal deadline was changed: %+v", row.item.DueAt)
 	}
-	if !slices.ContainsFunc(row.item.Because, func(r crmcontracts.WorklistReason) bool {
+	if !slices.ContainsFunc(row.item.Because, func(r briefapi.WorklistReason) bool {
 		return r.Kind == "opened_overdue"
 	}) {
 		t.Errorf("a backlog duty does not say why: %+v", row.item.Because)

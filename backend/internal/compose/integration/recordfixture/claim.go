@@ -9,7 +9,7 @@ import (
 	"context"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 )
 
@@ -17,9 +17,9 @@ import (
 // that holds the claim's quote. The writer refuses a quote its message does not
 // hold, so the fixture adds the quote to the message when it is missing. A
 // fixture cannot then file a claim the writer would refuse as ungrounded.
-func (e *Env) RecordClaim(ctx context.Context, t *testing.T, in contacts.ClaimInput) crmcontracts.ConversationClaim {
+func (e *Env) RecordClaim(ctx context.Context, t *testing.T, in contacts.ClaimInput) contactsapi.ConversationClaim {
 	t.Helper()
-	const addQuote = `UPDATE activity SET body = btrim(COALESCE(body, '') || ' ' || $2::text), body_own_end = NULL
+	const addQuote = `UPDATE activity SET body = btrim(COALESCE(body, '') || ' ' || $2::text), body_own_end = NULL, closes_thread = NULL
 		WHERE id = $1 AND position($2::text IN COALESCE(body, '')) = 0`
 	e.WsExec(t, addQuote, in.ActivityID, in.Quote) //nolint:contextcheck // setup helpers bind the workspace themselves
 	claim, err := e.Contacts.RecordConversationClaim(ctx, in)

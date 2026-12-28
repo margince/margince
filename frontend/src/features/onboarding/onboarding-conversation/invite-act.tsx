@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { User, Users } from "lucide-react";
 import type { Dispatch } from "react";
 import { useState } from "react";
 import { type Choice, ChoiceList } from "../../../design-system/choicelist";
+import { User, Users } from "../../../design-system/icons";
 import { useT } from "../../../i18n";
 import type {
   ConversationEvent,

@@ -206,10 +206,7 @@ func Reader(lane ai.ImageLane) contacts.CardPhotoReader {
 				Message: "The photo is too large to read. Send a smaller photo.",
 			}
 		case errors.As(err, &notCarried):
-			return nil, &contacts.CardPhotoRefusal{
-				Code:    "not_readable",
-				Message: "The configured model cannot read " + notCarried.MIME + " photos. Ask an administrator to configure a model that reads images.",
-			}
+			return nil, notCarriedRefusal(lane, notCarried.MIME)
 		case errors.Is(err, ai.ErrReadRefused):
 			return nil, &contacts.CardPhotoRefusal{
 				Code:    "not_readable",
@@ -228,6 +225,20 @@ func Reader(lane ai.ImageLane) contacts.CardPhotoReader {
 			return nil, &contacts.CardPhotoRefusal{Code: "no_cards", Message: noCardsMessage(dropped)}
 		}
 		return cards, nil
+	}
+}
+
+func notCarriedRefusal(lane ai.ImageLane, mime string) *contacts.CardPhotoRefusal {
+	// Advise JPEG only where the lane reads it, so saving as JPEG always helps.
+	if model.CarriesMIME(lane.AttachmentMIMEs(), "image/jpeg") {
+		return &contacts.CardPhotoRefusal{
+			Code:    "format_not_carried",
+			Message: "The configured model cannot read " + mime + " photos. Save the photo as JPEG and upload that.",
+		}
+	}
+	return &contacts.CardPhotoRefusal{
+		Code:    "model_reads_no_photos",
+		Message: "The configured model cannot read photos. Ask an administrator to configure a model that reads images.",
 	}
 }
 

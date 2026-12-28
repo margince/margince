@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Share } from "lucide-react";
 import {
   type RefObject,
   useEffect,
@@ -12,6 +11,7 @@ import {
 import { InstallButton } from "../components/installbutton";
 import { Button } from "../design-system/atoms";
 import { Callout } from "../design-system/callout";
+import { Share } from "../design-system/icons";
 import { calendarDay } from "../format/calendarday";
 import { useNow } from "../format/now";
 import { useT } from "../i18n";

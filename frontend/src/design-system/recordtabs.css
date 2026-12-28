@@ -187,7 +187,7 @@
   position: relative;
   isolation: isolate;
   padding-block: calc((var(--recordtabs-face) - 1lh) / 2)
-    calc((var(--recordtabs-face) - 1lh) / 2 + var(--recordtabs-band));
+    calc(var(--space-3) - 1px);
   padding-inline: var(--recordtabs-pad);
   border: 0;
   color: var(--textSecondary);
@@ -217,6 +217,17 @@
   inset-block-end: 0;
   border-block-end: var(--recordtabs-rule) solid var(--recordtabs-ink);
   pointer-events: none;
+}
+/* A finger's tab keeps its 44px, so the whole band stays under its words. */
+@media (pointer: coarse) {
+  .recordtabs-tab,
+  .recordtabs-more .overflow-menu-labelled {
+    padding-block-end: calc(
+      (var(--recordtabs-face) - 1lh) /
+      2 +
+      var(--recordtabs-band)
+    );
+  }
 }
 /* A count is a quiet figure after its name, not a chip: chips in a row of
    places read as buttons, and the current tab's count stays as quiet. */
@@ -325,9 +336,9 @@
   background: var(--accent);
 }
 
-/* The row's far end: the control that opens the details column. Held to the
-   right of the strip and off the strip's own scroll, so it stays in view when
-   the tabs scroll sideways and never reads as one more tab. */
+/* The trailing control is held to the right of the strip and off the strip's
+   own scroll, so it stays in view when the tabs scroll sideways and never reads
+   as one more tab. */
 .recordtabs-row {
   display: flex;
   flex-wrap: wrap;

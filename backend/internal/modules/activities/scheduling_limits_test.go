@@ -10,7 +10,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -18,13 +18,13 @@ import (
 // reverting any one of them to a byte count fails here.
 func TestSchedulingTextLimitsCountCharactersNotBytes(t *testing.T) {
 	zeroWidthSpace := string(rune(0x200B))
-	profile := func(change func(*crmcontracts.SchedulingProfile)) error {
+	profile := func(change func(*activitiesapi.SchedulingProfile)) error {
 		p := defaultSchedulingProfile()
 		change(&p)
 		return validateSchedulingLimits(p)
 	}
-	invite := func(change func(*crmcontracts.MeetingInvitationRequest)) error {
-		in := crmcontracts.MeetingInvitationRequest{
+	invite := func(change func(*activitiesapi.MeetingInvitationRequest)) error {
+		in := activitiesapi.MeetingInvitationRequest{
 			ContactId: openapi_types.UUID(ids.NewV7()), AttendeeEmail: "guest@example.test", Subject: "Discovery",
 		}
 		change(&in)
@@ -32,41 +32,41 @@ func TestSchedulingTextLimitsCountCharactersNotBytes(t *testing.T) {
 	}
 	fits := func(n int) string { return strings.Repeat("é", n) }
 
-	if err := profile(func(p *crmcontracts.SchedulingProfile) { p.Title = fits(200) }); err != nil {
+	if err := profile(func(p *activitiesapi.SchedulingProfile) { p.Title = fits(200) }); err != nil {
 		t.Errorf("profile title at its limit refused: %v", err)
 	}
-	if err := profile(func(p *crmcontracts.SchedulingProfile) { p.Location = fits(1000) }); err != nil {
+	if err := profile(func(p *activitiesapi.SchedulingProfile) { p.Location = fits(1000) }); err != nil {
 		t.Errorf("profile location at its limit refused: %v", err)
 	}
-	if err := profile(func(p *crmcontracts.SchedulingProfile) { p.Title = fits(201) }); err == nil {
+	if err := profile(func(p *activitiesapi.SchedulingProfile) { p.Title = fits(201) }); err == nil {
 		t.Error("a 201-character profile title was accepted")
 	}
-	if err := profile(func(p *crmcontracts.SchedulingProfile) { p.Location = fits(1001) }); err == nil {
+	if err := profile(func(p *activitiesapi.SchedulingProfile) { p.Location = fits(1001) }); err == nil {
 		t.Error("a 1001-character profile location was accepted")
 	}
-	if err := profile(func(p *crmcontracts.SchedulingProfile) { p.Title = zeroWidthSpace }); err == nil {
+	if err := profile(func(p *activitiesapi.SchedulingProfile) { p.Title = zeroWidthSpace }); err == nil {
 		t.Error("an invisible profile title was accepted")
 	}
 
-	if err := invite(func(in *crmcontracts.MeetingInvitationRequest) { in.Subject = fits(200) }); err != nil {
+	if err := invite(func(in *activitiesapi.MeetingInvitationRequest) { in.Subject = fits(200) }); err != nil {
 		t.Errorf("invitation subject at its limit refused: %v", err)
 	}
-	if err := invite(func(in *crmcontracts.MeetingInvitationRequest) { in.Description = fits(5000) }); err != nil {
+	if err := invite(func(in *activitiesapi.MeetingInvitationRequest) { in.Description = fits(5000) }); err != nil {
 		t.Errorf("invitation description at its limit refused: %v", err)
 	}
-	if err := invite(func(in *crmcontracts.MeetingInvitationRequest) { in.Location = fits(1000) }); err != nil {
+	if err := invite(func(in *activitiesapi.MeetingInvitationRequest) { in.Location = fits(1000) }); err != nil {
 		t.Errorf("invitation location at its limit refused: %v", err)
 	}
-	if err := invite(func(in *crmcontracts.MeetingInvitationRequest) { in.Subject = fits(201) }); err == nil {
+	if err := invite(func(in *activitiesapi.MeetingInvitationRequest) { in.Subject = fits(201) }); err == nil {
 		t.Error("a 201-character invitation subject was accepted")
 	}
-	if err := invite(func(in *crmcontracts.MeetingInvitationRequest) { in.Description = fits(5001) }); err == nil {
+	if err := invite(func(in *activitiesapi.MeetingInvitationRequest) { in.Description = fits(5001) }); err == nil {
 		t.Error("a 5001-character invitation description was accepted")
 	}
-	if err := invite(func(in *crmcontracts.MeetingInvitationRequest) { in.Location = fits(1001) }); err == nil {
+	if err := invite(func(in *activitiesapi.MeetingInvitationRequest) { in.Location = fits(1001) }); err == nil {
 		t.Error("a 1001-character invitation location was accepted")
 	}
-	if err := invite(func(in *crmcontracts.MeetingInvitationRequest) { in.Subject = zeroWidthSpace }); err == nil {
+	if err := invite(func(in *activitiesapi.MeetingInvitationRequest) { in.Subject = zeroWidthSpace }); err == nil {
 		t.Error("an invisible invitation subject was accepted")
 	}
 }
@@ -75,23 +75,23 @@ func TestSchedulingTextLimitsCountCharactersNotBytes(t *testing.T) {
 // so the caller is told which setting to correct.
 func TestEachSchedulingLimitNamesItsOwnField(t *testing.T) {
 	for name, tc := range map[string]struct {
-		change func(*crmcontracts.SchedulingProfile)
+		change func(*activitiesapi.SchedulingProfile)
 		field  string
 		code   string
 	}{
-		"duration low":     {func(p *crmcontracts.SchedulingProfile) { p.DurationMinutes = 14 }, "duration_minutes", "out_of_range"},
-		"duration high":    {func(p *crmcontracts.SchedulingProfile) { p.DurationMinutes = 481 }, "duration_minutes", "out_of_range"},
-		"notice negative":  {func(p *crmcontracts.SchedulingProfile) { p.NoticeMinutes = -1 }, "notice_minutes", "out_of_range"},
-		"notice high":      {func(p *crmcontracts.SchedulingProfile) { p.NoticeMinutes = 10081 }, "notice_minutes", "out_of_range"},
-		"horizon zero":     {func(p *crmcontracts.SchedulingProfile) { p.HorizonDays = 0 }, "horizon_days", "out_of_range"},
-		"horizon high":     {func(p *crmcontracts.SchedulingProfile) { p.HorizonDays = 91 }, "horizon_days", "out_of_range"},
-		"buffer negative":  {func(p *crmcontracts.SchedulingProfile) { p.BufferMinutes = -5 }, "buffer_minutes", "out_of_range"},
-		"buffer high":      {func(p *crmcontracts.SchedulingProfile) { p.BufferMinutes = 121 }, "buffer_minutes", "out_of_range"},
-		"blank title":      {func(p *crmcontracts.SchedulingProfile) { p.Title = "  " }, "title", "required"},
-		"long title":       {func(p *crmcontracts.SchedulingProfile) { p.Title = strings.Repeat("t", 201) }, "title", "too_long"},
-		"long location":    {func(p *crmcontracts.SchedulingProfile) { p.Location = strings.Repeat("l", 1001) }, "location", "too_long"},
-		"missing calendar": {func(p *crmcontracts.SchedulingProfile) { p.CalendarId = "" }, "calendar_id", "required"},
-		"long calendar id": {func(p *crmcontracts.SchedulingProfile) { p.CalendarId = strings.Repeat("c", 513) }, "calendar_id", "too_long"},
+		"duration low":     {func(p *activitiesapi.SchedulingProfile) { p.DurationMinutes = 14 }, "duration_minutes", "out_of_range"},
+		"duration high":    {func(p *activitiesapi.SchedulingProfile) { p.DurationMinutes = 481 }, "duration_minutes", "out_of_range"},
+		"notice negative":  {func(p *activitiesapi.SchedulingProfile) { p.NoticeMinutes = -1 }, "notice_minutes", "out_of_range"},
+		"notice high":      {func(p *activitiesapi.SchedulingProfile) { p.NoticeMinutes = 10081 }, "notice_minutes", "out_of_range"},
+		"horizon zero":     {func(p *activitiesapi.SchedulingProfile) { p.HorizonDays = 0 }, "horizon_days", "out_of_range"},
+		"horizon high":     {func(p *activitiesapi.SchedulingProfile) { p.HorizonDays = 91 }, "horizon_days", "out_of_range"},
+		"buffer negative":  {func(p *activitiesapi.SchedulingProfile) { p.BufferMinutes = -5 }, "buffer_minutes", "out_of_range"},
+		"buffer high":      {func(p *activitiesapi.SchedulingProfile) { p.BufferMinutes = 121 }, "buffer_minutes", "out_of_range"},
+		"blank title":      {func(p *activitiesapi.SchedulingProfile) { p.Title = "  " }, "title", "required"},
+		"long title":       {func(p *activitiesapi.SchedulingProfile) { p.Title = strings.Repeat("t", 201) }, "title", "too_long"},
+		"long location":    {func(p *activitiesapi.SchedulingProfile) { p.Location = strings.Repeat("l", 1001) }, "location", "too_long"},
+		"missing calendar": {func(p *activitiesapi.SchedulingProfile) { p.CalendarId = "" }, "calendar_id", "required"},
+		"long calendar id": {func(p *activitiesapi.SchedulingProfile) { p.CalendarId = strings.Repeat("c", 513) }, "calendar_id", "too_long"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			p := defaultSchedulingProfile()

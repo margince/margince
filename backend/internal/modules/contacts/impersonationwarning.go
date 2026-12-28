@@ -16,7 +16,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -28,8 +29,8 @@ import (
 // The signs of impersonation capture screens a sender for. The contract
 // enum spells them, and contact.quarantine_reason stores the same codes.
 const (
-	impersonationPunycodeDomain         = string(crmcontracts.ContactImpersonationWarningReasonPunycodeDomain)
-	impersonationDisplayNameOtherDomain = string(crmcontracts.ContactImpersonationWarningReasonDisplayNameOtherDomain)
+	impersonationPunycodeDomain         = string(commonapi.ContactImpersonationWarningReasonPunycodeDomain)
+	impersonationDisplayNameOtherDomain = string(commonapi.ContactImpersonationWarningReasonDisplayNameOtherDomain)
 )
 
 // fieldImpersonationWarning is the wire field a cleared warning leaves.
@@ -77,13 +78,13 @@ func impersonationSign(displayName, domain string) string {
 
 // impersonationWarningOf is the wire warning for a scanned verdict, or nil when
 // the contact carries none a reader is owed.
-func impersonationWarningOf(detectedAt *time.Time, reason *string) *crmcontracts.ContactImpersonationWarning {
+func impersonationWarningOf(detectedAt *time.Time, reason *string) *commonapi.ContactImpersonationWarning {
 	if detectedAt == nil {
 		return nil
 	}
-	warning := &crmcontracts.ContactImpersonationWarning{DetectedAt: *detectedAt}
+	warning := &commonapi.ContactImpersonationWarning{DetectedAt: *detectedAt}
 	if reason != nil {
-		r := crmcontracts.ContactImpersonationWarningReason(*reason)
+		r := commonapi.ContactImpersonationWarningReason(*reason)
 		warning.Reason = &r
 	}
 	return warning
@@ -145,7 +146,7 @@ func (s *Store) ClearImpersonationWarning(ctx context.Context, id ids.ContactID,
 		if err != nil {
 			return fmt.Errorf("contacts: recording the cleared impersonation warning: %w", err)
 		}
-		return storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventContactUpdated{
+		return storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventContactUpdated{
 			ChangedFields: map[string]any{fieldImpersonationWarning: nil},
 		})
 	})
@@ -175,7 +176,7 @@ func raiseImpersonationWarningTx(ctx context.Context, tx pgx.Tx, id ids.ContactI
 	if err != nil {
 		return fmt.Errorf("contacts: recording the raised impersonation warning: %w", err)
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventContactUpdated{
+	return storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventContactUpdated{
 		ChangedFields: map[string]any{fieldImpersonationWarning: reason},
 	})
 }
@@ -215,7 +216,7 @@ func carryImpersonationWarningTx(ctx context.Context, tx pgx.Tx, sourceID, targe
 	if err != nil {
 		return fmt.Errorf("contacts: recording the carried impersonation warning: %w", err)
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, targetID.UUID, crmcontracts.PublicEventContactUpdated{
+	return storekit.EmitEvent(ctx, tx, auditID, targetID.UUID, eventsapi.PublicEventContactUpdated{
 		ChangedFields: map[string]any{fieldImpersonationWarning: reason},
 	})
 }

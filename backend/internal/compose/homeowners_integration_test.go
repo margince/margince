@@ -19,7 +19,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -88,8 +88,8 @@ func TestAnOwnedDealBeyondOtherOwnersScanBudgetStillReachesHome(t *testing.T) {
 	}
 	for _, check := range checks {
 		t.Run(check.name, func(t *testing.T) {
-			scope := crmcontracts.GetWorklistParamsScope(check.scope)
-			params := crmcontracts.GetWorklistParams{Scope: &scope}
+			scope := briefapi.GetWorklistParamsScope(check.scope)
+			params := briefapi.GetWorklistParams{Scope: &scope}
 			if !check.owner.IsZero() {
 				owner := openapi_types.UUID(check.owner)
 				params.Owner = &owner
@@ -99,7 +99,7 @@ func TestAnOwnedDealBeyondOtherOwnersScanBudgetStillReachesHome(t *testing.T) {
 			if response.Code != http.StatusOK {
 				t.Fatalf("worklist status %d: %s", response.Code, response.Body.String())
 			}
-			var day crmcontracts.Worklist
+			var day briefapi.Worklist
 			if err := json.Unmarshal(response.Body.Bytes(), &day); err != nil {
 				t.Fatal(err)
 			}

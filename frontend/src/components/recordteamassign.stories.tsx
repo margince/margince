@@ -141,7 +141,7 @@ export const SwitchedToATeam: Story = {
     // state: the team search replaces the colleague search only on a press of Team
     const dialog = within(await screen.findByRole("dialog"));
     await userEvent.click(await dialog.findByRole("button", { name: "Team" }));
-    await dialog.findByRole("searchbox", { name: "Find a team" });
+    await dialog.findByRole("combobox", { name: "Find a team" });
   },
 };
 
@@ -151,7 +151,7 @@ export const OnlyActiveColleagues: Story = {
     // state: the colleague list narrows only to what is typed into the search
     const dialog = within(await screen.findByRole("dialog"));
     await userEvent.type(
-      await dialog.findByRole("searchbox", {
+      await dialog.findByRole("combobox", {
         name: englishCopy["assignments.findColleague"],
       }),
       "Jo",

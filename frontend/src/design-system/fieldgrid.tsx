@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { createContext, type ReactNode, type Ref, useContext } from "react";
+import { createContext, type ReactNode, useContext } from "react";
 import "./fieldgrid.css";
 
 // Whether this grid draws a column for the rows' glyphs. It is the GRID's
@@ -48,16 +48,14 @@ export function FieldRow({
   label,
   icon,
   align = "top",
-  valueRef,
   children,
 }: Readonly<{
   label: ReactNode;
   // A glyph naming the KIND of fact, drawn before the label. It is a reading
   // aid for a long column of attributes: a reader looking for the address
   // finds the pin faster than they read nine labels. Decorative by
-  // construction — the label beside it is the row's name, so the glyph is
-  // hidden from assistive technology and a row without one still reads
-  // identically. Pass a lucide element; the grid sizes it.
+  // construction: the label beside it is the row's name, so the glyph is hidden
+  // from assistive technology. Pass a line icon; the grid sizes it.
   icon?: ReactNode;
   // Where the label sits against its value. "top" — the default, and right for
   // every row whose value is text — puts both on the row's first line, so a
@@ -66,7 +64,6 @@ export function FieldRow({
   // chip): taller than the label naming it, and visibly hung too high when the
   // two share a top edge.
   align?: "top" | "middle";
-  valueRef?: Ref<HTMLSpanElement>;
   children: ReactNode;
 }>) {
   const hasIconColumn = useContext(IconColumn);
@@ -80,13 +77,7 @@ export function FieldRow({
         </span>
       ) : null}
       <span className={`fieldgrid-label${modifier}`}>{label}</span>
-      <span
-        ref={valueRef}
-        tabIndex={valueRef ? -1 : undefined}
-        className={`fieldgrid-value${valueModifier}`}
-      >
-        {children}
-      </span>
+      <span className={`fieldgrid-value${valueModifier}`}>{children}</span>
     </>
   );
 }

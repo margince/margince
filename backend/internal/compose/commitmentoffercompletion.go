@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -88,7 +88,7 @@ func (t *CommitmentSettleTrigger) withdrawMatchingOffers(ctx context.Context, tx
 	return nil
 }
 
-func (t *CommitmentSettleTrigger) withdrawCompletedTaskOffers(ctx context.Context, task crmcontracts.Activity) error {
+func (t *CommitmentSettleTrigger) withdrawCompletedTaskOffers(ctx context.Context, task commonapi.Activity) error {
 	if task.Kind != bulkParamTask || task.IsDone == nil || !*task.IsDone || task.SourceActivityId == nil ||
 		task.SourceSystem == nil || *task.SourceSystem != activities.CommitmentTaskSource || task.SourceId == nil {
 		return nil
@@ -138,6 +138,34 @@ func (t *CommitmentSettleTrigger) completeSettledClaimTask(ctx context.Context, 
 		return err
 	})
 	return completed, err
+}
+
+// completeSettledTasks completes the task a kept promise stands for, and the
+// follow-up that chases a settled customer promise.
+func (t *CommitmentSettleTrigger) completeSettledTasks(ctx context.Context, settled contacts.ClaimSettlement) error {
+	if settled.Status == claimStatusDone && settled.TaskID != nil {
+		if _, err := t.completeSettledClaimTask(ctx, settled); err != nil {
+			return err
+		}
+	}
+	if settled.Kind != claimKindTheirs {
+		return nil
+	}
+	return t.completeChasingFollowUp(ctx, settled)
+}
+
+// completeChasingFollowUp completes the task that chases a customer's promise
+// once the promise is settled: kept or dismissed, nothing is left to chase. The
+// follow-up is written under the promise's locator (followUpOf).
+func (t *CommitmentSettleTrigger) completeChasingFollowUp(ctx context.Context, settled contacts.ClaimSettlement) error {
+	return t.db.Tx(ctx, func(tx pgx.Tx) error {
+		followUp, err := t.tasks.OpenCommitmentTaskTx(ctx, tx, settled.Locator, nil)
+		if err != nil || followUp.ID.IsZero() {
+			return err
+		}
+		_, err = t.tasks.CompleteTaskTx(ctx, tx, ids.From[ids.ActivityKind](followUp.ID), settled.At)
+		return err
+	})
 }
 
 func (t *CommitmentSettleTrigger) recipientsSettledTx(ctx context.Context, tx pgx.Tx, taskID *ids.UUID, sourceID ids.UUID, locator string) (bool, error) {

@@ -128,6 +128,7 @@ const callBack = {
   system_display: {
     locale: "en" as const,
     generated_parts: ["subject" as const],
+    subject_by_system: true,
   },
 };
 
@@ -178,6 +179,7 @@ export const dailyDay: HomeDeals = withLeads(
     meetings,
     review: {
       coverage: "complete",
+      as_of: "2026-12-18T13:28:00Z",
       first: `activity:${id(801)}`,
       decisions: [
         {

@@ -15,7 +15,7 @@ import (
 	"slices"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/mcp"
 )
@@ -79,7 +79,7 @@ func (t runReport) Spec() mcp.ToolSpec {
 		OpenAPIOp: "runReport",
 		InputSchema: schema(`{"type":"object","required":["report"],"properties":{
 			"report":` + reportProperty(t.catalog) + `,
-            "scope":` + string(argumentSchemaFor[crmcontracts.ReportScope](windowRule)) + `,
+            "scope":` + string(argumentSchemaFor[reportsapi.ReportScope](windowRule)) + `,
 			"filters":{"type":"object","description":"Equality predicates using this report's published filter names."},
 			"group_by":{"type":"array","items":{"type":"string"},"description":"Published dimension names; omit for default grouping."},
 			"aggregates":{"type":"array","items":{"type":"object","required":["fn"],"properties":{

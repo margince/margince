@@ -6,7 +6,7 @@ package contacts
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 )
 
 // companyComputedFields is the pure 5-row assembler: exactly one
@@ -22,7 +22,7 @@ func TestCompanyComputedFields_FiveRowsExactShape(t *testing.T) {
 	}
 
 	open := rows[0]
-	if open.Key != "open_pipeline" || open.Kind != crmcontracts.ComputedFieldKindCurrencyMinor {
+	if open.Key != "open_pipeline" || open.Kind != companiesapi.ComputedFieldKindCurrencyMinor {
 		t.Fatalf("row[0] = %+v, want open_pipeline/currency_minor", open)
 	}
 	if !open.Computable || open.Reason != nil {
@@ -35,7 +35,7 @@ func TestCompanyComputedFields_FiveRowsExactShape(t *testing.T) {
 		t.Fatal("open_pipeline must carry a non-empty formula_sql (the view definition)")
 	}
 
-	byKey := map[string]crmcontracts.ComputedField{}
+	byKey := map[string]companiesapi.ComputedField{}
 	for _, r := range rows[1:] {
 		byKey[r.Key] = r
 	}

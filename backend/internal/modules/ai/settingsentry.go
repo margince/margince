@@ -118,5 +118,5 @@ func (cfg RoutingConfig) Unconfigured() bool { return len(cfg.Tiers) == 0 }
 func (cfg RoutingConfig) zero() bool {
 	e := cfg.Embeddings
 	return cfg.Profile == "" && len(cfg.Tiers) == 0 && cfg.Decisions == nil &&
-		e.Provider == "" && e.Model == "" && e.BaseURL == "" && len(e.Input) == 0 && e.Dimensions == 0
+		cfg.PremiumDecisions == nil && len(cfg.TaskDecisions) == 0 && e.Provider == "" && e.Model == "" && e.BaseURL == "" && len(e.Input) == 0 && e.Dimensions == 0
 }

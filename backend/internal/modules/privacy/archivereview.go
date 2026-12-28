@@ -18,7 +18,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -35,11 +36,11 @@ const ArchiveDeletionLimit = 100
 
 // The reasons a record stays, in the contract's spelling.
 const (
-	keptLegalHold    = string(crmcontracts.ArchiveKeptReasonLegalHold)
-	keptOptOutRecord = string(crmcontracts.ArchiveKeptReasonOptOutRecord)
-	keptByLaw        = string(crmcontracts.ArchiveKeptReasonKeptByLaw)
-	keptNotArchived  = string(crmcontracts.ArchiveKeptReasonNotArchived)
-	keptNotFound     = string(crmcontracts.ArchiveKeptReasonNotFound)
+	keptLegalHold    = string(complianceapi.ArchiveKeptReasonLegalHold)
+	keptOptOutRecord = string(complianceapi.ArchiveKeptReasonOptOutRecord)
+	keptByLaw        = string(complianceapi.ArchiveKeptReasonKeptByLaw)
+	keptNotArchived  = string(complianceapi.ArchiveKeptReasonNotArchived)
+	keptNotFound     = string(complianceapi.ArchiveKeptReasonNotFound)
 )
 
 // archivedActivitySQL is the archive: the activity aliased a is archived and
@@ -143,7 +144,7 @@ func (e *Eraser) ListArchivedActivities(ctx context.Context, f ArchiveFilter) (A
 		var args []any
 		arg := func(v any) int { args = append(args, v); return len(args) }
 		kept := activityKeptReasonSQL(arg(floorCurrent), arg(floorCarried))
-		readable, err := auth.ActivityContentClause(ctx, "a", arg)
+		readable, err := auth.ActivityHiddenContentClause(ctx, "a", arg)
 		if err != nil {
 			return err
 		}
@@ -209,7 +210,7 @@ func (e *Eraser) ListArchivedActivities(ctx context.Context, f ArchiveFilter) (A
 // all-scope reader too. A colleague's unpromoted captured contact is private
 // even to an admin, and so is mail linked only to it.
 func archiveReachSQL(ctx context.Context, arg func(any) int) (string, error) {
-	discover, err := auth.ActivityDiscoverClause(ctx, "a", arg)
+	discover, err := auth.ActivityRetentionDiscoverClause(ctx, "a", arg)
 	if err != nil {
 		return "", err
 	}
@@ -357,7 +358,7 @@ func (e *Eraser) deleteArchivedActivity(ctx context.Context, id ids.UUID) (strin
 // record from everyone, so a restricted one answers kept by law instead, as
 // the controller's pin answers it.
 func archiveTarget(ctx context.Context, tx pgx.Tx, id ids.UUID) (string, error) {
-	err := auth.EnsureActivityVisible(ctx, tx, id)
+	err := auth.EnsureActivityArchiveVisible(ctx, tx, id)
 	if !errors.Is(err, apperrors.ErrNotFound) {
 		return "", err
 	}
@@ -386,5 +387,5 @@ func auditArchiveDeletion(ctx context.Context, tx pgx.Tx, id ids.UUID) error {
 	}
 	reason := aControllerReviewedArchive.collateralReason
 	return storekit.EmitEventForEntity(ctx, tx, auditID, "activity", id,
-		retentionAppliedPayload(crmcontracts.RetentionAppliedErase, nil, &reason))
+		retentionAppliedPayload(eventsapi.RetentionAppliedErase, nil, &reason))
 }

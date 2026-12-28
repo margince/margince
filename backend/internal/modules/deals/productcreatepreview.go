@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -92,7 +92,7 @@ func refuseClaimedProductSKU(ctx context.Context, tx pgx.Tx, sku *string) error 
 // stored product and the input alone. Those are a value outside its range and a
 // billing shape the pair of billing fields would break. It writes nothing, so the
 // import's test run says what the commit will.
-func RefuseProductUpdate(current crmcontracts.Product, in UpdateProductInput) error {
+func RefuseProductUpdate(current offersapi.Product, in UpdateProductInput) error {
 	_, err := buildProductPatch(current, in)
 	return err
 }

@@ -9,7 +9,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	bulkapi "github.com/margince/margince/backend/internal/contracts/bulk"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -22,37 +22,37 @@ import (
 // the reader's language. The English message stays beside it for a code the
 // client does not know. An error that is no refusal, such as a lost connection
 // or a bug, aborts the change and is not reported as one row's fault.
-func bulkSkipFor(err error) (crmcontracts.BulkSkip, error) {
+func bulkSkipFor(err error) (bulkapi.BulkSkip, error) {
 	var anchor *contacts.AnchorProtectedError
 	if restore, ok := errors.AsType[*storekit.RestoreRefusal](err); ok {
 		return restoreSkip(restore), nil
 	}
 	switch {
 	case errors.Is(err, apperrors.ErrNotFound):
-		return skipped(crmcontracts.BulkSkipReasonNotFound), nil
+		return skipped(bulkapi.BulkSkipReasonNotFound), nil
 	case errors.Is(err, apperrors.ErrPermissionDenied):
-		return skipped(crmcontracts.BulkSkipReasonNotWritable), nil
+		return skipped(bulkapi.BulkSkipReasonNotWritable), nil
 	case errors.Is(err, apperrors.ErrVersionSkew):
-		return skipped(crmcontracts.BulkSkipReasonChangedSincePreview), nil
+		return skipped(bulkapi.BulkSkipReasonChangedSincePreview), nil
 	case errors.As(err, &anchor):
-		return skipped(crmcontracts.BulkSkipReasonAnchorCompany), nil
+		return skipped(bulkapi.BulkSkipReasonAnchorCompany), nil
 	}
 	fault, classified := httperr.Classify(err)
 	if !classified || fault.Transient() || fault.Status < http.StatusBadRequest || fault.Status >= http.StatusInternalServerError {
-		return crmcontracts.BulkSkip{}, err
+		return bulkapi.BulkSkip{}, err
 	}
 	code := fault.Code
 	if len(fault.Fields) > 0 {
 		code = fault.Fields[0].Code
 	}
-	skip := crmcontracts.BulkSkip{Reason: crmcontracts.BulkSkipReasonRefused, Code: &code, Message: &fault.Detail}
+	skip := bulkapi.BulkSkip{Reason: bulkapi.BulkSkipReasonRefused, Code: &code, Message: &fault.Detail}
 	if len(fault.Details) > 0 {
 		skip.Params = &fault.Details
 	}
 	return skip, nil
 }
 
-func affectedIDs(changed []crmcontracts.BulkSampleRow) []openapi_types.UUID {
+func affectedIDs(changed []bulkapi.BulkSampleRow) []openapi_types.UUID {
 	out := make([]openapi_types.UUID, len(changed))
 	for i, row := range changed {
 		out[i] = row.Id

@@ -14,7 +14,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/dueday"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 )
@@ -30,10 +30,10 @@ func New(tasks *activities.Store) Tasks { return Tasks{tasks: tasks} }
 // WriteTx writes the step's task inside the partner write's transaction.
 func (p Tasks) WriteTx(ctx context.Context, tx pgx.Tx, step contacts.PartnerNextStep) error {
 	links := []struct {
-		EntityId   openapi_types.UUID                            `json:"entity_id"` //nolint:staticcheck // the generated link element spells it so, and this literal must match it
-		EntityType crmcontracts.CreateTaskRequestLinksEntityType `json:"entity_type"`
-	}{{EntityId: openapi_types.UUID(step.CompanyID.UUID), EntityType: crmcontracts.CreateTaskRequestLinksEntityTypeCompany}}
-	req := crmcontracts.CreateTaskRequest{Subject: step.Step, Links: &links, Source: "manual"}
+		EntityId   openapi_types.UUID                         `json:"entity_id"` //nolint:staticcheck // the generated link element spells it so, and this literal must match it
+		EntityType commonapi.CreateTaskRequestLinksEntityType `json:"entity_type"`
+	}{{EntityId: openapi_types.UUID(step.CompanyID.UUID), EntityType: commonapi.CreateTaskRequestLinksEntityTypeCompany}}
+	req := commonapi.CreateTaskRequest{Subject: step.Step, Links: &links, Source: "manual"}
 	if step.Due != nil {
 		// A due day ends in the installation's zone, as a promise's does.
 		due, err := dueday.EndOf(ctx, tx, step.Due.Format(time.DateOnly), "")

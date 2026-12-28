@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { LogOut, UserRound } from "lucide-react";
 import { AppLink } from "../../design-system/applink";
 import { Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
+import { LogOut, UserRound } from "../../design-system/icons";
 import { useT } from "../../i18n";
 import { routeHash } from "../../lib/router";
 import { useLogout } from "../../lib/session";

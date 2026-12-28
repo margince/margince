@@ -6,7 +6,7 @@ package magic
 import (
 	"encoding/json"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 )
 
@@ -14,7 +14,7 @@ import (
 // lookup writes no company column, so its images are empty and the fields
 // live in the evidence. An older receipt without them yields nothing rather
 // than a guessed earlier value.
-func technicalFieldChanges(e entry) []crmcontracts.MagicFieldChange {
+func technicalFieldChanges(e entry) []commonapi.MagicFieldChange {
 	var evidence struct {
 		Technical struct {
 			Changes []contacts.TechnicalReceiptChange `json:"field_changes"`
@@ -23,9 +23,9 @@ func technicalFieldChanges(e entry) []crmcontracts.MagicFieldChange {
 	if json.Unmarshal(e.Evidence, &evidence) != nil {
 		return nil
 	}
-	changes := make([]crmcontracts.MagicFieldChange, 0, len(evidence.Technical.Changes))
+	changes := make([]commonapi.MagicFieldChange, 0, len(evidence.Technical.Changes))
 	for _, change := range evidence.Technical.Changes {
-		changes = append(changes, crmcontracts.MagicFieldChange{
+		changes = append(changes, commonapi.MagicFieldChange{
 			Field: change.Field, Before: change.Before, After: change.After,
 		})
 	}

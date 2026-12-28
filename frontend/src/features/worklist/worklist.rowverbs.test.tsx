@@ -50,7 +50,7 @@ function pressMove() {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <LocaleProvider initial="en">
-        <RowActs item={row} title="Expansion" href={undefined} owner="" />
+        <RowActs item={row} title="Expansion" href={undefined} />
       </LocaleProvider>
     </QueryClientProvider>,
   );

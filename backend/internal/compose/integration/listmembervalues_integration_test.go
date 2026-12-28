@@ -15,7 +15,7 @@ import (
 	"errors"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	listsapi "github.com/margince/margince/backend/internal/contracts/lists"
 	"github.com/margince/margince/backend/internal/modules/collections"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -24,7 +24,7 @@ import (
 
 // onlyMember reads the one member a list answers for record, failing unless
 // exactly that member comes back.
-func onlyMember(ctx context.Context, t *testing.T, store *collections.Store, list ids.ListID, record ids.UUID) crmcontracts.ListMember {
+func onlyMember(ctx context.Context, t *testing.T, store *collections.Store, list ids.ListID, record ids.UUID) listsapi.ListMember {
 	t.Helper()
 	page, err := store.MembersPage(ctx, list, collections.MemberRead{Only: []ids.UUID{record}})
 	if err != nil {

@@ -14,10 +14,10 @@ describe("ProviderMark", () => {
     const { container } = render(<ProviderMark providerKey="linkedin" />);
     const svg = container.querySelector("svg.provider-mark");
     expect(svg).toBeTruthy();
-    // Lucide's fallback ships stroke-only paths with no literal fill; a real
+    // The fallback glyph ships stroke-only paths with no literal fill; a real
     // brand mark carries its own colour.
     expect(svg?.querySelector('[fill="#0A66C2"]')).toBeTruthy();
-    expect(svg?.classList.contains("lucide")).toBe(false);
+    expect(svg?.classList.contains("line-icon")).toBe(false);
   });
 
   it.each(["whatsapp", "telegram", "zalo"])(
@@ -25,7 +25,7 @@ describe("ProviderMark", () => {
     (key) => {
       const { container } = render(<ProviderMark providerKey={key} />);
       const svg = container.querySelector("svg.provider-mark");
-      expect(svg?.classList.contains("lucide")).toBe(false);
+      expect(svg?.classList.contains("line-icon")).toBe(false);
       expect(svg?.querySelector('path[fill="currentColor"]')).toBeTruthy();
     },
   );
@@ -41,7 +41,7 @@ describe("ProviderMark", () => {
   it("keeps the neutral key glyph for a provider with genuinely no brand", () => {
     const { container } = render(<ProviderMark providerKey="imap" />);
     const svg = container.querySelector("svg.provider-mark");
-    expect(svg?.classList.contains("lucide")).toBe(true);
+    expect(svg?.classList.contains("line-icon")).toBe(true);
   });
 
   // The mark's fill is a literal SVG attribute, not a design token, so it

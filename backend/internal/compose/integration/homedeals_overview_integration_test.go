@@ -15,7 +15,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -49,7 +49,7 @@ func TestTheDealOverviewRecommendationEqualsTheHomeRowOfTheSameDeal(t *testing.T
 			t.Errorf("%s: the overview row differs from the Home row\n overview: %+v\n home:     %+v", name, got, want)
 		}
 	}
-	if got := home[asked]; got.State != crmcontracts.HomeDealRowStateActNow || got.Sentence.Text == "" {
+	if got := home[asked]; got.State != commonapi.HomeDealRowStateActNow || got.Sentence.Text == "" {
 		t.Fatalf("the fixture deal is %q with sentence %q, so the comparison proves nothing", got.State, got.Sentence.Text)
 	}
 }

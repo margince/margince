@@ -85,8 +85,9 @@ store writes, which step 3 needs: [explanation/write-backbone.md](../explanation
 
 2. **Run the generator** with `make gen`.
    It writes the generated files again; never edit them by hand.
-   They are `backend/internal/contracts/api_gen.go` (types and `ServerInterface`) and
-   `backend/internal/compose/stubs_gen.go` (a new **501** stub).
+   They are `backend/internal/contracts/api_gen.go` (the `ServerInterface`), the models in
+   `backend/internal/contracts/<tag>/api_gen.go`, and `backend/internal/compose/stubs_gen.go`
+   (a new **501** stub).
    The third is `backend/internal/compose/agentpolicy_gen.go` (the agent access row).
    The build now compiles, and the endpoint answers `501` until you write it.
 

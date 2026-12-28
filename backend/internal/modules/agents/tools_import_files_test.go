@@ -10,12 +10,12 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 func TestPreviewImportStagesOnePartPerFile(t *testing.T) {
-	var staged crmcontracts.CreateImportRunRequest
+	var staged importapi.CreateImportRunRequest
 	_, err := previewImport{imports: recordingImports{staged: &staged, profile: twoPartProfile()}}.Handle(context.Background(), json.RawMessage(`{
 		"source_name":"crm","on_broken_link":"drop_link",
 		"files":[{"name":"accounts.csv","object":"company","csv":"ref,name\nC1,Acme\n"},
@@ -26,7 +26,7 @@ func TestPreviewImportStagesOnePartPerFile(t *testing.T) {
 	if staged.Parts == nil || len(*staged.Parts) != 2 || *staged.SourceName != "crm" {
 		t.Fatalf("staged = %+v", staged)
 	}
-	if staged.OnBrokenLink == nil || *staged.OnBrokenLink != crmcontracts.ImportOnBrokenLinkDropLink {
+	if staged.OnBrokenLink == nil || *staged.OnBrokenLink != importapi.ImportOnBrokenLinkDropLink {
 		t.Errorf("on_broken_link was not carried: %+v", staged.OnBrokenLink)
 	}
 	for _, part := range *staged.Parts {
@@ -39,7 +39,7 @@ func TestPreviewImportStagesOnePartPerFile(t *testing.T) {
 // One file is still a ZIP part. The seam stores the files as a ZIP, and a run
 // reads parts from a ZIP and a plain mapping from a CSV.
 func TestPreviewImportStagesASingleFileAsAPart(t *testing.T) {
-	var staged crmcontracts.CreateImportRunRequest
+	var staged importapi.CreateImportRunRequest
 	_, err := previewImport{imports: recordingImports{staged: &staged, profile: twoPartProfile()}}.Handle(context.Background(), json.RawMessage(`{
 		"files":[{"name":"accounts.csv","object":"company","csv":"ref,name\nC1,Acme\n"}]}`))
 	if err != nil {
@@ -83,7 +83,7 @@ func TestPreviewImportRefusesFilesBesideASingleCSV(t *testing.T) {
 func TestAFilesProposalThatPlacesOnlySomeColumnsIsRefusedAndDiscarded(t *testing.T) {
 	var discarded []string
 	profile := twoPartProfile()
-	(*profile.Parts)[0].Columns = append((*profile.Parts)[0].Columns, crmcontracts.ImportColumn{Header: "Band"})
+	(*profile.Parts)[0].Columns = append((*profile.Parts)[0].Columns, importapi.ImportColumn{Header: "Band"})
 	_, err := previewImport{imports: recordingImports{profile: profile, discarded: &discarded}}.Handle(context.Background(), json.RawMessage(`{
 		"files":[{"name":"accounts.csv","object":"company","csv":"ref,name,Band\nC1,Acme,x\n"}]}`))
 	if err == nil || !strings.Contains(err.Error(), `"Band"`) || !strings.Contains(err.Error(), "accounts.csv") {
@@ -95,7 +95,7 @@ func TestAFilesProposalThatPlacesOnlySomeColumnsIsRefusedAndDiscarded(t *testing
 }
 
 func TestReadImportReportAnswersTheRunStateBeforeAReportExists(t *testing.T) {
-	run := crmcontracts.ImportRun{Status: "validating"}
+	run := importapi.ImportRun{Status: "validating"}
 	out, err := readImportReport{imports: recordingImports{run: run}}.Handle(context.Background(), json.RawMessage(`{"run_id":"`+ids.NewV7().String()+`"}`))
 	if err != nil {
 		t.Fatalf("a run with no report yet answered %v; an agent polling after commit_import would read a dead end", err)
@@ -107,9 +107,9 @@ func TestReadImportReportAnswersTheRunStateBeforeAReportExists(t *testing.T) {
 }
 
 func TestReadImportReportCarriesTheRunsPartsAndReport(t *testing.T) {
-	parts := []crmcontracts.ImportRunPart{{File: "companies.csv", Object: importObjectCompany, RowCount: 2}}
-	run := crmcontracts.ImportRun{Status: "complete", Parts: &parts, Checkpoint: 2}
-	report := crmcontracts.ImportRunReport{RowsRead: 2}
+	parts := []importapi.ImportRunPart{{File: "companies.csv", Object: importObjectCompany, RowCount: 2}}
+	run := importapi.ImportRun{Status: "complete", Parts: &parts, Checkpoint: 2}
+	report := importapi.ImportRunReport{RowsRead: 2}
 	out, err := readImportReport{imports: recordingImports{run: run, report: &report}}.Handle(context.Background(), json.RawMessage(`{"run_id":"`+ids.NewV7().String()+`"}`))
 	if err != nil {
 		t.Fatal(err)
@@ -125,19 +125,19 @@ func TestReadImportReportCarriesTheRunsPartsAndReport(t *testing.T) {
 
 // twoPartProfile is what the seam answers for a company file and a contact
 // file, each proposal placing every column.
-func twoPartProfile() crmcontracts.ImportSourceProfile {
-	company, contact := crmcontracts.ImportObject(importObjectCompany), crmcontracts.ImportObject(importObjectContact)
-	parts := []crmcontracts.ImportPartProfile{
+func twoPartProfile() importapi.ImportSourceProfile {
+	company, contact := importapi.ImportObject(importObjectCompany), importapi.ImportObject(importObjectContact)
+	parts := []importapi.ImportPartProfile{
 		{
 			File: "companies.csv", Object: company,
-			Columns:           []crmcontracts.ImportColumn{{Header: "ref"}, {Header: "name"}},
+			Columns:           []importapi.ImportColumn{{Header: "ref"}, {Header: "name"}},
 			SuggestedMappings: map[string]map[string]string{importObjectCompany: {"ref": "ref", "name": "display_name"}},
 		},
 		{
 			File: "contacts.csv", Object: contact,
-			Columns:           []crmcontracts.ImportColumn{{Header: "ref"}, {Header: "email"}},
+			Columns:           []importapi.ImportColumn{{Header: "ref"}, {Header: "email"}},
 			SuggestedMappings: map[string]map[string]string{importObjectContact: {"ref": "ref", "email": "email"}},
 		},
 	}
-	return crmcontracts.ImportSourceProfile{SourceRef: "ws/import-source/bundle", Parts: &parts}
+	return importapi.ImportSourceProfile{SourceRef: "ws/import-source/bundle", Parts: &parts}
 }

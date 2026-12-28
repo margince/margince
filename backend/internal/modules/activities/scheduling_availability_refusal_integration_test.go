@@ -17,7 +17,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	publicapi "github.com/margince/margince/backend/internal/contracts/public"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -56,7 +57,7 @@ func TestAvailabilityWithoutAUsableCalendarIsRefusedAtEveryDoor(t *testing.T) {
 		if err := f.store.DeliverInvitations(f.ctx); err != nil {
 			t.Fatal(err)
 		}
-		link, err := f.store.CreateProposal(f.ctx, crmcontracts.MeetingProposalRequest{ContactId: f.request.ContactId, AttendeeEmail: f.request.AttendeeEmail, Subject: f.request.Subject, DurationMinutes: 30})
+		link, err := f.store.CreateProposal(f.ctx, activitiesapi.MeetingProposalRequest{ContactId: f.request.ContactId, AttendeeEmail: f.request.AttendeeEmail, Subject: f.request.Subject, DurationMinutes: 30})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -65,16 +66,16 @@ func TestAvailabilityWithoutAUsableCalendarIsRefusedAtEveryDoor(t *testing.T) {
 		from, to := monday(8), monday(18)
 		doors := map[string]func(*httptest.ResponseRecorder, *http.Request){
 			"invitation": func(w *httptest.ResponseRecorder, r *http.Request) {
-				h.GetMeetingAvailability(w, r, booked.Id, crmcontracts.GetMeetingAvailabilityParams{From: from, To: to})
+				h.GetMeetingAvailability(w, r, booked.Id, activitiesapi.GetMeetingAvailabilityParams{From: from, To: to})
 			},
 			"management link": func(w *httptest.ResponseRecorder, r *http.Request) {
-				h.GetPublicMeetingAvailability(w, r, *booked.ManagementToken, crmcontracts.GetPublicMeetingAvailabilityParams{From: from, To: to})
+				h.GetPublicMeetingAvailability(w, r, *booked.ManagementToken, publicapi.GetPublicMeetingAvailabilityParams{From: from, To: to})
 			},
 			"proposal link": func(w *httptest.ResponseRecorder, r *http.Request) {
-				h.GetPublicProposalAvailability(w, r, strings.Split(link.URL, "proposal-")[1], crmcontracts.GetPublicProposalAvailabilityParams{From: from, To: to})
+				h.GetPublicProposalAvailability(w, r, strings.Split(link.URL, "proposal-")[1], publicapi.GetPublicProposalAvailabilityParams{From: from, To: to})
 			},
 			"booking page": func(w *httptest.ResponseRecorder, r *http.Request) {
-				h.GetPublicAvailability(w, r, *saved.Slug, crmcontracts.GetPublicAvailabilityParams{From: from, To: to})
+				h.GetPublicAvailability(w, r, *saved.Slug, publicapi.GetPublicAvailabilityParams{From: from, To: to})
 			},
 		}
 		for door, call := range doors {
@@ -112,7 +113,7 @@ func TestOnlyTheHostIsToldWhichCalendarCouldNotBeRead(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	link, err := f.store.CreateProposal(f.ctx, crmcontracts.MeetingProposalRequest{ContactId: f.request.ContactId, AttendeeEmail: f.request.AttendeeEmail, Subject: f.request.Subject, DurationMinutes: 30})
+	link, err := f.store.CreateProposal(f.ctx, activitiesapi.MeetingProposalRequest{ContactId: f.request.ContactId, AttendeeEmail: f.request.AttendeeEmail, Subject: f.request.Subject, DurationMinutes: 30})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -133,13 +134,13 @@ func TestOnlyTheHostIsToldWhichCalendarCouldNotBeRead(t *testing.T) {
 		return rec
 	}
 	own := answer(func(w *httptest.ResponseRecorder, r *http.Request) {
-		h.GetAvailability(w, r, crmcontracts.GetAvailabilityParams{From: from, To: to, Reliable: &reliable})
+		h.GetAvailability(w, r, activitiesapi.GetAvailabilityParams{From: from, To: to, Reliable: &reliable})
 	}, f.ctx)
 	if own.Code != http.StatusBadGateway || !strings.Contains(own.Body.String(), `"calendar":"`+unreadable+`"`) {
 		t.Errorf("the host's own read answered %d %s, want calendar_unavailable naming the calendar", own.Code, own.Body.String())
 	}
 	ownRead := func(w *httptest.ResponseRecorder, r *http.Request) {
-		h.GetAvailability(w, r, crmcontracts.GetAvailabilityParams{From: from, To: to, Reliable: &reliable})
+		h.GetAvailability(w, r, activitiesapi.GetAvailabilityParams{From: from, To: to, Reliable: &reliable})
 	}
 	agent := host
 	agent.Type, agent.ID, agent.PassportID, agent.OnBehalfOf = principal.PrincipalAgent, "agent:passport", ids.NewV7(), host.UserID
@@ -147,15 +148,15 @@ func TestOnlyTheHostIsToldWhichCalendarCouldNotBeRead(t *testing.T) {
 	system.Type, system.ID = principal.PrincipalSystem, "system:test"
 	for door, call := range map[string]func(*httptest.ResponseRecorder, *http.Request){
 		"a colleague asking about the host": func(w *httptest.ResponseRecorder, r *http.Request) {
-			h.GetAvailability(w, r, crmcontracts.GetAvailabilityParams{From: from, To: to, Reliable: &reliable, HostUserId: &hostID})
+			h.GetAvailability(w, r, activitiesapi.GetAvailabilityParams{From: from, To: to, Reliable: &reliable, HostUserId: &hostID})
 		},
 		"an agent passport acting for the host": ownRead,
 		"a system job":                          ownRead,
 		"the booking page": func(w *httptest.ResponseRecorder, r *http.Request) {
-			h.GetPublicAvailability(w, r, *saved.Slug, crmcontracts.GetPublicAvailabilityParams{From: from, To: to})
+			h.GetPublicAvailability(w, r, *saved.Slug, publicapi.GetPublicAvailabilityParams{From: from, To: to})
 		},
 		"the proposal link": func(w *httptest.ResponseRecorder, r *http.Request) {
-			h.GetPublicProposalAvailability(w, r, strings.Split(link.URL, "proposal-")[1], crmcontracts.GetPublicProposalAvailabilityParams{From: from, To: to})
+			h.GetPublicProposalAvailability(w, r, strings.Split(link.URL, "proposal-")[1], publicapi.GetPublicProposalAvailabilityParams{From: from, To: to})
 		},
 	} {
 		ctx := f.ctx
@@ -193,7 +194,7 @@ func TestTheSettingsCheckNamesTheUnreadableCalendarUnderTheDefaultNotice(t *test
 	to := from.Add(time.Duration(profile.NoticeMinutes)*time.Minute + 24*time.Hour)
 	rec := httptest.NewRecorder()
 	h.GetAvailability(rec, httptest.NewRequest(http.MethodGet, "/availability", nil).WithContext(f.ctx),
-		crmcontracts.GetAvailabilityParams{From: from, To: to, Reliable: &reliable})
+		activitiesapi.GetAvailabilityParams{From: from, To: to, Reliable: &reliable})
 	if rec.Code != http.StatusBadGateway || !strings.Contains(rec.Body.String(), `"calendar":"`+unreadable+`"`) {
 		t.Errorf("the settings check answered %d %s, want the unreadable calendar named", rec.Code, rec.Body.String())
 	}

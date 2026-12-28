@@ -11,7 +11,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	bulkapi "github.com/margince/margince/backend/internal/contracts/bulk"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -22,10 +22,10 @@ func TestABulkRouteWithNoBodyIsRefusedNotAServerFault(t *testing.T) {
 	routes := map[string]func(http.ResponseWriter, *http.Request){
 		"preview": bulkHandlers{}.PreviewBulkChange,
 		"execute": func(w http.ResponseWriter, r *http.Request) {
-			bulkHandlers{}.ExecuteBulkChange(w, r, crmcontracts.ExecuteBulkChangeParams{})
+			bulkHandlers{}.ExecuteBulkChange(w, r, bulkapi.ExecuteBulkChangeParams{})
 		},
 		"undo": func(w http.ResponseWriter, r *http.Request) {
-			bulkHandlers{}.UndoBulkChange(w, r, id, crmcontracts.UndoBulkChangeParams{})
+			bulkHandlers{}.UndoBulkChange(w, r, id, bulkapi.UndoBulkChangeParams{})
 		},
 	}
 	for name, route := range routes {

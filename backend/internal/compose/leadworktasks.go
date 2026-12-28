@@ -72,12 +72,18 @@ func (w leadWorkTasks) askToQualifyTx(ctx context.Context, tx pgx.Tx, lead ids.L
 	var name string
 	var email *string
 	var owner *ids.UUID
-	err := tx.QueryRow(ctx, `SELECT COALESCE(full_name, ''), email, owner_id FROM lead WHERE id = $1 AND archived_at IS NULL FOR UPDATE`, lead).Scan(&name, &email, &owner)
+	err := tx.QueryRow(ctx, `SELECT COALESCE(full_name, ''), email, owner_id FROM lead WHERE id = $1 AND archived_at IS NULL AND colleague_test_at IS NULL FOR UPDATE`, lead).Scan(&name, &email, &owner)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
 	}
 	if err != nil {
 		return fmt.Errorf("compose: reading the lead for its qualify task: %w", err)
+	}
+	if email != nil {
+		colleague, err := capture.IsColleagueAddressTx(ctx, tx, *email)
+		if err != nil || colleague {
+			return err
+		}
 	}
 	if err := storekit.LockWriteIdentity(ctx, tx, provenance.LeadRepliedSource, lead.String()); err != nil {
 		return err

@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { components } from "../../api/schema";
+import { AppLink } from "../../design-system/applink";
 import { EvidenceReceipt } from "../../design-system/evidencereceipt";
 import {
   formatAnalyticsMoney,
@@ -9,6 +10,8 @@ import {
 } from "../../format/format";
 import { formatMoneyOrWord } from "../../format/moneyword";
 import { type Locale, useT } from "../../i18n";
+import { analyticsSectionHref } from "../../lib/analytics.address";
+import { currentParams } from "../../lib/urlstate";
 import type { TrayItem } from "./analytics.charttray";
 import { type AnalyticsScope, writableScope } from "./analytics.context";
 import { ForecastAccuracy } from "./analytics.forecast.accuracy";
@@ -24,7 +27,6 @@ import { ForecastReview } from "./analytics.forecast.review";
 import type { ForecastPeriod } from "./forecast.queries";
 import { CallEditorProvider } from "./inputcheck.call";
 import { ReportingForecastGraphs } from "./reporting.forecast";
-import { RevenueByMonth } from "./revenuebymonth";
 
 type Readings = components["schemas"]["ForecastReadings"];
 
@@ -92,7 +94,9 @@ export function ForecastBoard({
         period={period}
         locale={locale}
       />
-      <RevenueByMonth scope={scope} />
+      <AppLink href={analyticsSectionHref("revenue-by-month", currentParams())}>
+        {t("revenue.title")}
+      </AppLink>
       <div className="analytics-review-work">
         <ForecastDeals scope={scope} period={period} />
         <div className="analytics-review-stack">

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 )
 
 func TestCatchUpRetainsNewestTwelveAndNamesSkippedPeriods(t *testing.T) {
@@ -16,7 +16,7 @@ func TestCatchUpRetainsNewestTwelveAndNamesSkippedPeriods(t *testing.T) {
 		t.Fatal(err)
 	}
 	first := time.Date(2026, 1, 5, 9, 0, 0, 0, zone)
-	schedule := crmcontracts.ReportingSchedule{NextDueAt: first, Timezone: "Europe/Berlin", Definition: crmcontracts.ReportingScheduleInput{Frequency: "weekly", Day: 1, LocalTime: "09:00"}}
+	schedule := reportsapi.ReportingSchedule{NextDueAt: first, Timezone: "Europe/Berlin", Definition: reportsapi.ReportingScheduleInput{Frequency: "weekly", Day: 1, LocalTime: "09:00"}}
 	now := time.Date(2026, 6, 1, 10, 0, 0, 0, zone)
 	periods, err := catchUp(schedule, now)
 	if err != nil {

@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	approvalsapi "github.com/margince/margince/backend/internal/contracts/approvals"
 )
 
 func TestPersonalApprovalPreferencesThroughAuthenticatedRoutes(t *testing.T) {
@@ -19,8 +19,8 @@ func TestPersonalApprovalPreferencesThroughAuthenticatedRoutes(t *testing.T) {
 	e.BootstrapWorkspace(t)
 	const path = "/v1/me/approval-preferences"
 	for _, muted := range []bool{false, true, false} {
-		var result crmcontracts.ApprovalPreferences
-		body := crmcontracts.ApprovalPreference{Kind: "close_date_correction", Muted: muted}
+		var result approvalsapi.ApprovalPreferences
+		body := approvalsapi.ApprovalPreference{Kind: "close_date_correction", Muted: muted}
 		if status := e.Call(t, http.MethodPatch, path, body, nil, &result); status != http.StatusOK {
 			t.Fatalf("update preference: status=%d", status)
 		}
@@ -42,7 +42,7 @@ func TestPersonalApprovalPreferencesThroughAuthenticatedRoutes(t *testing.T) {
 	}
 	bearer := apptest.PassportBearer(t, e, "preference-reader", "read", "write")
 	for _, method := range []string{http.MethodGet, http.MethodPatch} {
-		body := crmcontracts.ApprovalPreference{Kind: "close_date_correction", Muted: true}
+		body := approvalsapi.ApprovalPreference{Kind: "close_date_correction", Muted: true}
 		var problem struct {
 			Code string `json:"code"`
 		}

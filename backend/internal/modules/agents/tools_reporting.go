@@ -10,7 +10,9 @@ import (
 	"reflect"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commissionsapi "github.com/margince/margince/backend/internal/contracts/commissions"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/mcp"
@@ -18,34 +20,34 @@ import (
 
 // ReportingRead selects a read operation over the same reporting engine as HTTP.
 type ReportingRead struct {
-	Scheduled         bool                              `json:"scheduled,omitempty"`
-	Archived          bool                              `json:"archived,omitempty"`
-	Mode              string                            `json:"mode" enum:"catalog,evaluate,reports,report,report_evaluation,editions,edition,evidence,compare,commission_summary"`
-	Selection         crmcontracts.ReportingSelection   `json:"selection,omitempty"`
-	ID                ids.UUID                          `json:"id,omitempty"`
-	RightID           ids.UUID                          `json:"right_id,omitempty"`
-	Reference         crmcontracts.ReportingEvidenceRef `json:"reference,omitempty"`
-	EvaluationKey     string                            `json:"evaluation_key,omitempty"`
-	EvaluatedAt       time.Time                         `json:"evaluated_at,omitempty"`
-	FrameworkRevision int64                             `json:"framework_revision,omitempty"`
-	Revision          *int64                            `json:"revision,omitempty" minimum:"1"`
-	Cursor            *string                           `json:"cursor,omitempty"`
-	Limit             int                               `json:"limit,omitempty" minimum:"1" maximum:"100"`
+	Scheduled         bool                           `json:"scheduled,omitempty"`
+	Archived          bool                           `json:"archived,omitempty"`
+	Mode              string                         `json:"mode" enum:"catalog,evaluate,reports,report,report_evaluation,editions,edition,evidence,compare,commission_summary"`
+	Selection         commonapi.ReportingSelection   `json:"selection,omitempty"`
+	ID                ids.UUID                       `json:"id,omitempty"`
+	RightID           ids.UUID                       `json:"right_id,omitempty"`
+	Reference         commonapi.ReportingEvidenceRef `json:"reference,omitempty"`
+	EvaluationKey     string                         `json:"evaluation_key,omitempty"`
+	EvaluatedAt       time.Time                      `json:"evaluated_at,omitempty"`
+	FrameworkRevision int64                          `json:"framework_revision,omitempty"`
+	Revision          *int64                         `json:"revision,omitempty" minimum:"1"`
+	Cursor            *string                        `json:"cursor,omitempty"`
+	Limit             int                            `json:"limit,omitempty" minimum:"1" maximum:"100"`
 }
 
 // ReportingAnswer preserves typed results across the MCP boundary.
 type ReportingAnswer struct {
-	Catalog    *crmcontracts.ReportingCatalog     `json:"catalog,omitempty"`
-	Evaluation *crmcontracts.ReportingEvaluation  `json:"evaluation,omitempty"`
-	Reports    *crmcontracts.ReportingReportList  `json:"reports,omitempty"`
-	Report     *crmcontracts.ReportingReport      `json:"report,omitempty"`
-	Editions   *crmcontracts.ReportingEditionList `json:"editions,omitempty"`
-	Edition    *crmcontracts.ReportingEdition     `json:"edition,omitempty"`
-	Evidence   *crmcontracts.ReportingEvidence    `json:"evidence,omitempty"`
-	Comparison *crmcontracts.ReportingComparison  `json:"comparison,omitempty"`
+	Catalog    *commonapi.ReportingCatalog      `json:"catalog,omitempty"`
+	Evaluation *commonapi.ReportingEvaluation   `json:"evaluation,omitempty"`
+	Reports    *reportsapi.ReportingReportList  `json:"reports,omitempty"`
+	Report     *reportsapi.ReportingReport      `json:"report,omitempty"`
+	Editions   *reportsapi.ReportingEditionList `json:"editions,omitempty"`
+	Edition    *reportsapi.ReportingEdition     `json:"edition,omitempty"`
+	Evidence   *reportsapi.ReportingEvidence    `json:"evidence,omitempty"`
+	Comparison *reportsapi.ReportingComparison  `json:"comparison,omitempty"`
 	// CommissionSummary is the open partner commission liability, answered by
 	// the ledger's own summary as GET /commissions/summary answers it.
-	CommissionSummary *crmcontracts.CommissionSummaryResponse `json:"commission_summary,omitempty"`
+	CommissionSummary *commissionsapi.CommissionSummaryResponse `json:"commission_summary,omitempty"`
 }
 
 // ReportingReader injects the reporting service without a sibling-module dependency.
@@ -94,7 +96,7 @@ var (
 // The layout places charts, which no figure reads, and reciting its sections,
 // cards and questions would cost every caller's window on every step.
 func metricReferenceSchema() json.RawMessage {
-	shape, err := describeType(reflect.TypeFor[crmcontracts.ReportMetricReference]())
+	shape, err := describeType(reflect.TypeFor[reportsapi.ReportMetricReference]())
 	if err != nil {
 		//craft:ignore panic-in-domain Tool schemas are constructed at composition time; an unsupported static type must fail boot.
 		panic(fmt.Sprintf("describe metric reference: %v", err))
@@ -102,7 +104,7 @@ func metricReferenceSchema() json.RawMessage {
 	delete(shape.Properties["selection"].Properties, "layout")
 	shape.Description = pipelineIDProvenance
 	noteTimestamps(shape, windowRule)
-	if err := noteContractEnums(reflect.TypeFor[crmcontracts.ReportMetricReference](), shape); err != nil {
+	if err := noteContractEnums(reflect.TypeFor[reportsapi.ReportMetricReference](), shape); err != nil {
 		//craft:ignore panic-in-domain Tool schemas are constructed at composition time; an enum the contract table lacks must fail boot.
 		panic(fmt.Sprintf("note metric reference enums: %v", err))
 	}
@@ -111,7 +113,7 @@ func metricReferenceSchema() json.RawMessage {
 		//craft:ignore panic-in-domain Tool schemas are constructed at composition time; a shape that cannot marshal must fail boot.
 		panic(fmt.Sprintf("render metric reference: %v", err))
 	}
-	recordReflectedInput(reflect.TypeFor[crmcontracts.ReportMetricReference](), raw)
+	recordReflectedInput(reflect.TypeFor[reportsapi.ReportMetricReference](), raw)
 	return raw
 }
 

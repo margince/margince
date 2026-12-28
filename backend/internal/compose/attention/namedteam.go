@@ -6,7 +6,7 @@ package attention
 import (
 	"context"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -24,22 +24,22 @@ func (s *Service) WithNamedTeams(teams NamedTeams) *Service {
 }
 
 // NamedTeamBoard limits operational counts to a named team without assigning it workspace-wide unowned work.
-func (s *Service) NamedTeamBoard(ctx context.Context, team ids.UUID) (crmcontracts.TeamBoard, error) {
+func (s *Service) NamedTeamBoard(ctx context.Context, team ids.UUID) (briefapi.TeamBoard, error) {
 	if team.IsZero() {
 		return s.TeamBoard(ctx)
 	}
 	if err := RequireLeadTier(ctx); err != nil {
-		return crmcontracts.TeamBoard{}, err
+		return briefapi.TeamBoard{}, err
 	}
 	if s.namedTeams == nil {
-		return crmcontracts.TeamBoard{}, apperrors.ErrPermissionDenied
+		return briefapi.TeamBoard{}, apperrors.ErrPermissionDenied
 	}
 	roster, cut, err := s.namedTeams.MembersOfTeam(ctx, team)
 	if err != nil {
-		return crmcontracts.TeamBoard{}, err
+		return briefapi.TeamBoard{}, err
 	}
 	board, err := s.boardForRoster(ctx, roster, cut)
 	// Unassigned workspace records have no reliable membership in a named team.
-	board.Unassigned = crmcontracts.TeamBoardCounts{}
+	board.Unassigned = briefapi.TeamBoardCounts{}
 	return board, err
 }

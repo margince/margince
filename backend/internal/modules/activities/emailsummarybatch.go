@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -21,15 +21,15 @@ import (
 // evidence. Its store clock supplies the instant for request-time readers.
 func (s *Store) EmailSummariesByID(
 	ctx context.Context, activityIDs []ids.UUID,
-) (map[ids.UUID]crmcontracts.EmailSummary, error) {
+) (map[ids.UUID]commonapi.EmailSummary, error) {
 	return s.EmailSummariesByIDAt(ctx, activityIDs, s.now())
 }
 
 // EmailSummariesByIDAt judges each row at the caller's read instant.
 func (s *Store) EmailSummariesByIDAt(
 	ctx context.Context, activityIDs []ids.UUID, asOf time.Time,
-) (map[ids.UUID]crmcontracts.EmailSummary, error) {
-	var out map[ids.UUID]crmcontracts.EmailSummary
+) (map[ids.UUID]commonapi.EmailSummary, error) {
+	var out map[ids.UUID]commonapi.EmailSummary
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		var readErr error
 		out, readErr = EmailSummariesByIDBatch(ctx, tx, activityIDs, asOf)
@@ -54,12 +54,12 @@ func (s *Store) EmailSummariesByIDAt(
 // row exists", and then this function would print what it says.
 func EmailSummariesByIDBatch(
 	ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID, asOf time.Time,
-) (map[ids.UUID]crmcontracts.EmailSummary, error) {
+) (map[ids.UUID]commonapi.EmailSummary, error) {
 	// An empty map rather than a nil one on both early exits: a caller reads
 	// this by key, and "no rows for you" and "no rows asked for" are the same
 	// answer to that question. Returning nil would make each call site decide
 	// again whether a nil map is safe to index.
-	none := map[ids.UUID]crmcontracts.EmailSummary{}
+	none := map[ids.UUID]commonapi.EmailSummary{}
 	admitted, err := readAdmittedByID(ctx, tx, activityIDs, asOf, "a.kind = 'email'")
 	if err != nil {
 		return nil, err
@@ -68,7 +68,7 @@ func EmailSummariesByIDBatch(
 		return none, nil
 	}
 
-	out := make(map[ids.UUID]crmcontracts.EmailSummary, len(activityIDs))
+	out := make(map[ids.UUID]commonapi.EmailSummary, len(activityIDs))
 	for _, activity := range admitted {
 		// A search hit and a timeline row are the same row, so one projection
 		// serves both. The summary on the page already holds the counts, and
@@ -86,8 +86,8 @@ func EmailSummariesByIDBatch(
 // is credited to its writer.
 func VoicesByIDBatch(
 	ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID, asOf time.Time,
-) (map[ids.UUID]*crmcontracts.ActivityVoice, error) {
-	out := map[ids.UUID]*crmcontracts.ActivityVoice{}
+) (map[ids.UUID]*commonapi.ActivityVoice, error) {
+	out := map[ids.UUID]*commonapi.ActivityVoice{}
 	admitted, err := readAdmittedByID(ctx, tx, activityIDs, asOf, sqlTrue)
 	if err != nil {
 		return nil, err
@@ -106,7 +106,7 @@ func VoicesByIDBatch(
 // must not fail it over a row the reader may not open.
 func readAdmittedByID(
 	ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID, asOf time.Time, kindClause string,
-) ([]crmcontracts.Activity, error) {
+) ([]commonapi.Activity, error) {
 	if len(activityIDs) == 0 {
 		return nil, nil
 	}
@@ -146,7 +146,7 @@ func readAdmittedByID(
 	}
 	defer rows.Close()
 
-	admitted := make([]crmcontracts.Activity, 0, len(activityIDs))
+	admitted := make([]commonapi.Activity, 0, len(activityIDs))
 	for rows.Next() {
 		var scan activityScan
 		if err := rows.Scan(activityScanTargets(&scan)...); err != nil {
@@ -168,23 +168,23 @@ func readAdmittedByID(
 
 // RowEmailSummary also serves composed contact views, which assemble activity
 // rows outside this scanner. Withheld rows retain their access status.
-func RowEmailSummary(a crmcontracts.Activity) *crmcontracts.EmailSummary {
-	if a.Kind != crmcontracts.ActivityKindEmail {
+func RowEmailSummary(a commonapi.Activity) *commonapi.EmailSummary {
+	if a.Kind != commonapi.ActivityKindEmail {
 		return nil
 	}
-	withheld := a.ContentState != nil && *a.ContentState == crmcontracts.ActivityContentStateWithheld
-	summary := crmcontracts.EmailSummary{
+	withheld := a.ContentState != nil && *a.ContentState == commonapi.ActivityContentStateWithheld
+	summary := commonapi.EmailSummary{
 		ActivityId:        a.Id,
 		OccurredAt:        a.OccurredAt,
 		OccurredPrecision: a.OccurredPrecision,
-		DisplayStatus:     crmcontracts.EmailAccessStatusWithheld,
-		Move:              crmcontracts.EmailSummaryMoveNone,
+		DisplayStatus:     commonapi.EmailAccessStatusWithheld,
+		Move:              commonapi.EmailSummaryMoveNone,
 	}
 	if a.Version != nil {
 		summary.Version = *a.Version
 	}
 	if a.Direction != nil {
-		d := crmcontracts.EmailSummaryDirection(*a.Direction)
+		d := commonapi.EmailSummaryDirection(*a.Direction)
 		summary.Direction = &d
 	}
 	if withheld {
@@ -192,7 +192,7 @@ func RowEmailSummary(a crmcontracts.Activity) *crmcontracts.EmailSummary {
 	}
 	// This projection cannot prove record-wide visibility without a transaction.
 	// WithEmailRowFacts may widen the label for a whole page.
-	summary.DisplayStatus = crmcontracts.EmailAccessStatusTeam
+	summary.DisplayStatus = commonapi.EmailAccessStatusTeam
 	if a.Audience != nil {
 		summary.DisplayStatus = narrowStatusForAudience(*a.Audience)
 	}

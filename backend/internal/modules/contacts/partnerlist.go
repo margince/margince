@@ -20,7 +20,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -68,7 +68,7 @@ var partnerSortFields = map[string]storekit.SortField{
 // ListPartners reads one page of the partner list, in the caller's order or the
 // house default. A partner row is a read of its company, so both grants are
 // asked for before anything is selected.
-func (s *Store) ListPartners(ctx context.Context, in ListPartnersInput) ([]crmcontracts.Partner, storekit.Page, error) {
+func (s *Store) ListPartners(ctx context.Context, in ListPartnersInput) ([]commonapi.Partner, storekit.Page, error) {
 	if err := auth.Require(ctx, "partner", principal.ActionRead); err != nil {
 		return nil, storekit.Page{}, err
 	}
@@ -79,7 +79,7 @@ func (s *Store) ListPartners(ctx context.Context, in ListPartnersInput) ([]crmco
 		return nil, storekit.Page{}, err
 	}
 	limit := storekit.ClampLimit(in.Limit)
-	var out []crmcontracts.Partner
+	var out []commonapi.Partner
 	var page storekit.Page
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		rows, p, err := listPartnersTx(ctx, tx, in, limit)

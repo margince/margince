@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Moon, Sun } from "lucide-react";
 import { useT } from "../i18n";
+import { Moon, Sun } from "./icons";
 import "./theme-toggle.css";
 import { toggleTheme, useTheme } from "../lib/theme";
 

@@ -1,40 +1,43 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
-import { browserZone } from "../../format/timezone";
-import { StoryProviders } from "../../testing/story-utils";
-import { row } from "./worklist.fixtures";
-import { RowText } from "./worklist.row.cells";
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
 
-const meta: Meta<typeof RowText> = {
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { WorkGroup } from "../../design-system/workrow";
+import {
+  installFetchStub,
+  meRoute,
+  StoryProviders,
+} from "../../testing/story-utils";
+import { row } from "./worklist.fixtures";
+import { WorklistRow } from "./worklist.row";
+
+const meta: Meta<typeof WorklistRow> = {
   title: "Records/Worklist source availability",
-  component: RowText,
+  component: WorklistRow,
   decorators: [
-    (Story) => (
-      <StoryProviders>
-        <Story />
-      </StoryProviders>
-    ),
+    (Story) => {
+      installFetchStub({ "GET /me": meRoute({ activity: ["read"] }) });
+      return (
+        <StoryProviders>
+          <WorkGroup heading="Now">
+            <Story />
+          </WorkGroup>
+        </StoryProviders>
+      );
+    },
   ],
   args: {
-    emailOpener: undefined,
-    badged: false,
-    readings: {
-      item: row({ source: "conversation_claim", actions: [] }),
-      title: "Send revised pricing · Mira",
-      href: "#/contacts/buyer",
-      sourceUnavailable: true,
-      when: null,
-      facts: null,
-      said: [],
-
-      sample: [],
-      touch: [],
-      pinned: false,
-      zone: browserZone(),
-    },
+    owner: "",
+    item: row({
+      source: "conversation_claim",
+      title: "Send revised pricing",
+      subject: { type: "activity", id: "private-source" },
+      actions: ["open"],
+    }),
   },
 };
 export default meta;
-type Story = StoryObj<typeof RowText>;
+type Story = StoryObj<typeof WorklistRow>;
 export const CounterpartyWithUnavailableEvidence: Story = {};
 export const CounterpartyWithUnavailableEvidenceDark: Story = {
   globals: { theme: "dark" },

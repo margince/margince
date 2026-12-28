@@ -217,6 +217,29 @@ func TestABoughtSendingSystemsAddressFillsNothing(t *testing.T) {
 	}
 }
 
+func TestABoughtAddressIsNotStoredAsCorrespondence(t *testing.T) {
+	t.Parallel()
+	e := setupDedupe(t)
+	ctx := e.as()
+	made, err := e.store.CreateContact(ctx, CreateContactInput{FullName: "No Address Yet", Source: "manual"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var corresponded bool
+	if err := e.store.tx(ctx, func(tx pgx.Tx) error {
+		if _, err := fillEmail(ctx, tx, ids.UUID(made.Id), "provider", applicableClaims{email: "dana@bought.test"}); err != nil {
+			return err
+		}
+		return tx.QueryRow(ctx, `SELECT from_correspondence FROM contact_email WHERE contact_id = $1 AND email = 'dana@bought.test'`,
+			made.Id).Scan(&corresponded)
+	}); err != nil {
+		t.Fatalf("filling a bought address: %v", err)
+	}
+	if corresponded {
+		t.Error("from_correspondence = true, want false: nobody typed the address or exchanged mail with it")
+	}
+}
+
 // A display name the writer chose stays, even where it is not the name parts.
 func TestACreateAndAnUpdateKeepAChosenFullNameBesideItsParts(t *testing.T) {
 	t.Parallel()

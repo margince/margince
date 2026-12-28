@@ -11,7 +11,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/auditentity"
@@ -33,18 +34,18 @@ func CaptureKey(scope Scope, pipeline *ids.UUID) string {
 }
 
 // CaptureScope is the scope a reporting capture context freezes.
-func CaptureScope(capture crmcontracts.ReportingCaptureContext) Scope {
+func CaptureScope(capture commonapi.ReportingCaptureContext) Scope {
 	return Scope{Kind: string(capture.Scope.Kind), ID: (*ids.UUID)(capture.Scope.Id)}
 }
 
 // CaptureContextKey is the CaptureKey of a reporting capture context.
-func CaptureContextKey(capture crmcontracts.ReportingCaptureContext) string {
+func CaptureContextKey(capture commonapi.ReportingCaptureContext) string {
 	return CaptureKey(CaptureScope(capture), (*ids.UUID)(capture.PipelineId))
 }
 
 // CaptureAttempts is when each context was last attempted, by its key. A
 // context never attempted is absent, so it sorts first.
-func (s *Store) CaptureAttempts(ctx context.Context, contexts []crmcontracts.ReportingCaptureContext) (map[string]time.Time, error) {
+func (s *Store) CaptureAttempts(ctx context.Context, contexts []commonapi.ReportingCaptureContext) (map[string]time.Time, error) {
 	attempts := map[string]time.Time{}
 	err := s.InTx(ctx, func(ctx context.Context, tx pgx.Tx) error {
 		for _, capture := range contexts {
@@ -65,7 +66,7 @@ func (s *Store) CaptureAttempts(ctx context.Context, contexts []crmcontracts.Rep
 }
 
 // CaptureStatusTx reads capture availability within the caller’s transaction.
-func (s *Store) CaptureStatusTx(ctx context.Context, tx pgx.Tx, scope Scope, pipeline *ids.UUID) (*crmcontracts.ReportingCaptureStatus, error) {
+func (s *Store) CaptureStatusTx(ctx context.Context, tx pgx.Tx, scope Scope, pipeline *ids.UUID) (*commonapi.ReportingCaptureStatus, error) {
 	if err := auth.Require(ctx, "forecast", principal.ActionRead); err != nil {
 		return nil, err
 	}
@@ -79,9 +80,9 @@ func (s *Store) CaptureStatusTx(ctx context.Context, tx pgx.Tx, scope Scope, pip
 	return out, err
 }
 
-func readCaptureStatus(ctx context.Context, tx pgx.Tx, key string, lock bool) (ids.UUID, *crmcontracts.ReportingCaptureStatus, error) {
+func readCaptureStatus(ctx context.Context, tx pgx.Tx, key string, lock bool) (ids.UUID, *commonapi.ReportingCaptureStatus, error) {
 	var id ids.UUID
-	var out crmcontracts.ReportingCaptureStatus
+	var out commonapi.ReportingCaptureStatus
 	query := "SELECT id,last_attempt_at,last_success_at,failure,next_capture_at FROM forecast_capture_status WHERE context_key=" + storekit.Placeholders([]string{key})
 	if lock {
 		query += " FOR UPDATE"
@@ -112,7 +113,7 @@ func (s *Store) RecordCaptureStatus(ctx context.Context, scope Scope, pipeline *
 		if err != nil {
 			return err
 		}
-		after := crmcontracts.ReportingCaptureStatus{LastAttemptAt: at, NextCaptureAt: at.Add(24 * time.Hour)}
+		after := commonapi.ReportingCaptureStatus{LastAttemptAt: at, NextCaptureAt: at.Add(24 * time.Hour)}
 		action := "update"
 		if before == nil {
 			id = ids.NewV7()
@@ -139,7 +140,7 @@ func (s *Store) RecordCaptureStatus(ctx context.Context, scope Scope, pipeline *
 		if err != nil {
 			return err
 		}
-		return storekit.Emit(ctx, tx, audit, "reporting.changed", "forecast_capture_status", id, crmcontracts.InternalEventReportingChanged{Object: "forecast_capture_status", Action: action})
+		return storekit.Emit(ctx, tx, audit, "reporting.changed", "forecast_capture_status", id, eventsapi.InternalEventReportingChanged{Object: "forecast_capture_status", Action: action})
 	})
 }
 

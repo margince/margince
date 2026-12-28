@@ -114,6 +114,7 @@ that migration has no exemption: filling it still scans the source. Anonymous `D
 exception too: they can change records without a visible row writer. The gate strips procedural
 bodies because creating a function does not execute it. A statement after trigger creation also
 needs review: even a small insert or schema change may then call a trigger that rewrites many rows.
+A file that holds only `SELECT 1`, with or without a `SET LOCAL lock_timeout` before it, needs no exception.
 
 Use a data task for an unbounded correction. For a small, finite catalog such as built-in role
 permissions, add one line to `backend/migrationrewrites.txt`:
@@ -165,9 +166,24 @@ refuses any other statement. `TestEveryGatedMigrationNamesATaskTheWorkerRuns`
 (`backend/gates/migrationdatatask_test.go`) refuses a task the worker's catalog does not hold. The
 down file of a `VALIDATE` reverts nothing; it holds a comment and the lock wait.
 
-A finished task proves only what its steps cover. If a step leaves some rows as they are, a
-`VALIDATE` can still fail; such a constraint stays `NOT VALID` and is declared in
-`backend/gates/unvalidatedconstraints_test.go`.
+A finished task proves only what its steps cover. If a step must leave some rows as they are, such
+as a restricted activity, a `VALIDATE` can still fail. Name those rows on a second line, as one
+`SELECT`:
+
+```sql
+-- pgmigrate:after-no-row SELECT 1 FROM <table> WHERE <the rows the task leaves>
+```
+
+Once the task is done, `migrate up` runs that query at each start, and defers the migration while
+it finds a row. Give the query a partial index that holds only those rows, so the wait stays cheap.
+`1797591709_the_activity_duration_floor_is_validated.up.sql` is the worked example. Use this line
+only for rows that leave in time. On an installation that keeps such a row, the migration stays
+deferred and the constraint stays `NOT VALID`, while a new installation validates it.
+
+If the rows can never leave, write no validating migration. Leave the constraint `NOT VALID`, and
+declare it in `backend/gates/unvalidatedconstraints_test.go` with what a `VALIDATE` would cost. That
+gate reads the committed catalog. A constraint that a gated migration validates reads as valid
+there, so a waiver for it fails as unused.
 
 ## Keep each transaction under the lock budget
 

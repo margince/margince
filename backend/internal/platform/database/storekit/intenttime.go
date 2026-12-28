@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
@@ -36,7 +36,7 @@ func IntentWireSQL(alias, field string) string {
 
 // ResolveIntentTime turns a chosen local clock into the instant it names. A
 // zone or wall clock that does not parse is a ParseError on field.
-func ResolveIntentTime(field string, wire crmcontracts.IntentTime) (time.Time, error) {
+func ResolveIntentTime(field string, wire commonapi.IntentTime) (time.Time, error) {
 	zone, err := values.ParseTimezone(wire.Timezone)
 	// The name is stored as sent, so a padded spelling is refused here and
 	// never reaches the database check.
@@ -51,7 +51,7 @@ func ResolveIntentTime(field string, wire crmcontracts.IntentTime) (time.Time, e
 }
 
 // WallClock is the text of a chosen clock, or empty when the row has none.
-func WallClock(intent *crmcontracts.IntentTime) string {
+func WallClock(intent *commonapi.IntentTime) string {
 	if intent == nil {
 		return ""
 	}

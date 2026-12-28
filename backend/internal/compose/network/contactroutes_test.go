@@ -7,7 +7,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 )
 
 // The list and the single recommendation are one ranking. If they can diverge,
@@ -16,12 +17,12 @@ import (
 func TestTheRecommendationIsTheHeadOfTheList(t *testing.T) {
 	anchor := contactNodeID(uuidFor(9))
 	graph := graphWith(
-		[]crmcontracts.ContactGraphNode{
-			colleague(1, "Thin but direct", crmcontracts.ContactGraphNodeGroupDirect),
-			colleague(2, "Busy Ben", crmcontracts.ContactGraphNodeGroupAccount),
+		[]contactsapi.ContactGraphNode{
+			colleague(1, "Thin but direct", contactsapi.ContactGraphNodeGroupDirect),
+			colleague(2, "Busy Ben", contactsapi.ContactGraphNodeGroupAccount),
 			contactNode(3, "Their colleague"),
 		},
-		[]crmcontracts.ContactGraphEdge{
+		[]contactsapi.ContactGraphEdge{
 			{
 				From: userNodeID(uuidFor(1)), To: anchor,
 				Interactions90d: 2, Inbound90d: new(1), Outbound90d: new(1), LastAt: daysBefore(20),
@@ -53,12 +54,12 @@ func TestTheRecommendationIsTheHeadOfTheList(t *testing.T) {
 func TestAContactToContactEdgeIsNeverARoute(t *testing.T) {
 	anchor := contactNodeID(uuidFor(9))
 	graph := graphWith(
-		[]crmcontracts.ContactGraphNode{
+		[]contactsapi.ContactGraphNode{
 			contactNode(3, "Their colleague"),
 			contactNode(4, "Their other colleague"),
-			colleague(1, "Our quiet rep", crmcontracts.ContactGraphNodeGroupDirect),
+			colleague(1, "Our quiet rep", contactsapi.ContactGraphNodeGroupDirect),
 		},
-		[]crmcontracts.ContactGraphEdge{
+		[]contactsapi.ContactGraphEdge{
 			// Loud, recent, and entirely on their side of the wall.
 			{
 				From: contactNodeID(uuidFor(4)), To: contactNodeID(uuidFor(3)),
@@ -88,12 +89,12 @@ func TestAContactToContactEdgeIsNeverARoute(t *testing.T) {
 func TestARouteIdSaysWhichKindItIs(t *testing.T) {
 	anchor := contactNodeID(uuidFor(9))
 	graph := graphWith(
-		[]crmcontracts.ContactGraphNode{
-			colleague(1, "Direct Dana", crmcontracts.ContactGraphNodeGroupDirect),
-			colleague(2, "Busy Ben", crmcontracts.ContactGraphNodeGroupAccount),
+		[]contactsapi.ContactGraphNode{
+			colleague(1, "Direct Dana", contactsapi.ContactGraphNodeGroupDirect),
+			colleague(2, "Busy Ben", contactsapi.ContactGraphNodeGroupAccount),
 			contactNode(3, "Their colleague"),
 		},
-		[]crmcontracts.ContactGraphEdge{
+		[]contactsapi.ContactGraphEdge{
 			{
 				From: userNodeID(uuidFor(1)), To: anchor,
 				Interactions90d: 8, Inbound90d: new(4), Outbound90d: new(4), LastAt: daysBefore(2),
@@ -109,13 +110,13 @@ func TestARouteIdSaysWhichKindItIs(t *testing.T) {
 		t.Fatalf("expected both routes, got %d", len(routes))
 	}
 	direct, indirect := routes[0], routes[1]
-	if direct.RouteType != crmcontracts.ContactGraphRouteTypeContactGraphRouteTypeDirect {
+	if direct.RouteType != contactsapi.ContactGraphRouteTypeContactGraphRouteTypeDirect {
 		t.Errorf("the direct route is typed %q", direct.RouteType)
 	}
 	if direct.ThroughContactId != nil {
 		t.Error("a direct route named an intermediary")
 	}
-	if indirect.RouteType != crmcontracts.ContactGraphRouteTypeContactGraphRouteTypeThroughContact {
+	if indirect.RouteType != contactsapi.ContactGraphRouteTypeContactGraphRouteTypeThroughContact {
 		t.Errorf("the indirect route is typed %q", indirect.RouteType)
 	}
 	if indirect.ThroughContactId == nil {
@@ -131,14 +132,14 @@ func TestARouteIdSaysWhichKindItIs(t *testing.T) {
 // edge itself obeys.
 func TestOnlyADirectRouteCarriesReceipts(t *testing.T) {
 	anchor := contactNodeID(uuidFor(9))
-	receipts := []crmcontracts.ContactGraphReceipt{{Subject: new("Retrofit review")}}
+	receipts := []contactsapi.ContactGraphReceipt{{Subject: new("Retrofit review")}}
 	graph := graphWith(
-		[]crmcontracts.ContactGraphNode{
-			colleague(1, "Direct Dana", crmcontracts.ContactGraphNodeGroupDirect),
-			colleague(2, "Busy Ben", crmcontracts.ContactGraphNodeGroupAccount),
+		[]contactsapi.ContactGraphNode{
+			colleague(1, "Direct Dana", contactsapi.ContactGraphNodeGroupDirect),
+			colleague(2, "Busy Ben", contactsapi.ContactGraphNodeGroupAccount),
 			contactNode(3, "Their colleague"),
 		},
-		[]crmcontracts.ContactGraphEdge{
+		[]contactsapi.ContactGraphEdge{
 			{
 				From: userNodeID(uuidFor(1)), To: anchor, Receipts: &receipts,
 				Interactions90d: 8, Inbound90d: new(4), Outbound90d: new(4), LastAt: daysBefore(2),
@@ -163,10 +164,10 @@ func TestOnlyADirectRouteCarriesReceipts(t *testing.T) {
 func TestEvidenceCrossesTheWireAsFactsNotProse(t *testing.T) {
 	anchor := contactNodeID(uuidFor(9))
 	graph := graphWith(
-		[]crmcontracts.ContactGraphNode{
-			colleague(1, "Direct Dana", crmcontracts.ContactGraphNodeGroupDirect),
+		[]contactsapi.ContactGraphNode{
+			colleague(1, "Direct Dana", contactsapi.ContactGraphNodeGroupDirect),
 		},
-		[]crmcontracts.ContactGraphEdge{{
+		[]contactsapi.ContactGraphEdge{{
 			From: userNodeID(uuidFor(1)), To: anchor,
 			Interactions90d: 6, Inbound90d: new(3), Outbound90d: new(3), LastAt: daysBefore(2),
 		}})
@@ -189,11 +190,11 @@ func TestEvidenceCrossesTheWireAsFactsNotProse(t *testing.T) {
 func TestAnExchangeOutranksAOneSidedRelationshipInTheList(t *testing.T) {
 	anchor := contactNodeID(uuidFor(9))
 	graph := graphWith(
-		[]crmcontracts.ContactGraphNode{
-			colleague(1, "Talks at them", crmcontracts.ContactGraphNodeGroupDirect),
-			colleague(2, "Actually converses", crmcontracts.ContactGraphNodeGroupDirect),
+		[]contactsapi.ContactGraphNode{
+			colleague(1, "Talks at them", contactsapi.ContactGraphNodeGroupDirect),
+			colleague(2, "Actually converses", contactsapi.ContactGraphNodeGroupDirect),
 		},
-		[]crmcontracts.ContactGraphEdge{
+		[]contactsapi.ContactGraphEdge{
 			{
 				From: userNodeID(uuidFor(1)), To: anchor,
 				Interactions90d: 30, Inbound90d: new(0), Outbound90d: new(30), LastAt: daysBefore(1),
@@ -217,16 +218,16 @@ func TestAnExchangeOutranksAOneSidedRelationshipInTheList(t *testing.T) {
 func TestEveryRouteIsOfferableBeforeAnythingHasBeenAsked(t *testing.T) {
 	anchor := contactNodeID(uuidFor(9))
 	graph := graphWith(
-		[]crmcontracts.ContactGraphNode{
-			colleague(1, "Direct Dana", crmcontracts.ContactGraphNodeGroupDirect),
+		[]contactsapi.ContactGraphNode{
+			colleague(1, "Direct Dana", contactsapi.ContactGraphNodeGroupDirect),
 		},
-		[]crmcontracts.ContactGraphEdge{{
+		[]contactsapi.ContactGraphEdge{{
 			From: userNodeID(uuidFor(1)), To: anchor,
 			Interactions90d: 6, Inbound90d: new(3), Outbound90d: new(3), LastAt: daysBefore(2),
 		}})
 
 	routes := chooseRoutes(graph, graphNow, time.UTC)
-	if routes[0].Availability != crmcontracts.ContactGraphRouteAvailabilityAvailable {
+	if routes[0].Availability != contactsapi.ContactGraphRouteAvailabilityAvailable {
 		t.Errorf("a route nobody has asked about reads as %q", routes[0].Availability)
 	}
 }
@@ -235,11 +236,11 @@ func TestEveryRouteIsOfferableBeforeAnythingHasBeenAsked(t *testing.T) {
 // and the tail is always the coldest.
 func TestTheListStopsAtTheCap(t *testing.T) {
 	anchor := contactNodeID(uuidFor(9))
-	nodes := []crmcontracts.ContactGraphNode{}
-	edges := []crmcontracts.ContactGraphEdge{}
+	nodes := []contactsapi.ContactGraphNode{}
+	edges := []contactsapi.ContactGraphEdge{}
 	for i := range byte(routeCandidateCap + 3) {
-		nodes = append(nodes, colleague(i+10, "Colleague", crmcontracts.ContactGraphNodeGroupDirect))
-		edges = append(edges, crmcontracts.ContactGraphEdge{
+		nodes = append(nodes, colleague(i+10, "Colleague", contactsapi.ContactGraphNodeGroupDirect))
+		edges = append(edges, contactsapi.ContactGraphEdge{
 			From: userNodeID(uuidFor(i + 10)), To: anchor,
 			Interactions90d: int(i) + 1, Inbound90d: new(1), Outbound90d: new(1), LastAt: daysBefore(2),
 		})
@@ -259,11 +260,11 @@ func TestARouteCountsDaysFromADateOnlyLastExchange(t *testing.T) {
 	}
 	stored := time.Date(2026, 11, 20, 12, 0, 0, 0, time.UTC)
 	now := time.Date(2026, 11, 25, 10, 30, 0, 0, time.UTC)
-	for precision, want := range map[crmcontracts.OccurredPrecision]int{
-		crmcontracts.OccurredPrecisionOccurredPrecisionDay:     6,
-		crmcontracts.OccurredPrecisionOccurredPrecisionInstant: 5,
+	for precision, want := range map[commonapi.OccurredPrecision]int{
+		commonapi.OccurredPrecisionOccurredPrecisionDay:     6,
+		commonapi.OccurredPrecisionOccurredPrecisionInstant: 5,
 	} {
-		edge := crmcontracts.ContactGraphEdge{LastAt: &stored, LastPrecision: &precision}
+		edge := contactsapi.ContactGraphEdge{LastAt: &stored, LastPrecision: &precision}
 		got := evidenceOf(&edge, now, kiritimati)
 		if got.DaysSinceLast == nil || *got.DaysSinceLast != want {
 			t.Errorf("a %s last exchange reads %v days ago, want %d", precision, got.DaysSinceLast, want)

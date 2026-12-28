@@ -21,7 +21,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -31,7 +31,7 @@ import (
 // lookup that ran anyway could not silently pass.
 func TestConsentRequestRefusesACallerWithNoSignedInHumanBeforeResolvingTheClient(t *testing.T) {
 	h := Handlers{svc: &Service{}}
-	params := crmcontracts.GetConsentRequestParams{ClientId: "some-client", Scope: "read"}
+	params := identityapi.GetConsentRequestParams{ClientId: "some-client", Scope: "read"}
 
 	for name, ctx := range map[string]context.Context{
 		// No principal at all: the shape a mount without the session
@@ -161,7 +161,7 @@ func TestConsentPayloadOffersTheWholeVocabulary(t *testing.T) {
 	if got.ClientName != "Claude Code" || !got.Offline {
 		t.Fatalf("client name and offline must survive the mapping, got %+v", got)
 	}
-	want := []crmcontracts.ConsentRequestScopes{"read", "draft", "write", "send", "enrich"}
+	want := []identityapi.ConsentRequestScopes{"read", "draft", "write", "send", "enrich"}
 	if !slices.Equal(got.Scopes, want) {
 		t.Fatalf("scopes = %v, want %v — the screen offers the closed vocabulary in authority order", got.Scopes, want)
 	}

@@ -191,7 +191,7 @@ func TestEmbedRecordsConfiguredDimensionInProviderParams(t *testing.T) {
 		map[Tier]routeMeta{TierEmbedLane: {provider: "fake", model: "fake-embed"}},
 		false, nil,
 	)
-	r.install(r.binding().withConfig(RoutingConfig{sourceHash: "routing-hash", Embeddings: EmbeddingsConfig{Dimensions: 768}}, nil))
+	r.install(r.binding().withConfig(RoutingConfig{sourceHash: "routing-hash", Embeddings: EmbeddingsConfig{Dimensions: 768}}, decisionLanes{}))
 
 	if _, err := r.Embed(wsCtx(), model.EmbedRequest{Inputs: []string{"embed me"}}); err != nil {
 		t.Fatalf("embed: %v", err)

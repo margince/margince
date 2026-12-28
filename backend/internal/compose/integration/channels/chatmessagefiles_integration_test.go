@@ -14,7 +14,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -123,7 +123,7 @@ func TestAHeldMessageIsNotReadAndANameOnlyFileSaysSo(t *testing.T) {
 	if got := (*read.MessageFiles)[0].BytesWithheld; got == nil || !*got {
 		t.Errorf("the name-only file reads bytes_withheld %v, want true", got)
 	}
-	if got := (*read.MessageFiles)[0].WithheldReason; got == nil || *got != crmcontracts.EmailAttachmentSummaryWithheldReasonPrivate {
+	if got := (*read.MessageFiles)[0].WithheldReason; got == nil || *got != commonapi.EmailAttachmentSummaryWithheldReasonPrivate {
 		t.Errorf("the name-only file reads withheld_reason %v, want private", got)
 	}
 }

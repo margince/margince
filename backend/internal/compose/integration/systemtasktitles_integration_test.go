@@ -11,8 +11,10 @@ package integration
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -33,7 +35,7 @@ func TestATaskMarginceWroteIsNamedInTheReadersLanguageEverywhere(t *testing.T) {
 		t.Fatal(err)
 	}
 	subject := systemtext.Literal("automation.new_lead")
-	overdue := roomFixedNow.AddDate(0, 0, -3)
+	overdue := viewfixture.FixedNow.AddDate(0, 0, -3)
 	if _, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{
 		Kind: "task", Subject: &subject, Source: "manual", DueAt: &overdue,
 		SystemText: &systemtext.Message{Subject: systemtext.Sentence("automation.new_lead")},
@@ -80,7 +82,7 @@ func TestATaskMarginceWroteIsNamedInTheReadersLanguageEverywhere(t *testing.T) {
 		}
 	}
 
-	page, err := companySurfaceService(e).Assemble(german, companyIDOf(company))
+	page, err := viewfixture.Company(&e.Env, approvals.NewService(e.DB())).Assemble(german, companyIDOf(company))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -89,7 +91,7 @@ func TestATaskMarginceWroteIsNamedInTheReadersLanguageEverywhere(t *testing.T) {
 	}
 	named("the company's open tasks", &page.NextSteps.Data[0].Subject)
 	if page.Deals == nil || len(page.Deals.Data) != 1 || page.Deals.Data[0].Attention == nil ||
-		page.Deals.Data[0].Attention.Kind != crmcontracts.Company360WorkAttentionKindWorkAttentionOverdueTask {
+		page.Deals.Data[0].Attention.Kind != commonapi.Company360WorkAttentionKindWorkAttentionOverdueTask {
 		t.Fatalf("the deal row carries no overdue task: %+v", page.Deals)
 	}
 	named("the deal's overdue-task card", &page.Deals.Data[0].Attention.Title)

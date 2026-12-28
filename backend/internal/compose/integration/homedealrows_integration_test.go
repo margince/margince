@@ -19,7 +19,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -49,7 +50,7 @@ func TestTheBoardRowsEqualTheHomeRowsOfTheSameDeals(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	board := homeRowsOf(crmcontracts.HomeDeals{Deals: got.Deals})
+	board := homeRowsOf(briefapi.HomeDeals{Deals: got.Deals})
 	if len(board) != 2 {
 		t.Fatalf("the board read %d rows for two deals", len(board))
 	}
@@ -60,7 +61,7 @@ func TestTheBoardRowsEqualTheHomeRowsOfTheSameDeals(t *testing.T) {
 			t.Errorf("%s: the board row differs from the Home row\n board: %+v\n home:  %+v", name, have, want)
 		}
 	}
-	if home[asked].State != crmcontracts.HomeDealRowStateActNow {
+	if home[asked].State != commonapi.HomeDealRowStateActNow {
 		t.Fatalf("the fixture deal is %q, so the comparison proves nothing", home[asked].State)
 	}
 }
@@ -92,7 +93,7 @@ func TestTheBoardRowOfAColleaguesDealHasNoActionAndKeepsTheMask(t *testing.T) {
 	if row.Action != nil {
 		t.Errorf("a colleague who does not own the deal got the action %+v", row.Action)
 	}
-	if row.ReaderRole != crmcontracts.HomeDealRowReaderRoleViewer {
+	if row.ReaderRole != commonapi.HomeDealRowReaderRoleViewer {
 		t.Errorf("the colleague's role is %q, want viewer", row.ReaderRole)
 	}
 	if row.Amount != nil && row.Amount.AmountMinor != nil {
@@ -215,15 +216,15 @@ func TestTheBoardRowNamesNoEvidenceOrContactTheReaderMayNotRead(t *testing.T) {
 	for _, c := range []struct {
 		name    string
 		without string
-		check   func(crmcontracts.HomeDealRow) string
+		check   func(commonapi.HomeDealRow) string
 	}{
-		{"no activity grant", "activity", func(r crmcontracts.HomeDealRow) string {
+		{"no activity grant", "activity", func(r commonapi.HomeDealRow) string {
 			if r.Source.Ref != nil || r.Source.Party != nil {
 				return fmt.Sprintf("the row cites evidence %+v", r.Source)
 			}
 			return ""
 		}},
-		{"no contact grant", "contact", func(r crmcontracts.HomeDealRow) string {
+		{"no contact grant", "contact", func(r commonapi.HomeDealRow) string {
 			if r.Contact != nil {
 				return "the row names a contact"
 			}

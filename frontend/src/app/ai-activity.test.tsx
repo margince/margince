@@ -9,6 +9,7 @@ import {
   modelCallsInFlight,
 } from "../api/model-inflight";
 import type { components } from "../api/schema";
+import { homeDealsKeyFor } from "../lib/homedeals";
 import { useAiActivity, watchStartedAiRun } from "./ai-activity";
 import { displayedKinds, speak } from "./ai-activity-speak";
 
@@ -135,7 +136,55 @@ afterEach(() => {
   Reflect.deleteProperty(document, "hidden");
 });
 
+it("refreshes Home once when the feed first reports a completed review", async () => {
+  const key = homeDealsKeyFor("seller");
+  client.setQueryData(key, {});
+  const feed = activity([]);
+  mount(() => jsonResponse(feed));
+  await advance(10);
+  expect(client.getQueryState(key)?.isInvalidated).toBe(false);
+  feed.recent = [{ ...A_RUN, kind: "home_review", state: "done" }];
+  await advance(STALE_TIME_MS);
+  expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+  client.setQueryData(key, {});
+  await advance(STALE_TIME_MS);
+  expect(client.getQueryState(key)?.isInvalidated).toBe(false);
+});
+
 describe("the cadence", () => {
+  it("resolves an unnamed task in the reader locale and preserves the mail subject", async () => {
+    const task: AiActivityItem = {
+      ...A_RUN,
+      kind: "summarize",
+      subject_type: "activity",
+      subject_id: "task",
+    };
+    const mail = {
+      ...task,
+      subject_id: "mail",
+      subject_label: "Original mail",
+    };
+    let first = true;
+    const { result, reads, unmount } = mount(() => {
+      const feed = first;
+      first = false;
+      return feed
+        ? jsonResponse(activity([task, mail]))
+        : jsonResponse({
+            kind: "task",
+            subject: "raw",
+            system_display: { locale: "en", subject: "Review lead" },
+          });
+    });
+    await advance(100);
+    await advance(100);
+    expect(result.current.running.map((item) => item.subject_label)).toEqual([
+      "Review lead",
+      "Original mail",
+    ]);
+    expect(reads).toHaveLength(2);
+    unmount();
+  });
   it("polls fast while a run is live", async () => {
     const { result, reads } = mount(() => jsonResponse(activity([A_RUN])));
 

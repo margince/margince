@@ -16,7 +16,7 @@ import (
 	"net/http"
 	"sync"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -32,7 +32,7 @@ import (
 type Handlers struct {
 	// locks reports the settings a boot source sets on each settings response;
 	// nil leaves the field out.
-	locks func(ctx context.Context, surface []config.Any) *[]crmcontracts.SettingLock
+	locks func(ctx context.Context, surface []config.Any) *[]commonapi.SettingLock
 	// stageMatches turns suggested LinkedIn matches into approvals. See
 	// WithMatchStager for why it is injected.
 	stageMatches func(context.Context) error
@@ -151,10 +151,10 @@ func (h Handlers) WithSettings(cfg *config.Config) Handlers {
 	return h
 }
 
-// WithSeatReadsLeads wires the identity-side grant read the escalation-seat
+// WithSeatWorksLeads wires the identity-side grant read the escalation-seat
 // check makes.
-func (h Handlers) WithSeatReadsLeads(reads SeatReadsLeads) Handlers {
-	h.store = h.store.WithSeatReadsLeads(reads)
+func (h Handlers) WithSeatWorksLeads(reads SeatWorksLeads) Handlers {
+	h.store = h.store.WithSeatWorksLeads(reads)
 	return h
 }
 

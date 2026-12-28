@@ -6,7 +6,7 @@ package attention
 import (
 	"slices"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/deals"
 )
 
@@ -19,8 +19,8 @@ func correctionMovedForecast(c deals.CorrectionReceipt) bool {
 
 // CorrectionValues is the before and after of a close-date correction. A card
 // says a date moved only when the correction wrote the date.
-func CorrectionValues(c deals.CorrectionReceipt) *crmcontracts.CloseDateChange {
-	change := &crmcontracts.CloseDateChange{DateChanged: slices.Contains(c.Fields, "expected_close_date"), ForecastChanged: correctionMovedForecast(c)}
+func CorrectionValues(c deals.CorrectionReceipt) *commonapi.CloseDateChange {
+	change := &commonapi.CloseDateChange{DateChanged: slices.Contains(c.Fields, "expected_close_date"), ForecastChanged: correctionMovedForecast(c)}
 	if c.BeforeClose != nil {
 		change.Before = c.BeforeClose
 	}
@@ -31,7 +31,7 @@ func CorrectionValues(c deals.CorrectionReceipt) *crmcontracts.CloseDateChange {
 		change.Basis = &c.Basis
 	}
 	if basis := c.EstimateBasis; basis != nil {
-		change.EstimateBasis = &crmcontracts.CloseDateEstimateBasis{WonDeals: basis.WonDeals, MedianDaysPerStage: basis.MedianDaysPerStage, RemainingStages: basis.RemainingStages}
+		change.EstimateBasis = &commonapi.CloseDateEstimateBasis{WonDeals: basis.WonDeals, MedianDaysPerStage: basis.MedianDaysPerStage, RemainingStages: basis.RemainingStages}
 	}
 	return change
 }

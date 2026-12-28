@@ -9,7 +9,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -23,7 +24,7 @@ import (
 
 // editableReport locks a live report the caller may edit, at the version the
 // caller last saw.
-func (s *Service) editableReport(ctx context.Context, tx pgx.Tx, id ids.UUID, version int64) (crmcontracts.ReportingReport, error) {
+func (s *Service) editableReport(ctx context.Context, tx pgx.Tx, id ids.UUID, version int64) (reportsapi.ReportingReport, error) {
 	report, err := s.report(ctx, tx, id, true)
 	if err != nil {
 		return report, err
@@ -42,7 +43,7 @@ func (s *Service) editableReport(ctx context.Context, tx pgx.Tx, id ids.UUID, ve
 
 // refuseOpenDraft keeps a direct publish from passing over a draft. Publishing
 // past it would leave the draft's number among the published ones.
-func refuseOpenDraft(report crmcontracts.ReportingReport) error {
+func refuseOpenDraft(report reportsapi.ReportingReport) error {
 	if report.DraftRevision != nil {
 		return invalid("this report has an unpublished draft; publish or discard it first")
 	}
@@ -64,7 +65,7 @@ func requireDraftWrite(ctx context.Context, action principal.Action) error {
 
 // refuseAgentOverDraft keeps an agent from replacing an open draft. Editors
 // preview a draft, so it may be a human's unpublished work.
-func refuseAgentOverDraft(ctx context.Context, report crmcontracts.ReportingReport) error {
+func refuseAgentOverDraft(ctx context.Context, report reportsapi.ReportingReport) error {
 	actor, ok := principal.Actor(ctx)
 	if ok && actor.Type == principal.PrincipalAgent && report.DraftRevision != nil {
 		return invalid("this report already has a draft; an editor publishes or discards it before another is prepared")
@@ -74,9 +75,9 @@ func refuseAgentOverDraft(ctx context.Context, report crmcontracts.ReportingRepo
 
 // DraftNewReport creates a report only its author sees, whatever audience the
 // input names. Its charts wait as a draft until an editor publishes them.
-func (s *Service) DraftNewReport(ctx context.Context, in crmcontracts.ReportingReportInput) (crmcontracts.ReportingReport, error) {
+func (s *Service) DraftNewReport(ctx context.Context, in reportsapi.ReportingReportInput) (reportsapi.ReportingReport, error) {
 	if err := requireDraftWrite(ctx, principal.ActionCreate); err != nil {
-		return crmcontracts.ReportingReport{}, err
+		return reportsapi.ReportingReport{}, err
 	}
 	in.Audience, in.AudienceTeamId = reportingPrivate, nil
 	return s.insertReport(ctx, in, true)
@@ -84,18 +85,18 @@ func (s *Service) DraftNewReport(ctx context.Context, in crmcontracts.ReportingR
 
 // withoutCharts is the revision a drafted report publishes first: the draft's
 // scope and period with no metric, so nothing is shown until an editor publishes.
-func withoutCharts(selection crmcontracts.ReportingSelection) crmcontracts.ReportingSelection {
-	selection.Metrics, selection.Blocks, selection.Layout = []crmcontracts.ReportingMetricID{}, []crmcontracts.ReportingBlockKind{}, nil
+func withoutCharts(selection commonapi.ReportingSelection) commonapi.ReportingSelection {
+	selection.Metrics, selection.Blocks, selection.Layout = []commonapi.ReportingMetricID{}, []commonapi.ReportingBlockKind{}, nil
 	return selection
 }
 
 // SaveReportDraft stores the next revision as a draft only editors see. A
 // second save replaces the draft, which no reader, edition or schedule holds.
-func (s *Service) SaveReportDraft(ctx context.Context, id ids.UUID, version int64, in crmcontracts.ReportingReportDraftInput) (crmcontracts.ReportingReport, error) {
+func (s *Service) SaveReportDraft(ctx context.Context, id ids.UUID, version int64, in reportsapi.ReportingReportDraftInput) (reportsapi.ReportingReport, error) {
 	if err := requireDraftWrite(ctx, principal.ActionUpdate); err != nil {
-		return crmcontracts.ReportingReport{}, err
+		return reportsapi.ReportingReport{}, err
 	}
-	var out crmcontracts.ReportingReport
+	var out reportsapi.ReportingReport
 	err := s.store.db.Tx(ctx, func(tx pgx.Tx) error {
 		before, err := s.editableReport(ctx, tx, id, version)
 		if err != nil {
@@ -131,11 +132,11 @@ func (s *Service) SaveReportDraft(ctx context.Context, id ids.UUID, version int6
 }
 
 // DiscardReportDraft removes the draft and leaves the published revision.
-func (s *Service) DiscardReportDraft(ctx context.Context, id ids.UUID, version int64) (crmcontracts.ReportingReport, error) {
+func (s *Service) DiscardReportDraft(ctx context.Context, id ids.UUID, version int64) (reportsapi.ReportingReport, error) {
 	if err := requireReadWrite(ctx, "report_definition", principal.ActionUpdate); err != nil {
-		return crmcontracts.ReportingReport{}, err
+		return reportsapi.ReportingReport{}, err
 	}
-	var out crmcontracts.ReportingReport
+	var out reportsapi.ReportingReport
 	err := s.store.db.Tx(ctx, func(tx pgx.Tx) error {
 		before, err := s.editableReport(ctx, tx, id, version)
 		if err != nil {
@@ -160,11 +161,11 @@ func (s *Service) DiscardReportDraft(ctx context.Context, id ids.UUID, version i
 }
 
 // PublishReportDraft makes the draft the revision every reader sees.
-func (s *Service) PublishReportDraft(ctx context.Context, id ids.UUID, version int64) (crmcontracts.ReportingReport, error) {
+func (s *Service) PublishReportDraft(ctx context.Context, id ids.UUID, version int64) (reportsapi.ReportingReport, error) {
 	if err := requireReadWrite(ctx, "report_definition", principal.ActionUpdate); err != nil {
-		return crmcontracts.ReportingReport{}, err
+		return reportsapi.ReportingReport{}, err
 	}
-	var out crmcontracts.ReportingReport
+	var out reportsapi.ReportingReport
 	err := s.store.db.Tx(ctx, func(tx pgx.Tx) error {
 		before, err := s.editableReport(ctx, tx, id, version)
 		if err != nil {
@@ -196,11 +197,11 @@ func (s *Service) PublishReportDraft(ctx context.Context, id ids.UUID, version i
 // RestoreReportRevision publishes a copy of an earlier revision as the newest
 // one. The earlier revision, and every edition and schedule that names a
 // revision, stay as they were.
-func (s *Service) RestoreReportRevision(ctx context.Context, id ids.UUID, version, revision int64) (crmcontracts.ReportingReport, error) {
+func (s *Service) RestoreReportRevision(ctx context.Context, id ids.UUID, version, revision int64) (reportsapi.ReportingReport, error) {
 	if err := requireReadWrite(ctx, "report_definition", principal.ActionUpdate); err != nil {
-		return crmcontracts.ReportingReport{}, err
+		return reportsapi.ReportingReport{}, err
 	}
-	var out crmcontracts.ReportingReport
+	var out reportsapi.ReportingReport
 	err := s.store.db.Tx(ctx, func(tx pgx.Tx) error {
 		before, err := s.editableReport(ctx, tx, id, version)
 		if err != nil {
@@ -232,11 +233,11 @@ func (s *Service) RestoreReportRevision(ctx context.Context, id ids.UUID, versio
 }
 
 // ListReportRevisions answers every revision, newest first, to an editor.
-func (s *Service) ListReportRevisions(ctx context.Context, id ids.UUID) (crmcontracts.ReportingReportRevisionList, error) {
+func (s *Service) ListReportRevisions(ctx context.Context, id ids.UUID) (reportsapi.ReportingReportRevisionList, error) {
 	if err := requireReadWrite(ctx, "report_definition", principal.ActionUpdate); err != nil {
-		return crmcontracts.ReportingReportRevisionList{}, err
+		return reportsapi.ReportingReportRevisionList{}, err
 	}
-	out := crmcontracts.ReportingReportRevisionList{Data: []crmcontracts.ReportingReportRevision{}}
+	out := reportsapi.ReportingReportRevisionList{Data: []reportsapi.ReportingReportRevision{}}
 	err := s.store.db.Tx(ctx, func(tx pgx.Tx) error {
 		report, err := s.report(ctx, tx, id, false)
 		if err != nil {
@@ -251,8 +252,8 @@ func (s *Service) ListReportRevisions(ctx context.Context, id ids.UUID) (crmcont
 		if err != nil {
 			return err
 		}
-		out.Data, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (crmcontracts.ReportingReportRevision, error) {
-			var r crmcontracts.ReportingReportRevision
+		out.Data, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (reportsapi.ReportingReportRevision, error) {
+			var r reportsapi.ReportingReportRevision
 			err := row.Scan(&r.Revision, &r.CreatedAt, &r.CreatedBy, &r.Selection)
 			withChartList(&r.Selection)
 			r.State = revisionState(report, r.Revision)
@@ -263,22 +264,22 @@ func (s *Service) ListReportRevisions(ctx context.Context, id ids.UUID) (crmcont
 	return out, err
 }
 
-func revisionState(report crmcontracts.ReportingReport, revision int64) crmcontracts.ReportingReportRevisionState {
+func revisionState(report reportsapi.ReportingReport, revision int64) reportsapi.ReportingReportRevisionState {
 	switch {
 	case report.DraftRevision != nil && revision == *report.DraftRevision:
-		return crmcontracts.ReportingReportRevisionStateDraft
+		return reportsapi.ReportingReportRevisionStateDraft
 	case revision == report.Revision:
-		return crmcontracts.ReportingReportRevisionStatePublished
+		return reportsapi.ReportingReportRevisionStatePublished
 	default:
-		return crmcontracts.ReportingReportRevisionStateEarlier
+		return reportsapi.ReportingReportRevisionStateEarlier
 	}
 }
 
 // reportImage is a report as the audit records a revision change: the report,
 // and the charts its draft holds when one is open.
 type reportImage struct {
-	crmcontracts.ReportingReport
-	DraftSelection *crmcontracts.ReportingSelection `json:"draft_selection,omitempty"`
+	reportsapi.ReportingReport
+	DraftSelection *commonapi.ReportingSelection `json:"draft_selection,omitempty"`
 }
 
 // writeDraftState records the report's published revision, draft and version
@@ -294,9 +295,9 @@ func (s *Service) writeDraftState(ctx context.Context, tx pgx.Tx, before, after 
 }
 
 // draftSelection is the open draft's charts, or nil when there is none.
-func (s *Service) draftSelection(ctx context.Context, tx pgx.Tx, report crmcontracts.ReportingReport) (draft *crmcontracts.ReportingSelection, err error) {
+func (s *Service) draftSelection(ctx context.Context, tx pgx.Tx, report reportsapi.ReportingReport) (draft *commonapi.ReportingSelection, err error) {
 	if report.DraftRevision != nil {
-		var selection crmcontracts.ReportingSelection
+		var selection commonapi.ReportingSelection
 		selection, _, err = s.revisionSelection(ctx, tx, ids.UUID(report.Id), *report.DraftRevision)
 		draft = &selection
 	}
@@ -305,7 +306,7 @@ func (s *Service) draftSelection(ctx context.Context, tx pgx.Tx, report crmcontr
 
 // rewriteDraftSelection stores a draft's selection as checked at publish, so
 // the published revision holds what the publisher resolved.
-func (s *Service) rewriteDraftSelection(ctx context.Context, tx pgx.Tx, id ids.UUID, revision int64, selection crmcontracts.ReportingSelection) error {
+func (s *Service) rewriteDraftSelection(ctx context.Context, tx pgx.Tx, id ids.UUID, revision int64, selection commonapi.ReportingSelection) error {
 	encoded, err := encode(selection)
 	if err != nil {
 		return err
@@ -326,7 +327,7 @@ func (s *Service) dropRevision(ctx context.Context, tx pgx.Tx, id ids.UUID, revi
 // evaluableRevision is a published revision, or the draft for an editor.
 // report() keeps DraftRevision only for one who may edit. A reader asking for
 // the draft's number is answered as for any unpublished one.
-func (s *Service) evaluableRevision(ctx context.Context, tx pgx.Tx, report crmcontracts.ReportingReport, revision int64) (crmcontracts.ReportingSelection, int64, error) {
+func (s *Service) evaluableRevision(ctx context.Context, tx pgx.Tx, report reportsapi.ReportingReport, revision int64) (commonapi.ReportingSelection, int64, error) {
 	if report.DraftRevision != nil && revision == *report.DraftRevision {
 		return s.revisionSelection(ctx, tx, ids.UUID(report.Id), revision)
 	}
@@ -334,8 +335,8 @@ func (s *Service) evaluableRevision(ctx context.Context, tx pgx.Tx, report crmco
 }
 
 // revisionSelection reads one revision's selection, draft or published.
-func (s *Service) revisionSelection(ctx context.Context, tx pgx.Tx, id ids.UUID, revision int64) (crmcontracts.ReportingSelection, int64, error) {
-	var selection crmcontracts.ReportingSelection
+func (s *Service) revisionSelection(ctx context.Context, tx pgx.Tx, id ids.UUID, revision int64) (commonapi.ReportingSelection, int64, error) {
+	var selection commonapi.ReportingSelection
 	var framework int64
 	var b bindings
 	query := "SELECT selection,framework_revision FROM report_definition_revision WHERE report_id=" + b.add(id) + " AND revision=" + b.add(revision)

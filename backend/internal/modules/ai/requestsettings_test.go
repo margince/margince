@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
@@ -127,6 +127,18 @@ func TestABackgroundTaskKeepsTheCallCeilingOnEachTryAndNoWalkBound(t *testing.T)
 	}
 	if client.deadline <= CallCeiling-time.Minute || client.deadline > CallCeiling {
 		t.Fatalf("the rung was given %s, want the call ceiling %s", client.deadline, CallCeiling)
+	}
+}
+
+func TestHomeDefaultsToLowThinkingAndHonoursAnExplicitChoice(t *testing.T) {
+	t.Parallel()
+	settings := TaskOverrides{}
+	if settings.Effective(TaskHomeReview, nil).Thinking != effortLow || settings.Effective(TaskAgentLoop, nil).Thinking != "" {
+		t.Fatal("only the Home review should default to low thinking")
+	}
+	settings[TaskHomeReview] = TaskOverride{Thinking: effortMedium}
+	if settings.Effective(TaskHomeReview, nil).Thinking != effortMedium {
+		t.Fatal("ignored the administrator's thinking level")
 	}
 }
 
@@ -316,7 +328,7 @@ func TestTwoTiersRecordTheirOwnWireBlocks(t *testing.T) {
 		}
 	}
 	cfg := RoutingConfig{Tiers: map[Tier]ProviderConfig{TierLocalSmall: broker(SortThroughput), TierCheapCloud: broker(SortLatency)}}
-	r.install(r.binding().withConfig(cfg, nil))
+	r.install(r.binding().withConfig(cfg, decisionLanes{}))
 
 	for range 2 {
 		if _, _, err := r.serveCompletion(wsCtx(), TaskColdStart, []Tier{TierLocalSmall, TierCheapCloud}, model.Request{}); err != nil {
@@ -366,12 +378,12 @@ func TestOneCallKeepsTheSettingsItStartedWith(t *testing.T) {
 	fcs := &fakeCallStore{}
 	fast := &deadlineClient{}
 	r := twoRungRouter(t, stubClient{}, fast, fcs)
-	r.install(r.binding().withConfig(RoutingConfig{}, nil))
+	r.install(r.binding().withConfig(RoutingConfig{}, decisionLanes{}))
 	r.SetTaskOverrides(TaskOverrides{TaskColdStart: {AttemptTimeoutMs: 120000}})
 	r.install(binding{
 		clients:   map[Tier]model.Client{TierLocalSmall: swappingClient{router: r, next: TaskOverrides{TaskColdStart: {AttemptTimeoutMs: 30000}}}, TierCheapCloud: fast},
 		routeMeta: r.binding().routeMeta,
-	}.withConfig(RoutingConfig{}, nil))
+	}.withConfig(RoutingConfig{}, decisionLanes{}))
 
 	if _, _, err := r.serveCompletion(wsCtx(), TaskColdStart, []Tier{TierLocalSmall, TierCheapCloud}, model.Request{}); err != nil {
 		t.Fatal(err)
@@ -408,8 +420,8 @@ func TestAnOverrideWrittenEmptyIsRefusedNotCleared(t *testing.T) {
 	if _, err := TaskOverridesFromWire(nil, sent(nil)); err == nil {
 		t.Error("a null body was read as clearing every override")
 	}
-	zero, empty := 0, crmcontracts.AiTaskOverrideThinking("")
-	_, err := TaskOverridesFromWire(crmcontracts.AiTaskOverrides{
+	zero, empty := 0, aiapi.AiTaskOverrideThinking("")
+	_, err := TaskOverridesFromWire(aiapi.AiTaskOverrides{
 		"cold_start":  {AttemptTimeoutMs: &zero, Thinking: &empty},
 		"site_triage": {},
 		"summarize":   {},
@@ -430,7 +442,7 @@ func TestAnOverrideWrittenEmptyIsRefusedNotCleared(t *testing.T) {
 	if !slices.Equal(paths, want) {
 		t.Errorf("paths %v, want %v in task order", paths, want)
 	}
-	got, err := TaskOverridesFromWire(crmcontracts.AiTaskOverrides{"cold_start": {}}, sent(map[string]string{"cold_start": "{}"}))
+	got, err := TaskOverridesFromWire(aiapi.AiTaskOverrides{"cold_start": {}}, sent(map[string]string{"cold_start": "{}"}))
 	if err != nil || got[TaskColdStart] != (TaskOverride{}) {
 		t.Errorf("an override with nothing written = %+v, %v; want the task reset", got, err)
 	}
@@ -477,11 +489,73 @@ func TestAnEmptyPriceCapIsUnsetAndATokenBudgetTakesNoFloor(t *testing.T) {
 func TestATaskWithoutAThinkingOverrideKeepsTheRequestsLevel(t *testing.T) {
 	r := twoRungRouter(t, stubClient{}, stubClient{}, &fakeCallStore{})
 	asked := model.Request{ThinkingLevel: "high"}
-	if got := r.withTaskThinking(&logicalCall{}, TaskColdStart, asked).ThinkingLevel; got != "high" {
+	if got := r.withTaskThinking(&logicalCall{}, TaskColdStart, asked, r.binding(), TaskLadder(TaskColdStart)).ThinkingLevel; got != "high" {
 		t.Errorf("no override: level %q, want the request's high", got)
 	}
 	r.SetTaskOverrides(TaskOverrides{TaskColdStart: {Thinking: "low"}})
-	if got := r.withTaskThinking(&logicalCall{}, TaskColdStart, asked).ThinkingLevel; got != "low" {
+	if got := r.withTaskThinking(&logicalCall{}, TaskColdStart, asked, r.binding(), TaskLadder(TaskColdStart)).ThinkingLevel; got != "low" {
 		t.Errorf("override low: level %q, want low", got)
+	}
+}
+
+func TestTaskThinkingMatchesPreviewAndTheModelThatReadsTheThread(t *testing.T) {
+	for _, tc := range []struct{ provider, modelID, level, want string }{
+		{providerGemini, geminiHydrogen, effortMinimal, effortLow},
+		{providerGeminiVertex, "models/gemini-3.8-flash", effortMinimal, effortLow},
+		{providerGemini, "gemini-3.1-pro-preview", effortMinimal, effortLow},
+		{providerGemini, "gemini-3.1-flash-lite", effortMinimal, effortMinimal},
+		{providerGemini, geminiHydrogen, effortMedium, effortMedium},
+	} {
+		t.Run(tc.modelID+"/"+tc.level, func(t *testing.T) {
+			var body []byte
+			client := geminiTierForTest(t, TierLocalSmall, func(w http.ResponseWriter, r *http.Request) {
+				body = readBody(t, r.Body)
+				if _, err := w.Write([]byte(`{"candidates":[{"content":{"parts":[{"text":"{}"}]},"finishReason":"STOP"}]}`)); err != nil {
+					t.Error(err)
+				}
+			})
+			r := assembleRouter(
+				map[Tier]model.Client{TierPremium: client}, nil, ProfileCloudFrontier, stubMeter{}, unlimitedBudget{}, &fakeCallStore{},
+				map[Tier]routeMeta{TierPremium: {provider: tc.provider, model: tc.modelID}}, false, nil,
+			)
+			overrides := TaskOverrides{TaskSignalExtract: {Thinking: tc.level}}
+			r.SetTaskOverrides(overrides)
+			preview := overrides.Effective(TaskSignalExtract, []boundModel{{provider: tc.provider, model: tc.modelID}})
+			req := structuredAsk(nil)
+			req.Model = tc.modelID
+			req.Subjects = model.AboutNoContact("test")
+			if _, _, err := r.Complete(wsContext(t), TaskSignalExtract, req); err != nil {
+				t.Fatal(err)
+			}
+			if preview.Thinking != tc.want || !bytes.Contains(body, []byte(`"thinkingLevel":"`+tc.want+`"`)) || overrides[TaskSignalExtract].Thinking != tc.level {
+				t.Errorf("want %s, preview %s, got %s", tc.want, preview.Thinking, body)
+			}
+		})
+	}
+}
+
+func TestHomeThinkingDefaultsAndTaskOverrides(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		provider, model, bindingLevel, override, want string
+	}{
+		{providerAnthropic, "claude-sonnet-5-5", "", "", effortHigh},
+		{providerAnthropic, "claude-sonnet-5-5", "", effortLow, effortLow},
+		{providerGemini, geminiHelium, "", "", effortLow},
+		{providerGemini, geminiHydrogen, effortHigh, "", effortLow},
+		{providerGeminiVertex, "models/" + geminiHydrogen, effortMedium, "", effortLow},
+		{providerGemini, geminiHydrogen, effortHigh, effortMedium, effortMedium},
+		{providerGemini, gemini38Flash, effortMedium, "", effortMedium},
+		{providerGemini, gemini38Flash, effortHigh, effortLow, effortLow},
+	} {
+		cfg := RoutingConfig{Tiers: map[Tier]ProviderConfig{TierFrontier: {Provider: tc.provider, Model: tc.model, ThinkingLevel: tc.bindingLevel}}}
+		b := binding{}.withConfig(cfg, decisionLanes{})
+		overrides := TaskOverrides{TaskHomeReview: {Thinking: tc.override}}
+		settings := overrides.Effective(TaskHomeReview, b.walkModels(b.ladders[TaskHomeReview]))
+		lc := &logicalCall{settings: &settings, overrides: overrides}
+		req := new(Router).withTaskThinking(lc, TaskHomeReview, model.Request{}, &b, b.ladders[TaskHomeReview])
+		if req.ThinkingLevel != tc.want || lc.settings.Thinking != tc.want {
+			t.Errorf("%v sent %s recorded %s", tc, req.ThinkingLevel, lc.settings.Thinking)
+		}
 	}
 }

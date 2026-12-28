@@ -18,7 +18,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	extensionsapi "github.com/margince/margince/backend/internal/contracts/extensions"
 	"github.com/margince/margince/backend/internal/modules/signals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -37,7 +38,7 @@ const extensionHistoryCap = 50
 // ListExtensionHistory is served on the analytics receiver because that is
 // where the report directory, the other read over extension tables, lives. The
 // record is probed first, so a record outside the caller's row scope is a 404.
-func (h analyticsQueryHandlers) ListExtensionHistory(w http.ResponseWriter, r *http.Request, params crmcontracts.ListExtensionHistoryParams) {
+func (h analyticsQueryHandlers) ListExtensionHistory(w http.ResponseWriter, r *http.Request, params extensionsapi.ListExtensionHistoryParams) {
 	// The type names an auth object and a table, so an unknown one stops here
 	// instead of reaching the row probe.
 	if !params.EntityType.Valid() {
@@ -47,7 +48,7 @@ func (h analyticsQueryHandlers) ListExtensionHistory(w http.ResponseWriter, r *h
 	}
 	ctx := r.Context()
 	entity, id := string(params.EntityType), ids.UUID(params.EntityId)
-	entries := []crmcontracts.ExtensionHistoryEntry{}
+	entries := []extensionsapi.ExtensionHistoryEntry{}
 	err := database.WithTx(ctx, h.db.Pool(), func(tx pgx.Tx) error {
 		if err := auth.Require(ctx, entity, principal.ActionRead); err != nil {
 			return err
@@ -68,15 +69,15 @@ func (h analyticsQueryHandlers) ListExtensionHistory(w http.ResponseWriter, r *h
 		httperr.Write(w, r, err)
 		return
 	}
-	slices.SortStableFunc(entries, func(a, b crmcontracts.ExtensionHistoryEntry) int { return b.At.Compare(a.At) })
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ExtensionHistoryResponse{Data: entries})
+	slices.SortStableFunc(entries, func(a, b extensionsapi.ExtensionHistoryEntry) int { return b.At.Compare(a.At) })
+	httperr.WriteJSON(w, http.StatusOK, extensionsapi.ExtensionHistoryResponse{Data: entries})
 }
 
 // extensionRecordEntries reads, kind by kind, the rows that reference the
 // record. A kind the caller may not read is left out, as in the kind directory.
 // Of a kind they may read, they see the rows inside its row scope.
-func extensionRecordEntries(ctx context.Context, tx pgx.Tx, entity string, id ids.UUID) ([]crmcontracts.ExtensionHistoryEntry, error) {
-	var out []crmcontracts.ExtensionHistoryEntry
+func extensionRecordEntries(ctx context.Context, tx pgx.Tx, entity string, id ids.UUID) ([]extensionsapi.ExtensionHistoryEntry, error) {
+	var out []extensionsapi.ExtensionHistoryEntry
 	for _, d := range recordkinds.All() {
 		if !auth.Allows(ctx, d.Name, principal.ActionRead) {
 			continue
@@ -108,8 +109,8 @@ func extensionRecordEntries(ctx context.Context, tx pgx.Tx, entity string, id id
 			if strings.TrimSpace(title) == "" {
 				title = d.DisplayName
 			}
-			out = append(out, crmcontracts.ExtensionHistoryEntry{
-				Id: crmcontracts.Id(rowID), Source: crmcontracts.ExtensionHistoryEntrySourceRecord, Kind: d.Name, Title: title, At: at,
+			out = append(out, extensionsapi.ExtensionHistoryEntry{
+				Id: commonapi.Id(rowID), Source: extensionsapi.ExtensionHistoryEntrySourceRecord, Kind: d.Name, Title: title, At: at,
 			})
 		}
 		rows.Close()
@@ -145,7 +146,7 @@ func extensionHistoryQuery(d recordkinds.Declared, entity, scope string) (string
 // extensionSignalEntries reads the signals of an extension kind about the
 // record, through the signals module's own visible reader. A caller with no
 // right on signals gets the rows without them.
-func extensionSignalEntries(ctx context.Context, tx pgx.Tx, entity string, id ids.UUID) ([]crmcontracts.ExtensionHistoryEntry, error) {
+func extensionSignalEntries(ctx context.Context, tx pgx.Tx, entity string, id ids.UUID) ([]extensionsapi.ExtensionHistoryEntry, error) {
 	limit := extensionHistoryCap
 	list, _, err := signals.ListSignalsTx(ctx, tx, signals.ListSignalsInput{
 		Limit: &limit, SubjectType: &entity, SubjectID: &id, ExtensionKindsOnly: true,
@@ -153,10 +154,10 @@ func extensionSignalEntries(ctx context.Context, tx pgx.Tx, entity string, id id
 	if errors.Is(err, apperrors.ErrPermissionDenied) {
 		return nil, nil
 	}
-	out := make([]crmcontracts.ExtensionHistoryEntry, 0, len(list))
+	out := make([]extensionsapi.ExtensionHistoryEntry, 0, len(list))
 	for _, s := range list {
-		out = append(out, crmcontracts.ExtensionHistoryEntry{
-			Id: s.Id, Source: crmcontracts.ExtensionHistoryEntrySourceSignal, Kind: s.Kind, Title: s.Summary, At: s.DetectedAt,
+		out = append(out, extensionsapi.ExtensionHistoryEntry{
+			Id: s.Id, Source: extensionsapi.ExtensionHistoryEntrySourceSignal, Kind: s.Kind, Title: s.Summary, At: s.DetectedAt,
 		})
 	}
 	return out, err

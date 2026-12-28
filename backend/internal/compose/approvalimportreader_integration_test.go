@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -22,7 +22,7 @@ func TestImportReviewShowsTheActorsTagEffectsToAReaderWithoutUpdateGrant(t *test
 	ctx := importAdmin(e)
 	handler, _ := leadSourceHandlers(t, e)
 	run := testedImportRun(t, e, handler, migration.ObjectLead, "Email,Full Name,Tags\nada@lovelace.example,Ada,Reviewed import\n",
-		map[string]string{"Email": "email", "Full Name": "full_name", "Tags": "tags"}, crmcontracts.ImportOnDuplicateCreate)
+		map[string]string{"Email": "email", "Full Name": "full_name", "Tags": "tags"}, importapi.ImportOnDuplicateCreate)
 	service, id, _ := stagedImportApproval(t, e, run)
 	perms := integration.AdminPerms
 	perms.Objects = maps.Clone(perms.Objects)

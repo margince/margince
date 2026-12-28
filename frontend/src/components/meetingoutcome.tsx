@@ -5,13 +5,18 @@ import type { QueryKey } from "@tanstack/react-query";
 import { useState } from "react";
 import type { components } from "../api/schema";
 import { Button } from "../design-system/atoms";
+import { OverflowMenu } from "../design-system/overflowmenu";
+import { Row } from "../design-system/stack";
 import { RowLine } from "../design-system/timelinerowline";
+import { MeetingNotesText } from "../design-system/timelinetext";
 import { useToast } from "../design-system/toast";
 import { useT } from "../i18n";
+import { attendeesEditable } from "../lib/attendeeedit";
 import { useCanWriteRecord } from "../lib/capability";
 import { meetingNotesText } from "../lib/meetingrecord";
 import { worklistKey } from "../lib/workkeys";
 import { useWriteTo } from "../lib/writeto";
+import { EditAttendeesDialog } from "./attendeeedit";
 import { MeetingAftermath, openRescheduledMeeting } from "./meetingaftermath";
 import {
   type MeetingDialogMode,
@@ -22,10 +27,41 @@ import { useMeetingOutcome } from "./taskactions";
 
 type Activity = components["schemas"]["Activity"];
 
-/**
- * The meeting verbs on a record page. The outcome choice shows while the
- * server stamps the meeting as awaiting one; its notes show once it was held.
- */
+export function MeetingRecordDetails({
+  activity,
+}: Readonly<{ activity: Activity }>) {
+  const t = useT();
+  const writable = useCanWriteRecord("activity", activity);
+  const invalidateKeys = [
+    ["activity", activity.id],
+    ["activities"],
+    worklistKey,
+  ];
+  if (activity.kind !== "meeting" || activity.content_state === "withheld")
+    return null;
+  return (
+    <>
+      {activity.meeting_notes && activity.meeting_notes !== activity.body && (
+        <MeetingNotesText notes={activity.meeting_notes} />
+      )}
+      <Row>
+        <RecordMeetingOutcome
+          activity={activity}
+          invalidateKeys={invalidateKeys}
+        />
+        {writable && activity.awaiting_outcome && (
+          <OverflowMenu glyphs="action" label={t("record.moreActions")}>
+            <MeetingMenuActions
+              activity={activity}
+              invalidateKeys={invalidateKeys}
+            />
+          </OverflowMenu>
+        )}
+      </Row>
+    </>
+  );
+}
+
 export function RecordMeetingOutcome({
   activity,
   invalidateKeys,
@@ -34,6 +70,7 @@ export function RecordMeetingOutcome({
   invalidateKeys: readonly QueryKey[];
 }>) {
   const t = useT();
+  const writable = useCanWriteRecord("activity", activity);
   return (
     <>
       {activity.meeting_canceled_by && (
@@ -42,10 +79,9 @@ export function RecordMeetingOutcome({
           {t(`meeting.calledOffBy.${activity.meeting_canceled_by}`)}
         </RowLine>
       )}
-      <MeetingOutcomeControls
-        activity={activity}
-        invalidateKeys={invalidateKeys}
-      />
+      {writable && !activity.awaiting_outcome && (
+        <HeldMeetingNotes activity={activity} invalidateKeys={invalidateKeys} />
+      )}
       <MeetingTranscripts
         key={activity.id}
         activity={activity}
@@ -55,48 +91,66 @@ export function RecordMeetingOutcome({
   );
 }
 
-function MeetingOutcomeControls({
+export function MeetingMenuActions({
   activity,
   invalidateKeys,
-}: Readonly<{ activity: Activity; invalidateKeys: readonly QueryKey[] }>) {
-  const writable = useCanWriteRecord("activity", activity);
-  if (!writable) {
-    return null;
-  }
-  if (!activity.awaiting_outcome) {
-    return (
-      <HeldMeetingNotes activity={activity} invalidateKeys={invalidateKeys} />
-    );
-  }
-  // In a timeline row the question takes a line under the meeting's words,
-  // apart from the verbs the row reveals on hover.
-  return (
-    <RowLine>
-      <MeetingOutcome
-        id={activity.id}
-        version={activity.version}
-        title={activity.subject ?? undefined}
-        // The Worklist asks about the same meeting, so an answer here clears it there.
-        invalidateKeys={[...invalidateKeys, worklistKey]}
-      />
-    </RowLine>
-  );
-}
-
-/**
- * "Add notes" or "Edit notes" on a held meeting, so what was discussed can be
- * written the day after without changing its calendar invitation.
- */
-function HeldMeetingNotes({
-  activity,
-  invalidateKeys,
+  onAnswered,
 }: Readonly<{
   activity: Activity;
   invalidateKeys: readonly QueryKey[];
+  onAnswered?: Parameters<typeof MeetingOutcome>[0]["onAnswered"];
+}>) {
+  const writable = useCanWriteRecord("activity", activity);
+  if (!activity.awaiting_outcome)
+    return (
+      <EditHeldMeeting activity={activity} invalidateKeys={invalidateKeys} />
+    );
+  if (
+    !writable ||
+    activity.kind !== "meeting" ||
+    activity.content_state === "withheld"
+  )
+    return null;
+  return (
+    <MeetingOutcome
+      id={activity.id}
+      version={activity.version}
+      title={activity.subject ?? undefined}
+      invalidateKeys={[...invalidateKeys, worklistKey]}
+      onAnswered={onAnswered}
+      inMenu
+    />
+  );
+}
+
+// A row's door names the notes it opens, or the act of starting them; the
+// menu's verb names the act either way.
+function notesLabelKey(door: boolean | undefined, edits: boolean) {
+  if (door)
+    return edits
+      ? "worklist.verb.meetingNotes"
+      : "worklist.verb.meetingAddNotes";
+  return edits
+    ? "worklist.verb.meetingEditNotes"
+    : "worklist.verb.meetingAddNotes";
+}
+
+/** A held meeting's notes, written later without changing its invitation. As a
+ *  `door` it is a record row's one verb: "Notes", or "Add notes" before any. */
+export function HeldMeetingNotes({
+  activity,
+  invalidateKeys,
+  door = false,
+}: Readonly<{
+  activity: Activity;
+  invalidateKeys: readonly QueryKey[];
+  door?: boolean;
 }>) {
   const t = useT();
   const [open, setOpen] = useState(false);
+  const writable = useCanWriteRecord("activity", activity);
   if (
+    (door && !writable) ||
     activity.kind !== "meeting" ||
     activity.meeting_status !== "held" ||
     activity.content_state === "withheld"
@@ -105,26 +159,18 @@ function HeldMeetingNotes({
   }
   const title = activity.subject ?? undefined;
   const edits = Boolean(meetingNotesText(activity).trim());
+  const name = title
+    ? t(
+        edits
+          ? "worklist.verb.meetingEditNotesFor"
+          : "worklist.verb.meetingAddNotesFor",
+        { subject: title },
+      )
+    : undefined;
   return (
     <>
-      <Button
-        aria-label={
-          title
-            ? t(
-                edits
-                  ? "worklist.verb.meetingEditNotesFor"
-                  : "worklist.verb.meetingAddNotesFor",
-                { subject: title },
-              )
-            : undefined
-        }
-        onClick={() => setOpen(true)}
-      >
-        {t(
-          edits
-            ? "worklist.verb.meetingEditNotes"
-            : "worklist.verb.meetingAddNotes",
-        )}
+      <Button aria-label={name} onClick={() => setOpen(true)}>
+        {t(notesLabelKey(door, edits))}
       </Button>
       {open && (
         <MeetingOutcomeDialog
@@ -145,13 +191,19 @@ export function MeetingOutcome({
   version,
   title,
   invalidateKeys,
+  onAnswered,
+  inMenu,
 }: Readonly<{
+  inMenu?: boolean;
   id: string;
   version: number | undefined;
   // The reads that show this meeting, so each surface refreshes its own list.
   invalidateKeys: readonly QueryKey[];
   // The row's own heading for the meeting, so the dialog is titled before its read answers.
   title: string | undefined;
+  // A surface whose row stays after the answer asks what comes next on that
+  // row and confirms it itself; without one, the toast asks.
+  onAnswered?: (saved: Activity, status: "no_show" | "canceled") => void;
 }>) {
   const t = useT();
   const toast = useToast();
@@ -167,6 +219,10 @@ export function MeetingOutcome({
             void openRescheduledMeeting(saved, writeTo, t).catch(() =>
               toast.show(t("meeting.nextStepFailed"), { tone: "danger" }),
             );
+            return;
+          }
+          if (onAnswered) {
+            onAnswered(saved, status);
             return;
           }
           toast.show(
@@ -187,7 +243,11 @@ export function MeetingOutcome({
   };
   return (
     <>
-      <span className="t-caption">{t("worklist.verb.meetingHowDidItGo")}</span>
+      {!inMenu && (
+        <span className="t-caption">
+          {t("worklist.verb.meetingHowDidItGo")}
+        </span>
+      )}
       <Button
         action="meetingHeld"
         disabled={record.isPending}
@@ -200,13 +260,25 @@ export function MeetingOutcome({
       >
         {t("worklist.verb.meetingHeld")}
       </Button>
-      <Button disabled={record.isPending} onClick={() => answer("no_show")}>
+      <Button
+        action={inMenu ? "meetingNoShow" : undefined}
+        disabled={record.isPending}
+        onClick={() => answer("no_show")}
+      >
         {t("worklist.verb.meetingNoShow")}
       </Button>
-      <Button disabled={record.isPending} onClick={() => answer("canceled")}>
+      <Button
+        action={inMenu ? "meetingCanceled" : undefined}
+        disabled={record.isPending}
+        onClick={() => answer("canceled")}
+      >
         {t("worklist.verb.meetingCanceled")}
       </Button>
-      <Button disabled={record.isPending} onClick={() => answer("rescheduled")}>
+      <Button
+        action={inMenu ? "meetingRescheduled" : undefined}
+        disabled={record.isPending}
+        onClick={() => answer("rescheduled")}
+      >
         {t("worklist.verb.meetingRescheduled")}
       </Button>
       {open && (
@@ -222,6 +294,10 @@ export function MeetingOutcome({
   );
 }
 
+/**
+ * The edit verb of a logged meeting or call. A held meeting edits its whole
+ * outcome. Any other entry typed by hand edits its attendees alone.
+ */
 export function EditHeldMeeting({
   activity,
   invalidateKeys,
@@ -229,26 +305,65 @@ export function EditHeldMeeting({
   activity: Activity;
   invalidateKeys: readonly QueryKey[];
 }>) {
-  const t = useT();
   const writable = useCanWriteRecord("activity", activity);
-  const [open, setOpen] = useState(false);
+  if (!writable || activity.content_state === "withheld") return null;
   if (
-    !writable ||
-    activity.kind !== "meeting" ||
-    activity.meeting_status !== "held" ||
-    activity.awaiting_outcome ||
-    activity.content_state === "withheld"
-  )
-    return null;
+    activity.kind === "meeting" &&
+    activity.meeting_status === "held" &&
+    !activity.awaiting_outcome
+  ) {
+    return <EditOutcome activity={activity} invalidateKeys={invalidateKeys} />;
+  }
+  return attendeesEditable(activity) ? (
+    <EditAttendees activity={activity} invalidateKeys={invalidateKeys} />
+  ) : null;
+}
+
+function EditOutcome({
+  activity,
+  invalidateKeys,
+}: Readonly<{
+  activity: Activity;
+  invalidateKeys: readonly QueryKey[];
+}>) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
   return (
     <>
-      <Button onClick={() => setOpen(true)}>{t("record.edit")}</Button>
+      <Button action="edit" onClick={() => setOpen(true)}>
+        {t("record.edit")}
+      </Button>
       {open && (
         <MeetingOutcomeDialog
           id={activity.id}
           title={activity.subject ?? undefined}
           invalidateKeys={invalidateKeys}
           mode="edit"
+          onClose={() => setOpen(false)}
+        />
+      )}
+    </>
+  );
+}
+
+function EditAttendees({
+  activity,
+  invalidateKeys,
+}: Readonly<{
+  activity: Activity;
+  invalidateKeys: readonly QueryKey[];
+}>) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>
+        {t("meeting.editAttendees")}
+      </Button>
+      {open && (
+        <EditAttendeesDialog
+          id={activity.id}
+          invalidateKeys={invalidateKeys}
           onClose={() => setOpen(false)}
         />
       )}

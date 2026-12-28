@@ -1,11 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { api } from "../api/client";
 import { Button, Field, Modal, SegmentedControl } from "../design-system/atoms";
 import { DialogCancel } from "../design-system/dialogcancel";
@@ -31,6 +24,40 @@ import {
 import "../design-system/querystates.css";
 
 const SUBJECT_KINDS: readonly AssignmentSubjectKind[] = ["user", "team"];
+
+// Seeded at each opening, not at mount: the modal stays mounted between rows.
+// `opening` names the row, so a refetch of it keeps what the reader picked.
+function useAssignmentDraft(
+  opening: string | null,
+  existing: RecordAssignment | undefined,
+  clearFaults: () => void,
+) {
+  const [subjectKind, setSubjectKind] = useState<AssignmentSubjectKind>("user");
+  const [subject, setSubject] = useState<RecordPickerCandidate | null>(null);
+  const [roleId, setRoleId] = useState("");
+  const [seededFor, setSeededFor] = useState<string | null>(null);
+  if (opening !== seededFor) {
+    setSeededFor(opening);
+    clearFaults();
+    if (opening !== null) {
+      setSubjectKind(existing?.subject_kind ?? "user");
+      setSubject(
+        existing
+          ? { id: existing.subject_id, name: existing.subject_name }
+          : null,
+      );
+      setRoleId(existing?.role_id ?? "");
+    }
+  }
+  return {
+    subjectKind,
+    setSubjectKind,
+    subject,
+    setSubject,
+    roleId,
+    setRoleId,
+  };
+}
 
 /**
  * Naming who is responsible for a record, or moving that responsibility.
@@ -68,52 +95,31 @@ export function RecordTeamAssign({
   const headingId = useId();
   const whoErrorId = useId();
   const [faults, faultsRoot] = useFieldFaults<HTMLDivElement>();
-  // Each opening starts with no field sentence from the last one.
-  const [faultsOpen, setFaultsOpen] = useState(open);
-  if (open !== faultsOpen) {
-    setFaultsOpen(open);
-    faults.show(new Map());
-  }
-  const [subjectKind, setSubjectKind] = useState<AssignmentSubjectKind>("user");
-  const [subject, setSubject] = useState<RecordPickerCandidate | null>(null);
-  const [roleId, setRoleId] = useState("");
-  // One id per OPENING of the modal. It is what tells a save that landed late
-  // apart from the draft the reader is writing now; see submit().
-  const [draftId, setDraftId] = useState(() => crypto.randomUUID());
-  // The id as it is RIGHT NOW, readable from a callback that closed over an
-  // older render. State would give submit() the value it captured when the
-  // click happened, which is the one question it must not ask.
-  const draftIdRef = useRef(draftId);
-  draftIdRef.current = draftId;
   const roles = useRecordRoles().data;
   const create = useCreateRecordAssignment(recordType, recordId);
   const update = useUpdateRecordAssignment(recordType, recordId);
   const write = existing ? update : create;
+  const opening = open ? (existing?.id ?? "new") : null;
+  const {
+    subjectKind,
+    setSubjectKind,
+    subject,
+    setSubject,
+    roleId,
+    setRoleId,
+  } = useAssignmentDraft(opening, existing, () => faults.show(new Map()));
   // Pulled out because the effect below depends on THESE functions rather than
-  // on the mutation objects, which are new objects every render: depending on
-  // the objects would reset the form under the reader mid-edit.
+  // on the mutation objects, which are new objects every render.
   const resetCreate = create.reset;
   const resetUpdate = update.reset;
-
-  // Re-seeded on every opening, not once at mount. The modal stays mounted for
-  // the life of the panel, so an initializer would answer a question about
-  // whichever row was being edited the first time the panel rendered.
+  // Also lets go of a save still in flight, so it cannot close this opening;
+  // see submit().
   useEffect(() => {
-    if (!open) {
-      return;
+    if (opening !== null) {
+      resetCreate();
+      resetUpdate();
     }
-    setSubjectKind(existing?.subject_kind ?? "user");
-    setSubject(
-      existing
-        ? { id: existing.subject_id, name: existing.subject_name }
-        : null,
-    );
-    setRoleId(existing?.role_id ?? "");
-    setDraftId(crypto.randomUUID());
-    resetCreate();
-    resetUpdate();
-  }, [open, existing, resetCreate, resetUpdate]);
-
+  }, [opening, resetCreate, resetUpdate]);
   const offered = useMemo(
     () => assignableRoles(roles, recordType, subjectKind),
     [roles, recordType, subjectKind],
@@ -141,7 +147,7 @@ export function RecordTeamAssign({
     setRoleId("");
   }
 
-  async function submit() {
+  function submit() {
     const blank = blankRequired(locale, {
       subject: [t("assignments.who"), subject?.id ?? ""],
       role: [t("assignments.role"), roleId],
@@ -149,31 +155,22 @@ export function RecordTeamAssign({
     if (faults.show(blank) || !subject) {
       return;
     }
-    const submitted = draftId;
-    if (existing) {
-      await update.mutateAsync({
-        id: existing.id,
-        body: {
-          subject_kind: subjectKind,
-          subject_id: subject.id,
-          role_id: roleId,
-        },
-      });
-    } else {
-      await create.mutateAsync({
-        subject_kind: subjectKind,
-        subject_id: subject.id,
-        role_id: roleId,
-      });
-    }
+    const body = {
+      subject_kind: subjectKind,
+      subject_id: subject.id,
+      role_id: roleId,
+    };
     // Only close the draft that actually landed. A save over a slow link can
     // return AFTER the reader dismissed this modal — the backdrop closes it
     // even mid-save — and opened it again on another row. An unconditional
     // close there would wipe the new draft on the strength of the old request
-    // finishing. The id is minted per opening, so comparing it is exactly the
-    // question "is this still the assignment I was writing".
-    if (submitted === draftIdRef.current) {
-      close();
+    // finishing. React Query calls these callbacks only while the mutation has
+    // not been reset, and every opening resets it.
+    const landed = { onSuccess: close };
+    if (existing) {
+      update.mutate({ id: existing.id, body }, landed);
+    } else {
+      create.mutate(body, landed);
     }
   }
 
@@ -245,7 +242,7 @@ export function RecordTeamAssign({
         >
           {t("deals.cancel")}
         </DialogCancel>
-        <Button onClick={() => void submit()} disabled={write.isPending}>
+        <Button onClick={submit} disabled={write.isPending}>
           {existing ? t("assignments.saveChange") : t("assignments.saveAdd")}
         </Button>
       </div>

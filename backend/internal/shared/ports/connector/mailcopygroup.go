@@ -21,7 +21,7 @@ import (
 // its columns; candidates is the reader's `WHERE` over alias; contentArm is its
 // audience test there.
 //
-// Copies join only when the reader may open each and they agree on Message-ID,
+// Copies join only when the reader may read each and they agree on Message-ID,
 // sender, subject, body, direction and second: the sender types the
 // Message-ID. The copy shown is the reader's own, else the first filed.
 func MailCopyGroupFrom(ctx context.Context, source, alias, candidates, contentArm string, arg func(any) int) string {
@@ -39,6 +39,9 @@ type FoldBound struct {
 	// Ceiling is a SQL timestamptz: candidates must have happened before it.
 	// A reader that continues from a cursor passes the second after the cursor's.
 	Ceiling string
+	// HiddenApart keeps hidden copies and visible ones in separate groups. A
+	// reader whose candidates include hidden mail sets it: a hidden copy cannot be opened.
+	HiddenApart bool
 }
 
 // CopyFoldFullColumn is the column of the fold that says it read every
@@ -89,7 +92,10 @@ func MailCopyGroupBoundedFrom(ctx context.Context, source, alias, candidates, co
 			bound.Rows, alias, source, candidates)
 		full = "bounded.copy_full"
 	}
-	shared := SharedMailKeySQL(alias)
+	shared, state := SharedMailKeySQL(alias), ""
+	if bound.HiddenApart {
+		state = ", " + alias + ".hidden_at IS NOT NULL"
+	}
 	reader := fmt.Sprintf("$%d::text", arg(copyReader(ctx).String()))
 	// A rank filter can make Postgres expect one group and rescan activity for each row.
 	// DISTINCT ON gives the join a group estimate instead.
@@ -102,7 +108,7 @@ func MailCopyGroupBoundedFrom(ctx context.Context, source, alias, candidates, co
 	  FROM (SELECT ` + alias + `.id AS copy_of, ` + alias + `.created_at, (` + contentArm + `) AS copy_readable,
 	    CASE WHEN ` + alias + `.kind = 'email' AND ` + shared + ` IS NOT NULL THEN jsonb_build_array(` + shared + `,
 	      lower(` + alias + `.counterparty_email), ` + alias + `.subject, md5(coalesce(` + alias + `.body, '')), ` + alias + `.direction,
-	      date_trunc('second', ` + alias + `.occurred_at))::text END AS shared_key,
+	      date_trunc('second', ` + alias + `.occurred_at)` + state + `)::text END AS shared_key,
 	    coalesce(` + alias + `.source_id = ` + shared + ` || '` + MailSeatMarker + `' || ` + reader + `, false) AS own_copy, ` + full + ` AS ` + CopyFoldFullColumn + `
 	  FROM ` + from + `) seat_copy
 	) grouped

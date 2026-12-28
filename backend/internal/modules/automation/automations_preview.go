@@ -20,7 +20,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	automationsapi "github.com/margince/margince/backend/internal/contracts/automations"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -57,8 +57,8 @@ type AutomationPreviewInput struct {
 // dropped), a small visible sample, and the trailing-window firing
 // estimate (nil when the window count is not computable for the type).
 type AutomationPreviewResult struct {
-	Renewal                    *crmcontracts.AutomationRenewalPreview
-	Kind                       crmcontracts.AutomationPreviewKind
+	Renewal                    *automationsapi.AutomationRenewalPreview
+	Kind                       automationsapi.AutomationPreviewKind
 	MatchesNowAvailable        bool
 	HistoricalPreviewAvailable bool
 	MatchesNow                 int
@@ -162,9 +162,9 @@ func (s *AutomationStore) Preview(ctx context.Context, id ids.AutomationID, in A
 	if err != nil {
 		return AutomationPreviewResult{}, err
 	}
-	res := AutomationPreviewResult{WindowDays: window, Kind: crmcontracts.AutomationPreviewKindPopulation, MatchesNowAvailable: true, HistoricalPreviewAvailable: true}
+	res := AutomationPreviewResult{WindowDays: window, Kind: automationsapi.AutomationPreviewKindPopulation, MatchesNowAvailable: true, HistoricalPreviewAvailable: true}
 	if def.eventOnly {
-		res.Kind = crmcontracts.AutomationPreviewKindEvent
+		res.Kind = automationsapi.AutomationPreviewKindEvent
 		res.MatchesNowAvailable = false
 		res.HistoricalPreviewAvailable = false
 		return res, nil

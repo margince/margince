@@ -42,15 +42,16 @@ test("a project is created, a deal is attached, the win starts delivery, the tim
 }) => {
   // 1. Create. The list carries the seeded project; the new one joins it.
   await page.goto("/#/projects");
+  // The link's name leads with the monogram the chip prints (WCAG 2.5.3).
   await expect(
-    page.getByRole("link", { name: /^Flottenumbau Brandt/ }),
+    page.getByRole("link", { name: /^FB\s*Flottenumbau Brandt/ }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Neues Projekt" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("textbox", { name: "Projektname" }).fill("Brandt ERP");
   // The company is searched by name, not chosen from a preloaded list.
-  await dialog.getByRole("searchbox", { name: "Unternehmen" }).fill("Brandt");
-  await dialog.getByRole("button", { name: /Brandt Automotive GmbH/ }).click();
+  await dialog.getByRole("combobox", { name: "Unternehmen" }).fill("Brandt");
+  await dialog.getByRole("option", { name: /Brandt Automotive GmbH/ }).click();
   await dialog.getByRole("button", { name: "Erstellen" }).click();
 
   // The create lands on the project's own page, born in Initiative with the
@@ -88,6 +89,11 @@ test("a project is created, a deal is attached, the win starts delivery, the tim
   // 2. Attach through the company/project group in the deal's Details drawer,
   // which the head's overflow menu opens.
   await page.goto("/#/deals/d-fleet");
+  // The project's page stays drawn until the deal's code has loaded, and its
+  // head has a menu of the same name.
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Fleet retrofit" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Weitere Aktionen" }).click();
   await page.getByRole("button", { name: "Details bearbeiten" }).click();
   await page
@@ -234,11 +240,11 @@ test("a project is created, a deal is attached, the win starts delivery, the tim
   await noteVerbs.click();
   await page.getByRole("button", { name: de["email.fileUnder"] }).click();
   await dialog
-    .getByRole("searchbox", {
+    .getByRole("combobox", {
       name: "Kontakte, Unternehmen, Deals, Leads oder Projekte suchen",
     })
     .fill("Brandt ERP");
-  await dialog.getByRole("button", { name: "Brandt ERP" }).click();
+  await dialog.getByRole("option", { name: "Brandt ERP" }).click();
   await dialog.getByRole("button", { name: "Neu verknüpfen" }).click();
   await expect(dialog).toBeHidden();
 

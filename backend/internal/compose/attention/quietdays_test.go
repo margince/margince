@@ -18,19 +18,19 @@ package attention
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func quietDealItem(days int) crmcontracts.AttentionItem {
+func quietDealItem(days int) briefapi.AttentionItem {
 	dealID := ids.NewV7()
 	name := "Fleet retrofit"
-	item := crmcontracts.AttentionItem{
+	item := briefapi.AttentionItem{
 		Id:      dealID.String(),
 		Source:  sourceAtRisk,
 		Title:   &name,
 		Subject: subjectOf(subjectDeal, dealID),
-		Actions: []crmcontracts.AttentionItemActions{},
+		Actions: []briefapi.AttentionItemActions{},
 	}
 	if days > 0 {
 		quiet := days
@@ -39,15 +39,15 @@ func quietDealItem(days int) crmcontracts.AttentionItem {
 	return item
 }
 
-func quietContactItem(days int) crmcontracts.AttentionItem {
+func quietContactItem(days int) briefapi.AttentionItem {
 	contactID := ids.NewV7()
 	name := "Dana Weiss"
-	item := crmcontracts.AttentionItem{
+	item := briefapi.AttentionItem{
 		Id:      contactID.String(),
 		Source:  "relationship_decay",
 		Title:   &name,
 		Subject: subjectOf("contact", contactID),
-		Actions: []crmcontracts.AttentionItemActions{},
+		Actions: []briefapi.AttentionItemActions{},
 	}
 	if days > 0 {
 		quiet := days
@@ -56,7 +56,7 @@ func quietContactItem(days int) crmcontracts.AttentionItem {
 	return item
 }
 
-func quietReasonOf(t *testing.T, row crmcontracts.WorklistItem) *crmcontracts.WorklistValue {
+func quietReasonOf(t *testing.T, row briefapi.WorklistItem) *briefapi.WorklistValue {
 	t.Helper()
 	for _, reason := range row.Because {
 		if reason.Kind == "quiet_days" {
@@ -105,7 +105,7 @@ func TestTheDealCardsFigureIsTheSameCountTheRowStates(t *testing.T) {
 	item := quietDealItem(45)
 	amount := int64(160_100_00)
 	currency := "EUR"
-	item.Deal = &crmcontracts.AttentionDealFacts{AmountMinor: &amount, Currency: &currency}
+	item.Deal = &briefapi.AttentionDealFacts{AmountMinor: &amount, Currency: &currency}
 	row := classifyRisk(item, rankInstant, materialBar{}, dayMoney{})
 
 	if row.item.Deal == nil || row.item.Deal.QuietDays == nil {
@@ -199,7 +199,7 @@ func TestARowWithNoMeasuredIdleTimeSaysNothingAboutIt(t *testing.T) {
 	}
 	item := quietDealItem(0)
 	amount := int64(160_100_00)
-	item.Deal = &crmcontracts.AttentionDealFacts{AmountMinor: &amount}
+	item.Deal = &briefapi.AttentionDealFacts{AmountMinor: &amount}
 	priced := classifyRisk(item, rankInstant, materialBar{}, dayMoney{})
 	if priced.item.Deal == nil {
 		t.Fatal("a priced deal drew no card at all")

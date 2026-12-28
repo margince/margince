@@ -113,8 +113,9 @@ var (
 	})
 )
 
-// captureSettings are the capture tuning keys above.
-func captureSettings() []config.Any {
+// CaptureSettings are the capture tuning keys above. Composing the agent tool
+// registry reads them, so a lane that composes it registers them too.
+func CaptureSettings() []config.Any {
 	return []config.Any{
 		CaptureFreemailExtra, CaptureFreemailNever, CaptureTransactionalExtra, CaptureTransactionalNever,
 		CaptureTracePayloads, CaptureMaxBackfillMonths, CaptureHistoryConcurrency, CaptureHistoryHold, CaptureHistoryPageSize, CaptureHistoryFetchWorkers, CaptureHistoryLookahead, CaptureHistoryPageDelay, CaptureGmailMailboxQuota, CaptureGmailProjectQuota, CaptureSkipReservedDomainProposals,

@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { Button, Radio } from "../../../design-system/atoms";
+import { Button, Card, Radio } from "../../../design-system/atoms";
 import { STAGE_TITLE_ID } from "../../../design-system/onboarding-stage";
 import { useT } from "../../../i18n";
 import type { ConversationQuestion } from "./conversation-machine";
@@ -133,7 +133,7 @@ function CandidateCard({
   const panel = useId();
   const hasEvidence = facts?.snippet !== undefined && facts.snippet !== "";
   return (
-    <div className={`ob-decision-card${picked ? " is-picked" : ""}`}>
+    <Card as="div" inset className="ob-decision-card">
       <div className="ob-decision-row">
         <Radio
           name={group}
@@ -195,7 +195,7 @@ function CandidateCard({
           )}
         </div>
       )}
-    </div>
+    </Card>
   );
 }
 

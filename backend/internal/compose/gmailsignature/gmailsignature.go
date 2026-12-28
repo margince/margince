@@ -12,7 +12,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/gmail"
@@ -35,36 +35,36 @@ type Source interface {
 
 // Read answers the user's Gmail send-as signature, cleaned the way a saved
 // personal signature is. It writes nothing; a nil source has no mailboxes.
-func Read(ctx context.Context, source Source, user ids.UserID) (crmcontracts.GmailSignatureImport, error) {
-	state := func(s crmcontracts.GmailSignatureImportState) crmcontracts.GmailSignatureImport {
-		return crmcontracts.GmailSignatureImport{State: s}
+func Read(ctx context.Context, source Source, user ids.UserID) (contactsapi.GmailSignatureImport, error) {
+	state := func(s contactsapi.GmailSignatureImportState) contactsapi.GmailSignatureImport {
+		return contactsapi.GmailSignatureImport{State: s}
 	}
 	if source == nil {
-		return state(crmcontracts.GmailSignatureImportStateNoMailbox), nil
+		return state(contactsapi.GmailSignatureImportStateNoMailbox), nil
 	}
 	reader, auth, granted, err := source.SignatureReaderFor(ctx, user, gmailProvider)
 	switch {
 	case errors.Is(err, capture.ErrNoConnection), errors.Is(err, capture.ErrConnectorNotConfigured),
 		errors.Is(err, capture.ErrConnectorHasNoSignature):
-		return state(crmcontracts.GmailSignatureImportStateNoMailbox), nil
+		return state(contactsapi.GmailSignatureImportStateNoMailbox), nil
 	case err != nil:
-		return crmcontracts.GmailSignatureImport{}, err
+		return contactsapi.GmailSignatureImport{}, err
 	case !gmail.CanReadSendAs(granted):
-		return state(crmcontracts.GmailSignatureImportStateNeedsReconnect), nil
+		return state(contactsapi.GmailSignatureImportStateNeedsReconnect), nil
 	}
 	held, err := reader.SendAsSignature(ctx, auth)
 	if errors.Is(err, connector.ErrAuthRejected) {
-		return state(crmcontracts.GmailSignatureImportStateNeedsReconnect), nil
+		return state(contactsapi.GmailSignatureImportStateNeedsReconnect), nil
 	}
 	if err != nil {
-		return crmcontracts.GmailSignatureImport{}, err
+		return contactsapi.GmailSignatureImport{}, err
 	}
 	markup, text, err := activities.SignatureMarkup(held.HTML)
 	if err != nil {
-		return crmcontracts.GmailSignatureImport{}, err
+		return contactsapi.GmailSignatureImport{}, err
 	}
 	markup = strings.TrimSpace(markup)
-	out := crmcontracts.GmailSignatureImport{State: crmcontracts.GmailSignatureImportStateReady}
+	out := contactsapi.GmailSignatureImport{State: contactsapi.GmailSignatureImportStateReady}
 	if held.Address != "" {
 		out.Address = &held.Address
 	}
@@ -72,9 +72,9 @@ func Read(ctx context.Context, source Source, user ids.UserID) (crmcontracts.Gma
 	// A send skips personal HTML with no words in it (activities/signature.go),
 	// so an image-only signature is answered as one there is nothing to use of.
 	case markup == "" || strings.TrimSpace(text) == "":
-		out.State = crmcontracts.GmailSignatureImportStateEmpty
+		out.State = contactsapi.GmailSignatureImportStateEmpty
 	case utf8.RuneCountInString(markup) > signature.MaxHTMLRunes:
-		out.State = crmcontracts.GmailSignatureImportStateTooLong
+		out.State = contactsapi.GmailSignatureImportStateTooLong
 	default:
 		out.Html, out.Text = &markup, &text
 	}

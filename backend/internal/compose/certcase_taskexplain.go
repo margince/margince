@@ -21,7 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/aitasks"
 	"github.com/margince/margince/backend/internal/compose/claims"
 	"github.com/margince/margince/backend/internal/compose/taskexplain"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -80,7 +80,6 @@ func (taskExplainCases) Prepare(fixture, expected json.RawMessage) (aitasks.Prep
 			ID: ids.NewV7().String(), Type: f.Task.Type, Title: f.Task.Title, Text: f.Task.Text,
 			Origin: f.Task.Origin, Created: "2026-09-03",
 		},
-		Relationship: &relationship,
 	}
 	if sourceID, ok := byLabel[f.SourceLabel]; ok {
 		for i := range relationship.Recent {
@@ -90,6 +89,7 @@ func (taskExplainCases) Prepare(fixture, expected json.RawMessage) (aitasks.Prep
 			}
 		}
 	}
+	in.SetRelationship(relationship, f.SourceLabel != "")
 	return &taskExplainCase{
 		in: in, mustCite: byLabel[want.CitesLabel], citeLabel: want.CitesLabel,
 		mustName: want.NamesToken, mustAvoid: want.Avoids,
@@ -133,7 +133,7 @@ func (c *taskExplainCase) Evaluate(trace aitasks.Trace) aitasks.Outcome {
 	if !strings.Contains(folded, strings.ToLower(c.mustName)) {
 		wrong = append(wrong, fmt.Sprintf("the explanation never names %q, so it would read the same about any task", c.mustName))
 	}
-	if !hasNature(sentences, string(crmcontracts.CompanyBriefSentenceNatureRecommendation)) {
+	if !hasNature(sentences, string(commonapi.CompanyBriefSentenceNatureRecommendation)) {
 		wrong = append(wrong, "the explanation names no next step")
 	}
 	leaks := false

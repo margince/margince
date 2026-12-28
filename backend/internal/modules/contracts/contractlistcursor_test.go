@@ -9,14 +9,14 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 func TestTheContractListReadsBackItsOwnNextCursor(t *testing.T) {
 	created := time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)
-	token, err := termCursor(crmcontracts.Contract{Id: openapi_types.UUID(ids.NewV7()), CreatedAt: &created})
+	token, err := termCursor(commonapi.Contract{Id: openapi_types.UUID(ids.NewV7()), CreatedAt: &created})
 	if err != nil {
 		t.Fatal(err)
 	}

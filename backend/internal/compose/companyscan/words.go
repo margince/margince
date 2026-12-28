@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -157,7 +157,7 @@ func markSettled(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, messag
 }
 
 func markCommitments(ctx context.Context, tx pgx.Tx, messages []MessageIn) error {
-	sources := make([]crmcontracts.Activity, len(messages))
+	sources := make([]commonapi.Activity, len(messages))
 	for i, message := range messages {
 		sources[i].Id = openapi_types.UUID(message.ID)
 	}

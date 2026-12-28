@@ -54,7 +54,7 @@ func waitingReplyEntityClause(entityType string, entityID ids.UUID, arg func(any
 // The subquery is uncorrelated — it computes its own candidate set rather
 // than reading the outer FROM — so its own `a` alias shadowing the outer
 // query's is harmless.
-func waitingReplyExistsClause(ctx context.Context, arg func(any) int, asOf time.Time, entityType *string, entityID *ids.UUID, ownDomains, readerAddresses []string, horizonDays int, alsoBeforeTheCap, unjudgedResponses string) (string, error) {
+func waitingReplyExistsClause(ctx context.Context, arg func(any) int, asOf time.Time, entityType *string, entityID *ids.UUID, ownDomains []string, access activitySet, horizonDays int, alsoBeforeTheCap, unjudgedResponses string) (string, error) {
 	instant := arg(asOf)
 	content, err := auth.ActivityMessageContentClause(ctx, "a", arg)
 	if err != nil {
@@ -63,7 +63,7 @@ func waitingReplyExistsClause(ctx context.Context, arg func(any) int, asOf time.
 	// The same gate for the reply that may LIFT a snooze. A reply this
 	// reader cannot see must not put the row back on their day: the row
 	// reappearing is itself the disclosure that it arrived.
-	backContent, err := auth.ActivityContentClause(ctx, "back", arg)
+	backContent, requestTaskDiscover, err := access.waitingGates(ctx, arg)
 	if err != nil {
 		return "", err
 	}
@@ -98,31 +98,24 @@ func waitingReplyExistsClause(ctx context.Context, arg func(any) int, asOf time.
 	// for the Worklist: a thread the Worklist would not name as waiting must
 	// not be named by a record page either, and a per-record set-aside must
 	// still be this reader's own.
-	bookedDiscover, err := bookedDiscoverClause(ctx, arg)
-	if err != nil {
-		return "", err
-	}
-	requestTaskDiscover, err := requestTaskDiscoverClause(ctx, arg)
-	if err != nil {
-		return "", err
-	}
 	reader := arg(readerOrNobody(ctx))
-	return "a.id IN (SELECT id FROM (" +
-		fmt.Sprintf(waitingRepliesSQL, instant, content, linkVisible, waitingLimitSQL(arg, WaitingScanCap),
+	// Membership needs the capped ids, without the Worklist presentation joins.
+	return "a.id IN (" +
+		fmt.Sprintf(waitingCappedArmsSQL, instant, content, linkVisible, waitingLimitSQL(arg, WaitingScanCap),
 			horizonOrDefault(horizonDays),
 			liveRecord(openDealPredicate, "d"),
 			liveRecord(workingLeadPredicate, "ld"),
 			liveRecord(openDealPredicate, "openDeal"),
 			reader,
-			entityClause,
+			mailAttentionScope(ctx, entityClause, reader),
 			neverRelaxed, neverRelaxed,
 			neverRelaxed, fmt.Sprintf("$%d", arg(ownDomains)),
 			messageSnoozeLiftedSQL(fmt.Sprintf("$%d", instant), backContent),
-			fmt.Sprintf("$%d", arg(readerAddresses)),
+			"",
 			neverRelaxed,
-			noKeyset, bookedDiscover,
+			noKeyset, "",
 			neverRelaxed, unjudgedResponses, requestTaskDiscover, noWithheldColumns) +
-		") waiting_thread)", nil
+		")", nil
 }
 
 // appendWaitingReplyClause is listActivitiesFilter's `waiting_reply=true`
@@ -136,7 +129,7 @@ func appendWaitingReplyClause(ctx context.Context, in ListActivitiesInput, arg f
 	if recordWaitingRead(in) {
 		readersOwn = readerResponsibilitySQL(ctx, in, arg)
 	}
-	clause, err := waitingReplyExistsClause(ctx, arg, *in.WaitingReplyAsOf, in.EntityType, in.EntityID, in.ownDomains, in.readerAddresses, in.horizonDays, readersOwn, neverRelaxed)
+	clause, err := waitingReplyExistsClause(ctx, arg, *in.WaitingReplyAsOf, in.EntityType, in.EntityID, in.ownDomains, in.waitingAccess, in.horizonDays, readersOwn, reviewDeclines)
 	if err != nil {
 		return nil, err
 	}
@@ -166,15 +159,15 @@ func appendRequestReviewClause(ctx context.Context, in ListActivitiesInput, arg 
 	}
 	instant := fmt.Sprintf("$%d::timestamptz", arg(*asOf))
 	ownDomains := fmt.Sprintf("$%d", arg(in.ownDomains))
-	request := reviewableRequestSQL(instant, ownDomains)
+	horizon := storekit.WaitingHorizonSQL(*asOf, arg)
+	request := reviewWorkSQL(instant, horizon)
 	if in.RequestCurrentAsOf != nil {
 		identities := fmt.Sprintf("$%d::jsonb", arg(in.mailIdentities))
-		horizon := storekit.WaitingHorizonSQL(*asOf, arg)
 		owned := ""
 		if len(in.ownerMailIdentities) > 0 {
 			owned = storekit.WithOwnerMailIdentitiesSQL(identities, fmt.Sprintf("$%d::jsonb", arg(in.ownerMailIdentities)), batchDealOwnerSQL)
 		}
-		request = currentRequestSQL(instant, ownDomains, horizon, identities, owned, arg)
+		request = currentRequestSQL(instant, horizon, identities, owned, arg)
 	}
 	backContent, err := auth.ActivityContentClause(ctx, "back", arg)
 	if err != nil {
@@ -182,7 +175,7 @@ func appendRequestReviewClause(ctx context.Context, in ListActivitiesInput, arg 
 	}
 	wake := messageSnoozeLiftedSQL(instant, backContent)
 	reader := arg(readerOrNobody(ctx))
-	disposition := "NOT " + readerSetAsideSQL(fmt.Sprintf("$%d", reader), wake)
+	disposition := mailAttentionScope(ctx, "NOT "+readerSetAsideSQL(fmt.Sprintf("$%d", reader), wake), reader)
 	// A colleague's mail is not a customer waiting, as in the Worklist lane,
 	// unless a human took it on as a request.
 	colleague := "(" + acceptedRequestSQL + " OR NOT " + ownDomainSenderAtSQL("a", ownDomains) + ")"

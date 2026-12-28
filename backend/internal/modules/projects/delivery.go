@@ -112,7 +112,7 @@ var deliveryEvidence = map[string]any{
 // pointer is re-read from it here rather than taken from a pre-lock snapshot,
 // because a concurrent edit that repoints the deal from one project to another
 // would otherwise send this advance at the project the deal no longer names.
-func StartDeliveryForWonDeal(ctx context.Context, tx pgx.Tx, dealID ids.DealID, by string) error {
+func StartDeliveryForWonDeal(ctx context.Context, tx pgx.Tx, dealID ids.DealID) error {
 	projectID, err := lockedDealProject(ctx, tx, dealID)
 	if err != nil || projectID == nil {
 		return err
@@ -143,7 +143,7 @@ func StartDeliveryForWonDeal(ctx context.Context, tx pgx.Tx, dealID ids.DealID, 
 		return nil
 	}
 	return recordPhaseTransition(ctx, tx, id, current, fromPhase,
-		AdvanceProjectPhaseInput{ToPhase: PhaseDelivering}, by, &automaticMove{
+		AdvanceProjectPhaseInput{ToPhase: PhaseDelivering}, &automaticMove{
 			evidence: deliveryEvidence,
 			cause:    PhaseCause{Kind: PhaseCauseDealWon, DealID: dealID.UUID},
 		})

@@ -9,7 +9,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
@@ -22,15 +23,15 @@ func TestTheGroundingNamesEveryRecordTheInputHolds(t *testing.T) {
 	view := viewWithActivities(t, activityWith(t, "Scope", "Can you send the scope?"))
 	view.Company.Id = openapi_types.UUID(company)
 	view.Contacts = &struct {
-		Data []crmcontracts.Company360Contact `json:"data"`
-		Page crmcontracts.PageInfo            `json:"page"`
-	}{Data: []crmcontracts.Company360Contact{{ContactId: openapi_types.UUID(contact), FullName: "Priya Raman"}}}
-	view.Deals = &crmcontracts.Company360Deals{Data: []crmcontracts.Company360Deal{{DealId: openapi_types.UUID(deal), Name: "Rollout"}}}
-	view.Projects = &[]crmcontracts.Company360Project{{ProjectId: openapi_types.UUID(project), Name: "ERP"}}
+		Data []companiesapi.Company360Contact `json:"data"`
+		Page commonapi.PageInfo               `json:"page"`
+	}{Data: []companiesapi.Company360Contact{{ContactId: openapi_types.UUID(contact), FullName: "Priya Raman"}}}
+	view.Deals = &companiesapi.Company360Deals{Data: []companiesapi.Company360Deal{{DealId: openapi_types.UUID(deal), Name: "Rollout"}}}
+	view.Projects = &[]commonapi.Company360Project{{ProjectId: openapi_types.UUID(project), Name: "ERP"}}
 	view.NextSteps = &struct {
-		Data []crmcontracts.Company360NextStep `json:"data"`
-		Page crmcontracts.PageInfo             `json:"page"`
-	}{Data: []crmcontracts.Company360NextStep{{ActivityId: openapi_types.UUID(task), Subject: "Send the scope"}}}
+		Data []companiesapi.Company360NextStep `json:"data"`
+		Page commonapi.PageInfo                `json:"page"`
+	}{Data: []companiesapi.Company360NextStep{{ActivityId: openapi_types.UUID(task), Subject: "Send the scope"}}}
 	scoped := ids.From[ids.ProjectKind](project)
 
 	in, err := FromView(view, Request{ContactID: contact.String(), DealID: deal.String(), ProjectID: &scoped})

@@ -8,7 +8,8 @@ import (
 	"net/http"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	webformsapi "github.com/margince/margince/backend/internal/contracts/webforms"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -18,9 +19,9 @@ import (
 
 // InquirySettings joins policy and form writes without either module owning the other's rows.
 type InquirySettings interface {
-	HandleExisting(context.Context, ids.UUID, crmcontracts.WebsiteInquiryExistingRequest) (crmcontracts.WebsiteInquiryHandlingResults, error)
-	Preview(context.Context, ids.UUID, crmcontracts.WebsiteInquiryPreviewRequest, time.Time) (crmcontracts.WebsiteInquiryHandlingPreview, error)
-	Save(context.Context, ids.UUID, int64, crmcontracts.WebsiteInquiryHandlingRequest) (crmcontracts.WebsiteInquiryHandling, error)
+	HandleExisting(context.Context, ids.UUID, webformsapi.WebsiteInquiryExistingRequest) (webformsapi.WebsiteInquiryHandlingResults, error)
+	Preview(context.Context, ids.UUID, webformsapi.WebsiteInquiryPreviewRequest, time.Time) (webformsapi.WebsiteInquiryHandlingPreview, error)
+	Save(context.Context, ids.UUID, int64, webformsapi.WebsiteInquiryHandlingRequest) (webformsapi.WebsiteInquiryHandling, error)
 	SwitchOff(ctx context.Context, automationID ids.UUID) error
 }
 
@@ -34,21 +35,21 @@ func (s *Store) WithInquirySettings(settings InquirySettings) *Store {
 
 // SaveHandling stores the inquiry policy of form id. The policy must name the
 // same form.
-func (s *Store) SaveHandling(ctx context.Context, id ids.UUID, version int64, in crmcontracts.WebsiteInquiryHandlingRequest) (crmcontracts.WebsiteInquiryHandling, error) {
+func (s *Store) SaveHandling(ctx context.Context, id ids.UUID, version int64, in webformsapi.WebsiteInquiryHandlingRequest) (webformsapi.WebsiteInquiryHandling, error) {
 	if err := auth.Require(ctx, rbacObject, principal.ActionUpdate); err != nil {
-		return crmcontracts.WebsiteInquiryHandling{}, err
+		return webformsapi.WebsiteInquiryHandling{}, err
 	}
 	if ids.UUID(in.Policy.FormId) != id {
-		return crmcontracts.WebsiteInquiryHandling{}, badInput("policy.form_id", "must name this website form")
+		return webformsapi.WebsiteInquiryHandling{}, badInput("policy.form_id", "must name this website form")
 	}
 	if s.settings == nil {
-		return crmcontracts.WebsiteInquiryHandling{}, apperrors.ErrNotFound
+		return webformsapi.WebsiteInquiryHandling{}, apperrors.ErrNotFound
 	}
 	return s.settings.Save(ctx, id, version, in)
 }
 
 // SaveWebFormHandling serves a form's inquiry policy save. It needs If-Match.
-func (h Handlers) SaveWebFormHandling(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.SaveWebFormHandlingParams) {
+func (h Handlers) SaveWebFormHandling(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ webformsapi.SaveWebFormHandlingParams) {
 	version, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
@@ -57,7 +58,7 @@ func (h Handlers) SaveWebFormHandling(w http.ResponseWriter, r *http.Request, id
 		httperr.Write(w, r, httperr.Validation("If-Match", "missing_if_match", "saving the handling needs the form version you last read"))
 		return
 	}
-	var request crmcontracts.WebsiteInquiryHandlingRequest
+	var request webformsapi.WebsiteInquiryHandlingRequest
 	if !httperr.Decode(w, r, &request) {
 		return
 	}
@@ -71,22 +72,22 @@ func (h Handlers) SaveWebFormHandling(w http.ResponseWriter, r *http.Request, id
 
 // PreviewHandling shows what an inquiry policy would do on form id, and writes
 // nothing.
-func (s *Store) PreviewHandling(ctx context.Context, id ids.UUID, in crmcontracts.WebsiteInquiryPreviewRequest, now time.Time) (crmcontracts.WebsiteInquiryHandlingPreview, error) {
+func (s *Store) PreviewHandling(ctx context.Context, id ids.UUID, in webformsapi.WebsiteInquiryPreviewRequest, now time.Time) (webformsapi.WebsiteInquiryHandlingPreview, error) {
 	if err := auth.Require(ctx, rbacObject, principal.ActionRead); err != nil {
-		return crmcontracts.WebsiteInquiryHandlingPreview{}, err
+		return webformsapi.WebsiteInquiryHandlingPreview{}, err
 	}
 	if ids.UUID(in.Policy.FormId) != id {
-		return crmcontracts.WebsiteInquiryHandlingPreview{}, badInput("policy.form_id", "must name this website form")
+		return webformsapi.WebsiteInquiryHandlingPreview{}, badInput("policy.form_id", "must name this website form")
 	}
 	if s.settings == nil {
-		return crmcontracts.WebsiteInquiryHandlingPreview{}, apperrors.ErrNotFound
+		return webformsapi.WebsiteInquiryHandlingPreview{}, apperrors.ErrNotFound
 	}
 	return s.settings.Preview(ctx, id, in, now)
 }
 
 // PreviewWebFormHandling serves a form's inquiry policy preview.
-func (h Handlers) PreviewWebFormHandling(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var request crmcontracts.WebsiteInquiryPreviewRequest
+func (h Handlers) PreviewWebFormHandling(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var request webformsapi.WebsiteInquiryPreviewRequest
 	if !httperr.Decode(w, r, &request) {
 		return
 	}
@@ -100,19 +101,19 @@ func (h Handlers) PreviewWebFormHandling(w http.ResponseWriter, r *http.Request,
 
 // HandleExisting runs the saved policy of form id over submissions accepted
 // earlier.
-func (s *Store) HandleExisting(ctx context.Context, id ids.UUID, in crmcontracts.WebsiteInquiryExistingRequest) (crmcontracts.WebsiteInquiryHandlingResults, error) {
+func (s *Store) HandleExisting(ctx context.Context, id ids.UUID, in webformsapi.WebsiteInquiryExistingRequest) (webformsapi.WebsiteInquiryHandlingResults, error) {
 	if err := auth.Require(ctx, rbacObject, principal.ActionUpdate); err != nil {
-		return crmcontracts.WebsiteInquiryHandlingResults{}, err
+		return webformsapi.WebsiteInquiryHandlingResults{}, err
 	}
 	if s.settings == nil {
-		return crmcontracts.WebsiteInquiryHandlingResults{}, apperrors.ErrNotFound
+		return webformsapi.WebsiteInquiryHandlingResults{}, apperrors.ErrNotFound
 	}
 	return s.settings.HandleExisting(ctx, id, in)
 }
 
 // HandleExistingWebFormInquiries serves the run over a form's earlier submissions.
-func (h Handlers) HandleExistingWebFormInquiries(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var request crmcontracts.WebsiteInquiryExistingRequest
+func (h Handlers) HandleExistingWebFormInquiries(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var request webformsapi.WebsiteInquiryExistingRequest
 	if !httperr.Decode(w, r, &request) {
 		return
 	}

@@ -26,7 +26,7 @@ import (
 	"github.com/riverqueue/river"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -135,7 +135,7 @@ func TestAContractTurningActiveRecordsDocumentSignedWithoutAModel(t *testing.T) 
 	contractID := e.seedContract(t)
 
 	env := evidenceEnvelope("contract.status_changed", "contract", contractID,
-		crmcontracts.PublicEventContractStatusChanged{FromStatus: "draft", ToStatus: "active"})
+		eventsapi.PublicEventContractStatusChanged{FromStatus: "draft", ToStatus: "active"})
 	if err := e.trigger.HandleEvent(context.Background(), env); err != nil {
 		t.Fatalf("handling the signature: %v", err)
 	}
@@ -154,7 +154,7 @@ func TestOnlyTheMoveIntoActiveIsASignature(t *testing.T) {
 
 	for _, to := range []string{"draft", "expired", "cancelled", "superseded"} {
 		env := evidenceEnvelope("contract.status_changed", "contract", contractID,
-			crmcontracts.PublicEventContractStatusChanged{FromStatus: "active", ToStatus: to})
+			eventsapi.PublicEventContractStatusChanged{FromStatus: "active", ToStatus: to})
 		if err := e.trigger.HandleEvent(context.Background(), env); err != nil {
 			t.Fatalf("handling a move to %s: %v", to, err)
 		}
@@ -172,7 +172,7 @@ func TestAnUnlinkedActivityWritesNoEvidence(t *testing.T) {
 	activityID := e.seedMeeting(t, meetingSeed{occurredAt: time.Now().Add(-time.Hour), status: "held"})
 
 	env := evidenceEnvelope("activity.captured", "activity", activityID,
-		crmcontracts.PublicEventActivityCaptured{Kind: "meeting"})
+		eventsapi.PublicEventActivityCaptured{Kind: "meeting"})
 	if err := e.trigger.HandleEvent(context.Background(), env); err != nil {
 		t.Fatalf("handling an unlinked meeting: %v", err)
 	}
@@ -189,7 +189,7 @@ func TestAMeetingWithNobodyFromTheirSideSettlesNothing(t *testing.T) {
 	e.onlyOurSeatsAttend(t, activityID)
 
 	env := evidenceEnvelope("activity.captured", "activity", activityID,
-		crmcontracts.PublicEventActivityCaptured{Kind: "meeting"})
+		eventsapi.PublicEventActivityCaptured{Kind: "meeting"})
 	if err := e.trigger.HandleEvent(context.Background(), env); err != nil {
 		t.Fatalf("handling an internal meeting: %v", err)
 	}
@@ -206,7 +206,7 @@ func TestAScheduledMeetingHasNotBeenHeldYet(t *testing.T) {
 	activityID := e.seedMeeting(t, meetingSeed{linked: true, occurredAt: time.Now().Add(48 * time.Hour), status: "booked"})
 
 	env := evidenceEnvelope("activity.captured", "activity", activityID,
-		crmcontracts.PublicEventActivityCaptured{Kind: "meeting"})
+		eventsapi.PublicEventActivityCaptured{Kind: "meeting"})
 	if err := e.trigger.HandleEvent(context.Background(), env); err != nil {
 		t.Fatalf("handling a scheduled meeting: %v", err)
 	}
@@ -224,7 +224,7 @@ func TestAPastMeetingTheBuyerAttendedRecordsEventHeld(t *testing.T) {
 	activityID := e.seedMeeting(t, meetingSeed{linked: true, occurredAt: time.Now().Add(-time.Hour), status: "held"})
 
 	env := evidenceEnvelope("activity.captured", "activity", activityID,
-		crmcontracts.PublicEventActivityCaptured{Kind: "meeting"})
+		eventsapi.PublicEventActivityCaptured{Kind: "meeting"})
 	if err := e.trigger.HandleEvent(context.Background(), env); err != nil {
 		t.Fatalf("handling a held meeting: %v", err)
 	}
@@ -245,7 +245,7 @@ func TestAHeldMeetingWithATranscriptRecordsEventHeldAndCitesIt(t *testing.T) {
 	})
 
 	env := evidenceEnvelope("activity.captured", "activity", activityID,
-		crmcontracts.PublicEventActivityCaptured{Kind: "meeting"})
+		eventsapi.PublicEventActivityCaptured{Kind: "meeting"})
 	if err := e.trigger.HandleEvent(context.Background(), env); err != nil {
 		t.Fatalf("handling a transcribed meeting: %v", err)
 	}
@@ -268,7 +268,7 @@ func TestATranscriptWithNoRecordedOutcomeSettlesNothing(t *testing.T) {
 	})
 
 	env := evidenceEnvelope("activity.captured", "activity", activityID,
-		crmcontracts.PublicEventActivityCaptured{Kind: "meeting"})
+		eventsapi.PublicEventActivityCaptured{Kind: "meeting"})
 	if err := e.trigger.HandleEvent(context.Background(), env); err != nil {
 		t.Fatalf("handling a transcribed meeting with no outcome: %v", err)
 	}
@@ -289,7 +289,7 @@ func TestACanceledMeetingSettlesNothingEvenWithATranscript(t *testing.T) {
 	})
 
 	env := evidenceEnvelope("activity.captured", "activity", activityID,
-		crmcontracts.PublicEventActivityCaptured{Kind: "meeting"})
+		eventsapi.PublicEventActivityCaptured{Kind: "meeting"})
 	if err := e.trigger.HandleEvent(context.Background(), env); err != nil {
 		t.Fatalf("handling a canceled meeting: %v", err)
 	}
@@ -308,7 +308,7 @@ func TestAnEventDeliveredLateIsStillWritten(t *testing.T) {
 	contractID := e.seedContract(t)
 
 	env := evidenceEnvelope("contract.status_changed", "contract", contractID,
-		crmcontracts.PublicEventContractStatusChanged{FromStatus: "draft", ToStatus: "active"})
+		eventsapi.PublicEventContractStatusChanged{FromStatus: "draft", ToStatus: "active"})
 	// Signed two hours ago, delivered now: an outage, not history.
 	env.OccurredAt = time.Now().Add(-2 * time.Hour)
 	if err := e.trigger.HandleEvent(context.Background(), env); err != nil {
@@ -335,7 +335,7 @@ func TestMarkingAMeetingHeldAfterwardsSettlesEventHeld(t *testing.T) {
 	})
 
 	captured := evidenceEnvelope("activity.captured", "activity", activityID,
-		crmcontracts.PublicEventActivityCaptured{Kind: "meeting"})
+		eventsapi.PublicEventActivityCaptured{Kind: "meeting"})
 	if err := e.trigger.HandleEvent(context.Background(), captured); err != nil {
 		t.Fatalf("handling the capture: %v", err)
 	}
@@ -345,10 +345,10 @@ func TestMarkingAMeetingHeldAfterwardsSettlesEventHeld(t *testing.T) {
 	}
 
 	e.markHeld(t, activityID)
-	held := crmcontracts.MeetingWasHeld
+	held := eventsapi.MeetingWasHeld
 	updated := evidenceEnvelope("activity.updated", "activity", activityID,
-		crmcontracts.PublicEventActivityUpdated{
-			ChangedFields: crmcontracts.PublicEventActivityChangedFields{MeetingStatus: &held},
+		eventsapi.PublicEventActivityUpdated{
+			ChangedFields: eventsapi.PublicEventActivityChangedFields{MeetingStatus: &held},
 		})
 	if err := e.trigger.HandleEvent(context.Background(), updated); err != nil {
 		t.Fatalf("handling the status change: %v", err)
@@ -370,8 +370,8 @@ func TestAnUnrelatedActivityEditDoesNotWriteEvidence(t *testing.T) {
 	})
 
 	updated := evidenceEnvelope("activity.updated", "activity", activityID,
-		crmcontracts.PublicEventActivityUpdated{
-			ChangedFields: crmcontracts.PublicEventActivityChangedFields{},
+		eventsapi.PublicEventActivityUpdated{
+			ChangedFields: eventsapi.PublicEventActivityChangedFields{},
 		})
 	if err := e.trigger.HandleEvent(context.Background(), updated); err != nil {
 		t.Fatalf("handling an unrelated edit: %v", err)
@@ -393,7 +393,7 @@ func TestAnInternalMeetingWithAContactLinkedColleagueSettlesNothing(t *testing.T
 	e.replaceAttendeeWithContactLink(t, activityID)
 
 	env := evidenceEnvelope("activity.captured", "activity", activityID,
-		crmcontracts.PublicEventActivityCaptured{Kind: "meeting"})
+		eventsapi.PublicEventActivityCaptured{Kind: "meeting"})
 	if err := e.trigger.HandleEvent(context.Background(), env); err != nil {
 		t.Fatalf("handling an internal meeting: %v", err)
 	}
@@ -414,7 +414,7 @@ func TestAnAttendeeOnOurOwnDomainIsNotTheBuyer(t *testing.T) {
 	e.setAttendeeAddress(t, activityID, "colleague@acme-sales.example")
 
 	env := evidenceEnvelope("activity.captured", "activity", activityID,
-		crmcontracts.PublicEventActivityCaptured{Kind: "meeting"})
+		eventsapi.PublicEventActivityCaptured{Kind: "meeting"})
 	if err := e.trigger.HandleEvent(context.Background(), env); err != nil {
 		t.Fatalf("handling the meeting: %v", err)
 	}
@@ -436,7 +436,7 @@ func TestAnOldMeetingImportedTodaySettlesNothing(t *testing.T) {
 	})
 
 	env := evidenceEnvelope("activity.captured", "activity", activityID,
-		crmcontracts.PublicEventActivityCaptured{Kind: "meeting"})
+		eventsapi.PublicEventActivityCaptured{Kind: "meeting"})
 	// A fresh envelope, which is what an import produces.
 	env.OccurredAt = time.Now()
 	if err := e.trigger.HandleEvent(context.Background(), env); err != nil {
@@ -462,7 +462,7 @@ func TestAnEmailIsNotAMeeting(t *testing.T) {
 	})
 
 	env := evidenceEnvelope("activity.captured", "activity", activityID,
-		crmcontracts.PublicEventActivityCaptured{Kind: "message"})
+		eventsapi.PublicEventActivityCaptured{Kind: "message"})
 	if err := e.trigger.HandleEvent(context.Background(), env); err != nil {
 		t.Fatalf("handling an email: %v", err)
 	}
@@ -478,7 +478,7 @@ func TestARedeliveredEventWritesOneRow(t *testing.T) {
 	e := newEvidenceTriggerEnv(t)
 	contractID := e.seedContract(t)
 	env := evidenceEnvelope("contract.status_changed", "contract", contractID,
-		crmcontracts.PublicEventContractStatusChanged{FromStatus: "draft", ToStatus: "active"})
+		eventsapi.PublicEventContractStatusChanged{FromStatus: "draft", ToStatus: "active"})
 
 	for range 3 {
 		if err := e.trigger.HandleEvent(context.Background(), env); err != nil {
@@ -498,7 +498,7 @@ func TestAReplayedBacklogEventWritesNothing(t *testing.T) {
 	e := newEvidenceTriggerEnv(t)
 	contractID := e.seedContract(t)
 	env := evidenceEnvelope("contract.status_changed", "contract", contractID,
-		crmcontracts.PublicEventContractStatusChanged{FromStatus: "draft", ToStatus: "active"})
+		eventsapi.PublicEventContractStatusChanged{FromStatus: "draft", ToStatus: "active"})
 	env.OccurredAt = time.Now().Add(-30 * 24 * time.Hour)
 
 	if err := e.trigger.HandleEvent(context.Background(), env); err != nil {
@@ -749,7 +749,7 @@ func TestTheReadingIsQueuedForEveryActivityOnADeal(t *testing.T) {
 		linked: true, occurredAt: time.Now().Add(-time.Hour), kind: "message",
 	})
 	env := evidenceEnvelope("activity.captured", "activity", activityID,
-		crmcontracts.PublicEventActivityCaptured{Kind: "message"})
+		eventsapi.PublicEventActivityCaptured{Kind: "message"})
 	if err := e.trigger.HandleEvent(context.Background(), env); err != nil {
 		t.Fatalf("handling the activity: %v", err)
 	}
@@ -780,7 +780,7 @@ func TestNoReadingIsQueuedForAnUnlinkedActivity(t *testing.T) {
 
 	activityID := e.seedMeeting(t, meetingSeed{occurredAt: time.Now().Add(-time.Hour)})
 	env := evidenceEnvelope("activity.captured", "activity", activityID,
-		crmcontracts.PublicEventActivityCaptured{Kind: "meeting"})
+		eventsapi.PublicEventActivityCaptured{Kind: "meeting"})
 	if err := e.trigger.HandleEvent(context.Background(), env); err != nil {
 		t.Fatalf("handling an unlinked activity: %v", err)
 	}
@@ -802,7 +802,7 @@ func TestWithNoReadingLaneTheDeterministicEvidenceStillLands(t *testing.T) {
 		linked: true, occurredAt: time.Now().Add(-time.Hour), status: "held",
 	})
 	env := evidenceEnvelope("activity.captured", "activity", activityID,
-		crmcontracts.PublicEventActivityCaptured{Kind: "meeting"})
+		eventsapi.PublicEventActivityCaptured{Kind: "meeting"})
 	if err := e.trigger.HandleEvent(context.Background(), env); err != nil {
 		t.Fatalf("handling a meeting with no reading lane: %v", err)
 	}

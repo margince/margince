@@ -11,7 +11,16 @@
 import { useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import type { components } from "../../../api/schema";
+import { RecordHistoryTab } from "../../../components/history";
 import { type JustIn, JustInScope } from "../../../components/latestinbound";
+import {
+  ChronologyFilter,
+  ChronologyFooter,
+  chronologyNotice,
+  hasChronologyFooter,
+  useChronologyFilter,
+  useRecordChronology,
+} from "../../../components/recordchronology";
 import { Panel, PanelBody } from "../../../design-system/panel";
 import {
   useRecordTimeline,
@@ -27,17 +36,9 @@ import {
   useScrollToHistoryEntry,
 } from "../../../lib/historyentry";
 import { useDealChangesWhere } from "../../../lib/marginchanges";
+import type { OpenEmail } from "../../../lib/openemail";
 import { invalidateRecord } from "../../../lib/recordwritekeys";
 import { useViewerZone } from "../../../lib/viewerzone";
-import { RecordHistoryTab } from "../../records/history";
-import {
-  ChronologyFilter,
-  ChronologyFooter,
-  chronologyNotice,
-  hasChronologyFooter,
-  useChronologyFilter,
-  useRecordChronology,
-} from "../../records/recordchronology";
 import {
   RowAnswerActions,
   TimelineActions,
@@ -55,7 +56,7 @@ export function DealHistoryTab({
   // Opens one message in the record's drawer, which the page owns — the
   // page-level drawer stays mounted whichever tab is open, so a message
   // opened from here reads the same as one opened from the Overview call.
-  onOpenEmail: (activityId: string) => void;
+  onOpenEmail: OpenEmail;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -194,7 +195,7 @@ export function DealLatestInbound({
 }: Readonly<{
   latest: JustIn | undefined;
   dealId: string;
-  onOpenEmail?: (activityId: string) => void;
+  onOpenEmail?: OpenEmail;
   children: ReactNode;
 }>) {
   return (

@@ -8,13 +8,14 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 func TestQuietRelationshipsAreOptionalUntilTheReaderChoosesThem(t *testing.T) {
 	contact := ids.NewV7()
-	day := crmcontracts.Attention{AsOf: rankInstant, RelationshipDecay: lane(lapsedItem(QuietRelationship{
+	day := briefapi.Attention{AsOf: rankInstant, RelationshipDecay: lane(lapsedItem(QuietRelationship{
 		ContactID: contact, Name: "Demo contact", QuietDays: 180, LastAt: rankInstant, HasOpenDeal: true,
 	}))}
 	for _, pinned := range []bool{false, true} {
@@ -38,9 +39,9 @@ func TestQuietRelationshipsAreOptionalUntilTheReaderChoosesThem(t *testing.T) {
 func TestAnExistingTaskSuppressesAnOptionalReconnect(t *testing.T) {
 	contact := ids.NewV7()
 	planned := item("task", "task", withDue(rankInstant))
-	planned.Subject = &crmcontracts.AttentionSubject{Type: "contact", Id: crmcontracts.Id(contact)}
-	day := crmcontracts.Attention{
-		AsOf: rankInstant, Planned: []crmcontracts.AttentionItem{planned},
+	planned.Subject = &commonapi.AttentionSubject{Type: "contact", Id: commonapi.Id(contact)}
+	day := briefapi.Attention{
+		AsOf: rankInstant, Planned: []briefapi.AttentionItem{planned},
 		RelationshipDecay: lane(lapsedItem(QuietRelationship{ContactID: contact, Name: "Demo contact", QuietDays: 90, LastAt: rankInstant})),
 	}
 	out := (&Service{}).worklistFrom(context.Background(), day, "all", "all", 25, waitingRead{}, worklistCursor{}, nil)
@@ -51,7 +52,7 @@ func TestAnExistingTaskSuppressesAnOptionalReconnect(t *testing.T) {
 
 func TestFocusKeepsObligationsAheadOfChosenRelationships(t *testing.T) {
 	contact := ids.NewV7()
-	day := crmcontracts.Attention{AsOf: rankInstant, RelationshipDecay: lane(lapsedItem(QuietRelationship{ContactID: contact, Name: "Demo contact", QuietDays: 90, LastAt: rankInstant}))}
+	day := briefapi.Attention{AsOf: rankInstant, RelationshipDecay: lane(lapsedItem(QuietRelationship{ContactID: contact, Name: "Demo contact", QuietDays: 90, LastAt: rankInstant}))}
 	for i := range 6 {
 		day.Planned = append(day.Planned, item(string(rune('a'+i)), "task", withDue(rankInstant.Add(-time.Hour))))
 	}
@@ -73,13 +74,13 @@ func TestFocusKeepsObligationsAheadOfChosenRelationships(t *testing.T) {
 func TestAnyExplicitContactWorkSuppressesADuplicateReconnection(t *testing.T) {
 	contact := ids.NewV7()
 	for _, source := range []string{"customer_waiting", "awaiting_reply", "meeting_follow_up", "conversation_claim", "task", "future_contact_work"} {
-		work := ranked{item: crmcontracts.WorklistItem{Source: crmcontracts.WorklistItemSource(source)}, contact: contact}
+		work := ranked{item: briefapi.WorklistItem{Source: briefapi.WorklistItemSource(source)}, contact: contact}
 		quiet := classifyDecay(lapsedItem(QuietRelationship{ContactID: contact, Name: "Demo contact"}), rankInstant)
 		if got := dropDecayAlreadyWaiting([]ranked{work, quiet}); len(got) != 1 || got[0].item.Source != work.item.Source {
 			t.Fatalf("%s duplicated a reconnection: %+v", source, got)
 		}
 	}
-	work := ranked{item: crmcontracts.WorklistItem{Source: "conversation_claim", PromiseRecipients: &[]crmcontracts.WorklistPromiseRecipient{{ContactId: crmcontracts.Id(contact)}}}}
+	work := ranked{item: briefapi.WorklistItem{Source: "conversation_claim", PromiseRecipients: &[]briefapi.WorklistPromiseRecipient{{ContactId: commonapi.Id(contact)}}}}
 	quiet := classifyDecay(lapsedItem(QuietRelationship{ContactID: contact, Name: "Demo contact"}), rankInstant)
 	if got := dropDecayAlreadyWaiting([]ranked{work, quiet}); len(got) != 1 {
 		t.Fatalf("explicit promise recipient duplicated a reconnection: %+v", got)
@@ -89,8 +90,8 @@ func TestAnyExplicitContactWorkSuppressesADuplicateReconnection(t *testing.T) {
 func TestChosenRelationshipsKeepFailureAndScanCoverage(t *testing.T) {
 	contact := ids.NewV7()
 	svc := &Service{pinned: map[RowRef]bool{{Source: "relationship_decay", RowID: contact.String()}: true}}
-	omitted := []crmcontracts.AttentionLanesOmitted{"relationship_decay"}
-	day := crmcontracts.Attention{AsOf: rankInstant, LanesOmitted: &omitted}
+	omitted := []briefapi.AttentionLanesOmitted{"relationship_decay"}
+	day := briefapi.Attention{AsOf: rankInstant, LanesOmitted: &omitted}
 	out := svc.worklistFrom(context.Background(), day, "all", "all", 25, waitingRead{}, worklistCursor{}, nil)
 	found := false
 	for _, source := range out.SourcesUnavailable {

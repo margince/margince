@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { components } from "../../api/schema";
 import type { Transport } from "../../lib/contacttransports";
 import type { ChosenFile } from "./composeattachments";
@@ -27,9 +27,12 @@ export function useTransportDial({
   initialTransportId?: string;
   kind?: Activity["kind"];
 }>) {
-  const [dial, setDial] = useState({ open, id: initialTransportId ?? "" });
+  const [dial, setDial] = useState<{
+    open: boolean;
+    id: string;
+    openedOn?: string;
+  }>({ open, id: initialTransportId ?? "" });
   const transportId = open && !dial.open ? (initialTransportId ?? "") : dial.id;
-  if (dial.open !== open) setDial({ open, id: transportId });
   const transport =
     transports.find((option) => option.id === transportId) ??
     transports.find((option) => option.id === initialTransportId) ??
@@ -41,16 +44,16 @@ export function useTransportDial({
   // and the server resolves the recipient from the conversation.
   const isChannelReply = kind === "message" || channel !== undefined;
   // The drawer's shape follows the transport this opening began on.
-  const openedOn = useRef(transport);
-  if (!open || !dial.open || !openedOn.current) openedOn.current = transport;
-  const asDrawer =
-    kind !== "message" && (openedOn.current?.id ?? "email") === "email";
+  const openedOn = (open && dial.open && dial.openedOn) || transport?.id;
+  if (dial.open !== open || dial.openedOn !== openedOn)
+    setDial({ open, id: transportId, openedOn });
+  const asDrawer = kind !== "message" && (openedOn ?? "email") === "email";
   return {
     transport,
     channel,
     isChannelReply,
     asDrawer,
-    turn: (next: string) => setDial({ open, id: next }),
+    turn: (next: string) => setDial({ open, id: next, openedOn }),
   };
 }
 
@@ -71,9 +74,7 @@ export function useAnswerTarget({
   const answering =
     channelAnchorId ??
     (chosen === undefined ? activityId : (chosen ?? undefined));
-  useEffect(() => {
-    if (!open) setChosen(undefined);
-  }, [open]);
+  if (!open && chosen !== undefined) setChosen(undefined);
   return {
     answering,
     choose: setChosen,
@@ -110,11 +111,12 @@ export function useTargetFiles(
 
 type Parked = Readonly<{ fields: FieldsSnapshot; offer: OfferSnapshot }>;
 
-// Moving to another conversation parks the whole editable offer and brings
-// back the one parked there, so no field becomes part of a different reply.
+// Selecting another message parks the whole editable offer and brings back
+// the one parked there, so no field becomes part of a different reply.
 export function useConversationSwitch({
   answering,
   choose,
+  dial,
   fields,
   offer,
   busy,
@@ -122,6 +124,7 @@ export function useConversationSwitch({
 }: Readonly<{
   answering: string | undefined;
   choose: (id: string | null) => void;
+  dial: Readonly<{ turn: (next: string) => void }>;
   fields: ComposeFields;
   offer: RecipientOffer;
   /** A send or a rejection in flight holds the reader on this conversation. */
@@ -131,7 +134,7 @@ export function useConversationSwitch({
 }>) {
   const parked = useRef(new Map<string, Parked>());
   const standing: Parked = { fields: fields.snapshot(), offer: offer.standing };
-  return (id: string | null) => {
+  const selectMessage = (id: string | null) => {
     if (id === (answering ?? null) || busy) return;
     parked.current.set(answering ?? "", standing);
     const saved = parked.current.get(id ?? "");
@@ -144,4 +147,11 @@ export function useConversationSwitch({
     fields.load(next.fields);
     offer.load(next.offer, Boolean(saved));
   };
+  // A new transport is a new conversation, and the offer is per conversation.
+  const changeTransport = (next: string) => {
+    fields.clearForTransport();
+    dial.turn(next);
+    offer.rearm();
+  };
+  return { selectMessage, changeTransport };
 }

@@ -36,7 +36,7 @@ func meetingDuplicatesDataTask(pool *pgxpool.Pool) datatask.Task {
 			Audit:    datatask.AuditPolicy{PerRecord: true},
 			Estimate: estimateCalendarCopies(calendarCopiesSQL),
 			Batch: func(ctx context.Context, tx pgx.Tx, in datatask.BatchIn) (datatask.BatchOut, error) {
-				return retireCalendarCopiesBatch(ctx, tx, meetings, in, calendarCopiesSQL)
+				return retireCalendarCopiesBatch(ctx, tx, meetings, in, calendarCopiesSQL, false)
 			},
 		}},
 	}
@@ -58,9 +58,10 @@ const calendarCopiesSQL = calendarOriginalsSQL + `
 	                   WHERE held.activity_id = own.id AND held.identity_kind = 'meeting')`
 
 // retireCalendarCopiesBatch folds each original the selection names, after
-// the cursor, onto the meeting its seat binds to today.
+// the cursor, onto the meeting its seat binds to today. bookingsOnly leaves a
+// meeting with no booking behind it as it is.
 func retireCalendarCopiesBatch(
-	ctx context.Context, tx pgx.Tx, meetings *activities.Store, in datatask.BatchIn, selection string,
+	ctx context.Context, tx pgx.Tx, meetings *activities.Store, in datatask.BatchIn, selection string, bookingsOnly bool,
 ) (datatask.BatchOut, error) {
 	if err := auth.RequireSystem(ctx); err != nil {
 		return datatask.BatchOut{}, err
@@ -89,7 +90,7 @@ func retireCalendarCopiesBatch(
 		if err != nil {
 			return datatask.BatchOut{}, err
 		}
-		folded, err := retireCalendarCopy(ctx, tx, meetings, c)
+		folded, err := retireCalendarCopy(ctx, tx, meetings, c, bookingsOnly)
 		if err != nil {
 			return datatask.BatchOut{}, err
 		}
@@ -110,7 +111,7 @@ type calendarCopy struct {
 // retireCalendarCopy folds one copy onto the meeting its seat's sync binds the
 // event to today. It does so only for another live row, and only when nothing
 // is lost.
-func retireCalendarCopy(ctx context.Context, tx pgx.Tx, meetings *activities.Store, c calendarCopy) (bool, error) {
+func retireCalendarCopy(ctx context.Context, tx pgx.Tx, meetings *activities.Store, c calendarCopy, bookingsOnly bool) (bool, error) {
 	if c.seat == nil {
 		return false, nil
 	}
@@ -118,6 +119,11 @@ func retireCalendarCopy(ctx context.Context, tx pgx.Tx, meetings *activities.Sto
 	duplicate := ids.From[ids.ActivityKind](c.meeting)
 	if err != nil || !found || survivor == duplicate {
 		return false, err
+	}
+	if bookingsOnly {
+		if booked, err := meetingIsBooked(ctx, tx, survivor); err != nil || !booked {
+			return false, err
+		}
 	}
 	return foldMeetingDuplicateTx(ctx, tx, meetings, duplicate, survivor, *c.seat, calendar)
 }

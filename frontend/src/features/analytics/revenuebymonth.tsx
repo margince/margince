@@ -9,7 +9,6 @@ import { ActionRow } from "../../design-system/actionrow";
 import { Button, Field } from "../../design-system/atoms";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
 import { DateInput, isoOrBlank } from "../../design-system/dateinput";
-import { Disclosure } from "../../design-system/disclosure";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import { Panel, PanelBody } from "../../design-system/panel";
@@ -40,18 +39,17 @@ export function RevenueByMonth({
   scope,
 }: Readonly<{ scope?: AnalyticsScope }>) {
   const t = useT();
-  const [open, setOpen] = useState(false);
   return (
     <Panel>
       <PanelBody>
-        <Disclosure summary={t("revenue.title")} open={open} onToggle={setOpen}>
-          {open && <RevenueByMonthRead scope={scope} />}
-        </Disclosure>
+        <Heading as="h2" size="large">
+          {t("revenue.title")}
+        </Heading>
+        <RevenueByMonthRead scope={scope} />
       </PanelBody>
     </Panel>
   );
 }
-
 function RevenueByMonthRead({ scope }: Readonly<{ scope?: AnalyticsScope }>) {
   const t = useT();
   const [from, setFrom] = useState("");

@@ -56,7 +56,13 @@ func unwrapped(text string) []string {
 }
 
 func continues(previous, line string) bool {
-	if previous == "" || line == "" || listItem.MatchString(line) || strings.ContainsAny(maskDots(previous)[len(previous)-1:], ".!?") {
+	if previous == "" || line == "" || listItem.MatchString(line) {
+		return false
+	}
+	// Only the last word decides. previous grows with each line joined to it, so
+	// reading it whole would cost the square of the text.
+	ending := previous[max(0, len(previous)-len(" Prof.")):]
+	if strings.ContainsAny(maskDots(ending)[len(ending)-1:], ".!?") {
 		return false
 	}
 	first, _ := utf8.DecodeRuneInString(line)
@@ -128,7 +134,7 @@ func sameFacts(lang textlang.Lang, a, b string) bool {
 // firstUnclaimed lines the sentences up by position and returns the first
 // source sentence its answer sentence does not keep the meaning of.
 func firstUnclaimed(lang textlang.Lang, source, answer []string) (string, bool) {
-	sourceText, answerText := strings.Join(source, "\n"), strings.Join(answer, "\n")
+	sourceText, answerText := spellingsOf(strings.Join(source, "\n")), spellingsOf(strings.Join(answer, "\n"))
 	for at, sentence := range source {
 		if !keepsMeaning(lang, answer[at], sentence, answerText, sourceText) {
 			return sentence, false

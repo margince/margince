@@ -1,3 +1,4 @@
+import { salesActions } from "./salesactions";
 import { taskHref } from "./taskreminders";
 import { WORKLIST_KINDS } from "./worklistkinds.gen";
 import { sourceName } from "./worklistsources";
@@ -304,7 +305,7 @@ export function moveOpensComposer(item: WorklistItem): boolean {
 export function moveLabel(item: WorklistItem, t: T): string {
   if (item.move?.action === "open_task") return t("deal360.openTask");
   if (item.move?.action === "open_meeting_brief") {
-    return t("worklist.verb.open_meeting_brief");
+    return t(salesActions.meeting.label);
   }
   const opens = moveOpensComposer(item);
   if (item.move?.action === "draft_email") {
@@ -312,9 +313,7 @@ export function moveLabel(item: WorklistItem, t: T): string {
       opens ? "worklist.verb.draft_email_now" : "worklist.verb.draft_email",
     );
   }
-  return t(
-    opens ? "worklist.verb.draft_reply_now" : "worklist.verb.draft_reply",
-  );
+  return t(opens ? salesActions.reply.label : "worklist.verb.draft_reply");
 }
 
 function batchCause(item: WorklistItem, t: T): string {

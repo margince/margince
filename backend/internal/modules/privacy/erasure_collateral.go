@@ -72,7 +72,11 @@ func tombstoneCollateralScrubs(ctx context.Context, tx pgx.Tx, entityType string
 }
 
 func certifyCollateralScrub(ctx context.Context, tx pgx.Tx, entityType string, id ids.UUID, reason, cause string) (ids.UUID, error) {
-	proof, err := storekit.AuditWithEvidence(ctx, tx, actionErase, entityType, id, nil, nil, map[string]any{evidenceKeyReason: reason, evidenceKeyCause: cause})
+	evidence := map[string]any{evidenceKeyReason: reason, evidenceKeyCause: cause}
+	if entityType == entityTypeAttachment {
+		bindMessagePurge(ctx, evidence)
+	}
+	proof, err := storekit.AuditWithEvidence(ctx, tx, actionErase, entityType, id, nil, nil, evidence)
 	if err != nil {
 		return ids.UUID{}, fmt.Errorf("tombstoning scrubbed %s: %w", entityType, err)
 	}

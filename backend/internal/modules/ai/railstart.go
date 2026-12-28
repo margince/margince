@@ -46,7 +46,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -333,7 +333,7 @@ func (m *CallMeter) publishRailLive(ctx context.Context, tx pgx.Tx, c Call, clai
 		return err
 	}
 	task := string(c.Task)
-	payload := crmcontracts.InternalEventAiTaskStateChanged{
+	payload := eventsapi.InternalEventAiTaskStateChanged{
 		Source:        SourceRouter,
 		OccurrenceKey: key,
 		Kind:          task,
@@ -344,7 +344,7 @@ func (m *CallMeter) publishRailLive(ctx context.Context, tx pgx.Tx, c Call, clai
 		// StartedAt is set and equal to QueuedAt because the router never
 		// observes a queue: it announces the instant it begins serving. The
 		// column is not decoration here — ai_task_run_queued_has_no_start
-		// requires a non-queued state to carry one.
+		// requires a running state to carry one.
 		StartedAt:    &claim.StartedAt,
 		LeaseSeconds: &seconds,
 	}

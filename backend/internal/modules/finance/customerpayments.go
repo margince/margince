@@ -10,7 +10,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	financeapi "github.com/margince/margince/backend/internal/contracts/finance"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -27,23 +28,23 @@ type paymentPosition struct {
 }
 
 // CustomerPayments scopes every figure so hidden financial activity cannot affect counts.
-func (s *Store) CustomerPayments(ctx context.Context, cursor *string, limit *int) (crmcontracts.CustomerPayments, error) {
+func (s *Store) CustomerPayments(ctx context.Context, cursor *string, limit *int) (financeapi.CustomerPayments, error) {
 	for _, object := range []string{"finance", "company"} {
 		if err := auth.Require(ctx, object, principal.ActionRead); err != nil {
-			return crmcontracts.CustomerPayments{}, err
+			return financeapi.CustomerPayments{}, err
 		}
 	}
 	if limit != nil && *limit < 1 {
-		return crmcontracts.CustomerPayments{}, httperr.Validation("limit", "out_of_range", "page size must be at least one")
+		return financeapi.CustomerPayments{}, httperr.Validation("limit", "out_of_range", "page size must be at least one")
 	}
 	after, err := paymentCursor(cursor)
 	if err != nil {
-		return crmcontracts.CustomerPayments{}, err
+		return financeapi.CustomerPayments{}, err
 	}
-	out := crmcontracts.CustomerPayments{
-		State:  crmcontracts.FinanceSummaryStateNoConnection,
-		Totals: []crmcontracts.CustomerPaymentTotal{}, Customers: []crmcontracts.CustomerPaymentCustomer{},
-		Data: []crmcontracts.CustomerPaymentInvoice{},
+	out := financeapi.CustomerPayments{
+		State:  commonapi.FinanceSummaryStateNoConnection,
+		Totals: []financeapi.CustomerPaymentTotal{}, Customers: []financeapi.CustomerPaymentCustomer{},
+		Data: []financeapi.CustomerPaymentInvoice{},
 	}
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		conn, connected, err := readConnection(ctx, tx)
@@ -58,7 +59,7 @@ func (s *Store) CustomerPayments(ctx context.Context, cursor *string, limit *int
 		return s.readCustomerPayments(ctx, tx, conn.id, after, storekit.ClampLimit(limit), &out)
 	})
 	if err != nil {
-		return crmcontracts.CustomerPayments{}, err
+		return financeapi.CustomerPayments{}, err
 	}
 	return out, nil
 }
@@ -81,7 +82,7 @@ func paymentCursor(cursor *string) (paymentPosition, error) {
 }
 
 func (s *Store) readCustomerPayments(ctx context.Context, tx pgx.Tx, connectionID ids.UUID,
-	after paymentPosition, limit int, out *crmcontracts.CustomerPayments,
+	after paymentPosition, limit int, out *financeapi.CustomerPayments,
 ) error {
 	// The age read goes first: a settings-cache miss queries this transaction,
 	// and pgx refuses a second query while the invoice rows are still open.
@@ -124,11 +125,11 @@ func (s *Store) readCustomerPayments(ctx context.Context, tx pgx.Tx, connectionI
 	}
 	fold.fill(out, connectionID)
 	out.AccessScope += fmt.Sprintf("%s:%d", now.Format("2006-01-02"), fold.age)
-	if out.State == crmcontracts.FinanceSummaryStateSyncing {
+	if out.State == commonapi.FinanceSummaryStateSyncing {
 		out.InvoiceCount, out.CompanyCount = 0, 0
-		out.LongOverdue = &crmcontracts.CustomerPaymentAgedGroup{Totals: []crmcontracts.CustomerPaymentTotal{}, Customers: []crmcontracts.CustomerPaymentCustomer{}}
-		out.Totals, out.Customers = []crmcontracts.CustomerPaymentTotal{}, []crmcontracts.CustomerPaymentCustomer{}
-		out.Data = []crmcontracts.CustomerPaymentInvoice{}
+		out.LongOverdue = &financeapi.CustomerPaymentAgedGroup{Totals: []financeapi.CustomerPaymentTotal{}, Customers: []financeapi.CustomerPaymentCustomer{}}
+		out.Totals, out.Customers = []financeapi.CustomerPaymentTotal{}, []financeapi.CustomerPaymentCustomer{}
+		out.Data = []financeapi.CustomerPaymentInvoice{}
 		return nil
 	}
 	if len(out.Data) > limit {
@@ -138,12 +139,12 @@ func (s *Store) readCustomerPayments(ctx context.Context, tx pgx.Tx, connectionI
 		if err != nil {
 			return err
 		}
-		out.Page = crmcontracts.PageInfo{HasMore: true, NextCursor: &token}
+		out.Page = commonapi.PageInfo{HasMore: true, NextCursor: &token}
 	}
 	return nil
 }
 
-func followsPayment(invoice crmcontracts.CustomerPaymentInvoice, after paymentPosition) bool {
+func followsPayment(invoice financeapi.CustomerPaymentInvoice, after paymentPosition) bool {
 	if after.Invoice == (ids.UUID{}) {
 		return true
 	}

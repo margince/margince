@@ -8,16 +8,16 @@ import (
 	"maps"
 	"slices"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 )
 
-func reportingOverviewActions(evaluation crmcontracts.ReportingEvaluation, facts []reporting.Fact) []crmcontracts.ReportingOverviewAction {
+func reportingOverviewActions(evaluation commonapi.ReportingEvaluation, facts []reporting.Fact) []commonapi.ReportingOverviewAction {
 	actions := forecastRemedies(evaluation, facts)
 	hasRemedy := len(actions) > 0
-	hasCurrent := slices.ContainsFunc(evaluation.Metrics, func(metric crmcontracts.ReportingMetric) bool { return metric.Id == reportingLeadsAwaitingResponseNow })
+	hasCurrent := slices.ContainsFunc(evaluation.Metrics, func(metric commonapi.ReportingMetric) bool { return metric.Id == reportingLeadsAwaitingResponseNow })
 	words := reporting.ExplanationCopy(evaluation.Context)
-	metricIDs := []crmcontracts.ReportingMetricID{reportingLeadsAwaitingResponseNow}
+	metricIDs := []commonapi.ReportingMetricID{reportingLeadsAwaitingResponseNow}
 	if !hasCurrent {
 		metricIDs = append(metricIDs, reportingLeadsAwaitingResponse)
 	}
@@ -33,7 +33,7 @@ func reportingOverviewActions(evaluation crmcontracts.ReportingEvaluation, facts
 			if count == nil || *count <= 0 {
 				continue
 			}
-			actions = append(actions, crmcontracts.ReportingOverviewAction{
+			actions = append(actions, commonapi.ReportingOverviewAction{
 				Id: "metric:" + string(id), Label: fmt.Sprintf(words.Say(overviewReview), words.Say(reportingMetricNames[id])),
 				Count: int(*count), Evidence: metric.Evidence,
 			})
@@ -45,8 +45,8 @@ func reportingOverviewActions(evaluation crmcontracts.ReportingEvaluation, facts
 	return actions
 }
 
-func forecastRemedies(evaluation crmcontracts.ReportingEvaluation, facts []reporting.Fact) []crmcontracts.ReportingOverviewAction {
-	out := []crmcontracts.ReportingOverviewAction{}
+func forecastRemedies(evaluation commonapi.ReportingEvaluation, facts []reporting.Fact) []commonapi.ReportingOverviewAction {
+	out := []commonapi.ReportingOverviewAction{}
 	permitted := false
 	for _, metric := range evaluation.Metrics {
 		if metric.Id == reportingForecastLanding && !metric.Coverage.Withheld && (metric.Coverage.Status == "ok" || metric.Coverage.Status == reportingPartial) {
@@ -66,7 +66,7 @@ func forecastRemedies(evaluation crmcontracts.ReportingEvaluation, facts []repor
 			}
 		}
 		if count > 0 {
-			out = append(out, crmcontracts.ReportingOverviewAction{Id: context, Label: words.Say(label), Count: count, Evidence: crmcontracts.ReportingEvidenceRef{Metric: reportingForecastLanding, ContextId: context}})
+			out = append(out, commonapi.ReportingOverviewAction{Id: context, Label: words.Say(label), Count: count, Evidence: commonapi.ReportingEvidenceRef{Metric: reportingForecastLanding, ContextId: context}})
 		}
 	}
 	return out

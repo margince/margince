@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -143,7 +143,7 @@ func (s *Store) RepairAutomaticTaskTx(ctx context.Context, tx pgx.Tx, task HomeR
 	if err != nil {
 		return err
 	}
-	event := crmcontracts.PublicEventActivityUpdated{ChangedFields: crmcontracts.PublicEventActivityChangedFields{AutomaticTaskRepaired: new(true)}}
+	event := eventsapi.PublicEventActivityUpdated{ChangedFields: eventsapi.PublicEventActivityChangedFields{AutomaticTaskRepaired: new(true)}}
 	if endsReminder {
 		event.ChangedFields.RemindAtCleared = new(true)
 	}

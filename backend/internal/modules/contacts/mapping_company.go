@@ -6,7 +6,7 @@ package contacts
 // The company half of the contract request mappings in mapping.go.
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -16,7 +16,7 @@ import (
 // companyVisibilityArg is contactVisibilityArg for the other record. Two
 // functions rather than one generic: the wire enums are distinct generated
 // types, and the thing they share is that neither needs translating.
-func companyVisibilityArg(v *crmcontracts.UpdateCompanyRequestVisibility) *string {
+func companyVisibilityArg(v *companiesapi.UpdateCompanyRequestVisibility) *string {
 	if v == nil {
 		return nil
 	}
@@ -25,16 +25,16 @@ func companyVisibilityArg(v *crmcontracts.UpdateCompanyRequestVisibility) *strin
 }
 
 // CompanyCreationInput keeps request conversion shared by creation and its approval preview.
-func CompanyCreationInput(req crmcontracts.CreateCompanyRequest) (CreateCompanyInput, error) {
+func CompanyCreationInput(req companiesapi.CreateCompanyRequest) (CreateCompanyInput, error) {
 	return companyCreateInputAdmitting(req, false)
 }
 
 // companyCreateInputFromImporter: see contactCreateInputFromImporter.
-func companyCreateInputFromImporter(req crmcontracts.CreateCompanyRequest) (CreateCompanyInput, error) {
+func companyCreateInputFromImporter(req companiesapi.CreateCompanyRequest) (CreateCompanyInput, error) {
 	return companyCreateInputAdmitting(req, true)
 }
 
-func companyCreateInputAdmitting(req crmcontracts.CreateCompanyRequest, importer bool) (CreateCompanyInput, error) {
+func companyCreateInputAdmitting(req companiesapi.CreateCompanyRequest, importer bool) (CreateCompanyInput, error) {
 	displayName, err := httperr.RequireNonBlank("display_name", req.DisplayName)
 	if err != nil {
 		return CreateCompanyInput{}, err
@@ -91,7 +91,7 @@ func companyCreateInputAdmitting(req crmcontracts.CreateCompanyRequest, importer
 	return in, nil
 }
 
-func companyUpdateInput(req crmcontracts.UpdateCompanyRequest, ifVersion *int64) UpdateCompanyInput {
+func companyUpdateInput(req companiesapi.UpdateCompanyRequest, ifVersion *int64) UpdateCompanyInput {
 	in := UpdateCompanyInput{
 		DisplayName:           req.DisplayName,
 		LegalName:             req.LegalName,

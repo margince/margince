@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 )
@@ -27,19 +27,19 @@ func (s *Service) PendingAskedOfInTx(ctx context.Context, tx pgx.Tx, id ids.Appr
 // PendingAskOfInTx is PendingAskedOfInTx's answer with the request's summary
 // parts, read under the same share lock. A notice about the request shows them
 // as the card does. The parts are nil when the summary is a sentence alone.
-func (s *Service) PendingAskOfInTx(ctx context.Context, tx pgx.Tx, id ids.ApprovalID) (bool, *crmcontracts.ApprovalSummaryParts, *systemtext.Message, error) {
+func (s *Service) PendingAskOfInTx(ctx context.Context, tx pgx.Tx, id ids.ApprovalID) (bool, *commonapi.ApprovalSummaryParts, *systemtext.Message, error) {
 	return PendingAskOfAtTx(ctx, tx, id, s.now())
 }
 
 // PendingAskOfAtTx is PendingAskOfInTx for a caller that holds only a
 // transaction, as PendingAskedOfAtTx is.
-func PendingAskOfAtTx(ctx context.Context, tx pgx.Tx, id ids.ApprovalID, now time.Time) (bool, *crmcontracts.ApprovalSummaryParts, *systemtext.Message, error) {
+func PendingAskOfAtTx(ctx context.Context, tx pgx.Tx, id ids.ApprovalID, now time.Time) (bool, *commonapi.ApprovalSummaryParts, *systemtext.Message, error) {
 	request, parts, message, err := PendingNoticeTx(ctx, tx, id, func() time.Time { return now })
 	return request != nil, parts, message, err
 }
 
 // PendingNoticeTx checks expiry after waiting for the request's eligibility lock.
-func PendingNoticeTx(ctx context.Context, tx pgx.Tx, id ids.ApprovalID, clock func() time.Time) (*MovedRequest, *crmcontracts.ApprovalSummaryParts, *systemtext.Message, error) {
+func PendingNoticeTx(ctx context.Context, tx pgx.Tx, id ids.ApprovalID, clock func() time.Time) (*MovedRequest, *commonapi.ApprovalSummaryParts, *systemtext.Message, error) {
 	decidable, err := pendingAskedOfWithClockTx(ctx, tx, id, clock)
 	if err != nil || !decidable {
 		return nil, nil, nil, err

@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/activitywhen"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -31,8 +31,8 @@ import (
 // A dimension that cannot be read is ABSENT rather than rated. Absence is a
 // fact about the reading; a rating is a claim about the account.
 func rateHealthDimensions(
-	health *crmcontracts.Company360Health,
-	strip *crmcontracts.Company360StateStrip,
+	health *companiesapi.Company360Health,
+	strip *companiesapi.Company360StateStrip,
 	touch relstrength.InTouch,
 ) {
 	// An account nobody has ever reached is not "at risk" — it is unstarted,
@@ -51,42 +51,42 @@ func rateHealthDimensions(
 // rateRelationship: are we in touch, by the one rule relstrength holds for
 // every reading. A meeting counts as much as a message from them: an account
 // we sat with last week is not one that has stopped talking to us.
-func rateRelationship(touch relstrength.InTouch, active int, single bool) *crmcontracts.HealthDimension {
+func rateRelationship(touch relstrength.InTouch, active int, single bool) *companiesapi.HealthDimension {
 	switch {
 	case touch.Basis == relstrength.InTouchNever:
-		return dimension(crmcontracts.HealthDimensionRatingAtRisk, crmcontracts.HealthDimensionReasonCodeNeverWritten,
-			crmcontracts.HealthDimensionReasonParams{}, "No message from them and no meeting yet.")
+		return dimension(companiesapi.HealthDimensionRatingAtRisk, companiesapi.HealthDimensionReasonCodeNeverWritten,
+			companiesapi.HealthDimensionReasonParams{}, "No message from them and no meeting yet.")
 	case touch.Basis == relstrength.InTouchQuiet:
 		// The day it counts from, so the sentence and a timeline beside it that
 		// counts from another exchange cannot read as disagreeing.
-		quiet := crmcontracts.HealthDimensionReasonParams{Days: &touch.Days}
+		quiet := companiesapi.HealthDimensionReasonParams{Days: &touch.Days}
 		if touch.Since != nil {
 			quiet.At, quiet.AtPrecision = &touch.Since.At, activitywhen.PrecisionOf(*touch.Since)
 		}
-		return dimension(crmcontracts.HealthDimensionRatingAtRisk, crmcontracts.HealthDimensionReasonCodeQuiet,
+		return dimension(companiesapi.HealthDimensionRatingAtRisk, companiesapi.HealthDimensionReasonCodeQuiet,
 			quiet, fmt.Sprintf("No reply from them and no meeting for %d days.", touch.Days))
 	case touch.Basis == relstrength.InTouchBooked:
 		// The stored time and its precision. The client names an instant's day in
 		// the record's zone, which this read does not hold. A day names its date.
-		booked := crmcontracts.HealthDimensionReasonParams{At: &touch.BookedAt.At, AtPrecision: activitywhen.PrecisionOf(*touch.BookedAt)}
-		return dimension(crmcontracts.HealthDimensionRatingGood, crmcontracts.HealthDimensionReasonCodeMeetingBooked,
+		booked := companiesapi.HealthDimensionReasonParams{At: &touch.BookedAt.At, AtPrecision: activitywhen.PrecisionOf(*touch.BookedAt)}
+		return dimension(companiesapi.HealthDimensionRatingGood, companiesapi.HealthDimensionReasonCodeMeetingBooked,
 			booked, "A meeting with them is booked.")
 	case touch.Basis == relstrength.InTouchMet:
 		// The meeting is named even on a single-threaded account: it is what
 		// keeps the rating off at risk, and SingleThreaded still says the rest.
-		rating := crmcontracts.HealthDimensionRatingStrong
+		rating := companiesapi.HealthDimensionRatingStrong
 		if single {
-			rating = crmcontracts.HealthDimensionRatingGood
+			rating = companiesapi.HealthDimensionRatingGood
 		}
-		return dimension(rating, crmcontracts.HealthDimensionReasonCodeLastMet,
-			crmcontracts.HealthDimensionReasonParams{Days: &touch.Days},
+		return dimension(rating, companiesapi.HealthDimensionReasonCodeLastMet,
+			companiesapi.HealthDimensionReasonParams{Days: &touch.Days},
 			lastMetSentence(touch.Days))
 	case single:
-		return dimension(crmcontracts.HealthDimensionRatingGood, crmcontracts.HealthDimensionReasonCodeSingleThreaded,
-			crmcontracts.HealthDimensionReasonParams{Count: &active}, singleThreadedSentence(active))
+		return dimension(companiesapi.HealthDimensionRatingGood, companiesapi.HealthDimensionReasonCodeSingleThreaded,
+			companiesapi.HealthDimensionReasonParams{Count: &active}, singleThreadedSentence(active))
 	default:
-		return dimension(crmcontracts.HealthDimensionRatingStrong, crmcontracts.HealthDimensionReasonCodeSeveralContacts,
-			crmcontracts.HealthDimensionReasonParams{Count: &active},
+		return dimension(companiesapi.HealthDimensionRatingStrong, companiesapi.HealthDimensionReasonCodeSeveralContacts,
+			companiesapi.HealthDimensionReasonParams{Count: &active},
 			fmt.Sprintf("%d contacts here are in touch.", active))
 	}
 }
@@ -117,21 +117,21 @@ func lastMetSentence(days int) string {
 // the ordinary state of a customer — and rating it at risk put every such
 // account under a red verdict it had done nothing to earn, then dragged the
 // overall standing down with it through the worst-of rule.
-func rateCommercial(open, stalled int) *crmcontracts.HealthDimension {
+func rateCommercial(open, stalled int) *companiesapi.HealthDimension {
 	switch {
 	case open == 0:
 		return nil
 	case stalled >= open:
-		return dimension(crmcontracts.HealthDimensionRatingAtRisk, crmcontracts.HealthDimensionReasonCodeDealsAllStalled,
-			crmcontracts.HealthDimensionReasonParams{Count: &open},
+		return dimension(companiesapi.HealthDimensionRatingAtRisk, companiesapi.HealthDimensionReasonCodeDealsAllStalled,
+			companiesapi.HealthDimensionReasonParams{Count: &open},
 			fmt.Sprintf("All %d open deals have stalled.", open))
 	case stalled > 0:
-		return dimension(crmcontracts.HealthDimensionRatingGood, crmcontracts.HealthDimensionReasonCodeDealsSomeStalled,
-			crmcontracts.HealthDimensionReasonParams{Count: &stalled, Total: &open},
+		return dimension(companiesapi.HealthDimensionRatingGood, companiesapi.HealthDimensionReasonCodeDealsSomeStalled,
+			companiesapi.HealthDimensionReasonParams{Count: &stalled, Total: &open},
 			fmt.Sprintf("%d of %d open deals have stalled.", stalled, open))
 	default:
-		return dimension(crmcontracts.HealthDimensionRatingStrong, crmcontracts.HealthDimensionReasonCodeDealsNoneStalled,
-			crmcontracts.HealthDimensionReasonParams{Count: &open},
+		return dimension(companiesapi.HealthDimensionRatingStrong, companiesapi.HealthDimensionReasonCodeDealsNoneStalled,
+			companiesapi.HealthDimensionReasonParams{Count: &open},
 			fmt.Sprintf("%d open deals, none stalled.", open))
 	}
 }
@@ -140,10 +140,10 @@ func rateCommercial(open, stalled int) *crmcontracts.HealthDimension {
 // code, and the code with its values for those that say it in the reader's
 // language.
 func dimension(
-	rating crmcontracts.HealthDimensionRating, code crmcontracts.HealthDimensionReasonCode,
-	params crmcontracts.HealthDimensionReasonParams, reason string,
-) *crmcontracts.HealthDimension {
-	return &crmcontracts.HealthDimension{Rating: rating, Reason: reason, ReasonCode: &code, ReasonParams: &params}
+	rating companiesapi.HealthDimensionRating, code companiesapi.HealthDimensionReasonCode,
+	params companiesapi.HealthDimensionReasonParams, reason string,
+) *companiesapi.HealthDimension {
+	return &companiesapi.HealthDimension{Rating: rating, Reason: reason, ReasonCode: &code, ReasonParams: &params}
 }
 
 // readableMeetings is meetingsAround behind the activity grant readNextMeeting
@@ -173,7 +173,7 @@ func (a *assembly) meetingsAround() (last, next *occurredday.Moment, err error) 
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	companyPos := arg(a.companyID.UUID)
 	nowPos := arg(a.now)
-	activityScope, err := auth.ActivityDiscoverClause(a.ctx, "a", arg)
+	activityScope, err := activities.CompanyActivityContentClause(a.ctx, a.tx, a.companyID, arg)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -183,12 +183,8 @@ func (a *assembly) meetingsAround() (last, next *occurredday.Moment, err error) 
 	// The body of work, on the same terms as every other activity read on this
 	// page: a page narrowed to one project must not rate its health from
 	// another project's meeting.
-	reached := fmt.Sprintf(`SELECT a.id FROM activity a WHERE a.kind = 'meeting' AND a.archived_at IS NULL AND %s AND %s`,
+	openable := fmt.Sprintf(`SELECT a.id FROM activity a WHERE a.kind = 'meeting' AND a.archived_at IS NULL AND %s AND %s`,
 		activityScope, activities.CompanyLinkedActivityExists(companyPos)) + a.opts.projectScope(arg)
-	openable, err := auth.ContentReadableActivitiesSQL(a.ctx, reached, arg)
-	if err != nil {
-		return nil, nil, err
-	}
 	where := auth.ContentReadableMember("a.id", "openable_meeting")
 	now := fmt.Sprintf("$%d", nowPos)
 	rows, err := a.tx.Query(a.ctx, fmt.Sprintf(`

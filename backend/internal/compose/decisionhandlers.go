@@ -9,7 +9,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/initiatives"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -21,12 +22,12 @@ type salesDecisionHandlers struct {
 }
 
 // ListSalesDecisions implements GET /analytics/decisions.
-func (h salesDecisionHandlers) ListSalesDecisions(w http.ResponseWriter, r *http.Request, params crmcontracts.ListSalesDecisionsParams) {
+func (h salesDecisionHandlers) ListSalesDecisions(w http.ResponseWriter, r *http.Request, params reportsapi.ListSalesDecisionsParams) {
 	if params.ScopeId != nil && params.ScopeKind == nil {
 		httperr.Write(w, r, httperr.Validation("scope_kind", "required", "Name the kind of scope scope_id belongs to."))
 		return
 	}
-	filter := decisionFilter{selection: crmcontracts.ReportingSelection{
+	filter := decisionFilter{selection: commonapi.ReportingSelection{
 		PipelineId: params.PipelineId, ProductId: params.ProductId, InitiativeId: params.InitiativeId,
 		Country: params.Country, Industry: params.Industry,
 	}}
@@ -39,21 +40,21 @@ func (h salesDecisionHandlers) ListSalesDecisions(w http.ResponseWriter, r *http
 		filter.status = &value
 	}
 	if params.ScopeKind != nil {
-		filter.selection.Scope = crmcontracts.ReportingScope{Kind: crmcontracts.ReportingScopeKind(*params.ScopeKind), Id: params.ScopeId}
+		filter.selection.Scope = commonapi.ReportingScope{Kind: commonapi.ReportingScopeKind(*params.ScopeKind), Id: params.ScopeId}
 	}
 	out, err := h.decisions.List(r.Context(), filter)
 	if err != nil {
 		httperr.Write(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.SalesDecisionListResponse{Data: out})
+	httperr.WriteJSON(w, http.StatusOK, reportsapi.SalesDecisionListResponse{Data: out})
 }
 
 // RecordSalesDecision implements POST /analytics/decisions. The Idempotency-Key
 // is the transport's; the open-decision match is the seam's own answer to a
 // repeat.
-func (h salesDecisionHandlers) RecordSalesDecision(w http.ResponseWriter, r *http.Request, _ crmcontracts.RecordSalesDecisionParams) {
-	var body crmcontracts.SalesDecisionInput
+func (h salesDecisionHandlers) RecordSalesDecision(w http.ResponseWriter, r *http.Request, _ reportsapi.RecordSalesDecisionParams) {
+	var body reportsapi.SalesDecisionInput
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -70,8 +71,8 @@ func (h salesDecisionHandlers) RecordSalesDecision(w http.ResponseWriter, r *htt
 }
 
 // RecordSalesDecisionOutcome implements POST /analytics/decisions/{id}/outcome.
-func (h salesDecisionHandlers) RecordSalesDecisionOutcome(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var body crmcontracts.SalesDecisionOutcomeInput
+func (h salesDecisionHandlers) RecordSalesDecisionOutcome(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var body reportsapi.SalesDecisionOutcomeInput
 	if !httperr.Decode(w, r, &body) {
 		return
 	}

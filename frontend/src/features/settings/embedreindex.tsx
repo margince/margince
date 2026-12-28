@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { AppLink } from "../../design-system/applink";
@@ -240,11 +240,9 @@ export function EmbedReindexCard() {
   // Clearing `mode`, not just hiding the modal: the preview observer keys off
   // it, so a dialog left half-open would keep asking for an estimate after the
   // grant that justified it was withdrawn, and would reappear if it came back.
-  useEffect(() => {
-    if (!canWrite) {
-      setMode(null);
-    }
-  }, [canWrite]);
+  if (!canWrite && mode !== null) {
+    setMode(null);
+  }
 
   const closeDialog = () => {
     setMode(null);

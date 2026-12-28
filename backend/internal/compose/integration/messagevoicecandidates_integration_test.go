@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -38,7 +38,7 @@ func giveAddress(t *testing.T, e *Env, contact ids.UUID, address string) {
 	}
 }
 
-func namedContact(author *crmcontracts.ActivityAuthor) ids.UUID {
+func namedContact(author *commonapi.ActivityAuthor) ids.UUID {
 	if author == nil || author.ContactId == nil {
 		return ids.Nil
 	}

@@ -19,7 +19,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -66,7 +67,16 @@ func partiesMeeting(ctx context.Context, t *testing.T, e *integration.Env, subje
 // leaves the meeting awaiting one.
 func partiesMeetingWithStatus(ctx context.Context, t *testing.T, e *integration.Env, subject string, status *string, with ...ids.UUID) ids.UUID {
 	t.Helper()
-	at := time.Now().Add(-2 * time.Hour)
+	return partiesMeetingAt(ctx, t, e, subject, status, time.Now().Add(-2*time.Hour), with...)
+}
+
+func upcomingPartyMeeting(ctx context.Context, t *testing.T, e *integration.Env, subject string, with ...ids.UUID) ids.UUID {
+	t.Helper()
+	return partiesMeetingAt(ctx, t, e, subject, nil, integration.LaneDay.Add(time.Hour), with...)
+}
+
+func partiesMeetingAt(ctx context.Context, t *testing.T, e *integration.Env, subject string, status *string, at time.Time, with ...ids.UUID) ids.UUID {
+	t.Helper()
 	in := activities.LogActivityInput{Kind: "meeting", Subject: &subject, OccurredAt: &at, Source: "manual", MeetingStatus: status}
 	for _, contact := range with {
 		in.Links = append(in.Links, activities.ActivityLinkInput{EntityType: "contact", EntityID: contact})
@@ -78,20 +88,20 @@ func partiesMeetingWithStatus(ctx context.Context, t *testing.T, e *integration.
 	return ids.UUID(meeting.Id)
 }
 
-func outcomeRow(t *testing.T, queue []crmcontracts.WorklistItem, meeting ids.UUID) crmcontracts.WorklistItem {
+func upcomingRow(t *testing.T, queue []briefapi.WorklistItem, meeting ids.UUID) briefapi.WorklistItem {
 	t.Helper()
 	for _, row := range queue {
-		if row.Source == crmcontracts.WorklistItemSourceMeetingOutcome && row.Id == meeting.String() {
+		if row.Source == briefapi.WorklistItemSourceMeeting && row.Id == meeting.String() {
 			return row
 		}
 	}
 	t.Fatalf("meeting %v is not on the Worklist", meeting)
-	return crmcontracts.WorklistItem{}
+	return briefapi.WorklistItem{}
 }
 
 // The colleague is linked first and sorts first by name, so a reading that took
 // either would name our own employee as the customer.
-func TestAMeetingOwedAnAnswerNamesItsCustomerTheirAccountAndItsHost(t *testing.T) {
+func TestAnUpcomingMeetingNamesItsCustomerTheirAccountAndItsHost(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	anchor, err := e.Contacts.SaveCompany(e.Admin(), contacts.SaveCompanyInput{DisplayName: "Ourselves GmbH"})
@@ -108,16 +118,16 @@ func TestAMeetingOwedAnAnswerNamesItsCustomerTheirAccountAndItsHost(t *testing.T
 
 	teammate := e.As(e.Rep2, []ids.UUID{e.Team1}, integration.AdminPerms)
 	stranger := e.As(e.Rep3, []ids.UUID{e.Team2}, integration.AdminPerms)
-	review := partiesMeeting(teammate, t, e, "Quarterly review", colleague, customer)
-	demo := partiesMeeting(stranger, t, e, "Demo", customer)
+	review := upcomingPartyMeeting(teammate, t, e, "Quarterly review", colleague, customer)
+	demo := upcomingPartyMeeting(stranger, t, e, "Demo", customer)
 
-	feed := newAttentionService(e.Pool, approvals.NewService(e.DB()), time.Now)
+	feed := newAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return integration.LaneDay })
 	day, err := feed.Worklist(e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms), "all", "all", ids.Nil, 100, "")
 	if err != nil {
 		t.Fatalf("reading the Worklist: %v", err)
 	}
 
-	row := outcomeRow(t, day.Queue, review)
+	row := upcomingRow(t, day.Queue, review)
 	if row.Contact == nil || ids.UUID(row.Contact.Id) != customer {
 		t.Fatalf("contact = %+v, want the customer %v and not the colleague linked first", row.Contact, customer)
 	}
@@ -135,7 +145,7 @@ func TestAMeetingOwedAnAnswerNamesItsCustomerTheirAccountAndItsHost(t *testing.T
 	}
 
 	// Rep3 sits on another team, so the reader may not resolve their name.
-	other := outcomeRow(t, day.Queue, demo)
+	other := upcomingRow(t, day.Queue, demo)
 	if other.Host == nil || other.Host.Id == nil || ids.UUID(*other.Host.Id) != e.Rep3 {
 		t.Fatalf("host = %+v, want %v", other.Host, e.Rep3)
 	}
@@ -221,7 +231,7 @@ func TestAReaderWhoMayNotReadCompaniesSeesTheMeetingRowWithoutAnAccount(t *testi
 	}
 	acmeID := ids.From[ids.CompanyKind](ids.UUID(acme.Id))
 	customer := partiesContact(t, e, "Customer Buyer", ids.UUID{}, &acmeID)
-	meeting := partiesMeeting(e.Admin(), t, e, "Quarterly review", customer)
+	meeting := upcomingPartyMeeting(e.Admin(), t, e, "Quarterly review", customer)
 
 	noCompany := integration.AdminPerms
 	noCompany.Objects = map[string]principal.ObjectGrant{}
@@ -235,12 +245,12 @@ func TestAReaderWhoMayNotReadCompaniesSeesTheMeetingRowWithoutAnAccount(t *testi
 		t.Fatalf("the employer read without a company grant = %v, want it refused", err)
 	}
 
-	feed := newAttentionService(e.Pool, approvals.NewService(e.DB()), time.Now)
+	feed := newAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return integration.LaneDay })
 	day, err := feed.Worklist(reader, "all", "all", ids.Nil, 100, "")
 	if err != nil {
 		t.Fatalf("reading the Worklist without a company grant: %v", err)
 	}
-	row := outcomeRow(t, day.Queue, meeting)
+	row := upcomingRow(t, day.Queue, meeting)
 	if row.Contact == nil || ids.UUID(row.Contact.Id) != customer {
 		t.Fatalf("contact = %+v, want the customer %v", row.Contact, customer)
 	}
@@ -437,7 +447,7 @@ func TestAMeetingAmongColleaguesLeavesKeepMomentum(t *testing.T) {
 		t.Fatal("the room names nobody but contacts")
 	}
 	for _, other := range *row.Room.OtherParticipants {
-		if outside := other.Name == "cfo@customer.test"; outside != (other.Kind == crmcontracts.MeetingOtherParticipantKindAddress) {
+		if outside := other.Name == "cfo@customer.test"; outside != (other.Kind == commonapi.MeetingOtherParticipantKindAddress) {
 			t.Errorf("other participant %+v: only the outside address is an address", other)
 		}
 	}

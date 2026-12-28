@@ -12,7 +12,7 @@ import (
 	"slices"
 
 	"github.com/margince/margince/backend/internal/compose/importwire"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/modules/migration"
 )
 
@@ -21,10 +21,10 @@ import (
 // still requires them; each part carries its own.
 func (h importHandlers) profileBundle(
 	ctx context.Context, upload importUpload,
-) (crmcontracts.ImportSourceProfile, error) {
+) (importapi.ImportSourceProfile, error) {
 	bundle, err := migration.OpenBundle(upload.Body, h.uploadLimit)
 	if err != nil {
-		return crmcontracts.ImportSourceProfile{}, importwire.Problem(err)
+		return importapi.ImportSourceProfile{}, importwire.Problem(err)
 	}
 	// OpenBundle matches every part to an object of ImportOrder, so each has a rank.
 	ordered := slices.Clone(bundle.Parts)
@@ -33,15 +33,15 @@ func (h importHandlers) profileBundle(
 	})
 	catalogs, err := readImportCatalogs(ctx, h.db, migration.ImportOrder)
 	if err != nil {
-		return crmcontracts.ImportSourceProfile{}, err
+		return importapi.ImportSourceProfile{}, err
 	}
-	parts := make([]crmcontracts.ImportPartProfile, 0, len(ordered))
+	parts := make([]importapi.ImportPartProfile, 0, len(ordered))
 	seeded := make([]migration.PartMapping, 0, len(ordered))
 	rows := 0
 	for _, part := range ordered {
 		profiled, err := profilePart(ctx, bundle, part, catalogs)
 		if err != nil {
-			return crmcontracts.ImportSourceProfile{}, importwire.Problem(err)
+			return importapi.ImportSourceProfile{}, importwire.Problem(err)
 		}
 		parts = append(parts, profiled)
 		seeded = append(seeded, migration.PartMapping{
@@ -50,27 +50,27 @@ func (h importHandlers) profileBundle(
 		rows += profiled.RowCount
 	}
 	if err := refuseTooManyRows(rows); err != nil {
-		return crmcontracts.ImportSourceProfile{}, err
+		return importapi.ImportSourceProfile{}, err
 	}
-	ignored := make([]crmcontracts.ImportIgnoredEntry, 0, len(bundle.Ignored))
+	ignored := make([]importapi.ImportIgnoredEntry, 0, len(bundle.Ignored))
 	for _, entry := range bundle.Ignored {
-		ignored = append(ignored, crmcontracts.ImportIgnoredEntry{
-			File: entry.Entry, Reason: crmcontracts.ImportIgnoredEntryReason(entry.Reason),
+		ignored = append(ignored, importapi.ImportIgnoredEntry{
+			File: entry.Entry, Reason: importapi.ImportIgnoredEntryReason(entry.Reason),
 		})
 	}
 
 	key, err := h.storeSource(ctx, upload.Body, zipContentType)
 	if err != nil {
-		return crmcontracts.ImportSourceProfile{}, err
+		return importapi.ImportSourceProfile{}, err
 	}
 	sourceName := importwire.SuggestedSourceName(upload.FileName)
-	out := crmcontracts.ImportSourceProfile{
+	out := importapi.ImportSourceProfile{
 		SourceRef:           key,
 		FileName:            &upload.FileName,
 		SuggestedSourceName: &sourceName,
 		Parts:               &parts,
 		Ignored:             &ignored,
-		Columns:             []crmcontracts.ImportColumn{},
+		Columns:             []importapi.ImportColumn{},
 		RowCount:            rows,
 		SuggestedMapping:    map[string]string{},
 		Targets:             []string{},
@@ -83,29 +83,29 @@ func (h importHandlers) profileBundle(
 // without asking again. Every error names the file.
 func profilePart(
 	ctx context.Context, bundle migration.Bundle, part migration.BundlePart, catalogs map[string]importCatalog,
-) (crmcontracts.ImportPartProfile, error) {
+) (importapi.ImportPartProfile, error) {
 	body, err := readBundleEntry(ctx, bundle, part.Entry)
 	if err != nil {
-		return crmcontracts.ImportPartProfile{}, err
+		return importapi.ImportPartProfile{}, err
 	}
 	if err := migration.CheckUTF8(body); err != nil {
-		return crmcontracts.ImportPartProfile{}, migration.InEntry(part.Entry, err)
+		return importapi.ImportPartProfile{}, migration.InEntry(part.Entry, err)
 	}
 	profile, err := migration.ProfileCSV(bytes.NewReader(body), migration.ProfileRowLimit)
 	if err != nil {
-		return crmcontracts.ImportPartProfile{}, migration.InEntry(part.Entry, err)
+		return importapi.ImportPartProfile{}, migration.InEntry(part.Entry, err)
 	}
 	rows, err := migration.CountRecords(bytes.NewReader(body))
 	if err != nil {
-		return crmcontracts.ImportPartProfile{}, migration.InEntry(part.Entry, err)
+		return importapi.ImportPartProfile{}, migration.InEntry(part.Entry, err)
 	}
 	suggestions, err := suggestionsByObject(profile, catalogs, migration.ImportOrder)
 	if err != nil {
-		return crmcontracts.ImportPartProfile{}, err
+		return importapi.ImportPartProfile{}, err
 	}
-	return crmcontracts.ImportPartProfile{
+	return importapi.ImportPartProfile{
 		File:              part.Entry,
-		Object:            crmcontracts.ImportObject(part.Object),
+		Object:            importapi.ImportObject(part.Object),
 		Columns:           toContractColumns(profile),
 		RowsProfiled:      profile.RowsProfiled,
 		RowCount:          rows,

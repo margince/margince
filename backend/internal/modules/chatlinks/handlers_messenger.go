@@ -9,7 +9,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -29,11 +30,11 @@ func (h Handlers) messengerReady(w http.ResponseWriter, r *http.Request) bool {
 }
 
 // GetMessengerIdentity reports personal connection state without returning its credential.
-func (h Handlers) GetMessengerIdentity(w http.ResponseWriter, r *http.Request, provider crmcontracts.MessengerProvider) {
+func (h Handlers) GetMessengerIdentity(w http.ResponseWriter, r *http.Request, provider commonapi.MessengerProvider) {
 	if !h.messengerReady(w, r) {
 		return
 	}
-	out := crmcontracts.MessengerIdentity{Provider: provider, State: "needs_consent"}
+	out := connectorsapi.MessengerIdentity{Provider: provider, State: "needs_consent"}
 	grant, _, err := h.store.OpenMember(r.Context(), string(provider))
 	switch {
 	case errors.Is(err, messaging.ErrUnauthorized):
@@ -44,7 +45,7 @@ func (h Handlers) GetMessengerIdentity(w http.ResponseWriter, r *http.Request, p
 		return
 	default:
 		sender := wireMember(messaging.Member{ID: grant.Member, Name: grant.Name, Active: true})
-		out.State = crmcontracts.MessengerIdentityState(MemberConnected)
+		out.State = connectorsapi.MessengerIdentityState(MemberConnected)
 		out.GrantVersion = &grant.Version
 		out.Workspace = &grant.Workspace
 		out.Sender = &sender
@@ -53,7 +54,7 @@ func (h Handlers) GetMessengerIdentity(w http.ResponseWriter, r *http.Request, p
 }
 
 // DisconnectMessengerIdentity withdraws the caller's personal provider grant.
-func (h Handlers) DisconnectMessengerIdentity(w http.ResponseWriter, r *http.Request, provider crmcontracts.MessengerProvider) {
+func (h Handlers) DisconnectMessengerIdentity(w http.ResponseWriter, r *http.Request, provider commonapi.MessengerProvider) {
 	if !h.messengerReady(w, r) {
 		return
 	}
@@ -65,7 +66,7 @@ func (h Handlers) DisconnectMessengerIdentity(w http.ResponseWriter, r *http.Req
 }
 
 // ListMessengerChannels discovers rooms through the caller's personal grant.
-func (h Handlers) ListMessengerChannels(w http.ResponseWriter, r *http.Request, provider crmcontracts.MessengerProvider, kind crmcontracts.ChannelLinkRecordType, id crmcontracts.Id, params crmcontracts.ListMessengerChannelsParams) {
+func (h Handlers) ListMessengerChannels(w http.ResponseWriter, r *http.Request, provider commonapi.MessengerProvider, kind connectorsapi.ChannelLinkRecordType, id commonapi.Id, params connectorsapi.ListMessengerChannelsParams) {
 	if !h.messengerReady(w, r) {
 		return
 	}
@@ -74,7 +75,7 @@ func (h Handlers) ListMessengerChannels(w http.ResponseWriter, r *http.Request, 
 		writeErr(w, r, err)
 		return
 	}
-	out := crmcontracts.MessengerChannels{Conversations: make([]crmcontracts.MessengerConversation, 0, len(rooms)), NextCursor: next}
+	out := connectorsapi.MessengerChannels{Conversations: make([]connectorsapi.MessengerConversation, 0, len(rooms)), NextCursor: next}
 	for _, room := range rooms {
 		out.Conversations = append(out.Conversations, wireConversation(room))
 	}
@@ -82,7 +83,7 @@ func (h Handlers) ListMessengerChannels(w http.ResponseWriter, r *http.Request, 
 }
 
 // ListMessengerMembers discovers recipients without borrowing the shared bot's authority.
-func (h Handlers) ListMessengerMembers(w http.ResponseWriter, r *http.Request, provider crmcontracts.MessengerProvider, kind crmcontracts.ChannelLinkRecordType, id crmcontracts.Id, params crmcontracts.ListMessengerMembersParams) {
+func (h Handlers) ListMessengerMembers(w http.ResponseWriter, r *http.Request, provider commonapi.MessengerProvider, kind connectorsapi.ChannelLinkRecordType, id commonapi.Id, params connectorsapi.ListMessengerMembersParams) {
 	if !h.messengerReady(w, r) {
 		return
 	}
@@ -91,15 +92,15 @@ func (h Handlers) ListMessengerMembers(w http.ResponseWriter, r *http.Request, p
 		writeErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.MessengerMembers{Members: wireMembers(members), NextCursor: next})
+	httperr.WriteJSON(w, http.StatusOK, connectorsapi.MessengerMembers{Members: wireMembers(members), NextCursor: next})
 }
 
 // OpenMessengerConversation opens a reviewed private destination in the record context.
-func (h Handlers) OpenMessengerConversation(w http.ResponseWriter, r *http.Request, provider crmcontracts.MessengerProvider, kind crmcontracts.ChannelLinkRecordType, id crmcontracts.Id) {
+func (h Handlers) OpenMessengerConversation(w http.ResponseWriter, r *http.Request, provider commonapi.MessengerProvider, kind connectorsapi.ChannelLinkRecordType, id commonapi.Id) {
 	if !h.messengerReady(w, r) {
 		return
 	}
-	var in crmcontracts.MessengerOpenRequest
+	var in connectorsapi.MessengerOpenRequest
 	if !httperr.Decode(w, r, &in) {
 		return
 	}
@@ -120,7 +121,7 @@ func (h Handlers) OpenMessengerConversation(w http.ResponseWriter, r *http.Reque
 }
 
 // GetMessengerMessages reads through personal consent rather than the shared bot.
-func (h Handlers) GetMessengerMessages(w http.ResponseWriter, r *http.Request, provider crmcontracts.MessengerProvider, kind crmcontracts.ChannelLinkRecordType, id crmcontracts.Id, params crmcontracts.GetMessengerMessagesParams) {
+func (h Handlers) GetMessengerMessages(w http.ResponseWriter, r *http.Request, provider commonapi.MessengerProvider, kind connectorsapi.ChannelLinkRecordType, id commonapi.Id, params connectorsapi.GetMessengerMessagesParams) {
 	if !h.messengerReady(w, r) {
 		return
 	}
@@ -133,11 +134,11 @@ func (h Handlers) GetMessengerMessages(w http.ResponseWriter, r *http.Request, p
 }
 
 // SendMessengerMessage sends through the caller's consent and reviewed native audience.
-func (h Handlers) SendMessengerMessage(w http.ResponseWriter, r *http.Request, provider crmcontracts.MessengerProvider, kind crmcontracts.ChannelLinkRecordType, id crmcontracts.Id) {
+func (h Handlers) SendMessengerMessage(w http.ResponseWriter, r *http.Request, provider commonapi.MessengerProvider, kind connectorsapi.ChannelLinkRecordType, id commonapi.Id) {
 	if !h.messengerReady(w, r) {
 		return
 	}
-	var in crmcontracts.MessengerSendRequest
+	var in connectorsapi.MessengerSendRequest
 	if !httperr.Decode(w, r, &in) {
 		return
 	}
@@ -155,7 +156,7 @@ func (h Handlers) SendMessengerMessage(w http.ResponseWriter, r *http.Request, p
 }
 
 // GetMessengerAttempt reads the caller's durable receipt for the record context.
-func (h Handlers) GetMessengerAttempt(w http.ResponseWriter, r *http.Request, provider crmcontracts.MessengerProvider, kind crmcontracts.ChannelLinkRecordType, id crmcontracts.Id, requestID openapi_types.UUID) {
+func (h Handlers) GetMessengerAttempt(w http.ResponseWriter, r *http.Request, provider commonapi.MessengerProvider, kind connectorsapi.ChannelLinkRecordType, id commonapi.Id, requestID openapi_types.UUID) {
 	if !h.messengerReady(w, r) {
 		return
 	}
@@ -168,7 +169,7 @@ func (h Handlers) GetMessengerAttempt(w http.ResponseWriter, r *http.Request, pr
 }
 
 // GetMessengerTeam compares CRM assignment with native identity verification.
-func (h Handlers) GetMessengerTeam(w http.ResponseWriter, r *http.Request, provider crmcontracts.MessengerProvider, kind crmcontracts.ChannelLinkRecordType, id crmcontracts.Id) {
+func (h Handlers) GetMessengerTeam(w http.ResponseWriter, r *http.Request, provider commonapi.MessengerProvider, kind connectorsapi.ChannelLinkRecordType, id commonapi.Id) {
 	if !h.messengerReady(w, r) {
 		return
 	}
@@ -177,17 +178,17 @@ func (h Handlers) GetMessengerTeam(w http.ResponseWriter, r *http.Request, provi
 		writeErr(w, r, err)
 		return
 	}
-	out := make([]crmcontracts.MessengerTeamMember, 0, len(people))
+	out := make([]connectorsapi.MessengerTeamMember, 0, len(people))
 	for _, person := range people {
-		out = append(out, crmcontracts.MessengerTeamMember{CrmId: openapi_types.UUID(person.Person.ID), Kind: crmcontracts.MessengerTeamMemberKind(person.Person.Kind), Name: person.Person.Name, MemberId: person.Member, State: crmcontracts.MessengerTeamMemberState(person.State)})
+		out = append(out, connectorsapi.MessengerTeamMember{CrmId: openapi_types.UUID(person.Person.ID), Kind: connectorsapi.MessengerTeamMemberKind(person.Person.Kind), Name: person.Person.Name, MemberId: person.Member, State: connectorsapi.MessengerTeamMemberState(person.State)})
 	}
 	httperr.WriteJSON(w, http.StatusOK, struct {
-		Members []crmcontracts.MessengerTeamMember `json:"members"`
+		Members []connectorsapi.MessengerTeamMember `json:"members"`
 	}{out})
 }
 
 // GetMessengerConversation refreshes native audience state before a conversation is used.
-func (h Handlers) GetMessengerConversation(w http.ResponseWriter, r *http.Request, provider crmcontracts.MessengerProvider, kind crmcontracts.ChannelLinkRecordType, id crmcontracts.Id, params crmcontracts.GetMessengerConversationParams) {
+func (h Handlers) GetMessengerConversation(w http.ResponseWriter, r *http.Request, provider commonapi.MessengerProvider, kind connectorsapi.ChannelLinkRecordType, id commonapi.Id, params connectorsapi.GetMessengerConversationParams) {
 	if !h.messengerReady(w, r) {
 		return
 	}

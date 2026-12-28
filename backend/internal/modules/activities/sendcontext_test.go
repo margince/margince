@@ -12,7 +12,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 )
@@ -128,7 +128,7 @@ func TestTheRefusalDoesNotEchoTheClaim(t *testing.T) {
 // question, asked against the record itself.
 func TestEvidenceIsFlattenedById(t *testing.T) {
 	deal := openapi_types.UUID(ids.NewV7())
-	got, err := sendContextFrom(nil, nil, nil, &crmcontracts.CommunicationEvidence{DealId: &deal})
+	got, err := sendContextFrom(nil, nil, nil, &commonapi.CommunicationEvidence{DealId: &deal})
 	if err != nil {
 		t.Fatalf("evidence was refused: %v", err)
 	}

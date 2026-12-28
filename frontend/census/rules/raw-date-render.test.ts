@@ -92,6 +92,9 @@ describe("a date reaches the reader through a formatter", () => {
     expect(findings("settings", abbreviated)).toEqual([
       "src/features/settings/planted.tsx:6: formatDateAbbrev is a second day style in Settings",
     ]);
+    expect(findings("../app/settings", abbreviated)).toEqual([
+      "src/app/settings/planted.tsx:6: formatDateAbbrev is a second day style in Settings",
+    ]);
     expect(findings("deals", abbreviated)).toEqual([]);
   });
 });

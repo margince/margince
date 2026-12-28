@@ -8,7 +8,8 @@ import (
 	"encoding/json"
 	"errors"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -57,17 +58,17 @@ func (c chatConversation) Match(ctx context.Context, ev workflow.Event) (bool, e
 // one's evidence to a later customer message.
 func replyTaskEvent(ev workflow.Event) (bool, error) {
 	if ev.Type == eventActivityUpdated {
-		var payload crmcontracts.PublicEventActivityUpdated
+		var payload eventsapi.PublicEventActivityUpdated
 		if err := json.Unmarshal(ev.Payload, &payload); err != nil {
 			return false, err
 		}
 		return payload.ChangedFields.SourceActivityId != nil, nil
 	}
-	var payload crmcontracts.PublicEventActivityCaptured
+	var payload eventsapi.PublicEventActivityCaptured
 	if err := json.Unmarshal(ev.Payload, &payload); err != nil {
 		return false, err
 	}
-	return payload.Kind == string(crmcontracts.ActivityKindTask) && payload.SourceSystem != nil && *payload.SourceSystem == provenance.BusinessReplyTaskSource, nil
+	return payload.Kind == string(commonapi.ActivityKindTask) && payload.SourceSystem != nil && *payload.SourceSystem == provenance.BusinessReplyTaskSource, nil
 }
 
 // Plan declares the hand-out. The holder is chosen inside Apply, under the

@@ -6,7 +6,7 @@ package compose
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -19,7 +19,7 @@ type companyOfferedHandlers struct {
 }
 
 // ListCompanyOfferedValues implements GET /companies/{id}/offered-values.
-func (h companyOfferedHandlers) ListCompanyOfferedValues(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h companyOfferedHandlers) ListCompanyOfferedValues(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	values, err := h.store.ListOfferedValues(r.Context(), ids.From[ids.CompanyKind](ids.UUID(id)))
 	if err != nil {
 		httperr.Write(w, r, err)

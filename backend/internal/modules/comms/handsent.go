@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/deliveryreason"
@@ -112,7 +112,7 @@ func (s *Store) AdoptHandSentTx(ctx context.Context, tx pgx.Tx, sentCopy HandSen
 		return err
 	}
 
-	return storekit.EmitEvent(ctx, tx, audit, found.Activity, crmcontracts.PublicEventActivityUpdated{
-		ChangedFields: crmcontracts.PublicEventActivityChangedFields{DeliveryChanged: new(true)},
+	return storekit.EmitEvent(ctx, tx, audit, found.Activity, eventsapi.PublicEventActivityUpdated{
+		ChangedFields: eventsapi.PublicEventActivityChangedFields{DeliveryChanged: new(true)},
 	})
 }

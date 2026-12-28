@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 )
 
 func TestOneUnitsClassesFoldOntoOneEntry(t *testing.T) {
@@ -24,7 +24,7 @@ func TestOneUnitsClassesFoldOntoOneEntry(t *testing.T) {
 	early := time.Date(2026, 9, 15, 9, 0, 0, 0, time.UTC)
 	late := time.Date(2026, 9, 17, 4, 0, 0, 0, time.UTC)
 
-	var units []crmcontracts.ExtensionUnitIngestHealth
+	var units []identityapi.ExtensionUnitIngestHealth
 	units = appendRefusal(units, "openchannel", "participants", 40, late)
 	units = appendRefusal(units, "openchannel", "key", 2, early)
 	units = appendRefusal(units, "relaydemo", "activity", 7, early)
@@ -56,7 +56,7 @@ func TestASecondUnitOpensItsOwnEntry(t *testing.T) {
 	t.Parallel()
 
 	at := time.Date(2026, 9, 17, 4, 0, 0, 0, time.UTC)
-	var units []crmcontracts.ExtensionUnitIngestHealth
+	var units []identityapi.ExtensionUnitIngestHealth
 	units = appendRefusal(units, "alpha", "key", 1, at)
 	units = appendRefusal(units, "zulu", "key", 1, at)
 

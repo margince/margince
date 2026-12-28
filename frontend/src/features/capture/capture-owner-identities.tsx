@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -14,6 +13,7 @@ import { Callout } from "../../design-system/callout";
 import { DialogCancel } from "../../design-system/dialogcancel";
 import { Heading } from "../../design-system/heading";
 import { IconAction } from "../../design-system/iconaction";
+import { Trash2 } from "../../design-system/icons";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { QueryGate } from "../../design-system/querystates";
 import { useFieldFaults } from "../../design-system/savepage";
@@ -22,6 +22,7 @@ import { useToast } from "../../design-system/toast";
 import { formatDate } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
+import { captureValueMessage } from "../../lib/capturevalue";
 import { labelFor } from "../../lib/labelfor";
 import {
   blankRequired,
@@ -36,7 +37,6 @@ import {
   useUndoableRemoval,
 } from "../../lib/undoableremoval";
 import { useViewerZone } from "../../lib/viewerzone";
-import { captureValueMessage } from "./capturevalue";
 import { DomainQuestionCallout, domainQuestionOf } from "./domainquestion";
 import "./capture-owner-identities.css";
 

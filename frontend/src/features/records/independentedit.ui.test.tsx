@@ -22,7 +22,6 @@ import {
 } from "../../testing/company.fixtures";
 import { stubFetch } from "../../testing/company.testkit";
 import { meFixture } from "../../testing/mefixture";
-import { RecordShell } from "../../testing/recordshell.testkit";
 import { CompanyScreen } from "../companies/companies";
 import { ContactDetails } from "../contacts/contactdetails";
 import { DealScreen } from "../deals/deals";
@@ -97,9 +96,7 @@ function render(ui: ReactNode) {
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
       }
     >
-      <LocaleProvider initial="en">
-        <RecordShell>{ui}</RecordShell>
-      </LocaleProvider>
+      <LocaleProvider initial="en">{ui}</LocaleProvider>
     </QueryClientProvider>,
   );
 }

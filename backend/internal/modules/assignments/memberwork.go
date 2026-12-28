@@ -10,7 +10,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	assignmentsapi "github.com/margince/margince/backend/internal/contracts/assignments"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -124,13 +125,13 @@ func assignmentParentLive(ctx context.Context, tx pgx.Tx, row assignmentRow) (bo
 
 // assignmentRefusal names the first check that stops row moving to receiver,
 // or "" when it can move.
-func assignmentRefusal(ctx context.Context, tx pgx.Tx, row assignmentRow, receiver principal.Principal) (crmcontracts.UserHandoverStayedReason, error) {
+func assignmentRefusal(ctx context.Context, tx pgx.Tx, row assignmentRow, receiver principal.Principal) (identityapi.UserHandoverStayedReason, error) {
 	if receiver.Type != principal.PrincipalHuman {
-		return crmcontracts.UserHandoverStayedReasonOther, nil
+		return identityapi.UserHandoverStayedReasonOther, nil
 	}
-	if err := readAssignableRole(ctx, tx, row.RoleID, row.RecordType, crmcontracts.AssignmentSubjectKindUser, false); err != nil {
+	if err := readAssignableRole(ctx, tx, row.RoleID, row.RecordType, assignmentsapi.AssignmentSubjectKindUser, false); err != nil {
 		if assignmentTransferRefused(err) {
-			return crmcontracts.UserHandoverStayedReasonRoleUnavailable, nil
+			return identityapi.UserHandoverStayedReasonRoleUnavailable, nil
 		}
 		return "", err
 	}
@@ -139,13 +140,13 @@ func assignmentRefusal(ctx context.Context, tx pgx.Tx, row assignmentRow, receiv
 		return "", err
 	}
 	if !allowed {
-		return crmcontracts.UserHandoverStayedReasonCallerCannotEdit, nil
+		return identityapi.UserHandoverStayedReasonCallerCannotEdit, nil
 	}
 	allowed, err = auth.WritableLiveBy(principal.WithActor(ctx, receiver), tx, string(row.RecordType), row.RecordID)
 	if err != nil || allowed {
 		return "", err
 	}
-	return crmcontracts.UserHandoverStayedReasonReceiverCannotEdit, nil
+	return identityapi.UserHandoverStayedReasonReceiverCannotEdit, nil
 }
 
 // ArchiveRetiredMemberAssignmentsTx ends stale responsibilities without changing a retired parent.
@@ -153,7 +154,7 @@ func ArchiveRetiredMemberAssignmentsTx(ctx context.Context, tx pgx.Tx, member id
 	if err := auth.Require(ctx, "user_admin", principal.ActionUpdate); err != nil {
 		return err
 	}
-	for _, kind := range []crmcontracts.AssignmentRecordType{crmcontracts.AssignmentRecordTypeCompany, crmcontracts.AssignmentRecordTypeDeal, crmcontracts.AssignmentRecordTypeProject} {
+	for _, kind := range []assignmentsapi.AssignmentRecordType{assignmentsapi.AssignmentRecordTypeCompany, assignmentsapi.AssignmentRecordTypeDeal, assignmentsapi.AssignmentRecordTypeProject} {
 		column, err := parentColumn(kind)
 		if err != nil {
 			return err

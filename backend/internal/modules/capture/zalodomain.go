@@ -22,7 +22,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -107,7 +108,7 @@ func zaloVerifierFileCode(value string) string {
 // value answers 503, for a role that composes no stored settings.
 type ZaloDomainSettings struct {
 	Config *config.Config
-	Locks  func(context.Context, []config.Any) *[]crmcontracts.SettingLock
+	Locks  func(context.Context, []config.Any) *[]commonapi.SettingLock
 }
 
 // WithZaloDomainSettings returns a copy that serves the verification file's settings.
@@ -145,7 +146,7 @@ func (h ChannelHandlers) UpdateZaloDomainVerification(w http.ResponseWriter, r *
 		httperr.Write(w, r, err)
 		return
 	}
-	var req crmcontracts.UpdateZaloDomainVerificationRequest
+	var req connectorsapi.UpdateZaloDomainVerificationRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -183,8 +184,8 @@ func (h ChannelHandlers) domainComposed(w http.ResponseWriter, r *http.Request) 
 	return false
 }
 
-func (h ChannelHandlers) wireZaloDomain(ctx context.Context, code string) crmcontracts.ZaloDomainVerification {
-	var out crmcontracts.ZaloDomainVerification
+func (h ChannelHandlers) wireZaloDomain(ctx context.Context, code string) connectorsapi.ZaloDomainVerification {
+	var out connectorsapi.ZaloDomainVerification
 	if h.domain.Locks != nil {
 		out.Locks = h.domain.Locks(ctx, []config.Any{ZaloDomainVerifier})
 	}

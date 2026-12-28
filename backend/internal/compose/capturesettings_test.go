@@ -15,7 +15,7 @@ import (
 func captureFrom(t *testing.T, body string) (CaptureConfig, string) {
 	t.Helper()
 	var out bytes.Buffer
-	cfg := CaptureConfigFromDeploy(configtest.MustLoad(t, body, captureSettings()...), slog.New(slog.NewTextHandler(&out, nil)))
+	cfg := CaptureConfigFromDeploy(configtest.MustLoad(t, body, CaptureSettings()...), slog.New(slog.NewTextHandler(&out, nil)))
 	return cfg, out.String()
 }
 
@@ -83,7 +83,7 @@ func TestGmailPacingReadsEffectiveQuotasAndRejectsUnsafeBudgets(t *testing.T) {
 		t.Fatalf("effective quotas ignored: %+v", configured)
 	}
 	for _, body := range []string{"capture:\n  gmail_mailbox_quota: 100\n", "capture:\n  gmail_project_quota: -1\n"} {
-		if _, err := configtest.Load(t, body, nil, nil, captureSettings()...); err == nil {
+		if _, err := configtest.Load(t, body, nil, nil, CaptureSettings()...); err == nil {
 			t.Fatalf("accepted unsafe quota: %s", body)
 		}
 	}

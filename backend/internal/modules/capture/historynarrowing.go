@@ -15,14 +15,18 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
+
+// PendingHistorySQL includes both held and classified requests.
+const PendingHistorySQL = "history_narrowing_held IS NOT NULL"
 
 // HistoryNarrowing is a narrowing of earlier mail the job has not finished.
 type HistoryNarrowing struct {
@@ -39,10 +43,23 @@ const historyNarrowingLock = "capture.history_narrowing"
 // historyNarrowingKey names the narrowing in audit images and the settings event.
 const historyNarrowingKey = "history_narrowing"
 
+// WithNarrowingWake starts or continues a batch in the same commit as its request.
+func (r *Registry) WithNarrowingWake(wake func(context.Context, pgx.Tx, time.Duration) error) *Registry {
+	r.wakeNarrowing = wake
+	return r
+}
+
+func (r *Registry) queueNarrowing(ctx context.Context, tx pgx.Tx, delay time.Duration) error {
+	if r.wakeNarrowing == nil {
+		return nil
+	}
+	return r.wakeNarrowing(ctx, tx, delay)
+}
+
 // requestHistoryNarrowingTx stores that the matched connection's earlier mail
 // is to be narrowed to posture, and leaves the request on its trail. A pending
 // held narrowing stays held: a later classified request must not loosen it.
-func requestHistoryNarrowingTx(ctx context.Context, tx pgx.Tx, match connectionMatch, posture string) error {
+func requestHistoryNarrowingTx(ctx context.Context, tx pgx.Tx, r *Registry, match connectionMatch, posture string) error {
 	if posture != PostureHeld && posture != PostureClassified {
 		return nil
 	}
@@ -58,6 +75,9 @@ func requestHistoryNarrowingTx(ctx context.Context, tx pgx.Tx, match connectionM
 		return fmt.Errorf("capture: recording the history narrowing: %w", err)
 	}
 	if err := storekit.CaptureFactsChanged(ctx, tx); err != nil {
+		return err
+	}
+	if err := r.queueNarrowing(ctx, tx, 0); err != nil {
 		return err
 	}
 	return narrowingTrailTx(ctx, tx, match.id, match.shared(),
@@ -81,7 +101,7 @@ func narrowingTrailTx(ctx context.Context, tx pgx.Tx, connection ids.UUID, share
 		return err
 	}
 	return storekit.EmitEvent(ctx, tx, auditID, installation,
-		crmcontracts.InternalEventCaptureSettingsUpdated{ChangedKeys: []string{historyNarrowingKey}})
+		eventsapi.InternalEventCaptureSettingsUpdated{ChangedKeys: []string{historyNarrowingKey}})
 }
 
 // historyNarrowingTx is the progress of the request held stores, and false
@@ -157,7 +177,7 @@ func (r *Registry) NarrowPendingHistory(ctx context.Context) (bool, error) {
 		// A shared mailbox has no user, and its pending narrowing is carried out
 		// over the mailbox's own rows.
 		err := tx.QueryRow(ctx, `SELECT id, user_id, user_id IS NULL, history_narrowing_held
-			 FROM capture_connection WHERE history_narrowing_held IS NOT NULL ORDER BY id LIMIT 1 FOR UPDATE`).
+			 FROM capture_connection WHERE `+PendingHistorySQL+` ORDER BY id LIMIT 1 FOR UPDATE`).
 			Scan(&p.connection, &p.seat, &shared, &held)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
@@ -206,7 +226,7 @@ func (r *Registry) narrowPendingBatchTx(ctx context.Context, tx pgx.Tx, p pendin
 		}
 	}
 	if left > 0 {
-		return nil
+		return r.queueNarrowing(ctx, tx, 10*time.Second)
 	}
 	return endNarrowingTx(ctx, tx, p)
 }

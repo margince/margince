@@ -32,7 +32,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -98,7 +98,7 @@ type ContactSpec struct {
 	CaptureEmployer  *EnsureCounterpartyInput
 	EmployerResult   *EnsureCounterpartyResult
 	FullName         string
-	Salutation       *crmcontracts.Salutation
+	Salutation       *commonapi.Salutation
 	FirstName        *string
 	LastName         *string
 	Title            *string
@@ -106,7 +106,7 @@ type ContactSpec struct {
 	// CreatedFromActivityID is the record a create was read out of, checked
 	// readable by the caller before it is stored.
 	CreatedFromActivityID *ids.UUID
-	Address               *crmcontracts.Address
+	Address               *commonapi.Address
 	Social                map[string]any
 	Emails                []ContactEmailInput
 	Phones                []ContactPhoneInput
@@ -265,7 +265,7 @@ type CompanySpec struct {
 	SizeBand        *string
 	OwnerID         *ids.UserID
 	ParentCompanyID *ids.CompanyID
-	Address         *crmcontracts.Address
+	Address         *commonapi.Address
 	Domains         []CompanyDomainInput
 	// LinkedInURL is already in its canonical spelling.
 	LinkedInURL *string

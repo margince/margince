@@ -17,7 +17,7 @@ import (
 	"sort"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -33,7 +33,7 @@ const worklistMaxPage = 100
 // worklistIn is Worklist's body, reading inside the snapshot Worklist opened.
 func (s *Service) worklistIn(
 	ctx context.Context, scope, filter string, owner ids.UUID, limit int, token string,
-) (crmcontracts.Worklist, error) {
+) (briefapi.Worklist, error) {
 	// Resolved BEFORE the day is read: a reader asking for a scope they do not
 	// hold gets a refusal rather than a page assembled and then narrowed, and
 	// the read they were never entitled to make is not made.
@@ -42,12 +42,12 @@ func (s *Service) worklistIn(
 	}
 	resolved, err := resolveScope(ctx, scope)
 	if err != nil {
-		return crmcontracts.Worklist{}, err
+		return briefapi.Worklist{}, err
 	}
 	// Same rule, same moment: whose queue this is, refused rather than narrowed.
 	namedOwner, err := s.resolveOwner(ctx, owner)
 	if err != nil {
-		return crmcontracts.Worklist{}, err
+		return briefapi.Worklist{}, err
 	}
 	// Checked against the RESOLVED scope and owner, not the words the request
 	// used. `scope` omitted and `scope=mine` are the same question, and a
@@ -59,7 +59,7 @@ func (s *Service) worklistIn(
 	// lane reads on an answer nobody receives.
 	cursor, err := decodeCursor(token, resolved, askedFor(s.view, filter), namedOwner)
 	if err != nil {
-		return crmcontracts.Worklist{}, err
+		return briefapi.Worklist{}, err
 	}
 	// And the WALK it names, resolved here for the same reason and refused the
 	// same way. An expired or stolen walk cannot be answered with a page: an
@@ -71,7 +71,7 @@ func (s *Service) worklistIn(
 	// minted under a different question already carries.
 	walk, walking, err := s.walkNamedBy(ctx, cursor, resolved, askedFor(s.view, filter), namedOwner)
 	if err != nil {
-		return crmcontracts.Worklist{}, err
+		return briefapi.Worklist{}, err
 	}
 	// The producers that CAN be narrowed are narrowed in their own queries,
 	// not filtered afterwards: each store bounds what it returns, so a page
@@ -81,14 +81,14 @@ func (s *Service) worklistIn(
 	// taken from a page of ten would report ten over a hundred and fifty.
 	reader, err := s.readerFor(ctx, resolved, namedOwner)
 	if err != nil {
-		return crmcontracts.Worklist{}, err
+		return briefapi.Worklist{}, err
 	}
 	// What this reader put at the top. Read before the day, so a pinned
 	// reconnection keeps its lane, and before the projection, which returns no
 	// error. On a COPY of the service: pins on the shared one would follow one
 	// reader's page onto another's.
 	if reader, err = reader.readingPins(ctx); err != nil {
-		return crmcontracts.Worklist{}, err
+		return briefapi.Worklist{}, err
 	}
 	// A Done check never reads decay, pinned or not: no decay row offers Done.
 	reader.omitDecay = reader.marked.probe != nil || reader.omitDecay && !reader.relationshipsChosen()
@@ -98,7 +98,7 @@ func (s *Service) worklistIn(
 	// one reader's night onto the next reader's page.
 	day, beside, err := reader.assembleDay(ctx)
 	if err != nil {
-		return crmcontracts.Worklist{}, err
+		return briefapi.Worklist{}, err
 	}
 	// The overnight brief ranks deal ids and keeps its figures behind its own
 	// endpoint, so its rows arrive naming a deal and saying nothing about it.
@@ -106,12 +106,12 @@ func (s *Service) worklistIn(
 	// ordering reads it — enriching afterwards would rank the deal as unpriced
 	// and then print its price, which is the page disagreeing with itself.
 	if err := reader.nameTheMoney(ctx, &day); err != nil {
-		return crmcontracts.Worklist{}, err
+		return briefapi.Worklist{}, err
 	}
 	// The amounts the ordering compares, put into one currency BEFORE anything
 	// reads them; basemoney.go states the whole rule.
 	if err := reader.priceDayOnto(ctx, day); err != nil {
-		return crmcontracts.Worklist{}, err
+		return briefapi.Worklist{}, err
 	}
 	// Read beside the assembled day rather than inside it: /attention has its
 	// own fourteen-lane promise and this source is not one of its lanes. A
@@ -132,7 +132,7 @@ func (s *Service) worklistIn(
 	// that contradicted it.
 	withPins, err := reader.readingDone(ctx, day)
 	if err != nil {
-		return crmcontracts.Worklist{}, err
+		return briefapi.Worklist{}, err
 	}
 	withPins = withPins.readingWalk(walk, walking)
 	// The night's scores, on the same per-read copy the pins and the walk ride.
@@ -147,7 +147,7 @@ func (s *Service) worklistIn(
 	withPins, awaitingErrs := withPins.readingAwaiting(ctx, day.AsOf, beside.zone)
 	withPins = withPins.readingFollowUpPromises(ctx, day)
 	horizon := reader.meetingHorizon(ctx, day, beside.until)
-	failed := append(append([]*crmcontracts.WorklistSourceUnavailable{waitingErr, planErr}, awaitingErrs...), beside.failed...)
+	failed := append(append([]*briefapi.WorklistSourceUnavailable{waitingErr, planErr}, awaitingErrs...), beside.failed...)
 	out := withPins.worklistFrom(
 		ctx, day, resolved, filter, limit, waiting, cursor, append(failed, horizon.failed...))
 	out.Calendar, out.NextMeeting = horizon.calendar, horizon.next
@@ -155,21 +155,21 @@ func (s *Service) worklistIn(
 		out.OptionalRelationships, out.OptionalRelationshipsMoreAvailable = nil, nil
 	}
 	out.PlanCoverage = withPins.planCoverage
-	out.Scope = crmcontracts.WorklistScope(resolved)
+	out.Scope = briefapi.WorklistScope(resolved)
 	out.ScopeOptions = scopeOptions(scopeOptionsFor(ctx))
 	out.TeamWeek = new(identity.TeamWeekOf(ctx))
 	defer timeStage(ctx, "row_names")()
 	if err := withPins.nameWorklistRows(ctx, &out, beside.night.findings); err != nil {
-		return crmcontracts.Worklist{}, err
+		return briefapi.Worklist{}, err
 	}
 	return out, nil
 }
 
 // stampSources files each missing source under its category and says whether
 // it is a lane. Only a side read marks itself, so every unmarked entry is one.
-func (s *Service) stampSources(missing []crmcontracts.WorklistSourceUnavailable) []crmcontracts.WorklistSourceUnavailable {
+func (s *Service) stampSources(missing []briefapi.WorklistSourceUnavailable) []briefapi.WorklistSourceUnavailable {
 	for i := range missing {
-		category := string(categoryOfSource(crmcontracts.WorklistItemSource(missing[i].Source)))
+		category := string(categoryOfSource(briefapi.WorklistItemSource(missing[i].Source)))
 		missing[i].Category = &category
 		if missing[i].Source == string(sourceDecay) {
 			missing[i].ContributesRows = new(s.relationshipsChosen())
@@ -185,19 +185,21 @@ func (s *Service) stampSources(missing []crmcontracts.WorklistSourceUnavailable)
 // worklistFrom projects an already-assembled day, so a test can drive the
 // ranking, the paging and the summary without standing up every lane's reader.
 func (s *Service) worklistFrom(
-	ctx context.Context, day crmcontracts.Attention, scope, filter string, limit int,
+	ctx context.Context, day briefapi.Attention, scope, filter string, limit int,
 	waiting waitingRead, cursor worklistCursor,
 	// The refusals from the sources read BESIDE the assembled day. They
 	// arrive here rather than being appended to the finished page because the
 	// readings have to see them: a refused waiting lane is exactly the
 	// case where a tally would otherwise print a confident zero.
-	besideTheDay []*crmcontracts.WorklistSourceUnavailable,
-) crmcontracts.Worklist {
+	besideTheDay []*briefapi.WorklistSourceUnavailable,
+) briefapi.Worklist {
 	defer timeStage(ctx, "rank")()
 	limit = pageLimit(limit)
 	waits, waitNote := s.rankedWaits(ctx, waiting, day.AsOf, scope)
 	// One admission rule for every row the page, Focus and counts will read.
-	rows, refused := admitBySource(ctx, slices.Concat(
+	inquiries, moreInquiries, inquiryNote := s.websiteReplies(ctx, day.AsOf)
+	besideTheDay = append(besideTheDay, inquiryNote)
+	rows, refused := admitBySource(ctx, slices.Concat(inquiries,
 		classifyDay(day, day.AsOf, s.money), s.planRows, s.followUps.rows, s.followUps.promises, waits))
 	// What the night thought of each deal, onto whichever row is about it — the
 	// brief's own row, and the at-risk row the fold below keeps. Stamped BEFORE
@@ -234,23 +236,7 @@ func (s *Service) worklistFrom(
 	// After Done, so a reminder the reader put down joins no task.
 	rows = foldFollowUpsIntoPromises(rows, readerOf(ctx))
 	scoped := rowNote.merge(waitNote)
-	bounded := boundedSources(day)
-	if !s.relationshipsChosen() {
-		delete(bounded, sourceDecay)
-	}
-	// The same rule for the who-is-waiting source, and for the same reason it
-	// needed one: it is read beside the assembled day rather than as one of its
-	// lanes, so boundedSources never saw it and the page reported it complete
-	// however deep the scan had gone.
-	if waiting.read {
-		bounded[sourceWaiting] = waiting.cut
-	}
-	// A team's promises are read beside the day too, and a roster cut at its
-	// cap leaves teammates past it never asked.
-	if s.planCoverage != nil {
-		bounded[sourceWeeklyCommitment] = s.planCoverage.Truncated
-	}
-	s.followUps.bound(bounded)
+	bounded := s.sourceBounds(day, waiting, moreInquiries)
 	// Held before the category narrowing, so a filtered-out source still
 	// reports what it had. Counting after it erased those sources from reach
 	// entirely — a rep narrowing to meetings would read "no tasks" rather than
@@ -267,9 +253,11 @@ func (s *Service) worklistFrom(
 	rows = markChangedSinceBrief(rows, s.briefCutoff)
 	// Queue filters do not hide Focus candidates. Explicitly chosen reconnections
 	// are admitted beside ordinary current work.
-	focusRows := dropDone(foldRoutineDecisionsBounded(rows, bounded),
-		s.marked, day.AsOf)
-	focus := focusOf(focusRows, considered, day.AsOf, readerOf(ctx))
+	var focus briefapi.WorklistFocus
+	if !s.homeAllRows {
+		focusRows := dropDone(foldRoutineDecisionsBounded(rows, bounded), s.marked, day.AsOf)
+		focus = focusOf(focusRows, considered, day.AsOf, readerOf(ctx))
+	}
 	// Ordinary pins order the queue without changing Focus eligibility.
 	rows = applyPins(rows, s.pinned)
 	// The fold, skipped for a narrowing that IS opening the group — foldAndRepin's
@@ -292,14 +280,14 @@ func (s *Service) worklistFrom(
 		rows = drawn
 	}
 	rows = keepInView(rows, s.view, filter)
-	narrowed := filter != "" && filter != string(crmcontracts.WorklistFilterAll)
+	narrowed := filter != "" && filter != string(briefapi.WorklistFilterAll)
 	if narrowed {
-		rows = keepFiltered(rows, crmcontracts.WorklistFilter(filter))
+		rows = keepFiltered(rows, briefapi.WorklistFilter(filter))
 	}
 	// A Done being checked asks which rows this day draws, not for a page.
 	if s.marked.probe != nil {
 		s.marked.probe(slices.Concat(rows, s.riskInTail(ctx, day.AsOf, bounded, rows), s.waitingInTail(ctx, day.AsOf, bounded)))
-		return crmcontracts.Worklist{}
+		return briefapi.Worklist{}
 	}
 	// Cut to the page BEFORE explaining and counting. Ranking the whole set and
 	// then slicing left the last returned row comparing itself against a row the
@@ -332,8 +320,7 @@ func (s *Service) worklistFrom(
 	// turn several rows into one, and a group is one thing to read rather than
 	// the three it was assembled from.
 	rows = markCrowding(rows)
-	s.rankReviewedWork(ctx, scope, rows)
-	sortByRank(rows)
+	orderedByReview := s.rankReviewedWork(ctx, scope, cursor, rows)
 	shown, more, reached, walk, rest, tailFailed := s.cut(ctx, rows, limit, cursor, scope, filter, day, bounded, missing)
 	// A walk this reader named and cannot continue — expired, somebody else's,
 	// or minted under another question. It cannot be answered with a page: an
@@ -349,11 +336,15 @@ func (s *Service) worklistFrom(
 	// again here would be a second answer to one question, and the page's copy
 	// would be the one a reader sees while the filter used the other.
 	ordered := renderInOrder(stampAsOf(shown, day.AsOf), readerOf(ctx))
+	if s.homeAllRows {
+		return briefapi.Worklist{AsOf: day.AsOf, Queue: ordered, SourcesUnavailable: missing}
+	}
 	bands := bandsOf(ordered)
 	counts := withTotals(countsOf(considered, shown, bounded), considered, bounded, s.exactSources(day, scope, considered), missing, scoped)
-	out := crmcontracts.Worklist{
+	out := briefapi.Worklist{
 		AsOf:                               day.AsOf,
 		Queue:                              ordered,
+		OrderedByReview:                    orderedByReview,
 		Focus:                              &focus,
 		OptionalRelationships:              &optional,
 		OptionalRelationshipsMoreAvailable: new(boundedSources(day)[sourceDecay]),
@@ -421,10 +412,10 @@ func (s *Service) worklistFrom(
 	return out
 }
 
-func (s *Service) worklistRefusals(ctx context.Context, day crmcontracts.Attention,
-	refused []crmcontracts.WorklistSourceUnavailable, besideTheDay []*crmcontracts.WorklistSourceUnavailable,
+func (s *Service) worklistRefusals(ctx context.Context, day briefapi.Attention,
+	refused []briefapi.WorklistSourceUnavailable, besideTheDay []*briefapi.WorklistSourceUnavailable,
 	scoped scopeNote,
-) []crmcontracts.WorklistSourceUnavailable {
+) []briefapi.WorklistSourceUnavailable {
 	missing := append(unavailable(ctx, day), refused...)
 	for _, refusal := range besideTheDay {
 		if refusal != nil {
@@ -476,10 +467,10 @@ func pageLimit(limit int) int {
 // is frozen and no tail is read.
 func (s *Service) cut(
 	ctx context.Context, rows []ranked, limit int, cursor worklistCursor, scope, filter string,
-	day crmcontracts.Attention, bounded map[crmcontracts.WorklistItemSource]bool,
-	missing []crmcontracts.WorklistSourceUnavailable,
-) ([]ranked, bool, int, walkState, *backlogCursor, []crmcontracts.WorklistSourceUnavailable) {
-	if s.homeAllRows || s.homeShape {
+	day briefapi.Attention, bounded map[briefapi.WorklistItemSource]bool,
+	missing []briefapi.WorklistSourceUnavailable,
+) ([]ranked, bool, int, walkState, *backlogCursor, []briefapi.WorklistSourceUnavailable) {
+	if s.homeShape {
 		return s.homeCut(rows, day.AsOf), false, 0, walkState{}, nil, nil
 	}
 	shown, more, reached, walk := s.pageOf(

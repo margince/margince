@@ -10,7 +10,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -53,8 +54,8 @@ type BillingPreviewInput struct {
 }
 
 // PreviewWinBilling calculates rounded billing without changing the deal.
-func (s *Store) PreviewWinBilling(ctx context.Context, id ids.DealID, in BillingPreviewInput) (crmcontracts.WinBillingPreview, error) {
-	var out crmcontracts.WinBillingPreview
+func (s *Store) PreviewWinBilling(ctx context.Context, id ids.DealID, in BillingPreviewInput) (dealsapi.WinBillingPreview, error) {
+	var out dealsapi.WinBillingPreview
 	if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
 		return out, err
 	}
@@ -90,7 +91,7 @@ func (s *Store) PreviewWinBilling(ctx context.Context, id ids.DealID, in Billing
 		if err != nil {
 			return err
 		}
-		out = crmcontracts.WinBillingPreview{UnitPriceMinor: *line.UnitPriceMinor, ContractTotalMinor: total, DifferenceMinor: total - *head.AmountMinor, Currency: *head.Currency}
+		out = dealsapi.WinBillingPreview{UnitPriceMinor: *line.UnitPriceMinor, ContractTotalMinor: total, DifferenceMinor: total - *head.AmountMinor, Currency: *head.Currency}
 		return nil
 	})
 	return out, err
@@ -107,7 +108,7 @@ func billingFromAdvance(in AdvanceDealInput) commercialBillingInput {
 	return commercialBillingInput{BillingMonths: in.BillingMonths, BillingModel: in.BillingModel, ConfirmedBillingTotalMinor: in.ConfirmedBillingTotalMinor, IfVersion: in.IfVersion}
 }
 
-func (s *Store) prepareWinCommercial(ctx context.Context, tx pgx.Tx, id ids.DealID, current *crmcontracts.Deal, in *commercialBillingInput) error {
+func (s *Store) prepareWinCommercial(ctx context.Context, tx pgx.Tx, id ids.DealID, current *commonapi.Deal, in *commercialBillingInput) error {
 	if in.BillingMonths == nil && in.BillingModel == nil {
 		return nil
 	}
@@ -171,7 +172,7 @@ func plannedWinLine(head dealCommercialHead, in commercialBillingInput) (AddDeal
 	return input, total, nil
 }
 
-func previewWinCommercial(ctx context.Context, tx pgx.Tx, id ids.DealID, current *crmcontracts.Deal, in AdvanceDealInput) (bool, error) {
+func previewWinCommercial(ctx context.Context, tx pgx.Tx, id ids.DealID, current *commonapi.Deal, in AdvanceDealInput) (bool, error) {
 	if in.BillingMonths == nil && in.BillingModel == nil {
 		return false, nil
 	}
@@ -197,7 +198,7 @@ func previewWinCommercial(ctx context.Context, tx pgx.Tx, id ids.DealID, current
 	return true, nil
 }
 
-func (s *Store) prepareStageCommercial(ctx context.Context, tx pgx.Tx, id ids.DealID, current *crmcontracts.Deal, in *AdvanceDealInput) error {
+func (s *Store) prepareStageCommercial(ctx context.Context, tx pgx.Tx, id ids.DealID, current *commonapi.Deal, in *AdvanceDealInput) error {
 	if err := ensureWorkStartReadable(ctx, tx, id, in.WorkStartsOn != nil); err != nil {
 		return err
 	}
@@ -212,7 +213,7 @@ func (s *Store) prepareStageCommercial(ctx context.Context, tx pgx.Tx, id ids.De
 	return nil
 }
 
-func setDealWorkStart(p *storekit.Patch, current crmcontracts.Deal, start *time.Time) {
+func setDealWorkStart(p *storekit.Patch, current commonapi.Deal, start *time.Time) {
 	if start != nil {
 		p.SetDate("work_starts_on", storekit.PlainDate(current.WorkStartsOn), start)
 	}

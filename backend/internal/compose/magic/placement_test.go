@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -55,7 +55,7 @@ func TestTheUndoJudgeIsAskedAboutTheAuditedType(t *testing.T) {
 	if !ok {
 		t.Fatal("the line was not drawn")
 	}
-	subjects := entriesOf([]crmcontracts.MagicLine{line}, []entry{e})
+	subjects := entriesOf([]commonapi.MagicLine{line}, []entry{e})
 	if len(subjects) != 1 || subjects[0].EntityType != childOffer {
 		t.Fatalf("the judge is asked about %+v, want the offer", subjects)
 	}

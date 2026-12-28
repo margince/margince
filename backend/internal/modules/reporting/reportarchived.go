@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -17,7 +17,7 @@ import (
 // refuseArchived answers the archived-record refusal for an archived report,
 // nil otherwise. The report and its saved snapshots stay readable, so it is a
 // conflict with the report's state and never a missing report.
-func refuseArchived(report crmcontracts.ReportingReport) error {
+func refuseArchived(report reportsapi.ReportingReport) error {
 	if report.ArchivedAt != nil {
 		return auth.Archived("report_definition")
 	}
@@ -32,11 +32,11 @@ type ReportFilter struct{ Scheduled, Archived bool }
 // asks, so a seat that may not archive cannot undo an archive. Its schedules
 // stay paused, because archiving paused them and a schedule's owner starts
 // it again.
-func (s *Service) RestoreReport(ctx context.Context, id ids.UUID) (crmcontracts.ReportingReport, error) {
+func (s *Service) RestoreReport(ctx context.Context, id ids.UUID) (reportsapi.ReportingReport, error) {
 	if err := requireReadWrite(ctx, "report_definition", principal.ActionDelete); err != nil {
-		return crmcontracts.ReportingReport{}, err
+		return reportsapi.ReportingReport{}, err
 	}
-	var out crmcontracts.ReportingReport
+	var out reportsapi.ReportingReport
 	err := s.store.db.Tx(ctx, func(tx pgx.Tx) error {
 		before, err := s.report(ctx, tx, id, true)
 		if err != nil {

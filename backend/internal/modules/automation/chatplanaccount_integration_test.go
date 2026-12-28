@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -22,7 +22,7 @@ import (
 // the store's own one-plan rule.
 type readerTeamOfEveryone struct{ ChatConversations }
 
-func (readerTeamOfEveryone) Validate(context.Context, crmcontracts.ChatConversationPolicy) error {
+func (readerTeamOfEveryone) Validate(context.Context, connectorsapi.ChatConversationPolicy) error {
 	return nil
 }
 

@@ -2,11 +2,11 @@
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { SentenceList } from "../../components/citations";
 import { TaskQuickActions, useTaskUpdate } from "../../components/taskactions";
 import { en as englishCopy } from "../../i18n/en";
 import { taskWriteKeys } from "../../lib/activitykeys";
 import { meFixture, READS_RECORDS } from "../../testing/mefixture";
-import { SentenceList } from "../records/record360";
 import { CompanyScreen } from "./companies";
 import {
   type Company360,
@@ -178,6 +178,7 @@ describe("company view — the citations under a finding", () => {
     const opened: unknown[] = [];
     render(
       <SentenceList
+        kind="summary"
         sentences={[
           {
             text: "The company operates from three regional offices.",
@@ -217,6 +218,7 @@ describe("company view — the citations under a finding", () => {
   it("keeps a separate chip per record for a kind with its own screen", async () => {
     render(
       <SentenceList
+        kind="summary"
         sentences={[
           {
             text: "Two deals are open with this account.",

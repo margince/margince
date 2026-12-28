@@ -16,7 +16,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -160,9 +160,9 @@ func measureConcurrentHealth(t *testing.T, e *apptest.AppEnv, seat Seat) dailyRo
 
 func healthBenchmarkFixtureNote(t *testing.T, e *apptest.AppEnv) string {
 	t.Helper()
-	var summary crmcontracts.SystemHealth
-	var jobs crmcontracts.JobHealth
-	var capture crmcontracts.CaptureHealth
+	var summary identityapi.SystemHealth
+	var jobs identityapi.JobHealth
+	var capture identityapi.CaptureHealth
 	mustCall(t, e, "GET", "/v1/admin/system-health", nil, 200, &summary)
 	mustCall(t, e, "GET", "/v1/admin/job-health", nil, 200, &jobs)
 	mustCall(t, e, "GET", "/v1/admin/capture-health", nil, 200, &capture)

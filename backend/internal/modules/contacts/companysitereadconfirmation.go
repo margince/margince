@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 )
@@ -66,7 +66,7 @@ func siteReadConfirmationPayload(read SiteRead, confirmation siteReadConfirmatio
 		sourceURL := read.SeedURL
 		siteReadID := openapi_types.UUID(read.ID)
 		capturedBy := companySiteReadCapturedBy
-		return crmcontracts.PublicEventCompanyCreated{
+		return eventsapi.PublicEventCompanyCreated{
 			Delta:      &delta,
 			Source:     &source,
 			SourceUrl:  &sourceURL,
@@ -74,7 +74,7 @@ func siteReadConfirmationPayload(read SiteRead, confirmation siteReadConfirmatio
 			CapturedBy: &capturedBy,
 		}
 	}
-	return crmcontracts.PublicEventCompanyUpdated{
+	return eventsapi.PublicEventCompanyUpdated{
 		ChangedFields: map[string]any{
 			eventKeyDelta:  delta,
 			auditKeySource: companySourceSiteRead, auditKeySourceURL: read.SeedURL,

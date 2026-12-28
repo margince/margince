@@ -6,7 +6,7 @@ package dealrooms
 import (
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 )
 
 // deliveryFacts are the timestamps the standing invitation carries. Every one is
@@ -31,32 +31,32 @@ type deliveryFacts struct {
 // whose invitation bounced and one whose access was revoked are in completely
 // different situations — one needs a corrected address, the other was removed on
 // purpose — and a single "not in yet" would collapse them into one.
-func (d deliveryFacts) state(revoked bool) crmcontracts.DealRoomDeliveryState {
+func (d deliveryFacts) state(revoked bool) dealsapi.DealRoomDeliveryState {
 	// Revocation answers first: whatever the credential's own history, it no
 	// longer stands, and reporting `sent` for somebody who was removed would
 	// read as though the invitation were still working its way to them.
 	if revoked {
-		return crmcontracts.DealRoomDeliveryStateNone
+		return dealsapi.DealRoomDeliveryStateNone
 	}
 	switch {
 	// A retired attempt reports as such rather than as whatever became of it:
 	// "superseded" tells the seller their newer link is the one that counts,
 	// where "delivered" would point them at a link that no longer works.
 	case d.supersededAt != nil:
-		return crmcontracts.DealRoomDeliveryStateSuperseded
+		return dealsapi.DealRoomDeliveryStateSuperseded
 	case d.consumedAt != nil:
-		return crmcontracts.DealRoomDeliveryStateConsumed
+		return dealsapi.DealRoomDeliveryStateConsumed
 	case d.failedAt != nil:
-		return crmcontracts.DealRoomDeliveryStateFailed
+		return dealsapi.DealRoomDeliveryStateFailed
 	case d.deliveredAt != nil:
-		return crmcontracts.DealRoomDeliveryStateDelivered
+		return dealsapi.DealRoomDeliveryStateDelivered
 	case d.sentAt != nil:
-		return crmcontracts.DealRoomDeliveryStateSent
+		return dealsapi.DealRoomDeliveryStateSent
 	case d.expiresAt != nil:
 		// A credential exists but nothing has been handed to a mail relay —
 		// either the installation has none configured, or the caller is
 		// delivering the link itself.
-		return crmcontracts.DealRoomDeliveryStatePending
+		return dealsapi.DealRoomDeliveryStatePending
 	}
-	return crmcontracts.DealRoomDeliveryStateNone
+	return dealsapi.DealRoomDeliveryStateNone
 }

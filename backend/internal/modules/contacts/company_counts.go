@@ -16,7 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/employment"
@@ -41,11 +41,11 @@ import (
 // visible account carries a number, zero included, so a reader can tell
 // "none" from "not yours to know". The pipeline sum follows the same gate, and
 // a reader whose deal amount or currency is masked gets no sum.
-func attachCompanyCounts(ctx context.Context, tx pgx.Tx, companies []crmcontracts.Company, asOf time.Time) error {
+func attachCompanyCounts(ctx context.Context, tx pgx.Tx, companies []companiesapi.Company, asOf time.Time) error {
 	if len(companies) == 0 {
 		return nil
 	}
-	idx := make(map[openapi_types.UUID]*crmcontracts.Company, len(companies))
+	idx := make(map[openapi_types.UUID]*companiesapi.Company, len(companies))
 	companyIDs := make([]ids.UUID, len(companies))
 	dealsVisible := pipelineCountsVisible(ctx)
 	withheld, err := withholdsDealDetail(ctx)
@@ -91,7 +91,7 @@ func pipelineCountsVisible(ctx context.Context) bool {
 // fillContactCounts counts distinct current employees to live contacts the
 // caller may see. It checks contactCountVisible itself and sets the zero, so
 // the list and the single read gate the count alike.
-func fillContactCounts(ctx context.Context, tx pgx.Tx, idx map[openapi_types.UUID]*crmcontracts.Company, companyIDs []ids.UUID) error {
+func fillContactCounts(ctx context.Context, tx pgx.Tx, idx map[openapi_types.UUID]*companiesapi.Company, companyIDs []ids.UUID) error {
 	if len(companyIDs) == 0 || !contactCountVisible(ctx) {
 		return nil
 	}
@@ -110,7 +110,7 @@ func fillContactCounts(ctx context.Context, tx pgx.Tx, idx map[openapi_types.UUI
 	if err := fillCount(ctx, tx, idx,
 		`SELECT rel.company_id, count(DISTINCT p.id)`+from+`
 		 GROUP BY rel.company_id`, args,
-		func(o *crmcontracts.Company, n int) { o.ContactCount = &n }); err != nil {
+		func(o *companiesapi.Company, n int) { o.ContactCount = &n }); err != nil {
 		return err
 	}
 	return fillHiddenContactHolders(ctx, tx, idx, companyIDs)
@@ -121,7 +121,7 @@ func fillContactCounts(ctx context.Context, tx pgx.Tx, idx map[openapi_types.UUI
 // the count reads (employmentSection), turned around, so the holders and the
 // count cannot describe different people. Only who to ask is carried: no
 // contact and no number.
-func fillHiddenContactHolders(ctx context.Context, tx pgx.Tx, idx map[openapi_types.UUID]*crmcontracts.Company, companyIDs []ids.UUID) error {
+func fillHiddenContactHolders(ctx context.Context, tx pgx.Tx, idx map[openapi_types.UUID]*companiesapi.Company, companyIDs []ids.UUID) error {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	section, err := employmentSection(ctx, fmt.Sprintf("rel.company_id = ANY($%d)", arg(companyIDs)), arg)
@@ -204,7 +204,7 @@ func HiddenCompanyContactsTx(ctx context.Context, tx pgx.Tx, companyID ids.Compa
 //
 // The same statement carries the sum.
 // Held by: TestEveryOpenDealCountComesFromTheRollup (backend/internal/modules/contacts/opendealcount_test.go)
-func fillOpenDealCounts(ctx context.Context, tx pgx.Tx, idx map[openapi_types.UUID]*crmcontracts.Company, companyIDs []ids.UUID, asOf time.Time, withheld bool) error {
+func fillOpenDealCounts(ctx context.Context, tx pgx.Tx, idx map[openapi_types.UUID]*companiesapi.Company, companyIDs []ids.UUID, asOf time.Time, withheld bool) error {
 	rows, err := tx.Query(ctx,
 		`SELECT company_id, open_deal_count, open_pipeline_minor_base, priced_deal_count
 		 FROM company_open_pipeline_rollup(`+occurredday.TodaySQL("$2::timestamptz")+`)
@@ -242,8 +242,8 @@ func listPipelineValue(roll openPipeline) (*int64, *bool) {
 
 // fillCount runs one (company_id, count) query and hands each row's
 // count to set on the matching company.
-func fillCount(ctx context.Context, tx pgx.Tx, idx map[openapi_types.UUID]*crmcontracts.Company,
-	query string, args []any, set func(*crmcontracts.Company, int),
+func fillCount(ctx context.Context, tx pgx.Tx, idx map[openapi_types.UUID]*companiesapi.Company,
+	query string, args []any, set func(*companiesapi.Company, int),
 ) error {
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {

@@ -22,7 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func TestFollowUpSourcesShareOnlyTheirOwnTransactionsWindow(t *testing.T) {
+func TestAwaitingRepliesReusesTheWindowOnlyInItsTransaction(t *testing.T) {
 	t.Parallel()
 	e := setupLoad(t)
 	cfg := configtest.StoredOver(t, e.pool, ConfigSettings())
@@ -31,26 +31,17 @@ func TestFollowUpSourcesShareOnlyTheirOwnTransactionsWindow(t *testing.T) {
 	err := database.WithSnapshot(e.as(), e.pool, func(ctx context.Context) error {
 		return database.WithTx(ctx, e.pool, func(tx pgx.Tx) error {
 			ctx, meter := database.WithStatementMeter(ctx)
-			read := func() error {
+			read := func() {
 				if _, days, err := store.AwaitingReplies(ctx, asOf); err != nil || days != 2 {
 					t.Fatalf("awaiting replies window = %d, %v; want 2", days, err)
 				}
-				if _, err := store.MeetingsAwaitingFollowUp(ctx, asOf); err != nil {
-					return err
-				}
-				_, err := store.NextMeetingFollowUpsByDealTx(ctx, tx, asOf, nil)
-				return err
 			}
-			if err := read(); err != nil {
-				return err
-			}
+			read()
 			first := meter.Cost()
-			if err := read(); err != nil {
-				return err
-			}
+			read()
 			second := meter.Cost().Minus(first)
 			if first.Statements-second.Statements != 1 {
-				t.Errorf("first pair used %d statements, repeated pair %d; want one shared setting read", first.Statements, second.Statements)
+				t.Errorf("first read used %d statements, repeated read %d; want one shared setting read", first.Statements, second.Statements)
 			}
 			if err := config.Save(e.settingsAdmin(true), cfg, FollowUpAfterDays, 5); err != nil {
 				return err

@@ -21,7 +21,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -104,6 +104,10 @@ type IssuedPassport struct {
 type InvalidPassportFieldError struct{ Field, Code, Message string }
 
 func (e *InvalidPassportFieldError) Error() string { return e.Field + ": " + e.Message }
+
+// errMintingSessionEnded refuses a mint whose session or member stopped
+// standing before the passport could commit.
+var errMintingSessionEnded = errors.New("identity: the minting session has ended")
 
 // requiredFieldCode is the field code of a value that must be present.
 const requiredFieldCode = "required"
@@ -206,6 +210,18 @@ func mintPassport(ctx context.Context, tx pgx.Tx, id Identity, in IssuePassportI
 	// holds grant locks, and deactivation takes the two in the other order.
 	if err := refuseWhileHoldingArchivedRole(ctx, tx, id.UserID); err != nil {
 		return IssuedPassport{}, err
+	}
+	// A passport with no grant answers to nothing that revoking could reach
+	// later, so the authority it is minted on is checked and held here. An
+	// exchange under a grant is held by the grant's own locks.
+	if grantID == nil {
+		stands, err := holdMemberCredentials(ctx, tx, id.UserID, id.sessionHash)
+		if err != nil {
+			return IssuedPassport{}, err
+		}
+		if !stands {
+			return IssuedPassport{}, errMintingSessionEnded
+		}
 	}
 	raw, _, err := mintSessionToken()
 	if err != nil {
@@ -328,8 +344,8 @@ func auditPassportRevoked(ctx context.Context, tx pgx.Tx, passportID ids.Passpor
 }
 
 // passportRevokedPayload builds passport.revoked's typed payload.
-func passportRevokedPayload(passportID ids.PassportID, by ids.UserID) crmcontracts.PublicEventPassportRevoked {
-	return crmcontracts.PublicEventPassportRevoked{
+func passportRevokedPayload(passportID ids.PassportID, by ids.UserID) eventsapi.PublicEventPassportRevoked {
+	return eventsapi.PublicEventPassportRevoked{
 		PassportId: openapi_types.UUID(passportID.UUID),
 		By:         openapi_types.UUID(by.UUID),
 	}

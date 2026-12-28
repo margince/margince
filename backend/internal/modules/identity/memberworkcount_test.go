@@ -7,11 +7,11 @@ import (
 	"reflect"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 )
 
 func TestMemberWorkCountReachesEveryContractCount(t *testing.T) {
-	var counts crmcontracts.HandoverCounts
+	var counts identityapi.HandoverCounts
 	fields := reflect.ValueOf(&counts).Elem()
 	if fields.NumField() == 0 {
 		t.Fatal("the handover contract has no counts")

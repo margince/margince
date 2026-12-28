@@ -5,9 +5,9 @@
 // pass it on, or file it under another record. Each opens the app's own
 // composer or relink dialog, so the drawer offers what the timeline offers.
 
-import { Forward, Reply } from "lucide-react";
 import type { components } from "../../api/schema";
 import { Button } from "../../design-system/atoms";
+import { Forward, Reply } from "../../design-system/icons";
 import { OverflowMenu } from "../../design-system/overflowmenu";
 import { useT } from "../../i18n";
 import type { RelinkKind } from "./composerelink";

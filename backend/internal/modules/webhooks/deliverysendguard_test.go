@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/tls"
+	"errors"
 	"io"
 	"log/slog"
 	"net"
@@ -356,5 +357,21 @@ func TestTheHoldCoversTheWholeWrite(t *testing.T) {
 	}
 	if n := late.Load(); n != 0 {
 		t.Fatalf("%d write(s) of the request reached the wire after the hold ended", n)
+	}
+}
+
+// A failed send is recorded without the receiver's address.
+func TestATransportFailureIsRecordedWithoutTheTargetAddress(t *testing.T) {
+	refused := NewDeliveryClient(func(context.Context, string, string) (net.Conn, error) {
+		return nil, errors.New("connection refused")
+	}, nil)
+	d, sealed := testDeliverer(t, refused)
+	got := d.attempt(context.Background(), attemptTarget{
+		deliveryID: ids.NewV7(), subID: ids.NewV7(), sealedSecret: sealed, eventID: ids.NewV7(),
+		targetURL: "https://hooks.example.com/services/stands-in-for-a-token?key=stands-in-for-a-key",
+		eventType: "contact.updated", payload: []byte(`{}`),
+	}, allowSend)
+	if want := "request failed: connection refused"; got.failure != want {
+		t.Fatalf("failure = %q, want %q", got.failure, want)
 	}
 }

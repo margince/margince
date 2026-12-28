@@ -11,7 +11,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -27,7 +27,7 @@ func TestAnAgentHoldsNobodysPromise(t *testing.T) {
 	t.Parallel()
 	holder := ids.NewV7()
 	assignee := openapi_types.UUID(holder)
-	task := crmcontracts.Activity{AssigneeId: &assignee}
+	task := commonapi.Activity{AssigneeId: &assignee}
 
 	human := principal.WithActor(context.Background(), principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:holder", UserID: holder,

@@ -9,14 +9,15 @@ package meetingbrief
 import (
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // AgentResult maps the wire brief into the tool surface's own shape. Every
 // sentence keeps its citations, so an agent can open the records behind it.
-func AgentResult(brief crmcontracts.MeetingBrief) agents.MeetingBriefResult {
+func AgentResult(brief activitiesapi.MeetingBrief) agents.MeetingBriefResult {
 	out := agents.MeetingBriefResult{
 		ActivityID:      ids.UUID(brief.ActivityId),
 		GeneratedAt:     brief.GeneratedAt.UTC().Format(time.RFC3339),
@@ -45,7 +46,7 @@ func AgentResult(brief crmcontracts.MeetingBrief) agents.MeetingBriefResult {
 	return out
 }
 
-func agentBriefLine(sentence crmcontracts.CompanyBriefSentence) agents.MeetingBriefLine {
+func agentBriefLine(sentence commonapi.CompanyBriefSentence) agents.MeetingBriefLine {
 	line := agents.MeetingBriefLine{Text: sentence.Text}
 	if sentence.Nature != nil {
 		line.Nature = string(*sentence.Nature)

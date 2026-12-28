@@ -13,7 +13,8 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -27,11 +28,11 @@ func TestMailDraftHTTPKeepsEditorState(t *testing.T) {
 	request := httptest.NewRequest(http.MethodPut, "/v1/mail-drafts", strings.NewReader(body)).WithContext(ctx)
 	response := httptest.NewRecorder()
 	h := Handlers{store: draftStore(e)}
-	h.SaveMailDraft(response, request, crmcontracts.SaveMailDraftParams{})
+	h.SaveMailDraft(response, request, activitiesapi.SaveMailDraftParams{})
 	if response.Code != http.StatusOK {
 		t.Fatalf("save status %d: %s", response.Code, response.Body)
 	}
-	var saved crmcontracts.MailDraft
+	var saved activitiesapi.MailDraft
 	if err := json.Unmarshal(response.Body.Bytes(), &saved); err != nil {
 		t.Fatal(err)
 	}
@@ -39,7 +40,7 @@ func TestMailDraftHTTPKeepsEditorState(t *testing.T) {
 		t.Fatalf("HTTP response lost editor state: %+v", saved.EditorState)
 	}
 	if saved.EditorState.Filing == nil || len(*saved.EditorState.Filing) != 1 ||
-		(*saved.EditorState.Filing)[0].AnchorId != crmcontracts.Id(deal) {
+		(*saved.EditorState.Filing)[0].AnchorId != commonapi.Id(deal) {
 		t.Fatalf("HTTP response lost the selected deal: %+v", saved.EditorState.Filing)
 	}
 	got, err := draftStore(e).GetMailDraft(ctx, anchor)
@@ -47,7 +48,7 @@ func TestMailDraftHTTPKeepsEditorState(t *testing.T) {
 		t.Fatal(err)
 	}
 	if got.Content.EditorState.Filing == nil || len(*got.Content.EditorState.Filing) != 1 ||
-		(*got.Content.EditorState.Filing)[0].AnchorId != crmcontracts.Id(deal) {
+		(*got.Content.EditorState.Filing)[0].AnchorId != commonapi.Id(deal) {
 		t.Fatalf("saved draft lost its selected deal: %+v", got.Content.EditorState.Filing)
 	}
 	if got.Content.EditorState.ContentFingerprint == nil {
@@ -57,11 +58,11 @@ func TestMailDraftHTTPKeepsEditorState(t *testing.T) {
 	request = httptest.NewRequest(http.MethodPut, "/v1/mail-drafts", strings.NewReader(clearBody)).WithContext(ctx)
 	request.Header.Set("If-Match", fmt.Sprint(saved.Version))
 	response = httptest.NewRecorder()
-	h.SaveMailDraft(response, request, crmcontracts.SaveMailDraftParams{})
+	h.SaveMailDraft(response, request, activitiesapi.SaveMailDraftParams{})
 	if response.Code != http.StatusOK {
 		t.Fatalf("clear status %d: %s", response.Code, response.Body)
 	}
-	var cleared crmcontracts.MailDraft
+	var cleared activitiesapi.MailDraft
 	if err := json.Unmarshal(response.Body.Bytes(), &cleared); err != nil {
 		t.Fatal(err)
 	}
@@ -83,7 +84,7 @@ func TestOversizedEditorMetadataDoesNotLoseTheMessage(t *testing.T) {
 	ctx := e.as(principal.RowScopeAll)
 	anchor := replyAnchor(e.seedAnchor(t, "", ""))
 	content := typedDraft()
-	content.EditorState = crmcontracts.MailDraftEditorState{Intent: new(strings.Repeat("x", 450)), ServedBody: new(strings.Repeat("z", 21000))}
+	content.EditorState = activitiesapi.MailDraftEditorState{Intent: new(strings.Repeat("x", 450)), ServedBody: new(strings.Repeat("z", 21000))}
 	saved, err := draftStore(e).SaveMailDraft(ctx, anchor, content, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -99,7 +100,7 @@ func TestAnOlderWriterCannotLeaveEditorStateOnDifferentWords(t *testing.T) {
 	ctx := e.as(principal.RowScopeAll)
 	anchor := replyAnchor(e.seedAnchor(t, "", ""))
 	content := typedDraft()
-	content.EditorState = crmcontracts.MailDraftEditorState{Intent: new("Original purpose"), AiGenerated: new(true)}
+	content.EditorState = activitiesapi.MailDraftEditorState{Intent: new("Original purpose"), AiGenerated: new(true)}
 	saved, err := draftStore(e).SaveMailDraft(ctx, anchor, content, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -128,17 +129,17 @@ func TestMailDraftHTTPKeepsTheChosenDraftLanguage(t *testing.T) {
 	e := setupSend(t)
 	ctx := e.as(principal.RowScopeAll)
 	h := Handlers{store: draftStore(e)}
-	save := func(anchor MailDraftAnchor, language string) crmcontracts.MailDraft {
+	save := func(anchor MailDraftAnchor, language string) activitiesapi.MailDraft {
 		t.Helper()
 		body := fmt.Sprintf(`{"anchor_type":"activity","anchor_id":%q,"body":"Draft words","editor_state":{"language":%q}}`,
 			anchor.ID.String(), language)
 		response := httptest.NewRecorder()
 		h.SaveMailDraft(response, httptest.NewRequest(http.MethodPut, "/v1/mail-drafts", strings.NewReader(body)).WithContext(ctx),
-			crmcontracts.SaveMailDraftParams{})
+			activitiesapi.SaveMailDraftParams{})
 		if response.Code != http.StatusOK {
 			t.Fatalf("saving with language %q answered %d: %s", language, response.Code, response.Body)
 		}
-		var saved crmcontracts.MailDraft
+		var saved activitiesapi.MailDraft
 		if err := json.Unmarshal(response.Body.Bytes(), &saved); err != nil {
 			t.Fatal(err)
 		}
@@ -151,7 +152,7 @@ func TestMailDraftHTTPKeepsTheChosenDraftLanguage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Content.EditorState.Language == nil || *got.Content.EditorState.Language != crmcontracts.MailDraftEditorStateLanguageVi {
+	if got.Content.EditorState.Language == nil || *got.Content.EditorState.Language != activitiesapi.MailDraftEditorStateLanguageVi {
 		t.Fatalf("the saved draft lost the chosen language: %+v", got.Content.EditorState)
 	}
 

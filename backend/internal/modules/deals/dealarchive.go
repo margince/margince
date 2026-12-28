@@ -18,7 +18,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -52,11 +53,11 @@ func (s *Store) RefuseArchiveDeal(ctx context.Context, id ids.DealID) error {
 // The DEAL's own row rides the guarded patch; the relationship sweep below
 // stays a plain statement because it is a cascade off that row rather than a
 // second decision — the guard on the deal is what serializes both.
-func (s *Store) ArchiveDeal(ctx context.Context, id ids.DealID, ifVersion *int64, opts ...ArchiveOption) (crmcontracts.Deal, error) {
+func (s *Store) ArchiveDeal(ctx context.Context, id ids.DealID, ifVersion *int64, opts ...ArchiveOption) (commonapi.Deal, error) {
 	if err := auth.RequireArchiveGrant(ctx, auth.DealArchive); err != nil {
-		return crmcontracts.Deal{}, err
+		return commonapi.Deal{}, err
 	}
-	var out crmcontracts.Deal
+	var out commonapi.Deal
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		active, err := s.activeColumnsIn(ctx, tx)
 		if err != nil {
@@ -140,7 +141,7 @@ func archiveDealInTx(ctx context.Context, tx pgx.Tx, id ids.DealID, ifVersion *i
 	if err != nil {
 		return fmt.Errorf("audit deal archive: %w", err)
 	}
-	archived := crmcontracts.PublicEventDealArchived{}
+	archived := eventsapi.PublicEventDealArchived{}
 	archived.Imported, archived.ImportRunId = storekit.ImportMark(ctx)
 	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, archived); err != nil {
 		return fmt.Errorf("emit deal.archived: %w", err)

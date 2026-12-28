@@ -12,14 +12,14 @@ import (
 	"errors"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
 
-func reminderCreate(system string) crmcontracts.CreateActivityRequest {
-	return crmcontracts.CreateActivityRequest{
+func reminderCreate(system string) activitiesapi.CreateActivityRequest {
+	return activitiesapi.CreateActivityRequest{
 		Source: "manual",
 		Kind:   "task", Subject: new("Check in: no activity since 2026-09-05"),
 		SourceSystem: &system, SourceId: new("no_activity_reminder:company:c-1:anchor:2026-09-05T00:00:00Z"),

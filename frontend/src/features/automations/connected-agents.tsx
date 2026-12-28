@@ -318,10 +318,6 @@ function useExpiryClock(connections: readonly Connection[]): number {
     if (delay > 0x7fffffff) {
       return;
     }
-    if (delay <= 0) {
-      setNow(Date.now());
-      return;
-    }
     const timer = globalThis.setTimeout(() => setNow(Date.now()), delay);
     return () => globalThis.clearTimeout(timer);
   }, [until]);

@@ -41,6 +41,17 @@ describe("commitment review", () => {
       screen.getByText(englishCopy["commitment.review.incomplete"]),
     ).not.toBeNull();
   });
+  it("opens on its commitments when the reader came for them", () => {
+    render(
+      <LocaleProvider initial="en">
+        <CommitmentReview zone={browserZone()} decisions={[decision]} focused />
+      </LocaleProvider>,
+    );
+    const summary = screen
+      .getByText(englishCopy["commitment.review.title"])
+      .closest("summary");
+    expect(summary?.getAttribute("aria-expanded")).toBe("true");
+  });
   it("does not relist admitted work as withheld", () => {
     const { container } = render(
       <LocaleProvider initial="en">

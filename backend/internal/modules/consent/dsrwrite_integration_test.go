@@ -21,7 +21,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/erasureaccount"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -100,17 +100,17 @@ func TestAFailedNameReadStillAnswersTheWriteAndTheQueue(t *testing.T) {
 	h := e.handlers().WithRecordNames(failingNames{})
 	created := e.sendDSR(http.MethodPost, `{"kind":"access","subject_ref":"`+e.user.String()+`","received_at":"2026-08-21T00:00:00Z","due_at":"2026-08-31T00:00:00Z"}`,
 		func(w http.ResponseWriter, r *http.Request) {
-			h.CreateDataSubjectRequest(w, r, crmcontracts.CreateDataSubjectRequestParams{})
+			h.CreateDataSubjectRequest(w, r, complianceapi.CreateDataSubjectRequestParams{})
 		})
 	if created.Code != http.StatusCreated {
 		t.Fatalf("filing with a failing name read → %d %s, want 201: a 500 invites a duplicate statutory request",
 			created.Code, created.Body)
 	}
 	listed := e.sendDSR(http.MethodGet, "", func(w http.ResponseWriter, r *http.Request) {
-		h.ListDataSubjectRequests(w, r, crmcontracts.ListDataSubjectRequestsParams{})
+		h.ListDataSubjectRequests(w, r, complianceapi.ListDataSubjectRequestsParams{})
 	})
 	var page struct {
-		Data []crmcontracts.DataSubjectRequest `json:"data"`
+		Data []complianceapi.DataSubjectRequest `json:"data"`
 	}
 	if err := json.Unmarshal(listed.Body.Bytes(), &page); listed.Code != http.StatusOK || err != nil {
 		t.Fatalf("listing with a failing name read → %d %s (%v), want the page", listed.Code, listed.Body, err)

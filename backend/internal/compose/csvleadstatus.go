@@ -12,14 +12,14 @@ import (
 	"slices"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/migration"
 )
 
 // terminalLeadStatuses are the statuses a lead reaches through its own actions.
 var terminalLeadStatuses = []string{
-	string(crmcontracts.LeadStatusPromoted), string(crmcontracts.LeadStatusDisqualified),
+	string(commonapi.LeadStatusPromoted), string(commonapi.LeadStatusDisqualified),
 }
 
 // checkLeadStatus types a mapped status cell as one of the open statuses, in

@@ -11,7 +11,7 @@ import (
 	"sort"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -25,15 +25,15 @@ import (
 const exceptionsBound = 25
 
 // TeamExceptions is what a lead can act on across their team.
-func (s *Service) TeamExceptions(ctx context.Context) (crmcontracts.TeamExceptions, error) {
+func (s *Service) TeamExceptions(ctx context.Context) (briefapi.TeamExceptions, error) {
 	// ONE snapshot, and this page needs it most: it reads the roster, the whole
 	// assembled day and the money on top, which measured as 54 transactions per
 	// request against the worklist's 33 (margince#4912).
 	// Admission BEFORE the snapshot, for the reason worklist.go gives.
 	if err := RequireLeadTier(ctx); err != nil {
-		return crmcontracts.TeamExceptions{}, err
+		return briefapi.TeamExceptions{}, err
 	}
-	var out crmcontracts.TeamExceptions
+	var out briefapi.TeamExceptions
 	err := s.inSnapshot(ctx, ReadTeamExceptions, func(ctx context.Context) error {
 		var err error
 		out, err = s.teamExceptionsIn(ctx)
@@ -43,36 +43,36 @@ func (s *Service) TeamExceptions(ctx context.Context) (crmcontracts.TeamExceptio
 }
 
 // teamExceptionsIn is TeamExceptions' body, inside the snapshot it opened.
-func (s *Service) teamExceptionsIn(ctx context.Context) (crmcontracts.TeamExceptions, error) {
+func (s *Service) teamExceptionsIn(ctx context.Context) (briefapi.TeamExceptions, error) {
 	if s.teammates == nil {
 		// A REFUSAL, the same answer TeamBoard gives: a page assembled without
 		// the membership reader has no team to answer for, and reporting that
 		// as a clear one would tell a lead their team is fine when nobody
 		// looked.
-		return crmcontracts.TeamExceptions{}, apperrors.ErrPermissionDenied
+		return briefapi.TeamExceptions{}, apperrors.ErrPermissionDenied
 	}
 	roster, rosterCut, err := s.teammates.LiveTeammatesOfCaller(ctx)
 	if err != nil {
-		return crmcontracts.TeamExceptions{}, err
+		return briefapi.TeamExceptions{}, err
 	}
 	former, err := s.formerTeammates(ctx)
 	if err != nil {
-		return crmcontracts.TeamExceptions{}, err
+		return briefapi.TeamExceptions{}, err
 	}
 	day, err := s.Assemble(ctx)
 	if err != nil {
-		return crmcontracts.TeamExceptions{}, err
+		return briefapi.TeamExceptions{}, err
 	}
 	if err := s.nameTheMoney(ctx, &day); err != nil {
-		return crmcontracts.TeamExceptions{}, err
+		return briefapi.TeamExceptions{}, err
 	}
 	money, err := s.priceTheDay(ctx, day)
 	if err != nil {
-		return crmcontracts.TeamExceptions{}, err
+		return briefapi.TeamExceptions{}, err
 	}
 	admitted, refused := admitBySource(ctx, classifyDay(day, day.AsOf, money))
 	found := exceptionsFor(rowsForRoster(admitted, roster, former...), day.AsOf)
-	out := crmcontracts.TeamExceptions{
+	out := briefapi.TeamExceptions{
 		AsOf:       day.AsOf,
 		Exceptions: found,
 		Truncated:  rosterCut || len(refused) > 0 || len(found) > exceptionsBound,
@@ -87,7 +87,7 @@ func (s *Service) teamExceptionsIn(ctx context.Context) (crmcontracts.TeamExcept
 // nameExceptionOwners names each row's owner from the roster this page already
 // read, as the queue names its own. Unnamed, a client draws a real colleague as
 // "Hidden", which is the word it keeps for an owner this reader may not resolve.
-func nameExceptionOwners(found []crmcontracts.TeamException, names map[ids.UUID]string) {
+func nameExceptionOwners(found []briefapi.TeamException, names map[ids.UUID]string) {
 	for i := range found {
 		nameAnOwner(&found[i].Owner, names)
 	}
@@ -100,8 +100,8 @@ func nameExceptionOwners(found []crmcontracts.TeamException, names map[ids.UUID]
 // sees exceptions over work they may already see and the two surfaces answer
 // one question rather than two. A parallel read would be a second answer, and
 // the two would drift the first time either changed.
-func exceptionsIn(rows []ranked, asOf time.Time) []crmcontracts.TeamException {
-	out := []crmcontracts.TeamException{}
+func exceptionsIn(rows []ranked, asOf time.Time) []briefapi.TeamException {
+	out := []briefapi.TeamException{}
 	for _, row := range rows {
 		if at, found := exceptionOf(row, asOf); found {
 			out = append(out, at)
@@ -117,14 +117,14 @@ func exceptionsIn(rows []ranked, asOf time.Time) []crmcontracts.TeamException {
 // reads top to bottom looking for the one that matters. Splitting them let a
 // test call the comparator itself and pass while the page returned whatever
 // order the lanes happened to produce, which is what this shape prevents.
-func exceptionsFor(rows []ranked, asOf time.Time) []crmcontracts.TeamException {
+func exceptionsFor(rows []ranked, asOf time.Time) []briefapi.TeamException {
 	found := exceptionsIn(rows, asOf)
 	sortExceptions(found)
 	return found
 }
 
 // Kind orders unlike risks; age orders rows only within the same kind.
-func sortExceptions(found []crmcontracts.TeamException) {
+func sortExceptions(found []briefapi.TeamException) {
 	sort.SliceStable(found, func(i, j int) bool {
 		a, b := exceptionRank(found[i].Kind), exceptionRank(found[j].Kind)
 		if a != b {
@@ -135,13 +135,13 @@ func sortExceptions(found []crmcontracts.TeamException) {
 }
 
 // Reserved contract values keep a deterministic order alongside active kinds.
-func exceptionRank(kind crmcontracts.TeamExceptionKind) int {
+func exceptionRank(kind briefapi.TeamExceptionKind) int {
 	switch kind {
-	case crmcontracts.TeamExceptionKindTeamExceptionResponseBreached:
+	case briefapi.TeamExceptionKindTeamExceptionResponseBreached:
 		return 0
-	case crmcontracts.TeamExceptionKindTeamExceptionRevenueAtRisk:
+	case briefapi.TeamExceptionKindTeamExceptionRevenueAtRisk:
 		return 1
-	case crmcontracts.TeamExceptionKindTeamExceptionUnassigned:
+	case briefapi.TeamExceptionKindTeamExceptionUnassigned:
 		return 2
 	default:
 		return 3
@@ -150,13 +150,13 @@ func exceptionRank(kind crmcontracts.TeamExceptionKind) int {
 
 // exceptionOf says whether one row is a condition a lead can act on, and what
 // it was judged against.
-func exceptionOf(row ranked, asOf time.Time) (crmcontracts.TeamException, bool) {
+func exceptionOf(row ranked, asOf time.Time) (briefapi.TeamException, bool) {
 	// A condition with no record behind it is not one a lead can act on: every
 	// intervention this page offers — talk to the owner, protect the deal, give
 	// it an owner — needs something to open. A row with no subject is real work
 	// on the rep's own queue and simply not this page's business.
 	if row.item.Subject == nil {
-		return crmcontracts.TeamException{}, false
+		return briefapi.TeamException{}, false
 	}
 	owner := ownerOnTheWire(row, ids.UUID{})
 	switch {
@@ -164,21 +164,21 @@ func exceptionOf(row ranked, asOf time.Time) (crmcontracts.TeamException, bool) 
 	// which is what makes "material" track the business rather than a number
 	// somebody typed once.
 	case row.item.Source == sourceAtRisk && row.item.Level <= levelMaterialRisk:
-		return exception(row, owner, crmcontracts.TeamExceptionKindTeamExceptionRevenueAtRisk,
+		return exception(row, owner, briefapi.TeamExceptionKindTeamExceptionRevenueAtRisk,
 			thresholdMaterial, asOf), true
 	// Work nobody has taken. Stated by the producer rather than inferred: an
 	// unstated owner is a lane that never answered, which is not the same as
 	// nobody holding the row.
-	case owner != nil && owner.Kind == crmcontracts.WorklistOwnerKindWorklistOwnerUnassigned:
-		return exception(row, owner, crmcontracts.TeamExceptionKindTeamExceptionUnassigned,
+	case owner != nil && owner.Kind == briefapi.WorklistOwnerKindWorklistOwnerUnassigned:
+		return exception(row, owner, briefapi.TeamExceptionKindTeamExceptionUnassigned,
 			thresholdUnowned, asOf), true
 	// One broken thing reported many times. The fold already decided these are
 	// one condition rather than a pile, so the count is the evidence.
 	case row.item.Batch != nil && row.item.Batch.Key == keySystemIncident:
-		return exception(row, owner, crmcontracts.TeamExceptionKindTeamExceptionRepeatedFailure,
+		return exception(row, owner, briefapi.TeamExceptionKindTeamExceptionRepeatedFailure,
 			thresholdRepeated, asOf), true
 	}
-	return crmcontracts.TeamException{}, false
+	return briefapi.TeamException{}, false
 }
 
 // The bases the three non-policy kinds are judged against, in words a lead can
@@ -192,10 +192,10 @@ const (
 
 // exception builds the row, carrying what the queue already knows about it.
 func exception(
-	row ranked, owner *crmcontracts.WorklistOwner,
-	kind crmcontracts.TeamExceptionKind, threshold string, asOf time.Time,
-) crmcontracts.TeamException {
-	at := crmcontracts.TeamException{
+	row ranked, owner *briefapi.WorklistOwner,
+	kind briefapi.TeamExceptionKind, threshold string, asOf time.Time,
+) briefapi.TeamException {
+	at := briefapi.TeamException{
 		Kind:        kind,
 		Subject:     *row.item.Subject,
 		Since:       exceptionSince(row, asOf),

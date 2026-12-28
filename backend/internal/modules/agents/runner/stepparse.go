@@ -61,6 +61,9 @@ func parseStep(text string, job Job, steps int) (modelStep, error) {
 	if job.Home == nil || err != nil {
 		return step, err
 	}
+	if !job.Home.CanReadRecord() {
+		return modelStep{}, errors.New("return a final assessment")
+	}
 	return job.resolveRecord(step, steps)
 }
 

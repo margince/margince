@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -74,7 +74,7 @@ func auditOpenedBackfillTx(ctx context.Context, tx pgx.Tx, run BackfillRun, hist
 	if err != nil {
 		return err
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, run.ConnectionID, crmcontracts.InternalEventInternalMailHistoryCreated{
+	return storekit.EmitEvent(ctx, tx, auditID, run.ConnectionID, eventsapi.InternalEventInternalMailHistoryCreated{
 		BackfillId: openapi_types.UUID(run.ID), ReceivedAfter: history.After, ReceivedBefore: history.Before,
 	})
 }

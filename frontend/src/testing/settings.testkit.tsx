@@ -7,8 +7,8 @@ import {
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { expect, vi } from "vitest";
+import { SettingsScreen, settingsAddress } from "../app/settings/settings";
 import { SettingsRail } from "../app/shell";
-import { SettingsScreen, settingsAddress } from "../features/settings/settings";
 import { type Locale, LocaleProvider, translate } from "../i18n";
 import { en } from "../i18n/en";
 import type { RbacObject } from "../lib/capability";

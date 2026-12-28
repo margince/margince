@@ -1,5 +1,4 @@
-// Home fetches these lazily once idle (warmWhenIdle). Suites that switch that
-// warm-up off import this file, so their first open never waits on a cold chunk.
+// Preload on-demand screens so tests can open them without waiting for a cold import.
 import "../components/meetingbrief/drawer";
 import "../features/automations/approvaldrawer";
 import "../features/brief/brief.weekly";

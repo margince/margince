@@ -176,3 +176,57 @@ it("asks a built-in question in the reader's language", () => {
     ),
   ).toBeTruthy();
 });
+
+it("leaves a new opening open when the save of an earlier one lands", async () => {
+  const landed: (() => void)[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(
+      () =>
+        new Promise<Response>((resolve) => {
+          landed.push(() => resolve(Response.json({ id: "r1" })));
+        }),
+    ),
+  );
+  const template: ReviewTemplate = {
+    id: "template",
+    key: "win_review",
+    label: "Win review",
+    outcome: "won",
+    version: 2,
+    active: true,
+    system: true,
+    created_at: "2026-09-01T00:00:00Z",
+    updated_at: "2026-09-01T00:00:00Z",
+    questions: [],
+  };
+  const client = new QueryClient();
+  const onClose = vi.fn();
+  const view = (open: boolean) => (
+    <QueryClientProvider client={client}>
+      <LocaleProvider>
+        <OutcomeReviewModal
+          open={open}
+          onClose={onClose}
+          dealId="deal"
+          closingOccurrenceId="closing"
+          template={template}
+        />
+      </LocaleProvider>
+    </QueryClientProvider>
+  );
+  const { rerender } = render(view(true));
+  await userEvent
+    .setup()
+    .click(screen.getByRole("button", { name: "Save review" }));
+  await vi.waitFor(() => expect(landed).toHaveLength(1));
+
+  rerender(view(false));
+  rerender(view(true));
+  landed[0]?.();
+  await vi.waitFor(() =>
+    expect(client.getMutationCache().getAll()[0]?.state.status).toBe("success"),
+  );
+
+  expect(onClose).not.toHaveBeenCalled();
+});

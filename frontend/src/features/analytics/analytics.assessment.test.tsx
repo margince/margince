@@ -101,7 +101,9 @@ it("renders connected paragraphs without observation badges or a second summary"
     .setup({ delay: null })
     .click(screen.getByText(englishCopy["analytics.outlook.more"]));
   expect(screen.getByText(/^Review the relevant opportunities/)).toBeVisible();
-  expect(screen.getByText(englishCopy["co.brief.by.model"])).toBeVisible();
+  // The title's spark is the panel's one mark: no chip and no badge in the foot.
+  expect(document.querySelectorAll("[data-voice]").length).toBeGreaterThan(1);
+  expect(document.querySelector(".badge-ai")).toBeNull();
   expect(screen.queryByText("Observation")).toBeNull();
   expect(screen.queryByText("No supported decision.")).toBeNull();
   expect(screen.queryByRole("region", { name: "Summary" })).toBeNull();

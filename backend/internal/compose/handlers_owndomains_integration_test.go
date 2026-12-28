@@ -25,7 +25,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	captureapi "github.com/margince/margince/backend/internal/contracts/capture"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -73,7 +73,7 @@ func TestOwnDomainHandlersRoundTripTheRegistry(t *testing.T) {
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("POST status = %d, want 201 (body %s)", rec.Code, rec.Body)
 	}
-	var created crmcontracts.WorkspaceEmailDomain
+	var created captureapi.WorkspaceEmailDomain
 	if err := json.Unmarshal(rec.Body.Bytes(), &created); err != nil {
 		t.Fatalf("decoding the created domain: %v (body %s)", err, rec.Body)
 	}
@@ -181,13 +181,13 @@ func callOwnDomains(ctx context.Context, handler func(http.ResponseWriter, *http
 
 // listOwnDomains reads the registry through the handler, failing the test if
 // the status or the body is not the one the surface promises.
-func listOwnDomains(ctx context.Context, t *testing.T, h ownDomainHandlers) crmcontracts.WorkspaceEmailDomainListResponse {
+func listOwnDomains(ctx context.Context, t *testing.T, h ownDomainHandlers) captureapi.WorkspaceEmailDomainListResponse {
 	t.Helper()
 	rec := callOwnDomains(ctx, h.ListWorkspaceEmailDomains, http.MethodGet, nil)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("GET status = %d, want 200 (body %s)", rec.Code, rec.Body)
 	}
-	var out crmcontracts.WorkspaceEmailDomainListResponse
+	var out captureapi.WorkspaceEmailDomainListResponse
 	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 		t.Fatalf("decoding the list response: %v (body %s)", err, rec.Body)
 	}

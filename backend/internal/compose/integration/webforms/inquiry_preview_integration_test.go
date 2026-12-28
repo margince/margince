@@ -16,7 +16,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	webformsapi "github.com/margince/margince/backend/internal/contracts/webforms"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
@@ -38,11 +38,11 @@ func TestInquiryPreviewWritesNothingAndAgreesWithLiveHandling(t *testing.T) {
 	}
 	body := integration.AnyMap{"policy": policy.InquiryPolicy, "automation_id": policy.Id, "automation_version": policy.Version, "selected": []integration.AnyMap{{"id": event.Entity.ID, "version": version}}}
 	path := "/v1/web-forms/" + form.ID + "/handling/preview"
-	var preview crmcontracts.WebsiteInquiryHandlingPreview
+	var preview webformsapi.WebsiteInquiryHandlingPreview
 	if status := e.Call(t, "POST", path, body, nil, &preview); status != http.StatusOK {
 		t.Fatalf("preview: %d", status)
 	}
-	if len(preview.Items) != 1 || preview.Items[0].Status != crmcontracts.WebsiteInquiryPreviewItemStatusEligible || preview.Items[0].RecipientId == nil || preview.Items[0].DueAt == nil {
+	if len(preview.Items) != 1 || preview.Items[0].Status != webformsapi.WebsiteInquiryPreviewItemStatusEligible || preview.Items[0].RecipientId == nil || preview.Items[0].DueAt == nil {
 		t.Fatalf("preview did not plan the selected source: %+v", preview)
 	}
 	var afterAudit, afterEvents int
@@ -64,19 +64,19 @@ func TestInquiryPreviewWritesNothingAndAgreesWithLiveHandling(t *testing.T) {
 	if assignee != ids.UUID(*preview.Items[0].RecipientId) || !due.Equal(*preview.Items[0].DueAt) {
 		t.Fatalf("live task differs from preview: recipient %s due %s; %+v", assignee, due, preview.Items[0])
 	}
-	preview = crmcontracts.WebsiteInquiryHandlingPreview{}
-	if status := e.Call(t, "POST", path, body, nil, &preview); status != http.StatusOK || preview.Items[0].Status != crmcontracts.WebsiteInquiryPreviewItemStatusAlreadyHandled {
+	preview = webformsapi.WebsiteInquiryHandlingPreview{}
+	if status := e.Call(t, "POST", path, body, nil, &preview); status != http.StatusOK || preview.Items[0].Status != webformsapi.WebsiteInquiryPreviewItemStatusAlreadyHandled {
 		t.Fatalf("handled source preview: %d %+v", status, preview)
 	}
 	if preview.Items[0].RecipientId != nil || preview.Items[0].DueAt != nil {
 		t.Fatalf("existing task reported an unapplied proposed assignment: %+v", preview.Items[0])
 	}
 	body["selected"] = []integration.AnyMap{{"id": event.Entity.ID, "version": version + 1}, {"id": ids.NewV7(), "version": 1}}
-	preview = crmcontracts.WebsiteInquiryHandlingPreview{}
+	preview = webformsapi.WebsiteInquiryHandlingPreview{}
 	if status := e.Call(t, "POST", path, body, nil, &preview); status != http.StatusOK || len(preview.Items) != 2 {
 		t.Fatalf("stale/missing source preview: %d %+v", status, preview)
 	}
-	if preview.Items[0].Status != crmcontracts.WebsiteInquiryPreviewItemStatusChanged || preview.Items[1].Status != crmcontracts.WebsiteInquiryPreviewItemStatusUnavailable || preview.Items[1].TargetId != nil || preview.Items[1].RecipientId != nil {
+	if preview.Items[0].Status != webformsapi.WebsiteInquiryPreviewItemStatusChanged || preview.Items[1].Status != webformsapi.WebsiteInquiryPreviewItemStatusUnavailable || preview.Items[1].TargetId != nil || preview.Items[1].RecipientId != nil {
 		t.Fatalf("stale/missing source leaked a plan: %+v", preview)
 	}
 	selected := make([]integration.AnyMap, 51)

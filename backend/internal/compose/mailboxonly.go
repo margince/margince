@@ -23,7 +23,7 @@ package compose
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
@@ -31,7 +31,7 @@ import (
 // kind of connection this is and what to do instead. detail is the caller's,
 // because "no mail history to import" and "no mail to take a posture towards"
 // are different facts about the same connection.
-func mailboxOnly(w http.ResponseWriter, r *http.Request, provider crmcontracts.CaptureProvider, detail string) bool {
+func mailboxOnly(w http.ResponseWriter, r *http.Request, provider commonapi.CaptureProvider, detail string) bool {
 	if IsMailProvider(string(provider)) {
 		return true
 	}

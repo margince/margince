@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -59,15 +59,15 @@ func (s *Store) SetLegalHold(
 		switch table {
 		case HeldContact:
 			return storekit.SetLegalHold(ctx, tx, object, id, held, reason, func(changed map[string]any) events.Payload {
-				return crmcontracts.PublicEventContactUpdated{ChangedFields: changed}
+				return eventsapi.PublicEventContactUpdated{ChangedFields: changed}
 			})
 		case HeldCompany:
 			return storekit.SetLegalHold(ctx, tx, object, id, held, reason, func(changed map[string]any) events.Payload {
-				return crmcontracts.PublicEventCompanyUpdated{ChangedFields: changed}
+				return eventsapi.PublicEventCompanyUpdated{ChangedFields: changed}
 			})
 		case HeldLead:
 			return storekit.SetLegalHold(ctx, tx, object, id, held, reason, func(changed map[string]any) events.Payload {
-				return crmcontracts.PublicEventLeadUpdated{ChangedFields: changed}
+				return eventsapi.PublicEventLeadUpdated{ChangedFields: changed}
 			})
 		default:
 			// Not reachable through the exported constants, and a fail-closed

@@ -26,7 +26,7 @@ type Team = components["schemas"]["Team"];
 // once and finding-by-id is cheaper (and more cacheable) than a per-id GET for
 // every rendered reference.
 
-type RosterEntry = User | Team;
+export type RosterEntry = User | Team;
 
 // HOW THE ROSTER IS READ, AND WHERE IT STOPS.
 //

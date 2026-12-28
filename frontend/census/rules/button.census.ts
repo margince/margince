@@ -6,7 +6,7 @@
 // The bare variant is the `.iconbtn` control: every rule for one has a twin for
 // the other, with the same declarations in the same sheet.
 //
-// A glyph inside a control takes no size of its own. lucide's `size` writes
+// A glyph inside a control takes no size of its own. A line icon's `size` writes
 // attributes that every author rule outranks, so it is a false claim. An inline
 // style wins, and draws the glyph at a size the control did not choose.
 

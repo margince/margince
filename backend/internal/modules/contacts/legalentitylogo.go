@@ -15,7 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/storedobjects"
@@ -100,7 +100,7 @@ func (s *Store) writeLegalEntityLogo(ctx context.Context, id ids.LegalEntityID, 
 			return err
 		}
 		return storekit.EmitEvent(ctx, tx, auditID, id.UUID,
-			crmcontracts.InternalEventLegalEntityUpdated{ChangedFields: []string{"logo_url"}})
+			eventsapi.InternalEventLegalEntityUpdated{ChangedFields: []string{"logo_url"}})
 	})
 	if err != nil {
 		return nil, err

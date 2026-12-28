@@ -117,14 +117,25 @@ function stubDuty(duty = OWED, seat: "full" | "read" = "full") {
   return writes;
 }
 
-describe("a privacy-notice duty on the Focus card", () => {
-  it("says what the duty is and sends the notice from the card's own pane", async () => {
-    const writes = stubDuty();
-    renderWorklist();
-    const user = userEvent.setup();
+// The duty is discharged from the drawer its Worklist row opens.
+async function openDuty(user = userEvent.setup()) {
+  renderWorklist();
+  const opener = await screen.findByRole("button", {
+    name: "Steve Leichsenring",
+  });
+  await user.click(opener);
+  const drawer = await screen.findByRole("dialog", {
+    name: "Steve Leichsenring",
+  });
+  return { user, opener, drawer };
+}
 
-    expect(await screen.findByText(en["noticeDuty.title"])).toBeTruthy();
-    expect(screen.getByText(en["noticeDuty.what"])).toBeTruthy();
+describe("a privacy-notice duty in the Worklist", () => {
+  it("says what the duty is and sends the notice from the row's own drawer", async () => {
+    const writes = stubDuty();
+    const { user } = await openDuty();
+
+    expect(await screen.findByText(en["noticeDuty.what"])).toBeTruthy();
     expect(
       await screen.findByRole("button", {
         name: en["noticeDuty.askConfirm"],
@@ -137,7 +148,9 @@ describe("a privacy-notice duty on the Focus card", () => {
     await user.click(
       screen.getByRole("button", { name: en["noticeDuty.sendNotice"] }),
     );
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await screen.findByRole("dialog", {
+      name: en["notice.sendTitle"],
+    });
     expect(
       await within(dialog).findByText(
         "Informationen zur Verarbeitung Ihrer personenbezogenen Daten",
@@ -161,8 +174,7 @@ describe("a privacy-notice duty on the Focus card", () => {
 
   it("previews the confirmation request before asking, and Escape sends nothing", async () => {
     const writes = stubDuty();
-    renderWorklist();
-    const user = userEvent.setup();
+    const { user, drawer } = await openDuty();
 
     await user.click(
       await screen.findByRole("button", {
@@ -177,16 +189,41 @@ describe("a privacy-notice duty on the Focus card", () => {
     ).toBeTruthy();
     await user.keyboard("{Escape}");
 
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    // Escape closes the preview alone; the duty stays open behind it.
+    await waitFor(() => expect(dialog.isConnected).toBe(false));
     expect(writes).toEqual([]);
     expect(
-      screen.getByRole("button", { name: en["noticeDuty.sendNotice"] }),
+      within(drawer).getByRole("button", { name: en["noticeDuty.sendNotice"] }),
     ).toBeTruthy();
+  });
+
+  it("starts on the drawer's title and gives focus back to the row on close", async () => {
+    stubDuty();
+    const { user, opener, drawer } = await openDuty();
+    await screen.findByText(en["noticeDuty.what"]);
+    expect(document.activeElement).toBe(
+      within(drawer).getByRole("heading", {
+        name: "Steve Leichsenring",
+        level: 2,
+      }),
+    );
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(drawer.isConnected).toBe(false));
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it("keeps the way to the contact in the drawer", async () => {
+    stubDuty();
+    const { drawer } = await openDuty();
+    const [contact] = await within(drawer).findAllByRole("link", {
+      name: "Steve Leichsenring",
+    });
+    expect(contact?.getAttribute("href")).toContain(`#/contacts/${CONTACT}`);
   });
 
   it("says what the deadline rests on: how, when, who recorded it, and the rule", async () => {
     stubDuty();
-    renderWorklist();
+    const { drawer } = await openDuty();
 
     const recorded = await screen.findByText(/Via Gmail$/);
     const facts = recorded.closest("dl");
@@ -201,11 +238,15 @@ describe("a privacy-notice duty on the Focus card", () => {
     ).toBeTruthy();
     expect(within(facts).getByText(en["notice.rule.art14"])).toBeTruthy();
     expect(within(facts).getByText(en["notice.ruleHint.art14"])).toBeTruthy();
+    // The deadline itself heads them.
+    expect(
+      drawer.querySelector('[data-testid="why-now"]')?.textContent,
+    ).toMatch(/due (Saturday )?28 February/);
   });
 
   it("says a duty with no evidence row has none, rather than a bare date", async () => {
     stubDuty({ ...OWED, acquisition: null });
-    renderWorklist();
+    await openDuty();
 
     expect(await screen.findByText(en["notice.noAcquisition"])).toBeTruthy();
     expect(screen.queryByText(en["noticeDuty.obtainedOn"])).toBeNull();
@@ -213,12 +254,15 @@ describe("a privacy-notice duty on the Focus card", () => {
 
   it("offers a read seat no verb, even with the contact grant", async () => {
     stubDuty(OWED, "read");
-    renderWorklist();
+    await openDuty();
 
     // The case read answers only once /me has, so the seat is known here.
     expect(await screen.findByText(en["notice.unassigned"])).toBeTruthy();
     expect(
       screen.queryByRole("button", { name: en["noticeDuty.sendNotice"] }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: en["noticeDuty.askConfirm"] }),
     ).toBeNull();
     expect(
       screen.queryByRole("button", { name: en["noticeDuty.end"] }),

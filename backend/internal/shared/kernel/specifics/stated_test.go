@@ -202,3 +202,50 @@ func TestLinkSpansReadsARunOnceWhateverItsMatches(t *testing.T) {
 		}
 	}
 }
+
+// A German number is one token. A long one that fails only at its last letter
+// is read in linear time: trying every split of it would not finish.
+func TestALongNearNumberWordIsReadOnce(t *testing.T) {
+	token := strings.Repeat("vierzehn", 4000) + "x"
+	if got := Stated(token, textlang.German); len(got) != 0 {
+		t.Errorf("Stated read %d facts in a word that is no number", len(got))
+	}
+}
+
+func TestAGermanCompoundNumberKeepsItsValue(t *testing.T) {
+	for text, want := range map[string]string{
+		"vierzehn":                    "num:14",
+		"einundzwanzig":               "num:21",
+		"dreihundertsiebenundvierzig": "num:347",
+		"zweitausendsechzehn":         "num:2016",
+	} {
+		got := Stated(text, textlang.German)
+		if len(got) != 1 || got[0].Keys[0] != want {
+			t.Errorf("Stated(%q) = %+v, want %s", text, got, want)
+		}
+	}
+}
+
+// Every "may" is judged by the words beside it. Judging each by the whole text
+// before it would not finish here.
+func TestALongRunOfMonthWordsIsReadOnce(t *testing.T) {
+	text := strings.Repeat("may ", 1<<18)
+	if got := maskBareMonths(text); strings.TrimSpace(got) != "" {
+		t.Error("a may beside no day was read as a month")
+	}
+}
+
+func TestAMonthKeepsItsContextAcrossALongGap(t *testing.T) {
+	gap := strings.Repeat(" ", 64)
+	for text, isMonth := range map[string]bool{
+		"in" + gap + "May":                         true,
+		"3." + gap + "May":                         true,
+		"May" + gap + "3":                          true,
+		"within" + gap + "May":                     false,
+		"within" + strings.Repeat(" ", 30) + "May": false,
+	} {
+		if kept := maskBareMonths(text) == text; kept != isMonth {
+			t.Errorf("maskBareMonths(%q) kept the month: %v, want %v", text, kept, isMonth)
+		}
+	}
+}

@@ -45,26 +45,15 @@ import (
 // convention, where two headings would be two.
 const Heading = "LANGUAGE\n"
 
-// Rule is the language block to compose into a system prompt.
-//
-// It names the language in English ("Write in German") rather than passing the
-// code, because that is what a model follows reliably. The carve-outs matter as
-// much as the instruction: a model told to write in German will otherwise
-// translate a company name, a status value or a JSON key, and a translated enum
-// is a parse failure rather than a style problem.
-//
-// A code the product does not ship falls back to English rather than refusing.
-// Every caller resolves the language through identity.BaseLanguageOf, whose
-// entry validates against textlang.Shipped, so this is unreachable by any
-// ordinary path — but the fallback exists because of what the alternatives cost.
-// Refusing would take a whole brief down over a settings row somebody edited by
-// hand; interpolating the unknown code would instruct the model in a language
-// nobody named, which is the failure this package exists to remove. English is
-// what these prompts produced before this package existed.
+// Rule keeps names, quotes and machine keys intact across languages.
 func Rule(lang string) string {
+	style := ""
+	if lang == string(textlang.Vietnamese) {
+		style = "Use short, direct sentences. Avoid padded constructions such as việc tiến hành. Keep việc when it means a task.\n"
+	}
 	return Heading + `Write every human-readable sentence of your output in ` + LanguageName(lang) + `.
 Write naturally in that language rather than translating English phrasing.
-` + carveOuts
+` + style + carveOuts
 }
 
 // KeepRule is the language block for rewriting text whose language could not

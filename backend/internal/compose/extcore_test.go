@@ -13,7 +13,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -99,19 +100,19 @@ func (f *activityFieldFault) FieldFault() (field, code, message string) {
 func TestTheBridgeCarriesAWholeActivity(t *testing.T) {
 	occurred := time.Date(2026, 8, 13, 9, 30, 0, 0, time.UTC)
 	body, subject, capturedBy := "the body", "the subject", "9f1d0c4a-3b2e-4f57-9a10-2c8e6b5d4f31"
-	direction := crmcontracts.ActivityDirectionInbound
+	direction := commonapi.ActivityDirectionInbound
 	activityID, subjectID := ids.NewV7(), ids.NewV7()
-	internal := crmcontracts.Activity{
+	internal := commonapi.Activity{
 		Id:         openapi_types.UUID(activityID),
-		Kind:       crmcontracts.ActivityKindNote,
+		Kind:       commonapi.ActivityKindNote,
 		Body:       &body,
 		Subject:    &subject,
 		Direction:  &direction,
 		OccurredAt: occurred,
 		Source:     "api",
 		CapturedBy: &capturedBy,
-		Links: &[]crmcontracts.ActivityLink{{
-			EntityType: crmcontracts.ActivityLinkEntityTypeContact,
+		Links: &[]commonapi.ActivityLink{{
+			EntityType: commonapi.ActivityLinkEntityTypeContact,
 			EntityId:   openapi_types.UUID(subjectID),
 		}},
 	}
@@ -154,7 +155,7 @@ func TestTheBridgeCarriesARequestWithItsLinks(t *testing.T) {
 		Kind: crm.CreateActivityRequestKindNote, Body: &body, Source: "api",
 	}.LinkTo(crm.CreateActivityRequestLinksEntityTypeDeal, "7c9e6679-7425-40de-944b-e07fc1f90ae7")
 
-	internal, err := transcode[crmcontracts.CreateActivityRequest](request)
+	internal, err := transcode[activitiesapi.CreateActivityRequest](request)
 	if err != nil {
 		t.Fatalf("transcode: %v", err)
 	}

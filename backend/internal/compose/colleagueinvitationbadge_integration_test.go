@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -21,11 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// The History badge and the Worklist read our own domains through the
-// production wiring. The badge reads the startup binding, the Worklist the
-// store's reader. A colleague's invitation captured before its
-// domain was registered carries no seat stamp, and both say nothing is owed.
-func TestTheBadgeAndTheWorklistReadOneOwnDomainListThroughTheProductionWiring(t *testing.T) {
+func TestInvitationsStayOffTheBadgeAndWorklistEvenWithARequestVerdict(t *testing.T) {
 	t.Parallel()
 	o := setupOwed(t)
 	o.now = clocktest.Now(t)
@@ -50,17 +46,13 @@ func TestTheBadgeAndTheWorklistReadOneOwnDomainListThroughTheProductionWiring(t 
 	if o.badged(t, colleague) || onWorklist[colleague] {
 		t.Errorf("a colleague's unstamped invitation: badge owed %v, Worklist %v; want neither", o.badged(t, colleague), onWorklist[colleague])
 	}
-	if !o.badged(t, customer) || !onWorklist[customer] {
-		t.Errorf("a customer's invitation: badge owed %v, Worklist %v; want both, or the case above proves nothing",
+	if o.badged(t, customer) || onWorklist[customer] {
+		t.Errorf("a customer's invitation: badge owed %v, Worklist %v; want neither",
 			o.badged(t, customer), onWorklist[customer])
 	}
 }
 
-// The company page derives a contact's engagement from whose move a mail is,
-// for a reader without the activity grant too. The own-domain list is
-// workspace setting, so the colleague test reads it whoever asks. That reader
-// is not told a colleague's invitation waits on us.
-func TestWhoseMoveReadsOurDomainsForAReaderWithoutTheActivityGrant(t *testing.T) {
+func TestInvitationsNeedNoWrittenReplyForAReaderWithoutTheActivityGrant(t *testing.T) {
 	t.Parallel()
 	o := setupOwed(t)
 	o.now = clocktest.Now(t)
@@ -77,7 +69,7 @@ func TestWhoseMoveReadsOurDomainsForAReaderWithoutTheActivityGrant(t *testing.T)
 	perms.Objects = maps.Clone(perms.Objects)
 	delete(perms.Objects, "activity")
 	reader := o.e.As(o.owner, nil, perms)
-	var moves map[ids.UUID]crmcontracts.EmailSummaryMove
+	var moves map[ids.UUID]commonapi.EmailSummaryMove
 	if err := database.WithTx(reader, o.e.Pool, func(tx pgx.Tx) error {
 		var err error
 		moves, err = activities.MailMovesFor(reader, tx, []ids.UUID{colleague, customer}, o.now)
@@ -85,11 +77,9 @@ func TestWhoseMoveReadsOurDomainsForAReaderWithoutTheActivityGrant(t *testing.T)
 	}); err != nil {
 		t.Fatalf("reading whose move each mail is without the activity grant: %v", err)
 	}
-	if moves[customer] != crmcontracts.EmailSummaryMoveNeedsReply {
-		t.Fatalf("a customer's invitation reads %q, want %q, or the case below proves nothing",
-			moves[customer], crmcontracts.EmailSummaryMoveNeedsReply)
-	}
-	if moves[colleague] == crmcontracts.EmailSummaryMoveNeedsReply {
-		t.Errorf("a colleague's unstamped invitation reads %q for a reader without the activity grant", moves[colleague])
+	for _, id := range []ids.UUID{customer, colleague} {
+		if moves[id] == commonapi.EmailSummaryMoveNeedsReply {
+			t.Errorf("invitation %s asks for a written reply", id)
+		}
 	}
 }

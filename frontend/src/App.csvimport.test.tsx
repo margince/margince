@@ -18,7 +18,7 @@ import { meFixture } from "./testing/mefixture";
 // The screens these cases open, loaded while the file is collected. A screen's
 // first import costs seconds; inside a case it races the case's own waiters.
 import "./App.settings";
-import "./features/settings/settings";
+import "./app/settings/settings";
 import { en as englishCopy } from "./i18n/en";
 
 // The run page's unsaved guard is the shell's own (App.tsx), which holds the

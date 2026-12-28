@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
+import type { OpenReceipt } from "../../components/citations";
 import { Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { sectionState } from "../../design-system/surfacestate";
@@ -12,19 +13,15 @@ import type { MessageKey } from "../../i18n/en";
 import { labelFor, valueFor } from "../../lib/labelfor";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
-import {
-  EvidenceSources,
-  FoundMove,
-  fromCitations,
-  type OpenReceipt,
-} from "../records/record360";
 import type { Company360 } from "./company360";
 import {
   type DeferOf,
   DismissFailed,
   useCompanySetAside,
 } from "./companysetaside";
-import "./company360.css";
+import { EvidenceSources, fromCitations } from "./evidencesources";
+import { FoundMove } from "./today";
+import "../../components/company360.css";
 
 type Suggestion = components["schemas"]["Company360Suggestion"];
 

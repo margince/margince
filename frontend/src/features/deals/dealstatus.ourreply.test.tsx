@@ -62,6 +62,7 @@ function repliedCard(): DealStatusCard {
       action: "open_task",
       reason:
         "You replied 3 days ago. If nothing more is owed, mark the reminder done.",
+      reason_by: "deterministic",
       arguments: { activity_id: reminder },
       evidence: [
         {

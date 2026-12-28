@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -22,7 +22,7 @@ func TestTaskIntentSurvivesAnUnrelatedEditAndClearsWithTheDeadline(t *testing.T)
 	e := setupSend(t)
 	ctx := e.as(principal.RowScopeAll)
 	store := e.store(nil)
-	raw := &crmcontracts.IntentTime{WallClock: "2027-10-31T02:30", Timezone: "Europe/Berlin"}
+	raw := &commonapi.IntentTime{WallClock: "2027-10-31T02:30", Timezone: "Europe/Berlin"}
 	task, _, err := store.LogActivity(ctx, LogActivityInput{Kind: "task", Subject: new("Follow up"), DueHasTime: true, DueIntent: raw})
 	if err != nil {
 		t.Fatal(err)

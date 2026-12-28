@@ -13,17 +13,18 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/importguide"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 )
 
 func TestTheTemplateHeaderShowsALabelAndTheReadmeListsTheOptions(t *testing.T) {
-	f := crmcontracts.ImportFormat{
-		Version: crmcontracts.ImportFormatVersionMarginceImport1, SizeLimitMb: 10,
-		Order: []crmcontracts.ImportObject{crmcontracts.ImportObjectCompany},
-		Files: []crmcontracts.ImportFormatFile{
-			{File: "companies.csv", Object: crmcontracts.ImportObjectCompany, KeyColumns: &[]string{"display_name", "ref"}, Columns: []crmcontracts.ImportFormatColumn{
+	f := importapi.ImportFormat{
+		Version: importapi.ImportFormatVersionMarginceImport1, SizeLimitMb: 10,
+		Order: []importapi.ImportObject{importapi.ImportObjectCompany},
+		Files: []importapi.ImportFormatFile{
+			{File: "companies.csv", Object: importapi.ImportObjectCompany, KeyColumns: &[]string{"display_name", "ref"}, Columns: []importapi.ImportFormatColumn{
 				{Name: "ref", Description: "Your key", Example: "CO-1"},
 				{Name: "cf_tier", Label: new("Tier"), Custom: true, Type: new("picklist"), Options: &[]string{"A", "B"}, Description: "x", Example: "A"},
 				{Name: "cf_note", Label: new("Note, internal"), Custom: true, Description: "y", Example: "z"},
@@ -52,7 +53,7 @@ func TestTheTemplateHeaderShowsALabelAndTheReadmeListsTheOptions(t *testing.T) {
 
 func TestTheTemplateReadmeSpeaksTheLanguageItIsGiven(t *testing.T) {
 	var buf bytes.Buffer
-	if err := writeImportTemplate(&buf, crmcontracts.ImportFormat{SizeLimitMb: 10}, langcopy.For("de"), dealStages{}); err != nil {
+	if err := writeImportTemplate(&buf, importapi.ImportFormat{SizeLimitMb: 10}, langcopy.For("de"), dealStages{}); err != nil {
 		t.Fatal(err)
 	}
 	zr, err := zip.NewReader(bytes.NewReader(buf.Bytes()), int64(buf.Len()))
@@ -83,18 +84,18 @@ func readEntry(t *testing.T, zr *zip.Reader, name string) string {
 }
 
 func TestTheTemplateListsEveryPipelineWithItsStages(t *testing.T) {
-	pipelines := []crmcontracts.Pipeline{
-		{Id: openapi_types.UUID(ids.NewV7()), Name: "Sales", IsDefault: true, Stages: &[]crmcontracts.Stage{{Id: openapi_types.UUID(ids.NewV7()), Name: "Qualified"}, {Id: openapi_types.UUID(ids.NewV7()), Name: "Won", Semantic: crmcontracts.StageSemanticWon}}},
-		{Id: openapi_types.UUID(ids.NewV7()), Name: "Renewals", Stages: &[]crmcontracts.Stage{{Id: openapi_types.UUID(ids.NewV7()), Name: "Due"}}},
+	pipelines := []commonapi.Pipeline{
+		{Id: openapi_types.UUID(ids.NewV7()), Name: "Sales", IsDefault: true, Stages: &[]commonapi.Stage{{Id: openapi_types.UUID(ids.NewV7()), Name: "Qualified"}, {Id: openapi_types.UUID(ids.NewV7()), Name: "Won", Semantic: commonapi.StageSemanticWon}}},
+		{Id: openapi_types.UUID(ids.NewV7()), Name: "Renewals", Stages: &[]commonapi.Stage{{Id: openapi_types.UUID(ids.NewV7()), Name: "Due"}}},
 	}
 	stages := dealStagesFrom(pipelines, importToday)
-	readme := templateReadme(crmcontracts.ImportFormat{SizeLimitMb: 10}, langcopy.For("en"), stages)
+	readme := templateReadme(importapi.ImportFormat{SizeLimitMb: 10}, langcopy.For("en"), stages)
 	for _, want := range []string{"Sales: Qualified, Won", "Renewals: Due"} {
 		if !strings.Contains(readme, want) {
 			t.Errorf("readme lacks %q:\n%s", want, readme)
 		}
 	}
-	unreadable := templateReadme(crmcontracts.ImportFormat{SizeLimitMb: 10}, langcopy.For("en"), dealStages{})
+	unreadable := templateReadme(importapi.ImportFormat{SizeLimitMb: 10}, langcopy.For("en"), dealStages{})
 	if strings.Contains(unreadable, "Sales") || strings.Contains(unreadable, "Pipelines and stages") {
 		t.Errorf("a reader who may not read pipelines is shown them:\n%s", unreadable)
 	}

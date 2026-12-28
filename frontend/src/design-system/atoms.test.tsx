@@ -10,6 +10,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { stable } from "../format/collate";
 import { verticalPlacement } from "./anchored";
 import {
+  Card,
   Checkbox,
   Field,
   Modal,
@@ -17,6 +18,7 @@ import {
   PendingBody,
   Radio,
   SegmentedControl,
+  Skeleton,
   StatCard,
   Textarea,
   TextInput,
@@ -739,6 +741,23 @@ it("shows an undelayed pending body on the first render", () => {
   expect(container.querySelectorAll(".pending-line").length).toBe(2);
 });
 
+it("sets a labelled bar in a line of text, busy, with its label spoken", () => {
+  const { container } = render(
+    <Skeleton inline width="3em" height={10} label="Loading" />,
+  );
+  const busy = container.querySelector("span[aria-busy='true']");
+  expect(busy?.querySelector("span.skeleton")).not.toBeNull();
+  expect(screen.getByText("Loading").classList.contains("sr-only")).toBe(true);
+  expect(container.querySelector("div")).toBeNull();
+});
+
+it("draws a bar with no label as the bar alone", () => {
+  const { container } = render(<Skeleton width={40} />);
+  expect(container.innerHTML).toBe(
+    '<div class="skeleton" style="width: 40px; height: 14px;"></div>',
+  );
+});
+
 // A caller that drops the delay wants the pending state now. The effect used to
 // return early on `undefined` without releasing `waited`, so a body that had
 // been delayed stayed hidden for the rest of its life — no timer left to fire
@@ -935,4 +954,17 @@ it("sizes a textarea to its text, three lines to fifteen", () => {
   expect(css.indexOf(".textarea {")).toBeLessThan(
     css.indexOf("@supports (field-sizing: content) {"),
   );
+});
+
+it("names a card by its visible heading, so a renamed heading renames the card", () => {
+  render(
+    <Card ariaLabelledBy="moved-title">
+      <Heading size="medium" id="moved-title">
+        What you moved forward
+      </Heading>
+    </Card>,
+  );
+  expect(
+    screen.getByRole("region", { name: "What you moved forward" }),
+  ).toBeTruthy();
 });

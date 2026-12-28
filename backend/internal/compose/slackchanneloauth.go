@@ -10,7 +10,7 @@ import (
 	"strings"
 
 	"github.com/margince/margince/backend/internal/compose/chatsync"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/chatwire"
@@ -52,7 +52,7 @@ func (s Server) GetSlackChannelSetup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_, _, err := s.slackChannelApp(r.Context())
-	out := crmcontracts.ChannelProviderSetup{
+	out := connectorsapi.ChannelProviderSetup{
 		Configured: err == nil, CallbackUrl: s.slackChannelCallbackURL(),
 		EventsUrl: strings.TrimSuffix(s.slackChannelCallbackURL(), "/channel-providers/slack/callback") + "/channel-events/slack", Scopes: slack.BotScopes,
 	}
@@ -97,7 +97,7 @@ func (s Server) ConnectSlackChannels(w http.ResponseWriter, r *http.Request) {
 		httperr.ServiceUnavailable(w, r, "Set up the Slack app and its signing secret in Messaging providers before installing the workspace bot.")
 		return
 	}
-	var in crmcontracts.ConnectSlackChannelsJSONRequestBody
+	var in connectorsapi.ConnectSlackChannelsJSONRequestBody
 	if !httperr.Decode(w, r, &in) {
 		return
 	}
@@ -116,7 +116,7 @@ func (s Server) ConnectSlackChannels(w http.ResponseWriter, r *http.Request) {
 }
 
 // SlackChannelsOAuthCallback stores the bot and channel-reader grants under the signed installation binding.
-func (s Server) SlackChannelsOAuthCallback(w http.ResponseWriter, r *http.Request, params crmcontracts.SlackChannelsOAuthCallbackParams) {
+func (s Server) SlackChannelsOAuthCallback(w http.ResponseWriter, r *http.Request, params connectorsapi.SlackChannelsOAuthCallbackParams) {
 	h := s.messengerOAuthHandlers
 	if h.now == nil {
 		httperr.Write(w, r, apperrors.ErrInvalidArgument)

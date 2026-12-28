@@ -20,7 +20,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -134,6 +134,9 @@ func (s *Service) UpdateTeam(ctx context.Context, actor Identity, id ids.UUID, i
 					return err
 				}
 				if err := refuseArchivingAReaderTeam(mailboxes); err != nil {
+					return err
+				}
+				if err := s.refuseArchivingAClaimTeamTx(ctx, tx, id); err != nil {
 					return err
 				}
 			}
@@ -266,9 +269,9 @@ func (s *Service) recordTeamChange(ctx context.Context, tx pgx.Tx, actor Identit
 	if err != nil {
 		return err
 	}
-	payload := crmcontracts.PublicEventTeamChanged{
+	payload := eventsapi.PublicEventTeamChanged{
 		TeamId: openapi_types.UUID(teamID),
-		Change: crmcontracts.PublicEventTeamChangedChange(change),
+		Change: eventsapi.PublicEventTeamChangedChange(change),
 		By:     openapi_types.UUID(actor.UserID.UUID),
 	}
 	if userID != nil {

@@ -20,7 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 )
@@ -85,7 +85,7 @@ func emitBriefOpened(ctx context.Context, tx pgx.Tx, run BriefRun) error {
 	if err != nil {
 		return fmt.Errorf("briefs: logging the brief open: %w", err)
 	}
-	payload := crmcontracts.InternalEventBriefOpened{
+	payload := eventsapi.InternalEventBriefOpened{
 		LocalDay: openapi_types.Date{Time: run.LocalDay},
 		Items:    len(run.Items),
 		Unread:   unread,

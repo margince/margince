@@ -41,7 +41,7 @@ func TestOnlyASendThatOwesAStopLinkRecordsItsAbsence(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			linker := &holderlessLinker{}
 			store := (&Store{}).WithUnsubscribe(linker).WithPublicBaseURL("https://crm.example.test")
-			delivered, err := store.deliverability(context.Background(), "Message", "Subject", []string{"buyer@example.test"}, nil, tc.surface, ids.Nil, "")
+			delivered, err := store.deliverability(context.Background(), SignOff{}, "Message", "Subject", []string{"buyer@example.test"}, nil, tc.surface, ids.Nil, "")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -66,7 +66,7 @@ func TestTheLinkerIsAskedAboutTheOneNormalizedAddress(t *testing.T) {
 	linker := &holderlessLinker{}
 	store := (&Store{}).WithUnsubscribe(linker).WithPublicBaseURL("https://crm.example.test")
 	recipients := []string{"  Buyer@Example.test ", "buyer@example.test"}
-	if _, err := store.deliverability(context.Background(), "Message", "Subject", recipients, nil, surfaceFor(commsauthz.CategoryMarketing, "newsletter", ""), ids.Nil, ""); err != nil {
+	if _, err := store.deliverability(context.Background(), SignOff{}, "Message", "Subject", recipients, nil, surfaceFor(commsauthz.CategoryMarketing, "newsletter", ""), ids.Nil, ""); err != nil {
 		t.Fatal(err)
 	}
 	if len(linker.asked) != 1 || linker.asked[0] != "buyer@example.test" {

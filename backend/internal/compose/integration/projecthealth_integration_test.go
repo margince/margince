@@ -20,7 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/modules/projects"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/testdb"
@@ -55,9 +55,9 @@ func healthPass(t *testing.T, e *Env, now time.Time) compose.ProjectHealthPass {
 	return pass
 }
 
-func currentHealth(t *testing.T, e *Env, id ids.ProjectID) *crmcontracts.ProjectHealthAssessment {
+func currentHealth(t *testing.T, e *Env, id ids.ProjectID) *projectsapi.ProjectHealthAssessment {
 	t.Helper()
-	var current *crmcontracts.ProjectHealthAssessment
+	var current *projectsapi.ProjectHealthAssessment
 	admin := e.Admin()
 	if err := database.WithTx(admin, e.Pool, func(tx pgx.Tx) error {
 		var err error
@@ -69,7 +69,7 @@ func currentHealth(t *testing.T, e *Env, id ids.ProjectID) *crmcontracts.Project
 	return current
 }
 
-func healthHistory(t *testing.T, e *Env, id ids.ProjectID) []crmcontracts.ProjectHealthAssessment {
+func healthHistory(t *testing.T, e *Env, id ids.ProjectID) []projectsapi.ProjectHealthAssessment {
 	t.Helper()
 	rows, _, err := e.Projects.ListHealth(e.Admin(), id, nil, nil)
 	if err != nil {
@@ -93,7 +93,7 @@ func TestTheHealthJobMarksAQuietProjectAtRiskAndTellsTheOwner(t *testing.T) {
 		t.Fatalf("first pass = %+v, want one project considered and one reading written", pass)
 	}
 	current := currentHealth(t, e, erp)
-	if current == nil || current.State != crmcontracts.ProjectHealthStateAtRisk || current.Source == nil || *current.Source != "ai" {
+	if current == nil || current.State != projectsapi.ProjectHealthStateAtRisk || current.Source == nil || *current.Source != "ai" {
 		t.Fatalf("current reading = %+v, want at_risk from the ai", current)
 	}
 	if current.Note == nil || !strings.Contains(*current.Note, "30 days") {
@@ -147,7 +147,7 @@ func TestAUsersReadingNewerThanTheLastActivityIsKept(t *testing.T) {
 	erp := quietDeliveringProject(t, e, "ERP replacement", &e.Rep1, now)
 	said := now.AddDate(0, 0, -1)
 	mine, err := e.Projects.RecordHealth(e.Admin(), projects.RecordHealthInput{
-		ProjectID: erp, State: crmcontracts.ProjectHealthStateOnTrack, AssessedAt: &said,
+		ProjectID: erp, State: projectsapi.ProjectHealthStateOnTrack, AssessedAt: &said,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -168,7 +168,7 @@ func TestAUsersReadingNewerThanTheLastActivityIsKept(t *testing.T) {
 		t.Fatalf("after new activity the pass = %+v, want the reading written", pass)
 	}
 	if current := currentHealth(t, e, erp); current == nil || current.Source == nil || *current.Source != "ai" ||
-		current.State != crmcontracts.ProjectHealthStateAtRisk || !strings.Contains(*current.Note, "due date") {
+		current.State != projectsapi.ProjectHealthStateAtRisk || !strings.Contains(*current.Note, "due date") {
 		t.Fatalf("current reading = %+v, want the ai's at_risk naming the overdue task", current)
 	}
 }
@@ -180,7 +180,7 @@ func TestUndoingTheAIsReadingRestoresTheOneBeforeIt(t *testing.T) {
 	erp := quietDeliveringProject(t, e, "ERP replacement", &e.Rep1, now)
 	before, note := now.AddDate(0, 0, -60), "Kick-off went well."
 	mine, err := e.Projects.RecordHealth(e.Admin(), projects.RecordHealthInput{
-		ProjectID: erp, State: crmcontracts.ProjectHealthStateOnTrack, Note: &note, AssessedAt: &before,
+		ProjectID: erp, State: projectsapi.ProjectHealthStateOnTrack, Note: &note, AssessedAt: &before,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -260,7 +260,7 @@ func TestUndoRefusesWhatIsNotAStandingAIReading(t *testing.T) {
 		t.Fatalf("undoing an undo = %v, want a conflict", err)
 	}
 	mine, err := e.Projects.RecordHealth(e.Admin(), projects.RecordHealthInput{
-		ProjectID: erp, State: crmcontracts.ProjectHealthStateOnTrack,
+		ProjectID: erp, State: projectsapi.ProjectHealthStateOnTrack,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -269,7 +269,7 @@ func TestUndoRefusesWhatIsNotAStandingAIReading(t *testing.T) {
 		t.Fatalf("undoing a user's reading = %v, want a conflict", err)
 	}
 	if _, err := e.Projects.CorrectHealth(e.Admin(), projects.CorrectHealthInput{
-		ProjectID: erp, AssessmentID: ids.UUID(undo.Id), State: crmcontracts.ProjectHealthStateOnTrack,
+		ProjectID: erp, AssessmentID: ids.UUID(undo.Id), State: projectsapi.ProjectHealthStateOnTrack,
 	}); !errors.Is(err, apperrors.ErrConflict) {
 		t.Fatalf("correcting an undo row = %v, want a conflict", err)
 	}
@@ -291,7 +291,7 @@ func TestAUsersReadingRacingTheJobIsKept(t *testing.T) {
 		defer close(written)
 		writer <- database.WithTx(admin, e.Pool, func(tx pgx.Tx) error {
 			if _, err := e.Projects.RecordHealthTx(admin, tx, projects.RecordHealthInput{
-				ProjectID: erp, State: crmcontracts.ProjectHealthStateOnTrack,
+				ProjectID: erp, State: projectsapi.ProjectHealthStateOnTrack,
 			}); err != nil {
 				return err
 			}
@@ -345,14 +345,14 @@ func TestAUsersReadingAndCorrectionEmitTheirEvent(t *testing.T) {
 	now := wallNow()
 	erp := quietDeliveringProject(t, e, "ERP replacement", &e.Rep1, now)
 	mine, err := e.Projects.RecordHealth(e.Admin(), projects.RecordHealthInput{
-		ProjectID: erp, State: crmcontracts.ProjectHealthStateOnTrack,
+		ProjectID: erp, State: projectsapi.ProjectHealthStateOnTrack,
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	fixed := "Waiting on the customer's data."
 	if _, err := e.Projects.CorrectHealth(e.Admin(), projects.CorrectHealthInput{
-		ProjectID: erp, AssessmentID: ids.UUID(mine.Id), State: crmcontracts.ProjectHealthStateAtRisk, Note: &fixed,
+		ProjectID: erp, AssessmentID: ids.UUID(mine.Id), State: projectsapi.ProjectHealthStateAtRisk, Note: &fixed,
 	}); err != nil {
 		t.Fatal(err)
 	}

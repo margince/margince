@@ -399,19 +399,25 @@ func currentMessageTo(text string, boundary func([]rune) int) string {
 	return strings.TrimSpace(string(runes))
 }
 
-// SenderLines are the lines the sender of this message typed, signature
-// included. The stored envelope, every ">" line with its attribution, and all
-// text from an unmarked quote or forward down are dropped. Every reader that
-// takes a fact about the sender from a mail body reads these lines.
-//
-// CurrentMessage stops at the first ">" line instead, because quote proofs
-// hash its text. Both cut at the same boundaries quoteBoundary finds.
+// SenderLines keeps the signature and inline replies. An unmarked quote
+// or forward ends the sender's contribution.
 func SenderLines(body string) []string {
+	return senderChunks(body, "")
+}
+
+// SenderPassages separates inline answers so fragments on opposite sides
+// of a quotation cannot form one continuous request.
+func SenderPassages(body string) string {
+	text := strings.Join(senderChunks(body, "…"), "\n")
+	return currentMessageTo(text, signatureStart)
+}
+
+func senderChunks(body, gap string) []string {
 	runes := []rune(body)
 	if offset := unmarkedQuoteStart(runes); offset >= 0 {
 		runes = runes[:offset]
 	}
-	return WrittenLines(string(runes))
+	return linesWithGaps(string(runes), gap)
 }
 
 // SenderText is SenderLines as one text, for a reader that shows a model the

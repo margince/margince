@@ -6,7 +6,7 @@ package activities
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -14,10 +14,10 @@ import (
 func TestAMovedMeetingIsTheEvidenceOnlyWhenItIsTheAnchor(t *testing.T) {
 	t.Parallel()
 	meeting := ids.NewV7()
-	if _, evidence := draftedReason("move appointment", meeting, crmcontracts.ActivityKindMeeting); evidence.ActivityID != meeting {
+	if _, evidence := draftedReason("move appointment", meeting, commonapi.ActivityKindMeeting); evidence.ActivityID != meeting {
 		t.Errorf("evidence = %v, want the meeting %v", evidence.ActivityID, meeting)
 	}
-	if _, evidence := draftedReason("move appointment", meeting, crmcontracts.ActivityKindEmail); !evidence.ActivityID.IsZero() {
+	if _, evidence := draftedReason("move appointment", meeting, commonapi.ActivityKindEmail); !evidence.ActivityID.IsZero() {
 		t.Errorf("an email anchor named %v as the meeting", evidence.ActivityID)
 	}
 }

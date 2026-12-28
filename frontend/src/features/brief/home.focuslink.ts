@@ -4,7 +4,11 @@
 import { useEffect } from "react";
 import type { components } from "../../api/schema";
 import { recordRoute } from "../../lib/entity";
-import { type HomeDealRow, useHomeDeals } from "../../lib/homedeals";
+import {
+  type HomeDealRow,
+  type HomeDeals,
+  useHomeDeals,
+} from "../../lib/homedeals";
 import { useAddressWriters, useUrlParams } from "../../lib/urlstate";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
@@ -35,16 +39,17 @@ function dealRefersTo(deal: HomeDealRow, key: string): boolean {
  * opens the reader's full Worklist with that row selected, which is where every
  * row of the day lives. The dial is cleared only after one of these happened.
  */
-export function useLinkedFocus(open: (item: WorklistItem) => void): void {
+export function useLinkedFocus(
+  picked: string | undefined,
+  open: (item: WorklistItem) => void,
+) {
   const [params] = useUrlParams();
   const { navigateReplacing, replaceDial } = useAddressWriters();
   const key = params.get(FOCUS_PARAM) ?? undefined;
-  const data = useHomeDeals().data;
+  const data = useHomeDeals(!!key || !!picked).data;
   useEffect(() => {
     if (!key || !data) return;
-    const found = [...data.other_work, ...data.meetings].find(
-      (item) => focusKey(item) === key,
-    );
+    const found = linkedItem(data, key);
     if (found) {
       open(found);
       replaceDial(FOCUS_PARAM, undefined);
@@ -65,6 +70,14 @@ export function useLinkedFocus(open: (item: WorklistItem) => void): void {
       ]),
     );
   }, [key, data, open, navigateReplacing, replaceDial]);
+  return data && picked ? linkedItem(data, picked) : undefined;
+}
+
+function linkedItem(data: HomeDeals, key: string) {
+  return (
+    data.other_work.find((item) => focusKey(item) === key) ??
+    data.meetings.find((item) => focusKey(item) === key)
+  );
 }
 
 /**
@@ -78,11 +91,10 @@ export const DEAL_PARAM = "deal";
  * or moved to another owner since the mail. The link then opens its record in
  * its current state.
  */
-export function useLinkedDeal(): string | undefined {
+export function useLinkedDeal(data: HomeDeals | undefined): string | undefined {
   const [params] = useUrlParams();
   const { navigateReplacing } = useAddressWriters();
   const id = params.get(DEAL_PARAM) ?? undefined;
-  const data = useHomeDeals().data;
   const listed = !!id && !!data?.deals.some((row) => row.id === id);
   useEffect(() => {
     if (!id || !data || listed) return;

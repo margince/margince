@@ -25,7 +25,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/analyticsquery"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/forecasting"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -331,8 +332,8 @@ func TestIndividualPerformanceOffWithholdsATwoMemberTeamsTarget(t *testing.T) {
 	at := time.Date(2026, 9, 29, 12, 0, 0, 0, time.UTC)
 	service := newReportingService(e.Pool, func() time.Time { return at })
 	reportingTeammate(t, e)
-	target, err := service.CreateTarget(reportingActor(e), crmcontracts.ReportingTargetInput{
-		Metric: "meetings_held", Scope: crmcontracts.ReportingScope{Kind: "team", Id: ptrUUID(e.Team1)},
+	target, err := service.CreateTarget(reportingActor(e), reportsapi.ReportingTargetInput{
+		Metric: "meetings_held", Scope: commonapi.ReportingScope{Kind: "team", Id: ptrUUID(e.Team1)},
 		PeriodKind: "month", PeriodStart: openapi_types.Date{Time: time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)},
 		Value: 15, Reason: "Month plan",
 	})
@@ -346,7 +347,7 @@ func TestIndividualPerformanceOffWithholdsATwoMemberTeamsTarget(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		return slices.ContainsFunc(list.Data, func(listed crmcontracts.ReportingTarget) bool { return listed.Id == target.Id })
+		return slices.ContainsFunc(list.Data, func(listed reportsapi.ReportingTarget) bool { return listed.Id == target.Id })
 	}
 	if !listed() {
 		t.Fatal("with the switch on the rep's own team target is not listed")
@@ -365,13 +366,13 @@ func TestIndividualPerformanceOffWithholdsATwoMemberTeamsTarget(t *testing.T) {
 }
 
 // listsTarget answers whether the reader's target list holds target.
-func listsTarget(reader context.Context, t *testing.T, service *reporting.Service, target crmcontracts.ReportingTarget) bool {
+func listsTarget(reader context.Context, t *testing.T, service *reporting.Service, target reportsapi.ReportingTarget) bool {
 	t.Helper()
 	list, err := service.ListTargets(reader, nil, 100, reporting.TargetFilter{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	return slices.ContainsFunc(list.Data, func(listed crmcontracts.ReportingTarget) bool { return listed.Id == target.Id })
+	return slices.ContainsFunc(list.Data, func(listed reportsapi.ReportingTarget) bool { return listed.Id == target.Id })
 }
 
 // The target floor checks archived teams as it checks live ones. It lists only
@@ -412,8 +413,8 @@ func TestIndividualPerformanceOffWithholdsATwoMemberCompanysTarget(t *testing.T)
 	at := time.Date(2026, 9, 29, 12, 0, 0, 0, time.UTC)
 	service := newReportingService(e.Pool, func() time.Time { return at })
 	admin := reportingActor(e)
-	target, err := service.CreateTarget(admin, crmcontracts.ReportingTargetInput{
-		Metric: "meetings_held", Scope: crmcontracts.ReportingScope{Kind: "workspace"},
+	target, err := service.CreateTarget(admin, reportsapi.ReportingTargetInput{
+		Metric: "meetings_held", Scope: commonapi.ReportingScope{Kind: "workspace"},
 		PeriodKind: "month", PeriodStart: openapi_types.Date{Time: time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)},
 		Value: 40, Reason: "Month plan",
 	})
@@ -447,12 +448,12 @@ func TestIndividualPerformanceOffWithholdsATwoMemberTeamsReadings(t *testing.T) 
 	reportingTeammate(t, e)
 	e.seedWinIn(t, e.Rep1, "EUR")
 	reader := reportingActor(e)
-	selection := crmcontracts.ReportingSelection{
-		Scope: crmcontracts.ReportingScope{Kind: "team", Id: ptrUUID(e.Team1)}, Period: "this_quarter",
+	selection := commonapi.ReportingSelection{
+		Scope: commonapi.ReportingScope{Kind: "team", Id: ptrUUID(e.Team1)}, Period: "this_quarter",
 		TargetBasis: "fiscal_quarter", CloseWindow: "all_open",
-		Metrics: []crmcontracts.ReportingMetricID{"bookings_won", "meetings_held"},
+		Metrics: []commonapi.ReportingMetricID{"bookings_won", "meetings_held"},
 	}
-	won := func() crmcontracts.ReportingMetric {
+	won := func() commonapi.ReportingMetric {
 		t.Helper()
 		result, err := service.Evaluate(reader, selection)
 		if err != nil {
@@ -467,7 +468,7 @@ func TestIndividualPerformanceOffWithholdsATwoMemberTeamsReadings(t *testing.T) 
 			}
 		}
 		t.Fatal("the evaluation has no bookings_won")
-		return crmcontracts.ReportingMetric{}
+		return commonapi.ReportingMetric{}
 	}
 	if metric := won(); metric.Value == nil || *metric.Value != 1000 {
 		t.Fatalf("with the switch on, the team's sales won = %v, want 1000", metric.Value)
@@ -499,8 +500,8 @@ func TestIndividualPerformanceOffWithholdsATwoMemberTeamsMovement(t *testing.T) 
 	service := newReportingService(e.Pool, now)
 	reader := reportingActor(e)
 	reportingTeammate(t, e)
-	capture := crmcontracts.ReportingCaptureContext{Scope: crmcontracts.ReportingScope{Kind: "team", Id: ptrUUID(e.Team1)}, PipelineId: ptrUUID(e.pipeline)}
-	framework, err := service.PublishFramework(reader, 0, crmcontracts.ReportingFrameworkInput{Template: "sales", Reason: "Capture the team", Qualification: []crmcontracts.ReportingQualification{}, CaptureContexts: []crmcontracts.ReportingCaptureContext{capture}})
+	capture := commonapi.ReportingCaptureContext{Scope: commonapi.ReportingScope{Kind: "team", Id: ptrUUID(e.Team1)}, PipelineId: ptrUUID(e.pipeline)}
+	framework, err := service.PublishFramework(reader, 0, commonapi.ReportingFrameworkInput{Template: "sales", Reason: "Capture the team", Qualification: []commonapi.ReportingQualification{}, CaptureContexts: []commonapi.ReportingCaptureContext{capture}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -525,8 +526,8 @@ func TestIndividualPerformanceOffWithholdsATwoMemberTeamsMovement(t *testing.T) 
 	if err := worker.snapshotWorkspace(context.Background(), e.WS); err != nil {
 		t.Fatal(err)
 	}
-	selection := crmcontracts.ReportingSelection{Scope: capture.Scope, PipelineId: capture.PipelineId, Period: "this_month", TargetBasis: "month", CloseWindow: "fiscal_quarter", Metrics: []crmcontracts.ReportingMetricID{"open_pipeline"}, Blocks: []crmcontracts.ReportingBlockKind{"pipeline_movement"}}
-	evaluate := func() (crmcontracts.ReportingChart, int) {
+	selection := commonapi.ReportingSelection{Scope: capture.Scope, PipelineId: capture.PipelineId, Period: "this_month", TargetBasis: "month", CloseWindow: "fiscal_quarter", Metrics: []commonapi.ReportingMetricID{"open_pipeline"}, Blocks: []commonapi.ReportingBlockKind{"pipeline_movement"}}
+	evaluate := func() (commonapi.ReportingChart, int) {
 		t.Helper()
 		var out reporting.Evaluation
 		db := InstallationDB(e.Pool)
@@ -549,7 +550,7 @@ func TestIndividualPerformanceOffWithholdsATwoMemberTeamsMovement(t *testing.T) 
 			}
 		}
 		t.Fatal("the evaluation has no movement chart")
-		return crmcontracts.ReportingChart{}, 0
+		return commonapi.ReportingChart{}, 0
 	}
 	if chart, facts := evaluate(); len(chart.Points) == 0 || facts == 0 {
 		t.Fatalf("with the switch on, the team's movement = %d points and %d facts, want both", len(chart.Points), facts)

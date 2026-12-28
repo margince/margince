@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -47,12 +47,12 @@ type sendCount struct {
 // the last `days` days. It also counts those whose claimed kind the record did
 // not bear out. It reads the engine's own decision rows, so a send counts under
 // what the engine judged, whatever door it came through.
-func (s *Store) PurposeSendCounts(ctx context.Context, days int) ([]crmcontracts.ConsentPurposeSendCount, error) {
+func (s *Store) PurposeSendCounts(ctx context.Context, days int) ([]complianceapi.ConsentPurposeSendCount, error) {
 	if err := auth.Require(ctx, "consent_config", principal.ActionRead); err != nil {
 		return nil, err
 	}
 	since := s.now().Add(-time.Duration(days) * sendCountDayDuration)
-	var out []crmcontracts.ConsentPurposeSendCount
+	var out []complianceapi.ConsentPurposeSendCount
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		stored, err := stagedSendCounts(ctx, tx, since)
 		if err != nil {
@@ -83,18 +83,18 @@ func stagedSendCounts(ctx context.Context, tx pgx.Tx, since time.Time) ([]sendCo
 
 // countsByLivePurpose resolves each stored key the way the engine resolves a
 // send's key, so an archived purpose and a typed word both read as unknown.
-func countsByLivePurpose(ctx context.Context, tx pgx.Tx, stored []sendCount) ([]crmcontracts.ConsentPurposeSendCount, error) {
+func countsByLivePurpose(ctx context.Context, tx pgx.Tx, stored []sendCount) ([]complianceapi.ConsentPurposeSendCount, error) {
 	at := map[string]int{}
-	out := []crmcontracts.ConsentPurposeSendCount{}
+	out := []complianceapi.ConsentPurposeSendCount{}
 	for _, c := range stored {
-		key, class := UnknownPurposeKey, (*crmcontracts.ConsentPurposeClass)(nil)
+		key, class := UnknownPurposeKey, (*complianceapi.ConsentPurposeClass)(nil)
 		if c.key != "" {
 			purpose, defined, err := purposeRowFor(ctx, tx, c.key)
 			if err != nil {
 				return nil, err
 			}
 			if defined {
-				live := crmcontracts.ConsentPurposeClass(purpose.Class)
+				live := complianceapi.ConsentPurposeClass(purpose.Class)
 				key, class = purpose.Key, &live
 			}
 		}
@@ -102,19 +102,19 @@ func countsByLivePurpose(ctx context.Context, tx pgx.Tx, stored []sendCount) ([]
 		if !seen {
 			i = len(out)
 			at[key] = i
-			out = append(out, crmcontracts.ConsentPurposeSendCount{PurposeKey: key, Class: class})
+			out = append(out, complianceapi.ConsentPurposeSendCount{PurposeKey: key, Class: class})
 		}
 		out[i].Sends += c.sends
 		out[i].Disputed += c.disputed
 	}
-	slices.SortStableFunc(out, func(a, b crmcontracts.ConsentPurposeSendCount) int {
+	slices.SortStableFunc(out, func(a, b complianceapi.ConsentPurposeSendCount) int {
 		return cmp.Or(cmp.Compare(b.Sends, a.Sends), cmp.Compare(a.PurposeKey, b.PurposeKey))
 	})
 	return out, nil
 }
 
 // ListConsentPurposeSendCounts serves GET /consent-purposes/send-counts.
-func (h Handlers) ListConsentPurposeSendCounts(w http.ResponseWriter, r *http.Request, params crmcontracts.ListConsentPurposeSendCountsParams) {
+func (h Handlers) ListConsentPurposeSendCounts(w http.ResponseWriter, r *http.Request, params complianceapi.ListConsentPurposeSendCountsParams) {
 	days := defaultSendCountDays
 	if params.Days != nil {
 		days = *params.Days
@@ -125,7 +125,7 @@ func (h Handlers) ListConsentPurposeSendCounts(w http.ResponseWriter, r *http.Re
 		return
 	}
 	httperr.WriteJSON(w, http.StatusOK, struct {
-		Data []crmcontracts.ConsentPurposeSendCount `json:"data"`
-		Days int                                    `json:"days"`
+		Data []complianceapi.ConsentPurposeSendCount `json:"data"`
+		Days int                                     `json:"days"`
 	}{counts, days})
 }

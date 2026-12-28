@@ -13,7 +13,7 @@ import (
 	"slices"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/modules/deals"
 )
 
@@ -71,7 +71,7 @@ func (want offerDraftExpectedLine) figureOf(line deals.StagedOfferLineInput) (in
 func refuseUnstageableExpectation(
 	want map[string]offerDraftExpectedLine,
 	dealContext []dealContextItem,
-	catalog []crmcontracts.Product,
+	catalog []offersapi.Product,
 	currency string,
 ) error {
 	captured := make(map[string]string, len(dealContext))
@@ -111,7 +111,7 @@ func refuseUnstageableExpectation(
 // is reachable as one unit at that price, or as whole units of a rate-card
 // product whose price divides it.
 func groundableFigure(
-	want offerDraftExpectedLine, snippet string, catalog []crmcontracts.Product, currency string,
+	want offerDraftExpectedLine, snippet string, catalog []offersapi.Product, currency string,
 ) bool {
 	_, figure := want.pinned()
 	if groundablePrice(figure, snippet, catalog, currency) {
@@ -134,7 +134,7 @@ func groundableFigure(
 // text, so the price appearing nowhere in the item means it appears in no
 // citation of it — and the rate-card rung needs a live product charging it in
 // the offer's own currency.
-func groundablePrice(priceMinor int64, snippet string, catalog []crmcontracts.Product, currency string) bool {
+func groundablePrice(priceMinor int64, snippet string, catalog []offersapi.Product, currency string) bool {
 	if priceEvidencedInSnippet(snippet, priceMinor, currency) {
 		return true
 	}

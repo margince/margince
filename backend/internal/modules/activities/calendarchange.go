@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/calendarevent"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -73,7 +73,7 @@ func calendarSendsTx(ctx context.Context, tx pgx.Tx, messages []ids.UUID, reader
 
 // change is what the send tells the reader, or nil when it is a first
 // invitation or a method that tells nothing.
-func (s calendarSend) change() *crmcontracts.EmailCalendarChange {
+func (s calendarSend) change() *commonapi.EmailCalendarChange {
 	switch {
 	case s.method == "CANCEL" || s.event.Canceled:
 		return s.canceled()
@@ -90,7 +90,7 @@ func (s calendarSend) change() *crmcontracts.EmailCalendarChange {
 // updated is a send after the first: a higher SEQUENCE, or an earlier send to
 // read it against. A resend that changed nothing a reader sees, at the same
 // revision, is still the invitation.
-func (s calendarSend) updated() *crmcontracts.EmailCalendarChange {
+func (s calendarSend) updated() *commonapi.EmailCalendarChange {
 	before := s.seriesAsOccurrence()
 	if before == nil {
 		before = s.occurrenceSlot()
@@ -99,13 +99,13 @@ func (s calendarSend) updated() *crmcontracts.EmailCalendarChange {
 		if s.event.Sequence == 0 {
 			return nil
 		}
-		return s.wire(crmcontracts.EmailCalendarChangeKindUpdated, calendarevent.Difference{})
+		return s.wire(commonapi.EmailCalendarChangeKindUpdated, calendarevent.Difference{})
 	}
 	diff := calendarevent.Compare(*before, s.event)
 	if !diff.Any() && s.event.Sequence <= before.Sequence {
 		return nil
 	}
-	out := s.wire(crmcontracts.EmailCalendarChangeKindUpdated, diff)
+	out := s.wire(commonapi.EmailCalendarChangeKindUpdated, diff)
 	out.Before = beforeWire(*before, diff)
 	return out
 }
@@ -155,7 +155,7 @@ func occurrenceStart(key string) (time.Time, bool, bool) {
 
 // canceled is the meeting called off, with what the invitation said of it
 // where the cancellation leaves a detail out.
-func (s calendarSend) canceled() *crmcontracts.EmailCalendarChange {
+func (s calendarSend) canceled() *commonapi.EmailCalendarChange {
 	shown := s
 	if before := s.seriesAsOccurrence(); before != nil {
 		if shown.event.Title == "" {
@@ -168,18 +168,18 @@ func (s calendarSend) canceled() *crmcontracts.EmailCalendarChange {
 			shown.event.Start, shown.event.End, shown.event.AllDay = before.Start, before.End, before.AllDay
 		}
 	}
-	return shown.wire(crmcontracts.EmailCalendarChangeKindCanceled, calendarevent.Difference{})
+	return shown.wire(commonapi.EmailCalendarChangeKindCanceled, calendarevent.Difference{})
 }
 
 // proposed is a guest's counter-proposal: the time it names, against the
 // meeting's time in the send before it.
-func (s calendarSend) proposed() *crmcontracts.EmailCalendarChange {
+func (s calendarSend) proposed() *commonapi.EmailCalendarChange {
 	var diff calendarevent.Difference
 	before := s.seriesAsOccurrence()
 	if before != nil {
 		diff.Time = calendarevent.Compare(*before, s.event).Time
 	}
-	out := s.wire(crmcontracts.EmailCalendarChangeKindProposed, diff)
+	out := s.wire(commonapi.EmailCalendarChangeKindProposed, diff)
 	if before != nil {
 		out.Before = beforeWire(*before, diff)
 	}
@@ -188,21 +188,21 @@ func (s calendarSend) proposed() *crmcontracts.EmailCalendarChange {
 }
 
 // answered is a guest's RSVP. Their part names them with their answer.
-func (s calendarSend) answered() *crmcontracts.EmailCalendarChange {
+func (s calendarSend) answered() *commonapi.EmailCalendarChange {
 	for _, guest := range s.event.Attendees {
 		if guest.Answer == "" {
 			continue
 		}
-		out := s.wire(crmcontracts.EmailCalendarChangeKindAnswered, calendarevent.Difference{})
+		out := s.wire(commonapi.EmailCalendarChangeKindAnswered, calendarevent.Difference{})
 		out.By = guestWire(guest)
-		answer := crmcontracts.EmailCalendarChangeAnswer(guest.Answer)
+		answer := commonapi.EmailCalendarChangeAnswer(guest.Answer)
 		out.Answer = &answer
 		return out
 	}
 	return nil
 }
 
-func firstGuest(event calendarevent.Event) *crmcontracts.EmailCalendarGuest {
+func firstGuest(event calendarevent.Event) *commonapi.EmailCalendarGuest {
 	if len(event.Attendees) == 0 {
 		return nil
 	}
@@ -210,29 +210,29 @@ func firstGuest(event calendarevent.Event) *crmcontracts.EmailCalendarGuest {
 }
 
 // wire is the meeting as this send states it, with what diff says changed.
-func (s calendarSend) wire(kind crmcontracts.EmailCalendarChangeKind, diff calendarevent.Difference) *crmcontracts.EmailCalendarChange {
-	out := &crmcontracts.EmailCalendarChange{Kind: kind, Changed: []crmcontracts.EmailCalendarChangeChanged{}}
+func (s calendarSend) wire(kind commonapi.EmailCalendarChangeKind, diff calendarevent.Difference) *commonapi.EmailCalendarChange {
+	out := &commonapi.EmailCalendarChange{Kind: kind, Changed: []commonapi.EmailCalendarChangeChanged{}}
 	out.Title, out.Location = nonEmpty(s.event.Title), nonEmpty(s.event.Location)
 	out.StartsAt, out.EndsAt, out.StartsPrecision = eventTimes(s.event)
 	if diff.Time {
-		out.Changed = append(out.Changed, crmcontracts.EmailCalendarChangeChangedTime)
+		out.Changed = append(out.Changed, commonapi.EmailCalendarChangeChangedTime)
 	}
 	if diff.Location {
-		out.Changed = append(out.Changed, crmcontracts.EmailCalendarChangeChangedLocation)
+		out.Changed = append(out.Changed, commonapi.EmailCalendarChangeChangedLocation)
 	}
 	if diff.Title {
-		out.Changed = append(out.Changed, crmcontracts.EmailCalendarChangeChangedTitle)
+		out.Changed = append(out.Changed, commonapi.EmailCalendarChangeChangedTitle)
 	}
 	out.GuestsAdded, out.GuestsRemoved = guestsWire(diff.Added), guestsWire(diff.Removed)
 	return out
 }
 
 // beforeWire carries the earlier value of each field diff names.
-func beforeWire(before calendarevent.Event, diff calendarevent.Difference) *crmcontracts.EmailCalendarBefore {
+func beforeWire(before calendarevent.Event, diff calendarevent.Difference) *commonapi.EmailCalendarBefore {
 	if !diff.Time && !diff.Location && !diff.Title {
 		return nil
 	}
-	out := &crmcontracts.EmailCalendarBefore{}
+	out := &commonapi.EmailCalendarBefore{}
 	if diff.Time {
 		out.StartsAt, out.EndsAt, out.StartsPrecision = eventTimes(before)
 	}
@@ -245,30 +245,30 @@ func beforeWire(before calendarevent.Event, diff calendarevent.Difference) *crmc
 	return out
 }
 
-func eventTimes(event calendarevent.Event) (*time.Time, *time.Time, *crmcontracts.OccurredPrecision) {
+func eventTimes(event calendarevent.Event) (*time.Time, *time.Time, *commonapi.OccurredPrecision) {
 	if event.Start == nil {
 		return nil, nil, nil
 	}
-	precision := crmcontracts.OccurredPrecisionOccurredPrecisionInstant
+	precision := commonapi.OccurredPrecisionOccurredPrecisionInstant
 	if event.AllDay {
-		precision = crmcontracts.OccurredPrecisionOccurredPrecisionDay
+		precision = commonapi.OccurredPrecisionOccurredPrecisionDay
 	}
 	return event.Start, event.End, &precision
 }
 
-func guestsWire(guests []calendarevent.Attendee) *[]crmcontracts.EmailCalendarGuest {
+func guestsWire(guests []calendarevent.Attendee) *[]commonapi.EmailCalendarGuest {
 	if len(guests) == 0 {
 		return nil
 	}
-	out := make([]crmcontracts.EmailCalendarGuest, 0, len(guests))
+	out := make([]commonapi.EmailCalendarGuest, 0, len(guests))
 	for _, guest := range guests {
 		out = append(out, *guestWire(guest))
 	}
 	return &out
 }
 
-func guestWire(guest calendarevent.Attendee) *crmcontracts.EmailCalendarGuest {
-	return &crmcontracts.EmailCalendarGuest{Email: guest.Email, Name: nonEmpty(guest.Name)}
+func guestWire(guest calendarevent.Attendee) *commonapi.EmailCalendarGuest {
+	return &commonapi.EmailCalendarGuest{Email: guest.Email, Name: nonEmpty(guest.Name)}
 }
 
 func nonEmpty(value string) *string {
@@ -281,7 +281,7 @@ func nonEmpty(value string) *string {
 // withCalendarChanges marks the page's calendar mail that tells the reader
 // something about a meeting. Only a row the projection calls a calendar mail
 // can, so a page without one reads nothing more.
-func withCalendarChanges(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activity) error {
+func withCalendarChanges(ctx context.Context, tx pgx.Tx, page []commonapi.Activity) error {
 	calendarMail := calendarMailOf(page)
 	if len(calendarMail) == 0 {
 		return nil
@@ -299,7 +299,7 @@ func withCalendarChanges(ctx context.Context, tx pgx.Tx, page []crmcontracts.Act
 }
 
 // markCalendarChange is withCalendarChanges for the one message a reader opened.
-func markCalendarChange(ctx context.Context, tx pgx.Tx, id ids.ActivityID, summary *crmcontracts.EmailSummary) error {
+func markCalendarChange(ctx context.Context, tx pgx.Tx, id ids.ActivityID, summary *commonapi.EmailSummary) error {
 	sends, err := calendarSendsTx(ctx, tx, []ids.UUID{id.UUID}, readerOrNobody(ctx))
 	if err != nil {
 		return err

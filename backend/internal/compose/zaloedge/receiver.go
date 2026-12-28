@@ -16,7 +16,7 @@ import (
 	"github.com/riverqueue/river"
 
 	"github.com/margince/margince/backend/internal/compose/chatedge"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/zalo"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -47,9 +47,9 @@ type Receiver struct {
 // app id only. A body that no key signs is refused, and is decoded only to count
 // the refusal on the account it names. A named account that the delivery's key
 // does not cover counts it too.
-func (r *Receiver) Receive(ctx context.Context, body []byte, signature string) (crmcontracts.ZaloWebhookReceipt, error) {
-	var none crmcontracts.ZaloWebhookReceipt
-	skipped := crmcontracts.ZaloWebhookReceipt{Skipped: 1}
+func (r *Receiver) Receive(ctx context.Context, body []byte, signature string) (connectorsapi.ZaloWebhookReceipt, error) {
+	var none connectorsapi.ZaloWebhookReceipt
+	skipped := connectorsapi.ZaloWebhookReceipt{Skipped: 1}
 	ev, decodeErr := zalo.Decode(body)
 	// Zalo's registration sample arrives before the admin has any key to sign it by.
 	if decodeErr == nil && ev.IsRegistrationTest() {
@@ -97,7 +97,7 @@ func (r *Receiver) Receive(ctx context.Context, body []byte, signature string) (
 		r.Log.InfoContext(ctx, "zalo: an event outside the account’s capture scope was skipped")
 		return skipped, nil
 	}
-	return crmcontracts.ZaloWebhookReceipt{Stored: 1}, nil
+	return connectorsapi.ZaloWebhookReceipt{Stored: 1}, nil
 }
 
 // countRefusal counts a refused event on the live account whose OA id and app id

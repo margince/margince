@@ -8,9 +8,10 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"slices"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/chatwire"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
@@ -25,35 +26,36 @@ const (
 	messageKind  = "message"
 )
 
-func (f *Filer) fileNativeMessage(ctx context.Context, session chatlinks.Session, link chatlinks.Link, reader chatwire.RootReader, reference string, wholeThread bool) (crmcontracts.Activity, error) {
+func (f *Filer) fileNativeMessage(ctx context.Context, session chatlinks.Session, link chatlinks.Link, reader chatwire.RootReader, reference string, wholeThread bool) (commonapi.Activity, error) {
 	location, err := locateNativeMessage(ctx, session.Chat, link, reference)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	original, err := readNativeThread(ctx, reader, link.ChannelSlug, location.Root)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	digest, err := nativeContentDigest(original)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
-	messages, err := chosenNativeMessages(original, location, wholeThread)
+	// Filing reads through the link's window, as the recurring pull does.
+	messages, err := chosenNativeMessages(eligibleNativeMessages(link, slices.Clone(original)), location, wholeThread)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	reply, err := f.summariseChosen(ctx, link, messages)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	if err := recheckNativeThread(ctx, reader, link.ChannelSlug, location.Root, digest); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	selected := location.Message
 	if f.Reauthorize != nil {
 		ctx, err = f.Reauthorize(ctx)
 		if err != nil {
-			return crmcontracts.Activity{}, err
+			return commonapi.Activity{}, err
 		}
 	}
 	mode := messageKind
@@ -66,7 +68,7 @@ func (f *Filer) fileNativeMessage(ctx context.Context, session chatlinks.Session
 	hash := sha256.Sum256([]byte(strings.Join([]string{link.ConnectionID.String(), link.ChannelSlug, selected, mode}, "\x00")))
 	said := talkOf("chosen:"+hex.EncodeToString(hash[:]), chatlinks.ProviderChannelURL(link.Provider, session.TeamID, session.Address, link.ChannelSlug), messages)
 	said.rootID = location.Root
-	return fileNote(ctx, filing{reconfirm: f.Reconfirm, pool: f.Pool, store: f.Store, acts: f.Activities, link: link}, said, reply)
+	return fileNote(ctx, filing{pool: f.Pool, store: f.Store, acts: f.Activities, link: link}, said, reply)
 }
 
 func chosenNativeMessages(messages []chatwire.Message, location chatwire.MessageLocation, wholeThread bool) ([]chatwire.Message, error) {

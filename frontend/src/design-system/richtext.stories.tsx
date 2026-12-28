@@ -155,6 +155,11 @@ export const MarkOnAtCaret: Story = {
   },
 };
 
+export const MarkOnAtCaretDark: Story = {
+  ...MarkOnAtCaret,
+  globals: { theme: "dark" },
+};
+
 /** The caret in a link: the link mark (or Cmd/Ctrl+K) offers its address and Remove link. */
 export const EditingLink: Story = {
   render: () => (

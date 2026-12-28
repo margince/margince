@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/testdb"
@@ -185,7 +186,7 @@ func TestABoughtAddressAndACreateOfItNeverDeadlock(t *testing.T) {
 				time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)); err != nil {
 				return err
 			}
-			return contacts.ApplyProviderClaims(e.Admin(), tx, run, subject.String(), "surfe", claims)
+			return contacts.ApplyProviderClaims(e.Admin(), tx, run, subject.String(), "surfe", claims, capture.MatcherTx)
 		})
 	}()
 	waitForBoughtWaiters(t, e, pid, 2)

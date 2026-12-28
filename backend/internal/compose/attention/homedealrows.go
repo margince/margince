@@ -14,7 +14,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -25,7 +25,7 @@ import (
 const maxHomeDealRows = 100
 
 // GetHomeDealRows answers the Home rows of the deals named in the request.
-func (h Handlers) GetHomeDealRows(w http.ResponseWriter, r *http.Request, params crmcontracts.GetHomeDealRowsParams) {
+func (h Handlers) GetHomeDealRows(w http.ResponseWriter, r *http.Request, params briefapi.GetHomeDealRowsParams) {
 	if len(params.Id) > maxHomeDealRows {
 		httperr.Write(w, r, httperr.Validation("id", "too_many",
 			fmt.Sprintf("read at most %d deals per request", maxHomeDealRows)))
@@ -41,19 +41,19 @@ func (h Handlers) GetHomeDealRows(w http.ResponseWriter, r *http.Request, params
 }
 
 // HomeDealRows reads the rows of the named deals through the source Home reads.
-func (s *Service) HomeDealRows(ctx context.Context, dealIDs []ids.UUID) (crmcontracts.HomeDealRows, error) {
+func (s *Service) HomeDealRows(ctx context.Context, dealIDs []ids.UUID) (briefapi.HomeDealRows, error) {
 	if err := auth.RequireMember(ctx); err != nil {
-		return crmcontracts.HomeDealRows{}, err
+		return briefapi.HomeDealRows{}, err
 	}
 	if s.homeDeals == nil {
-		return crmcontracts.HomeDealRows{}, errHomeDealsUnbound
+		return briefapi.HomeDealRows{}, errHomeDealsUnbound
 	}
 	asOf := s.now().UTC()
 	rows, err := s.homeDeals.HomeRows(ctx, dealIDs)
 	if err != nil {
-		return crmcontracts.HomeDealRows{}, err
+		return briefapi.HomeDealRows{}, err
 	}
-	return crmcontracts.HomeDealRows{AsOf: asOf, Deals: nonNil(rows)}, nil
+	return briefapi.HomeDealRows{AsOf: asOf, Deals: nonNil(rows)}, nil
 }
 
 // distinctDealIDs drops repeats and keeps the order asked.

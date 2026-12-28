@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -61,7 +61,7 @@ func (s *Store) WorkOwners(ctx context.Context, kind string, recordIDs []ids.UUI
 		args := pgx.NamedArgs{"ids": allowed}
 		if table == leadEntity {
 			query += ` AND status<>ALL(@closed)`
-			args["closed"] = []string{string(crmcontracts.LeadStatusPromoted), string(crmcontracts.LeadStatusDisqualified)}
+			args["closed"] = []string{string(commonapi.LeadStatusPromoted), string(commonapi.LeadStatusDisqualified)}
 		}
 		rows, err := tx.Query(ctx, query, args)
 		if err != nil {

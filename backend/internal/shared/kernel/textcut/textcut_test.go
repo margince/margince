@@ -4,6 +4,7 @@
 package textcut_test
 
 import (
+	"strings"
 	"testing"
 	"unicode/utf8"
 
@@ -106,5 +107,20 @@ func TestAMarkerIsAddedOnlyWhenSomethingIsCut(t *testing.T) {
 				t.Fatalf("got %q, want %q", c.got, c.want)
 			}
 		})
+	}
+}
+
+func TestWithFocusMaintainsTheBudgetAcrossScripts(t *testing.T) {
+	const text = "Ở đây là phần mở đầu của đề xuất. Können wir darüber sprechen?"
+	for offset, focus := range text {
+		for limit := 12; limit <= utf8.RuneCountInString(text)+1; limit++ {
+			got := textcut.WithFocus(text, limit, offset)
+			if !utf8.ValidString(got) || utf8.RuneCountInString(got) > limit || !strings.ContainsRune(got, focus) || !strings.HasPrefix(got, "Ở") || !strings.HasSuffix(got, "?") {
+				t.Fatalf("limit %d at %q gave %q", limit, focus, got)
+			}
+		}
+	}
+	if got := textcut.WithFocus(text, 0, 1); got != "" {
+		t.Error("zero budget returned text")
 	}
 }

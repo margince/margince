@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import type { Glyph } from "../design-system/materialsymbols";
 import type { Locale } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { isScreen, type Route, routeHash } from "../lib/router";
@@ -48,7 +48,7 @@ export type NavLevelEntry = {
   // On the entry because a section is many pages behind one screen. The
   // section knows which page this is; a screen-keyed table would not.
   scopeKey?: MessageKey;
-  icon: LucideIcon;
+  icon: Glyph;
   // The level this entry opens. Grouping is possible at every depth, so the
   // children are a flat list only until one needs headings.
   children?: readonly NavLevelEntry[];

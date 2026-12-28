@@ -23,7 +23,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/freemail"
@@ -38,7 +38,7 @@ import (
 // company coming back — invisible to the contact who just made it, which is what
 // made the two-call version report a partial write as total failure.
 type Rejection struct {
-	Company crmcontracts.Company
+	Company companiesapi.Company
 	Domain  BlockedDomain
 }
 

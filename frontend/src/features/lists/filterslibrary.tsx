@@ -5,7 +5,7 @@
 // and the one place a new filter starts. It shows no builder at all; a filter
 // is built on its own page, which "New filter" opens.
 
-import { type RefObject, useEffect, useRef, useState } from "react";
+import { type RefObject, useDeferredValue, useEffect, useRef } from "react";
 import { PageHeadAction } from "../../components/pageheadaction";
 import { PendingBody } from "../../design-system/atoms";
 import { useT } from "../../i18n";
@@ -172,13 +172,8 @@ function useAnchorFocus(
 }> {
   const mine = useRef<HTMLDivElement | null>(null);
   const shared = useRef<HTMLDivElement | null>(null);
-  const [ready, setReady] = useState(false);
+  const ready = useDeferredValue(settled, false);
   const landed = useRef(false);
-  useEffect(() => {
-    if (settled) {
-      setReady(true);
-    }
-  }, [settled]);
   useEffect(() => {
     if (!ready || anchor === undefined || landed.current) {
       return;

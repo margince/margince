@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><style>
+:hover .k16{animation:swell .24s .16s}
+:hover .k8{animation:swell .32s .08s}
+:hover .k{animation:swell .4s}
+@keyframes swell{0%{animation-timing-function:cubic-bezier(.23,1,.32,1)}40%{transform:scale(var(--k));animation-timing-function:cubic-bezier(.45,0,.2,1)}}
+</style>
+<path d="M4.25 6A3.5 3.5 0 0 1 7.75 2.5L16.25 2.5A3.5 3.5 0 0 1 19.75 6L19.75 18A3.5 3.5 0 0 1 16.25 21.5L7.75 21.5A3.5 3.5 0 0 1 4.25 18Z"/><path d="M9.5 21.5V18.75A1.5 1.5 0 0 1 11 17.25H13A1.5 1.5 0 0 1 14.5 18.75V21.5"/><path class="k16" style="--k:1.7" d="M8.25 14L9.25 14"/><path class="k16" style="--k:1.7" d="M14.75 14L15.75 14"/><path class="k8" style="--k:1.7" d="M14.75 10.5L15.75 10.5"/><path class="k8" style="--k:1.7" d="M8.25 10.5L9.25 10.5"/><path class="k" style="--k:1.7" d="M8.25 7L9.25 7"/><path class="k" style="--k:1.7" d="M14.75 7L15.75 7"/>
+</svg>

@@ -1,9 +1,15 @@
-import { CheckSquare, FileText, Search, Send, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
 import { useActivityGate } from "../../components/activitygate";
 import { Button, type ButtonVariant } from "../../design-system/atoms";
 import { CallAction } from "../../design-system/callaction";
+import {
+  CheckSquare,
+  FileText,
+  Search,
+  Send,
+  Users,
+} from "../../design-system/icons";
 import { primaryPhone } from "../../format/contacturi";
 import { useT } from "../../i18n";
 import { useGrantRefused } from "../../lib/capability";
@@ -13,10 +19,10 @@ import { momentDrafts } from "./contactpage.drawers";
 type Contact360 = components["schemas"]["Contact360"];
 type ContactMomentAction = components["schemas"]["ContactMomentAction"];
 
-// The bar has one filled verb, its lead; indigo when the model writes it.
+// A verb the model writes for carries the ✦ and no fill, the lead included.
 function verbVariant(drafts: boolean, lead: boolean): ButtonVariant {
-  if (lead) return drafts ? "ai" : "primary";
-  return drafts ? "aiQuiet" : "ghost";
+  if (drafts) return "aiQuiet";
+  return lead ? "primary" : "ghost";
 }
 
 type ActionVerbProps = Readonly<{
@@ -60,8 +66,8 @@ function SurfaceVerb({ action, contact, primary, onAction }: ActionVerbProps) {
     action.destination?.surface === "booking" ||
     action.destination?.surface === "activity_log";
   const blocked = action.state === "blocked";
-  // A rule ladder picks the verb, not a model. Only the bar's lead verb is
-  // filled; a press that has the model write the mail carries the ✦.
+  // A rule ladder picks the verb, not a model. The ✦ is for a press that has
+  // the model write the mail.
   const drafts = momentDrafts(action);
   // A sent mail files under this contact as a log or booking does.
   const files = attaches || drafts;

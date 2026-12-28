@@ -15,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -23,18 +23,18 @@ import (
 
 // OptOutRecords answers one contact's registrations, refusals and receipts,
 // newest first in each list. An archived contact is answered too.
-func (s *Store) OptOutRecords(ctx context.Context, contactID ids.ContactID) (crmcontracts.OptOutRecords, error) {
+func (s *Store) OptOutRecords(ctx context.Context, contactID ids.ContactID) (complianceapi.OptOutRecords, error) {
 	if err := auth.Require(ctx, "contact", principal.ActionRead); err != nil {
-		return crmcontracts.OptOutRecords{}, err
+		return complianceapi.OptOutRecords{}, err
 	}
 	sub := subject{entityType: entityContact, column: subjectColumnContact, id: contactID.UUID}
-	out := crmcontracts.OptOutRecords{ContactId: openapi_types.UUID(contactID.UUID), GeneratedAt: s.now().UTC()}
+	out := complianceapi.OptOutRecords{ContactId: openapi_types.UUID(contactID.UUID), GeneratedAt: s.now().UTC()}
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		_, events, err := subjectConsentInTx(ctx, tx, sub)
 		if err != nil {
 			return err
 		}
-		out.ConsentEvents = make([]crmcontracts.ConsentEvent, 0, len(events))
+		out.ConsentEvents = make([]complianceapi.ConsentEvent, 0, len(events))
 		for _, ev := range events {
 			out.ConsentEvents = append(out.ConsentEvents, wireEvent(ev))
 		}
@@ -49,7 +49,7 @@ func (s *Store) OptOutRecords(ctx context.Context, contactID ids.ContactID) (crm
 
 // recordedStopsTx reads every stop on the contact, lifted ones included. A stop
 // written before received_at existed arrived as it was recorded.
-func recordedStopsTx(ctx context.Context, tx pgx.Tx, contactID ids.ContactID) ([]crmcontracts.OptOutRecordStop, error) {
+func recordedStopsTx(ctx context.Context, tx pgx.Tx, contactID ids.ContactID) ([]complianceapi.OptOutRecordStop, error) {
 	rows, err := tx.Query(ctx, `
 		SELECT s.id, s.kind, p.key, coalesce(s.received_at, s.recorded_at), s.recorded_at, s.revoked_at
 		  FROM communication_suppression s
@@ -59,8 +59,8 @@ func recordedStopsTx(ctx context.Context, tx pgx.Tx, contactID ids.ContactID) ([
 	if err != nil {
 		return nil, fmt.Errorf("consent: reading the contact's recorded stops: %w", err)
 	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (crmcontracts.OptOutRecordStop, error) {
-		var stop crmcontracts.OptOutRecordStop
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (complianceapi.OptOutRecordStop, error) {
+		var stop complianceapi.OptOutRecordStop
 		var id ids.UUID
 		err := row.Scan(&id, &stop.Kind, &stop.PurposeKey, &stop.ReceivedAt, &stop.StoppedAt, &stop.RevokedAt)
 		stop.Id = openapi_types.UUID(id)
@@ -73,7 +73,7 @@ func recordedStopsTx(ctx context.Context, tx pgx.Tx, contactID ids.ContactID) ([
 // timeline link, which a relink can move. A merged record's receipts are found
 // by the stop each copy came from and by that record's withdrawal prefix.
 // An erasure blanks the words and keeps the row, so a blank reads as null.
-func optOutReceiptsTx(ctx context.Context, tx pgx.Tx, contactID ids.ContactID) ([]crmcontracts.OptOutReceiptRecord, error) {
+func optOutReceiptsTx(ctx context.Context, tx pgx.Tx, contactID ids.ContactID) ([]complianceapi.OptOutReceiptRecord, error) {
 	stops, err := refusedStopsTx(ctx, tx, contactID)
 	if err != nil {
 		return nil, err
@@ -101,8 +101,8 @@ func optOutReceiptsTx(ctx context.Context, tx pgx.Tx, contactID ids.ContactID) (
 	if err != nil {
 		return nil, fmt.Errorf("consent: reading the contact's opt-out receipts: %w", err)
 	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (crmcontracts.OptOutReceiptRecord, error) {
-		var receipt crmcontracts.OptOutReceiptRecord
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (complianceapi.OptOutReceiptRecord, error) {
+		var receipt complianceapi.OptOutReceiptRecord
 		err := row.Scan(&receipt.MessageId, &receipt.Status, &receipt.TemplateVersion, &receipt.QueuedAt,
 			&receipt.SentAt, &receipt.Subject, &receipt.Body)
 		return receipt, err

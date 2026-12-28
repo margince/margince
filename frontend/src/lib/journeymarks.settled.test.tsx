@@ -16,6 +16,7 @@ async function freshMarks(hash: string) {
 describe("the shell's side reads", () => {
   afterEach(() => {
     vi.useRealTimers();
+    performance.clearMarks();
     window.location.hash = "";
   });
 
@@ -29,6 +30,12 @@ describe("the shell's side reads", () => {
       act(() => marks.markJourney("session"));
       expect(shell.result.current).toBe(false);
       act(() => marks.markJourney(mark));
+      if (mark === "home:useful") {
+        act(() => vi.advanceTimersToNextFrame());
+        expect(shell.result.current).toBe(false);
+        expect(other.result.current).toBe(false);
+        act(() => vi.advanceTimersToNextFrame());
+      }
       expect(shell.result.current).toBe(true);
       expect(other.result.current).toBe(true);
     },

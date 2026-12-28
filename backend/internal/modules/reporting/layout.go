@@ -8,7 +8,7 @@ import (
 	"slices"
 	"unicode/utf8"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
@@ -18,23 +18,23 @@ var cardID = regexp.MustCompile(`^[a-z0-9-]{1,32}$`)
 // withChartList keeps a selection's blocks a list, because the contract requires
 // one and a selection with no charts can reach a door with none. It also keeps
 // the evaluation key the same whichever door built the selection.
-func withChartList(selection *crmcontracts.ReportingSelection) {
+func withChartList(selection *commonapi.ReportingSelection) {
 	if selection.Blocks == nil {
-		selection.Blocks = []crmcontracts.ReportingBlockKind{}
+		selection.Blocks = []commonapi.ReportingBlockKind{}
 	}
 }
 
 // deriveLayoutBlocks sets Blocks from Layout: each kind once, in the order the
 // layout first names it. The evaluation still reads Blocks, and so does a
 // client that predates layouts.
-func deriveLayoutBlocks(selection *crmcontracts.ReportingSelection) {
+func deriveLayoutBlocks(selection *commonapi.ReportingSelection) {
 	if selection.Layout == nil {
 		return
 	}
-	blocks := []crmcontracts.ReportingBlockKind{}
+	blocks := []commonapi.ReportingBlockKind{}
 	for _, section := range *selection.Layout {
 		for _, card := range section.Cards {
-			kind := crmcontracts.ReportingBlockKind(card.Kind)
+			kind := commonapi.ReportingBlockKind(card.Kind)
 			if card.Kind != questionKind && card.Kind != assessmentKind && !slices.Contains(blocks, kind) {
 				blocks = append(blocks, kind)
 			}
@@ -46,32 +46,32 @@ func deriveLayoutBlocks(selection *crmcontracts.ReportingSelection) {
 // Kinds the evaluation draws as one chart for the whole report. It merges the
 // two SDR series. Owner attainment shows bookings whenever bookings is
 // selected. A card cannot ask for one metric's chart of these.
-var oneChartKinds = []crmcontracts.ReportingBlockKind{reportingOwnerAttainment, "sdr_outcomes"}
+var oneChartKinds = []commonapi.ReportingBlockKind{reportingOwnerAttainment, "sdr_outcomes"}
 
 // metric_reading is the metric details table, which the page always draws
 // below the charts. It is never a chart, so no card can place it.
-const unplacedKind crmcontracts.ReportingBlockKind = "metric_reading"
+const unplacedKind commonapi.ReportingBlockKind = "metric_reading"
 
 // questionKind is a card that asks a custom analytics question. It is not a
 // chart of the evaluation, so it adds no block.
-const questionKind crmcontracts.ReportingCardKind = "question"
+const questionKind commonapi.ReportingCardKind = "question"
 
 // assessmentKind is the card that writes the report's figures up. It reads
 // what the other cards already measure, so it adds no block either.
-const assessmentKind crmcontracts.ReportingCardKind = "assessment"
+const assessmentKind commonapi.ReportingCardKind = "assessment"
 
 // cardTarget is what one card draws. Two cards with one target draw the same
 // chart twice, which no reader asked for.
 type cardTarget struct {
-	kind   crmcontracts.ReportingBlockKind
-	metric crmcontracts.ReportingMetricID
+	kind   commonapi.ReportingBlockKind
+	metric commonapi.ReportingMetricID
 }
 
 // validateLayout checks every card against the metrics the report selects:
 // metricBlocks maps each selected metric to the chart kinds it has.
 func validateLayout(
-	layout []crmcontracts.ReportingSection,
-	metricBlocks map[crmcontracts.ReportingMetricID][]crmcontracts.ReportingBlockKind,
+	layout []commonapi.ReportingSection,
+	metricBlocks map[commonapi.ReportingMetricID][]commonapi.ReportingBlockKind,
 ) error {
 	if len(layout) > 8 {
 		return refuse("selection.layout", "out_of_range", "use at most eight sections")
@@ -99,15 +99,15 @@ func validateLayout(
 // validateCard checks one card's id and width, then what it draws. ids and
 // targets are the cards already placed, which this one may not repeat.
 func validateCard(
-	card crmcontracts.ReportingCard,
-	metricBlocks map[crmcontracts.ReportingMetricID][]crmcontracts.ReportingBlockKind,
+	card commonapi.ReportingCard,
+	metricBlocks map[commonapi.ReportingMetricID][]commonapi.ReportingBlockKind,
 	ids map[string]bool, targets map[cardTarget]bool,
 ) error {
 	if !cardID.MatchString(card.Id) || ids[card.Id] {
 		return refuse("selection.layout", "invalid", "give each card its own short id")
 	}
 	ids[card.Id] = true
-	if card.Width != crmcontracts.ReportingCardWidthFull && card.Width != crmcontracts.ReportingCardWidthHalf {
+	if card.Width != commonapi.ReportingCardWidthFull && card.Width != commonapi.ReportingCardWidthHalf {
 		return refuse("selection.layout", "invalid", "make a card full or half width")
 	}
 	if card.Kind == questionKind || card.Question != nil {
@@ -130,10 +130,10 @@ func validateCard(
 // cardTargetOf checks that a card names a chart some selected metric has. A
 // card that names a metric needs that metric selected and holding the chart.
 func cardTargetOf(
-	card crmcontracts.ReportingCard,
-	metricBlocks map[crmcontracts.ReportingMetricID][]crmcontracts.ReportingBlockKind,
+	card commonapi.ReportingCard,
+	metricBlocks map[commonapi.ReportingMetricID][]commonapi.ReportingBlockKind,
 ) (cardTarget, error) {
-	kind := crmcontracts.ReportingBlockKind(card.Kind)
+	kind := commonapi.ReportingBlockKind(card.Kind)
 	if kind == unplacedKind {
 		return cardTarget{}, refuse("selection.layout", "invalid", "the metric details table is not a card")
 	}
@@ -175,11 +175,11 @@ func overlaps(placed map[cardTarget]bool, target cardTarget) bool {
 // maxQuestionRows bounds the rows a question card shows, below the engine's own
 // validateAssessmentCard checks the written summary's card. It names no
 // metric and asks no question, and a report places it once.
-func validateAssessmentCard(card crmcontracts.ReportingCard, targets map[cardTarget]bool) error {
+func validateAssessmentCard(card commonapi.ReportingCard, targets map[cardTarget]bool) error {
 	if card.Question != nil || card.Metric != nil {
 		return refuse("selection.layout", "invalid", "an assessment card names no metric and asks no question")
 	}
-	target := cardTarget{kind: crmcontracts.ReportingBlockKind(assessmentKind)}
+	target := cardTarget{kind: commonapi.ReportingBlockKind(assessmentKind)}
 	if overlaps(targets, target) {
 		return refuse("selection.layout", "duplicate", "place the assessment once")
 	}
@@ -194,7 +194,7 @@ const maxQuestionRows = 1000
 // filters, scope and save: every reader receives the question, and it is asked
 // afresh for each of them. A bound card's filters stay on the server. Whether
 // its fields exist is the analytics engine's to answer when asked.
-func validateQuestionCard(card crmcontracts.ReportingCard) error {
+func validateQuestionCard(card commonapi.ReportingCard) error {
 	question := card.Question
 	switch {
 	case card.Kind != questionKind || question == nil:

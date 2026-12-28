@@ -10,18 +10,18 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func onboardingProposalRequest(engine *onboardingProposalEngine, locale *crmcontracts.GetOnboardingCompanyProposalParamsLocale) *httptest.ResponseRecorder {
+func onboardingProposalRequest(engine *onboardingProposalEngine, locale *companiesapi.GetOnboardingCompanyProposalParamsLocale) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(http.MethodGet, "/v1/onboarding/company/proposal", nil)
 	recorder := httptest.NewRecorder()
 	onboardingStateHandlers{proposal: engine}.GetOnboardingCompanyProposal(recorder, request,
-		crmcontracts.GetOnboardingCompanyProposalParams{Locale: locale})
+		companiesapi.GetOnboardingCompanyProposalParams{Locale: locale})
 	return recorder
 }
 
@@ -59,7 +59,7 @@ func TestOnboardingProposalServesTheDeterministicMapping(t *testing.T) {
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %s", recorder.Code, recorder.Body.String())
 	}
-	var proposal crmcontracts.OnboardingCompanyProposal
+	var proposal companiesapi.OnboardingCompanyProposal
 	if err := json.Unmarshal(recorder.Body.Bytes(), &proposal); err != nil {
 		t.Fatalf("decode proposal: %v", err)
 	}
@@ -107,7 +107,7 @@ func TestOnboardingProposalDoesNotReAskAnsweredQuestions(t *testing.T) {
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %s", recorder.Code, recorder.Body.String())
 	}
-	var proposal crmcontracts.OnboardingCompanyProposal
+	var proposal companiesapi.OnboardingCompanyProposal
 	if err := json.Unmarshal(recorder.Body.Bytes(), &proposal); err != nil {
 		t.Fatalf("decode proposal: %v", err)
 	}
@@ -129,12 +129,12 @@ func TestOnboardingProposalSpeaksTheRequestedLocale(t *testing.T) {
 		}}},
 		rollout: companyContextRolloutOnboarding,
 	}
-	de := crmcontracts.GetOnboardingCompanyProposalParamsLocaleOnboardingProposalLocaleDE
+	de := companiesapi.GetOnboardingCompanyProposalParamsLocaleOnboardingProposalLocaleDE
 	recorder := onboardingProposalRequest(engine, &de)
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %s", recorder.Code, recorder.Body.String())
 	}
-	var proposal crmcontracts.OnboardingCompanyProposal
+	var proposal companiesapi.OnboardingCompanyProposal
 	if err := json.Unmarshal(recorder.Body.Bytes(), &proposal); err != nil {
 		t.Fatalf("decode proposal: %v", err)
 	}
@@ -162,7 +162,7 @@ func TestOnboardingProposalReportsAnUnfinishedRead(t *testing.T) {
 			if recorder.Code != http.StatusOK {
 				t.Fatalf("status = %d, body = %s", recorder.Code, recorder.Body.String())
 			}
-			var proposal crmcontracts.OnboardingCompanyProposal
+			var proposal companiesapi.OnboardingCompanyProposal
 			if err := json.Unmarshal(recorder.Body.Bytes(), &proposal); err != nil {
 				t.Fatalf("decode proposal: %v", err)
 			}

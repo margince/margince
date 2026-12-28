@@ -11,7 +11,7 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { hideHomeRows } from "../../lib/homerows";
@@ -19,6 +19,7 @@ import { readingsDay } from "../../testing/brief.fixtures";
 import {
   emptyPage,
   jsonResponse,
+  type Routes,
   render,
   stubApi,
 } from "../../testing/brief.testkit";
@@ -28,12 +29,17 @@ import {
   MEETING_ID,
   stubWithMeetingRead,
 } from "../../testing/meetingoutcome.testkit";
+import { meFixture, WRITES_RECORDS } from "../../testing/mefixture";
 import { BriefScreen } from "./brief";
+import { loadHomeDrawer } from "./brief.queue";
+import { loadTaskPanes } from "./home.focus";
 
-vi.mock("./brief.deferred", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./brief.deferred")>()),
-  warmWhenIdle: () => {},
-}));
+// The task pane's chunks load once, here. A case then waits on its render, not
+// on a cold import on a slow runner.
+beforeAll(async () => {
+  await import("./home.drawer");
+  await loadTaskPanes();
+});
 
 afterEach(() => {
   cleanup();
@@ -55,8 +61,8 @@ const task = (id: string, title: string) => ({
   actions: ["complete", "open"] as ("complete" | "open")[],
 });
 
-function answer(body: ReturnType<typeof homeDeals>) {
-  return stubApi({ "GET /home/deals": () => jsonResponse(body) });
+function answer(body: ReturnType<typeof homeDeals>, routes: Routes = {}) {
+  return stubApi({ "GET /home/deals": () => jsonResponse(body), ...routes });
 }
 
 /** Opens the drawer on its Today list, from the front page's own Worklist link. */
@@ -78,11 +84,13 @@ async function openDrawer() {
   return { user, button, queue };
 }
 
-/** Each row's first line: the step it asks for. */
+/** A line of a row as it is read, without the breaks the serif adds. */
+const read = (line: Element | null) =>
+  line?.textContent?.replace(/\s+/g, " ").trim();
+
+/** Each row's first line: the step Margince names, or the record it is about. */
 const titles = (queue: HTMLElement) =>
-  within(queue)
-    .queryAllByRole("button")
-    .map((row) => row.querySelector(".daily-entry-name")?.textContent);
+  [...queue.querySelectorAll(".work-row-title")].map(read);
 
 it("lists the earliest deadline first, then the rest in Home's order, and none of the waiting", async () => {
   answer(
@@ -108,32 +116,42 @@ it("lists the earliest deadline first, then the rest in Home's order, and none o
   expect(within(queue).queryByText("€12,000")).toBeNull();
 });
 
-it("sets each row as its step, then the company with its deadline at the end, in Margince's voice where Margince wrote it", async () => {
+it("leads a row with the step Margince names in print, else with its record, and draws no mark", async () => {
   answer(
     homeDeals(
-      [dealRow("a", "act_now", due(30))],
+      [
+        dealRow("a", "act_now", {
+          ...due(30),
+          source: { kind: "task", task_title: "Send the revised offer" },
+        }),
+      ],
       [
         {
-          ...task("t1", "How did the call with Felix go?"),
-          system_display: { locale: "en", generated_parts: ["subject"] },
+          ...task("t1", "Book the room"),
+          subject: { type: "company", id: "co-9", label: "Northlake Energy" },
         },
-        task("t2", "Book the room"),
+        task("t2", "Update the forecast"),
       ],
     ),
   );
   render(<BriefScreen />);
   const { queue } = await openDrawer();
-  const [deal, written, typed] = within(queue).getAllByRole("button");
-  const meta = deal?.querySelector(".daily-entry-meta");
-  expect(deal?.querySelector(".daily-entry-name")?.textContent).toBe("Deal a");
-  expect(meta?.firstElementChild?.textContent).toContain("Company a");
-  expect(meta?.lastElementChild?.classList).toContain("daily-entry-due");
+  const lines = [...queue.querySelectorAll(".work-row")].map((row) => [
+    read(row.querySelector(".work-row-title")),
+    read(row.querySelector(".work-row-detail")),
+    row.querySelector(".work-row-time") !== null,
+  ]);
+  expect(lines).toEqual([
+    ["Deal a", "Send the revised offer", true],
+    ["Book the room", "Northlake Energy", false],
+    ["Update the forecast", undefined, false],
+  ]);
+  const said = [...queue.querySelectorAll("[data-voice]")];
+  expect(said.map(read)).toEqual(["Book the room", "Update the forecast"]);
+  expect(said.every((words) => words.hasAttribute("data-paper"))).toBe(true);
   expect(
-    written?.querySelector(".daily-entry-name")?.classList.contains("t-voice"),
-  ).toBe(true);
-  expect(
-    typed?.querySelector(".daily-entry-name")?.classList.contains("t-voice"),
-  ).toBe(false);
+    queue.querySelector(".badge, .sparks-mark, .work-row-mark"),
+  ).toBeNull();
 });
 
 it("holds as many rows as the button counts and sends no read when it opens", async () => {
@@ -227,6 +245,21 @@ it("leaves the arrow keys alone in a text area inside the drawer and on the page
   expect(window.location.hash).toBe(before);
 });
 
+it("puts focus on the open tab, not on the first one, when the drawer opens", async () => {
+  await loadHomeDrawer();
+  answer(homeDeals([dealRow("a", "act_now")]));
+  render(<BriefScreen />);
+  await screen.findAllByRole("button", { name: en["home.workThrough"] });
+  window.location.hash = "#/home?queue=1&queue_view=deals";
+  await screen.findByRole("dialog");
+  await waitFor(() =>
+    expect(document.activeElement?.textContent).toContain(
+      en["daily.drawer.deals"],
+    ),
+  );
+  expect(document.activeElement?.getAttribute("aria-pressed")).toBe("true");
+});
+
 it("returns focus to the opener after the drawer is closed with its own button", async () => {
   answer(homeDeals([dealRow("a", "act_now")]));
   render(<BriefScreen />);
@@ -294,7 +327,7 @@ it("sends nothing and finishes nothing when Enter is pressed in a task's view", 
   const open = await waitFor(() => {
     const main = screen
       .getByRole("dialog")
-      .querySelector<HTMLElement>(".home-task h2");
+      .querySelector<HTMLElement>(".home-focus h2");
     if (!main) throw new Error("the panel has no task view");
     return main;
   });
@@ -379,6 +412,8 @@ it("shows the System tab only when there are system issues, and Decisions as a c
         },
       },
     ),
+    // The pane beside the list opens the decision.
+    { "GET /approvals/a1": () => jsonResponse({}, 404) },
   );
   render(<BriefScreen />);
   const { user, queue } = await openDrawer();
@@ -525,17 +560,13 @@ it.each(["customer_waiting", "meeting", "meeting_outcome"] as const)(
     const sent: unknown[] = [];
     if (meeting) stubWithMeetingRead(sent);
     render(<BriefScreen />);
-    if (source === "meeting_outcome") {
-      fireEvent.click(
-        await screen.findByRole("button", { name: en["daily.other.today"] }),
-      );
-      await screen.findByRole("dialog");
-    } else await openDrawer();
+    await openDrawer();
     const panel = document.querySelector(".home-focus") as HTMLElement;
     await waitFor(() =>
-      expect(panel.querySelector(".worklist-why")).toBeTruthy(),
+      expect(
+        panel.querySelector(meeting ? ".emaildetail__body" : ".worklist-why"),
+      ).toBeTruthy(),
     );
-    if (meeting) expect(panel.querySelector(".emaildetail__body")).toBeTruthy();
     if (source === "meeting_outcome") {
       expect(
         within(panel).getByRole("button", { name: /^It happened/ }),
@@ -617,7 +648,7 @@ it("shows the empty state in the queue step on a phone", async () => {
   ).toBe("detail");
 });
 
-it("draws the reader's own System view from Home's read, with or without queue_scope=mine", async () => {
+it("draws the reader's own System tab from Home's read, and the Worklist's System view once queue_scope asks for it", async () => {
   const calls = answer(
     homeDeals([], [], {
       system: {
@@ -636,11 +667,13 @@ it("draws the reader's own System view from Home's read, with or without queue_s
     }),
   );
   render(<BriefScreen />);
-  window.location.hash = "#/home?queue=1&queue_scope=mine&queue_view=system";
-  expect(
-    await screen.findByText("Discovery calls failed 2 times"),
-  ).toBeTruthy();
+  window.location.hash = "#/home?queue=1&queue_view=system";
+  expect(await screen.findByText("Discovery calls")).toBeTruthy();
   expect(calls.some((call) => call.path === "/worklist")).toBe(false);
+  window.location.hash = "#/home?queue=1&queue_scope=mine&queue_view=system";
+  await waitFor(() =>
+    expect(calls.some((call) => call.path === "/worklist")).toBe(true),
+  );
 });
 
 it("selects the row of the deal a link names, also when the queue is read after the link opens", async () => {
@@ -739,15 +772,15 @@ it("opens Focus in review order including a private check and returns to the pap
       {
         review: {
           coverage: "complete",
-          first: "deal:" + check,
+          first: `deal:${check}`,
           decisions: [
             {
-              obligation: "deal:" + send,
+              obligation: `deal:${send}`,
               action: "act",
               why: "Send updated terms.",
             },
             {
-              obligation: "deal:" + check,
+              obligation: `deal:${check}`,
               action: "check",
               why: "Ask the owner first.",
             },
@@ -771,3 +804,125 @@ it("opens Focus in review order including a private check and returns to the pap
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(screen.getAllByText(/Ask the owner first/).length).toBeGreaterThan(0);
 });
+
+const CONTACT_ID = "00000000-0000-4000-8000-0000000000c1";
+
+/** A reach-out task on Home, as a private check, a promise, or plain work. */
+function stubReachOut(mode: "check" | "promise" | "plain" | "restored") {
+  const row = {
+    ...task("t1", "Call back Alice"),
+    ...((mode === "promise" || mode === "restored") && {
+      promise_recipients: [
+        {
+          claim_id: "claim",
+          contact_id: CONTACT_ID,
+          display_name: "Alice",
+          status: "open" as const,
+        },
+      ],
+    }),
+  };
+  stubApi({
+    // A writer, so the drawer offers its verbs at all.
+    "GET /me": () =>
+      jsonResponse(meFixture({ rowScope: "all", allow: WRITES_RECORDS })),
+    "GET /installation/settings": () => jsonResponse(emptyPage),
+    "GET /records/references": () => jsonResponse({ data: [] }),
+    "GET /home/deals": () =>
+      jsonResponse(
+        homeDeals([], [row], {
+          plan:
+            mode === "restored"
+              ? {
+                  mode: "dated",
+                  as_of: "2026-09-12T08:00:00Z",
+                  items: [
+                    {
+                      obligation: "activity:t1",
+                      action: "check",
+                      priority_only: true,
+                      why: "Confirm the delivery date internally.",
+                    },
+                  ],
+                }
+              : undefined,
+          review: {
+            coverage: "complete",
+            first: "activity:t1",
+            decisions: [
+              {
+                obligation: "activity:t1",
+                action: mode === "check" ? "check" : "act",
+                why: "Alice asked for a call back.",
+              },
+            ],
+          },
+        }),
+      ),
+    "GET /activities/t1": () =>
+      jsonResponse({
+        id: "t1",
+        kind: "task",
+        writable: true,
+        subject: "Call back Alice",
+        task_type: "reach_out",
+        occurred_at: "2026-09-13T08:00:00Z",
+        is_done: false,
+        version: 1,
+        links: [{ entity_type: "contact", entity_id: CONTACT_ID }],
+      }),
+    [`GET /contacts/${CONTACT_ID}`]: () =>
+      jsonResponse({
+        id: CONTACT_ID,
+        full_name: "Alice Brandt",
+        primary_email: "alice@example.com",
+        phones: [{ id: "ph-1", phone: "+49 30 1234567", is_primary: true }],
+        archived_at: null,
+      }),
+  });
+}
+
+/** Every way to reach the task's contact the drawer shows right now. */
+const contactWays = () =>
+  screen.queryAllByRole("link", {
+    name: new RegExp(
+      `^(${en["record.verb.call"]}|${en["record.verb.email"]}|${en["task.next.openContact"]})$`,
+    ),
+  });
+
+it.each([
+  ["plain work", "plain", true, true],
+  ["a private check", "check", false, false],
+  ["a restored private check", "restored", false, false],
+  ["a promise", "promise", false, true],
+] as const)(
+  "offers %s's contact ways in the Home drawer as its contact mode says",
+  async (_, mode, inRow, inMore) => {
+    stubReachOut(mode);
+    render(<BriefScreen />);
+    const { user } = await openDrawer();
+    const panel = await waitFor(() => {
+      const home = document.querySelector<HTMLElement>(".home-focus");
+      if (!home?.querySelector(".work-detail-verbs"))
+        throw new Error("the panel has no task verbs yet");
+      return home;
+    });
+    await waitFor(() =>
+      expect(
+        panel.querySelector(".work-detail-verbs .task-next-pending"),
+      ).toBeNull(),
+    );
+    const row = within(panel).queryAllByRole("link", {
+      name: en["record.verb.call"],
+    });
+    expect(row.length > 0).toBe(inRow);
+    // Each mode still lets the reader finish the task.
+    within(panel).getByRole("button", { name: en["tasks.complete"] });
+    await user.click(
+      within(panel).getByRole("button", { name: en["tasks.more"] }),
+    );
+    if (inMore)
+      await waitFor(() => expect(contactWays().length).toBeGreaterThan(0));
+    else expect(contactWays()).toHaveLength(0);
+  },
+);

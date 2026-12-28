@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/capture/withheldholders.tsx backend/internal/compose/mailshare backend/internal/modules/activities/emailholders.go -->
+<!-- describes: frontend/src/features/capture/withheldholders.tsx frontend/src/components/heldconversation.tsx backend/internal/compose/mailshare backend/internal/modules/activities/emailholders.go backend/internal/modules/activities/holderreview.go -->
 # Ask a colleague to share an email
 
 ### How do I ask a colleague to share an email I cannot read?
@@ -29,3 +29,17 @@ If a colleague asks while a request is open, they join it, and the owner sees ev
 - Your seat cannot edit.
 
 If the owner left and a colleague took over their mail, the request goes to that colleague. The email shows "(left)" next to the name.
+
+### What if Margince asks me about a conversation I hold?
+When a conversation is filed on an open deal and is private to your mailbox, the deal owner cannot read it. Margince then puts one task on your Worklist for that conversation and deal. The task says that the deal owner cannot read it. It shows nothing of the mails.
+
+Five mails of one conversation give one task. Answer in the task. Each answer covers every mail of the conversation and closes the task:
+- **Share with the company** shares the conversation, as the same choice on the email does. If another mailbox still holds it, you are told it stays closed.
+- **Not about this deal** takes the whole conversation off this deal's evidence. A later reply is not filed on the deal again. It needs the right to change the deal, so it is left out without it.
+- **Keep private** keeps the conversation closed as your own decision.
+
+Say you work a shared mailbox and did not import the conversation yourself. Then only **Not about this deal** is offered. Sharing is up to the mailbox that imported it. Anyone but you who tries to answer for the conversation is refused.
+
+The task has no **Done**, because Done would close the question and leave the owner without the email. **Snooze** stays. **Open deal** is in the menu. Answering on the email itself closes the task too.
+
+After you share, later replies from the same sender can be read by the deal owner and open no task. A reply from a new sender that is held back again opens one new task. After **Keep private** or **Not about this deal**, a reply opens no task.

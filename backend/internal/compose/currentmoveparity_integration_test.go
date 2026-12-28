@@ -14,7 +14,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -22,7 +23,7 @@ import (
 
 func TestTheRecordAndBatchShareTheSameRecommendationBasis(t *testing.T) {
 	t.Parallel()
-	for _, scenario := range []string{"empty", "champion", "outreach", "task", "meeting", "far_meeting", "meeting_followup"} {
+	for _, scenario := range []string{"empty", "champion", "outreach", "task", "meeting", "far_meeting", "held_meeting"} {
 		t.Run(scenario, func(t *testing.T) {
 			e := integration.Setup(t)
 			pipeline, stage, _ := integration.DealFixture(t, e)
@@ -31,7 +32,7 @@ func TestTheRecordAndBatchShareTheSameRecommendationBasis(t *testing.T) {
 			store := activities.NewStore(e.DB()).WithClock(func() time.Time { return at })
 			reader := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms)
 			switch scenario {
-			case "champion", "outreach", "meeting_followup":
+			case "champion", "outreach", "held_meeting":
 				contact := ids.From[ids.ContactKind](e.SeedContact(t, "Demo champion", &e.Rep1))
 				role := "champion"
 				if _, err := e.Contacts.CreateRelationship(e.Admin(), contacts.CreateRelationshipInput{
@@ -39,7 +40,7 @@ func TestTheRecordAndBatchShareTheSameRecommendationBasis(t *testing.T) {
 				}); err != nil {
 					t.Fatal(err)
 				}
-				if scenario == "meeting_followup" {
+				if scenario == "held_meeting" {
 					meetingAt, status, duration, subject := at.Add(-72*time.Hour), "held", 3600, "Scope review"
 					host := ids.From[ids.UserKind](e.Rep1)
 					if _, _, err := store.LogActivity(reader, activities.LogActivityInput{Kind: "meeting", Subject: &subject, OccurredAt: &meetingAt, MeetingStatus: &status, DurationSeconds: &duration, HostUserID: &host, Source: "manual", Links: []activities.ActivityLinkInput{{EntityType: "deal", EntityID: deal.UUID}, {EntityType: "contact", EntityID: contact.UUID}}}); err != nil {
@@ -91,7 +92,7 @@ func TestTheRecordAndBatchShareTheSameRecommendationBasis(t *testing.T) {
 			response := httptest.NewRecorder()
 			request := httptest.NewRequest(http.MethodGet, "/status", nil).WithContext(reader)
 			receipt := batch.Recommendation
-			dealstatus.NewHandlers(cards).GetDealStatus(response, request, crmcontracts.Id(deal.UUID), crmcontracts.GetDealStatusParams{FactsOnly: new(true), IfRule: &receipt.Rule, IfRecommendation: &receipt.BasisFingerprint})
+			dealstatus.NewHandlers(cards).GetDealStatus(response, request, commonapi.Id(deal.UUID), dealsapi.GetDealStatusParams{FactsOnly: new(true), IfRule: &receipt.Rule, IfRecommendation: &receipt.BasisFingerprint})
 			if response.Code != http.StatusOK {
 				t.Fatalf("the record endpoint refused its batch receipt: %d %s", response.Code, response.Body.String())
 			}

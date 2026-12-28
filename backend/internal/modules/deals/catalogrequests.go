@@ -7,7 +7,7 @@ import (
 	"encoding/json"
 	"slices"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
@@ -19,7 +19,7 @@ import (
 // productCreateInput maps a create body. priceStated reports whether the body
 // named unit_price_minor with a value: a missing or null price decodes to 0,
 // which would sell the product free.
-func productCreateInput(req crmcontracts.CreateProductRequest, priceStated bool) (CreateProductInput, error) {
+func productCreateInput(req offersapi.CreateProductRequest, priceStated bool) (CreateProductInput, error) {
 	source, err := httperr.RequireNonBlank("source", req.Source)
 	if err != nil {
 		return CreateProductInput{}, err
@@ -58,7 +58,7 @@ func componentKindOf[K ~string](kind *K) *string {
 
 // productUpdateInput maps a patch. cleared names the fields the body sent as
 // an explicit null.
-func productUpdateInput(req crmcontracts.UpdateProductRequest, cleared []string, ifVersion *int64) (UpdateProductInput, error) {
+func productUpdateInput(req offersapi.UpdateProductRequest, cleared []string, ifVersion *int64) (UpdateProductInput, error) {
 	if slices.Contains(cleared, "name") {
 		return UpdateProductInput{}, httperr.Validation("name", "required", "name is required")
 	}
@@ -67,7 +67,7 @@ func productUpdateInput(req crmcontracts.UpdateProductRequest, cleared []string,
 	// product_billing_shape ties billing_model to billing_interval_months, so
 	// one sentinel moves the pair. It becomes the two nulls the columns hold
 	// here, and the store speaks in stored values only.
-	if billingModel != nil && *billingModel == string(crmcontracts.UpdateProductRequestBillingModelNotSpecified) {
+	if billingModel != nil && *billingModel == string(offersapi.UpdateProductRequestBillingModelNotSpecified) {
 		billingModel, billingMonths = nil, nil
 	}
 	// Beside a named model, a null interval is the pair's other half. The
@@ -98,7 +98,7 @@ func productUpdateInput(req crmcontracts.UpdateProductRequest, cleared []string,
 }
 
 // OfferTemplateCreationInput keeps layout presence checks shared by creation and review.
-func OfferTemplateCreationInput(req crmcontracts.CreateOfferTemplateRequest) (CreateOfferTemplateInput, error) {
+func OfferTemplateCreationInput(req offersapi.CreateOfferTemplateRequest) (CreateOfferTemplateInput, error) {
 	name, err := httperr.RequireNonBlank(offerTemplateNameField, req.Name)
 	if err != nil {
 		return CreateOfferTemplateInput{}, err
@@ -118,7 +118,7 @@ func OfferTemplateCreationInput(req crmcontracts.CreateOfferTemplateRequest) (Cr
 
 // offerTemplateUpdateInput maps the full-replace body: every writable field is
 // required, matching the store's full-replace semantics.
-func offerTemplateUpdateInput(req crmcontracts.UpdateOfferTemplateRequest, ifVersion *int64) (UpdateOfferTemplateInput, error) {
+func offerTemplateUpdateInput(req offersapi.UpdateOfferTemplateRequest, ifVersion *int64) (UpdateOfferTemplateInput, error) {
 	name, err := httperr.RequireNonBlank(offerTemplateNameField, req.Name)
 	if err != nil {
 		return UpdateOfferTemplateInput{}, err
@@ -133,7 +133,7 @@ func offerTemplateUpdateInput(req crmcontracts.UpdateOfferTemplateRequest, ifVer
 
 // ProductCreationFromJSON preserves price presence so omission cannot become a free product.
 func ProductCreationFromJSON(raw json.RawMessage, sourceOverride *string) (CreateProductInput, error) {
-	var req crmcontracts.CreateProductRequest
+	var req offersapi.CreateProductRequest
 	if err := datasource.StrictDecode(raw, &req); err != nil {
 		return CreateProductInput{}, err
 	}

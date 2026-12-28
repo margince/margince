@@ -13,7 +13,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/datatask"
@@ -128,13 +129,13 @@ func (s *Store) moveTeamToLinkTx(ctx context.Context, tx pgx.Tx, page ids.UUID, 
 	if err != nil {
 		return false, err
 	}
-	if err := storekit.EmitEvent(ctx, tx, audit, linkID, crmcontracts.InternalEventBookingPageUpdated{Enabled: link.Enabled}); err != nil {
+	if err := storekit.EmitEvent(ctx, tx, audit, linkID, eventsapi.InternalEventBookingPageUpdated{Enabled: link.Enabled}); err != nil {
 		return false, err
 	}
-	pending := slices.DeleteFunc(slices.Clone(teamMembers(link.SchedulingProfile)), func(m crmcontracts.SchedulingTeamMember) bool {
-		return memberState(m) != crmcontracts.SchedulingTeamMemberStatePending
+	pending := slices.DeleteFunc(slices.Clone(teamMembers(link.SchedulingProfile)), func(m activitiesapi.SchedulingTeamMember) bool {
+		return memberState(m) != activitiesapi.SchedulingTeamMemberStatePending
 	})
-	if err := s.tellTeamChanges(ctx, tx, host, linkID, nil, crmcontracts.SchedulingProfile{Title: link.Title, TeamMembers: &pending}); err != nil {
+	if err := s.tellTeamChanges(ctx, tx, host, linkID, nil, activitiesapi.SchedulingProfile{Title: link.Title, TeamMembers: &pending}); err != nil {
 		return false, err
 	}
 	before := teamAudit{TeamMembers: teamMembers(stored.SchedulingProfile)}
@@ -143,9 +144,9 @@ func (s *Store) moveTeamToLinkTx(ctx context.Context, tx pgx.Tx, page ids.UUID, 
 	if _, err := tx.Exec(ctx, `UPDATE booking_page SET scheduling_policy=`+args.add(stored)+` WHERE id=`+args.add(page), args...); err != nil {
 		return false, err
 	}
-	audit, err = storekit.Audit(ctx, tx, "update", "booking_page", page, before, teamAudit{TeamMembers: []crmcontracts.SchedulingTeamMember{}})
+	audit, err = storekit.Audit(ctx, tx, "update", "booking_page", page, before, teamAudit{TeamMembers: []activitiesapi.SchedulingTeamMember{}})
 	if err != nil {
 		return false, err
 	}
-	return true, storekit.EmitEvent(ctx, tx, audit, page, crmcontracts.InternalEventBookingPageUpdated{Enabled: stored.Enabled})
+	return true, storekit.EmitEvent(ctx, tx, audit, page, eventsapi.InternalEventBookingPageUpdated{Enabled: stored.Enabled})
 }

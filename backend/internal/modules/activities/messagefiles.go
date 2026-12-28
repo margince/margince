@@ -9,13 +9,13 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // withMessageFiles lists the files each readable chat message carried, in one
 // statement over the page, so a thread draws them without a request per message.
-func withMessageFiles(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activity) error {
+func withMessageFiles(ctx context.Context, tx pgx.Tx, page []commonapi.Activity) error {
 	messages := messageIDsOf(page)
 	if len(messages) == 0 {
 		return nil
@@ -30,10 +30,10 @@ func withMessageFiles(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activi
 	if err != nil {
 		return fmt.Errorf("activities: reading the files of a page of chat messages: %w", err)
 	}
-	files := map[ids.UUID][]crmcontracts.EmailAttachmentSummary{}
+	files := map[ids.UUID][]commonapi.EmailAttachmentSummary{}
 	for rows.Next() {
 		var activityID ids.UUID
-		var file crmcontracts.EmailAttachmentSummary
+		var file commonapi.EmailAttachmentSummary
 		var withheld, fingerprinted bool
 		if err := rows.Scan(&activityID, &file.Id, &file.Filename, &file.ByteSize, &file.ContentType, &withheld, &fingerprinted); err != nil {
 			rows.Close()

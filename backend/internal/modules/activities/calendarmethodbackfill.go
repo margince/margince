@@ -18,7 +18,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/datatask"
@@ -119,7 +119,7 @@ func EstimateCalendarMethodCandidates(ctx context.Context, q datatask.Querier, m
 // written too: the method is a fact of the message, and an unarchived decline
 // must still read as one.
 func SetCalendarMethodTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID, method string) (bool, error) {
-	changed := crmcontracts.PublicEventActivityChangedFieldsCalendarMethod(method)
+	changed := eventsapi.PublicEventActivityChangedFieldsCalendarMethod(method)
 	if !changed.Valid() {
 		return false, fmt.Errorf("activities: %q is not an RFC 5546 calendar method", method)
 	}
@@ -138,8 +138,8 @@ func SetCalendarMethodTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID, meth
 	if err != nil {
 		return false, err
 	}
-	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventActivityUpdated{
-		ChangedFields: crmcontracts.PublicEventActivityChangedFields{CalendarMethod: &changed},
+	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventActivityUpdated{
+		ChangedFields: eventsapi.PublicEventActivityChangedFields{CalendarMethod: &changed},
 	}); err != nil {
 		return false, err
 	}

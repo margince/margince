@@ -40,6 +40,8 @@ const (
 
 // unscopedReferenceReads names the authority used instead of row scope, keyed by package and function.
 var unscopedReferenceReads = gatekit.Waive(map[string]string{
+	"internal/compose:evidencedCompanyIDs":            "the meeting evidence read hands back company ids only to attentionNames.Labels, which applies the reader's company grant and row scope before any name is shown, used or restricted on",
+	"internal/compose:linkedRecordIDs":                "the deal and contact ids a meeting is filed on go only to attentionNames.Labels, which applies the reader's grants and row scope before any name reaches the model",
 	"internal/compose/dealseats:readDeal":             "system event routing under the deal seats consumer's system principal (system:deal_seats) reads one deal's company, owner and description to decide whom its own records name. It serves no record to a human; each seat it writes goes through the owning module's writer and gates",
 	"internal/compose/dealseats:dealsOf":              "system event routing reads the deal ids an activity is filed on, so the seat consumer can fill those deals. Only ids leave the query, to the writer",
 	"internal/compose/dealseats:participants":         "the contact ids at the deal's company who took part in a workspace-visible activity filed on the deal, read under the deal seats consumer's system principal (system:deal_seats). Only ids leave, into the stakeholder writer, which re-asks the deal's write gate",

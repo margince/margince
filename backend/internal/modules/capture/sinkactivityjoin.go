@@ -84,7 +84,7 @@ func (s *Sink) finishJoinedActivity(
 ) error {
 	// Before this seat's own import and participant rows. The claim asks who
 	// the stored row names as sender, and this capture is about to add itself.
-	if err := s.claimOwnSentMailTx(ctx, tx, id, rec); err != nil {
+	if err := s.claimOwnSentMailTx(ctx, tx, id, rec, fields); err != nil {
 		return err
 	}
 	if err := s.recordThisImport(ctx, tx, id, rec, fields, birth, joined.memberBound); err != nil {

@@ -8,6 +8,8 @@ package integration
 import (
 	"testing"
 
+	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
+	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/provider"
@@ -43,7 +45,7 @@ func TestABoughtTitleReachesTheAccountWhenTheDomainIsSpeltOtherwise(t *testing.T
 			seedOrphanClaim(t, e, contact, string(provider.ClaimCurrentEmployment),
 				`{"company_domain":"`+tc.claimDomain+`","job_title":"Head of Revenue"}`)
 
-			page, err := companySurfaceService(e).Assemble(e.Admin(), companyID)
+			page, err := viewfixture.Company(&e.Env, approvals.NewService(e.DB())).Assemble(e.Admin(), companyID)
 			if err != nil {
 				t.Fatal(err)
 			}

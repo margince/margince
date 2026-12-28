@@ -19,7 +19,8 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -65,7 +66,7 @@ func (f avatarFixture) stream(ctx context.Context, user ids.UUID, revision, etag
 		req.Header.Set("If-None-Match", etag)
 	}
 	rec := httptest.NewRecorder()
-	f.h.GetUserAvatar(rec, req, crmcontracts.Id(user), crmcontracts.GetUserAvatarParams{V: &revision})
+	f.h.GetUserAvatar(rec, req, commonapi.Id(user), identityapi.GetUserAvatarParams{V: &revision})
 	return rec
 }
 
@@ -94,9 +95,9 @@ func (f avatarFixture) objectExists(t *testing.T, key string) bool {
 	return true
 }
 
-func decodeUser(t *testing.T, rec *httptest.ResponseRecorder) crmcontracts.User {
+func decodeUser(t *testing.T, rec *httptest.ResponseRecorder) identityapi.User {
 	t.Helper()
-	var user crmcontracts.User
+	var user identityapi.User
 	if err := json.Unmarshal(rec.Body.Bytes(), &user); err != nil {
 		t.Fatalf("decoding the answer: %v: %s", err, rec.Body)
 	}

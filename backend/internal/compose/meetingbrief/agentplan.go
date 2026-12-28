@@ -8,13 +8,14 @@ package meetingbrief
 import (
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // agentMeetingPlan maps the plan, keeping every citation.
-func agentMeetingPlan(plan *crmcontracts.MeetingPlan) *agents.MeetingPlanResult {
+func agentMeetingPlan(plan *activitiesapi.MeetingPlan) *agents.MeetingPlanResult {
 	if plan == nil {
 		return nil
 	}
@@ -72,7 +73,7 @@ func agentMeetingPlan(plan *crmcontracts.MeetingPlan) *agents.MeetingPlanResult 
 	return out
 }
 
-func agentCites(evidence []crmcontracts.CompanyBriefEvidence) []agents.MeetingBriefCite {
+func agentCites(evidence []commonapi.CompanyBriefEvidence) []agents.MeetingBriefCite {
 	out := make([]agents.MeetingBriefCite, 0, len(evidence))
 	for _, cited := range evidence {
 		out = append(out, agents.MeetingBriefCite{
@@ -86,7 +87,7 @@ func agentCites(evidence []crmcontracts.CompanyBriefEvidence) []agents.MeetingBr
 // agentCoaching maps the coaching layer. Its own function because it is its own
 // concept — a reading of the REP rather than of the account — and because the
 // plan mapping beside it is already as long as a reader should have to hold.
-func agentCoaching(coaching *crmcontracts.MeetingPlanCoaching) *agents.MeetingPlanCoachingPart {
+func agentCoaching(coaching *activitiesapi.MeetingPlanCoaching) *agents.MeetingPlanCoachingPart {
 	if coaching == nil {
 		return nil
 	}

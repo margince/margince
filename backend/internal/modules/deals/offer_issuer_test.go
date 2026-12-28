@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -51,8 +51,8 @@ func TestASentOfferWithoutASnapshotNeverReadsTheLiveEntity(t *testing.T) {
 		},
 	})
 	for _, snapshot := range []*map[string]any{nil, {}} {
-		issuer, err := store.resolveRenderIssuer(context.Background(), nil, crmcontracts.Offer{
-			Status: crmcontracts.OfferStatusSent, IssuerSnapshot: snapshot,
+		issuer, err := store.resolveRenderIssuer(context.Background(), nil, offersapi.Offer{
+			Status: offersapi.OfferStatusSent, IssuerSnapshot: snapshot,
 		})
 		if err != nil {
 			t.Fatalf("render a sent offer's issuer: %v", err)

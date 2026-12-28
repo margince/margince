@@ -14,12 +14,12 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/continuity"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-func readRecoveryHealth(ctx context.Context, t *testing.T, e *integration.Env) (int, crmcontracts.RecoveryHealth) {
+func readRecoveryHealth(ctx context.Context, t *testing.T, e *integration.Env) (int, identityapi.RecoveryHealth) {
 	t.Helper()
 	h := recoveryHealthHandlers{
 		ledger: continuity.NewStore(InstallationDB(e.Pool)),
@@ -28,7 +28,7 @@ func readRecoveryHealth(ctx context.Context, t *testing.T, e *integration.Env) (
 	req := httptest.NewRequest(http.MethodGet, "/v1/admin/recovery-health", nil).WithContext(ctx)
 	rec := httptest.NewRecorder()
 	h.GetRecoveryHealth(rec, req)
-	var out crmcontracts.RecoveryHealth
+	var out identityapi.RecoveryHealth
 	if rec.Code == http.StatusOK {
 		if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 			t.Fatalf("decoding the report: %v", err)
@@ -77,7 +77,7 @@ func TestRecoveryHealthReportsTheLatestDrillsMeasuredWindows(t *testing.T) {
 	if d == nil {
 		t.Fatal("the recorded drill is missing from the report")
 	}
-	if d.Outcome != crmcontracts.RestoreDrillOutcomeFailed {
+	if d.Outcome != identityapi.RestoreDrillOutcomeFailed {
 		t.Errorf("outcome = %q, want the failure that was recorded", d.Outcome)
 	}
 	if d.RecoverySeconds == nil {

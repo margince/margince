@@ -22,7 +22,8 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/margince/margince/backend/internal/compose/claims"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -97,7 +98,7 @@ func TestEveryPreparedQuestionAnswersFromItsOwnRecords(t *testing.T) {
 // TestWhatsOpenAnswersThePipelineNotTheHistory pins what the question means: it
 // names the open deals and the open tasks, and does not narrate the timeline.
 func TestWhatsOpenAnswersThePipelineNotTheHistory(t *testing.T) {
-	answered := deterministicAnswer(crmcontracts.CompanyQuestionWhatsOpen, askCompanyID, askInput(), "en")
+	answered := deterministicAnswer(companiesapi.CompanyQuestionWhatsOpen, askCompanyID, askInput(), "en")
 	text := strings.Join(texts(answered), " ")
 	if !strings.Contains(text, "open deal") {
 		t.Errorf("answer %q never mentions the open pipeline", text)
@@ -119,7 +120,7 @@ func TestWhatsOpenAnswersThePipelineNotTheHistory(t *testing.T) {
 // cannot see it, so it does not claim to.
 func TestWhatsChangedTakesTheLeadingEntriesInOrder(t *testing.T) {
 	in := askInput()
-	answered := deterministicAnswer(crmcontracts.CompanyQuestionWhatsChanged, askCompanyID, in, "en")
+	answered := deterministicAnswer(companiesapi.CompanyQuestionWhatsChanged, askCompanyID, in, "en")
 	if len(answered) != 3 {
 		t.Fatalf("got %d sentences, want the three most recent entries", len(answered))
 	}
@@ -137,7 +138,7 @@ func TestWhatsChangedTakesTheLeadingEntriesInOrder(t *testing.T) {
 // the gap.
 func TestAnEmptyAccountAnswersNothingRatherThanSomethingEmpty(t *testing.T) {
 	bare := Input{Name: "Quiet GmbH"}
-	if answered := deterministicAnswer(crmcontracts.CompanyQuestionWhatsOpen, askCompanyID, bare, "en"); len(answered) != 0 {
+	if answered := deterministicAnswer(companiesapi.CompanyQuestionWhatsOpen, askCompanyID, bare, "en"); len(answered) != 0 {
 		t.Errorf("answer %+v for an account with nothing open", answered)
 	}
 	// A single entry reaches both the loop body and the mostRecent bound, so this
@@ -145,13 +146,13 @@ func TestAnEmptyAccountAnswersNothingRatherThanSomethingEmpty(t *testing.T) {
 	one := Input{Name: "Quiet GmbH", Recent: []ActIn{
 		{ID: "018f0000-0000-7000-8000-0000000000b1", Kind: "call", At: "2026-07-01T09:00:00Z"},
 	}}
-	answered := deterministicAnswer(crmcontracts.CompanyQuestionWhatsChanged, askCompanyID, one, "en")
+	answered := deterministicAnswer(companiesapi.CompanyQuestionWhatsChanged, askCompanyID, one, "en")
 	if len(answered) != 1 || answered[0].Evidence[0].EntityID != one.Recent[0].ID {
 		t.Errorf("answer %+v for a one-entry timeline, want the one entry cited", answered)
 	}
 	// meeting_prep is different by design: the account itself is always
 	// something to prep from, and it cites the company.
-	prep := deterministicAnswer(crmcontracts.CompanyQuestionMeetingPrep, askCompanyID, bare, "en")
+	prep := deterministicAnswer(companiesapi.CompanyQuestionMeetingPrep, askCompanyID, bare, "en")
 	if len(prep) != 1 || prep[0].Evidence[0].EntityID != askCompanyID {
 		t.Errorf("meeting_prep = %+v, want one sentence about the account itself", prep)
 	}
@@ -171,20 +172,20 @@ func TestAnEmptyAccountAnswersNothingRatherThanSomethingEmpty(t *testing.T) {
 // does — the 360 hands it a nil section — and no reader can be served another's
 // brief whatever it says, because company_brief is keyed per user.
 func TestTheWriterIsToldWhichSubjectsToStayOffOf(t *testing.T) {
-	restricted := crmcontracts.Company360{
-		Company:         crmcontracts.Company{DisplayName: "Nordwind AG"},
-		SectionsOmitted: []crmcontracts.Company360SectionsOmitted{"deals"},
+	restricted := companiesapi.Company360{
+		Company:         companiesapi.Company{DisplayName: "Nordwind AG"},
+		SectionsOmitted: []companiesapi.Company360SectionsOmitted{"deals"},
 		Contacts: &struct {
-			Data []crmcontracts.Company360Contact `json:"data"`
-			Page crmcontracts.PageInfo            `json:"page"`
-		}{Data: []crmcontracts.Company360Contact{{
+			Data []companiesapi.Company360Contact `json:"data"`
+			Page commonapi.PageInfo               `json:"page"`
+		}{Data: []companiesapi.Company360Contact{{
 			ContactId: openapi_types.UUID(ids.NewV7()), FullName: "Dana Buyer",
 		}}},
 	}
 
 	// End to end into the bytes the model receives, not just into the struct: the
 	// instruction is worthless if the payload never names the section.
-	payload := AskRequest(crmcontracts.CompanyQuestionMeetingPrep, FromView(restricted), string(textlang.English)).Messages[0].Content
+	payload := AskRequest(companiesapi.CompanyQuestionMeetingPrep, FromView(restricted), string(textlang.English)).Messages[0].Content
 	if !strings.Contains(payload, `"sections_omitted":["deals"]`) {
 		t.Errorf("the prompt payload does not name the withheld section, so the "+
 			"instruction to stay silent about it applies to nothing: %s", payload)
@@ -206,7 +207,7 @@ func TestParseQuestionRefusesAnythingNotPrepared(t *testing.T) {
 			t.Errorf("ParseQuestion(%q) = (%q, %v), want it accepted", prepared, got, err)
 		}
 	}
-	for _, refused := range []crmcontracts.CompanyQuestion{"", "why_did_they_ghost_me", "WHATS_OPEN"} {
+	for _, refused := range []companiesapi.CompanyQuestion{"", "why_did_they_ghost_me", "WHATS_OPEN"} {
 		if _, err := ParseQuestion(refused); err == nil {
 			t.Errorf("ParseQuestion(%q) was accepted", refused)
 		}
@@ -247,7 +248,7 @@ func TestEveryPreparedQuestionCarriesItsOwnInstruction(t *testing.T) {
 
 // declaredQuestions reads CompanyQuestion's enum out of the authoritative
 // contract document, so this package cannot drift from it silently.
-func declaredQuestions(t *testing.T) []crmcontracts.CompanyQuestion {
+func declaredQuestions(t *testing.T) []companiesapi.CompanyQuestion {
 	t.Helper()
 	const contractPath = "../../../api/crm.yaml"
 	raw, err := os.ReadFile(contractPath)
@@ -268,9 +269,9 @@ func declaredQuestions(t *testing.T) []crmcontracts.CompanyQuestion {
 	if !declared {
 		t.Fatalf("%s declares no CompanyQuestion schema", contractPath)
 	}
-	out := make([]crmcontracts.CompanyQuestion, 0, len(schema.Enum))
+	out := make([]companiesapi.CompanyQuestion, 0, len(schema.Enum))
 	for _, value := range schema.Enum {
-		out = append(out, crmcontracts.CompanyQuestion(value))
+		out = append(out, companiesapi.CompanyQuestion(value))
 	}
 	return out
 }
@@ -280,7 +281,7 @@ func declaredQuestions(t *testing.T) []crmcontracts.CompanyQuestion {
 // activity subjects written outside this workspace; a prompt naming a different
 // nonce than the wrap would fence nothing.
 func TestTheAskPromptFencesTheAccountWithItsOwnNonce(t *testing.T) {
-	req := AskRequest(crmcontracts.CompanyQuestionWhatsOpen, askInput(), string(textlang.English))
+	req := AskRequest(companiesapi.CompanyQuestionWhatsOpen, askInput(), string(textlang.English))
 	if len(req.Messages) != 1 {
 		t.Fatalf("got %d messages, want the one fenced summary", len(req.Messages))
 	}
@@ -294,7 +295,7 @@ func TestTheAskPromptFencesTheAccountWithItsOwnNonce(t *testing.T) {
 	if !strings.Contains(req.System, marker) {
 		t.Errorf("the system prompt does not name the boundary %q that wraps the data", marker)
 	}
-	if !strings.Contains(req.System, askInstruction[crmcontracts.CompanyQuestionWhatsOpen]) {
+	if !strings.Contains(req.System, askInstruction[companiesapi.CompanyQuestionWhatsOpen]) {
 		t.Error("the system prompt carries no per-question instruction, so every question would answer alike")
 	}
 }
@@ -319,7 +320,7 @@ func threeCheckIns() Input {
 // every sentence carrying exactly the one citation it is about.
 func TestOpenTasksAnswerIsOneSentencePerTask(t *testing.T) {
 	in := threeCheckIns()
-	answered := deterministicAnswer(crmcontracts.CompanyQuestionWhatsOpen, askCompanyID, in, "en")
+	answered := deterministicAnswer(companiesapi.CompanyQuestionWhatsOpen, askCompanyID, in, "en")
 	if len(answered) != 1+len(in.OpenTasks) {
 		t.Fatalf("got %d sentences for %d tasks, want one count sentence and one per task: %q",
 			len(answered), len(in.OpenTasks), texts(answered))
@@ -358,7 +359,7 @@ func TestOpenTasksAnswerCapsTheListButNotTheCount(t *testing.T) {
 			Name: fmt.Sprintf("Task %d", i),
 		})
 	}
-	answered := deterministicAnswer(crmcontracts.CompanyQuestionWhatsOpen, askCompanyID, in, "en")
+	answered := deterministicAnswer(companiesapi.CompanyQuestionWhatsOpen, askCompanyID, in, "en")
 	if len(answered) != 1+listedRecords {
 		t.Fatalf("got %d sentences, want the count plus %d listed tasks", len(answered), listedRecords)
 	}
@@ -370,7 +371,7 @@ func TestOpenTasksAnswerCapsTheListButNotTheCount(t *testing.T) {
 // One task needs no count in front of it: its own sentence names it and says
 // when it is due, which is everything the count would have added.
 func TestASingleOpenTaskIsOneSentence(t *testing.T) {
-	answered := deterministicAnswer(crmcontracts.CompanyQuestionWhatsOpen, askCompanyID, Input{
+	answered := deterministicAnswer(companiesapi.CompanyQuestionWhatsOpen, askCompanyID, Input{
 		Name:      "Brandt Automotive GmbH",
 		OpenTasks: []TaskIn{{ID: "019fac6c-60d1-732b-ab2b-d93611745625", Name: "Call the CFO"}},
 	}, "en")
@@ -403,11 +404,11 @@ func TestAnAnswerSpellingIDsFallsBackToTheFloor(t *testing.T) {
 	in := threeCheckIns()
 	lane := idSpellingLane{tasks: in.OpenTasks}
 
-	answered, by, err := Answer(context.Background(), lane, crmcontracts.CompanyQuestionWhatsOpen, askCompanyID, in, string(textlang.English))
+	answered, by, err := Answer(context.Background(), lane, companiesapi.CompanyQuestionWhatsOpen, askCompanyID, in, string(textlang.English))
 	if err != nil {
 		t.Fatalf("answer: %v", err)
 	}
-	if by != crmcontracts.WrittenByDeterministic {
+	if by != commonapi.WrittenByDeterministic {
 		t.Errorf("generated_by = %q, want the floor — every model sentence spelled an id", by)
 	}
 	if len(answered) == 0 {
@@ -443,7 +444,7 @@ func texts(sentences []Sentence) []string {
 // The ask request sends the shape ParseBrief reads, and that shape admits a reply ParseBrief keeps.
 func TestTheAskRequestSendsTheShapeItsParserReads(t *testing.T) {
 	in := inputFixture()
-	req := AskRequest(crmcontracts.CompanyQuestionWhatsOpen, in, string(textlang.English))
+	req := AskRequest(companiesapi.CompanyQuestionWhatsOpen, in, string(textlang.English))
 	if len(req.ResponseSchema) == 0 {
 		t.Fatal("the ask request carries no response schema, so a decoder may write any shape")
 	}

@@ -16,7 +16,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/magic"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -59,7 +59,7 @@ func (d attentionReceiptDetails) Describe(ctx context.Context, receipts []attent
 		}
 		source, moment := receipt.NewestSource(happened)
 		out[i].Source, out[i].SourceAt = source, moment.At
-		out[i].SourcePrecision = crmcontracts.OccurredPrecision(moment.Precision)
+		out[i].SourcePrecision = commonapi.OccurredPrecision(moment.Precision)
 	}
 	return out, nil
 }
@@ -96,13 +96,13 @@ func (d attentionReceiptDetails) membersNamed(ctx context.Context, receipts []at
 	return d.names.Labels(ctx, entityUser, seats)
 }
 
-func labelledActor(actor attention.ReceiptActor, members map[ids.UUID]string) *crmcontracts.ReceiptActor {
+func labelledActor(actor attention.ReceiptActor, members map[ids.UUID]string) *commonapi.ReceiptActor {
 	if actor.Type == "" {
 		return nil
 	}
 	seat, _ := memberOf(actor)
-	out := &crmcontracts.ReceiptActor{
-		Type:  crmcontracts.ReceiptActorType(actor.Type),
+	out := &commonapi.ReceiptActor{
+		Type:  commonapi.ReceiptActorType(actor.Type),
 		Id:    actor.ID,
 		Label: magic.NameWhoActed(actor.Type, actor.ID, members[seat]),
 	}

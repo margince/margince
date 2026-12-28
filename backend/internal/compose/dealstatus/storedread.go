@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -193,7 +193,7 @@ func uniqueIDs(list []ids.UUID) []ids.UUID {
 }
 
 func namedActivityOf(move storedMove) (ids.UUID, bool) {
-	return NamedActivity(crmcontracts.DealStatusCardMove{Arguments: move.Arguments})
+	return NamedActivity(dealsapi.DealStatusCardMove{Arguments: move.Arguments})
 }
 
 // readableContacts answers which of these contacts the reader may open, by the

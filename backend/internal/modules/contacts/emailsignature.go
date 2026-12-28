@@ -15,7 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -327,5 +327,5 @@ func saveSignatureTx(ctx context.Context, tx pgx.Tx, owner ids.UUID, before Emai
 		return err
 	}
 	return storekit.EmitEvent(ctx, tx, auditID, owner,
-		crmcontracts.PublicEventEmailSignatureChanged{HasSignature: in.Body != "" || savedHTML(before.HTML, in.HTML) != ""})
+		eventsapi.PublicEventEmailSignatureChanged{HasSignature: in.Body != "" || savedHTML(before.HTML, in.HTML) != ""})
 }

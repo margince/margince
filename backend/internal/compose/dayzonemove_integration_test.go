@@ -16,7 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/contact360"
 	"github.com/margince/margince/backend/internal/compose/contactbrief"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/comms"
@@ -41,7 +41,7 @@ func TestADayEntryKeepsItsDateWhenTheInstallationZoneMoves(t *testing.T) {
 			e := integration.Setup(t)
 			setInstallationZone(t, e, move.from)
 			rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms)
-			contact := seedLinkedContact(t, e, "fair@day-zone.example")
+			contact := integration.SeedLinkedContact(t, e, "fair@day-zone.example")
 			named := time.Date(2026, 3, 10, 9, 0, 0, 0, time.UTC)
 			subject := "Trade fair"
 			meeting, _, err := e.Activities.LogActivity(rep, activities.LogActivityInput{
@@ -129,14 +129,14 @@ func quietDays(t *testing.T, e *integration.Env, contact ids.UUID, clock func() 
 		t.Fatalf("the contact page withheld its relationship changes: %v", view.SectionsOmitted)
 	}
 	for _, change := range *view.RelationshipChanges {
-		if change.Kind == crmcontracts.ContactRelationshipChangeKindWentQuiet && change.Days != nil {
+		if change.Kind == contactsapi.ContactRelationshipChangeKindWentQuiet && change.Days != nil {
 			return *change.Days
 		}
 	}
 	return 0
 }
 
-func contactView(t *testing.T, e *integration.Env, contact ids.UUID, clock func() time.Time) crmcontracts.Contact360 {
+func contactView(t *testing.T, e *integration.Env, contact ids.UUID, clock func() time.Time) contactsapi.Contact360 {
 	t.Helper()
 	svc := contact360.NewService(e.Pool, e.Contacts, e.Deals, e.Projects,
 		consent.NewStore(InstallationDB(e.Pool)),

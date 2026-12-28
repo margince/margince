@@ -15,7 +15,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -104,14 +105,14 @@ func TestTheTeamWeekIsOfferedApartFromTheTeamScope(t *testing.T) {
 	cases := []struct {
 		name   string
 		reader context.Context
-		week   crmcontracts.TeamWeekReach
+		week   commonapi.TeamWeekReach
 	}{
-		{"read_only", seat(principal.RowScopeAll, holds{}), crmcontracts.TeamWeekReachNone},
-		{"custom team-scoped seat", seat(principal.RowScopeTeam, holds{}), crmcontracts.TeamWeekReachNone},
-		{"custom team-scoped lead", seat(principal.RowScopeTeam, holds{leads: true}), crmcontracts.TeamWeekReachTeamsLed},
-		{"manager", seat(principal.RowScopeTeam, holds{leads: true}), crmcontracts.TeamWeekReachTeamsLed},
-		{"management", seat(principal.RowScopeAll, holds{leads: true, oversees: true}), crmcontracts.TeamWeekReachEveryTeam},
-		{"rep", seat(principal.RowScopeOwn, holds{}), crmcontracts.TeamWeekReachNone},
+		{"read_only", seat(principal.RowScopeAll, holds{}), commonapi.TeamWeekReachNone},
+		{"custom team-scoped seat", seat(principal.RowScopeTeam, holds{}), commonapi.TeamWeekReachNone},
+		{"custom team-scoped lead", seat(principal.RowScopeTeam, holds{leads: true}), commonapi.TeamWeekReachTeamsLed},
+		{"manager", seat(principal.RowScopeTeam, holds{leads: true}), commonapi.TeamWeekReachTeamsLed},
+		{"management", seat(principal.RowScopeAll, holds{leads: true, oversees: true}), commonapi.TeamWeekReachEveryTeam},
+		{"rep", seat(principal.RowScopeOwn, holds{}), commonapi.TeamWeekReachNone},
 	}
 	for _, tc := range cases {
 		if got := identity.TeamWeekOf(tc.reader); got != tc.week {
@@ -191,14 +192,14 @@ func TestAPageOfTheReadersOwnIsNotShortenedByColleaguesRows(t *testing.T) {
 		Type: principal.PrincipalHuman, UserID: reader,
 		Permissions: principal.Permissions{RowScope: principal.RowScopeAll},
 	})
-	at := []crmcontracts.AttentionItem{}
+	at := []briefapi.AttentionItem{}
 	for i := range 5 {
 		at = append(at, dealItem("theirs-"+string(rune('a'+i)), colleague))
 	}
 	for i := range 3 {
 		at = append(at, dealItem("mine-"+string(rune('a'+i)), reader))
 	}
-	day := crmcontracts.Attention{AsOf: rankInstant, AtRisk: &at}
+	day := briefapi.Attention{AsOf: rankInstant, AtRisk: &at}
 
 	out := (&Service{}).worklistFrom(ctx, day, scopeMine, "", 3, waitingRead{}, worklistCursor{}, nil)
 
@@ -212,13 +213,13 @@ func TestAPageOfTheReadersOwnIsNotShortenedByColleaguesRows(t *testing.T) {
 	}
 }
 
-func dealItem(id string, owner ids.UUID) crmcontracts.AttentionItem {
+func dealItem(id string, owner ids.UUID) briefapi.AttentionItem {
 	uuid := openapi_types.UUID(owner)
-	return crmcontracts.AttentionItem{
+	return briefapi.AttentionItem{
 		Id:      id,
 		Source:  "deal_at_risk",
-		Deal:    &crmcontracts.AttentionDealFacts{OwnerId: &uuid},
-		Actions: []crmcontracts.AttentionItemActions{},
+		Deal:    &briefapi.AttentionDealFacts{OwnerId: &uuid},
+		Actions: []briefapi.AttentionItemActions{},
 	}
 }
 
@@ -231,8 +232,8 @@ func TestARowWithNoOwnerStaysUnderMine(t *testing.T) {
 		Type: principal.PrincipalHuman, UserID: reader,
 		Permissions: principal.Permissions{RowScope: principal.RowScopeOwn},
 	})
-	rows := []ranked{{item: crmcontracts.WorklistItem{
-		Id: "my-task", Source: "task", Actions: []crmcontracts.WorklistItemActions{},
+	rows := []ranked{{item: briefapi.WorklistItem{
+		Id: "my-task", Source: "task", Actions: []briefapi.WorklistItemActions{},
 	}}}
 
 	if len(keepReadersOwn(ctx, rows)) != 1 {
@@ -253,8 +254,8 @@ func TestTheReadersOwnPromiseIsNotWorkNobodyAnswersFor(t *testing.T) {
 		Type: principal.PrincipalHuman, UserID: reader,
 		Permissions: principal.Permissions{RowScope: principal.RowScopeOwn},
 	})
-	promise := []ranked{{ownerRef: ownedByWhoeverIsReading(), item: crmcontracts.WorklistItem{
-		Id: "my-promise", Source: sourceClaim, Actions: []crmcontracts.WorklistItemActions{},
+	promise := []ranked{{ownerRef: ownedByWhoeverIsReading(), item: briefapi.WorklistItem{
+		Id: "my-promise", Source: sourceClaim, Actions: []briefapi.WorklistItemActions{},
 	}}}
 
 	if len(keepReadersOwn(ctx, promise)) != 1 {
@@ -266,13 +267,13 @@ func TestTheReadersOwnPromiseIsNotWorkNobodyAnswersFor(t *testing.T) {
 	}
 }
 
-func ownedDeal(id string, owner ids.UUID) crmcontracts.WorklistItem {
+func ownedDeal(id string, owner ids.UUID) briefapi.WorklistItem {
 	uuid := openapi_types.UUID(owner)
-	return crmcontracts.WorklistItem{
+	return briefapi.WorklistItem{
 		Id:      id,
 		Source:  "deal_at_risk",
-		Deal:    &crmcontracts.WorklistDealFacts{OwnerId: &uuid},
-		Actions: []crmcontracts.WorklistItemActions{},
+		Deal:    &briefapi.WorklistDealFacts{OwnerId: &uuid},
+		Actions: []briefapi.WorklistItemActions{},
 	}
 }
 
@@ -442,7 +443,7 @@ func TestOpeningAnothersQueueCarriesTheirWorkAndNotTheReadersOwn(t *testing.T) {
 	lenasDeal.Deal.OwnerId = uuidPtr(lena)
 	lenasMeeting := item("lenas-meeting", "meeting", withDue(rankInstant.Add(time.Hour)))
 	lenasMeeting.HostUserId = uuidPtr(lena)
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf: rankInstant,
 		// The reader's OWN notice: it carries no deal and no host, so ownership
 		// cannot judge it — the row this filter has to drop.

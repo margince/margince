@@ -11,7 +11,8 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -51,7 +52,7 @@ func TestATaskMoreThanAMonthOverdueLeavesTheWorklistUnlessPinned(t *testing.T) {
 	pushedOut := logOn("Return the signed NDA", 31)
 	pin := func(rowID string) {
 		if err := e.Activities.PinWorklistRow(e.Admin(), activities.WorklistRowRef{
-			Source: string(crmcontracts.WorklistItemSourceTask), RowID: rowID,
+			Source: string(briefapi.WorklistItemSourceTask), RowID: rowID,
 		}); err != nil {
 			t.Fatalf("pinning %s: %v", rowID, err)
 		}
@@ -81,7 +82,7 @@ func TestATaskMoreThanAMonthOverdueLeavesTheWorklistUnlessPinned(t *testing.T) {
 	}
 	var queued []string
 	for _, row := range page.Queue {
-		if row.Source == crmcontracts.WorklistItemSourceTask {
+		if row.Source == briefapi.WorklistItemSourceTask {
 			queued = append(queued, row.Id)
 		}
 	}
@@ -111,14 +112,14 @@ func TestATaskMoreThanAMonthOverdueLeavesTheWorklistUnlessPinned(t *testing.T) {
 	if err != nil {
 		t.Fatalf("listing the contact's tasks: %v", err)
 	}
-	if !slices.ContainsFunc(onContact, func(a crmcontracts.Activity) bool {
+	if !slices.ContainsFunc(onContact, func(a commonapi.Activity) bool {
 		return ids.UUID(a.Id).String() == agedOut && a.IsDone != nil && !*a.IsDone
 	}) {
 		t.Errorf("the aged-out task %s is gone from its contact, want it still open there", agedOut)
 	}
 }
 
-func taskIDsOn(items []crmcontracts.AttentionItem) []string {
+func taskIDsOn(items []briefapi.AttentionItem) []string {
 	var out []string
 	for _, item := range items {
 		if item.Source == "task" {
@@ -168,7 +169,7 @@ func TestAHumanReopenedOldTaskStaysOnTheWorklist(t *testing.T) {
 			}
 			found := false
 			for _, item := range page.Queue {
-				if item.Source == crmcontracts.WorklistItemSourceTask && item.Id == id.String() {
+				if item.Source == briefapi.WorklistItemSourceTask && item.Id == id.String() {
 					found = true
 				}
 			}

@@ -10,15 +10,15 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // A day of `n` plain tasks, which classify into one level and therefore exercise
 // the id tie-break that makes the ranking deterministic.
-func tasksDay(n int) crmcontracts.Attention {
-	planned := make([]crmcontracts.AttentionItem, 0, n)
+func tasksDay(n int) briefapi.Attention {
+	planned := make([]briefapi.AttentionItem, 0, n)
 	for i := range n {
 		planned = append(planned, item(
 			// Padded so string order and numeric order agree: less() breaks a
@@ -29,7 +29,7 @@ func tasksDay(n int) crmcontracts.Attention {
 			withDue(rankInstant.Add(time.Duration(i)*time.Minute)),
 		))
 	}
-	return crmcontracts.Attention{AsOf: rankInstant, Planned: planned}
+	return briefapi.Attention{AsOf: rankInstant, Planned: planned}
 }
 
 // Walking every page must yield every row exactly once. This is the acceptance
@@ -261,12 +261,12 @@ func TestFoldingIsDeterministicAcrossReads(t *testing.T) {
 	t.Parallel()
 
 	// A pile deep enough to fold, of the routine contact decisions that fold.
-	needs := make([]crmcontracts.AttentionItem, 0, 12)
+	needs := make([]briefapi.AttentionItem, 0, 12)
 	for i := range 12 {
 		needs = append(needs, item(
 			"d"+string(rune('a'+i)), "approval", withKind("capture_counterparty")))
 	}
-	day := crmcontracts.Attention{AsOf: rankInstant, NeedsYou: needs}
+	day := briefapi.Attention{AsOf: rankInstant, NeedsYou: needs}
 
 	svc := &Service{}
 	first := svc.worklistFrom(t.Context(), day, scopeAll, "", 25,
@@ -274,7 +274,7 @@ func TestFoldingIsDeterministicAcrossReads(t *testing.T) {
 	second := svc.worklistFrom(t.Context(), day, scopeAll, "", 25,
 		waitingRead{}, worklistCursor{}, nil)
 
-	batched := func(out crmcontracts.Worklist) []string {
+	batched := func(out briefapi.Worklist) []string {
 		ids := []string{}
 		for _, row := range out.Queue {
 			if row.Batch != nil {
@@ -409,7 +409,7 @@ func TestNamingYourselfAnswersTheSamePageAsOmittingTheOwner(t *testing.T) {
 		t.Fatalf("reading with the owner named as yourself: %v", err)
 	}
 
-	rows := func(out crmcontracts.Worklist) []string {
+	rows := func(out briefapi.Worklist) []string {
 		got := []string{}
 		for _, row := range out.Queue {
 			got = append(got, string(row.Source)+"|"+row.Id)
@@ -493,22 +493,22 @@ func mustUUID(t *testing.T, s string) ids.UUID {
 // duplicated record id resolved to the same index forever.
 func TestAWalkTerminatesHoweverTheDayMoves(t *testing.T) {
 	svc := &Service{}
-	at := func(id string, d time.Duration) crmcontracts.AttentionItem {
+	at := func(id string, d time.Duration) briefapi.AttentionItem {
 		return item(id, "task", withDue(rankInstant.Add(d)))
 	}
 	// Each read hands back a differently ordered day, including one where every
 	// row is new and one where the set shrinks under the caller's feet.
-	days := []crmcontracts.Attention{
-		{AsOf: rankInstant, Planned: []crmcontracts.AttentionItem{
+	days := []briefapi.Attention{
+		{AsOf: rankInstant, Planned: []briefapi.AttentionItem{
 			at("aa", time.Hour), at("bb", 2*time.Hour), at("cc", 3*time.Hour),
 		}},
-		{AsOf: rankInstant, Planned: []crmcontracts.AttentionItem{
+		{AsOf: rankInstant, Planned: []briefapi.AttentionItem{
 			at("cc", -9*time.Hour), at("aa", 5*time.Hour), at("bb", 6*time.Hour),
 		}},
-		{AsOf: rankInstant, Planned: []crmcontracts.AttentionItem{
+		{AsOf: rankInstant, Planned: []briefapi.AttentionItem{
 			at("zz", time.Hour), at("yy", 2*time.Hour),
 		}},
-		{AsOf: rankInstant, Planned: []crmcontracts.AttentionItem{}},
+		{AsOf: rankInstant, Planned: []briefapi.AttentionItem{}},
 	}
 
 	cursor := worklistCursor{}
@@ -541,10 +541,10 @@ func TestAWalkTerminatesHoweverTheDayMoves(t *testing.T) {
 // finished while work is still owed.
 func TestARowCrossingThePageBoundaryWaitsForTheNextRead(t *testing.T) {
 	svc := &Service{}
-	at := func(id string, d time.Duration) crmcontracts.AttentionItem {
+	at := func(id string, d time.Duration) briefapi.AttentionItem {
 		return item(id, "task", withDue(rankInstant.Add(d)))
 	}
-	before := crmcontracts.Attention{AsOf: rankInstant, Planned: []crmcontracts.AttentionItem{
+	before := briefapi.Attention{AsOf: rankInstant, Planned: []briefapi.AttentionItem{
 		at("aa", time.Hour), at("bb", 2*time.Hour), at("cc", 3*time.Hour),
 	}}
 	first := svc.worklistFrom(t.Context(), before, scopeAll, "", 1,
@@ -559,7 +559,7 @@ func TestARowCrossingThePageBoundaryWaitsForTheNextRead(t *testing.T) {
 
 	// cc becomes the most urgent row, crossing above the boundary the caller has
 	// already passed: the order goes aa,bb,cc -> cc,aa,bb.
-	after := crmcontracts.Attention{AsOf: rankInstant, Planned: []crmcontracts.AttentionItem{
+	after := briefapi.Attention{AsOf: rankInstant, Planned: []briefapi.AttentionItem{
 		at("aa", time.Hour), at("bb", 2*time.Hour), at("cc", -5*time.Hour),
 	}}
 
@@ -626,7 +626,7 @@ func TestACursorRoundTripsThePositionItWasMintedAt(t *testing.T) {
 	}
 }
 
-func queueIDsOf(out crmcontracts.Worklist) []string {
+func queueIDsOf(out briefapi.Worklist) []string {
 	got := []string{}
 	for _, row := range out.Queue {
 		got = append(got, row.Id)
@@ -666,8 +666,8 @@ func TestAnOffsetPastTheEndEndsTheWalk(t *testing.T) {
 	t.Parallel()
 
 	rows := []ranked{
-		{item: crmcontracts.WorklistItem{Source: "task", Id: "a"}},
-		{item: crmcontracts.WorklistItem{Source: "task", Id: "b"}},
+		{item: briefapi.WorklistItem{Source: "task", Id: "a"}},
+		{item: briefapi.WorklistItem{Source: "task", Id: "b"}},
 	}
 	if at := resumeAt(rows, worklistCursor{At: 99, Params: "x"}); at != len(rows) {
 		t.Errorf("an offset of 99 over 2 rows resumed at %d; it must clamp to %d",
@@ -696,7 +696,7 @@ func TestTheOffsetIsWhereTheCutLandedInThisRanking(t *testing.T) {
 	// A cursor whose offset the day can no longer honour: the tail was dealt
 	// with between reads, so the clamp pulls the read back to the end.
 	out, more, reached := pageFrom(
-		[]ranked{{item: crmcontracts.WorklistItem{Source: "task", Id: "only"}}},
+		[]ranked{{item: briefapi.WorklistItem{Source: "task", Id: "only"}}},
 		25, worklistCursor{At: 10, Params: "x"})
 	if reached != 1 {
 		t.Errorf("the cut landed at %d over a single row; it must be a position in THIS "+

@@ -14,7 +14,8 @@ import (
 	"errors"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -36,7 +37,7 @@ const noMailToList = "Folders belong to a mailbox. Ask the mail connection on th
 // leaves the container one out, which is a smaller card rather than a broken
 // one. A provider that will not answer is 502, because a stale list offered as
 // current is how somebody excludes the wrong folder.
-func (h connectorHandlers) ListConnectorContainers(w http.ResponseWriter, r *http.Request, provider crmcontracts.CaptureProvider, params crmcontracts.ListConnectorContainersParams) {
+func (h connectorHandlers) ListConnectorContainers(w http.ResponseWriter, r *http.Request, provider commonapi.CaptureProvider, params connectorsapi.ListConnectorContainersParams) {
 	if h.registry == nil {
 		httperr.NotImplemented(w, r, "ListConnectorContainers")
 		return
@@ -86,13 +87,13 @@ func (h connectorHandlers) ListConnectorContainers(w http.ResponseWriter, r *htt
 		httperr.Write(w, r, err)
 		return
 	}
-	out := make([]crmcontracts.ConnectorContainer, 0, len(containers))
+	out := make([]connectorsapi.ConnectorContainer, 0, len(containers))
 	for _, c := range containers {
-		out = append(out, crmcontracts.ConnectorContainer{Id: c.ID, Name: c.Name})
+		out = append(out, connectorsapi.ConnectorContainer{Id: c.ID, Name: c.Name})
 	}
 	// Carried even when false, so a client reading an older server's answer as
 	// "complete" is a decision about a MISSING field rather than about this one.
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ConnectorContainers{
+	httperr.WriteJSON(w, http.StatusOK, connectorsapi.ConnectorContainers{
 		Containers: out, Truncated: &truncated,
 	})
 }

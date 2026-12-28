@@ -16,7 +16,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/activitywhen"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	captureapi "github.com/margince/margince/backend/internal/contracts/capture"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -47,14 +48,14 @@ func newSenderOverrideStore(pool *pgxpool.Pool) *capture.SenderOverrideStore {
 }
 
 // ListCaptureSenders answers every decision made about the caller's senders.
-func (h captureSenderHandlers) ListCaptureSenders(w http.ResponseWriter, r *http.Request, params crmcontracts.ListCaptureSendersParams) {
+func (h captureSenderHandlers) ListCaptureSenders(w http.ResponseWriter, r *http.Request, params captureapi.ListCaptureSendersParams) {
 	decisions, err := capture.SendersFor(r.Context(), h.db, capture.DefaultPersonalPurgeWindows(), captureSenderQuery(params))
 	if err != nil {
 		httperr.Write(w, r, err)
 		return
 	}
-	out := crmcontracts.CaptureSenderListResponse{
-		Data: make([]crmcontracts.CaptureSenderDecision, 0, len(decisions)),
+	out := captureapi.CaptureSenderListResponse{
+		Data: make([]captureapi.CaptureSenderDecision, 0, len(decisions)),
 	}
 	if len(decisions) > 0 {
 		out.Total = new(decisions[0].Total)
@@ -78,19 +79,19 @@ func (h captureSenderHandlers) ListCaptureContactsAwaitingDecision(w http.Respon
 		httperr.Write(w, r, err)
 		return
 	}
-	out := crmcontracts.CaptureAwaitingContactListResponse{
-		Data: make([]crmcontracts.CaptureAwaitingContact, 0, len(waiting)),
+	out := captureapi.CaptureAwaitingContactListResponse{
+		Data: make([]captureapi.CaptureAwaitingContact, 0, len(waiting)),
 	}
 	for _, c := range waiting {
-		row := crmcontracts.CaptureAwaitingContact{
+		row := captureapi.CaptureAwaitingContact{
 			ContactId:  openapi_types.UUID(c.ContactID),
 			Emails:     c.Emails,
-			Addresses:  make([]crmcontracts.CaptureAwaitingAddress, 0, len(c.Addresses)),
+			Addresses:  make([]captureapi.CaptureAwaitingAddress, 0, len(c.Addresses)),
 			CapturedAt: c.CapturedAt.UTC(),
 		}
 		for _, a := range c.Addresses {
-			row.Addresses = append(row.Addresses, crmcontracts.CaptureAwaitingAddress{
-				Email: a.Email, State: crmcontracts.CaptureAwaitingAddressState(a.State),
+			row.Addresses = append(row.Addresses, captureapi.CaptureAwaitingAddress{
+				Email: a.Email, State: captureapi.CaptureAwaitingAddressState(a.State),
 			})
 		}
 		if c.DisplayName != "" {
@@ -106,7 +107,7 @@ func (h captureSenderHandlers) ListCaptureContactsAwaitingDecision(w http.Respon
 // It sits beside the senders list rather than in a file of its own. Both are
 // this seat's view of what the capture posture decided on their behalf. Both
 // are owner-scoped and read from the same db.
-func (h captureSenderHandlers) ListHeldThreads(w http.ResponseWriter, r *http.Request, params crmcontracts.ListHeldThreadsParams) {
+func (h captureSenderHandlers) ListHeldThreads(w http.ResponseWriter, r *http.Request, params captureapi.ListHeldThreadsParams) {
 	if params.Q != nil {
 		if err := httperr.RequireWithin("q", *params.Q, capture.HeldSearchMax); err != nil {
 			httperr.Write(w, r, err)
@@ -118,10 +119,10 @@ func (h captureSenderHandlers) ListHeldThreads(w http.ResponseWriter, r *http.Re
 		httperr.Write(w, r, err)
 		return
 	}
-	out := crmcontracts.HeldThreadListResponse{
-		Data: make([]crmcontracts.HeldThread, 0, len(page.Threads)),
-		Page: crmcontracts.PageInfo{HasMore: page.Next != ""},
-		Counts: crmcontracts.HeldThreadCounts{
+	out := captureapi.HeldThreadListResponse{
+		Data: make([]captureapi.HeldThread, 0, len(page.Threads)),
+		Page: commonapi.PageInfo{HasMore: page.Next != ""},
+		Counts: captureapi.HeldThreadCounts{
 			Pending: page.Counts.Pending, Unsure: page.Counts.Unsure, Held: page.Counts.Held,
 			HeldByOwner: page.Counts.HeldByOwner, Stalled: page.Counts.Stalled,
 		},
@@ -150,8 +151,8 @@ func (h captureSenderHandlers) ListHeldThreads(w http.ResponseWriter, r *http.Re
 // The empty strings become absent fields rather than empty ones: a thread whose
 // opening message was erased carries no subject, and "" would read as a message
 // sent with a blank subject line.
-func toContractHeldThread(t capture.HeldThread) crmcontracts.HeldThread {
-	out := crmcontracts.HeldThread{
+func toContractHeldThread(t capture.HeldThread) captureapi.HeldThread {
+	out := captureapi.HeldThread{
 		ThreadKey:  t.ThreadKey,
 		Status:     t.Status,
 		Pending:    t.Pending(),
@@ -167,7 +168,7 @@ func toContractHeldThread(t capture.HeldThread) crmcontracts.HeldThread {
 	if t.ActivityID != nil {
 		id := openapi_types.UUID(*t.ActivityID)
 		out.ActivityId = &id
-		parties := make([]crmcontracts.HeldThreadParticipant, 0, len(t.Participants))
+		parties := make([]captureapi.HeldThreadParticipant, 0, len(t.Participants))
 		for _, party := range t.Participants {
 			parties = append(parties, toContractHeldThreadParticipant(party))
 		}
@@ -175,17 +176,17 @@ func toContractHeldThread(t capture.HeldThread) crmcontracts.HeldThread {
 		out.Participants, out.ParticipantCount = &parties, &count
 	}
 	out.OccurredAt = t.OccurredAt
-	out.OccurredPrecision = (*crmcontracts.OccurredPrecision)(t.Precision)
+	out.OccurredPrecision = (*commonapi.OccurredPrecision)(t.Precision)
 	if t.OnBehalfOf != nil {
-		out.OnBehalfOf = &crmcontracts.HeldThreadStandIn{
+		out.OnBehalfOf = &captureapi.HeldThreadStandIn{
 			UserId: openapi_types.UUID(t.OnBehalfOf.UserID), DisplayName: t.OnBehalfOf.DisplayName,
 		}
 	}
 	return out
 }
 
-func toContractHeldThreadParticipant(party capture.HeldThreadParticipant) crmcontracts.HeldThreadParticipant {
-	out := crmcontracts.HeldThreadParticipant{Address: party.Address}
+func toContractHeldThreadParticipant(party capture.HeldThreadParticipant) captureapi.HeldThreadParticipant {
+	out := captureapi.HeldThreadParticipant{Address: party.Address}
 	if party.ContactID != nil {
 		contact := openapi_types.UUID(*party.ContactID)
 		out.ContactId = &contact
@@ -195,7 +196,7 @@ func toContractHeldThreadParticipant(party capture.HeldThreadParticipant) crmcon
 
 // SetCaptureSenderDecision records the caller's own answer about a sender.
 func (h captureSenderHandlers) SetCaptureSenderDecision(w http.ResponseWriter, r *http.Request, address string) {
-	var req crmcontracts.SetCaptureSenderDecisionJSONRequestBody
+	var req captureapi.SetCaptureSenderDecisionJSONRequestBody
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -226,8 +227,8 @@ func (h captureSenderHandlers) DeleteCaptureSenderDecision(w http.ResponseWriter
 // The empty strings become absent fields rather than empty ones: "the
 // classifier has not answered yet" and "it answered with the empty kind" are
 // different facts, and only one of them is true.
-func toContractSenderDecision(d capture.SenderDecision) crmcontracts.CaptureSenderDecision {
-	out := crmcontracts.CaptureSenderDecision{
+func toContractSenderDecision(d capture.SenderDecision) captureapi.CaptureSenderDecision {
+	out := captureapi.CaptureSenderDecision{
 		Address:      d.Address,
 		Overruled:    d.Overruled(),
 		RecordExists: d.RecordExists,
@@ -253,7 +254,7 @@ func toContractSenderDecision(d capture.SenderDecision) crmcontracts.CaptureSend
 		out.Status = &status
 	}
 	if d.Decision != "" {
-		decision := crmcontracts.CaptureSenderDecisionDecision(d.Decision)
+		decision := captureapi.CaptureSenderDecisionDecision(d.Decision)
 		out.Decision = &decision
 	}
 	if d.OverruledKind != "" {
@@ -264,7 +265,7 @@ func toContractSenderDecision(d capture.SenderDecision) crmcontracts.CaptureSend
 }
 
 // heldThreadQuery reads the list's query off the request.
-func heldThreadQuery(params crmcontracts.ListHeldThreadsParams) capture.HeldThreadQuery {
+func heldThreadQuery(params captureapi.ListHeldThreadsParams) capture.HeldThreadQuery {
 	query := capture.HeldThreadQuery{From: params.From, To: params.To}
 	if params.Reason != nil {
 		query.Reason = *params.Reason
@@ -286,7 +287,7 @@ func heldThreadQuery(params crmcontracts.ListHeldThreadsParams) capture.HeldThre
 	return query
 }
 
-func captureSenderQuery(params crmcontracts.ListCaptureSendersParams) capture.SenderQuery {
+func captureSenderQuery(params captureapi.ListCaptureSendersParams) capture.SenderQuery {
 	out := capture.SenderQuery{Limit: params.Limit}
 	if params.Q != nil {
 		out.Q = *params.Q

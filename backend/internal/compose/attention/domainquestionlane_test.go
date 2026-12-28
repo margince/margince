@@ -10,7 +10,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -82,7 +83,7 @@ func TestADomainQuestionOffersAnswersAndRetry(t *testing.T) {
 		t.Fatalf("assembling: %v", err)
 	}
 	row := (*out.DomainQuestions)[0]
-	want := []crmcontracts.AttentionItemActions{"keep", "discard", "reopen"}
+	want := []briefapi.AttentionItemActions{"keep", "discard", "reopen"}
 	if len(row.Actions) != len(want) {
 		t.Fatalf("actions = %v, want exactly %v", row.Actions, want)
 	}
@@ -107,12 +108,12 @@ func TestAVendorQuestionOffersCreateOrKeepAsVendorAndCarriesTheTriageSentence(t 
 	if err != nil {
 		t.Fatalf("assembling: %v", err)
 	}
-	rows := map[string]crmcontracts.AttentionItem{}
+	rows := map[string]briefapi.AttentionItem{}
 	for _, row := range *out.DomainQuestions {
 		rows[row.Id] = row
 	}
 	vendor := rows["hosting.example"]
-	want := []crmcontracts.AttentionItemActions{"keep", "keep_as_vendor", "discard"}
+	want := []briefapi.AttentionItemActions{"keep", "keep_as_vendor", "discard"}
 	if !slices.Equal(vendor.Actions, want) {
 		t.Errorf("vendor actions = %v, want %v: a re-read would ask the same front page again", vendor.Actions, want)
 	}
@@ -167,7 +168,7 @@ func TestDomainMaintenanceFoldsWithoutEnteringFocus(t *testing.T) {
 				Domain: fmt.Sprintf("company-%d.test", i), AskedAt: readInstant,
 			}), readInstant))
 		}
-		grouped := foldRoutineDecisionsBounded(rows, map[crmcontracts.WorklistItemSource]bool{crmcontracts.WorklistItemSource(sourceDomainQuestion): count == DomainQuestionLimit})
+		grouped := foldRoutineDecisionsBounded(rows, map[briefapi.WorklistItemSource]bool{briefapi.WorklistItemSource(sourceDomainQuestion): count == DomainQuestionLimit})
 		assertDomainMaintenanceGroup(t, grouped, count)
 		for _, row := range append(rows, grouped...) {
 			if focusEligible(row, readInstant) {
@@ -187,11 +188,11 @@ func (s *stubDomainQuestions) OwnsDomainQuestion(_ context.Context, domain strin
 }
 
 func TestDomainMaintenanceGroupDefersThroughItsMembers(t *testing.T) {
-	group := ranked{item: crmcontracts.WorklistItem{Source: "batch", Batch: &crmcontracts.WorklistBatch{Key: "domain_questions", Count: 100}}}
+	group := ranked{item: briefapi.WorklistItem{Source: "batch", Batch: &briefapi.WorklistBatch{Key: "domain_questions", Count: 100}}}
 	if got := dispositionsFor(group, ids.UUID{}); len(got) != 0 {
 		t.Fatalf("bounded maintenance group offered a blanket disposition: %v", got)
 	}
-	member := ranked{item: crmcontracts.WorklistItem{Source: "domain_question"}}
+	member := ranked{item: briefapi.WorklistItem{Source: "domain_question"}}
 	if got := dispositionsFor(member, ids.UUID{}); len(got) != 1 {
 		t.Fatalf("individual question cannot be deferred: %v", got)
 	}
@@ -250,7 +251,7 @@ func TestAForwardedQuestionCarriesItsContextAndKeepsItsVerbs(t *testing.T) {
 	if err != nil {
 		t.Fatalf("assembling: %v", err)
 	}
-	var row *crmcontracts.WorklistItem
+	var row *briefapi.WorklistItem
 	for _, item := range queueOf(t, out, nil) {
 		if item.Id == "alias.example" {
 			row = &item
@@ -259,7 +260,7 @@ func TestAForwardedQuestionCarriesItsContextAndKeepsItsVerbs(t *testing.T) {
 	if row == nil {
 		t.Fatal("the forwarded question never reached the worklist")
 	}
-	if want := []crmcontracts.WorklistItemActions{"discard", "reopen"}; !slices.Equal(row.Actions, want) {
+	if want := []briefapi.WorklistItemActions{"discard", "reopen"}; !slices.Equal(row.Actions, want) {
 		t.Errorf("actions = %v, want %v: a redirect never offers keep without a chosen company", row.Actions, want)
 	}
 	got := row.DomainContext
@@ -267,7 +268,7 @@ func TestAForwardedQuestionCarriesItsContextAndKeepsItsVerbs(t *testing.T) {
 		got.SenderAddress == nil || *got.SenderAddress != "alex@alias.example" {
 		t.Fatalf("domain_context = %+v, want the sender and count", got)
 	}
-	if got.SuggestedCompany == nil || got.SuggestedCompany.Name != "Example Company" || got.SuggestedCompany.Basis != crmcontracts.DomainQuestionSuggestionBasisRedirectTarget {
+	if got.SuggestedCompany == nil || got.SuggestedCompany.Name != "Example Company" || got.SuggestedCompany.Basis != commonapi.DomainQuestionSuggestionBasisRedirectTarget {
 		t.Fatalf("suggested_company = %+v, want the redirect target's owner", got.SuggestedCompany)
 	}
 }
@@ -282,7 +283,7 @@ func TestAForeignSiteQuestionOffersNoReread(t *testing.T) {
 	if err != nil {
 		t.Fatalf("assembling: %v", err)
 	}
-	want := []crmcontracts.AttentionItemActions{"keep", "discard"}
+	want := []briefapi.AttentionItemActions{"keep", "discard"}
 	if got := (*out.DomainQuestions)[0].Actions; !slices.Equal(got, want) {
 		t.Errorf("foreign-site actions = %v, want %v: a re-read would find the same other business", got, want)
 	}

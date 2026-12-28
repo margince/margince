@@ -9,7 +9,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -23,8 +23,8 @@ func (n namedRoster) MembersOfTeam(context.Context, ids.UUID) ([]TeamMember, boo
 
 var theInvitee = ids.MustParse("01a05500-0000-7000-8000-0000000000d0")
 
-func boardRowsByID(board crmcontracts.TeamBoard) map[openapi_types.UUID]crmcontracts.TeamBoardMember {
-	rows := map[openapi_types.UUID]crmcontracts.TeamBoardMember{}
+func boardRowsByID(board briefapi.TeamBoard) map[openapi_types.UUID]briefapi.TeamBoardMember {
+	rows := map[openapi_types.UUID]briefapi.TeamBoardMember{}
 	for _, member := range board.Members {
 		rows[member.UserId] = member
 	}
@@ -48,11 +48,11 @@ func TestANamedTeamListsAnInvitedSeatWithoutMeasuringIt(t *testing.T) {
 	}
 	rows := boardRowsByID(board)
 	invitee := rows[openapi_types.UUID(theInvitee)]
-	if invitee.Activation != crmcontracts.TeamBoardMemberActivationInvited || invitee.Counts != (crmcontracts.TeamBoardCounts{}) {
+	if invitee.Activation != briefapi.TeamBoardMemberActivationInvited || invitee.Counts != (briefapi.TeamBoardCounts{}) {
 		t.Errorf("an invited seat is unmeasured and must say so: %+v", invitee)
 	}
 	colleague := rows[openapi_types.UUID(theColleague)]
-	if colleague.Activation != crmcontracts.TeamBoardMemberActivationActive || colleague.Counts.Overdue != 2 {
+	if colleague.Activation != briefapi.TeamBoardMemberActivationActive || colleague.Counts.Overdue != 2 {
 		t.Errorf("an active teammate keeps their measured load: %+v", colleague)
 	}
 }
@@ -64,7 +64,7 @@ func TestTheCallersOwnTeamBoardMarksEveryoneActive(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, member := range board.Members {
-		if member.Activation != crmcontracts.TeamBoardMemberActivationActive {
+		if member.Activation != briefapi.TeamBoardMemberActivationActive {
 			t.Errorf("%s is on a live roster but reads as %s", member.DisplayName, member.Activation)
 		}
 	}

@@ -24,7 +24,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
+	signalsapi "github.com/margince/margince/backend/internal/contracts/signals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/owndomain"
@@ -112,15 +113,15 @@ type candidate struct {
 // (B-E08.2). Replay-safe by construction: resolving is only permitted
 // while the signal is unresolved or low_confidence — a terminal state
 // answers 422, so a retried request cannot flap an asserted match.
-func (s *Store) Resolve(ctx context.Context, signalID ids.SignalID) (crmcontracts.Signal, error) {
+func (s *Store) Resolve(ctx context.Context, signalID ids.SignalID) (signalsapi.Signal, error) {
 	if err := auth.Require(ctx, "signal", principal.ActionUpdate); err != nil {
-		return crmcontracts.Signal{}, err
+		return signalsapi.Signal{}, err
 	}
 	actor, err := storekit.Actor(ctx)
 	if err != nil {
-		return crmcontracts.Signal{}, err
+		return signalsapi.Signal{}, err
 	}
-	var out crmcontracts.Signal
+	var out signalsapi.Signal
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		var err error
 		out, err = s.resolveTx(ctx, tx, actor, signalID)
@@ -132,33 +133,33 @@ func (s *Store) Resolve(ctx context.Context, signalID ids.SignalID) (crmcontract
 // resolveTx runs the resolver over one signal inside the caller's
 // transaction: the visibility gate, the terminal-state guard, candidate
 // matching narrowed to visible companies, the state stamp, and the write shape.
-func (s *Store) resolveTx(ctx context.Context, tx pgx.Tx, actor principal.Principal, signalID ids.SignalID) (crmcontracts.Signal, error) {
+func (s *Store) resolveTx(ctx context.Context, tx pgx.Tx, actor principal.Principal, signalID ids.SignalID) (signalsapi.Signal, error) {
 	if err := auth.EnsureSignalVisible(ctx, tx, signalID.UUID); err != nil {
-		return crmcontracts.Signal{}, err
+		return signalsapi.Signal{}, err
 	}
 	// The row lock makes the terminal-state pre-read and the resolution
 	// stamp one race-free unit: two concurrent resolves (or a resolve
 	// racing a triage edit) cannot both pass the state guard.
 	if _, err := storekit.LockRow(ctx, tx, "signal", signalID.UUID, storekit.LiveOnly); err != nil {
-		return crmcontracts.Signal{}, err
+		return signalsapi.Signal{}, err
 	}
-	sig, err := readSignal(ctx, tx, signalID, storekit.LiveOnly)
+	sig, err := readSignal(ctx, tx, signalID)
 	if err != nil {
-		return crmcontracts.Signal{}, err
+		return signalsapi.Signal{}, err
 	}
 	switch sig.ResolutionState {
 	case "unresolved", "low_confidence":
 	default:
-		return crmcontracts.Signal{}, &NotResolvableError{Reason: fmt.Sprintf("signal is already %s; resolution is terminal", sig.ResolutionState)}
+		return signalsapi.Signal{}, &NotResolvableError{Reason: fmt.Sprintf("signal is already %s; resolution is terminal", sig.ResolutionState)}
 	}
 	if sig.RawRef == nil || strings.TrimSpace(*sig.RawRef) == "" {
-		return crmcontracts.Signal{}, &RequiredFieldError{Field: "raw_ref"}
+		return signalsapi.Signal{}, &RequiredFieldError{Field: "raw_ref"}
 	}
 
 	attribution := parseRawRef(*sig.RawRef)
 	candidates, err := matchCandidates(ctx, tx, attribution)
 	if err != nil {
-		return crmcontracts.Signal{}, err
+		return signalsapi.Signal{}, err
 	}
 	// Row-scope the attribution: a resolver may only attribute a signal
 	// to a company the caller can see. Stamping resolved_company_id
@@ -166,24 +167,24 @@ func (s *Store) resolveTx(ctx context.Context, tx pgx.Tx, actor principal.Princi
 	// leak its existence and id, so an invisible match is dropped —
 	// leaving the signal unattributable rather than disclosing it.
 	if candidates, err = visibleCandidates(ctx, tx, candidates); err != nil {
-		return crmcontracts.Signal{}, err
+		return signalsapi.Signal{}, err
 	}
 
 	before := map[string]any{"resolution_state": sig.ResolutionState}
 	after, err := stampResolution(ctx, tx, actor, signalID, attribution.Email, candidates)
 	if err != nil {
-		return crmcontracts.Signal{}, err
+		return signalsapi.Signal{}, err
 	}
 	auditID, err := storekit.Audit(ctx, tx, "resolve", "signal", signalID.UUID, before, after)
 	if err != nil {
-		return crmcontracts.Signal{}, fmt.Errorf("audit signal resolution: %w", err)
+		return signalsapi.Signal{}, fmt.Errorf("audit signal resolution: %w", err)
 	}
 	out, err := readSignalFor(ctx, tx, signalID, storekit.LiveOnly, s.words)
 	if err != nil {
-		return crmcontracts.Signal{}, fmt.Errorf("read resolved signal: %w", err)
+		return signalsapi.Signal{}, fmt.Errorf("read resolved signal: %w", err)
 	}
 	if err := storekit.EmitEvent(ctx, tx, auditID, signalID.UUID, resolvedPayload(out, candidates)); err != nil {
-		return crmcontracts.Signal{}, fmt.Errorf("emit signal.resolved: %w", err)
+		return signalsapi.Signal{}, fmt.Errorf("emit signal.resolved: %w", err)
 	}
 	return out, nil
 }
@@ -475,8 +476,8 @@ func candidateDetail(cs []candidate, chosen *candidate) (string, error) {
 }
 
 // resolvedPayload is the events.md §5.11 signal.resolved shape.
-func resolvedPayload(sig crmcontracts.Signal, candidates []candidate) crmcontracts.PublicEventSignalResolved {
-	payload := crmcontracts.PublicEventSignalResolved{
+func resolvedPayload(sig signalsapi.Signal, candidates []candidate) eventsapi.PublicEventSignalResolved {
+	payload := eventsapi.PublicEventSignalResolved{
 		SignalId:        sig.Id,
 		ResolutionState: string(sig.ResolutionState),
 	}

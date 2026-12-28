@@ -20,7 +20,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -37,21 +38,21 @@ func mailingRoster(e *revocationEnv) Handlers {
 }
 
 // rosterActions reads the management roster through the handler, as caller.
-func rosterActions(t *testing.T, e *revocationEnv, h Handlers, caller Identity) map[ids.UUID][]crmcontracts.UserAllowedActions {
+func rosterActions(t *testing.T, e *revocationEnv, h Handlers, caller Identity) map[ids.UUID][]identityapi.UserAllowedActions {
 	t.Helper()
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v1/users?include_inactive=true", nil).
 		WithContext(withIdentity(e.wsCtx(caller), caller))
 	inactive, limit := true, 200
-	h.ListUsers(rec, req, crmcontracts.ListUsersParams{IncludeInactive: &inactive, Limit: &limit})
+	h.ListUsers(rec, req, identityapi.ListUsersParams{IncludeInactive: &inactive, Limit: &limit})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("roster status = %d: %s", rec.Code, rec.Body)
 	}
-	var page crmcontracts.UserListResponse
+	var page identityapi.UserListResponse
 	if err := json.Unmarshal(rec.Body.Bytes(), &page); err != nil {
 		t.Fatal(err)
 	}
-	out := map[ids.UUID][]crmcontracts.UserAllowedActions{}
+	out := map[ids.UUID][]identityapi.UserAllowedActions{}
 	for _, user := range page.Data {
 		if user.AllowedActions == nil {
 			t.Fatalf("%s carries no allowed_actions on a member administrator's roster", user.Email)
@@ -71,14 +72,14 @@ func callMemberVerb(e *revocationEnv, h Handlers, caller Identity, action member
 	}
 	req := httptest.NewRequest(http.MethodPost, "/v1/users/"+target.String(), strings.NewReader(body)).
 		WithContext(withIdentity(e.wsCtx(caller), caller))
-	id := crmcontracts.Id(target.UUID)
+	id := commonapi.Id(target.UUID)
 	switch action {
 	case actionChangeRole:
 		h.ChangeUserRole(rec, req, id)
 	case actionIssuePasswordLink:
 		h.IssueUserPasswordLink(rec, req, id)
 	case actionResendInvite:
-		h.ResendUserInvite(rec, req, id, crmcontracts.ResendUserInviteParams{})
+		h.ResendUserInvite(rec, req, id, identityapi.ResendUserInviteParams{})
 	case actionDeactivate:
 		h.DeactivateUser(rec, req, id)
 	case actionReactivate:
@@ -105,11 +106,11 @@ func memberState(t *testing.T, e *revocationEnv, userID ids.UserID) string {
 }
 
 // assertOfferAgrees calls action on target and holds the answer to the offer.
-func assertOfferAgrees(t *testing.T, e *revocationEnv, h Handlers, caller Identity, offered []crmcontracts.UserAllowedActions,
+func assertOfferAgrees(t *testing.T, e *revocationEnv, h Handlers, caller Identity, offered []identityapi.UserAllowedActions,
 	action memberAction, name string, target ids.UserID, toRole string,
 ) {
 	t.Helper()
-	listed := slices.Contains(offered, crmcontracts.UserAllowedActions(action))
+	listed := slices.Contains(offered, identityapi.UserAllowedActions(action))
 	before := memberState(t, e, target)
 	code := callMemberVerb(e, h, caller, action, target, toRole)
 	accepted := code < http.StatusBadRequest
@@ -154,7 +155,7 @@ func TestTheRosterOffersADelegatedAdministratorExactlyTheVerbsTheHandlersAccept(
 		offers := rosterActions(t, e, h, caller)
 		offeredAnywhere := false
 		for name, target := range targets {
-			offeredAnywhere = offeredAnywhere || slices.Contains(offers[target.UUID], crmcontracts.UserAllowedActions(action))
+			offeredAnywhere = offeredAnywhere || slices.Contains(offers[target.UUID], identityapi.UserAllowedActions(action))
 			assertOfferAgrees(t, e, h, caller, offers[target.UUID], action, name, target, repCopy)
 		}
 		// A roster offering nothing would agree with every refusal above.
@@ -173,12 +174,12 @@ func TestTheRosterWithholdsWhatWouldRemoveTheLastAdmin(t *testing.T) {
 	h := NewHandlers(e.svc).WithPasswordLinkBase("https://crm.example.test")
 	offered := rosterActions(t, e, h, e.admin)[e.admin.UserID.UUID]
 	for _, action := range []memberAction{actionChangeRole, actionDeactivate} {
-		if slices.Contains(offered, crmcontracts.UserAllowedActions(action)) {
+		if slices.Contains(offered, identityapi.UserAllowedActions(action)) {
 			t.Errorf("%s is offered on the sole admin", action)
 		}
 		assertOfferAgrees(t, e, h, e.admin, offered, action, "the sole admin", e.admin.UserID, "rep")
 	}
-	if !slices.Contains(offered, crmcontracts.UserAllowedActions(actionIssuePasswordLink)) {
+	if !slices.Contains(offered, identityapi.UserAllowedActions(actionIssuePasswordLink)) {
 		t.Errorf("the sole admin's own password link is withheld: %v", offered)
 	}
 }
@@ -190,11 +191,11 @@ func TestTheRosterOffersNoPasswordLinkWithoutABaseURL(t *testing.T) {
 	e := setupRevocationEnv(t, "allowed-no-base")
 	offers := rosterActions(t, e, NewHandlers(e.svc), e.admin)
 	for user, offered := range offers {
-		if slices.Contains(offered, crmcontracts.UserAllowedActions(actionIssuePasswordLink)) {
+		if slices.Contains(offered, identityapi.UserAllowedActions(actionIssuePasswordLink)) {
 			t.Errorf("%s is offered a password link on an installation that cannot build one", user)
 		}
 	}
-	if !slices.Contains(offers[e.member.UserID.UUID], crmcontracts.UserAllowedActions(actionDeactivate)) {
+	if !slices.Contains(offers[e.member.UserID.UUID], identityapi.UserAllowedActions(actionDeactivate)) {
 		t.Errorf("the member's offer %v lost more than the link", offers[e.member.UserID.UUID])
 	}
 }
@@ -241,7 +242,7 @@ func TestTheRosterOffersTheSoleAdminARoleChangeThatKeepsAdmin(t *testing.T) {
 		t.Fatal(err)
 	}
 	offered := rosterActions(t, e, h, e.admin)[e.admin.UserID.UUID]
-	if !slices.Contains(offered, crmcontracts.UserAllowedActions(actionChangeRole)) {
+	if !slices.Contains(offered, identityapi.UserAllowedActions(actionChangeRole)) {
 		t.Fatalf("the sole admin holding [admin, %s] is offered %v, want change_role", extra, offered)
 	}
 	if code := callMemberVerb(e, h, e.admin, actionChangeRole, e.admin.UserID, "rep"); code != http.StatusConflict {
@@ -266,7 +267,7 @@ func TestTheRosterOffersRemovalOnlyOnADeactivatedMember(t *testing.T) {
 		t.Fatal(err)
 	}
 	offers := rosterActions(t, e, h, e.admin)
-	remove := crmcontracts.UserAllowedActions(actionRemove)
+	remove := identityapi.UserAllowedActions(actionRemove)
 	if slices.Contains(offers[active.UserID.UUID], remove) {
 		t.Errorf("an active member is offered remove: %v", offers[active.UserID.UUID])
 	}
@@ -276,21 +277,21 @@ func TestTheRosterOffersRemovalOnlyOnADeactivatedMember(t *testing.T) {
 }
 
 // rosterRefusals reads the management roster's unavailable_actions, as caller.
-func rosterRefusals(t *testing.T, e *revocationEnv, h Handlers, caller Identity) map[ids.UUID][]crmcontracts.MemberUnavailableAction {
+func rosterRefusals(t *testing.T, e *revocationEnv, h Handlers, caller Identity) map[ids.UUID][]identityapi.MemberUnavailableAction {
 	t.Helper()
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v1/users?include_inactive=true", nil).
 		WithContext(withIdentity(e.wsCtx(caller), caller))
 	inactive, limit := true, 200
-	h.ListUsers(rec, req, crmcontracts.ListUsersParams{IncludeInactive: &inactive, Limit: &limit})
+	h.ListUsers(rec, req, identityapi.ListUsersParams{IncludeInactive: &inactive, Limit: &limit})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("roster status = %d: %s", rec.Code, rec.Body)
 	}
-	var page crmcontracts.UserListResponse
+	var page identityapi.UserListResponse
 	if err := json.Unmarshal(rec.Body.Bytes(), &page); err != nil {
 		t.Fatal(err)
 	}
-	out := map[ids.UUID][]crmcontracts.MemberUnavailableAction{}
+	out := map[ids.UUID][]identityapi.MemberUnavailableAction{}
 	for _, user := range page.Data {
 		if user.UnavailableActions == nil {
 			t.Fatalf("%s carries no unavailable_actions on a member administrator's roster", user.Email)
@@ -300,10 +301,10 @@ func rosterRefusals(t *testing.T, e *revocationEnv, h Handlers, caller Identity)
 	return out
 }
 
-func mergeReasons(refused []crmcontracts.MemberUnavailableAction) []string {
+func mergeReasons(refused []identityapi.MemberUnavailableAction) []string {
 	var out []string
 	for _, r := range refused {
-		if r.Action == crmcontracts.MemberUnavailableActionAction(actionMerge) {
+		if r.Action == identityapi.MemberUnavailableActionAction(actionMerge) {
 			out = append(out, string(r.Reason))
 		}
 	}
@@ -328,7 +329,7 @@ func TestTheRosterOffersMergeOnAUsedMemberAndSaysItNeedsConfirmation(t *testing.
 	offers := rosterActions(t, e, h, e.admin)
 	refusals := rosterRefusals(t, e, h, e.admin)
 	needs := rosterNeedsConfirmation(t, e, h, e.admin)
-	merge := crmcontracts.UserAllowedActions(actionMerge)
+	merge := identityapi.UserAllowedActions(actionMerge)
 	for name, want := range map[string]struct {
 		id    ids.UserID
 		needs bool
@@ -360,8 +361,8 @@ func rosterNeedsConfirmation(t *testing.T, e *revocationEnv, h Handlers, caller 
 	req := httptest.NewRequest(http.MethodGet, "/v1/users?include_inactive=true", nil).
 		WithContext(withIdentity(e.wsCtx(caller), caller))
 	inactive, limit := true, 200
-	h.ListUsers(rec, req, crmcontracts.ListUsersParams{IncludeInactive: &inactive, Limit: &limit})
-	var page crmcontracts.UserListResponse
+	h.ListUsers(rec, req, identityapi.ListUsersParams{IncludeInactive: &inactive, Limit: &limit})
+	var page identityapi.UserListResponse
 	if err := json.Unmarshal(rec.Body.Bytes(), &page); err != nil {
 		t.Fatal(err)
 	}

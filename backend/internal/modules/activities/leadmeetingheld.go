@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/meetingoutcome"
 )
@@ -17,8 +17,8 @@ import (
 // askLeadsToQualifyTx files the qualify task on every lead a held meeting is
 // filed on, in the transaction that recorded it held. The writer keeps one
 // open task per lead, so a second held meeting files no second task.
-func (s *Store) askLeadsToQualifyTx(ctx context.Context, tx pgx.Tx, meeting crmcontracts.Activity) error {
-	if s.leadQualifyTasks == nil || meeting.Kind != crmcontracts.ActivityKindMeeting ||
+func (s *Store) askLeadsToQualifyTx(ctx context.Context, tx pgx.Tx, meeting commonapi.Activity) error {
+	if s.leadQualifyTasks == nil || meeting.Kind != commonapi.ActivityKindMeeting ||
 		meeting.MeetingStatus == nil || !meetingoutcome.IsHeld(string(*meeting.MeetingStatus)) {
 		return nil
 	}

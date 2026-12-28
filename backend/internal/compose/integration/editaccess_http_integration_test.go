@@ -17,7 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -41,14 +41,14 @@ func TestARepAsksTheOwnerOfALeadForEditAccessOverTheWire(t *testing.T) {
 
 	path := "/v1/records/lead/" + lead + "/edit-access-request"
 	key := map[string]string{"Idempotency-Key": "6f1d2c3b-4a5e-4f60-8a7b-9c0d1e2f3a4b"}
-	var asked crmcontracts.EditAccessRequest
+	var asked identityapi.EditAccessRequest
 	if status := seat.Call(t, http.MethodPost, path, nil, key, &asked); status != http.StatusCreated {
 		t.Fatalf("asking = %d, want 201", status)
 	}
 	if asked.OwnerId.String() != owner || asked.RecordType != "lead" {
 		t.Errorf("the request = %+v, want it put to the lead's owner", asked)
 	}
-	var open crmcontracts.EditAccessRequest
+	var open identityapi.EditAccessRequest
 	if status := seat.Call(t, http.MethodGet, path, nil, nil, &open); status != http.StatusOK || open.ApprovalId != asked.ApprovalId {
 		t.Fatalf("reading the open request = %d (%+v), want the request just made", status, open)
 	}
@@ -94,9 +94,9 @@ func newEditAccessSeats(t *testing.T) editAccessSeats {
 	return editAccessSeats{admin: e, asker: asker, ownerID: owner}
 }
 
-func (s editAccessSeats) ask(t *testing.T, kind, id string) crmcontracts.EditAccessRequest {
+func (s editAccessSeats) ask(t *testing.T, kind, id string) identityapi.EditAccessRequest {
 	t.Helper()
-	var asked crmcontracts.EditAccessRequest
+	var asked identityapi.EditAccessRequest
 	key := map[string]string{"Idempotency-Key": ids.NewV7().String()}
 	if status := s.asker.Call(t, http.MethodPost, "/v1/records/"+kind+"/"+id+"/edit-access-request", nil, key, &asked); status != http.StatusCreated {
 		t.Fatalf("asking about the %s = %d, want 201", kind, status)

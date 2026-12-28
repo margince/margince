@@ -23,7 +23,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/analyticsquery"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/forecasting"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -179,11 +180,11 @@ func TestIndividualPerformanceOffWithholdsANestedTeamsParentReadings(t *testing.
 	e := setupForecast(t)
 	teams := e.seedNestedTeams(t)
 	service := newReportingService(e.Pool, func() time.Time { return time.Date(2026, 1, 20, 12, 0, 0, 0, time.UTC) })
-	won := func(team ids.UUID) crmcontracts.ReportingMetric {
+	won := func(team ids.UUID) commonapi.ReportingMetric {
 		t.Helper()
-		result, err := service.Evaluate(reportingActor(e), crmcontracts.ReportingSelection{
-			Scope: crmcontracts.ReportingScope{Kind: "team", Id: ptrUUID(team)}, Period: "this_quarter",
-			TargetBasis: "fiscal_quarter", CloseWindow: "all_open", Metrics: []crmcontracts.ReportingMetricID{"bookings_won"},
+		result, err := service.Evaluate(reportingActor(e), commonapi.ReportingSelection{
+			Scope: commonapi.ReportingScope{Kind: "team", Id: ptrUUID(team)}, Period: "this_quarter",
+			TargetBasis: "fiscal_quarter", CloseWindow: "all_open", Metrics: []commonapi.ReportingMetricID{"bookings_won"},
 		})
 		if err != nil {
 			t.Fatal(err)
@@ -207,10 +208,10 @@ func TestIndividualPerformanceOffWithholdsANestedTeamsParentTarget(t *testing.T)
 	teams := e.seedNestedTeams(t)
 	service := newReportingService(e.Pool, func() time.Time { return time.Date(2026, 9, 29, 12, 0, 0, 0, time.UTC) })
 	admin := reportingActor(e)
-	target := func(team ids.UUID) crmcontracts.ReportingTarget {
+	target := func(team ids.UUID) reportsapi.ReportingTarget {
 		t.Helper()
-		created, err := service.CreateTarget(admin, crmcontracts.ReportingTargetInput{
-			Metric: "meetings_held", Scope: crmcontracts.ReportingScope{Kind: "team", Id: ptrUUID(team)},
+		created, err := service.CreateTarget(admin, reportsapi.ReportingTargetInput{
+			Metric: "meetings_held", Scope: commonapi.ReportingScope{Kind: "team", Id: ptrUUID(team)},
 			PeriodKind: "month", PeriodStart: openapi_types.Date{Time: time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)},
 			Value: 20, Reason: "Month plan",
 		})

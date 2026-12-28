@@ -30,7 +30,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -102,7 +102,7 @@ func currentClosingOccurrence(ctx context.Context, tx pgx.Tx, dealID ids.DealID)
 
 // attachClosingOccurrence puts the deal's current closing on the wire shape,
 // leaving it absent where the deal is open or its history cannot say.
-func attachClosingOccurrence(ctx context.Context, tx pgx.Tx, id ids.DealID, d *crmcontracts.Deal) error {
+func attachClosingOccurrence(ctx context.Context, tx pgx.Tx, id ids.DealID, d *commonapi.Deal) error {
 	occurrence, found, err := currentClosingOccurrence(ctx, tx, id)
 	if err != nil {
 		return err

@@ -7,14 +7,14 @@ import (
 	"context"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // PrepareBookingConsent validates and resolves consent without recording it or sending mail.
-func PrepareBookingConsent(ctx context.Context, in crmcontracts.CaptureConsent, links []ActivityLinkInput, capturer ConsentCapturer) (ids.UUID, BookingConsent, error) {
+func PrepareBookingConsent(ctx context.Context, in commonapi.CaptureConsent, links []ActivityLinkInput, capturer ConsentCapturer) (ids.UUID, BookingConsent, error) {
 	if capturer == nil {
 		return ids.Nil, BookingConsent{}, apperrors.ErrPermissionDenied
 	}
@@ -39,7 +39,7 @@ func PrepareBookingConsent(ctx context.Context, in crmcontracts.CaptureConsent, 
 	return contact, BookingConsent{PurposeID: purpose, PolicyVersion: in.PolicyVersion, Wording: *in.Wording, Marketing: marketing}, nil
 }
 
-func prepareBookingMarketing(ctx context.Context, in crmcontracts.CaptureConsent, tickedFrom string, askedBySubject bool, capturer ConsentCapturer) (*BookingMarketing, error) {
+func prepareBookingMarketing(ctx context.Context, in commonapi.CaptureConsent, tickedFrom string, askedBySubject bool, capturer ConsentCapturer) (*BookingMarketing, error) {
 	m := in.Marketing
 	if m == nil {
 		return nil, nil //nolint:nilnil // Marketing consent is optional for the booking.

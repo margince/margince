@@ -7,25 +7,25 @@ import (
 	"context"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 func TestAStatedSourceIsCheckedBeforeTheContactIsWritten(t *testing.T) {
 	text := func(s string) *string { return &s }
-	source := func(s crmcontracts.ContactStatedSource) *crmcontracts.ContactStatedSource { return &s }
+	source := func(s commonapi.ContactStatedSource) *commonapi.ContactStatedSource { return &s }
 	cases := []struct {
 		name    string
-		source  *crmcontracts.ContactStatedSource
+		source  *commonapi.ContactStatedSource
 		note    *string
 		want    Acquisition
 		refused bool
 	}{
 		{name: "nothing stated", want: Acquisition{}},
-		{name: "a card", source: source(crmcontracts.ContactStatedSourceBusinessCard), want: Acquisition{StatedSource: "business_card"}},
-		{name: "other with words", source: source(crmcontracts.ContactStatedSourceOther), note: text(" A podcast "), want: Acquisition{StatedSource: "other", Note: "A podcast"}},
-		{name: "other alone", source: source(crmcontracts.ContactStatedSourceOther), refused: true},
+		{name: "a card", source: source(commonapi.ContactStatedSourceBusinessCard), want: Acquisition{StatedSource: "business_card"}},
+		{name: "other with words", source: source(commonapi.ContactStatedSourceOther), note: text(" A podcast "), want: Acquisition{StatedSource: "other", Note: "A podcast"}},
+		{name: "other alone", source: source(commonapi.ContactStatedSourceOther), refused: true},
 		{name: "a word outside the list", source: source("cold_list"), refused: true},
 	}
 	for _, tc := range cases {

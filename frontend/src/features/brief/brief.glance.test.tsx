@@ -1,7 +1,9 @@
 /** @vitest-environment happy-dom */
+
 import { cleanup, render as rtlRender, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Heading } from "../../design-system/heading";
+import { wholeEnd } from "../../design-system/voiceend";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { ViewerZoneProvider } from "../../lib/viewerzone";
@@ -200,7 +202,7 @@ describe("BriefGlance — the weekly's sentence comes from the closed week", () 
   it("states the week's result and what it left behind", () => {
     const said = sentenceOf("weekly", CLOSED_WEEK);
     expect(said).toContain("You won 2 deals.");
-    expect(said).toContain("2 commitments carried over.");
+    expect(said).toContain(wholeEnd("2 commitments carried over."));
   });
 
   it("draws no sentence line for a week nobody counted or narrated", () => {
@@ -215,7 +217,9 @@ describe("BriefGlance — the weekly's sentence comes from the closed week", () 
         />
       </LocaleProvider>,
     );
-    expect(container.querySelector(".glance-sentence")).toBeNull();
+    expect(
+      container.querySelector('[data-testid="glance-sentence"]'),
+    ).toBeNull();
   });
 
   // The two views compose from different reads. Over the weekly the morning's

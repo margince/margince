@@ -19,17 +19,17 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 )
 
-func mfaStatus(t *testing.T, h Handlers, e *revocationEnv) crmcontracts.MfaStatus {
+func mfaStatus(t *testing.T, h Handlers, e *revocationEnv) identityapi.MfaStatus {
 	t.Helper()
 	rec := httptest.NewRecorder()
 	h.GetMyMfa(rec, httptest.NewRequest(http.MethodGet, "/v1/me/mfa", nil).WithContext(e.asMember()))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("GET /me/mfa = %d, want 200", rec.Code)
 	}
-	var status crmcontracts.MfaStatus
+	var status identityapi.MfaStatus
 	if err := json.Unmarshal(rec.Body.Bytes(), &status); err != nil {
 		t.Fatalf("decode mfa status: %v", err)
 	}
@@ -56,7 +56,7 @@ func TestMFAEndpointsEnrolConfirmAndDisable(t *testing.T) {
 	if startRec.Header().Get("Cache-Control") != "no-store" {
 		t.Error("the one-time secret was returned without Cache-Control: no-store")
 	}
-	var enrol crmcontracts.TotpEnrolment
+	var enrol identityapi.TotpEnrolment
 	if err := json.Unmarshal(startRec.Body.Bytes(), &enrol); err != nil {
 		t.Fatalf("decode enrolment: %v", err)
 	}
@@ -71,11 +71,11 @@ func TestMFAEndpointsEnrolConfirmAndDisable(t *testing.T) {
 	}
 	confirmRec := httptest.NewRecorder()
 	h.ConfirmMyTotp(confirmRec, jsonRequest(ctx, t, http.MethodPost, "/v1/me/mfa/totp/confirm",
-		crmcontracts.TotpConfirmRequest{CurrentPassword: memberPassword, Code: code}))
+		identityapi.TotpConfirmRequest{CurrentPassword: memberPassword, Code: code}))
 	if confirmRec.Code != http.StatusOK {
 		t.Fatalf("confirm = %d, want 200 (body %s)", confirmRec.Code, confirmRec.Body.String())
 	}
-	var codes crmcontracts.RecoveryCodes
+	var codes identityapi.RecoveryCodes
 	if err := json.Unmarshal(confirmRec.Body.Bytes(), &codes); err != nil {
 		t.Fatalf("decode recovery codes: %v", err)
 	}
@@ -91,7 +91,7 @@ func TestMFAEndpointsEnrolConfirmAndDisable(t *testing.T) {
 	// the factor in place — a session alone must not strip it.
 	badRec := httptest.NewRecorder()
 	h.DisableMyMfa(badRec, jsonRequest(ctx, t, http.MethodDelete, "/v1/me/mfa",
-		crmcontracts.MfaDisableRequest{Code: "000000"}))
+		identityapi.MfaDisableRequest{Code: "000000"}))
 	if badRec.Code != http.StatusUnauthorized {
 		t.Fatalf("disable with a wrong code = %d, want 401 (body %s)", badRec.Code, badRec.Body.String())
 	}
@@ -102,7 +102,7 @@ func TestMFAEndpointsEnrolConfirmAndDisable(t *testing.T) {
 	// With a live proof of the factor — here a recovery code — disable clears it.
 	delRec := httptest.NewRecorder()
 	h.DisableMyMfa(delRec, jsonRequest(ctx, t, http.MethodDelete, "/v1/me/mfa",
-		crmcontracts.MfaDisableRequest{Code: codes.RecoveryCodes[0]}))
+		identityapi.MfaDisableRequest{Code: codes.RecoveryCodes[0]}))
 	if delRec.Code != http.StatusNoContent {
 		t.Fatalf("disable = %d, want 204 (body %s)", delRec.Code, delRec.Body.String())
 	}
@@ -124,7 +124,7 @@ func TestMFADisableNeedsNoCodeWhereNoConfirmedFactorGuards(t *testing.T) {
 
 	noneRec := httptest.NewRecorder()
 	h.DisableMyMfa(noneRec, jsonRequest(ctx, t, http.MethodDelete, "/v1/me/mfa",
-		crmcontracts.MfaDisableRequest{}))
+		identityapi.MfaDisableRequest{}))
 	if noneRec.Code != http.StatusNoContent {
 		t.Fatalf("codeless disable with nothing enrolled = %d, want the no-op 204 (body %s)",
 			noneRec.Code, noneRec.Body.String())
@@ -137,7 +137,7 @@ func TestMFADisableNeedsNoCodeWhereNoConfirmedFactorGuards(t *testing.T) {
 	}
 	pendingRec := httptest.NewRecorder()
 	h.DisableMyMfa(pendingRec, jsonRequest(ctx, t, http.MethodDelete, "/v1/me/mfa",
-		crmcontracts.MfaDisableRequest{}))
+		identityapi.MfaDisableRequest{}))
 	if pendingRec.Code != http.StatusNoContent {
 		t.Fatalf("codeless disable of a pending enrolment = %d, want 204 (body %s)",
 			pendingRec.Code, pendingRec.Body.String())
@@ -161,7 +161,7 @@ func TestMFAConfirmOverHTTPRefusesWithoutTheCurrentPassword(t *testing.T) {
 	if startRec.Code != http.StatusOK {
 		t.Fatalf("start enrolment = %d, want 200", startRec.Code)
 	}
-	var enrol crmcontracts.TotpEnrolment
+	var enrol identityapi.TotpEnrolment
 	if err := json.Unmarshal(startRec.Body.Bytes(), &enrol); err != nil {
 		t.Fatalf("decode enrolment: %v", err)
 	}
@@ -172,14 +172,14 @@ func TestMFAConfirmOverHTTPRefusesWithoutTheCurrentPassword(t *testing.T) {
 
 	missingRec := httptest.NewRecorder()
 	h.ConfirmMyTotp(missingRec, jsonRequest(ctx, t, http.MethodPost, "/v1/me/mfa/totp/confirm",
-		crmcontracts.TotpConfirmRequest{Code: code}))
+		identityapi.TotpConfirmRequest{Code: code}))
 	if missingRec.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("confirm without a password = %d, want 422 (body %s)", missingRec.Code, missingRec.Body.String())
 	}
 
 	wrongRec := httptest.NewRecorder()
 	h.ConfirmMyTotp(wrongRec, jsonRequest(ctx, t, http.MethodPost, "/v1/me/mfa/totp/confirm",
-		crmcontracts.TotpConfirmRequest{CurrentPassword: "not the password", Code: code}))
+		identityapi.TotpConfirmRequest{CurrentPassword: "not the password", Code: code}))
 	if wrongRec.Code != http.StatusUnauthorized {
 		t.Fatalf("confirm with a wrong password = %d, want 401 (body %s)", wrongRec.Code, wrongRec.Body.String())
 	}

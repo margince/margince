@@ -12,7 +12,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -81,8 +81,8 @@ func (c reminderCase) readInstant(base time.Time) time.Time {
 // without rounding.
 func reminderInstant(t *testing.T) time.Time { return clocktest.Now(t).Truncate(time.Second) }
 
-func (c reminderCase) row(reader, colleague ids.UUID, asOf time.Time) crmcontracts.Activity {
-	row := crmcontracts.Activity{Kind: crmcontracts.ActivityKindTask, IsDone: new(c.done)}
+func (c reminderCase) row(reader, colleague ids.UUID, asOf time.Time) commonapi.Activity {
+	row := commonapi.Activity{Kind: commonapi.ActivityKindTask, IsDone: new(c.done)}
 	if c.remindedAgo != nil {
 		row.RemindAt = new(asOf.Add(-*c.remindedAgo))
 	}
@@ -124,7 +124,7 @@ func TestANoteIsNeverAReminder(t *testing.T) {
 	asOf := reminderInstant(t)
 	reader := ids.NewV7()
 	row := reminderCases[0].row(reader, ids.NewV7(), asOf)
-	row.Kind = crmcontracts.ActivityKindNote
+	row.Kind = commonapi.ActivityKindNote
 	if ReminderDueFor(row, reader, asOf) {
 		t.Error("a note carrying a passed reminder counts as a due reminder")
 	}
@@ -134,11 +134,11 @@ func TestMovingTheDueDateEndsAPassedReminder(t *testing.T) {
 	at := reminderInstant(t)
 	due := at.Add(time.Hour)
 	moved := at.AddDate(0, 0, 3)
-	task := crmcontracts.Activity{Kind: crmcontracts.ActivityKindTask, DueAt: &due, RemindAt: new(at.Add(-time.Minute))}
+	task := commonapi.Activity{Kind: commonapi.ActivityKindTask, DueAt: &due, RemindAt: new(at.Add(-time.Minute))}
 
 	cases := []struct {
 		name      string
-		current   crmcontracts.Activity
+		current   commonapi.Activity
 		in        UpdateActivityInput
 		wantClear bool
 	}{
@@ -165,12 +165,12 @@ func TestMovingTheDueDateEndsAPassedReminder(t *testing.T) {
 	}
 }
 
-func withReminder(task crmcontracts.Activity, at time.Time) crmcontracts.Activity {
+func withReminder(task commonapi.Activity, at time.Time) commonapi.Activity {
 	task.RemindAt = &at
 	return task
 }
 
-func withoutDue(task crmcontracts.Activity) crmcontracts.Activity {
+func withoutDue(task commonapi.Activity) commonapi.Activity {
 	task.DueAt = nil
 	return task
 }

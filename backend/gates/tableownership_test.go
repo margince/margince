@@ -594,3 +594,18 @@ const blankOne, deleteOne = ` + "`UPDATE t SET a = NULL`" + `, ` + "`DELETE FROM
 		}
 	})
 }
+
+// The activity trigger runs outside the Go writer census. Check its installed
+// body against the same owner map so it cannot grow into a second activity writer.
+func TestMailQueueTriggerWritesOnlyCaptureImports(t *testing.T) {
+	t.Parallel()
+	catalog := headCatalog(t)
+	const name = "reschedule_pending_mail"
+	if !strings.Contains(catalog, "public.activity."+name+" CREATE TRIGGER ") {
+		t.Fatal("missing activity trigger for pending imports")
+	}
+	writes := sqlWrites(functionBody(catalog, name))
+	if len(writes) != 1 || writes[0].verb != "update" || writes[0].table != "capture_import" || tableOwners[writes[0].table] != "internal/modules/capture" {
+		t.Fatalf("unexpected mail queue trigger writes: %+v", writes)
+	}
+}

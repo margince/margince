@@ -72,16 +72,16 @@ func TestAnIntakeSeatThatCannotWorkIsTreatedAsUnset(t *testing.T) {
 	}
 }
 
-// grantLeadRead gives a seat the one grant the escalation check asks for. The
+// grantLeadWork gives a seat the one grant the escalation check asks for. The
 // harness seeds no role assignments, so every seat it makes is blind to leads.
 // A test that names an intake seat makes it a seat that could answer.
-func (e *promoteConsentEnv) grantLeadRead(t *testing.T, seat ids.UUID) {
+func (e *promoteConsentEnv) grantLeadWork(t *testing.T, seat ids.UUID) {
 	t.Helper()
 	role := ids.NewV7()
 	if _, err := e.owner.Exec(context.Background(),
 		`INSERT INTO role (id, key, name, permissions)
-		 VALUES ($1, $2, 'Lead reader', '{"objects":{"lead":{"read":true}}}'::jsonb)`,
-		role, "lead_reader_"+role.String()); err != nil {
+		 VALUES ($1, $2, 'Lead worker', '{"objects":{"lead":{"read":true,"update":true}}}'::jsonb)`,
+		role, "lead_worker_"+role.String()); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := e.owner.Exec(context.Background(),
@@ -95,7 +95,7 @@ func (e *promoteConsentEnv) grantLeadRead(t *testing.T, seat ids.UUID) {
 // does, so the test exercises the gate.
 func (e *promoteConsentEnv) nameIntakeSeat(t *testing.T, seat ids.UUID) {
 	t.Helper()
-	e.grantLeadRead(t, seat)
+	e.grantLeadWork(t, seat)
 	id := ids.From[ids.UserKind](seat)
 	if _, err := e.store.UpdateLeadSettings(e.ctx, UpdateLeadSettingsInput{
 		UnassignedEscalationUserID: &id,

@@ -6,13 +6,13 @@ package activities
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // GetActivityProjectFiling implements (GET /activities/{id}/project-filing).
-func (h Handlers) GetActivityProjectFiling(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetActivityProjectFiling(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	state, err := h.store.GetProjectFiling(r.Context(), pathID[ids.ActivityKind](id))
 	if err != nil {
 		writeStoreErr(w, r, err)
@@ -22,8 +22,8 @@ func (h Handlers) GetActivityProjectFiling(w http.ResponseWriter, r *http.Reques
 }
 
 // UndoActivityProjectFiling implements (POST /activities/{id}/project-filing/undo).
-func (h Handlers) UndoActivityProjectFiling(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.RetentionOverrideRequest
+func (h Handlers) UndoActivityProjectFiling(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req commonapi.RetentionOverrideRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}

@@ -18,7 +18,9 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/analyticsquery"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/modules/reporting"
@@ -61,12 +63,12 @@ func savedRunCount(ctx context.Context, t *testing.T, e *forecastEnv, run ids.UU
 
 // boundCount asks a report's bound card and answers its one count, and what
 // the reader is told of its question.
-func boundCount(ctx context.Context, t *testing.T, e *forecastEnv, service *reporting.Service, report crmcontracts.ReportingReport) (string, *crmcontracts.ReportingQuestionBinding) {
+func boundCount(ctx context.Context, t *testing.T, e *forecastEnv, service *reporting.Service, report reportsapi.ReportingReport) (string, *reportsapi.ReportingQuestionBinding) {
 	t.Helper()
 	h := newAnalyticsQueryHandlers(InstallationDB(e.Pool), analyticsquery.Floor(1), newAttentionNames(InstallationDB(e.Pool)))
 	h.reportMetrics = service
 	recorder := httptest.NewRecorder()
-	h.AnswerReportingQuestionCard(recorder, httptest.NewRequest(http.MethodGet, "/", nil).WithContext(ctx), report.Id, "bound", crmcontracts.AnswerReportingQuestionCardParams{})
+	h.AnswerReportingQuestionCard(recorder, httptest.NewRequest(http.MethodGet, "/", nil).WithContext(ctx), report.Id, "bound", reportsapi.AnswerReportingQuestionCardParams{})
 	answer := decodeAnswer(t, recorder.Body.String())
 	if answer.Answer == nil {
 		t.Fatalf("the bound card answered %s", recorder.Body.String())
@@ -103,7 +105,7 @@ func TestASavedPeriodKeepsItsDatesWhenTheFiscalStartMoves(t *testing.T) {
 	}
 	saved := []ids.UUID{saveForecastRun(ctx, t, e, calendarYear), saveForecastRun(ctx, t, e, calendarYear)}
 
-	var impact crmcontracts.InstallationFiscalYearImpact
+	var impact identityapi.InstallationFiscalYearImpact
 	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		var err error
 		impact, err = fiscalYearImpact(ctx, tx)
@@ -186,13 +188,13 @@ func TestASentEditionAsksABoundCardWithItsFilters(t *testing.T) {
 		Filters:  []analyticsquery.Filter{{Field: fieldCurrency, Op: analyticsquery.OpEq, Value: "EUR"}},
 	})
 	saved := openapi_types.UUID(run)
-	layout := []crmcontracts.ReportingSection{{Cards: []crmcontracts.ReportingCard{
-		{Id: "trend", Kind: "bookings_trend", Width: crmcontracts.ReportingCardWidthFull},
-		{Id: "open-deals", Kind: "question", Width: crmcontracts.ReportingCardWidthFull, Question: &crmcontracts.ReportingCardQuestion{
-			Entity: "open-deals-per-company", Measures: []crmcontracts.AnalyticsMeasure{{Fn: "count"}}, SavedQuestionId: &saved,
+	layout := []commonapi.ReportingSection{{Cards: []commonapi.ReportingCard{
+		{Id: "trend", Kind: "bookings_trend", Width: commonapi.ReportingCardWidthFull},
+		{Id: "open-deals", Kind: "question", Width: commonapi.ReportingCardWidthFull, Question: &commonapi.ReportingCardQuestion{
+			Entity: "open-deals-per-company", Measures: []commonapi.AnalyticsMeasure{{Fn: "count"}}, SavedQuestionId: &saved,
 		}},
 	}}}
-	input := crmcontracts.ReportingReportInput{Name: q.report.Name, Audience: "workspace", Selection: q.report.Selection}
+	input := reportsapi.ReportingReportInput{Name: q.report.Name, Audience: "workspace", Selection: q.report.Selection}
 	input.Selection.Layout = &layout
 	updated, err := q.service.UpdateReport(q.human, ids.UUID(q.report.Id), q.report.Version, input)
 	if err != nil {
@@ -201,7 +203,7 @@ func TestASentEditionAsksABoundCardWithItsFilters(t *testing.T) {
 	q.report = updated
 
 	kept := onlyQuestion(t, q.send(t))
-	if kept.Status != crmcontracts.ReportingEditionQuestionStatusKept || kept.Answer == nil {
+	if kept.Status != reportsapi.ReportingEditionQuestionStatusKept || kept.Answer == nil {
 		t.Fatalf("the bound card reads %+v in the edition, want its kept answer", kept)
 	}
 	if got := fmt.Sprint(kept.Answer.Rows[0]["count"]); got != "7" {
@@ -226,8 +228,8 @@ func TestABoundFilterNamingASubjectIsHandedOverAndErased(t *testing.T) {
 		Measures: []analyticsquery.Measure{{Fn: analyticsquery.CountAll}},
 		Filters:  []analyticsquery.Filter{{Field: fieldCurrency, Op: analyticsquery.OpEq, Value: "erika@example.com"}},
 	})
-	input := crmcontracts.ReportingReportInput{Name: q.report.Name, Audience: "workspace", Selection: q.report.Selection}
-	layout := []crmcontracts.ReportingSection{{Cards: []crmcontracts.ReportingCard{boundCard(run)}}}
+	input := reportsapi.ReportingReportInput{Name: q.report.Name, Audience: "workspace", Selection: q.report.Selection}
+	layout := []commonapi.ReportingSection{{Cards: []commonapi.ReportingCard{boundCard(run)}}}
 	input.Selection.Layout = &layout
 	report, err := q.service.UpdateReport(q.human, ids.UUID(q.report.Id), q.report.Version, input)
 	if err != nil {

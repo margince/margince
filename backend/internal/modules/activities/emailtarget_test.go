@@ -6,7 +6,7 @@ package activities
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -19,18 +19,18 @@ func TestTheEmailTargetRule(t *testing.T) {
 	closedLead := emailCandidate{id: ids.NewV7(), name: "Old", address: "old@prospect.example", closed: true}
 	company := emailCandidate{id: ids.NewV7()}
 	const (
-		task = crmcontracts.ActivityKindTask
-		call = crmcontracts.ActivityKindCall
+		task = commonapi.ActivityKindTask
+		call = commonapi.ActivityKindCall
 	)
 	type want struct {
 		named   bool
 		target  ids.UUID
 		address string
-		refusal crmcontracts.ActivityEmailTargetRefusal
+		refusal commonapi.ActivityEmailTargetRefusal
 	}
 	for _, tc := range []struct {
 		name  string
-		kind  crmcontracts.ActivityKind
+		kind  commonapi.ActivityKind
 		found emailCandidates
 		want  want
 	}{
@@ -42,12 +42,12 @@ func TestTheEmailTargetRule(t *testing.T) {
 		{
 			"an archived contact", task,
 			emailCandidates{contacts: []emailCandidate{{id: contact.id, closed: true}}},
-			want{true, contact.id, "", crmcontracts.ActivityEmailTargetRefusalArchived},
+			want{true, contact.id, "", commonapi.ActivityEmailTargetRefusalArchived},
 		},
 		{
 			"a contact with no address", call,
 			emailCandidates{contacts: []emailCandidate{{id: contact.id}}},
-			want{true, contact.id, "", crmcontracts.ActivityEmailTargetRefusalNoAddress},
+			want{true, contact.id, "", commonapi.ActivityEmailTargetRefusalNoAddress},
 		},
 		{
 			"one live lead", task,
@@ -67,7 +67,7 @@ func TestTheEmailTargetRule(t *testing.T) {
 		{
 			"a live lead with no address", task,
 			emailCandidates{leads: []emailCandidate{{id: lead.id}}},
-			want{true, lead.id, "", crmcontracts.ActivityEmailTargetRefusalNoAddress},
+			want{true, lead.id, "", commonapi.ActivityEmailTargetRefusalNoAddress},
 		},
 		{
 			"a closed lead and a company", task,
@@ -77,7 +77,7 @@ func TestTheEmailTargetRule(t *testing.T) {
 		{
 			"a closed lead and no company", task,
 			emailCandidates{leads: []emailCandidate{closedLead}},
-			want{true, closedLead.id, "", crmcontracts.ActivityEmailTargetRefusalLeadClosed},
+			want{true, closedLead.id, "", commonapi.ActivityEmailTargetRefusalLeadClosed},
 		},
 		{
 			"one company", task,

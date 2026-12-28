@@ -23,7 +23,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/search"
@@ -178,7 +178,7 @@ func inOfferDraftRefs(ctx context.Context, t *testing.T, d offerDrafter, offerID
 // offerLineByDescription finds one line on the offer by description —
 // staged lines land after the seeded human line, but position is an
 // implementation detail these tests should not depend on.
-func offerLineByDescription(t *testing.T, o crmcontracts.Offer, description string) crmcontracts.OfferLineItem {
+func offerLineByDescription(t *testing.T, o offersapi.Offer, description string) offersapi.OfferLineItem {
 	t.Helper()
 	if o.LineItems != nil {
 		for _, l := range *o.LineItems {
@@ -188,10 +188,10 @@ func offerLineByDescription(t *testing.T, o crmcontracts.Offer, description stri
 		}
 	}
 	t.Fatalf("offer %s carries no line %q", o.Id, description)
-	return crmcontracts.OfferLineItem{}
+	return offersapi.OfferLineItem{}
 }
 
-func offerTotals(t *testing.T, o crmcontracts.Offer) (net, tax, gross int64) {
+func offerTotals(t *testing.T, o offersapi.Offer) (net, tax, gross int64) {
 	t.Helper()
 	if o.NetMinor == nil || o.TaxMinor == nil || o.GrossMinor == nil {
 		t.Fatalf("offer %s ships without derived totals", o.Id)

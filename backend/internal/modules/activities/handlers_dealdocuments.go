@@ -8,7 +8,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	attachmentsapi "github.com/margince/margince/backend/internal/contracts/attachments"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -16,7 +17,7 @@ import (
 // ListDealDocuments serves the deal's Files area: its own uploads and the
 // files of every message linked to it, each row scoped through its own parent.
 func (h Handlers) ListDealDocuments(w http.ResponseWriter, r *http.Request,
-	id crmcontracts.Id, params crmcontracts.ListDealDocumentsParams,
+	id commonapi.Id, params attachmentsapi.ListDealDocumentsParams,
 ) {
 	in := DealDocumentFilters{
 		IncludeHidden: params.IncludeHidden != nil && *params.IncludeHidden,
@@ -39,12 +40,12 @@ func (h Handlers) ListDealDocuments(w http.ResponseWriter, r *http.Request,
 		return
 	}
 	httperr.WriteJSON(w, http.StatusOK,
-		crmcontracts.DealDocumentListResponse{Data: docs, Page: pageInfo(page)})
+		attachmentsapi.DealDocumentListResponse{Data: docs, Page: pageInfo(page)})
 }
 
 // HideDealDocument takes a file off this deal's Files area without touching
 // the file.
-func (h Handlers) HideDealDocument(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, attachmentID openapi_types.UUID) {
+func (h Handlers) HideDealDocument(w http.ResponseWriter, r *http.Request, id commonapi.Id, attachmentID openapi_types.UUID) {
 	if err := h.store.HideDealDocument(r.Context(), ids.UUID(id), ids.UUID(attachmentID)); err != nil {
 		writeStoreErr(w, r, err)
 		return
@@ -53,7 +54,7 @@ func (h Handlers) HideDealDocument(w http.ResponseWriter, r *http.Request, id cr
 }
 
 // UnhideDealDocument lists the file on this deal again.
-func (h Handlers) UnhideDealDocument(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, attachmentID openapi_types.UUID) {
+func (h Handlers) UnhideDealDocument(w http.ResponseWriter, r *http.Request, id commonapi.Id, attachmentID openapi_types.UUID) {
 	if err := h.store.UnhideDealDocument(r.Context(), ids.UUID(id), ids.UUID(attachmentID)); err != nil {
 		writeStoreErr(w, r, err)
 		return

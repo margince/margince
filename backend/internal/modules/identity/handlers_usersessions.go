@@ -8,7 +8,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -17,7 +18,7 @@ import (
 // view of another member's live sessions. The service carries the object gate
 // and the not-found for an out-of-scope target, so this handler only resolves
 // the actor and the id.
-func (h Handlers) ListUserSessions(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) ListUserSessions(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	actor, ok := h.actor(w, r)
 	if !ok {
 		return
@@ -32,7 +33,7 @@ func (h Handlers) ListUserSessions(w http.ResponseWriter, r *http.Request, id cr
 
 // RevokeUserSession implements DELETE /users/{id}/sessions/{sessionId} — a
 // user_admin holder ending one of another member's sessions.
-func (h Handlers) RevokeUserSession(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, sessionID openapi_types.UUID) {
+func (h Handlers) RevokeUserSession(w http.ResponseWriter, r *http.Request, id commonapi.Id, sessionID openapi_types.UUID) {
 	actor, ok := h.actor(w, r)
 	if !ok {
 		return
@@ -46,7 +47,7 @@ func (h Handlers) RevokeUserSession(w http.ResponseWriter, r *http.Request, id c
 
 // RemoveUserMfa implements DELETE /users/{id}/mfa: a user_admin holder
 // removing a locked-out member's second factor.
-func (h Handlers) RemoveUserMfa(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) RemoveUserMfa(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	actor, ok := h.actor(w, r)
 	if !ok {
 		return
@@ -58,10 +59,10 @@ func (h Handlers) RemoveUserMfa(w http.ResponseWriter, r *http.Request, id crmco
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func userSessionList(sessions []UserSession) crmcontracts.UserSessionList {
-	out := crmcontracts.UserSessionList{Sessions: make([]crmcontracts.UserSession, 0, len(sessions))}
+func userSessionList(sessions []UserSession) identityapi.UserSessionList {
+	out := identityapi.UserSessionList{Sessions: make([]identityapi.UserSession, 0, len(sessions))}
 	for _, s := range sessions {
-		out.Sessions = append(out.Sessions, crmcontracts.UserSession{
+		out.Sessions = append(out.Sessions, identityapi.UserSession{
 			Id:           openapi_types.UUID(s.ID),
 			UserAgent:    s.UserAgent,
 			SignedInAt:   s.SignedInAt,

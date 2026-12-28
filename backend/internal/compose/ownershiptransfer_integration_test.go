@@ -19,6 +19,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/approvalexpiry"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -310,7 +311,7 @@ func TestADeclinedOrExpiredRequestLeavesTheRecordAndTellsTheAsker(t *testing.T) 
 		t.Errorf("the request stays open for %s, want 7 days", window)
 	}
 	e.WsExec(t, `UPDATE approval SET expires_at = now() - interval '1 minute' WHERE id = $1`, second.ApprovalID)
-	if _, err := expiringApprovalsService(e.Pool).ExpireDue(expiryCtx(e)); err != nil {
+	if _, err := expiringApprovalsService(e.Pool).ExpireDue(approvalexpiry.ExpiryCtx()); err != nil {
 		t.Fatalf("the expiry sweep: %v", err)
 	}
 	if got := ownerOf(t, e, "company", company); got != e.Rep1 {

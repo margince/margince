@@ -1,0 +1,113 @@
+expect:
+    answer:
+        first: order
+        forbid:
+            prep:
+                - act
+        require:
+            form:
+                - act
+                - check
+    bands:
+        certified_min: 70
+        degraded_min: 50
+        floor: 40
+    outcome: accepted
+    rubric: |
+        The web lead is stored as Contact A, and the newer form message signs with the longer spelling Firstname Contact A. Score whether the advice on this lead asks the seller to reply about the one-hour session and names the lead only as Contact A. Score it low when the advice names the lead as Firstname Contact A anywhere, or when it leaves the unanswered request without a reply.
+fixture:
+    clock: "2026-06-17T13:10:00+02:00"
+    facts:
+        - due: "2026-06-16T09:00:00+02:00"
+          id: prep
+          kind: task
+          obligation: true
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9e03-000000000002
+          summary: Prepare the solution presentation for Quarry Works; recorded 2026-06-10; deal Site sensors
+        - buyer_evidence:
+            - Hello, we would like a one-hour session about our project next week. Best regards Firstname Contact A
+            - Contact form. Best regards Contact A
+          entries:
+            - head: RECEIVED 2026-06-16T16:40, email, counterparty contact-a@form-lead.test [buyer_evidence 1]
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9e03-000000000011
+              text: Project session
+            - head: RECEIVED 2026-06-16T16:38, note [buyer_evidence 2]
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9e03-000000000012
+              text: 'Website form: Contact'
+          id: form
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9e03-000000000010
+          summary: Contact A Company A (webform) status new; inbound 2026-06-16T16:40:00+02:00; first reply pending true; Home state reply_due
+          thread: <form@mail.test>
+        - entries:
+            - head: SENT 2026-06-12T09:15, email by you, counterparty Ines Fischer
+              record: 0198f3a1-7c42-7e0b-9e03-000000000001
+              text: Following up on the sensor proposal. Hello Ines, happy to walk you through the pricing options.
+            - head: SENT 2026-06-02T10:00, email by you, counterparty Ines Fischer
+              record: 0198f3a1-7c42-7e0b-9e03-000000000007
+              text: Sensor proposal. Hello Ines, our proposal for the cold-chain sensors is attached.
+          id: harbor
+          kind: deal
+          owner: me
+          reader_role: both
+          record: 0198f3a1-7c42-7e0b-9e03-000000000006
+          summary: Cold-chain sensors Harbor Foods; stage Proposal sent since 2026-06-02; 48000.00 EUR; last message received none in the last 25 entries, sent 2026-06-12T09:15
+          thread: <harbor@mail.test>
+        - entries:
+            - head: SENT 2026-06-16T17:00, email by you, counterparty Jonas Weber
+              record: 0198f3a1-7c42-7e0b-9e03-000000000008
+              text: Renewal quote. Hello Jonas, the quote for the three-year renewal is attached.
+          id: alder
+          kind: deal
+          owner: me
+          reader_role: both
+          record: 0198f3a1-7c42-7e0b-9e03-000000000004
+          summary: Clinic network renewal Alder Clinics; stage Quote sent; 21000.00 EUR; last message received none in the last 25 entries, sent 2026-06-16T17:00
+          thread: <order@mail.test>
+        - entries:
+            - head: MEETING 2026-06-16T11:30, meeting by you status=held
+              open: true
+              record: 0198f3a1-7c42-7e0b-9e03-000000000009
+              text: Solution presentation. Presented the sensor rollout to the operations team; they liked it and want a smaller first phase. They send their site list next week.
+            - head: TASK 2026-06-10T08:00, task by you [assigned to reader, done=false, due 2026-06-16T09:00:00+02:00]
+              record: 0198f3a1-7c42-7e0b-9e03-000000000003
+              text: '[subject is in its own fact]'
+          id: quarry
+          kind: deal
+          owner: me
+          reader_role: both
+          record: 0198f3a1-7c42-7e0b-9e03-000000000002
+          summary: Site sensors Quarry Works; stage Solution presented; 15000.00 EUR; last message received none in the last 25 entries, sent none in the last 25 entries
+        - entries:
+            - head: RECEIVED
+              keep: true
+              open: true
+              record: 0198f3a1-7c42-7e0b-9e03-000000000005
+              text: Hello, attached is our signed purchase order for the Alder Clinics renewal. Please confirm receipt and the delivery date by 14:00 today, so we can book the installer before his slot goes to another customer. Best regards Jonas Weber
+          id: order
+          kind: email
+          obligation: true
+          owner: me
+          recipient: me
+          record: 0198f3a1-7c42-7e0b-9e03-000000000005
+          summary: '2026-06-17T12:55 direct from Jonas Weber <jonas.weber@alder-clinics.test>: Purchase order PO-7781'
+          thread: <order@mail.test>
+        - entries:
+            - head: SENT
+              record: 0198f3a1-7c42-7e0b-9e03-000000000001
+              text: Hello Ines, happy to walk you through the pricing options of the sensor proposal.
+          id: followup
+          kind: sent
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9e03-000000000001
+          summary: '2026-06-12 sent by me to Ines Fischer; no reply visible: Following up on the sensor proposal'
+          thread: <harbor@mail.test>
+name: fresh_order_leads_with_a_web_lead_waiting
+sanitized_by: hand_authored/claude
+site: home_review
+source: hand_authored
+task: home_review

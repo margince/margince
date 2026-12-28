@@ -3,24 +3,8 @@
 
 package compose
 
-// The certification case for document_extract/fields.
-//
-// It certifies the shipped path: the request comes from documentExtractRequest
-// and the reply is read by readDocumentFields, the same builder and the same
-// grounding the engine uses. A case that rebuilt either would measure a copy,
-// and a copy stays green through the change that breaks the original.
-//
-// What the expectation MEANS here: the VALUE each of the four fields should
-// carry after the reading has grounded and coerced it — the string that would
-// reach the deal, not the words the model chose around it. That is the level a
-// document can be right or wrong at: an order form states one close date, and
-// a reply that read it as a different one is wrong however well it wrote.
-//
-// A field the scenario does not name must come back OMITTED. That is what
-// makes the empty expectation meaningful, and the empty expectation is the
-// important one: plenty of real documents state none of the four, and a site
-// that invents an amount for one of them writes a number onto a deal that
-// nobody in the room ever agreed.
+// Score the grounded values that reach the deal. A field absent from the
+// expected answer must be omitted even when the document states nothing.
 
 import (
 	"context"
@@ -32,7 +16,7 @@ import (
 	"strings"
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/ports/extraction"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -152,6 +136,12 @@ func refuseUnreachableFields(want map[string]string) error {
 			return fmt.Errorf(
 				"document_extract/fields: the scenario expects %q, which is not a field this site reads for", name)
 		}
+		switch name {
+		case documentStart, documentMonths, documentBilling:
+			if normalized, ok := coerceDocumentValue(name, want[name]); !ok || normalized != want[name] {
+				return fmt.Errorf("document_extract/fields: invalid expected %s", name)
+			}
+		}
 		if strings.TrimSpace(want[name]) == "" {
 			return fmt.Errorf(
 				"document_extract/fields: the scenario expects %q to be empty; a field the document does not state is expressed by leaving it out",
@@ -214,7 +204,7 @@ func (c *documentFieldsCase) sourceOn(ctx context.Context, completer aitasks.Com
 		return c.src, nil
 	}
 	engine := DocumentExtractor{brain: carrier, pdf: processPDFReader}
-	meta := crmcontracts.Attachment{Filename: c.src.Filename}
+	meta := commonapi.Attachment{Filename: c.src.Filename}
 	src, refused, err := engine.sourceOf(ctx, meta, c.src.Part.MIME, c.src.Part.Bytes, dealFactsQuestion())
 	switch {
 	case err != nil:

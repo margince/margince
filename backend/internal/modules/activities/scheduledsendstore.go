@@ -268,12 +268,20 @@ func (s *Store) RescheduleScheduledSend(ctx context.Context, id ids.UUID, sched 
 	if err := s.PreflightWaiting(ctx, id, gate, stager); err != nil {
 		return ScheduledSend{}, err
 	}
-	if err := s.tx(ctx, func(tx pgx.Tx) error {
-		return s.RescheduleInTx(ctx, tx, id, sched, expectedVersion, current, timer)
+	var moved ScheduledSend
+	if err := s.tx(ctx, func(tx pgx.Tx) (err error) {
+		if err := s.RescheduleInTx(ctx, tx, id, sched, expectedVersion, current, timer); err != nil {
+			return err
+		}
+		// Not read after commit: that can answer another screen's move, which Undo would then reverse.
+		moved, err = readScheduledSendTx(ctx, tx, id)
+		return err
 	}); err != nil {
 		return ScheduledSend{}, err
 	}
-	return s.GetScheduledSend(ctx, id)
+	answer := []ScheduledSend{moved}
+	s.stampLadder(answer)
+	return answer[0], nil
 }
 
 // RescheduleInTx is RescheduleScheduledSend's write, in the CALLER's transaction.

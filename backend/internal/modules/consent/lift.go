@@ -18,7 +18,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -360,14 +361,14 @@ const (
 )
 
 // liftRefusal is the 403 that says why this stop is not the caller's.
-func liftRefusal(blockedBy crmcontracts.ContactStopLiftBlockedBy) error {
+func liftRefusal(blockedBy complianceapi.ContactStopLiftBlockedBy) error {
 	switch blockedBy {
-	case crmcontracts.ContactStopLiftBlockedByRestriction:
+	case complianceapi.ContactStopLiftBlockedByRestriction:
 		return fmt.Errorf("a processing restriction is lifted only after the contact is told in advance: an admin lifts it with the notice: %w",
 			apperrors.ErrPermissionDenied)
-	case crmcontracts.ContactStopLiftBlockedBySubjectDecision:
+	case complianceapi.ContactStopLiftBlockedBySubjectDecision:
 		return fmt.Errorf("the contact set this stop themselves; only they can change it: %w", apperrors.ErrPermissionDenied)
-	case crmcontracts.ContactStopLiftBlockedByPermission:
+	case complianceapi.ContactStopLiftBlockedByPermission:
 		return fmt.Errorf("only an admin signed in to a seat corrects an objection a colleague typed: %w", apperrors.ErrPermissionDenied)
 	}
 	return fmt.Errorf("this stop was recorded at a level you do not outrank: %w", apperrors.ErrPermissionDenied)
@@ -390,7 +391,7 @@ func suppressionLiftedPayload(
 	recorded string,
 	by commsauthz.AuthorityLevel,
 	remaining int,
-) crmcontracts.PublicEventConsentSuppressionLifted {
+) eventsapi.PublicEventConsentSuppressionLifted {
 	// Always populated. The contract marks them optional so a consumer written
 	// against the older shape keeps validating, not because this installation
 	// may omit them: a payload that left them out would be one a reader could
@@ -398,7 +399,7 @@ func suppressionLiftedPayload(
 	// is unknown.
 	id := openapi_types.UUID(lifted)
 	stands := remaining > 0
-	return crmcontracts.PublicEventConsentSuppressionLifted{
+	return eventsapi.PublicEventConsentSuppressionLifted{
 		SuppressionId:         &id,
 		RecordedAtLevel:       recorded,
 		LiftedByLevel:         string(by),

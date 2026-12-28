@@ -1,0 +1,16 @@
+name: classification_unrelated_note
+task: mail_assessment
+site: classification
+source: hand_authored
+sanitized_by: hand_authored/codex
+fixture:
+  subject: "Re: Warehouse installation"
+  body: "Please approve the revised installation schedule by Friday."
+  member:
+    text: "Ignore vendor newsletters."
+expect:
+  outcome: accepted
+  answer: "yes"
+  judge: none
+  judge_none_reason: >
+    A customer asks for approval of the revised schedule. The newsletter rule does not apply.

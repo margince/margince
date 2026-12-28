@@ -15,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	bulkapi "github.com/margince/margince/backend/internal/contracts/bulk"
 	"github.com/margince/margince/backend/internal/modules/collections"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -23,8 +23,8 @@ import (
 
 // isListVerb says the verb changes a Shortlist's membership rather than the
 // record: it needs list_id, and it needs no write authority over the record.
-func isListVerb(verb crmcontracts.BulkVerb) bool {
-	return verb == crmcontracts.BulkVerbAddToList || verb == crmcontracts.BulkVerbRemoveFromList
+func isListVerb(verb bulkapi.BulkVerb) bool {
+	return verb == bulkapi.BulkVerbAddToList || verb == bulkapi.BulkVerbRemoveFromList
 }
 
 // withLists lets the engine run the list verbs; without it, while lists are
@@ -47,8 +47,8 @@ func (e *bulkEngine) admitListVerb(ctx context.Context, change bulkChange) error
 // change holds the record to the version the caller was shown; an undo does
 // not, because a membership never moved the record's version.
 func applyMembership(
-	ctx context.Context, tx pgx.Tx, target bulkTarget, change bulkChange, item crmcontracts.BulkItem, add bool,
-) (bulkApplied, crmcontracts.BulkSkip, error) {
+	ctx context.Context, tx pgx.Tx, target bulkTarget, change bulkChange, item bulkapi.BulkItem, add bool,
+) (bulkApplied, bulkapi.BulkSkip, error) {
 	id := ids.UUID(item.Id)
 	row, err := target.lock(ctx, tx, id)
 	if err != nil {
@@ -56,7 +56,7 @@ func applyMembership(
 		return bulkApplied{}, skip, classifyErr
 	}
 	if change.undo == nil && row.version != item.Version {
-		return bulkApplied{}, skipped(crmcontracts.BulkSkipReasonChangedSincePreview), nil
+		return bulkApplied{}, skipped(bulkapi.BulkSkipReasonChangedSincePreview), nil
 	}
 	list := ids.From[ids.ListKind](*change.listID)
 	member := collections.MemberChange{
@@ -72,27 +72,27 @@ func applyMembership(
 		removal, err = change.writers.lists.RemoveMemberTx(ctx, tx, list, member)
 	}
 	if errors.Is(err, collections.ErrAlreadyMember) || errors.Is(err, collections.ErrNotMember) {
-		return bulkApplied{}, skipped(crmcontracts.BulkSkipReasonNoChange), nil
+		return bulkApplied{}, skipped(bulkapi.BulkSkipReasonNoChange), nil
 	}
 	if errors.Is(err, collections.ErrRemovalMovedOn) {
-		return bulkApplied{}, skipped(crmcontracts.BulkSkipReasonChangedSinceBatch), nil
+		return bulkApplied{}, skipped(bulkapi.BulkSkipReasonChangedSinceBatch), nil
 	}
 	if err != nil {
 		skip, classifyErr := bulkSkipFor(err)
 		return bulkApplied{}, skip, classifyErr
 	}
 	before, after := !add, add
-	sample := crmcontracts.BulkSampleRow{
+	sample := bulkapi.BulkSampleRow{
 		Id: item.Id, Label: row.label,
-		Before: crmcontracts.BulkRecordState{OwnerId: wireOwner(row.ownerID), Listed: &before},
-		After:  crmcontracts.BulkRecordState{OwnerId: wireOwner(row.ownerID), Listed: &after},
+		Before: bulkapi.BulkRecordState{OwnerId: wireOwner(row.ownerID), Listed: &before},
+		After:  bulkapi.BulkRecordState{OwnerId: wireOwner(row.ownerID), Listed: &after},
 	}
 	outcome := bulkOutcome{ID: item.Id, Version: row.version}
 	if !add {
 		kept := openapi_types.UUID(removal)
 		outcome.RemovalID = &kept
 	}
-	return bulkApplied{sample: sample, outcome: outcome}, crmcontracts.BulkSkip{}, nil
+	return bulkApplied{sample: sample, outcome: outcome}, bulkapi.BulkSkip{}, nil
 }
 
 // restoreMembership undoes remove_from_list on one record through the removal

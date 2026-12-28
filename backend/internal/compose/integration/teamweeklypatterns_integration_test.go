@@ -18,9 +18,10 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/weekly"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/forecasting"
 	"github.com/margince/margince/backend/internal/modules/identity"
+	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -464,6 +465,52 @@ func TestTheTeamCountsTheAutomaticChangesItUndid(t *testing.T) {
 	}
 }
 
+// Taking back an agent's mark-all-read is the member's own inbox, not a CRM
+// change. Another change of the agent's to the same seat still counts.
+func TestTheTeamDoesNotCountAnUndoneMarkAllReadAsAnUndoneChange(t *testing.T) {
+	t.Parallel()
+	e := setupTeamWeekly(t)
+	writeRepWeek(t, e, e.Rep1)
+	store := notices.NewStore(compose.InstallationDB(e.Pool))
+	if _, err := store.Create(principal.SystemActing(t.Context(), "system:automation"), notices.NewNotice{
+		Recipient: ids.From[ids.UserKind](e.Rep1), Kind: "automation", Subject: "A deal moved",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	press, err := store.MarkAllRead(principal.WithCorrelationID(principal.WithActor(t.Context(), principal.Principal{
+		Type: principal.PrincipalAgent, ID: "agent:x", UserID: e.Rep1, OnBehalfOf: e.Rep1, PassportID: ids.NewV7(),
+	}), ids.NewV7()))
+	if err != nil || press.ID.IsZero() {
+		t.Fatalf("the agent's mark all read = %+v, %v", press, err)
+	}
+	inWeek := teamClock.AddDate(0, 0, -5)
+	owner := integration.OwnerConn(t)
+	otherChange := ids.NewV7()
+	if _, err := owner.Exec(t.Context(), `INSERT INTO audit_log (id, actor_type, actor_id, action, entity_type, entity_id, occurred_at)
+		VALUES ($1, 'agent', 'agent:x', 'update', 'user', $2, $3)`, otherChange, e.Rep1, inWeek); err != nil {
+		t.Fatal(err)
+	}
+	for _, undone := range []ids.UUID{press.ID, otherChange} {
+		if _, err := owner.Exec(t.Context(), `INSERT INTO audit_log (id, actor_type, actor_id, action, entity_type, entity_id, occurred_at, evidence)
+			VALUES ($1, 'human', $2, 'update', 'user', $3, $4, jsonb_build_object('undid_audit_log_id', $5::text))`,
+			ids.NewV7(), "human:"+e.Rep1.String(), e.Rep1, inWeek.Add(1), undone.String()); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	written, _, err := e.engine.AssembleTeamFor(e.leadCtx, e.Team1, "Team One", members(e), teamClock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := written.Quality.AutoChangeReversals
+	if got == nil {
+		t.Fatal("the week measured no reversals")
+	}
+	if *got != 1 {
+		t.Errorf("reversals = %d, want only the agent's other change", *got)
+	}
+}
+
 // defaultOpenStages seeds the default pipeline and answers its open stages in
 // order.
 func defaultOpenStages(t *testing.T, e *teamEnv) (ids.PipelineID, []ids.UUID) {
@@ -476,7 +523,7 @@ func defaultOpenStages(t *testing.T, e *teamEnv) (ids.PipelineID, []ids.UUID) {
 		t.Fatal(err)
 	}
 	stages := slices.Clone(*p.Stages)
-	slices.SortFunc(stages, func(a, b crmcontracts.Stage) int { return a.Position - b.Position })
+	slices.SortFunc(stages, func(a, b commonapi.Stage) int { return a.Position - b.Position })
 	var open []ids.UUID
 	for _, st := range stages {
 		if st.Semantic == "open" {

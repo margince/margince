@@ -17,7 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/momentaction"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -54,9 +54,9 @@ func (s *Service) cardMeetings(
 // when there is none or this reader put it away.
 func (s *Service) readerMeetingCard(
 	ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, said langcopy.Spoken, mine *activities.CardMeeting,
-) (crmcontracts.ContactMoment, bool, error) {
+) (commonapi.ContactMoment, bool, error) {
 	if mine == nil {
-		return crmcontracts.ContactMoment{}, false, nil
+		return commonapi.ContactMoment{}, false, nil
 	}
 	card := momentaction.MeetingPrepStep(said, momentRuleVersion, mine.BookedMeeting)
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {

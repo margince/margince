@@ -46,24 +46,9 @@
   outline-offset: 2px;
 }
 
-/* The cut in view. A filled ground and a stronger edge rather than an accent:
-   the pill says WHERE THE READER IS, and a coloured one among six neutrals
-   reads as the one worth pressing instead. */
-.filterpill[aria-pressed="true"] {
-  border-color: var(--borderStrong);
-  background: var(--bgChip);
-  color: var(--textPrimary);
-}
-
-/* A quick filter can be on beside others that are on too, so it says so past
-   its ground: the pressed control's inset ground, the control edge, and a
-   check before its name. */
+/* A quick filter leads with a check while it is on. */
 .filterpill-quick {
   gap: var(--space-1);
-}
-.filterpill-quick[aria-pressed="true"] {
-  border-color: var(--borderControl);
-  background: var(--bgInset);
 }
 .filterpill-quick > svg {
   inline-size: 14px;
@@ -76,7 +61,7 @@
    the lanes the way they run down the rows beside them. The pills lose the
    lozenge for the row's own corner — a column of eight lozenges reads as eight
    buttons, and a column of rows reads as a list — and the outline goes with it
-   until the pill is pressed or pointed at, which is what a list's rows do. */
+   until the pill is pressed. */
 .filterpills-list {
   flex-direction: column;
   align-items: stretch;
@@ -92,14 +77,19 @@
 }
 
 .filterpills-list
-  > .filterpill:hover:where(:not(:disabled, [aria-disabled="true"])) {
+  > .filterpill:hover:where(
+    :not(:disabled, [aria-disabled="true"], [aria-pressed="true"])
+  ) {
   background: var(--groundHover);
 }
 
-/* The pressed row keeps the chip ground the pill's own pressed rule paints;
-   only the outline goes, because a list's rows have none. */
-.filterpills-list > .filterpill[aria-pressed="true"] {
-  border-color: transparent;
+/* Neutral, not the accent: an accent pill reads as the one to press next.
+   Below the list's rules, which tie with it on specificity. */
+.filterpill[aria-pressed="true"] {
+  border-color: var(--borderControl);
+  background: var(--bgInset);
+  color: var(--textPrimary);
+  font-weight: var(--fontWeightMedium);
 }
 
 /* The cut's colour key: the caller paints it by data-mark. */

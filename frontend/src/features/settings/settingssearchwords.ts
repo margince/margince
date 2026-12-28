@@ -178,6 +178,7 @@ export const ALIASES: Partial<Record<SettingsPageId, readonly string[]>> = {
     "website",
     "form",
     "contact form",
+    "inquiry",
     "enquiry",
     "lead form",
     "lead",

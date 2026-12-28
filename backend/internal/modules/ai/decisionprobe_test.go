@@ -7,10 +7,12 @@ import (
 	"context"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/platform/config"
+	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
 // A decision endpoint is tested at the route its HOST answers, never with a
@@ -203,15 +205,16 @@ func TestGooglesDecisionKeyIsTestedOnItsModelList(t *testing.T) {
 	}
 }
 
-func TestGooglesDecisionModelIsOfferedWithoutACall(t *testing.T) {
+func TestEveryPricedGoogleDecisionModelIsOfferedWithoutACall(t *testing.T) {
 	client, err := selectDeciderOn(DecisionsConfig{Provider: providerGeminiDecision},
 		cloudKeyFor(providerGeminiDecision, "gk"), &http.Client{Transport: refuseDial{}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	models, listed, err := client.decisionModels(context.Background(), providerGeminiDecision)
-	if err != nil || !listed || len(models) != 1 || models[0].ID != geminiDecisionModel || models[0].Lane != "decisions" {
-		t.Fatalf("got %+v listed=%v err=%v", models, listed, err)
+	want := []model.Info{{ID: geminiDecisionModel, Lane: model.LaneDecisions}, {ID: geminiDecisionTwo, Lane: model.LaneDecisions}}
+	if err != nil || !listed || !slices.Equal(models, want) {
+		t.Fatalf("got %+v listed=%v err=%v, want %+v", models, listed, err, want)
 	}
 }
 

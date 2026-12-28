@@ -17,21 +17,21 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func taskRow(assignee *ids.UUID) crmcontracts.AttentionItem {
+func taskRow(assignee *ids.UUID) briefapi.AttentionItem {
 	taskID := ids.NewV7()
 	subject := "Send the retrofit quote"
 	due := rankInstant.AddDate(0, 0, 2)
-	item := crmcontracts.AttentionItem{
+	item := briefapi.AttentionItem{
 		Id:      taskID.String(),
 		Source:  "task",
 		Title:   &subject,
 		DueAt:   &due,
 		Subject: subjectOf("deal", ids.NewV7()),
-		Actions: []crmcontracts.AttentionItemActions{"complete", "snooze"},
+		Actions: []briefapi.AttentionItemActions{"complete", "snooze"},
 	}
 	if assignee != nil {
 		held := openapi_types.UUID(*assignee)
@@ -99,7 +99,7 @@ func TestAnUnheldTaskCarriesNoHolderRatherThanAZeroOne(t *testing.T) {
 // A reminder Margince cannot check carries that fact from the task, through
 // the lane's item, onto the worklist row the reader sees.
 func TestARequestCheckReachesTheWorklistRow(t *testing.T) {
-	check := &crmcontracts.TaskRequestCheck{State: crmcontracts.TaskRequestCheckStateTextNotChecked}
+	check := &briefapi.TaskRequestCheck{State: briefapi.TaskRequestCheckStateTextNotChecked}
 	item := taskItem(Task{ID: ids.NewV7(), Subject: "Reply to the price question", RequestCheck: check}, rankInstant, rankInstant, time.UTC)
 	row := classifyTask(item, rankInstant)
 	if row.item.RequestCheck != check {

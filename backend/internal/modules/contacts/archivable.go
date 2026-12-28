@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -34,11 +34,11 @@ func lockThenEnsureArchivable(ctx context.Context, tx pgx.Tx, table string, rule
 }
 
 // Lists, record reads and mutation echoes show the same write and archive actions.
-func stampCompanyCapabilities(ctx context.Context, tx pgx.Tx, companies []crmcontracts.Company) error {
+func stampCompanyCapabilities(ctx context.Context, tx pgx.Tx, companies []companiesapi.Company) error {
 	if _, err := auth.StampRecordAffordances(ctx, tx, auth.CompanyArchive, companies,
-		func(o crmcontracts.Company) ids.UUID { return ids.UUID(o.Id) },
-		func(o *crmcontracts.Company, may bool) { o.Writable = &may },
-		func(o *crmcontracts.Company, may bool) { o.Archivable = &may }); err != nil {
+		func(o companiesapi.Company) ids.UUID { return ids.UUID(o.Id) },
+		func(o *companiesapi.Company, may bool) { o.Writable = &may },
+		func(o *companiesapi.Company, may bool) { o.Archivable = &may }); err != nil {
 		return err
 	}
 	for i := range companies {

@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -22,7 +22,7 @@ import (
 
 // memberPolicy reads a member's own calendars with the page's buffer, so a
 // member's meetings are padded as the host's are.
-func memberPolicy(member teamCalendar, page crmcontracts.SchedulingProfile) crmcontracts.SchedulingProfile {
+func memberPolicy(member teamCalendar, page activitiesapi.SchedulingProfile) activitiesapi.SchedulingProfile {
 	policy := member.Profile
 	policy.BufferMinutes = page.BufferMinutes
 	return policy
@@ -49,7 +49,7 @@ var (
 // teamOccupancy answers the busy time and working hours of each member over
 // the window. exclude and moved name a meeting being moved, which holds no
 // time against itself: exclude is its local hold, and moved its current time.
-func (s *Store) teamOccupancy(ctx context.Context, team []teamCalendar, page crmcontracts.SchedulingProfile, from, to time.Time, exclude ids.UUID, moved *slot) ([]slot, []WorkingHours, error) {
+func (s *Store) teamOccupancy(ctx context.Context, team []teamCalendar, page activitiesapi.SchedulingProfile, from, to time.Time, exclude ids.UUID, moved *slot) ([]slot, []WorkingHours, error) {
 	var busy []slot
 	hours := make([]WorkingHours, 0, len(team))
 	for _, member := range team {
@@ -78,7 +78,7 @@ func (s *Store) teamOccupancy(ctx context.Context, team []teamCalendar, page crm
 
 // validateTeamTime refuses a booked time outside a member's working hours or
 // over a member's busy time. It asks the question the offered times answer.
-func (s *Store) validateTeamTime(ctx context.Context, team []teamCalendar, page crmcontracts.SchedulingProfile, start, end time.Time, exclude ids.UUID, moved *slot) error {
+func (s *Store) validateTeamTime(ctx context.Context, team []teamCalendar, page activitiesapi.SchedulingProfile, start, end time.Time, exclude ids.UUID, moved *slot) error {
 	busy, hours, err := s.teamOccupancy(ctx, team, page, start, end, exclude, moved)
 	if err != nil {
 		return err
@@ -183,10 +183,10 @@ func pageRefusesBooking(stored *storedSchedulingProfile, teamLink bool, team []i
 }
 
 // confirmedMembers are the members of a page whose own answer is confirmed.
-func confirmedMembers(profile crmcontracts.SchedulingProfile) map[ids.UUID]bool {
+func confirmedMembers(profile activitiesapi.SchedulingProfile) map[ids.UUID]bool {
 	out := map[ids.UUID]bool{}
 	for _, m := range teamMembers(profile) {
-		if memberState(m) == crmcontracts.SchedulingTeamMemberStateConfirmed {
+		if memberState(m) == activitiesapi.SchedulingTeamMemberStateConfirmed {
 			out[memberUser(m).UUID] = true
 		}
 	}

@@ -39,6 +39,12 @@ describe("deliveryReasonSentence", () => {
     );
   });
 
+  it("sends a reply stopped at a colleague's chat back to the customer's own", () => {
+    expect(deliveryReasonSentence(en, "chat_with_colleague", "whatsapp")).toBe(
+      "This chat is with a colleague, so the reply was not sent. Write to the customer in their own chat.",
+    );
+  });
+
   it("tells a chat message the provider later could not deliver from a returned mail", () => {
     expect(deliveryReasonSentence(en, "undelivered", "whatsapp")).toBe(
       translate("en", "deliveryReason.undelivered"),

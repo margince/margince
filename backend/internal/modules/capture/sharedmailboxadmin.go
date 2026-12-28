@@ -169,13 +169,13 @@ func (r *Registry) ChangeSharedMailbox(ctx context.Context, id ids.UUID, in Shar
 	var out SharedMailboxView
 	err := r.db.Tx(ctx, func(tx pgx.Tx) error {
 		var err error
-		out, err = changeSharedMailboxTx(ctx, tx, id, in, r.sharedSendScope)
+		out, err = r.changeSharedMailboxTx(ctx, tx, id, in)
 		return err
 	})
 	return out, err
 }
 
-func changeSharedMailboxTx(ctx context.Context, tx pgx.Tx, id ids.UUID, in SharedChange, sendScope func(provider string) (string, error)) (SharedMailboxView, error) {
+func (r *Registry) changeSharedMailboxTx(ctx context.Context, tx pgx.Tx, id ids.UUID, in SharedChange) (SharedMailboxView, error) {
 	prior, err := sharedMailboxTx(ctx, tx, id, "FOR UPDATE")
 	if err != nil {
 		return prior, err
@@ -195,11 +195,11 @@ func changeSharedMailboxTx(ctx context.Context, tx pgx.Tx, id ids.UUID, in Share
 		return prior, err
 	}
 	if in.ReplyEnabled != nil && *in.ReplyEnabled != next.ReplyEnabled {
-		if next, err = changeSharedReplyTx(ctx, tx, next, *in.ReplyEnabled, sendScope); err != nil {
+		if next, err = changeSharedReplyTx(ctx, tx, next, *in.ReplyEnabled, r.sharedSendScope); err != nil {
 			return prior, err
 		}
 	}
-	if next, err = narrowSharedHistoryTx(ctx, tx, next, in); err != nil {
+	if next, err = r.narrowSharedHistoryTx(ctx, tx, next, in); err != nil {
 		return prior, err
 	}
 	if err := next.withNarrowingTx(ctx, tx); err != nil {
@@ -211,11 +211,11 @@ func changeSharedMailboxTx(ctx context.Context, tx pgx.Tx, id ids.UUID, in Share
 // narrowSharedHistoryTx asks for the earlier mail to be narrowed when the change
 // says so, whether or not the visibility moved. An admin may narrow the history
 // of a mailbox that is already held. It answers the mailbox as stored after.
-func narrowSharedHistoryTx(ctx context.Context, tx pgx.Tx, next SharedMailboxView, in SharedChange) (SharedMailboxView, error) {
+func (r *Registry) narrowSharedHistoryTx(ctx context.Context, tx pgx.Tx, next SharedMailboxView, in SharedChange) (SharedMailboxView, error) {
 	if !in.ApplyToHistory || in.Posture == nil {
 		return next, nil
 	}
-	if err := requestHistoryNarrowingTx(ctx, tx, sharedConnection(next.ID), next.Posture); err != nil {
+	if err := requestHistoryNarrowingTx(ctx, tx, r, sharedConnection(next.ID), next.Posture); err != nil {
 		return next, err
 	}
 	return sharedMailboxTx(ctx, tx, next.ID, "")

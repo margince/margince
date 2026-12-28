@@ -3,22 +3,9 @@
 
 package compose
 
-// Immediate notice emails for approvals, accepted website submissions and
-// guest bookings.
-// The recipient chooses whether each class reaches them by mail.
-//
-// Its own file rather than a rung in approvalnotify.go, for the reason the two
-// digests have one: writing the notice is idempotent — the table's dedupe key
-// makes a redelivery free — and mailing is not, because a message is not
-// idempotent once a relay has taken it. So this is the one place in the
-// approval arc where running twice is a defect rather than a no-op, and the
-// claim underneath it is the whole of the answer.
-//
-// It is SEAT MAIL. The recipient is a colleague who works here, being told
-// about their own queue, so it goes straight to the relay the way the morning
-// brief does rather than through the consent lane that authorizes
-// correspondence with a data subject (backend/gates/directmailbypass_test.go
-// carries the ratification and the reason).
+// The notice key makes a duplicate write harmless. A relay can deliver twice,
+// so claim each immediate email before sending it.
+// Seat notifications go directly to the relay under the same rule as the morning brief.
 
 import (
 	"context"
@@ -33,16 +20,14 @@ import (
 	"github.com/riverqueue/river"
 
 	"github.com/margince/margince/backend/internal/compose/bookingnotice"
-	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/compose/webformlead"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/platform/database"
-	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/emailview"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/platform/mailer"
-	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -250,15 +235,12 @@ func (w *notificationMailWorker) deliver(ctx context.Context, attempt notices.Em
 		return nil
 	}
 	words := recipientMailCopy(seatCtx, w.pool)
-	if attempt.Notice.Kind == notices.KindWebsiteLead || bookingnotice.Mailed(attempt.Notice.Kind) {
-		if !w.singleNoticeStands(ctx, seatCtx, attempt) {
+	if mailedWithItsRecord(attempt.Notice.Kind) {
+		body, stands := w.singleNoticeBody(ctx, seatCtx, &attempt, words)
+		if !stands {
 			return nil
 		}
 		notice := attempt.Notice.InLanguage(textlang.Lang(words.Language))
-		var body emailview.Content
-		body.Heading(mailcopy.OneLine(notice.Subject))
-		body.Paragraph(mailcopy.Snippet(notice.Body, 600))
-		body.Action(words.WebsiteLeadOpen, mailcopy.Destination(w.mail.PublicBaseURL, noticeMailFragment(notice)))
 		message := body.Message(mailcopy.OneLine(notice.Subject), string(words.Language), mailcopy.Snippet(notice.Body, 160))
 		message.AppendContent(routineFooterContent(w.mail.PublicBaseURL, words))
 		bounded, cancel := context.WithTimeout(ctx, notificationMailBudget)
@@ -289,42 +271,54 @@ func (w *notificationMailWorker) deliver(ctx context.Context, attempt notices.Em
 	return nil
 }
 
-// singleNoticeStands says the record a notice mailed on its own names is still
-// one its reader may open. A failed read is recorded on the notice.
-func (w *notificationMailWorker) singleNoticeStands(ctx, seatCtx context.Context, attempt notices.EmailAttempt) bool {
-	if bookingnotice.Mailed(attempt.Notice.Kind) {
-		readable, err := bookingnotice.GuestReadable(seatCtx, w.db, attempt.Notice.Target)
-		if err != nil {
-			w.recordMailFailure(ctx, attempt.Notice.ID, "the guest could not be read")
+// mailedWithItsRecord says a kind's email shows the record it is about.
+func mailedWithItsRecord(kind string) bool {
+	return kind == notices.KindWebsiteLead || kind == notices.KindLeadSLA || notices.IsBooking(kind)
+}
+
+// singleNoticeBody writes a notice mailed on its own, if the record it names is
+// still one its reader may open. A failed read is recorded on the notice.
+func (w *notificationMailWorker) singleNoticeBody(ctx, seatCtx context.Context, attempt *notices.EmailAttempt, words mailcopy.Copy) (body emailview.Content, stands bool) {
+	base := w.mail.PublicBaseURL
+	if attempt.Notice.Kind == notices.KindLeadSLA {
+		body, stands, failure := webformlead.OverdueMail(seatCtx, w.db, *attempt, base, words, func(at time.Time) time.Time {
+			return recipientDeadline(seatCtx, w.pool, at)
+		})
+		if failure != "" {
+			w.recordMailFailure(ctx, attempt.Notice.ID, failure)
 		}
-		return readable
+		return body, stands
 	}
-	current, err := websiteNoticeStillOwned(seatCtx, w.db, attempt.Notice.Target, attempt.Recipient.UUID)
+	if !notices.IsBooking(attempt.Notice.Kind) {
+		sent, failure := webformlead.MailedPost(seatCtx, w.db, *attempt)
+		if failure != "" {
+			w.recordMailFailure(ctx, attempt.Notice.ID, failure)
+		}
+		if sent == nil {
+			return body, false
+		}
+		webformlead.WriteMail(&body, attempt.Notice.Target, *sent, base, words)
+		return body, true
+	}
+	readable, err := bookingnotice.GuestReadable(seatCtx, w.db, attempt.Notice.Target)
+	if err == nil && readable {
+		err = w.notices.BindBookingLink(seatCtx, &attempt.Notice)
+	}
 	if err != nil {
-		w.recordMailFailure(ctx, attempt.Notice.ID, "website lead could not be read")
-		return false
+		w.recordMailFailure(ctx, attempt.Notice.ID, "the booking could not be read")
 	}
-	if !current {
-		return false
+	if err != nil || !readable {
+		return body, false
 	}
-	if attempt.WebsiteActivityID == nil {
-		w.recordMailFailure(ctx, attempt.Notice.ID, "website notice has no accepted post")
-		return false
+	notice := attempt.Notice.InLanguage(textlang.Lang(words.Language))
+	body.Paragraph(mailcopy.Snippet(notice.Body, 600))
+	if meeting := notice.ReaderTarget(); meeting.Type == string(recordTypeActivity) {
+		body.Action(words.MeetingOpen, mailcopy.Destination(base, mailcopy.MeetingFragment(meeting.ID.String())))
 	}
-	if _, err := activities.NewStore(w.db).GetActivity(seatCtx, *attempt.WebsiteActivityID, storekit.LiveOnly); err != nil {
-		if !errors.Is(err, apperrors.ErrPermissionDenied) && !errors.Is(err, apperrors.ErrNotFound) && !errors.Is(err, apperrors.ErrArchived) {
-			w.recordMailFailure(ctx, attempt.Notice.ID, "website post could not be read")
-		}
-		return false
-	}
-	return true
+	return body, true
 }
 
 // recipient answers where this notice goes, and whether it should go at all.
-//
-// ONE transaction for both questions, because they are one snapshot of the same
-// seat: the preference they hold now, and the address they hold now. Asked
-// separately, a seat could answer the first and be gone by the second.
 //
 // THE PREFERENCE IS RE-READ, and the answer is only ever narrowing. The gate
 // that matters ran where the notice was written — only a seat whose class is on
@@ -413,7 +407,7 @@ func notificationMessage(notice notices.Notice, facts approvalMailFacts, base st
 
 // noticeMailFragment is where the message's button answers the notice.
 func noticeMailFragment(notice notices.Notice) string {
-	if notice.Kind == notices.KindWebsiteLead || bookingnotice.Mailed(notice.Kind) {
+	if notice.Kind == notices.KindWebsiteLead || notice.Kind == notices.KindLeadSLA {
 		return mailcopy.RecordFragment(notice.Target.Type, notice.Target.ID.String())
 	}
 	if notice.Kind == notices.KindMeetingTeamRequest {

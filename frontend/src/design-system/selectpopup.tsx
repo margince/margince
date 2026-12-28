@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Check } from "lucide-react";
 import { type KeyboardEvent as ReactKeyboardEvent, useCallback } from "react";
 import { holdsEveryWord, searchWords } from "../format/collate";
 import { useT } from "../i18n";
 import { isImeCommit } from "../lib/imecommit";
 import { type PopupFrame, selectPopupBox } from "./anchoredpopup";
+import { focusTrigger } from "./fold";
+import { Check } from "./icons";
 import { besideTheTrigger } from "./portalfocus";
 import type { SelectOption } from "./select";
 import type { Listbox } from "./selectlistbox";
@@ -129,9 +130,9 @@ function OptionRows({
           // still reach the trigger's handler. On the rows, not the container,
           // so the list's scrollbar still drags.
           onMouseDown={(event) => event.preventDefault()}
-          onMouseEnter={
-            option.disabled ? undefined : () => listbox.hover(index)
-          }
+          // Not onMouseEnter: a list opened under a resting pointer would move
+          // the active option, and Enter would then pick it.
+          onMouseMove={option.disabled ? undefined : () => listbox.hover(index)}
         >
           {option.adornment && (
             <span className="select-option-adornment" aria-hidden="true">
@@ -198,7 +199,11 @@ function FilteredPopup({
       }
       event.stopPropagation();
       listbox.onKeyDown(event);
-      (next ?? listbox.trigger.current)?.focus();
+      if (next) {
+        next.focus();
+      } else {
+        focusTrigger(listbox.trigger);
+      }
       return;
     }
     listbox.onKeyDown(event);

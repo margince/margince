@@ -59,7 +59,7 @@ func learnedOpening(body, name string, lang textlang.Lang) string {
 	if len([]rune(first)) > draftfloor.IdentityMaxRunes {
 		return ""
 	}
-	greeting, ok := salutation.Opening(first)
+	greeting, ok := draftcheck.OpeningPastTitles(first, draftcheck.Grounds{FirstName: name})
 	if !ok || !greeting.Closed || !strings.HasSuffix(first, ",") || greeting.End != len(first) || !slices.Contains(greeting.Langs, lang) {
 		return ""
 	}

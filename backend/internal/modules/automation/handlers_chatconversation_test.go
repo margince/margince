@@ -10,7 +10,9 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
@@ -26,7 +28,7 @@ type recordedHandOut struct {
 	mayOwnCustomer []bool
 }
 
-func (r *recordedHandOut) HandOut(_ context.Context, _ ids.UUID, _ crmcontracts.ChatConversationPolicy, mayOwnCustomer bool) (ChatHandOut, error) {
+func (r *recordedHandOut) HandOut(_ context.Context, _ ids.UUID, _ connectorsapi.ChatConversationPolicy, mayOwnCustomer bool) (ChatHandOut, error) {
 	r.mayOwnCustomer = append(r.mayOwnCustomer, mayOwnCustomer)
 	return ChatHandOut{Holder: ids.NewV7(), Reason: "plan_colleague"}, nil
 }
@@ -34,9 +36,9 @@ func (r *recordedHandOut) HandOut(_ context.Context, _ ids.UUID, _ crmcontracts.
 func chatPlanFiring(t *testing.T) workflow.Event {
 	t.Helper()
 	colleague := openapi_types.UUID(ids.NewV7())
-	params, err := json.Marshal(crmcontracts.ChatConversationPolicy{
-		ChatAccountId: openapi_types.UUID(ids.NewV7()), Mode: crmcontracts.WebsiteInquiryModeOneColleague,
-		CoordinatorId: openapi_types.UUID(ids.NewV7()), Routing: crmcontracts.LeadRoutingConfig{Owners: &[]openapi_types.UUID{colleague}},
+	params, err := json.Marshal(connectorsapi.ChatConversationPolicy{
+		ChatAccountId: openapi_types.UUID(ids.NewV7()), Mode: commonapi.WebsiteInquiryModeOneColleague,
+		CoordinatorId: openapi_types.UUID(ids.NewV7()), Routing: commonapi.LeadRoutingConfig{Owners: &[]openapi_types.UUID{colleague}},
 		DueInDays: 2, Timezone: "Asia/Ho_Chi_Minh",
 	})
 	if err != nil {
@@ -85,15 +87,15 @@ func (r replyAccountOf) ReplyAccount(context.Context, ids.UUID) (ids.UUID, bool,
 
 func TestAChatPlanOffersAReplyTaskWhenItOpensAndWhileItWaitsForAHolder(t *testing.T) {
 	t.Parallel()
-	opened, err := json.Marshal(crmcontracts.PublicEventActivityCaptured{Kind: "task", SourceSystem: new(provenance.BusinessReplyTaskSource)})
+	opened, err := json.Marshal(eventsapi.PublicEventActivityCaptured{Kind: "task", SourceSystem: new(provenance.BusinessReplyTaskSource)})
 	if err != nil {
 		t.Fatal(err)
 	}
-	moved, err := json.Marshal(crmcontracts.PublicEventActivityUpdated{ChangedFields: crmcontracts.PublicEventActivityChangedFields{SourceActivityId: new(openapi_types.UUID(ids.NewV7()))}})
+	moved, err := json.Marshal(eventsapi.PublicEventActivityUpdated{ChangedFields: eventsapi.PublicEventActivityChangedFields{SourceActivityId: new(openapi_types.UUID(ids.NewV7()))}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	renamed, err := json.Marshal(crmcontracts.PublicEventActivityUpdated{})
+	renamed, err := json.Marshal(eventsapi.PublicEventActivityUpdated{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,7 +114,7 @@ func TestAChatPlanOffersAReplyTaskWhenItOpensAndWhileItWaitsForAHolder(t *testin
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			ev := chatPlanFiring(t)
-			var policy crmcontracts.ChatConversationPolicy
+			var policy connectorsapi.ChatConversationPolicy
 			if err := json.Unmarshal(ev.Params, &policy); err != nil {
 				t.Fatal(err)
 			}

@@ -134,14 +134,18 @@ it("reads the account's own meetings and leads with the next one and who is in i
   // The next meeting is drawn once, on its card, with the account's attendee.
   expect(screen.getAllByText("Rollout kickoff")).toHaveLength(1);
   expect(screen.getByText("Dana Buyer")).toBeTruthy();
-  const held = screen.getByRole("heading", { name: "Held" }).closest("section");
+  const held = screen.getByRole("heading", { name: "Past" }).closest("section");
   expect(
     within(held as HTMLElement).getByText("Quarterly review"),
   ).toBeTruthy();
   await userEvent
     .setup()
     .click(screen.getAllByRole("button", { name: /Prepare brief/ })[0]);
-  expect(onBriefMeeting).toHaveBeenCalledWith(kickoff.id);
+  // The drawer is named for the meeting and shows its faces.
+  expect(onBriefMeeting).toHaveBeenCalledWith(kickoff.id, {
+    subject: "Rollout kickoff",
+    participants: [{ contact_id: "p-1", full_name: "Dana Buyer" }],
+  });
 });
 
 it("says the meetings are withheld when the account read leaves them out", async () => {
@@ -191,8 +195,11 @@ describe("on the account's page", () => {
     renderPage();
     const tab = await screen.findByRole("button", { name: "Meetings" });
     expect(tab.getAttribute("aria-pressed")).toBe("true");
+    // The account has no meetings, so the tab settles on its empty state.
     expect(
-      await screen.findByRole("heading", { name: "Upcoming" }),
+      await screen.findByRole("heading", {
+        name: englishCopy["contact.meetings.emptyTitle"],
+      }),
     ).toBeTruthy();
     const strip = screen.getByTestId("co-tabs");
     const labels = within(strip)

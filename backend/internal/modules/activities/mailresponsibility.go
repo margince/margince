@@ -42,9 +42,10 @@ func messageAmongSQL(list string) string {
 // one seat's own, or the mail one of a set of seats answers for. The zero
 // value reads every mail somebody answers for.
 type mailSeats struct {
-	owner      *ids.UUID
-	answeredBy []ids.UUID
-	bySeats    bool
+	confirmedOnly bool
+	owner         *ids.UUID
+	answeredBy    []ids.UUID
+	bySeats       bool
 	// unowned keeps what no seat answers for: a message that is not mail.
 	// Every waiting mail has one sole seat, so none of it is unowned.
 	unowned bool

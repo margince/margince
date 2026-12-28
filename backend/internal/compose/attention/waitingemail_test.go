@@ -17,20 +17,20 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func emailRow(id ids.UUID) *crmcontracts.EmailSummary {
-	return &crmcontracts.EmailSummary{
+func emailRow(id ids.UUID) *commonapi.EmailSummary {
+	return &commonapi.EmailSummary{
 		ActivityId:    openapi_types.UUID(id),
 		OccurredAt:    rankInstant.Add(-2 * 24 * time.Hour),
 		Version:       4,
 		Subject:       new("Re: the renewal quote"),
 		Preview:       new("Can you hold the price until Friday?"),
 		Counterparty:  new("Dana Buyer"),
-		DisplayStatus: crmcontracts.EmailAccessStatusTeam,
-		Move:          crmcontracts.EmailSummaryMoveNone,
+		DisplayStatus: commonapi.EmailAccessStatusTeam,
+		Move:          commonapi.EmailSummaryMoveNone,
 	}
 }
 
@@ -82,7 +82,7 @@ func TestAWaitingChannelMessageCarriesNoEmailRow(t *testing.T) {
 	}
 	// The verb is unchanged: a chat is still answered, just not through an
 	// email's row.
-	if row.item.Move == nil || row.item.Move.Action != crmcontracts.WorklistMoveActionDraftReply {
+	if row.item.Move == nil || row.item.Move.Action != commonapi.WorklistMoveActionDraftReply {
 		t.Errorf("the chat row lost its reply verb: %+v", row.item.Move)
 	}
 }

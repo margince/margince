@@ -20,8 +20,10 @@ import { activityTimeline } from "./activitytimeline";
 import { LoadMoreButton } from "./querystates";
 import {
   dayStartIso,
+  hasTimelineFilters,
   NO_TIMELINE_FILTERS,
   TIMELINE_PAGE_SIZE,
+  timelineQueryParams,
   useRecordTimeline,
   useTimelineFilters,
 } from "./recordtimeline";
@@ -425,6 +427,15 @@ describe("a record timeline you can work in", () => {
       expect(feed.last().searchParams.get("q")).toBe("cutover"),
     );
     expect(screen.getByText(note)).toBeTruthy();
+  });
+
+  it("asks for hidden mail only when the reader switched it on", () => {
+    const ask = (filters = NO_TIMELINE_FILTERS) =>
+      timelineQueryParams("contact", "c1", filters, "UTC");
+    expect(ask().include_hidden).toBeUndefined();
+    expect(ask({ include_hidden: true }).include_hidden).toBe(true);
+    expect(hasTimelineFilters({ include_hidden: true })).toBe(true);
+    expect(hasTimelineFilters(NO_TIMELINE_FILTERS)).toBe(false);
   });
 
   it("sends no search on an input method's Enter", async () => {

@@ -5,7 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { company360 } from "../../testing/company.fixtures";
 import { StoryProviders } from "../../testing/story-utils";
 import { CompanyOverviewCards } from "./companyoverviewcards";
-import "./company360.css";
+import "../../components/company360.css";
 
 // The cards under a company's Focus card. An account with no contacts on file
 // is one line; a reader the sections are withheld from is told so.

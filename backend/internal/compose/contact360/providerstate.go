@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -27,11 +27,11 @@ import (
 // impairedStates maps a connection that EXISTS but cannot buy onto the sentence
 // the page shows. Each names the installation's own condition, because that is
 // where the fix is — none of them is a fact about the contact.
-var impairedStates = map[string]crmcontracts.ContactProviderProfileState{
-	"invalid_credentials":  crmcontracts.ContactProviderProfileStateInvalidCredentials,
-	"insufficient_credits": crmcontracts.ContactProviderProfileStateInsufficientCredits,
-	"rate_limited":         crmcontracts.ContactProviderProfileStateRateLimited,
-	"provider_error":       crmcontracts.ContactProviderProfileStateProviderError,
+var impairedStates = map[string]contactsapi.ContactProviderProfileState{
+	"invalid_credentials":  contactsapi.ContactProviderProfileStateInvalidCredentials,
+	"insufficient_credits": contactsapi.ContactProviderProfileStateInsufficientCredits,
+	"rate_limited":         contactsapi.ContactProviderProfileStateRateLimited,
+	"provider_error":       contactsapi.ContactProviderProfileStateProviderError,
 }
 
 // lookupable asks one provider's own rules whether this record carries
@@ -55,7 +55,7 @@ func (s *Service) lookupable(name string, idents provider.ContactIdentifiers) bo
 // eligible for one, this record carries nothing to look them up by, and nobody
 // has asked yet are different answers to "why is this empty", and only the
 // reader can act on the right one.
-func resolveProviderState(runs []providerRunRow, status string, lookupable bool) crmcontracts.ContactProviderProfileState {
+func resolveProviderState(runs []providerRunRow, status string, lookupable bool) contactsapi.ContactProviderProfileState {
 	// A connection that exists but cannot buy says WHY, before anything about
 	// this contact's runs. The condition is the installation's — a refused key,
 	// an exhausted wallet — and it outranks the run history because it is what
@@ -71,18 +71,18 @@ func resolveProviderState(runs []providerRunRow, status string, lookupable bool)
 		// showing them a purchased mobile number is the one thing this state
 		// exists to prevent. not_connected is for a page with nothing on it.
 		if len(runs) > 0 {
-			return crmcontracts.ContactProviderProfileStateStale
+			return contactsapi.ContactProviderProfileStateStale
 		}
-		return crmcontracts.ContactProviderProfileStateNotConnected
+		return contactsapi.ContactProviderProfileStateNotConnected
 	}
 	if len(runs) == 0 {
 		// Nobody has asked, and nothing on this record could be asked WITH.
 		// The reader's next step is to add a profile link or an employer, not
 		// to press a button admission will decline.
 		if !lookupable {
-			return crmcontracts.ContactProviderProfileStateNothingToLookUp
+			return contactsapi.ContactProviderProfileStateNothingToLookUp
 		}
-		return crmcontracts.ContactProviderProfileStateNeverRun
+		return contactsapi.ContactProviderProfileStateNeverRun
 	}
 	latest := runs[0]
 	if latest.State == provider.RunCompleted && latest.ClaimsUnwritten {
@@ -90,7 +90,7 @@ func resolveProviderState(runs []providerRunRow, status string, lookupable bool)
 		// because it is neither a success nor a failure: the customer was
 		// charged and has nothing to show for it, which is a thing somebody
 		// needs to see rather than a completed run with empty fields.
-		return crmcontracts.ContactProviderProfileStateCompletedClaimsUnwritten
+		return contactsapi.ContactProviderProfileStateCompletedClaimsUnwritten
 	}
 	if latest.State == provider.RunSkipped {
 		// A skip is a decision, and its REASON is what the reader needs. An
@@ -115,12 +115,12 @@ func resolveProviderState(runs []providerRunRow, status string, lookupable bool)
 	// employer, so they are answered above and reach this line only if the run
 	// is neither.
 	if !lookupable && staleFault[string(latest.State)] {
-		return crmcontracts.ContactProviderProfileStateNothingToLookUp
+		return contactsapi.ContactProviderProfileStateNothingToLookUp
 	}
 	if mapped, ok := providerRunStates[string(latest.State)]; ok {
 		return mapped
 	}
-	return crmcontracts.ContactProviderProfileStateProviderError
+	return contactsapi.ContactProviderProfileStateProviderError
 }
 
 // staleFault names the run outcomes that say nothing once the record itself
@@ -136,38 +136,38 @@ var staleFault = map[string]bool{
 // value is not_eligible, which is the honest default for the two reasons that
 // really are about the subject; everything else names the installation's own
 // condition instead.
-var skipStates = map[string]crmcontracts.ContactProviderProfileState{
-	"":                            crmcontracts.ContactProviderProfileStateNotEligible,
-	"not_eligible":                crmcontracts.ContactProviderProfileStateNotEligible,
-	"duplicate_subject_candidate": crmcontracts.ContactProviderProfileStateNotEligible,
+var skipStates = map[string]contactsapi.ContactProviderProfileState{
+	"":                            contactsapi.ContactProviderProfileStateNotEligible,
+	"not_eligible":                contactsapi.ContactProviderProfileStateNotEligible,
+	"duplicate_subject_candidate": contactsapi.ContactProviderProfileStateNotEligible,
 	// A consent decision, not an eligibility one. It reads as not_eligible
 	// today because the contract has no suppressed state; the difference is
 	// worth a spec change rather than a wrong word invented here.
-	"suppressed": crmcontracts.ContactProviderProfileStateNotEligible,
+	"suppressed": contactsapi.ContactProviderProfileStateNotEligible,
 	// Its own state, not a kind of not_eligible: nothing forbids this
 	// purchase. The record carries no profile link and no company, so the
 	// provider has nothing to match on — and the reader's next step is to add
 	// one of those, which is the next step for nothing else in this map.
-	"no_identifiers":   crmcontracts.ContactProviderProfileStateNothingToLookUp,
-	"budget_exhausted": crmcontracts.ContactProviderProfileStateInsufficientCredits,
-	"low_balance":      crmcontracts.ContactProviderProfileStateInsufficientCredits,
-	"rate_limited":     crmcontracts.ContactProviderProfileStateRateLimited,
+	"no_identifiers":   contactsapi.ContactProviderProfileStateNothingToLookUp,
+	"budget_exhausted": contactsapi.ContactProviderProfileStateInsufficientCredits,
+	"low_balance":      contactsapi.ContactProviderProfileStateInsufficientCredits,
+	"rate_limited":     contactsapi.ContactProviderProfileStateRateLimited,
 	// Nothing was bought because we already hold an answer inside the refresh
 	// window — which is a completed enrichment, not a refusal.
-	"already_fresh": crmcontracts.ContactProviderProfileStateCompleted,
+	"already_fresh": contactsapi.ContactProviderProfileStateCompleted,
 }
 
 // providerRunStates maps the run machine onto the page's vocabulary. The two
 // are deliberately separate: a run state is what the platform is doing, and
 // this is what the reader is told.
-var providerRunStates = map[string]crmcontracts.ContactProviderProfileState{
-	string(provider.RunQueued):            crmcontracts.ContactProviderProfileStateQueued,
-	string(provider.RunSubmitting):        crmcontracts.ContactProviderProfileStateInProgress,
-	string(provider.RunInProgress):        crmcontracts.ContactProviderProfileStateInProgress,
-	string(provider.RunCompleted):         crmcontracts.ContactProviderProfileStateCompleted,
-	string(provider.RunNoMatch):           crmcontracts.ContactProviderProfileStateNoMatch,
-	string(provider.RunSubmissionUnknown): crmcontracts.ContactProviderProfileStateSubmissionUnknown,
-	string(provider.RunCancelled):         crmcontracts.ContactProviderProfileStateNeverRun,
+var providerRunStates = map[string]contactsapi.ContactProviderProfileState{
+	string(provider.RunQueued):            contactsapi.ContactProviderProfileStateQueued,
+	string(provider.RunSubmitting):        contactsapi.ContactProviderProfileStateInProgress,
+	string(provider.RunInProgress):        contactsapi.ContactProviderProfileStateInProgress,
+	string(provider.RunCompleted):         contactsapi.ContactProviderProfileStateCompleted,
+	string(provider.RunNoMatch):           contactsapi.ContactProviderProfileStateNoMatch,
+	string(provider.RunSubmissionUnknown): contactsapi.ContactProviderProfileStateSubmissionUnknown,
+	string(provider.RunCancelled):         contactsapi.ContactProviderProfileStateNeverRun,
 }
 
 // matchIdentifiers resolves what a provider could match this contact on, under

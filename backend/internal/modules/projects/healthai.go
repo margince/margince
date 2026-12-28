@@ -19,7 +19,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -59,7 +59,7 @@ type AIHealthEvidence struct {
 
 // AIHealthJudgement is the health job's reading of the evidence.
 type AIHealthJudgement struct {
-	State crmcontracts.ProjectHealthState
+	State projectsapi.ProjectHealthState
 	// Note is the one-sentence reason the owner is shown.
 	Note string
 }
@@ -71,7 +71,7 @@ type AIHealthJudge func(context.Context, pgx.Tx, AIHealthEvidence) (AIHealthJudg
 // AIHealthResult is what one call of RecordAIHealthTx did. Assessment is the
 // zero value unless Outcome is AIHealthWritten.
 type AIHealthResult struct {
-	Assessment crmcontracts.ProjectHealthAssessment
+	Assessment projectsapi.ProjectHealthAssessment
 	Outcome    AIHealthOutcome
 	// Evidence is what the judgement was made from, owner included.
 	Evidence AIHealthEvidence
@@ -133,7 +133,7 @@ func (s *Store) RecordAIHealthTx(
 // aiHealthStanding is what the health job's reading is weighed against.
 type aiHealthStanding struct {
 	// Current is the reading that stands; nil when nobody has judged the project.
-	Current *crmcontracts.ProjectHealthAssessment
+	Current *projectsapi.ProjectHealthAssessment
 	// UserSaidAt is the newest assessed_at among the rows users wrote:
 	// readings, corrections and undos. Nil when no user has spoken.
 	UserSaidAt *time.Time
@@ -148,7 +148,7 @@ type aiHealthStanding struct {
 // An on_track reading only takes back the job's own alarm. Over a user's old
 // reading, or over none, the activity cannot support it. The quiet rule can see
 // trouble, but not that nothing is wrong.
-func (st aiHealthStanding) decide(proposed crmcontracts.ProjectHealthState) AIHealthOutcome {
+func (st aiHealthStanding) decide(proposed projectsapi.ProjectHealthState) AIHealthOutcome {
 	if st.UserSaidAt != nil && !st.ActiveAt.After(*st.UserSaidAt) {
 		return AIHealthHeldByUser
 	}
@@ -156,7 +156,7 @@ func (st aiHealthStanding) decide(proposed crmcontracts.ProjectHealthState) AIHe
 		return AIHealthUnchanged
 	}
 	byAI := st.Current != nil && st.Current.Source != nil && *st.Current.Source == sourceAI
-	if proposed == crmcontracts.ProjectHealthStateOnTrack && !byAI {
+	if proposed == projectsapi.ProjectHealthStateOnTrack && !byAI {
 		return AIHealthUnchanged
 	}
 	return AIHealthWritten
@@ -197,15 +197,15 @@ func (s *Store) readAIHealthStanding(
 // until new activity is filed.
 func (s *Store) UndoAIHealth(
 	ctx context.Context, projectID ids.ProjectID, assessmentID ids.UUID,
-) (crmcontracts.ProjectHealthAssessment, error) {
+) (projectsapi.ProjectHealthAssessment, error) {
 	if err := auth.Require(ctx, projectObject, principal.ActionUpdate); err != nil {
-		return crmcontracts.ProjectHealthAssessment{}, err
+		return projectsapi.ProjectHealthAssessment{}, err
 	}
 	by, err := storekit.CapturedBy(ctx)
 	if err != nil {
-		return crmcontracts.ProjectHealthAssessment{}, err
+		return projectsapi.ProjectHealthAssessment{}, err
 	}
-	var out crmcontracts.ProjectHealthAssessment
+	var out projectsapi.ProjectHealthAssessment
 	err = s.Tx(ctx, func(tx pgx.Tx) error {
 		if err := auth.HoldWritableLive(ctx, tx, projectObject, projectID.UUID); err != nil {
 			return err
@@ -228,7 +228,7 @@ func (s *Store) UndoAIHealth(
 			return apperrors.ErrConflict
 		}
 		row := healthRow{
-			ProjectID: projectID, State: crmcontracts.ProjectHealthStateOnTrack,
+			ProjectID: projectID, State: projectsapi.ProjectHealthStateOnTrack,
 			AssessedAt: target.AssessedAt, Source: sourceUndo, CapturedBy: by,
 			Supersedes: &assessmentID,
 		}
@@ -266,6 +266,6 @@ func restoreEarlierReading(
 	if err != nil {
 		return fmt.Errorf("read the reading before the AI's: %w", err)
 	}
-	row.State, row.Note = crmcontracts.ProjectHealthState(state), note
+	row.State, row.Note = projectsapi.ProjectHealthState(state), note
 	return nil
 }

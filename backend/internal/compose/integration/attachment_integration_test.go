@@ -19,7 +19,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	attachmentsapi "github.com/margince/margince/backend/internal/contracts/attachments"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/modules/search"
@@ -48,7 +49,7 @@ func TestAttachmentHandlersHTTPRoundTrip(t *testing.T) {
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("upload: status %d, body %s", rec.Code, rec.Body.String())
 	}
-	var att crmcontracts.Attachment
+	var att commonapi.Attachment
 	if err := json.Unmarshal(rec.Body.Bytes(), &att); err != nil {
 		t.Fatalf("decode upload response: %v", err)
 	}
@@ -83,14 +84,14 @@ func TestAttachmentHandlersHTTPRoundTrip(t *testing.T) {
 	// List → 200, one item.
 	listRec := httptest.NewRecorder()
 	listReq := httptest.NewRequest(http.MethodGet, "/v1/attachments", nil).WithContext(ctx)
-	h.ListAttachments(listRec, listReq, crmcontracts.ListAttachmentsParams{
-		EntityType: crmcontracts.ListAttachmentsParamsEntityType("contact"),
+	h.ListAttachments(listRec, listReq, attachmentsapi.ListAttachmentsParams{
+		EntityType: attachmentsapi.ListAttachmentsParamsEntityType("contact"),
 		EntityId:   openapi_types.UUID(contact),
 	})
 	if listRec.Code != http.StatusOK {
 		t.Fatalf("list: status %d", listRec.Code)
 	}
-	var page crmcontracts.AttachmentListResponse
+	var page attachmentsapi.AttachmentListResponse
 	if err := json.Unmarshal(listRec.Body.Bytes(), &page); err != nil {
 		t.Fatalf("decode list: %v", err)
 	}
@@ -162,8 +163,8 @@ func TestAttachmentHandlersErrorPaths(t *testing.T) {
 	repCtx := e.As(e.Rep3, []ids.UUID{e.Team2}, ownContactPerms())
 	lr := httptest.NewRecorder()
 	h.ListAttachments(lr, httptest.NewRequest(http.MethodGet, "/v1/attachments", nil).WithContext(repCtx),
-		crmcontracts.ListAttachmentsParams{
-			EntityType: crmcontracts.ListAttachmentsParamsEntityType("contact"),
+		attachmentsapi.ListAttachmentsParams{
+			EntityType: attachmentsapi.ListAttachmentsParamsEntityType("contact"),
 			EntityId:   openapi_types.UUID(contact),
 		})
 	if lr.Code != http.StatusNotFound {

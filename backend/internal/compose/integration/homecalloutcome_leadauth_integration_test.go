@@ -15,7 +15,8 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 )
 
@@ -101,7 +102,7 @@ func TestABearerAgentCannotRecordACallOutcomeOnALead(t *testing.T) {
 func (a *outcomeApp) leadCalls(lead string) int {
 	a.t.Helper()
 	var page struct {
-		Data []crmcontracts.Activity `json:"data"`
+		Data []commonapi.Activity `json:"data"`
 	}
 	path := "/v1/activities?kind=call&entity_type=lead&entity_id=" + lead
 	if status := a.e.Call(a.t, "GET", path, nil, nil, &page); status != http.StatusOK {
@@ -113,7 +114,7 @@ func (a *outcomeApp) leadCalls(lead string) int {
 func TestTheDealOpenedFromALeadKeepsTheOwnerCompanyConsentAndMeetingTask(t *testing.T) {
 	t.Parallel()
 	a := newOutcomeApp(t)
-	var me crmcontracts.MeResponse
+	var me identityapi.MeResponse
 	if status := a.e.Call(t, "GET", "/v1/me", nil, nil, &me); status != http.StatusOK {
 		t.Fatalf("GET /v1/me = %d, want 200", status)
 	}
@@ -124,9 +125,9 @@ func TestTheDealOpenedFromALeadKeepsTheOwnerCompanyConsentAndMeetingTask(t *test
 	if out.Opened == nil {
 		t.Fatal("no contact and deal were opened")
 	}
-	var deal crmcontracts.Deal
+	var deal commonapi.Deal
 	a.e.Call(t, "GET", "/v1/deals/"+out.Opened.DealId.String(), nil, nil, &deal)
-	var contact crmcontracts.Contact
+	var contact commonapi.Contact
 	a.e.Call(t, "GET", "/v1/contacts/"+out.Opened.ContactId.String(), nil, nil, &contact)
 	if deal.OwnerId == nil || deal.OwnerId.String() != me.User.Id.String() {
 		t.Errorf("the deal's owner is %v, want the seller %s", deal.OwnerId, me.User.Id)
@@ -145,7 +146,7 @@ func TestTheDealOpenedFromALeadKeepsTheOwnerCompanyConsentAndMeetingTask(t *test
 		t.Errorf("the contact carries %d granted consent rows (err %v), want 1", carried, err)
 	}
 	var tasks struct {
-		Data []crmcontracts.Activity `json:"data"`
+		Data []commonapi.Activity `json:"data"`
 	}
 	path := "/v1/activities?kind=task&entity_type=deal&entity_id=" + out.Opened.DealId.String()
 	if status := a.e.Call(t, "GET", path, nil, nil, &tasks); status != http.StatusOK || len(tasks.Data) != 1 {

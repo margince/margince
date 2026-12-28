@@ -5,11 +5,16 @@ import type { components } from "../api/schema";
 import type { Translator } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { valueFor } from "./labelfor";
+import { reviewCopy } from "./reviewcopy";
 
 type Status = components["schemas"]["LeadAssessmentStatus"];
 type Assessed = Pick<
   components["schemas"]["Lead"],
-  "assessment_status" | "assessment_reason" | "lead_intent"
+  | "lead_engagement"
+  | "assessment_status"
+  | "assessment_reason"
+  | "lead_intent"
+  | "reply_due"
 >;
 
 const intentLabels = {
@@ -22,6 +27,18 @@ const intentLabels = {
   unclear: "lead.intent.unclear",
 } as const satisfies Record<components["schemas"]["LeadIntent"], MessageKey>;
 
+const engagementLabels = {
+  commercial: "lead.engagement.commercial",
+  networking: "lead.engagement.networking",
+  colleague: "lead.engagement.colleague",
+  rejection: "lead.engagement.rejection",
+  irrelevant: "lead.engagement.irrelevant",
+  uncertain: "lead.intent.unclear",
+} as const satisfies Record<
+  components["schemas"]["LeadEngagement"],
+  MessageKey
+>;
+
 export function isLeadNotice(lead: Assessed) {
   return (
     lead.assessment_status === "automatic_reply" ||
@@ -31,14 +48,20 @@ export function isLeadNotice(lead: Assessed) {
 
 // A saved score can still credit a reply after the live evidence has ruled it out.
 export function unconfirmedReplyScore(
-  lead: components["schemas"]["Lead"],
+  lead: Pick<
+    components["schemas"]["Lead"],
+    "assessment_status" | "qualification_evidence" | "score_reason"
+  >,
   factors?: readonly components["schemas"]["LeadScoreFactor"][],
 ) {
   return (
     isLeadNotice(lead) &&
     !lead.qualification_evidence &&
     (lead.score_reason === "reply" ||
-      factors?.some((f) => f.factor === "reply"))
+      lead.score_reason === "inbound_message" ||
+      factors?.some(
+        (f) => f.factor === "reply" || f.factor === "inbound_message",
+      ))
   );
 }
 
@@ -54,7 +77,8 @@ export function nonBuyer(lead: Assessed) {
 export function missingAssessment(lead: Assessed) {
   return (
     !lead.lead_intent &&
-    !lead.assessment_reason?.trim() &&
+    !lead.lead_engagement &&
+    !reviewCopy(lead.assessment_reason) &&
     (!lead.assessment_status || lead.assessment_status === "review")
   );
 }
@@ -71,23 +95,41 @@ const copy = {
   ],
 } as const satisfies Record<Status, readonly [MessageKey, MessageKey]>;
 
-export function leadAssessment(lead: Assessed, t: Translator) {
+function purposeLabel(lead: Assessed) {
+  if (isLeadNotice(lead)) return undefined;
   const intent =
-    !isLeadNotice(lead) &&
-    lead.lead_intent &&
-    valueFor(intentLabels, lead.lead_intent, undefined);
-  const status = lead.assessment_status ?? (intent ? "review" : undefined);
+    lead.lead_intent && valueFor(intentLabels, lead.lead_intent, undefined);
+  const engagement =
+    lead.lead_engagement &&
+    valueFor(engagementLabels, lead.lead_engagement, undefined);
+  return lead.lead_intent &&
+    !["unclear", "prospect", "non_sales"].includes(lead.lead_intent)
+    ? intent
+    : engagement || intent;
+}
+
+export function leadAssessment(lead: Assessed, t: Translator) {
+  if (lead.reply_due && allowsReplyClock(lead)) {
+    return {
+      word: t("lead.replyDue"),
+      driver: reviewCopy(lead.assessment_reason) || t("lead.replyDueWhy"),
+      tone: "neutral" as const,
+    };
+  }
+  const purpose = purposeLabel(lead);
+  const status = lead.assessment_status ?? (purpose ? "review" : undefined);
   const words = status && valueFor(copy, status, undefined);
   if (!words) return undefined;
   const [label, reason] = words;
   const tone: "danger" | "neutral" =
     status === "delivery_failed" ? "danger" : "neutral";
-  const word = intent && status === "review" ? intent : label;
-  const driver = lead.assessment_reason?.trim() || t(reason);
+  const word = purpose && status === "review" ? purpose : label;
+  const driver = reviewCopy(lead.assessment_reason) || t(reason);
   return {
+    wordKey: word,
     word: t(word),
     driver:
-      intent && intent !== word ? [t(intent), driver].join(" · ") : driver,
+      purpose && purpose !== word ? [t(purpose), driver].join(" · ") : driver,
     tone,
   };
 }

@@ -31,7 +31,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -58,7 +59,7 @@ type lastMessage struct {
 	Subject string
 	Excerpt string
 	// Move is the History badge's move when the message is a mail.
-	Move *crmcontracts.EmailSummaryMove
+	Move *commonapi.EmailSummaryMove
 	// EarlierOwed says our message left the correspondent's newest earlier mail
 	// still owed (activities.EarlierMailOwed).
 	EarlierOwed bool
@@ -90,7 +91,7 @@ func newestMessage(
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	companyPos, nowPos := arg(companyID), arg(now)
-	activityScope, err := auth.ActivityDiscoverClause(ctx, "a", arg)
+	activityScope, err := activities.CompanyActivityDiscoverClause(ctx, tx, companyID, arg)
 	if err != nil {
 		return lastMessage{}, false, err
 	}
@@ -106,10 +107,7 @@ func newestMessage(
 	contentReadable := activities.InGatedSetSQL(newestMessageReadable, "a")
 	// A mail's own History badge says whose move it is, so the strip and the
 	// no-reply advice read the same rule as the message's row.
-	move, err := activities.MailMoveColumnSQL(ctx, tx, arg, now, newestMessageReadable)
-	if err != nil {
-		return lastMessage{}, false, err
-	}
+	move := activities.MailMoveColumnSQL(ctx, arg, now, newestMessageReadable)
 	reached := fmt.Sprintf(`%[3]s AND a.archived_at IS NULL AND %[1]s AND %[2]s`, activityScope,
 		activities.CompanyLinkedActivityExists(companyPos),
 		relstrength.InteractionCountsAtSQL("a", fmt.Sprintf("$%d::timestamptz", nowPos))) + opts.projectScope(arg)
@@ -144,11 +142,11 @@ func newestMessage(
 		return lastMessage{}, false, err
 	}
 	last := activities.LastWord(found, func(m lastMessage) (occurredday.Moment, bool) {
-		return occurredday.Moment{At: m.At, DateOnly: m.DateOnly}, m.Direction == string(crmcontracts.ActivityDirectionInbound)
+		return occurredday.Moment{At: m.At, DateOnly: m.DateOnly}, m.Direction == string(commonapi.ActivityDirectionInbound)
 	})
 	// Only our own mail can leave an earlier one owed, so an inbound newest
 	// message costs no second read.
-	if last.Direction == string(crmcontracts.ActivityDirectionOutbound) {
+	if last.Direction == string(commonapi.ActivityDirectionOutbound) {
 		if last.EarlierOwed, err = activities.EarlierMailOwed(ctx, tx, last.ID, now); err != nil {
 			return lastMessage{}, false, err
 		}
@@ -205,7 +203,7 @@ func hasOpenTask(
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	companyPos := arg(companyID)
-	activityScope, err := auth.ActivityDiscoverClause(ctx, "a", arg)
+	activityScope, err := activities.CompanyActivityDiscoverClause(ctx, tx, companyID, arg)
 	if err != nil {
 		return false, err
 	}
@@ -386,7 +384,7 @@ func readCompanyHeading(
 // engagementState is whose move it is, from the newest message that can say.
 // The first match wins, so a silent account reads as dormant, not as whoever
 // wrote last. noReplyDays is shared with the no_reply suggestion beneath it.
-func engagementState(in suggestionInputs, now time.Time) crmcontracts.Company360StateStripEngagementState {
+func engagementState(in suggestionInputs, now time.Time) companiesapi.Company360StateStripEngagementState {
 	if !in.hasNewest {
 		return "never_contacted"
 	}

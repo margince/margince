@@ -9,7 +9,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -29,25 +30,25 @@ func newMeetingID() openapi_types.UUID { return openapi_types.UUID(ids.NewV7()) 
 // wireBrief is a brief as the HTTP surface serves it, carrying one of each
 // thing the crossing has to preserve: a plain fact, a labelled judgment, and a
 // line citing two records.
-func wireBrief() crmcontracts.MeetingBrief {
-	assessment := crmcontracts.CompanyBriefSentenceNatureAssessment
+func wireBrief() activitiesapi.MeetingBrief {
+	assessment := commonapi.CompanyBriefSentenceNatureAssessment
 	deal, activity := newMeetingID(), newMeetingID()
-	return crmcontracts.MeetingBrief{
+	return activitiesapi.MeetingBrief{
 		ActivityId:  newMeetingID(),
 		GeneratedAt: time.Date(2026, time.August, 22, 9, 0, 0, 0, time.UTC),
-		GeneratedBy: crmcontracts.WrittenByDeterministic,
-		Sections: []crmcontracts.MeetingBriefSection{{
-			Kind: crmcontracts.MeetingBriefSectionKindHeader,
-			Sentences: []crmcontracts.CompanyBriefSentence{{
+		GeneratedBy: commonapi.WrittenByDeterministic,
+		Sections: []activitiesapi.MeetingBriefSection{{
+			Kind: activitiesapi.MeetingBriefSectionKindHeader,
+			Sentences: []commonapi.CompanyBriefSentence{{
 				Text:     "Cutover review with Northwind, Mon 24 Aug 09:00 UTC.",
-				Evidence: []crmcontracts.CompanyBriefEvidence{{EntityType: "activity", EntityId: activity}},
+				Evidence: []commonapi.CompanyBriefEvidence{{EntityType: "activity", EntityId: activity}},
 			}},
 		}, {
-			Kind: crmcontracts.MeetingBriefSectionKindDealState,
-			Sentences: []crmcontracts.CompanyBriefSentence{{
+			Kind: activitiesapi.MeetingBriefSectionKindDealState,
+			Sentences: []commonapi.CompanyBriefSentence{{
 				Text:     "The security pack is four days past its promise.",
 				Nature:   &assessment,
-				Evidence: []crmcontracts.CompanyBriefEvidence{{EntityType: "deal", EntityId: deal}, {EntityType: "activity", EntityId: activity}},
+				Evidence: []commonapi.CompanyBriefEvidence{{EntityType: "deal", EntityId: deal}, {EntityType: "activity", EntityId: activity}},
 			}},
 		}},
 	}
@@ -116,14 +117,14 @@ func TestAJudgmentReachesTheAgentLabelledAsOne(t *testing.T) {
 		t.Errorf("a plain fact was labelled %q; empty is the contract's default and means fact",
 			got.Sections[0].Sentences[0].Nature)
 	}
-	if got.Sections[1].Sentences[0].Nature != string(crmcontracts.CompanyBriefSentenceNatureAssessment) {
-		t.Errorf("nature = %q, want %q", got.Sections[1].Sentences[0].Nature, crmcontracts.CompanyBriefSentenceNatureAssessment)
+	if got.Sections[1].Sentences[0].Nature != string(commonapi.CompanyBriefSentenceNatureAssessment) {
+		t.Errorf("nature = %q, want %q", got.Sections[1].Sentences[0].Nature, commonapi.CompanyBriefSentenceNatureAssessment)
 	}
 }
 
 func TestAWithheldDealRoomReachesTheAgent(t *testing.T) {
 	wire := wireBrief()
-	wire.Omitted = &[]crmcontracts.MeetingBriefOmission{{Source: "deal_room", Reason: "The deal room is not yours to read."}}
+	wire.Omitted = &[]commonapi.MeetingBriefOmission{{Source: "deal_room", Reason: "The deal room is not yours to read."}}
 	got := AgentResult(wire)
 
 	if len(got.Omitted) != 1 || got.Omitted[0].Source != "deal_room" || got.Omitted[0].Reason != "The deal room is not yours to read." {

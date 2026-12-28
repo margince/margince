@@ -28,6 +28,7 @@ import {
   type RoutingRead,
   refreshAfterBindingSaved,
 } from "../../lib/ai-routing-query";
+import { DECIDE_PREMIUM_RUNG, DECIDE_RUNG } from "../../lib/ai-tier-label";
 import { isConflict, readLatest, writeSlice } from "./ai-binding-write";
 import { TierRecentCalls } from "./ai-call-figures";
 import {
@@ -153,8 +154,8 @@ export function BindingEditor({
     >
       <DrawerHead>
         <Heading size="large" id={headingId} className="t-h2 modal-title">
-          {draft.kind === "decisions" && base.binding === undefined
-            ? t("aiRouting.decisions.add")
+          {base.binding === undefined
+            ? addTitle(draft, t)
             : t("aiRouting.editTitle", { lane: label })}
         </Heading>
       </DrawerHead>
@@ -237,7 +238,7 @@ export function BindingEditor({
               variant="link"
               disabled={save.isPending}
               reasonId={reasonId}
-              onClick={() => submit({ kind: "decisions", binding: undefined })}
+              onClick={() => submit({ ...draft, binding: undefined })}
             >
               {t("aiRouting.decisions.remove")}
             </Button>
@@ -354,10 +355,17 @@ function SliceFields({
           keys={keys}
           catalogue={catalogue}
           disabled={disabled}
-          onChange={(binding) => onChange({ kind: "decisions", binding })}
+          onChange={(binding) => onChange({ ...draft, binding })}
         />
       ) : null;
   }
+}
+
+/** The title of an editor opened on a lane the document leaves out. */
+function addTitle(value: SliceValue, t: ReturnType<typeof useT>): string {
+  return value.kind === "decisions" && value.tier === "premium"
+    ? t("aiRouting.decisions.addPremium")
+    : t("aiRouting.decisions.add");
 }
 
 function DecisionFields({
@@ -450,7 +458,7 @@ function callTier(value: SliceValue): string {
     case "embeddings":
       return "embed";
     case "decisions":
-      return "decide";
+      return value.tier === "premium" ? DECIDE_PREMIUM_RUNG : DECIDE_RUNG;
   }
 }
 

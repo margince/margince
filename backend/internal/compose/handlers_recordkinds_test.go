@@ -10,7 +10,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	extensionsapi "github.com/margince/margince/backend/internal/contracts/extensions"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/extregistrytest"
 	"github.com/margince/margince/backend/internal/shared/ports/recordkinds"
@@ -28,7 +28,7 @@ func declareKinds(t *testing.T) {
 	}})
 }
 
-func listKinds(ctx context.Context, t *testing.T) crmcontracts.RecordKindDirectory {
+func listKinds(ctx context.Context, t *testing.T) extensionsapi.RecordKindDirectory {
 	t.Helper()
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v1/record-kinds", nil).WithContext(ctx)
@@ -36,7 +36,7 @@ func listKinds(ctx context.Context, t *testing.T) crmcontracts.RecordKindDirecto
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d", rec.Code)
 	}
-	var got crmcontracts.RecordKindDirectory
+	var got extensionsapi.RecordKindDirectory
 	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
 		t.Fatal(err)
 	}
@@ -63,7 +63,7 @@ func TestTheRecordKindDirectoryListsOnlyKindsTheSeatMayRead(t *testing.T) {
 	if site.Name != "ext:alpha:site" || site.Unit != "alpha" || site.DisplayName != "Site" {
 		t.Errorf("site = %+v", site)
 	}
-	if site.DeletePolicy != crmcontracts.RecordKindOptionDeletePolicyErasable {
+	if site.DeletePolicy != extensionsapi.RecordKindOptionDeletePolicyErasable {
 		t.Errorf("delete_policy = %q", site.DeletePolicy)
 	}
 	if len(site.Actions) != 2 || site.Actions[0] != "read" || site.Actions[1] != "update" {

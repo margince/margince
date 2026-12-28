@@ -42,7 +42,7 @@ func TaskGrades(ctx context.Context, corpus []Scenario, census *aitasks.Registry
 			return nil, err
 		}
 		for _, rec := range records {
-			if rec.Kind == KindDecision || rec.Task != string(task) {
+			if !rec.completion() || rec.Task != string(task) {
 				continue
 			}
 			binding := ai.ProviderConfig{

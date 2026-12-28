@@ -4,7 +4,7 @@
 package importwire
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
@@ -22,11 +22,11 @@ func StopOf(fault httperr.Fault, err error) migration.RunStop {
 }
 
 // RunRefusal is a run's stored refusal on the wire, nil when it has none.
-func RunRefusal(refusal *migration.StopRefusal) *crmcontracts.ImportRunRefusal {
+func RunRefusal(refusal *migration.StopRefusal) *importapi.ImportRunRefusal {
 	if refusal == nil {
 		return nil
 	}
-	out := &crmcontracts.ImportRunRefusal{Field: refusal.Field, Code: refusal.Code}
+	out := &importapi.ImportRunRefusal{Field: refusal.Field, Code: refusal.Code}
 	if refusal.Max > 0 {
 		out.Max = &refusal.Max
 	}

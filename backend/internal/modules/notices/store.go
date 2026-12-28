@@ -14,7 +14,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -45,16 +46,26 @@ func NewStore(db *database.DB) *Store {
 
 // Notice is one durable line addressed to one contact.
 type Notice struct {
+	booking        ids.UUID
+	canOpenBooking bool
+	// unowned and ownedByReader say who has a website lead, where its reader
+	// may change it.
+	unowned, ownedByReader bool
+	// websitePost is the accepted post a website lead line is about.
+	websitePost ids.UUID
+	// withheld says the line's own words were taken out for this reader.
+	withheld bool
+
 	SystemText    *systemtext.Message
-	SystemDisplay *crmcontracts.SystemDisplay
+	SystemDisplay *commonapi.SystemDisplay
 	ApprovalID    *ids.ApprovalID
-	Origin        *crmcontracts.NoticeOrigin
+	Origin        *commonapi.NoticeOrigin
 	ID            ids.UUID
 	Kind          string
 	Subject       string
 	// SubjectParts is Subject taken apart, on an approval notice whose summary
 	// lists field values. Nil on any other notice, and on one written before.
-	SubjectParts *crmcontracts.ApprovalSummaryParts
+	SubjectParts *commonapi.ApprovalSummaryParts
 	Body         string
 	Target       Target
 	CreatedAt    time.Time
@@ -66,13 +77,13 @@ type Notice struct {
 // subject as the body.
 type NewNotice struct {
 	SystemText *systemtext.Message
-	Origin     *crmcontracts.NoticeOrigin
+	Origin     *commonapi.NoticeOrigin
 	Recipient  ids.UserID
 	Kind       string
 	Subject    string
 	// SubjectParts is Subject taken apart, when it is an approval's summary of
 	// a sentence and field values. The bell shows the values as a list.
-	SubjectParts *crmcontracts.ApprovalSummaryParts
+	SubjectParts *commonapi.ApprovalSummaryParts
 	Body         string
 	// DedupeKey is the caller's natural key for the EVENT this notice is
 	// about. A second Create carrying the same key for the same recipient
@@ -253,7 +264,7 @@ func (s *Store) insertNoticeTx(ctx context.Context, tx pgx.Tx, in NewNotice, evi
 		return Notice{}, false, err
 	}
 	recipientID := in.Recipient.UUID
-	if err := storekit.EmitEvent(ctx, tx, auditID, recipientID, crmcontracts.PublicEventNoticeCreated{
+	if err := storekit.EmitEvent(ctx, tx, auditID, recipientID, eventsapi.PublicEventNoticeCreated{
 		NoticeId:        openapi_types.UUID(id),
 		RecipientUserId: openapi_types.UUID(recipientID),
 		Kind:            in.Kind,
@@ -352,11 +363,29 @@ func (s *Store) unreadPage(ctx context.Context, limit int, workOnly bool) ([]Not
 				typed := ids.From[ids.ApprovalKind](approval)
 				n.ApprovalID = &typed
 			}
-			n.Target = resolvedNoticeTarget(n.Target, n.Kind, n.SystemText)
+			n.resolveTarget(noticeKey)
 			n.SystemDisplay = noticeSystemDisplay(ctx, n.SystemText, n.Subject, n.Body)
 			unread = append(unread, n)
 		}
-		return rows.Err()
+		if err := rows.Err(); err != nil {
+			return err
+		}
+		var links bookingLinks
+		var leads leadLines
+		for i := range unread {
+			links.add(&unread[i])
+			leads.add(&unread[i])
+		}
+		if err := links.bind(ctx, tx); err != nil {
+			return err
+		}
+		if err := leads.bind(ctx, tx, seat); err != nil {
+			return err
+		}
+		for i := range unread {
+			unread[i].Target = unread[i].ReaderTarget()
+		}
+		return nil
 	})
 	if err != nil {
 		return nil, fmt.Errorf("notices: listing unread notices: %w", err)
@@ -387,9 +416,8 @@ func (s *Store) MarkRead(ctx context.Context, id ids.UUID) error {
 			return fmt.Errorf("notices: marking the notice read: %w", err)
 		}
 		if tag.RowsAffected() == 0 {
-			// An unclaimed row means either the stranger's absent notice or
-			// a settle that already happened — and a row that exists here
-			// necessarily carries read_at, so its existence alone decides.
+			// An unclaimed row is the stranger's absent notice or one already read when
+			// the update ran. One reopened since then was read first, so it succeeds too.
 			var one int
 			if err := tx.QueryRow(ctx,
 				`SELECT 1 FROM notice WHERE id = $1 AND recipient_user_id = $2`,
@@ -411,7 +439,7 @@ func (s *Store) MarkRead(ctx context.Context, id ids.UUID) error {
 		// The event's subject is the RECIPIENT, like the created event's:
 		// the self-only delivery rule compares the subscription owner to the
 		// entity, and the notice's lifecycle is that one contact's to hear.
-		return storekit.EmitEvent(ctx, tx, auditID, seat, crmcontracts.PublicEventNoticeRead{
+		return storekit.EmitEvent(ctx, tx, auditID, seat, eventsapi.PublicEventNoticeRead{
 			NoticeId: openapi_types.UUID(id),
 		})
 	})

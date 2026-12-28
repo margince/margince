@@ -24,7 +24,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/modules/search"
@@ -207,7 +207,7 @@ func assertRestrictedListOverTheWire(t *testing.T, e *Env, f restrictionFixture)
 	call := func(ctx context.Context) (int, map[string]any) {
 		rec := httptest.NewRecorder()
 		req := httptest.NewRequest(http.MethodGet, "/v1/retention/restrictions", nil).WithContext(ctx)
-		handlers.ListRestrictedActivities(rec, req, crmcontracts.ListRestrictedActivitiesParams{})
+		handlers.ListRestrictedActivities(rec, req, complianceapi.ListRestrictedActivitiesParams{})
 		var body map[string]any
 		raw, err := io.ReadAll(rec.Body)
 		if err != nil {
@@ -342,7 +342,7 @@ func TestExpiredRestrictionCompletesTheSuspendedErasureUnderRetainOnly(t *testin
 	handlers := privacy.NewHandlers(e.DB(), nil)
 	rec := httptest.NewRecorder()
 	handlers.ListRestrictedActivities(rec, httptest.NewRequest(http.MethodGet, "/v1/retention/restrictions", nil).
-		WithContext(retentionAdminCtx(e.WS, principal.ObjectGrant{Read: true})), crmcontracts.ListRestrictedActivitiesParams{})
+		WithContext(retentionAdminCtx(e.WS, principal.ObjectGrant{Read: true})), complianceapi.ListRestrictedActivitiesParams{})
 	var listed struct {
 		Data []json.RawMessage `json:"data"`
 	}

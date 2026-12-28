@@ -9,7 +9,7 @@ import (
 	"net/http"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/agents"
 )
 
@@ -20,7 +20,7 @@ func TestEvaluatingNamedMetricsWithoutChartsReturnsThemWithNoCharts(t *testing.T
 	f := reportingBusiness(t)
 	handler := reportingHTTPRouter(f)
 
-	evaluation := reportingResponse[crmcontracts.ReportingEvaluation](t,
+	evaluation := reportingResponse[commonapi.ReportingEvaluation](t,
 		reportingRequest(f.human, t, handler, http.MethodGet, "evaluate?metrics=meetings_held", nil, -1, http.StatusOK))
 
 	if len(evaluation.Metrics) != 1 || evaluation.Metrics[0].Id != "meetings_held" || len(evaluation.Charts) != 0 {
@@ -34,7 +34,7 @@ func TestReportingToolAndHTTPAgreeOnASelectionWithoutCharts(t *testing.T) {
 	t.Parallel()
 	f := reportingBusiness(t)
 	handler := reportingHTTPRouter(f)
-	overHTTP := reportingResponse[crmcontracts.ReportingEvaluation](t,
+	overHTTP := reportingResponse[commonapi.ReportingEvaluation](t,
 		reportingRequest(f.human, t, handler, http.MethodGet, "evaluate?metrics=meetings_held", nil, -1, http.StatusOK))
 	selection := overHTTP.Selection
 	selection.Blocks = nil

@@ -12,20 +12,21 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // ListLegalEntities implements GET /legal-entities.
-func (h Handlers) ListLegalEntities(w http.ResponseWriter, r *http.Request, params crmcontracts.ListLegalEntitiesParams) {
+func (h Handlers) ListLegalEntities(w http.ResponseWriter, r *http.Request, params companiesapi.ListLegalEntitiesParams) {
 	includeArchived := params.IncludeArchived != nil && *params.IncludeArchived
 	entities, err := h.store.ListLegalEntities(r.Context(), includeArchived)
 	if err != nil {
 		writeStoreErr(w, r, err)
 		return
 	}
-	out := crmcontracts.LegalEntityListResponse{Data: make([]crmcontracts.LegalEntity, 0, len(entities))}
+	out := companiesapi.LegalEntityListResponse{Data: make([]companiesapi.LegalEntity, 0, len(entities))}
 	for _, entity := range entities {
 		out.Data = append(out.Data, LegalEntityWire(entity))
 	}
@@ -34,7 +35,7 @@ func (h Handlers) ListLegalEntities(w http.ResponseWriter, r *http.Request, para
 
 // CreateLegalEntity implements POST /legal-entities.
 func (h Handlers) CreateLegalEntity(w http.ResponseWriter, r *http.Request) {
-	var body crmcontracts.CreateLegalEntityRequest
+	var body companiesapi.CreateLegalEntityRequest
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -54,7 +55,7 @@ func (h Handlers) CreateLegalEntity(w http.ResponseWriter, r *http.Request) {
 }
 
 // GetLegalEntity implements GET /legal-entities/{id}.
-func (h Handlers) GetLegalEntity(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetLegalEntity(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	entity, err := h.store.GetLegalEntity(r.Context(), pathID[ids.LegalEntityKind](id))
 	if err != nil {
 		writeStoreErr(w, r, err)
@@ -64,12 +65,12 @@ func (h Handlers) GetLegalEntity(w http.ResponseWriter, r *http.Request, id crmc
 }
 
 // UpdateLegalEntity implements PATCH /legal-entities/{id}.
-func (h Handlers) UpdateLegalEntity(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.UpdateLegalEntityParams) {
+func (h Handlers) UpdateLegalEntity(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ companiesapi.UpdateLegalEntityParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
 	}
-	var body crmcontracts.UpdateLegalEntityRequest
+	var body companiesapi.UpdateLegalEntityRequest
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -88,7 +89,7 @@ func (h Handlers) UpdateLegalEntity(w http.ResponseWriter, r *http.Request, id c
 }
 
 // ArchiveLegalEntity implements POST /legal-entities/{id}/archive.
-func (h Handlers) ArchiveLegalEntity(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.ArchiveLegalEntityParams) {
+func (h Handlers) ArchiveLegalEntity(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ companiesapi.ArchiveLegalEntityParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
@@ -102,7 +103,7 @@ func (h Handlers) ArchiveLegalEntity(w http.ResponseWriter, r *http.Request, id 
 }
 
 // RestoreLegalEntity implements POST /legal-entities/{id}/restore.
-func (h Handlers) RestoreLegalEntity(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.RestoreLegalEntityParams) {
+func (h Handlers) RestoreLegalEntity(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ companiesapi.RestoreLegalEntityParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
@@ -116,7 +117,7 @@ func (h Handlers) RestoreLegalEntity(w http.ResponseWriter, r *http.Request, id 
 }
 
 // GetLegalEntityLogo implements GET /legal-entities/{id}/logo.
-func (h Handlers) GetLegalEntityLogo(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetLegalEntityLogo(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	key, err := h.store.LegalEntityLogoKey(r.Context(), pathID[ids.LegalEntityKind](id))
 	if err != nil {
 		writeStoreErr(w, r, err)
@@ -128,15 +129,15 @@ func (h Handlers) GetLegalEntityLogo(w http.ResponseWriter, r *http.Request, id 
 }
 
 // ListLegalEntityMembers implements GET /legal-entities/{id}/members.
-func (h Handlers) ListLegalEntityMembers(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) ListLegalEntityMembers(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	members, err := h.store.ListLegalEntityMembers(r.Context(), pathID[ids.LegalEntityKind](id))
 	if err != nil {
 		writeStoreErr(w, r, err)
 		return
 	}
-	out := crmcontracts.LegalEntityMemberListResponse{Data: make([]crmcontracts.LegalEntityMember, 0, len(members))}
+	out := companiesapi.LegalEntityMemberListResponse{Data: make([]companiesapi.LegalEntityMember, 0, len(members))}
 	for _, m := range members {
-		out.Data = append(out.Data, crmcontracts.LegalEntityMember{
+		out.Data = append(out.Data, companiesapi.LegalEntityMember{
 			UserId: openapi_types.UUID(m.UserID.UUID), LegalEntityId: openapi_types.UUID(m.LegalEntityID.UUID),
 			AssignedAt: m.AssignedAt,
 		})
@@ -145,8 +146,8 @@ func (h Handlers) ListLegalEntityMembers(w http.ResponseWriter, r *http.Request,
 }
 
 // AssignLegalEntityMember implements PUT /legal-entities/{id}/members.
-func (h Handlers) AssignLegalEntityMember(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var body crmcontracts.AssignLegalEntityMemberRequest
+func (h Handlers) AssignLegalEntityMember(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var body companiesapi.AssignLegalEntityMemberRequest
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -160,11 +161,11 @@ func (h Handlers) AssignLegalEntityMember(w http.ResponseWriter, r *http.Request
 
 // LegalEntityWire renders an entity for the contract. Exported because the
 // logo upload in compose answers with the entity it changed.
-func LegalEntityWire(e LegalEntity) crmcontracts.LegalEntity {
+func LegalEntityWire(e LegalEntity) companiesapi.LegalEntity {
 	a := e.Address
-	return crmcontracts.LegalEntity{
+	return companiesapi.LegalEntity{
 		Id: openapi_types.UUID(e.ID.UUID), IsDefault: e.IsDefault, DisplayName: e.DisplayName, LegalName: e.LegalName,
-		Address: crmcontracts.LegalEntityAddress{Line1: a.Line1, Line2: a.Line2, PostalCode: a.PostalCode, City: a.City, Region: a.Region},
+		Address: companiesapi.LegalEntityAddress{Line1: a.Line1, Line2: a.Line2, PostalCode: a.PostalCode, City: a.City, Region: a.Region},
 		VatId:   e.VatID, RegisterCourt: e.RegisterCourt, RegisterNumber: e.RegisterNumber,
 		Country: e.Country, Jurisdiction: e.Jurisdiction, DefaultLanguage: e.DefaultLanguage, BankAccountHolder: e.BankAccountHolder,
 		Iban: e.IBAN, Bic: e.BIC, Imprint: e.Imprint, SignatureTemplate: e.SignatureTemplate, Offering: offeringWire(e.Offering), LogoUrl: legalEntityLogoURL(e.EntityIdentity),
@@ -190,20 +191,20 @@ func legalEntityLogoURL(e EntityIdentity) *string {
 	return &path
 }
 
-func addressInput(a *crmcontracts.LegalEntityAddress) LegalEntityAddress {
+func addressInput(a *companiesapi.LegalEntityAddress) LegalEntityAddress {
 	if a == nil {
 		return LegalEntityAddress{}
 	}
 	return LegalEntityAddress{Line1: a.Line1, Line2: a.Line2, PostalCode: a.PostalCode, City: a.City, Region: a.Region}
 }
 
-func offeringInput(o *crmcontracts.LegalEntityOffering) LegalEntityOffering {
+func offeringInput(o *companiesapi.LegalEntityOffering) LegalEntityOffering {
 	if o == nil {
 		return LegalEntityOffering{}
 	}
 	return LegalEntityOffering{OfferSummary: o.OfferSummary, ICP: o.Icp, ValueProposition: o.ValueProposition, USP: o.Usp}
 }
 
-func offeringWire(o LegalEntityOffering) *crmcontracts.LegalEntityOffering {
-	return &crmcontracts.LegalEntityOffering{OfferSummary: o.OfferSummary, Icp: o.ICP, ValueProposition: o.ValueProposition, Usp: o.USP}
+func offeringWire(o LegalEntityOffering) *companiesapi.LegalEntityOffering {
+	return &companiesapi.LegalEntityOffering{OfferSummary: o.OfferSummary, Icp: o.ICP, ValueProposition: o.ValueProposition, Usp: o.USP}
 }

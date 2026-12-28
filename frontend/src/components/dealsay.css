@@ -1,0 +1,10 @@
+.deal-say-plain,
+.deal-say-quote {
+  margin: 0;
+  font: var(--fontBody);
+  overflow-wrap: anywhere;
+}
+.deal-say-plain {
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}

@@ -9,7 +9,8 @@ import (
 	"slices"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/automation"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -34,8 +35,8 @@ func NewWork(db *database.DB, routing Routing) *Work {
 // ForTasks gives the inquiry facts of each task filed from a website
 // submission. Other tasks have no entry. Any number of tasks is read, in
 // batches of what one assignment read answers.
-func (w *Work) ForTasks(ctx context.Context, tasks []crmcontracts.Activity) (map[ids.UUID]*crmcontracts.WebsiteInquiryWork, error) {
-	out := map[ids.UUID]*crmcontracts.WebsiteInquiryWork{}
+func (w *Work) ForTasks(ctx context.Context, tasks []commonapi.Activity) (map[ids.UUID]*briefapi.WebsiteInquiryWork, error) {
+	out := map[ids.UUID]*briefapi.WebsiteInquiryWork{}
 	for batch := range slices.Chunk(tasks, automation.MaxInquiryAssignments) {
 		facts, err := w.forTaskBatch(ctx, batch)
 		if err != nil {
@@ -46,8 +47,8 @@ func (w *Work) ForTasks(ctx context.Context, tasks []crmcontracts.Activity) (map
 	return out, nil
 }
 
-func (w *Work) forTaskBatch(ctx context.Context, tasks []crmcontracts.Activity) (map[ids.UUID]*crmcontracts.WebsiteInquiryWork, error) {
-	out := map[ids.UUID]*crmcontracts.WebsiteInquiryWork{}
+func (w *Work) forTaskBatch(ctx context.Context, tasks []commonapi.Activity) (map[ids.UUID]*briefapi.WebsiteInquiryWork, error) {
+	out := map[ids.UUID]*briefapi.WebsiteInquiryWork{}
 	taskIDs := make([]ids.ActivityID, 0, len(tasks))
 	submissions := map[ids.UUID]string{}
 	keys := make([]string, 0, len(tasks))
@@ -76,7 +77,7 @@ func (w *Work) forTaskBatch(ctx context.Context, tasks []crmcontracts.Activity) 
 	if err != nil {
 		return nil, err
 	}
-	byKey := map[string]crmcontracts.Activity{}
+	byKey := map[string]commonapi.Activity{}
 	for _, note := range notes {
 		if note.SourceId != nil {
 			byKey[*note.SourceId] = note
@@ -84,7 +85,7 @@ func (w *Work) forTaskBatch(ctx context.Context, tasks []crmcontracts.Activity) 
 	}
 	for id, key := range submissions {
 		assignment := assignments[id]
-		facts := &crmcontracts.WebsiteInquiryWork{}
+		facts := &briefapi.WebsiteInquiryWork{}
 		if assignment.Reason != "" {
 			facts.AssignmentReason = &assignment.Reason
 		}
@@ -102,7 +103,7 @@ func (w *Work) forTaskBatch(ctx context.Context, tasks []crmcontracts.Activity) 
 	return out, nil
 }
 
-func inquiryRequestType(sent *crmcontracts.WebFormSubmission, field *string) *string {
+func inquiryRequestType(sent *commonapi.WebFormSubmission, field *string) *string {
 	if field == nil || sent.ValidatedPicklists == nil {
 		return nil
 	}

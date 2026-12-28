@@ -16,7 +16,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/briefevidence"
 	"github.com/margince/margince/backend/internal/compose/company360"
 	"github.com/margince/margince/backend/internal/compose/companybrief"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -39,14 +40,14 @@ type Completer interface {
 
 // Assembler is the composite read, run as the caller.
 type Assembler interface {
-	AssembleScoped(ctx context.Context, companyID ids.CompanyID, opts company360.AssembleOptions) (crmcontracts.Company360, error)
+	AssembleScoped(ctx context.Context, companyID ids.CompanyID, opts company360.AssembleOptions) (companiesapi.Company360, error)
 }
 
 // Advice is the 360's own rules and the reader's dismissals, which the
 // merged answer is built with rather than around.
 type Advice interface {
-	UndismissedAdvice(ctx context.Context, companyID ids.CompanyID) ([]crmcontracts.Company360Suggestion, error)
-	KeepUndismissed(ctx context.Context, companyID ids.CompanyID, found []crmcontracts.Company360Suggestion) ([]crmcontracts.Company360Suggestion, error)
+	UndismissedAdvice(ctx context.Context, companyID ids.CompanyID) ([]companiesapi.Company360Suggestion, error)
+	KeepUndismissed(ctx context.Context, companyID ids.CompanyID, found []companiesapi.Company360Suggestion) ([]companiesapi.Company360Suggestion, error)
 }
 
 // Queued is the read a row describes, as the job that runs it needs it.
@@ -116,14 +117,14 @@ func NewService(
 }
 
 // Get is the reader's scan as it stands. Read-only: nothing here starts a read.
-func (s *Service) Get(ctx context.Context, companyID ids.CompanyID) (crmcontracts.CompanyScan, error) {
+func (s *Service) Get(ctx context.Context, companyID ids.CompanyID) (companiesapi.CompanyScan, error) {
 	userID, err := s.caller(ctx)
 	if err != nil {
-		return crmcontracts.CompanyScan{}, err
+		return companiesapi.CompanyScan{}, err
 	}
 	stored, err := s.load(ctx, userID, companyID)
 	if err != nil {
-		return crmcontracts.CompanyScan{}, err
+		return companiesapi.CompanyScan{}, err
 	}
 	stale := false
 	if stored != nil && stored.settled() && !stored.live() {
@@ -133,7 +134,7 @@ func (s *Service) Get(ctx context.Context, companyID ids.CompanyID) (crmcontract
 		language := s.readerLanguage(ctx)
 		_, fingerprint, err := s.assemble(ctx, companyID, language)
 		if err != nil {
-			return crmcontracts.CompanyScan{}, err
+			return companiesapi.CompanyScan{}, err
 		}
 		stale = stored.Fingerprint != nil && *stored.Fingerprint != fingerprint
 	}
@@ -166,21 +167,21 @@ func (s *Service) readerLanguage(ctx context.Context) string {
 // when it moved: the stored findings when the fingerprint matches, the same
 // findings marked stale when the last read is younger than the floor, and a
 // queued read otherwise. A read already in flight is returned as it stands.
-func (s *Service) Ensure(ctx context.Context, companyID ids.CompanyID, force bool) (crmcontracts.CompanyScan, error) {
+func (s *Service) Ensure(ctx context.Context, companyID ids.CompanyID, force bool) (companiesapi.CompanyScan, error) {
 	userID, err := s.caller(ctx)
 	if err != nil {
-		return crmcontracts.CompanyScan{}, err
+		return companiesapi.CompanyScan{}, err
 	}
 	// The composite read is the gate: an account this reader may not open
 	// refuses here, before any row is consulted.
 	language := s.readerLanguage(ctx)
 	_, fingerprint, err := s.assemble(ctx, companyID, language)
 	if err != nil {
-		return crmcontracts.CompanyScan{}, err
+		return companiesapi.CompanyScan{}, err
 	}
 	stored, err := s.load(ctx, userID, companyID)
 	if err != nil {
-		return crmcontracts.CompanyScan{}, err
+		return companiesapi.CompanyScan{}, err
 	}
 	switch decide(stored, fingerprint, s.now().UTC(), force) {
 	case serveCurrent:
@@ -196,7 +197,7 @@ func (s *Service) Ensure(ctx context.Context, companyID ids.CompanyID, force boo
 		return s.wire(ctx, companyID, stored, false)
 	}
 	if err != nil {
-		return crmcontracts.CompanyScan{}, err
+		return companiesapi.CompanyScan{}, err
 	}
 	return s.wire(ctx, companyID, queued, false)
 }
@@ -257,7 +258,7 @@ func (s *Service) queue(ctx context.Context, userID ids.UserID, companyID ids.Co
 		out = &queued
 		if s.enqueue == nil {
 			return settle(ctx, tx, queued.ID, nil, outcome{
-				Status: StatusDegraded, GeneratedBy: crmcontracts.WrittenByDeterministic,
+				Status: StatusDegraded, GeneratedBy: commonapi.WrittenByDeterministic,
 				DegradeReason: said.Say(scanWords.NoWorker),
 			})
 		}

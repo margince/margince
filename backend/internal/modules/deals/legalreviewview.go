@@ -21,7 +21,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -139,11 +139,11 @@ func packetCompanyOf(p reviewPacket) map[ids.UUID]ids.UUID {
 // the deal reads as its name: the review is about it, and the queue names it.
 func packetWire(
 	p reviewPacket, names packetNames, opened recordSight, sight reviewerSight,
-) crmcontracts.LegalReviewPacket {
-	out := crmcontracts.LegalReviewPacket{
-		Deal:      crmcontracts.LegalReviewPacketDeal{Id: openapiUUID(p.Deal.ID), Name: names.deal},
-		History:   make([]crmcontracts.LegalReviewPacketStage, 0, len(p.History)),
-		Documents: make([]crmcontracts.LegalReviewPacketDocument, 0, len(p.Documents)),
+) dealsapi.LegalReviewPacket {
+	out := dealsapi.LegalReviewPacket{
+		Deal:      dealsapi.LegalReviewPacketDeal{Id: openapiUUID(p.Deal.ID), Name: names.deal},
+		History:   make([]dealsapi.LegalReviewPacketStage, 0, len(p.History)),
+		Documents: make([]dealsapi.LegalReviewPacketDocument, 0, len(p.Documents)),
 	}
 	seen := sight.deals[p.Deal.ID]
 	if seen.facts {
@@ -152,7 +152,7 @@ func packetWire(
 		out.Deal.ExpectedCloseDate = WireDate(p.Deal.ExpectedCloseDate)
 		out.Deal.OwnerId, out.Deal.OwnerName = uuidPtr(p.Deal.OwnerID), names.owner
 		for _, st := range p.History {
-			out.History = append(out.History, crmcontracts.LegalReviewPacketStage{StageName: st.StageName, EnteredAt: st.EnteredAt})
+			out.History = append(out.History, dealsapi.LegalReviewPacketStage{StageName: st.StageName, EnteredAt: st.EnteredAt})
 		}
 		recordsWire(p, opened, &out)
 	}
@@ -167,7 +167,7 @@ func packetWire(
 		if p.Offer != nil {
 			out.Offer = offerWire(*p.Offer, seen.money)
 		}
-		binding := make([]crmcontracts.LegalReviewPacketOffer, 0, len(p.Binding))
+		binding := make([]dealsapi.LegalReviewPacketOffer, 0, len(p.Binding))
 		for _, o := range p.Binding {
 			binding = append(binding, *offerWire(o, seen.money))
 		}
@@ -183,18 +183,18 @@ func packetWire(
 
 // offerWire renders the offer. Its money goes only to a reader who may see the
 // deal's, because the offer's total is the deal's amount by another name.
-func offerWire(o packetOffer, money bool) *crmcontracts.LegalReviewPacketOffer {
-	out := &crmcontracts.LegalReviewPacketOffer{
+func offerWire(o packetOffer, money bool) *dealsapi.LegalReviewPacketOffer {
+	out := &dealsapi.LegalReviewPacketOffer{
 		Id: openapiUUID(o.ID), OfferNumber: o.OfferNumber, Revision: o.Revision,
 		Status: o.Status, Currency: o.Currency,
 		ValidUntil: WireDate(o.ValidUntil), IntroText: o.IntroText, TermsText: o.TermsText, HasPdf: o.HasPDF,
-		Lines: make([]crmcontracts.LegalReviewPacketOfferLine, 0, len(o.Lines)),
+		Lines: make([]dealsapi.LegalReviewPacketOfferLine, 0, len(o.Lines)),
 	}
 	if money {
 		out.NetMinor, out.TaxMinor, out.GrossMinor = &o.NetMinor, &o.TaxMinor, &o.GrossMinor
 	}
 	for _, l := range o.Lines {
-		line := crmcontracts.LegalReviewPacketOfferLine{
+		line := dealsapi.LegalReviewPacketOfferLine{
 			Position: l.Position, Description: l.Description, Unit: l.Unit, Quantity: l.Quantity,
 			DiscountPct: l.DiscountPct, TaxRate: l.TaxRate, BillingModel: l.BillingModel,
 			BillingIntervalMonths: l.IntervalMonths, IntervalCount: l.IntervalCount, Staged: &l.Staged,
@@ -213,11 +213,11 @@ func offerWire(o packetOffer, money bool) *crmcontracts.LegalReviewPacketOffer {
 // Only a deal upload removed since reads as unavailable, with no name.
 func documentWire(
 	d PacketDocument, openable map[ids.UUID]DocumentName, readsDeal bool,
-) (crmcontracts.LegalReviewPacketDocument, bool) {
-	out := crmcontracts.LegalReviewPacketDocument{
+) (dealsapi.LegalReviewPacketDocument, bool) {
+	out := dealsapi.LegalReviewPacketDocument{
 		AttachmentId: openapiUUID(d.AttachmentID), AddedAt: d.AddedAt,
-		Category: crmcontracts.LegalReviewPacketDocumentCategory(d.Category),
-		DocState: crmcontracts.LegalReviewPacketDocumentDocState(d.DocState),
+		Category: dealsapi.LegalReviewPacketDocumentCategory(d.Category),
+		DocState: dealsapi.LegalReviewPacketDocumentDocState(d.DocState),
 	}
 	name, ok := openable[d.AttachmentID]
 	if !ok {

@@ -10,6 +10,7 @@ package activities
 // (backend/gates/answerwalk_test.go)
 
 import (
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/capturekind"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
@@ -21,8 +22,12 @@ func answerIDsSQL(inbound, until string) string { return storekit.AnswerIDsSQL(i
 func offThreadAnswersSQL(inbound, until string) string {
 	return storekit.OffThreadAnswersSQL(inbound, until)
 }
+
 func firstAnswerAtSQL(inbound, until string) string { return storekit.FirstAnswerAtSQL(inbound, until) }
 func normalisedSubject(column string) string        { return storekit.NormalisedSubjectSQL(column) }
+
+// The Worklist can show uncertainty without a needs-reply badge or automatic task.
+const reviewDeclines = "(a.owed_verdict IS NULL AND a.owed_verdict_declined_at IS NOT NULL)"
 
 // owedSQL is whether a reply is still owed on the message under alias a, as
 // of asOf. The "needs reply" badge is exactly this; the waiting lane is this
@@ -51,11 +56,11 @@ func normalisedSubject(column string) string        { return storekit.Normalised
 // Each rule asks it, and every copy of that EXISTS was its own subplan. The
 // rules sit inside `OR` groups, which Postgres runs as subplans in any case.
 // `OFFSET 0` keeps the select from being folded back into each reference.
-func owedSQL(asOf, ownDomains, dismissedStillOwed, informsStillOwed, unjudgedResponseStillOwed string) string {
+func owedSQL(asOf, dismissedStillOwed, informsStillOwed, unjudgedResponseStillOwed string) string {
 	return `(NOT ` + ImportedHistorySQL + ` AND ` + requestOpenSQL + `
 	 AND (` + dismissedStillOwed + ` OR ` + notDismissedSQL + `)
 	 AND EXISTS (SELECT 1 FROM (SELECT ` + acceptedRequestSQL + ` AS accepted OFFSET 0) req
-	 WHERE ` + owedRulesSQL(asOf, ownDomains, informsStillOwed, unjudgedResponseStillOwed, "req.accepted") + `))`
+	 WHERE ` + owedRulesSQL(asOf, informsStillOwed, unjudgedResponseStillOwed, "req.accepted") + `))`
 }
 
 // settledOrIntendedSQL is what owedSQL's last rule needs before it asks about
@@ -68,15 +73,14 @@ func settledOrIntendedSQL(asOf string) string {
 }
 
 // owedRulesSQL is the part of owedSQL that reads the verdict and the thread.
-// accepted is a boolean saying a human took the request. ownDomains is the
-// bound own-domain list invitationNeverOwedSQL reads.
-func owedRulesSQL(asOf, ownDomains, informsStillOwed, unjudgedResponseStillOwed, accepted string) string {
+// accepted is a boolean saying a human took the request.
+func owedRulesSQL(asOf, informsStillOwed, unjudgedResponseStillOwed, accepted string) string {
 	return `(` + capturedReplyAdmissionSQL(unjudgedResponseStillOwed, informsStillOwed, accepted) + `)
 	 AND (` + informsStillOwed + ` OR a.owed_verdict IS DISTINCT FROM '` + OwedVerdictInformsUs + `'
 	   OR ` + accepted + `)
 	 AND ((` + confirmedRequestOf(accepted) + `) OR NOT ` + machineSenderSQL + `)
 	 AND (` + accepted + ` OR NOT a.bulk_mail_attested)
-	 AND (` + accepted + ` OR NOT ` + invitationNeverOwedSQL(asOf, ownDomains) + `)
+	 AND (` + accepted + ` OR NOT ` + calendarNoticeSQL + `)
 	 AND ((` + confirmedRequestOf(accepted) + `) OR NOT ` + calendarCopySQL + `
 	   OR (` + unjudgedResponseStillOwed + ` AND a.owed_verdict IS NULL))
 	 AND ((` + requestIntentOf(accepted) + `)
@@ -100,8 +104,13 @@ func inboundOnThreadSQL(asOf string) string {
 	           AND newer.kind IN ('email', 'message')
 	           AND newer.channel_provider IS NOT DISTINCT FROM a.channel_provider
 	           AND newer.direction = 'inbound'
+ AND NOT ` + colleagueInboundSQL("newer") + `
 	           AND newer.archived_at IS NULL
 	           AND ` + occurredday.BegunSQL("newer", asOf)
+}
+
+func colleagueInboundSQL(alias string) string {
+	return ownDomainSenderAtSQL(alias, "ARRAY("+auth.TrustedOwnDomainsFoldedSQL+")")
 }
 
 // notSettledBySQL keeps the inbound row under alias a unless its kept stamp
@@ -110,7 +119,8 @@ func inboundOnThreadSQL(asOf string) string {
 // full clause would. A restricted row may not be written, so its stamp is not
 // read.
 func notSettledBySQL(asOf string) string {
-	return `(a.reply_settled_at IS NULL OR a.reply_settled_at > ` + asOf + ` OR a.restricted_at IS NOT NULL)`
+	return `(a.reply_settled_at IS NULL OR a.reply_settled_at > ` + asOf + ` OR a.restricted_at IS NOT NULL
+ OR a.reply_settled_basis IS DISTINCT FROM ` + replyBasisSQL + `)`
 }
 
 // machineSenderSQL is true when the message came from an address no human

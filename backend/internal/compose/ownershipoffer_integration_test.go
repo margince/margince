@@ -20,7 +20,9 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/compose/integration/approvalexpiry"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -141,7 +143,7 @@ func TestADeclinedOrExpiredOfferLeavesTheRecordAndTellsTheOwner(t *testing.T) {
 		t.Errorf("the offer stays open for %s, want 7 days", window)
 	}
 	e.WsExec(t, `UPDATE approval SET expires_at = now() - interval '1 minute' WHERE id = $1`, second.ApprovalID)
-	if _, err := expiringApprovalsService(e.Pool).ExpireDue(expiryCtx(e)); err != nil {
+	if _, err := expiringApprovalsService(e.Pool).ExpireDue(approvalexpiry.ExpiryCtx()); err != nil {
 		t.Fatalf("the expiry sweep: %v", err)
 	}
 	if got := ownerOf(t, e, "contact", contact); got != e.Rep1 {
@@ -385,17 +387,17 @@ func TestTheOfferRouteTellsANewOfferFromAnOpenOne(t *testing.T) {
 	grantHandoverRole(t, e, e.Rep1, e.Rep3)
 	company := e.SeedCompany(t, "Route Offer AG", &e.Rep1)
 	h := ownershipRequestHandlers{transfers: newOwnershipTransfers(e.Pool)}
-	body, err := json.Marshal(crmcontracts.OwnershipOfferInput{ToId: openapi_types.UUID(e.Rep3)})
+	body, err := json.Marshal(identityapi.OwnershipOfferInput{ToId: openapi_types.UUID(e.Rep3)})
 	if err != nil {
 		t.Fatalf("encoding the offer: %v", err)
 	}
-	post := func() (int, crmcontracts.OwnershipOffer) {
+	post := func() (int, identityapi.OwnershipOffer) {
 		req := httptest.NewRequest(http.MethodPost, "/v1/records/company/"+company.String()+"/ownership-offer",
 			strings.NewReader(string(body))).WithContext(giver(e))
 		req.Header.Set("Content-Type", "application/json")
 		rec := httptest.NewRecorder()
-		h.OfferOwnershipTransfer(rec, req, "company", crmcontracts.Id(company), crmcontracts.OfferOwnershipTransferParams{})
-		var out crmcontracts.OwnershipOffer
+		h.OfferOwnershipTransfer(rec, req, "company", commonapi.Id(company), identityapi.OfferOwnershipTransferParams{})
+		var out identityapi.OwnershipOffer
 		if rec.Code < 300 {
 			if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 				t.Fatalf("reading %q: %v", rec.Body.String(), err)

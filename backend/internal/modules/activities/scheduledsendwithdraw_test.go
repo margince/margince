@@ -171,3 +171,17 @@ func TestAWithdrawnDraftKeepsItsMailboxOnlyWhileTheSenderMaySendFromIt(t *testin
 		}
 	}
 }
+
+func TestAChangedFollowUpStopsTheScheduledSendForReview(t *testing.T) {
+	t.Parallel()
+	for _, topic := range []bool{true, false} {
+		changed := &changedFollowUp{topic: topic}
+		if reason, held := holdReasonFor(changed); !held || reason != HeldSendRefused {
+			t.Fatalf("obsolete follow-up should be held for the sender, got %q", reason)
+		}
+		field, code, message := changed.FieldFault()
+		if code == "" || message == "" || (field == fieldSubject) != topic {
+			t.Fatalf("wrong recovery field for a changed follow-up: %q %q", field, code)
+		}
+	}
+}

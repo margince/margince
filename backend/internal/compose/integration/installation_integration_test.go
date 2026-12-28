@@ -175,26 +175,27 @@ func TestBootstrapSeedsFollowTheDeploymentConfiguration(t *testing.T) {
 	}
 }
 
-// TestBootstrapSeedsTheAiModelRatePriceSheet proves the A107 boot path
-// (compose.EnsureInstallation → configuredSeed → ai.SeedWorkspaceDefaultsTx)
-// leaves a fresh workspace with the full starting price sheet
-// (ADR-0067): exactly len(SeedModelRates) rows, all scoped to the one
-// workspace the bootstrap created — never zero rows, which would leave
-// every one of that workspace's ai_call rows UNPRICED with no operator
-// action able to explain why.
+// TestBootstrapSeedsTheAiModelRatePriceSheet proves the boot path
+// (compose.EnsureInstallation → ai.SeedWorkspaceDefaultsTx) leaves a fresh
+// workspace with one row per WorkspaceSeedRates entry and nothing more.
+// A missing sheet would leave every ai_call row of the workspace UNPRICED.
 func TestBootstrapSeedsTheAiModelRatePriceSheet(t *testing.T) {
 	t.Parallel()
 	e := apptest.SetupApp(t)
 	e.BootstrapWorkspace(t)
 	ctx := context.Background()
 
+	// The seed day follows the installation's zone, so read it back rather
+	// than guess it from the test clock: scheduled rows depend on it.
 	var total int
-	if err := e.Owner.QueryRow(ctx, `SELECT count(*) FROM ai_model_rate`).Scan(&total); err != nil {
+	var seedDay time.Time
+	if err := e.Owner.QueryRow(ctx,
+		`SELECT count(*), min(effective_date) FROM ai_model_rate`).Scan(&total, &seedDay); err != nil {
 		t.Fatal(err)
 	}
-	want := len(ai.SeedModelRates(time.Now().UTC()))
+	want := len(ai.WorkspaceSeedRates(seedDay))
 	if total != want {
-		t.Fatalf("ai_model_rate rows for the bootstrapped workspace = %d, want %d (len(SeedModelRates))", total, want)
+		t.Fatalf("ai_model_rate rows for the bootstrapped workspace = %d, want %d (len(WorkspaceSeedRates))", total, want)
 	}
 }
 

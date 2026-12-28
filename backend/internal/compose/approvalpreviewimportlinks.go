@@ -8,12 +8,12 @@ import (
 	"encoding/json"
 	"slices"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/migration"
 )
 
-func (r approvalPreviewReader) importLinkDetails(ctx context.Context, links []migration.ReviewLink) ([]crmcontracts.ApprovalPreviewDetail, error) {
-	var details []crmcontracts.ApprovalPreviewDetail
+func (r approvalPreviewReader) importLinkDetails(ctx context.Context, links []migration.ReviewLink) ([]commonapi.ApprovalPreviewDetail, error) {
+	var details []commonapi.ApprovalPreviewDetail
 	for _, link := range links {
 		field := "import_link_" + link.Object
 		value := readPreviewText(link.Key)
@@ -30,15 +30,15 @@ func (r approvalPreviewReader) importLinkDetails(ctx context.Context, links []mi
 				return nil, err
 			}
 		}
-		details = append(details, crmcontracts.ApprovalPreviewDetail{Field: field, Value: value})
+		details = append(details, commonapi.ApprovalPreviewDetail{Field: field, Value: value})
 	}
 	return details, nil
 }
 
-func omitPendingImportDefaults(details []crmcontracts.ApprovalPreviewDetail, links []migration.ReviewLink) []crmcontracts.ApprovalPreviewDetail {
+func omitPendingImportDefaults(details []commonapi.ApprovalPreviewDetail, links []migration.ReviewLink) []commonapi.ApprovalPreviewDetail {
 	for _, link := range links {
 		if link.Pending {
-			details = slices.DeleteFunc(details, func(detail crmcontracts.ApprovalPreviewDetail) bool {
+			details = slices.DeleteFunc(details, func(detail commonapi.ApprovalPreviewDetail) bool {
 				return detail.Field == link.Object+"_id"
 			})
 		}
@@ -46,7 +46,7 @@ func omitPendingImportDefaults(details []crmcontracts.ApprovalPreviewDetail, lin
 	return details
 }
 
-func (r approvalPreviewReader) importPendingCompanyChange(ctx context.Context, object string, current []byte, links []migration.ReviewLink, out *crmcontracts.ApprovalPreviewImportRow) error {
+func (r approvalPreviewReader) importPendingCompanyChange(ctx context.Context, object string, current []byte, links []migration.ReviewLink, out *commonapi.ApprovalPreviewImportRow) error {
 	if object != migration.ObjectDeal {
 		return nil
 	}
@@ -66,7 +66,7 @@ func (r approvalPreviewReader) importPendingCompanyChange(ctx context.Context, o
 		if err != nil {
 			return err
 		}
-		out.Changes = append(out.Changes, crmcontracts.ApprovalPreviewChange{
+		out.Changes = append(out.Changes, commonapi.ApprovalPreviewChange{
 			Field: "import_link_row_company", Before: before, After: readPreviewText(link.PendingKey),
 		})
 	}

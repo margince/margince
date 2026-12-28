@@ -12,7 +12,8 @@ package meetingbrief
 
 import (
 	"github.com/margince/margince/backend/internal/compose/claims"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // wirePlan renders the plan, dropping what is not grounded.
@@ -22,14 +23,14 @@ import (
 // it proves the string is an id, not that it names a record this caller can
 // open — and every field below is checked against the set rather than against
 // the syntax.
-func wirePlan(plan Plan, in Input) crmcontracts.MeetingPlan {
+func wirePlan(plan Plan, in Input) activitiesapi.MeetingPlan {
 	known := knownRecords(in)
-	out := crmcontracts.MeetingPlan{
+	out := activitiesapi.MeetingPlan{
 		// Overwritten by the caller with what actually wrote this plan. The
 		// floor is the honest default: a plan nobody told us about is one the
 		// deterministic builders produced.
-		GeneratedBy: crmcontracts.WrittenByDeterministic,
-		MeetingType: crmcontracts.MeetingPlanType{
+		GeneratedBy: commonapi.WrittenByDeterministic,
+		MeetingType: activitiesapi.MeetingPlanType{
 			Value:      plan.Type.Value,
 			Confidence: plan.Type.Confidence,
 		},
@@ -39,12 +40,12 @@ func wirePlan(plan Plan, in Input) crmcontracts.MeetingPlan {
 	}
 	if plan.Intent != nil {
 		if sentence, ok := groundedSentence(plan.Intent.Sentence, known); ok {
-			out.Intent = &crmcontracts.MeetingPlanIntent{Sentence: sentence}
+			out.Intent = &activitiesapi.MeetingPlanIntent{Sentence: sentence}
 		}
 	}
 	if plan.Objective != nil {
 		if sentence, ok := groundedSentence(plan.Objective.Sentence, known); ok {
-			out.Objective = &crmcontracts.MeetingPlanObjective{
+			out.Objective = &activitiesapi.MeetingPlanObjective{
 				Sentence: sentence,
 				Caveat:   plan.Objective.Caveat,
 			}
@@ -57,9 +58,9 @@ func wirePlan(plan Plan, in Input) crmcontracts.MeetingPlan {
 	}
 	if plan.TopRisk != nil {
 		if sentence, ok := groundedSentence(plan.TopRisk.Text, known); ok {
-			out.TopRisk = &crmcontracts.MeetingPlanRisk{
+			out.TopRisk = &activitiesapi.MeetingPlanRisk{
 				Text: sentence,
-				ResponsePlan: crmcontracts.MeetingPlanResponse{
+				ResponsePlan: activitiesapi.MeetingPlanResponse{
 					Say:   plan.TopRisk.Response.Say,
 					Show:  plan.TopRisk.Response.Show,
 					Avoid: plan.TopRisk.Response.Avoid,
@@ -72,12 +73,12 @@ func wirePlan(plan Plan, in Input) crmcontracts.MeetingPlan {
 	return out
 }
 
-func wireReadiness(out crmcontracts.MeetingPlan) crmcontracts.MeetingPlanReadiness {
+func wireReadiness(out activitiesapi.MeetingPlan) activitiesapi.MeetingPlanReadiness {
 	aimed := out.Intent != nil || out.Objective != nil
 	if aimed && (len(out.Questions) > 0 || len(out.LikelyAsks) > 0) {
-		return crmcontracts.MeetingPlanReadinessMeetingPlanReadinessPrepared
+		return activitiesapi.MeetingPlanReadinessMeetingPlanReadinessPrepared
 	}
-	return crmcontracts.MeetingPlanReadinessMeetingPlanReadinessOutline
+	return activitiesapi.MeetingPlanReadinessMeetingPlanReadinessOutline
 }
 
 // groundedSentence renders one sentence, refusing it unless every record it
@@ -90,13 +91,13 @@ func wireReadiness(out crmcontracts.MeetingPlan) crmcontracts.MeetingPlanReadine
 // on a string the wire layer will later reject.
 func groundedSentence(
 	sentence Sentence, known map[Evidence]string,
-) (crmcontracts.CompanyBriefSentence, bool) {
+) (commonapi.CompanyBriefSentence, bool) {
 	if !claims.Grounded(sentence, known) {
-		return crmcontracts.CompanyBriefSentence{}, false
+		return commonapi.CompanyBriefSentence{}, false
 	}
 	wired := wireSentences([]Sentence{sentence})
 	if len(wired) == 0 {
-		return crmcontracts.CompanyBriefSentence{}, false
+		return commonapi.CompanyBriefSentence{}, false
 	}
 	return wired[0], true
 }
@@ -105,7 +106,7 @@ func groundedSentence(
 // prose of its own.
 func groundedEvidence(
 	cited []Evidence, known map[Evidence]string,
-) ([]crmcontracts.CompanyBriefEvidence, bool) {
+) ([]commonapi.CompanyBriefEvidence, bool) {
 	for _, one := range cited {
 		if _, ok := known[Evidence{EntityType: one.EntityType, EntityID: one.EntityID}]; !ok {
 			return nil, false
@@ -114,14 +115,14 @@ func groundedEvidence(
 	return wireEvidence(cited)
 }
 
-func wireAsks(asks []Ask, known map[Evidence]string) []crmcontracts.MeetingPlanAsk {
-	out := make([]crmcontracts.MeetingPlanAsk, 0, len(asks))
+func wireAsks(asks []Ask, known map[Evidence]string) []activitiesapi.MeetingPlanAsk {
+	out := make([]activitiesapi.MeetingPlanAsk, 0, len(asks))
 	for _, ask := range asks {
 		basis, ok := groundedSentence(ask.Basis, known)
 		if !ok {
 			continue
 		}
-		out = append(out, crmcontracts.MeetingPlanAsk{
+		out = append(out, activitiesapi.MeetingPlanAsk{
 			Question:  ask.Question,
 			Basis:     basis,
 			Relevance: ask.Relevance,
@@ -131,14 +132,14 @@ func wireAsks(asks []Ask, known map[Evidence]string) []crmcontracts.MeetingPlanA
 	return out
 }
 
-func wireQuestions(questions []Question, known map[Evidence]string) []crmcontracts.MeetingPlanQuestion {
-	out := make([]crmcontracts.MeetingPlanQuestion, 0, len(questions))
+func wireQuestions(questions []Question, known map[Evidence]string) []activitiesapi.MeetingPlanQuestion {
+	out := make([]activitiesapi.MeetingPlanQuestion, 0, len(questions))
 	for _, question := range questions {
 		evidence, ok := groundedEvidence(question.Evidence, known)
 		if !ok {
 			continue
 		}
-		out = append(out, crmcontracts.MeetingPlanQuestion{
+		out = append(out, activitiesapi.MeetingPlanQuestion{
 			Ask:       question.Ask,
 			Why:       question.Why,
 			ListenFor: question.ListenFor,
@@ -148,14 +149,14 @@ func wireQuestions(questions []Question, known map[Evidence]string) []crmcontrac
 	return out
 }
 
-func wireArc(arc []ArcSentence, known map[Evidence]string) []crmcontracts.MeetingPlanArcMoment {
-	out := make([]crmcontracts.MeetingPlanArcMoment, 0, len(arc))
+func wireArc(arc []ArcSentence, known map[Evidence]string) []activitiesapi.MeetingPlanArcMoment {
+	out := make([]activitiesapi.MeetingPlanArcMoment, 0, len(arc))
 	for _, moment := range arc {
 		summary, ok := groundedSentence(moment.Summary, known)
 		if !ok {
 			continue
 		}
-		out = append(out, crmcontracts.MeetingPlanArcMoment{
+		out = append(out, activitiesapi.MeetingPlanArcMoment{
 			From:    moment.Moment.From.At,
 			To:      moment.Moment.To.At,
 			Title:   moment.Moment.Title,

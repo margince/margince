@@ -34,7 +34,7 @@ import (
 // fitness tests use for the same reason.
 func dealRoomStates(t *testing.T) []string {
 	t.Helper()
-	const generated = "../../contracts/api_gen.go"
+	const generated = "../../contracts/deals/api_gen.go"
 	file, err := parser.ParseFile(token.NewFileSet(), generated, nil, 0)
 	if err != nil {
 		t.Fatalf("reading the generated contract to derive the state vocabulary: %v", err)

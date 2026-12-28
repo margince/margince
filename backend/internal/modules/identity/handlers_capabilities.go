@@ -8,7 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/httpserver"
 	"github.com/margince/margince/backend/internal/shared/buildinfo"
@@ -67,7 +67,7 @@ func (h Handlers) resolveFirstRun(ctx context.Context) bool {
 // string: absence is what the contract gives a client permission to ignore, and
 // an empty value would be a version the client then has to know is not one.
 func (h Handlers) GetAuthCapabilities(w http.ResponseWriter, r *http.Request) {
-	caps := crmcontracts.AuthCapabilities{
+	caps := identityapi.AuthCapabilities{
 		Password: h.passwordLoginOffered(),
 		// The same predicate the route takes, so a login screen never renders a
 		// "Forgot password?" link that answers 501.

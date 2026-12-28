@@ -22,7 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // A reader's reply goes out as the account and, once sent, closes the
@@ -46,7 +46,7 @@ func TestAReadersReplyGoesOutAsTheAccountAndItsCopyIsStoredOnce(t *testing.T) {
 	if offer := c.businessReplyOffer(t, asked.id); offer == nil || offer.Refusal != nil || offer.AnchorId.String() != asked.id {
 		t.Fatalf("a reader is offered %+v, want a reply on the message", offer)
 	}
-	var sent crmcontracts.Activity
+	var sent commonapi.Activity
 	if status := c.Call(t, http.MethodPost, "/v1/activities/"+asked.id+"/send-message", integration.AnyMap{
 		"body": "Yes, until noon.", "consent_purpose": "transactional",
 	}, nil, &sent); status != http.StatusAccepted {
@@ -67,7 +67,7 @@ func TestAReadersReplyGoesOutAsTheAccountAndItsCopyIsStoredOnce(t *testing.T) {
 		WHERE o.activity_id = $1 AND link.channel_id = 'bc-reply' AND o.status = 'sent'`, sent.Id); n != 1 {
 		t.Fatalf("%d sent deliveries name the account's seat, want 1", n)
 	}
-	if sent.Audience == nil || *sent.Audience != crmcontracts.ActivityAudienceParticipants {
+	if sent.Audience == nil || *sent.Audience != commonapi.ActivityAudienceParticipants {
 		t.Errorf("the reply into a held account's chat has audience %v, want the account's readers", sent.Audience)
 	}
 
@@ -100,22 +100,22 @@ func TestABusinessReplyThatCannotGoIsRefusedWithItsReason(t *testing.T) {
 	startTelegramWorker(t, runner)
 	recent := time.Now().Add(-time.Minute).Unix()
 	cases := []struct {
-		reason  crmcontracts.ActivityBusinessReplyRefusal
+		reason  commonapi.ActivityBusinessReplyRefusal
 		account int64
 		at      int64
 		setup   string
 		ended   bool
 	}{
-		{reason: crmcontracts.ActivityBusinessReplyRefusalWindowClosed, account: 880061, at: telegramProviderDate},
+		{reason: commonapi.ActivityBusinessReplyRefusalWindowClosed, account: 880061, at: telegramProviderDate},
 		{
-			reason: crmcontracts.ActivityBusinessReplyRefusalNoReplyRight, account: 880062, at: recent,
+			reason: commonapi.ActivityBusinessReplyRefusalNoReplyRight, account: 880062, at: recent,
 			setup: `UPDATE channel_connection SET business_can_reply = false WHERE account_id = $1`,
 		},
 		{
-			reason: crmcontracts.ActivityBusinessReplyRefusalNotReader, account: 880063, at: recent,
+			reason: commonapi.ActivityBusinessReplyRefusalNotReader, account: 880063, at: recent,
 			setup: `DELETE FROM team_membership WHERE team_id = (SELECT reader_team_id FROM capture_connection WHERE account_label = $1)`,
 		},
-		{reason: crmcontracts.ActivityBusinessReplyRefusalAccountOffline, account: 880064, at: recent, ended: true},
+		{reason: commonapi.ActivityBusinessReplyRefusalAccountOffline, account: 880064, at: recent, ended: true},
 	}
 	for i, tc := range cases {
 		connection := fmt.Sprintf("bc-refused-%d", tc.account)
@@ -156,9 +156,9 @@ func TestABusinessReplyThatCannotGoIsRefusedWithItsReason(t *testing.T) {
 
 // businessReplyOffer reads the row as the admin, a member of every reader
 // team these cases make.
-func (c *telegramEnv) businessReplyOffer(t *testing.T, activity string) *crmcontracts.ActivityBusinessReply {
+func (c *telegramEnv) businessReplyOffer(t *testing.T, activity string) *commonapi.ActivityBusinessReply {
 	t.Helper()
-	var row crmcontracts.Activity
+	var row commonapi.Activity
 	if status := c.Call(t, http.MethodGet, "/v1/activities/"+activity, nil, nil, &row); status != http.StatusOK {
 		t.Fatalf("reading activity %s → %d", activity, status)
 	}

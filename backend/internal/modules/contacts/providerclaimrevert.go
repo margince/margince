@@ -30,7 +30,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/employment"
@@ -80,7 +80,7 @@ func SubjectsWithProviderFills(ctx context.Context, tx pgx.Tx, providerName stri
 // the same family as the erasure and the retention sweep, and those reach an
 // archived record on purpose. A purchase on somebody archived last week is
 // exactly what an admin pressing "delete the bought data" means to remove.
-func RevertProviderFills(ctx context.Context, tx pgx.Tx, providerName string, subject ids.UUID) (RevertedSubject, error) {
+func RevertProviderFills(ctx context.Context, tx pgx.Tx, providerName string, subject ids.UUID, matcher ConsumerMailReader) (RevertedSubject, error) {
 	out := RevertedSubject{ContactID: subject}
 	if err := auth.EnsureWritable(ctx, tx, entityContact, subject); err != nil {
 		return out, err
@@ -119,7 +119,7 @@ func RevertProviderFills(ctx context.Context, tx pgx.Tx, providerName string, su
 	// on the order the ledger rows came back in.
 	if heldEmployer && retiredEmployment {
 		if err := promoteThenFileEmployerTwins(ctx, tx,
-			ids.From[ids.ContactKind](subject), connectorCapturedBy(providerName)); err != nil {
+			ids.From[ids.ContactKind](subject), connectorCapturedBy(providerName), matcher); err != nil {
 			return out, err
 		}
 	}
@@ -185,5 +185,5 @@ func auditReverted(ctx context.Context, tx pgx.Tx, providerName string, r Revert
 		return err
 	}
 	return storekit.EmitEvent(ctx, tx, auditID, r.ContactID,
-		crmcontracts.PublicEventContactUpdated{ChangedFields: after})
+		eventsapi.PublicEventContactUpdated{ChangedFields: after})
 }

@@ -8,12 +8,14 @@ import (
 	"log/slog"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func (h Handlers) ListDataSubjectRequests(w http.ResponseWriter, r *http.Request, params crmcontracts.ListDataSubjectRequestsParams) {
+// ListDataSubjectRequests implements GET /data-subject-requests.
+func (h Handlers) ListDataSubjectRequests(w http.ResponseWriter, r *http.Request, params complianceapi.ListDataSubjectRequestsParams) {
 	cursor := ""
 	if params.Cursor != nil {
 		cursor = *params.Cursor
@@ -32,19 +34,20 @@ func (h Handlers) ListDataSubjectRequests(w http.ResponseWriter, r *http.Request
 		return
 	}
 	subjects := h.dsrSubjectLabels(r.Context(), requests...)
-	data := make([]crmcontracts.DataSubjectRequest, 0, len(requests))
+	data := make([]complianceapi.DataSubjectRequest, 0, len(requests))
 	for _, d := range requests {
 		data = append(data, wireDSR(d, subjects))
 	}
-	info := crmcontracts.PageInfo{HasMore: page.HasMore}
+	info := commonapi.PageInfo{HasMore: page.HasMore}
 	if page.NextCursor != "" {
 		info.NextCursor = &page.NextCursor
 	}
 	httperr.WriteJSON(w, http.StatusOK, map[string]any{keyData: data, keyPage: info})
 }
 
-func (h Handlers) CreateDataSubjectRequest(w http.ResponseWriter, r *http.Request, _ crmcontracts.CreateDataSubjectRequestParams) {
-	var req crmcontracts.CreateDataSubjectRequest
+// CreateDataSubjectRequest implements POST /data-subject-requests.
+func (h Handlers) CreateDataSubjectRequest(w http.ResponseWriter, r *http.Request, _ complianceapi.CreateDataSubjectRequestParams) {
+	var req complianceapi.CreateDataSubjectRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -65,13 +68,13 @@ func (h Handlers) CreateDataSubjectRequest(w http.ResponseWriter, r *http.Reques
 
 // GetDataSubjectRequestDeadline answers the deadline the request form shows
 // before filing, from the resolver the filing itself uses.
-func (h Handlers) GetDataSubjectRequestDeadline(w http.ResponseWriter, r *http.Request, params crmcontracts.GetDataSubjectRequestDeadlineParams) {
+func (h Handlers) GetDataSubjectRequestDeadline(w http.ResponseWriter, r *http.Request, params complianceapi.GetDataSubjectRequestDeadlineParams) {
 	due, rule, err := h.store.RequestDeadline(r.Context(), string(params.Kind), params.ReceivedAt)
 	if err != nil {
 		writeConsentErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.RequestDeadline{DueAt: due, Rule: rule})
+	httperr.WriteJSON(w, http.StatusOK, complianceapi.RequestDeadline{DueAt: due, Rule: rule})
 }
 
 // writeDSR answers one request, its subject named under the queue's own rule.
@@ -87,8 +90,9 @@ func (h Handlers) writeDSR(w http.ResponseWriter, r *http.Request, status int, d
 	httperr.WriteJSON(w, status, wireDSR(d, h.dsrSubjectLabels(r.Context(), d)))
 }
 
-func (h Handlers) UpdateDataSubjectRequest(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.UpdateDataSubjectRequest
+// UpdateDataSubjectRequest implements PATCH /data-subject-requests/{id}.
+func (h Handlers) UpdateDataSubjectRequest(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req complianceapi.UpdateDataSubjectRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -99,22 +103,7 @@ func (h Handlers) UpdateDataSubjectRequest(w http.ResponseWriter, r *http.Reques
 			return
 		}
 	}
-	in := UpdateDSRInput{
-		Resolution: req.Resolution, AssigneeID: idArg[ids.UserKind](req.AssigneeId),
-		DisputeOpen: req.DisputeOpen, Proof: proofStatementOf(req), ExpectedUpdatedAt: req.ExpectedUpdatedAt,
-	}
-	for _, cleared := range httperr.ClearedFields(r) {
-		switch cleared {
-		case fieldAssigneeID:
-			in.ClearAssignee = true
-		case fieldResolution:
-			in.ClearResolution = true
-		}
-	}
-	if req.Status != nil {
-		status := string(*req.Status)
-		in.Status = &status
-	}
+	in := updateDSRInput(r, req)
 	// Fulfilling an erasure request EXECUTES the irreversible scrub, so it
 	// cannot ride the plain UpdateDSR path: the erase and the status flip must
 	// be serialized against every other officer touching this row, or a
@@ -162,6 +151,28 @@ func (h Handlers) UpdateDataSubjectRequest(w http.ResponseWriter, r *http.Reques
 	h.writeDSR(w, r, http.StatusOK, updated)
 }
 
+// updateDSRInput reads the patch body, where a field sent as null clears the
+// assignee or the resolution.
+func updateDSRInput(r *http.Request, req complianceapi.UpdateDataSubjectRequest) UpdateDSRInput {
+	in := UpdateDSRInput{
+		Resolution: req.Resolution, AssigneeID: idArg[ids.UserKind](req.AssigneeId),
+		DisputeOpen: req.DisputeOpen, Proof: proofStatementOf(req), ExpectedUpdatedAt: req.ExpectedUpdatedAt,
+	}
+	for _, cleared := range httperr.ClearedFields(r) {
+		switch cleared {
+		case fieldAssigneeID:
+			in.ClearAssignee = true
+		case fieldResolution:
+			in.ClearResolution = true
+		}
+	}
+	if req.Status != nil {
+		status := string(*req.Status)
+		in.Status = &status
+	}
+	return in
+}
+
 // DownloadDataSubjectPackage answers an Art. 15 access request with the package
 // it asks for.
 //
@@ -174,7 +185,7 @@ func (h Handlers) UpdateDataSubjectRequest(w http.ResponseWriter, r *http.Reques
 // request is answered are two acts by the same contact, and collapsing them would
 // close a request on a download that might have failed to reach anybody — the
 // officer marks it fulfilled through the existing PATCH once they have sent it.
-func (h Handlers) DownloadDataSubjectPackage(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) DownloadDataSubjectPackage(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if h.assembler == nil {
 		// Fail closed rather than answer an empty package: a role composed
 		// without the assembler cannot produce an Art. 15 export, and an empty

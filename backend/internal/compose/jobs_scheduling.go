@@ -50,9 +50,10 @@ func (w *meetingDeliveryWorker) Work(ctx context.Context, _ *river.Job[MeetingDe
 // deliveryStore is the one store both the periodic sweep and a wake deliver
 // through, so a woken pass sends what the sweep would.
 func (w *meetingDeliveryWorker) deliveryStore() *activities.Store {
-	return activities.NewStore(InstallationDB(w.pool)).WithClock(time.Now).WithMeetingVault(w.vault).WithPublicBaseURL(w.origin.PublicBaseURL).WithRuntimeEnvironment(w.origin.Environment).
+	store := activities.NewStore(InstallationDB(w.pool))
+	return store.WithClock(time.Now).WithMeetingVault(w.vault).WithPublicBaseURL(w.origin.PublicBaseURL).WithRuntimeEnvironment(w.origin.Environment).
 		WithWorkingHours(workingHoursResolver(w.pool)).WithSchedulingCalendar(newSchedulingCalendar(w.pool, w.registry)).
-		WithInvitationAttention(invitationAttention{pool: w.pool})
+		WithInvitationAttention(invitationAttention{pool: w.pool}).WithBookedCopyFolder(foldBookedCopy(store))
 }
 
 func addMeetingDeliveryJob(reg *jobRegistry, pool *pgxpool.Pool, cfg JobRunnerConfig) []*river.PeriodicJob {

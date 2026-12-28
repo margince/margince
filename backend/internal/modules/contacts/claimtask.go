@@ -45,6 +45,7 @@ func (s *Store) OpenClaimsOnTask(ctx context.Context, taskID ids.UUID) ([]ClaimO
 // ClaimSettlement binds replay to the source identity and original settlement time.
 type ClaimSettlement struct {
 	TaskID   *ids.UUID
+	Kind     string
 	Status   string
 	At       time.Time
 	SourceID ids.UUID
@@ -81,12 +82,12 @@ func (s *Store) ReadClaimSettlementTx(ctx context.Context, tx pgx.Tx, claimID, s
 	}
 	out := &ClaimSettlement{}
 	err = tx.QueryRow(ctx, fmt.Sprintf(`
-		SELECT c.task_activity_id, c.status, a.occurred_at, c.source_activity_id, c.evidence_fingerprint
+		SELECT c.task_activity_id, c.kind, c.status, a.occurred_at, c.source_activity_id, c.evidence_fingerprint
 		  FROM conversation_claim c
 		  JOIN contact pr ON pr.id = c.contact_id AND pr.archived_at IS NULL
 		  JOIN audit_log a ON a.id = $%d AND a.after->>'%s' = c.id::text
 		 WHERE c.id = $%d AND (%s)
-		   FOR UPDATE OF c`, auditPos, claimIDKey, claimPos, scope), args...).Scan(&out.TaskID, &out.Status, &out.At, &out.SourceID, &out.Locator)
+		   FOR UPDATE OF c`, auditPos, claimIDKey, claimPos, scope), args...).Scan(&out.TaskID, &out.Kind, &out.Status, &out.At, &out.SourceID, &out.Locator)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}

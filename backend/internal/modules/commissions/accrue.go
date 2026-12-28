@@ -13,7 +13,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commissionsapi "github.com/margince/margince/backend/internal/contracts/commissions"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -56,16 +57,16 @@ var ErrAlreadyAccrued = errors.New("commission: this transition already accrued"
 // It is idempotent on TriggerEventID by construction rather than by checking
 // first: the unique index is the arbiter, so two concurrent deliveries of the
 // same event cannot both pass a pre-check and both insert.
-func (s *Store) Accrue(ctx context.Context, in AccrueInput) (crmcontracts.CommissionEntry, error) {
+func (s *Store) Accrue(ctx context.Context, in AccrueInput) (commissionsapi.CommissionEntry, error) {
 	if err := auth.Require(ctx, commissionObject, principal.ActionCreate); err != nil {
-		return crmcontracts.CommissionEntry{}, err
+		return commissionsapi.CommissionEntry{}, err
 	}
 	by, err := storekit.CapturedBy(ctx)
 	if err != nil {
-		return crmcontracts.CommissionEntry{}, err
+		return commissionsapi.CommissionEntry{}, err
 	}
 
-	var out crmcontracts.CommissionEntry
+	var out commissionsapi.CommissionEntry
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		var err error
 		out, err = accrueTx(ctx, tx, in, by)
@@ -74,27 +75,27 @@ func (s *Store) Accrue(ctx context.Context, in AccrueInput) (crmcontracts.Commis
 	return out, err
 }
 
-func accrueTx(ctx context.Context, tx pgx.Tx, in AccrueInput, by string) (crmcontracts.CommissionEntry, error) {
+func accrueTx(ctx context.Context, tx pgx.Tx, in AccrueInput, by string) (commissionsapi.CommissionEntry, error) {
 	// An entry on a deal or partner the caller cannot see would be unreadable.
 	// Archived rows are admitted, because archiving before the accrual runs
 	// must not cancel what the win earned. Only a missing row answers
 	// ErrNotFound, and it answers before the checks below.
 	if err := auth.EnsureVisibleExisting(ctx, tx, "deal", in.DealID.UUID); err != nil {
-		return crmcontracts.CommissionEntry{}, err
+		return commissionsapi.CommissionEntry{}, err
 	}
 	if err := auth.EnsureVisibleExisting(ctx, tx, "company", in.PartnerCompanyID.UUID); err != nil {
-		return crmcontracts.CommissionEntry{}, err
+		return commissionsapi.CommissionEntry{}, err
 	}
 	if in.Attribution != AttributionSourced {
 		// Only a partner who BROUGHT the deal earns on it. An influenced deal
 		// is reporting, not money.
-		return crmcontracts.CommissionEntry{}, ErrNotAccruable
+		return commissionsapi.CommissionEntry{}, ErrNotAccruable
 	}
 	if in.RateBps <= 0 {
 		// A tier that resolves to nothing is a partner whose arrangement was
 		// never set. Accruing zero would state, durably, that they earned
 		// nothing on a deal they brought.
-		return crmcontracts.CommissionEntry{}, ErrNotAccruable
+		return commissionsapi.CommissionEntry{}, ErrNotAccruable
 	}
 
 	id := ids.New[ids.CommissionEntryKind]()
@@ -112,9 +113,9 @@ func accrueTx(ctx context.Context, tx pgx.Tx, in AccrueInput, by string) (crmcon
 		if storekit.IsUniqueViolation(err) {
 			// Either this event was delivered twice, or the deal already has a
 			// live entry. Both mean "already accrued", and neither is a fault.
-			return crmcontracts.CommissionEntry{}, ErrAlreadyAccrued
+			return commissionsapi.CommissionEntry{}, ErrAlreadyAccrued
 		}
-		return crmcontracts.CommissionEntry{}, fmt.Errorf("insert commission entry: %w", err)
+		return commissionsapi.CommissionEntry{}, fmt.Errorf("insert commission entry: %w", err)
 	}
 
 	auditID, err := storekit.Audit(ctx, tx, "accrue", commissionObject, id.UUID, nil,
@@ -123,16 +124,16 @@ func accrueTx(ctx context.Context, tx pgx.Tx, in AccrueInput, by string) (crmcon
 			"rate_bps": in.RateBps, "amount_minor": amount, "currency": in.Currency,
 		})
 	if err != nil {
-		return crmcontracts.CommissionEntry{}, fmt.Errorf("audit commission accrual: %w", err)
+		return commissionsapi.CommissionEntry{}, fmt.Errorf("audit commission accrual: %w", err)
 	}
-	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventCommissionAccrued{
+	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventCommissionAccrued{
 		DealId:           openapi_types.UUID(in.DealID.UUID),
 		PartnerCompanyId: openapi_types.UUID(in.PartnerCompanyID.UUID),
 		AmountMinor:      amount,
 		Currency:         in.Currency,
 		RateBps:          in.RateBps,
 	}); err != nil {
-		return crmcontracts.CommissionEntry{}, fmt.Errorf("emit commission.accrued: %w", err)
+		return commissionsapi.CommissionEntry{}, fmt.Errorf("emit commission.accrued: %w", err)
 	}
 	// Read back under the retractable scope: the deal may be archived, and the
 	// live-anchor read would answer ErrNotFound for the row just written.

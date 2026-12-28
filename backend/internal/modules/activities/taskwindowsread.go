@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -39,7 +39,7 @@ type TaskWindowsAsked struct {
 // TaskWindows answers TaskWindowsAsked. A reminded task is also in the list of
 // the window it is due in.
 type TaskWindows struct {
-	Open, Later, Reminders []crmcontracts.Activity
+	Open, Later, Reminders []commonapi.Activity
 	// OpenTotal counts the first window and the due reminders past the limit.
 	OpenTotal int
 }
@@ -141,7 +141,7 @@ func inWindow(found []taskCandidate, window func(taskCandidate) (in bool, place 
 // readTaskLists reads the rows of the lists once and deals them out.
 func readTaskLists(
 	ctx context.Context, tx pgx.Tx, in ListActivitiesInput, access map[ids.UUID]auth.ActivityAccess, lists ...[]taskCandidate,
-) ([][]crmcontracts.Activity, error) {
+) ([][]commonapi.Activity, error) {
 	var named []ids.UUID
 	asked := map[ids.UUID]bool{}
 	for _, c := range slices.Concat(lists...) {
@@ -154,7 +154,7 @@ func readTaskLists(
 	if err != nil {
 		return nil, err
 	}
-	rows := make([]crmcontracts.Activity, 0, len(named))
+	rows := make([]commonapi.Activity, 0, len(named))
 	place := make(map[ids.UUID]int, len(named))
 	for _, id := range named {
 		if row, ok := read[id]; ok {
@@ -165,7 +165,7 @@ func readTaskLists(
 	if err := finishListedRows(ctx, tx, in, rows); err != nil {
 		return nil, err
 	}
-	out := make([][]crmcontracts.Activity, len(lists))
+	out := make([][]commonapi.Activity, len(lists))
 	for i, list := range lists {
 		for _, c := range list {
 			if at, ok := place[c.id]; ok {

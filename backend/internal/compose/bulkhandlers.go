@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	bulkapi "github.com/margince/margince/backend/internal/contracts/bulk"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -25,7 +25,7 @@ import (
 func newBulkEngine(db *database.DB, gate *auth.Gate) *bulkEngine {
 	contactsStore, tasks := newContactsStore(db), activities.NewStore(db)
 	targets := bulkTargets(contactsStore, deals.NewStore(db, DealsInstallation()))
-	targets[crmcontracts.BulkRecordTypeWorklistItem] = worklistBulkTarget{tasks: tasks, claims: contactsStore}
+	targets[bulkapi.BulkRecordTypeWorklistItem] = worklistBulkTarget{tasks: tasks, claims: contactsStore}
 	return &bulkEngine{
 		db:      db,
 		targets: targets,
@@ -50,7 +50,7 @@ type bulkHandlers struct {
 }
 
 func (h bulkHandlers) PreviewBulkChange(w http.ResponseWriter, r *http.Request) {
-	var body crmcontracts.BulkChangePreviewRequest
+	var body bulkapi.BulkChangePreviewRequest
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -68,8 +68,8 @@ func (h bulkHandlers) PreviewBulkChange(w http.ResponseWriter, r *http.Request) 
 
 // ExecuteBulkChange needs nothing of Idempotency-Key itself: the middleware
 // claims the key and replays the first answer to a retry.
-func (h bulkHandlers) ExecuteBulkChange(w http.ResponseWriter, r *http.Request, _ crmcontracts.ExecuteBulkChangeParams) {
-	var body crmcontracts.BulkChangeExecuteRequest
+func (h bulkHandlers) ExecuteBulkChange(w http.ResponseWriter, r *http.Request, _ bulkapi.ExecuteBulkChangeParams) {
+	var body bulkapi.BulkChangeExecuteRequest
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -112,8 +112,8 @@ func (h bulkHandlers) PreviewBulkUndo(w http.ResponseWriter, r *http.Request, id
 // UndoBulkChange leaves Idempotency-Key to the middleware, as ExecuteBulkChange
 // does: a retry replays the first undo's answer instead of meeting "already
 // undone".
-func (h bulkHandlers) UndoBulkChange(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, _ crmcontracts.UndoBulkChangeParams) {
-	var body crmcontracts.BulkUndoRequest
+func (h bulkHandlers) UndoBulkChange(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, _ bulkapi.UndoBulkChangeParams) {
+	var body bulkapi.BulkUndoRequest
 	if !httperr.Decode(w, r, &body) {
 		return
 	}

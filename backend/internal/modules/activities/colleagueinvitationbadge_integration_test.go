@@ -6,39 +6,15 @@
 package activities
 
 import (
-	"context"
-	"sync"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database"
-	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
-
-// bindDatabaseColleagueDomains binds, once for the process, a reader that
-// answers each test database a domain of its own. Every test has a database of
-// its own, so no test's mail comes from another test's domain.
-var bindDatabaseColleagueDomains = sync.OnceFunc(func() {
-	UseColleagueDomains(func(ctx context.Context, tx pgx.Tx) ([]string, error) {
-		var name string
-		if err := tx.QueryRow(ctx, `SELECT current_database()`).Scan(&name); err != nil {
-			return nil, err
-		}
-		return []string{databaseColleagueDomain(name)}, nil
-	})
-})
-
-func databaseColleagueDomain(name string) string { return "colleagues-" + name + ".test" }
-
-// colleagueDomainBound answers the domain the badge's reads take as the test's own.
-func colleagueDomainBound(t *testing.T) string {
-	bindDatabaseColleagueDomains()
-	return databaseColleagueDomain(testdb.For(t).Name)
-}
 
 // mailFrom seeds an inbound mail the classifier judged asks_us, sent from
 // address, as an invitation when invitation is set. It carries no seat stamp.
@@ -59,7 +35,7 @@ func mailFrom(t *testing.T, e *loadEnv, address string, invitation bool) ids.UUI
 
 // badgeAndWorklist reads the History badge and the Worklist for one message,
 // both knowing domain as our own.
-func badgeAndWorklist(t *testing.T, e *loadEnv, id ids.UUID, domain string) (crmcontracts.EmailSummaryMove, bool) {
+func badgeAndWorklist(t *testing.T, e *loadEnv, id ids.UUID, domain string) (commonapi.EmailSummaryMove, bool) {
 	t.Helper()
 	at := requestInstant.Add(time.Hour)
 	store := storeKnowing(e, domain)
@@ -79,14 +55,14 @@ func badgeAndWorklist(t *testing.T, e *loadEnv, id ids.UUID, domain string) (crm
 }
 
 // A colleague's invitation without the seat stamp is owed nothing on the History
-// badge, as on the Worklist. Both test the sender against our own domains.
+// badge, as on the Worklist.
 func TestTheBadgeAndTheWorklistAgreeAColleaguesUnstampedInvitationIsNotOwed(t *testing.T) {
 	t.Parallel()
 	e := setupLoad(t)
-	domain := colleagueDomainBound(t)
+	domain := "ours.test"
 	invitation := mailFrom(t, e, "colleague@"+domain, true)
 	move, onWorklist := badgeAndWorklist(t, e, invitation, domain)
-	if move != crmcontracts.EmailSummaryMoveNone || onWorklist {
+	if move != commonapi.EmailSummaryMoveNone || onWorklist {
 		t.Errorf("a colleague's unstamped invitation: badge %q, Worklist %v; want none and off the Worklist", move, onWorklist)
 	}
 	if cited, settlement := openOnRequestReads(t, e, invitation, "colleague@"+domain, domain); cited || settlement {
@@ -118,19 +94,17 @@ func openOnRequestReads(t *testing.T, e *loadEnv, id ids.UUID, sender, domain st
 	return !settled[id], settlement
 }
 
-// The colleague test reads the sender, so a customer's invitation stays owed on
-// both surfaces.
-func TestAnOutsideInvitationStaysOwedOnTheBadgeAndTheWorklist(t *testing.T) {
+func TestAnOutsideInvitationIsNotOwedOnTheBadgeOrWorklist(t *testing.T) {
 	t.Parallel()
 	e := setupLoad(t)
-	domain := colleagueDomainBound(t)
+	domain := "ours.test"
 	invitation := mailFrom(t, e, "buyer@customer.test", true)
 	move, onWorklist := badgeAndWorklist(t, e, invitation, domain)
-	if move != crmcontracts.EmailSummaryMoveNeedsReply || !onWorklist {
-		t.Errorf("a customer's invitation: badge %q, Worklist %v; want needs_reply and on the Worklist", move, onWorklist)
+	if move != commonapi.EmailSummaryMoveNone || onWorklist {
+		t.Errorf("a customer's invitation: badge %q, Worklist %v; want neither", move, onWorklist)
 	}
-	if cited, settlement := openOnRequestReads(t, e, invitation, "buyer@customer.test", domain); !cited || !settlement {
-		t.Errorf("a customer's invitation: cited read open %v, settlement offers it %v; want both", cited, settlement)
+	if cited, settlement := openOnRequestReads(t, e, invitation, "buyer@customer.test", domain); cited || settlement {
+		t.Errorf("a customer's invitation: cited read open %v, settlement offers it %v; want neither", cited, settlement)
 	}
 }
 
@@ -139,10 +113,10 @@ func TestAnOutsideInvitationStaysOwedOnTheBadgeAndTheWorklist(t *testing.T) {
 func TestAColleaguesPlainMailKeepsItsBadge(t *testing.T) {
 	t.Parallel()
 	e := setupLoad(t)
-	domain := colleagueDomainBound(t)
+	domain := "ours.test"
 	plain := mailFrom(t, e, "colleague@"+domain, false)
 	move, onWorklist := badgeAndWorklist(t, e, plain, domain)
-	if move != crmcontracts.EmailSummaryMoveNeedsReply {
+	if move != commonapi.EmailSummaryMoveNeedsReply {
 		t.Errorf("a colleague's plain mail asking us reads %q on the badge, want needs_reply", move)
 	}
 	if onWorklist {

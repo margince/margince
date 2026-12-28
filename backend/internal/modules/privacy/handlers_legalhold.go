@@ -12,7 +12,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -37,24 +38,24 @@ func (h Handlers) WithLegalHoldWriter(holds LegalHoldWriter) Handlers {
 }
 
 // ListLegalHolds implements (GET /retention/legal-holds).
-func (h Handlers) ListLegalHolds(w http.ResponseWriter, r *http.Request, params crmcontracts.ListLegalHoldsParams) {
+func (h Handlers) ListLegalHolds(w http.ResponseWriter, r *http.Request, params complianceapi.ListLegalHoldsParams) {
 	page, err := ListLegalHolds(r.Context(), h.db, params.Cursor, params.Limit)
 	if err != nil {
 		httperr.Write(w, r, err)
 		return
 	}
-	data := make([]crmcontracts.HeldRecord, 0, len(page.Records))
+	data := make([]complianceapi.HeldRecord, 0, len(page.Records))
 	for _, record := range page.Records {
-		data = append(data, crmcontracts.HeldRecord{
-			EntityType: crmcontracts.HeldEntityType(record.EntityType),
+		data = append(data, complianceapi.HeldRecord{
+			EntityType: complianceapi.HeldEntityType(record.EntityType),
 			RecordId:   openapi_types.UUID(record.RecordID),
 			Label:      record.Label,
 		})
 	}
 	resp := struct {
-		Data []crmcontracts.HeldRecord `json:"data"`
-		Page crmcontracts.PageInfo     `json:"page"`
-	}{Data: data, Page: crmcontracts.PageInfo{HasMore: page.HasMore}}
+		Data []complianceapi.HeldRecord `json:"data"`
+		Page commonapi.PageInfo         `json:"page"`
+	}{Data: data, Page: commonapi.PageInfo{HasMore: page.HasMore}}
 	if page.NextCursor != "" {
 		resp.Page.NextCursor = &page.NextCursor
 	}
@@ -64,8 +65,8 @@ func (h Handlers) ListLegalHolds(w http.ResponseWriter, r *http.Request, params 
 // PlaceLegalHold implements
 // (POST /retention/legal-holds/{entityType}/{recordId}/place).
 func (h Handlers) PlaceLegalHold(w http.ResponseWriter, r *http.Request,
-	entityType crmcontracts.HeldEntityType, recordID openapi_types.UUID,
-	_ crmcontracts.PlaceLegalHoldParams,
+	entityType complianceapi.HeldEntityType, recordID openapi_types.UUID,
+	_ complianceapi.PlaceLegalHoldParams,
 ) {
 	h.setHold(w, r, entityType, recordID, true)
 }
@@ -73,8 +74,8 @@ func (h Handlers) PlaceLegalHold(w http.ResponseWriter, r *http.Request,
 // LiftLegalHold implements
 // (POST /retention/legal-holds/{entityType}/{recordId}/lift).
 func (h Handlers) LiftLegalHold(w http.ResponseWriter, r *http.Request,
-	entityType crmcontracts.HeldEntityType, recordID openapi_types.UUID,
-	_ crmcontracts.LiftLegalHoldParams,
+	entityType complianceapi.HeldEntityType, recordID openapi_types.UUID,
+	_ complianceapi.LiftLegalHoldParams,
 ) {
 	h.setHold(w, r, entityType, recordID, false)
 }
@@ -83,7 +84,7 @@ func (h Handlers) LiftLegalHold(w http.ResponseWriter, r *http.Request,
 // spelling of the refusal and the reason check is how the two would come to
 // disagree about what a stated reason is.
 func (h Handlers) setHold(w http.ResponseWriter, r *http.Request,
-	entityType crmcontracts.HeldEntityType, recordID openapi_types.UUID, held bool,
+	entityType complianceapi.HeldEntityType, recordID openapi_types.UUID, held bool,
 ) {
 	reason, ok := decodeStatedReason(w, r)
 	if !ok {

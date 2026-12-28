@@ -338,13 +338,13 @@ func TestDropResetCustomFieldColumns(t *testing.T) {
 // settlementEvidenceShare is the reason for the settlement evidence triggers.
 const settlementEvidenceShare = "the settlement evidence generation, not a guard: it takes a shared advisory lock on the deleted row's conversation keys and refuses no delete. A reset waits only while a settlement verdict holds the same conversation, for that verdict's short transaction"
 
-// replySettledClear is the reason for the triggers that clear the stamp the owed check reads first.
 const replySettledClear = "clears the reply-settled stamps on the deleted rows' threads so the stamping job reads them again, and refuses no delete. Its UPDATE skips restricted rows, so the restricted-row guard never fires; the sweep deletes every stamped message too, so no stale stamp survives a reset"
 
-// strengthDatesRecompute is why the strength-date triggers refold on a delete.
 const strengthDatesRecompute = "recomputes the stored strength dates of the contacts the deleted rows reached, and refuses no delete; `contact` is not preserved, so the sweep deletes those rows too and the recompute is discarded with them"
 
 const homeDayVersionRaise = "raises the Home day version counters in the deleting transaction and refuses no delete; each writer touches only the rows of its own backend, so a reset waits for no one, and a reset must end every cached Home answer"
+
+const homePriorityOrderSaved = "saves the reader's own order from the deleted review and refuses no delete. The saved row hangs on the review's agent_standing_grant, which the sweep deletes too: the row goes with its grant, and once the grant is gone none is saved"
 
 var deleteGuardedSweepTargets = gatekit.Waive(map[string]string{
 	"activity home_day_version_activity":                                     homeDayVersionRaise,
@@ -358,7 +358,7 @@ var deleteGuardedSweepTargets = gatekit.Waive(map[string]string{
 	"comms_outbound home_day_version_delivery":                               homeDayVersionRaise,
 	"company_domain home_day_version_fence_company_domain_removed":           homeDayVersionRaise,
 	"contact home_day_version_contact":                                       homeDayVersionRaise,
-	"contact_consent home_day_version_contact_consent":                       homeDayVersionRaise,
+	"contact_consent home_day_version_contact_consent_delete":                homeDayVersionRaise,
 	"contact_email home_day_version_contact_email":                           homeDayVersionRaise,
 	"contact_phone home_day_version_contact_phone":                           homeDayVersionRaise,
 	"deal home_day_version_deal":                                             homeDayVersionRaise,
@@ -367,9 +367,11 @@ var deleteGuardedSweepTargets = gatekit.Waive(map[string]string{
 	"deal_stage_history home_day_version_stage_history":                      homeDayVersionRaise,
 	"field_mask home_day_version_field_mask":                                 homeDayVersionRaise,
 	"fx_rate home_day_version_fx_rate":                                       homeDayVersionRaise,
-	"lead home_day_version_lead":                                             homeDayVersionRaise,
+	"home_review save_home_priority_order":                                   homePriorityOrderSaved,
+	"lead home_day_version_lead_delete":                                      homeDayVersionRaise,
+	"lead_score_history home_day_version_lead_score_delete":                  homeDayVersionRaise,
+	"lead_manual_signal home_day_version_lead_signal_delete":                 homeDayVersionRaise,
 	"record_grant home_day_version_fence_record_grant":                       homeDayVersionRaise,
-	"record_grant home_day_version_record_grant":                             homeDayVersionRaise,
 	"stage home_day_version_stage":                                           homeDayVersionRaise,
 	"workspace_email_domain home_day_version_fence_workspace_domain_removed": homeDayVersionRaise,
 	"attachment attachment_deleted_object":                                   "records removed file keys and refuses no delete; reset preserves stored_object_intent so the cleanup worker can remove their bytes",
@@ -386,7 +388,8 @@ var deleteGuardedSweepTargets = gatekit.Waive(map[string]string{
 	"capture_import home_read_fence_capture_import_removed":           "advances the preserved Home fence at commit and refuses no delete; a reset must end every cached Home answer",
 	"company_domain home_read_fence_company_domain_removed":           "advances the preserved Home fence at commit and refuses no delete; a reset must end every cached Home answer",
 	"workspace_email_domain home_read_fence_workspace_domain_removed": "advances the preserved Home fence at commit and refuses no delete; a reset must end every cached Home answer",
-	"field_mask report_authority_field_mask":                          "Advances the preserved projection fence once per statement and refuses no delete; reset must invalidate publications that began under the old field masks.",
+	"field_mask report_authority_field_mask":                          "Locks the preserved report fence and refuses no delete.",
+	"field_mask changed_authority_field_mask_delete":                  "Advances the preserved projection fence once per statement and refuses no delete; reset must invalidate publications that began under the old field masks.",
 	// Not a protected table: the guard refuses a DELETE only while a row carries
 	// `restricted_at`, which is a statutory hold on that one record. Preserving
 	// `activity` would leave every conversation behind on a reset whose whole

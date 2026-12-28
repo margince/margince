@@ -13,7 +13,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -38,7 +39,7 @@ func withRoleAdmin(ctx context.Context) context.Context {
 func TestAReportPreviewedAsARoleReadsWhatThatRoleMay(t *testing.T) {
 	t.Parallel()
 	f := reportingBusiness(t)
-	report, err := f.service.CreateReport(f.human, crmcontracts.ReportingReportInput{
+	report, err := f.service.CreateReport(f.human, reportsapi.ReportingReportInput{
 		Name: "Company review", Audience: "workspace", Selection: f.selection(),
 	})
 	if err != nil {
@@ -51,10 +52,10 @@ func TestAReportPreviewedAsARoleReadsWhatThatRoleMay(t *testing.T) {
 		t.Fatalf("seeding the shipped roles: %v", err)
 	}
 	roles := identity.NewServiceFor(InstallationDB(f.env.Pool))
-	preview := func(ctx context.Context, role string) (crmcontracts.ReportingEvaluation, error) {
+	preview := func(ctx context.Context, role string) (commonapi.ReportingEvaluation, error) {
 		narrowed, err := asRole(ctx, roles, role)
 		if err != nil {
-			return crmcontracts.ReportingEvaluation{}, err
+			return commonapi.ReportingEvaluation{}, err
 		}
 		return f.service.EvaluateReport(narrowed, ids.UUID(report.Id), nil)
 	}

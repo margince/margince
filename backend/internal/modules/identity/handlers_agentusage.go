@@ -12,7 +12,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/agentvolume"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
@@ -50,18 +51,18 @@ func (h Handlers) ListAgentUsageByUser(w http.ResponseWriter, r *http.Request) {
 		httperr.ServiceUnavailable(w, r, "The agent counters cannot be read right now. Try again shortly.")
 		return
 	}
-	data := make([]crmcontracts.AgentUserUsage, 0, len(holders))
+	data := make([]aiapi.AgentUserUsage, 0, len(holders))
 	for _, holder := range holders {
 		data = append(data, userUsage(holder, usage, h.passportUsage.AllowanceFor(r.Context(), holder.RoleKeys())))
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.AgentUsageByUser{
+	httperr.WriteJSON(w, http.StatusOK, aiapi.AgentUsageByUser{
 		Data: data, ResetsAt: h.resetsAt(r.Context(), usage),
 	})
 }
 
 // userUsage sums a user's subjects into one row. Its state is the worst any
 // one subject is in, since one stopped agent is stopped whatever the sum.
-func userUsage(holder AgentUsageHolder, usage map[string]agentvolume.Usage, allowance agentvolume.Allowance) crmcontracts.AgentUserUsage {
+func userUsage(holder AgentUsageHolder, usage map[string]agentvolume.Usage, allowance agentvolume.Allowance) aiapi.AgentUserUsage {
 	var total agentvolume.Usage
 	state := agentvolume.UsageOK
 	for _, subject := range holder.Subjects {
@@ -69,30 +70,30 @@ func userUsage(holder AgentUsageHolder, usage map[string]agentvolume.Usage, allo
 		state = state.Worst(usage[subject].State())
 	}
 	wire := toAgentUsage(total)
-	roles := make([]crmcontracts.AgentUserRole, 0, len(holder.Roles))
+	roles := make([]aiapi.AgentUserRole, 0, len(holder.Roles))
 	for _, role := range holder.Roles {
-		roles = append(roles, crmcontracts.AgentUserRole{RoleKey: role.Key, RoleName: role.Name})
+		roles = append(roles, aiapi.AgentUserRole{RoleKey: role.Key, RoleName: role.Name})
 	}
-	return crmcontracts.AgentUserUsage{
+	return aiapi.AgentUserUsage{
 		UserId: openapi_types.UUID(holder.UserID), DisplayName: holder.DisplayName,
 		PassportCount: len(holder.Subjects),
 		Writes:        wire.Writes, Egress: wire.Egress, Calls: wire.Calls,
-		State: crmcontracts.AgentUsageState(state),
+		State: commonapi.AgentUsageState(state),
 		Roles: roles, Allowance: toResolvedAllowance(allowance),
 	}
 }
 
 // toResolvedAllowance reports one passport's allowance and the role each count
 // comes from; an empty role is the installation value and answers as null.
-func toResolvedAllowance(a agentvolume.Allowance) crmcontracts.AgentRoleResolvedAllowance {
-	from := func(c agentvolume.Counter) crmcontracts.AgentAllowanceFrom {
-		out := crmcontracts.AgentAllowanceFrom{Limit: a.Limits.Of(c)}
+func toResolvedAllowance(a agentvolume.Allowance) aiapi.AgentRoleResolvedAllowance {
+	from := func(c agentvolume.Counter) aiapi.AgentAllowanceFrom {
+		out := aiapi.AgentAllowanceFrom{Limit: a.Limits.Of(c)}
 		if role := a.From[c]; role != "" {
 			out.RoleKey = &role
 		}
 		return out
 	}
-	return crmcontracts.AgentRoleResolvedAllowance{
+	return aiapi.AgentRoleResolvedAllowance{
 		Writes: from(agentvolume.Writes), Egress: from(agentvolume.Egress), Calls: from(agentvolume.Calls),
 	}
 }

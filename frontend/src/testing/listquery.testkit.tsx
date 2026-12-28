@@ -114,11 +114,34 @@ export async function openFilterValues(
   attribute: string,
   scope?: HTMLElement,
 ): Promise<HTMLElement> {
-  const step = await openViewStep(user, filtersStepName(), scope);
+  const step = await openFiltersStep(user, scope);
   await user.click(
     within(step).getByRole("button", { name: labelled(attribute) }),
   );
   return screen.findByRole("group", { name: attribute });
+}
+
+// The Filters step: the drawer behind the toolbar's Filters button where the
+// list has one, else the View panel's step.
+export async function openFiltersStep(
+  user: Pick<UserEvent, "click">,
+  scope: HTMLElement = document.body,
+): Promise<HTMLElement> {
+  // Waits for the toolbar, which a list still loading may not have drawn.
+  const toolbar = (await viewButton(scope)).closest<HTMLElement>(".lt-tools");
+  const trigger =
+    toolbar &&
+    within(toolbar).queryByRole("button", {
+      name: new RegExp(`^${filtersStepName()}`),
+    });
+  if (!trigger) {
+    return openViewStep(user, filtersStepName(), scope);
+  }
+  await user.click(trigger);
+  const drawer = await screen.findByRole("dialog", {
+    name: filtersStepName(),
+  });
+  return within(drawer).findByRole("group", { name: filtersStepName() });
 }
 
 /**

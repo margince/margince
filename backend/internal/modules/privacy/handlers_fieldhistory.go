@@ -8,13 +8,14 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // GetFieldHistory implements (GET /field-history).
-func (h Handlers) GetFieldHistory(w http.ResponseWriter, r *http.Request, params crmcontracts.GetFieldHistoryParams) {
+func (h Handlers) GetFieldHistory(w http.ResponseWriter, r *http.Request, params complianceapi.GetFieldHistoryParams) {
 	f := FieldHistoryFilter{
 		EntityType: string(params.EntityType),
 		EntityID:   ids.UUID(params.EntityId),
@@ -38,16 +39,16 @@ func (h Handlers) GetFieldHistory(w http.ResponseWriter, r *http.Request, params
 		auditIDs = append(auditIDs, e.ID)
 	}
 	answers := h.undoabilityFor(r.Context(), f.EntityType, ids.UUID(params.EntityId), auditIDs)
-	data := make([]crmcontracts.FieldHistoryEntry, 0, len(page.Entries))
+	data := make([]complianceapi.FieldHistoryEntry, 0, len(page.Entries))
 	for _, e := range page.Entries {
 		wire := fieldHistoryEntryToWire(e)
 		answer, judged := answers[e.ID]
 		wire.Undoable = undoabilityToWire(answer, judged)
 		data = append(data, wire)
 	}
-	resp := crmcontracts.FieldHistoryListResponse{
+	resp := complianceapi.FieldHistoryListResponse{
 		Data: data,
-		Page: crmcontracts.PageInfo{HasMore: page.HasMore},
+		Page: commonapi.PageInfo{HasMore: page.HasMore},
 	}
 	if page.NextCursor != "" {
 		resp.Page.NextCursor = &page.NextCursor
@@ -59,16 +60,16 @@ func (h Handlers) GetFieldHistory(w http.ResponseWriter, r *http.Request, params
 // ids pass through openapi_types.UUID, a nullable uuid only sets the
 // pointer when present, and the jsonb-shaped evidence stays absent (never
 // an empty object) when the store recorded none.
-func fieldHistoryEntryToWire(e FieldHistoryEntry) crmcontracts.FieldHistoryEntry {
-	out := crmcontracts.FieldHistoryEntry{
+func fieldHistoryEntryToWire(e FieldHistoryEntry) complianceapi.FieldHistoryEntry {
+	out := complianceapi.FieldHistoryEntry{
 		Id:         openapi_types.UUID(e.ID),
-		EntityType: crmcontracts.FieldHistoryEntryEntityType(e.EntityType),
+		EntityType: complianceapi.FieldHistoryEntryEntityType(e.EntityType),
 		EntityId:   openapi_types.UUID(e.EntityID),
 		Field:      e.Field,
 		OldValue:   e.OldValue,
 		NewValue:   e.NewValue,
 		ChangedAt:  e.ChangedAt,
-		ActorType:  crmcontracts.FieldHistoryEntryActorType(e.ActorType),
+		ActorType:  complianceapi.FieldHistoryEntryActorType(e.ActorType),
 		ActorId:    e.ActorID,
 		// Nil passes through as nil rather than as an empty string: a member
 		// who is gone has no name, and "" would render as one that is blank

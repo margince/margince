@@ -27,7 +27,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/comms"
 	"github.com/margince/margince/backend/internal/modules/consent"
@@ -90,10 +90,10 @@ func (q controllerMailQueue) QueueConfirmationTx(ctx context.Context, tx pgx.Tx,
 	subject := in.Rendered.Subject
 	// Members read the activity; only the delivery keeps the placeholder the dispatcher fills.
 	readable := strings.ReplaceAll(body, comms.LinkPlaceholder, mailcopy.For(in.Rendered.Language).SentLinkMarker)
-	outbound := string(crmcontracts.ActivityDirectionOutbound)
+	outbound := string(commonapi.ActivityDirectionOutbound)
 	activity, _, err := q.activities.LogActivityTx(ctx, tx, activities.SentRecord(activities.LogActivityInput{
 		SystemText: &systemtext.Message{Subject: systemtext.Prose(systemtext.Quote, ""), Body: systemtext.Prose(systemtext.Quote, "")},
-		Kind:       string(crmcontracts.ActivityKindEmail),
+		Kind:       string(commonapi.ActivityKindEmail),
 		Subject:    &subject,
 		Body:       &readable,
 		Direction:  &outbound,
@@ -251,11 +251,11 @@ func controllerLetterheadTx(ctx context.Context, tx pgx.Tx, entity ids.UUID) (st
 func controllerMailSubject(in consent.ConfirmationSend) activities.ActivityLinkInput {
 	if !in.LeadID.IsZero() {
 		return activities.ActivityLinkInput{
-			EntityType: string(crmcontracts.ActivityLinkEntityTypeLead), EntityID: in.LeadID.UUID,
+			EntityType: string(commonapi.ActivityLinkEntityTypeLead), EntityID: in.LeadID.UUID,
 		}
 	}
 	return activities.ActivityLinkInput{
-		EntityType: string(crmcontracts.ActivityLinkEntityTypeContact), EntityID: in.ContactID.UUID,
+		EntityType: string(commonapi.ActivityLinkEntityTypeContact), EntityID: in.ContactID.UUID,
 	}
 }
 

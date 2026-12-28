@@ -18,7 +18,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -80,14 +81,14 @@ type RelinkActivityInput struct {
 // RelinkActivity is the single-relink door: admits the request, then commits
 // the same guarded write RelinkActivityInTx applies inside the caller's own
 // transaction, in one of its own.
-func (s *Store) RelinkActivity(ctx context.Context, id ids.ActivityID, in RelinkActivityInput) (crmcontracts.Activity, error) {
+func (s *Store) RelinkActivity(ctx context.Context, id ids.ActivityID, in RelinkActivityInput) (commonapi.Activity, error) {
 	in.answers = in.EntityType == linkEntityDeal
 	column, err := admitRelink(ctx, in)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
-	var out crmcontracts.Activity
-	err = s.tx(ctx, func(tx pgx.Tx) error {
+	var out commonapi.Activity
+	err = s.txRetryingLockCycles(ctx, pgx.ReadCommitted, func(tx pgx.Tx) error {
 		wrote, held, err := relinkAdmittedRow(ctx, tx, id, in, column)
 		if err != nil {
 			return err
@@ -108,7 +109,7 @@ func (s *Store) RelinkActivity(ctx context.Context, id ids.ActivityID, in Relink
 		return err2
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return crmcontracts.Activity{}, apperrors.ErrNotFound
+		return commonapi.Activity{}, apperrors.ErrNotFound
 	}
 	if err != nil {
 		return out, err
@@ -215,6 +216,10 @@ func relinkActivityRow(ctx context.Context, tx pgx.Tx, id ids.ActivityID, in Rel
 	if err := settleDisplaced(ctx, tx, id, in, displaced); err != nil {
 		return false, held, err
 	}
+	// Before the link, which is what ends the hold this reads.
+	if err := SeparateForwardTx(ctx, tx, id); err != nil {
+		return false, held, err
+	}
 	tag, err := tx.Exec(ctx, storekit.SQLf(`
 		INSERT INTO activity_link (activity_id, entity_type, %s, deal_relevance, relevance_source)
 		VALUES ($1, $2, $3, NULLIF($4, ''), CASE WHEN $4 <> '' THEN $5 END)
@@ -275,7 +280,7 @@ func finalizeRelinkedActivity(ctx context.Context, tx pgx.Tx, id ids.ActivityID,
 	if err != nil {
 		return err
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventActivityUpdated{
+	return storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventActivityUpdated{
 		ChangedFields: relinkedChangedFields(in.EntityType, in.EntityID),
 	})
 }
@@ -293,9 +298,9 @@ func relinkBefore(entityType string, removed []ids.UUID) map[string]any {
 // relinkedChangedFields is RelinkActivity's activity.updated builder: the
 // relink is an association change, not a field patch, so changed_fields
 // carries only the typed relinked target.
-func relinkedChangedFields(entityType string, entityID ids.UUID) crmcontracts.PublicEventActivityChangedFields {
-	return crmcontracts.PublicEventActivityChangedFields{
-		Relinked: &crmcontracts.PublicEventActivityRelinkedRef{
+func relinkedChangedFields(entityType string, entityID ids.UUID) eventsapi.PublicEventActivityChangedFields {
+	return eventsapi.PublicEventActivityChangedFields{
+		Relinked: &eventsapi.PublicEventActivityRelinkedRef{
 			EntityType: entityType,
 			EntityId:   openapi_types.UUID(entityID),
 		},
@@ -360,7 +365,8 @@ func (s *Store) RelinkActivities(ctx context.Context, activityIDs []ids.UUID, in
 		return RelinkBatchResult{}, err
 	}
 	var out RelinkBatchResult
-	err = s.tx(ctx, func(tx pgx.Tx) error {
+	err = s.txRetryingLockCycles(ctx, pgx.ReadCommitted, func(tx pgx.Tx) error {
+		out = RelinkBatchResult{}
 		project, err := lockDealRelink(ctx, tx, in)
 		if err != nil {
 			return err

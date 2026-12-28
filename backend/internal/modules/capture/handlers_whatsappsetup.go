@@ -8,7 +8,8 @@ import (
 	"log/slog"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -20,7 +21,7 @@ func (h ChannelHandlers) LookupWhatsAppPhoneNumbers(w http.ResponseWriter, r *ht
 	if !h.composed(w, r) {
 		return
 	}
-	var req crmcontracts.LookupWhatsAppPhoneNumbersRequest
+	var req connectorsapi.LookupWhatsAppPhoneNumbersRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -29,15 +30,15 @@ func (h ChannelHandlers) LookupWhatsAppPhoneNumbers(w http.ResponseWriter, r *ht
 		writeChannelErr(w, r, err)
 		return
 	}
-	data := make([]crmcontracts.WhatsAppPhoneNumber, 0, len(numbers))
+	data := make([]connectorsapi.WhatsAppPhoneNumber, 0, len(numbers))
 	for _, n := range numbers {
 		data = append(data, wirePhoneNumber(n))
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.WhatsAppPhoneNumberList{Data: data})
+	httperr.WriteJSON(w, http.StatusOK, connectorsapi.WhatsAppPhoneNumberList{Data: data})
 }
 
 // CheckWhatsAppConnectionSetup checks a connected number with Meta again.
-func (h ChannelHandlers) CheckWhatsAppConnectionSetup(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h ChannelHandlers) CheckWhatsAppConnectionSetup(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if !h.composed(w, r) {
 		return
 	}
@@ -49,15 +50,15 @@ func (h ChannelHandlers) CheckWhatsAppConnectionSetup(w http.ResponseWriter, r *
 	httperr.WriteJSON(w, http.StatusOK, wireWhatsAppSetup(setup))
 }
 
-func wireWhatsAppSetup(s WhatsAppSetup) crmcontracts.WhatsAppSetupResult {
-	return crmcontracts.WhatsAppSetupResult{
+func wireWhatsAppSetup(s WhatsAppSetup) connectorsapi.WhatsAppSetupResult {
+	return connectorsapi.WhatsAppSetupResult{
 		SubscribedNow: s.SubscribedNow, Number: wirePhoneNumber(s.Number),
-		Platform: crmcontracts.WhatsAppSetupResultPlatform(s.Platform),
+		Platform: connectorsapi.WhatsAppSetupResultPlatform(s.Platform),
 	}
 }
 
-func wirePhoneNumber(n whatsapp.PhoneNumber) crmcontracts.WhatsAppPhoneNumber {
-	return crmcontracts.WhatsAppPhoneNumber{
+func wirePhoneNumber(n whatsapp.PhoneNumber) connectorsapi.WhatsAppPhoneNumber {
+	return connectorsapi.WhatsAppPhoneNumber{
 		Id: n.ID, DisplayPhoneNumber: n.DisplayPhoneNumber, VerifiedName: optionalString(n.VerifiedName),
 		CodeVerificationStatus: optionalString(n.CodeVerificationStatus), PlatformType: optionalString(n.PlatformType),
 		IsOnBizApp: &n.IsOnBizApp, Status: optionalString(n.Status),

@@ -17,7 +17,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -49,7 +50,7 @@ func TestAnAccountsOpenAmountAddsTheDealsThatConvertAndCountsTheRest(t *testing.
 				})
 			}
 			var out struct {
-				Rows []crmcontracts.AccountCoverageRow `json:"rows"`
+				Rows []reportsapi.AccountCoverageRow `json:"rows"`
 			}
 			if err := json.Unmarshal(d.rest(t, "GET", "/v1/analytics/account-coverage?view=untouched", nil), &out); err != nil {
 				t.Fatal(err)
@@ -159,7 +160,7 @@ func TestACompanyOpenPipelineNamesNothingToAReaderWhoseCurrencyIsMasked(t *testi
 			t.Fatal(err)
 		}
 	}
-	read := func(masks []principal.FieldMask) crmcontracts.ComputedField {
+	read := func(masks []principal.FieldMask) companiesapi.ComputedField {
 		t.Helper()
 		reader := e.As(e.Rep1, []ids.UUID{e.Team1}, principal.Permissions{
 			Objects: map[string]principal.ObjectGrant{

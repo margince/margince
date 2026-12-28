@@ -10,13 +10,14 @@ import (
 	"errors"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
+	relationshipsapi "github.com/margince/margince/backend/internal/contracts/relationships"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
 func TestALeadWithNoSourceIsFiledAsManual(t *testing.T) {
 	t.Parallel()
-	in, err := LeadCreationInput(crmcontracts.CreateLeadRequest{})
+	in, err := LeadCreationInput(leadsapi.CreateLeadRequest{})
 	if err != nil || in.Source != "manual" {
 		t.Errorf("lead with no source = %q, %v; want manual: the wire no longer requires it", in.Source, err)
 	}
@@ -25,8 +26,8 @@ func TestALeadWithNoSourceIsFiledAsManual(t *testing.T) {
 func TestALeadAndARelationshipMustNameTheirSource(t *testing.T) {
 	t.Parallel()
 	for _, origin := range []string{"", "   ", "\u200b"} {
-		_, leadErr := LeadCreationInput(crmcontracts.CreateLeadRequest{Source: &origin})
-		_, relErr := relationshipCreateInput(crmcontracts.CreateRelationshipRequest{Source: origin})
+		_, leadErr := LeadCreationInput(leadsapi.CreateLeadRequest{Source: &origin})
+		_, relErr := relationshipCreateInput(relationshipsapi.CreateRelationshipRequest{Source: origin})
 		for name, err := range map[string]error{"lead": leadErr, "relationship": relErr} {
 			assertOriginRequired(t, name, origin, err)
 		}
@@ -35,11 +36,11 @@ func TestALeadAndARelationshipMustNameTheirSource(t *testing.T) {
 
 func TestALeadAndARelationshipKeepTheirSourceTrimmed(t *testing.T) {
 	t.Parallel()
-	lead, err := LeadCreationInput(crmcontracts.CreateLeadRequest{Source: new("  manual ")})
+	lead, err := LeadCreationInput(leadsapi.CreateLeadRequest{Source: new("  manual ")})
 	if err != nil || lead.Source != "manual" {
 		t.Errorf("lead source = %q, %v; want manual", lead.Source, err)
 	}
-	rel, err := relationshipCreateInput(crmcontracts.CreateRelationshipRequest{Source: "  manual "})
+	rel, err := relationshipCreateInput(relationshipsapi.CreateRelationshipRequest{Source: "  manual "})
 	if err != nil || rel.Source != "manual" {
 		t.Errorf("relationship source = %q, %v; want manual", rel.Source, err)
 	}

@@ -9,7 +9,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -20,10 +20,10 @@ func TestAnExtensionArgumentCannotTakeADetailKeyTheClientRendersAsMarkup(t *test
 	kind := approvals.ExtensionKind{Verb: "forget_record", TargetTable: "ext_demo_record"}
 	target, table, summary := openapi_types.UUID(ids.NewV7()), kind.TargetTable, "Forget record (demo)"
 	long := strings.Repeat("é", maxArgumentPreviewBytes)
-	preview, err := extensionPreview(crmcontracts.Approval{
+	preview, err := extensionPreview(commonapi.Approval{
 		Kind: kind.Verb, TargetEntityId: &target, TargetEntityType: &table, Summary: &summary,
 		ProposedChange: &map[string]any{"html_body": "<img src=x onerror=alert(1)>", "signature_html": "<b>x</b>", "body": long},
-	}, kind, &crmcontracts.ApprovalPreview{})
+	}, kind, &commonapi.ApprovalPreview{})
 	if err != nil || preview.State != previewReadyState || preview.Details == nil {
 		t.Fatalf("preview = %+v, %v", preview, err)
 	}

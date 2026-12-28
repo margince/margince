@@ -90,6 +90,10 @@ var namesItsSubject = map[string]subjectClaim{
 		"internal/compose/dealverdictjudge.go",
 		"the open deal whose evidence the nightly verdict reads",
 	},
+	"internal/compose/homerepairdeal.go:previewDeal": {
+		"internal/compose/homerepairdeal.go",
+		"the open deal whose evidence the reviewed re-run of the deal verdict reads",
+	},
 	"internal/compose/captureenrich.go:readSignature": {
 		"internal/compose/captureenrich.go",
 		"the contact whose signature block is being read",

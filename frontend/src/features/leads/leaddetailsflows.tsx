@@ -22,7 +22,7 @@ export function useLeadPickerFlows(
 ): Readonly<{ flows: Record<string, SectionFlow>; element: ReactNode }> {
   const t = useT();
   const [open, setOpen] = useState<PickerFlow | null>(null);
-  const tags = useTagsFlow("lead", lead, writer.readOnly);
+  const tags = useTagsFlow("lead", lead, { readOnly: writer.readOnly });
   if (writer.readOnly) {
     return { flows: {}, element: null };
   }

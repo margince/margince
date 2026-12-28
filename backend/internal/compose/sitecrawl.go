@@ -19,7 +19,7 @@ import (
 	"net/url"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/webread"
 )
 
@@ -36,7 +36,7 @@ const (
 type crawlPage struct {
 	RedirectChain []string
 	URL           string
-	Kind          crmcontracts.SiteReadPageKind
+	Kind          companiesapi.SiteReadPageKind
 	Text          string
 	// Sections preserves the fetched page's heading-delimited evidence.
 	Sections []string
@@ -71,13 +71,13 @@ type crawlPage struct {
 
 type crawlSkip struct {
 	URL    string
-	Reason crmcontracts.SiteReadSkipReason
+	Reason companiesapi.SiteReadSkipReason
 }
 
 type siteCrawl struct {
 	Pages      []crawlPage
 	Skipped    []crawlSkip
-	Stopped    *crmcontracts.SiteReadReportStoppedReason // nil = discovery exhausted
+	Stopped    *companiesapi.SiteReadReportStoppedReason // nil = discovery exhausted
 	TotalBytes int
 	// SeedAssets is the visual identity the SEED page declared. The crawl
 	// already fetched that page, so carrying its <head> forward lets the logo
@@ -157,48 +157,48 @@ func newSiteCrawler(fetch siteFetcher, caps CrawlCaps) *siteCrawler {
 // so a hit on /impressum spares the /imprint and /de/impressum guesses.
 var wellKnownProbes = []struct {
 	path string
-	kind crmcontracts.SiteReadPageKind
+	kind companiesapi.SiteReadPageKind
 }{
-	{"/impressum", crmcontracts.SiteReadPageKindImpressum},
-	{"/impressum.html", crmcontracts.SiteReadPageKindImpressum},
-	{"/imprint", crmcontracts.SiteReadPageKindImpressum},
-	{"/de/impressum", crmcontracts.SiteReadPageKindImpressum},
-	{"/en/imprint", crmcontracts.SiteReadPageKindImpressum},
-	{"/en/legal-notice", crmcontracts.SiteReadPageKindImpressum},
-	{"/legal-notice", crmcontracts.SiteReadPageKindImpressum},
-	{"/de/publisher", crmcontracts.SiteReadPageKindImpressum},
-	{"/publisher", crmcontracts.SiteReadPageKindImpressum},
-	{"/de/legal", crmcontracts.SiteReadPageKindImpressum},
-	{"/c/legal", crmcontracts.SiteReadPageKindImpressum},
-	{"/legal", crmcontracts.SiteReadPageKindImpressum},
+	{"/impressum", companiesapi.SiteReadPageKindImpressum},
+	{"/impressum.html", companiesapi.SiteReadPageKindImpressum},
+	{"/imprint", companiesapi.SiteReadPageKindImpressum},
+	{"/de/impressum", companiesapi.SiteReadPageKindImpressum},
+	{"/en/imprint", companiesapi.SiteReadPageKindImpressum},
+	{"/en/legal-notice", companiesapi.SiteReadPageKindImpressum},
+	{"/legal-notice", companiesapi.SiteReadPageKindImpressum},
+	{"/de/publisher", companiesapi.SiteReadPageKindImpressum},
+	{"/publisher", companiesapi.SiteReadPageKindImpressum},
+	{"/de/legal", companiesapi.SiteReadPageKindImpressum},
+	{"/c/legal", companiesapi.SiteReadPageKindImpressum},
+	{"/legal", companiesapi.SiteReadPageKindImpressum},
 	// Some sites publish no identity page; one policy document is the
 	// bounded fallback because its publisher block still identifies the
 	// contracting entity. Probe one only — never crawl the whole library.
-	{"/en/terms-of-service", crmcontracts.SiteReadPageKindImpressum},
-	{"/legal/terms", crmcontracts.SiteReadPageKindImpressum},
-	{"/legal/terms-of-service", crmcontracts.SiteReadPageKindImpressum},
-	{"/legal/aup", crmcontracts.SiteReadPageKindImpressum},
-	{"/about", crmcontracts.SiteReadPageKindAbout},
-	{"/en/about", crmcontracts.SiteReadPageKindAbout},
-	{"/ueber-uns", crmcontracts.SiteReadPageKindAbout},
-	{"/team", crmcontracts.SiteReadPageKindTeam},
-	{"/kontakt", crmcontracts.SiteReadPageKindContact},
-	{"/contact", crmcontracts.SiteReadPageKindContact},
-	{"/en/contact", crmcontracts.SiteReadPageKindContact},
-	{"/services", crmcontracts.SiteReadPageKindServices},
-	{"/en/services", crmcontracts.SiteReadPageKindServices},
-	{"/solutions", crmcontracts.SiteReadPageKindServices},
-	{"/en/solutions", crmcontracts.SiteReadPageKindServices},
-	{"/leistungen", crmcontracts.SiteReadPageKindServices},
-	{"/products", crmcontracts.SiteReadPageKindProducts},
-	{"/en/products", crmcontracts.SiteReadPageKindProducts},
-	{"/produkte", crmcontracts.SiteReadPageKindProducts},
+	{"/en/terms-of-service", companiesapi.SiteReadPageKindImpressum},
+	{"/legal/terms", companiesapi.SiteReadPageKindImpressum},
+	{"/legal/terms-of-service", companiesapi.SiteReadPageKindImpressum},
+	{"/legal/aup", companiesapi.SiteReadPageKindImpressum},
+	{"/about", companiesapi.SiteReadPageKindAbout},
+	{"/en/about", companiesapi.SiteReadPageKindAbout},
+	{"/ueber-uns", companiesapi.SiteReadPageKindAbout},
+	{"/team", companiesapi.SiteReadPageKindTeam},
+	{"/kontakt", companiesapi.SiteReadPageKindContact},
+	{"/contact", companiesapi.SiteReadPageKindContact},
+	{"/en/contact", companiesapi.SiteReadPageKindContact},
+	{"/services", companiesapi.SiteReadPageKindServices},
+	{"/en/services", companiesapi.SiteReadPageKindServices},
+	{"/solutions", companiesapi.SiteReadPageKindServices},
+	{"/en/solutions", companiesapi.SiteReadPageKindServices},
+	{"/leistungen", companiesapi.SiteReadPageKindServices},
+	{"/products", companiesapi.SiteReadPageKindProducts},
+	{"/en/products", companiesapi.SiteReadPageKindProducts},
+	{"/produkte", companiesapi.SiteReadPageKindProducts},
 }
 
 // crawlCandidate is one URL the deterministic discovery proposed.
 type crawlCandidate struct {
 	url  string
-	kind crmcontracts.SiteReadPageKind // set for probes; "" = classify from path
+	kind companiesapi.SiteReadPageKind // set for probes; "" = classify from path
 	// probe marks a well-known guess: its kind participates in the
 	// one-page-per-kind preference, and it exists only because we invented
 	// the path.
@@ -356,7 +356,7 @@ func newCrawlRun(c *siteCrawler, pacer crawlPacer, seedURL string, seedPage webr
 		pacer:   pacer,
 		seedURL: seedURL,
 		crawl: siteCrawl{
-			Pages:        []crawlPage{pageFrom(seedURL, crmcontracts.SiteReadPageKindHome, seedPage)},
+			Pages:        []crawlPage{pageFrom(seedURL, companiesapi.SiteReadPageKindHome, seedPage)},
 			SeedAssets:   declaredAssets{ogImage: seedPage.OGImage, icons: seedPage.Icons, logos: seedPage.Logos},
 			SeedSiteName: seedPage.SiteNameOrTitle,
 			SeedURL:      seedURL,
@@ -364,7 +364,7 @@ func newCrawlRun(c *siteCrawler, pacer crawlPacer, seedURL string, seedPage webr
 		visited:       visited,
 		seenText:      map[string]bool{bodyIdentity(seedPage.Text, seedPage.HeadText): true},
 		canonicalDone: map[string]bool{localeCanonical(seedURL): true},
-		probeKindDone: map[crmcontracts.SiteReadPageKind]bool{},
+		probeKindDone: map[companiesapi.SiteReadPageKind]bool{},
 		totalBytes:    seedPage.Bytes,
 	}
 }
@@ -406,19 +406,19 @@ func (r *crawlRun) markVisited(rawURL string) {
 	}
 }
 
-func (r *crawlRun) skip(candURL string, reason crmcontracts.SiteReadSkipReason) {
+func (r *crawlRun) skip(candURL string, reason companiesapi.SiteReadSkipReason) {
 	r.crawl.Skipped = append(r.crawl.Skipped, crawlSkip{URL: candURL, Reason: reason})
 }
 
 // stopReason answers whether a cap ends the crawl before the next fetch.
-func stopReason(ctx context.Context, pages, maxPages, bytes, maxBytes int) *crmcontracts.SiteReadReportStoppedReason {
+func stopReason(ctx context.Context, pages, maxPages, bytes, maxBytes int) *companiesapi.SiteReadReportStoppedReason {
 	switch {
 	case ctx.Err() != nil:
-		return new(crmcontracts.SiteReadReportStoppedReasonSiteReadReportStoppedReasonDeadline)
+		return new(companiesapi.SiteReadReportStoppedReasonSiteReadReportStoppedReasonDeadline)
 	case pages >= maxPages:
-		return new(crmcontracts.SiteReadReportStoppedReasonSiteReadReportStoppedReasonPageCap)
+		return new(companiesapi.SiteReadReportStoppedReasonSiteReadReportStoppedReasonPageCap)
 	case bytes >= maxBytes:
-		return new(crmcontracts.SiteReadReportStoppedReasonSiteReadReportStoppedReasonByteCap)
+		return new(companiesapi.SiteReadReportStoppedReasonSiteReadReportStoppedReasonByteCap)
 	default:
 		return nil
 	}
@@ -427,13 +427,13 @@ func stopReason(ctx context.Context, pages, maxPages, bytes, maxBytes int) *crmc
 // leftBehind records the candidates a page/byte cap cut off, capped at
 // crawlSkipReportCap and carrying the cap's own reason. A deadline stop
 // records nothing: time running out says nothing about individual pages.
-func leftBehind(rest []crawlCandidate, visited map[string]bool, stop crmcontracts.SiteReadReportStoppedReason) []crawlSkip {
-	var reason crmcontracts.SiteReadSkipReason
+func leftBehind(rest []crawlCandidate, visited map[string]bool, stop companiesapi.SiteReadReportStoppedReason) []crawlSkip {
+	var reason companiesapi.SiteReadSkipReason
 	switch stop {
-	case crmcontracts.SiteReadReportStoppedReasonSiteReadReportStoppedReasonPageCap:
-		reason = crmcontracts.SiteReadSkipReasonSiteReadSkipReasonPageCap
-	case crmcontracts.SiteReadReportStoppedReasonSiteReadReportStoppedReasonByteCap:
-		reason = crmcontracts.SiteReadSkipReasonSiteReadSkipReasonByteCap
+	case companiesapi.SiteReadReportStoppedReasonSiteReadReportStoppedReasonPageCap:
+		reason = companiesapi.SiteReadSkipReasonSiteReadSkipReasonPageCap
+	case companiesapi.SiteReadReportStoppedReasonSiteReadReportStoppedReasonByteCap:
+		reason = companiesapi.SiteReadSkipReasonSiteReadSkipReasonByteCap
 	default:
 		return nil
 	}

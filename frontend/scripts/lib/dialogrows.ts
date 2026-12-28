@@ -441,7 +441,7 @@ function rowsIn(g: Gate, source: ts.SourceFile, hosted?: Guest) {
 }
 
 // Well above the tree's own count: a fan-out fails before it is slow.
-export const SCOPE_CAP = 15_000;
+export const SCOPE_CAP = 20_000;
 const fanOut = (q: Guest) =>
   new Error(
     `${whereOf(q.via[0]?.def ?? q.def)}: more than ${SCOPE_CAP} guest scopes to judge in the components this one calls, last at ${whereOf(q.def)}; call them under fewer distinct boxes or props, or raise SCOPE_CAP in scripts/lib/dialogrows.ts once the tree's own count has grown`,

@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/attention"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -95,7 +95,7 @@ func TestEveryCorrectionReceiptNamesItsAuditEntryEvenWithoutAnUndo(t *testing.T)
 		receipt := attention.CorrectionReceipt(deals.CorrectionReceipt{Correction: correction, AuditLogID: audit, Fields: []string{"expected_close_date"}})
 		receipt.Undo = nil
 		wire := attention.WireReceipt(receipt)
-		if wire.Source == nil || *wire.Source != crmcontracts.ReceiptSourceCorrection {
+		if wire.Source == nil || *wire.Source != commonapi.ReceiptSourceCorrection {
 			t.Errorf("a %s receipt names no correction source: %v", correction, wire.Source)
 		}
 		if wire.AuditLogId == nil || ids.UUID(*wire.AuditLogId) != audit {
@@ -107,7 +107,7 @@ func TestEveryCorrectionReceiptNamesItsAuditEntryEvenWithoutAnUndo(t *testing.T)
 func TestAnApprovalReceiptCarriesNoAuditEntry(t *testing.T) {
 	t.Parallel()
 	wire := attention.WireReceipt(attention.Receipt{Source: attention.ReceiptFromApproval, ID: ids.NewV7(), Kind: "send_email"})
-	if wire.Source == nil || *wire.Source != crmcontracts.ReceiptSourceApproval || wire.AuditLogId != nil {
+	if wire.Source == nil || *wire.Source != commonapi.ReceiptSourceApproval || wire.AuditLogId != nil {
 		t.Fatalf("an approval receipt must say approval and name no audit entry: %v %v", wire.Source, wire.AuditLogId)
 	}
 }
@@ -115,20 +115,20 @@ func TestAnApprovalReceiptCarriesNoAuditEntry(t *testing.T) {
 func TestADecidedCorrectionOffersTheUndoItsReviewAllows(t *testing.T) {
 	t.Parallel()
 	audit := ids.NewV7()
-	correction := func(review crmcontracts.AppliedDealChangeReview, reversed bool) attention.Receipt {
+	correction := func(review commonapi.AppliedDealChangeReview, reversed bool) attention.Receipt {
 		return attention.Receipt{
 			Source: attention.ReceiptFromCorrection, ID: audit, AuditLogID: audit, Review: &review,
 			Undo: &attention.ReceiptUndo{AuditLogID: audit, Version: review.Version, Reversed: reversed},
 		}
 	}
-	live := crmcontracts.AppliedDealChangeReview{Version: 7, CanUndo: true, CanAccept: true, Writable: true}
+	live := commonapi.AppliedDealChangeReview{Version: 7, CanUndo: true, CanAccept: true, Writable: true}
 	for name, tc := range map[string]struct {
 		receipt attention.Receipt
 		reason  Reason
 	}{
 		"reversed":       {correction(live, true), ReasonAlreadyUndone},
-		"not writable":   {correction(crmcontracts.AppliedDealChangeReview{Version: 7, CanUndo: true, CanAccept: true}, false), ReasonNotWritableByCaller},
-		"edited since":   {correction(crmcontracts.AppliedDealChangeReview{Version: 7, Writable: true}, false), ReasonSuperseded},
+		"not writable":   {correction(commonapi.AppliedDealChangeReview{Version: 7, CanUndo: true, CanAccept: true}, false), ReasonNotWritableByCaller},
+		"edited since":   {correction(commonapi.AppliedDealChangeReview{Version: 7, Writable: true}, false), ReasonSuperseded},
 		"without review": {attention.Receipt{Source: attention.ReceiptFromCorrection, Undo: &attention.ReceiptUndo{AuditLogID: audit}}, ReasonNotRestorableByThisPath},
 	} {
 		undo := decidedUndo(tc.receipt)

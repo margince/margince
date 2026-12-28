@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
@@ -32,7 +32,7 @@ func TestTheMailSendDoorRefusesABlankSubjectOrBody(t *testing.T) {
 			t.Parallel()
 			w := httptest.NewRecorder()
 			r := httptest.NewRequest(http.MethodPost, "/emails", strings.NewReader(c.json))
-			var req crmcontracts.SendEmailRequest
+			var req activitiesapi.SendEmailRequest
 			if !httperr.Decode(w, r, &req) {
 				t.Fatalf("decode refused %s: %s", c.json, w.Body.String())
 			}

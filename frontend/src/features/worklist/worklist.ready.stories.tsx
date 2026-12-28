@@ -4,11 +4,17 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
+import { WorkGroup } from "../../design-system/workrow";
 import { en } from "../../i18n/en";
-import { installFetchStub, StoryProviders } from "../../testing/story-utils";
+import {
+  installFetchStub,
+  meRoute,
+  StoryProviders,
+} from "../../testing/story-utils";
 import { row } from "./worklist.fixtures";
 import type { WorklistItem } from "./worklist.queries";
-import { MeetingReadyVerb, PreparationNote } from "./worklist.ready";
+import { MeetingReadyVerb } from "./worklist.ready";
+import { WorklistRow } from "./worklist.row";
 
 // The reader's own readiness for a meeting. It shows the I'm ready button while
 // it is still to confirm, then the Ready mark, then the facts that changed since.
@@ -31,13 +37,15 @@ function meeting(
 function frame(item: WorklistItem) {
   return () => {
     installFetchStub({
+      "GET /me": meRoute({}),
       "PUT /worklist/ready": () => new Response(null, { status: 204 }),
     });
     return (
       <StoryProviders>
         <ToastProvider>
-          <MeetingReadyVerb item={item} />
-          <PreparationNote item={item} />
+          <WorkGroup heading="Now">
+            <WorklistRow key={item.id} item={item} owner="" />
+          </WorkGroup>
           <ToastRegion />
         </ToastProvider>
       </StoryProviders>

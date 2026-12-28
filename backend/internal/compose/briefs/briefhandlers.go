@@ -19,7 +19,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/modelfailure"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
@@ -46,7 +46,7 @@ func (h Handlers) WithL2Ranker(brain briefBrain, log *slog.Logger) {
 // resolves snoozes against the current instant: expired ones re-surface,
 // running ones stay hidden (A77/AC-home-6). The brief is sent first and the
 // open recorded after it, so the open's write never fails or holds the read.
-func (h Handlers) GetMorningBrief(w http.ResponseWriter, r *http.Request, _ crmcontracts.GetMorningBriefParams) {
+func (h Handlers) GetMorningBrief(w http.ResponseWriter, r *http.Request, _ briefapi.GetMorningBriefParams) {
 	run, err := h.engine.LatestRun(r.Context(), time.Now().UTC())
 	if err != nil {
 		httperr.Write(w, r, err)
@@ -109,7 +109,7 @@ func (h Handlers) MarkBriefItemDismissed(w http.ResponseWriter, r *http.Request,
 // — whether they are already satisfied is a question for the re-surface read,
 // not for this transport.
 func (h Handlers) SnoozeBriefItem(w http.ResponseWriter, r *http.Request, itemID openapi_types.UUID) {
-	var req crmcontracts.BriefSnoozeRequest
+	var req briefapi.BriefSnoozeRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -159,7 +159,7 @@ func (h Handlers) UnsnoozeBriefItem(w http.ResponseWriter, r *http.Request, item
 // new information and talks itself into a second pass. The reader reads it
 // through GET /brief like everything else.
 func (h Handlers) AnnotateMorningBrief(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.AnnotateBriefRequest
+	var req briefapi.AnnotateBriefRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -181,8 +181,8 @@ func (h Handlers) AnnotateMorningBrief(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func briefRunToWire(run BriefRun) crmcontracts.MorningBrief {
-	items := make([]crmcontracts.MorningBriefItem, 0, len(run.Items))
+func briefRunToWire(run BriefRun) briefapi.MorningBrief {
+	items := make([]briefapi.MorningBriefItem, 0, len(run.Items))
 	for _, item := range run.Items {
 		items = append(items, briefItemToWire(item))
 	}
@@ -195,7 +195,7 @@ func briefRunToWire(run BriefRun) crmcontracts.MorningBrief {
 	if run.RevenueNormCurrency != "" {
 		normCurrency = &run.RevenueNormCurrency
 	}
-	return crmcontracts.MorningBrief{
+	return briefapi.MorningBrief{
 		Id:                  openapi_types.UUID(run.ID),
 		GeneratedAt:         run.GeneratedAt,
 		AsOf:                run.AsOf,
@@ -215,10 +215,10 @@ func briefRunToWire(run BriefRun) crmcontracts.MorningBrief {
 // An empty array and an absent field are different answers: the contract says
 // this is always present, so a client can render "the order does not account
 // for this" without first having to decide whether the server simply forgot.
-func omittedFactorsWire(stored []string) []crmcontracts.MorningBriefFactorsOmitted {
-	out := make([]crmcontracts.MorningBriefFactorsOmitted, 0, len(stored))
+func omittedFactorsWire(stored []string) []briefapi.MorningBriefFactorsOmitted {
+	out := make([]briefapi.MorningBriefFactorsOmitted, 0, len(stored))
 	for _, factor := range stored {
-		out = append(out, crmcontracts.MorningBriefFactorsOmitted(factor))
+		out = append(out, briefapi.MorningBriefFactorsOmitted(factor))
 	}
 	return out
 }
@@ -238,27 +238,27 @@ func nullableText(text string) *string {
 
 // lineageToWire renders why a dismissed deal came back, absent when it never
 // was dismissed.
-func lineageToWire(lineage *ItemLineage) *crmcontracts.MorningBriefItemLineage {
+func lineageToWire(lineage *ItemLineage) *briefapi.MorningBriefItemLineage {
 	if lineage == nil {
 		return nil
 	}
-	return &crmcontracts.MorningBriefItemLineage{
+	return &briefapi.MorningBriefItemLineage{
 		DismissedOn:            openapi_types.Date{Time: lineage.DismissedOn},
 		ReturnedWithActivityAt: lineage.ReturnedWith,
 	}
 }
 
-func briefItemToWire(item BriefRunItem) crmcontracts.MorningBriefItem {
+func briefItemToWire(item BriefRunItem) briefapi.MorningBriefItem {
 	evidence := make([]openapi_types.UUID, 0, len(item.EvidenceIDs))
 	for _, id := range item.EvidenceIDs {
 		evidence = append(evidence, openapi_types.UUID(id))
 	}
-	return crmcontracts.MorningBriefItem{
+	return briefapi.MorningBriefItem{
 		Id:        openapi_types.UUID(item.ID),
 		DealId:    openapi_types.UUID(item.DealID),
 		Rank:      item.Rank,
 		Composite: float32(item.Composite),
-		FeatureVector: crmcontracts.MorningBriefFeatureVector{
+		FeatureVector: briefapi.MorningBriefFeatureVector{
 			Winnability: float32(item.Features.Winnability),
 			Revenue:     float32(item.Features.Revenue),
 			Timing:      float32(item.Features.Timing),
@@ -266,7 +266,7 @@ func briefItemToWire(item BriefRunItem) crmcontracts.MorningBriefItem {
 			Warmth:      float32(item.Features.Warmth),
 		},
 		EvidenceIds:   evidence,
-		State:         crmcontracts.MorningBriefItemState(item.State),
+		State:         briefapi.MorningBriefItemState(item.State),
 		StateAt:       item.StateAt,
 		SnoozedUntil:  item.SnoozedUntil,
 		SnoozedIntent: item.SnoozedIntent,
@@ -280,11 +280,11 @@ func briefItemToWire(item BriefRunItem) crmcontracts.MorningBriefItem {
 // reopenToWire carries the condition only while one is set. An item that is not
 // snoozed is waiting for nothing, and the empty string would render as a fourth
 // condition the client has no name for.
-func reopenToWire(on values.ReopenCondition) *crmcontracts.MorningBriefItemReopenOn {
+func reopenToWire(on values.ReopenCondition) *briefapi.MorningBriefItemReopenOn {
 	if on == "" {
 		return nil
 	}
-	wire := crmcontracts.MorningBriefItemReopenOn(on)
+	wire := briefapi.MorningBriefItemReopenOn(on)
 	return &wire
 }
 

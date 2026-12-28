@@ -8,18 +8,18 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func ownerPoint(owner openapi_types.UUID, label string) crmcontracts.ReportingPoint {
+func ownerPoint(owner openapi_types.UUID, label string) commonapi.ReportingPoint {
 	group := ownerGroupPrefix + owner.String()
-	return crmcontracts.ReportingPoint{Key: owner.String(), Label: label, Evidence: &crmcontracts.ReportingEvidenceRef{GroupKey: &group}}
+	return commonapi.ReportingPoint{Key: owner.String(), Label: label, Evidence: &commonapi.ReportingEvidenceRef{GroupKey: &group}}
 }
 
 func TestTwoColleaguesWithOneNameEachCarryTheirEmail(t *testing.T) {
 	first, second, other := openapi_types.UUID(ids.NewV7()), openapi_types.UUID(ids.NewV7()), openapi_types.UUID(ids.NewV7())
-	charts := []crmcontracts.ReportingChart{{Points: []crmcontracts.ReportingPoint{
+	charts := []commonapi.ReportingChart{{Points: []commonapi.ReportingPoint{
 		ownerPoint(first, "Joschua Ziethen"),
 		ownerPoint(second, "Joschua Ziethen"),
 		ownerPoint(other, "Darius Ziethen"),
@@ -44,9 +44,9 @@ func TestTwoColleaguesWithOneNameEachCarryTheirEmail(t *testing.T) {
 
 func TestAStageChartWithRepeatedLabelsAsksForNoEmail(t *testing.T) {
 	group := "stage:1"
-	charts := []crmcontracts.ReportingChart{{Points: []crmcontracts.ReportingPoint{
-		{Label: "Proposal", Evidence: &crmcontracts.ReportingEvidenceRef{GroupKey: &group}},
-		{Label: "Proposal", Evidence: &crmcontracts.ReportingEvidenceRef{GroupKey: &group}},
+	charts := []commonapi.ReportingChart{{Points: []commonapi.ReportingPoint{
+		{Label: "Proposal", Evidence: &commonapi.ReportingEvidenceRef{GroupKey: &group}},
+		{Label: "Proposal", Evidence: &commonapi.ReportingEvidenceRef{GroupKey: &group}},
 	}}}
 	if shared := sharedOwnerNames(charts); len(shared) != 0 {
 		t.Fatalf("shared = %v, want none for stages", shared)

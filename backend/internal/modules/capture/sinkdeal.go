@@ -51,6 +51,9 @@ type OpenDeals interface {
 	// the two-id reads above cannot: a deal is open on the company whatever its id.
 	IsOpenDealOfCompanies(ctx context.Context, tx pgx.Tx, deal ids.UUID, companies []ids.UUID) (bool, error)
 	IsOpenDealOfProject(ctx context.Context, tx pgx.Tx, deal, project ids.UUID) (bool, error)
+	// IsOpenDeal answers whether the deal is open and readable by the seat,
+	// within the filing's admit scope, whatever company or project it is on.
+	IsOpenDeal(ctx context.Context, tx pgx.Tx, deal ids.UUID) (bool, error)
 }
 
 // WhichDeal is a mail the rule could not place on one deal of the company or
@@ -125,6 +128,9 @@ type DealVerdict struct {
 	// Hooks are the extension changes behind this verdict, for the record.
 	Hooks     []HookChange
 	Relevance string
+	// SelfVerified is set only on a hook's answer. The unit found the deal
+	// through a reference of its own, so core skips the company reach check.
+	SelfVerified bool
 }
 
 // dealFiling is who decides and who writes. Live capture is both. The repair

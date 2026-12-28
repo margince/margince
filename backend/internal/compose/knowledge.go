@@ -6,7 +6,8 @@ package compose
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	knowledgeapi "github.com/margince/margince/backend/internal/contracts/knowledge"
 	"github.com/margince/margince/backend/internal/modules/knowledge"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -39,7 +40,7 @@ type knowledgeHandlers struct {
 
 // corpusAskFunc is the ask engine's entry point, held as a function so this
 // seat carries no dependency it cannot construct.
-type corpusAskFunc func(w http.ResponseWriter, r *http.Request, id crmcontracts.Id)
+type corpusAskFunc func(w http.ResponseWriter, r *http.Request, id commonapi.Id)
 
 // The three wiring edges, as functions rather than methods. Server embeds this
 // seat, so a uniquely-named METHOD here is promoted to Server itself and
@@ -64,7 +65,7 @@ func knowledgeWithIngestQueue(h knowledgeHandlers, queue knowledge.QueueIngest) 
 
 // Answered by the module.
 
-func (h knowledgeHandlers) ListCorpora(w http.ResponseWriter, r *http.Request, params crmcontracts.ListCorporaParams) {
+func (h knowledgeHandlers) ListCorpora(w http.ResponseWriter, r *http.Request, params knowledgeapi.ListCorporaParams) {
 	h.module.ListCorpora(w, r, params)
 }
 
@@ -72,35 +73,35 @@ func (h knowledgeHandlers) CreateCorpus(w http.ResponseWriter, r *http.Request) 
 	h.module.CreateCorpus(w, r)
 }
 
-func (h knowledgeHandlers) ReadCorpus(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h knowledgeHandlers) ReadCorpus(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	h.module.ReadCorpus(w, r, id)
 }
 
-func (h knowledgeHandlers) UpdateCorpus(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h knowledgeHandlers) UpdateCorpus(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	h.module.UpdateCorpus(w, r, id)
 }
 
-func (h knowledgeHandlers) ArchiveCorpus(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h knowledgeHandlers) ArchiveCorpus(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	h.module.ArchiveCorpus(w, r, id)
 }
 
-func (h knowledgeHandlers) RestoreCorpus(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h knowledgeHandlers) RestoreCorpus(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	h.module.RestoreCorpus(w, r, id)
 }
 
-func (h knowledgeHandlers) UploadCorpusDocument(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h knowledgeHandlers) UploadCorpusDocument(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	h.module.UploadCorpusDocument(w, r, id)
 }
 
-func (h knowledgeHandlers) ListCorpusDocuments(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h knowledgeHandlers) ListCorpusDocuments(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	h.module.ListCorpusDocuments(w, r, id)
 }
 
-func (h knowledgeHandlers) DeleteCorpusDocument(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h knowledgeHandlers) DeleteCorpusDocument(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	h.module.DeleteCorpusDocument(w, r, id)
 }
 
-func (h knowledgeHandlers) DownloadCorpusDocument(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h knowledgeHandlers) DownloadCorpusDocument(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	h.module.DownloadCorpusDocument(w, r, id)
 }
 
@@ -112,7 +113,7 @@ func (h knowledgeHandlers) DownloadCorpusDocument(w http.ResponseWriter, r *http
 // and a module may join neither to the other. It keeps the 501 until
 // WithCorpusAsk wires one, because an installation that composed no retrieval
 // cannot search and pretending to would be worse than saying so.
-func (h knowledgeHandlers) AskCorpus(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h knowledgeHandlers) AskCorpus(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if h.ask == nil {
 		httperr.NotImplemented(w, r, "askCorpus (no retrieval configured)")
 		return

@@ -13,7 +13,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/initiatives"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -77,8 +78,8 @@ func TestAnInitiativeIsDefinedByItsRulesPicksAndExclusions(t *testing.T) {
 	if members.Deals != 2 || members.Companies != 1 {
 		t.Fatalf("the rule matched %d deals of %d companies, want the 2 manufacturing deals of 1 company: %+v", members.Deals, members.Companies, members.Data)
 	}
-	picked := []crmcontracts.SalesInitiativeMemberRef{{RecordType: "deal", RecordId: openapi_types.UUID(open["Tern portal"])}}
-	excluded := []crmcontracts.SalesInitiativeMemberRef{{RecordType: "deal", RecordId: openapi_types.UUID(open["Linden line"])}}
+	picked := []reportsapi.SalesInitiativeMemberRef{{RecordType: "deal", RecordId: openapi_types.UUID(open["Tern portal"])}}
+	excluded := []reportsapi.SalesInitiativeMemberRef{{RecordType: "deal", RecordId: openapi_types.UUID(open["Linden line"])}}
 	members, err = store.ReplaceMembers(ctx, id, picked, excluded)
 	if err != nil {
 		t.Fatalf("setting picks and exclusions: %v", err)
@@ -139,9 +140,9 @@ func TestAnInitiativeIsDefinedByItsRulesPicksAndExclusions(t *testing.T) {
 	}
 
 	service := newReportingService(e.Pool, func() time.Time { return start.Add(time.Hour) })
-	interval := crmcontracts.ReportingWindow{StartAt: start.AddDate(0, 0, -3), EndAt: start.AddDate(0, 0, 3)}
+	interval := commonapi.ReportingWindow{StartAt: start.AddDate(0, 0, -3), EndAt: start.AddDate(0, 0, 3)}
 	wire := openapi_types.UUID(id)
-	selection := crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: "workspace"}, Period: "custom", Interval: &interval, TargetBasis: "month", CloseWindow: "all_open", InitiativeId: &wire, Metrics: []crmcontracts.ReportingMetricID{reportingOpenPipeline, reportingInitiativePipeline}, Blocks: []crmcontracts.ReportingBlockKind{"breakdown", "metric_reading"}}
+	selection := commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: "workspace"}, Period: "custom", Interval: &interval, TargetBasis: "month", CloseWindow: "all_open", InitiativeId: &wire, Metrics: []commonapi.ReportingMetricID{reportingOpenPipeline, reportingInitiativePipeline}, Blocks: []commonapi.ReportingBlockKind{"breakdown", "metric_reading"}}
 	result, err := service.Evaluate(ctx, selection)
 	if err != nil {
 		t.Fatalf("evaluating under the initiative: %v", err)
@@ -179,7 +180,7 @@ func TestAnExclusionTheEditorCannotReadDoesNotFailTheirSave(t *testing.T) {
 		t.Fatalf("defining the initiative: %v", err)
 	}
 	id := ids.UUID(draft.Id)
-	excluded := []crmcontracts.SalesInitiativeMemberRef{{RecordType: "deal", RecordId: openapi_types.UUID(open["Tern portal"])}}
+	excluded := []reportsapi.SalesInitiativeMemberRef{{RecordType: "deal", RecordId: openapi_types.UUID(open["Tern portal"])}}
 	if _, err := store.ReplaceMembers(manager, id, nil, excluded); err != nil {
 		t.Fatalf("excluding a deal: %v", err)
 	}
@@ -216,10 +217,10 @@ func TestSavingMembersKeepsThePicksTheEditorCannotRead(t *testing.T) {
 		t.Fatalf("defining the initiative: %v", err)
 	}
 	id := ids.UUID(draft.Id)
-	pick := func(names ...string) []crmcontracts.SalesInitiativeMemberRef {
-		refs := []crmcontracts.SalesInitiativeMemberRef{}
+	pick := func(names ...string) []reportsapi.SalesInitiativeMemberRef {
+		refs := []reportsapi.SalesInitiativeMemberRef{}
 		for _, name := range names {
-			refs = append(refs, crmcontracts.SalesInitiativeMemberRef{RecordType: "deal", RecordId: openapi_types.UUID(open[name])})
+			refs = append(refs, reportsapi.SalesInitiativeMemberRef{RecordType: "deal", RecordId: openapi_types.UUID(open[name])})
 		}
 		return refs
 	}

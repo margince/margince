@@ -17,16 +17,17 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-func item(id string, source crmcontracts.AttentionItemSource, opts ...func(*crmcontracts.AttentionItem)) crmcontracts.AttentionItem {
-	row := crmcontracts.AttentionItem{
+func item(id string, source briefapi.AttentionItemSource, opts ...func(*briefapi.AttentionItem)) briefapi.AttentionItem {
+	row := briefapi.AttentionItem{
 		Id:      id,
 		Source:  source,
-		Actions: []crmcontracts.AttentionItemActions{},
+		Actions: []briefapi.AttentionItemActions{},
 	}
 	for _, opt := range opts {
 		opt(&row)
@@ -34,49 +35,49 @@ func item(id string, source crmcontracts.AttentionItemSource, opts ...func(*crmc
 	return row
 }
 
-func withKind(kind string) func(*crmcontracts.AttentionItem) {
-	return func(i *crmcontracts.AttentionItem) { i.Kind = &kind }
+func withKind(kind string) func(*briefapi.AttentionItem) {
+	return func(i *briefapi.AttentionItem) { i.Kind = &kind }
 }
 
 // decidable gives a row the verb its producer offers only to a reader who could
 // press it. A decision fixture without one models a row somebody else has to
 // settle, which is a real case but not the one most tests mean.
-func decidable() func(*crmcontracts.AttentionItem) {
-	return func(i *crmcontracts.AttentionItem) {
-		i.Actions = []crmcontracts.AttentionItemActions{"decide"}
+func decidable() func(*briefapi.AttentionItem) {
+	return func(i *briefapi.AttentionItem) {
+		i.Actions = []briefapi.AttentionItemActions{"decide"}
 	}
 }
 
 // dismissable gives a row the one verb a reader holds over a duplicate pair no
 // merge would take: two companies each carrying live projects cannot combine,
 // and saying they are not the same is still theirs to say.
-func dismissable() func(*crmcontracts.AttentionItem) {
-	return func(i *crmcontracts.AttentionItem) {
-		i.Actions = []crmcontracts.AttentionItemActions{"dismiss"}
+func dismissable() func(*briefapi.AttentionItem) {
+	return func(i *briefapi.AttentionItem) {
+		i.Actions = []briefapi.AttentionItemActions{"dismiss"}
 	}
 }
 
-func withDue(at time.Time) func(*crmcontracts.AttentionItem) {
-	return func(i *crmcontracts.AttentionItem) { i.DueAt = &at }
+func withDue(at time.Time) func(*briefapi.AttentionItem) {
+	return func(i *briefapi.AttentionItem) { i.DueAt = &at }
 }
 
-func withOccurred(at time.Time) func(*crmcontracts.AttentionItem) {
-	return func(i *crmcontracts.AttentionItem) { i.OccurredAt = &at }
+func withOccurred(at time.Time) func(*briefapi.AttentionItem) {
+	return func(i *briefapi.AttentionItem) { i.OccurredAt = &at }
 }
 
-func withDetail(detail string) func(*crmcontracts.AttentionItem) {
-	return func(i *crmcontracts.AttentionItem) { i.Detail = &detail }
+func withDetail(detail string) func(*briefapi.AttentionItem) {
+	return func(i *briefapi.AttentionItem) { i.Detail = &detail }
 }
 
-func lane(items ...crmcontracts.AttentionItem) *[]crmcontracts.AttentionItem { return &items }
+func lane(items ...briefapi.AttentionItem) *[]briefapi.AttentionItem { return &items }
 
 // Every row must answer "what happens if I do nothing?" — the question a queue
 // exists to answer and the one the lane feed had no field for.
 func TestEveryItemSaysWhatHappensIfTheReaderDoesNothing(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf:     rankInstant,
-		NeedsYou: []crmcontracts.AttentionItem{item("d1", "approval", withKind("send_email"))},
-		Planned:  []crmcontracts.AttentionItem{item("t1", "task", withDue(rankInstant))},
+		NeedsYou: []briefapi.AttentionItem{item("d1", "approval", withKind("send_email"))},
+		Planned:  []briefapi.AttentionItem{item("t1", "task", withDue(rankInstant))},
 		AtRisk:   lane(item("r1", "deal_at_risk", withDetail("83"))),
 		Bounces:  lane(item("b1", "bounce")),
 	}
@@ -97,7 +98,7 @@ func TestEveryItemSaysWhatHappensIfTheReaderDoesNothing(t *testing.T) {
 // SLIPS; one merely idle DRIFTS. Collapsing them tells a reader the wrong thing
 // about the deal that actually has a date.
 func TestADealPastItsCloseDateSlipsWhileAnIdleOneDrifts(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf:   rankInstant,
 		AtRisk: lane(item("late", "deal_at_risk", withKind("close_overdue")), item("idle", "deal_at_risk", withKind("quiet"))),
 	}
@@ -105,7 +106,7 @@ func TestADealPastItsCloseDateSlipsWhileAnIdleOneDrifts(t *testing.T) {
 	rows := classifyDay(day, rankInstant, dayMoney{})
 
 	for _, row := range rows {
-		want := crmcontracts.WorklistItemConsequence("deal_drifts")
+		want := briefapi.WorklistItemConsequence("deal_drifts")
 		if row.item.Id == "late" {
 			want = "deal_slips_past_close"
 		}
@@ -119,9 +120,9 @@ func TestADealPastItsCloseDateSlipsWhileAnIdleOneDrifts(t *testing.T) {
 // tidies the database. Ranking them alike is what let 188 hygiene questions bury
 // the buyer.
 func TestASendDecisionOutranksAContactDecision(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf: rankInstant,
-		NeedsYou: []crmcontracts.AttentionItem{
+		NeedsYou: []briefapi.AttentionItem{
 			item("hygiene", "approval", withKind("capture_counterparty")),
 			item("send", "approval", withKind("send_email")),
 		},
@@ -138,7 +139,7 @@ func TestASendDecisionOutranksAContactDecision(t *testing.T) {
 // A meeting two hours out is the most urgent thing on the page, because it
 // happens whether or not the reader acts. The same meeting next week is not.
 func TestAMeetingWithinTwoHoursLeadsAndALaterOneDoesNot(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf: rankInstant,
 		Meetings: lane(
 			item("next-week", "meeting", withDue(rankInstant.Add(7*24*time.Hour))),
@@ -162,10 +163,10 @@ func TestAMeetingWithinTwoHoursLeadsAndALaterOneDoesNot(t *testing.T) {
 // The figures above the list have to describe the rows below it. The lane feed
 // reported a twelve-item page as a total, which is the defect this replaces.
 func TestTheSummaryCountsTheSameItemsTheQueueCarries(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf:     rankInstant,
-		NeedsYou: []crmcontracts.AttentionItem{item("d1", "approval", withKind("capture_counterparty"))},
-		Planned: []crmcontracts.AttentionItem{
+		NeedsYou: []briefapi.AttentionItem{item("d1", "approval", withKind("capture_counterparty"))},
+		Planned: []briefapi.AttentionItem{
 			item("t1", "task", withDue(rankInstant.Add(-time.Hour))),
 			item("t2", "task", withDue(rankInstant.Add(time.Hour))),
 		},
@@ -194,7 +195,7 @@ func TestTheSummaryCountsTheSameItemsTheQueueCarries(t *testing.T) {
 
 // inPlayOf reads the optional figure. Absent is zero — an older answer that
 // counted no middle band, which is what the client shows for one too.
-func inPlayOf(summary crmcontracts.WorklistSummary) int {
+func inPlayOf(summary briefapi.WorklistSummary) int {
 	if summary.InPlay == nil {
 		return 0
 	}
@@ -208,7 +209,7 @@ func inPlayOf(summary crmcontracts.WorklistSummary) int {
 // routine". A reader takes three zeros over a full page as a broken screen or
 // an empty day, and it was neither.
 func TestTheMiddleOfTheDayReachesAFigure(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf:   rankInstant,
 		AtRisk: lane(item("d1", "deal_at_risk"), item("d2", "deal_at_risk")),
 	}
@@ -234,15 +235,15 @@ func TestTheMiddleOfTheDayReachesAFigure(t *testing.T) {
 // holding no privacy_request grant: they are withheld from it permanently, and
 // saying so on every page forever would drown the warning this list gives.
 func TestAWithheldLaneIsNamedButTheRoleWithheldPrivacyLanesAreNot(t *testing.T) {
-	omitted := []crmcontracts.AttentionLanesOmitted{"capture_health", laneDSR, laneNoticeCase}
-	day := crmcontracts.Attention{AsOf: rankInstant, LanesOmitted: &omitted}
+	omitted := []briefapi.AttentionLanesOmitted{"capture_health", laneDSR, laneNoticeCase}
+	day := briefapi.Attention{AsOf: rankInstant, LanesOmitted: &omitted}
 
 	got := unavailable(pageReader(), day)
 
 	if len(got) != 1 {
 		t.Fatalf("named %d sources, wanted only the mailbox one", len(got))
 	}
-	if got[0].Source != "capture_health" || got[0].Reason != crmcontracts.WorklistSourceUnavailableReasonWithheld {
+	if got[0].Source != "capture_health" || got[0].Reason != briefapi.WorklistSourceUnavailableReasonWithheld {
 		t.Fatalf("named %q/%q, wanted capture_health/withheld", got[0].Source, got[0].Reason)
 	}
 }
@@ -250,7 +251,7 @@ func TestAWithheldLaneIsNamedButTheRoleWithheldPrivacyLanesAreNot(t *testing.T) 
 // A day with nothing withheld says nothing was withheld — as an empty list, not
 // a null a client has to guess about.
 func TestADayWithNothingWithheldNamesNothing(t *testing.T) {
-	got := unavailable(pageReader(), crmcontracts.Attention{AsOf: rankInstant})
+	got := unavailable(pageReader(), briefapi.Attention{AsOf: rankInstant})
 
 	if got == nil {
 		t.Fatal("sent null where the contract promised a list")
@@ -263,9 +264,9 @@ func TestADayWithNothingWithheldNamesNothing(t *testing.T) {
 // The filter narrows what is carried, and the rows that survive are all of that
 // kind. A reader who asked for deals must not be handed decisions.
 func TestAFilteredQueueCarriesOnlyThatKindOfWork(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf:     rankInstant,
-		NeedsYou: []crmcontracts.AttentionItem{item("d1", "approval", withKind("send_email"))},
+		NeedsYou: []briefapi.AttentionItem{item("d1", "approval", withKind("send_email"))},
 		AtRisk:   lane(item("r1", "deal_at_risk")),
 	}
 
@@ -280,12 +281,12 @@ func TestAFilteredQueueCarriesOnlyThatKindOfWork(t *testing.T) {
 // answers — not a deadline the reader owes anything on. Counting those as work
 // due today told a rep eleven things were due on a day that held two.
 func TestADecisionsExpiryIsNotCountedAsWorkDue(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf: rankInstant,
-		NeedsYou: []crmcontracts.AttentionItem{
+		NeedsYou: []briefapi.AttentionItem{
 			item("expiring", "approval", withKind("capture_counterparty"), withDue(rankInstant.Add(72*time.Hour))),
 		},
-		Planned: []crmcontracts.AttentionItem{item("real-task", "task", withDue(rankInstant.Add(-time.Hour)))},
+		Planned: []briefapi.AttentionItem{item("real-task", "task", withDue(rankInstant.Add(-time.Hour)))},
 	}
 
 	summary := summarize(classifyDay(day, rankInstant, dayMoney{}), materialBarOf(day, dayMoney{}))
@@ -295,29 +296,29 @@ func TestADecisionsExpiryIsNotCountedAsWorkDue(t *testing.T) {
 	}
 }
 
-func withDeal(minor int64) func(*crmcontracts.AttentionItem) {
-	return func(i *crmcontracts.AttentionItem) {
+func withDeal(minor int64) func(*briefapi.AttentionItem) {
+	return func(i *briefapi.AttentionItem) {
 		amount := minor
-		i.Deal = &crmcontracts.AttentionDealFacts{AmountMinor: &amount}
+		i.Deal = &briefapi.AttentionDealFacts{AmountMinor: &amount}
 	}
 }
 
-func withOverdue(past bool) func(*crmcontracts.AttentionItem) {
-	return func(i *crmcontracts.AttentionItem) { i.Overdue = &past }
+func asOverdue() func(*briefapi.AttentionItem) {
+	return func(i *briefapi.AttentionItem) { i.Overdue = new(true) }
 }
 
 // withDealSubject names the deal a row is ABOUT, the way riskItem and
 // briefItem both set it in production (render.go, rendersilence.go) — the one
 // field that identifies the same deal across two rows with different ids and
 // different sources.
-func withDealSubject(deal ids.UUID) func(*crmcontracts.AttentionItem) {
-	return func(i *crmcontracts.AttentionItem) { i.Subject = subjectOf(subjectDeal, deal) }
+func withDealSubject(deal ids.UUID) func(*briefapi.AttentionItem) {
+	return func(i *briefapi.AttentionItem) { i.Subject = subjectOf(subjectDeal, deal) }
 }
 
 // The deal's own figures have to reach the row, or the client reads a second
 // endpoint per line to draw a card this one could have completed.
 func TestARiskRowCarriesTheDealsFigures(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf:   rankInstant,
 		AtRisk: lane(item("d", "deal_at_risk", withDeal(160_100_00))),
 	}
@@ -333,7 +334,7 @@ func TestARiskRowCarriesTheDealsFigures(t *testing.T) {
 // The bar is the pipeline's own median, so a one-euro deal cannot claim the
 // band reserved for revenue worth stopping for.
 func TestOnlyADealAboveTheMedianReachesTheMaterialBand(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf: rankInstant,
 		AtRisk: lane(
 			item("tiny", "deal_at_risk", withDeal(1_00)),
@@ -359,12 +360,12 @@ func TestOnlyADealAboveTheMedianReachesTheMaterialBand(t *testing.T) {
 // longer. Without the close date on the row the lane compared idle days alone,
 // and the deal with the real deadline lost.
 func TestADealPastItsCloseDateOutranksAQuieterOne(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf: rankInstant,
 		AtRisk: lane(
 			item("quiet-longer", "deal_at_risk", withDetail("20")),
 			item("past-close", "deal_at_risk", withKind("close_overdue"),
-				withDue(rankInstant.Add(-24*time.Hour)), withOverdue(true), withDetail("1")),
+				withDue(rankInstant.Add(-24*time.Hour)), asOverdue(), withDetail("1")),
 		),
 	}
 
@@ -377,9 +378,9 @@ func TestADealPastItsCloseDateOutranksAQuieterOne(t *testing.T) {
 // is a lane the reader was told to read separately, which is the arrangement
 // this endpoint exists to end.
 func TestTheOvernightBriefingReachesTheQueue(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf:        rankInstant,
-		ThisMorning: []crmcontracts.AttentionItem{item("brief-1", "brief_item", withCurrentIntervention())},
+		ThisMorning: []briefapi.AttentionItem{item("brief-1", "brief_item", withCurrentIntervention())},
 	}
 
 	rows := classifyDay(day, rankInstant, dayMoney{})
@@ -453,12 +454,12 @@ func TestTheSummaryCountsTheDayAndNotThePage(t *testing.T) {
 
 // summaryScopeDay is n agreed tasks, each with its own deadline so the ranking
 // has something to order by. Enough rows that a page can cut it.
-func summaryScopeDay(n int) crmcontracts.Attention {
-	tasks := make([]crmcontracts.AttentionItem, 0, n)
+func summaryScopeDay(n int) briefapi.Attention {
+	tasks := make([]briefapi.AttentionItem, 0, n)
 	for i := range n {
 		tasks = append(tasks, item(string(rune('a'+i)), "task", withDue(rankInstant.Add(time.Duration(i)*time.Hour))))
 	}
-	return crmcontracts.Attention{AsOf: rankInstant, Planned: tasks}
+	return briefapi.Attention{AsOf: rankInstant, Planned: tasks}
 }
 
 // An outbound send blocks a customer whichever door staged it. Treating one
@@ -466,9 +467,9 @@ func summaryScopeDay(n int) crmcontracts.Attention {
 // places in the queue.
 func TestEveryOutboundSendKindBlocksCustomerWork(t *testing.T) {
 	for _, kind := range []string{"send_email", "send_company_email", "send_message", "book_meeting"} {
-		day := crmcontracts.Attention{
+		day := briefapi.Attention{
 			AsOf:     rankInstant,
-			NeedsYou: []crmcontracts.AttentionItem{item("a", "approval", withKind(kind))},
+			NeedsYou: []briefapi.AttentionItem{item("a", "approval", withKind(kind))},
 		}
 
 		rows := classifyDay(day, rankInstant, dayMoney{})
@@ -482,9 +483,9 @@ func TestEveryOutboundSendKindBlocksCustomerWork(t *testing.T) {
 // "Due" means a date that has arrived. A task due later today is agreed work
 // the reader has not missed, and counting it told them they were behind.
 func TestOnlyAnArrivedDateCountsAsDue(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf: rankInstant,
-		Planned: []crmcontracts.AttentionItem{
+		Planned: []briefapi.AttentionItem{
 			item("late", "task", withDue(rankInstant.Add(-time.Hour))),
 			item("later-today", "task", withDue(rankInstant.Add(6*time.Hour))),
 		},
@@ -500,7 +501,7 @@ func TestOnlyAnArrivedDateCountsAsDue(t *testing.T) {
 // A two-deal pipeline still has a biggest deal, and it is the material one.
 // Taking the upper-middle value left the largest deal below its own median.
 func TestTheBiggerOfTwoDealsIsMaterial(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf: rankInstant,
 		AtRisk: lane(
 			item("small", "deal_at_risk", withDeal(2_000_00)),
@@ -525,9 +526,9 @@ func TestTheBiggerOfTwoDealsIsMaterial(t *testing.T) {
 // every drifting deal. It is the one thing here whose cost of inaction falls on
 // somebody else.
 func TestAWaitingCustomerLeadsTheDay(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf:     rankInstant,
-		NeedsYou: []crmcontracts.AttentionItem{item("decision", "approval", withKind("send_email"))},
+		NeedsYou: []briefapi.AttentionItem{item("decision", "approval", withKind("send_email"))},
 		AtRisk:   lane(item("drifting", "deal_at_risk", withDeal(500_000_00))),
 	}
 	waiting := []WaitingCustomer{{
@@ -554,7 +555,7 @@ func TestAWaitingCustomerLeadsTheDay(t *testing.T) {
 // appear as drifting, or the rep is asked twice for the same reply.
 func TestAWaitingDealDoesNotAlsoAppearAsDrifting(t *testing.T) {
 	deal := ids.MustParse("01a05500-0000-7000-8000-00000000bbbb")
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf:   rankInstant,
 		AtRisk: lane(item(deal.String(), "deal_at_risk", withDeal(160_100_00))),
 	}
@@ -586,7 +587,7 @@ func TestTheLongestWaitLeadsAmongWaitingCustomers(t *testing.T) {
 		{ActivityID: ids.MustParse("01a05500-0000-7000-8000-00000000000b"), Since: rankInstant.Add(-9 * 24 * time.Hour)},
 	}
 
-	out := (&Service{}).worklistFrom(context.Background(), crmcontracts.Attention{AsOf: rankInstant}, scopeAll, "", 25, waitingRead{rows: waiting, read: true}, worklistCursor{}, nil)
+	out := (&Service{}).worklistFrom(context.Background(), briefapi.Attention{AsOf: rankInstant}, scopeAll, "", 25, waitingRead{rows: waiting, read: true}, worklistCursor{}, nil)
 
 	if out.Queue[0].Id != "01a05500-0000-7000-8000-00000000000b" {
 		t.Fatal("the two-day wait outranked the eighty-three-day one")
@@ -608,7 +609,7 @@ func TestEveryWaitingRowMayStateItsSubject(t *testing.T) {
 		Since:      rankInstant.Add(-24 * time.Hour),
 	}}
 
-	out := (&Service{}).worklistFrom(context.Background(), crmcontracts.Attention{AsOf: rankInstant}, scopeAll, "", 25, waitingRead{rows: waiting, read: true}, worklistCursor{}, nil)
+	out := (&Service{}).worklistFrom(context.Background(), briefapi.Attention{AsOf: rankInstant}, scopeAll, "", 25, waitingRead{rows: waiting, read: true}, worklistCursor{}, nil)
 
 	if out.Queue[0].Title == nil || *out.Queue[0].Title != "Re: pricing" {
 		t.Fatal("a waiting row the content gate admitted lost its subject line")
@@ -625,8 +626,8 @@ func TestAColleaguesWaitingCustomerLeavesTheReadersOwnQueue(t *testing.T) {
 		Type: principal.PrincipalHuman, UserID: reader,
 		Permissions: principal.Permissions{RowScope: principal.RowScopeAll},
 	})
-	at := []crmcontracts.AttentionItem{dealItemOwned(theirDeal, colleague)}
-	day := crmcontracts.Attention{AsOf: rankInstant, AtRisk: &at}
+	at := []briefapi.AttentionItem{dealItemOwned(theirDeal, colleague)}
+	day := briefapi.Attention{AsOf: rankInstant, AtRisk: &at}
 	waiting := []WaitingCustomer{
 		{ActivityID: ids.MustParse("01a05500-0000-7000-8000-0000000000a1"), Since: rankInstant.Add(-time.Hour), DealID: theirDeal},
 		{ActivityID: ids.MustParse("01a05500-0000-7000-8000-0000000000a2"), Since: rankInstant.Add(-time.Hour)},
@@ -658,15 +659,15 @@ func TestAColleaguesWaitingCustomerLeavesTheReadersOwnQueue(t *testing.T) {
 	}
 }
 
-func dealItemOwned(deal, owner ids.UUID) crmcontracts.AttentionItem {
+func dealItemOwned(deal, owner ids.UUID) briefapi.AttentionItem {
 	ownerID := openapi_types.UUID(owner)
 	dealID := openapi_types.UUID(deal)
-	return crmcontracts.AttentionItem{
+	return briefapi.AttentionItem{
 		Id:      deal.String(),
 		Source:  "deal_at_risk",
-		Subject: &crmcontracts.AttentionSubject{Type: "deal", Id: dealID},
-		Deal:    &crmcontracts.AttentionDealFacts{OwnerId: &ownerID},
-		Actions: []crmcontracts.AttentionItemActions{},
+		Subject: &commonapi.AttentionSubject{Type: "deal", Id: dealID},
+		Deal:    &briefapi.AttentionDealFacts{OwnerId: &ownerID},
+		Actions: []briefapi.AttentionItemActions{},
 	}
 }
 
@@ -674,13 +675,13 @@ func dealItemOwned(deal, owner ids.UUID) crmcontracts.AttentionItem {
 // contact decisions and 545 held drafts — no ordering saves a reader who must
 // scroll past them to reach the next thing.
 func TestAPileOfAlikeDecisionsBecomesOneRow(t *testing.T) {
-	staged := []crmcontracts.AttentionItem{}
+	staged := []briefapi.AttentionItem{}
 	for i := range 40 {
 		staged = append(staged, item(
 			"c"+string(rune('a'+i%26))+string(rune('0'+i/26)),
 			"approval", withKind("capture_counterparty")))
 	}
-	day := crmcontracts.Attention{AsOf: rankInstant, NeedsYou: staged}
+	day := briefapi.Attention{AsOf: rankInstant, NeedsYou: staged}
 
 	got := rankAll(foldRoutineDecisions(classifyDay(day, rankInstant, dayMoney{})))
 
@@ -696,23 +697,23 @@ func TestAPileOfAlikeDecisionsBecomesOneRow(t *testing.T) {
 // from the STAGED PAYLOAD rather than fabricated here — a test that writes the
 // marker itself proves nothing about the code that writes it in production.
 func TestContactDecisionsSplitByWhatTheyAreAbout(t *testing.T) {
-	staged := []crmcontracts.Approval{}
+	staged := []commonapi.Approval{}
 	for range 3 {
 		staged = append(staged,
 			captureApproval("noreply@vendor.example"),
 			captureApproval("anna.weber@customer.example"))
 	}
-	items := make([]crmcontracts.AttentionItem, 0, len(staged))
+	items := make([]briefapi.AttentionItem, 0, len(staged))
 	for _, approval := range staged {
 		items = append(items, approvalItem(approval, func(address string) bool {
 			return strings.HasPrefix(address, "noreply@")
 		}))
 	}
-	day := crmcontracts.Attention{AsOf: rankInstant, NeedsYou: items}
+	day := briefapi.Attention{AsOf: rankInstant, NeedsYou: items}
 
 	got := rankAll(foldRoutineDecisions(classifyDay(day, rankInstant, dayMoney{})))
 
-	keys := map[crmcontracts.WorklistBatchKey]int{}
+	keys := map[briefapi.WorklistBatchKey]int{}
 	for _, row := range got {
 		if row.Batch != nil {
 			keys[row.Batch.Key] = row.Batch.Count
@@ -742,10 +743,10 @@ func TestASendersOwnDisplayNameIsNotACompanyMatch(t *testing.T) {
 	}
 }
 
-func captureApproval(email string) crmcontracts.Approval {
+func captureApproval(email string) commonapi.Approval {
 	change := map[string]any{"email": email}
 	summary := "Is " + email + " a contact worth keeping?"
-	return crmcontracts.Approval{
+	return commonapi.Approval{
 		Id:             openapi_types.UUID(ids.NewV7()),
 		Kind:           "capture_counterparty",
 		Summary:        &summary,
@@ -756,11 +757,11 @@ func captureApproval(email string) crmcontracts.Approval {
 // A decision that blocks a customer is never folded, however many of it there
 // are: each holds up somebody different, and the reader has to see each one.
 func TestADecisionThatBlocksACustomerIsNeverFolded(t *testing.T) {
-	staged := []crmcontracts.AttentionItem{}
+	staged := []briefapi.AttentionItem{}
 	for i := range 5 {
 		staged = append(staged, item("s"+string(rune('a'+i)), "approval", withKind("send_email")))
 	}
-	day := crmcontracts.Attention{AsOf: rankInstant, NeedsYou: staged}
+	day := briefapi.Attention{AsOf: rankInstant, NeedsYou: staged}
 
 	got := rankAll(foldRoutineDecisions(classifyDay(day, rankInstant, dayMoney{})))
 
@@ -772,9 +773,9 @@ func TestADecisionThatBlocksACustomerIsNeverFolded(t *testing.T) {
 // Two alike questions are not a pile. A reader answers both faster than they
 // would open a group, and a "batch of 2" costs more than it saves.
 func TestTwoAlikeDecisionsStayThemselves(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf: rankInstant,
-		NeedsYou: []crmcontracts.AttentionItem{
+		NeedsYou: []briefapi.AttentionItem{
 			item("a", "approval", withKind("capture_counterparty")),
 			item("b", "approval", withKind("capture_counterparty")),
 		},
@@ -789,14 +790,14 @@ func TestTwoAlikeDecisionsStayThemselves(t *testing.T) {
 
 // The group names a few members, so a reader can check it before answering it.
 func TestABatchNamesSomeOfWhatItHolds(t *testing.T) {
-	staged := []crmcontracts.AttentionItem{}
+	staged := []briefapi.AttentionItem{}
 	for i := range 6 {
 		row := item("d"+string(rune('a'+i)), "approval", withKind("capture_counterparty"))
 		title := "Is address " + string(rune('a'+i)) + " a contact?"
 		row.Title = &title
 		staged = append(staged, row)
 	}
-	day := crmcontracts.Attention{AsOf: rankInstant, NeedsYou: staged}
+	day := briefapi.Attention{AsOf: rankInstant, NeedsYou: staged}
 
 	got := rankAll(foldRoutineDecisions(classifyDay(day, rankInstant, dayMoney{})))
 
@@ -823,9 +824,9 @@ func TestOneKindOfWorkCannotTakeTheWholePage(t *testing.T) {
 			Engaged:    true,
 		})
 	}
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf:    rankInstant,
-		Planned: []crmcontracts.AttentionItem{item("task", "task", withDue(rankInstant.Add(-time.Hour)))},
+		Planned: []briefapi.AttentionItem{item("task", "task", withDue(rankInstant.Add(-time.Hour)))},
 	}
 
 	out := (&Service{}).worklistFrom(context.Background(), day, scopeAll, "", 100, waitingRead{rows: waiting, read: true}, worklistCursor{}, nil)
@@ -866,7 +867,7 @@ func TestAWaitingRowNamesTheMessageAReplyWouldAnswer(t *testing.T) {
 	}}
 
 	out := (&Service{}).worklistFrom(context.Background(),
-		crmcontracts.Attention{AsOf: rankInstant}, scopeAll, "", 25, waitingRead{rows: waiting, read: true},
+		briefapi.Attention{AsOf: rankInstant}, scopeAll, "", 25, waitingRead{rows: waiting, read: true},
 		worklistCursor{}, nil)
 
 	move := out.Queue[0].Move
@@ -887,14 +888,14 @@ func TestAnAbsorbedDealKeepsItsMoneyOnTheWaitingRow(t *testing.T) {
 	deal := ids.NewV7()
 	amount := int64(160_100_00)
 	dealID := openapi_types.UUID(deal)
-	at := []crmcontracts.AttentionItem{{
+	at := []briefapi.AttentionItem{{
 		Id:      deal.String(),
 		Source:  "deal_at_risk",
-		Subject: &crmcontracts.AttentionSubject{Type: "deal", Id: dealID},
-		Deal:    &crmcontracts.AttentionDealFacts{AmountMinor: &amount},
-		Actions: []crmcontracts.AttentionItemActions{},
+		Subject: &commonapi.AttentionSubject{Type: "deal", Id: dealID},
+		Deal:    &briefapi.AttentionDealFacts{AmountMinor: &amount},
+		Actions: []briefapi.AttentionItemActions{},
 	}}
-	day := crmcontracts.Attention{AsOf: rankInstant, AtRisk: &at}
+	day := briefapi.Attention{AsOf: rankInstant, AtRisk: &at}
 	waiting := []WaitingCustomer{{
 		ActivityID: ids.NewV7(),
 		Since:      rankInstant.Add(-3 * 24 * time.Hour),
@@ -919,7 +920,7 @@ func TestAnAbsorbedDealKeepsItsMoneyOnTheWaitingRow(t *testing.T) {
 // the arm that would have caught an undelivered card rendered into a lane the
 // classifier walked straight past.
 func TestAGivenUpSendReachesTheQueueAndSaysWhatItCost(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf:        rankInstant,
 		Undelivered: lane(item("u1", "undelivered")),
 		Bounces:     lane(item("b1", "bounce")),
@@ -942,7 +943,7 @@ func TestAGivenUpSendReachesTheQueueAndSaysWhatItCost(t *testing.T) {
 	// Not the bounce's consequence: nobody received this one because nobody
 	// was ever sent it, and the reader's move is to send it rather than to
 	// fix an address.
-	if undelivered.item.Consequence != crmcontracts.WorklistItemConsequence("you_believe_it_happened") {
+	if undelivered.item.Consequence != briefapi.WorklistItemConsequence("you_believe_it_happened") {
 		t.Errorf("a send that never left says %q, want you_believe_it_happened", undelivered.item.Consequence)
 	}
 	if bounced == nil || bounced.item.Consequence == undelivered.item.Consequence {
@@ -956,16 +957,16 @@ func TestAGivenUpSendReachesTheQueueAndSaysWhatItCost(t *testing.T) {
 func TestAMaterialDealCarriesTheCurrencyOfItsOwnAmount(t *testing.T) {
 	amount := int64(160_100_00)
 	currency := "EUR"
-	at := []crmcontracts.AttentionItem{{
+	at := []briefapi.AttentionItem{{
 		Id:      ids.NewV7().String(),
 		Source:  "deal_at_risk",
-		Deal:    &crmcontracts.AttentionDealFacts{AmountMinor: &amount, Currency: &currency},
-		Actions: []crmcontracts.AttentionItemActions{},
+		Deal:    &briefapi.AttentionDealFacts{AmountMinor: &amount, Currency: &currency},
+		Actions: []briefapi.AttentionItemActions{},
 	}}
 
-	rows := classifyDay(crmcontracts.Attention{AsOf: rankInstant, AtRisk: &at}, rankInstant, dayMoney{})
+	rows := classifyDay(briefapi.Attention{AsOf: rankInstant, AtRisk: &at}, rankInstant, dayMoney{})
 
-	var money *crmcontracts.WorklistValue
+	var money *briefapi.WorklistValue
 	for _, row := range rows {
 		for _, because := range row.item.Because {
 			if because.Kind == "material" || because.Kind == "below_material" {

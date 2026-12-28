@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Briefcase, Handshake } from "lucide-react";
 import { useState } from "react";
 import type { components } from "../../api/schema";
 import { AppLink } from "../../design-system/applink";
 import { Button, EmptyState } from "../../design-system/atoms";
+import { Briefcase, Handshake } from "../../design-system/icons";
 import {
   ListPopover,
   type ListPopoverOption,
@@ -19,7 +19,7 @@ import { routeHash } from "../../lib/router";
 // relied on from a sibling, for the same reason companyraildeals.tsx gives:
 // this file renders wherever it is mounted.
 import "../../design-system/recordcard.css";
-import "../companies/company360.css";
+import "../../components/company360.css";
 import "../companies/companyrailprojects.css";
 import { useEntityName } from "../../components/entityref";
 import type { Project } from "../../components/projectform";
@@ -57,6 +57,7 @@ function DealRecordCard({
   return (
     <AppLink
       className="record-card co-deal-card"
+      data-icons-still
       href={routeHash({ screen: "deals", id: dealId })}
       aria-label={name}
     >
@@ -117,6 +118,7 @@ function ProjectRecordCard({ project }: Readonly<{ project: Project }>) {
   return (
     <AppLink
       className="record-card co-project-card"
+      data-icons-still
       href={routeHash({ screen: "projects", id: project.id })}
       aria-label={project.name}
     >

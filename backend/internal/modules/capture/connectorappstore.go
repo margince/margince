@@ -262,6 +262,16 @@ func (s *ConnectorAppStore) Store(ctx context.Context, p AppProvider, in AppInpu
 	return nil
 }
 
+// refuseRepinningDirectory keeps the choice of directory an Admin's. The
+// stored app is also the one sign-in uses, and whoever administers its directory
+// can sign in as any member whose address that directory asserts.
+func refuseRepinningDirectory(ctx context.Context, k appKind, current, next ConnectorApp) error {
+	if !k.directoryPinned || next.Tenant == "" || strings.EqualFold(next.Tenant, current.Tenant) {
+		return nil
+	}
+	return auth.RequireAdmin(ctx)
+}
+
 // refuseStrandingConnections refuses a CLIENT ID change while mailboxes are
 // connected under the old one.
 //
@@ -400,6 +410,9 @@ func (s *ConnectorAppStore) swap(
 		}
 		current, err := k.readTx(ctx, tx)
 		if err != nil {
+			return err
+		}
+		if err := refuseRepinningDirectory(ctx, k, current, next); err != nil {
 			return err
 		}
 		if err := refuseStrandingConnections(ctx, tx, k, current, next); err != nil {

@@ -13,7 +13,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -34,7 +35,7 @@ const (
 )
 
 func (e *deepReadEngine) startCompanySiteRead(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.StartCompanySiteReadRequest
+	var req companiesapi.StartCompanySiteReadRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -100,7 +101,7 @@ func (e *deepReadEngine) companySiteReadRuntime(ctx context.Context, readID ids.
 }
 
 func (e *deepReadEngine) confirmCompanySiteRead(w http.ResponseWriter, r *http.Request, readID openapi_types.UUID) {
-	var req crmcontracts.ConfirmCompanySiteReadRequest
+	var req companiesapi.ConfirmCompanySiteReadRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -251,7 +252,7 @@ func (e *deepReadEngine) stageOnboardingContacts(ctx context.Context, tx pgx.Tx,
 	return proposalIDs, nil
 }
 
-func siteReadResolutions(in *[]crmcontracts.CompanySiteReadResolution) []contacts.SiteReadResolution {
+func siteReadResolutions(in *[]companiesapi.CompanySiteReadResolution) []contacts.SiteReadResolution {
 	if in == nil {
 		return nil
 	}
@@ -264,33 +265,33 @@ func siteReadResolutions(in *[]crmcontracts.CompanySiteReadResolution) []contact
 	return out
 }
 
-func companySiteRead(read contacts.SiteRead, compared []contacts.SiteReadComparison, runtime *ai.RunSummary) crmcontracts.CompanySiteRead {
-	pages := make([]crmcontracts.CompanySiteReadPage, 0, len(read.Pages)+len(read.Skipped))
+func companySiteRead(read contacts.SiteRead, compared []contacts.SiteReadComparison, runtime *ai.RunSummary) companiesapi.CompanySiteRead {
+	pages := make([]companiesapi.CompanySiteReadPage, 0, len(read.Pages)+len(read.Skipped))
 	for _, page := range read.Pages {
-		kind := crmcontracts.CompanySiteReadPageKind(page.Kind)
-		pages = append(pages, crmcontracts.CompanySiteReadPage{
-			Url: page.URL, Status: crmcontracts.CompanySiteReadPageStatus("fetched"), Kind: &kind,
+		kind := companiesapi.CompanySiteReadPageKind(page.Kind)
+		pages = append(pages, companiesapi.CompanySiteReadPage{
+			Url: page.URL, Status: companiesapi.CompanySiteReadPageStatus("fetched"), Kind: &kind,
 		})
 	}
 	for _, skip := range read.Skipped {
 		reason := skip.Reason
-		pages = append(pages, crmcontracts.CompanySiteReadPage{
-			Url: skip.URL, Status: crmcontracts.CompanySiteReadPageStatus("skipped"), Reason: &reason,
+		pages = append(pages, companiesapi.CompanySiteReadPage{
+			Url: skip.URL, Status: companiesapi.CompanySiteReadPageStatus("skipped"), Reason: &reason,
 		})
 	}
-	fields := make([]crmcontracts.ColdStartField, 0, len(read.ProfileFields))
+	fields := make([]commonapi.ColdStartField, 0, len(read.ProfileFields))
 	for _, field := range read.ProfileFields {
 		sourceURL := field.SourceURL
-		fields = append(fields, crmcontracts.ColdStartField{
-			Field: crmcontracts.ColdStartFieldField(field.Field), Value: field.Value,
-			EvidenceSnippet: field.EvidenceSnippet, SourceKind: crmcontracts.ColdStartFieldSourceKindUrl,
+		fields = append(fields, commonapi.ColdStartField{
+			Field: commonapi.ColdStartFieldField(field.Field), Value: field.Value,
+			EvidenceSnippet: field.EvidenceSnippet, SourceKind: commonapi.ColdStartFieldSourceKindUrl,
 			SourceUrl: &sourceURL, Confidence: field.Confidence,
 		})
 	}
-	facts := make([]crmcontracts.CompanySiteReadFact, 0, len(read.Facts))
+	facts := make([]companiesapi.CompanySiteReadFact, 0, len(read.Facts))
 	for _, fact := range read.Facts {
-		facts = append(facts, crmcontracts.CompanySiteReadFact{
-			Category: crmcontracts.CompanySiteReadFactCategory(fact.Category), Field: crmcontracts.CompanySiteReadFactField(fact.Field),
+		facts = append(facts, companiesapi.CompanySiteReadFact{
+			Category: companiesapi.CompanySiteReadFactCategory(fact.Category), Field: companiesapi.CompanySiteReadFactField(fact.Field),
 			Value: fact.Value, ValueKey: contacts.SiteReadFactKey(fact), EvidenceSnippet: fact.EvidenceSnippet,
 			EvidenceUrl: fact.SourceURL, Confidence: fact.Confidence,
 		})
@@ -305,14 +306,14 @@ func companySiteRead(read contacts.SiteRead, compared []contacts.SiteReadCompari
 		"queued": "queued", siteReadStatusDeferred: siteReadStatusDeferred, "running": "reading", "done": "ready",
 		siteReadWireStatusPartial:   siteReadWireStatusPartial,
 		siteReadWireStatusFailed:    siteReadWireStatusFailed,
-		siteReadWireStatusCancelled: string(crmcontracts.CompanySiteReadStatusAbandoned),
+		siteReadWireStatusCancelled: string(companiesapi.CompanySiteReadStatusAbandoned),
 	}[read.Status]
 	if read.ConfirmedAt != nil {
 		status = "confirmed"
 	}
-	out := crmcontracts.CompanySiteRead{
-		Id: openapi_types.UUID(read.ID), TargetKind: crmcontracts.CompanySiteReadTargetKind("onboarding"),
-		RootUrl: read.SeedURL, Status: crmcontracts.CompanySiteReadStatus(status), Pages: pages,
+	out := companiesapi.CompanySiteRead{
+		Id: openapi_types.UUID(read.ID), TargetKind: companiesapi.CompanySiteReadTargetKind("onboarding"),
+		RootUrl: read.SeedURL, Status: companiesapi.CompanySiteReadStatus(status), Pages: pages,
 		ProfileFields: fields, Facts: facts, Comparisons: comparisons, Contacts: found,
 		LegalEntities: &entities, Warnings: read.Warnings,
 		DraftVersion: read.DraftVersion, ProposalHash: read.ProposalHash,
@@ -324,13 +325,13 @@ func companySiteRead(read contacts.SiteRead, compared []contacts.SiteReadCompari
 	return out
 }
 
-func attachCompanySiteReadOptionals(out *crmcontracts.CompanySiteRead, read contacts.SiteRead, runtime *ai.RunSummary) {
+func attachCompanySiteReadOptionals(out *companiesapi.CompanySiteRead, read contacts.SiteRead, runtime *ai.RunSummary) {
 	if runtime != nil {
 		mapped := contractRunSummary(*runtime)
 		out.AiRuntime = &mapped
 	}
 	if read.StatusCode != nil {
-		code := crmcontracts.CompanySiteReadStatusCode(*read.StatusCode)
+		code := companiesapi.CompanySiteReadStatusCode(*read.StatusCode)
 		out.StatusCode = &code
 	}
 	if read.CompanyID != nil {
@@ -338,23 +339,23 @@ func attachCompanySiteReadOptionals(out *crmcontracts.CompanySiteRead, read cont
 		out.CompanyId = &id
 	}
 	if read.Phase != nil {
-		phase := crmcontracts.CompanySiteReadPhase(*read.Phase)
+		phase := companiesapi.CompanySiteReadPhase(*read.Phase)
 		out.Phase = &phase
 	}
 	if read.StoppedReason != nil {
 		// A read that ended on a cap, a deadline or the budget stopped by
 		// decision, not by fault. Without the reason a bounded read and a
 		// broken one look alike, and the caller has nothing honest to say.
-		reason := crmcontracts.CompanySiteReadStoppedReason(*read.StoppedReason)
+		reason := companiesapi.CompanySiteReadStoppedReason(*read.StoppedReason)
 		out.StoppedReason = &reason
 	}
 	out.LogoUrl = siteReadLogoURL(read)
 }
 
-func contractRunSummary(summary ai.RunSummary) crmcontracts.AiRunSummary {
-	models := make([]crmcontracts.AiRunModelUsage, 0, len(summary.Models))
+func contractRunSummary(summary ai.RunSummary) companiesapi.AiRunSummary {
+	models := make([]companiesapi.AiRunModelUsage, 0, len(summary.Models))
 	for _, usage := range summary.Models {
-		models = append(models, crmcontracts.AiRunModelUsage{
+		models = append(models, companiesapi.AiRunModelUsage{
 			Task: usage.Task, Tier: usage.Tier, Provider: usage.Provider,
 			ConfiguredModel: usage.ConfiguredModel, ServedModel: usage.ServedModel,
 			CallAttempts: usage.CallAttempts, TokensIn: usage.TokensIn, TokensOut: usage.TokensOut,
@@ -364,18 +365,18 @@ func contractRunSummary(summary ai.RunSummary) crmcontracts.AiRunSummary {
 			LastUsedAt: usage.LastUsedAt,
 		})
 	}
-	return crmcontracts.AiRunSummary{
-		Currency:     crmcontracts.AiRunSummaryCurrency(summary.Currency),
+	return companiesapi.AiRunSummary{
+		Currency:     companiesapi.AiRunSummaryCurrency(summary.Currency),
 		CallAttempts: summary.CallAttempts, TokensIn: summary.TokensIn, TokensOut: summary.TokensOut,
 		LatencyMs: summary.LatencyMS, EstimatedCostMicrousd: summary.EstimatedCostMicroUSD,
 		UnpricedCalls: summary.UnpricedCalls, Models: models,
 	}
 }
 
-func contractSiteReadLegalEntities(entities []contacts.SiteReadLegalEntity) []crmcontracts.CompanySiteReadLegalEntity {
-	out := make([]crmcontracts.CompanySiteReadLegalEntity, 0, len(entities))
+func contractSiteReadLegalEntities(entities []contacts.SiteReadLegalEntity) []companiesapi.CompanySiteReadLegalEntity {
+	out := make([]companiesapi.CompanySiteReadLegalEntity, 0, len(entities))
 	for _, entity := range entities {
-		wire := crmcontracts.CompanySiteReadLegalEntity{Name: entity.Name, SourceUrl: entity.SourceURL}
+		wire := companiesapi.CompanySiteReadLegalEntity{Name: entity.Name, SourceUrl: entity.SourceURL}
 		// The optional details stay ABSENT rather than empty: "the page did
 		// not state it" and "the page stated nothing" must not read alike.
 		if entity.RegisteredAddress != "" {
@@ -395,11 +396,11 @@ func contractSiteReadLegalEntities(entities []contacts.SiteReadLegalEntity) []cr
 	return out
 }
 
-func contractSiteReadContacts(found []contacts.SiteReadContact) []crmcontracts.CompanySiteReadContact {
-	out := make([]crmcontracts.CompanySiteReadContact, 0, len(found))
+func contractSiteReadContacts(found []contacts.SiteReadContact) []companiesapi.CompanySiteReadContact {
+	out := make([]companiesapi.CompanySiteReadContact, 0, len(found))
 	for _, contact := range found {
-		disposition := crmcontracts.CompanySiteReadContactDisposition("separate_lead_proposal")
-		wire := crmcontracts.CompanySiteReadContact{
+		disposition := companiesapi.CompanySiteReadContactDisposition("separate_lead_proposal")
+		wire := companiesapi.CompanySiteReadContact{
 			Name: contact.Name, Role: contact.Role, EvidenceSnippet: contact.EvidenceSnippet,
 			EvidenceUrl: contact.SourceURL, Disposition: &disposition,
 		}
@@ -415,24 +416,24 @@ func contractSiteReadContacts(found []contacts.SiteReadContact) []crmcontracts.C
 	return out
 }
 
-func contractSiteReadComparisons(compared []contacts.SiteReadComparison) []crmcontracts.CompanySiteReadComparison {
-	out := make([]crmcontracts.CompanySiteReadComparison, 0, len(compared))
+func contractSiteReadComparisons(compared []contacts.SiteReadComparison) []companiesapi.CompanySiteReadComparison {
+	out := make([]companiesapi.CompanySiteReadComparison, 0, len(compared))
 	for _, comparison := range compared {
-		var source *crmcontracts.CompanySiteReadComparisonCurrentSource
+		var source *companiesapi.CompanySiteReadComparisonCurrentSource
 		if comparison.CurrentSource != nil {
-			value := crmcontracts.CompanySiteReadComparisonCurrentSource(*comparison.CurrentSource)
+			value := companiesapi.CompanySiteReadComparisonCurrentSource(*comparison.CurrentSource)
 			source = &value
 		}
-		out = append(out, crmcontracts.CompanySiteReadComparison{
-			Key: comparison.Key, ValueKind: crmcontracts.CompanySiteReadComparisonValueKind(comparison.ValueKind),
-			Classification: crmcontracts.CompanySiteReadComparisonClassification(comparison.Classification),
+		out = append(out, companiesapi.CompanySiteReadComparison{
+			Key: comparison.Key, ValueKind: companiesapi.CompanySiteReadComparisonValueKind(comparison.ValueKind),
+			Classification: companiesapi.CompanySiteReadComparisonClassification(comparison.Classification),
 			CurrentValue:   comparison.CurrentValue, CurrentSource: source, ProposedValue: comparison.ProposedValue,
 		})
 	}
 	return out
 }
 
-func (h siteReadHandlers) StartAnchorCompanySiteRead(w http.ResponseWriter, r *http.Request, _ crmcontracts.StartAnchorCompanySiteReadParams) {
+func (h siteReadHandlers) StartAnchorCompanySiteRead(w http.ResponseWriter, r *http.Request, _ companiesapi.StartAnchorCompanySiteReadParams) {
 	if !companyContextReadEnabled(h.companyContextRollout) {
 		httperr.NotImplemented(w, r, "startCompanySiteRead (company context read rollout is disabled)")
 		return
@@ -456,7 +457,7 @@ func (h siteReadHandlers) GetAnchorCompanySiteRead(w http.ResponseWriter, r *htt
 	h.engine.getCompanySiteRead(w, r, readID)
 }
 
-func (h siteReadHandlers) ConfirmAnchorCompanySiteRead(w http.ResponseWriter, r *http.Request, readID openapi_types.UUID, _ crmcontracts.ConfirmAnchorCompanySiteReadParams) {
+func (h siteReadHandlers) ConfirmAnchorCompanySiteRead(w http.ResponseWriter, r *http.Request, readID openapi_types.UUID, _ companiesapi.ConfirmAnchorCompanySiteReadParams) {
 	if !companyContextReadEnabled(h.companyContextRollout) {
 		httperr.NotImplemented(w, r, "confirmCompanySiteRead (company context read rollout is disabled)")
 		return

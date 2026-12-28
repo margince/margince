@@ -100,8 +100,16 @@ func (p *TranscriptProposer) readClaimed(ctx context.Context, store transcriptRe
 	if err != nil {
 		return err
 	}
+	var evidence meetingEvidence
+	if err := database.WithTx(ctx, p.pool, func(tx pgx.Tx) error {
+		var err error
+		evidence, err = p.evidenceFor(ctx, tx, activityID.UUID)
+		return err
+	}); err != nil {
+		return err
+	}
 	reply, err := p.ask(ai.WithSubject(ctx, activityID.Ref(), ""), activityID.UUID,
-		reading.Lines, reading.OccurredAt.Format(time.DateOnly), parties)
+		reading.Lines, reading.OccurredAt.Format(time.DateOnly), parties, evidence)
 	if err != nil {
 		if errors.Is(err, errRefusedTranscript) {
 			p.log.WarnContext(ctx, "transcript reading refused",
@@ -110,7 +118,7 @@ func (p *TranscriptProposer) readClaimed(ctx context.Context, store transcriptRe
 		}
 		return err
 	}
-	err = p.stageAndFinish(ctx, store, readID, reply, reading, activityID, parties)
+	err = p.stageAndFinish(ctx, store, readID, reply, reading, activityID, parties, evidence)
 	if _, refused := errors.AsType[*activities.UnattendedProjectFilingError](err); refused {
 		// A refusal no retry can lift: say so now, not after five tries.
 		return p.fail(ctx, store, readID, activityID,
@@ -131,11 +139,12 @@ func (p *TranscriptProposer) stageAndFinish(
 	reading activities.TranscriptReading,
 	activityID ids.ActivityID,
 	parties []commitmentParty,
+	evidence meetingEvidence,
 ) error {
 	return p.finishUnderLock(ctx, store, readID, activityID,
 		func(tx pgx.Tx) (activities.TranscriptReadOutcome, error) {
 			kept := aboveFloor(reply.proposals())
-			staged, err := p.stage(ctx, tx, kept, reading, activityID)
+			staged, err := p.stage(ctx, tx, kept, reading, activityID, evidence)
 			if err != nil {
 				return activities.TranscriptReadOutcome{}, err
 			}
@@ -218,8 +227,15 @@ func (p *TranscriptProposer) fail(
 // they were read together. Each keeps its own diff hash, expiry and verdict.
 func (p *TranscriptProposer) stage(
 	ctx context.Context, tx pgx.Tx, steps []proposedStep,
-	reading activities.TranscriptReading, activityID ids.ActivityID,
+	reading activities.TranscriptReading, activityID ids.ActivityID, evidence meetingEvidence,
 ) (transcriptStaging, error) {
+	holds, err := p.evidenceHolds(ctx, tx, evidence, activityID.UUID)
+	if err != nil {
+		return transcriptStaging{}, err
+	}
+	if !holds {
+		evidence = meetingEvidence{}
+	}
 	bundleID := ids.NewV7()
 	asOf := p.now()
 	out := newTranscriptStaging()
@@ -227,7 +243,7 @@ func (p *TranscriptProposer) stage(
 		return transcriptStaging{}, err
 	}
 	for _, step := range steps {
-		commitment, err := p.commitmentFrom(ctx, tx, step, reading, activityID, asOf)
+		commitment, err := p.commitmentFrom(ctx, tx, step, reading, activityID, asOf, evidence)
 		if err != nil {
 			return transcriptStaging{}, err
 		}
@@ -273,6 +289,9 @@ func (p *TranscriptProposer) stage(
 			}
 			out.proposals = append(out.proposals, activities.TranscriptProposal{ApprovalID: id, SeatID: seat})
 		case CommitmentTaskWritten:
+			if err := p.suggestCompany(ctx, tx, commitment.askSpans, commitment.askContactNames, id); err != nil {
+				return transcriptStaging{}, err
+			}
 			seat, err := transcriptTaskAssignee(ctx, tx, id)
 			if err != nil {
 				return transcriptStaging{}, err

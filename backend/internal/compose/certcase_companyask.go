@@ -23,7 +23,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
 	"github.com/margince/margince/backend/internal/compose/companybrief"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -34,7 +34,7 @@ import (
 // drift into certifying different accounts.
 type companyAskFixture struct {
 	companyBriefFixture
-	Question crmcontracts.CompanyQuestion `json:"question"`
+	Question companiesapi.CompanyQuestion `json:"question"`
 }
 
 type companyAskCases struct{}

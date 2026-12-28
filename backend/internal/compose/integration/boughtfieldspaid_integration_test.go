@@ -8,14 +8,14 @@ package integration
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/provider"
 )
 
-func boughtFieldOf(t *testing.T, e *Env, store *contacts.Store, subject ids.UUID, target string) crmcontracts.BoughtField {
+func boughtFieldOf(t *testing.T, e *Env, store *contacts.Store, subject ids.UUID, target string) commonapi.BoughtField {
 	t.Helper()
 	c, err := store.GetContact(e.Admin(), ids.From[ids.ContactKind](subject), storekit.IncludeArchived)
 	if err != nil {
@@ -27,7 +27,7 @@ func boughtFieldOf(t *testing.T, e *Env, store *contacts.Store, subject ids.UUID
 		}
 	}
 	t.Fatalf("no bought_fields entry for %q", target)
-	return crmcontracts.BoughtField{}
+	return commonapi.BoughtField{}
 }
 
 func TestAProviderValueIsPaidOnlyWhenASeatsRunSpentCredits(t *testing.T) {
@@ -36,13 +36,13 @@ func TestAProviderValueIsPaidOnlyWhenASeatsRunSpentCredits(t *testing.T) {
 		trigger     string
 		credits     int
 		wantPaid    bool
-		wantTrigger crmcontracts.ProviderRunTrigger
+		wantTrigger commonapi.ProviderRunTrigger
 		wantSeat    bool
 	}{
-		"catch-up sweep":        {"automatic_backfill", 0, false, crmcontracts.ProviderRunTriggerAutomaticBackfill, false},
-		"new contact":           {"automatic_create", 0, false, crmcontracts.ProviderRunTriggerAutomaticCreate, false},
-		"seat without spending": {"manual", 0, false, crmcontracts.ProviderRunTriggerManual, true},
-		"seat who spent":        {"manual", 3, true, crmcontracts.ProviderRunTriggerManual, true},
+		"catch-up sweep":        {"automatic_backfill", 0, false, commonapi.ProviderRunTriggerAutomaticBackfill, false},
+		"new contact":           {"automatic_create", 0, false, commonapi.ProviderRunTriggerAutomaticCreate, false},
+		"seat without spending": {"manual", 0, false, commonapi.ProviderRunTriggerManual, true},
+		"seat who spent":        {"manual", 3, true, commonapi.ProviderRunTriggerManual, true},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {

@@ -10,7 +10,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -71,7 +71,7 @@ func (p *Provider) searchOffers(ctx context.Context, text *string, limit int, cu
 	if err != nil {
 		return nil, "", false, err
 	}
-	return catalogRecords(datasource.EntityOffer, rows, page, func(v crmcontracts.Offer) (openapi_types.UUID, *int64) {
+	return catalogRecords(datasource.EntityOffer, rows, page, func(v offersapi.Offer) (openapi_types.UUID, *int64) {
 		return v.Id, v.Version
 	})
 }
@@ -88,7 +88,7 @@ func (p *Provider) createOffer(ctx context.Context, raw json.RawMessage, source 
 }
 
 func (p *Provider) updateOffer(ctx context.Context, in datasource.UpdateInput, raw json.RawMessage) (datasource.EntityRef, error) {
-	var req crmcontracts.UpdateOfferRequest
+	var req offersapi.UpdateOfferRequest
 	if err := datasource.ClaimKeys(raw, claimClientTotal); err != nil {
 		return datasource.EntityRef{}, err
 	}
@@ -121,26 +121,26 @@ func (p *Provider) archiveOffer(ctx context.Context, in datasource.ArchiveInput)
 
 // AddOfferLine adds one line item, under the same rules POST
 // /offers/{id}/line-items applies, and answers the offer it changed.
-func (p *Provider) AddOfferLine(ctx context.Context, offerID ids.UUID, raw json.RawMessage) (crmcontracts.Offer, error) {
+func (p *Provider) AddOfferLine(ctx context.Context, offerID ids.UUID, raw json.RawMessage) (offersapi.Offer, error) {
 	line, err := addLineInput(raw)
 	if err != nil {
-		return crmcontracts.Offer{}, err
+		return offersapi.Offer{}, err
 	}
 	return p.store.AddOfferLineItem(ctx, ids.From[ids.OfferKind](offerID), line)
 }
 
 // UpdateOfferLine patches one line item, as PATCH
 // /offers/{id}/line-items/{lineItemId} does.
-func (p *Provider) UpdateOfferLine(ctx context.Context, offerID, lineID ids.UUID, raw json.RawMessage) (crmcontracts.Offer, error) {
+func (p *Provider) UpdateOfferLine(ctx context.Context, offerID, lineID ids.UUID, raw json.RawMessage) (offersapi.Offer, error) {
 	in, err := updateLineInput(raw)
 	if err != nil {
-		return crmcontracts.Offer{}, err
+		return offersapi.Offer{}, err
 	}
 	return p.store.UpdateOfferLineItem(ctx, ids.From[ids.OfferKind](offerID), lineID, in)
 }
 
 // RemoveOfferLine removes one line item, as the DELETE route does.
-func (p *Provider) RemoveOfferLine(ctx context.Context, offerID, lineID ids.UUID) (crmcontracts.Offer, error) {
+func (p *Provider) RemoveOfferLine(ctx context.Context, offerID, lineID ids.UUID) (offersapi.Offer, error) {
 	return p.store.RemoveOfferLineItem(ctx, ids.From[ids.OfferKind](offerID), lineID)
 }
 

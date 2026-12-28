@@ -22,7 +22,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/collections"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -76,11 +76,11 @@ func assertRemovedKindListsUnavailable(ctx context.Context, t *testing.T, e *int
 	if err != nil {
 		t.Fatalf("list library = %v, want it to load", err)
 	}
-	byName := map[string]crmcontracts.List{}
+	byName := map[string]commonapi.List{}
 	for _, l := range page.Data {
 		byName[l.Name] = l
 	}
-	want := map[string]crmcontracts.ListHealth{"Berlin visits": "unavailable", "Chosen visits": "unavailable", "Contacts": crmcontracts.ListHealthOk}
+	want := map[string]commonapi.ListHealth{"Berlin visits": "unavailable", "Chosen visits": "unavailable", "Contacts": commonapi.ListHealthOk}
 	for name, h := range want {
 		if byName[name].Health != h {
 			t.Errorf("health of %s = %q, want %q", name, byName[name].Health, h)

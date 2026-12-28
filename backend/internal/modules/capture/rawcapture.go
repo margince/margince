@@ -22,6 +22,7 @@ const (
 	sqlArgReply      = "reply"
 	sqlArgChannel    = "channel"
 	sqlArgConnection = "connection"
+	sqlArgChat       = "chat"
 	sqlArgParent     = "parent"
 	sqlArgEvents     = "events"
 	sqlArgIDs        = "ids"

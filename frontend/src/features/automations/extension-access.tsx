@@ -2,13 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowUpRight, Info } from "lucide-react";
 import { type ReactNode, useEffect } from "react";
 import type { components } from "../../api/schema";
 import { AppLink } from "../../design-system/applink";
 import { Badge, Disclosure, EmptyState } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { FactList } from "../../design-system/factlist";
+import { ArrowUpRight, Info } from "../../design-system/icons";
 import { KeyedName } from "../../design-system/keyedname";
 import { Panel, PanelBody } from "../../design-system/panel";
 import {
@@ -51,6 +51,7 @@ import {
   nextGrant,
 } from "../settings/grantmatrix";
 import { UnitGovernance, UnitSetup } from "./extension-governance";
+import { homeFacts, tailorsHome } from "./extension-home";
 import { borrowedFacts, bringsCount } from "./extension-needs";
 
 // Extension access (settings → Extensions): what the composed extension tier
@@ -325,7 +326,7 @@ function UnitCard({
       <UnitGovernance unit={unit.name} canManage={canManage} />
       {/* Reference, not a decision: an operator opens it to check which
           object gates the route they care about. */}
-      {brings > 0 ? (
+      {brings > 0 || tailorsHome(unit.name) ? (
         <PanelBody>
           <Disclosure summary={t("extAccess.brings.heading")}>
             <UnitBrings unit={unit} />
@@ -391,6 +392,7 @@ function UnitBrings({ unit }: Readonly<{ unit: ExtensionUnit }>) {
           value: list(unit.jobs),
         },
         ...borrowedFacts(unit, t),
+        ...homeFacts(unit.name, t),
       ]}
     />
   );

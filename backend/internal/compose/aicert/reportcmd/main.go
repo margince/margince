@@ -99,6 +99,7 @@ func main() {
 	}
 	emit(renderReadiness(readiness, stamps, perScenario, records, contextOwed))
 	emit(renderDecisions(decisionRows))
+	emit(routeReport(corpus, census, records))
 
 	reports, err := presetReports(context.Background(), *presetDir, corpus, census, records)
 	if err != nil {

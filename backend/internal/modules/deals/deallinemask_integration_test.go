@@ -12,8 +12,10 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -172,7 +174,7 @@ func TestAMaskedReaderGetsNoNumberOfAnOffer(t *testing.T) {
 	if err != nil || len(listed) != 1 {
 		t.Fatalf("the masked list read %d offers (%v)", len(listed), err)
 	}
-	for name, read := range map[string]crmcontracts.Offer{"single": single, "list": listed[0]} {
+	for name, read := range map[string]offersapi.Offer{"single": single, "list": listed[0]} {
 		if read.MoneyWithheld == nil || !*read.MoneyWithheld || *read.NetMinor != 0 || *read.GrossMinor != 0 ||
 			*read.TaxMinor != 0 || read.ArrMinor != nil || read.NetTcvMinor != nil || len(*read.LineItems) != 0 {
 			t.Fatalf("the masked %s read carries money: %+v", name, read)
@@ -263,5 +265,42 @@ func TestACurrencyMaskWithholdsTheCodeFromACorrectionReceipt(t *testing.T) {
 	masked, err := e.store.RecentCorrectionsOwnedBy(e.maskedCurrencySeller(), since, 20)
 	if err != nil || len(masked) != 1 || masked[0].Currency != nil || masked[0].AfterAmount == nil {
 		t.Fatalf("the currency-masked owner: %+v, %v; want the receipt with its amount and no currency", masked, err)
+	}
+}
+
+// Replacing a deal's products answers under the same mask as reading them.
+func TestReplacingProductsAnswersUnderTheMoneyMask(t *testing.T) {
+	t.Parallel()
+	e := setupReviewEnv(t)
+	dealID, _, _ := twoStagePipeline(t, e.configEnv)
+	bananas := seedPricedProduct(t, e, "Bananas", 200, "EUR")
+	// An allocation stores its amount only on a deal that has a currency.
+	if _, err := e.owner.Exec(t.Context(), `UPDATE deal SET amount_minor = 500000, currency = 'EUR' WHERE id = $1`, dealID); err != nil {
+		t.Fatal(err)
+	}
+	amount := int64(100)
+	set := []dealsapi.DealProductInput{{ProductId: openapi_types.UUID(bananas.UUID), AmountMinor: &amount}}
+	replace := func(ctx context.Context) dealsapi.DealProduct {
+		t.Helper()
+		ctx = principal.WithCorrelationID(ctx, ids.NewV7())
+		held, err := e.store.ListDealProducts(ctx, dealID)
+		if err != nil {
+			t.Fatalf("reading the set: %v", err)
+		}
+		out, err := e.store.ReplaceDealProducts(ctx, dealID, ProductSetTag(held), set)
+		if err != nil || len(out) != 1 {
+			t.Fatalf("replacing the set answered %+v, %v", out, err)
+		}
+		return out[0]
+	}
+
+	if got := replace(e.productCtx()); got.AmountMinor == nil || *got.AmountMinor != amount {
+		t.Fatalf("an unmasked writer was answered %+v, want the amount", got)
+	}
+	if got := replace(e.maskedSeller()); got.AmountMinor != nil || got.KnownAmountMinor != nil {
+		t.Fatalf("a masked writer was answered %+v, want no amount", got)
+	}
+	if got := replace(e.maskedCurrencySeller()); got.Currency != nil {
+		t.Fatalf("a currency-masked writer was answered %+v, want no currency", got)
 	}
 }

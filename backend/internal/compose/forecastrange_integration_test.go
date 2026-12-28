@@ -21,7 +21,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/forecasting"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -87,9 +88,9 @@ func TestTheReportingLandingStatesTheBasisAndRangeTheForecastStates(t *testing.T
 	}
 	overHTTP := f.forecastOverHTTP(t, today)
 	service := newReportingService(f.env.Pool, func() time.Time { return today })
-	evaluation := f.evaluateAs(reportingActor(f.env), t, service, crmcontracts.ReportingSelection{
-		Scope: crmcontracts.ReportingScope{Kind: "workspace"}, Period: "this_quarter", TargetBasis: "fiscal_quarter",
-		CloseWindow: "all_open", Metrics: []crmcontracts.ReportingMetricID{reportingForecastLanding},
+	evaluation := f.evaluateAs(reportingActor(f.env), t, service, commonapi.ReportingSelection{
+		Scope: commonapi.ReportingScope{Kind: "workspace"}, Period: "this_quarter", TargetBasis: "fiscal_quarter",
+		CloseWindow: "all_open", Metrics: []commonapi.ReportingMetricID{reportingForecastLanding},
 	})
 	metric := evaluation.Metrics[0]
 	basis, door := metric.ForecastBasis, overHTTP.Landing
@@ -148,12 +149,12 @@ func (e *forecastEnv) issueFrozenShare(t *testing.T) string {
 // row comes back keyed by its column heading.
 func (e *forecastEnv) openSharedSnapshot(
 	reader context.Context, t *testing.T, token string,
-) (crmcontracts.SharedForecastView, []map[string]string) {
+) (reportsapi.SharedForecastView, []map[string]string) {
 	t.Helper()
 	req := httptest.NewRequest(http.MethodGet, "/v1/forecast/shared/"+token, nil).WithContext(reader)
 	rec := httptest.NewRecorder()
 	e.shareRoutes().OpenForecastShare(rec, req, token)
-	var view crmcontracts.SharedForecastView
+	var view reportsapi.SharedForecastView
 	if rec.Code != http.StatusOK {
 		t.Fatalf("opening the share = %d %s", rec.Code, rec.Body.String())
 	}

@@ -6,6 +6,7 @@ import { forgetEffectiveLocale } from "./src/i18n/locale";
 import { settleFirstScreen } from "./src/lib/journeymarks";
 import { forgetListAddresses } from "./src/lib/listreturn";
 import { removeStored, STORAGE_KEYS } from "./src/lib/storage";
+import { blankCellGate } from "./src/testing/blankcells";
 import { logPastTheRunner } from "./src/testing/lateconsole";
 import { fetchTheNetwork } from "./src/testing/no-network";
 import {
@@ -318,6 +319,15 @@ afterEach(() => {
   }
 });
 
+// A list cell that drew a blank FAILS its case.
+const blankCells = blankCellGate();
+const consoleError = console.error;
+console.error = (...args: unknown[]) => {
+  blankCells.hear(args);
+  consoleError(...args);
+};
+afterEach(() => blankCells.settle());
+
 // Work a case started and never awaited may still log after its last assertion.
 // A worker that closes with that line on the wire fails the whole shard, every
 // test green. So a file yields once for that work to log in the open, then
@@ -325,6 +335,10 @@ afterEach(() => {
 // file its own console; a thread's console serves the files after this one.
 afterAll(async () => {
   await new Promise<void>((resolve) => setTimeout(resolve, 25));
+  // A thread runs many files on one console, so each file hands it back. In one
+  // hook with the lines below: `afterAll` hooks run last to first, so one of
+  // its own would put the runner's `console.error` back over them.
+  console.error = consoleError;
   if (process.env.VITEST_VM_POOL === "1") {
     logPastTheRunner(
       console,

@@ -10,7 +10,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -91,29 +91,29 @@ func TestABotReplyNamesNoBusinessAccount(t *testing.T) {
 
 func TestOnlyABusinessMessageOrItsOpenReplyTaskOffersAReply(t *testing.T) {
 	message := ids.NewV7()
-	provider := crmcontracts.ProviderRef("telegram")
+	provider := commonapi.ProviderRef("telegram")
 	reply := provenance.BusinessReplyTaskSource
 	other := "website_inquiry"
-	withheld := crmcontracts.ActivityContentStateWithheld
+	withheld := commonapi.ActivityContentStateWithheld
 	thread := businessThread
 	botThread := "telegram:42:990001"
-	whatsapp := crmcontracts.ProviderRef("whatsapp")
+	whatsapp := commonapi.ProviderRef("whatsapp")
 	whatsappThread := "whatsapp:biz:880001:990001"
 	retainedThread := "biz:880001:990001:42"
 	source := openapi_types.UUID(message)
 	cases := []struct {
 		name   string
-		row    crmcontracts.Activity
+		row    commonapi.Activity
 		anchor ids.UUID
 	}{
-		{"business message", crmcontracts.Activity{Id: source, Kind: crmcontracts.ActivityKindMessage, ChannelProvider: &provider, ThreadKey: &thread}, message},
-		{"open reply task", crmcontracts.Activity{Kind: crmcontracts.ActivityKindTask, SourceSystem: &reply, SourceActivityId: &source}, message},
-		{"done reply task", crmcontracts.Activity{Kind: crmcontracts.ActivityKindTask, SourceSystem: &reply, SourceActivityId: &source, IsDone: new(true)}, ids.Nil},
-		{"other task", crmcontracts.Activity{Kind: crmcontracts.ActivityKindTask, SourceSystem: &other, SourceActivityId: &source}, ids.Nil},
-		{"bot message", crmcontracts.Activity{Kind: crmcontracts.ActivityKindMessage, ChannelProvider: &provider, ThreadKey: &botThread}, ids.Nil},
-		{"whatsapp business message", crmcontracts.Activity{Id: source, Kind: crmcontracts.ActivityKindMessage, ChannelProvider: &whatsapp, ThreadKey: &whatsappThread}, message},
-		{"retained whatsapp forward", crmcontracts.Activity{Kind: crmcontracts.ActivityKindMessage, ChannelProvider: &whatsapp, ThreadKey: &retainedThread}, ids.Nil},
-		{"withheld message", crmcontracts.Activity{Kind: crmcontracts.ActivityKindMessage, ChannelProvider: &provider, ThreadKey: &thread, ContentState: &withheld}, ids.Nil},
+		{"business message", commonapi.Activity{Id: source, Kind: commonapi.ActivityKindMessage, ChannelProvider: &provider, ThreadKey: &thread}, message},
+		{"open reply task", commonapi.Activity{Kind: commonapi.ActivityKindTask, SourceSystem: &reply, SourceActivityId: &source}, message},
+		{"done reply task", commonapi.Activity{Kind: commonapi.ActivityKindTask, SourceSystem: &reply, SourceActivityId: &source, IsDone: new(true)}, ids.Nil},
+		{"other task", commonapi.Activity{Kind: commonapi.ActivityKindTask, SourceSystem: &other, SourceActivityId: &source}, ids.Nil},
+		{"bot message", commonapi.Activity{Kind: commonapi.ActivityKindMessage, ChannelProvider: &provider, ThreadKey: &botThread}, ids.Nil},
+		{"whatsapp business message", commonapi.Activity{Id: source, Kind: commonapi.ActivityKindMessage, ChannelProvider: &whatsapp, ThreadKey: &whatsappThread}, message},
+		{"retained whatsapp forward", commonapi.Activity{Kind: commonapi.ActivityKindMessage, ChannelProvider: &whatsapp, ThreadKey: &retainedThread}, ids.Nil},
+		{"withheld message", commonapi.Activity{Kind: commonapi.ActivityKindMessage, ChannelProvider: &provider, ThreadKey: &thread, ContentState: &withheld}, ids.Nil},
 	}
 	for _, tc := range cases {
 		_, anchor, offered := businessReplyAnchor(tc.row)

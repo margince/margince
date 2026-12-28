@@ -23,7 +23,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/gatekit"
@@ -84,8 +84,8 @@ func (r *sentinelRow) fill(dest any, name string, index int) {
 	switch d := dest.(type) {
 	case **systemtext.Message:
 		*d = nil
-	case **crmcontracts.IntentTime:
-		*d = &crmcontracts.IntentTime{WallClock: name, Timezone: name}
+	case **commonapi.IntentTime:
+		*d = &commonapi.IntentTime{WallClock: name, Timezone: name}
 	case *string:
 		*d = name
 	case **string:
@@ -180,7 +180,7 @@ func TestEveryProjectedColumnLandsInItsOwnField(t *testing.T) {
 
 // assertProjection checks every field the scan materializes against the column
 // it is declared for.
-func assertProjection(t *testing.T, got crmcontracts.Activity, index map[string]int, flip bool) {
+func assertProjection(t *testing.T, got commonapi.Activity, index map[string]int, flip bool) {
 	t.Helper()
 	// content_available decides whether the content columns reach the caller
 	// at all, so a run where it landed false would blank half the fields below
@@ -253,7 +253,7 @@ func assertProjection(t *testing.T, got crmcontracts.Activity, index map[string]
 
 	for _, want := range []struct {
 		column string
-		got    *crmcontracts.IntentTime
+		got    *commonapi.IntentTime
 	}{
 		{storekit.IntentWireSQL("a", "due"), got.DueIntent},
 		{storekit.IntentWireSQL("a", "remind"), got.RemindIntent},
@@ -284,6 +284,7 @@ func assertProjection(t *testing.T, got crmcontracts.Activity, index map[string]
 	// therefore the easiest to transpose undetected.
 	assertBool(t, "a.is_done", got.IsDone, boolFor(index["a.is_done"]) != flip)
 	assertBool(t, "a.bulk_mail_attested", got.BulkMailAttested, boolFor(index["a.bulk_mail_attested"]) != flip)
+	assertBool(t, "a.hidden_at IS NOT NULL", new(got.MailHidden != nil), boolFor(index["a.hidden_at IS NOT NULL"]) != flip)
 	// Answered on a task alone, and the sentinel row is no task.
 	if got.DueHasTime != nil {
 		t.Errorf("a.due_has_time served on a %q row", got.Kind)
@@ -478,7 +479,7 @@ func TestAWithheldRowCarriesNoAudienceReason(t *testing.T) {
 	if err != nil {
 		t.Fatalf("scanActivity: %v", err)
 	}
-	if got.ContentState == nil || *got.ContentState != crmcontracts.ActivityContentStateWithheld {
+	if got.ContentState == nil || *got.ContentState != commonapi.ActivityContentStateWithheld {
 		t.Fatalf("the row did not come back withheld (content_state %v) — the assertions "+
 			"below would then be reading an available row", got.ContentState)
 	}
@@ -497,6 +498,9 @@ func TestAWithheldRowCarriesNoAudienceReason(t *testing.T) {
 	}
 	if got.BodyCompleteness != nil {
 		t.Errorf("a withheld row said how much of its body could be read")
+	}
+	if got.MailHidden != nil {
+		t.Errorf("a withheld row said the mail is hidden")
 	}
 	if got.ThreadKey != nil {
 		t.Errorf("a withheld row carried a thread key — it identifies the message at the provider")
@@ -566,7 +570,7 @@ func TestBodyCompletenessIsServedOnlyWithAMailBody(t *testing.T) {
 			if served := got.BodyCompleteness != nil; served != tc.want {
 				t.Fatalf("body_completeness served = %v, want %v", served, tc.want)
 			}
-			if tc.want && *got.BodyCompleteness != crmcontracts.BodyCompletenessPartial {
+			if tc.want && *got.BodyCompleteness != commonapi.BodyCompletenessPartial {
 				t.Errorf("body_completeness = %q, want the column's value", *got.BodyCompleteness)
 			}
 		})
@@ -583,15 +587,15 @@ func TestAutomaticKindFollowsTheContentAudience(t *testing.T) {
 		name      string
 		scan      activityScan
 		available bool
-		want      crmcontracts.ActivityAutomaticKind
+		want      commonapi.ActivityAutomaticKind
 	}{
-		{"an invitation the reader may open", activityScan{kind: "email", origin: "human", calendarMethod: &invite}, true, crmcontracts.ActivityAutomaticKindCalendar},
+		{"an invitation the reader may open", activityScan{kind: "email", origin: "human", calendarMethod: &invite}, true, commonapi.ActivityAutomaticKindCalendar},
 		{"an invitation the reader may not open", activityScan{kind: "email", origin: "human", calendarMethod: &invite}, false, ""},
-		{"a notice the reader may open", activityScan{kind: "email", origin: "human", senderIsMachine: true}, true, crmcontracts.ActivityAutomaticKindSendingSystem},
+		{"a notice the reader may open", activityScan{kind: "email", origin: "human", senderIsMachine: true}, true, commonapi.ActivityAutomaticKindSendingSystem},
 		{"a notice the reader may not open", activityScan{kind: "email", origin: "human", senderIsMachine: true}, false, ""},
-		{"a newsletter the reader may open", activityScan{kind: "email", origin: "human", bulkMailAttested: true}, true, crmcontracts.ActivityAutomaticKindBulk},
+		{"a newsletter the reader may open", activityScan{kind: "email", origin: "human", bulkMailAttested: true}, true, commonapi.ActivityAutomaticKindBulk},
 		{"a newsletter the reader may not open", activityScan{kind: "email", origin: "human", bulkMailAttested: true}, false, ""},
-		{"the product's own mail, withheld", activityScan{kind: "email", origin: OriginSystemNotice}, false, crmcontracts.ActivityAutomaticKindProduct},
+		{"the product's own mail, withheld", activityScan{kind: "email", origin: OriginSystemNotice}, false, commonapi.ActivityAutomaticKindProduct},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			tc.scan.contentAvailable = tc.available
@@ -614,7 +618,7 @@ func TestAutomaticKindFollowsTheContentAudience(t *testing.T) {
 func TestEveryAutomaticKindIsAContractValue(t *testing.T) {
 	t.Parallel()
 	for _, kind := range relstrength.AutomaticKinds() {
-		if !crmcontracts.ActivityAutomaticKind(kind).Valid() {
+		if !commonapi.ActivityAutomaticKind(kind).Valid() {
 			t.Errorf("relstrength names %q, which automatic_kind in crm.yaml does not list", kind)
 		}
 	}

@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
@@ -23,7 +23,7 @@ func taskRecommendationReader(pool *pgxpool.Pool) activities.TaskRecommendation 
 }
 
 func taskRecommendationFrom(service *dealstatus.Service) activities.TaskRecommendation {
-	return func(ctx context.Context, tx pgx.Tx, receipt crmcontracts.RecommendationReceipt) (activities.LogActivityInput, error) {
+	return func(ctx context.Context, tx pgx.Tx, receipt commonapi.RecommendationReceipt) (activities.LogActivityInput, error) {
 		move, err := service.ValidateRecommendationTx(ctx, tx, receipt)
 		if err != nil {
 			return activities.LogActivityInput{}, err
@@ -35,7 +35,7 @@ func taskRecommendationFrom(service *dealstatus.Service) activities.TaskRecommen
 		if err != nil {
 			return activities.LogActivityInput{}, fmt.Errorf("encode the current suggested task: %w", err)
 		}
-		var request crmcontracts.CreateTaskRequest
+		var request commonapi.CreateTaskRequest
 		if err := json.Unmarshal(encoded, &request); err != nil {
 			return activities.LogActivityInput{}, fmt.Errorf("decode the current suggested task: %w", err)
 		}

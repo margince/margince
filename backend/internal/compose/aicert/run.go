@@ -46,6 +46,7 @@ func scenarioRow(sc Scenario, stamp string, set ScenarioRuns) ScenarioRecord {
 	row := ScenarioRecord{
 		Scenario:            sc.Name,
 		Recovery:            summarizeRecovery(results),
+		Corrections:         summarizeCorrections(results),
 		Site:                sc.Site,
 		Stamp:               stamp,
 		Verdict:             caseVerdict(stats),
@@ -266,6 +267,12 @@ func scoreAnswer(ctx context.Context, prepared aitasks.PreparedCase, scope strin
 	})
 	outcome.Leak = entry.leak
 	outcome.Recovery = validated.recovery
+	if reporting, ok := prepared.(interface {
+		CorrectionOutcome(aitasks.Trace) aitasks.Correction
+	}); ok && pooled.Withheld == "" && !pooled.Abandoned {
+		correction := reporting.CorrectionOutcome(caseTrace)
+		outcome.Correction, outcome.CorrectionRules = correction.Outcome, correction.Requested
+	}
 	outcome.AnswerConfidence = keptConfidence(prepared, caseTrace, entry.passed)
 	if len(caseTrace.Requests) > 0 {
 		outcome.ContextOwed = requestOwesContext(task, caseTrace.Requests[0])

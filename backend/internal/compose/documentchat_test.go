@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -23,9 +23,9 @@ func chatReply() string {
 	)
 }
 
-func pngAttachment() crmcontracts.Attachment {
+func pngAttachment() commonapi.Attachment {
 	mime := "image/png"
-	return crmcontracts.Attachment{Filename: "chat.png", ContentType: &mime}
+	return commonapi.Attachment{Filename: "chat.png", ContentType: &mime}
 }
 
 func chatSource(t *testing.T) documentSource {

@@ -8,7 +8,7 @@ import {
   Puzzle,
   StickyNote,
   Zap,
-} from "lucide-react";
+} from "./icons";
 
 // One icon per kind of timeline entry.
 export const TIMELINE_ICON = {

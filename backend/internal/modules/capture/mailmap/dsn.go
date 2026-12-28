@@ -22,6 +22,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/emersion/go-message"
 	"github.com/emersion/go-message/mail"
 
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -63,35 +64,23 @@ func (a BounceAuthority) authorProven(header mail.Header) bool {
 // required" notices that are a courtesy, not an outcome. The caller decides
 // what to do with a report; this only reads one.
 func ParseBounce(raw []byte, authority BounceAuthority) (connector.BounceReport, bool) {
-	reader, err := mail.CreateReader(bytes.NewReader(raw))
+	root, err := message.Read(bytes.NewReader(raw))
 	if !usablePart(err) {
 		return connector.BounceReport{}, false
 	}
-	if !isDeliveryReport(reader.Header) {
+	header := mail.Header{Header: root.Header}
+	if !isDeliveryReport(header) {
 		return connector.BounceReport{}, false
 	}
-
-	var status dsnStatus
-	var originalID string
-	for {
-		part, err := reader.NextPart()
-		if !usablePart(err) {
-			// EOF or a structural fault: either way the walk is over and
-			// whatever was read is what there is.
-			break
-		}
-		partType := partContentType(part)
-		switch partType {
-		case "message/delivery-status":
-			status = readDeliveryStatus(part.Body)
-		case "message/rfc822", "text/rfc822-headers":
-			originalID = originalMessageID(part.Body)
-		}
+	status, originalID, whole := readReportParts(root)
+	if !whole {
+		// The unread rest may name another message, so nothing is marked on it.
+		return connector.BounceReport{}, false
 	}
 	if originalID == "" {
 		// Some systems put the original id on the report envelope instead of
 		// returning the message.
-		originalID = strings.Trim(reader.Header.Get("In-Reply-To"), "<> \t")
+		originalID = strings.Trim(header.Get("In-Reply-To"), "<> \t")
 	}
 	if originalID == "" || !status.found {
 		return connector.BounceReport{}, false
@@ -109,29 +98,37 @@ func ParseBounce(raw []byte, authority BounceAuthority) (connector.BounceReport,
 		Recipient:    recipient,
 		Kind:         kind,
 		Reason:       strings.ToValidUTF8(status.reason, "\uFFFD"),
-		AuthorProven: authority.authorProven(reader.Header),
+		AuthorProven: authority.authorProven(header),
 	}, true
 }
 
-// partContentType answers a part's content type whichever header shape the
-// reader gave it — the report's machine parts arrive as either, depending on
-// how the sending system set Content-Disposition.
-func partContentType(part *mail.Part) string {
-	switch h := part.Header.(type) {
-	case *mail.InlineHeader:
-		t, _, err := h.ContentType()
-		if err != nil {
-			return ""
+// readReportParts reads the delivery status and the returned message's id. Its
+// bound counts containers too. Each level of nesting reads through all those
+// above it, so an unbounded walk costs the square of what the sender wrote.
+// whole is false when the bound ended the walk. A structural fault ends it too,
+// and then what was read is all there is.
+func readReportParts(root *message.Entity) (status dsnStatus, originalID string, whole bool) {
+	examined := 0
+	err := root.Walk(func(_ []int, part *message.Entity, err error) error {
+		if examined++; examined > maxPartsExamined {
+			return errWalkBounded
 		}
-		return t
-	case *mail.AttachmentHeader:
-		t, _, err := h.ContentType()
-		if err != nil {
-			return ""
+		if !usablePart(err) {
+			return err
 		}
-		return t
-	}
-	return ""
+		partType, _, err := part.Header.ContentType()
+		if err != nil {
+			return nil //nolint:nilerr // a part whose type cannot be read is neither of the two
+		}
+		switch partType {
+		case "message/delivery-status":
+			status = readDeliveryStatus(part.Body)
+		case "message/rfc822", "text/rfc822-headers":
+			originalID = originalMessageID(part.Body)
+		}
+		return nil
+	})
+	return status, originalID, !errors.Is(err, errWalkBounded)
 }
 
 // dsnStatus is what the delivery-status part said about the FIRST recipient

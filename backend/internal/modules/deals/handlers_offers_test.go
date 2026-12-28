@@ -16,7 +16,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -39,13 +39,13 @@ func TestTheOfferRoutesRefuseASmuggledTotalAsUnprocessable(t *testing.T) {
 	}{
 		"create offer": {
 			func(w http.ResponseWriter, r *http.Request) {
-				h.CreateOffer(w, r, id, crmcontracts.CreateOfferParams{})
+				h.CreateOffer(w, r, id, offersapi.CreateOfferParams{})
 			},
 			`{"currency":"EUR","source":"manual","total_minor":1}`,
 		},
 		"update offer": {
 			func(w http.ResponseWriter, r *http.Request) {
-				h.UpdateOffer(w, r, id, crmcontracts.UpdateOfferParams{})
+				h.UpdateOffer(w, r, id, offersapi.UpdateOfferParams{})
 			},
 			`{"net_minor":1}`,
 		},
@@ -70,7 +70,7 @@ func TestTheOfferRoutesRefuseABodyTheyCannotRead(t *testing.T) {
 	h, id, line := Handlers{}, openapi_types.UUID(ids.NewV7()), openapi_types.UUID(ids.NewV7())
 	for name, call := range map[string]func(http.ResponseWriter, *http.Request){
 		"create offer": func(w http.ResponseWriter, r *http.Request) {
-			h.CreateOffer(w, r, id, crmcontracts.CreateOfferParams{})
+			h.CreateOffer(w, r, id, offersapi.CreateOfferParams{})
 		},
 		"add line":    func(w http.ResponseWriter, r *http.Request) { h.AddOfferLineItem(w, r, id) },
 		"update line": func(w http.ResponseWriter, r *http.Request) { h.UpdateOfferLineItem(w, r, id, line) },

@@ -11,7 +11,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/platform/httperr/faulttest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -21,24 +21,24 @@ func TestEveryRequiredBodyIDIsNamedWhenAbsent(t *testing.T) {
 		shape reflect.Type
 		call  func([]byte) error
 	}{
-		{reflect.TypeFor[crmcontracts.MessengerSendRequest](), func(raw []byte) error {
-			var in crmcontracts.MessengerSendRequest
+		{reflect.TypeFor[connectorsapi.MessengerSendRequest](), func(raw []byte) error {
+			var in connectorsapi.MessengerSendRequest
 			if err := json.Unmarshal(raw, &in); err != nil {
 				return err
 			}
 			_, err := messengerSendInput(in)
 			return err
 		}},
-		{reflect.TypeFor[crmcontracts.ReviewChannelDeliveryRequest](), func(raw []byte) error {
-			var in crmcontracts.ReviewChannelDeliveryRequest
+		{reflect.TypeFor[connectorsapi.ReviewChannelDeliveryRequest](), func(raw []byte) error {
+			var in connectorsapi.ReviewChannelDeliveryRequest
 			if err := json.Unmarshal(raw, &in); err != nil {
 				return err
 			}
 			_, err := deliveryReviewInput(in)
 			return err
 		}},
-		{reflect.TypeFor[crmcontracts.ConnectTeamsChannelsJSONRequestBody](), func(raw []byte) error {
-			var in crmcontracts.ConnectTeamsChannelsJSONRequestBody
+		{reflect.TypeFor[connectorsapi.ConnectTeamsChannelsJSONRequestBody](), func(raw []byte) error {
+			var in connectorsapi.ConnectTeamsChannelsJSONRequestBody
 			if err := json.Unmarshal(raw, &in); err != nil {
 				return err
 			}

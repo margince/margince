@@ -2,11 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Search } from "lucide-react";
 import { type CSSProperties, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Field } from "./atoms";
 import { IconAction } from "./iconaction";
+import { Search } from "./icons";
 import { MultiSelect, Select, type SelectOption } from "./select";
 import { SelectPopup } from "./selectpopup";
 import { TAG_TONES } from "./tagpill";

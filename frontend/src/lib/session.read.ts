@@ -19,6 +19,11 @@ export class AuthProbeError extends Error {
   }
 }
 
+/** Whether /me answered that no one is signed in. A refused re-read keeps the old data beside it. */
+export function sessionRefused(error: unknown): boolean {
+  return error instanceof AuthProbeError && error.kind === "unauthorized";
+}
+
 function probeKindFor(status: number, code?: string): AuthProbeKind {
   if (status === 503) return "installation";
   if (status >= 500) return "connection";

@@ -12,7 +12,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -52,7 +53,7 @@ func NewHandlers(store *Store, exceptions ExceptionsFunc, now func() time.Time) 
 }
 
 // ListInputChecks answers the open findings this caller can see.
-func (h Handlers) ListInputChecks(w http.ResponseWriter, r *http.Request, params crmcontracts.ListInputChecksParams) {
+func (h Handlers) ListInputChecks(w http.ResponseWriter, r *http.Request, params reportsapi.ListInputChecksParams) {
 	population := Population{ID: (*ids.UUID)(params.ScopeId), ProductID: (*ids.UUID)(params.ProductId), Country: params.Country, Industry: params.Industry}
 	if params.ScopeKind != nil {
 		population.Kind = string(*params.ScopeKind)
@@ -77,9 +78,9 @@ func (h Handlers) ListInputChecks(w http.ResponseWriter, r *http.Request, params
 // InputCheckList is the listInputChecks answer: the findings, each with where
 // it is reviewed, and their groups and totals over the whole list.
 type InputCheckList struct {
-	Data   []crmcontracts.InputCheck      `json:"data"`
-	Groups []crmcontracts.InputCheckGroup `json:"groups"`
-	Totals crmcontracts.InputCheckTotals  `json:"totals"`
+	Data   []commonapi.InputCheck       `json:"data"`
+	Groups []reportsapi.InputCheckGroup `json:"groups"`
+	Totals reportsapi.InputCheckTotals  `json:"totals"`
 }
 
 // InputCheckListToWire renders a list and what the caller may answer in it.
@@ -93,15 +94,15 @@ func InputCheckListToWire(found []Exception, answerable map[ids.UUID]bool) Input
 	groups, totals := GroupFindings(found, answerable)
 	out := InputCheckList{
 		Data:   data,
-		Groups: make([]crmcontracts.InputCheckGroup, 0, len(groups)),
-		Totals: crmcontracts.InputCheckTotals{Findings: totals.Findings, Deals: totals.Deals, OtherFindings: totals.OtherFindings},
+		Groups: make([]reportsapi.InputCheckGroup, 0, len(groups)),
+		Totals: reportsapi.InputCheckTotals{Findings: totals.Findings, Deals: totals.Deals, OtherFindings: totals.OtherFindings},
 	}
 	for _, g := range groups {
-		exposure := make([]crmcontracts.InputCheckExposure, 0, len(g.Exposure))
+		exposure := make([]reportsapi.InputCheckExposure, 0, len(g.Exposure))
 		for _, money := range g.Exposure {
-			exposure = append(exposure, crmcontracts.InputCheckExposure{Currency: money.Currency, AmountMinor: money.AmountMinor})
+			exposure = append(exposure, reportsapi.InputCheckExposure{Currency: money.Currency, AmountMinor: money.AmountMinor})
 		}
-		out.Groups = append(out.Groups, crmcontracts.InputCheckGroup{
+		out.Groups = append(out.Groups, reportsapi.InputCheckGroup{
 			Type: g.Type, Findings: g.Findings, Deals: g.Deals, OtherFindings: g.OtherFindings,
 			Exposure: exposure, Destination: reviewDestination(g.Answerable),
 		})
@@ -109,16 +110,16 @@ func InputCheckListToWire(found []Exception, answerable map[ids.UUID]bool) Input
 	return out
 }
 
-func reviewDestination(answerable bool) crmcontracts.InputCheckDestination {
-	mode := crmcontracts.InputCheckDestinationModeRead
+func reviewDestination(answerable bool) commonapi.InputCheckDestination {
+	mode := commonapi.InputCheckDestinationModeRead
 	if answerable {
-		mode = crmcontracts.InputCheckDestinationModeAnswer
+		mode = commonapi.InputCheckDestinationModeAnswer
 	}
-	return crmcontracts.InputCheckDestination{Screen: crmcontracts.InputCheckDestinationScreenForecastReview, Mode: mode}
+	return commonapi.InputCheckDestination{Screen: commonapi.InputCheckDestinationScreenForecastReview, Mode: mode}
 }
 
 // Signal findings open their verified company; the signal remains the review subject.
-func subjectOf(e Exception) *crmcontracts.AttentionSubject {
+func subjectOf(e Exception) *commonapi.AttentionSubject {
 	if e.SubjectKind == subjectKindSignal {
 		slots := decodeSlots(e.Claim)
 		company, ok := (*slots)["company_id"].(string)
@@ -129,39 +130,39 @@ func subjectOf(e Exception) *crmcontracts.AttentionSubject {
 		if err != nil {
 			return nil
 		}
-		return &crmcontracts.AttentionSubject{Type: crmcontracts.AttentionSubjectTypeCompany, Id: openapi_types.UUID(id), Label: &e.SubjectLabel}
+		return &commonapi.AttentionSubject{Type: commonapi.AttentionSubjectTypeCompany, Id: openapi_types.UUID(id), Label: &e.SubjectLabel}
 	}
 	kind, ok := subjectKinds[e.SubjectKind]
 	if !ok || e.SubjectLabel == "" {
 		return nil
 	}
 	label := e.SubjectLabel
-	return &crmcontracts.AttentionSubject{
+	return &commonapi.AttentionSubject{
 		Type:  kind,
 		Id:    openapi_types.UUID(e.SubjectID),
 		Label: &label,
 	}
 }
 
-var subjectKinds = map[string]crmcontracts.AttentionSubjectType{
-	"deal": crmcontracts.AttentionSubjectTypeDeal,
+var subjectKinds = map[string]commonapi.AttentionSubjectType{
+	"deal": commonapi.AttentionSubjectTypeDeal,
 }
 
 // ExceptionsToWire renders findings on the listInputChecks item shape; the
 // team weekly carries the same items.
-func ExceptionsToWire(in []Exception) []crmcontracts.InputCheck {
+func ExceptionsToWire(in []Exception) []commonapi.InputCheck {
 	// Empty, never nil. "Nothing to check" is a real answer and arrives shaped
 	// like the array it is; null reads as "unknown", which on this surface
 	// would be the difference between a clean pipeline and an unread one.
-	out := make([]crmcontracts.InputCheck, 0, len(in))
+	out := make([]commonapi.InputCheck, 0, len(in))
 	for _, e := range in {
-		wire := crmcontracts.InputCheck{
+		wire := commonapi.InputCheck{
 			Id:            openapi_types.UUID(e.ID),
 			Type:          e.Type,
-			SubjectKind:   crmcontracts.InputCheckSubjectKind(e.SubjectKind),
+			SubjectKind:   commonapi.InputCheckSubjectKind(e.SubjectKind),
 			SubjectId:     openapi_types.UUID(e.SubjectID),
-			Severity:      crmcontracts.InputCheckSeverity(e.Severity),
-			Status:        crmcontracts.InputCheckStatus(e.Status),
+			Severity:      commonapi.InputCheckSeverity(e.Severity),
+			Status:        commonapi.InputCheckStatus(e.Status),
 			AffectedMinor: e.AffectedMinor,
 			FirstSeenAt:   e.FirstSeenAt,
 			LastSeenAt:    e.LastSeenAt,
@@ -213,7 +214,7 @@ func (h Handlers) WithRun(read RunFunc) Handlers {
 }
 
 // GetForecastAssurance answers the most recent completed run.
-func (h Handlers) GetForecastAssurance(w http.ResponseWriter, r *http.Request, _ crmcontracts.GetForecastAssuranceParams) {
+func (h Handlers) GetForecastAssurance(w http.ResponseWriter, r *http.Request, _ reportsapi.GetForecastAssuranceParams) {
 	run, coverage, err := h.run(r.Context())
 	if err != nil {
 		httperr.Write(w, r, err)
@@ -222,11 +223,11 @@ func (h Handlers) GetForecastAssurance(w http.ResponseWriter, r *http.Request, _
 	httperr.WriteJSON(w, http.StatusOK, runToWire(run, coverage))
 }
 
-func runToWire(run Run, coverage []SourceCoverage) crmcontracts.ForecastAssurance {
-	out := crmcontracts.ForecastAssurance{
+func runToWire(run Run, coverage []SourceCoverage) reportsapi.ForecastAssurance {
+	out := reportsapi.ForecastAssurance{
 		RunId:         openapi_types.UUID(run.ID),
 		AsOf:          run.AsOf,
-		Status:        crmcontracts.ForecastAssuranceStatus(run.Status),
+		Status:        reportsapi.ForecastAssuranceStatus(run.Status),
 		EligibleDeals: run.EligibleDeals,
 		// Empty, never nil. A run that recorded no coverage is a real answer
 		// and arrives shaped like the array it is; null reads as "unknown",
@@ -239,7 +240,7 @@ func runToWire(run Run, coverage []SourceCoverage) crmcontracts.ForecastAssuranc
 		out.EligibleSignals = &signals
 	}
 	if run.Readiness != nil {
-		verdict := crmcontracts.ForecastAssuranceReadiness(*run.Readiness)
+		verdict := reportsapi.ForecastAssuranceReadiness(*run.Readiness)
 		out.Readiness = &verdict
 	}
 	return out
@@ -247,15 +248,15 @@ func runToWire(run Run, coverage []SourceCoverage) crmcontracts.ForecastAssuranc
 
 // FreshnessToWire renders what changed after a reading. A reading no run has
 // recorded the inputs of is unknown, never current.
-func FreshnessToWire(f Freshness) crmcontracts.AssuranceFreshness {
-	state := crmcontracts.AssuranceFreshnessStateCurrent
+func FreshnessToWire(f Freshness) reportsapi.AssuranceFreshness {
+	state := reportsapi.AssuranceFreshnessStateCurrent
 	switch {
 	case !f.Known:
-		state = crmcontracts.AssuranceFreshnessStateUnknown
+		state = reportsapi.AssuranceFreshnessStateUnknown
 	case f.OutOfDate():
-		state = crmcontracts.AssuranceFreshnessStateOutOfDate
+		state = reportsapi.AssuranceFreshnessStateOutOfDate
 	}
-	return crmcontracts.AssuranceFreshness{
+	return reportsapi.AssuranceFreshness{
 		State: state, ChangedDeals: f.ChangedDeals, ChangedSignals: f.ChangedSignals,
 		WorkspaceChanged: f.WorkspaceChanged, ChangedSince: f.FirstChangedAt,
 	}
@@ -273,12 +274,12 @@ func FreshnessToWire(f Freshness) crmcontracts.AssuranceFreshness {
 // Empty, never nil. A run that recorded no coverage is a real answer and
 // arrives shaped like the array it is; null reads as "unknown", which is a
 // different claim from "nothing was tried".
-func CoverageToWire(coverage []SourceCoverage) []crmcontracts.ForecastAssuranceSource {
-	out := make([]crmcontracts.ForecastAssuranceSource, 0, len(coverage))
+func CoverageToWire(coverage []SourceCoverage) []reportsapi.ForecastAssuranceSource {
+	out := make([]reportsapi.ForecastAssuranceSource, 0, len(coverage))
 	for _, c := range coverage {
-		source := crmcontracts.ForecastAssuranceSource{
-			Source: crmcontracts.ForecastAssuranceSourceSource(c.Source),
-			State:  crmcontracts.ForecastAssuranceSourceState(c.State),
+		source := reportsapi.ForecastAssuranceSource{
+			Source: reportsapi.ForecastAssuranceSourceSource(c.Source),
+			State:  reportsapi.ForecastAssuranceSourceState(c.State),
 		}
 		if c.State == CoverageChecked {
 			source.CheckedThrough = c.CheckedThrough
@@ -292,7 +293,7 @@ func CoverageToWire(coverage []SourceCoverage) []crmcontracts.ForecastAssuranceS
 func (h Handlers) ResolveInputCheck(
 	w http.ResponseWriter, r *http.Request, id openapi_types.UUID,
 ) {
-	var body crmcontracts.ResolveInputCheck
+	var body reportsapi.ResolveInputCheck
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -323,7 +324,7 @@ func derefString(s *string) string {
 // Gated on `data_coverage` rather than on `forecast`: reading the pipeline's
 // numbers and reading the installation's connector health are different jobs,
 // and every seat that does the first does not do the second.
-func (h Handlers) GetDataCoverage(w http.ResponseWriter, r *http.Request, _ crmcontracts.GetDataCoverageParams) {
+func (h Handlers) GetDataCoverage(w http.ResponseWriter, r *http.Request, _ reportsapi.GetDataCoverageParams) {
 	if err := auth.Require(r.Context(), "data_coverage", principal.ActionRead); err != nil {
 		httperr.Write(w, r, err)
 		return
@@ -338,7 +339,7 @@ func (h Handlers) GetDataCoverage(w http.ResponseWriter, r *http.Request, _ crmc
 		httperr.Write(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.DataCoverage{
+	httperr.WriteJSON(w, http.StatusOK, reportsapi.DataCoverage{
 		RunId:   openapi_types.UUID(run.ID),
 		AsOf:    run.AsOf,
 		Sources: CoverageToWire(coverage),

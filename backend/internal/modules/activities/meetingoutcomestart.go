@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -37,8 +37,8 @@ func (e *MeetingNotTakenPlaceError) FieldFault() (field, code, message string) {
 
 // refuseOutcomeBeforeStart judges the status and start the patch leaves the
 // meeting with, so a patch that moves a held meeting ahead is refused too.
-func refuseOutcomeBeforeStart(ctx context.Context, tx pgx.Tx, current crmcontracts.Activity, in UpdateActivityInput) error {
-	if current.Kind != crmcontracts.ActivityKindMeeting {
+func refuseOutcomeBeforeStart(ctx context.Context, tx pgx.Tx, current commonapi.Activity, in UpdateActivityInput) error {
+	if current.Kind != commonapi.ActivityKindMeeting {
 		return nil
 	}
 	status := in.MeetingStatus
@@ -90,7 +90,7 @@ func refuseOutcomeAt(ctx context.Context, tx pgx.Tx, status *string, start *time
 func statusAfterMove(ctx context.Context, tx pgx.Tx, status *string, start time.Time, precision string, asOf *time.Time) (*string, error) {
 	err := refuseOutcomeAt(ctx, tx, status, &start, precision, asOf)
 	if _, early := errors.AsType[*MeetingNotTakenPlaceError](err); early {
-		return new(string(crmcontracts.ActivityMeetingStatusBooked)), nil
+		return new(string(commonapi.ActivityMeetingStatusBooked)), nil
 	}
 	return status, err
 }
@@ -102,8 +102,8 @@ func SameStoredStart(start, stored time.Time) bool {
 }
 
 func isMeetingOutcome(status *string) bool {
-	return status != nil && (*status == string(crmcontracts.ActivityMeetingStatusHeld) ||
-		*status == string(crmcontracts.ActivityMeetingStatusNoShow) || *status == "rescheduled")
+	return status != nil && (*status == string(commonapi.ActivityMeetingStatusHeld) ||
+		*status == string(commonapi.ActivityMeetingStatusNoShow) || *status == "rescheduled")
 }
 
 // ProbeLoggedOutcome asks, without writing, whether logging in would be
@@ -141,13 +141,13 @@ func (s *Store) ProbeOutcome(ctx context.Context, id ids.ActivityID, in UpdateAc
 
 // A replay that changes meeting status takes the ordinary audited update path.
 func replayMovedTheMeeting(
-	ctx context.Context, tx pgx.Tx, replay crmcontracts.Activity, in LogActivityInput,
-) (crmcontracts.Activity, error) {
+	ctx context.Context, tx pgx.Tx, replay commonapi.Activity, in LogActivityInput,
+) (commonapi.Activity, error) {
 	if in.MeetingStatus == nil || *in.MeetingStatus == meetingStatusString(replay.MeetingStatus) {
 		return replay, nil
 	}
 	if err := auth.Require(ctx, "activity", principal.ActionUpdate); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	return updateActivityInTx(ctx, tx, ids.From[ids.ActivityKind](ids.UUID(replay.Id)), UpdateActivityInput{
 		recordedAt:    in.recordedAt,

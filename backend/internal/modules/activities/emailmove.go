@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/mailresend"
@@ -24,9 +24,9 @@ type EmailRowState struct {
 	RequestHasReminder bool
 	// OurReply is ourReplySQL on the row: nil unless we replied after the
 	// request and our reply is still the newest message on its thread.
-	OurReply *crmcontracts.RequestReply
+	OurReply *commonapi.RequestReply
 	Delivery DeliveryState
-	Move     crmcontracts.EmailSummaryMove
+	Move     commonapi.EmailSummaryMove
 }
 
 // EmailStatesFor reads obligation and delivery after the caller's content
@@ -46,28 +46,27 @@ func EmailStatesFor(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID, asOf
 	// Every mail on the rows' threads and each row's reminder share one
 	// content gate. The later mail the move walks is tested against it, and so
 	// is the reminder our reply names.
-	readable, err := auth.ContentReadableActivitiesSQL(ctx, answerNeedSQL(emailStateCandidates)+`
-	 UNION SELECT reminder_row.id FROM `+emailStateCandidates+` c
-	   JOIN activity reminder_row ON reminder_row.source_system = '`+EmailRequestTaskSource+`'
+	candidates := `WITH ` + emailStateCandidates + ` AS MATERIALIZED (
+  SELECT a.id, a.thread_key, a.kind, a.channel_provider FROM activity a
+   WHERE a.id = ANY(` + fmt.Sprintf("$%d", wanted) + `) AND a.restricted_at IS NULL)`
+	need := answerNeedSQL(emailStateCandidates) + `
+	 UNION SELECT reminder_row.id FROM ` + emailStateCandidates + ` c
+	   JOIN activity reminder_row ON reminder_row.source_system = '` + EmailRequestTaskSource + `'
 	    AND reminder_row.source_activity_id = c.id
- UNION SELECT stopped.sent_by_hand_activity_id FROM `+emailStateCandidates+` c
- JOIN comms_outbound stopped ON stopped.activity_id=c.id WHERE stopped.sent_by_hand_activity_id IS NOT NULL`, arg)
+ UNION SELECT stopped.sent_by_hand_activity_id FROM ` + emailStateCandidates + ` c
+ JOIN comms_outbound stopped ON stopped.activity_id=c.id WHERE stopped.sent_by_hand_activity_id IS NOT NULL`
+	readable, err := auth.ContentReadableInSnapshot(ctx, tx, candidates, need, args, arg)
 	if err != nil {
 		return nil, err
 	}
-	in, err := moveInputsGatedBy(ctx, tx, arg, asOf, InGatedSetSQL(emailStateReadable, "later"))
-	if err != nil {
-		return nil, err
-	}
+	in := moveInputsGatedBy(ctx, arg, asOf, InGatedSetSQL(emailStateReadable, "later"))
 	sendAgain, err := canSendAgainSQL(ctx, arg)
 	if err != nil {
 		return nil, err
 	}
 	handReadable := InGatedSetSQL(emailStateReadable, "hand_sent")
 	retry := mailresend.HandSent(ctx, "delivery", "a", arg).EligibleSQL()
-	rows, err := tx.Query(ctx, `WITH `+emailStateCandidates+` AS MATERIALIZED (
-  SELECT a.id, a.thread_key, a.kind, a.channel_provider FROM activity a
-   WHERE a.id = ANY(`+fmt.Sprintf("$%d", wanted)+`) AND a.restricted_at IS NULL),
+	rows, err := tx.Query(ctx, candidates+`,
 `+emailStateReadable+` AS MATERIALIZED (`+readable+`)
 SELECT a.id, coalesce(delivery.status, ''), delivery.reason,
  delivery.sent_at, delivery.bounced_at, delivery.bounce_reason, coalesce(delivery.attachments, '[]'::jsonb),
@@ -124,18 +123,18 @@ SELECT a.id, coalesce(delivery.status, ''), delivery.reason,
 // A request we replied to (ourReplySQL) reads none too, so the badge says
 // what the deal card says. The request itself stays open.
 func moveSQL(in moveBinding, kinds string) string {
-	return `CASE WHEN coalesce(` + owedSQL(in.asOf, in.ownDomains, neverRelaxed, neverRelaxed, neverRelaxed) + ` AND ` +
+	return `CASE WHEN coalesce(` + owedSQL(in.asOf, neverRelaxed, neverRelaxed, neverRelaxed) + ` AND ` +
 		withinWaitingHorizonSQL(in.asOf, in.horizon) + `
      AND NOT EXISTS (` + ourReplySQL(in.asOf, "false", "false") + `), false)
-   THEN '` + string(crmcontracts.EmailSummaryMoveNeedsReply) + `'
+   THEN '` + string(commonapi.EmailSummaryMoveNeedsReply) + `'
    WHEN coalesce(` + awaitingTheirAnswerSQL(in.asOf, in.sentByReader, in.laterContent, kinds) + `, false)
-   THEN '` + string(crmcontracts.EmailSummaryMoveWaitingForThem) + `'
-   ELSE '` + string(crmcontracts.EmailSummaryMoveNone) + `' END`
+   THEN '` + string(commonapi.EmailSummaryMoveWaitingForThem) + `'
+   ELSE '` + string(commonapi.EmailSummaryMoveNone) + `' END`
 }
 
 // moveBinding is what moveSQL reads, already bound as parameters.
 type moveBinding struct {
-	asOf, ownDomains, sentByReader, laterContent, horizon string
+	asOf, sentByReader, laterContent, horizon string
 	// replyByReader is sentByReaderSQL over the reply row ourReplySQL reads.
 	replyByReader string
 }
@@ -144,44 +143,36 @@ type moveBinding struct {
 // the seat stamp counts as the reader's. Their hand-typed addresses live with
 // capture, which a page read cannot reach. Such a mail reads none, never
 // theirs. The horizon is the stored measurement the queue reads, clamped to its
-// ceiling. The own-domain list is the one the Worklist tests senders against.
-func moveInputs(ctx context.Context, tx pgx.Tx, arg func(any) int, asOf time.Time) (moveBinding, error) {
+// ceiling.
+func moveInputs(ctx context.Context, arg func(any) int, asOf time.Time) (moveBinding, error) {
 	laterContent, err := auth.ActivityContentClause(ctx, "later", arg)
 	if err != nil {
 		return moveBinding{}, err
 	}
-	return moveInputsGatedBy(ctx, tx, arg, asOf, laterContent)
+	return moveInputsGatedBy(ctx, arg, asOf, laterContent), nil
 }
 
 // moveInputsGatedBy is moveInputs for a statement that gates the later mail
 // itself, through laterContent over the alias later.
-func moveInputsGatedBy(ctx context.Context, tx pgx.Tx, arg func(any) int, asOf time.Time, laterContent string) (moveBinding, error) {
-	ownDomains, err := bindColleagueDomains(ctx, tx, arg)
-	if err != nil {
-		return moveBinding{}, err
-	}
+func moveInputsGatedBy(ctx context.Context, arg func(any) int, asOf time.Time, laterContent string) moveBinding {
 	reader, addresses := fmt.Sprintf("$%d", arg(readerOrNobody(ctx))), fmt.Sprintf("$%d", arg([]string{}))
 	return moveBinding{
 		asOf:          fmt.Sprintf("$%d::timestamptz", arg(asOf)),
-		ownDomains:    ownDomains,
 		sentByReader:  sentByReaderSQL(reader, addresses),
 		replyByReader: sentByReaderOn("reply_row", reader, addresses),
 		laterContent:  laterContent,
 		horizon:       storekit.WaitingHorizonSQL(asOf, arg),
-	}, nil
+	}
 }
 
 // MailMoveColumnSQL is the History badge's move on the activity under alias a
 // as a column. readable names the set MailThreadReadableSQL renders over a's
 // candidates. It is NULL when the row is not a mail the reader may read, since
 // the move is judged from the mail's content.
-func MailMoveColumnSQL(ctx context.Context, tx pgx.Tx, arg func(any) int, asOf time.Time, readable string) (string, error) {
-	in, err := moveInputsGatedBy(ctx, tx, arg, asOf, InGatedSetSQL(readable, "later"))
-	if err != nil {
-		return "", err
-	}
+func MailMoveColumnSQL(ctx context.Context, arg func(any) int, asOf time.Time, readable string) string {
+	in := moveInputsGatedBy(ctx, arg, asOf, InGatedSetSQL(readable, "later"))
 	return `CASE WHEN a.kind = 'email' AND a.restricted_at IS NULL AND ` + InGatedSetSQL(readable, "a") + ` THEN ` +
-		moveSQL(in, mailKinds) + ` END`, nil
+		moveSQL(in, mailKinds) + ` END`
 }
 
 // MailThreadReadableSQL renders the ids the reader may read among the
@@ -192,9 +183,10 @@ func MailThreadReadableSQL(ctx context.Context, candidates string, arg func(any)
 }
 
 // MailsAwaitingNothing says which mails wait on the contact for nothing. Either
-// the mail never reached them (undeliveredSQL, bouncedFromContactSQL), or they
-// accepted a later meeting by awaitingTheirAnswerSQL's rule. The mail itself
-// keeps waiting while another addressee has not answered.
+// the mail never reached them (undeliveredSQL, bouncedFromContactSQL), its own
+// words only close the thread (closes_thread), or they accepted a later
+// meeting by awaitingTheirAnswerSQL's rule. The mail itself keeps waiting
+// while another addressee has not answered.
 func MailsAwaitingNothing(ctx context.Context, tx pgx.Tx, mailIDs []ids.UUID, contact ids.ContactID) (map[ids.UUID]bool, error) {
 	out := make(map[ids.UUID]bool, len(mailIDs))
 	if len(mailIDs) == 0 {
@@ -203,13 +195,19 @@ func MailsAwaitingNothing(ctx context.Context, tx pgx.Tx, mailIDs []ids.UUID, co
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	wanted, who := arg(mailIDs), fmt.Sprintf("$%d::uuid", arg(contact.UUID))
-	laterContent, err := auth.ActivityContentClause(ctx, "later", arg)
+	need := `SELECT guest.activity_id FROM activity_participant guest
+ JOIN activity later ON later.id=guest.activity_id
+ WHERE guest.contact_id=$1 AND guest.role='attendee' AND guest.response='accepted'
+ AND later.kind='meeting' AND later.archived_at IS NULL
+ AND later.occurred_at >= (SELECT min(mail.occurred_at) FROM activity mail WHERE mail.id=ANY($2)) -- occurred_at raw: same-time meetings may sort after mail by id
+ `
+	laterContent, err := auth.ActivityContentAmong(ctx, tx, "later", need, []any{contact.UUID, mailIDs}, arg)
 	if err != nil {
 		return nil, err
 	}
 	rows, err := tx.Query(ctx, fmt.Sprintf(`SELECT a.id FROM activity a
  WHERE a.id = ANY($%d) AND a.kind = 'email' AND a.archived_at IS NULL AND `, wanted)+
-		`(`+undeliveredSQL("a")+` OR `+bouncedFromContactSQL("a", who)+` OR `+recipientAddressedSQL("a", who, "'to'")+` AND `+contactAcceptedMeetingSQL(who, orUnbounded(laterContent))+`)`, args...)
+		`(a.closes_thread IS TRUE OR `+undeliveredSQL("a")+` OR `+bouncedFromContactSQL("a", who)+` OR `+recipientAddressedSQL("a", who, "'to'")+` AND `+contactAcceptedMeetingSQL(who, orUnbounded(laterContent))+`)`, args...)
 	if err != nil {
 		return nil, fmt.Errorf("activities: reading which mails a meeting answered: %w", err)
 	}
@@ -226,8 +224,8 @@ func MailsAwaitingNothing(ctx context.Context, tx pgx.Tx, mailIDs []ids.UUID, co
 // MailMovesFor reads the History badge's move for each mail among activityIDs.
 // A mail the reader may not read, or another kind, is absent, so its caller
 // decides whose move it is by its own rule.
-func MailMovesFor(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID, asOf time.Time) (map[ids.UUID]crmcontracts.EmailSummaryMove, error) {
-	out := make(map[ids.UUID]crmcontracts.EmailSummaryMove, len(activityIDs))
+func MailMovesFor(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID, asOf time.Time) (map[ids.UUID]commonapi.EmailSummaryMove, error) {
+	out := make(map[ids.UUID]commonapi.EmailSummaryMove, len(activityIDs))
 	if len(activityIDs) == 0 {
 		return out, nil
 	}
@@ -236,17 +234,15 @@ func MailMovesFor(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID, asOf t
 	wanted := arg(activityIDs)
 	// The mails and every mail on their threads share one content gate, which
 	// the later mail the move walks tests membership in.
-	readable, err := MailThreadReadableSQL(ctx, mailMoveCandidates, arg)
-	if err != nil {
-		return nil, err
-	}
-	in, err := moveInputsGatedBy(ctx, tx, arg, asOf, InGatedSetSQL(mailMoveReadable, "later"))
-	if err != nil {
-		return nil, err
-	}
-	rows, err := tx.Query(ctx, `WITH `+mailMoveCandidates+` AS MATERIALIZED (
+	candidates := `WITH ` + mailMoveCandidates + ` AS MATERIALIZED (
   SELECT a.id, a.thread_key, a.kind, a.channel_provider FROM activity a
-   WHERE a.id = ANY(`+fmt.Sprintf("$%d", wanted)+`) AND a.kind = 'email' AND a.restricted_at IS NULL),
+   WHERE a.id = ANY(` + fmt.Sprintf("$%d", wanted) + `) AND a.kind = 'email' AND a.restricted_at IS NULL)`
+	readable, err := auth.ContentReadableInSnapshot(ctx, tx, candidates, answerNeedSQL(mailMoveCandidates), args, arg)
+	if err != nil {
+		return nil, err
+	}
+	in := moveInputsGatedBy(ctx, arg, asOf, InGatedSetSQL(mailMoveReadable, "later"))
+	rows, err := tx.Query(ctx, candidates+`,
 `+mailMoveReadable+` AS MATERIALIZED (`+readable+`)
 SELECT a.id, `+moveSQL(in, mailKinds)+` FROM activity a
  WHERE a.id IN (SELECT id FROM `+mailMoveCandidates+`) AND `+InGatedSetSQL(mailMoveReadable, "a"), args...)
@@ -256,7 +252,7 @@ SELECT a.id, `+moveSQL(in, mailKinds)+` FROM activity a
 	defer rows.Close()
 	for rows.Next() {
 		var id ids.UUID
-		var move crmcontracts.EmailSummaryMove
+		var move commonapi.EmailSummaryMove
 		if err := rows.Scan(&id, &move); err != nil {
 			return nil, fmt.Errorf("activities: reading whose move each mail is: %w", err)
 		}

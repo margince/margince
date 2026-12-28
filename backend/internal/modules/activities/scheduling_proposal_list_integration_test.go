@@ -12,15 +12,16 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-func (f *invitationFixture) propose(ctx context.Context, t *testing.T, contact crmcontracts.Id, subject string, options ...slot) proposalLink {
+func (f *invitationFixture) propose(ctx context.Context, t *testing.T, contact commonapi.Id, subject string, options ...slot) proposalLink {
 	t.Helper()
-	in := crmcontracts.MeetingProposalRequest{ContactId: contact, AttendeeEmail: f.request.AttendeeEmail, Subject: subject, DurationMinutes: 60}
+	in := activitiesapi.MeetingProposalRequest{ContactId: contact, AttendeeEmail: f.request.AttendeeEmail, Subject: subject, DurationMinutes: 60}
 	for _, option := range options {
 		in.Options = append(in.Options, struct {
 			End   time.Time `json:"end"`
@@ -34,14 +35,14 @@ func (f *invitationFixture) propose(ctx context.Context, t *testing.T, contact c
 	return link
 }
 
-func (f *invitationFixture) seedContact(t *testing.T, owner ids.UUID) crmcontracts.Id {
+func (f *invitationFixture) seedContact(t *testing.T, owner ids.UUID) commonapi.Id {
 	t.Helper()
 	contact := ids.NewV7()
 	args := schedulingArgs{}
 	if _, err := f.env.owner.Exec(f.ctx, `INSERT INTO contact(id,full_name,source,captured_by,owner_id)VALUES(`+args.add(contact)+`,'Other guest','manual','human:test',`+args.add(owner)+`)`, args...); err != nil {
 		t.Fatal(err)
 	}
-	return crmcontracts.Id(contact)
+	return commonapi.Id(contact)
 }
 
 // actingAs is a colleague of the fixture's host with the same grants, plus

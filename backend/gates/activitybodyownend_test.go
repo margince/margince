@@ -7,6 +7,7 @@ package gates
 
 import (
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -17,9 +18,13 @@ import (
 // gate was written. A reader that stops seeing statements reports fewer.
 const bodyWriterFloor = 14
 
+// activityWrite is a statement that writes the activity table.
+var activityWrite = regexp.MustCompile(`(?i)\bUPDATE\s+activity\b|\bINSERT\s+INTO\s+activity\b`)
+
 // Search cuts a mail body at activity.body_own_end, which Go computes from the
 // body and subject. A writer that changes either and leaves the end cuts the
-// text at the old place. The census reads the Go statements outside test files.
+// text at the old place. The same writers carry closes_thread, which Go decides
+// from the same text. The census reads the Go statements outside test files.
 func TestEveryWriterOfAnActivityBodySetsWhereTheSendersTextEnds(t *testing.T) {
 	t.Parallel()
 	writers := 0
@@ -35,6 +40,11 @@ func TestEveryWriterOfAnActivityBodySetsWhereTheSendersTextEnds(t *testing.T) {
 		for _, statement := range gatekit.SQLStatementsOf(file) {
 			found, unpaired := gatekit.ActivityTextWrites(statement)
 			writers += found
+			if activityWrite.MatchString(statement) && strings.Contains(statement, "body_own_end") && !strings.Contains(statement, "closes_thread") {
+				t.Errorf("%s writes activity.body_own_end and not closes_thread, so the stored closing answer is read against text it was not decided from. "+
+					"Set it from salutation.ClosesThread, or to NULL beside a rewritten body:\n  %s",
+					where, gatekit.FirstLineOf(strings.TrimSpace(statement)))
+			}
 			if unpaired > 0 {
 				t.Errorf("%s writes activity.body or subject and not body_own_end, so search cuts the text where the old one ended. "+
 					"Set it from mailquote.OwnEnd, or to NULL beside a cleared body:\n  %s",

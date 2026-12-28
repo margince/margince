@@ -12,7 +12,7 @@ import (
 	"net/http"
 	"sync"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	attachmentsapi "github.com/margince/margince/backend/internal/contracts/attachments"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/webread"
 	"github.com/margince/margince/backend/internal/shared/kernel/documenthost"
@@ -35,7 +35,7 @@ func (h Handlers) WithLinkPages(pages LinkPageReader) Handlers {
 // PreviewAttachmentLink answers the title and site name of the page an address
 // names. It writes nothing.
 func (h Handlers) PreviewAttachmentLink(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.PreviewAttachmentLinkJSONRequestBody
+	var req attachmentsapi.PreviewAttachmentLinkJSONRequestBody
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -53,12 +53,12 @@ func (h Handlers) PreviewAttachmentLink(w http.ResponseWriter, r *http.Request) 
 
 // previewLink reads the page once. A page that cannot be read is an answer,
 // not a failure: the user can still add the link and type its title.
-func previewLink(ctx context.Context, pages LinkPageReader, raw string) (crmcontracts.AttachmentLinkPreview, error) {
+func previewLink(ctx context.Context, pages LinkPageReader, raw string) (attachmentsapi.AttachmentLinkPreview, error) {
 	address, err := LinkAddress(raw)
 	if err != nil {
-		return crmcontracts.AttachmentLinkPreview{}, err
+		return attachmentsapi.AttachmentLinkPreview{}, err
 	}
-	out := crmcontracts.AttachmentLinkPreview{Url: address, Host: linkHostOf(address)}
+	out := attachmentsapi.AttachmentLinkPreview{Url: address, Host: linkHostOf(address)}
 	if documenthost.Is(out.Host) {
 		return out, nil
 	}

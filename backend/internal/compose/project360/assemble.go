@@ -14,7 +14,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/standingline"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/contracts"
@@ -39,20 +40,20 @@ const SectionLimit = sectionLimit
 
 // sectionDocuments names the documents section, which the contract's
 // sections_omitted vocabulary does not carry because it has no omission case.
-const sectionDocuments crmcontracts.Project360Section = "documents"
+const sectionDocuments projectsapi.Project360Section = "documents"
 
 // Reading says which parts of the page one caller wants. The zero value is the
 // whole page.
 type Reading struct {
 	// Only limits the optional sections that are read. Empty reads them all.
-	Only []crmcontracts.Project360Section
+	Only []projectsapi.Project360Section
 	// ExcludeSystemMinted leaves the clock's own reminders out of the open
 	// commitments. The page lists them, because they are on the project; a
 	// reader that lists promises somebody made sets this.
 	ExcludeSystemMinted bool
 }
 
-func (r Reading) wants(section crmcontracts.Project360Section) bool {
+func (r Reading) wants(section projectsapi.Project360Section) bool {
 	return len(r.Only) == 0 || slices.Contains(r.Only, section)
 }
 
@@ -60,7 +61,7 @@ func (r Reading) wants(section crmcontracts.Project360Section) bool {
 // tasks its commitments section was cut from, for a reader that carries more of
 // each task than the page does.
 type Result struct {
-	Page  crmcontracts.Project360
+	Page  projectsapi.Project360
 	Tasks []activities.OpenTask
 }
 
@@ -152,7 +153,7 @@ func (s *Service) readCatalogs(ctx context.Context) (catalogs, error) {
 // The project read is mandatory and its refusal is the whole read's
 // refusal; every other section is attempted, and a section refused for
 // lack of a grant is omitted and named rather than returned empty.
-func (s *Service) Assemble(ctx context.Context, projectID ids.ProjectID) (crmcontracts.Project360, error) {
+func (s *Service) Assemble(ctx context.Context, projectID ids.ProjectID) (projectsapi.Project360, error) {
 	res, err := s.Read(ctx, projectID, Reading{})
 	return res.Page, err
 }
@@ -166,7 +167,7 @@ func (s *Service) Read(ctx context.Context, projectID ids.ProjectID, reading Rea
 		return Result{}, err
 	}
 	now := s.now().UTC()
-	out := crmcontracts.Project360{AsOf: now, SectionsOmitted: []crmcontracts.Project360Section{}}
+	out := projectsapi.Project360{AsOf: now, SectionsOmitted: []projectsapi.Project360Section{}}
 	cats, err := s.readCatalogs(ctx)
 	if err != nil {
 		return Result{}, err
@@ -205,7 +206,7 @@ type assembly struct {
 	projectID ids.ProjectID
 	now       time.Time
 	cats      catalogs
-	out       *crmcontracts.Project360
+	out       *projectsapi.Project360
 	reading   Reading
 
 	facts     activities.ProjectActivityFacts
@@ -222,19 +223,19 @@ type assembly struct {
 // caller may not see.
 func (a *assembly) sections() error {
 	each := []struct {
-		name crmcontracts.Project360Section
+		name projectsapi.Project360Section
 		read func() error
 	}{
-		{crmcontracts.Project360SectionCompany, a.readCompany},
-		{crmcontracts.Project360SectionPhaseHistory, a.readPhaseHistory},
-		{crmcontracts.Project360SectionDeals, a.readDeals},
-		{crmcontracts.Project360SectionStakeholders, a.readStakeholders},
-		{crmcontracts.Project360SectionHealth, a.readHealth},
-		{crmcontracts.Project360SectionContracts, a.readContracts},
-		{crmcontracts.Project360SectionCommitments, a.readCommitments},
-		{crmcontracts.Project360SectionActivities, a.readTimeline},
-		{crmcontracts.Project360SectionCoverage, a.readCoverage},
-		{crmcontracts.Project360SectionRollups, a.readRollups},
+		{projectsapi.Project360SectionCompany, a.readCompany},
+		{projectsapi.Project360SectionPhaseHistory, a.readPhaseHistory},
+		{projectsapi.Project360SectionDeals, a.readDeals},
+		{projectsapi.Project360SectionStakeholders, a.readStakeholders},
+		{projectsapi.Project360SectionHealth, a.readHealth},
+		{projectsapi.Project360SectionContracts, a.readContracts},
+		{projectsapi.Project360SectionCommitments, a.readCommitments},
+		{projectsapi.Project360SectionActivities, a.readTimeline},
+		{projectsapi.Project360SectionCoverage, a.readCoverage},
+		{projectsapi.Project360SectionRollups, a.readRollups},
 	}
 	for _, section := range each {
 		if !a.reading.wants(section.name) {
@@ -276,8 +277,8 @@ func (a *assembly) activityFacts() (activities.ProjectActivityFacts, error) {
 // needs this section's edge to continue from it. A section that said "more"
 // without saying where made the record page fetch page one again and show
 // every row twice.
-func pageInfo(p storekit.Page) crmcontracts.PageInfo {
-	info := crmcontracts.PageInfo{HasMore: p.HasMore}
+func pageInfo(p storekit.Page) commonapi.PageInfo {
+	info := commonapi.PageInfo{HasMore: p.HasMore}
 	if p.NextCursor != "" {
 		info.NextCursor = &p.NextCursor
 	}

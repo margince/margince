@@ -25,6 +25,8 @@
 // and the accessible name says the subject and the state in words. A reader who
 // does not read colour, or reads none of it, gets the same answer.
 
+import type { ReactNode } from "react";
+import { BusyMark } from "./atoms";
 import {
   ArrowUpRight,
   Info,
@@ -32,9 +34,7 @@ import {
   MailCheck,
   MailMinus,
   MailWarning,
-} from "lucide-react";
-import type { ReactNode } from "react";
-import { BusyMark } from "./atoms";
+} from "./icons";
 import { Popover } from "./popover";
 import "./communicationstatus.css";
 

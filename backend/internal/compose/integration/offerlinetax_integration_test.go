@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -70,7 +70,7 @@ func newLineTaxFixture(t *testing.T) lineTaxFixture {
 }
 
 // offer creates a draft with one line for the product and one typed 16 line.
-func (f lineTaxFixture) offer(t *testing.T, entity *ids.LegalEntityID) crmcontracts.Offer {
+func (f lineTaxFixture) offer(t *testing.T, entity *ids.LegalEntityID) offersapi.Offer {
 	t.Helper()
 	typed, desc, price := "16", "Old contract", int64(10000)
 	return renderOneLineOffer(f.desk, t, f.e, f.dealID, deals.CreateOfferInput{
@@ -84,7 +84,7 @@ func (f lineTaxFixture) offer(t *testing.T, entity *ids.LegalEntityID) crmcontra
 }
 
 // rates answers each line's rate and category, in position order.
-func rates(offer crmcontracts.Offer) [][2]string {
+func rates(offer offersapi.Offer) [][2]string {
 	var out [][2]string
 	for _, line := range *offer.LineItems {
 		category := "none"
@@ -98,7 +98,7 @@ func rates(offer crmcontracts.Offer) [][2]string {
 
 func formatRate(rate float64) string { return strconv.FormatFloat(rate, 'f', -1, 64) }
 
-func offerIDOf(offer crmcontracts.Offer) ids.OfferID {
+func offerIDOf(offer offersapi.Offer) ids.OfferID {
 	return ids.From[ids.OfferKind](ids.UUID(offer.Id))
 }
 
@@ -213,7 +213,7 @@ func TestASendWithNoRateForTheCountryIsRefused(t *testing.T) {
 		t.Fatalf("sending with no French rate answered %v, want tax_rate_missing for fr", err)
 	}
 	still, err := f.e.Deals.GetOffer(f.desk, offerIDOf(draft), storekit.LiveOnly)
-	if err != nil || still.Status != crmcontracts.OfferStatusDraft || rates(still)[0][0] != "19" {
+	if err != nil || still.Status != offersapi.OfferStatusDraft || rates(still)[0][0] != "19" {
 		t.Errorf("the refused offer is %s with %v (%v), want an unchanged draft", still.Status, rates(still), err)
 	}
 }

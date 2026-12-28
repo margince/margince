@@ -7,7 +7,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -16,7 +17,7 @@ import (
 // stored carries none and reads as an instant.
 func TestAFrozenTaskCarriesItsChosenDate(t *testing.T) {
 	due := time.Date(2026, 11, 17, 7, 59, 59, 0, time.UTC)
-	intent := &crmcontracts.IntentTime{WallClock: "2026-11-16T23:59:59", Timezone: "America/Los_Angeles"}
+	intent := &commonapi.IntentTime{WallClock: "2026-11-16T23:59:59", Timezone: "America/Los_Angeles"}
 	dated, old := ids.NewV7(), ids.NewV7()
 	subject := "Send the redlines"
 	packet := reviewPacket{Contracts: []PacketContract{}, Tasks: []PacketTask{
@@ -24,7 +25,7 @@ func TestAFrozenTaskCarriesItsChosenDate(t *testing.T) {
 		{ActivityID: old, DueAt: &due},
 	}}
 	sight := recordSight{activity: map[ids.UUID]*string{dated: &subject, old: &subject}}
-	var out crmcontracts.LegalReviewPacket
+	var out dealsapi.LegalReviewPacket
 	recordsWire(packet, sight, &out)
 	tasks := *out.Tasks
 	if tasks[0].DueHasTime == nil || *tasks[0].DueHasTime || tasks[0].DueIntent == nil || tasks[0].DueIntent.WallClock != intent.WallClock {

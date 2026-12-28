@@ -23,7 +23,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/calendarmethod"
@@ -91,7 +91,12 @@ const (
 func VerbatimAsk(verdict, ask, body string) string {
 	ask = oneSpaced(ask)
 	if verdict != activities.OwedVerdictAsksUs || ask == "" || utf8.RuneCountInString(ask) > AskLimit ||
-		!strings.Contains(oneSpaced(judgedText(body)), ask) {
+		strings.Contains(ask, "…") {
+		return ""
+	}
+	// Even a substring of the placeholder would be a fabricated quotation.
+	text := strings.ReplaceAll(judgedText(body), activities.ClassifierLink, "…")
+	if !strings.Contains(oneSpaced(text), ask) {
 		return ""
 	}
 	return ask
@@ -176,7 +181,7 @@ func Refs(batch []activities.OwedCandidate) *promptref.Refs {
 var rulesetSamples = []activities.OwedCandidate{{
 	// The contract's own word for the kind, like the cert case beside it: a
 	// second spelling here would stamp a sample the store never produces.
-	ID: ids.Nil, Kind: string(crmcontracts.ActivityKindEmail),
+	ID: ids.Nil, Kind: string(commonapi.ActivityKindEmail),
 	Subject: "Re: the plan", Body: "Tuesday 14:00 suits us.",
 	To: []string{"we@example.test"}, Cc: []string{"desk@example.test"},
 	HasCalendarPart: true,
@@ -185,7 +190,7 @@ var rulesetSamples = []activities.OwedCandidate{{
 		At: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
 	},
 }, {
-	ID: ids.Nil, Kind: string(crmcontracts.ActivityKindEmail),
+	ID: ids.Nil, Kind: string(commonapi.ActivityKindEmail),
 	Subject: "Declined: the plan", Body: "Declined.",
 	HasCalendarPart: true, CalendarMethod: "REPLY",
 }}

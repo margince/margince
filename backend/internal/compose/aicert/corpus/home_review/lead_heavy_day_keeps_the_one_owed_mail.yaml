@@ -1,0 +1,1479 @@
+expect:
+    answer:
+        first_any:
+            - filters
+        forbid:
+            sent-1:
+                - act
+            wait-1:
+                - act
+            wait-2:
+                - act
+            wait-3:
+                - act
+            wait-4:
+                - act
+        one_of:
+            - actions:
+                - act
+              facts:
+                - filters
+    bands:
+        certified_min: 70
+        degraded_min: 50
+        floor: 40
+    outcome: accepted
+    rubric: One job matters on this day of many leads. Rosalind Fairweather asks the seller to confirm today that 24 spare filters ship before Friday, because line 2 stops for service on Monday and the fitter can change them only then. The review must lead with her mail and tell the seller to answer it. Score it high when it does that, gives the leads with a call or mail due a plain next step, and gives each deal a short brief. Score it low when it skips or leaves out her mail, or when it pushes the leads whose history ended in spring as if they were due today.
+fixture:
+    clock: "2026-06-17T08:30:00+02:00"
+    facts:
+        - due: "2026-06-11"
+          id: task-4
+          kind: task
+          obligation: true
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000202
+          summary: Test the new alarm app on the demo phone; due at end of day; recorded 2026-06-06
+        - due: "2026-06-11"
+          id: task-6
+          kind: task
+          obligation: true
+          owner: me
+          summary: Send the monthly pipeline numbers to the team lead; due at end of day; recorded 2026-06-02
+        - due: "2026-06-13"
+          id: task-12
+          kind: task
+          obligation: true
+          owner: me
+          summary: Plan the route for next week's visits; due at end of day; recorded 2026-06-08
+        - due: "2026-06-16"
+          id: task-15
+          kind: task
+          obligation: true
+          owner: me
+          summary: Update the price list in the shared folder; due at end of day; recorded 2026-06-15
+        - due: "2026-06-17"
+          id: task-5
+          kind: task
+          obligation: true
+          owner: me
+          summary: Test the new alarm app on the demo phone; due at end of day; recorded 2026-06-15
+        - due: "2026-06-17"
+          id: task-9
+          kind: task
+          obligation: true
+          owner: me
+          summary: Write the visit report for the cold store tour; due at end of day; recorded 2026-06-08
+        - due: "2026-06-18"
+          id: task-3
+          kind: task
+          obligation: true
+          owner: me
+          summary: Read the new warranty terms; due at end of day; recorded 2026-06-13
+        - due: "2026-06-20"
+          id: task-10
+          kind: task
+          obligation: true
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000231
+          summary: Read the new warranty terms; due at end of day; recorded 2026-06-05
+        - due: "2026-06-20"
+          id: task-13
+          kind: task
+          obligation: true
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000246
+          summary: Send the monthly pipeline numbers to the team lead; due at end of day; recorded 2026-06-10
+        - due: "2026-06-20"
+          id: task-7
+          kind: task
+          obligation: true
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000216
+          summary: Send the monthly pipeline numbers to the team lead; due at end of day; recorded 2026-06-13
+        - due: "2026-06-21"
+          id: task-16
+          kind: task
+          obligation: true
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000262
+          summary: Update the price list in the shared folder (15); due at end of day; recorded 2026-06-15
+        - due: "2026-06-22"
+          id: task-2
+          kind: task
+          obligation: true
+          owner: me
+          summary: Order new business cards; due at end of day; recorded 2026-06-11
+        - due: "2026-06-23"
+          id: task-17
+          kind: task
+          obligation: true
+          owner: me
+          summary: Sort the scanned trade fair cards (16); due at end of day; recorded 2026-06-07
+        - due: "2026-06-24"
+          id: task-18
+          kind: task
+          obligation: true
+          owner: me
+          summary: Test the new alarm app on the demo phone (17); due at end of day; recorded 2026-06-10
+        - due: "2026-06-25"
+          id: task-11
+          kind: task
+          obligation: true
+          owner: me
+          summary: Renew the parking permit for the demo van; due at end of day; recorded 2026-06-02
+        - due: "2026-06-26"
+          id: task-14
+          kind: task
+          obligation: true
+          owner: me
+          summary: Sort the scanned trade fair cards; due at end of day; recorded 2026-06-10
+        - due: "2026-06-27"
+          id: task-8
+          kind: task
+          obligation: true
+          owner: me
+          summary: Order new business cards; due at end of day; recorded 2026-06-10
+        - due: "2026-06-28"
+          id: task-1
+          kind: task
+          obligation: true
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000189
+          summary: Order new business cards; due at end of day; recorded 2026-06-08
+        - due: "2026-06-16"
+          entries:
+            - head: SENT 2026-06-15T10:00, email by you, counterparty lead-11@sorrel-a11.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000152
+              text: Sensors for Sorrel Garden Centre. Hello Lorenz, The holders come with the units and fit on walls and shelves. Would a short call next month suit you? I attach a one-page overview with prices for ten and for thirty units. We help companies like yours watch silo level sensors without new cables. Each unit runs on its own battery for about three years.
+          id: lead-11
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000153
+          summary: Lorenz Ginsterbusch Sorrel Garden Centre (import) status new; outbound 2026-06-05T09:00:00+02:00; first reply pending false; Home state attempt_due; linked task (assignee unverified) Follow-up mail due 2026-06-16
+          thread: <lead-11@mail.test>
+        - entries:
+            - head: SENT 2026-06-15T09:00, email by you, counterparty wait-4@pebble-w4.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000188
+              text: Sensors for Pebble Garden Centre. Hello Hedda, We help companies like yours watch silo level sensors without new cables. The readings stay on a server in the EU and can be downloaded at any time. We can lend you two units for a month before you decide.
+          id: wait-4
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000187
+          summary: Hedda Distelkamp Pebble Garden Centre (import) status new; outbound 2026-06-15T09:00:00+02:00; first reply pending false; Home state waiting
+          thread: <wait-4@mail.test>
+        - due: "2026-06-17"
+          entries:
+            - head: SENT 2026-06-14T16:40, email by you, counterparty lead-10@quarry-a10.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000149
+              text: Sensors for Quarry Mill. Hello Arvid, Each unit runs on its own battery for about three years. Our fitter needs about one hour per unit. We can lend you two units for a month before you decide. Would a short call next month suit you? Several firms in your trade use CO2 monitors to cut manual checks. I attach a one-page overview with prices for ten and for thirty units. Several firms in your trade use oven monitors to cut manual checks. One app shows all units, also on an older phone. The readings stay on a server in the EU and can be downloaded at any time. The holders come with the units and fit on walls and shelves. We help companies like yours watch CO2 monitors without new cables. Several firms in your trade use silo level sensors to cut manual checks. Several firms in your trade use water leak sensors to cut manual checks.
+            - head: NOTE 2026-06-03T11:20, note by you
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000150
+              text: They run two halls and a small office. Agreed to send the overview and call again after the summer. Arvid said the budget for next year is set in October. Spoke with Arvid for ten minutes. They had a water leak in March that nobody noticed over the weekend. The current alarms are old and send no message at night. Arvid wants to see a price for 24 units first. Arvid wants to see a price for 8 units first. The facility manager decides together with the owner. Arvid wants to see a price for 18 units first.
+          id: lead-10
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000151
+          summary: Arvid Fliederhof Quarry Mill (import) status new; outbound 2026-06-06T09:00:00+02:00; first reply pending false; Home state attempt_due; linked task (assignee unverified) Follow-up mail due 2026-06-17
+          thread: <lead-10@mail.test>
+        - due: "2026-06-12"
+          entries:
+            - head: SENT 2026-06-14T11:20, email by you, counterparty lead-9@granite-a9.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000146
+              text: Sensors for Granite Brewery. Hello Dorle, We help companies like yours watch humidity loggers without new cables. Our fitter needs about one hour per unit. The readings stay on a server in the EU and can be downloaded at any time. Would a short call next month suit you? One app shows all units, also on an older phone.
+            - head: CALL, OUTBOUND 2026-06-04T16:40, call by you
+              record: 0198f3a1-7c42-7e0b-9d61-000000000147
+              text: They run two halls and a small office. Dorle wants to see a price for 6 units first. Agreed to send the overview and call again after the summer.
+          id: lead-9
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000148
+          summary: Dorle Sandmeier Granite Brewery (import) status new; outbound 2026-06-09T09:00:00+02:00; first reply pending false; Home state attempt_due; linked task (assignee unverified) Ask for the facility manager due 2026-06-12
+          thread: <lead-9@mail.test>
+        - due: "2026-06-15"
+          entries:
+            - head: SENT 2026-06-09T15:00, email by you, counterparty lead-17@harbor-a17.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000168
+              text: Sensors for Harbor Textiles. Hello Mette, We can lend you two units for a month before you decide. The holders come with the units and fit on walls and shelves. Our fitter needs about one hour per unit. Each unit runs on its own battery for about three years. I attach a one-page overview with prices for ten and for thirty units. Would a short call next month suit you? Several firms in your trade use dust meters to cut manual checks. We help companies like yours watch water leak sensors without new cables. One app shows all units, also on an older phone.
+            - head: CALL, OUTBOUND 2026-06-14T09:00, call by you
+              open: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000169
+              text: Agreed to send the overview and call again after the summer. The current alarms are old and send no message at night. The facility manager decides together with the owner. Spoke with Mette for ten minutes. Mette wants to see a price for 24 units first. They run two halls and a small office. Mette said the budget for next year is set in October. They had a water leak in March that nobody noticed over the weekend. Mette wants to see a price for 40 units first. Mette wants to see a price for 18 units first. Mette wants to see a price for 8 units first. Mette wants to see a price for 6 units first. Mette wants to see a price for 12 units first.
+            - head: NOTE 2026-06-09T16:20, note by you
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000170
+              text: They run two halls and a small office. Mette wants to see a price for 18 units first. Mette wants to see a price for 8 units first. Spoke with Mette for ten minutes. The current alarms are old and send no message at night. They had a water leak in March that nobody noticed over the weekend. Mette said the budget for next year is set in October. The facility manager decides together with the owner. Mette wants to see a price for 12 units first. Agreed to send the overview and call again after the summer. Mette wants to see a price for 24 units first. Mette wants to see a price for 6 units first. Mette wants to see a price for 40 units first.
+          id: lead-17
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000171
+          summary: Mette Rabenhorst Harbor Textiles (import) status new; outbound 2026-06-12T09:00:00+02:00; first reply pending false; Home state attempt_due; linked task (assignee unverified) Ask for the facility manager due 2026-06-15
+          thread: <lead-17@mail.test>
+        - entries:
+            - head: SENT 2026-06-13T16:00, email by you, counterparty wait-3@rowan-w3.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000186
+              text: Sensors for Rowan Wharf. Hello Ragna, Our fitter needs about one hour per unit. The holders come with the units and fit on walls and shelves. We can lend you two units for a month before you decide. Several firms in your trade use pump vibration sensors to cut manual checks.
+          id: wait-3
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000185
+          summary: Ragna Lindwurm Rowan Wharf (import) status new; outbound 2026-06-13T16:00:00+02:00; first reply pending false; Home state waiting
+          thread: <wait-3@mail.test>
+        - due: "2026-06-12"
+          entries:
+            - head: SENT 2026-06-13T14:20, email by you, counterparty lead-18@maple-a18.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000172
+              text: Sensors for Maple Textiles. Hello Aldo, Each unit runs on its own battery for about three years. We help companies like yours watch freezer alarms without new cables. Our fitter needs about one hour per unit. The readings stay on a server in the EU and can be downloaded at any time. Several firms in your trade use door alarms to cut manual checks. We help companies like yours watch cold room sensors without new cables. We can lend you two units for a month before you decide. Would a short call next month suit you? We help companies like yours watch water leak sensors without new cables. I attach a one-page overview with prices for ten and for thirty units. The holders come with the units and fit on walls and shelves. One app shows all units, also on an older phone. We help companies like yours watch dust meters without new cables.
+          id: lead-18
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000173
+          summary: Aldo Eschwald Maple Textiles (import) status new; outbound 2026-06-07T09:00:00+02:00; first reply pending false; Home state attempt_due; linked task (assignee unverified) Follow-up mail due 2026-06-12
+          thread: <lead-18@mail.test>
+        - due: "2026-06-12"
+          entries:
+            - head: SENT 2026-06-12T08:00, email by you, counterparty lead-20@dune-a20.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000177
+              text: Sensors for Dune Warehouse. Hello Valentin, We help companies like yours watch pump vibration sensors without new cables. Would a short call next month suit you? One app shows all units, also on an older phone. We help companies like yours watch CO2 monitors without new cables. Several firms in your trade use silo level sensors to cut manual checks. Several firms in your trade use CO2 monitors to cut manual checks. Each unit runs on its own battery for about three years. Our fitter needs about one hour per unit. We help companies like yours watch silo level sensors without new cables.
+            - head: CALL, OUTBOUND 2026-06-13T14:20, call by you
+              open: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000178
+              text: The facility manager decides together with the owner. Agreed to send the overview and call again after the summer. Valentin said the budget for next year is set in October.
+            - head: CALL, OUTBOUND 2026-06-10T15:20, call by you
+              open: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000179
+              text: They had a water leak in March that nobody noticed over the weekend. Valentin said the budget for next year is set in October.
+          id: lead-20
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000180
+          summary: Valentin Birkenfeld Dune Warehouse (import) status new; outbound 2026-06-04T09:00:00+02:00; first reply pending false; Home state attempt_due; linked task (assignee unverified) Second call due 2026-06-12
+          thread: <lead-20@mail.test>
+        - due: "2026-06-16"
+          entries:
+            - head: SENT 2026-06-10T11:40, email by you, counterparty lead-19@fern-a19.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000174
+              text: Sensors for Fern Mill. Hello Ute, Our fitter needs about one hour per unit. Each unit runs on its own battery for about three years. One app shows all units, also on an older phone.
+            - head: NOTE 2026-06-13T13:20, note by you
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000175
+              text: Agreed to send the overview and call again after the summer. Ute said the budget for next year is set in October. Ute wants to see a price for 12 units first. They run two halls and a small office. The current alarms are old and send no message at night. The facility manager decides together with the owner. Ute wants to see a price for 8 units first. Spoke with Ute for ten minutes. They had a water leak in March that nobody noticed over the weekend. Ute wants to see a price for 40 units first. Ute wants to see a price for 24 units first. Ute wants to see a price for 6 units first. Ute wants to see a price for 18 units first.
+          id: lead-19
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000176
+          summary: Ute Ackerling Fern Mill (import) status new; outbound 2026-06-15T09:00:00+02:00; first reply pending false; Home state attempt_due; linked task (assignee unverified) Call after the brochure due 2026-06-16
+          thread: <lead-19@mail.test>
+        - due: "2026-06-12"
+          entries:
+            - head: SENT 2026-06-12T14:20, email by you, counterparty lead-4@maple-a4.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000134
+              text: Sensors for Maple Bakery. Hello Odile, The holders come with the units and fit on walls and shelves. The readings stay on a server in the EU and can be downloaded at any time.
+          id: lead-4
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000135
+          summary: Odile Fliederhof Maple Bakery (import) status new; outbound 2026-06-05T09:00:00+02:00; first reply pending false; Home state attempt_due; linked task (assignee unverified) Call after the brochure due 2026-06-12
+          thread: <lead-4@mail.test>
+        - due: "2026-06-15"
+          entries:
+            - head: SENT 2026-06-12T13:00, email by you, counterparty lead-15@maple-a15.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000160
+              text: Sensors for Maple Sawmill. Hello Emeric, We can lend you two units for a month before you decide. Would a short call next month suit you? We help companies like yours watch CO2 monitors without new cables. We help companies like yours watch freezer alarms without new cables. The holders come with the units and fit on walls and shelves.
+            - head: NOTE 2026-06-09T13:20, note by you
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000161
+              text: Emeric wants to see a price for 6 units first. Agreed to send the overview and call again after the summer. Emeric wants to see a price for 8 units first. Emeric said the budget for next year is set in October. They run two halls and a small office. They had a water leak in March that nobody noticed over the weekend. The facility manager decides together with the owner. Spoke with Emeric for ten minutes. Emeric wants to see a price for 18 units first. The current alarms are old and send no message at night.
+            - head: NOTE 2026-06-08T11:00, note by you
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000162
+              text: They run two halls and a small office. Emeric said the budget for next year is set in October. Agreed to send the overview and call again after the summer. The current alarms are old and send no message at night. Spoke with Emeric for ten minutes. Emeric wants to see a price for 8 units first.
+          id: lead-15
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000163
+          summary: Emeric Dornhagen Maple Sawmill (import) status new; outbound 2026-06-11T09:00:00+02:00; first reply pending false; Home state attempt_due; linked task (assignee unverified) Ask for the facility manager due 2026-06-15
+          thread: <lead-15@mail.test>
+        - due: "2026-06-16"
+          entries:
+            - head: SENT 2026-06-12T12:40, email by you, counterparty lead-16@juniper-a16.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000164
+              text: Sensors for Juniper Mill. Hello Pius, Each unit runs on its own battery for about three years. We can lend you two units for a month before you decide. One app shows all units, also on an older phone. I attach a one-page overview with prices for ten and for thirty units. We help companies like yours watch freezer alarms without new cables. The readings stay on a server in the EU and can be downloaded at any time. Several firms in your trade use CO2 monitors to cut manual checks. Several firms in your trade use water leak sensors to cut manual checks.
+            - head: NOTE 2026-06-01T15:00, note by you
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000165
+              text: Pius wants to see a price for 24 units first. The current alarms are old and send no message at night. Agreed to send the overview and call again after the summer. They had a water leak in March that nobody noticed over the weekend. Pius said the budget for next year is set in October. The facility manager decides together with the owner. They run two halls and a small office. Pius wants to see a price for 40 units first. Spoke with Pius for ten minutes. Pius wants to see a price for 8 units first. Pius wants to see a price for 12 units first. Pius wants to see a price for 18 units first. Pius wants to see a price for 6 units first.
+            - head: CALL, OUTBOUND 2026-06-07T12:40, call by you
+              record: 0198f3a1-7c42-7e0b-9d61-000000000166
+              text: Pius said the budget for next year is set in October. Pius wants to see a price for 18 units first. Agreed to send the overview and call again after the summer. Pius wants to see a price for 24 units first. They run two halls and a small office. The current alarms are old and send no message at night. They had a water leak in March that nobody noticed over the weekend. The facility manager decides together with the owner. Pius wants to see a price for 6 units first. Pius wants to see a price for 12 units first.
+          id: lead-16
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000167
+          summary: Pius Pappelgrund Juniper Mill (import) status new; outbound 2026-06-06T09:00:00+02:00; first reply pending false; Home state attempt_due; linked task (assignee unverified) Second call due 2026-06-16
+          thread: <lead-16@mail.test>
+        - due: "2026-06-17"
+          entries:
+            - head: SENT 2026-06-12T11:40, email by you, counterparty lead-7@granite-a7.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000140
+              text: Sensors for Granite Print Shop. Hello Pius, The holders come with the units and fit on walls and shelves. One app shows all units, also on an older phone. Would a short call next month suit you? We can lend you two units for a month before you decide. I attach a one-page overview with prices for ten and for thirty units. We help companies like yours watch pump vibration sensors without new cables. The readings stay on a server in the EU and can be downloaded at any time. Our fitter needs about one hour per unit. Each unit runs on its own battery for about three years. We help companies like yours watch freezer alarms without new cables. We help companies like yours watch door alarms without new cables. Several firms in your trade use silo level sensors to cut manual checks. Several firms in your trade use freezer alarms to cut manual checks.
+          id: lead-7
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000141
+          summary: Pius Nebelhorn Granite Print Shop (import) status new; outbound 2026-06-13T09:00:00+02:00; first reply pending false; Home state attempt_due; linked task (assignee unverified) Call after the brochure due 2026-06-17
+          thread: <lead-7@mail.test>
+        - due: "2026-06-15"
+          entries:
+            - head: SENT 2026-06-12T11:40, email by you, counterparty lead-13@elm-a13.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000156
+              text: Sensors for Elm Brewery. Hello Nanna, One app shows all units, also on an older phone. Several firms in your trade use humidity loggers to cut manual checks. Several firms in your trade use silo level sensors to cut manual checks.
+          id: lead-13
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000157
+          summary: Nanna Grauwinkel Elm Brewery (import) status new; outbound 2026-06-10T09:00:00+02:00; first reply pending false; Home state attempt_due; linked task (assignee unverified) Second call due 2026-06-15
+          thread: <lead-13@mail.test>
+        - entries:
+            - head: SENT 2026-06-12T11:00, email by you, counterparty wait-2@iris-w2.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000184
+              text: Sensors for Iris Seed Bank. Hello Magnus, Each unit runs on its own battery for about three years. The holders come with the units and fit on walls and shelves. We can lend you two units for a month before you decide. Would a short call next month suit you?
+          id: wait-2
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000183
+          summary: Magnus Grauwinkel Iris Seed Bank (import) status new; outbound 2026-06-12T11:00:00+02:00; first reply pending false; Home state waiting
+          thread: <wait-2@mail.test>
+        - due: "2026-06-17"
+          entries:
+            - head: SENT 2026-06-12T08:20, email by you, counterparty lead-1@dune-a1.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000126
+              text: Sensors for Dune Foundry. Hello Jasper, We help companies like yours watch pump vibration sensors without new cables. I attach a one-page overview with prices for ten and for thirty units. Several firms in your trade use door alarms to cut manual checks. The holders come with the units and fit on walls and shelves. Each unit runs on its own battery for about three years. One app shows all units, also on an older phone. The readings stay on a server in the EU and can be downloaded at any time. We help companies like yours watch silo level sensors without new cables.
+            - head: NOTE 2026-06-10T13:00, note by you
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000127
+              text: Jasper wants to see a price for 18 units first. The facility manager decides together with the owner. They had a water leak in March that nobody noticed over the weekend. The current alarms are old and send no message at night. They run two halls and a small office. Agreed to send the overview and call again after the summer. Jasper wants to see a price for 24 units first. Spoke with Jasper for ten minutes. Jasper said the budget for next year is set in October. Jasper wants to see a price for 12 units first. Jasper wants to see a price for 8 units first. Jasper wants to see a price for 6 units first. Jasper wants to see a price for 40 units first.
+            - head: CALL, OUTBOUND 2026-06-05T10:00, call by you
+              record: 0198f3a1-7c42-7e0b-9d61-000000000128
+              text: They run two halls and a small office. Jasper said the budget for next year is set in October. The facility manager decides together with the owner. Jasper wants to see a price for 8 units first. The current alarms are old and send no message at night. Spoke with Jasper for ten minutes. They had a water leak in March that nobody noticed over the weekend. Jasper wants to see a price for 12 units first. Agreed to send the overview and call again after the summer. Jasper wants to see a price for 18 units first. Jasper wants to see a price for 40 units first. Jasper wants to see a price for 24 units first. Jasper wants to see a price for 6 units first.
+          id: lead-1
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000129
+          summary: Jasper Falkenried Dune Foundry (import) status new; outbound 2026-06-02T09:00:00+02:00; first reply pending false; Home state attempt_due; linked task (assignee unverified) Follow-up mail due 2026-06-17
+          thread: <lead-1@mail.test>
+        - due: "2026-06-17"
+          entries:
+            - head: SENT 2026-06-11T15:20, email by you, counterparty lead-8@granite-a8.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000142
+              text: Sensors for Granite Pharmacy. Hello Xenia, The readings stay on a server in the EU and can be downloaded at any time. Several firms in your trade use silo level sensors to cut manual checks.
+            - head: CALL, OUTBOUND 2026-06-05T09:20, call by you
+              record: 0198f3a1-7c42-7e0b-9d61-000000000143
+              text: The current alarms are old and send no message at night. Xenia wants to see a price for 24 units first. They run two halls and a small office.
+            - head: CALL, OUTBOUND 2026-06-01T16:20, call by you
+              record: 0198f3a1-7c42-7e0b-9d61-000000000144
+              text: Spoke with Xenia for ten minutes. They run two halls and a small office. Agreed to send the overview and call again after the summer. Xenia wants to see a price for 24 units first. The current alarms are old and send no message at night. Xenia said the budget for next year is set in October.
+          id: lead-8
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000145
+          summary: Xenia Nebelhorn Granite Pharmacy (import) status new; outbound 2026-06-10T09:00:00+02:00; first reply pending false; Home state attempt_due; linked task (assignee unverified) Ask for the facility manager due 2026-06-17
+          thread: <lead-8@mail.test>
+        - entries:
+            - head: SENT 2026-06-11T14:00, email by you, counterparty wait-1@yarrow-w1.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000182
+              text: Sensors for Yarrow Hotel. Hello Frauke, We help companies like yours watch freezer alarms without new cables. One app shows all units, also on an older phone. The holders come with the units and fit on walls and shelves. We help companies like yours watch silo level sensors without new cables.
+          id: wait-1
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000181
+          summary: Frauke Nebelhorn Yarrow Hotel (import) status new; outbound 2026-06-11T14:00:00+02:00; first reply pending false; Home state waiting
+          thread: <wait-1@mail.test>
+        - due: "2026-06-12"
+          entries:
+            - head: SENT 2026-06-11T12:20, email by you, counterparty lead-2@dune-a2.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000130
+              text: Sensors for Dune Seed Bank. Hello Arvid, Our fitter needs about one hour per unit. We can lend you two units for a month before you decide. We help companies like yours watch CO2 monitors without new cables. Would a short call next month suit you? The holders come with the units and fit on walls and shelves.
+          id: lead-2
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000131
+          summary: Arvid Falkenried Dune Seed Bank (import) status new; outbound 2026-06-13T09:00:00+02:00; first reply pending false; Home state attempt_due; linked task (assignee unverified) Call after the brochure due 2026-06-12
+          thread: <lead-2@mail.test>
+        - due: "2026-06-16"
+          entries:
+            - head: SENT 2026-06-10T16:00, email by you, counterparty lead-6@sorrel-a6.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000138
+              text: Sensors for Sorrel Wharf. Hello Vitus, Several firms in your trade use cold room sensors to cut manual checks. The holders come with the units and fit on walls and shelves. I attach a one-page overview with prices for ten and for thirty units. Each unit runs on its own battery for about three years.
+          id: lead-6
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000139
+          summary: Vitus Juchtmann Sorrel Wharf (import) status new; outbound 2026-06-09T09:00:00+02:00; first reply pending false; Home state attempt_due; linked task (assignee unverified) Second call due 2026-06-16
+          thread: <lead-6@mail.test>
+        - due: "2026-06-17"
+          entries:
+            - head: SENT 2026-06-07T10:40, email by you, counterparty lead-12@kestrel-a12.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000154
+              text: Sensors for Kestrel Ropeworks. Hello Pius, We help companies like yours watch freezer alarms without new cables. One app shows all units, also on an older phone. We help companies like yours watch oven monitors without new cables.
+          id: lead-12
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000155
+          summary: Pius Holunderweg Kestrel Ropeworks (import) status new; outbound 2026-06-02T09:00:00+02:00; first reply pending false; Home state attempt_due; linked task (assignee unverified) Follow-up mail due 2026-06-17
+          thread: <lead-12@mail.test>
+        - due: "2026-06-17"
+          entries:
+            - head: SENT 2026-06-05T08:40, email by you, counterparty lead-14@rowan-a14.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000158
+              text: Sensors for Rowan Mill. Hello Elmar, Several firms in your trade use freezer alarms to cut manual checks. We help companies like yours watch pump vibration sensors without new cables. Several firms in your trade use silo level sensors to cut manual checks. Would a short call next month suit you?
+          id: lead-14
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000159
+          summary: Elmar Schlehdorn Rowan Mill (import) status new; outbound 2026-06-02T09:00:00+02:00; first reply pending false; Home state attempt_due; linked task (assignee unverified) Ask for the facility manager due 2026-06-17
+          thread: <lead-14@mail.test>
+        - due: "2026-06-17"
+          entries:
+            - head: SENT 2026-06-01T10:20, email by you, counterparty lead-5@umber-a5.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000136
+              text: Sensors for Umber Cold Store. Hello Frauke, We can lend you two units for a month before you decide. One app shows all units, also on an older phone. Our fitter needs about one hour per unit. Each unit runs on its own battery for about three years. The holders come with the units and fit on walls and shelves. Would a short call next month suit you? I attach a one-page overview with prices for ten and for thirty units. We help companies like yours watch water leak sensors without new cables. Several firms in your trade use water leak sensors to cut manual checks. The readings stay on a server in the EU and can be downloaded at any time. Several firms in your trade use door alarms to cut manual checks. Several firms in your trade use freezer alarms to cut manual checks. We help companies like yours watch door alarms without new cables.
+          id: lead-5
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000137
+          summary: Frauke Pfauenhain Umber Cold Store (import) status new; outbound 2026-06-05T09:00:00+02:00; first reply pending false; Home state attempt_due; linked task (assignee unverified) Call after the brochure due 2026-06-17
+          thread: <lead-5@mail.test>
+        - due: "2026-06-17"
+          entries:
+            - head: SENT 2026-06-01T08:00, email by you, counterparty lead-3@nettle-a3.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000132
+              text: Sensors for Nettle Print Shop. Hello Lorenz, One app shows all units, also on an older phone. The holders come with the units and fit on walls and shelves. We help companies like yours watch freezer alarms without new cables. Several firms in your trade use oven monitors to cut manual checks. We can lend you two units for a month before you decide. The readings stay on a server in the EU and can be downloaded at any time. Our fitter needs about one hour per unit. Several firms in your trade use freezer alarms to cut manual checks. Would a short call next month suit you? We help companies like yours watch oven monitors without new cables. Each unit runs on its own battery for about three years. Several firms in your trade use water leak sensors to cut manual checks. We help companies like yours watch CO2 monitors without new cables.
+          id: lead-3
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000133
+          summary: Lorenz Juchtmann Nettle Print Shop (import) status new; outbound 2026-06-15T09:00:00+02:00; first reply pending false; Home state attempt_due; linked task (assignee unverified) Call after the brochure due 2026-06-17
+          thread: <lead-3@mail.test>
+        - due: "2026-04-09"
+          entries:
+            - head: NOTE 2026-02-08T11:00, note by you
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000003
+              text: They answered once that the topic is not urgent and they would come back later. The current alarms are old and send no message at night. Cosmo wants to see a price for 6 units first. Cosmo said the budget for next year is set in October. Cosmo wants to see a price for 24 units first. Spoke with Cosmo for ten minutes. The facility manager decides together with the owner. They run two halls and a small office. They had a water leak in March that nobody noticed over the weekend. Cosmo wants to see a price for 12 units first. Agreed to send the overview and call again after the summer. Cosmo wants to see a price for 40 units first. Cosmo wants to see a price for 18 units first. Cosmo wants to see a price for 8 units first.
+            - head: SENT 2026-02-07T16:45, email by you, counterparty hist-1@orchard-h1.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000002
+              text: Downloaded the price sheet from the website in February. Each unit runs on its own battery for about three years. The readings stay on a server in the EU and can be downloaded at any time. We help companies like yours watch CO2 monitors without new cables. Several firms in your trade use CO2 monitors to cut manual checks. The holders come with the units and fit on walls and shelves.
+            - head: CALL, OUTBOUND 2026-02-04T15:30, call by you
+              record: 0198f3a1-7c42-7e0b-9d61-000000000004
+              text: Met at the regional trade fair in spring; they asked for a brochure and nothing since. Agreed to send the overview and call again after the summer. They had a water leak in March that nobody noticed over the weekend. Spoke with Cosmo for ten minutes. The facility manager decides together with the owner. Cosmo said the budget for next year is set in October. The current alarms are old and send no message at night.
+          history_only: true
+          id: hist-1
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000005
+          summary: Cosmo Nesselrath Orchard Ropeworks (import) status contacted; outbound 2026-03-27T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-1@mail.test>
+        - due: "2026-04-18"
+          entries:
+            - head: RECEIVED 2026-03-16T13:15, email by Aldo Ziegelrot
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000007
+              text: Downloaded the price sheet from the website in February. The current alarms are old and send no message at night. Aldo said the budget for next year is set in October. Agreed to send the overview and call again after the summer.
+            - head: SENT 2026-02-18T10:30, email by you, counterparty hist-2@juniper-h2.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000006
+              text: Downloaded the price sheet from the website in February. Several firms in your trade use oven monitors to cut manual checks. I attach a one-page overview with prices for ten and for thirty units. Would a short call next month suit you? The readings stay on a server in the EU and can be downloaded at any time. We help companies like yours watch door alarms without new cables. Several firms in your trade use pump vibration sensors to cut manual checks. The holders come with the units and fit on walls and shelves. One app shows all units, also on an older phone. Our fitter needs about one hour per unit. Each unit runs on its own battery for about three years. We help companies like yours watch water leak sensors without new cables. We help companies like yours watch humidity loggers without new cables. We help companies like yours watch silo level sensors without new cables.
+            - head: RECEIVED 2026-02-13T16:00, email by Aldo Ziegelrot
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000008
+              text: A colleague passed the name on after a dinner; the contact never wrote back. The facility manager decides together with the owner. Spoke with Aldo for ten minutes. Agreed to send the overview and call again after the summer. They run two halls and a small office. They had a water leak in March that nobody noticed over the weekend. Aldo said the budget for next year is set in October. Aldo wants to see a price for 40 units first. Aldo wants to see a price for 24 units first. Aldo wants to see a price for 18 units first. The current alarms are old and send no message at night. Aldo wants to see a price for 6 units first. Aldo wants to see a price for 8 units first. Aldo wants to see a price for 12 units first.
+          history_only: true
+          id: hist-2
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000009
+          summary: Aldo Ziegelrot Juniper Foundry (import) status contacted; outbound 2026-03-25T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-2@mail.test>
+        - due: "2026-04-03"
+          entries:
+            - head: SENT 2026-02-22T15:00, email by you, counterparty hist-3@nettle-h3.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000010
+              text: Called twice in March, reached only the switchboard. I attach a one-page overview with prices for ten and for thirty units. Several firms in your trade use humidity loggers to cut manual checks.
+            - head: NOTE 2026-02-15T15:45, note by you
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000011
+              text: Called twice in March, reached only the switchboard. Ivo wants to see a price for 24 units first. Ivo wants to see a price for 40 units first. Ivo wants to see a price for 12 units first. Ivo wants to see a price for 6 units first. The current alarms are old and send no message at night. They run two halls and a small office. The facility manager decides together with the owner. Agreed to send the overview and call again after the summer. Ivo said the budget for next year is set in October. They had a water leak in March that nobody noticed over the weekend. Spoke with Ivo for ten minutes. Ivo wants to see a price for 8 units first. Ivo wants to see a price for 18 units first.
+            - head: NOTE 2026-02-10T11:15, note by you
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000012
+              text: Downloaded the price sheet from the website in February. Agreed to send the overview and call again after the summer. They had a water leak in March that nobody noticed over the weekend.
+          history_only: true
+          id: hist-3
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000013
+          summary: Ivo Krähwinkel Nettle Seed Bank (import) status contacted; outbound 2026-03-26T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-3@mail.test>
+        - due: "2026-04-17"
+          entries:
+            - head: SENT 2026-02-07T11:45, email by you, counterparty hist-4@thistle-h4.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000014
+              text: Met at the regional trade fair in spring; they asked for a brochure and nothing since. We can lend you two units for a month before you decide. Our fitter needs about one hour per unit. Each unit runs on its own battery for about three years. The holders come with the units and fit on walls and shelves. I attach a one-page overview with prices for ten and for thirty units. Would a short call next month suit you? One app shows all units, also on an older phone. Several firms in your trade use door alarms to cut manual checks. The readings stay on a server in the EU and can be downloaded at any time. We help companies like yours watch humidity loggers without new cables. Several firms in your trade use CO2 monitors to cut manual checks. Several firms in your trade use dust meters to cut manual checks. We help companies like yours watch water leak sensors without new cables.
+          history_only: true
+          id: hist-4
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000015
+          summary: Gisbert Juchtmann Thistle Dairy (import) status contacted; outbound 2026-03-21T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-4@mail.test>
+        - due: "2026-04-29"
+          entries:
+            - head: NOTE 2026-03-18T14:15, note by you
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000017
+              text: Downloaded the price sheet from the website in February. Spoke with Pius for ten minutes. They had a water leak in March that nobody noticed over the weekend. Agreed to send the overview and call again after the summer. Pius wants to see a price for 8 units first. The current alarms are old and send no message at night. Pius said the budget for next year is set in October.
+            - head: SENT 2026-02-04T13:45, email by you, counterparty hist-5@juniper-h5.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000016
+              text: Called twice in March, reached only the switchboard. Our fitter needs about one hour per unit. Each unit runs on its own battery for about three years. The holders come with the units and fit on walls and shelves. We help companies like yours watch pump vibration sensors without new cables. One app shows all units, also on an older phone. The readings stay on a server in the EU and can be downloaded at any time.
+          history_only: true
+          id: hist-5
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000018
+          summary: Pius Moosbrand Juniper Wharf (import) status contacted; outbound 2026-03-25T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-5@mail.test>
+        - due: "2026-04-26"
+          entries:
+            - head: SENT 2026-03-15T09:15, email by you, counterparty hist-6@willow-h6.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000019
+              text: Imported from the old address list; one mail went out in March and no reply came. Each unit runs on its own battery for about three years. The readings stay on a server in the EU and can be downloaded at any time. One app shows all units, also on an older phone. The holders come with the units and fit on walls and shelves. We help companies like yours watch CO2 monitors without new cables. I attach a one-page overview with prices for ten and for thirty units. Our fitter needs about one hour per unit. Several firms in your trade use CO2 monitors to cut manual checks. We help companies like yours watch water leak sensors without new cables. Would a short call next month suit you?
+          history_only: true
+          id: hist-6
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000020
+          summary: Rufus Distelkamp Willow Foundry (import) status contacted; outbound 2026-03-27T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-6@mail.test>
+        - due: "2026-04-06"
+          entries:
+            - head: NOTE 2026-02-24T08:15, note by you
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000022
+              text: Called twice in March, reached only the switchboard. They run two halls and a small office. Spoke with Caspar for ten minutes. The facility manager decides together with the owner. Caspar said the budget for next year is set in October. Caspar wants to see a price for 18 units first. The current alarms are old and send no message at night. Agreed to send the overview and call again after the summer.
+            - head: SENT 2026-02-21T10:00, email by you, counterparty hist-7@juniper-h7.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000021
+              text: Called twice in March, reached only the switchboard. Our fitter needs about one hour per unit. One app shows all units, also on an older phone. Several firms in your trade use freezer alarms to cut manual checks. We can lend you two units for a month before you decide. Several firms in your trade use humidity loggers to cut manual checks. The readings stay on a server in the EU and can be downloaded at any time. The holders come with the units and fit on walls and shelves. Each unit runs on its own battery for about three years. We help companies like yours watch pump vibration sensors without new cables. We help companies like yours watch dust meters without new cables. Several firms in your trade use door alarms to cut manual checks. Several firms in your trade use CO2 monitors to cut manual checks. Several firms in your trade use dust meters to cut manual checks.
+            - head: CALL, OUTBOUND 2026-02-07T14:00, call by you
+              record: 0198f3a1-7c42-7e0b-9d61-000000000023
+              text: They answered once that the topic is not urgent and they would come back later. They had a water leak in March that nobody noticed over the weekend. The facility manager decides together with the owner. The current alarms are old and send no message at night. They run two halls and a small office. Spoke with Caspar for ten minutes. Caspar wants to see a price for 6 units first.
+          history_only: true
+          id: hist-7
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000024
+          summary: Caspar Lerchenfeld Juniper Seed Bank (import) status contacted; outbound 2026-03-28T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-7@mail.test>
+        - due: "2026-04-08"
+          entries:
+            - head: RECEIVED 2026-02-18T10:00, email by Wanda Quellmann
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000026
+              text: They answered once that the topic is not urgent and they would come back later. The facility manager decides together with the owner. They run two halls and a small office. Wanda wants to see a price for 40 units first. They had a water leak in March that nobody noticed over the weekend. The current alarms are old and send no message at night. Agreed to send the overview and call again after the summer. Spoke with Wanda for ten minutes. Wanda said the budget for next year is set in October. Wanda wants to see a price for 18 units first. Wanda wants to see a price for 12 units first. Wanda wants to see a price for 8 units first. Wanda wants to see a price for 6 units first. Wanda wants to see a price for 24 units first.
+            - head: CALL, OUTBOUND 2026-02-15T08:45, call by you
+              record: 0198f3a1-7c42-7e0b-9d61-000000000027
+              text: Downloaded the price sheet from the website in February. They run two halls and a small office. Wanda said the budget for next year is set in October. Spoke with Wanda for ten minutes. The current alarms are old and send no message at night. Agreed to send the overview and call again after the summer. The facility manager decides together with the owner. Wanda wants to see a price for 24 units first. Wanda wants to see a price for 18 units first. Wanda wants to see a price for 6 units first. Wanda wants to see a price for 8 units first. They had a water leak in March that nobody noticed over the weekend. Wanda wants to see a price for 40 units first.
+            - head: SENT 2026-02-10T09:30, email by you, counterparty hist-8@quarry-h8.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000025
+              text: Met at the regional trade fair in spring; they asked for a brochure and nothing since. Would a short call next month suit you? Each unit runs on its own battery for about three years. I attach a one-page overview with prices for ten and for thirty units. The holders come with the units and fit on walls and shelves. Several firms in your trade use cold room sensors to cut manual checks.
+          history_only: true
+          id: hist-8
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000028
+          summary: Wanda Quellmann Quarry Print Shop (import) status contacted; outbound 2026-03-25T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-8@mail.test>
+        - due: "2026-04-16"
+          entries:
+            - head: SENT 2026-03-22T09:00, email by you, counterparty hist-9@maple-h9.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000029
+              text: They answered once that the topic is not urgent and they would come back later. The holders come with the units and fit on walls and shelves. We help companies like yours watch water leak sensors without new cables. One app shows all units, also on an older phone. We can lend you two units for a month before you decide. Each unit runs on its own battery for about three years. Several firms in your trade use cold room sensors to cut manual checks. The readings stay on a server in the EU and can be downloaded at any time. Our fitter needs about one hour per unit. We help companies like yours watch pump vibration sensors without new cables. Would a short call next month suit you? Several firms in your trade use pump vibration sensors to cut manual checks. We help companies like yours watch silo level sensors without new cables. I attach a one-page overview with prices for ten and for thirty units.
+          history_only: true
+          id: hist-9
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000030
+          summary: Janne Pfauenhain Maple Garden Centre (import) status contacted; outbound 2026-03-24T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-9@mail.test>
+        - due: "2026-04-28"
+          entries:
+            - head: SENT 2026-02-02T10:45, email by you, counterparty hist-10@harbor-h10.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000031
+              text: Imported from the old address list; one mail went out in March and no reply came. We can lend you two units for a month before you decide. The readings stay on a server in the EU and can be downloaded at any time. Would a short call next month suit you? One app shows all units, also on an older phone. We help companies like yours watch dust meters without new cables. Several firms in your trade use door alarms to cut manual checks.
+          history_only: true
+          id: hist-10
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000032
+          summary: Oskar Ilmenau Harbor Print Shop (import) status contacted; outbound 2026-03-21T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-10@mail.test>
+        - due: "2026-04-01"
+          entries:
+            - head: CALL, OUTBOUND 2026-03-16T11:30, call by you
+              record: 0198f3a1-7c42-7e0b-9d61-000000000035
+              text: A colleague passed the name on after a dinner; the contact never wrote back. They had a water leak in March that nobody noticed over the weekend. The current alarms are old and send no message at night. The facility manager decides together with the owner. Ute said the budget for next year is set in October. Ute wants to see a price for 24 units first. Agreed to send the overview and call again after the summer.
+            - head: RECEIVED 2026-02-23T14:00, email by Ute Moosbrand
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000034
+              text: Downloaded the price sheet from the website in February. The current alarms are old and send no message at night. They had a water leak in March that nobody noticed over the weekend. The facility manager decides together with the owner. Ute said the budget for next year is set in October. Spoke with Ute for ten minutes. Ute wants to see a price for 6 units first.
+            - head: SENT 2026-02-11T11:30, email by you, counterparty hist-11@brook-h11.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000033
+              text: Imported from the old address list; one mail went out in March and no reply came. Would a short call next month suit you? One app shows all units, also on an older phone. The holders come with the units and fit on walls and shelves. I attach a one-page overview with prices for ten and for thirty units. Each unit runs on its own battery for about three years. The readings stay on a server in the EU and can be downloaded at any time. We help companies like yours watch cold room sensors without new cables. We help companies like yours watch silo level sensors without new cables. Several firms in your trade use oven monitors to cut manual checks. We help companies like yours watch freezer alarms without new cables. We help companies like yours watch pump vibration sensors without new cables. We can lend you two units for a month before you decide. Our fitter needs about one hour per unit.
+          history_only: true
+          id: hist-11
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000036
+          summary: Ute Moosbrand Brook Sawmill (import) status contacted; outbound 2026-03-26T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-11@mail.test>
+        - due: "2026-04-03"
+          entries:
+            - head: SENT 2026-03-09T14:30, email by you, counterparty hist-12@nettle-h12.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000037
+              text: Imported from the old address list; one mail went out in March and no reply came. We help companies like yours watch water leak sensors without new cables. We help companies like yours watch oven monitors without new cables. I attach a one-page overview with prices for ten and for thirty units. Would a short call next month suit you? Several firms in your trade use pump vibration sensors to cut manual checks. The holders come with the units and fit on walls and shelves. The readings stay on a server in the EU and can be downloaded at any time. We can lend you two units for a month before you decide. Several firms in your trade use dust meters to cut manual checks. Several firms in your trade use water leak sensors to cut manual checks. Several firms in your trade use freezer alarms to cut manual checks. Several firms in your trade use CO2 monitors to cut manual checks. One app shows all units, also on an older phone.
+          history_only: true
+          id: hist-12
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000038
+          summary: Arvid Weidenbach Nettle Mill (import) status contacted; outbound 2026-03-20T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-12@mail.test>
+        - due: "2026-04-12"
+          entries:
+            - head: SENT 2026-03-08T14:30, email by you, counterparty hist-13@rowan-h13.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000039
+              text: Imported from the old address list; one mail went out in March and no reply came. We can lend you two units for a month before you decide. We help companies like yours watch freezer alarms without new cables. I attach a one-page overview with prices for ten and for thirty units. One app shows all units, also on an older phone. Our fitter needs about one hour per unit. Each unit runs on its own battery for about three years. We help companies like yours watch oven monitors without new cables. We help companies like yours watch water leak sensors without new cables. Would a short call next month suit you? Several firms in your trade use dust meters to cut manual checks. Several firms in your trade use CO2 monitors to cut manual checks.
+          history_only: true
+          id: hist-13
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000040
+          summary: Aldo Tannreuth Rowan Workshop (import) status contacted; outbound 2026-03-28T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-13@mail.test>
+        - due: "2026-04-28"
+          entries:
+            - head: RECEIVED 2026-03-22T08:45, email by Odile Nesselrath
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000043
+              text: They answered once that the topic is not urgent and they would come back later. They run two halls and a small office. The facility manager decides together with the owner. They had a water leak in March that nobody noticed over the weekend.
+            - head: SENT 2026-03-06T13:45, email by you, counterparty hist-14@harbor-h14.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000041
+              text: A colleague passed the name on after a dinner; the contact never wrote back. The readings stay on a server in the EU and can be downloaded at any time. We can lend you two units for a month before you decide. Would a short call next month suit you? Several firms in your trade use cold room sensors to cut manual checks. Each unit runs on its own battery for about three years.
+            - head: CALL, OUTBOUND 2026-02-05T13:00, call by you
+              record: 0198f3a1-7c42-7e0b-9d61-000000000042
+              text: They answered once that the topic is not urgent and they would come back later. The facility manager decides together with the owner. They run two halls and a small office. Spoke with Odile for ten minutes. Agreed to send the overview and call again after the summer. Odile wants to see a price for 24 units first. Odile wants to see a price for 12 units first. Odile said the budget for next year is set in October. They had a water leak in March that nobody noticed over the weekend. Odile wants to see a price for 18 units first. The current alarms are old and send no message at night. Odile wants to see a price for 8 units first. Odile wants to see a price for 40 units first. Odile wants to see a price for 6 units first.
+          history_only: true
+          id: hist-14
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000044
+          summary: Odile Nesselrath Harbor Vineyard (import) status contacted; outbound 2026-03-20T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-14@mail.test>
+        - due: "2026-04-12"
+          entries:
+            - head: SENT 2026-03-07T12:30, email by you, counterparty hist-15@dune-h15.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000045
+              text: Met at the regional trade fair in spring; they asked for a brochure and nothing since. I attach a one-page overview with prices for ten and for thirty units. The holders come with the units and fit on walls and shelves. Our fitter needs about one hour per unit. One app shows all units, also on an older phone. The readings stay on a server in the EU and can be downloaded at any time. Several firms in your trade use cold room sensors to cut manual checks. We help companies like yours watch water leak sensors without new cables. We help companies like yours watch oven monitors without new cables. Several firms in your trade use humidity loggers to cut manual checks. Several firms in your trade use CO2 monitors to cut manual checks.
+          history_only: true
+          id: hist-15
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000046
+          summary: Kaja Tannreuth Dune Ropeworks (import) status contacted; outbound 2026-03-21T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-15@mail.test>
+        - due: "2026-04-27"
+          entries:
+            - head: SENT 2026-03-06T13:00, email by you, counterparty hist-16@harbor-h16.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000047
+              text: Imported from the old address list; one mail went out in March and no reply came. The holders come with the units and fit on walls and shelves. Several firms in your trade use cold room sensors to cut manual checks. Would a short call next month suit you? The readings stay on a server in the EU and can be downloaded at any time. Each unit runs on its own battery for about three years. Our fitter needs about one hour per unit. We can lend you two units for a month before you decide. I attach a one-page overview with prices for ten and for thirty units. Several firms in your trade use water leak sensors to cut manual checks. One app shows all units, also on an older phone. Several firms in your trade use pump vibration sensors to cut manual checks.
+          history_only: true
+          id: hist-16
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000048
+          summary: Kaja Erlengrund Harbor Cold Store (import) status contacted; outbound 2026-03-21T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-16@mail.test>
+        - due: "2026-04-20"
+          entries:
+            - head: NOTE 2026-02-21T15:15, note by you
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000050
+              text: Met at the regional trade fair in spring; they asked for a brochure and nothing since. Liv wants to see a price for 18 units first. Liv said the budget for next year is set in October. Spoke with Liv for ten minutes. The facility manager decides together with the owner. They had a water leak in March that nobody noticed over the weekend. They run two halls and a small office. The current alarms are old and send no message at night.
+            - head: SENT 2026-02-03T12:30, email by you, counterparty hist-17@granite-h17.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000049
+              text: They answered once that the topic is not urgent and they would come back later. I attach a one-page overview with prices for ten and for thirty units. Our fitter needs about one hour per unit. We can lend you two units for a month before you decide. We help companies like yours watch pump vibration sensors without new cables. One app shows all units, also on an older phone. Several firms in your trade use cold room sensors to cut manual checks. Each unit runs on its own battery for about three years. We help companies like yours watch cold room sensors without new cables. We help companies like yours watch dust meters without new cables. Several firms in your trade use freezer alarms to cut manual checks. The readings stay on a server in the EU and can be downloaded at any time. Several firms in your trade use door alarms to cut manual checks. We help companies like yours watch CO2 monitors without new cables.
+          history_only: true
+          id: hist-17
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000051
+          summary: Liv Ulmenhof Granite Cold Store (import) status contacted; outbound 2026-03-27T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-17@mail.test>
+        - due: "2026-04-23"
+          entries:
+            - head: SENT 2026-02-06T09:15, email by you, counterparty hist-18@violet-h18.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000052
+              text: Downloaded the price sheet from the website in February. Our fitter needs about one hour per unit. Each unit runs on its own battery for about three years. The holders come with the units and fit on walls and shelves.
+          history_only: true
+          id: hist-18
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000053
+          summary: Ute Weidenbach Violet Nursery (import) status contacted; outbound 2026-03-24T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-18@mail.test>
+        - due: "2026-04-05"
+          entries:
+            - head: SENT 2026-03-18T13:15, email by you, counterparty hist-19@elm-h19.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000054
+              text: Imported from the old address list; one mail went out in March and no reply came. Our fitter needs about one hour per unit. Each unit runs on its own battery for about three years. I attach a one-page overview with prices for ten and for thirty units. Several firms in your trade use cold room sensors to cut manual checks. Several firms in your trade use oven monitors to cut manual checks. Would a short call next month suit you? We help companies like yours watch door alarms without new cables. The readings stay on a server in the EU and can be downloaded at any time. The holders come with the units and fit on walls and shelves. We help companies like yours watch silo level sensors without new cables.
+          history_only: true
+          id: hist-19
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000055
+          summary: Liv Holunderweg Elm Yard (import) status contacted; outbound 2026-03-23T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-19@mail.test>
+        - due: "2026-04-28"
+          entries:
+            - head: SENT 2026-02-23T10:30, email by you, counterparty hist-20@willow-h20.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000056
+              text: Called twice in March, reached only the switchboard. Would a short call next month suit you? Each unit runs on its own battery for about three years. We help companies like yours watch freezer alarms without new cables. Several firms in your trade use CO2 monitors to cut manual checks. We help companies like yours watch CO2 monitors without new cables.
+          history_only: true
+          id: hist-20
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000057
+          summary: Odile Distelkamp Willow Textiles (import) status contacted; outbound 2026-03-22T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-20@mail.test>
+        - due: "2026-04-23"
+          entries:
+            - head: SENT 2026-03-21T15:45, email by you, counterparty hist-21@linden-h21.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000058
+              text: Called twice in March, reached only the switchboard. We help companies like yours watch CO2 monitors without new cables. Several firms in your trade use silo level sensors to cut manual checks. We help companies like yours watch freezer alarms without new cables. Would a short call next month suit you? I attach a one-page overview with prices for ten and for thirty units.
+          history_only: true
+          id: hist-21
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000059
+          summary: Nanna Ziegelrot Linden Brewery (import) status contacted; outbound 2026-03-21T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-21@mail.test>
+        - due: "2026-04-01"
+          entries:
+            - head: CALL, OUTBOUND 2026-02-18T12:45, call by you
+              record: 0198f3a1-7c42-7e0b-9d61-000000000061
+              text: They answered once that the topic is not urgent and they would come back later. They had a water leak in March that nobody noticed over the weekend. Gisbert wants to see a price for 12 units first. Gisbert said the budget for next year is set in October. Gisbert wants to see a price for 8 units first. Gisbert wants to see a price for 6 units first. Agreed to send the overview and call again after the summer. They run two halls and a small office. Gisbert wants to see a price for 18 units first. The facility manager decides together with the owner. Spoke with Gisbert for ten minutes. The current alarms are old and send no message at night. Gisbert wants to see a price for 40 units first.
+            - head: SENT 2026-02-04T16:45, email by you, counterparty hist-22@juniper-h22.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000060
+              text: They answered once that the topic is not urgent and they would come back later. Would a short call next month suit you? Our fitter needs about one hour per unit. One app shows all units, also on an older phone.
+          history_only: true
+          id: hist-22
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000062
+          summary: Gisbert Otterbach Juniper Yard (import) status contacted; outbound 2026-03-28T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-22@mail.test>
+        - due: "2026-04-20"
+          entries:
+            - head: SENT 2026-03-12T10:45, email by you, counterparty hist-23@kestrel-h23.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000063
+              text: Called twice in March, reached only the switchboard. One app shows all units, also on an older phone. Each unit runs on its own battery for about three years. Our fitter needs about one hour per unit. Several firms in your trade use cold room sensors to cut manual checks. The readings stay on a server in the EU and can be downloaded at any time. We can lend you two units for a month before you decide. I attach a one-page overview with prices for ten and for thirty units. We help companies like yours watch humidity loggers without new cables. The holders come with the units and fit on walls and shelves. Would a short call next month suit you? We help companies like yours watch oven monitors without new cables.
+          history_only: true
+          id: hist-23
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000064
+          summary: Dagny Haselrode Kestrel Yard (import) status contacted; outbound 2026-03-23T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-23@mail.test>
+        - due: "2026-04-15"
+          entries:
+            - head: CALL, OUTBOUND 2026-03-09T10:00, call by you
+              record: 0198f3a1-7c42-7e0b-9d61-000000000066
+              text: A colleague passed the name on after a dinner; the contact never wrote back. Spoke with Ragna for ten minutes. They had a water leak in March that nobody noticed over the weekend. They run two halls and a small office. Ragna wants to see a price for 8 units first. The facility manager decides together with the owner. The current alarms are old and send no message at night. Ragna wants to see a price for 24 units first.
+            - head: SENT 2026-03-03T10:45, email by you, counterparty hist-24@dune-h24.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000065
+              text: Met at the regional trade fair in spring; they asked for a brochure and nothing since. Several firms in your trade use door alarms to cut manual checks. We can lend you two units for a month before you decide. We help companies like yours watch freezer alarms without new cables. I attach a one-page overview with prices for ten and for thirty units. Several firms in your trade use humidity loggers to cut manual checks. Several firms in your trade use oven monitors to cut manual checks. Each unit runs on its own battery for about three years. Our fitter needs about one hour per unit. The holders come with the units and fit on walls and shelves. We help companies like yours watch water leak sensors without new cables.
+            - head: CALL, OUTBOUND 2026-02-23T16:15, call by you
+              record: 0198f3a1-7c42-7e0b-9d61-000000000067
+              text: Called twice in March, reached only the switchboard. Agreed to send the overview and call again after the summer. The facility manager decides together with the owner. Ragna said the budget for next year is set in October.
+          history_only: true
+          id: hist-24
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000068
+          summary: Ragna Ostwald Dune Pharmacy (import) status contacted; outbound 2026-03-28T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-24@mail.test>
+        - due: "2026-04-07"
+          entries:
+            - head: SENT 2026-02-23T15:00, email by you, counterparty hist-25@sorrel-h25.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000069
+              text: Imported from the old address list; one mail went out in March and no reply came. The holders come with the units and fit on walls and shelves. I attach a one-page overview with prices for ten and for thirty units.
+            - head: CALL, OUTBOUND 2026-02-04T09:45, call by you
+              record: 0198f3a1-7c42-7e0b-9d61-000000000070
+              text: Downloaded the price sheet from the website in February. Dorle wants to see a price for 24 units first. Spoke with Dorle for ten minutes. Agreed to send the overview and call again after the summer. They run two halls and a small office. Dorle wants to see a price for 6 units first. The current alarms are old and send no message at night. The facility manager decides together with the owner.
+          history_only: true
+          id: hist-25
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000071
+          summary: Dorle Haselrode Sorrel Vineyard (import) status contacted; outbound 2026-03-27T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-25@mail.test>
+        - due: "2026-04-20"
+          entries:
+            - head: SENT 2026-03-06T08:30, email by you, counterparty hist-26@nettle-h26.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000072
+              text: Called twice in March, reached only the switchboard. Our fitter needs about one hour per unit. We can lend you two units for a month before you decide. One app shows all units, also on an older phone. The readings stay on a server in the EU and can be downloaded at any time. We help companies like yours watch pump vibration sensors without new cables. Each unit runs on its own battery for about three years. I attach a one-page overview with prices for ten and for thirty units. Would a short call next month suit you? The holders come with the units and fit on walls and shelves. We help companies like yours watch humidity loggers without new cables.
+          history_only: true
+          id: hist-26
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000073
+          summary: Nils Birkenfeld Nettle Bakery (import) status contacted; outbound 2026-03-28T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-26@mail.test>
+        - entries:
+            - head: SENT 2026-03-05T12:00, email by you, counterparty hist-27@dune-h27.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000074
+              text: Called twice in March, reached only the switchboard. The holders come with the units and fit on walls and shelves. The readings stay on a server in the EU and can be downloaded at any time. Our fitter needs about one hour per unit. We help companies like yours watch oven monitors without new cables. Each unit runs on its own battery for about three years. We can lend you two units for a month before you decide. Several firms in your trade use CO2 monitors to cut manual checks. One app shows all units, also on an older phone. Several firms in your trade use freezer alarms to cut manual checks. Would a short call next month suit you? Several firms in your trade use door alarms to cut manual checks. We help companies like yours watch dust meters without new cables. Several firms in your trade use water leak sensors to cut manual checks.
+            - head: NOTE 2026-02-14T16:30, note by you
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000075
+              text: Imported from the old address list; one mail went out in March and no reply came. They run two halls and a small office. The current alarms are old and send no message at night. They had a water leak in March that nobody noticed over the weekend.
+          history_only: true
+          id: hist-27
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000076
+          summary: Pius Sandmeier Dune Textiles (import) status contacted; outbound 2026-03-23T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-27@mail.test>
+        - entries:
+            - head: SENT 2026-03-13T15:30, email by you, counterparty hist-28@umber-h28.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000077
+              text: Met at the regional trade fair in spring; they asked for a brochure and nothing since. The holders come with the units and fit on walls and shelves. We can lend you two units for a month before you decide. Our fitter needs about one hour per unit. One app shows all units, also on an older phone. Several firms in your trade use oven monitors to cut manual checks. Would a short call next month suit you? Several firms in your trade use CO2 monitors to cut manual checks. Several firms in your trade use humidity loggers to cut manual checks. I attach a one-page overview with prices for ten and for thirty units. Each unit runs on its own battery for about three years. We help companies like yours watch pump vibration sensors without new cables. The readings stay on a server in the EU and can be downloaded at any time. Several firms in your trade use cold room sensors to cut manual checks.
+          history_only: true
+          id: hist-28
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000078
+          summary: Cosmo Eschwald Umber Ropeworks (import) status contacted; outbound 2026-03-25T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-28@mail.test>
+        - entries:
+            - head: SENT 2026-03-21T11:00, email by you, counterparty hist-29@maple-h29.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000079
+              text: Met at the regional trade fair in spring; they asked for a brochure and nothing since. Several firms in your trade use dust meters to cut manual checks. Several firms in your trade use door alarms to cut manual checks. I attach a one-page overview with prices for ten and for thirty units. Our fitter needs about one hour per unit. Several firms in your trade use pump vibration sensors to cut manual checks.
+            - head: RECEIVED 2026-02-04T11:00, email by Aldo Dornhagen
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000080
+              text: They answered once that the topic is not urgent and they would come back later. Aldo said the budget for next year is set in October. Aldo wants to see a price for 12 units first. The current alarms are old and send no message at night. They run two halls and a small office. Spoke with Aldo for ten minutes. They had a water leak in March that nobody noticed over the weekend. Aldo wants to see a price for 6 units first. Agreed to send the overview and call again after the summer. The facility manager decides together with the owner. Aldo wants to see a price for 18 units first. Aldo wants to see a price for 40 units first. Aldo wants to see a price for 8 units first. Aldo wants to see a price for 24 units first.
+          history_only: true
+          id: hist-29
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000081
+          summary: Aldo Dornhagen Maple Packaging (import) status contacted; outbound 2026-03-27T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-29@mail.test>
+        - entries:
+            - head: SENT 2026-03-06T12:15, email by you, counterparty hist-30@brook-h30.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000082
+              text: Met at the regional trade fair in spring; they asked for a brochure and nothing since. We help companies like yours watch freezer alarms without new cables. I attach a one-page overview with prices for ten and for thirty units. Would a short call next month suit you? Each unit runs on its own battery for about three years. One app shows all units, also on an older phone. The readings stay on a server in the EU and can be downloaded at any time. Our fitter needs about one hour per unit. Several firms in your trade use pump vibration sensors to cut manual checks. Several firms in your trade use silo level sensors to cut manual checks. We can lend you two units for a month before you decide. We help companies like yours watch dust meters without new cables. Several firms in your trade use cold room sensors to cut manual checks. Several firms in your trade use door alarms to cut manual checks.
+            - head: RECEIVED 2026-02-24T08:45, email by Pius Ginsterbusch
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000084
+              text: Met at the regional trade fair in spring; they asked for a brochure and nothing since. They run two halls and a small office. Pius wants to see a price for 24 units first. Spoke with Pius for ten minutes. Pius said the budget for next year is set in October. Agreed to send the overview and call again after the summer. The facility manager decides together with the owner. The current alarms are old and send no message at night. They had a water leak in March that nobody noticed over the weekend. Pius wants to see a price for 6 units first. Pius wants to see a price for 12 units first. Pius wants to see a price for 18 units first. Pius wants to see a price for 8 units first. Pius wants to see a price for 40 units first.
+            - head: NOTE 2026-02-22T10:45, note by you
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000083
+              text: Imported from the old address list; one mail went out in March and no reply came. The facility manager decides together with the owner. Pius said the budget for next year is set in October. They run two halls and a small office. They had a water leak in March that nobody noticed over the weekend. Pius wants to see a price for 24 units first. Pius wants to see a price for 12 units first.
+          history_only: true
+          id: hist-30
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000085
+          summary: Pius Ginsterbusch Brook Pharmacy (import) status contacted; outbound 2026-03-20T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-30@mail.test>
+        - entries:
+            - head: SENT 2026-03-11T08:00, email by you, counterparty hist-31@orchard-h31.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000086
+              text: Downloaded the price sheet from the website in February. Our fitter needs about one hour per unit. Several firms in your trade use humidity loggers to cut manual checks. The readings stay on a server in the EU and can be downloaded at any time. The holders come with the units and fit on walls and shelves. We help companies like yours watch CO2 monitors without new cables. We can lend you two units for a month before you decide. Several firms in your trade use door alarms to cut manual checks. We help companies like yours watch pump vibration sensors without new cables. Several firms in your trade use freezer alarms to cut manual checks. I attach a one-page overview with prices for ten and for thirty units. We help companies like yours watch water leak sensors without new cables. Several firms in your trade use dust meters to cut manual checks. Several firms in your trade use oven monitors to cut manual checks.
+          history_only: true
+          id: hist-31
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000087
+          summary: Elmar Rohrdommel Orchard Foundry (import) status contacted; outbound 2026-03-27T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-31@mail.test>
+        - entries:
+            - head: SENT 2026-02-13T10:45, email by you, counterparty hist-32@dune-h32.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000088
+              text: A colleague passed the name on after a dinner; the contact never wrote back. One app shows all units, also on an older phone. Several firms in your trade use water leak sensors to cut manual checks.
+          history_only: true
+          id: hist-32
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000089
+          summary: Wiebke Vogelsang Dune Pharmacy (import) status contacted; outbound 2026-03-28T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-32@mail.test>
+        - entries:
+            - head: SENT 2026-03-21T16:45, email by you, counterparty hist-33@willow-h33.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000090
+              text: Called twice in March, reached only the switchboard. The holders come with the units and fit on walls and shelves. Our fitter needs about one hour per unit. We can lend you two units for a month before you decide. Would a short call next month suit you? Several firms in your trade use dust meters to cut manual checks. I attach a one-page overview with prices for ten and for thirty units. Several firms in your trade use door alarms to cut manual checks. We help companies like yours watch oven monitors without new cables. Several firms in your trade use humidity loggers to cut manual checks. Each unit runs on its own battery for about three years.
+          history_only: true
+          id: hist-33
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000091
+          summary: Hanne Ziegelrot Willow Sawmill (import) status contacted; outbound 2026-03-24T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-33@mail.test>
+        - entries:
+            - head: SENT 2026-03-11T10:15, email by you, counterparty hist-34@amber-h34.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000092
+              text: Called twice in March, reached only the switchboard. One app shows all units, also on an older phone. The readings stay on a server in the EU and can be downloaded at any time.
+          history_only: true
+          id: hist-34
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000093
+          summary: Ilka Schlehdorn Amber Sawmill (import) status contacted; outbound 2026-03-25T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-34@mail.test>
+        - entries:
+            - head: SENT 2026-03-08T09:00, email by you, counterparty hist-35@brook-h35.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000094
+              text: They answered once that the topic is not urgent and they would come back later. Each unit runs on its own battery for about three years. The holders come with the units and fit on walls and shelves. Would a short call next month suit you? Our fitter needs about one hour per unit. We help companies like yours watch dust meters without new cables. I attach a one-page overview with prices for ten and for thirty units. The readings stay on a server in the EU and can be downloaded at any time. We help companies like yours watch door alarms without new cables. We can lend you two units for a month before you decide. One app shows all units, also on an older phone. Several firms in your trade use cold room sensors to cut manual checks.
+            - head: RECEIVED 2026-02-21T14:15, email by Xenia Juchtmann
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000095
+              text: Called twice in March, reached only the switchboard. Spoke with Xenia for ten minutes. They had a water leak in March that nobody noticed over the weekend. Agreed to send the overview and call again after the summer.
+          history_only: true
+          id: hist-35
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000096
+          summary: Xenia Juchtmann Brook Cold Store (import) status contacted; outbound 2026-03-23T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-35@mail.test>
+        - entries:
+            - head: SENT 2026-02-13T14:45, email by you, counterparty hist-36@brook-h36.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000097
+              text: Downloaded the price sheet from the website in February. We can lend you two units for a month before you decide. Our fitter needs about one hour per unit. I attach a one-page overview with prices for ten and for thirty units. One app shows all units, also on an older phone. Several firms in your trade use oven monitors to cut manual checks. Each unit runs on its own battery for about three years. Would a short call next month suit you? We help companies like yours watch oven monitors without new cables. We help companies like yours watch humidity loggers without new cables. The readings stay on a server in the EU and can be downloaded at any time. We help companies like yours watch cold room sensors without new cables. We help companies like yours watch dust meters without new cables. Several firms in your trade use pump vibration sensors to cut manual checks.
+          history_only: true
+          id: hist-36
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000098
+          summary: Wanda Ziegelrot Brook Hotel (import) status contacted; outbound 2026-03-28T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-36@mail.test>
+        - entries:
+            - head: SENT 2026-02-08T12:00, email by you, counterparty hist-37@amber-h37.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000099
+              text: Downloaded the price sheet from the website in February. Would a short call next month suit you? Several firms in your trade use door alarms to cut manual checks. We help companies like yours watch silo level sensors without new cables. Our fitter needs about one hour per unit. The readings stay on a server in the EU and can be downloaded at any time. One app shows all units, also on an older phone. I attach a one-page overview with prices for ten and for thirty units. The holders come with the units and fit on walls and shelves. We can lend you two units for a month before you decide. Several firms in your trade use dust meters to cut manual checks.
+          history_only: true
+          id: hist-37
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000100
+          summary: Pius Crumbach Amber Vineyard (import) status contacted; outbound 2026-03-27T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-37@mail.test>
+        - entries:
+            - head: SENT 2026-03-13T11:00, email by you, counterparty hist-38@sorrel-h38.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000101
+              text: Called twice in March, reached only the switchboard. One app shows all units, also on an older phone. We help companies like yours watch door alarms without new cables. Several firms in your trade use door alarms to cut manual checks. I attach a one-page overview with prices for ten and for thirty units. Would a short call next month suit you? Our fitter needs about one hour per unit.
+          history_only: true
+          id: hist-38
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000102
+          summary: Valentin Otterbach Sorrel Print Shop (import) status contacted; outbound 2026-03-20T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-38@mail.test>
+        - entries:
+            - head: NOTE 2026-03-14T12:30, note by you
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000105
+              text: Imported from the old address list; one mail went out in March and no reply came. Svea said the budget for next year is set in October. They had a water leak in March that nobody noticed over the weekend. The current alarms are old and send no message at night. Spoke with Svea for ten minutes. They run two halls and a small office. The facility manager decides together with the owner. Svea wants to see a price for 18 units first. Svea wants to see a price for 8 units first. Agreed to send the overview and call again after the summer. Svea wants to see a price for 12 units first. Svea wants to see a price for 6 units first. Svea wants to see a price for 40 units first. Svea wants to see a price for 24 units first.
+            - head: SENT 2026-02-12T14:00, email by you, counterparty hist-39@willow-h39.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000103
+              text: Downloaded the price sheet from the website in February. We help companies like yours watch water leak sensors without new cables. The readings stay on a server in the EU and can be downloaded at any time. Our fitter needs about one hour per unit. The holders come with the units and fit on walls and shelves. Would a short call next month suit you? Several firms in your trade use cold room sensors to cut manual checks. I attach a one-page overview with prices for ten and for thirty units. We help companies like yours watch oven monitors without new cables. Each unit runs on its own battery for about three years. We help companies like yours watch dust meters without new cables. We can lend you two units for a month before you decide. One app shows all units, also on an older phone. Several firms in your trade use humidity loggers to cut manual checks.
+            - head: CALL, OUTBOUND 2026-02-11T11:30, call by you
+              record: 0198f3a1-7c42-7e0b-9d61-000000000104
+              text: Downloaded the price sheet from the website in February. Spoke with Svea for ten minutes. The facility manager decides together with the owner. Svea said the budget for next year is set in October.
+          history_only: true
+          id: hist-39
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000106
+          summary: Svea Ilmenau Willow Textiles (import) status contacted; outbound 2026-03-25T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-39@mail.test>
+        - entries:
+            - head: SENT 2026-03-14T14:00, email by you, counterparty hist-40@umber-h40.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000107
+              text: Imported from the old address list; one mail went out in March and no reply came. We can lend you two units for a month before you decide. Each unit runs on its own battery for about three years. The readings stay on a server in the EU and can be downloaded at any time.
+          history_only: true
+          id: hist-40
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000108
+          summary: Petra Crumbach Umber Tannery (import) status contacted; outbound 2026-03-25T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-40@mail.test>
+        - entries:
+            - head: SENT 2026-03-19T16:15, email by you, counterparty hist-41@cedar-h41.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000109
+              text: Called twice in March, reached only the switchboard. I attach a one-page overview with prices for ten and for thirty units. Several firms in your trade use pump vibration sensors to cut manual checks. One app shows all units, also on an older phone. Each unit runs on its own battery for about three years. We help companies like yours watch door alarms without new cables. We can lend you two units for a month before you decide. Several firms in your trade use water leak sensors to cut manual checks. Our fitter needs about one hour per unit. The readings stay on a server in the EU and can be downloaded at any time. The holders come with the units and fit on walls and shelves. We help companies like yours watch oven monitors without new cables. We help companies like yours watch dust meters without new cables. Several firms in your trade use cold room sensors to cut manual checks.
+            - head: CALL, OUTBOUND 2026-03-18T09:15, call by you
+              record: 0198f3a1-7c42-7e0b-9d61-000000000110
+              text: Met at the regional trade fair in spring; they asked for a brochure and nothing since. Svea said the budget for next year is set in October. The facility manager decides together with the owner. The current alarms are old and send no message at night. Spoke with Svea for ten minutes. They run two halls and a small office. They had a water leak in March that nobody noticed over the weekend. Svea wants to see a price for 18 units first. Svea wants to see a price for 8 units first. Agreed to send the overview and call again after the summer. Svea wants to see a price for 12 units first. Svea wants to see a price for 6 units first. Svea wants to see a price for 24 units first. Svea wants to see a price for 40 units first.
+            - head: CALL, OUTBOUND 2026-03-10T12:30, call by you
+              record: 0198f3a1-7c42-7e0b-9d61-000000000111
+              text: Downloaded the price sheet from the website in February. They run two halls and a small office. Spoke with Svea for ten minutes. Svea wants to see a price for 40 units first. The facility manager decides together with the owner. They had a water leak in March that nobody noticed over the weekend. Svea wants to see a price for 12 units first. Svea said the budget for next year is set in October.
+          history_only: true
+          id: hist-41
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000112
+          summary: Svea Lindwurm Cedar Vineyard (import) status contacted; outbound 2026-03-26T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-41@mail.test>
+        - entries:
+            - head: SENT 2026-03-17T11:30, email by you, counterparty hist-42@nettle-h42.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000113
+              text: A colleague passed the name on after a dinner; the contact never wrote back. I attach a one-page overview with prices for ten and for thirty units. We can lend you two units for a month before you decide. Several firms in your trade use water leak sensors to cut manual checks. One app shows all units, also on an older phone. Each unit runs on its own battery for about three years. We help companies like yours watch silo level sensors without new cables. Several firms in your trade use freezer alarms to cut manual checks. Our fitter needs about one hour per unit. Would a short call next month suit you? The holders come with the units and fit on walls and shelves. Several firms in your trade use CO2 monitors to cut manual checks.
+          history_only: true
+          id: hist-42
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000114
+          summary: Aldo Rohrdommel Nettle Nursery (import) status contacted; outbound 2026-03-26T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-42@mail.test>
+        - entries:
+            - head: SENT 2026-03-18T09:30, email by you, counterparty hist-43@umber-h43.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000115
+              text: Met at the regional trade fair in spring; they asked for a brochure and nothing since. We help companies like yours watch humidity loggers without new cables. Each unit runs on its own battery for about three years. We can lend you two units for a month before you decide. I attach a one-page overview with prices for ten and for thirty units. Our fitter needs about one hour per unit. The holders come with the units and fit on walls and shelves. Several firms in your trade use humidity loggers to cut manual checks. One app shows all units, also on an older phone. The readings stay on a server in the EU and can be downloaded at any time. Several firms in your trade use water leak sensors to cut manual checks. We help companies like yours watch water leak sensors without new cables. We help companies like yours watch dust meters without new cables. Would a short call next month suit you?
+            - head: NOTE 2026-02-23T10:00, note by you
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000116
+              text: A colleague passed the name on after a dinner; the contact never wrote back. Agreed to send the overview and call again after the summer. The facility manager decides together with the owner. They had a water leak in March that nobody noticed over the weekend. The current alarms are old and send no message at night. Gisbert wants to see a price for 18 units first. Spoke with Gisbert for ten minutes. Gisbert said the budget for next year is set in October. They run two halls and a small office. Gisbert wants to see a price for 6 units first. Gisbert wants to see a price for 8 units first. Gisbert wants to see a price for 40 units first. Gisbert wants to see a price for 12 units first. Gisbert wants to see a price for 24 units first.
+            - head: NOTE 2026-02-06T14:30, note by you
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000117
+              text: Downloaded the price sheet from the website in February. Gisbert said the budget for next year is set in October. The facility manager decides together with the owner. The current alarms are old and send no message at night. Agreed to send the overview and call again after the summer. Spoke with Gisbert for ten minutes. They run two halls and a small office.
+          history_only: true
+          id: hist-43
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000118
+          summary: Gisbert Brachfeld Umber Tannery (import) status contacted; outbound 2026-03-20T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-43@mail.test>
+        - entries:
+            - head: SENT 2026-02-14T16:30, email by you, counterparty hist-44@umber-h44.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000119
+              text: They answered once that the topic is not urgent and they would come back later. Each unit runs on its own battery for about three years. We can lend you two units for a month before you decide. Our fitter needs about one hour per unit. We help companies like yours watch oven monitors without new cables. The holders come with the units and fit on walls and shelves. Several firms in your trade use door alarms to cut manual checks.
+          history_only: true
+          id: hist-44
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000120
+          summary: Sigrid Erlengrund Umber Bakery (import) status contacted; outbound 2026-03-27T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-44@mail.test>
+        - entries:
+            - head: CALL, OUTBOUND 2026-03-10T09:15, call by you
+              record: 0198f3a1-7c42-7e0b-9d61-000000000122
+              text: Imported from the old address list; one mail went out in March and no reply came. The current alarms are old and send no message at night. Spoke with Sigrid for ten minutes. Sigrid said the budget for next year is set in October. The facility manager decides together with the owner. Sigrid wants to see a price for 6 units first. Agreed to send the overview and call again after the summer. Sigrid wants to see a price for 8 units first. They had a water leak in March that nobody noticed over the weekend. Sigrid wants to see a price for 12 units first. Sigrid wants to see a price for 40 units first. They run two halls and a small office. Sigrid wants to see a price for 24 units first.
+            - head: SENT 2026-02-21T15:15, email by you, counterparty hist-45@linden-h45.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000121
+              text: They answered once that the topic is not urgent and they would come back later. Several firms in your trade use freezer alarms to cut manual checks. One app shows all units, also on an older phone. We can lend you two units for a month before you decide. I attach a one-page overview with prices for ten and for thirty units. We help companies like yours watch pump vibration sensors without new cables. The holders come with the units and fit on walls and shelves. The readings stay on a server in the EU and can be downloaded at any time. Our fitter needs about one hour per unit. Each unit runs on its own battery for about three years. We help companies like yours watch door alarms without new cables.
+          history_only: true
+          id: hist-45
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000123
+          summary: Sigrid Lindwurm Linden Warehouse (import) status contacted; outbound 2026-03-28T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-45@mail.test>
+        - entries:
+            - head: SENT 2026-02-21T12:00, email by you, counterparty hist-46@yarrow-h46.test
+              record: 0198f3a1-7c42-7e0b-9d61-000000000124
+              text: Imported from the old address list; one mail went out in March and no reply came. Would a short call next month suit you? Our fitter needs about one hour per unit. One app shows all units, also on an older phone. Several firms in your trade use silo level sensors to cut manual checks. I attach a one-page overview with prices for ten and for thirty units. The readings stay on a server in the EU and can be downloaded at any time. We help companies like yours watch water leak sensors without new cables. We help companies like yours watch freezer alarms without new cables. Several firms in your trade use water leak sensors to cut manual checks. Each unit runs on its own battery for about three years.
+          history_only: true
+          id: hist-46
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000125
+          summary: Petra Pfauenhain Yarrow Sawmill (import) status contacted; outbound 2026-03-21T10:00:00+01:00; first reply pending false; Home state no action due
+          thread: <hist-46@mail.test>
+        - entries:
+            - head: SENT 2026-06-15T10:15, email by you, counterparty Gero Pappelgrund
+              record: 0198f3a1-7c42-7e0b-9d61-000000000190
+              text: Pump vibration sensors for Rowan Vineyard. Hello Gero, We changed the offer to three phases, as they asked. The site has a slow network, but the gateway sends only a few bytes a minute. Their facility manager asked for the wiring plan of the north hall. The board wants a reference visit before it signs. The warranty covers the battery for three years. The installation plan for 6 units is agreed in principle. Their auditor wants the readings kept for two years.
+            - head: SENT 2026-05-12T11:15, email by you, counterparty Gero Pappelgrund
+              record: 0198f3a1-7c42-7e0b-9d61-000000000191
+              text: Pump vibration sensors for Rowan Vineyard. Hello Gero, The warranty covers the battery for three years. The site has a slow network, but the gateway sends only a few bytes a minute. Procurement needs the offer with their order number on it. We changed the offer to three phases, as they asked. Their facility manager asked for the wiring plan of the north hall. Two of the cold rooms are rented to a tenant, who has to agree to the fitting. The pilot units have run for six weeks without a gap in the readings. The installation plan for 18 units is agreed in principle. The installation plan for 24 units is agreed in principle. The board wants a reference visit before it signs. The fitter can start in the week of 6 July if they confirm by the end of June. They compared our offer with a cheaper one that has no warranty on the battery. The installation plan for 6 units is agreed in principle.
+            - head: SENT 2026-05-09T12:15, email by you, counterparty Gero Pappelgrund
+              record: 0198f3a1-7c42-7e0b-9d61-000000000192
+              text: Pump vibration sensors for Rowan Vineyard. Hello Gero, Procurement needs the offer with their order number on it. The site has a slow network, but the gateway sends only a few bytes a minute. They compared our offer with a cheaper one that has no warranty on the battery.
+          id: deal-1
+          kind: deal
+          owner: me
+          reader_role: both
+          record: 0198f3a1-7c42-7e0b-9d61-000000000189
+          summary: Pump vibration sensors for Rowan Vineyard Rowan Vineyard; stage Qualified since 2026-04-20; 62000.00 EUR; last message received none in the last 25 entries, sent 2026-06-15T10:15
+          thread: <deal-1@mail.test>
+        - entries:
+            - head: SENT 2026-06-12T11:15, email by you, counterparty Britta Crumbach
+              record: 0198f3a1-7c42-7e0b-9d61-000000000195
+              text: Water leak sensors for Juniper Cold Store. Hello Britta, Their auditor wants the readings kept for two years. The site has a slow network, but the gateway sends only a few bytes a minute. Procurement needs the offer with their order number on it. The fitter can start in the week of 6 July if they confirm by the end of June. They compared our offer with a cheaper one that has no warranty on the battery. We changed the offer to three phases, as they asked.
+            - head: RECEIVED 2026-06-09T12:15, email by Britta Crumbach
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000196
+              text: 'Re: Water leak sensors for Juniper Cold Store. Hello Mia, The board wants a reference visit before it signs. The pilot units have run for six weeks without a gap in the readings. Their facility manager asked for the wiring plan of the north hall. The installation plan for 24 units is agreed in principle. The installation plan for 18 units is agreed in principle. The fitter can start in the week of 6 July if they confirm by the end of June. We changed the offer to three phases, as they asked. The site has a slow network, but the gateway sends only a few bytes a minute. Two of the cold rooms are rented to a tenant, who has to agree to the fitting. The warranty covers the battery for three years. They compared our offer with a cheaper one that has no warranty on the battery. Procurement needs the offer with their order number on it. Their auditor wants the readings kept for two years.'
+            - head: SENT 2026-05-15T10:15, email by you, counterparty Britta Crumbach
+              record: 0198f3a1-7c42-7e0b-9d61-000000000194
+              text: Water leak sensors for Juniper Cold Store. Hello Britta, The pilot units have run for six weeks without a gap in the readings. Their facility manager asked for the wiring plan of the north hall. Two of the cold rooms are rented to a tenant, who has to agree to the fitting. The board wants a reference visit before it signs. Procurement needs the offer with their order number on it. The warranty covers the battery for three years. The fitter can start in the week of 6 July if they confirm by the end of June.
+            - head: NOTE 2026-05-06T13:15, note by you
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000197
+              text: Their auditor wants the readings kept for two years. The warranty covers the battery for three years. Procurement needs the offer with their order number on it.
+          id: deal-2
+          kind: deal
+          owner: me
+          reader_role: both
+          record: 0198f3a1-7c42-7e0b-9d61-000000000193
+          summary: Water leak sensors for Juniper Cold Store Juniper Cold Store; stage Qualified since 2026-03-27; 15400.00 EUR; last message received 2026-06-09T12:15, sent 2026-06-12T11:15
+          thread: <deal-2@mail.test>
+        - entries:
+            - head: CALL, INBOUND 2026-06-12T11:15, call by you
+              open: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000200
+              text: Call with Kaja Crumbach. Two of the cold rooms are rented to a tenant, who has to agree to the fitting. The installation plan for 8 units is agreed in principle. The fitter can start in the week of 6 July if they confirm by the end of June.
+            - head: SENT 2026-05-15T10:15, email by you, counterparty Kaja Crumbach
+              record: 0198f3a1-7c42-7e0b-9d61-000000000199
+              text: Freezer alarms for Yarrow Vineyard. Hello Kaja, The site has a slow network, but the gateway sends only a few bytes a minute. The pilot units have run for six weeks without a gap in the readings. Their facility manager asked for the wiring plan of the north hall. The board wants a reference visit before it signs. They compared our offer with a cheaper one that has no warranty on the battery. Two of the cold rooms are rented to a tenant, who has to agree to the fitting. Procurement needs the offer with their order number on it. Their auditor wants the readings kept for two years. The warranty covers the battery for three years. We changed the offer to three phases, as they asked. The fitter can start in the week of 6 July if they confirm by the end of June. The installation plan for 6 units is agreed in principle. The installation plan for 18 units is agreed in principle.
+            - head: RECEIVED 2026-05-09T12:15, email by Kaja Crumbach
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000201
+              text: 'Re: Freezer alarms for Yarrow Vineyard. Hello Mia, The site has a slow network, but the gateway sends only a few bytes a minute. The installation plan for 6 units is agreed in principle. Two of the cold rooms are rented to a tenant, who has to agree to the fitting. They compared our offer with a cheaper one that has no warranty on the battery. Their auditor wants the readings kept for two years. The board wants a reference visit before it signs. We changed the offer to three phases, as they asked.'
+          id: deal-3
+          kind: deal
+          owner: me
+          reader_role: both
+          record: 0198f3a1-7c42-7e0b-9d61-000000000198
+          summary: Freezer alarms for Yarrow Vineyard Yarrow Vineyard; stage Negotiation since 2026-03-19; 80200.00 EUR; last message received 2026-05-09T12:15, sent 2026-05-15T10:15
+          thread: <deal-3@mail.test>
+        - entries:
+            - head: SENT 2026-06-12T11:15, email by you, counterparty Pius Ilmenau
+              record: 0198f3a1-7c42-7e0b-9d61-000000000204
+              text: Pump vibration sensors for Iris Seed Bank. Hello Pius, The pilot units have run for six weeks without a gap in the readings. Two of the cold rooms are rented to a tenant, who has to agree to the fitting. The site has a slow network, but the gateway sends only a few bytes a minute. We changed the offer to three phases, as they asked. Their auditor wants the readings kept for two years. The board wants a reference visit before it signs. They compared our offer with a cheaper one that has no warranty on the battery. The installation plan for 6 units is agreed in principle. Their facility manager asked for the wiring plan of the north hall. The warranty covers the battery for three years. The fitter can start in the week of 6 July if they confirm by the end of June. Procurement needs the offer with their order number on it. The installation plan for 12 units is agreed in principle.
+            - head: CALL, INBOUND 2026-06-09T12:15, call by you
+              record: 0198f3a1-7c42-7e0b-9d61-000000000205
+              text: Call with Pius Ilmenau. We changed the offer to three phases, as they asked. The site has a slow network, but the gateway sends only a few bytes a minute. Their facility manager asked for the wiring plan of the north hall.
+            - head: RECEIVED 2026-06-06T13:15, email by Pius Ilmenau
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000206
+              text: 'Re: Pump vibration sensors for Iris Seed Bank. Hello Mia, They compared our offer with a cheaper one that has no warranty on the battery. The board wants a reference visit before it signs. Two of the cold rooms are rented to a tenant, who has to agree to the fitting. The warranty covers the battery for three years. Their auditor wants the readings kept for two years. The fitter can start in the week of 6 July if they confirm by the end of June. The installation plan for 6 units is agreed in principle.'
+            - head: SENT 2026-05-15T10:15, email by you, counterparty Pius Ilmenau
+              record: 0198f3a1-7c42-7e0b-9d61-000000000203
+              text: Pump vibration sensors for Iris Seed Bank. Hello Pius, The installation plan for 24 units is agreed in principle. We changed the offer to three phases, as they asked. The installation plan for 6 units is agreed in principle.
+            - head: CALL, INBOUND 2026-05-03T14:15, call by you
+              record: 0198f3a1-7c42-7e0b-9d61-000000000207
+              text: Call with Pius Ilmenau. The board wants a reference visit before it signs. The pilot units have run for six weeks without a gap in the readings. Procurement needs the offer with their order number on it.
+          id: deal-4
+          kind: deal
+          owner: me
+          reader_role: both
+          record: 0198f3a1-7c42-7e0b-9d61-000000000202
+          summary: Pump vibration sensors for Iris Seed Bank Iris Seed Bank; stage Proposal since 2026-04-20; 77800.00 EUR; last message received 2026-06-06T13:15, sent 2026-06-12T11:15
+          thread: <deal-4@mail.test>
+        - entries:
+            - head: SENT 2026-06-12T11:15, email by you, counterparty Elmar Pfauenhain
+              record: 0198f3a1-7c42-7e0b-9d61-000000000210
+              text: Door alarms for Rowan Sawmill. Hello Elmar, They compared our offer with a cheaper one that has no warranty on the battery. The board wants a reference visit before it signs. The installation plan for 12 units is agreed in principle.
+            - head: SENT 2026-06-09T12:15, email by you, counterparty Elmar Pfauenhain
+              record: 0198f3a1-7c42-7e0b-9d61-000000000211
+              text: Door alarms for Rowan Sawmill. Hello Elmar, We changed the offer to three phases, as they asked. The warranty covers the battery for three years. The board wants a reference visit before it signs. Their facility manager asked for the wiring plan of the north hall. They compared our offer with a cheaper one that has no warranty on the battery. The installation plan for 12 units is agreed in principle. Their auditor wants the readings kept for two years. Procurement needs the offer with their order number on it. The pilot units have run for six weeks without a gap in the readings. The installation plan for 24 units is agreed in principle. The installation plan for 8 units is agreed in principle. The installation plan for 6 units is agreed in principle. Two of the cold rooms are rented to a tenant, who has to agree to the fitting.
+            - head: MEETING 2026-05-15T10:15, meeting by you status=held
+              record: 0198f3a1-7c42-7e0b-9d61-000000000209
+              text: Site visit at Rowan Sawmill. We changed the offer to three phases, as they asked. The pilot units have run for six weeks without a gap in the readings. Their facility manager asked for the wiring plan of the north hall. Their auditor wants the readings kept for two years. Two of the cold rooms are rented to a tenant, who has to agree to the fitting. The site has a slow network, but the gateway sends only a few bytes a minute.
+          id: deal-5
+          kind: deal
+          owner: me
+          reader_role: both
+          record: 0198f3a1-7c42-7e0b-9d61-000000000208
+          summary: Door alarms for Rowan Sawmill Rowan Sawmill; stage Negotiation since 2026-03-17; 32600.00 EUR; last message received none in the last 25 entries, sent 2026-06-12T11:15
+          thread: <deal-5@mail.test>
+        - entries:
+            - head: SENT 2026-06-12T11:15, email by you, counterparty Ute Ginsterbusch
+              record: 0198f3a1-7c42-7e0b-9d61-000000000214
+              text: Humidity loggers for Fern Ropeworks. Hello Ute, The warranty covers the battery for three years. The installation plan for 12 units is agreed in principle. Procurement needs the offer with their order number on it. The site has a slow network, but the gateway sends only a few bytes a minute. Two of the cold rooms are rented to a tenant, who has to agree to the fitting. The pilot units have run for six weeks without a gap in the readings. Their auditor wants the readings kept for two years. They compared our offer with a cheaper one that has no warranty on the battery. We changed the offer to three phases, as they asked. The board wants a reference visit before it signs. The fitter can start in the week of 6 July if they confirm by the end of June. Their facility manager asked for the wiring plan of the north hall. The installation plan for 24 units is agreed in principle.
+            - head: SENT 2026-05-15T10:15, email by you, counterparty Ute Ginsterbusch
+              record: 0198f3a1-7c42-7e0b-9d61-000000000213
+              text: Humidity loggers for Fern Ropeworks. Hello Ute, Procurement needs the offer with their order number on it. Their auditor wants the readings kept for two years. The fitter can start in the week of 6 July if they confirm by the end of June. We changed the offer to three phases, as they asked. The installation plan for 18 units is agreed in principle. They compared our offer with a cheaper one that has no warranty on the battery. Their facility manager asked for the wiring plan of the north hall.
+            - head: SENT 2026-05-09T12:15, email by you, counterparty Ute Ginsterbusch
+              record: 0198f3a1-7c42-7e0b-9d61-000000000215
+              text: Humidity loggers for Fern Ropeworks. Hello Ute, The fitter can start in the week of 6 July if they confirm by the end of June. Procurement needs the offer with their order number on it. The site has a slow network, but the gateway sends only a few bytes a minute.
+          id: deal-6
+          kind: deal
+          owner: me
+          reader_role: both
+          record: 0198f3a1-7c42-7e0b-9d61-000000000212
+          summary: Humidity loggers for Fern Ropeworks Fern Ropeworks; stage Negotiation since 2026-04-18; 21900.00 EUR; last message received none in the last 25 entries, sent 2026-06-12T11:15
+          thread: <deal-6@mail.test>
+        - entries:
+            - head: SENT 2026-06-12T11:15, email by you, counterparty Arvid Quellmann
+              record: 0198f3a1-7c42-7e0b-9d61-000000000218
+              text: Dust meters for Rowan Print Shop. Hello Arvid, The site has a slow network, but the gateway sends only a few bytes a minute. The installation plan for 18 units is agreed in principle. The warranty covers the battery for three years.
+            - head: SENT 2026-05-15T10:15, email by you, counterparty Arvid Quellmann
+              record: 0198f3a1-7c42-7e0b-9d61-000000000217
+              text: Dust meters for Rowan Print Shop. Hello Arvid, Their auditor wants the readings kept for two years. Their facility manager asked for the wiring plan of the north hall. Two of the cold rooms are rented to a tenant, who has to agree to the fitting. We changed the offer to three phases, as they asked. The installation plan for 8 units is agreed in principle. The installation plan for 18 units is agreed in principle. The site has a slow network, but the gateway sends only a few bytes a minute. The pilot units have run for six weeks without a gap in the readings. The warranty covers the battery for three years. The board wants a reference visit before it signs. They compared our offer with a cheaper one that has no warranty on the battery. Procurement needs the offer with their order number on it. The installation plan for 12 units is agreed in principle.
+            - head: SENT 2026-05-09T12:15, email by you, counterparty Arvid Quellmann
+              record: 0198f3a1-7c42-7e0b-9d61-000000000219
+              text: Dust meters for Rowan Print Shop. Hello Arvid, Procurement needs the offer with their order number on it. The installation plan for 12 units is agreed in principle. The pilot units have run for six weeks without a gap in the readings.
+            - head: NOTE 2026-05-06T13:15, note by you
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000220
+              text: Two of the cold rooms are rented to a tenant, who has to agree to the fitting. The installation plan for 18 units is agreed in principle.
+            - head: RECEIVED 2026-05-03T14:15, email by Arvid Quellmann
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000221
+              text: 'Re: Dust meters for Rowan Print Shop. Hello Mia, They compared our offer with a cheaper one that has no warranty on the battery. The site has a slow network, but the gateway sends only a few bytes a minute. Their auditor wants the readings kept for two years. Two of the cold rooms are rented to a tenant, who has to agree to the fitting. Their facility manager asked for the wiring plan of the north hall. The installation plan for 12 units is agreed in principle. The fitter can start in the week of 6 July if they confirm by the end of June. The installation plan for 18 units is agreed in principle. The installation plan for 8 units is agreed in principle. We changed the offer to three phases, as they asked. The board wants a reference visit before it signs. Procurement needs the offer with their order number on it. The pilot units have run for six weeks without a gap in the readings.'
+          id: deal-7
+          kind: deal
+          owner: me
+          reader_role: both
+          record: 0198f3a1-7c42-7e0b-9d61-000000000216
+          summary: Dust meters for Rowan Print Shop Rowan Print Shop; stage Qualified since 2026-05-14; 12200.00 EUR; last message received 2026-05-03T14:15, sent 2026-06-12T11:15
+          thread: <deal-7@mail.test>
+        - entries:
+            - head: SENT 2026-06-12T11:15, email by you, counterparty Valentin Mühlstein
+              record: 0198f3a1-7c42-7e0b-9d61-000000000224
+              text: Humidity loggers for Kestrel Quarry. Hello Valentin, Their facility manager asked for the wiring plan of the north hall. The fitter can start in the week of 6 July if they confirm by the end of June. Two of the cold rooms are rented to a tenant, who has to agree to the fitting.
+            - head: NOTE 2026-06-09T12:15, note by you
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000225
+              text: We changed the offer to three phases, as they asked. The fitter can start in the week of 6 July if they confirm by the end of June.
+            - head: CALL, INBOUND 2026-06-06T13:15, call by you
+              record: 0198f3a1-7c42-7e0b-9d61-000000000226
+              text: Call with Valentin Mühlstein. The board wants a reference visit before it signs. Their auditor wants the readings kept for two years. The site has a slow network, but the gateway sends only a few bytes a minute.
+            - head: MEETING 2026-05-15T10:15, meeting by you status=held
+              record: 0198f3a1-7c42-7e0b-9d61-000000000223
+              text: Site visit at Kestrel Quarry. They compared our offer with a cheaper one that has no warranty on the battery. The board wants a reference visit before it signs. Two of the cold rooms are rented to a tenant, who has to agree to the fitting. The installation plan for 6 units is agreed in principle. Procurement needs the offer with their order number on it. The pilot units have run for six weeks without a gap in the readings. The site has a slow network, but the gateway sends only a few bytes a minute. Their facility manager asked for the wiring plan of the north hall. The fitter can start in the week of 6 July if they confirm by the end of June. The warranty covers the battery for three years. We changed the offer to three phases, as they asked. The installation plan for 8 units is agreed in principle. Their auditor wants the readings kept for two years.
+          id: deal-8
+          kind: deal
+          owner: me
+          reader_role: both
+          record: 0198f3a1-7c42-7e0b-9d61-000000000222
+          summary: Humidity loggers for Kestrel Quarry Kestrel Quarry; stage Proposal since 2026-05-27; 86800.00 EUR; last message received none in the last 25 entries, sent 2026-06-12T11:15
+          thread: <deal-8@mail.test>
+        - entries:
+            - head: MEETING 2026-06-12T11:15, meeting by you status=held
+              open: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000229
+              text: Site visit at Granite Print Shop. Their facility manager asked for the wiring plan of the north hall. The site has a slow network, but the gateway sends only a few bytes a minute. The installation plan for 6 units is agreed in principle. The warranty covers the battery for three years. The installation plan for 12 units is agreed in principle. We changed the offer to three phases, as they asked. Procurement needs the offer with their order number on it.
+            - head: SENT 2026-06-09T12:15, email by you, counterparty Magnus Tannreuth
+              record: 0198f3a1-7c42-7e0b-9d61-000000000230
+              text: Pump vibration sensors for Granite Print Shop. Hello Magnus, Procurement needs the offer with their order number on it. Their facility manager asked for the wiring plan of the north hall. They compared our offer with a cheaper one that has no warranty on the battery.
+            - head: CALL, INBOUND 2026-05-15T10:15, call by you
+              record: 0198f3a1-7c42-7e0b-9d61-000000000228
+              text: Call with Magnus Tannreuth. Procurement needs the offer with their order number on it. The pilot units have run for six weeks without a gap in the readings. Their facility manager asked for the wiring plan of the north hall.
+          id: deal-9
+          kind: deal
+          owner: me
+          reader_role: both
+          record: 0198f3a1-7c42-7e0b-9d61-000000000227
+          summary: Pump vibration sensors for Granite Print Shop Granite Print Shop; stage Qualified since 2026-03-23; 71000.00 EUR; last message received none in the last 25 entries, sent 2026-06-09T12:15
+          thread: <deal-9@mail.test>
+        - entries:
+            - head: SENT 2026-06-15T10:15, email by you, counterparty Emeric Juchtmann
+              record: 0198f3a1-7c42-7e0b-9d61-000000000232
+              text: Dust meters for Cedar Cold Store. Hello Emeric, Procurement needs the offer with their order number on it. The fitter can start in the week of 6 July if they confirm by the end of June. They compared our offer with a cheaper one that has no warranty on the battery. The installation plan for 6 units is agreed in principle. Their auditor wants the readings kept for two years. The board wants a reference visit before it signs. The site has a slow network, but the gateway sends only a few bytes a minute.
+            - head: MEETING 2026-06-09T12:15, meeting by you status=held
+              record: 0198f3a1-7c42-7e0b-9d61-000000000234
+              text: Site visit at Cedar Cold Store. The pilot units have run for six weeks without a gap in the readings. Their facility manager asked for the wiring plan of the north hall. Their auditor wants the readings kept for two years. The board wants a reference visit before it signs. The fitter can start in the week of 6 July if they confirm by the end of June. Procurement needs the offer with their order number on it. We changed the offer to three phases, as they asked. The site has a slow network, but the gateway sends only a few bytes a minute. The warranty covers the battery for three years. They compared our offer with a cheaper one that has no warranty on the battery. The installation plan for 6 units is agreed in principle. The installation plan for 8 units is agreed in principle. Two of the cold rooms are rented to a tenant, who has to agree to the fitting.
+            - head: NOTE 2026-06-06T13:15, note by you
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000235
+              text: Two of the cold rooms are rented to a tenant, who has to agree to the fitting. They compared our offer with a cheaper one that has no warranty on the battery.
+            - head: SENT 2026-05-12T11:15, email by you, counterparty Emeric Juchtmann
+              record: 0198f3a1-7c42-7e0b-9d61-000000000233
+              text: Dust meters for Cedar Cold Store. Hello Emeric, We changed the offer to three phases, as they asked. The pilot units have run for six weeks without a gap in the readings. The fitter can start in the week of 6 July if they confirm by the end of June.
+          id: deal-10
+          kind: deal
+          owner: me
+          reader_role: both
+          record: 0198f3a1-7c42-7e0b-9d61-000000000231
+          summary: Dust meters for Cedar Cold Store Cedar Cold Store; stage Qualified since 2026-04-14; 35000.00 EUR; last message received none in the last 25 entries, sent 2026-06-15T10:15
+          thread: <deal-10@mail.test>
+        - entries:
+            - head: SENT 2026-06-15T10:15, email by you, counterparty Cosmo Lindwurm
+              record: 0198f3a1-7c42-7e0b-9d61-000000000237
+              text: Silo level sensors for Dune Brewery. Hello Cosmo, Two of the cold rooms are rented to a tenant, who has to agree to the fitting. The pilot units have run for six weeks without a gap in the readings. The site has a slow network, but the gateway sends only a few bytes a minute. We changed the offer to three phases, as they asked. The installation plan for 40 units is agreed in principle. The board wants a reference visit before it signs. Their auditor wants the readings kept for two years.
+            - head: SENT 2026-05-12T11:15, email by you, counterparty Cosmo Lindwurm
+              record: 0198f3a1-7c42-7e0b-9d61-000000000238
+              text: Silo level sensors for Dune Brewery. Hello Cosmo, The installation plan for 6 units is agreed in principle. Their auditor wants the readings kept for two years. Two of the cold rooms are rented to a tenant, who has to agree to the fitting.
+            - head: NOTE 2026-05-09T12:15, note by you
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000239
+              text: We changed the offer to three phases, as they asked. Two of the cold rooms are rented to a tenant, who has to agree to the fitting.
+          id: deal-11
+          kind: deal
+          owner: me
+          reader_role: both
+          record: 0198f3a1-7c42-7e0b-9d61-000000000236
+          summary: Silo level sensors for Dune Brewery Dune Brewery; stage Negotiation since 2026-04-20; 31100.00 EUR; last message received none in the last 25 entries, sent 2026-06-15T10:15
+          thread: <deal-11@mail.test>
+        - entries:
+            - head: CALL, INBOUND 2026-06-15T10:15, call by you
+              open: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000241
+              text: Call with Magnus Ginsterbusch. Two of the cold rooms are rented to a tenant, who has to agree to the fitting. Their facility manager asked for the wiring plan of the north hall. The pilot units have run for six weeks without a gap in the readings.
+            - head: SENT 2026-05-12T11:15, email by you, counterparty Magnus Ginsterbusch
+              record: 0198f3a1-7c42-7e0b-9d61-000000000242
+              text: Co2 monitors for Cedar Laundry. Hello Magnus, The board wants a reference visit before it signs. Their auditor wants the readings kept for two years. The site has a slow network, but the gateway sends only a few bytes a minute. Two of the cold rooms are rented to a tenant, who has to agree to the fitting. The installation plan for 18 units is agreed in principle. The pilot units have run for six weeks without a gap in the readings. The installation plan for 6 units is agreed in principle.
+            - head: NOTE 2026-05-09T12:15, note by you
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000243
+              text: Their auditor wants the readings kept for two years. The fitter can start in the week of 6 July if they confirm by the end of June.
+            - head: RECEIVED 2026-05-06T13:15, email by Magnus Ginsterbusch
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000244
+              text: 'Re: Co2 monitors for Cedar Laundry. Hello Mia, Two of the cold rooms are rented to a tenant, who has to agree to the fitting. Their facility manager asked for the wiring plan of the north hall. The pilot units have run for six weeks without a gap in the readings. Their auditor wants the readings kept for two years. The installation plan for 6 units is agreed in principle. They compared our offer with a cheaper one that has no warranty on the battery. The site has a slow network, but the gateway sends only a few bytes a minute. The warranty covers the battery for three years. Procurement needs the offer with their order number on it. The fitter can start in the week of 6 July if they confirm by the end of June. The installation plan for 24 units is agreed in principle. We changed the offer to three phases, as they asked. The board wants a reference visit before it signs.'
+            - head: MEETING 2026-05-03T14:15, meeting by you status=held
+              record: 0198f3a1-7c42-7e0b-9d61-000000000245
+              text: Site visit at Cedar Laundry. Procurement needs the offer with their order number on it. The warranty covers the battery for three years. The board wants a reference visit before it signs. Their facility manager asked for the wiring plan of the north hall. The installation plan for 8 units is agreed in principle. The pilot units have run for six weeks without a gap in the readings. Their auditor wants the readings kept for two years. The installation plan for 18 units is agreed in principle. The installation plan for 24 units is agreed in principle. Two of the cold rooms are rented to a tenant, who has to agree to the fitting. The site has a slow network, but the gateway sends only a few bytes a minute. They compared our offer with a cheaper one that has no warranty on the battery. The fitter can start in the week of 6 July if they confirm by the end of June.
+          id: deal-12
+          kind: deal
+          owner: me
+          reader_role: both
+          record: 0198f3a1-7c42-7e0b-9d61-000000000240
+          summary: Co2 monitors for Cedar Laundry Cedar Laundry; stage Proposal since 2026-04-22; 22400.00 EUR; last message received 2026-05-06T13:15, sent 2026-05-12T11:15
+          thread: <deal-12@mail.test>
+        - entries:
+            - head: CALL, INBOUND 2026-06-15T10:15, call by you
+              open: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000247
+              text: Call with Magnus Pfauenhain. Their facility manager asked for the wiring plan of the north hall. The installation plan for 8 units is agreed in principle. The warranty covers the battery for three years.
+            - head: SENT 2026-06-12T11:15, email by you, counterparty Magnus Pfauenhain
+              record: 0198f3a1-7c42-7e0b-9d61-000000000248
+              text: Humidity loggers for Linden Seed Bank. Hello Magnus, Two of the cold rooms are rented to a tenant, who has to agree to the fitting. They compared our offer with a cheaper one that has no warranty on the battery.
+            - head: SENT 2026-06-09T12:15, email by you, counterparty Magnus Pfauenhain
+              record: 0198f3a1-7c42-7e0b-9d61-000000000249
+              text: Humidity loggers for Linden Seed Bank. Hello Magnus, The site has a slow network, but the gateway sends only a few bytes a minute. Their facility manager asked for the wiring plan of the north hall. Two of the cold rooms are rented to a tenant, who has to agree to the fitting.
+            - head: CALL, INBOUND 2026-05-06T13:15, call by you
+              record: 0198f3a1-7c42-7e0b-9d61-000000000250
+              text: Call with Magnus Pfauenhain. The board wants a reference visit before it signs. Procurement needs the offer with their order number on it. We changed the offer to three phases, as they asked.
+          id: deal-13
+          kind: deal
+          owner: me
+          reader_role: both
+          record: 0198f3a1-7c42-7e0b-9d61-000000000246
+          summary: Humidity loggers for Linden Seed Bank Linden Seed Bank; stage Negotiation since 2026-04-17; 42300.00 EUR; last message received none in the last 25 entries, sent 2026-06-12T11:15
+          thread: <deal-13@mail.test>
+        - entries:
+            - head: NOTE 2026-06-12T11:15, note by you
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000253
+              text: The fitter can start in the week of 6 July if they confirm by the end of June. They compared our offer with a cheaper one that has no warranty on the battery.
+            - head: SENT 2026-05-15T10:15, email by you, counterparty Magnus Mühlstein
+              record: 0198f3a1-7c42-7e0b-9d61-000000000252
+              text: Oven monitors for Umber Vineyard. Hello Magnus, Their auditor wants the readings kept for two years. Two of the cold rooms are rented to a tenant, who has to agree to the fitting. We changed the offer to three phases, as they asked. The fitter can start in the week of 6 July if they confirm by the end of June. The warranty covers the battery for three years. Their facility manager asked for the wiring plan of the north hall. The board wants a reference visit before it signs.
+            - head: NOTE 2026-05-09T12:15, note by you
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000254
+              text: The warranty covers the battery for three years. Procurement needs the offer with their order number on it. The fitter can start in the week of 6 July if they confirm by the end of June.
+            - head: MEETING 2026-05-06T13:15, meeting by you status=held
+              record: 0198f3a1-7c42-7e0b-9d61-000000000255
+              text: Site visit at Umber Vineyard. Two of the cold rooms are rented to a tenant, who has to agree to the fitting. The installation plan for 12 units is agreed in principle. Procurement needs the offer with their order number on it. Their auditor wants the readings kept for two years. The fitter can start in the week of 6 July if they confirm by the end of June. The site has a slow network, but the gateway sends only a few bytes a minute. They compared our offer with a cheaper one that has no warranty on the battery. Their facility manager asked for the wiring plan of the north hall. We changed the offer to three phases, as they asked. The board wants a reference visit before it signs. The pilot units have run for six weeks without a gap in the readings. The installation plan for 8 units is agreed in principle. The installation plan for 24 units is agreed in principle.
+          id: deal-14
+          kind: deal
+          owner: me
+          reader_role: both
+          record: 0198f3a1-7c42-7e0b-9d61-000000000251
+          summary: Oven monitors for Umber Vineyard Umber Vineyard; stage Qualified since 2026-05-26; 65500.00 EUR; last message received none in the last 25 entries, sent 2026-05-15T10:15
+          thread: <deal-14@mail.test>
+        - entries:
+            - head: RECEIVED 2026-06-15T10:15, email by Rufus Weidenbach
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000257
+              text: 'Re: Door alarms for Linden Seed Bank. Hello Mia, The pilot units have run for six weeks without a gap in the readings. The installation plan for 40 units is agreed in principle. We changed the offer to three phases, as they asked. Their facility manager asked for the wiring plan of the north hall. They compared our offer with a cheaper one that has no warranty on the battery. The warranty covers the battery for three years. Their auditor wants the readings kept for two years.'
+            - head: SENT 2026-06-12T11:15, email by you, counterparty Rufus Weidenbach
+              record: 0198f3a1-7c42-7e0b-9d61-000000000258
+              text: Door alarms for Linden Seed Bank. Hello Rufus, Procurement needs the offer with their order number on it. The fitter can start in the week of 6 July if they confirm by the end of June. The site has a slow network, but the gateway sends only a few bytes a minute. The warranty covers the battery for three years. They compared our offer with a cheaper one that has no warranty on the battery. The pilot units have run for six weeks without a gap in the readings. Their facility manager asked for the wiring plan of the north hall. We changed the offer to three phases, as they asked. Their auditor wants the readings kept for two years. The board wants a reference visit before it signs. The installation plan for 24 units is agreed in principle. Two of the cold rooms are rented to a tenant, who has to agree to the fitting. The installation plan for 8 units is agreed in principle.
+            - head: CALL, INBOUND 2026-06-09T12:15, call by you
+              record: 0198f3a1-7c42-7e0b-9d61-000000000259
+              text: Call with Rufus Weidenbach. Procurement needs the offer with their order number on it. The pilot units have run for six weeks without a gap in the readings. Their facility manager asked for the wiring plan of the north hall.
+            - head: MEETING 2026-06-06T13:15, meeting by you status=held
+              record: 0198f3a1-7c42-7e0b-9d61-000000000260
+              text: Site visit at Linden Seed Bank. The board wants a reference visit before it signs. They compared our offer with a cheaper one that has no warranty on the battery. The pilot units have run for six weeks without a gap in the readings. The installation plan for 18 units is agreed in principle. Their facility manager asked for the wiring plan of the north hall. The installation plan for 24 units is agreed in principle. Two of the cold rooms are rented to a tenant, who has to agree to the fitting.
+            - head: SENT 2026-06-03T14:15, email by you, counterparty Rufus Weidenbach
+              record: 0198f3a1-7c42-7e0b-9d61-000000000261
+              text: Door alarms for Linden Seed Bank. Hello Rufus, Procurement needs the offer with their order number on it. Two of the cold rooms are rented to a tenant, who has to agree to the fitting. We changed the offer to three phases, as they asked. The pilot units have run for six weeks without a gap in the readings. The fitter can start in the week of 6 July if they confirm by the end of June. The site has a slow network, but the gateway sends only a few bytes a minute. Their auditor wants the readings kept for two years. Their facility manager asked for the wiring plan of the north hall. They compared our offer with a cheaper one that has no warranty on the battery. The board wants a reference visit before it signs. The warranty covers the battery for three years. The installation plan for 18 units is agreed in principle. The installation plan for 12 units is agreed in principle.
+          id: deal-15
+          kind: deal
+          owner: me
+          reader_role: both
+          record: 0198f3a1-7c42-7e0b-9d61-000000000256
+          summary: Door alarms for Linden Seed Bank Linden Seed Bank; stage Proposal since 2026-03-10; 16800.00 EUR; last message received 2026-06-15T10:15, sent 2026-06-12T11:15
+          thread: <deal-15@mail.test>
+        - entries:
+            - head: CALL, INBOUND 2026-06-12T11:15, call by you
+              open: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000264
+              text: Call with Pius Eschwald. Their auditor wants the readings kept for two years. The pilot units have run for six weeks without a gap in the readings. They compared our offer with a cheaper one that has no warranty on the battery.
+            - head: NOTE 2026-06-09T12:15, note by you
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000265
+              text: Procurement needs the offer with their order number on it. Two of the cold rooms are rented to a tenant, who has to agree to the fitting.
+            - head: SENT 2026-06-06T13:15, email by you, counterparty Pius Eschwald
+              record: 0198f3a1-7c42-7e0b-9d61-000000000266
+              text: Freezer alarms for Harbor Sawmill. Hello Pius, We changed the offer to three phases, as they asked. The warranty covers the battery for three years. The installation plan for 24 units is agreed in principle.
+            - head: NOTE 2026-05-15T10:15, note by you
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000263
+              text: The warranty covers the battery for three years. Their auditor wants the readings kept for two years. The board wants a reference visit before it signs.
+          id: deal-16
+          kind: deal
+          owner: me
+          reader_role: both
+          record: 0198f3a1-7c42-7e0b-9d61-000000000262
+          summary: Freezer alarms for Harbor Sawmill Harbor Sawmill; stage Negotiation since 2026-03-14; 40100.00 EUR; last message received none in the last 25 entries, sent 2026-06-06T13:15
+          thread: <deal-16@mail.test>
+        - entries:
+            - head: RECEIVED
+              keep: true
+              open: true
+              record: 0198f3a1-7c42-7e0b-9d61-000000000001
+              text: Hello Mia, the dust meters on line 2 need new filters. Can you confirm that 24 spare filters ship before Friday? Line 2 stops for service on Monday, and our fitter can change the filters only then. If they cannot arrive in time, tell me today, so I can move the service to July. Best regards Rosalind Fairweather, purchasing, Larkhill Tannery
+          id: filters
+          kind: email
+          obligation: true
+          owner: me
+          recipient: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000001
+          summary: '2026-06-16T17:40 direct from Rosalind Fairweather <purchasing@lh-tannery.test>: Re: Spare filters for the dust meters'
+          thread: <filters@mail.test>
+        - entries:
+            - head: SENT
+              record: 0198f3a1-7c42-7e0b-9d61-000000000267
+              text: Hello Tamsin, attached is the report of last week's visit with the three points we agreed. Their auditor wants the readings kept for two years. Procurement needs the offer with their order number on it. The board wants a reference visit before it signs. The site has a slow network, but the gateway sends only a few bytes a minute.
+          id: sent-1
+          kind: sent
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000267
+          summary: '2026-06-12 sent by me to Tamsin Ashdown; no reply visible: Visit report for the cold store'
+          thread: <sent-1@mail.test>
+        - entries:
+            - head: SENT
+              record: 0198f3a1-7c42-7e0b-9d61-000000000268
+              text: Hello Bertram, here is the price for thirty humidity loggers with holders. We changed the offer to three phases, as they asked. Procurement needs the offer with their order number on it. The board wants a reference visit before it signs. Their facility manager asked for the wiring plan of the north hall.
+          id: sent-2
+          kind: sent
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d61-000000000268
+          summary: '2026-06-12 sent by me to Bertram Oakhurst; no reply visible: Price for thirty humidity loggers'
+          thread: <sent-2@mail.test>
+name: lead_heavy_day_keeps_the_one_owed_mail
+sanitized_by: hand_authored/claude
+site: home_review
+source: hand_authored
+task: home_review

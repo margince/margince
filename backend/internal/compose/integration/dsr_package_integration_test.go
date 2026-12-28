@@ -25,7 +25,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/privacy"
@@ -243,7 +243,7 @@ func downloadPackage(
 	h := consent.NewHandlers(e.DB()).WithSubjectAccessAssembler(assembler)
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/data-subject-requests/x/package", nil).WithContext(ctx)
-	h.DownloadDataSubjectPackage(rec, req, crmcontracts.Id(requestID))
+	h.DownloadDataSubjectPackage(rec, req, commonapi.Id(requestID))
 	return rec
 }
 

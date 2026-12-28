@@ -94,7 +94,7 @@ func confidentialityDecision(row capture.PendingThread) decision.Request {
 // holds, while a decision below it falls back to the LLM — so an unsure hold
 // is asked again rather than kept, and the LLM's own reading decides.
 func confidentialityDecisionGate(a decision.Answer) ai.DecisionVerdict {
-	if _, known := statusForConfidentiality(a.Choice); !known {
+	if _, known := statusForConfidentiality(a.Choice); !known || !(a.Confidence >= 0 && a.Confidence <= 1) {
 		return ai.DecisionOffEnum
 	}
 	if a.Confidence < confidentialityFloor {

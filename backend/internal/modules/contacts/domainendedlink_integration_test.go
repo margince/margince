@@ -121,7 +121,7 @@ func TestARemovedLinkIsNotMadeAgainByTheSweep(t *testing.T) {
 			}
 			// Also the write itself, for a caller that skips the selector.
 			e.inTx(ctx, t, "planting directly", func(tx pgx.Tx) error {
-				n, err := plantDomainEmployment(ctx, tx, "removed.test", company)
+				n, err := plantDomainEmployment(ctx, tx, "removed.test", company, e.store.consumerMailMatcher)
 				if err == nil && n != 0 {
 					t.Errorf("plantDomainEmployment planted %d, want 0", n)
 				}
@@ -269,7 +269,7 @@ func TestAnEnrichmentDoesNotRelinkAContactWhoseJobWasEnded(t *testing.T) {
 		t.Fatal(err)
 	}
 	e.inTx(ctx, t, "planting the bought employment", func(tx pgx.Tx) error {
-		_, planted, err := plantProviderEmploymentEdge(ctx, tx, left.ContactID.UUID, company, "databroker", "Head of Sales")
+		_, planted, err := plantProviderEmploymentEdge(ctx, tx, left.ContactID.UUID, company, "databroker", "Head of Sales", e.store.consumerMailMatcher)
 		if err == nil && planted {
 			t.Error("the provider's answer re-linked a contact whose job at the company was ended")
 		}

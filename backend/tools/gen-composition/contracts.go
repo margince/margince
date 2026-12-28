@@ -111,6 +111,10 @@ func collectUnitFragments(name, dir string) (map[string]contractFragment, error)
 		if !e.Type().IsRegular() {
 			return nil, fmt.Errorf("extensions/%s: %s/%s is not a regular file — the api layer holds overlay documents, and this composer will not read through a link, a device or a pipe", name, apiLayer, e.Name())
 		}
+		if e.Name() == aiTaskOverridesFile {
+			// The unit's own list, read by extaitaskoverrides.go, not an overlay.
+			continue
+		}
 		if !slices.Contains(composedContractBases, e.Name()) {
 			return nil, fmt.Errorf("extensions/%s: %s/%s does not name a core contract — an overlay file is named after the contract it extends (%s)",
 				name, apiLayer, e.Name(), strings.Join(composedContractBases, ", "))

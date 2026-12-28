@@ -15,7 +15,7 @@ import (
 	"strings"
 
 	"github.com/margince/margince/backend/internal/compose/importguide"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -29,7 +29,7 @@ import (
 
 // GetImportFormat answers the format in the language asked for, else the
 // installation's. The query-enum check has refused any other lang already.
-func (h importHandlers) GetImportFormat(w http.ResponseWriter, r *http.Request, params crmcontracts.GetImportFormatParams) {
+func (h importHandlers) GetImportFormat(w http.ResponseWriter, r *http.Request, params importapi.GetImportFormatParams) {
 	lang := installationLanguage(h.db.Pool())(r.Context())
 	if params.Lang != nil {
 		lang = textlang.Lang(*params.Lang)
@@ -61,23 +61,23 @@ func (h importHandlers) uploadLimitMB() (int, error) {
 // buildImportFormat is the format for this workspace in one language. It
 // reads only the custom-field catalog, never the create columns, so a caller
 // who may read imports but not create records still gets it.
-func buildImportFormat(ctx context.Context, db *database.DB, lang textlang.Lang, capMB int) (crmcontracts.ImportFormat, error) {
+func buildImportFormat(ctx context.Context, db *database.DB, lang textlang.Lang, capMB int) (importapi.ImportFormat, error) {
 	if err := auth.Require(ctx, importRunGrant, principal.ActionRead); err != nil {
-		return crmcontracts.ImportFormat{}, err
+		return importapi.ImportFormat{}, err
 	}
 	cats, err := readImportCatalogs(ctx, db, migration.ImportOrder)
 	if err != nil {
-		return crmcontracts.ImportFormat{}, err
+		return importapi.ImportFormat{}, err
 	}
 	return formatFrom(cats, langcopy.For(string(lang)), capMB)
 }
 
 // formatFrom is the format built from catalogs already read.
-func formatFrom(cats map[string]importCatalog, spoken langcopy.Spoken, capMB int) (crmcontracts.ImportFormat, error) {
-	f := crmcontracts.ImportFormat{
-		Version:     crmcontracts.ImportFormatVersionMarginceImport1,
-		Order:       make([]crmcontracts.ImportObject, 0, len(migration.ImportOrder)),
-		Files:       make([]crmcontracts.ImportFormatFile, 0, len(migration.ImportOrder)),
+func formatFrom(cats map[string]importCatalog, spoken langcopy.Spoken, capMB int) (importapi.ImportFormat, error) {
+	f := importapi.ImportFormat{
+		Version:     importapi.ImportFormatVersionMarginceImport1,
+		Order:       make([]importapi.ImportObject, 0, len(migration.ImportOrder)),
+		Files:       make([]importapi.ImportFormatFile, 0, len(migration.ImportOrder)),
 		KeyRules:    make([]string, 0, len(importguide.KeyRules)),
 		SizeLimitMb: capMB,
 	}
@@ -87,11 +87,11 @@ func formatFrom(cats map[string]importCatalog, spoken langcopy.Spoken, capMB int
 	for _, object := range migration.ImportOrder {
 		columns, err := formatColumns(object, cats[object], spoken)
 		if err != nil {
-			return crmcontracts.ImportFormat{}, err
+			return importapi.ImportFormat{}, err
 		}
-		f.Order = append(f.Order, crmcontracts.ImportObject(object))
-		f.Files = append(f.Files, crmcontracts.ImportFormatFile{
-			File: migration.FileNameFor(object), Object: crmcontracts.ImportObject(object), Columns: columns,
+		f.Order = append(f.Order, importapi.ImportObject(object))
+		f.Files = append(f.Files, importapi.ImportFormatFile{
+			File: migration.FileNameFor(object), Object: importapi.ImportObject(object), Columns: columns,
 			KeyColumns: new(rowKeyTargets(object)),
 		})
 	}
@@ -100,12 +100,12 @@ func formatFrom(cats map[string]importCatalog, spoken langcopy.Spoken, capMB int
 
 // formatColumns is one object's columns in importTargets order: its core
 // targets, then its custom fields.
-func formatColumns(object string, cat importCatalog, spoken langcopy.Spoken) ([]crmcontracts.ImportFormatColumn, error) {
+func formatColumns(object string, cat importCatalog, spoken langcopy.Spoken) ([]importapi.ImportFormatColumn, error) {
 	targets, err := importTargets(object, cat)
 	if err != nil {
 		return nil, err
 	}
-	columns := make([]crmcontracts.ImportFormatColumn, 0, len(targets))
+	columns := make([]importapi.ImportFormatColumn, 0, len(targets))
 	for _, target := range targets {
 		if col, custom := cat.byName[target]; custom {
 			// A custom field's key and type are catalog data, so a caller who
@@ -119,7 +119,7 @@ func formatColumns(object string, cat importCatalog, spoken langcopy.Spoken) ([]
 		if !ok {
 			return nil, fmt.Errorf("import format: %s.%s has no guide", object, target)
 		}
-		column := crmcontracts.ImportFormatColumn{
+		column := importapi.ImportFormatColumn{
 			Name: target, Description: spoken.Say(guide.Description), Example: spoken.Say(guide.Example),
 			RequiredOnNewRow: guide.RequiredOnNew || slices.Equal(slices.DeleteFunc(rowKeyTargets(object), func(k string) bool { return k == csvTargetID }), []string{target}),
 		}
@@ -135,9 +135,9 @@ func formatColumns(object string, cat importCatalog, spoken langcopy.Spoken) ([]
 }
 
 // customFormatColumn is a custom field by its key, with its label and options.
-func customFormatColumn(col fieldcatalog.Column, cat importCatalog, spoken langcopy.Spoken) crmcontracts.ImportFormatColumn {
+func customFormatColumn(col fieldcatalog.Column, cat importCatalog, spoken langcopy.Spoken) importapi.ImportFormatColumn {
 	guide := importguide.Custom[col.Type]
-	out := crmcontracts.ImportFormatColumn{
+	out := importapi.ImportFormatColumn{
 		Name: col.Name, Custom: true, Type: &col.Type,
 		Description: spoken.Say(guide.Description), Example: spoken.Say(guide.Example),
 	}

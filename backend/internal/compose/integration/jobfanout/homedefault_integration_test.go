@@ -10,7 +10,8 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	agentsapi "github.com/margince/margince/backend/internal/contracts/agents"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/agentgrant"
 )
 
@@ -19,13 +20,13 @@ const homeGrantPath = "/v1/me/agent-grants/home_review"
 func TestHomeDefaultPreservesEveryStandingAnswer(t *testing.T) {
 	t.Parallel()
 	re := setupRunner(t)
-	var me crmcontracts.MeResponse
+	var me identityapi.MeResponse
 	if status := re.Call(t, http.MethodGet, "/v1/me", nil, nil, &me); status != http.StatusOK || me.HomeReviewDefaultAvailable == nil || !*me.HomeReviewDefaultAvailable {
 		t.Fatalf("the signed-in seller cannot initialize Home: %d", status)
 	}
-	put := func(t *testing.T, body integration.AnyMap) crmcontracts.MyAgentGrant {
+	put := func(t *testing.T, body integration.AnyMap) agentsapi.MyAgentGrant {
 		t.Helper()
-		var grant crmcontracts.MyAgentGrant
+		var grant agentsapi.MyAgentGrant
 		if status := re.Call(t, http.MethodPut, homeGrantPath, body, nil, &grant); status != http.StatusOK {
 			t.Fatalf("Home grant returned %d", status)
 		}
@@ -84,7 +85,7 @@ func TestHomeDefaultRefusesWiderAuthorityAndStaleSessions(t *testing.T) {
 	if _, err := re.Owner.Exec(t.Context(), `UPDATE session SET proved_at=now()-interval '16 minutes' WHERE revoked_at IS NULL`); err != nil {
 		t.Fatal(err)
 	}
-	var grant crmcontracts.MyAgentGrant
+	var grant agentsapi.MyAgentGrant
 	if status := re.Call(t, http.MethodPut, homeGrantPath, initial, nil, &grant); status != http.StatusOK || grant.State != "never_asked" {
 		t.Fatalf("stale session returned %d: %+v", status, grant)
 	}
@@ -93,9 +94,9 @@ func TestHomeDefaultRefusesWiderAuthorityAndStaleSessions(t *testing.T) {
 func TestHomeDefaultRenewsOnlyItsOwnExpiringCredential(t *testing.T) {
 	t.Parallel()
 	re := setupRunner(t)
-	issue := func(automatic bool) crmcontracts.MyAgentGrant {
+	issue := func(automatic bool) agentsapi.MyAgentGrant {
 		t.Helper()
-		var grant crmcontracts.MyAgentGrant
+		var grant agentsapi.MyAgentGrant
 		if status := re.Call(t, http.MethodPut, homeGrantPath, integration.AnyMap{"granted": true, "if_unanswered": automatic}, nil, &grant); status != http.StatusOK {
 			t.Fatalf("answer returned %d", status)
 		}

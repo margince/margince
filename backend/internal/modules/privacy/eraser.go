@@ -26,6 +26,7 @@ import (
 // retention engine's 'erase' action ride.
 type Eraser struct {
 	invalidateEdges EdgeInvalidator
+	withdrawEdges   EdgeInvalidator
 	// db binds the installation's workspace itself (ADR-0091 §9 step 3).
 	db *database.DB
 	// blob is the object store the erased attachments' bytes live in. The

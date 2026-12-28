@@ -16,7 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -157,9 +157,9 @@ func recordReadiness(ctx context.Context, tx pgx.Tx, id ids.UUID, revision, stat
 	if err != nil {
 		return err
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.PublicEventActivityReadinessRecorded{
+	return storekit.EmitEvent(ctx, tx, auditID, id, eventsapi.PublicEventActivityReadinessRecorded{
 		ActivityId:          openapi_types.UUID(id),
-		State:               crmcontracts.PublicEventActivityReadinessRecordedState(state),
+		State:               eventsapi.PublicEventActivityReadinessRecordedState(state),
 		PreparationRevision: revision,
 	})
 }

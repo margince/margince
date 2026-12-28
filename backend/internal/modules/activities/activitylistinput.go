@@ -165,6 +165,9 @@ type ListActivitiesInput struct {
 	// CollapseSeatCopies shows one row per email that several colleagues'
 	// mailboxes each hold a copy of (seatcopies.go), before the page is cut.
 	CollapseSeatCopies bool
+	// IncludeHidden adds the hidden mail threads the caller may restore to the
+	// list (hiddenMailArm). Other hidden mail stays out.
+	IncludeHidden bool
 	// FactsOnly reads the rows as facts for a reader that draws none of them.
 	// Each row keeps its mail facts and summary. Its links, creators, write
 	// affordances, commitment admissions, offered email and custom values are
@@ -251,7 +254,9 @@ type ListActivitiesInput struct {
 	positions *[]string
 	// gatedApart leaves the access gate out of the statement, for a read that
 	// asks auth.ActivityAccessOf about the ids the statement answers.
-	gatedApart bool
+	gatedApart    bool
+	companyAccess activitySet
+	waitingAccess activitySet
 	// ownDomains is the colleague-domain snapshot the waiting walk tests senders
 	// against. Unexported and set by the store beside the transaction it reads
 	// in, never by a caller: it is one read's snapshot, not a request parameter,

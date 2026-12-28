@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auditattribution"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -19,13 +19,13 @@ import (
 // neither the colleague it worked for nor the tool.
 //
 // A withheld row gets none, as the record History withholds it too.
-func WithCreators(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activity) error {
+func WithCreators(ctx context.Context, tx pgx.Tx, page []commonapi.Activity) error {
 	return auditattribution.StampCreators(ctx, tx, "activity", page,
-		func(a crmcontracts.Activity) ids.UUID { return ids.UUID(a.Id) },
+		func(a commonapi.Activity) ids.UUID { return ids.UUID(a.Id) },
 		contentWithheld,
-		func(a *crmcontracts.Activity, who *crmcontracts.PrincipalAttribution) { a.CreatedBy = who })
+		func(a *commonapi.Activity, who *commonapi.PrincipalAttribution) { a.CreatedBy = who })
 }
 
-func contentWithheld(a crmcontracts.Activity) bool {
-	return a.ContentState != nil && *a.ContentState == crmcontracts.ActivityContentStateWithheld
+func contentWithheld(a commonapi.Activity) bool {
+	return a.ContentState != nil && *a.ContentState == commonapi.ActivityContentStateWithheld
 }

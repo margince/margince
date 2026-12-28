@@ -25,7 +25,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/capturedeals"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -592,7 +592,7 @@ func (r repairer) preview(t *testing.T) map[capturemod.DealOutcome]int {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("the operator preview answered %d: %s", rec.Code, rec.Body.String())
 	}
-	var page crmcontracts.MailDealRepairPreview
+	var page identityapi.MailDealRepairPreview
 	if err := json.Unmarshal(rec.Body.Bytes(), &page); err != nil {
 		t.Fatalf("reading the operator preview: %v", err)
 	}

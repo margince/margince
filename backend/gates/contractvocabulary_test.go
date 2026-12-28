@@ -36,18 +36,14 @@ import (
 	"fmt"
 	"go/ast"
 	"go/token"
-	"path/filepath"
 	"sort"
-	"strings"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
 
-const contractsImportPath = "github.com/margince/margince/backend/internal/contracts"
-
 // contractsPkgDir is where the generated enums live, relative to the module root.
-const contractsPkgDir = "internal/contracts"
+const contractsPkgDir = contractDir
 
 // deliberateSelections ratifies a set that draws on a contract enum WITHOUT
 // meaning to hold all of it. Keyed by the declaration, never by the file: two
@@ -66,17 +62,10 @@ var deliberateSelections = gatekit.Waive(map[string]string{
 func contractEnumIndex(t *testing.T) (byName map[string]string, byEnum map[string][]string) {
 	t.Helper()
 	byName, byEnum = map[string]string{}, map[string][]string{}
-	entries, err := gatekit.ReadDir(contractsPkgDir)
-	if err != nil {
-		t.Fatalf("reading %s: %v", contractsPkgDir, err)
-	}
-	for _, entry := range entries {
-		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".go") || strings.HasSuffix(entry.Name(), "_test.go") {
-			continue
-		}
-		file, err := gatekit.ParseFile(filepath.Join(contractsPkgDir, entry.Name()), 0)
+	for _, path := range contractGoFiles(t) {
+		file, err := gatekit.ParseFile(path, 0)
 		if err != nil {
-			t.Fatalf("parsing %s: %v", entry.Name(), err)
+			t.Fatalf("parsing %s: %v", path, err)
 		}
 		indexConsts(t, file, byName, byEnum)
 	}
@@ -174,8 +163,8 @@ func TestEveryClosedVocabularyOverAContractEnumHoldsAllOfIt(t *testing.T) {
 // to be complete against — and judging it on the contract half alone would
 // report a shortfall that is not one.
 func vocabularySetsIn(path string, file *ast.File, byName map[string]string) []vocabularySet {
-	qualifier, dotImported := gatekit.ImportedAs(file, contractsImportPath)
-	if qualifier == "" && !dotImported {
+	qualifiers, dotImported := contractQualifiers(file)
+	if len(qualifiers) == 0 && !dotImported {
 		return nil
 	}
 	var sets []vocabularySet
@@ -194,7 +183,7 @@ func vocabularySetsIn(path string, file *ast.File, byName map[string]string) []v
 				if !ok || !isStringBoolMap(lit.Type) || i >= len(vs.Names) {
 					continue
 				}
-				members, whole := enumKeysOf(lit, qualifier, dotImported, byName)
+				members, whole := enumKeysOf(lit, qualifiers, dotImported, byName)
 				if !whole || len(members) == 0 {
 					continue
 				}
@@ -220,7 +209,7 @@ func isStringBoolMap(expr ast.Expr) bool {
 
 // enumKeysOf reports the enum constants the map's keys name, and whether EVERY
 // key named one of a single enum.
-func enumKeysOf(lit *ast.CompositeLit, qualifier string, dotImported bool, byName map[string]string) ([]string, bool) {
+func enumKeysOf(lit *ast.CompositeLit, qualifiers map[string]bool, dotImported bool, byName map[string]string) ([]string, bool) {
 	var members []string
 	enums := map[string]bool{}
 	for _, element := range lit.Elts {
@@ -228,7 +217,7 @@ func enumKeysOf(lit *ast.CompositeLit, qualifier string, dotImported bool, byNam
 		if !ok {
 			return nil, false
 		}
-		name, ok := contractConstNamed(kv.Key, qualifier, dotImported, byName)
+		name, ok := contractConstNamed(kv.Key, qualifiers, dotImported, byName)
 		if !ok {
 			return nil, false
 		}
@@ -240,7 +229,7 @@ func enumKeysOf(lit *ast.CompositeLit, qualifier string, dotImported bool, byNam
 
 // contractConstNamed unwraps the `string(crmcontracts.OnboardingStatePathMember)` a map key is
 // written as and answers which generated constant it names.
-func contractConstNamed(expr ast.Expr, qualifier string, dotImported bool, byName map[string]string) (string, bool) {
+func contractConstNamed(expr ast.Expr, qualifiers map[string]bool, dotImported bool, byName map[string]string) (string, bool) {
 	if call, ok := expr.(*ast.CallExpr); ok && len(call.Args) == 1 {
 		if id, ok := call.Fun.(*ast.Ident); ok && id.Name == "string" {
 			expr = call.Args[0]
@@ -249,7 +238,7 @@ func contractConstNamed(expr ast.Expr, qualifier string, dotImported bool, byNam
 	switch node := expr.(type) {
 	case *ast.SelectorExpr:
 		id, ok := node.X.(*ast.Ident)
-		if !ok || id.Name != qualifier {
+		if !ok || !qualifiers[id.Name] {
 			return "", false
 		}
 		_, known := byName[node.Sel.Name]

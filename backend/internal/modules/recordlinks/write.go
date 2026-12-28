@@ -14,7 +14,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
+	linksapi "github.com/margince/margince/backend/internal/contracts/links"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -67,21 +68,21 @@ func validate(in NewLink) error {
 // record the link starts on. They may attach to the one it ends on, the bar for
 // filing an activity there. A pair that already holds the type answers the row
 // it has and writes nothing.
-func (s *Store) Create(ctx context.Context, in NewLink) (crmcontracts.RecordLink, error) {
+func (s *Store) Create(ctx context.Context, in NewLink) (linksapi.RecordLink, error) {
 	if err := validate(in); err != nil {
-		return crmcontracts.RecordLink{}, err
+		return linksapi.RecordLink{}, err
 	}
 	if err := auth.Require(ctx, in.FromType, principal.ActionUpdate); err != nil {
-		return crmcontracts.RecordLink{}, err
+		return linksapi.RecordLink{}, err
 	}
 	if err := auth.Require(ctx, in.ToType, principal.ActionRead); err != nil {
-		return crmcontracts.RecordLink{}, err
+		return linksapi.RecordLink{}, err
 	}
 	capturedBy, err := storekit.CapturedBy(ctx)
 	if err != nil {
-		return crmcontracts.RecordLink{}, err
+		return linksapi.RecordLink{}, err
 	}
-	var out crmcontracts.RecordLink
+	var out linksapi.RecordLink
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		if err := lockEnds(ctx, tx, in); err != nil {
 			return err
@@ -129,7 +130,7 @@ func lockEnds(ctx context.Context, tx pgx.Tx, in NewLink) error {
 }
 
 // insertLink writes the row, or reads the one a repeat would have written.
-func insertLink(ctx context.Context, tx pgx.Tx, in NewLink, capturedBy string) (crmcontracts.RecordLink, bool, error) {
+func insertLink(ctx context.Context, tx pgx.Tx, in NewLink, capturedBy string) (linksapi.RecordLink, bool, error) {
 	var id ids.UUID
 	err := tx.QueryRow(ctx, `
 		INSERT INTO record_link (from_type, from_id, to_type, to_id, link_type, captured_by)
@@ -145,7 +146,7 @@ func insertLink(ctx context.Context, tx pgx.Tx, in NewLink, capturedBy string) (
 			in.FromType, in.FromID, in.ToType, in.ToID, in.LinkType).Scan(&id)
 	}
 	if err != nil {
-		return crmcontracts.RecordLink{}, false, fmt.Errorf("recordlinks: writing a link: %w", err)
+		return linksapi.RecordLink{}, false, fmt.Errorf("recordlinks: writing a link: %w", err)
 	}
 	link, err := readLink(ctx, tx, id)
 	return link, created, err
@@ -153,19 +154,19 @@ func insertLink(ctx context.Context, tx pgx.Tx, in NewLink, capturedBy string) (
 
 const linkColumns = `id, from_type, from_id, to_type, to_id, link_type, created_at`
 
-func scanLink(row pgx.Row) (crmcontracts.RecordLink, error) {
-	var out crmcontracts.RecordLink
+func scanLink(row pgx.Row) (linksapi.RecordLink, error) {
+	var out linksapi.RecordLink
 	var id, from, to ids.UUID
 	var fromType, toType string
 	if err := row.Scan(&id, &fromType, &from, &toType, &to, &out.LinkType, &out.CreatedAt); err != nil {
 		return out, err
 	}
 	out.Id, out.FromId, out.ToId = openapi_types.UUID(id), openapi_types.UUID(from), openapi_types.UUID(to)
-	out.FromType, out.ToType = crmcontracts.LinkedRecordType(fromType), crmcontracts.LinkedRecordType(toType)
+	out.FromType, out.ToType = linksapi.LinkedRecordType(fromType), linksapi.LinkedRecordType(toType)
 	return out, nil
 }
 
-func readLink(ctx context.Context, tx pgx.Tx, id ids.UUID) (crmcontracts.RecordLink, error) {
+func readLink(ctx context.Context, tx pgx.Tx, id ids.UUID) (linksapi.RecordLink, error) {
 	return scanLink(tx.QueryRow(ctx, `SELECT `+linkColumns+` FROM record_link WHERE id = $1`, id))
 }
 
@@ -195,7 +196,7 @@ func (s *Store) Delete(ctx context.Context, id ids.UUID) error {
 // screen offers Remove where Delete succeeds. The bar is Create's: the
 // caller updates the record the link starts on and can see the one it ends on.
 // A denial is ErrPermissionDenied; an end the caller cannot see is ErrNotFound.
-func mayRemove(ctx context.Context, tx pgx.Tx, link crmcontracts.RecordLink) error {
+func mayRemove(ctx context.Context, tx pgx.Tx, link linksapi.RecordLink) error {
 	from, to := string(link.FromType), string(link.ToType)
 	if err := auth.Require(ctx, from, principal.ActionUpdate); err != nil {
 		return err
@@ -217,7 +218,7 @@ func mayRemove(ctx context.Context, tx pgx.Tx, link crmcontracts.RecordLink) err
 // event name the record the link starts on and carry the link's id and type.
 // The other end stays off both, because a reader of one record may not be
 // allowed to see the other.
-func recordLinkChange(ctx context.Context, tx pgx.Tx, link crmcontracts.RecordLink, status string) error {
+func recordLinkChange(ctx context.Context, tx pgx.Tx, link linksapi.RecordLink, status string) error {
 	from := ids.UUID(link.FromId)
 	auditID, err := storekit.AuditEvent(ctx, tx, "update", string(link.FromType), from, map[string]any{
 		"record_link": map[string]any{"id": link.Id, fieldLinkType: link.LinkType, "status": status},
@@ -226,7 +227,7 @@ func recordLinkChange(ctx context.Context, tx pgx.Tx, link crmcontracts.RecordLi
 		return err
 	}
 	return storekit.EmitEventForEntity(ctx, tx, auditID, string(link.FromType), from,
-		crmcontracts.PublicEventRecordLinkChanged{
+		eventsapi.PublicEventRecordLinkChanged{
 			LinkId: link.Id, LinkType: link.LinkType, Status: status,
 		})
 }

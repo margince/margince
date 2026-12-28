@@ -14,14 +14,14 @@ import (
 	"errors"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 )
 
 func TestLogActivityInputCarriesAMeetingsStatus(t *testing.T) {
-	status := crmcontracts.CreateActivityRequestMeetingStatusCreateActivityRequestMeetingStatusHeld
+	status := activitiesapi.CreateActivityRequestMeetingStatusCreateActivityRequestMeetingStatusHeld
 
-	in, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{
-		Kind:          crmcontracts.CreateActivityRequestKindCreateActivityRequestKindMeeting,
+	in, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{
+		Kind:          activitiesapi.CreateActivityRequestKindCreateActivityRequestKindMeeting,
 		MeetingStatus: &status,
 		Source:        "manual",
 	})
@@ -34,10 +34,10 @@ func TestLogActivityInputCarriesAMeetingsStatus(t *testing.T) {
 }
 
 func TestLogActivityInputRefusesAMeetingStatusOnANote(t *testing.T) {
-	status := crmcontracts.CreateActivityRequestMeetingStatusCreateActivityRequestMeetingStatusHeld
+	status := activitiesapi.CreateActivityRequestMeetingStatusCreateActivityRequestMeetingStatusHeld
 
-	_, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{
-		Kind:          crmcontracts.CreateActivityRequestKindCreateActivityRequestKindNote,
+	_, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{
+		Kind:          activitiesapi.CreateActivityRequestKindCreateActivityRequestKindNote,
 		MeetingStatus: &status,
 		Source:        "manual",
 	})
@@ -60,9 +60,9 @@ func TestLogActivityInputRefusesAMeetingStatusOnANote(t *testing.T) {
 // under its own row lock. This mapping's job is to carry the value there
 // without deciding anything.
 func TestActivityUpdateInputCarriesAMeetingsStatus(t *testing.T) {
-	status := crmcontracts.UpdateActivityRequestMeetingStatusNoShow
+	status := activitiesapi.UpdateActivityRequestMeetingStatusNoShow
 
-	in := activityUpdateInput(crmcontracts.UpdateActivityRequest{MeetingStatus: &status}, nil)
+	in := activityUpdateInput(activitiesapi.UpdateActivityRequest{MeetingStatus: &status}, nil)
 
 	if in.MeetingStatus == nil || *in.MeetingStatus != "no_show" {
 		t.Fatalf("MeetingStatus = %v, want no_show — dropped here, the one moment a "+
@@ -75,7 +75,7 @@ func TestActivityUpdateInputCarriesAMeetingsStatus(t *testing.T) {
 func TestActivityUpdateInputLeavesAnUnmentionedMeetingStatusAlone(t *testing.T) {
 	subject := "Renamed"
 
-	in := activityUpdateInput(crmcontracts.UpdateActivityRequest{Subject: &subject}, nil)
+	in := activityUpdateInput(activitiesapi.UpdateActivityRequest{Subject: &subject}, nil)
 
 	if in.MeetingStatus != nil {
 		t.Fatalf("a rename carried a meeting status of %q", *in.MeetingStatus)

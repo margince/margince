@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
@@ -86,8 +86,8 @@ func TestACountTheReaderMayNotSeeIsNotStated(t *testing.T) {
 
 func TestEveryLifecycleButUnknownIsWorded(t *testing.T) {
 	for _, stage := range values.ClassifiedLifecycles() {
-		_, worded := lifecycleWords[crmcontracts.CompanyStatus(stage)]
-		if worded == (stage == string(crmcontracts.CompanyStatusUnknown)) {
+		_, worded := lifecycleWords[companiesapi.CompanyStatus(stage)]
+		if worded == (stage == string(companiesapi.CompanyStatusUnknown)) {
 			t.Errorf("lifecycle %q worded = %v; every stage but unknown needs words", stage, worded)
 		}
 	}

@@ -13,7 +13,9 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	publicapi "github.com/margince/margince/backend/internal/contracts/public"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -29,7 +31,7 @@ func TestInvitationConflictIsAnActionableHTTPResponse(t *testing.T) {
 	}
 	req := httptest.NewRequest(http.MethodPost, "/v1/scheduling/invitations", bytes.NewReader(payload)).WithContext(f.ctx)
 	reply := httptest.NewRecorder()
-	handlers.CreateMeetingInvitation(reply, req, crmcontracts.CreateMeetingInvitationParams{})
+	handlers.CreateMeetingInvitation(reply, req, activitiesapi.CreateMeetingInvitationParams{})
 	assertSlotConflict(t, reply)
 	start, end := monday(13), monday(14)
 	other := f.request
@@ -37,7 +39,7 @@ func TestInvitationConflictIsAnActionableHTTPResponse(t *testing.T) {
 	if _, err := f.store.CreateInvitation(f.ctx, other); err != nil {
 		t.Fatal(err)
 	}
-	change, err := json.Marshal(crmcontracts.MeetingInvitationChange{Action: "reschedule", Version: booked.Version, Start: &start, End: &end})
+	change, err := json.Marshal(commonapi.MeetingInvitationChange{Action: "reschedule", Version: booked.Version, Start: &start, End: &end})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -78,7 +80,7 @@ func TestAuthoritativeProviderAbsenceCompletesCancellation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.store.ChangeInvitation(f.ctx, ids.UUID(meeting.Id), crmcontracts.MeetingInvitationChange{Action: "cancel", Version: meeting.Version}); err != nil {
+	if _, err := f.store.ChangeInvitation(f.ctx, ids.UUID(meeting.Id), commonapi.MeetingInvitationChange{Action: "cancel", Version: meeting.Version}); err != nil {
 		t.Fatal(err)
 	}
 	if err := f.store.DeliverInvitations(f.ctx); err != nil {
@@ -121,7 +123,7 @@ func TestUnchangedProviderReconciliationPreservesVersionAndHistory(t *testing.T)
 func TestPublicRequestRecoveryReturnsTheSameMeetingAndCapability(t *testing.T) {
 	t.Parallel()
 	f := newInvitationFixture(t)
-	body := crmcontracts.BookPublicMeetingJSONRequestBody{}
+	body := publicapi.BookPublicMeetingJSONRequestBody{}
 	body.Booker.Email = "guest@example.test"
 	req := httptest.NewRequest(http.MethodPost, "/public/booking/host", nil)
 	req.Header.Set("Idempotency-Key", "2943cb96-b3c5-4445-8685-20d6fe8bb026")
@@ -189,7 +191,7 @@ func TestRetryStartsANewBoundedDeliveryAttempt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.store.ChangeInvitation(f.ctx, ids.UUID(meeting.Id), crmcontracts.MeetingInvitationChange{Action: "retry", Version: meeting.Version}); err != nil {
+	if _, err := f.store.ChangeInvitation(f.ctx, ids.UUID(meeting.Id), commonapi.MeetingInvitationChange{Action: "retry", Version: meeting.Version}); err != nil {
 		t.Fatal(err)
 	}
 	if err := f.store.DeliverInvitations(f.ctx); err != nil {
@@ -216,7 +218,7 @@ func TestCancellationOvertakingProviderAcceptanceCancelsTheLateEvent(t *testing.
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.store.ChangeInvitation(f.ctx, ids.UUID(created.Id), crmcontracts.MeetingInvitationChange{Action: "cancel", Version: current.Version}); err != nil {
+	if _, err := f.store.ChangeInvitation(f.ctx, ids.UUID(created.Id), commonapi.MeetingInvitationChange{Action: "cancel", Version: current.Version}); err != nil {
 		t.Fatal(err)
 	}
 	if err := f.store.DeliverInvitations(f.ctx); err != nil {

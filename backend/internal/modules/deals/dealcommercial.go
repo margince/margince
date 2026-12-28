@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -25,7 +25,7 @@ import (
 // plain strings a patch's before-image compares. The contract spells each as
 // its own string type, so the conversion is needed at every call site; doing
 // it here keeps the patch readable and the nil case in one place.
-func motionOf(d crmcontracts.Deal) *string {
+func motionOf(d commonapi.Deal) *string {
 	if d.CommercialMotion == nil {
 		return nil
 	}
@@ -33,7 +33,7 @@ func motionOf(d crmcontracts.Deal) *string {
 	return &s
 }
 
-func priorityOf(d crmcontracts.Deal) *string {
+func priorityOf(d commonapi.Deal) *string {
 	if d.Priority == nil {
 		return nil
 	}
@@ -100,7 +100,7 @@ func appendCommercialFilters(where []string, in ListDealsInput, arg func(any) in
 // it is not fine for a decision about what may be assigned. Deal first, then
 // the catalog row, which is the order every writer in this package takes.
 func lockedAcquisitionSource(
-	ctx context.Context, tx pgx.Tx, current crmcontracts.Deal,
+	ctx context.Context, tx pgx.Tx, current commonapi.Deal,
 ) (*string, error) {
 	if _, err := storekit.LockRow(ctx, tx, dealTable, ids.UUID(current.Id), storekit.LiveOnly); err != nil {
 		return nil, err

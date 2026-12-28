@@ -21,7 +21,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/modules/search"
@@ -138,7 +139,7 @@ func TestARelinkAlreadyPresentOnAHeldRowStillReadsBack(t *testing.T) {
 	if out.ContentState != nil {
 		state = string(*out.ContentState)
 	}
-	if state != string(crmcontracts.ActivityContentStateWithheld) {
+	if state != string(commonapi.ActivityContentStateWithheld) {
 		t.Errorf("the held row read back content state %q, want withheld", state)
 	}
 	for name, got := range map[string]*string{
@@ -238,7 +239,7 @@ func TestARetentionHeldRowStaysHiddenFromAnUnrelatedWriter(t *testing.T) {
 	// and auth.EnsureActivityWritableIn independently, so a boundary that
 	// held for UpdateActivity alone would still leave the other three able
 	// to disclose the row through a 423 an unrelated caller should never see.
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, activityLifecyclePerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.ActivityLifecyclePerms)
 	assertHidden := func(name string, err error) {
 		t.Helper()
 		if !errors.Is(err, apperrors.ErrNotFound) {

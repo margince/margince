@@ -11,7 +11,7 @@ import (
 	"log/slog"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture/imap"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -23,7 +23,7 @@ type Authenticate func(context.Context, connector.AuthRequest) (connector.Auth, 
 
 // Probe turns IMAP credentials into a stored credential with the login check
 // every IMAP connect runs. A refusal is answered on w.
-func Probe(ctx context.Context, w http.ResponseWriter, r *http.Request, in *crmcontracts.ImapCredentials, authenticate Authenticate) (connector.Auth, bool) {
+func Probe(ctx context.Context, w http.ResponseWriter, r *http.Request, in *connectorsapi.ImapCredentials, authenticate Authenticate) (connector.Auth, bool) {
 	if in == nil || in.Secret == nil || in.Host == "" || in.Username == "" {
 		httperr.Write(w, r, &httperr.DetailedError{
 			Status: http.StatusUnprocessableEntity,
@@ -64,7 +64,7 @@ func Probe(ctx context.Context, w http.ResponseWriter, r *http.Request, in *crmc
 
 // smtpSettings turns sending on when the request carries settings for it.
 // Absent fields stay zero, so the connector's own defaults apply.
-func smtpSettings(in *crmcontracts.ImapSmtpSettings) *imap.SMTPSettings {
+func smtpSettings(in *connectorsapi.ImapSmtpSettings) *imap.SMTPSettings {
 	if in == nil {
 		return nil
 	}

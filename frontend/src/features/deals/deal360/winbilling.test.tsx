@@ -14,6 +14,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../../../i18n";
 /** @vitest-environment happy-dom */
 import { en as englishCopy } from "../../../i18n/en";
+import { deal } from "../deals.testkit";
+import { BillingAsk } from "./billingask";
 import type { AdvanceInput } from "./confirmadvance";
 import { ConfirmAdvanceModal } from "./confirmadvance";
 
@@ -21,6 +23,7 @@ function mount(
   hasLines: boolean,
   total: number | null = 360000,
   phase: "open" | "won" = "won",
+  page?: { start: string | null },
 ) {
   const onConfirm = vi.fn(async (_input: AdvanceInput) => undefined);
   vi.stubGlobal(
@@ -28,6 +31,45 @@ function mount(
     vi.fn(async (input: RequestInfo | URL) => {
       const request = input instanceof Request ? input : new Request(input);
       const url = new URL(request.url);
+      if (url.pathname.endsWith("/documents"))
+        return Response.json({
+          data: [
+            {
+              attachment: {
+                id: "nda",
+                entity_type: "deal",
+                entity_id: "deal-1",
+                filename: "NDA.pdf",
+              },
+            },
+            {
+              attachment: {
+                id: "doc",
+                filename: "Proposal.pdf",
+                entity_type: "deal",
+                entity_id: "deal-1",
+              },
+            },
+          ],
+        });
+      if (url.pathname.endsWith("/nda/extraction"))
+        return new Response(null, { status: 204 });
+      if (url.pathname.endsWith("/extraction"))
+        return Response.json({
+          question: "deal_facts",
+          status: "done",
+          fields: page
+            ? [
+                { field: "work_starts_on", value: "2028-03-01" },
+                { field: "billing_months", value: "12" },
+                { field: "billing_model", value: "recurring" },
+              ]
+            : [],
+        });
+      if (request.method === "PATCH") {
+        await onConfirm(await request.json());
+        return Response.json({ id: "deal-1" });
+      }
       if (url.pathname.endsWith("/win-evidence"))
         return Response.json({ has_signed_contract: true });
       if (url.pathname.endsWith("/win-billing-preview"))
@@ -60,23 +102,44 @@ function mount(
   render(
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
-        <ConfirmAdvanceModal
-          pending={{
-            dealId: "deal-1",
-            version: 3,
-            toStage: {
-              id: "won",
+        {page ? (
+          <BillingAsk
+            reader="seller"
+            disabled={false}
+            deal={deal({
+              id: "deal-1",
+              version: 3,
+              work_starts_on: page.start,
+            })}
+            stage={{
+              id: "ask",
               pipeline_id: "pipeline",
-              name: "Won",
-              semantic: phase,
+              name: "Offer",
+              semantic: "open",
               asks_for_billing: true,
               position: 2,
-              win_probability: 100,
-            },
-          }}
-          onClose={() => {}}
-          onConfirm={onConfirm}
-        />
+              win_probability: 70,
+            }}
+          />
+        ) : (
+          <ConfirmAdvanceModal
+            pending={{
+              dealId: "deal-1",
+              version: 3,
+              toStage: {
+                id: "won",
+                pipeline_id: "pipeline",
+                name: "Won",
+                semantic: phase,
+                asks_for_billing: true,
+                position: 2,
+                win_probability: 100,
+              },
+            }}
+            onClose={() => {}}
+            onConfirm={onConfirm}
+          />
+        )}
       </LocaleProvider>
     </QueryClientProvider>,
   );
@@ -185,4 +248,35 @@ it("asks for billing on a qualifying open stage and sends its answers", async ()
       billingModel: "recurring",
     }),
   );
+});
+
+it("offers a document reading on open and saves only on confirmation", async () => {
+  const save = mount(false, 360000, "open", { start: null });
+  expect(await screen.findByText(/Proposal\.pdf/)).toBeTruthy();
+  const months = await screen.findByRole("spinbutton", {
+    name: englishCopy["deals.winBillingMonths"],
+  });
+  expect(months.getAttribute("value")).toBe("12");
+  const submit = screen.getByRole("button", {
+    name: englishCopy["record.save"],
+  });
+  await waitFor(() => expect(submit.hasAttribute("disabled")).toBe(false));
+  expect(save).not.toHaveBeenCalled();
+  await userEvent.setup().click(submit);
+  await waitFor(() =>
+    expect(save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        work_starts_on: "2028-03-01",
+        billing_months: 12,
+        billing_model: "recurring",
+        confirmed_billing_total_minor: 360000,
+      }),
+    ),
+  );
+});
+it("keeps a started deal free of the billing ask", () => {
+  mount(false, 360000, "open", { start: "2028-03-01" });
+  expect(
+    screen.queryByRole("button", { name: englishCopy["record.save"] }),
+  ).toBeNull();
 });

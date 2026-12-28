@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -22,17 +22,17 @@ func TestMailCoverageNeverTreatsASyncOrImportAsACompleteInterval(t *testing.T) {
 	for _, tc := range []struct {
 		name    string
 		views   []ConnectionView
-		state   crmcontracts.MailCaptureCoverageState
+		state   commonapi.MailCaptureCoverageState
 		success bool
 	}{
-		{"no mailbox", nil, crmcontracts.MailCaptureCoverageStateUnknown, false},
-		{"calendar only", []ConnectionView{{Provider: "calendar", Status: statusConnected, LastSuccessAt: &good}}, crmcontracts.MailCaptureCoverageStateUnknown, false},
-		{"successful mail sync", []ConnectionView{mail}, crmcontracts.MailCaptureCoverageStatePartial, true},
-		{"completed history", []ConnectionView{{Provider: "mail", Status: statusConnected, LastSuccessAt: &good, Backfill: &BackfillRun{Status: "done"}}}, crmcontracts.MailCaptureCoverageStatePartial, true},
-		{"capped history", []ConnectionView{{Provider: "mail", Status: statusConnected, LastSuccessAt: &good, Backfill: &BackfillRun{Status: "done", Failed: 1, EstimateIsFloor: true}}}, crmcontracts.MailCaptureCoverageStatePartial, true},
-		{"a sibling never synced", []ConnectionView{mail, {Provider: "other_mail", Status: statusConnected}}, crmcontracts.MailCaptureCoverageStateUnknown, false},
-		{"a sibling disconnected", []ConnectionView{mail, {Provider: "other_mail", Status: statusDisconnected}}, crmcontracts.MailCaptureCoverageStateUnavailable, false},
-		{"a new failed attempt", []ConnectionView{{Provider: "mail", Status: statusConnected, LastSuccessAt: &good, LastSyncedAt: &at, LastErrorClass: new("unreachable")}}, crmcontracts.MailCaptureCoverageStateUnavailable, true},
+		{"no mailbox", nil, commonapi.MailCaptureCoverageStateUnknown, false},
+		{"calendar only", []ConnectionView{{Provider: "calendar", Status: statusConnected, LastSuccessAt: &good}}, commonapi.MailCaptureCoverageStateUnknown, false},
+		{"successful mail sync", []ConnectionView{mail}, commonapi.MailCaptureCoverageStatePartial, true},
+		{"completed history", []ConnectionView{{Provider: "mail", Status: statusConnected, LastSuccessAt: &good, Backfill: &BackfillRun{Status: "done"}}}, commonapi.MailCaptureCoverageStatePartial, true},
+		{"capped history", []ConnectionView{{Provider: "mail", Status: statusConnected, LastSuccessAt: &good, Backfill: &BackfillRun{Status: "done", Failed: 1, EstimateIsFloor: true}}}, commonapi.MailCaptureCoverageStatePartial, true},
+		{"a sibling never synced", []ConnectionView{mail, {Provider: "other_mail", Status: statusConnected}}, commonapi.MailCaptureCoverageStateUnknown, false},
+		{"a sibling disconnected", []ConnectionView{mail, {Provider: "other_mail", Status: statusDisconnected}}, commonapi.MailCaptureCoverageStateUnavailable, false},
+		{"a new failed attempt", []ConnectionView{{Provider: "mail", Status: statusConnected, LastSuccessAt: &good, LastSyncedAt: &at, LastErrorClass: new("unreachable")}}, commonapi.MailCaptureCoverageStateUnavailable, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got := mailCoverageOf(tc.views, []string{"mail", "other_mail"}, &from, at)

@@ -275,6 +275,8 @@ admin can also change under Settings. One that also says kept by a reset keeps i
 | Key | Env | Flag | Type | Default | Programs | Doc |
 |---|---|---|---|---|---|---|
 | `activities.follow_up_after_days` | `MARGINCE_ACTIVITIES_FOLLOW_UP_AFTER_DAYS` | — | `int`, `1` to `30`, stored | `2` | api, worker | Days a sent message may go without a reply before its sender is asked to follow up. |
+| `activities.mail_attention` | `MARGINCE_ACTIVITIES_MAIL_ATTENTION` | — | `bool` | `false` | api, worker | Show private email categories and allow changes for the importing reader. |
+| `activities.mail_suggestions` | `MARGINCE_ACTIVITIES_MAIL_SUGGESTIONS` | — | `bool` | `false` | api, worker | Show reviewed open request and promise counts with private email categories. Creates no tasks. |
 | `activities.private_mail_requests` | `MARGINCE_ACTIVITIES_PRIVATE_MAIL_REQUESTS` | — | `bool`, stored | `true` | api, worker | Let the AI read private mail for requests: what a customer asks of its reader, and a request for a quote. Only mail private because of a setting is read; mail held for any other reason never is. Sharing a quote request with the workspace is a separate setting. |
 | `activities.share_private_quote_requests` | `MARGINCE_ACTIVITIES_SHARE_PRIVATE_QUOTE_REQUESTS` | — | `bool`, stored | `true` | api, worker | Share a request for a quote found in private mail with the whole workspace: what the customer asked for becomes visible on the deal it opens. Only mail private because of a mailbox setting counts; mail held for any other reason never does. |
 
@@ -321,8 +323,10 @@ admin can also change under Settings. One that also says kept by a reset keeps i
 
 | Key | Env | Flag | Type | Default | Programs | Doc |
 |---|---|---|---|---|---|---|
+| `capture.assess_mail` | `MARGINCE_CAPTURE_ASSESS_MAIL` | — | `bool` | `false` | worker | Check queued mail for each reader with both models. Requires the mail queue and both model bindings. |
 | `capture.auto_enrich` | `MARGINCE_CAPTURE_AUTO_ENRICH` | — | `bool`, stored | `true` | api, worker | Read a new contact's company web page automatically. |
 | `capture.auto_enrich_daily_cap` | `MARGINCE_CAPTURE_AUTO_ENRICH_DAILY_CAP` | — | `int`, `1` to `20000`, stored | `500` | api, worker | Automatic company web-page reads the installation may start in one UTC day. |
+| `capture.check_mail_revisions` | `MARGINCE_CAPTURE_CHECK_MAIL_REVISIONS` | — | `bool` | `true` | api, worker | Require a separate privacy check for each new classified email, including replies from known senders. |
 | `capture.classify_pass_cap` | `MARGINCE_CAPTURE_CLASSIFY_PASS_CAP` | — | `int`, `1` to `2500`, stored | `500` | api, worker | Captured messages one labeling run may handle; the rest wait for the next run. |
 | `capture.confidentiality_pass_cap` | `MARGINCE_CAPTURE_CONFIDENTIALITY_PASS_CAP` | — | `int`, `1` to `200`, stored | `40` | api, worker | Held mail threads one review pass may judge; the rest wait for the next pass. |
 | `capture.freemail_extra` | `MARGINCE_CAPTURE_FREEMAIL_EXTRA` | — | `list<string>` | — | api, worker | Ignored, with a warning at boot; the consumer-mail list is edited under Settings. |
@@ -339,6 +343,7 @@ admin can also change under Settings. One that also says kept by a reset keeps i
 | `capture.mail_sync_interval_seconds` | `MARGINCE_CAPTURE_MAIL_SYNC_INTERVAL_SECONDS` | — | `int`, `30` to `3600`, stored | `120` | api, worker | Seconds a working mailbox connection waits between polls. |
 | `capture.max_backfill_months` | `MARGINCE_CAPTURE_MAX_BACKFILL_MONTHS` | — | `int` | `0` | api, worker | How far back a mailbox import may reach, for the whole installation; 0 is no cap. |
 | `capture.owed_classify_pass_cap` | `MARGINCE_CAPTURE_OWED_CLASSIFY_PASS_CAP` | — | `int`, `1` to `2500`, stored | `500` | api, worker | New messages one owed-reply run may judge; the rest wait for the next run. |
+| `capture.queue_mail` | `MARGINCE_CAPTURE_QUEUE_MAIL` | — | `bool` | `false` | api, worker | Check new email for each reader. Turn off to pause. Turn on the model check separately. |
 | `capture.shared_posture_allowed` | `MARGINCE_CAPTURE_SHARED_POSTURE_ALLOWED` | — | `bool`, stored | `false` | api, worker | Allow a seat to share their mailbox with colleagues as mail lands; turn it on only where a works agreement allows it. |
 | `capture.signature_enrich` | `MARGINCE_CAPTURE_SIGNATURE_ENRICH` | — | `bool`, stored | `true` | api, worker | Read contact details from the signatures and attached cards of captured mail, for every mailbox that has made no choice of its own. |
 | `capture.site_read_max_mib` | `MARGINCE_CAPTURE_SITE_READ_MAX_MIB` | — | `int`, `1` to `128`, stored | `32` | api, worker | MiB one company web-page read may hold, over all its pages. |
@@ -370,6 +375,7 @@ admin can also change under Settings. One that also says kept by a reset keeps i
 |---|---|---|---|---|---|---|
 | `contacts.dormancy_days` | `MARGINCE_CONTACTS_DORMANCY_DAYS` | — | `list<int>`, stored | `30,60,90` | api, worker | Three day counts, each above the one before: after how many days with no activity a company moves to each later step of the ladder. |
 | `contacts.dormancy_follow_up_enabled` | `MARGINCE_CONTACTS_DORMANCY_FOLLOW_UP_ENABLED` | — | `bool`, stored | `true` | api, worker | Offer the owner of a quiet or stale company a task to get back in touch. |
+| `contacts.first_response_business_hours` | `MARGINCE_CONTACTS_FIRST_RESPONSE_BUSINESS_HOURS` | — | `bool`, stored | `false` | api, worker | Count only business hours for the first-response target: the working hours of the colleague who hands the lead out, else of its owner, else of the backup for leads nobody has. |
 | `contacts.first_response_enabled` | `MARGINCE_CONTACTS_FIRST_RESPONSE_ENABLED` | — | `bool`, stored | `false` | api, worker | Track a first-response target on every lead. |
 | `contacts.first_response_target_minutes` | `MARGINCE_CONTACTS_FIRST_RESPONSE_TARGET_MINUTES` | — | `int`, `15` to `10080`, stored | `240` | api, worker | Minutes a lead may wait for its first real response once its clock starts. |
 | `contacts.shared_merge_reviews` | `MARGINCE_CONTACTS_SHARED_MERGE_REVIEWS` | — | `bool`, stored | `false` | api, worker | Let any owner of a possible duplicate merge the whole case, keeping the other owners' access to the remaining contact through a record grant. |
@@ -645,7 +651,7 @@ moment falls on two different days. The sweep and the report disagree about
 which day it is, and neither reports a fault.
 
 `TestGoAndPostgresBucketAnInstantAlike` in
-`backend/internal/compose/integration/tzdataskew_integration_test.go` holds the pair. It
+`backend/internal/compose/integration/installation/tzdataskew_integration_test.go` holds the pair. It
 asks both engines for every 15 minutes of the next 14 months, in zones
 whose rules have moved. It fails naming the first moment they place
 differently.

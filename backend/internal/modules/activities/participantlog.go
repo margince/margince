@@ -22,7 +22,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/owndomain"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
@@ -117,7 +117,7 @@ func (s loggedStamp) namesAsSender(contact ids.UUID, linkedContacts int) bool {
 // suppliedEnvelope is the logged email's From/To/Cc, normalised, or nil for
 // any other kind and for an email that names no address.
 func suppliedEnvelope(in LogActivityInput) *mailParticipants {
-	if in.Kind != string(crmcontracts.ActivityKindEmail) || (in.EmailFrom == "" && len(in.EmailTo) == 0 && len(in.EmailCc) == 0) {
+	if in.Kind != string(commonapi.ActivityKindEmail) || (in.EmailFrom == "" && len(in.EmailTo) == 0 && len(in.EmailCc) == 0) {
 		return nil
 	}
 	normalize := func(addrs []string) []string {
@@ -135,28 +135,43 @@ func suppliedEnvelope(in LogActivityInput) *mailParticipants {
 // exactly what capture stamps, so a logged call and a captured mail fold
 // through the same arithmetic.
 func stampLoggedCounterparties(ctx context.Context, tx pgx.Tx, activityID ids.ActivityID, stamp loggedStamp, userID ids.UUID) error {
-	direction := stamp.direction
-	// A logged meeting often carries no direction at all — nobody "sends" a
-	// meeting. It defaults to the outbound roles, which is what a rep logging
-	// their own call means, and the fold treats an undirected interaction as
-	// evidence of contact that says nothing about reciprocity.
-	ourRole, theirRole := "from", "to"
-	if direction != nil && *direction == directionInbound {
-		ourRole, theirRole = "to", "from"
-	}
+	ourRole, _ := counterpartyRoles(stamp.direction)
 	if userID != ids.Nil {
 		if err := insertLoggedParticipant(ctx, tx, activityID, ourRole, &userID, nil); err != nil {
 			return err
 		}
 	}
+	roles, err := stampedContactRoles(ctx, tx, stamp)
+	if err != nil {
+		return err
+	}
+	for _, seat := range roles {
+		if err := insertLoggedParticipant(ctx, tx, activityID, seat.role, nil, &seat.contact); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// contactRole is the role one linked contact holds on an interaction.
+type contactRole struct {
+	contact ids.UUID
+	role    string
+}
+
+// stampedContactRoles is the role logging gives each contact the stamp links.
+// A logged entry and an edit of its contacts both ask it, so they always agree.
+func stampedContactRoles(ctx context.Context, tx pgx.Tx, stamp loggedStamp) ([]contactRole, error) {
+	_, theirRole := counterpartyRoles(stamp.direction)
 	contacts := linkedContactIDs(stamp.links)
+	seats := make([]contactRole, 0, len(contacts))
 	for _, contact := range contacts {
 		role := theirRole
 		switch {
 		case stamp.envelope != nil:
 			var err error
 			if role, err = envelopeRole(ctx, tx, contact, *stamp.envelope); err != nil {
-				return err
+				return nil, err
 			}
 		case theirRole == "from" && !stamp.namesAsSender(contact, len(contacts)):
 			role = ""
@@ -166,11 +181,21 @@ func stampLoggedCounterparties(ctx context.Context, tx pgx.Tx, activityID ids.Ac
 		if role == "" {
 			role = unstatedRecipientRole(theirRole)
 		}
-		if err := insertLoggedParticipant(ctx, tx, activityID, role, nil, &contact); err != nil {
-			return err
-		}
+		seats = append(seats, contactRole{contact: contact, role: role})
 	}
-	return nil
+	return seats, nil
+}
+
+// counterpartyRoles are the roles our side and the contacts take for a
+// direction. A logged meeting often carries no direction, since nobody "sends"
+// a meeting. It defaults to the outbound roles, which is what a rep logging
+// their own call means. The fold treats an undirected interaction as evidence
+// of contact that says nothing about reciprocity.
+func counterpartyRoles(direction *string) (ourRole, theirRole string) {
+	if direction != nil && *direction == directionInbound {
+		return "to", "from"
+	}
+	return "from", "to"
 }
 
 // linkedContactIDs is each contact the links name, once, in link order.
@@ -265,7 +290,7 @@ func storedParticipantAddress(raw string) (string, *string) {
 // Without them an imported email names nobody at all — the contact-link rows
 // above cover only addresses that already resolved to a contact here.
 func stampSuppliedEmailParticipants(ctx context.Context, tx pgx.Tx, activityID ids.ActivityID, in LogActivityInput) error {
-	if in.Kind != string(crmcontracts.ActivityKindEmail) {
+	if in.Kind != string(commonapi.ActivityKindEmail) {
 		return nil
 	}
 	for _, party := range []struct {

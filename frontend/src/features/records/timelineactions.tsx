@@ -1,12 +1,6 @@
 // The per-row action cluster the 360 timelines mount in each entry's action
 // slot, and the audience control behind it.
 //
-// Lifted out of compose.tsx, which is 3,459 lines and was answering two
-// unrelated questions: how a contact writes a message, and what a reader may do
-// to one already on a timeline. The writes go through the shared audience
-// service, which is where the thread decision was already spelled a second
-// time.
-//
 // An EMAIL's audience is not changed from here. It is changed in the drawer,
 // which loads the access block and is told by the server which write it may
 // perform — so the row no longer guesses that from `captured_by`.
@@ -18,7 +12,7 @@ import { ifMatch, requireVersion } from "../../api/version";
 import { ArchiveAction } from "../../components/archive";
 import { HandSentDelivery } from "../../components/handsentdelivery";
 import {
-  EditHeldMeeting,
+  MeetingMenuActions,
   RecordMeetingOutcome,
 } from "../../components/meetingoutcome";
 import { AppLink } from "../../design-system/applink";
@@ -55,6 +49,7 @@ import {
 } from "./dealdecline";
 import { MoveButton } from "./movebutton";
 import { ProjectFilingAction } from "./projectfiling";
+import { RestoreMailAction } from "./restoremailaction";
 
 type Activity = components["schemas"]["Activity"];
 type ActivityAudience = components["schemas"]["ActivityAudience"];
@@ -140,11 +135,14 @@ export function TimelineActions(props: RowVerbProps) {
   const { activity, entityType, entityId } = props;
   const t = useT();
   // A phone or a touch screen leaves the row room for one button on its title
-  // line, so the answer verbs join the menu. A meeting's outcome question
-  // mounts with it, as it draws on its own line in the row.
+  // line, so the answer verbs join the menu.
   const phone = usePhoneViewport();
   const touch = useCoarsePointer();
   const compact = phone || touch;
+  // Every other verb reads the message, which the server refuses while hidden.
+  if (activity.mail_hidden) {
+    return <RestoreMailAction activity={activity} />;
+  }
   return (
     <>
       <HandSentDelivery
@@ -168,7 +166,6 @@ export function TimelineActions(props: RowVerbProps) {
             : t("record.moreActions")
         }
         glyphs="action"
-        keepMounted={compact && activity.awaiting_outcome === true}
       >
         {compact && (
           <MenuGroup>
@@ -176,7 +173,7 @@ export function TimelineActions(props: RowVerbProps) {
           </MenuGroup>
         )}
         <MenuGroup>
-          <EditHeldMeeting
+          <MeetingMenuActions
             activity={activity}
             invalidateKeys={entityTimelineKeys(entityType, entityId)}
           />

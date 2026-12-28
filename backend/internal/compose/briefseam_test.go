@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/briefs"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/gatekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
@@ -75,7 +75,7 @@ func TestEveryPersistedBriefFieldIsServedOrNamedAsWithheld(t *testing.T) {
 			},
 			EvidenceIDs: []ids.UUID{evidence}, State: "snoozed",
 			StateAt: &stateAt, SnoozedUntil: &snoozedUntil,
-			SnoozedIntent: &crmcontracts.IntentTime{WallClock: "2026-08-09T10:44:00", Timezone: "Europe/Zurich"},
+			SnoozedIntent: &commonapi.IntentTime{WallClock: "2026-08-09T10:44:00", Timezone: "Europe/Zurich"},
 			ReopenOn:      values.ReopenOnMeeting, ReopenRef: &meetingID,
 			Finding:      "He asked about the delivery date yesterday.",
 			PreviousRank: &previousRank,

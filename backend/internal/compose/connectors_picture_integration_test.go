@@ -52,7 +52,7 @@ func TestAPersonalGoogleConnectLandsAndThenOffersItsPicture(t *testing.T) {
 	jar := browserJar{}
 
 	state := c.connect(t, jar, `{"return_to":"settings"}`)
-	requireLocation(t, c.callback(t, jar, "gmail", state, granted()), "https://app.test/#/settings/connections/ok/gmail")
+	requireLocation(t, c.callback(t, jar, state, granted()), "https://app.test/#/settings/connections/ok/gmail")
 	release()
 
 	got := awaitOffer(t, offered)
@@ -68,7 +68,7 @@ func TestAFailingUserinfoStillLandsTheConnect(t *testing.T) {
 	jar := browserJar{}
 
 	state := c.connect(t, jar, `{"return_to":"settings"}`)
-	requireLocation(t, c.callback(t, jar, "gmail", state, granted()), "https://app.test/#/settings/connections/ok/gmail")
+	requireLocation(t, c.callback(t, jar, state, granted()), "https://app.test/#/settings/connections/ok/gmail")
 
 	if n := c.env.WsCount(t, `SELECT count(*) FROM capture_connection
 		WHERE user_id = $1 AND provider = 'gmail' AND status = 'connected'`, c.env.Rep1); n != 1 {

@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/forecasting"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/reporting"
@@ -35,7 +35,7 @@ func (a cancelledPublicationAuthority) PublicationHuman(ctx context.Context, tx 
 func TestReportingRetriesBackOffExhaustAndKeepTheOriginalIntent(t *testing.T) {
 	t.Parallel()
 	f := reportingBusiness(t)
-	report, err := f.service.CreateReport(f.human, crmcontracts.ReportingReportInput{Name: "Retry proof", Audience: "workspace", Selection: f.selection()})
+	report, err := f.service.CreateReport(f.human, reportsapi.ReportingReportInput{Name: "Retry proof", Audience: "workspace", Selection: f.selection()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,7 +109,7 @@ func (a leaseExpiringAuthority) PublicationHuman(ctx context.Context, tx pgx.Tx,
 func TestReportingLostLeaseRetriesWithoutSuspendingTheOwner(t *testing.T) {
 	t.Parallel()
 	f := reportingBusiness(t)
-	report, err := f.service.CreateReport(f.human, crmcontracts.ReportingReportInput{Name: "Lease proof", Audience: "private", Selection: f.selection()})
+	report, err := f.service.CreateReport(f.human, reportsapi.ReportingReportInput{Name: "Lease proof", Audience: "private", Selection: f.selection()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -135,7 +135,7 @@ func TestReportingLostLeaseRetriesWithoutSuspendingTheOwner(t *testing.T) {
 func TestReportingCrashedRunStopsAfterThreeExpiredClaims(t *testing.T) {
 	t.Parallel()
 	f := reportingBusiness(t)
-	report, err := f.service.CreateReport(f.human, crmcontracts.ReportingReportInput{Name: "Crash proof", Audience: "private", Selection: f.selection()})
+	report, err := f.service.CreateReport(f.human, reportsapi.ReportingReportInput{Name: "Crash proof", Audience: "private", Selection: f.selection()})
 	if err != nil {
 		t.Fatal(err)
 	}

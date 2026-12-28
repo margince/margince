@@ -18,7 +18,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -55,7 +56,7 @@ const noCompletedStageReplacement = `NOT (approval.kind = 'progress_deal'
 
 // FailedDecision is one of the caller's own approvals whose work did not run.
 type FailedDecision struct {
-	Approval crmcontracts.Approval
+	Approval commonapi.Approval
 	// Retryable says approving once more would run the work again, for this
 	// caller. The row still owes its effect, and they could still decide it.
 	Retryable bool
@@ -87,7 +88,7 @@ func (s *Service) OwnFailedDecisions(ctx context.Context, limit int) ([]FailedDe
 	if err != nil {
 		return nil, err
 	}
-	shown := make([]crmcontracts.Approval, 0, len(rows))
+	shown := make([]commonapi.Approval, 0, len(rows))
 	for _, a := range rows {
 		shown = append(shown, wire(ctx, a, now))
 	}
@@ -161,7 +162,7 @@ func (s *Service) AcknowledgeEffectFailure(ctx context.Context, id ids.ApprovalI
 		if err != nil {
 			return err
 		}
-		return storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventApprovalFailureAcknowledged{
+		return storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventApprovalFailureAcknowledged{
 			Kind:     kind,
 			FailedAt: failedAt.UTC(),
 		})

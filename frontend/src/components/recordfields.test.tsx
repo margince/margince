@@ -340,7 +340,7 @@ it("connects the reference label to its search input", async () => {
   const label = document.querySelector("label");
   if (!label) throw new Error("Reference field has no label");
   await user.click(label);
-  expect(screen.getByRole("searchbox", { name: "Parent" })).toHaveFocus();
+  expect(screen.getByRole("combobox", { name: "Parent" })).toHaveFocus();
 });
 
 it("keeps a rendered group's link in place and pauses its edit while another field saves", async () => {
@@ -377,6 +377,25 @@ it("keeps a rendered group's link in place and pauses its edit while another fie
   await waitFor(() =>
     expect(screen.getByRole("button", { name: "Change Tags" })).toBeEnabled(),
   );
+});
+
+it("draws a record nobody here may edit with no room for an edit button", () => {
+  const { container } = render(
+    <RecordFields
+      title="Details"
+      kind="contact"
+      fields={[
+        ...fields,
+        { key: "tags", labelText: "Tags", type: "multiselect" },
+      ]}
+      record={{ ...record, tags: "a" }}
+      canEdit={false}
+      save={async () => undefined}
+    />,
+    { wrapper },
+  );
+  expect(screen.getByText("Tags")).toBeInTheDocument();
+  expect(container.querySelector(".editable-value")).toBeNull();
 });
 
 it("edits a group in a dialog titled by the row, never inside the row", async () => {

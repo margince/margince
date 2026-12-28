@@ -13,6 +13,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/company360"
 	"github.com/margince/margince/backend/internal/compose/contact360"
+	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -42,7 +43,7 @@ func TestAMessageNobodyCanBeShownToHaveWrittenMovesNeitherClock(t *testing.T) {
 		VALUES ($1, 'message', 'a chat line with no sender row', '2026-06-20T09:00:00Z', 'inbound', 'import', 'connector:zalo-oa', 'zalo_oa')`)
 	LinkActivity(t, owner, unsigned, "contact", minh)
 
-	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, roomPerms)
+	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, viewfixture.TeamGrants)
 	var contactTouch contact360.LastTouch
 	var accountTouch company360.LastTouch
 	if err := database.WithTx(reader, e.Pool, func(tx pgx.Tx) error {
@@ -50,7 +51,7 @@ func TestAMessageNobodyCanBeShownToHaveWrittenMovesNeitherClock(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		accountTouches, err := company360.LastTouchFor(reader, tx, []ids.CompanyID{companyID}, roomFixedNow, company360.AssembleOptions{})
+		accountTouches, err := company360.LastTouchFor(reader, tx, []ids.CompanyID{companyID}, viewfixture.FixedNow, company360.AssembleOptions{})
 		contactTouch, accountTouch = contactTouches[contactID], accountTouches[companyID]
 		return err
 	}); err != nil {

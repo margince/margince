@@ -37,11 +37,13 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
+	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
 // TaskAbout is one record an open task is about, named as a human would
@@ -55,8 +57,9 @@ type TaskAbout struct {
 // OpenTask is one promise still outstanding: what was undertaken, by when,
 // by whom, and about what.
 type OpenTask struct {
-	ID      ids.UUID
-	Subject string
+	systemText *systemtext.Message
+	ID         ids.UUID
+	Subject    string
 	// DueAt is absent for a task nobody dated. That is a real state and a
 	// distinct one — an undated promise is not an overdue one — so it stays
 	// a pointer the whole way to the wire rather than collapsing to a zero
@@ -64,7 +67,7 @@ type OpenTask struct {
 	DueAt *time.Time
 	// DueHasTime is true when DueAt names a time of day rather than a day.
 	DueHasTime bool
-	DueIntent  *crmcontracts.IntentTime
+	DueIntent  *commonapi.IntentTime
 	// Overdue is whether the task is late at the sweep's AsOf. The rule is
 	// storekit.TaskDueBeforeSQL: a chosen date is late once that date is over.
 	Overdue bool
@@ -80,6 +83,8 @@ type OpenTask struct {
 	// SourceSystem and SourceActivityID say what the task was filed from. A
 	// reminder for a buyer's mail request has the mail as its source.
 	SourceSystem     string
+	FollowUpMove     *commonapi.WorklistMove
+	sourceKey        string
 	SourceActivityID *ids.UUID
 }
 
@@ -87,6 +92,7 @@ type OpenTask struct {
 // bound: an empty input is the whole workspace's open promises, which is
 // what "who owes what" asks for.
 type ListOpenTasksInput struct {
+	ExcludePastSuggestions bool
 	// AsOf pins automatic admission to the composite read; zero uses the store clock.
 	AsOf       time.Time
 	AssigneeID *ids.UUID
@@ -247,6 +253,9 @@ func listOpenTasks(ctx context.Context, tx pgx.Tx, in ListOpenTasksInput) ([]Ope
 	if err := attachTaskAbout(ctx, tx, tasks); err != nil {
 		return nil, false, err
 	}
+	if err := attachOpenTaskEvidence(ctx, tx, in.AsOf, tasks); err != nil {
+		return nil, false, err
+	}
 	return tasks, truncated, nil
 }
 
@@ -318,6 +327,9 @@ func openTasksFilter(ctx context.Context, in ListOpenTasksInput, identities stri
 	}
 	if in.AssigneeID != nil {
 		where = append(where, sprintf("a.assignee_id = $%d", arg(*in.AssigneeID)))
+	}
+	if in.ExcludePastSuggestions {
+		where = append(where, "NOT "+pastDealSuggestionSQL(ctx))
 	}
 	if in.ExcludeSystemMinted {
 		keep := "NOT " + SystemMintedExpr("a")
@@ -399,9 +411,19 @@ func attachTaskAbout(ctx context.Context, tx pgx.Tx, tasks []OpenTask) error {
 	return rows.Err()
 }
 
+// TitleIn leaves the recorded subject intact for dismissal and refresh fingerprints.
+func (t OpenTask) TitleIn(language string) string {
+	if t.systemText == nil {
+		return t.Subject
+	}
+	subject, _ := t.systemText.Displays(t.Subject, "", textlang.Lang(language))
+	title, _ := ReaderWords(commonapi.Activity{Subject: &t.Subject, SystemDisplay: &commonapi.SystemDisplay{Subject: subject}})
+	return title
+}
+
 func scanOpenTask(row pgx.CollectableRow) (OpenTask, error) {
 	var t OpenTask
-	err := row.Scan(&t.ID, &t.Subject, &t.DueAt, &t.DueHasTime, &t.AssigneeID, &t.AssigneeName, &t.CreatedAt, &t.DueIntent, &t.Version, &t.Overdue, &t.SourceSystem, &t.SourceActivityID)
+	err := row.Scan(&t.ID, &t.Subject, &t.DueAt, &t.DueHasTime, &t.AssigneeID, &t.AssigneeName, &t.CreatedAt, &t.DueIntent, &t.Version, &t.Overdue, &t.SourceSystem, &t.sourceKey, &t.SourceActivityID, &t.systemText)
 	t.DueHasTime = t.DueHasTime && t.DueAt != nil
 	return t, err
 }
@@ -437,7 +459,7 @@ func openTaskColumns(moment, zoneSQL string) string {
 	return "a.id, coalesce(a.subject, ''), " + storekit.TaskDueSQL("a") +
 		", a.due_has_time, a.assignee_id, coalesce(u.display_name, ''), a.created_at, " + storekit.IntentWireSQL("a", "due") +
 		", a.version, " + storekit.TaskDueBeforeInSQL("a", moment, zoneSQL) +
-		", coalesce(a.source_system, ''), a.source_activity_id"
+		", coalesce(a.source_system, ''), coalesce(a.source_id,''), a.source_activity_id, a.system_text"
 }
 
 // openTasksMoment is the SQL for the instant a sweep judges lateness against:

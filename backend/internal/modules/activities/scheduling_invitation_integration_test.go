@@ -14,7 +14,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -104,7 +105,7 @@ func TestInvitationDeliveryKeepsOneActivityAndOneProviderIdentity(t *testing.T) 
 	if _, err := e.owner.Exec(ctx, `INSERT INTO contact(id,full_name,source,captured_by)VALUES(`+args.add(contact)+`,'Guest','manual','human:test')`, args...); err != nil {
 		t.Fatal(err)
 	}
-	in := crmcontracts.MeetingInvitationRequest{ContactId: crmcontracts.Id(contact), AttendeeEmail: "guest@example.test", Subject: "Project meeting", Description: "Discuss project delivery.", Start: clock.Add(3 * time.Hour), End: clock.Add(3*time.Hour + 30*time.Minute)}
+	in := activitiesapi.MeetingInvitationRequest{ContactId: commonapi.Id(contact), AttendeeEmail: "guest@example.test", Subject: "Project meeting", Description: "Discuss project delivery.", Start: clock.Add(3 * time.Hour), End: clock.Add(3*time.Hour + 30*time.Minute)}
 	preview, err := store.PreviewInvitation(ctx, ids.From[ids.UserKind](e.rep), in)
 	if err != nil {
 		t.Fatal(err)
@@ -160,7 +161,7 @@ func TestInvitationDeliveryKeepsOneActivityAndOneProviderIdentity(t *testing.T) 
 	if _, err := store.CreateInvitation(ctx, next); err != nil {
 		t.Fatalf("adjacent half-hour slot should be free: %v", err)
 	}
-	canceled, err := store.ChangeInvitation(ctx, ids.UUID(invited.Id), crmcontracts.MeetingInvitationChange{Action: "cancel", Version: booked.Version})
+	canceled, err := store.ChangeInvitation(ctx, ids.UUID(invited.Id), commonapi.MeetingInvitationChange{Action: "cancel", Version: booked.Version})
 	if err != nil || canceled.Status != "canceling" {
 		t.Fatalf("cancel: %+v %v", canceled, err)
 	}
@@ -205,7 +206,7 @@ func TestAnInvitationOutsideTheCallersAudienceReadsAsNotFound(t *testing.T) {
 	if _, err := e.owner.Exec(host, `INSERT INTO contact(id,full_name,source,captured_by)VALUES(`+args.add(contact)+`,'Guest','manual','human:test')`, args...); err != nil {
 		t.Fatal(err)
 	}
-	invited, err := store.CreateInvitation(host, crmcontracts.MeetingInvitationRequest{ContactId: crmcontracts.Id(contact), AttendeeEmail: "guest@example.test", Subject: "Acquisition talks", Start: clock.Add(3 * time.Hour), End: clock.Add(3*time.Hour + 30*time.Minute)})
+	invited, err := store.CreateInvitation(host, activitiesapi.MeetingInvitationRequest{ContactId: commonapi.Id(contact), AttendeeEmail: "guest@example.test", Subject: "Acquisition talks", Start: clock.Add(3 * time.Hour), End: clock.Add(3*time.Hour + 30*time.Minute)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -256,7 +257,7 @@ func TestInvitationPolicyRejectsBusyAndOutOfHoursBeforeWriting(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, start := range []time.Time{monday(3), monday(10), monday(18)} {
-		_, err := store.CreateInvitation(ctx, crmcontracts.MeetingInvitationRequest{ContactId: crmcontracts.Id(ids.NewV7()), AttendeeEmail: "guest@example.test", Subject: "Meeting", Start: start, End: start.Add(30 * time.Minute)})
+		_, err := store.CreateInvitation(ctx, activitiesapi.MeetingInvitationRequest{ContactId: commonapi.Id(ids.NewV7()), AttendeeEmail: "guest@example.test", Subject: "Meeting", Start: start, End: start.Add(30 * time.Minute)})
 		if err == nil {
 			t.Fatalf("accepted unavailable time %v", start)
 		}
@@ -318,13 +319,13 @@ func (c *invitationCalendar) ReconnectedSince(_ context.Context, _ ids.UserID, _
 }
 
 // Blocker reads a refused Check as an unusable calendar, as the seam does.
-func (c *invitationCalendar) Blocker(context.Context, ids.UserID, string) (crmcontracts.SchedulingProfileBlocker, error) {
+func (c *invitationCalendar) Blocker(context.Context, ids.UserID, string) (activitiesapi.SchedulingProfileBlocker, error) {
 	if c.judging != nil {
 		c.judging()
 	}
-	blocker := crmcontracts.SchedulingProfileBlockerNone
+	blocker := activitiesapi.SchedulingProfileBlockerNone
 	if c.checkErr != nil {
-		blocker = crmcontracts.SchedulingProfileBlockerCalendarUnavailable
+		blocker = activitiesapi.SchedulingProfileBlockerCalendarUnavailable
 	}
 	return blocker, nil
 }

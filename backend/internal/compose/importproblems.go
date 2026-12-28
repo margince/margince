@@ -13,7 +13,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/formulacell"
@@ -24,7 +24,7 @@ import (
 // read and the same refusals as the report. The header and every reason that
 // carries a code are written in the language asked for, English by default.
 func (h importHandlers) DownloadImportProblems(
-	w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params crmcontracts.DownloadImportProblemsParams,
+	w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params importapi.DownloadImportProblemsParams,
 ) {
 	lang := textlang.English
 	if params.Lang != nil {
@@ -67,7 +67,7 @@ var importProblemsHeaders = map[textlang.Lang][]string{
 
 // problemText is an issue's reason in lang. An issue stored without a code
 // keeps the sentence it was written with.
-func problemText(issue crmcontracts.ImportRowIssue, lang textlang.Lang) string {
+func problemText(issue importapi.ImportRowIssue, lang textlang.Lang) string {
 	if issue.ReasonCode == nil {
 		return issue.Reason
 	}
@@ -88,7 +88,7 @@ func lineText(line *int) string {
 
 // writeImportProblems writes a report's issues as a spreadsheet, one line per
 // issue. Every cell is the uploader's own text, so each is formula-guarded.
-func writeImportProblems(w io.Writer, rep crmcontracts.ImportRunReport, lang textlang.Lang) error {
+func writeImportProblems(w io.Writer, rep importapi.ImportRunReport, lang textlang.Lang) error {
 	out := csv.NewWriter(w)
 	if err := out.Write(importProblemsHeaders[lang]); err != nil {
 		return fmt.Errorf("import problems: %w", err)

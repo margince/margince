@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -68,7 +68,7 @@ func TestTheServiceMemberRoutesRefuseTheUnauthenticatedTheMalformedAndTheNonAdmi
 
 	archive := func(ctx context.Context) int {
 		rec := httptest.NewRecorder()
-		h.ArchiveServiceMember(rec, httptest.NewRequest(http.MethodPost, "/", nil).WithContext(ctx), crmcontracts.Id(ids.NewV7()))
+		h.ArchiveServiceMember(rec, httptest.NewRequest(http.MethodPost, "/", nil).WithContext(ctx), commonapi.Id(ids.NewV7()))
 		return rec.Code
 	}
 	if got := archive(context.Background()); got != http.StatusUnauthorized {

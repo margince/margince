@@ -99,3 +99,16 @@ func providerFiledTransport(capturedBy string) bool {
 	name, ok := strings.CutPrefix(capturedBy, "connector:")
 	return ok && slices.Contains(ProviderFiledMailTransports(), name)
 }
+
+// The sender belongs on the seat row. A separate address row could look like an external contact.
+func ownerFrom(fields ActivityFields, rec connector.NormalizedRecord, self SelfSet) string {
+	if fields.Kind != kindEmail || fields.Direction != connector.DirectionOutbound || fields.Envelope == nil ||
+		!providerFiledTransport(rec.CapturedBy) || !rec.Counterparty.SentByOwner() {
+		return ""
+	}
+	address := fields.Envelope.AttestedFrom
+	if !self.CoversAddressExactly(address) || self.SharedWithAnotherSeat(address) {
+		return ""
+	}
+	return address
+}

@@ -49,6 +49,9 @@ const (
 	ProjectRecordFragment   = "/#/projects/"
 )
 
+// MeetingFragment opens the signed-in view without a guest management token.
+func MeetingFragment(id string) string { return "/#/book/meeting-" + id }
+
 // RecordFragment is shared by item and digest links to authorized record pages.
 func RecordFragment(kind, id string) string {
 	switch kind {
@@ -67,6 +70,11 @@ func RecordFragment(kind, id string) string {
 	}
 	return ""
 }
+
+// AssignQuery opens a lead or contact page with its owner picker open. The page
+// asks for the colleague, so a program that follows the link changes nothing.
+// Spelled as ACTION_PARAM and ASSIGN_ACTION in frontend/src/lib/leads.address.ts.
+const AssignQuery = "?action=assign"
 
 // HistoryEntryParam and HistoryChangeParam name the History entry a record
 // page opens on: an activity, or a record change by its audit row. Spelled as

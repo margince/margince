@@ -8,13 +8,14 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 )
 
 func TestHistoricalReviewHasEvidenceWithoutAReplyObligation(t *testing.T) {
 	source := inboundMail(testNow.AddDate(0, 0, -200))
-	source.EmailSummary = &crmcontracts.EmailSummary{Move: crmcontracts.EmailSummaryMoveNeedsReply}
-	f := facts{deal: openDeal(), now: testNow, loc: time.UTC, requests: []crmcontracts.Activity{source}}
+	source.EmailSummary = &commonapi.EmailSummary{Move: commonapi.EmailSummaryMoveNeedsReply}
+	f := facts{deal: openDeal(), now: testNow, loc: time.UTC, requests: []commonapi.Activity{source}}
 	mv := decideMove(f)
 	card := composeDeterministic(f, mv)
 	if card.ReplyTo != nil || card.RequestBasis != nil || mv.Action != ActionCreateTask || mv.Basis == nil || mv.Basis.Kind != basisRequestReview {
@@ -33,7 +34,7 @@ func TestHistoricalReviewHasEvidenceWithoutAReplyObligation(t *testing.T) {
 func TestCurrentRequestOutranksTheReviewPageAndCarriesItsOwnClock(t *testing.T) {
 	review := inboundMail(testNow.Add(-time.Hour))
 	current := inboundMail(testNow.AddDate(0, 0, -200))
-	f := facts{deal: openDeal(), now: testNow, loc: time.UTC, requests: []crmcontracts.Activity{review}, currentRequests: []crmcontracts.Activity{current}}
+	f := facts{deal: openDeal(), now: testNow, loc: time.UTC, requests: []commonapi.Activity{review}, currentRequests: []commonapi.Activity{current}}
 	mv := decideMove(f)
 	card := composeDeterministic(f, mv)
 	if card.ReplyTo == nil || *card.ReplyTo != current.Id || card.RequestBasis == nil || card.RequestBasis.SourceAt != current.OccurredAt {
@@ -46,8 +47,8 @@ func TestCurrentRequestOutranksTheReviewPageAndCarriesItsOwnClock(t *testing.T) 
 
 func TestEvaluationTimeDoesNotChangeCacheOrDismissalIdentity(t *testing.T) {
 	source := inboundMail(testNow.Add(-time.Hour))
-	source.Version = new(crmcontracts.RowVersion(1))
-	f := facts{deal: openDeal(), now: testNow, loc: time.UTC, requests: []crmcontracts.Activity{source}}
+	source.Version = new(commonapi.RowVersion(1))
+	f := facts{deal: openDeal(), now: testNow, loc: time.UTC, requests: []commonapi.Activity{source}}
 	first := decideMove(f)
 	f.now = f.now.Add(time.Minute)
 	second := decideMove(f)
@@ -59,7 +60,7 @@ func TestEvaluationTimeDoesNotChangeCacheOrDismissalIdentity(t *testing.T) {
 	if moveKey(first) == moveKey(current) || fingerprintOf(first) != fingerprintOf(current) {
 		t.Fatal("classification must invalidate cached advice while preserving the same action dismissal")
 	}
-	f.currentRequests[0].Version = new(crmcontracts.RowVersion(2))
+	f.currentRequests[0].Version = new(commonapi.RowVersion(2))
 	revised := decideMove(f)
 	if moveKey(revised) == moveKey(current) || fingerprintOf(revised) != fingerprintOf(current) {
 		t.Fatal("source revision must invalidate cached wording without undoing the action dismissal")
@@ -88,9 +89,9 @@ func TestEveryCacheReaderRejectsAnEarlierProjection(t *testing.T) {
 	for _, version := range []string{"", "deal-status-projection-7"} {
 		payload, err := json.Marshal(stored{
 			ProjectionVersion: version,
-			Card: crmcontracts.DealStatusCard{
-				Next:    &crmcontracts.DealStatusCardMove{Action: ActionDraftEmail},
-				Verdict: &crmcontracts.DealStatusCardVerdict{Standing: "blocked", Because: crmcontracts.DealStatusCardSection{Sentences: []sentence{{Text: "Still waiting"}}}},
+			Card: dealsapi.DealStatusCard{
+				Next:    &dealsapi.DealStatusCardMove{Action: ActionDraftEmail},
+				Verdict: &dealsapi.DealStatusCardVerdict{Standing: "blocked", Because: dealsapi.DealStatusCardSection{Sentences: []sentence{{Text: "Still waiting"}}}},
 			},
 		})
 		if err != nil {
@@ -108,8 +109,8 @@ func TestEveryCacheReaderRejectsAnEarlierProjection(t *testing.T) {
 
 func TestCoveredHistoricalReviewKeepsItsExistingActionAndDismissal(t *testing.T) {
 	source := inboundMail(testNow.AddDate(0, 0, -200))
-	source.EmailSummary = &crmcontracts.EmailSummary{RequestHasReminder: new(true)}
-	f := facts{deal: openDeal(), now: testNow, loc: time.UTC, requests: []crmcontracts.Activity{source}}
+	source.EmailSummary = &commonapi.EmailSummary{RequestHasReminder: new(true)}
+	f := facts{deal: openDeal(), now: testNow, loc: time.UTC, requests: []commonapi.Activity{source}}
 	mv := decideMove(f)
 	card := composeDeterministic(f, mv)
 	if mv.Action != ActionDraftEmail || mv.Basis == nil || mv.Basis.Kind != basisRequestReview || card.ReplyTo != nil {
@@ -125,8 +126,8 @@ func TestCoveredHistoricalReviewKeepsItsExistingActionAndDismissal(t *testing.T)
 
 func TestReviewEvidenceCannotRewriteAnotherMovesReason(t *testing.T) {
 	source := inboundMail(testNow.AddDate(0, 0, -200))
-	f := facts{deal: openDeal(), now: testNow, loc: time.UTC, requests: []crmcontracts.Activity{source}}
-	mv := stamped(crmcontracts.DealStatusCardMove{Action: ActionOpenTask, Reason: "Complete the agreed task"})
+	f := facts{deal: openDeal(), now: testNow, loc: time.UTC, requests: []commonapi.Activity{source}}
+	mv := stamped(dealsapi.DealStatusCardMove{Action: ActionOpenTask, Reason: "Complete the agreed task"})
 	w := WrittenStatus{MoveReason: WrittenLine{Text: "The buyer has waited 200 days. Reply now.", Evidence: []string{source.Id.String()}}}
 	if got := writtenMove(mv, w, f); got == nil || got.Reason != mv.Reason {
 		t.Fatal("review evidence became another move's urgency")
@@ -137,7 +138,7 @@ func TestRepeatedRequestEvidenceUsesTheLatestOwnerRead(t *testing.T) {
 	source := inboundMail(testNow.Add(-time.Hour))
 	current := source
 	current.Subject = new("Revised request")
-	f := facts{timeline: []crmcontracts.Activity{source}, requests: []crmcontracts.Activity{source}, currentRequests: []crmcontracts.Activity{current}}
+	f := facts{timeline: []commonapi.Activity{source}, requests: []commonapi.Activity{source}, currentRequests: []commonapi.Activity{current}}
 	rows := factActivities(f)
 	if len(rows) != 1 || rows[0].Subject == nil || *rows[0].Subject != "Revised request" {
 		t.Fatalf("request evidence was repeated or replaced by the earlier timeline read: %+v", rows)

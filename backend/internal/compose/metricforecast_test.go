@@ -7,7 +7,7 @@ import (
 	"reflect"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/forecasting"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -21,7 +21,7 @@ func TestForecastContributionsKeepWonSupportedAndUpsideDisjoint(t *testing.T) {
 		{DealID: ids.NewV7().String(), Owner: owner, BaseMinor: &amount, InEvidence: true},
 		{DealID: ids.NewV7().String(), Owner: owner, BaseMinor: &amount, InOpen: true},
 	}
-	facts, err := forecastMetricFacts(crmcontracts.ReportingContext{}, forecasting.Readings{Contributions: contributions}, forecasting.Landing{AmountMinor: 20000, Measure: forecasting.MeasureLikely}, &call)
+	facts, err := forecastMetricFacts(commonapi.ReportingContext{}, forecasting.Readings{Contributions: contributions}, forecasting.Landing{AmountMinor: 20000, Measure: forecasting.MeasureLikely}, &call)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,14 +43,14 @@ func TestForecastRejectsUntraceableAndInexactContributions(t *testing.T) {
 		{DealID: ids.NewV7().String(), Owner: "invalid", InWon: true},
 		{DealID: ids.NewV7().String(), BaseMinor: &oversized, InWon: true},
 	} {
-		if _, err := forecastMetricFacts(crmcontracts.ReportingContext{}, forecasting.Readings{Contributions: []forecasting.Contribution{contribution}}, forecasting.Landing{}, nil); err == nil {
+		if _, err := forecastMetricFacts(commonapi.ReportingContext{}, forecasting.Readings{Contributions: []forecasting.Contribution{contribution}}, forecasting.Landing{}, nil); err == nil {
 			t.Fatalf("invalid contribution accepted: %+v", contribution)
 		}
 	}
-	if _, err := forecastAuthoredFacts(crmcontracts.ReportingContext{}, nil, forecasting.Landing{AmountMinor: oversized}, nil); err == nil {
+	if _, err := forecastAuthoredFacts(commonapi.ReportingContext{}, nil, forecasting.Landing{AmountMinor: oversized}, nil); err == nil {
 		t.Fatal("inexact landing accepted")
 	}
-	if _, err := forecastAuthoredFacts(crmcontracts.ReportingContext{}, nil, forecasting.Landing{}, &oversized); err == nil {
+	if _, err := forecastAuthoredFacts(commonapi.ReportingContext{}, nil, forecasting.Landing{}, &oversized); err == nil {
 		t.Fatal("inexact manager call accepted")
 	}
 }
@@ -65,7 +65,7 @@ func TestForecastCoverageExplainsMissingPricesAndAuthoredCaveats(t *testing.T) {
 		{readings: forecasting.Readings{EligibleCount: 2, PricedCount: 2, FxMissingCount: 1}, reason: "Some forecast contributions are unpriced"},
 		{landing: forecasting.Landing{Caveat: forecasting.CaveatCallAbsent}, reason: "No call recorded for this period, so this shows commit evidence."},
 	} {
-		coverage := reportingForecastCoverage(crmcontracts.ReportingContext{}, test.readings, test.landing, true)
+		coverage := reportingForecastCoverage(commonapi.ReportingContext{}, test.readings, test.landing, true)
 		if coverage.Status != "partial" || !coverage.Withheld || coverage.Reason == nil || *coverage.Reason != test.reason {
 			t.Fatalf("misleading forecast coverage: %+v", coverage)
 		}
@@ -74,7 +74,7 @@ func TestForecastCoverageExplainsMissingPricesAndAuthoredCaveats(t *testing.T) {
 
 func TestReportingForecastCaveatsAreReadableInSavedLanguage(t *testing.T) {
 	for _, language := range []string{"en", "de", "vi"} {
-		frame := crmcontracts.ReportingContext{ProseLanguage: &language}
+		frame := commonapi.ReportingContext{ProseLanguage: &language}
 		for _, caveat := range []forecasting.LandingCaveat{"", forecasting.CaveatCallAbsent, forecasting.CaveatCallBelowActual, "future_caveat"} {
 			readings := forecasting.Readings{EligibleCount: 2, PricedCount: 1}
 			coverage := reportingForecastCoverage(frame, readings, forecasting.Landing{Caveat: caveat}, true)
@@ -88,7 +88,7 @@ func TestReportingForecastCaveatsAreReadableInSavedLanguage(t *testing.T) {
 			} else if *coverage.Reason == string(caveat) {
 				t.Fatal("displayed machine code as explanation")
 			}
-			if language != "en" && caveat != "future_caveat" && *coverage.Reason == reportingForecastReason(crmcontracts.ReportingContext{}, caveat) {
+			if language != "en" && caveat != "future_caveat" && *coverage.Reason == reportingForecastReason(commonapi.ReportingContext{}, caveat) {
 				t.Fatal("language ignored")
 			}
 		}
@@ -102,15 +102,15 @@ func TestForecastLanguageChangesOnlyEvidenceAndChartLabels(t *testing.T) {
 	}}
 	landing := forecasting.Landing{AmountMinor: amount, Measure: forecasting.MeasureLikely}
 	var original []reporting.Fact
-	var originalChart crmcontracts.ReportingChart
+	var originalChart commonapi.ReportingChart
 	for _, lang := range []string{"en", "de", "vi"} {
-		frame := crmcontracts.ReportingContext{ProseLanguage: &lang}
+		frame := commonapi.ReportingContext{ProseLanguage: &lang}
 		facts, err := forecastMetricFacts(frame, readings, landing, &called)
 		if err != nil {
 			t.Fatal(err)
 		}
-		evaluation := reporting.Evaluation{Facts: facts, Result: crmcontracts.ReportingEvaluation{Context: frame}}
-		chart := reportingForecastChart(&evaluation, crmcontracts.ReportingChart{Metric: reportingForecastLanding})
+		evaluation := reporting.Evaluation{Facts: facts, Result: commonapi.ReportingEvaluation{Context: frame}}
+		chart := reportingForecastChart(&evaluation, commonapi.ReportingChart{Metric: reportingForecastLanding})
 		if lang == "en" {
 			original, originalChart = facts, chart
 			continue
@@ -151,7 +151,7 @@ func TestTheComparisonTakesAManagerCallAsTheWholeQuarter(t *testing.T) {
 
 func TestAMissingRateLeavesTheOpenTotalUnknown(t *testing.T) {
 	readings := forecasting.Readings{OpenMinor: 50_000, FxMissingCount: 1, Contributions: []forecasting.Contribution{{InWon: true, ExclusionReason: forecasting.ExcludedFxMissing}}}
-	facts, err := forecastOpenFacts(crmcontracts.ReportingContext{}, nil, readings)
+	facts, err := forecastOpenFacts(commonapi.ReportingContext{}, nil, readings)
 	if err != nil {
 		t.Fatal(err)
 	}

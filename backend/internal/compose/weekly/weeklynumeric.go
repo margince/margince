@@ -9,14 +9,14 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // NumericResult carries the canonical measures that replace legacy Weekly tallies.
 type NumericResult struct {
-	Summary                 crmcontracts.WeeklyNumericSummary
+	Summary                 briefapi.WeeklyNumericSummary
 	Won, Held, WithNextStep int
 }
 
@@ -81,7 +81,7 @@ func (e *Engine) measureTeamNumeric(
 	return nil
 }
 
-func applyNumericMoney(money *Money, summary crmcontracts.WeeklyNumericSummary) {
+func applyNumericMoney(money *Money, summary briefapi.WeeklyNumericSummary) {
 	if summary.WonMinor == nil || money.Currency != summary.Currency {
 		money.Known = false
 		return

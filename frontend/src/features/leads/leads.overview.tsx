@@ -1,10 +1,12 @@
 import type { RecordTimeline } from "../../design-system/recordtimeline";
+import { useT } from "../../i18n";
 import {
-  LeadEnquiryCard,
+  LeadInquiryCard,
   LeadKnowCard,
   LeadQualifyPreviewCard,
 } from "./leadcards";
 import { LeadFocusCard } from "./leadfocus";
+import { focusShowsReview } from "./leadfocusmap";
 import type { Lead, LeadWriter } from "./leads";
 import type { PromotionRecord } from "./leads.promotion";
 import { LeadScoreCard } from "./leads.score";
@@ -33,6 +35,7 @@ export function LeadOverviewPane({
   onOpenEmail: (activityId: string) => void;
   onLogged?: () => void;
 }>) {
+  const t = useT();
   return (
     <>
       <LeadFocusCard
@@ -57,7 +60,12 @@ export function LeadOverviewPane({
           />
         </div>
         <div className="lead-cards-stack">
-          <LeadEnquiryCard thread={thread} onOpenEmail={onOpenEmail} />
+          <LeadInquiryCard
+            lead={lead}
+            thread={thread}
+            reviewShown={focusShowsReview(lead, t)}
+            onOpenEmail={onOpenEmail}
+          />
           <LeadQualifyPreviewCard lead={lead} promotion={promotion} />
         </div>
       </div>

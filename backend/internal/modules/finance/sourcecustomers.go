@@ -18,7 +18,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	financeapi "github.com/margince/margince/backend/internal/contracts/finance"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -44,21 +45,21 @@ type customerLinkImage struct {
 // each entry with the company it is linked to, if the caller can see it.
 func (s *Store) ListSourceCustomers(
 	ctx context.Context, cursor *string, limit *int,
-) ([]crmcontracts.FinanceSourceCustomer, crmcontracts.PageInfo, error) {
+) ([]financeapi.FinanceSourceCustomer, commonapi.PageInfo, error) {
 	if err := auth.Require(ctx, objectIntegrations, principal.ActionRead); err != nil {
-		return nil, crmcontracts.PageInfo{}, err
+		return nil, commonapi.PageInfo{}, err
 	}
 	position, resumes, err := decodeDirectoryCursor(cursor)
 	if err != nil {
-		return nil, crmcontracts.PageInfo{}, err
+		return nil, commonapi.PageInfo{}, err
 	}
 	var after *directoryPosition
 	if resumes {
 		after = &position
 	}
 	size := storekit.ClampLimit(limit)
-	out := []crmcontracts.FinanceSourceCustomer{}
-	var page crmcontracts.PageInfo
+	out := []financeapi.FinanceSourceCustomer{}
+	var page commonapi.PageInfo
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		conn, connected, err := readConnection(ctx, tx)
 		if err != nil || !connected {
@@ -75,7 +76,7 @@ func (s *Store) ListSourceCustomers(
 			if err != nil {
 				return err
 			}
-			page = crmcontracts.PageInfo{HasMore: true, NextCursor: &next}
+			page = commonapi.PageInfo{HasMore: true, NextCursor: &next}
 		}
 		out = rows
 		return nil
@@ -85,7 +86,7 @@ func (s *Store) ListSourceCustomers(
 
 func readDirectoryPage(
 	ctx context.Context, tx pgx.Tx, connectionID ids.UUID, after *directoryPosition, limit int,
-) ([]crmcontracts.FinanceSourceCustomer, error) {
+) ([]financeapi.FinanceSourceCustomer, error) {
 	// A caller without the company grant sees the directory without company
 	// names. One with it sees only the companies its row scope reaches.
 	showCompanies := auth.ReadGranted(ctx, "company")
@@ -118,10 +119,10 @@ func readDirectoryPage(
 		return nil, fmt.Errorf("read the source's customers: %w", err)
 	}
 	defer rows.Close()
-	var out []crmcontracts.FinanceSourceCustomer
+	var out []financeapi.FinanceSourceCustomer
 	for rows.Next() {
 		var (
-			each        crmcontracts.FinanceSourceCustomer
+			each        financeapi.FinanceSourceCustomer
 			companyID   *ids.UUID
 			companyName *string
 		)
@@ -129,7 +130,7 @@ func readDirectoryPage(
 			return nil, fmt.Errorf("scan a source customer: %w", err)
 		}
 		if showCompanies && companyID != nil && companyName != nil {
-			each.Company = &crmcontracts.FinanceLinkedCompany{Id: openapi_types.UUID(*companyID), DisplayName: *companyName}
+			each.Company = &commonapi.FinanceLinkedCompany{Id: openapi_types.UUID(*companyID), DisplayName: *companyName}
 		}
 		out = append(out, each)
 	}
@@ -140,17 +141,17 @@ func readDirectoryPage(
 // Relinking moves the customer; its mirrored invoices follow on the next sync.
 func (s *Store) LinkCustomer(
 	ctx context.Context, externalID string, companyID ids.CompanyID,
-) (crmcontracts.FinanceSourceCustomer, error) {
+) (financeapi.FinanceSourceCustomer, error) {
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
-		return crmcontracts.FinanceSourceCustomer{}, err
+		return financeapi.FinanceSourceCustomer{}, err
 	}
 	if err := auth.Require(ctx, objectIntegrations, principal.ActionUpdate); err != nil {
-		return crmcontracts.FinanceSourceCustomer{}, err
+		return financeapi.FinanceSourceCustomer{}, err
 	}
 	if err := auth.Require(ctx, "company", principal.ActionRead); err != nil {
-		return crmcontracts.FinanceSourceCustomer{}, err
+		return financeapi.FinanceSourceCustomer{}, err
 	}
-	var out crmcontracts.FinanceSourceCustomer
+	var out financeapi.FinanceSourceCustomer
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		var err error
 		out, err = s.linkInTx(ctx, tx, externalID, companyID)
@@ -163,29 +164,29 @@ func (s *Store) LinkCustomer(
 // caller's grant checks.
 func (s *Store) linkInTx(
 	ctx context.Context, tx pgx.Tx, externalID string, companyID ids.CompanyID,
-) (crmcontracts.FinanceSourceCustomer, error) {
+) (financeapi.FinanceSourceCustomer, error) {
 	// Write authority on the company, not visibility: a link puts money on
 	// its account, which a read-only share must not be able to do.
 	if err := auth.EnsureWritableLive(ctx, tx, "company", companyID.UUID); err != nil {
-		return crmcontracts.FinanceSourceCustomer{}, err
+		return financeapi.FinanceSourceCustomer{}, err
 	}
 	conn, name, err := s.lockDirectoryEntry(ctx, tx, externalID)
 	if err != nil {
-		return crmcontracts.FinanceSourceCustomer{}, err
+		return financeapi.FinanceSourceCustomer{}, err
 	}
 	if err := writeLink(ctx, tx, conn, externalID, companyID); err != nil {
-		return crmcontracts.FinanceSourceCustomer{}, err
+		return financeapi.FinanceSourceCustomer{}, err
 	}
 	if err := auth.Require(ctx, "company", principal.ActionRead); err != nil {
-		return crmcontracts.FinanceSourceCustomer{}, err
+		return financeapi.FinanceSourceCustomer{}, err
 	}
 	var companyName string
 	if err := tx.QueryRow(ctx, `SELECT display_name FROM company WHERE id = $1`, companyID).Scan(&companyName); err != nil {
-		return crmcontracts.FinanceSourceCustomer{}, fmt.Errorf("read the linked company: %w", err)
+		return financeapi.FinanceSourceCustomer{}, fmt.Errorf("read the linked company: %w", err)
 	}
-	return crmcontracts.FinanceSourceCustomer{
+	return financeapi.FinanceSourceCustomer{
 		ExternalId: externalID, DisplayName: name,
-		Company: &crmcontracts.FinanceLinkedCompany{Id: openapi_types.UUID(companyID.UUID), DisplayName: companyName},
+		Company: &commonapi.FinanceLinkedCompany{Id: openapi_types.UUID(companyID.UUID), DisplayName: companyName},
 	}, nil
 }
 

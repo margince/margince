@@ -128,18 +128,26 @@ func (c *Connector) WithSMTPTransport(dial func(ctx context.Context, network, ad
 }
 
 // submission is the SMTP exchange for creds. The dialer refuses private and
-// loopback addresses, because the host is one the member typed.
+// loopback addresses and bounds the replies, because the host is one the
+// member typed.
 func (c *Connector) submission(creds Credentials) mailer.Submission {
 	dial := c.smtpDial
 	if dial == nil {
 		dial = (&net.Dialer{Timeout: dialTimeout, Control: netguard.RefusePrivate}).DialContext
+	}
+	budgeted := func(ctx context.Context, network, addr string) (net.Conn, error) {
+		conn, err := dial(ctx, network, addr)
+		if err != nil {
+			return nil, err
+		}
+		return &budgetConn{Conn: conn}, nil
 	}
 	_, domain, _ := strings.Cut(creds.Email, "@")
 	return mailer.Submission{
 		Host: creds.SMTP.Host, Port: creds.SMTP.Port,
 		Username: creds.Email, Password: creds.Password,
 		ImplicitTLS: creds.SMTP.Security == SMTPSecurityTLS,
-		HelloName:   domain, Dial: dial, RootCAs: c.smtpRoots,
+		HelloName:   domain, Dial: budgeted, RootCAs: c.smtpRoots,
 	}
 }
 
@@ -262,12 +270,11 @@ func submitError(err error) error {
 // filedInSent reports whether the Sent folder already holds a message with
 // this identity. It is the retry lookup the EmailSender contract asks for.
 func (c *Connector) filedInSent(ctx context.Context, creds Credentials, messageID string) (bool, error) {
-	client, _, err := c.dial(ctx, creds)
+	client, _, end, err := c.boundedSession(ctx, creds, pullDeadline)
 	if err != nil {
 		return false, err
 	}
-	//craft:ignore swallowed-errors best-effort close of the lookup session — the search below answered the question
-	defer func() { _ = client.Close() }()
+	defer end()
 	sent, err := sentFolder(client)
 	if err != nil {
 		return false, err
@@ -288,12 +295,11 @@ func (c *Connector) fileSentCopy(ctx context.Context, creds Credentials, message
 }
 
 func (c *Connector) appendSent(ctx context.Context, creds Credentials, messageID string, raw []byte) error {
-	client, _, err := c.dial(ctx, creds)
+	client, _, end, err := c.boundedSession(ctx, creds, fileDeadline)
 	if err != nil {
 		return err
 	}
-	//craft:ignore swallowed-errors best-effort close of the filing session — the APPEND's own answer is the result
-	defer func() { _ = client.Close() }()
+	defer end()
 	sent, err := sentFolder(client)
 	if err != nil {
 		return err
@@ -369,5 +375,7 @@ func holdsMessage(client *imapclient.Client, mailbox, messageID string) (bool, e
 	if err != nil {
 		return false, fmt.Errorf("imap: searching %q: %w", mailbox, errors.Join(ErrUnreachable, err))
 	}
-	return len(found.AllUIDs()) > 0, nil
+	// Counted, never expanded: the server names the set, and "1:4294967295" is one.
+	uids, ok := found.All.(imapv2.UIDSet)
+	return ok && len(uids) > 0, nil
 }

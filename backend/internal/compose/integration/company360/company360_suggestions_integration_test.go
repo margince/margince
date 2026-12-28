@@ -26,7 +26,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -475,7 +475,7 @@ func TestBothReadersOfTheDismissalLedgerGateOnTheAccount(t *testing.T) {
 	// One suggestion in hand, as a caller would pass it. Its content does not
 	// matter: what is under test is whether the ACCOUNT is checked before the
 	// ledger is read about it.
-	found := []crmcontracts.Company360Suggestion{{
+	found := []companiesapi.Company360Suggestion{{
 		Kind:        "stalled_deal",
 		Fingerprint: "stalled_deal:" + company.String(),
 	}}

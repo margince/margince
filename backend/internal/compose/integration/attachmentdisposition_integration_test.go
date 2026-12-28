@@ -15,7 +15,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 )
@@ -49,7 +49,7 @@ func TestDownloadedAttachmentIsSavedNotRendered(t *testing.T) {
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("upload: status %d, body %s", rec.Code, rec.Body.String())
 	}
-	var att crmcontracts.Attachment
+	var att commonapi.Attachment
 	if err := json.Unmarshal(rec.Body.Bytes(), &att); err != nil {
 		t.Fatalf("decode upload response: %v", err)
 	}
@@ -93,7 +93,7 @@ func TestAnUploadedFilenameIsSanitizedBeforeItIsStored(t *testing.T) {
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("upload: status %d, body %s", rec.Code, rec.Body.String())
 	}
-	var att crmcontracts.Attachment
+	var att commonapi.Attachment
 	if err := json.Unmarshal(rec.Body.Bytes(), &att); err != nil {
 		t.Fatalf("decode upload response: %v", err)
 	}

@@ -10,7 +10,7 @@ package compose
 import (
 	"sort"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 )
 
 // corpusRank orders pages by fact density — same ranking the crawler's
@@ -23,8 +23,8 @@ func corpusRank(page crawlPage) int {
 	if pri, ok := kindPriority[page.Kind]; ok {
 		return pri
 	}
-	if page.Kind == crmcontracts.SiteReadPageKindHome {
-		return kindPriority[crmcontracts.SiteReadPageKindContact]
+	if page.Kind == companiesapi.SiteReadPageKindHome {
+		return kindPriority[companiesapi.SiteReadPageKindContact]
 	}
 	return priOther
 }

@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -39,9 +39,9 @@ func (s *Store) WithMeetingNotesAccess(reader MeetingNotesAccessReader) *Store {
 	return &c
 }
 
-func (s *Store) stampMeetingNotesConnection(ctx context.Context, tx pgx.Tx, activity *crmcontracts.Activity) error {
-	if s.meetingNotesAccess == nil || activity.Kind != crmcontracts.ActivityKindMeeting || activity.ArchivedAt != nil ||
-		(activity.ContentState != nil && *activity.ContentState == crmcontracts.ActivityContentStateWithheld) {
+func (s *Store) stampMeetingNotesConnection(ctx context.Context, tx pgx.Tx, activity *commonapi.Activity) error {
+	if s.meetingNotesAccess == nil || activity.Kind != commonapi.ActivityKindMeeting || activity.ArchivedAt != nil ||
+		(activity.ContentState != nil && *activity.ContentState == commonapi.ActivityContentStateWithheld) {
 		return nil
 	}
 	actor, ok := principal.Actor(ctx)
@@ -59,7 +59,7 @@ func (s *Store) stampMeetingNotesConnection(ctx context.Context, tx pgx.Tx, acti
 		return err
 	}
 	if len(pending) != 0 {
-		activity.MeetingNotesConnection = new(crmcontracts.ActivityMeetingNotesConnection(access.Concern))
+		activity.MeetingNotesConnection = new(commonapi.ActivityMeetingNotesConnection(access.Concern))
 	}
 	return nil
 }

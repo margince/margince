@@ -58,8 +58,10 @@ const canonical: Record<string, string> = {
   "--bgInkField": "#13231D",
   "--ai": "#5B61D6",
   "--aiLight": "rgba(91,97,214,.08)",
+  "--aiChip": "rgba(91,97,214,.14)",
   "--aiMed": "rgba(91,97,214,.30)",
   "--aiText": "#3F45B0",
+  "--aiChipGround": "color-mix(in srgb, #5b61d6 15.4%, var(--bgElevated))",
   // The five states, light. Only the BASE of each is a choice; every other
   // member is derived from it, and the derivation itself is asserted further
   // down rather than repeated here — this table is the pin that says a value
@@ -125,7 +127,8 @@ const canonical: Record<string, string> = {
   "--fontFamilyHeading": '"Outfit",system-ui,sans-serif',
   "--fontFamilyBody": '"Geist",system-ui,sans-serif',
   "--fontFamilyMono": '"Geist Mono",ui-monospace,monospace',
-  "--fontFamilySerif": '"Newsreader",ui-serif,serif',
+  "--fontFamilySerif": '"Aleo",ui-serif,serif',
+  "--fontFamilyPaper": '"Newsreader",ui-serif,serif',
 };
 
 // A media query opened INSIDE :root ends the block early, and every token
@@ -455,6 +458,7 @@ describe("Ledger-Green token layer (B-EP09.1)", () => {
         "--segmentPressed": ["--textPrimary"],
         "--accent": ["--textOnAccentControl"],
         "--ai": ["--textOnAccent"],
+        "--aiChipGround": ["--aiText"],
         "--textPrimary": ["--bgPage", "--textInverse"],
       };
       const failures: string[] = [];
@@ -511,6 +515,21 @@ describe("Ledger-Green token layer (B-EP09.1)", () => {
       expect(failures.join("\n")).toBe("");
     });
 
+    // The AI chip carries words on a pane, and on a pane inside one.
+    it("reads the AI ink on its own chip, both themes", () => {
+      for (const [theme, pal] of Object.entries(themes)) {
+        for (const ground of ["--ladder1Solid", "--ladder2", "--ladder3"]) {
+          expect(
+            contrastOf(
+              pal["--aiText"],
+              composite(pal["--aiChip"], pal[ground]),
+            ),
+            `${theme} on ${ground}`,
+          ).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    });
+
     // Tinted grounds known to hold a field, named by hand: which box holds a
     // field is a fact of the markup, not of the sheet. The warning strip holds
     // a Select; the AI band holds the Purpose line and the language Select.
@@ -564,6 +583,70 @@ describe("Ledger-Green token layer (B-EP09.1)", () => {
                 `${theme}: --borderControl (${border}) on ${named} ` +
                   `= ${ratio.toFixed(2)}:1, needs 3:1`,
               );
+            }
+          }
+        }
+      }
+      expect(failures.join("\n")).toBe("");
+    });
+
+    // The edge is what says a toggle is on (WCAG 1.4.11). A resting one shows
+    // its own hairline there, or the ground it lies on.
+    it("gives every pressed control one ground, and an edge 3:1 from a resting one, both themes", () => {
+      const rules = rulesOf(
+        ["filterpills.css", "base.css", "listtable.css", "richtext.css"].map(
+          (sheet) => join(here, sheet),
+        ),
+      );
+      const tokenOf = (value: string) =>
+        /var\((--[\w-]+)\)/.exec(value)?.[1] ?? value;
+      const tokensOf = (selector: string, properties: readonly string[]) =>
+        rules
+          .filter((rule) => rule.selector === selector)
+          .flatMap(({ body }) =>
+            properties.flatMap((property) => declaredValues(body, property)),
+          )
+          .map(tokenOf);
+      const resting = [
+        ...tokensOf(".filterpill", ["border"]),
+        ...tokensOf(".btn-ghost", ["--ghostEdge"]),
+      ];
+      expect(resting).toHaveLength(2);
+      const isPressed = /(?:\[aria-pressed="true"\]|\.lt-pager button\.on)$/;
+      const pressed = rules
+        .map(({ selector }) => selector)
+        .filter((selector) => isPressed.test(selector));
+      expect(pressed).toEqual(
+        expect.arrayContaining([
+          '.filterpill[aria-pressed="true"]',
+          '.btn-ghost[aria-pressed="true"]',
+          '.lt-vtoggle[aria-pressed="true"]',
+          ".lt-pager button.on",
+          '.richtext-btn[aria-pressed="true"]',
+        ]),
+      );
+      const failures: string[] = [];
+      for (const selector of pressed) {
+        const edges = tokensOf(selector, ["border-color", "box-shadow"]);
+        expect(edges, `${selector} draws no edge`).not.toEqual([]);
+        // A ghost paints its ground through --btnFill.
+        expect(
+          tokensOf(selector, ["--btnFill", "background"]).filter(
+            (ground) => ground !== "--btnFill",
+          ),
+          `${selector} ground`,
+        ).toEqual(["--bgInset"]);
+        for (const [theme, pal] of Object.entries(themes)) {
+          for (const edge of edges) {
+            for (const behind of [...resting, ...grounds]) {
+              const ratio =
+                edge in pal ? contrastOf(pal[edge], pal[behind]) : 1;
+              if (ratio < 3) {
+                failures.push(
+                  `${theme}: ${selector} ${edge} against ${behind} ` +
+                    `= ${ratio.toFixed(2)}:1, needs 3:1`,
+                );
+              }
             }
           }
         }

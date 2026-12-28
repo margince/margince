@@ -23,7 +23,10 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -56,7 +59,7 @@ func TestGoogleAppOverHTTP(t *testing.T) {
 	e := setupConnectorAppHTTP(t)
 
 	// An installation that has not set one up has not failed at anything.
-	var app crmcontracts.ConnectorApp
+	var app identityapi.ConnectorApp
 	if status := e.Call(t, "GET", "/v1/installation/oauth-apps/google", nil, nil, &app); status != http.StatusOK {
 		t.Fatalf("GET the app on a fresh installation → %d, want 200", status)
 	}
@@ -67,7 +70,7 @@ func TestGoogleAppOverHTTP(t *testing.T) {
 	// Storing answers 204 with no body: the only thing left to echo is the
 	// secret, and a response body is what proxies log and browsers cache.
 	secret := httpSecret
-	body := crmcontracts.ConnectorAppInput{ClientId: httpClientID, ClientSecret: &secret}
+	body := identityapi.ConnectorAppInput{ClientId: httpClientID, ClientSecret: &secret}
 	if status := e.Call(t, "PUT", "/v1/installation/oauth-apps/google", body, nil, nil); status != http.StatusNoContent {
 		t.Fatalf("PUT the app → %d, want 204", status)
 	}
@@ -105,12 +108,12 @@ func TestGoogleAppOverHTTPRefusesAnUnusableApp(t *testing.T) {
 	blank := ""
 	for _, tc := range []struct {
 		name string
-		body crmcontracts.ConnectorAppInput
+		body identityapi.ConnectorAppInput
 	}{
-		{"a client id Google would never issue", crmcontracts.ConnectorAppInput{ClientId: "not-a-google-client", ClientSecret: &secret}},
-		{"an empty secret", crmcontracts.ConnectorAppInput{ClientId: httpClientID, ClientSecret: &blank}},
-		{"no secret at all", crmcontracts.ConnectorAppInput{ClientId: httpClientID}},
-		{"an empty client id", crmcontracts.ConnectorAppInput{ClientId: "", ClientSecret: &secret}},
+		{"a client id Google would never issue", identityapi.ConnectorAppInput{ClientId: "not-a-google-client", ClientSecret: &secret}},
+		{"an empty secret", identityapi.ConnectorAppInput{ClientId: httpClientID, ClientSecret: &blank}},
+		{"no secret at all", identityapi.ConnectorAppInput{ClientId: httpClientID}},
+		{"an empty client id", identityapi.ConnectorAppInput{ClientId: "", ClientSecret: &secret}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if status := e.Call(t, "PUT", "/v1/installation/oauth-apps/google", tc.body, nil, nil); status != http.StatusUnprocessableEntity {
@@ -119,7 +122,7 @@ func TestGoogleAppOverHTTPRefusesAnUnusableApp(t *testing.T) {
 		})
 	}
 	// None of them left anything behind.
-	var app crmcontracts.ConnectorApp
+	var app identityapi.ConnectorApp
 	if status := e.Call(t, "GET", "/v1/installation/oauth-apps/google", nil, nil, &app); status != http.StatusOK || app.Configured {
 		t.Fatalf("a refused write left the app reading %+v (status %d), want empty", app, status)
 	}
@@ -141,12 +144,12 @@ func TestGoogleAppOverHTTPLetsAReadSeatLookAndNotTouch(t *testing.T) {
 	// Stored while the seat can still write, so the read below has something to
 	// report and cannot pass by finding nothing.
 	if status := e.Call(t, "PUT", "/v1/installation/oauth-apps/google",
-		crmcontracts.ConnectorAppInput{ClientId: httpClientID, ClientSecret: &secret}, nil, nil); status != http.StatusNoContent {
+		identityapi.ConnectorAppInput{ClientId: httpClientID, ClientSecret: &secret}, nil, nil); status != http.StatusNoContent {
 		t.Fatalf("PUT the app as admin → %d, want 204", status)
 	}
 	e.SetWorkspaceSeat(t, "read")
 
-	var app crmcontracts.ConnectorApp
+	var app identityapi.ConnectorApp
 	if status := e.Call(t, "GET", "/v1/installation/oauth-apps/google", nil, nil, &app); status != http.StatusOK {
 		t.Fatalf("GET the app on a read seat → %d, want 200: the baseline grants capture_settings read to every role", status)
 	}
@@ -157,7 +160,7 @@ func TestGoogleAppOverHTTPLetsAReadSeatLookAndNotTouch(t *testing.T) {
 		method string
 		body   any
 	}{
-		{"PUT", crmcontracts.ConnectorAppInput{ClientId: httpClientID, ClientSecret: &secret}},
+		{"PUT", identityapi.ConnectorAppInput{ClientId: httpClientID, ClientSecret: &secret}},
 		{"DELETE", nil},
 	} {
 		t.Run(tc.method, func(t *testing.T) {
@@ -172,9 +175,9 @@ func TestGoogleAppOverHTTPLetsAReadSeatLookAndNotTouch(t *testing.T) {
 // the field is the server's own verdict and a test recomputing it from the step
 // list would be asserting its own arithmetic rather than the installation's
 // policy.
-func readSetup(t *testing.T, e *apptest.AppEnv) crmcontracts.InstallationSetup {
+func readSetup(t *testing.T, e *apptest.AppEnv) identityapi.InstallationSetup {
 	t.Helper()
-	var setup crmcontracts.InstallationSetup
+	var setup identityapi.InstallationSetup
 	if status := e.Call(t, "GET", "/v1/installation/setup", nil, nil, &setup); status != http.StatusOK {
 		t.Fatalf("GET installation/setup → %d, want 200", status)
 	}
@@ -185,7 +188,7 @@ func readSetup(t *testing.T, e *apptest.AppEnv) crmcontracts.InstallationSetup {
 // is fatal rather than a zero value: every assertion below is about what the
 // step SAYS, and a silently absent one would read as "not configured, not
 // blocking" and pass.
-func setupStep(t *testing.T, e *apptest.AppEnv, which crmcontracts.InstallationSetupStepStep) crmcontracts.InstallationSetupStep {
+func setupStep(t *testing.T, e *apptest.AppEnv, which identityapi.InstallationSetupStepStep) identityapi.InstallationSetupStep {
 	t.Helper()
 	for _, s := range readSetup(t, e).Steps {
 		if s.Step == which {
@@ -193,7 +196,7 @@ func setupStep(t *testing.T, e *apptest.AppEnv, which crmcontracts.InstallationS
 		}
 	}
 	t.Fatalf("the setup report names no %q step, so no surface can say whether it is outstanding", which)
-	return crmcontracts.InstallationSetupStep{}
+	return identityapi.InstallationSetupStep{}
 }
 
 // The setup report is what onboarding reads, so it has to move when the
@@ -202,21 +205,21 @@ func TestInstallationSetupOverHTTPTracksTheGoogleApp(t *testing.T) {
 	t.Parallel()
 	e := setupConnectorAppHTTP(t)
 
-	if step := setupStep(t, e, crmcontracts.InstallationSetupStepStepOauthApp); step.Configured {
+	if step := setupStep(t, e, identityapi.InstallationSetupStepStepOauthApp); step.Configured {
 		t.Fatal("a fresh installation reports the Google app as configured")
 	}
 	secret := httpSecret
 	if status := e.Call(t, "PUT", "/v1/installation/oauth-apps/google",
-		crmcontracts.ConnectorAppInput{ClientId: httpClientID, ClientSecret: &secret}, nil, nil); status != http.StatusNoContent {
+		identityapi.ConnectorAppInput{ClientId: httpClientID, ClientSecret: &secret}, nil, nil); status != http.StatusNoContent {
 		t.Fatalf("PUT the app → %d, want 204", status)
 	}
-	if step := setupStep(t, e, crmcontracts.InstallationSetupStepStepOauthApp); !step.Configured {
+	if step := setupStep(t, e, identityapi.InstallationSetupStepStepOauthApp); !step.Configured {
 		t.Fatal("the setup report still calls the Google app unconfigured after it was stored")
 	}
 	if status := e.Call(t, "DELETE", "/v1/installation/oauth-apps/google", nil, nil, nil); status != http.StatusNoContent {
 		t.Fatalf("DELETE the app → %d, want 204", status)
 	}
-	if step := setupStep(t, e, crmcontracts.InstallationSetupStepStepOauthApp); step.Configured {
+	if step := setupStep(t, e, identityapi.InstallationSetupStepStepOauthApp); step.Configured {
 		t.Fatal("the setup report still calls the Google app configured after it was removed")
 	}
 }
@@ -228,10 +231,10 @@ func TestInstallationSetupOverHTTPLeavesTheMailStepOpenForAMessengerApp(t *testi
 	e := setupConnectorAppHTTP(t)
 	secret, configID := "meta-app-secret", "1234567890"
 	if status := e.Call(t, "PUT", "/v1/installation/oauth-apps/meta",
-		crmcontracts.ConnectorAppInput{ClientId: "987654321", ClientSecret: &secret, ConfigId: &configID}, nil, nil); status != http.StatusNoContent {
+		identityapi.ConnectorAppInput{ClientId: "987654321", ClientSecret: &secret, ConfigId: &configID}, nil, nil); status != http.StatusNoContent {
 		t.Fatalf("PUT the Meta app → %d, want 204", status)
 	}
-	if step := setupStep(t, e, crmcontracts.InstallationSetupStepStepOauthApp); step.Configured {
+	if step := setupStep(t, e, identityapi.InstallationSetupStepStepOauthApp); step.Configured {
 		t.Fatal("the setup report calls the mailbox app step done when only a Meta app is stored")
 	}
 }
@@ -250,7 +253,7 @@ func TestGoogleAppOverHTTPWithoutAVaultIsUnavailableNotUnimplemented(t *testing.
 		body   any
 	}{
 		{"GET", nil},
-		{"PUT", crmcontracts.ConnectorAppInput{ClientId: httpClientID, ClientSecret: &secret}},
+		{"PUT", identityapi.ConnectorAppInput{ClientId: httpClientID, ClientSecret: &secret}},
 		{"DELETE", nil},
 	} {
 		t.Run(tc.method, func(t *testing.T) {
@@ -270,7 +273,7 @@ func TestGoogleAppOverHTTPWithoutAVaultIsUnavailableNotUnimplemented(t *testing.
 	t.Run("a seat that may not write is refused before the vault is considered", func(t *testing.T) {
 		e.SetWorkspaceSeat(t, "read")
 		if status := e.Call(t, "PUT", "/v1/installation/oauth-apps/google",
-			crmcontracts.ConnectorAppInput{ClientId: httpClientID, ClientSecret: &secret}, nil, nil); status != http.StatusForbidden {
+			identityapi.ConnectorAppInput{ClientId: httpClientID, ClientSecret: &secret}, nil, nil); status != http.StatusForbidden {
 			t.Fatalf("PUT as a read seat with no vault → %d, want 403 — the wiring answered before the grant did", status)
 		}
 	})
@@ -310,7 +313,7 @@ func TestAConnectorAppFromEnvBeatsTheStoredOne(t *testing.T) {
 
 	authorizeClientID := func(t *testing.T, provider string) string {
 		t.Helper()
-		var resp crmcontracts.ConnectConnectorResponse
+		var resp connectorsapi.ConnectConnectorResponse
 		if status := e.Call(t, "POST", "/v1/connectors/"+provider+"/connect", nil, nil, &resp); status != http.StatusOK {
 			t.Fatalf("POST connect %s → %d, want 200", provider, status)
 		}
@@ -329,23 +332,23 @@ func TestAConnectorAppFromEnvBeatsTheStoredOne(t *testing.T) {
 		}
 	}
 
-	var app crmcontracts.ConnectorApp
+	var app identityapi.ConnectorApp
 	if status := e.Call(t, "GET", "/v1/installation/oauth-apps/google", nil, nil, &app); status != http.StatusOK ||
-		app.ClientId != "env-client.apps.googleusercontent.com" || app.Source != crmcontracts.ConnectorAppSourceEnvironment {
+		app.ClientId != "env-client.apps.googleusercontent.com" || app.Source != identityapi.ConnectorAppSourceEnvironment {
 		t.Fatalf("GET the app → %d %+v, want the environment's app in use", status, app)
 	}
-	if lock, ok := appLock(app, capture.GoogleAppKey); !ok || lock.Origin.Source != crmcontracts.SettingOriginSourceEnv {
+	if lock, ok := appLock(app, capture.GoogleAppKey); !ok || lock.Origin.Source != commonapi.SettingOriginSourceEnv {
 		t.Errorf("locks = %+v, want %s locked by the environment", app.Locks, capture.GoogleAppKey)
 	}
 
 	secret := httpSecret
 	if status := e.Call(t, "PUT", "/v1/installation/oauth-apps/google",
-		crmcontracts.ConnectorAppInput{ClientId: "another.apps.googleusercontent.com", ClientSecret: &secret}, nil, nil); status != http.StatusConflict {
+		identityapi.ConnectorAppInput{ClientId: "another.apps.googleusercontent.com", ClientSecret: &secret}, nil, nil); status != http.StatusConflict {
 		t.Errorf("PUT over the environment's app → %d, want 409", status)
 	}
 	// Locked before the value is judged: an id Google never issues is still a 409.
 	if status := e.Call(t, "PUT", "/v1/installation/oauth-apps/google",
-		crmcontracts.ConnectorAppInput{ClientId: "not-a-client-id", ClientSecret: &secret}, nil, nil); status != http.StatusConflict {
+		identityapi.ConnectorAppInput{ClientId: "not-a-client-id", ClientSecret: &secret}, nil, nil); status != http.StatusConflict {
 		t.Errorf("an invalid PUT over the environment's app → %d, want 409", status)
 	}
 	if status := e.Call(t, "DELETE", "/v1/installation/oauth-apps/google", nil, nil, nil); status != http.StatusConflict {
@@ -365,7 +368,7 @@ func TestAMicrosoftAppFromEnvLocksTheStoredOne(t *testing.T) {
 	}))
 	secret := httpSecret
 	if status := e.Call(t, "PUT", "/v1/installation/oauth-apps/microsoft",
-		crmcontracts.ConnectorAppInput{ClientId: "00000000-0000-0000-0000-000000000001", ClientSecret: &secret}, nil, nil); status != http.StatusConflict {
+		identityapi.ConnectorAppInput{ClientId: "00000000-0000-0000-0000-000000000001", ClientSecret: &secret}, nil, nil); status != http.StatusConflict {
 		t.Errorf("PUT over the environment's Microsoft app → %d, want 409", status)
 	}
 }
@@ -379,13 +382,13 @@ func TestAMicrosoftAppFromEnvLocksTheStoredOne(t *testing.T) {
 // correct, and would prove nothing about the rule the callers are here for.
 func bindCloudRouting(t *testing.T, e *apptest.AppEnv) {
 	t.Helper()
-	binding := crmcontracts.AiTierBinding{Provider: "gemini", Model: "gemini-3.1-flash-lite"}
-	routing := crmcontracts.AiRouting{
+	binding := aiapi.AiTierBinding{Provider: "gemini", Model: "gemini-3.1-flash-lite"}
+	routing := aiapi.AiRouting{
 		Profile: "eu_hosted",
-		Tiers: map[string]crmcontracts.AiTierBinding{
+		Tiers: map[string]aiapi.AiTierBinding{
 			"local_small": binding, "cheap_cloud": binding, "premium": binding,
 		},
-		Embeddings: crmcontracts.AiEmbeddingsBinding{Provider: "gemini", Model: "gemini-embed-1"},
+		Embeddings: aiapi.AiEmbeddingsBinding{Provider: "gemini", Model: "gemini-embed-1"},
 	}
 	if status := e.Call(t, "PUT", "/v1/ai/routing", routing, nil, nil); status != http.StatusOK && status != http.StatusNoContent {
 		t.Fatalf("PUT ai/routing → %d, want 200 or 204", status)
@@ -398,7 +401,7 @@ func storeCloudProviderKey(t *testing.T, e *apptest.AppEnv) {
 	t.Helper()
 	key := "AIza-test-key"
 	if status := e.Call(t, "PUT", "/v1/ai/provider-keys/gemini",
-		crmcontracts.AiProviderKeyInput{ApiKey: &key}, nil, nil); status != http.StatusNoContent && status != http.StatusOK {
+		aiapi.AiProviderKeyInput{ApiKey: &key}, nil, nil); status != http.StatusNoContent && status != http.StatusOK {
 		t.Fatalf("PUT provider key → %d, want 200 or 204", status)
 	}
 }
@@ -428,11 +431,11 @@ func TestOnlyTheModelBindingBlocksFirstRun(t *testing.T) {
 
 	fresh := readSetup(t, e)
 	for _, step := range fresh.Steps {
-		if step.Blocking && step.Step != crmcontracts.InstallationSetupStepStepAiModels {
+		if step.Blocking && step.Step != identityapi.InstallationSetupStepStepAiModels {
 			t.Errorf("step %q blocks first run; only ai_models may, because it is the only one onboarding can ask for", step.Step)
 		}
 	}
-	if step := setupStep(t, e, crmcontracts.InstallationSetupStepStepAiModels); !step.Blocking {
+	if step := setupStep(t, e, identityapi.InstallationSetupStepStepAiModels); !step.Blocking {
 		t.Error("ai_models does not block first run, so nothing gates the cold-start read the product cannot run without")
 	}
 	if fresh.Complete {
@@ -449,7 +452,7 @@ func TestOnlyTheModelBindingBlocksFirstRun(t *testing.T) {
 		t.Errorf("setup reads incomplete with a model bound and keyed: %+v", setup.Steps)
 	}
 	for _, step := range setup.Steps {
-		if step.Step == crmcontracts.InstallationSetupStepStepOauthApp && step.Configured {
+		if step.Step == identityapi.InstallationSetupStepStepOauthApp && step.Configured {
 			t.Fatal("the Google app reads configured though none was ever stored, so completeness in this same report proves nothing about skipping it")
 		}
 	}
@@ -465,21 +468,21 @@ func TestInstallationSetupNeedsBothABindingAndItsKey(t *testing.T) {
 	t.Parallel()
 	e := setupConnectorAppHTTP(t)
 
-	if step := setupStep(t, e, crmcontracts.InstallationSetupStepStepAiModels); step.Configured {
+	if step := setupStep(t, e, identityapi.InstallationSetupStepStepAiModels); step.Configured {
 		t.Fatal("a fresh installation reports the AI step as configured with nothing bound")
 	}
 
 	bindCloudRouting(t, e)
 
 	// Bound, and still NOT configured: the vendor has no key.
-	if step := setupStep(t, e, crmcontracts.InstallationSetupStepStepAiModels); step.Configured {
+	if step := setupStep(t, e, identityapi.InstallationSetupStepStepAiModels); step.Configured {
 		t.Error("the AI step reads configured with a cloud vendor bound and no key for it — onboarding would wave the admin through into a cold start that cannot make a call")
 	}
 
 	storeCloudProviderKey(t, e)
 
 	// Both halves present: now it is configured.
-	if step := setupStep(t, e, crmcontracts.InstallationSetupStepStepAiModels); !step.Configured {
+	if step := setupStep(t, e, identityapi.InstallationSetupStepStepAiModels); !step.Configured {
 		t.Error("the AI step still reads unconfigured with a binding AND its key stored")
 	}
 }
@@ -501,7 +504,7 @@ func TestAStoredAppWhoseSecretWillNotOpenIsNotReportedAsUnconfigured(t *testing.
 	e, _ := apptest.SetupGoogleConnect(t, "", "")
 	secret := httpSecret
 	if status := e.Call(t, "PUT", "/v1/installation/oauth-apps/google",
-		crmcontracts.ConnectorAppInput{ClientId: httpClientID, ClientSecret: &secret}, nil, nil); status != http.StatusNoContent {
+		identityapi.ConnectorAppInput{ClientId: httpClientID, ClientSecret: &secret}, nil, nil); status != http.StatusNoContent {
 		t.Fatalf("PUT the app → %d, want 204", status)
 	}
 	// It works before the fault, or what follows proves nothing.
@@ -524,7 +527,7 @@ func TestAStoredAppWhoseSecretWillNotOpenIsNotReportedAsUnconfigured(t *testing.
 	// And the installation still reports the app as configured: it IS, and
 	// saying otherwise would invite an operator to store a duplicate rather than
 	// fix what is wrong.
-	var app crmcontracts.ConnectorApp
+	var app identityapi.ConnectorApp
 	if s := e.Call(t, "GET", "/v1/installation/oauth-apps/google", nil, nil, &app); s != http.StatusOK || !app.Configured {
 		t.Errorf("after the secret was lost the app reads %+v (status %d), want still configured", app, s)
 	}
@@ -543,13 +546,13 @@ func TestAStoredAppWhoseSecretWillNotOpenIsNotReportedAsUnconfigured(t *testing.
 func TestTheSetupReportListsTheStepsInTheOrderOnboardingWalksThem(t *testing.T) {
 	t.Parallel()
 	e := setupConnectorAppHTTP(t)
-	var setup crmcontracts.InstallationSetup
+	var setup identityapi.InstallationSetup
 	if status := e.Call(t, "GET", "/v1/installation/setup", nil, nil, &setup); status != http.StatusOK {
 		t.Fatalf("GET installation/setup → %d, want 200", status)
 	}
-	want := []crmcontracts.InstallationSetupStepStep{
-		crmcontracts.InstallationSetupStepStepAiModels,
-		crmcontracts.InstallationSetupStepStepOauthApp,
+	want := []identityapi.InstallationSetupStepStep{
+		identityapi.InstallationSetupStepStepAiModels,
+		identityapi.InstallationSetupStepStepOauthApp,
 	}
 	if len(setup.Steps) != len(want) {
 		t.Fatalf("the report carries %d steps, want %d: %+v", len(setup.Steps), len(want), setup.Steps)
@@ -570,14 +573,14 @@ func TestMicrosoftAppOverHTTPIsItsOwnAppAndCarriesADirectory(t *testing.T) {
 	const entraID = "11111111-2222-3333-4444-555555555555"
 	secret, directory := "entra-over-the-wire", "99999999-8888-7777-6666-555555555555"
 
-	body := crmcontracts.ConnectorAppInput{
+	body := identityapi.ConnectorAppInput{
 		ClientId: entraID, ClientSecret: &secret, Tenant: &directory,
 	}
 	if status := e.Call(t, "PUT", "/v1/installation/oauth-apps/microsoft", body, nil, nil); status != http.StatusNoContent {
 		t.Fatalf("PUT the Microsoft app → %d, want 204", status)
 	}
 
-	var app crmcontracts.ConnectorApp
+	var app identityapi.ConnectorApp
 	if status := e.Call(t, "GET", "/v1/installation/oauth-apps/microsoft", nil, nil, &app); status != http.StatusOK {
 		t.Fatalf("GET the Microsoft app → %d, want 200", status)
 	}
@@ -590,7 +593,7 @@ func TestMicrosoftAppOverHTTPIsItsOwnAppAndCarriesADirectory(t *testing.T) {
 
 	// Storing one vendor's app must not touch the other's. One settings key for
 	// both would have made this write blank Google.
-	var google crmcontracts.ConnectorApp
+	var google identityapi.ConnectorApp
 	if status := e.Call(t, "GET", "/v1/installation/oauth-apps/google", nil, nil, &google); status != http.StatusOK {
 		t.Fatalf("GET the Google app → %d, want 200", status)
 	}
@@ -611,15 +614,15 @@ func TestMicrosoftAppOverHTTPRefusesAnAliasAndAForeignClientID(t *testing.T) {
 
 	for _, tc := range []struct {
 		name string
-		body crmcontracts.ConnectorAppInput
+		body identityapi.ConnectorAppInput
 	}{
-		{"an authority alias where a directory belongs", crmcontracts.ConnectorAppInput{
+		{"an authority alias where a directory belongs", identityapi.ConnectorAppInput{
 			ClientId: entraID, ClientSecret: &secret, Tenant: &alias,
 		}},
-		{"a Google client id on the Microsoft app", crmcontracts.ConnectorAppInput{
+		{"a Google client id on the Microsoft app", identityapi.ConnectorAppInput{
 			ClientId: httpClientID, ClientSecret: &secret,
 		}},
-		{"the app's display name", crmcontracts.ConnectorAppInput{
+		{"the app's display name", identityapi.ConnectorAppInput{
 			ClientId: "Margince CRM", ClientSecret: &secret,
 		}},
 	} {
@@ -632,7 +635,7 @@ func TestMicrosoftAppOverHTTPRefusesAnAliasAndAForeignClientID(t *testing.T) {
 
 	// And a directory on a vendor that has none: a field that silently did
 	// nothing would have an operator believe they narrowed something.
-	google := crmcontracts.ConnectorAppInput{
+	google := identityapi.ConnectorAppInput{
 		ClientId: httpClientID, ClientSecret: &secret, Tenant: &directory,
 	}
 	if status := e.Call(t, "PUT", "/v1/installation/oauth-apps/google", google, nil, nil); status != http.StatusUnprocessableEntity {
@@ -645,7 +648,7 @@ func TestMicrosoftAppOverHTTPRefusesAnAliasAndAForeignClientID(t *testing.T) {
 	// is the worse failure of the two — it reads as working until a consent
 	// screen says otherwise.
 	for _, vendor := range []string{"microsoft", "google"} {
-		var app crmcontracts.ConnectorApp
+		var app identityapi.ConnectorApp
 		if status := e.Call(t, "GET", "/v1/installation/oauth-apps/"+vendor, nil, nil, &app); status != http.StatusOK {
 			t.Fatalf("GET the %s app → %d, want 200", vendor, status)
 		}
@@ -667,7 +670,7 @@ func TestAnUnknownVendorIsNotFoundRatherThanDefaulted(t *testing.T) {
 			t.Errorf("%s an unknown vendor → %d, want 404", verb, status)
 		}
 	}
-	body := crmcontracts.ConnectorAppInput{ClientId: httpClientID, ClientSecret: &secret}
+	body := identityapi.ConnectorAppInput{ClientId: httpClientID, ClientSecret: &secret}
 	if status := e.Call(t, "PUT", "/v1/installation/oauth-apps/apple", body, nil, nil); status != http.StatusNotFound {
 		t.Errorf("PUT an unknown vendor → %d, want 404", status)
 	}
@@ -677,7 +680,7 @@ func TestAnUnknownVendorIsNotFoundRatherThanDefaulted(t *testing.T) {
 	// non-empty body, so an error response would leave `app` zero-valued and
 	// this pass vacuously — the guard reporting clean having read nothing.
 	for _, vendor := range []string{"google", "microsoft"} {
-		var app crmcontracts.ConnectorApp
+		var app identityapi.ConnectorApp
 		if status := e.Call(t, "GET", "/v1/installation/oauth-apps/"+vendor, nil, nil, &app); status != http.StatusOK {
 			t.Fatalf("GET %s → %d, want 200 — an unread body would make the check below prove nothing", vendor, status)
 		}
@@ -694,12 +697,12 @@ func TestAnEnvClientIDWithoutItsSecretLeavesTheStoredAppWritable(t *testing.T) {
 	e, _ := apptest.SetupGoogleConnect(t, "env-only.apps.googleusercontent.com", "")
 	secret := httpSecret
 	if status := e.Call(t, "PUT", "/v1/installation/oauth-apps/google",
-		crmcontracts.ConnectorAppInput{ClientId: httpClientID, ClientSecret: &secret}, nil, nil); status != http.StatusNoContent {
+		identityapi.ConnectorAppInput{ClientId: httpClientID, ClientSecret: &secret}, nil, nil); status != http.StatusNoContent {
 		t.Fatalf("PUT beside a half environment app → %d, want 204", status)
 	}
-	var app crmcontracts.ConnectorApp
+	var app identityapi.ConnectorApp
 	if status := e.Call(t, "GET", "/v1/installation/oauth-apps/google", nil, nil, &app); status != http.StatusOK ||
-		app.ClientId != httpClientID || app.Source != crmcontracts.ConnectorAppSourceStored {
+		app.ClientId != httpClientID || app.Source != identityapi.ConnectorAppSourceStored {
 		t.Fatalf("GET → %d %+v, want the stored app in use", status, app)
 	}
 	if _, ok := appLock(app, capture.GoogleAppKey); ok {
@@ -711,14 +714,14 @@ func TestAnEnvClientIDWithoutItsSecretLeavesTheStoredAppWritable(t *testing.T) {
 }
 
 // appLock is the lock a connector app read reports on key.
-func appLock(app crmcontracts.ConnectorApp, key string) (crmcontracts.SettingLock, bool) {
+func appLock(app identityapi.ConnectorApp, key string) (commonapi.SettingLock, bool) {
 	if app.Locks == nil {
-		return crmcontracts.SettingLock{}, false
+		return commonapi.SettingLock{}, false
 	}
 	for _, lock := range *app.Locks {
 		if lock.Key == key {
 			return lock, true
 		}
 	}
-	return crmcontracts.SettingLock{}, false
+	return commonapi.SettingLock{}, false
 }

@@ -15,7 +15,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -102,7 +102,7 @@ func TestTheNoticeCaseLaneKeepsAbsentWithheldAndEmptyApart(t *testing.T) {
 		t.Fatalf("assembling with a refused read: %v", err)
 	}
 	if refused.LanesOmitted == nil ||
-		!slices.Contains(*refused.LanesOmitted, crmcontracts.AttentionLanesOmitted("notice_case")) {
+		!slices.Contains(*refused.LanesOmitted, briefapi.AttentionLanesOmitted("notice_case")) {
 		t.Errorf("a refused lane is not named in lanes_omitted: %v", refused.LanesOmitted)
 	}
 
@@ -131,9 +131,9 @@ func TestADueDutyReachesTheWorklist(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reading the worklist: %v", err)
 	}
-	var found *crmcontracts.WorklistItem
+	var found *briefapi.WorklistItem
 	for i := range page.Queue {
-		if page.Queue[i].Source == crmcontracts.WorklistItemSourceNoticeCase {
+		if page.Queue[i].Source == briefapi.WorklistItemSourceNoticeCase {
 			found = &page.Queue[i]
 			break
 		}

@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -44,7 +44,7 @@ func TestCompanyCounts_ListAndSingleReadAgreeWithTheEdges(t *testing.T) {
 	// A departed contact is outside the current roster.
 	employ(leaver, acme, &left)
 
-	pipeline, open := pipelineFixtureFor(e.Admin(), t, e.Deals)
+	pipeline, open := PipelineFixtureFor(e.Admin(), t, e.Deals)
 	for _, name := range []string{"D1", "D2", "D3"} {
 		if _, err := e.Deals.CreateDeal(e.Admin(), deals.CreateDealInput{
 			Name: name, AmountMinor: new(int64(1000)), Currency: new("EUR"),
@@ -54,7 +54,7 @@ func TestCompanyCounts_ListAndSingleReadAgreeWithTheEdges(t *testing.T) {
 		}
 	}
 
-	byID := func(rows []crmcontracts.Company, id ids.UUID) crmcontracts.Company {
+	byID := func(rows []companiesapi.Company, id ids.UUID) companiesapi.Company {
 		t.Helper()
 		for _, o := range rows {
 			if ids.UUID(o.Id) == id {
@@ -62,7 +62,7 @@ func TestCompanyCounts_ListAndSingleReadAgreeWithTheEdges(t *testing.T) {
 			}
 		}
 		t.Fatalf("company %s missing from the page", id)
-		return crmcontracts.Company{}
+		return companiesapi.Company{}
 	}
 	page, _, err := e.Contacts.ListCompanies(e.Admin(), contacts.ListCompaniesInput{})
 	if err != nil {
@@ -117,7 +117,7 @@ func TestCompanyCounts_UngatedRoleSeesContactsButNoDealCount(t *testing.T) {
 	if len(page) == 0 {
 		t.Fatal("the ungated role must still list companies")
 	}
-	var got *crmcontracts.Company
+	var got *companiesapi.Company
 	for i := range page {
 		if ids.UUID(page[i].Id) == acme {
 			got = &page[i]
@@ -177,7 +177,7 @@ func TestCompanyCounts_FollowTheCallersRowScope(t *testing.T) {
 	// captor and could not link to a private contact.
 	e.MakeCapturePrivate(t, "contact", theirs, e.Rep3)
 
-	pipeline, open := pipelineFixtureFor(e.Admin(), t, e.Deals)
+	pipeline, open := PipelineFixtureFor(e.Admin(), t, e.Deals)
 	for _, owner := range []ids.UUID{e.Rep1, e.Rep3} {
 		ownerID := ids.From[ids.UserKind](owner)
 		if _, err := e.Deals.CreateDeal(e.Admin(), deals.CreateDealInput{
@@ -242,7 +242,7 @@ func TestCompanyCounts_ObjectGrantGatesEachCount(t *testing.T) {
 	}
 }
 
-func assertCounts(t *testing.T, label string, o crmcontracts.Company, contacts, deals int) {
+func assertCounts(t *testing.T, label string, o companiesapi.Company, contacts, deals int) {
 	t.Helper()
 	if o.ContactCount == nil {
 		t.Fatalf("%s: contact_count absent, want %d", label, contacts)

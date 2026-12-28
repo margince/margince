@@ -9,16 +9,16 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	accessapi "github.com/margince/margince/backend/internal/contracts/access"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-const grantAccessRead = string(crmcontracts.RecordGrantAccessRecordGrantAccessRead)
+const grantAccessRead = string(accessapi.RecordGrantAccessRecordGrantAccessRead)
 
 // GrantAccessWrite is the wider of a grant's two access levels.
-const GrantAccessWrite = string(crmcontracts.RecordGrantAccessRecordGrantAccessWrite)
+const GrantAccessWrite = string(accessapi.RecordGrantAccessRecordGrantAccessWrite)
 
 // grantCut names what narrowed a write share to read, if anything did.
 type grantCut string

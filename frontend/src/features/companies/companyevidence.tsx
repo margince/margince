@@ -253,7 +253,15 @@ function ExtractedMark({ receipt }: Readonly<{ receipt: Receipt }>) {
   if (receipt.source_kind !== "site_read" || receipt.last_verified_at) {
     return null;
   }
-  return <Badge tone="ai">{t("co.evidence.extractedUnconfirmed")}</Badge>;
+  return (
+    <Badge
+      job="category"
+      tone="ai"
+      detail={t("co.evidence.extractedUnconfirmed")}
+    >
+      {t("aiBadge.unconfirmed")}
+    </Badge>
+  );
 }
 
 // Previous / next through the list the citing card owns.

@@ -14,7 +14,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 )
@@ -70,7 +70,7 @@ func TestAnUploadOfAnUnacceptedKindStoresNothing(t *testing.T) {
 	if accepted.Code != http.StatusCreated {
 		t.Fatalf("a PDF was refused too: status %d, body %s", accepted.Code, accepted.Body.String())
 	}
-	var att crmcontracts.Attachment
+	var att commonapi.Attachment
 	if err := json.Unmarshal(accepted.Body.Bytes(), &att); err != nil {
 		t.Fatalf("decoding the stored PDF: %v", err)
 	}

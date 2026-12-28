@@ -24,9 +24,10 @@ type declaredApp struct {
 }
 
 // appDecl is embedded in unitManifest: the unit's own destination in the home
-// side drawer, nil when it declares none.
+// side drawer and its tailoring of Home, each nil when it declares none.
 type appDecl struct {
-	App *declaredApp `json:"app,omitempty"`
+	App  *declaredApp  `json:"app,omitempty"`
+	Home *declaredHome `json:"home,omitempty"`
 }
 
 // readApp reads the App field, which is a pointer to an extension.App literal.
@@ -105,7 +106,7 @@ func checkAppFrontends(manifests []derivedManifest) error {
 				m.Unit.Name, frontendLayer)
 		}
 	}
-	return nil
+	return checkHomes(manifests)
 }
 
 // checkAppLabels refuses an app whose label is missing from the unit's own

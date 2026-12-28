@@ -15,7 +15,7 @@ import (
 	"errors"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 )
 
@@ -23,7 +23,7 @@ func TestANullClearsAnOfferHeaderField(t *testing.T) {
 	t.Parallel()
 	p := storekit.NewPatch()
 	err := storekit.ApplyClears(p, []string{"intro_text", "terms_text", "valid_until"},
-		clearableOfferColumns(crmcontracts.Offer{}))
+		clearableOfferColumns(offersapi.Offer{}))
 	if err != nil {
 		t.Fatalf("clearing three nullable offer fields: %v", err)
 	}
@@ -46,7 +46,7 @@ func TestANullClearsAnOfferHeaderField(t *testing.T) {
 // constraint.
 func TestAnOffersCurrencyCannotBeCleared(t *testing.T) {
 	t.Parallel()
-	err := storekit.ApplyClears(storekit.NewPatch(), []string{"currency"}, clearableOfferColumns(crmcontracts.Offer{}))
+	err := storekit.ApplyClears(storekit.NewPatch(), []string{"currency"}, clearableOfferColumns(offersapi.Offer{}))
 
 	notClearable, ok := errors.AsType[*storekit.NotClearableError](err)
 	if !ok {
@@ -62,14 +62,14 @@ func TestAnOffersCurrencyCannotBeCleared(t *testing.T) {
 func TestAProductsBillingHalvesAreNotClearedIndividually(t *testing.T) {
 	t.Parallel()
 	for _, field := range []string{"billing_model", "billing_interval_months"} {
-		err := storekit.ApplyClears(storekit.NewPatch(), []string{field}, clearableProductColumns(crmcontracts.Product{}))
+		err := storekit.ApplyClears(storekit.NewPatch(), []string{field}, clearableProductColumns(offersapi.Product{}))
 		if _, ok := errors.AsType[*storekit.NotClearableError](err); !ok {
 			t.Errorf("clearing %q → %v, want NotClearableError: the pair moves through not_specified", field, err)
 		}
 	}
 	// The independent columns still clear.
 	p := storekit.NewPatch()
-	if err := storekit.ApplyClears(p, []string{"sku", "description"}, clearableProductColumns(crmcontracts.Product{})); err != nil {
+	if err := storekit.ApplyClears(p, []string{"sku", "description"}, clearableProductColumns(offersapi.Product{})); err != nil {
 		t.Fatalf("clearing sku and description: %v", err)
 	}
 	if len(p.After()) != 2 {

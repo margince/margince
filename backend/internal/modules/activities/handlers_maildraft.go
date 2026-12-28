@@ -9,14 +9,15 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 )
 
 // GetMailDraft answers with the caller's own draft for one anchor.
-func (h Handlers) GetMailDraft(w http.ResponseWriter, r *http.Request, params crmcontracts.GetMailDraftParams) {
+func (h Handlers) GetMailDraft(w http.ResponseWriter, r *http.Request, params activitiesapi.GetMailDraftParams) {
 	draft, err := h.store.GetMailDraft(r.Context(), MailDraftAnchor{
 		Type: params.AnchorType,
 		ID:   ids.UUID(params.AnchorId),
@@ -29,8 +30,8 @@ func (h Handlers) GetMailDraft(w http.ResponseWriter, r *http.Request, params cr
 }
 
 // SaveMailDraft keeps the composer's fields, creating or replacing the draft.
-func (h Handlers) SaveMailDraft(w http.ResponseWriter, r *http.Request, _ crmcontracts.SaveMailDraftParams) {
-	var req crmcontracts.MailDraftInput
+func (h Handlers) SaveMailDraft(w http.ResponseWriter, r *http.Request, _ activitiesapi.SaveMailDraftParams) {
+	var req activitiesapi.MailDraftInput
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -56,7 +57,7 @@ func (h Handlers) SaveMailDraft(w http.ResponseWriter, r *http.Request, _ crmcon
 
 // mailDraftContentFrom reads the composer's fields, an omitted one as empty:
 // a save replaces the whole draft, so a field left out is a field cleared.
-func mailDraftContentFrom(req crmcontracts.MailDraftInput) (MailDraftContent, error) {
+func mailDraftContentFrom(req activitiesapi.MailDraftInput) (MailDraftContent, error) {
 	schedule, err := ParseSendSchedule(req.ScheduledAt, req.ScheduledTz, req.ScheduledIntent)
 	if err != nil {
 		return MailDraftContent{}, err
@@ -84,7 +85,7 @@ func mailDraftContentFrom(req crmcontracts.MailDraftInput) (MailDraftContent, er
 }
 
 // DiscardMailDraft deletes one of the caller's drafts.
-func (h Handlers) DiscardMailDraft(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) DiscardMailDraft(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if err := h.store.DiscardMailDraft(r.Context(), ids.UUID(id)); err != nil {
 		writeStoreErr(w, r, ownDraftAsConflict(err))
 		return
@@ -101,8 +102,8 @@ func ownDraftAsConflict(err error) error {
 	return &httperr.DetailedError{Status: http.StatusConflict, Code: "own_draft_waiting", Detail: err.Error() + "; leave it to them"}
 }
 
-func mailDraftResponse(d MailDraft) crmcontracts.MailDraft {
-	out := crmcontracts.MailDraft{
+func mailDraftResponse(d MailDraft) activitiesapi.MailDraft {
+	out := activitiesapi.MailDraft{
 		Id:           openapi_types.UUID(d.ID),
 		EditorState:  &d.Content.EditorState,
 		AnchorType:   d.Anchor.Type,
@@ -133,9 +134,9 @@ func mailDraftResponse(d MailDraft) crmcontracts.MailDraft {
 	//
 	// An empty slice rather than nil for a human draft, because the contract
 	// declares an array and a nil would reach a reader as `null`.
-	grounds := make([]crmcontracts.MailDraftGround, 0, len(d.Grounding))
+	grounds := make([]activitiesapi.MailDraftGround, 0, len(d.Grounding))
 	for _, ground := range d.Grounding {
-		grounds = append(grounds, crmcontracts.MailDraftGround{
+		grounds = append(grounds, activitiesapi.MailDraftGround{
 			AnchorType: ground.Type, AnchorId: openapi_types.UUID(ground.ID),
 		})
 	}
@@ -144,7 +145,7 @@ func mailDraftResponse(d MailDraft) crmcontracts.MailDraft {
 }
 
 // withDraftSending leaves each sending field absent when the draft has none.
-func withDraftSending(out *crmcontracts.MailDraft, d MailDraft) {
+func withDraftSending(out *activitiesapi.MailDraft, d MailDraft) {
 	if len(d.Files.attachable) > 0 {
 		attachments := ApprovalPreviewFiles(d.Files.attachable)
 		out.Attachments = &attachments
@@ -154,7 +155,7 @@ func withDraftSending(out *crmcontracts.MailDraft, d MailDraft) {
 		out.AttachmentsUnavailable = &unavailable
 	}
 	if d.Content.Context != "" {
-		claimed := crmcontracts.CommunicationContext(d.Content.Context)
+		claimed := commonapi.CommunicationContext(d.Content.Context)
 		out.CommunicationContext = &claimed
 	}
 	if d.Content.OverrideExplanation != "" {

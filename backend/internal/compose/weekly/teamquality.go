@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 )
 
@@ -21,6 +22,9 @@ import (
 // restores it, so one action alone misses half. The undone entry counts only
 // when an agent, a connector or the system wrote it. Members match on the
 // principal id an audit row stores for a seat: "human:" and the user id.
+//
+// Taking back an agent's mark-all-read does not count, since it is the member's
+// own inbox and not a CRM change.
 func countAutoChangeReversals(
 	ctx context.Context, tx pgx.Tx, members []FrozenMember, start, end time.Time,
 ) (int, error) {
@@ -34,6 +38,7 @@ func countAutoChangeReversals(
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	key, from, to, who := arg(storekit.EvidenceKeyUndidAuditLog), arg(start), arg(end), arg(principals)
+	readAll := arg(notices.AuditKeyReadAll)
 	var n int
 	// The key is matched as text before the cast, so one malformed evidence
 	// value cannot fail the whole week.
@@ -45,7 +50,8 @@ func countAutoChangeReversals(
 		 WHERE r.evidence ? $%[1]d
 		   AND r.occurred_at >= $%[2]d AND r.occurred_at < $%[3]d
 		   AND r.actor_type = 'human' AND r.actor_id = ANY($%[4]d)
-		   AND u.actor_type IN ('agent', 'connector', 'system')`, key, from, to, who), args...).Scan(&n)
+		   AND u.actor_type IN ('agent', 'connector', 'system')
+		   AND (u.entity_type <> 'user' OR u.after->>$%[5]d IS NULL)`, key, from, to, who, readAll), args...).Scan(&n)
 	if err != nil {
 		return 0, fmt.Errorf("weekly: counting the team's undone automatic changes: %w", err)
 	}

@@ -3,10 +3,12 @@
 
 import type { QueryClient } from "@tanstack/react-query";
 import { RecordDetails } from "../design-system/recorddetails";
+import { ToastProvider, ToastRegion } from "../design-system/toast";
 import {
   installFetchStub,
   jsonResponse,
   meRoute,
+  type RouteMap,
   StoryProviders,
 } from "../testing/story-utils";
 import { useTagsFlow, useTagsRow } from "./tagsflow";
@@ -49,18 +51,24 @@ export function Page({
   grant,
   tags = tagged,
   client,
+  routes,
 }: Readonly<{
   grant: ("read" | "update")[];
   tags?: unknown;
   client?: QueryClient;
+  routes?: RouteMap;
 }>) {
   installFetchStub({
     "GET /me": meRoute({ deal: grant, tag: ["read"] }, { seat: "full" }),
     "GET /records/deal/d-1/tags": () => jsonResponse(tags),
+    ...routes,
   });
   return (
     <StoryProviders client={client}>
-      <Registration />
+      <ToastProvider>
+        <Registration />
+        <ToastRegion />
+      </ToastProvider>
     </StoryProviders>
   );
 }

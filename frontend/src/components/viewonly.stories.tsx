@@ -163,7 +163,7 @@ export const LockedButtons: Story = {
     <StoryProviders>
       <div style={{ display: "flex", gap: "var(--space-2)" }}>
         <Button
-          variant="ai"
+          variant="aiQuiet"
           reason="Only Lena Fischer can act on Dana. Ask Lena for edit access."
         >
           Draft a follow-up

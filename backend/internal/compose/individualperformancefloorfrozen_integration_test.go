@@ -21,7 +21,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/analyticsquery"
 	"github.com/margince/margince/backend/internal/compose/reportingcsv"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/forecasting"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -93,9 +94,9 @@ func TestIndividualPerformanceOffWithholdsAnEditionANewTeamWouldExpose(t *testin
 	at := time.Date(2026, 1, 20, 12, 0, 0, 0, time.UTC)
 	service := newReportingService(e.Pool, func() time.Time { return at })
 	human := reportingActor(e)
-	report, err := service.CreateReport(human, crmcontracts.ReportingReportInput{Name: "Sales", Audience: "workspace", Selection: crmcontracts.ReportingSelection{
-		Scope: crmcontracts.ReportingScope{Kind: "team", Id: ptrUUID(e.Team1)}, Period: "this_quarter",
-		TargetBasis: "fiscal_quarter", CloseWindow: "all_open", Metrics: []crmcontracts.ReportingMetricID{"bookings_won"},
+	report, err := service.CreateReport(human, reportsapi.ReportingReportInput{Name: "Sales", Audience: "workspace", Selection: commonapi.ReportingSelection{
+		Scope: commonapi.ReportingScope{Kind: "team", Id: ptrUUID(e.Team1)}, Period: "this_quarter",
+		TargetBasis: "fiscal_quarter", CloseWindow: "all_open", Metrics: []commonapi.ReportingMetricID{"bookings_won"},
 	}})
 	if err != nil {
 		t.Fatal(err)
@@ -111,7 +112,7 @@ func TestIndividualPerformanceOffWithholdsAnEditionANewTeamWouldExpose(t *testin
 	if err != nil || completed.EditionId == nil {
 		t.Fatalf("the edition was not captured: %+v %v", completed, err)
 	}
-	read := func() (crmcontracts.ReportingEdition, string) {
+	read := func() (reportsapi.ReportingEdition, string) {
 		t.Helper()
 		edition, err := service.GetEdition(human, ids.UUID(*completed.EditionId))
 		if err != nil {

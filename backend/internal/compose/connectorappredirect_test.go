@@ -16,13 +16,13 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/capture"
 )
 
 // advertised returns the URL published for one purpose, and whether it is
 // published at all.
-func advertised(uris []crmcontracts.ConnectorAppRedirectUri, purpose crmcontracts.ConnectorAppRedirectUriPurpose) (string, bool) {
+func advertised(uris []identityapi.ConnectorAppRedirectUri, purpose identityapi.ConnectorAppRedirectUriPurpose) (string, bool) {
 	for _, u := range uris {
 		if u.Purpose == purpose {
 			return u.Url, true
@@ -38,14 +38,14 @@ func TestTheAdvertisedSignInRedirectIsTheOneTheFlowSends(t *testing.T) {
 		RedirectBase: "https://api.example.com", PostLoginURL: "/", FailureURL: "/#/login?oidc=failed",
 	})(&s, nil)
 
-	shown, ok := advertised(s.composed[capture.AppProviderGoogle].redirectURIs, crmcontracts.ConnectorAppRedirectUriPurposeSignIn)
+	shown, ok := advertised(s.composed[capture.AppProviderGoogle].redirectURIs, identityapi.ConnectorAppRedirectUriPurposeSignIn)
 	if !ok {
 		t.Fatal("a deployment that composed sign-in advertises no sign-in redirect URI, so an operator is told to register nothing")
 	}
 	// The authorization request carries the redirect_uri the exchange will
 	// repeat, so the consent redirect is where "what is sent" can be read.
 	rec := httptest.NewRecorder()
-	s.StartOidcSignIn(rec, httptest.NewRequest(http.MethodGet, "/v1/auth/oidc/google/start", nil), "google", crmcontracts.StartOidcSignInParams{})
+	s.StartOidcSignIn(rec, httptest.NewRequest(http.MethodGet, "/v1/auth/oidc/google/start", nil), "google", identityapi.StartOidcSignInParams{})
 	location := rec.Header().Get("Location")
 	if location == "" {
 		t.Fatal("the start route sent no redirect, so there is nothing to compare the advertised URI against")
@@ -84,13 +84,13 @@ func TestTheAdvertisedMicrosoftSignInRedirectIsTheOneTheFlowSends(t *testing.T) 
 		RedirectBase: "https://api.example.com", PostLoginURL: "/", FailureURL: "/#/login?oidc=failed",
 	})(&s, nil)
 
-	shown, ok := advertised(s.composed[capture.AppProviderMicrosoft].redirectURIs, crmcontracts.ConnectorAppRedirectUriPurposeSignIn)
+	shown, ok := advertised(s.composed[capture.AppProviderMicrosoft].redirectURIs, identityapi.ConnectorAppRedirectUriPurposeSignIn)
 	if !ok {
 		t.Fatal("a deployment that composed Microsoft sign-in advertises no sign-in redirect URI, so an operator is told to register nothing")
 	}
 
 	rec := httptest.NewRecorder()
-	s.StartOidcSignIn(rec, httptest.NewRequest(http.MethodGet, "/v1/auth/oidc/microsoft/start", nil), "microsoft", crmcontracts.StartOidcSignInParams{})
+	s.StartOidcSignIn(rec, httptest.NewRequest(http.MethodGet, "/v1/auth/oidc/microsoft/start", nil), "microsoft", identityapi.StartOidcSignInParams{})
 	location := rec.Header().Get("Location")
 	if location == "" {
 		t.Fatal("the start route sent no redirect, so there is nothing to compare the advertised URI against")
@@ -113,7 +113,7 @@ func TestTheSignInRedirectIsAdvertisedBeforeTheAppIsConfigured(t *testing.T) {
 	var s Server
 	WithGoogleSignIn(GoogleSignInConfig{RedirectBase: "https://api.example.com"})(&s, nil)
 
-	shown, ok := advertised(s.composed[capture.AppProviderGoogle].redirectURIs, crmcontracts.ConnectorAppRedirectUriPurposeSignIn)
+	shown, ok := advertised(s.composed[capture.AppProviderGoogle].redirectURIs, identityapi.ConnectorAppRedirectUriPurposeSignIn)
 	if !ok {
 		t.Fatal("an operator with no Google app yet is told no sign-in URI to register, which is the one they need to create it")
 	}
@@ -123,7 +123,7 @@ func TestTheSignInRedirectIsAdvertisedBeforeTheAppIsConfigured(t *testing.T) {
 		ClientID: "cid", ClientSecret: "secret", StateKey: "0123456789012345678901234567890123",
 		RedirectBase: "https://api.example.com", PostLoginURL: "/", FailureURL: "/#/login?oidc=failed",
 	})(&configured, nil)
-	willSend, _ := advertised(configured.composed[capture.AppProviderGoogle].redirectURIs, crmcontracts.ConnectorAppRedirectUriPurposeSignIn)
+	willSend, _ := advertised(configured.composed[capture.AppProviderGoogle].redirectURIs, identityapi.ConnectorAppRedirectUriPurposeSignIn)
 	if shown != willSend {
 		t.Errorf("the URI advertised before configuration is %q but after it is %q; an operator would register the wrong one", shown, willSend)
 	}
@@ -134,7 +134,7 @@ func TestTheSignInRedirectIsAdvertisedBeforeTheAppIsConfigured(t *testing.T) {
 func TestNoSignInRedirectIsAdvertisedWithoutABase(t *testing.T) {
 	var s Server
 	WithGoogleSignIn(GoogleSignInConfig{ClientID: "cid"})(&s, nil)
-	if _, ok := advertised(s.composed[capture.AppProviderGoogle].redirectURIs, crmcontracts.ConnectorAppRedirectUriPurposeSignIn); ok {
+	if _, ok := advertised(s.composed[capture.AppProviderGoogle].redirectURIs, identityapi.ConnectorAppRedirectUriPurposeSignIn); ok {
 		t.Error("a deployment with no redirect base advertises a URI built on nothing")
 	}
 }
@@ -192,26 +192,26 @@ func TestGoogleAppReportsWhichSourceTheConnectorWillActuallyUse(t *testing.T) {
 		stored      bool
 		storedID    string
 		envClientID string
-		wantSource  crmcontracts.ConnectorAppSource
+		wantSource  identityapi.ConnectorAppSource
 		wantID      string
 		wantUsable  bool
 	}{
 		"nothing anywhere": {
-			wantSource: crmcontracts.ConnectorAppSourceNone, wantUsable: false,
+			wantSource: identityapi.ConnectorAppSourceNone, wantUsable: false,
 		},
 		"the deployment supplies one": {
-			envClientID: "env-id", wantSource: crmcontracts.ConnectorAppSourceEnvironment,
+			envClientID: "env-id", wantSource: identityapi.ConnectorAppSourceEnvironment,
 			wantID: "env-id", wantUsable: true,
 		},
 		// The deployment wins, as it does at the moment of a connect. The
 		// stored app is locked behind it.
 		"the deployment's app wins over a stored one": {
 			stored: true, storedID: "stored-id", envClientID: "env-id",
-			wantSource: crmcontracts.ConnectorAppSourceEnvironment, wantID: "env-id", wantUsable: true,
+			wantSource: identityapi.ConnectorAppSourceEnvironment, wantID: "env-id", wantUsable: true,
 		},
 		"a stored app answers where the deployment supplies none": {
 			stored: true, storedID: "stored-id",
-			wantSource: crmcontracts.ConnectorAppSourceStored, wantID: "stored-id", wantUsable: true,
+			wantSource: identityapi.ConnectorAppSourceStored, wantID: "stored-id", wantUsable: true,
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -247,7 +247,7 @@ func TestAnEnvironmentAppIsNeverPairedWithAStoredDirectory(t *testing.T) {
 		capture.ConnectorAppStatus{Tenant: "stored-directory"},
 		connectorAppComposition{envClientID: "env-entra"},
 	)
-	if app.Source != crmcontracts.ConnectorAppSourceEnvironment || app.ClientId != "env-entra" {
+	if app.Source != identityapi.ConnectorAppSourceEnvironment || app.ClientId != "env-entra" {
 		t.Fatalf("app = %+v, want the environment's app in use", app)
 	}
 	if app.Tenant != nil {
@@ -266,7 +266,7 @@ func TestEveryMicrosoftBackedConnectorIsAdvertisedUnderItsOwnRouteKey(t *testing
 	})(&s, nil)
 
 	uris := s.composed[capture.AppProviderMicrosoft].redirectURIs
-	seen := map[crmcontracts.ConnectorAppRedirectUriPurpose]string{}
+	seen := map[identityapi.ConnectorAppRedirectUriPurpose]string{}
 	for _, u := range uris {
 		seen[u.Purpose] = u.Url
 	}
@@ -274,11 +274,11 @@ func TestEveryMicrosoftBackedConnectorIsAdvertisedUnderItsOwnRouteKey(t *testing
 	// being present and different: two URIs that are distinct and both wrong
 	// fail at Microsoft's consent screen exactly as one missing would.
 	for _, want := range []struct {
-		purpose crmcontracts.ConnectorAppRedirectUriPurpose
+		purpose identityapi.ConnectorAppRedirectUriPurpose
 		suffix  string
 	}{
-		{crmcontracts.ConnectorAppRedirectUriPurposeMailboxConnect, "/v1/connectors/" + providerGraph + "/callback"},
-		{crmcontracts.ConnectorAppRedirectUriPurposeCalendarConnect, "/v1/connectors/" + providerGraphCal + "/callback"},
+		{identityapi.ConnectorAppRedirectUriPurposeMailboxConnect, "/v1/connectors/" + providerGraph + "/callback"},
+		{identityapi.ConnectorAppRedirectUriPurposeCalendarConnect, "/v1/connectors/" + providerGraphCal + "/callback"},
 	} {
 		got := seen[want.purpose]
 		if got == "" {

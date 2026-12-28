@@ -25,7 +25,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -40,7 +40,7 @@ type TeamMember struct {
 // TeamReview is one team's frozen week.
 type TeamReview struct {
 	LeadsWithheld  bool
-	NumericSummary *crmcontracts.WeeklyNumericSummary
+	NumericSummary *briefapi.WeeklyNumericSummary
 	ID             ids.UUID
 	TeamID         ids.UUID
 	TeamName       string

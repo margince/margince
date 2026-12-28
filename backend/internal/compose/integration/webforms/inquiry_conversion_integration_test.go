@@ -15,7 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
@@ -25,7 +25,7 @@ func TestAWebsiteRetryKeepsTheLegacyTaskThatPredatesItsAcceptedNote(t *testing.T
 	t.Parallel()
 	e := setupFormsApp(t)
 	form := createForm(t, e, integration.AnyMap{"name": "Inquiries", "sender": "browser", "allowed_origins": []string{siteOrigin}})
-	var legacy crmcontracts.Automation
+	var legacy commonapi.Automation
 	if status := e.Call(t, "POST", "/v1/automations", integration.AnyMap{"key": "route_lead", "name": "Legacy follow-up", "params": integration.AnyMap{}}, nil, &legacy); status != http.StatusCreated {
 		t.Fatalf("create legacy: %d", status)
 	}

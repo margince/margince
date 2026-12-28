@@ -109,7 +109,10 @@ export const RichPhone: Story = { ...Rich, ...PHONE };
 export const ActiveWithFindingAiOff: Story = {
   render: card(
     {
-      verdict: { word: "On track", tone: "success" },
+      verdict: {
+        word: "On track",
+        tone: "success",
+      },
       standing: "live",
       sources: { by: "records" },
       readAt: AS_OF,
@@ -131,7 +134,10 @@ export const ActiveWithFindingAiOff: Story = {
 export const Sparse: Story = {
   render: card(
     {
-      verdict: { word: "Not assessed", tone: "neutral" },
+      verdict: {
+        word: "Not assessed",
+        tone: "neutral",
+      },
       sources: { by: "records" },
     },
     {

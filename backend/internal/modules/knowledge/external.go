@@ -20,7 +20,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	knowledgeapi "github.com/margince/margince/backend/internal/contracts/knowledge"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -124,8 +124,8 @@ func validateExternal(in *ExternalDocument) error {
 // ExternalID, and does nothing when that document already holds these bytes.
 func (s *Store) UpsertExternal(
 	ctx context.Context, corpus ManagedCorpus, in ExternalDocument, queue QueueIngest,
-) (crmcontracts.KnowledgeDocument, ExternalOutcome, error) {
-	var none crmcontracts.KnowledgeDocument
+) (knowledgeapi.KnowledgeDocument, ExternalOutcome, error) {
+	var none knowledgeapi.KnowledgeDocument
 	if err := auth.Require(ctx, "knowledge_document", principal.ActionCreate); err != nil {
 		return none, "", err
 	}
@@ -161,7 +161,7 @@ func (s *Store) UpsertExternal(
 		return none, "", err
 	}
 	if unchanged {
-		var doc crmcontracts.KnowledgeDocument
+		var doc knowledgeapi.KnowledgeDocument
 		err := s.tx(ctx, func(tx pgx.Tx) (err error) {
 			doc, err = readExternal(ctx, tx, corpusID, in.ExternalID, s.embedIdentity())
 			return err
@@ -178,7 +178,7 @@ func (s *Store) UpsertExternal(
 		return none, "", err
 	}
 
-	var out crmcontracts.KnowledgeDocument
+	var out knowledgeapi.KnowledgeDocument
 	var outcome ExternalOutcome
 	var oldKey string
 	err = s.tx(ctx, func(tx pgx.Tx) error {
@@ -352,12 +352,12 @@ func holdsBytes(ctx context.Context, tx pgx.Tx, corpusID ids.UUID, externalID, c
 	return same, nil
 }
 
-func readExternal(ctx context.Context, tx pgx.Tx, corpusID ids.UUID, externalID, identity string) (crmcontracts.KnowledgeDocument, error) {
+func readExternal(ctx context.Context, tx pgx.Tx, corpusID ids.UUID, externalID, identity string) (knowledgeapi.KnowledgeDocument, error) {
 	var id ids.UUID
 	if err := tx.QueryRow(ctx,
 		`SELECT id FROM knowledge_document WHERE corpus_id = $1 AND external_id = $2 AND archived_at IS NULL`,
 		corpusID, externalID).Scan(&id); err != nil {
-		return crmcontracts.KnowledgeDocument{}, notFoundOr(err, "read the external document")
+		return knowledgeapi.KnowledgeDocument{}, notFoundOr(err, "read the external document")
 	}
 	return readDocument(ctx, tx, id, identity)
 }

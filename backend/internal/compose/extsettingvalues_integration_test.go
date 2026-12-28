@@ -14,7 +14,7 @@ import (
 	"slices"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	extensionsapi "github.com/margince/margince/backend/internal/contracts/extensions"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/extsecrets"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -65,11 +65,11 @@ func TestAUnitNeedsSetupUntilItsWorkspaceSecretIsStored(t *testing.T) {
 		{Key: "api-key", Scope: extension.SecretScopeWorkspace},
 		{Key: "own-token", Scope: extension.SecretScopeUser},
 	}}}}
-	list := func(ctx context.Context) *[]crmcontracts.ComposedExtensionSetupItem {
+	list := func(ctx context.Context) *[]extensionsapi.ComposedExtensionSetupItem {
 		t.Helper()
 		rec := httptest.NewRecorder()
 		extensionsHandlers{extensions: composed, pool: e.Pool}.ListExtensions(rec, httptest.NewRequest(http.MethodGet, "/v1/extensions", nil).WithContext(ctx))
-		var got crmcontracts.ExtensionDirectory
+		var got extensionsapi.ExtensionDirectory
 		if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil || rec.Code != http.StatusOK || len(got.Extensions) != 1 {
 			t.Fatalf("list → %d %s (decode err %v)", rec.Code, rec.Body.String(), err)
 		}
@@ -83,7 +83,7 @@ func TestAUnitNeedsSetupUntilItsWorkspaceSecretIsStored(t *testing.T) {
 		t.Errorf("a non-admin reader was told %+v, want setup_missing left out", *got)
 	}
 
-	want := []crmcontracts.ComposedExtensionSetupItem{{Kind: crmcontracts.ComposedExtensionSetupItemKindWorkspaceSecret, Name: "api-key"}}
+	want := []extensionsapi.ComposedExtensionSetupItem{{Kind: extensionsapi.ComposedExtensionSetupItemKindWorkspaceSecret, Name: "api-key"}}
 	if got := list(e.Admin()); got == nil || !slices.Equal(*got, want) {
 		t.Fatalf("before the key is set, missing = %v, want %+v", got, want)
 	}

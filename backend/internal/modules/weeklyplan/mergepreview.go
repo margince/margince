@@ -9,13 +9,13 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // PreviewCommitmentCarryTx reads commitments through each plan's normal visibility gate.
-func (s *Store) PreviewCommitmentCarryTx(ctx context.Context, tx pgx.Tx, kind string, source ids.UUID) ([]crmcontracts.WeeklyPlanCommitment, error) {
+func (s *Store) PreviewCommitmentCarryTx(ctx context.Context, tx pgx.Tx, kind string, source ids.UUID) ([]briefapi.WeeklyPlanCommitment, error) {
 	rows, err := tx.Query(ctx, `SELECT DISTINCT p.owner_id, p.local_week_start FROM weekly_plan p
  JOIN weekly_plan_commitment c ON c.plan_id=p.id
  WHERE c.linked_record_type=@kind AND c.linked_record_id=@source
@@ -34,7 +34,7 @@ func (s *Store) PreviewCommitmentCarryTx(ctx context.Context, tx pgx.Tx, kind st
 	if len(plans) > 500 {
 		return nil, apperrors.ErrInvalidArgument
 	}
-	out := make([]crmcontracts.WeeklyPlanCommitment, 0)
+	out := make([]briefapi.WeeklyPlanCommitment, 0)
 	for _, selected := range plans {
 		if err := s.requirePlanReader(ctx, selected.Owner); err != nil {
 			return nil, err

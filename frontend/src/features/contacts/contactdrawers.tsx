@@ -2,8 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import {
@@ -19,6 +18,7 @@ import {
   DrawerHead,
 } from "../../design-system/drawerbands";
 import { Heading } from "../../design-system/heading";
+import { ExternalLink } from "../../design-system/icons";
 import { Select } from "../../design-system/select";
 import { useToast } from "../../design-system/toast";
 import { formatNumber, ordinalNumber } from "../../format/format";
@@ -234,12 +234,14 @@ export function ContactResearchDrawer({
   // later run reusing a claim's ordinal would inherit them, saving a stale value
   // or hiding a claim nobody dismissed. Clearing on close hands every reopen a
   // clean slate, whichever way it was closed (save, discard or Escape).
-  useEffect(() => {
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
     if (!open) {
       setEdits({});
       setDismissed(new Set());
     }
-  }, [open]);
+  }
 
   const run = useQuery({
     enabled: open,

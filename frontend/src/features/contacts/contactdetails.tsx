@@ -6,6 +6,7 @@ import { OwnerName, rosterOwnerName } from "../../components/entityref";
 import { leadHeldNoticeFor } from "../../components/leadheldnotice";
 import { RecordFields } from "../../components/recordfields";
 import { useSectionEdit } from "../../components/sectionedit";
+import { useTagsFlow } from "../../components/tagsflow";
 import { TagsPanel } from "../../components/tagspanel";
 import { ContactLink } from "../../design-system/contactlink";
 import { FieldRow } from "../../design-system/fieldgrid";
@@ -213,6 +214,9 @@ function useSectionEdits(
   const edit = useContactEdit(view.contact);
   const employerChange = useEmployerChange(view, employer);
   const changeEmployer = proposed ? undefined : employerChange.open;
+  const tags = useTagsFlow("contact", view.contact, {
+    contact: view.contact,
+  });
   const reach = useSectionEdit(edit, {
     label: t("record.reach.label"),
     keys: ["emails", "phones", "social.linkedin"],
@@ -226,13 +230,17 @@ function useSectionEdits(
       "first_name",
       "last_name",
       ...ADDRESS_KEYS,
+      "tags",
     ],
-    flows: changeEmployer && {
-      employer: {
-        label: t("contact.rail.employer"),
-        reading: employer?.company_name ?? t("field.unset"),
-        open: changeEmployer,
-      },
+    flows: {
+      ...(changeEmployer && {
+        employer: {
+          label: t("contact.rail.employer"),
+          reading: employer?.company_name ?? t("field.unset"),
+          open: changeEmployer,
+        },
+      }),
+      ...(tags.flow && { tags: tags.flow }),
     },
   });
   const team = useSectionEdit(edit, {
@@ -246,6 +254,7 @@ function useSectionEdits(
     element: (
       <>
         {employerChange.element}
+        {tags.element}
         {reach.element}
         {more.element}
         {team.element}

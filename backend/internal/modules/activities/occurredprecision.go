@@ -14,14 +14,14 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 )
 
 // The two precisions, in the column's own spelling.
 const (
-	PrecisionInstant = string(crmcontracts.OccurredPrecisionOccurredPrecisionInstant)
-	PrecisionDay     = string(crmcontracts.OccurredPrecisionOccurredPrecisionDay)
+	PrecisionInstant = string(commonapi.OccurredPrecisionOccurredPrecisionInstant)
+	PrecisionDay     = string(commonapi.OccurredPrecisionOccurredPrecisionDay)
 )
 
 const fieldOccurredPrecision = "occurred_precision"
@@ -64,7 +64,7 @@ func admitLoggedPrecision(in *LogActivityInput) error {
 // admitPatchPrecision settles the precision a patch writes. A new time with
 // none named is an instant, and a day leaves only with a new time. A day lands
 // on its date's anchor: the sent time's date, else the stored instant's day.
-func admitPatchPrecision(ctx context.Context, tx pgx.Tx, current crmcontracts.Activity, in *UpdateActivityInput) error {
+func admitPatchPrecision(ctx context.Context, tx pgx.Tx, current commonapi.Activity, in *UpdateActivityInput) error {
 	if in.OccurredPrecision == nil && in.OccurredAt != nil {
 		in.OccurredPrecision = new(PrecisionInstant)
 	}

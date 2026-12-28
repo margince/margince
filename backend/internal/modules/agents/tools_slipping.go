@@ -54,6 +54,9 @@ type SlippingDeal struct {
 	// what counts).
 	NoOpenNextStep bool
 	LastActivityAt *time.Time
+	// SeatTouch is the newest exchange with one of the deal's seats, which the
+	// quiet rule measures from when it is later than LastActivityAt.
+	SeatTouch *time.Time
 	// LastActivityDateOnly says the activity behind LastActivityAt names only
 	// a date, so days since it count from that date.
 	LastActivityDateOnly bool
@@ -297,10 +300,7 @@ func rankSlipping(said langcopy.Spoken, candidates []SlippingDeal) []slippingIte
 	for _, d := range candidates {
 		it := slippingItem{deal: d, idleSince: idleSince(d)}
 		if d.Stalled && it.idleSince != nil {
-			source := "deal.last_activity_at"
-			if d.LastActivityAt == nil {
-				source = "deal.created_at"
-			}
+			source := idleSource(d)
 			it.evidence = append(it.evidence, SlippingEvidence{
 				Source:  source,
 				Snippet: fmt.Sprintf(said.Say(slippingWords.Idle), it.idleSince.UTC().Format("2006-01-02")),
@@ -353,8 +353,19 @@ func idleSince(d SlippingDeal) *time.Time {
 	if d.LastActivityAt == nil && d.CreatedAt.IsZero() {
 		return nil
 	}
-	since := idlebase.Since(d.CreatedAt, d.LastActivityAt)
+	since := idlebase.SinceTouched(d.CreatedAt, d.LastActivityAt, d.SeatTouch)
 	return &since
+}
+
+// idleSource names the field the idle date comes from.
+func idleSource(d SlippingDeal) string {
+	switch {
+	case d.SeatTouch != nil && !d.SeatTouch.Before(idlebase.Since(d.CreatedAt, d.LastActivityAt)):
+		return "activity.stakeholder"
+	case d.LastActivityAt == nil:
+		return "deal.created_at"
+	}
+	return "deal.last_activity_at"
 }
 
 func amountOrZero(d SlippingDeal) int64 {

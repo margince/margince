@@ -7,6 +7,7 @@ package compose
 
 import (
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
@@ -15,6 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/employmentrepair"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/modules/contacts"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/datatask"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -99,5 +101,45 @@ func TestUndatedEmploymentRepairIsBoundedAtomicAndReplaySafe(t *testing.T) {
 	})
 	if err == nil {
 		t.Fatal("repair accepted a malformed cursor")
+	}
+}
+
+// The task runs from the catalog the worker runs, so the store it gets is the
+// one under test.
+func TestTheEmploymentRepairReadsTheWorkspaceConsumerMailList(t *testing.T) {
+	t.Parallel()
+	const domain, line = "repair-line.test", "+49305550220"
+	e := integration.Setup(t)
+	holds := func(contact ids.ContactID, address string) {
+		t.Helper()
+		if _, err := e.Contacts.UpdateContact(e.Admin(), contact, contacts.UpdateContactInput{
+			Emails: []contacts.ContactEmailInput{{Email: address + "@" + domain, EmailType: "work", IsPrimary: true}},
+			Phones: []contacts.ContactPhoneInput{{Phone: line, PhoneType: "work", IsPrimary: true}},
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	holds(mergeTestContact(t, e, "Ola Berg"), "ola")
+	holds(mergeTestContact(t, e, "Kim Lund"), "kim")
+	contact := unresolvedNewerEmployment(t, e, "repaired-role")
+	holds(contact, "zoe")
+	openPairs := func() int {
+		return e.WsCount(t, `SELECT count(*) FROM dedupe_candidate WHERE disposition = 'open' AND $1 IN (left_contact_id, right_contact_id)`, contact)
+	}
+	if got := openPairs(); got != 0 {
+		t.Fatalf("open pairs before the repair = %d, want none on a company line", got)
+	}
+	e.WsExec(t, `INSERT INTO capture_freemail_domain (domain, kind) VALUES ($1, 'extra')`, domain)
+	now := clocktest.Now(t)
+	catalog := dataTaskCatalog(e.Pool, func() time.Time { return now })
+	at := slices.IndexFunc(catalog, func(task datatask.Task) bool { return task.ID == employmentrepair.DataTask(nil).ID })
+	if at < 0 {
+		t.Fatal("the catalog holds no employment repair")
+	}
+
+	runMachineAddressTask(datatask.Acting(e.Admin(), catalog[at].ID), t, e, catalog[at])
+
+	if got := openPairs(); got == 0 {
+		t.Error("no open pair, want the shared number filed: the workspace lists the domain")
 	}
 }

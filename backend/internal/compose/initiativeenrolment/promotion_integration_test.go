@@ -12,7 +12,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/initiatives"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -88,11 +88,11 @@ func TestALeadEnrolledAtItsPromotionSourcedItsDeal(t *testing.T) {
 
 	now := clocktest.Now(t).UTC()
 	service := compose.ReportingServiceFor(w.e.Pool, func() time.Time { return now })
-	interval := crmcontracts.ReportingWindow{StartAt: now.AddDate(0, 0, -3), EndAt: now.AddDate(0, 0, 3)}
+	interval := commonapi.ReportingWindow{StartAt: now.AddDate(0, 0, -3), EndAt: now.AddDate(0, 0, 3)}
 	wire := openapi_types.UUID(id)
-	result, err := service.Evaluate(ctx, crmcontracts.ReportingSelection{
-		Scope: crmcontracts.ReportingScope{Kind: "workspace"}, Period: "custom", Interval: &interval, TargetBasis: "month", CloseWindow: "all_open",
-		InitiativeId: &wire, Metrics: []crmcontracts.ReportingMetricID{initiativePipeline}, Blocks: []crmcontracts.ReportingBlockKind{"breakdown"},
+	result, err := service.Evaluate(ctx, commonapi.ReportingSelection{
+		Scope: commonapi.ReportingScope{Kind: "workspace"}, Period: "custom", Interval: &interval, TargetBasis: "month", CloseWindow: "all_open",
+		InitiativeId: &wire, Metrics: []commonapi.ReportingMetricID{initiativePipeline}, Blocks: []commonapi.ReportingBlockKind{"breakdown"},
 	})
 	if err != nil {
 		t.Fatalf("evaluating under the initiative: %v", err)
@@ -102,10 +102,10 @@ func TestALeadEnrolledAtItsPromotionSourcedItsDeal(t *testing.T) {
 	}
 }
 
-const initiativePipeline crmcontracts.ReportingMetricID = "initiative_pipeline"
+const initiativePipeline commonapi.ReportingMetricID = "initiative_pipeline"
 
 // originSplit reads the initiative pipeline's breakdown by origin.
-func originSplit(t *testing.T, result crmcontracts.ReportingEvaluation) map[string]float64 {
+func originSplit(t *testing.T, result commonapi.ReportingEvaluation) map[string]float64 {
 	t.Helper()
 	for _, chart := range result.Charts {
 		if chart.Kind != "breakdown" || chart.Metric != initiativePipeline {

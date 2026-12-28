@@ -17,7 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -330,11 +330,11 @@ func TestAClaimlessDecisionWhoseAdmissionChangedIsNotReserved(t *testing.T) {
 	if err := holdBasis(reader, a.e, basis, clocktest.Now(t)); err != nil {
 		t.Fatalf("an unchanged admission refused the reservation: %v", err)
 	}
-	kept := crmcontracts.CommitmentAdmission{
+	kept := commonapi.CommitmentAdmission{
 		Locator: "pricing", Summary: "Send the pricing", SourceQuote: "We will send the pricing.",
 		Outcome: string(CommitmentProposed), CurrentWork: true, RuleVersion: activities.CommitmentAdmissionVersion,
-		EvidenceIds: []crmcontracts.Id{crmcontracts.Id(source)}, EvaluatedAt: clocktest.Now(t),
-		Meaning: &crmcontracts.CommitmentMeaning{State: "done", DeadlinePrecision: "none"},
+		EvidenceIds: []commonapi.Id{commonapi.Id(source)}, EvaluatedAt: clocktest.Now(t),
+		Meaning: &commonapi.CommitmentMeaning{State: "done", DeadlinePrecision: "none"},
 	}
 	if err := a.e.DB().Tx(a.e.Admin(), func(tx pgx.Tx) error {
 		return activities.RecordCommitmentAdmissionTx(a.e.Admin(), tx, ids.From[ids.ActivityKind](source), kept)

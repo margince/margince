@@ -20,7 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/companydossier"
 	"github.com/margince/margince/backend/internal/compose/contactbrief"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/dealrooms"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -51,7 +51,7 @@ func agentReading(ctx context.Context, t *testing.T, scopes ...principal.Scope) 
 }
 
 // panelRead reads one cached panel through lane and reports who wrote it.
-type panelRead func(ctx context.Context, lane *spendCountingLane) (crmcontracts.WrittenBy, error)
+type panelRead func(ctx context.Context, lane *spendCountingLane) (commonapi.WrittenBy, error)
 
 // cachedPanels names each panel that writes itself on a cache miss.
 func cachedPanels(t *testing.T, o *offeringEnv) map[string]panelRead {
@@ -60,20 +60,20 @@ func cachedPanels(t *testing.T, o *offeringEnv) map[string]panelRead {
 	contact := o.SeedContact(t, "Spent Subject", &o.AdminUser)
 	clock := func() time.Time { return time.Date(2026, 6, 1, 12, 0, 0, 0, time.UTC) }
 	return map[string]panelRead{
-		"the dossier": func(ctx context.Context, lane *spendCountingLane) (crmcontracts.WrittenBy, error) {
+		"the dossier": func(ctx context.Context, lane *spendCountingLane) (commonapi.WrittenBy, error) {
 			out, err := companydossier.NewService(o.Pool, o.Contacts, lane, func() string { return "routing" }, clock).Get(ctx, company, false)
 			return out.GeneratedBy, err
 		},
-		"the growth fit": func(ctx context.Context, lane *spendCountingLane) (crmcontracts.WrittenBy, error) {
+		"the growth fit": func(ctx context.Context, lane *spendCountingLane) (commonapi.WrittenBy, error) {
 			out, err := companydossier.NewGrowthFitService(o.Pool, o.Contacts, offeringConfirmed(o.Contacts), lane, func() string { return "routing" }, clock).Get(ctx, company, false)
 			return out.GeneratedBy, err
 		},
-		"the company brief": func(ctx context.Context, lane *spendCountingLane) (crmcontracts.WrittenBy, error) {
+		"the company brief": func(ctx context.Context, lane *spendCountingLane) (commonapi.WrittenBy, error) {
 			view := company360.NewService(o.Pool, o.Contacts, o.Deals, o.Projects, approvals.NewService(o.DB()), clock)
 			out, err := companybrief.NewService(o.Pool, view, o.Contacts, lane, func() string { return "routing" }, clock).Get(ctx, company, false)
 			return out.GeneratedBy, err
 		},
-		"the contact brief": func(ctx context.Context, lane *spendCountingLane) (crmcontracts.WrittenBy, error) {
+		"the contact brief": func(ctx context.Context, lane *spendCountingLane) (commonapi.WrittenBy, error) {
 			out, err := contactbrief.NewService(o.Pool, briefPageOf(contact), lane, func() string { return "routing" }, clock).Get(ctx, ids.From[ids.ContactKind](contact), false)
 			return out.GeneratedBy, err
 		},
@@ -90,7 +90,7 @@ func TestAnAgentWithoutEnrichReadsAPanelWithoutStartingAModelCall(t *testing.T) 
 			if err != nil {
 				t.Fatalf("the agent's read: %v", err)
 			}
-			if lane.calls != 0 || by != crmcontracts.WrittenByDeterministic {
+			if lane.calls != 0 || by != commonapi.WrittenByDeterministic {
 				t.Errorf("an agent without enrich started %d model calls and read %q, want 0 and deterministic", lane.calls, by)
 			}
 			if _, err := read(o.ctx, lane); err != nil {
@@ -116,7 +116,7 @@ func TestAFailedModelCallLeavesNoPanelInTheCache(t *testing.T) {
 				if err != nil {
 					t.Fatalf("read: %v", err)
 				}
-				if by != crmcontracts.WrittenByDeterministic {
+				if by != commonapi.WrittenByDeterministic {
 					t.Fatalf("generated_by = %q after a failed call, want deterministic", by)
 				}
 			}

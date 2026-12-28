@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/sendlater"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -30,10 +30,10 @@ type directedSendService struct {
 
 func (s directedSendService) DirectAndSend(
 	ctx context.Context, reviewID ids.UUID, in consent.DirectInput,
-) (crmcontracts.Activity, error) {
+) (commonapi.Activity, error) {
 	admitted, err := s.later.Admit(ctx, reviewID, in)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	// A new grant can resolve the old refusal without a human exception.
 	// ResumeHeldSend rechecks and rolls back a send that remains refused.
@@ -43,16 +43,16 @@ func (s directedSendService) DirectAndSend(
 	}
 	if pending, ok := errors.AsType[*pendingReviewError](err); ok {
 		if err := s.later.RefuseIfChanged(ctx, admitted, pending.set, pending.cause); err != nil {
-			return crmcontracts.Activity{}, err
+			return commonapi.Activity{}, err
 		}
 	}
 	if _, err := s.consent.DirectSend(ctx, reviewID, admitted.In); err != nil &&
 		!errors.Is(err, consent.ErrDecisionAlreadyRecorded) {
-		return crmcontracts.Activity{}, s.consent.SentInstead(ctx, reviewID, err)
+		return commonapi.Activity{}, s.consent.SentInstead(ctx, reviewID, err)
 	}
 	sent, err = s.sends.ResumeHeldSend(ctx, admitted.Intent, s.gate, s.delivery)
 	if err != nil {
-		return crmcontracts.Activity{}, s.consent.SentInstead(ctx, reviewID, fmt.Errorf(
+		return commonapi.Activity{}, s.consent.SentInstead(ctx, reviewID, fmt.Errorf(
 			"the decision was recorded and the message could not be sent on it: %w", err))
 	}
 	return sent, nil

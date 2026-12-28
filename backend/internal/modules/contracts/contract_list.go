@@ -14,7 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -43,12 +43,12 @@ type ListContractsInput struct {
 }
 
 // ListCompanyContracts reads one account's agreements, newest term first.
-func (s *Store) ListCompanyContracts(ctx context.Context, in ListContractsInput) (crmcontracts.ContractListResponse, error) {
+func (s *Store) ListCompanyContracts(ctx context.Context, in ListContractsInput) (commonapi.ContractListResponse, error) {
 	if err := auth.Require(ctx, contractObject, principal.ActionRead); err != nil {
-		return crmcontracts.ContractListResponse{}, err
+		return commonapi.ContractListResponse{}, err
 	}
 
-	var out crmcontracts.ContractListResponse
+	var out commonapi.ContractListResponse
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		active, err := s.catalogColumnsIn(ctx, tx)
 		if err != nil {
@@ -75,15 +75,15 @@ var dealContractsLimit = 200
 // ListDealContracts reads the agreements filed against one deal, newest term
 // first. Naming the deal is a read of it, as naming the company is on the
 // account list.
-func (s *Store) ListDealContracts(ctx context.Context, dealID ids.DealID) (crmcontracts.ContractListResponse, error) {
+func (s *Store) ListDealContracts(ctx context.Context, dealID ids.DealID) (commonapi.ContractListResponse, error) {
 	return s.readDealContracts(ctx, dealID, nil)
 }
 
 // DealContractsByID reads these agreements of one deal, wherever they fall in
 // its term order. One archived, on another deal or outside the caller's scope
 // is absent.
-func (s *Store) DealContractsByID(ctx context.Context, dealID ids.DealID, contractIDs []ids.ContractID) ([]crmcontracts.Contract, error) {
-	var out []crmcontracts.Contract
+func (s *Store) DealContractsByID(ctx context.Context, dealID ids.DealID, contractIDs []ids.ContractID) ([]commonapi.Contract, error) {
+	var out []commonapi.Contract
 	for chunk := range slices.Chunk(contractIDs, dealContractsLimit) {
 		page, err := s.readDealContracts(ctx, dealID, chunk)
 		if err != nil {
@@ -96,11 +96,11 @@ func (s *Store) DealContractsByID(ctx context.Context, dealID ids.DealID, contra
 
 // readDealContracts reads one page of a deal's agreements, narrowed to
 // contractIDs when any are named.
-func (s *Store) readDealContracts(ctx context.Context, dealID ids.DealID, contractIDs []ids.ContractID) (crmcontracts.ContractListResponse, error) {
+func (s *Store) readDealContracts(ctx context.Context, dealID ids.DealID, contractIDs []ids.ContractID) (commonapi.ContractListResponse, error) {
 	if err := auth.Require(ctx, contractObject, principal.ActionRead); err != nil {
-		return crmcontracts.ContractListResponse{}, err
+		return commonapi.ContractListResponse{}, err
 	}
-	var out crmcontracts.ContractListResponse
+	var out commonapi.ContractListResponse
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		active, err := s.catalogColumnsIn(ctx, tx)
 		if err != nil {
@@ -119,11 +119,61 @@ func (s *Store) readDealContracts(ctx context.Context, dealID ids.DealID, contra
 	return out, err
 }
 
-func listContractsTx(ctx context.Context, tx pgx.Tx, in ListContractsInput, asOf time.Time, active []fieldcatalog.Column) (crmcontracts.ContractListResponse, error) {
+func listContractsTx(ctx context.Context, tx pgx.Tx, in ListContractsInput, asOf time.Time, active []fieldcatalog.Column) (commonapi.ContractListResponse, error) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	asOfPos := arg(asOf)
+	where, err := contractListWhere(ctx, in, asOfPos, arg)
+	if err != nil {
+		return commonapi.ContractListResponse{}, err
+	}
 
+	limit := storekit.ClampLimit(in.Limit)
+	query := storekit.SQLf(
+		`SELECT %s%s, %s FROM contract WHERE %s ORDER BY `+termOrder+` LIMIT $%d`,
+		contractColumns, storekit.SelectSuffix(active), derivedColumns(asOfPos),
+		strings.Join(where, " AND "), arg(limit+1),
+	)
+	rows, err := tx.Query(ctx, query, args...)
+	if err != nil {
+		return commonapi.ContractListResponse{}, fmt.Errorf("list contracts: %w", err)
+	}
+	defer rows.Close()
+
+	contracts := make([]commonapi.Contract, 0, limit)
+	for rows.Next() {
+		c, err := scanContract(rows, active)
+		if err != nil {
+			return commonapi.ContractListResponse{}, fmt.Errorf("scan contract: %w", err)
+		}
+		contracts = append(contracts, c)
+	}
+	if err := rows.Err(); err != nil {
+		return commonapi.ContractListResponse{}, fmt.Errorf("read contract page: %w", err)
+	}
+	if err := maskContracts(ctx, tx, contracts); err != nil {
+		return commonapi.ContractListResponse{}, err
+	}
+
+	page := commonapi.PageInfo{}
+	// One row beyond the page proves another page exists without a second
+	// count query, which would answer a different question under concurrency.
+	if len(contracts) > limit {
+		contracts = contracts[:limit]
+		last := contracts[len(contracts)-1]
+		next, err := termCursor(last)
+		if err != nil {
+			return commonapi.ContractListResponse{}, err
+		}
+		page.NextCursor = &next
+		page.HasMore = true
+	}
+	return commonapi.ContractListResponse{Data: contracts, Page: page}, nil
+}
+
+// contractListWhere builds the list's filter terms. It binds through arg in a
+// fixed order, so the caller's later placeholders keep their positions.
+func contractListWhere(ctx context.Context, in ListContractsInput, asOfPos int, arg func(any) int) ([]string, error) {
 	var anchor string
 	if in.DealID != nil {
 		anchor = storekit.SQLf("deal_id = $%d", arg(*in.DealID))
@@ -137,7 +187,7 @@ func listContractsTx(ctx context.Context, tx pgx.Tx, in ListContractsInput, asOf
 
 	scope, err := VisibleClause(ctx, "", arg)
 	if err != nil {
-		return crmcontracts.ContractListResponse{}, err
+		return nil, err
 	}
 	if scope != "" {
 		where = append(where, scope)
@@ -151,52 +201,11 @@ func listContractsTx(ctx context.Context, tx pgx.Tx, in ListContractsInput, asOf
 	if in.Cursor != nil && *in.Cursor != "" {
 		cursor, err := storekit.DecodeCursor(contractCursorScope, *in.Cursor)
 		if err != nil {
-			return crmcontracts.ContractListResponse{}, err
+			return nil, err
 		}
 		where = append(where, continueAfterTerm(cursor, arg))
 	}
-
-	limit := storekit.ClampLimit(in.Limit)
-	query := storekit.SQLf(
-		`SELECT %s%s, %s FROM contract WHERE %s ORDER BY `+termOrder+` LIMIT $%d`,
-		contractColumns, storekit.SelectSuffix(active), derivedColumns(asOfPos),
-		strings.Join(where, " AND "), arg(limit+1),
-	)
-	rows, err := tx.Query(ctx, query, args...)
-	if err != nil {
-		return crmcontracts.ContractListResponse{}, fmt.Errorf("list contracts: %w", err)
-	}
-	defer rows.Close()
-
-	contracts := make([]crmcontracts.Contract, 0, limit)
-	for rows.Next() {
-		c, err := scanContract(rows, active)
-		if err != nil {
-			return crmcontracts.ContractListResponse{}, fmt.Errorf("scan contract: %w", err)
-		}
-		contracts = append(contracts, c)
-	}
-	if err := rows.Err(); err != nil {
-		return crmcontracts.ContractListResponse{}, fmt.Errorf("read contract page: %w", err)
-	}
-	if err := maskContracts(ctx, tx, contracts); err != nil {
-		return crmcontracts.ContractListResponse{}, err
-	}
-
-	page := crmcontracts.PageInfo{}
-	// One row beyond the page proves another page exists without a second
-	// count query, which would answer a different question under concurrency.
-	if len(contracts) > limit {
-		contracts = contracts[:limit]
-		last := contracts[len(contracts)-1]
-		next, err := termCursor(last)
-		if err != nil {
-			return crmcontracts.ContractListResponse{}, err
-		}
-		page.NextCursor = &next
-		page.HasMore = true
-	}
-	return crmcontracts.ContractListResponse{Data: contracts, Page: page}, nil
+	return where, nil
 }
 
 // cursorTime reads a row's creation instant for the keyset token. The
@@ -213,16 +222,16 @@ func cursorTime(t *time.Time) time.Time {
 // section. The project itself is the caller's to see before its paper is:
 // naming it is a read of it, the same rule the account list keeps for the
 // company.
-func (s *Store) ListProjectContractsTx(ctx context.Context, tx pgx.Tx, projectID ids.ProjectID, limit *int) (crmcontracts.ContractListResponse, error) {
+func (s *Store) ListProjectContractsTx(ctx context.Context, tx pgx.Tx, projectID ids.ProjectID, limit *int) (commonapi.ContractListResponse, error) {
 	if err := auth.Require(ctx, contractObject, principal.ActionRead); err != nil {
-		return crmcontracts.ContractListResponse{}, err
+		return commonapi.ContractListResponse{}, err
 	}
 	if err := auth.HoldLiveAnchor(ctx, tx, projectTable, projectID.UUID); err != nil {
-		return crmcontracts.ContractListResponse{}, err
+		return commonapi.ContractListResponse{}, err
 	}
 	today, err := s.today(ctx, tx)
 	if err != nil {
-		return crmcontracts.ContractListResponse{}, err
+		return commonapi.ContractListResponse{}, err
 	}
 	// No custom values here. The project page's section lists title, value and
 	// dates, and the full record is one click away.
@@ -233,7 +242,7 @@ func (s *Store) ListProjectContractsTx(ctx context.Context, tx pgx.Tx, projectID
 	where := []string{storekit.SQLf("project_id = $%d", arg(projectID)), "archived_at IS NULL"}
 	scope, err := VisibleClause(ctx, "", arg)
 	if err != nil {
-		return crmcontracts.ContractListResponse{}, err
+		return commonapi.ContractListResponse{}, err
 	}
 	if scope != "" {
 		where = append(where, scope)
@@ -246,29 +255,29 @@ func (s *Store) ListProjectContractsTx(ctx context.Context, tx pgx.Tx, projectID
 	)
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
-		return crmcontracts.ContractListResponse{}, fmt.Errorf("list project contracts: %w", err)
+		return commonapi.ContractListResponse{}, fmt.Errorf("list project contracts: %w", err)
 	}
 	defer rows.Close()
-	contracts := make([]crmcontracts.Contract, 0, lim)
+	contracts := make([]commonapi.Contract, 0, lim)
 	for rows.Next() {
 		c, err := scanContract(rows, active)
 		if err != nil {
-			return crmcontracts.ContractListResponse{}, fmt.Errorf("scan contract: %w", err)
+			return commonapi.ContractListResponse{}, fmt.Errorf("scan contract: %w", err)
 		}
 		contracts = append(contracts, c)
 	}
 	if err := rows.Err(); err != nil {
-		return crmcontracts.ContractListResponse{}, fmt.Errorf("read contract page: %w", err)
+		return commonapi.ContractListResponse{}, fmt.Errorf("read contract page: %w", err)
 	}
 	if err := maskContracts(ctx, tx, contracts); err != nil {
-		return crmcontracts.ContractListResponse{}, err
+		return commonapi.ContractListResponse{}, err
 	}
-	page := crmcontracts.PageInfo{}
+	page := commonapi.PageInfo{}
 	if len(contracts) > lim {
 		contracts = contracts[:lim]
 		page.HasMore = true
 	}
-	return crmcontracts.ContractListResponse{Data: contracts, Page: page}, nil
+	return commonapi.ContractListResponse{Data: contracts, Page: page}, nil
 }
 
 // termOrder is how an account's agreements are ordered, in both list queries.
@@ -343,7 +352,7 @@ func continueAfterTerm(cursor storekit.Cursor, arg func(any) int) string {
 // contractCursorScope binds a contract-list cursor to this list.
 const contractCursorScope = "contracts"
 
-func termCursor(c crmcontracts.Contract) (string, error) {
+func termCursor(c commonapi.Contract) (string, error) {
 	cur := storekit.Cursor{
 		Scope:     contractCursorScope,
 		CreatedAt: cursorTime(c.CreatedAt),

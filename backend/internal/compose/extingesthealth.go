@@ -24,7 +24,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/adminadmit"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 )
 
 // extensionIngestWindowDays is how far back the counts reach. A week spans a
@@ -45,7 +45,7 @@ func (h extensionIngestHealthHandlers) GetExtensionIngestHealth(w http.ResponseW
 	}
 	now := h.now()
 	adminadmit.ServeReport(w, r, h.pool, "extension ingest health",
-		func(ctx context.Context, tx pgx.Tx) (crmcontracts.ExtensionIngestHealth, error) {
+		func(ctx context.Context, tx pgx.Tx) (identityapi.ExtensionIngestHealth, error) {
 			return readExtensionIngestHealth(ctx, tx, now)
 		})
 }
@@ -56,11 +56,11 @@ func (h extensionIngestHealthHandlers) GetExtensionIngestHealth(w http.ResponseW
 // classes largest first. A unit with nothing refused in the window has no rows
 // and so is absent — the page answers "what is wrong", and a roll of healthy
 // units is what a reader would have to scan past to find it.
-func readExtensionIngestHealth(ctx context.Context, tx pgx.Tx, now time.Time) (crmcontracts.ExtensionIngestHealth, error) {
-	out := crmcontracts.ExtensionIngestHealth{
+func readExtensionIngestHealth(ctx context.Context, tx pgx.Tx, now time.Time) (identityapi.ExtensionIngestHealth, error) {
+	out := identityapi.ExtensionIngestHealth{
 		GeneratedAt: now,
 		WindowDays:  extensionIngestWindowDays,
-		Units:       []crmcontracts.ExtensionUnitIngestHealth{},
+		Units:       []identityapi.ExtensionUnitIngestHealth{},
 	}
 	since := extensionIngestWindowStart(now)
 	rows, err := tx.Query(ctx, `
@@ -70,7 +70,7 @@ func readExtensionIngestHealth(ctx context.Context, tx pgx.Tx, now time.Time) (c
 		 GROUP BY unit, refusal
 		 ORDER BY unit, refused DESC, refusal`, since)
 	if err != nil {
-		return crmcontracts.ExtensionIngestHealth{}, err
+		return identityapi.ExtensionIngestHealth{}, err
 	}
 	defer rows.Close()
 
@@ -79,12 +79,12 @@ func readExtensionIngestHealth(ctx context.Context, tx pgx.Tx, now time.Time) (c
 		var refused int64
 		var lastAt time.Time
 		if err := rows.Scan(&unit, &refusal, &refused, &lastAt); err != nil {
-			return crmcontracts.ExtensionIngestHealth{}, err
+			return identityapi.ExtensionIngestHealth{}, err
 		}
 		out.Units = appendRefusal(out.Units, unit, refusal, refused, lastAt)
 	}
 	if err := rows.Err(); err != nil {
-		return crmcontracts.ExtensionIngestHealth{}, err
+		return identityapi.ExtensionIngestHealth{}, err
 	}
 	return out, nil
 }
@@ -96,13 +96,13 @@ func readExtensionIngestHealth(ctx context.Context, tx pgx.Tx, now time.Time) (c
 // rather than asked of the database a second time: they are sums of the rows
 // already in hand, and a second statement could disagree with the first about
 // a row written between them.
-func appendRefusal(units []crmcontracts.ExtensionUnitIngestHealth, unit, refusal string,
+func appendRefusal(units []identityapi.ExtensionUnitIngestHealth, unit, refusal string,
 	refused int64, lastAt time.Time,
-) []crmcontracts.ExtensionUnitIngestHealth {
+) []identityapi.ExtensionUnitIngestHealth {
 	if len(units) == 0 || units[len(units)-1].Unit != unit {
-		units = append(units, crmcontracts.ExtensionUnitIngestHealth{
+		units = append(units, identityapi.ExtensionUnitIngestHealth{
 			Unit:     unit,
-			Refusals: []crmcontracts.ExtensionIngestRefusal{},
+			Refusals: []identityapi.ExtensionIngestRefusal{},
 		})
 	}
 	entry := &units[len(units)-1]
@@ -112,8 +112,8 @@ func appendRefusal(units []crmcontracts.ExtensionUnitIngestHealth, unit, refusal
 		entry.LastRefusedAt = &when
 	}
 	when := lastAt
-	entry.Refusals = append(entry.Refusals, crmcontracts.ExtensionIngestRefusal{
-		Refusal:       crmcontracts.ExtensionIngestRefusalRefusal(refusal),
+	entry.Refusals = append(entry.Refusals, identityapi.ExtensionIngestRefusal{
+		Refusal:       identityapi.ExtensionIngestRefusalRefusal(refusal),
 		Refused:       int(refused),
 		LastRefusedAt: &when,
 	})

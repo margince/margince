@@ -8,20 +8,31 @@ import { type RefObject, useLayoutEffect, useRef } from "react";
 export function useFocusHandoff(
   source: RefObject<HTMLElement | null>,
   landing: () => HTMLElement | null,
+  { preventScroll = false }: Readonly<{ preventScroll?: boolean }> = {},
 ): void {
-  const latest = useRef(landing);
+  const latest = useRef({ landing, preventScroll });
   // Copied each commit: the source's ref may already be detached at unmount.
   const held = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
-    latest.current = landing;
+    latest.current = { landing, preventScroll };
     held.current = source.current;
   });
-  useLayoutEffect(
-    () => () => {
-      if (held.current?.contains(document.activeElement)) {
-        latest.current()?.focus();
+  // StrictMode unmounts a new component and mounts it again in one go. A source
+  // that is back before the next microtask never left, so it keeps its focus.
+  const handedFrom = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    handedFrom.current?.focus({ preventScroll: true });
+    return () => {
+      const active = document.activeElement;
+      if (!(active instanceof HTMLElement) || !held.current?.contains(active)) {
+        return;
       }
-    },
-    [],
-  );
+      handedFrom.current = active;
+      queueMicrotask(() => {
+        handedFrom.current = null;
+      });
+      const { landing: land, preventScroll: still } = latest.current;
+      land()?.focus({ preventScroll: still });
+    };
+  }, []);
 }

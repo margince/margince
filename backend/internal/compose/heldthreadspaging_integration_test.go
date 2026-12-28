@@ -20,6 +20,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	captureapi "github.com/margince/margince/backend/internal/contracts/capture"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -257,7 +258,7 @@ func TestAnOverlongSearchIsRefusedByField(t *testing.T) {
 	w := httptest.NewRecorder()
 	r := httptest.NewRequest(http.MethodGet, "/v1/capture/held-threads", nil).WithContext(purgeCtx(e, e.Rep1))
 	q := strings.Repeat("x", capture.HeldSearchMax+1)
-	handlers.ListHeldThreads(w, r, crmcontracts.ListHeldThreadsParams{Q: &q})
+	handlers.ListHeldThreads(w, r, captureapi.ListHeldThreadsParams{Q: &q})
 	if w.Code != http.StatusUnprocessableEntity || !strings.Contains(w.Body.String(), `"q"`) {
 		t.Errorf("status %d: %s", w.Code, w.Body.String())
 	}
@@ -280,7 +281,7 @@ func TestTheContactFilterKeepsTheThreadsWithThatContact(t *testing.T) {
 	if listed.Code != http.StatusOK {
 		t.Fatalf("filtering by Lena answered %d: %s", listed.Code, listed.Body.String())
 	}
-	var page crmcontracts.HeldThreadListResponse
+	var page captureapi.HeldThreadListResponse
 	if err := json.Unmarshal(listed.Body.Bytes(), &page); err != nil {
 		t.Fatalf("decoding the page: %v", err)
 	}

@@ -2,7 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { ReactNode } from "react";
 import { expect, userEvent, within } from "storybook/test";
+import { ToastProvider, ToastRegion } from "../design-system/toast";
 import { en as englishCopy } from "../i18n/en";
 import { NotificationCentre } from "./notificationcentre";
 import {
@@ -10,11 +12,13 @@ import {
   bellStage,
   centreHeading,
   hoursAgo,
+  markAllRead,
   type Notice,
   notice,
   noticesRoute,
   openCentre,
   refusal,
+  settlingRoutes,
   stageMoveNotice,
 } from "./notifications.storykit";
 
@@ -186,6 +190,50 @@ export const MarkAllRefused: Story = {
   },
 };
 
+const withToasts = (bell: ReactNode) => (
+  <ToastProvider>
+    {bell}
+    <ToastRegion />
+  </ToastProvider>
+);
+
+// Everything settled, with the toast that offers the way back.
+export const MarkedAllRead: Story = {
+  // Built per render, so a story opened again starts unread again.
+  render: () => bellStage(settlingRoutes(busyDay), withToasts)(),
+  play: async (context) => {
+    // state: the toast follows only a press on Mark all read
+    await openCentre(context);
+    await markAllRead();
+  },
+};
+
+export const MarkedAllReadDark: Story = {
+  ...MarkedAllRead,
+  globals: { theme: "dark" },
+};
+
+export const UndoRefused: Story = {
+  render: () =>
+    bellStage(
+      {
+        ...settlingRoutes(busyDay),
+        "POST /notices/read-all/press-1/undo": () => refusal(),
+      },
+      withToasts,
+    )(),
+  play: async (context) => {
+    // state: a refused undo follows only a press on the toast's Undo
+    await openCentre(context);
+    await markAllRead();
+    const page = within(document.body);
+    await userEvent.click(
+      page.getByRole("button", { name: englishCopy["common.undo"] }),
+    );
+    await page.findByText(englishCopy["notifications.undoMarkAllFailed"]);
+  },
+};
+
 // On a phone the centre is a full-screen sheet with its head pinned.
 export const PhoneSheet: Story = {
   globals: { viewport: { value: "phone" } },
@@ -216,4 +264,10 @@ export const PhoneNothingEverRaised: Story = {
   tags: ["uat-phone"],
   render: bellStage(noticesRoute([])),
   play: openCentre,
+};
+
+export const PhoneMarkedAllRead: Story = {
+  ...MarkedAllRead,
+  tags: ["uat-phone"],
+  globals: { viewport: { value: "phone" } },
 };

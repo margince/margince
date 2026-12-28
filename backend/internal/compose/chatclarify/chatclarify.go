@@ -1,11 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// Package chatclarify runs one workspace's pass over the messages colleagues
-// forwarded to a company chat account without naming the author. It forms the
-// batches, asks each colleague who wrote them, and sends the follow-ups. The
-// accounts send nothing else. What is sent, and to whom, is decided in the
-// capture module; this package supplies the networks' senders and the clock.
+// Package chatclarify runs one pass over what company chat accounts owe their
+// members. It gives capture the networks' senders, the clock and readable names.
 package chatclarify
 
 import (
@@ -59,5 +56,8 @@ func (s Sweep) Workspace(ctx context.Context, workspace ids.UUID) error {
 
 func (s Sweep) asker(workspace ids.UUID) *capture.ChatAsker {
 	db := database.ForInstallation(s.Pool)
-	return &capture.ChatAsker{DB: db, Members: chatmembers.New(s.Pool, s.Rbac), Senders: s.Senders(db), Now: s.Now, Log: s.Log}
+	return &capture.ChatAsker{
+		DB: db, Members: chatmembers.New(s.Pool, s.Rbac), Names: contactNames{db: db, rbac: s.Rbac},
+		Senders: s.Senders(db), Now: s.Now, Log: s.Log,
+	}
 }

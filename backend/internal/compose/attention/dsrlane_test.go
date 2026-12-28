@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -72,7 +72,7 @@ func TestTheDSRLaneKeepsAbsentWithheldAndEmptyApart(t *testing.T) {
 	if err != nil {
 		t.Fatalf("assembling with a refused read: %v", err)
 	}
-	if refused.LanesOmitted == nil || !slices.Contains(*refused.LanesOmitted, crmcontracts.AttentionLanesOmitted("dsr")) {
+	if refused.LanesOmitted == nil || !slices.Contains(*refused.LanesOmitted, briefapi.AttentionLanesOmitted("dsr")) {
 		t.Errorf("a refused lane is not named in lanes_omitted: %v", refused.LanesOmitted)
 	}
 

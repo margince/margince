@@ -14,7 +14,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/importrecords"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/migration"
 )
@@ -34,7 +34,7 @@ func (d dealStages) checkCells(fields map[string]string, typed map[string]any) (
 	}
 	problems.add(importrecords.CheckMoney(fields, typed, dealTargetAmount, dealTargetCurrency))
 	problems.add(d.checkCloseDate(fields, choice, typed))
-	if choice.semantic == crmcontracts.StageSemanticLost && strings.TrimSpace(fields[dealTargetLostReason]) == "" {
+	if choice.semantic == commonapi.StageSemanticLost && strings.TrimSpace(fields[dealTargetLostReason]) == "" {
 		problems.add(problemOf(dealTargetLostReason, fields[dealTargetLostReason],
 			migration.Why(migration.ReasonLostReasonMissing)))
 	}
@@ -93,8 +93,8 @@ func (w *csvWriters) farCloseDateWarning(row migration.Row) []migration.SkippedR
 
 // closedSemantic is whether a stage ends a deal; the zero semantic of a row
 // naming no stage is neither.
-func closedSemantic(s crmcontracts.StageSemantic) bool {
-	return s == crmcontracts.StageSemanticWon || s == crmcontracts.StageSemanticLost
+func closedSemantic(s commonapi.StageSemantic) bool {
+	return s == commonapi.StageSemanticWon || s == commonapi.StageSemanticLost
 }
 
 // checkCloseDate reads the close date as a day. An open deal's may not be in
@@ -110,7 +110,7 @@ func (d dealStages) checkCloseDate(fields map[string]string, choice stageChoice,
 		return problemOf(dealTargetCloseDate, fields[dealTargetCloseDate],
 			migration.Why(migration.ReasonNotADate, "value", text))
 	}
-	if choice.semantic == crmcontracts.StageSemanticOpen && deals.CloseDateIsPast(date, d.today) {
+	if choice.semantic == commonapi.StageSemanticOpen && deals.CloseDateIsPast(date, d.today) {
 		return problemOf(dealTargetCloseDate, fields[dealTargetCloseDate],
 			migration.Why(migration.ReasonCloseDatePast, "value", text))
 	}

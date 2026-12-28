@@ -14,7 +14,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -56,7 +56,7 @@ func TestAMailFileNamesTheMailItCameWith(t *testing.T) {
 	if err != nil {
 		t.Fatalf("company documents: %v", err)
 	}
-	lists := map[string]map[ids.UUID]crmcontracts.Attachment{"contact": {}, "company": {}}
+	lists := map[string]map[ids.UUID]commonapi.Attachment{"contact": {}, "company": {}}
 	for _, row := range contactRows {
 		lists["contact"][ids.UUID(row.Id)] = row
 	}
@@ -106,7 +106,7 @@ func TestAMailFileTheReaderMayNotReadNamesNoMail(t *testing.T) {
 		if err != nil {
 			t.Fatalf("company documents: %v", err)
 		}
-		body, err := json.Marshal([][]crmcontracts.Attachment{contactRows, companyRows})
+		body, err := json.Marshal([][]commonapi.Attachment{contactRows, companyRows})
 		if err != nil {
 			t.Fatal(err)
 		}

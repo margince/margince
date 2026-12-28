@@ -4,6 +4,7 @@
 package mailer
 
 import (
+	"bufio"
 	"context"
 	"crypto/x509"
 	"errors"
@@ -11,6 +12,7 @@ import (
 	"net/smtp"
 	"slices"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/shared/testsmtp"
@@ -77,6 +79,40 @@ func TestASubmissionReportsARefusedLoginAsSuch(t *testing.T) {
 	err := s.Check(context.Background())
 	if !errors.Is(err, ErrCredentialsRefused) {
 		t.Fatalf("Check = %v, want ErrCredentialsRefused", err)
+	}
+}
+
+// A connection lost during the login says nothing about the password, so it is
+// not reported as a refusal, which would stop the retry.
+func TestALoginCutOffByTheConnectionIsNotARefusal(t *testing.T) {
+	server, conn := net.Pipe()
+	served := make(chan error, 1)
+	go func() {
+		defer func() { served <- server.Close() }()
+		if _, err := server.Write([]byte("220 ready\r\n")); err != nil {
+			return
+		}
+		lines := bufio.NewScanner(server)
+		for lines.Scan() && !strings.HasPrefix(lines.Text(), "AUTH") {
+			if _, err := server.Write([]byte("250-localhost\r\n250 AUTH PLAIN\r\n")); err != nil {
+				return
+			}
+		}
+	}()
+	s := Submission{
+		Host: "localhost", Port: 587, Username: "ada@example.test", Password: "app-password",
+		Dial: func(context.Context, string, string) (net.Conn, error) { return conn, nil },
+	}
+
+	err := s.Check(context.Background())
+	if err == nil || errors.Is(err, ErrCredentialsRefused) {
+		t.Fatalf("Check = %v, want a failure that is no refusal", err)
+	}
+	if !strings.Contains(err.Error(), "login did not finish") {
+		t.Errorf("Check = %v, want it to fail during the login", err)
+	}
+	if err := <-served; err != nil {
+		t.Errorf("closing the server: %v", err)
 	}
 }
 

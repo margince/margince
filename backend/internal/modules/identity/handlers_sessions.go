@@ -8,7 +8,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -50,10 +50,10 @@ func currentSessionHash(r *http.Request) string {
 	return hashToken(cookie.Value)
 }
 
-func mySessionList(sessions []MySession) crmcontracts.MySessionList {
-	out := crmcontracts.MySessionList{Sessions: make([]crmcontracts.MySession, 0, len(sessions))}
+func mySessionList(sessions []MySession) identityapi.MySessionList {
+	out := identityapi.MySessionList{Sessions: make([]identityapi.MySession, 0, len(sessions))}
 	for _, s := range sessions {
-		out.Sessions = append(out.Sessions, crmcontracts.MySession{
+		out.Sessions = append(out.Sessions, identityapi.MySession{
 			Id:           openapi_types.UUID(s.ID),
 			UserAgent:    s.UserAgent,
 			SignedInAt:   s.SignedInAt,

@@ -8,14 +8,14 @@ import (
 	"reflect"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // testOpening stands for whatever the catalog publishes. These tests are about
 // the parsing rule, and the catalog's own default is held in compose.
 var testOpening = OpeningSelection{
-	Metrics: []crmcontracts.ReportingMetricID{"bookings_won", "open_pipeline", "stage_age"},
-	Blocks: []crmcontracts.ReportingBlockKind{
+	Metrics: []commonapi.ReportingMetricID{"bookings_won", "open_pipeline", "stage_age"},
+	Blocks: []commonapi.ReportingBlockKind{
 		"bookings_trend", "stage_distribution", "owner_attainment", "stage_age",
 	},
 }
@@ -29,8 +29,8 @@ func TestReportingQueryRetainsRepeatedAndCommaSeparatedSelections(t *testing.T) 
 		if err != nil {
 			t.Fatal(err)
 		}
-		metrics := []crmcontracts.ReportingMetricID{"bookings_won", "open_pipeline", "stage_age"}
-		blocks := []crmcontracts.ReportingBlockKind{"bookings_trend", "stage_distribution", "owner_attainment", "stage_age"}
+		metrics := []commonapi.ReportingMetricID{"bookings_won", "open_pipeline", "stage_age"}
+		blocks := []commonapi.ReportingBlockKind{"bookings_trend", "stage_distribution", "owner_attainment", "stage_age"}
 		if !reflect.DeepEqual(selection.Metrics, metrics) || !reflect.DeepEqual(selection.Blocks, blocks) {
 			t.Fatalf("selection lost query members: %+v", selection)
 		}

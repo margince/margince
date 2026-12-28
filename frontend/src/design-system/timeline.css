@@ -314,14 +314,17 @@
 .timeline .tl-body > .tl-actions:has([aria-expanded="true"]) {
   opacity: 1;
 }
-/* Quiet verbs: no edge until pointed at, since they sit on the row's tint. */
-.timeline .tl-actions .btn:not(.btn-primary, .btn-danger) {
+/* Quiet verbs: no edge until pointed at, since they sit on the row's tint.
+   Verbs always in view keep theirs, or they read as text. */
+.timeline
+  .tl-actions:not(.tl-actions-inview)
+  .btn:not(.btn-primary, .btn-danger) {
   border-color: transparent;
   background: transparent;
   box-shadow: none;
 }
 .timeline
-  .tl-actions
+  .tl-actions:not(.tl-actions-inview)
   .btn:not(.btn-primary, .btn-danger):hover:where(
     :not(:disabled, [aria-disabled="true"])
   ) {
@@ -353,6 +356,42 @@
   .timeline .tl-body:has(> .tl-actions) > :first-child,
   .timeline .tl-body-titled:has(> .tl-actions) .tl-text-clamp {
     padding-inline-end: calc(var(--controlHeight) + var(--space-1));
+  }
+}
+
+/* A hidden email's Restore is always in view, touch included. It takes its own
+   place, or it would cover the end of a long title for good. */
+.timeline .tl-body > .tl-actions-inview {
+  position: static;
+  opacity: 1;
+  flex-wrap: wrap;
+  margin-block-start: var(--space-1);
+  padding: 0;
+  background: none;
+}
+.tl-actions-inview:empty {
+  display: none;
+}
+.timeline .tl-body:has(> .tl-actions-inview) > :first-child {
+  padding-inline-end: 0;
+}
+@container chronology (min-width: 38.0625rem) {
+  .timeline .tl-body:has(> .tl-actions-inview) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-2);
+  }
+  .timeline .tl-body:has(> .tl-actions-inview) > * {
+    grid-column: 1 / -1;
+  }
+  .timeline .tl-body:has(> .tl-actions-inview) > :first-child {
+    grid-column: 1;
+  }
+  .timeline .tl-body:has(> .tl-actions-inview) > .tl-actions-inview {
+    grid-area: 1 / 2;
+    align-self: start;
+    /* Centred on the title's line without making that line taller. */
+    margin-block: calc((1.25rem - var(--controlHeight)) / 2);
   }
 }
 
@@ -393,6 +432,7 @@
 }
 .timeline .tl-body > :is(.tl-expanders, .tl-expander) {
   align-self: flex-start;
+  justify-self: start;
 }
 
 /* A timeline list whose rows carry no date gutter or rail of their own —

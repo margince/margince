@@ -11,7 +11,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/config/configtest"
 )
@@ -49,11 +50,11 @@ func TestCompanyContextCapabilitiesDefaultToOnboarding(t *testing.T) {
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("capabilities status = %d, want %d", recorder.Code, http.StatusOK)
 	}
-	var got crmcontracts.CompanyContextCapabilities
+	var got commonapi.CompanyContextCapabilities
 	if err := json.NewDecoder(recorder.Body).Decode(&got); err != nil {
 		t.Fatal(err)
 	}
-	if got.Rollout != crmcontracts.CompanyContextCapabilitiesRolloutOnboarding ||
+	if got.Rollout != commonapi.CompanyContextCapabilitiesRolloutOnboarding ||
 		!got.ReadEnabled || !got.TasksEnabled || !got.OnboardingEnabled {
 		t.Fatalf("default capabilities = %+v", got)
 	}
@@ -69,13 +70,13 @@ func TestCompanySiteReadHandlersRefuseWhenRolloutIsOff(t *testing.T) {
 		call func(http.ResponseWriter, *http.Request)
 	}{
 		{name: "start", call: func(w http.ResponseWriter, r *http.Request) {
-			handlers.StartAnchorCompanySiteRead(w, r, crmcontracts.StartAnchorCompanySiteReadParams{})
+			handlers.StartAnchorCompanySiteRead(w, r, companiesapi.StartAnchorCompanySiteReadParams{})
 		}},
 		{name: "get", call: func(w http.ResponseWriter, r *http.Request) {
 			handlers.GetAnchorCompanySiteRead(w, r, openapi_types.UUID{})
 		}},
 		{name: "confirm", call: func(w http.ResponseWriter, r *http.Request) {
-			handlers.ConfirmAnchorCompanySiteRead(w, r, openapi_types.UUID{}, crmcontracts.ConfirmAnchorCompanySiteReadParams{})
+			handlers.ConfirmAnchorCompanySiteRead(w, r, openapi_types.UUID{}, companiesapi.ConfirmAnchorCompanySiteReadParams{})
 		}},
 	}
 	for _, test := range tests {
@@ -94,8 +95,8 @@ func TestSiteReadResolutionsPreserveDecisions(t *testing.T) {
 		t.Fatalf("nil resolutions mapped to %#v", got)
 	}
 	value := "Owner-entered value"
-	input := []crmcontracts.CompanySiteReadResolution{{
-		Key: "profile:industry", Action: crmcontracts.CompanySiteReadResolutionActionUseValue, Value: &value,
+	input := []companiesapi.CompanySiteReadResolution{{
+		Key: "profile:industry", Action: companiesapi.CompanySiteReadResolutionActionUseValue, Value: &value,
 	}}
 	got := siteReadResolutions(&input)
 	if len(got) != 1 || got[0].Key != input[0].Key || got[0].Action != string(input[0].Action) ||

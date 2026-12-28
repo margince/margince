@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/momentaction"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -28,7 +28,7 @@ type taskSource struct {
 // askTasksDone marks each promise task on the page with the question the
 // Worklist asks of it. A promise kept by mail then reads the same on both.
 func (s *Service) askTasksDone(
-	ctx context.Context, tx pgx.Tx, steps []crmcontracts.Company360NextStep, sources []taskSource, now time.Time,
+	ctx context.Context, tx pgx.Tx, steps []companiesapi.Company360NextStep, sources []taskSource, now time.Time,
 ) error {
 	// Only a human answers the question, so an agent reads the plain row.
 	if !auth.Allows(ctx, "activity", principal.ActionRead) {
@@ -62,7 +62,7 @@ func (s *Service) askTasksDone(
 // promiseCandidates are the page's promise tasks, each with the recipients
 // whose claim on it is still open.
 func (s *Service) promiseCandidates(
-	ctx context.Context, steps []crmcontracts.Company360NextStep, sources []taskSource,
+	ctx context.Context, steps []companiesapi.Company360NextStep, sources []taskSource,
 ) ([]momentaction.DoneCandidate, error) {
 	tasks := make([]momentaction.PromiseTask, len(steps))
 	for i, step := range steps {

@@ -51,7 +51,7 @@ The 1 table owned by `aiactivity`, as the migrations build them. [Back to the en
 - `ai_task_run_progress_total_check`: `CHECK (((progress_total IS NULL) OR ((progress_total >= 1) AND (progress_processed IS NOT NULL) AND (progress_processed <= progress_total))))`
 - `ai_task_run_quantity_check`: `CHECK (((quantity IS NULL) OR (quantity >= 0)))`
 - `ai_task_run_quantity_unit_check`: `CHECK (((quantity_unit IS NULL) OR (quantity_unit = ANY (ARRAY['messages', 'records', 'contacts', 'documents']))))`
-- `ai_task_run_queued_has_no_start`: `CHECK (((state = 'queued') = (started_at IS NULL)))`
+- `ai_task_run_queued_has_no_start`: `CHECK ((((state = 'queued') = (started_at IS NULL)) OR ((state = 'failed') AND (NOT (degrade_reason IS DISTINCT FROM 'abandoned')))))`
 - `ai_task_run_seq_unique`: `UNIQUE (seq)`
 - `ai_task_run_settled_has_finish`: `CHECK (((state = ANY (ARRAY['done', 'degraded', 'failed'])) = (finished_at IS NOT NULL)))`
 - `ai_task_run_state_check`: `CHECK ((state = ANY (ARRAY['queued', 'running', 'done', 'degraded', 'failed'])))`

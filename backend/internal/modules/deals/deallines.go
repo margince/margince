@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -127,11 +127,11 @@ func staleRevision(expected, current int64) error {
 }
 
 // AddDealLine adds a product or custom item to a deal.
-func (s *Store) AddDealLine(ctx context.Context, dealID ids.DealID, in AddDealLineInput) (crmcontracts.DealCommercial, error) {
+func (s *Store) AddDealLine(ctx context.Context, dealID ids.DealID, in AddDealLineInput) (dealsapi.DealCommercial, error) {
 	if err := requireLineWrite(ctx, in.ProductID != nil); err != nil {
-		return crmcontracts.DealCommercial{}, err
+		return dealsapi.DealCommercial{}, err
 	}
-	var out crmcontracts.DealCommercial
+	var out dealsapi.DealCommercial
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		open, err := openDealLines(ctx, tx, dealID, in.ExpectedRevision)
 		if err != nil {
@@ -165,11 +165,11 @@ func (s *Store) AddDealLine(ctx context.Context, dealID ids.DealID, in AddDealLi
 }
 
 // UpdateDealLine changes one line of a deal.
-func (s *Store) UpdateDealLine(ctx context.Context, dealID ids.DealID, lineID ids.UUID, in UpdateDealLineInput) (crmcontracts.DealCommercial, error) {
+func (s *Store) UpdateDealLine(ctx context.Context, dealID ids.DealID, lineID ids.UUID, in UpdateDealLineInput) (dealsapi.DealCommercial, error) {
 	if err := requireLineWrite(ctx, false); err != nil {
-		return crmcontracts.DealCommercial{}, err
+		return dealsapi.DealCommercial{}, err
 	}
-	var out crmcontracts.DealCommercial
+	var out dealsapi.DealCommercial
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		open, err := openDealLines(ctx, tx, dealID, in.ExpectedRevision)
 		if err != nil {
@@ -201,11 +201,11 @@ func (s *Store) UpdateDealLine(ctx context.Context, dealID ids.DealID, lineID id
 
 // RemoveDealLine removes one line. The last one removed leaves the deal in
 // `lines` mode with no value, rather than bringing an old estimate back.
-func (s *Store) RemoveDealLine(ctx context.Context, dealID ids.DealID, lineID ids.UUID, expectedRevision int64) (crmcontracts.DealCommercial, error) {
+func (s *Store) RemoveDealLine(ctx context.Context, dealID ids.DealID, lineID ids.UUID, expectedRevision int64) (dealsapi.DealCommercial, error) {
 	if err := requireLineWrite(ctx, false); err != nil {
-		return crmcontracts.DealCommercial{}, err
+		return dealsapi.DealCommercial{}, err
 	}
-	var out crmcontracts.DealCommercial
+	var out dealsapi.DealCommercial
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		open, err := openDealLines(ctx, tx, dealID, expectedRevision)
 		if err != nil {
@@ -229,11 +229,11 @@ func (s *Store) RemoveDealLine(ctx context.Context, dealID ids.DealID, lineID id
 
 // UseDealEstimate returns a deal with no line to a typed estimate. It brings
 // no old value back: the deal is unpriced until somebody types one.
-func (s *Store) UseDealEstimate(ctx context.Context, dealID ids.DealID, expectedRevision int64) (crmcontracts.DealCommercial, error) {
+func (s *Store) UseDealEstimate(ctx context.Context, dealID ids.DealID, expectedRevision int64) (dealsapi.DealCommercial, error) {
 	if err := requireLineWrite(ctx, false); err != nil {
-		return crmcontracts.DealCommercial{}, err
+		return dealsapi.DealCommercial{}, err
 	}
-	var out crmcontracts.DealCommercial
+	var out dealsapi.DealCommercial
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		open, err := openDealLines(ctx, tx, dealID, expectedRevision)
 		if err != nil {

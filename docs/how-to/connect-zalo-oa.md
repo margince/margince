@@ -30,7 +30,7 @@ each group before its calls answer, so wait for the approval before the connect:
 |---|---|
 | `GET /v2.0/oa/getoa` | Checks that the tokens open this OA, at the connect and at a credential replacement. |
 | `GET /v3.0/oa/user/detail` | Reads a new customer's name. It is in **Quản lý người dùng** (user management), with the call "Lấy thông tin cơ bản của người dùng". |
-| `POST /v3.0/oa/message/cs` | Sends the question to a member who forwarded messages that name no author. |
+| `POST /v3.0/oa/message/cs` | Sends a reader's reply to a customer, and the question, notes and short answers to members. |
 
 Without user management, Zalo refuses the profile read, and a new customer's contact is named `zalo_oa:<user id>`.
 The message is still filed. A customer Margince already knows keeps the name their first message gave them, because
@@ -279,6 +279,11 @@ author. The question also uses Zalo's customer-service message endpoint (`/v3.0/
 OA's customer-service quota, and Margince sends it only within 48 hours after the newest forward in its batch. A
 forward in a later batch does not reopen an earlier batch's window. Outside that window, or with no quota left, the
 batch stays held until it expires.
+
+The OA also sends a note about each new batch and a short answer to a member's code or reply. These messages use the
+same endpoint and the same quota. One goes out only within 48 hours after the member's message. A member
+gets the how-to answer, the "already filed" note and the list of waiting batches at most three times each in an hour.
+An answer that Zalo refuses is not sent again.
 
 Zalo's webhook does not mark forwards. Unquoted submissions from a verified colleague are therefore held for an
 author through the shared forwarding path. This chat is a submission channel for that colleague. A quoted answer

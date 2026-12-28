@@ -1,5 +1,5 @@
-import { Eye, EyeOff } from "lucide-react";
 import { type ReactElement, useState } from "react";
+import { Eye, EyeOff } from "./icons";
 import "./passwordreveal.css";
 
 /**

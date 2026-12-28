@@ -21,7 +21,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/dealcoverage"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -53,7 +53,7 @@ type CompanyRollupResult struct {
 	// which is when its one snapshot was taken.
 	PipelineStateAt     time.Time
 	ClosedWonMinor      *int64
-	ClosedWonCoverage   crmcontracts.ReportRowCoverage
+	ClosedWonCoverage   commonapi.ReportRowCoverage
 	ClosedWonPeriod     RollupWonPeriod
 	BaseCurrency        string
 	ActivityCount30d    int
@@ -406,8 +406,8 @@ func weightedPipelineMinor(ctx context.Context, tx pgx.Tx, included []ids.UUID, 
 // closed_at. Win-loss sums the same deals at the same value (wonsales.go).
 // The total adds the won deals that convert. Its coverage counts the rest, by
 // cause, and is absent of money only when no won deal converts.
-func closedWonMinorIn(ctx context.Context, tx pgx.Tx, included []ids.UUID, period RollupWonPeriod, asOf time.Time, baseCurrency string) (*int64, crmcontracts.ReportRowCoverage, error) {
-	none := crmcontracts.ReportRowCoverage{}
+func closedWonMinorIn(ctx context.Context, tx pgx.Tx, included []ids.UUID, period RollupWonPeriod, asOf time.Time, baseCurrency string) (*int64, commonapi.ReportRowCoverage, error) {
+	none := commonapi.ReportRowCoverage{}
 	// The cutoff has a position of its own. The valuation casts its instant to
 	// a date, and a shared position would take the date type for both uses.
 	args := []any{included, period.Start, period.End, asOf}

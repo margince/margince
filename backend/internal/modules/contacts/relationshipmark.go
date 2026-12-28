@@ -11,7 +11,7 @@ import (
 	"slices"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/relationshipmark"
@@ -41,7 +41,7 @@ func relationshipMarkSetter(ctx context.Context, in UpdateContactInput) (string,
 // patchRelationshipMark stages the mark and its setter beside the other columns.
 // A clear (the field named in in.Clear) is staged by ApplyClears; this adds the
 // setter column that must go to NULL in the same statement.
-func patchRelationshipMark(p *storekit.Patch, current crmcontracts.Contact, in UpdateContactInput, setter string) error {
+func patchRelationshipMark(p *storekit.Patch, current commonapi.Contact, in UpdateContactInput, setter string) error {
 	if slices.Contains(in.Clear, fieldRelationshipMark) {
 		p.SetStamp(columnRelationshipMarkSetBy, nil)
 		return nil

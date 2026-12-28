@@ -15,7 +15,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -31,7 +31,7 @@ func NewHandlers(svc *Service) Handlers { return Handlers{svc: svc} }
 // GetMagic answers what the machinery did, needs, could not finish, and is
 // watching.
 func (h Handlers) GetMagic(
-	w http.ResponseWriter, r *http.Request, params crmcontracts.GetMagicParams,
+	w http.ResponseWriter, r *http.Request, params briefapi.GetMagicParams,
 ) {
 	limit := 0
 	if params.Limit != nil {
@@ -48,7 +48,7 @@ func (h Handlers) GetMagic(
 // GetMagicLineRecords opens one done line: the records it stands for, what
 // changed on each, and whether each change can be taken back.
 func (h Handlers) GetMagicLineRecords(
-	w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params crmcontracts.GetMagicLineRecordsParams,
+	w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params briefapi.GetMagicLineRecordsParams,
 ) {
 	limit := 0
 	if params.Limit != nil {

@@ -19,7 +19,7 @@ import (
 	"log/slog"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -49,8 +49,8 @@ func (a companyChangeAuthorization) withSelectedOption(field, value string) comp
 // clarification accepts any non-empty value for its field; option values
 // are locale-invariant, so the check holds whatever language the options
 // were rendered in.
-func verifySelectedOption(selection crmcontracts.OnboardingClarifySelection, read *contacts.SiteRead, comparisons []contacts.SiteReadComparison, locale string) error {
-	var clarifies []crmcontracts.OnboardingClarify
+func verifySelectedOption(selection companiesapi.OnboardingClarifySelection, read *contacts.SiteRead, comparisons []contacts.SiteReadComparison, locale string) error {
+	var clarifies []companiesapi.OnboardingClarify
 	if read != nil {
 		clarifies = onboardingClarifies(*read, comparisons, locale)
 	}
@@ -81,7 +81,7 @@ func verifySelectedOption(selection crmcontracts.OnboardingClarifySelection, rea
 // selection verification checks against it so an already-answered
 // question's option can still be re-picked; presentation paths use
 // openOnboardingClarifies to stop re-asking what the draft resolved.
-func onboardingClarifies(read contacts.SiteRead, comparisons []contacts.SiteReadComparison, locale string) []crmcontracts.OnboardingClarify {
+func onboardingClarifies(read contacts.SiteRead, comparisons []contacts.SiteReadComparison, locale string) []companiesapi.OnboardingClarify {
 	out := entityClarifies(read, locale)
 	return append(out, conflictClarifies(read.DraftVersion, comparisons, locale)...)
 }
@@ -95,10 +95,10 @@ func onboardingClarifies(read contacts.SiteRead, comparisons []contacts.SiteRead
 // matches no option deliberately leaves the question open: the server cannot
 // distinguish a human's overriding edit from a read-prefilled draft, so
 // only the provable case resolves.
-func openOnboardingClarifies(read contacts.SiteRead, comparisons []contacts.SiteReadComparison, locale string, draft identity.OnboardingCompanyDraft) []crmcontracts.OnboardingClarify {
+func openOnboardingClarifies(read contacts.SiteRead, comparisons []contacts.SiteReadComparison, locale string, draft identity.OnboardingCompanyDraft) []companiesapi.OnboardingClarify {
 	values := onboardingDraftValues(draft)
 	all := onboardingClarifies(read, comparisons, locale)
-	open := make([]crmcontracts.OnboardingClarify, 0, len(all))
+	open := make([]companiesapi.OnboardingClarify, 0, len(all))
 	for _, clarify := range all {
 		if clarifyAnsweredByDraft(clarify, values) {
 			continue
@@ -108,7 +108,7 @@ func openOnboardingClarifies(read contacts.SiteRead, comparisons []contacts.Site
 	return open
 }
 
-func clarifyAnsweredByDraft(clarify crmcontracts.OnboardingClarify, values map[string]*string) bool {
+func clarifyAnsweredByDraft(clarify companiesapi.OnboardingClarify, values map[string]*string) bool {
 	value := values[clarify.Field]
 	if value == nil || strings.TrimSpace(*value) == "" {
 		return false
@@ -178,14 +178,14 @@ const (
 // plausible options survive the filter: one survivor means there is no
 // ambiguity worth blocking a save on. Filtered candidates are logged at
 // debug for operator diagnosability, never shown.
-func entityClarifies(read contacts.SiteRead, locale string) []crmcontracts.OnboardingClarify {
+func entityClarifies(read contacts.SiteRead, locale string) []companiesapi.OnboardingClarify {
 	if len(read.LegalEntities) < 2 {
 		return nil
 	}
-	var out []crmcontracts.OnboardingClarify
-	names := make([]crmcontracts.OnboardingClarifyOption, 0, len(read.LegalEntities))
+	var out []companiesapi.OnboardingClarify
+	names := make([]companiesapi.OnboardingClarifyOption, 0, len(read.LegalEntities))
 	seenName := map[string]bool{}
-	addresses := make([]crmcontracts.OnboardingClarifyOption, 0, len(read.LegalEntities))
+	addresses := make([]companiesapi.OnboardingClarifyOption, 0, len(read.LegalEntities))
 	seenAddress := map[string]bool{}
 	var dropped []string
 	for _, entity := range read.LegalEntities {
@@ -213,7 +213,7 @@ func entityClarifies(read contacts.SiteRead, locale string) []crmcontracts.Onboa
 			"read_id", read.ID, "dropped", dropped)
 	}
 	if len(names) > 1 {
-		out = append(out, crmcontracts.OnboardingClarify{
+		out = append(out, companiesapi.OnboardingClarify{
 			Id:       onboardingClarifyID(fieldLegalName, read.DraftVersion),
 			Field:    fieldLegalName,
 			Question: clarifyEntityQuestion(locale),
@@ -221,7 +221,7 @@ func entityClarifies(read contacts.SiteRead, locale string) []crmcontracts.Onboa
 		})
 	}
 	if len(addresses) > 1 {
-		out = append(out, crmcontracts.OnboardingClarify{
+		out = append(out, companiesapi.OnboardingClarify{
 			Id:       onboardingClarifyID(fieldRegisteredAddress, read.DraftVersion),
 			Field:    fieldRegisteredAddress,
 			Question: clarifyAddressQuestion(locale),
@@ -264,8 +264,8 @@ func plausibleClarifyValue(raw string, maxRunes int, addressShaped bool) (string
 	return value, true
 }
 
-func entityOption(value, label string, entity contacts.SiteReadLegalEntity, detail string) crmcontracts.OnboardingClarifyOption {
-	option := crmcontracts.OnboardingClarifyOption{Value: value, Label: label}
+func entityOption(value, label string, entity contacts.SiteReadLegalEntity, detail string) companiesapi.OnboardingClarifyOption {
+	option := companiesapi.OnboardingClarifyOption{Value: value, Label: label}
 	if url := strings.TrimSpace(entity.SourceURL); url != "" {
 		option.EvidenceUrl = &url
 	}
@@ -278,7 +278,7 @@ func entityOption(value, label string, entity contacts.SiteReadLegalEntity, deta
 	return option
 }
 
-func capClarifyOptions(options []crmcontracts.OnboardingClarifyOption) []crmcontracts.OnboardingClarifyOption {
+func capClarifyOptions(options []companiesapi.OnboardingClarifyOption) []companiesapi.OnboardingClarifyOption {
 	if len(options) > onboardingClarifyOptionLimit {
 		return options[:onboardingClarifyOptionLimit]
 	}
@@ -290,20 +290,20 @@ func capClarifyOptions(options []crmcontracts.OnboardingClarifyOption) []crmcont
 // exact stored strings, so the answer round-trips loss-free into a
 // resolution: option one is keep_current, option two accept_proposal.
 // Free text stays allowed — use_value is a legal resolution too.
-func conflictClarifies(draftVersion int, comparisons []contacts.SiteReadComparison, locale string) []crmcontracts.OnboardingClarify {
-	var out []crmcontracts.OnboardingClarify
+func conflictClarifies(draftVersion int, comparisons []contacts.SiteReadComparison, locale string) []companiesapi.OnboardingClarify {
+	var out []companiesapi.OnboardingClarify
 	for _, comparison := range comparisons {
-		if crmcontracts.CompanySiteReadComparisonClassification(comparison.Classification) != crmcontracts.CompanySiteReadComparisonClassificationHumanConflict ||
+		if companiesapi.CompanySiteReadComparisonClassification(comparison.Classification) != companiesapi.CompanySiteReadComparisonClassificationHumanConflict ||
 			comparison.CurrentValue == nil {
 			continue
 		}
 		allowFreeText := true
-		out = append(out, crmcontracts.OnboardingClarify{
+		out = append(out, companiesapi.OnboardingClarify{
 			Id:            onboardingClarifyID(comparison.Key, draftVersion),
 			Field:         comparison.Key,
 			Question:      clarifyConflictQuestion(locale, comparison.Key),
 			AllowFreeText: &allowFreeText,
-			Options: []crmcontracts.OnboardingClarifyOption{
+			Options: []companiesapi.OnboardingClarifyOption{
 				conflictOption(*comparison.CurrentValue, clarifyKeepLabel(locale), clarifyKeepDetail(locale)),
 				conflictOption(comparison.ProposedValue, clarifyTakeLabel(locale), clarifyTakeDetail(locale)),
 			},
@@ -312,8 +312,8 @@ func conflictClarifies(draftVersion int, comparisons []contacts.SiteReadComparis
 	return out
 }
 
-func conflictOption(value, label, detail string) crmcontracts.OnboardingClarifyOption {
-	return crmcontracts.OnboardingClarifyOption{Value: value, Label: label, Detail: &detail}
+func conflictOption(value, label, detail string) companiesapi.OnboardingClarifyOption {
+	return companiesapi.OnboardingClarifyOption{Value: value, Label: label, Detail: &detail}
 }
 
 func clarifyEntityQuestion(locale string) string {

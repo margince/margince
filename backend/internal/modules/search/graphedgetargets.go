@@ -40,6 +40,16 @@ func (t *edgeTargets) addActivities(ctx context.Context, tx pgx.Tx, activityIDs 
 		}
 		activityIDs = counting
 	}
+	return t.addPairsOf(ctx, tx, activityIDs, includePrior)
+}
+
+// addWithdrawn names only the pairs on the activities themselves. Archiving or
+// erasing one keeps its participant rows, so no other pair lost evidence.
+func (t *edgeTargets) addWithdrawn(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID) error {
+	return t.addPairsOf(ctx, tx, activityIDs, false)
+}
+
+func (t *edgeTargets) addPairsOf(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID, includePrior bool) error {
 	if len(activityIDs) == 0 {
 		return nil
 	}

@@ -11,7 +11,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/carddoer"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/automation"
 	"github.com/margince/margince/backend/internal/modules/capture"
@@ -60,7 +61,7 @@ func (r ChatRouting) Readers(ctx context.Context, account ids.UUID) ([]ids.UUID,
 
 // Validate refuses a plan that names a colleague outside the account's reader
 // team, whether the account is held or shared.
-func (r ChatRouting) Validate(ctx context.Context, policy crmcontracts.ChatConversationPolicy) error {
+func (r ChatRouting) Validate(ctx context.Context, policy connectorsapi.ChatConversationPolicy) error {
 	pool := chatPool(policy)
 	readers, err := r.channels.BusinessChatReaders(ctx, ids.UUID(policy.ChatAccountId), append(pool, ids.UUID(policy.CoordinatorId)))
 	if err != nil {
@@ -81,7 +82,7 @@ func (r ChatRouting) Validate(ctx context.Context, policy crmcontracts.ChatConve
 // A customer with no owner gets a colleague the plan chose as owner when
 // mayOwnCustomer allows it. The coordinator only reviews, so the customer
 // stays unowned.
-func (r ChatRouting) HandOut(ctx context.Context, task ids.UUID, policy crmcontracts.ChatConversationPolicy, mayOwnCustomer bool) (automation.ChatHandOut, error) {
+func (r ChatRouting) HandOut(ctx context.Context, task ids.UUID, policy connectorsapi.ChatConversationPolicy, mayOwnCustomer bool) (automation.ChatHandOut, error) {
 	var out automation.ChatHandOut
 	run := func() error {
 		out = automation.ChatHandOut{}
@@ -137,7 +138,7 @@ func (r ChatRouting) lockCustomer(ctx context.Context, tx pgx.Tx, contact ids.UU
 
 // give assigns the reply task to holder, and makes holder the owner of the
 // unowned customer when that id is not zero.
-func (r ChatRouting) give(ctx context.Context, tx pgx.Tx, policy crmcontracts.ChatConversationPolicy, reply activities.BusinessReply, unowned, holder ids.UUID) error {
+func (r ChatRouting) give(ctx context.Context, tx pgx.Tx, policy connectorsapi.ChatConversationPolicy, reply activities.BusinessReply, unowned, holder ids.UUID) error {
 	if !unowned.IsZero() {
 		if _, err := r.records.OwnUnownedContactTx(ctx, tx, unowned, holder); err != nil {
 			return err
@@ -221,13 +222,13 @@ const (
 // may take the task. Then comes the colleague of the pool who holds the fewest
 // open reply tasks of the account, then the coordinator. Someone who left the reader team or
 // the company is not a taker, so the next step is tried.
-func chooseChatHolder(policy crmcontracts.ChatConversationPolicy, owner *ids.UUID, takers map[ids.UUID]int) automation.ChatHandOut {
+func chooseChatHolder(policy connectorsapi.ChatConversationPolicy, owner *ids.UUID, takers map[ids.UUID]int) automation.ChatHandOut {
 	if owner != nil {
 		if _, takes := takers[*owner]; takes {
 			return automation.ChatHandOut{Holder: *owner, Reason: chatReasonOwner}
 		}
 	}
-	if policy.Mode != crmcontracts.WebsiteInquiryModeCoordinator {
+	if policy.Mode != commonapi.WebsiteInquiryModeCoordinator {
 		pool := make([]ids.UserID, 0, len(chatPool(policy)))
 		held := map[ids.UserID]int{}
 		for _, id := range chatPool(policy) {
@@ -245,7 +246,7 @@ func chooseChatHolder(policy crmcontracts.ChatConversationPolicy, owner *ids.UUI
 	return automation.ChatHandOut{Reason: automation.ChatHandOutNoReader}
 }
 
-func chatPool(policy crmcontracts.ChatConversationPolicy) []ids.UUID {
+func chatPool(policy connectorsapi.ChatConversationPolicy) []ids.UUID {
 	if policy.Routing.Owners == nil {
 		return nil
 	}

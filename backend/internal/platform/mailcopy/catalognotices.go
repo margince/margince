@@ -21,10 +21,6 @@ func noticeLines(line writeLine) {
 		systemtext.Copy("notice.NoticeSLASubject", textlang.English),
 		systemtext.Copy("notice.NoticeSLASubject", textlang.German),
 		systemtext.Copy("notice.NoticeSLASubject", textlang.Vietnamese))
-	line(func(c *Copy) *string { return &c.NoticeSLABody },
-		systemtext.Copy("notice.NoticeSLABody", textlang.English),
-		systemtext.Copy("notice.NoticeSLABody", textlang.German),
-		systemtext.Copy("notice.NoticeSLABody", textlang.Vietnamese))
 	line(func(c *Copy) *string { return &c.NoticeBacklogSubject },
 		systemtext.Copy("notice.NoticeBacklogSubject", textlang.English),
 		systemtext.Copy("notice.NoticeBacklogSubject", textlang.German),

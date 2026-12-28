@@ -14,14 +14,14 @@ import (
 	"encoding/json"
 	"slices"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
 // ChangeWords renders the fields a write to a record of recordType sets as a reader reads them. current is
 // the whole record before the write, with every field in changes present, and
 // changes holds each field's value after it.
-type ChangeWords func(ctx context.Context, recordType string, current, changes map[string]json.RawMessage) ([]crmcontracts.ApprovalPreviewChange, error)
+type ChangeWords func(ctx context.Context, recordType string, current, changes map[string]json.RawMessage) ([]commonapi.ApprovalPreviewChange, error)
 
 // WithChangeWords injects the renderer the write tools describe their changes
 // with. A registry composed without one answers no changes.
@@ -33,10 +33,10 @@ func WithChangeWords(words ChangeWords) RegistryOption {
 // language, and its value before and after. A record's name stands in place of
 // its id.
 type FieldChange struct {
-	Field  string                            `json:"field"`
-	Label  string                            `json:"label"`
-	Before crmcontracts.ApprovalPreviewValue `json:"before"`
-	After  crmcontracts.ApprovalPreviewValue `json:"after"`
+	Field  string                         `json:"field"`
+	Label  string                         `json:"label"`
+	Before commonapi.ApprovalPreviewValue `json:"before"`
+	After  commonapi.ApprovalPreviewValue `json:"after"`
 }
 
 // warningChangesUnnamed says the write landed but its changes could not be put
@@ -69,7 +69,7 @@ func (words ChangeWords) describe(ctx context.Context, lang textlang.Lang, recor
 	if err == nil && len(changes) == 0 {
 		return nil
 	}
-	var rendered []crmcontracts.ApprovalPreviewChange
+	var rendered []commonapi.ApprovalPreviewChange
 	if err == nil {
 		rendered, err = words(ctx, recordType, current, changes)
 	}

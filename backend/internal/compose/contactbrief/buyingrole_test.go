@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 )
 
@@ -25,7 +25,7 @@ func TestOnlyABuiltInBuyingRoleIsNamed(t *testing.T) {
 	for _, c := range cases {
 		in := inputFixture()
 		stored := c.stored
-		foldCommercial(&in, crmcontracts.Contact360{Commercial: &crmcontracts.Contact360Commercial{Role: &stored}})
+		foldCommercial(&in, contactsapi.Contact360{Commercial: &contactsapi.Contact360Commercial{Role: &stored}})
 		if in.BuyingRole != c.wantInput {
 			t.Errorf("%q: prompt input role = %q, want %q", c.stored, in.BuyingRole, c.wantInput)
 		}

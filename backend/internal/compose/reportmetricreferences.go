@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/reportdoc"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -19,7 +19,7 @@ import (
 
 type reportMetricReader struct {
 	service *reporting.Service
-	cache   map[string]crmcontracts.ReportingEvaluation
+	cache   map[string]commonapi.ReportingEvaluation
 }
 
 func (r *reportMetricReader) read(ctx context.Context, tx pgx.Tx, cell reportdoc.Cell) (RenderedValue, error) {
@@ -43,7 +43,7 @@ func (r *reportMetricReader) read(ctx context.Context, tx pgx.Tx, cell reportdoc
 	return RenderedValue{}, apperrors.ErrNotFound
 }
 
-func (r *reportMetricReader) evaluate(ctx context.Context, tx pgx.Tx, cell reportdoc.Cell) (crmcontracts.ReportingEvaluation, crmcontracts.ReportingMetricID, error) {
+func (r *reportMetricReader) evaluate(ctx context.Context, tx pgx.Tx, cell reportdoc.Cell) (commonapi.ReportingEvaluation, commonapi.ReportingMetricID, error) {
 	if ref := cell.EditionRef; ref != nil {
 		key := "edition:" + ref.EditionId.String()
 		if evaluation, ok := r.cache[key]; ok {
@@ -57,11 +57,11 @@ func (r *reportMetricReader) evaluate(ctx context.Context, tx pgx.Tx, cell repor
 	}
 	if ref := cell.MetricRef; ref != nil {
 		if !slices.Contains(ref.Selection.Metrics, ref.Metric) {
-			return crmcontracts.ReportingEvaluation{}, ref.Metric, apperrors.ErrInvalidArgument
+			return commonapi.ReportingEvaluation{}, ref.Metric, apperrors.ErrInvalidArgument
 		}
 		raw, err := json.Marshal(ref.Selection)
 		if err != nil {
-			return crmcontracts.ReportingEvaluation{}, ref.Metric, err
+			return commonapi.ReportingEvaluation{}, ref.Metric, err
 		}
 		key := "live:" + string(raw)
 		if evaluation, ok := r.cache[key]; ok {
@@ -73,5 +73,5 @@ func (r *reportMetricReader) evaluate(ctx context.Context, tx pgx.Tx, cell repor
 		}
 		return evaluation, ref.Metric, err
 	}
-	return crmcontracts.ReportingEvaluation{}, "", apperrors.ErrInvalidArgument
+	return commonapi.ReportingEvaluation{}, "", apperrors.ErrInvalidArgument
 }

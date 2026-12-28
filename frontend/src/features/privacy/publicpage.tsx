@@ -5,7 +5,7 @@ import { Logomark } from "../../design-system/logomark";
 import { usePrefersReducedMotion } from "../../design-system/motion";
 import { useT } from "../../i18n";
 import { usePublicLocale } from "./publiclocale";
-import "../settings/preferences.css";
+import "./preferences.css";
 
 /** The frame of every page a message links to: one centred column, ground and
  * sign-off, speaking the language the link names. */

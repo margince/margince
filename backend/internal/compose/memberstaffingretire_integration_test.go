@@ -10,7 +10,8 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	assignmentsapi "github.com/margince/margince/backend/internal/contracts/assignments"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/assignments"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -26,8 +27,8 @@ func TestRetirementEndsResponsibilitiesWhoseParentWasArchived(t *testing.T) {
 		t.Fatal(err)
 	}
 	row, err := assignments.NewStore(e.DB()).CreateAssignment(e.Admin(), assignments.CreateAssignmentInput{
-		RecordType: crmcontracts.AssignmentRecordTypeCompany, RecordID: company,
-		SubjectKind: crmcontracts.AssignmentSubjectKindUser, SubjectID: e.Rep1, RoleID: role,
+		RecordType: assignmentsapi.AssignmentRecordTypeCompany, RecordID: company,
+		SubjectKind: assignmentsapi.AssignmentSubjectKindUser, SubjectID: e.Rep1, RoleID: role,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -74,7 +75,7 @@ func TestRetirementRejectsAReceiverWhoCannotWorkTheHandoff(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Contains(preview.Blockers, crmcontracts.MemberRetirementBlocker("work_not_transferable")) {
+	if !slices.Contains(preview.Blockers, identityapi.MemberRetirementBlocker("work_not_transferable")) {
 		t.Fatalf("ineligible receiver was not identified: %+v", preview)
 	}
 	actor, err := manager.service.MemberAdministrator(ctx)

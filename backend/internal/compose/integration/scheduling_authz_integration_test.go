@@ -19,7 +19,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -37,7 +37,7 @@ func bookableStore(t *testing.T, e *Env, hosts ...ids.UUID) *activities.Store {
 		})
 	for _, host := range hosts {
 		e.GrantRole(t, host, roleRep)
-		if _, err := store.SaveSchedulingProfile(e.As(host, nil, SchedulerPerms), crmcontracts.SchedulingProfile{
+		if _, err := store.SaveSchedulingProfile(e.As(host, nil, SchedulerPerms), activitiesapi.SchedulingProfile{
 			Enabled: true, Provider: "gcal", CalendarId: "work", DurationMinutes: 30, HorizonDays: 30, Title: "Meeting",
 		}); err != nil {
 			t.Fatalf("enabling %s's booking page: %v", host, err)

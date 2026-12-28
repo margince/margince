@@ -26,6 +26,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -67,7 +68,7 @@ func standing(reader context.Context, t *testing.T, e *Env, cited ...ids.UUID) m
 func TestAnArchivedRecordStopsStandingAndItsNeighboursDoNot(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	author := e.As(e.Rep1, []ids.UUID{e.Team1}, activityLifecyclePerms)
+	author := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.ActivityLifecyclePerms)
 	contact := e.SeedContact(t, "Frédéric Buyer", &e.Rep1)
 
 	toArchive := logged(author, t, e, contact, "email", "Which locale wins?")
@@ -99,7 +100,7 @@ func TestAnArchivedRecordStopsStandingAndItsNeighboursDoNot(t *testing.T) {
 func TestALiveMeetingStandsAlthoughItCarriesNoEmailSummary(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	author := e.As(e.Rep1, []ids.UUID{e.Team1}, activityLifecyclePerms)
+	author := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.ActivityLifecyclePerms)
 	contact := e.SeedContact(t, "Frédéric Buyer", &e.Rep1)
 
 	meeting := logged(author, t, e, contact, "meeting", "Quarterly review")
@@ -127,8 +128,8 @@ func TestALiveMeetingStandsAlthoughItCarriesNoEmailSummary(t *testing.T) {
 func TestAMailOutsideAColleaguesAudienceStillStandsForThem(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	author := e.As(e.Rep1, []ids.UUID{e.Team1}, activityLifecyclePerms)
-	colleague := e.As(e.Rep3, []ids.UUID{e.Team2}, activityLifecyclePerms)
+	author := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.ActivityLifecyclePerms)
+	colleague := e.As(e.Rep3, []ids.UUID{e.Team2}, testworkspace.ActivityLifecyclePerms)
 	contact := e.SeedContact(t, "Frédéric Buyer", &e.Rep1)
 
 	limited := logged(author, t, e, contact, "email", "Severance terms")

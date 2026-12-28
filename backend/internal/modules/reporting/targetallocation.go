@@ -8,7 +8,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -16,7 +17,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
-func (s *Service) targetAllocation(ctx context.Context, tx pgx.Tx, owners MeasurableOwners, target *crmcontracts.ReportingTarget) error {
+func (s *Service) targetAllocation(ctx context.Context, tx pgx.Tx, owners MeasurableOwners, target *reportsapi.ReportingTarget) error {
 	if target.Definition.Scope.Kind == reportingOwner || target.Definition.Retired != nil && *target.Definition.Retired {
 		return nil
 	}
@@ -67,7 +68,7 @@ func (s *Service) targetAllocation(ctx context.Context, tx pgx.Tx, owners Measur
 // allocateGoals counts a member's published sales goals over the target's
 // window as their share when they hold no target of their own for it. An
 // evaluation holds that member against the same rule.
-func (s *Service) allocateGoals(ctx context.Context, tx pgx.Tx, target crmcontracts.ReportingTarget, members []ids.UUID, allocated map[ids.UUID]int64) error {
+func (s *Service) allocateGoals(ctx context.Context, tx pgx.Tx, target reportsapi.ReportingTarget, members []ids.UUID, allocated map[ids.UUID]int64) error {
 	if target.Definition.Metric != goalMetric || target.Definition.PipelineId != nil {
 		return nil
 	}
@@ -93,7 +94,7 @@ func (s *Service) allocateGoals(ctx context.Context, tx pgx.Tx, target crmcontra
 // the sum of every member's owner target, and with one colleague in the scope
 // it is that colleague's target. So only a seat that reads all of them sees it:
 // row scope all, or a writer whose reach covers the scope.
-func (s *Service) allocationVisible(ctx context.Context, tx pgx.Tx, owners MeasurableOwners, scope crmcontracts.ReportingScope) (bool, error) {
+func (s *Service) allocationVisible(ctx context.Context, tx pgx.Tx, owners MeasurableOwners, scope commonapi.ReportingScope) (bool, error) {
 	actor, ok := principal.Actor(ctx)
 	if !ok {
 		return false, apperrors.ErrPermissionDenied
@@ -109,15 +110,15 @@ func (s *Service) allocationVisible(ctx context.Context, tx pgx.Tx, owners Measu
 	return s.writeReaches(ctx, tx, scope)
 }
 
-func (s *Service) targetHistory(ctx context.Context, tx pgx.Tx, target *crmcontracts.ReportingTarget) error {
+func (s *Service) targetHistory(ctx context.Context, tx pgx.Tx, target *reportsapi.ReportingTarget) error {
 	var b bindings
 	query := "SELECT definition FROM sales_target_revision WHERE target_id=" + b.add(target.Id) + " ORDER BY revision"
 	rows, err := tx.Query(ctx, query, b.values...)
 	if err != nil {
 		return err
 	}
-	history, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (crmcontracts.ReportingTargetInput, error) {
-		var definition crmcontracts.ReportingTargetInput
+	history, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (reportsapi.ReportingTargetInput, error) {
+		var definition reportsapi.ReportingTargetInput
 		err := row.Scan(&definition)
 		return definition, err
 	})

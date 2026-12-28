@@ -16,7 +16,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/installseam"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -146,7 +146,7 @@ func assertOrder(t *testing.T, what string, want, got []string) {
 	}
 }
 
-func productNames(page []crmcontracts.Product) []string {
+func productNames(page []offersapi.Product) []string {
 	names := make([]string, 0, len(page))
 	for _, p := range page {
 		names = append(names, p.Name)
@@ -154,7 +154,7 @@ func productNames(page []crmcontracts.Product) []string {
 	return names
 }
 
-func templateNames(page []crmcontracts.OfferTemplate) []string {
+func templateNames(page []offersapi.OfferTemplate) []string {
 	names := make([]string, 0, len(page))
 	for _, tpl := range page {
 		names = append(names, tpl.Name)

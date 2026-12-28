@@ -12,7 +12,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -21,7 +22,7 @@ import (
 )
 
 // RecordCommitmentAdmissionTx replaces one machine decision without changing the source or human work.
-func RecordCommitmentAdmissionTx(ctx context.Context, tx pgx.Tx, source ids.ActivityID, decision crmcontracts.CommitmentAdmission) error {
+func RecordCommitmentAdmissionTx(ctx context.Context, tx pgx.Tx, source ids.ActivityID, decision commonapi.CommitmentAdmission) error {
 	if err := auth.Require(ctx, "activity", principal.ActionUpdate); err != nil {
 		return err
 	}
@@ -77,11 +78,11 @@ func RecordCommitmentAdmissionTx(ctx context.Context, tx pgx.Tx, source ids.Acti
 	if err != nil {
 		return err
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, source.UUID, crmcontracts.PublicEventActivityUpdated{ChangedFields: crmcontracts.PublicEventActivityChangedFields{CommitmentAdmissionsChanged: new(true)}})
+	return storekit.EmitEvent(ctx, tx, auditID, source.UUID, eventsapi.PublicEventActivityUpdated{ChangedFields: eventsapi.PublicEventActivityChangedFields{CommitmentAdmissionsChanged: new(true)}})
 }
 
 // WithCommitmentAdmissions attaches review evidence through the source's content boundary.
-func WithCommitmentAdmissions(ctx context.Context, tx pgx.Tx, list []crmcontracts.Activity) error {
+func WithCommitmentAdmissions(ctx context.Context, tx pgx.Tx, list []commonapi.Activity) error {
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
 		return err
 	}
@@ -89,7 +90,7 @@ func WithCommitmentAdmissions(ctx context.Context, tx pgx.Tx, list []crmcontract
 	sources := []ids.UUID{}
 	for i := range list {
 		list[i].CommitmentAdmissions = nil
-		if list[i].ContentState != nil && *list[i].ContentState == crmcontracts.ActivityContentStateWithheld {
+		if list[i].ContentState != nil && *list[i].ContentState == commonapi.ActivityContentStateWithheld {
 			continue
 		}
 		id := ids.UUID(list[i].Id)
@@ -101,7 +102,7 @@ func WithCommitmentAdmissions(ctx context.Context, tx pgx.Tx, list []crmcontract
 	}
 	args := []any{}
 	arg := func(value any) int { args = append(args, value); return len(args) }
-	content, err := auth.ActivityContentClause(ctx, "a", arg)
+	content, err := auth.ActivityContentForIDs(ctx, tx, "a", sources, arg)
 	if err != nil {
 		return err
 	}
@@ -121,7 +122,7 @@ func WithCommitmentAdmissions(ctx context.Context, tx pgx.Tx, list []crmcontract
 
 // attachCommitmentAdmissions runs the admission read and files each row under
 // its source's position in list.
-func attachCommitmentAdmissions(ctx context.Context, tx pgx.Tx, query string, args []any, list []crmcontracts.Activity, positions map[ids.UUID]int) error {
+func attachCommitmentAdmissions(ctx context.Context, tx pgx.Tx, query string, args []any, list []commonapi.Activity, positions map[ids.UUID]int) error {
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return fmt.Errorf("activities: reading commitment admissions: %w", err)
@@ -129,7 +130,7 @@ func attachCommitmentAdmissions(ctx context.Context, tx pgx.Tx, query string, ar
 	defer rows.Close()
 	for rows.Next() {
 		var source ids.UUID
-		var decision crmcontracts.CommitmentAdmission
+		var decision commonapi.CommitmentAdmission
 		if err := rows.Scan(&source, &decision.Locator, &decision.Summary, &decision.SourceQuote, &decision.Outcome, &decision.CurrentWork, &decision.RuleVersion, &decision.EvidenceIds, &decision.EvaluatedAt, &decision.RenewedBy, &decision.RenewedAt, &decision.Meaning); err != nil {
 			return fmt.Errorf("activities: reading commitment admission: %w", err)
 		}
@@ -138,7 +139,7 @@ func attachCommitmentAdmissions(ctx context.Context, tx pgx.Tx, query string, ar
 			continue
 		}
 		if list[i].CommitmentAdmissions == nil {
-			list[i].CommitmentAdmissions = new([]crmcontracts.CommitmentAdmission)
+			list[i].CommitmentAdmissions = new([]commonapi.CommitmentAdmission)
 		}
 		*list[i].CommitmentAdmissions = append(*list[i].CommitmentAdmissions, decision)
 	}

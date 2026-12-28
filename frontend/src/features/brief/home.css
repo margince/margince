@@ -24,13 +24,8 @@ div.home-main {
   background: var(--accent);
 }
 
-.home-row-mark[data-mark="suggested"],
-.filterpill-mark[data-mark="suggested"] {
-  background: var(--ai);
-}
-
-.home-row-mark[data-mark="review"],
-.filterpill-mark[data-mark="review"] {
+.home-row-mark:is([data-mark="suggested"], [data-mark="review"]),
+.filterpill-mark:is([data-mark="suggested"], [data-mark="review"]) {
   background: var(--home-review);
 }
 
@@ -74,6 +69,10 @@ div.home-main {
 }
 
 .home-row-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -81,7 +80,7 @@ div.home-main {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  column-gap: var(--space-2);
+  gap: var(--space-1) var(--space-2);
   padding-top: var(--space-1);
   overflow-wrap: anywhere;
 }
@@ -179,14 +178,13 @@ div.home-main {
   }
 }
 
-.home-row-say {
-  margin: 0;
-  overflow-wrap: anywhere;
+/* The line under the title, 4px below it as a bubble's own line is. */
+.home-row-source {
+  margin: calc(var(--space-1) - var(--space-2)) 0 0;
 }
 
-.home-row-source,
 .home-row-note {
-  margin: var(--space-1) 0 0;
+  margin: 0;
   color: var(--textSecondary);
   font: var(--fontBodySmall);
 }
@@ -306,46 +304,6 @@ div.home-main {
   }
 }
 
-/* The detail of a waiting or scheduled deal. */
-.home-detail-meta {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-4);
-  font: var(--fontBodySmall);
-  color: var(--textSecondary);
-}
-
-.home-detail {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.disclosure.home-evidence {
-  margin-bottom: 0;
-}
-
-.home-detail-say {
-  margin: 0;
-}
-
-.home-detail-facts {
-  display: grid;
-  gap: var(--space-1);
-  margin: 0;
-  color: var(--textSecondary);
-  font: var(--fontBody);
-}
-
-.home-detail-facts dt {
-  font: var(--fontBodySmall);
-  font-weight: var(--fontWeightMedium);
-}
-
-.home-detail-facts dd {
-  margin: 0 0 var(--space-2);
-  color: var(--textPrimary);
-}
-
 @media (max-width: 1360px) {
   .home-row.panel-row {
     grid-template-columns: var(--space-1) minmax(0, 1fr) 6.5rem 9rem;
@@ -391,7 +349,7 @@ div.home-main {
 @media (max-width: 720px) {
   .home-row.panel-row {
     grid-template-columns: var(--space-1) minmax(0, 1fr) auto;
-    row-gap: var(--space-2);
+    row-gap: var(--space-1);
   }
 
   .home-row-amount {
@@ -417,6 +375,7 @@ div.home-main {
   .home-row-action {
     grid-column: 2 / -1;
     grid-row: 3;
+    margin-block-start: var(--space-3);
   }
 }
 
@@ -455,11 +414,4 @@ div.home-main {
 
 .home-row-quiet .home-row-say-inline {
   min-width: 0;
-  color: var(--textSecondary);
-  white-space: normal;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
 }

@@ -8,7 +8,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
@@ -55,12 +55,12 @@ func (g *graphAssembly) placePeerEdges() error {
 			break
 		}
 		shown++
-		bucket := crmcontracts.CompanyGraphEdgeStrengthBucket(score.Bucket)
+		bucket := companiesapi.CompanyGraphEdgeStrengthBucket(score.Bucket)
 		strength := score.Strength
-		g.out.Edges = append(g.out.Edges, crmcontracts.CompanyGraphEdge{
+		g.out.Edges = append(g.out.Edges, companiesapi.CompanyGraphEdge{
 			From:           openapi_types.UUID(edge.ContactA),
 			To:             openapi_types.UUID(edge.ContactB),
-			Kind:           crmcontracts.CompanyGraphEdgeKindCorrespondsWith,
+			Kind:           companiesapi.CompanyGraphEdgeKindCorrespondsWith,
 			StrengthBucket: &bucket,
 			Strength:       &strength,
 		})

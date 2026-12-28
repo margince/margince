@@ -57,7 +57,7 @@ func heldByOnlySharedMailboxesSQL(alias string) string {
 // seat that could not read the mail.
 func SeatMayReadMailSQL(alias, seat string) string {
 	return fmt.Sprintf(`(%[1]s AND %[2]s.internal_mail_authorization IS NULL AND (%[3]s OR %[4]s))`,
-		ActivityAvailableClause(alias), alias, WorkspaceAudienceSQL(alias),
+		ActivityReadableClause(alias), alias, WorkspaceAudienceSQL(alias),
 		activityMembershipForMemberSQL(alias, memberIdentityExpressionSQL(seat)))
 }
 

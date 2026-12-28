@@ -34,7 +34,7 @@ import {
   useMomentPicker,
   useSendAfterPick,
 } from "./composeschedule";
-import { useComposeSend } from "./composesend";
+import { type ComposeSend, useComposeSend } from "./composesend";
 import { InlineBlockers, markedRecipients } from "./composesendanyway";
 import { sendWording } from "./composesendhold";
 import {
@@ -45,6 +45,7 @@ import {
 } from "./composetarget";
 import { ThreadBar } from "./composethreadbar";
 import { useDraftOnOpen, useVoiceDraft } from "./composevoicedraft";
+import { FollowUpContext } from "./followupguard";
 import { replyProvider, useReplyCarriage } from "./replycarriage";
 import "./compose.css";
 import { ComposeHead } from "./compose.head";
@@ -59,10 +60,17 @@ import {
 // transport lookup on each keystroke's render.
 const NO_TRANSPORTS: readonly Transport[] = [];
 
-// The confirm-first composer for mail and for a captured channel. The rep's
-// own click is the approval, so this path sends no approval token. A channel
-// reply posts send-message and drops the subject, Cc and drafting.
-export function ComposeWindow({
+// A docked message can outlive its opener. Both drafting and sending need
+// the guard that travelled with the message into this window.
+export function ComposeWindow(props: ComposeProps) {
+  return (
+    <FollowUpContext.Provider value={props.followUpGuard}>
+      <ComposeEditor {...props} />
+    </FollowUpContext.Provider>
+  );
+}
+
+function ComposeEditor({
   initialMessage,
   forwarding,
   initialReason,
@@ -167,17 +175,11 @@ export function ComposeWindow({
   });
   const projectId = records.projectFiling.projectId;
   const { settle } = offer;
-  const { restoreSaved } = fields;
-  const { adoptSavedSubject } = records.projectFiling;
-  const restoreFields = useDraftRestore({
+  const { restore, putBack } = useDraftRestore({
     settle,
-    restoreSaved,
-    adoptSavedSubject,
+    fields,
+    filing: records.projectFiling,
     setFiles: attached.setFiles,
-    account: {
-      setDealId: fields.account.setDealId,
-      setProjectId: records.projectFiling.setProjectId,
-    },
     setOverrideExplanation: reason.setText,
   });
   const dealChoice = useDealChoice({
@@ -224,10 +226,11 @@ export function ComposeWindow({
     offeredRecipient: offer.standing.offeredAddress,
     initialIntent: askedIntent,
     initialMessage,
-    onRestore: restoreFields,
+    onRestore: restore,
+    putBack,
     onClose,
   });
-  const send = useComposeSend({
+  const { fieldsRef, ...send } = useComposeSend({
     open,
     isChannelReply,
     answering,
@@ -288,20 +291,15 @@ export function ComposeWindow({
     send.hold.blocks,
   ].includes(true);
   useKeptDraft(savedDraft.keeper, sendPending);
-  const selectMessage = useConversationSwitch({
+  const { selectMessage, changeTransport } = useConversationSwitch({
     answering,
     choose,
+    dial,
     fields,
     offer,
     busy,
     resetRequests: () => forgetRequests(voice, fields, send),
   });
-  // A new transport is a new conversation, and the offer is per conversation.
-  const changeTransport = (next: string) => {
-    fields.clearForTransport();
-    dial.turn(next);
-    offer.rearm();
-  };
   const scheduling = !isChannelReply && fields.sendAt !== "";
   const title = windowTitle({
     isChannelReply,
@@ -348,7 +346,7 @@ export function ComposeWindow({
             />
           )}
           <ReadOnlyRecordNotice access={meeting.access} />
-          <div ref={send.fieldsRef} className="compose-window">
+          <div ref={fieldsRef} className="compose-window">
             <div className="compose-sheet">
               <ComposeHead
                 group={severalContacts(thread.anchorActivity)}
@@ -446,7 +444,7 @@ export function ComposeWindow({
 function forgetRequests(
   voice: ReturnType<typeof useVoiceDraft>,
   fields: ComposeFields,
-  send: ReturnType<typeof useComposeSend>,
+  send: ComposeSend,
 ) {
   voice.draft.reset();
   fields.setDraftKept(false);
@@ -461,7 +459,7 @@ function MomentDialog({
 }: Readonly<{
   picker: ReturnType<typeof useMomentPicker>;
   fields: ComposeFields;
-  send: ReturnType<typeof useComposeSend>;
+  send: ComposeSend;
 }>) {
   const onChosen = useSendAfterPick(send.confirm);
   const now = new Date();

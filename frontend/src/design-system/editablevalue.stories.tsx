@@ -47,14 +47,11 @@ function Rows(props: Readonly<{ onEdit: () => void }>) {
         </EditableValue>
       </FieldRow>
       <FieldRow label="Domain">
-        <EditableValue
-          editLabel="Change Domain"
-          onEdit={onEdit}
-          editable={false}
-        >
+        <EditableValue editLabel="Change Domain" onEdit={onEdit} paused>
           acme.example
         </EditableValue>
       </FieldRow>
+      <FieldRow label="Source">Manual</FieldRow>
     </FieldGrid>
   );
 }
@@ -77,8 +74,9 @@ export const FocusedDark: Story = {
   },
 };
 
-export const ReadOnly: Story = {
-  args: { children: "Software", editable: false },
+// A save elsewhere on the record: the button goes, its room stays.
+export const Paused: Story = {
+  args: { children: "Software", paused: true },
 };
 
 export const Empty: Story = {

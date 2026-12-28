@@ -11,7 +11,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
@@ -26,8 +27,8 @@ import (
 // these ratings read. Built by assigning fields rather than by a composite
 // literal: the generated type is an anonymous struct, so restating its shape
 // here would be a copy that drifts the moment the contract gains a field.
-func commercialStrip(open, stalled int) *crmcontracts.Company360StateStrip {
-	strip := &crmcontracts.Company360StateStrip{}
+func commercialStrip(open, stalled int) *companiesapi.Company360StateStrip {
+	strip := &companiesapi.Company360StateStrip{}
 	strip.Commercial = new(struct {
 		BaseCurrency          *string             `json:"base_currency,omitempty"`
 		ConvertedCount        int                 `json:"converted_count" minimum:"0"`
@@ -44,7 +45,7 @@ func commercialStrip(open, stalled int) *crmcontracts.Company360StateStrip {
 }
 
 func TestRelationshipIsAbsentOnAnAccountNobodyHasReached(t *testing.T) {
-	health := crmcontracts.Company360Health{ActiveContacts: new(0)}
+	health := companiesapi.Company360Health{ActiveContacts: new(0)}
 	rateHealthDimensions(&health, nil, relstrength.ReadInTouch(nil, nil, nil, healthNow, time.UTC))
 
 	// Not "at risk": an unstarted relationship is not a failing one, and rating
@@ -80,70 +81,70 @@ func TestRelationshipReadsWhetherWeAreInTouch(t *testing.T) {
 		lastMeeting    *time.Time
 		nextMeeting    *time.Time
 		singleThreaded bool
-		want           crmcontracts.HealthDimensionRating
-		code           crmcontracts.HealthDimensionReasonCode
+		want           companiesapi.HealthDimensionRating
+		code           companiesapi.HealthDimensionReasonCode
 		reasonHas      string
 	}{
 		{
 			name: "no message and no meeting, ever", activeContacts: 2,
-			want: crmcontracts.HealthDimensionRatingAtRisk, code: crmcontracts.HealthDimensionReasonCodeNeverWritten,
+			want: companiesapi.HealthDimensionRatingAtRisk, code: companiesapi.HealthDimensionReasonCodeNeverWritten,
 			reasonHas: "No message from them",
 		},
 		{
 			name: "old message and no meeting", activeContacts: 2, lastInbound: healthDaysAgo(77),
-			want: crmcontracts.HealthDimensionRatingAtRisk, code: crmcontracts.HealthDimensionReasonCodeQuiet,
+			want: companiesapi.HealthDimensionRatingAtRisk, code: companiesapi.HealthDimensionReasonCodeQuiet,
 			reasonHas: "no meeting for 77 days",
 		},
 		{
 			name: "old message and a meeting held too long ago", activeContacts: 2,
 			lastInbound: healthDaysAgo(77), lastMeeting: healthDaysAgo(40),
-			want: crmcontracts.HealthDimensionRatingAtRisk, code: crmcontracts.HealthDimensionReasonCodeQuiet,
+			want: companiesapi.HealthDimensionRatingAtRisk, code: companiesapi.HealthDimensionReasonCodeQuiet,
 			reasonHas: "no meeting for 40 days",
 		},
 		{
 			name: "old message but a meeting three weeks ago", activeContacts: 2,
 			lastInbound: healthDaysAgo(77), lastMeeting: healthDaysAgo(21),
-			want: crmcontracts.HealthDimensionRatingStrong, code: crmcontracts.HealthDimensionReasonCodeLastMet,
+			want: companiesapi.HealthDimensionRatingStrong, code: companiesapi.HealthDimensionReasonCodeLastMet,
 			reasonHas: "Last met them 21 days ago",
 		},
 		{
 			name: "old message but a meeting booked ahead", activeContacts: 2,
 			lastInbound: healthDaysAgo(77), nextMeeting: healthDaysAgo(-2),
-			want: crmcontracts.HealthDimensionRatingGood, code: crmcontracts.HealthDimensionReasonCodeMeetingBooked,
+			want: companiesapi.HealthDimensionRatingGood, code: companiesapi.HealthDimensionReasonCodeMeetingBooked,
 			reasonHas: "is booked",
 		},
 		{
 			name: "only meetings, never a message", activeContacts: 2, lastMeeting: healthDaysAgo(5),
-			want: crmcontracts.HealthDimensionRatingStrong, code: crmcontracts.HealthDimensionReasonCodeLastMet,
+			want: companiesapi.HealthDimensionRatingStrong, code: companiesapi.HealthDimensionReasonCodeLastMet,
 			reasonHas: "Last met",
 		},
 		{
 			name: "met recently, but one contact carries it", activeContacts: 1, lastMeeting: healthDaysAgo(21),
 			singleThreaded: true,
-			want:           crmcontracts.HealthDimensionRatingGood, code: crmcontracts.HealthDimensionReasonCodeLastMet,
+			want:           companiesapi.HealthDimensionRatingGood, code: companiesapi.HealthDimensionReasonCodeLastMet,
 			reasonHas: "Last met them 21 days ago",
 		},
 		{
 			name: "in touch, but one contact carries it", activeContacts: 1, lastInbound: healthDaysAgo(3),
 			singleThreaded: true,
-			want:           crmcontracts.HealthDimensionRatingGood, code: crmcontracts.HealthDimensionReasonCodeSingleThreaded,
+			want:           companiesapi.HealthDimensionRatingGood, code: companiesapi.HealthDimensionReasonCodeSingleThreaded,
 			reasonHas: "one contact",
 		},
 		{
 			name: "in touch, but a threshold of two calls two contacts too few", activeContacts: 2, lastInbound: healthDaysAgo(3),
 			singleThreaded: true,
-			want:           crmcontracts.HealthDimensionRatingGood, code: crmcontracts.HealthDimensionReasonCodeSingleThreaded,
+			want:           companiesapi.HealthDimensionRatingGood, code: companiesapi.HealthDimensionReasonCodeSingleThreaded,
 			reasonHas: "only 2 contacts",
 		},
 		{
 			name: "several contacts, recently", activeContacts: 3, lastInbound: healthDaysAgo(3),
-			want: crmcontracts.HealthDimensionRatingStrong, code: crmcontracts.HealthDimensionReasonCodeSeveralContacts,
+			want: companiesapi.HealthDimensionRatingStrong, code: companiesapi.HealthDimensionReasonCodeSeveralContacts,
 			reasonHas: "3 contacts",
 		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			health := crmcontracts.Company360Health{
+			health := companiesapi.Company360Health{
 				ActiveContacts: new(tc.activeContacts),
 				SingleThreaded: new(tc.singleThreaded),
 			}
@@ -172,14 +173,14 @@ func TestRelationshipReadsWhetherWeAreInTouch(t *testing.T) {
 // The values a translated reason renders travel with the code, or the
 // translation has nothing to say.
 func TestRelationshipReasonCarriesTheValuesItNames(t *testing.T) {
-	health := crmcontracts.Company360Health{ActiveContacts: new(2), SingleThreaded: new(false)}
+	health := companiesapi.Company360Health{ActiveContacts: new(2), SingleThreaded: new(false)}
 	rateHealthDimensions(&health, nil, relstrength.ReadInTouch(instantAt(healthDaysAgo(77)), nil, instantAt(healthDaysAgo(-2)), healthNow, time.UTC))
 
 	params := health.Relationship.ReasonParams
 	if params == nil || params.At == nil || !params.At.Equal(*healthDaysAgo(-2)) {
 		t.Fatalf("reason params = %+v, want the booked meeting's start, as an instant", params)
 	}
-	if params.AtPrecision == nil || *params.AtPrecision != crmcontracts.OccurredPrecisionOccurredPrecisionInstant {
+	if params.AtPrecision == nil || *params.AtPrecision != commonapi.OccurredPrecisionOccurredPrecisionInstant {
 		t.Errorf("at_precision = %v, want instant", params.AtPrecision)
 	}
 }
@@ -188,7 +189,7 @@ func TestRelationshipReasonCarriesTheValuesItNames(t *testing.T) {
 // last message and our last meeting. A timeline beside it then reads as the
 // same count.
 func TestAQuietRelationshipNamesTheDayItCountsFrom(t *testing.T) {
-	health := crmcontracts.Company360Health{ActiveContacts: new(2), SingleThreaded: new(false)}
+	health := companiesapi.Company360Health{ActiveContacts: new(2), SingleThreaded: new(false)}
 	rateHealthDimensions(&health, nil, relstrength.ReadInTouch(instantAt(healthDaysAgo(77)), instantAt(healthDaysAgo(40)), nil, healthNow, time.UTC))
 
 	params := health.Relationship.ReasonParams
@@ -198,7 +199,7 @@ func TestAQuietRelationshipNamesTheDayItCountsFrom(t *testing.T) {
 	if params.At == nil || !params.At.Equal(*healthDaysAgo(40)) {
 		t.Fatalf("at = %v, want the last meeting, the later exchange", params.At)
 	}
-	if params.AtPrecision == nil || *params.AtPrecision != crmcontracts.OccurredPrecisionOccurredPrecisionInstant {
+	if params.AtPrecision == nil || *params.AtPrecision != commonapi.OccurredPrecisionOccurredPrecisionInstant {
 		t.Errorf("at_precision = %v, want instant", params.AtPrecision)
 	}
 }
@@ -206,20 +207,20 @@ func TestAQuietRelationshipNamesTheDayItCountsFrom(t *testing.T) {
 // A day meeting booked ahead is named by its date: the precision travels with
 // its stored noon.
 func TestABookedDayMeetingCarriesItsPrecision(t *testing.T) {
-	health := crmcontracts.Company360Health{ActiveContacts: new(2), SingleThreaded: new(false)}
+	health := companiesapi.Company360Health{ActiveContacts: new(2), SingleThreaded: new(false)}
 	booked := &occurredday.Moment{At: occurredday.Anchor(healthNow.AddDate(0, 0, 2)), DateOnly: true}
 	rateHealthDimensions(&health, nil, relstrength.ReadInTouch(instantAt(healthDaysAgo(77)), nil, booked, healthNow, time.UTC))
 
 	params := health.Relationship.ReasonParams
-	if params == nil || params.AtPrecision == nil || *params.AtPrecision != crmcontracts.OccurredPrecisionOccurredPrecisionDay {
+	if params == nil || params.AtPrecision == nil || *params.AtPrecision != commonapi.OccurredPrecisionOccurredPrecisionDay {
 		t.Fatalf("reason params = %+v, want the day meeting's date with precision day", params)
 	}
 }
 
 func TestCommercialIsAbsentWhenTheReaderHasNoDealGrant(t *testing.T) {
-	health := crmcontracts.Company360Health{ActiveContacts: new(2)}
+	health := companiesapi.Company360Health{ActiveContacts: new(2)}
 	// A nil commercial half is the strip saying the READER cannot see deals.
-	rateHealthDimensions(&health, &crmcontracts.Company360StateStrip{}, relstrength.InTouch{})
+	rateHealthDimensions(&health, &companiesapi.Company360StateStrip{}, relstrength.InTouch{})
 
 	if health.Commercial != nil {
 		t.Fatalf("commercial = %+v, want absent — a withheld section is not a claim about the account", health.Commercial)
@@ -233,7 +234,7 @@ func TestCommercialIsAbsentWhenTheReaderHasNoDealGrant(t *testing.T) {
 // verdict on an account that had done nothing to earn one, and the worst-of
 // rule then carried that verdict into the account's overall standing.
 func TestCommercialIsUnratedWhenNothingIsOpen(t *testing.T) {
-	health := crmcontracts.Company360Health{}
+	health := companiesapi.Company360Health{}
 	rateHealthDimensions(&health, commercialStrip(0, 0), relstrength.InTouch{})
 
 	if health.Commercial != nil {
@@ -247,16 +248,16 @@ func TestCommercialReadsWhetherWorkIsMoving(t *testing.T) {
 		name      string
 		open      int
 		stalled   int
-		want      crmcontracts.HealthDimensionRating
+		want      companiesapi.HealthDimensionRating
 		reasonHas string
 	}{
-		{"everything stalled", 2, 2, crmcontracts.HealthDimensionRatingAtRisk, "All 2"},
-		{"some stalled", 3, 1, crmcontracts.HealthDimensionRatingGood, "1 of 3"},
-		{"all moving", 2, 0, crmcontracts.HealthDimensionRatingStrong, "none stalled"},
+		{"everything stalled", 2, 2, companiesapi.HealthDimensionRatingAtRisk, "All 2"},
+		{"some stalled", 3, 1, companiesapi.HealthDimensionRatingGood, "1 of 3"},
+		{"all moving", 2, 0, companiesapi.HealthDimensionRatingStrong, "none stalled"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			health := crmcontracts.Company360Health{}
+			health := companiesapi.Company360Health{}
 			rateHealthDimensions(&health, commercialStrip(tc.open, tc.stalled), relstrength.InTouch{})
 
 			if health.Commercial == nil {

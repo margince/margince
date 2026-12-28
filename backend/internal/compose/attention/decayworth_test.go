@@ -6,54 +6,55 @@ package attention
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func decayItem(facts *crmcontracts.AttentionRelationshipFacts) crmcontracts.AttentionItem {
+func decayItem(facts *briefapi.AttentionRelationshipFacts) briefapi.AttentionItem {
 	contactID := ids.NewV7()
 	name := "Dana Weiss"
 	days := 63
-	return crmcontracts.AttentionItem{
+	return briefapi.AttentionItem{
 		Id:           contactID.String(),
 		Source:       "relationship_decay",
 		Title:        &name,
 		QuietDays:    &days,
 		Relationship: facts,
 		Subject:      subjectOf("contact", contactID),
-		Actions:      []crmcontracts.AttentionItemActions{},
+		Actions:      []briefapi.AttentionItemActions{},
 	}
 }
 
 func TestRelationshipHistoryDoesNotCreateAnObligation(t *testing.T) {
 	for _, c := range []struct {
 		name  string
-		facts *crmcontracts.AttentionRelationshipFacts
+		facts *briefapi.AttentionRelationshipFacts
 		want  int
 	}{
 		{
 			name:  "a strong relationship going quiet",
-			facts: &crmcontracts.AttentionRelationshipFacts{Strength: new(crmcontracts.AttentionRelationshipFactsStrength("strong"))},
+			facts: &briefapi.AttentionRelationshipFacts{Strength: new(briefapi.AttentionRelationshipFactsStrength("strong"))},
 			want:  levelRoutine,
 		},
 		{
 			name:  "a moderate one, the edge of the rule",
-			facts: &crmcontracts.AttentionRelationshipFacts{Strength: new(crmcontracts.AttentionRelationshipFactsStrength("moderate"))},
+			facts: &briefapi.AttentionRelationshipFacts{Strength: new(briefapi.AttentionRelationshipFactsStrength("moderate"))},
 			want:  levelRoutine,
 		},
 		{
 			name:  "a weak one with nothing resting on it",
-			facts: &crmcontracts.AttentionRelationshipFacts{Strength: new(crmcontracts.AttentionRelationshipFactsStrength("weak")), HasOpenDeal: new(false)},
+			facts: &briefapi.AttentionRelationshipFacts{Strength: new(briefapi.AttentionRelationshipFactsStrength("weak")), HasOpenDeal: new(false)},
 			want:  levelRoutine,
 		},
 		{
 			name:  "a weak contact linked to an open deal",
-			facts: &crmcontracts.AttentionRelationshipFacts{Strength: new(crmcontracts.AttentionRelationshipFactsStrength("weak")), HasOpenDeal: new(true)},
+			facts: &briefapi.AttentionRelationshipFacts{Strength: new(briefapi.AttentionRelationshipFactsStrength("weak")), HasOpenDeal: new(true)},
 			want:  levelRoutine,
 		},
 		{
 			name:  "a relationship §4 scored at nothing",
-			facts: &crmcontracts.AttentionRelationshipFacts{Strength: new(crmcontracts.AttentionRelationshipFactsStrength("none"))},
+			facts: &briefapi.AttentionRelationshipFacts{Strength: new(briefapi.AttentionRelationshipFactsStrength("none"))},
 			want:  levelRoutine,
 		},
 		{
@@ -72,15 +73,15 @@ func TestRelationshipHistoryDoesNotCreateAnObligation(t *testing.T) {
 }
 
 func TestAnOpenDealDoesNotProveAReconnectionDependency(t *testing.T) {
-	row := classifyDecay(decayItem(&crmcontracts.AttentionRelationshipFacts{HasOpenDeal: new(true)}), rankInstant)
+	row := classifyDecay(decayItem(&briefapi.AttentionRelationshipFacts{HasOpenDeal: new(true)}), rankInstant)
 	if hasReason(row.item, "expected_revenue") || row.item.Level != levelRoutine {
 		t.Fatalf("open-deal link manufactured work: %+v", row.item)
 	}
 }
 
 func TestALapsedRelationshipWithNoDealClaimsNoRevenue(t *testing.T) {
-	row := classifyDecay(decayItem(&crmcontracts.AttentionRelationshipFacts{
-		Strength: new(crmcontracts.AttentionRelationshipFactsStrength("strong")), HasOpenDeal: new(false),
+	row := classifyDecay(decayItem(&briefapi.AttentionRelationshipFacts{
+		Strength: new(briefapi.AttentionRelationshipFactsStrength("strong")), HasOpenDeal: new(false),
 	}), rankInstant)
 
 	if hasReason(row.item, "expected_revenue") {
@@ -89,8 +90,8 @@ func TestALapsedRelationshipWithNoDealClaimsNoRevenue(t *testing.T) {
 }
 
 func TestAStrongLapsedRelationshipNeverClaimsTheAccountHasNoChampion(t *testing.T) {
-	row := classifyDecay(decayItem(&crmcontracts.AttentionRelationshipFacts{
-		Strength: new(crmcontracts.AttentionRelationshipFactsStrength("strong")),
+	row := classifyDecay(decayItem(&briefapi.AttentionRelationshipFacts{
+		Strength: new(briefapi.AttentionRelationshipFactsStrength("strong")),
 	}), rankInstant)
 
 	if hasReason(row.item, "no_champion") {
@@ -110,15 +111,15 @@ func TestABandThisContractDoesNotDeclareReachesNoReader(t *testing.T) {
 }
 
 func TestALapsedRelationshipOffersADraftReconnect(t *testing.T) {
-	row := classifyDecay(crmcontracts.AttentionItem{
-		Source:       crmcontracts.AttentionItemSourceRelationshipDecay,
-		Relationship: &crmcontracts.AttentionRelationshipFacts{Strength: new(crmcontracts.AttentionRelationshipFactsStrength("strong"))},
+	row := classifyDecay(briefapi.AttentionItem{
+		Source:       briefapi.AttentionItemSourceRelationshipDecay,
+		Relationship: &briefapi.AttentionRelationshipFacts{Strength: new(briefapi.AttentionRelationshipFactsStrength("strong"))},
 	}, rankInstant)
 
 	if row.item.Move == nil {
 		t.Fatal("the row offers no move, so the lane still only lets a reader dismiss it")
 	}
-	if row.item.Move.Action != crmcontracts.WorklistMoveActionDraftEmail {
+	if row.item.Move.Action != commonapi.WorklistMoveActionDraftEmail {
 		t.Errorf("the move is %q, want draft_email", row.item.Move.Action)
 	}
 	if row.item.Move.ActivityId != nil {

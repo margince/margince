@@ -37,6 +37,9 @@ var ErrDisplayLimit = errors.New("system text: message exceeds display bounds")
 // LayoutConcat keeps adjoining source spans free of added separators.
 const LayoutConcat = "concat"
 
+// LayoutLines puts each adjoining sentence on a line of its own.
+const LayoutLines = "lines"
+
 // Origin distinguishes authored evidence from text the system may translate.
 type Origin string
 
@@ -242,6 +245,15 @@ func (m *Message) GeneratedParts(subject, body string) []string {
 	return parts
 }
 
+// SubjectBySystem says Margince or its model wrote a subject. That is a
+// sentence of its own, which arrives as the display subject, or prose its model
+// wrote, which arrives as a generated subject part. A subject someone typed or
+// quoted from a message is neither. Every system display states this once, and
+// clients read the answer.
+func SubjectBySystem(displaySubject *string, generatedParts []string) bool {
+	return (displaySubject != nil && *displaySubject != "") || slices.Contains(generatedParts, "subject")
+}
+
 // Displays leaves canonical source fields intact while offering reader text.
 func (m *Message) Displays(subject, body string, lang textlang.Lang) (*string, *string) {
 	if m == nil || m.Version != 1 {
@@ -408,7 +420,7 @@ func layoutSeparator(layout string) (string, error) {
 		separator = "\n\n"
 	case "sentences":
 		separator = ". "
-	case "lines":
+	case LayoutLines:
 		separator = "\n"
 	default:
 		return "", errors.New("system text: invalid sentence layout")

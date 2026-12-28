@@ -19,18 +19,20 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 )
 
 // ChatCaptureSourceSystem keys a filed chat on the reading it was read by. A
 // second confirm of the same reading returns the activity the first one wrote.
-const ChatCaptureSourceSystem = "chat_screenshot"
+const ChatCaptureSourceSystem = provenance.ChatScreenshotSource
 
 // The fields a chat reading reports, in the order it is asked for them. The
 // reading in compose asks for them; the confirm here reads them back.
@@ -263,7 +265,7 @@ func (s *Store) writeChatActivity(ctx context.Context, tx pgx.Tx, in ChatCapture
 	}
 	out, _, err := s.LogActivityTx(writeCtx, tx, LogActivityInput{
 		SystemText:      &systemtext.Message{Body: systemtext.Prose(systemtext.Quote, "")},
-		Kind:            string(crmcontracts.ActivityKindMessage),
+		Kind:            string(commonapi.ActivityKindMessage),
 		ChannelProvider: in.Channel,
 		Body:            body,
 		Links:           []ActivityLinkInput{{EntityType: parentType, EntityID: parentID}},
@@ -342,11 +344,11 @@ func refileAttachment(ctx context.Context, tx pgx.Tx, attachmentID, activityID i
 	parent := openapi_types.UUID(activityID)
 	if before.Source == heldChatSource {
 		// Subscribers never saw the held file, so to them it arrives now.
-		return storekit.EmitEvent(ctx, tx, auditID, attachmentID, crmcontracts.PublicEventAttachmentCreated{
+		return storekit.EmitEvent(ctx, tx, auditID, attachmentID, eventsapi.PublicEventAttachmentCreated{
 			ParentType: linkEntityActivity, ParentId: parent, ContentType: before.ContentType, ByteSize: before.ByteSize,
 		})
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, attachmentID, crmcontracts.PublicEventAttachmentUpdated{
+	return storekit.EmitEvent(ctx, tx, auditID, attachmentID, eventsapi.PublicEventAttachmentUpdated{
 		ParentType: linkEntityActivity, ParentId: parent, ContentType: before.ContentType, ByteSize: before.ByteSize,
 	})
 }

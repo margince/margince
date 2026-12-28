@@ -13,7 +13,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/config/configtest"
 	"github.com/margince/margince/backend/internal/platform/ratelimit"
@@ -205,11 +206,11 @@ func lockedDomainHandlers(t *testing.T, base string) ChannelHandlers {
 func domainHandlers(t *testing.T, base string, env ...string) ChannelHandlers {
 	t.Helper()
 	cfg := configtest.MustLoadEnv(t, []config.Any{ZaloDomainVerifier}, env...)
-	locks := func(ctx context.Context, surface []config.Any) *[]crmcontracts.SettingLock {
-		var out []crmcontracts.SettingLock
+	locks := func(ctx context.Context, surface []config.Any) *[]commonapi.SettingLock {
+		var out []commonapi.SettingLock
 		for _, s := range surface {
 			if origin, locked := cfg.Locked(ctx, s.Key()); locked {
-				out = append(out, crmcontracts.SettingLock{Key: s.Key(), Origin: crmcontracts.SettingOrigin{Name: origin.Name}})
+				out = append(out, commonapi.SettingLock{Key: s.Key(), Origin: commonapi.SettingOrigin{Name: origin.Name}})
 			}
 		}
 		return &out
@@ -217,7 +218,7 @@ func domainHandlers(t *testing.T, base string, env ...string) ChannelHandlers {
 	return ChannelHandlers{webhookBaseURL: base}.WithZaloDomainSettings(ZaloDomainSettings{Config: cfg, Locks: locks})
 }
 
-func callDomain(ctx context.Context, t *testing.T, h ChannelHandlers, method, body string) (int, crmcontracts.ZaloDomainVerification, string) {
+func callDomain(ctx context.Context, t *testing.T, h ChannelHandlers, method, body string) (int, connectorsapi.ZaloDomainVerification, string) {
 	t.Helper()
 	rec := httptest.NewRecorder()
 	r := httptest.NewRequestWithContext(ctx, method, "/v1/channel-connections/zalo-oa/domain-verification", strings.NewReader(body))
@@ -227,7 +228,7 @@ func callDomain(ctx context.Context, t *testing.T, h ChannelHandlers, method, bo
 	} else {
 		h.GetZaloDomainVerification(rec, r)
 	}
-	var out crmcontracts.ZaloDomainVerification
+	var out connectorsapi.ZaloDomainVerification
 	if rec.Code == http.StatusOK {
 		if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 			t.Fatal(err)

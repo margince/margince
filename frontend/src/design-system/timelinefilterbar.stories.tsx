@@ -63,6 +63,11 @@ export const BoundedRange: Story = {
   ),
 };
 
+/** The switch that also lists the hidden mail the reader may restore. */
+export const ShowingHiddenMail: Story = {
+  render: () => <Live initial={{ include_hidden: true }} />,
+};
+
 /** Everything at once, which is the widest the row gets before it wraps. */
 export const FullyNarrowed: Story = {
   render: () => (

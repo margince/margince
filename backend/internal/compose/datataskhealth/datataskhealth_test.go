@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/datatask"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -15,10 +15,10 @@ import (
 )
 
 const (
-	technical    = crmcontracts.HealthSourceConditionTechnical
-	waitingHuman = crmcontracts.HealthSourceConditionWaitingHuman
-	retrying     = crmcontracts.HealthSourceConditionRetrying
-	processing   = crmcontracts.HealthSourceConditionProcessing
+	technical    = identityapi.HealthSourceConditionTechnical
+	waitingHuman = identityapi.HealthSourceConditionWaitingHuman
+	retrying     = identityapi.HealthSourceConditionRetrying
+	processing   = identityapi.HealthSourceConditionProcessing
 )
 
 func TestUpdateHealthDistinguishesOperatorWorkFromAutomaticProgress(t *testing.T) {
@@ -29,7 +29,7 @@ func TestUpdateHealthDistinguishesOperatorWorkFromAutomaticProgress(t *testing.T
 		name      string
 		progress  datatask.Progress
 		code      string
-		condition crmcontracts.HealthSourceCondition
+		condition identityapi.HealthSourceCondition
 		included  bool
 	}{
 		{name: "completed", progress: datatask.Progress{Status: "done"}},

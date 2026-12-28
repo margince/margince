@@ -1,9 +1,9 @@
 // The header cells name their roles for the reason listgrid.tsx gives.
 // biome-ignore-all lint/a11y/useSemanticElements: the semantic element is already in use
 
-import { ChevronDown } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
 import { useT } from "../i18n";
+import { ChevronDown } from "./icons";
 import type { ListColumn } from "./listcolumn";
 import { nextSortValue, type SortControl } from "./listsurface";
 import { sortState } from "./listtable.query";
@@ -57,6 +57,12 @@ function walkHeaders(event: KeyboardEvent<HTMLButtonElement>) {
  * the cell edge.
  */
 export const MIN_COLUMN_WIDTH = 96;
+
+/**
+ * What every row of a selectable list draws before the chip, box or its empty
+ * place: 16px and a 12px gap (`.lt-select`). Its identity column's floor adds it.
+ */
+export const SELECT_PLACE = 28;
 
 /**
  * A column header. Sortable only when the column names a server sort field,
@@ -121,6 +127,8 @@ export function HeaderCell<Row>({
     { field: column.sort, numeric: column.numeric },
     state,
   );
+  // Unsorted, the faint arrow on hover and focus points the way a press sorts.
+  const pointing = state ?? sortState(column, next);
   return (
     <th
       className={className}
@@ -150,7 +158,7 @@ export function HeaderCell<Row>({
           size={12}
           strokeWidth={2}
           aria-hidden="true"
-          className={`lt-arrow${state === "asc" ? " up" : ""}`}
+          className={`lt-arrow${pointing === "asc" ? " up" : ""}`}
         />
       </button>
       {grip}

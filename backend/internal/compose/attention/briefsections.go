@@ -27,7 +27,8 @@ package attention
 // which part of the morning it belongs to.
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // BriefSectionOf answers which part of the morning this row belongs to.
@@ -37,7 +38,7 @@ import (
 // whose move is a meeting brief is a conversation to prepare, not revenue to
 // move. The FIRST matching rule wins, and the order below is the product
 // decision — the general category answer is last, after the specific ones.
-func BriefSectionOf(item crmcontracts.WorklistItem) crmcontracts.WorklistItemBriefSection {
+func BriefSectionOf(item briefapi.WorklistItem) briefapi.WorklistItemBriefSection {
 	// The specific rules first, because they cut ACROSS the categories: a lead
 	// owed a reply is somebody waiting rather than pipeline to build, and a deal
 	// whose next step is the meeting brief is a conversation to prepare whatever
@@ -45,13 +46,13 @@ func BriefSectionOf(item crmcontracts.WorklistItem) crmcontracts.WorklistItemBri
 	// from the category alone.
 	switch {
 	case respondsNow(item):
-		return crmcontracts.WorklistItemBriefSectionBriefSectionRespondNow
+		return briefapi.WorklistItemBriefSectionBriefSectionRespondNow
 	case closesOffAConversation(item):
-		return crmcontracts.WorklistItemBriefSectionBriefSectionReviewAndRepair
+		return briefapi.WorklistItemBriefSectionBriefSectionReviewAndRepair
 	case preparesAConversation(item):
-		return crmcontracts.WorklistItemBriefSectionBriefSectionPrepareConversations
+		return briefapi.WorklistItemBriefSectionBriefSectionPrepareConversations
 	case sectionBuildsPipeline(item):
-		return crmcontracts.WorklistItemBriefSectionBriefSectionBuildPipeline
+		return briefapi.WorklistItemBriefSectionBriefSectionBuildPipeline
 	}
 	return sectionOfCategory(item.Category)
 }
@@ -69,25 +70,25 @@ func BriefSectionOf(item crmcontracts.WorklistItem) crmcontracts.WorklistItemBri
 // Here an eighth category returns the empty string, and that gate fails on it.
 // The gate's question is unchanged; what changed is that this function can now
 // answer it wrongly, which is what makes asking it worth anything.
-func sectionOfCategory(category crmcontracts.WorklistItemCategory) crmcontracts.WorklistItemBriefSection {
+func sectionOfCategory(category briefapi.WorklistItemCategory) briefapi.WorklistItemBriefSection {
 	switch category {
-	case crmcontracts.WorklistItemCategoryCustomerWaiting:
-		return crmcontracts.WorklistItemBriefSectionBriefSectionRespondNow
-	case crmcontracts.WorklistItemCategoryLeads:
-		return crmcontracts.WorklistItemBriefSectionBriefSectionBuildPipeline
-	case crmcontracts.WorklistItemCategoryMeetings:
-		return crmcontracts.WorklistItemBriefSectionBriefSectionPrepareConversations
-	case crmcontracts.WorklistItemCategoryDecisions, crmcontracts.WorklistItemCategorySystem:
-		return crmcontracts.WorklistItemBriefSectionBriefSectionReviewAndRepair
-	case crmcontracts.WorklistItemCategoryRelationships:
+	case briefapi.WorklistItemCategoryCustomerWaiting:
+		return briefapi.WorklistItemBriefSectionBriefSectionRespondNow
+	case briefapi.WorklistItemCategoryLeads:
+		return briefapi.WorklistItemBriefSectionBriefSectionBuildPipeline
+	case briefapi.WorklistItemCategoryMeetings:
+		return briefapi.WorklistItemBriefSectionBriefSectionPrepareConversations
+	case briefapi.WorklistItemCategoryDecisions, briefapi.WorklistItemCategorySystem:
+		return briefapi.WorklistItemBriefSectionBriefSectionReviewAndRepair
+	case briefapi.WorklistItemCategoryRelationships:
 		// The section the quiet-relationship row had while it was filed as
 		// system: the new badge changes the filter, not the morning's order.
-		return crmcontracts.WorklistItemBriefSectionBriefSectionReviewAndRepair
-	case crmcontracts.WorklistItemCategoryDealsAtRisk, crmcontracts.WorklistItemCategoryTasks,
-		crmcontracts.WorklistItemCategoryUpcoming:
+		return briefapi.WorklistItemBriefSectionBriefSectionReviewAndRepair
+	case briefapi.WorklistItemCategoryDealsAtRisk, briefapi.WorklistItemCategoryTasks,
+		briefapi.WorklistItemCategoryUpcoming:
 		// The two that are revenue to move: a deal drifting, and the work
 		// somebody agreed to do about one. Upcoming work is that same agreed work.
-		return crmcontracts.WorklistItemBriefSectionBriefSectionMoveRevenue
+		return briefapi.WorklistItemBriefSectionBriefSectionMoveRevenue
 	default:
 		// A category this build does not place. Empty rather than a guess, so
 		// the census gate says so out loud.
@@ -100,26 +101,26 @@ func sectionOfCategory(category crmcontracts.WorklistItemCategory) crmcontracts.
 // A bounce and an undelivered message belong here too, and they are the arm a
 // reader would not guess: the customer never received what we sent, so they are
 // waiting without knowing it, and nothing else about the day will surface that.
-func respondsNow(item crmcontracts.WorklistItem) bool {
+func respondsNow(item briefapi.WorklistItem) bool {
 	switch item.Source {
-	case crmcontracts.WorklistItemSourceBounce, crmcontracts.WorklistItemSourceUndelivered:
+	case briefapi.WorklistItemSourceBounce, briefapi.WorklistItemSourceUndelivered:
 		return true
 	}
-	if item.Category == crmcontracts.WorklistItemCategoryCustomerWaiting {
+	if item.Category == briefapi.WorklistItemCategoryCustomerWaiting {
 		return true
 	}
 	// A lead is pipeline UNTIL its reply clock is running, and then it is
 	// somebody waiting. The reasons are what carry that, because the lane
 	// already computed it and a second reading here would be a second answer.
-	return item.Category == crmcontracts.WorklistItemCategoryLeads && owedAReply(item)
+	return item.Category == briefapi.WorklistItemCategoryLeads && owedAReply(item)
 }
 
 // owedAReply reads the response clock the lead lane already stamped.
-func owedAReply(item crmcontracts.WorklistItem) bool {
+func owedAReply(item briefapi.WorklistItem) bool {
 	for _, because := range item.Because {
 		switch because.Kind {
-		case crmcontracts.WorklistReasonKindResponseOverdue,
-			crmcontracts.WorklistReasonKindResponseDueSoon:
+		case briefapi.WorklistReasonKindResponseOverdue,
+			briefapi.WorklistReasonKindResponseDueSoon:
 			return true
 		}
 	}
@@ -134,15 +135,15 @@ func owedAReply(item crmcontracts.WorklistItem) bool {
 // differs is the section: nobody walks into a meeting that is over, and filing
 // it under preparing would tell a rep to get ready for something they already
 // did. Recording what happened is repair.
-func closesOffAConversation(item crmcontracts.WorklistItem) bool {
-	if item.Source == crmcontracts.WorklistItemSourceMeetingOutcome {
+func closesOffAConversation(item briefapi.WorklistItem) bool {
+	if item.Source == briefapi.WorklistItemSourceMeetingOutcome {
 		return true
 	}
 	// A silence nobody has a reason to chase is review work, which is where the
 	// worklist bands it. Left to fall through to its category it would land in
 	// "move revenue" — a lapsed contact drawn under a heading about deals — so
 	// the placement is stated here rather than inherited.
-	return item.Source == crmcontracts.WorklistItemSourceRelationshipDecay &&
+	return item.Source == briefapi.WorklistItemSourceRelationshipDecay &&
 		item.Level >= levelRoutine
 }
 
@@ -150,11 +151,11 @@ func closesOffAConversation(item crmcontracts.WorklistItem) bool {
 //
 // The deal arm matters as much as the meeting one: a deal row whose next step is
 // "open the meeting brief" is preparation, whatever lane raised it.
-func preparesAConversation(item crmcontracts.WorklistItem) bool {
-	if item.Source == crmcontracts.WorklistItemSourceMeeting || item.Category == crmcontracts.WorklistItemCategoryMeetings {
+func preparesAConversation(item briefapi.WorklistItem) bool {
+	if item.Source == briefapi.WorklistItemSourceMeeting || item.Category == briefapi.WorklistItemCategoryMeetings {
 		return true
 	}
-	return item.Move != nil && item.Move.Action == crmcontracts.WorklistMoveActionOpenMeetingBrief
+	return item.Move != nil && item.Move.Action == commonapi.WorklistMoveActionOpenMeetingBrief
 }
 
 // sectionBuildsPipeline: work that creates future revenue rather than
@@ -177,9 +178,9 @@ func preparesAConversation(item crmcontracts.WorklistItem) bool {
 // routine one was already claimed by closesOffAConversation above, which is
 // where the level is read. Both arms testing the level would be two spellings
 // of one rule, and the first to run would be the only one that mattered.
-func sectionBuildsPipeline(item crmcontracts.WorklistItem) bool {
-	if item.Source == crmcontracts.WorklistItemSourceRelationshipDecay {
+func sectionBuildsPipeline(item briefapi.WorklistItem) bool {
+	if item.Source == briefapi.WorklistItemSourceRelationshipDecay {
 		return true
 	}
-	return buildsPipeline(item) || item.Category == crmcontracts.WorklistItemCategoryLeads
+	return buildsPipeline(item) || item.Category == briefapi.WorklistItemCategoryLeads
 }

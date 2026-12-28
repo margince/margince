@@ -17,7 +17,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/company360"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -40,7 +41,7 @@ func NewHandlers(svc *Service) Handlers {
 }
 
 // GetContact360 implements GET /contacts/{id}/360.
-func (h Handlers) GetContact360(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, params crmcontracts.GetContact360Params) {
+func (h Handlers) GetContact360(w http.ResponseWriter, r *http.Request, id commonapi.Id, params contactsapi.GetContact360Params) {
 	var opts AssembleOptions
 	if params.ProjectId != nil {
 		opts.ProjectID = new(ids.From[ids.ProjectKind](ids.UUID(*params.ProjectId)))
@@ -54,7 +55,7 @@ func (h Handlers) GetContact360(w http.ResponseWriter, r *http.Request, id crmco
 }
 
 // AcknowledgeContactView implements POST /contacts/{id}/view-ack.
-func (h Handlers) AcknowledgeContactView(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) AcknowledgeContactView(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	ack, err := h.svc.Acknowledge(r.Context(), ids.From[ids.ContactKind](ids.UUID(id)))
 	if err != nil {
 		httperr.Write(w, r, err)
@@ -64,14 +65,14 @@ func (h Handlers) AcknowledgeContactView(w http.ResponseWriter, r *http.Request,
 }
 
 // GetContactProfileFields implements GET /contacts/{id}/profile-fields.
-func (h Handlers) GetContactProfileFields(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetContactProfileFields(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	fields, err := h.svc.ProfileFields(r.Context(), ids.From[ids.ContactKind](ids.UUID(id)))
 	if err != nil {
 		httperr.Write(w, r, err)
 		return
 	}
 	httperr.WriteJSON(w, http.StatusOK, struct {
-		Data []crmcontracts.ContactProfileField `json:"data"`
+		Data []contactsapi.ContactProfileField `json:"data"`
 	}{Data: fields})
 }
 
@@ -82,16 +83,16 @@ func (h Handlers) GetContactProfileFields(w http.ResponseWriter, r *http.Request
 //
 // An agent carries its user's id, so this spends that user's unread marker. Only
 // an agent on a passport may, and its tool tells it to ask first.
-func (s *Service) Acknowledge(ctx context.Context, contactID ids.ContactID) (crmcontracts.RecordViewAck, error) {
+func (s *Service) Acknowledge(ctx context.Context, contactID ids.ContactID) (commonapi.RecordViewAck, error) {
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
-		return crmcontracts.RecordViewAck{}, err
+		return commonapi.RecordViewAck{}, err
 	}
 	if err := auth.Require(ctx, "contact", principal.ActionRead); err != nil {
-		return crmcontracts.RecordViewAck{}, err
+		return commonapi.RecordViewAck{}, err
 	}
 	userID, err := actingUser(ctx)
 	if err != nil {
-		return crmcontracts.RecordViewAck{}, err
+		return commonapi.RecordViewAck{}, err
 	}
 	now := s.now().UTC()
 	var stored time.Time
@@ -115,10 +116,10 @@ func (s *Service) Acknowledge(ctx context.Context, contactID ids.ContactID) (crm
 		return err
 	})
 	if err != nil {
-		return crmcontracts.RecordViewAck{}, err
+		return commonapi.RecordViewAck{}, err
 	}
-	return crmcontracts.RecordViewAck{
-		EntityType:   crmcontracts.RecordViewAckEntityTypeContact,
+	return commonapi.RecordViewAck{
+		EntityType:   commonapi.RecordViewAckEntityTypeContact,
 		EntityId:     openapi_types.UUID(contactID.UUID),
 		LastViewedAt: stored,
 	}, nil
@@ -127,11 +128,11 @@ func (s *Service) Acknowledge(ctx context.Context, contactID ids.ContactID) (crm
 // ProfileFields serves the enrichment evidence sidecar on its own. The
 // contact read is the gate: evidence about a contact the caller cannot see
 // is not disclosed.
-func (s *Service) ProfileFields(ctx context.Context, contactID ids.ContactID) ([]crmcontracts.ContactProfileField, error) {
+func (s *Service) ProfileFields(ctx context.Context, contactID ids.ContactID) ([]contactsapi.ContactProfileField, error) {
 	if err := auth.Require(ctx, "contact", principal.ActionRead); err != nil {
 		return nil, err
 	}
-	var out []crmcontracts.ContactProfileField
+	var out []contactsapi.ContactProfileField
 	err := database.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		// Live, not merely visible: Art. 17 anonymizes a contact in place and
 		// stamps archived_at while LEAVING owner_id alone, so the plain probe

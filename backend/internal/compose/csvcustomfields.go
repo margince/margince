@@ -15,7 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/importcells"
 	"github.com/margince/margince/backend/internal/compose/importguide"
 	"github.com/margince/margince/backend/internal/compose/importrecords"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/customfields"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -134,7 +134,7 @@ func dealsStoreOver(db *database.DB) *deals.Store {
 }
 
 // requestedObjects answers the objects a create request names, in its order.
-func requestedObjects(req crmcontracts.CreateImportRunRequest) []string {
+func requestedObjects(req importapi.CreateImportRunRequest) []string {
 	if req.Object != nil {
 		return []string{string(*req.Object)}
 	}

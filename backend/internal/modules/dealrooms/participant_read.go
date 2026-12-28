@@ -11,7 +11,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -64,11 +65,11 @@ const participantFrom = `deal_room_participant p
 	) latest ON TRUE`
 
 // ListParticipants returns a room's roster.
-func (s *Store) ListParticipants(ctx context.Context, roomID ids.DealRoomID, activeOnly bool) ([]crmcontracts.DealRoomParticipant, storekit.Page, error) {
+func (s *Store) ListParticipants(ctx context.Context, roomID ids.DealRoomID, activeOnly bool) ([]dealsapi.DealRoomParticipant, storekit.Page, error) {
 	if err := requireRoomRead(ctx); err != nil {
 		return nil, storekit.Page{}, err
 	}
-	var out []crmcontracts.DealRoomParticipant
+	var out []dealsapi.DealRoomParticipant
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		// Reading the room first IS the scope gate: it applies the parent
 		// deal's visibility clause, so a roster cannot be read past a room the
@@ -94,7 +95,7 @@ func (s *Store) ListParticipants(ctx context.Context, roomID ids.DealRoomID, act
 	return out, storekit.Page{}, err
 }
 
-func participantRows(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID, activeOnly bool) ([]crmcontracts.DealRoomParticipant, error) {
+func participantRows(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID, activeOnly bool) ([]dealsapi.DealRoomParticipant, error) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	// A preview seat is the seller's own and never part of the roster.
@@ -111,7 +112,7 @@ func participantRows(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID, acti
 	}
 	defer rows.Close()
 
-	var out []crmcontracts.DealRoomParticipant
+	var out []dealsapi.DealRoomParticipant
 	for rows.Next() {
 		p, err := scanParticipant(rows)
 		if err != nil {
@@ -130,7 +131,7 @@ func participantRows(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID, acti
 // The room id is part of the predicate rather than merely checked afterwards, so
 // a participant id from another room reads as absent instead of leaking that it
 // exists somewhere else.
-func readParticipant(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID, id ids.DealRoomParticipantID) (crmcontracts.DealRoomParticipant, error) {
+func readParticipant(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID, id ids.DealRoomParticipantID) (dealsapi.DealRoomParticipant, error) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	query := storekit.SQLf(
@@ -142,17 +143,17 @@ func readParticipant(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID, id i
 	// resolves the row through this read, so none of them can reach it.
 	out, err := scanParticipant(row)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return crmcontracts.DealRoomParticipant{}, apperrors.ErrNotFound
+		return dealsapi.DealRoomParticipant{}, apperrors.ErrNotFound
 	}
 	if err != nil {
-		return crmcontracts.DealRoomParticipant{}, fmt.Errorf("read deal room participant: %w", err)
+		return dealsapi.DealRoomParticipant{}, fmt.Errorf("read deal room participant: %w", err)
 	}
 	return out, nil
 }
 
-func scanParticipant(row rowScanner) (crmcontracts.DealRoomParticipant, error) {
+func scanParticipant(row rowScanner) (dealsapi.DealRoomParticipant, error) {
 	var (
-		out          crmcontracts.DealRoomParticipant
+		out          dealsapi.DealRoomParticipant
 		id, roomID   ids.UUID
 		invitedBy    *ids.UUID
 		capability   string
@@ -164,11 +165,11 @@ func scanParticipant(row rowScanner) (crmcontracts.DealRoomParticipant, error) {
 		&invitedBy, &out.RevokedAt, &out.Source, &capturedBy, &out.CreatedAt, &out.UpdatedAt, &out.LinkRequestedAt,
 		&delivery.expiresAt, &delivery.sentAt, &delivery.deliveredAt, &delivery.failedAt,
 		&delivery.consumedAt, &delivery.supersededAt, &out.LastSeenAt, &everSignedIn); err != nil {
-		return crmcontracts.DealRoomParticipant{}, err
+		return dealsapi.DealRoomParticipant{}, err
 	}
 	out.Id = openapi_types.UUID(id)
 	out.RoomId = openapi_types.UUID(roomID)
-	out.Capability = crmcontracts.DealRoomParticipantCapability(capability)
+	out.Capability = commonapi.DealRoomParticipantCapability(capability)
 	out.CapturedBy = &capturedBy
 	out.CredentialExpiresAt = delivery.expiresAt
 	out.DeliveryState = delivery.state(out.RevokedAt != nil)

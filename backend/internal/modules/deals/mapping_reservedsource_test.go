@@ -15,13 +15,13 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
 func TestDealCreateInputRefusesTheImporterNamespace(t *testing.T) {
-	_, err := DealCreationInput(crmcontracts.CreateDealRequest{
+	_, err := DealCreationInput(dealsapi.CreateDealRequest{
 		Name: "Planted", Source: "mirror:legacy_crm:deal:d-1",
 	})
 	var refused *provenance.ReservedError
@@ -36,7 +36,7 @@ func TestDealCreateInputRefusesTheImporterNamespace(t *testing.T) {
 // A deal gained a source_system wire of its own, guarded like `source`.
 func TestDealCreateInputRefusesTheImporterNamespaceOnSourceSystem(t *testing.T) {
 	reserved := "mirror:legacy_crm"
-	_, err := DealCreationInput(crmcontracts.CreateDealRequest{
+	_, err := DealCreationInput(dealsapi.CreateDealRequest{
 		Name: "Planted", Source: "webform", SourceSystem: &reserved,
 		PipelineId: openapi_types.UUID(ids.NewV7()),
 		StageId:    openapi_types.UUID(ids.NewV7()),
@@ -52,7 +52,7 @@ func TestDealCreateInputRefusesTheImporterNamespaceOnSourceSystem(t *testing.T) 
 	// The positive control: an ordinary source system reaches the store, or
 	// the guard would refuse every real import rather than the forged one.
 	ordinary := "legacy_crm"
-	in, err := DealCreationInput(crmcontracts.CreateDealRequest{
+	in, err := DealCreationInput(dealsapi.CreateDealRequest{
 		Name: "Real", Source: "webform", SourceSystem: &ordinary,
 		PipelineId: openapi_types.UUID(ids.NewV7()),
 		StageId:    openapi_types.UUID(ids.NewV7()),
@@ -71,7 +71,7 @@ func TestDealCreateInputAcceptsAnOrdinarySource(t *testing.T) {
 	// lookup as a zero UUID and come back as a bare not-found. They are noise to
 	// this test's subject, which is that `source` survives the mapping — but a
 	// request without them is no longer a request the mapper accepts.
-	in, err := DealCreationInput(crmcontracts.CreateDealRequest{
+	in, err := DealCreationInput(dealsapi.CreateDealRequest{
 		Name: "Real", Source: "webform",
 		PipelineId: openapi_types.UUID(ids.NewV7()),
 		StageId:    openapi_types.UUID(ids.NewV7()),
@@ -88,8 +88,8 @@ func TestDealCreateInputAcceptsAnOrdinarySource(t *testing.T) {
 // mirror: namespace; an engine identity stays refused, and the client door is
 // unchanged.
 func TestDealImporterDoorAdmitsItsNamespaceAndNothingElse(t *testing.T) {
-	body := func(system string) crmcontracts.CreateDealRequest {
-		return crmcontracts.CreateDealRequest{
+	body := func(system string) dealsapi.CreateDealRequest {
+		return dealsapi.CreateDealRequest{
 			Name: "Imported", Source: "webform", SourceSystem: &system,
 			PipelineId: openapi_types.UUID(ids.NewV7()),
 			StageId:    openapi_types.UUID(ids.NewV7()),
@@ -113,7 +113,7 @@ func TestDealAndOfferCreateInputsRefuseASourceOffTheList(t *testing.T) {
 	pipeline, stage := openapi_types.UUID(ids.NewV7()), openapi_types.UUID(ids.NewV7())
 	for _, source := range []string{"seed", "acme-helpdesk:ticket-4471", "Manual"} {
 		var refused *provenance.RecordSourceError
-		if _, err := DealCreationInput(crmcontracts.CreateDealRequest{
+		if _, err := DealCreationInput(dealsapi.CreateDealRequest{
 			Name: "Typed", Source: source, PipelineId: pipeline, StageId: stage,
 		}); !errors.As(err, &refused) {
 			t.Errorf("deal source %q: err = %v, want a RecordSourceError", source, err)
@@ -123,7 +123,7 @@ func TestDealAndOfferCreateInputsRefuseASourceOffTheList(t *testing.T) {
 		}
 	}
 	for _, source := range provenance.RecordSources() {
-		in, err := DealCreationInput(crmcontracts.CreateDealRequest{
+		in, err := DealCreationInput(dealsapi.CreateDealRequest{
 			Name: "Typed", Source: source, PipelineId: pipeline, StageId: stage,
 		})
 		if err != nil || in.Source != source {

@@ -176,7 +176,7 @@ func TestEvidenceTrimsAQuotationLongerThanTheApprovalsCapAccepts(t *testing.T) {
 }
 
 func TestTheRequestNumbersEveryLineAndFencesTheTranscript(t *testing.T) {
-	req := transcriptRequest(ids.UUID{}, meetingLines(), "2026-03-04", string(textlang.English), nil)
+	req := transcriptRequest(ids.UUID{}, meetingLines(), "2026-03-04", string(textlang.English), nil, meetingEvidence{})
 	if len(req.Messages) != 1 {
 		t.Fatalf("want one user message, got %d", len(req.Messages))
 	}
@@ -249,6 +249,41 @@ func TestADueDateIsACalendarDayOrEmpty(t *testing.T) {
 		if got := validProposedDueDate(c.day); got != c.admit {
 			t.Errorf("validProposedDueDate(%q) = %v, want %v — %s",
 				c.day, got, c.admit, c.because)
+		}
+	}
+}
+
+func TestTheRequestCarriesTheStoredNamesInTheirOwnFence(t *testing.T) {
+	req := transcriptRequest(ids.UUID{}, meetingLines(), "2026-03-04", string(textlang.English), nil, meetingEvidence{Names: []string{"KORTRON", "Kortron service deal"}})
+	prompt := req.Messages[0].Content
+	for _, want := range []string{"- KORTRON\n", "- Kortron service deal\n", "exactly as listed"} {
+		if !strings.Contains(prompt, want) {
+			t.Errorf("the prompt lacks %q", want)
+		}
+	}
+	without := transcriptRequest(ids.UUID{}, meetingLines(), "2026-03-04", string(textlang.English), nil, meetingEvidence{}).Messages[0].Content
+	if strings.Contains(without, "exactly as listed") {
+		t.Error("a meeting filed on no record still carries the stored-names block")
+	}
+}
+
+func TestSpokenSpansKeepCapitalisedRunsAndDropSpeakerLabels(t *testing.T) {
+	spans := spokenSpans("Priya Raman: Kautron Systems wants the draft, and Friday works.\nDana: Finalize it.")
+	for _, want := range []string{"Kautron Systems", "Kautron", "Friday", "Finalize"} {
+		if !slices.Contains(spans, want) {
+			t.Errorf("spans = %q, want %q among them", spans, want)
+		}
+	}
+	if slices.Contains(spans, "Priya Raman") || slices.Contains(spans, "Dana") {
+		t.Errorf("spans = %q, a speaker label is never a company", spans)
+	}
+}
+
+func TestUsableSpanRefusesShortCommonAndContactNames(t *testing.T) {
+	known := []string{"Kora Lindqvist"}
+	for span, want := range map[string]bool{"Kautron": true, "Kor": false, "Friday": false, "Systems": false, "Kora": false, "Lindqvist": false} {
+		if got := usableSpan(span, known); got != want {
+			t.Errorf("usableSpan(%q) = %v, want %v", span, got, want)
 		}
 	}
 }

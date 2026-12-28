@@ -137,6 +137,10 @@ func seedColleague(t *testing.T, e *apptest.AppEnv) string {
 		id, "colleague-"+id+"@fable.test"); err != nil {
 		t.Fatalf("seeding a colleague: %v", err)
 	}
+	if _, err := e.Owner.Exec(t.Context(),
+		`INSERT INTO role_assignment (role_id, user_id) SELECT id, $1 FROM role WHERE key = 'rep'`, id); err != nil {
+		t.Fatalf("giving the colleague a role: %v", err)
+	}
 	return id
 }
 

@@ -24,7 +24,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
@@ -111,21 +111,21 @@ func (r importResolver) Subject(ctx context.Context, cmd ImportCommand) (StageIn
 // refusing: it is the exact blind yes this method exists to prevent.
 func (r importResolver) reportFor(
 	ctx context.Context, cmd ImportCommand,
-) (string, crmcontracts.ImportRunReport, error) {
+) (string, importapi.ImportRunReport, error) {
 	if r.imports == nil {
-		return "", crmcontracts.ImportRunReport{}, fmt.Errorf(
+		return "", importapi.ImportRunReport{}, fmt.Errorf(
 			"no import seam is wired, so the approval for run %s could not say what it would do", cmd.RunID)
 	}
 	run, report, err := r.imports.ReadReport(ctx, cmd.RunID)
 	if err != nil {
-		return "", crmcontracts.ImportRunReport{}, fmt.Errorf(
+		return "", importapi.ImportRunReport{}, fmt.Errorf(
 			"reading the report of import run %s before asking for approval: %w", cmd.RunID, err)
 	}
 	if err := refuseUncommittableRun(run); err != nil {
-		return "", crmcontracts.ImportRunReport{}, err
+		return "", importapi.ImportRunReport{}, err
 	}
 	if report == nil {
-		return "", crmcontracts.ImportRunReport{}, fmt.Errorf(
+		return "", importapi.ImportRunReport{}, fmt.Errorf(
 			"import run %s is awaiting approval with no report to show: %w", cmd.RunID, apperrors.ErrConflict)
 	}
 	return importObjectName(run.Object), *report, nil
@@ -138,7 +138,7 @@ func (r importResolver) reportFor(
 // be used. The unusable count is never omitted when it is non-zero, even
 // though it is the least flattering number — a summary that quietly drops it
 // reads as a clean import.
-func describeImport(said summaryCopy, object string, report crmcontracts.ImportRunReport) string {
+func describeImport(said summaryCopy, object string, report importapi.ImportRunReport) string {
 	return systemtext.Canonical(importComponent(object, report), said.lang)
 }
 

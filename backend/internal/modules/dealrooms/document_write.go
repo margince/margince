@@ -17,7 +17,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -40,18 +41,18 @@ type AddDocumentInput struct {
 //
 // Handing a file to an outside party is a disclosure, as UpdateRoom says. So
 // the user or their agent makes it, and passportless work never does.
-func (s *Store) AddDocument(ctx context.Context, roomID ids.DealRoomID, in AddDocumentInput) (crmcontracts.DealRoomDocument, error) {
+func (s *Store) AddDocument(ctx context.Context, roomID ids.DealRoomID, in AddDocumentInput) (dealsapi.DealRoomDocument, error) {
 	if err := auth.Require(ctx, roomObject, principal.ActionCreate); err != nil {
-		return crmcontracts.DealRoomDocument{}, err
+		return dealsapi.DealRoomDocument{}, err
 	}
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
-		return crmcontracts.DealRoomDocument{}, err
+		return dealsapi.DealRoomDocument{}, err
 	}
 	by, err := storekit.CapturedBy(ctx)
 	if err != nil {
-		return crmcontracts.DealRoomDocument{}, err
+		return dealsapi.DealRoomDocument{}, err
 	}
-	var out crmcontracts.DealRoomDocument
+	var out dealsapi.DealRoomDocument
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		var err error
 		out, err = addDocumentTx(ctx, tx, roomID, in, by)
@@ -60,14 +61,14 @@ func (s *Store) AddDocument(ctx context.Context, roomID ids.DealRoomID, in AddDo
 	return out, err
 }
 
-func addDocumentTx(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID, in AddDocumentInput, by string) (crmcontracts.DealRoomDocument, error) {
+func addDocumentTx(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID, in AddDocumentInput, by string) (dealsapi.DealRoomDocument, error) {
 	room, err := openRoomForContent(ctx, tx, roomID)
 	if err != nil {
-		return crmcontracts.DealRoomDocument{}, err
+		return dealsapi.DealRoomDocument{}, err
 	}
 	filename, err := attachmentOfDeal(ctx, tx, in.AttachmentID, ids.From[ids.DealRoomKind](ids.UUID(room.Id)))
 	if err != nil {
-		return crmcontracts.DealRoomDocument{}, err
+		return dealsapi.DealRoomDocument{}, err
 	}
 	title := in.Title
 	if title == "" {
@@ -79,17 +80,17 @@ func addDocumentTx(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID, in Add
 		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
 		id, roomID, in.AttachmentID, in.GroupKey, title, in.Position, in.Source, by); err != nil {
 		if storekit.IsUniqueViolation(err) {
-			return crmcontracts.DealRoomDocument{}, errDocumentAlreadyInRoom
+			return dealsapi.DealRoomDocument{}, errDocumentAlreadyInRoom
 		}
-		return crmcontracts.DealRoomDocument{}, fmt.Errorf("insert deal room document: %w", err)
+		return dealsapi.DealRoomDocument{}, fmt.Errorf("insert deal room document: %w", err)
 	}
 	auditID, err := storekit.Audit(ctx, tx, "create", documentObject, id.UUID, nil,
 		map[string]any{fieldRoomID: roomID.UUID, fieldAttachmentID: in.AttachmentID, "group_key": in.GroupKey, columnTitle: title})
 	if err != nil {
-		return crmcontracts.DealRoomDocument{}, fmt.Errorf("audit deal room document add: %w", err)
+		return dealsapi.DealRoomDocument{}, fmt.Errorf("audit deal room document add: %w", err)
 	}
 	if err := emitRoomChanged(ctx, tx, roomID, room.DealId, auditID, "documents"); err != nil {
-		return crmcontracts.DealRoomDocument{}, err
+		return dealsapi.DealRoomDocument{}, err
 	}
 	return readDocument(ctx, tx, roomID, id)
 }
@@ -153,14 +154,14 @@ type UpdateDocumentInput struct {
 
 // UpdateDocument renames, regroups or reorders a document. The buyer reads the
 // new title at once, so it is a contact's act like the add.
-func (s *Store) UpdateDocument(ctx context.Context, roomID ids.DealRoomID, id ids.DealRoomDocumentID, in UpdateDocumentInput) (crmcontracts.DealRoomDocument, error) {
+func (s *Store) UpdateDocument(ctx context.Context, roomID ids.DealRoomID, id ids.DealRoomDocumentID, in UpdateDocumentInput) (dealsapi.DealRoomDocument, error) {
 	if err := auth.Require(ctx, roomObject, principal.ActionUpdate); err != nil {
-		return crmcontracts.DealRoomDocument{}, err
+		return dealsapi.DealRoomDocument{}, err
 	}
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
-		return crmcontracts.DealRoomDocument{}, err
+		return dealsapi.DealRoomDocument{}, err
 	}
-	var out crmcontracts.DealRoomDocument
+	var out dealsapi.DealRoomDocument
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		room, err := openRoomForContent(ctx, tx, roomID)
 		if err != nil {
@@ -179,16 +180,7 @@ func (s *Store) UpdateDocument(ctx context.Context, roomID ids.DealRoomID, id id
 		if err != nil {
 			return err
 		}
-		p := storekit.NewPatch()
-		if in.GroupKey != nil {
-			p.Set("group_key", string(current.GroupKey), *in.GroupKey)
-		}
-		if in.Title != nil {
-			p.Set(columnTitle, current.Title, *in.Title)
-		}
-		if in.Position != nil {
-			p.Set("position", current.Position, *in.Position)
-		}
+		p := documentPatch(current, in)
 		if p.Empty() {
 			if err := storekit.EnsureIfMatch(ctx, tx, documentObject, id.UUID, in.IfVersion); err != nil {
 				return err
@@ -212,17 +204,32 @@ func (s *Store) UpdateDocument(ctx context.Context, roomID ids.DealRoomID, id id
 	return out, err
 }
 
+// documentPatch holds the fields the input names, against the current row.
+func documentPatch(current dealsapi.DealRoomDocument, in UpdateDocumentInput) *storekit.Patch {
+	p := storekit.NewPatch()
+	if in.GroupKey != nil {
+		p.Set("group_key", string(current.GroupKey), *in.GroupKey)
+	}
+	if in.Title != nil {
+		p.Set(columnTitle, current.Title, *in.Title)
+	}
+	if in.Position != nil {
+		p.Set("position", current.Position, *in.Position)
+	}
+	return p
+}
+
 // RemoveDocument takes a document out of the room. The attachment stays; a
 // release already published keeps naming this version, because that is what
 // the buyer was shown.
-func (s *Store) RemoveDocument(ctx context.Context, roomID ids.DealRoomID, id ids.DealRoomDocumentID, ifVersion *int64) (crmcontracts.DealRoomDocument, error) {
+func (s *Store) RemoveDocument(ctx context.Context, roomID ids.DealRoomID, id ids.DealRoomDocumentID, ifVersion *int64) (dealsapi.DealRoomDocument, error) {
 	if err := auth.Require(ctx, roomObject, principal.ActionDelete); err != nil {
-		return crmcontracts.DealRoomDocument{}, err
+		return dealsapi.DealRoomDocument{}, err
 	}
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
-		return crmcontracts.DealRoomDocument{}, err
+		return dealsapi.DealRoomDocument{}, err
 	}
-	var out crmcontracts.DealRoomDocument
+	var out dealsapi.DealRoomDocument
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		// A removed entry stays removed, so its repeat takes no lock on it, and a
 		// room closed since then still answers it. The deal gate and an archived
@@ -278,7 +285,7 @@ func (s *Store) RemoveDocument(ctx context.Context, roomID ids.DealRoomID, id id
 // wording — one event for "what the buyer sees is different now", rather than
 // three document-shaped types saying the same thing to the same subscribers.
 func emitRoomChanged(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID, dealID openapi_types.UUID, auditID ids.UUID, field string) error {
-	changed := crmcontracts.PublicEventDealRoomUpdated{
+	changed := eventsapi.PublicEventDealRoomUpdated{
 		DealId:        dealID,
 		ChangedFields: []string{field},
 	}

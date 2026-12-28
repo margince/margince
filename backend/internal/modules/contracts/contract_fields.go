@@ -4,13 +4,14 @@
 package contracts
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contractsapi "github.com/margince/margince/backend/internal/contracts/contracts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 )
 
 // setContractFields assigns every field the request named, which is a list
 // rather than a decision: the clearing in contractPatch is what reads the nulls.
-func setContractFields(patch *storekit.Patch, existing crmcontracts.Contract, in crmcontracts.UpdateContractRequest) {
+func setContractFields(patch *storekit.Patch, existing commonapi.Contract, in contractsapi.UpdateContractRequest) {
 	if in.DealId != nil {
 		patch.Set("deal_id", existing.DealId, *in.DealId)
 	}
@@ -40,7 +41,7 @@ func setContractFields(patch *storekit.Patch, existing crmcontracts.Contract, in
 
 // setContractTermFields assigns the dates and the renewal terms, which is
 // where most of the contract's fields are.
-func setContractTermFields(patch *storekit.Patch, existing crmcontracts.Contract, in crmcontracts.UpdateContractRequest) {
+func setContractTermFields(patch *storekit.Patch, existing commonapi.Contract, in contractsapi.UpdateContractRequest) {
 	if in.StartsOn != nil {
 		patch.SetDate(startsOnColumn, storekit.PlainDate(existing.StartsOn), storekit.PlainDate(in.StartsOn))
 	}

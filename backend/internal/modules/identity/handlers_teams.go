@@ -8,17 +8,19 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
+// CreateTeam implements POST /teams.
 func (h Handlers) CreateTeam(w http.ResponseWriter, r *http.Request) {
 	actor, ok := h.actingFor(w, r)
 	if !ok {
 		return
 	}
-	var req crmcontracts.CreateTeamRequest
+	var req identityapi.CreateTeamRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -30,12 +32,13 @@ func (h Handlers) CreateTeam(w http.ResponseWriter, r *http.Request) {
 	httperr.WriteJSON(w, http.StatusCreated, wireAdminTeam(team))
 }
 
-func (h Handlers) UpdateTeam(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+// UpdateTeam implements PATCH /teams/{id}.
+func (h Handlers) UpdateTeam(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	actor, ok := h.actingFor(w, r)
 	if !ok {
 		return
 	}
-	var req crmcontracts.UpdateTeamRequest
+	var req identityapi.UpdateTeamRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -47,15 +50,17 @@ func (h Handlers) UpdateTeam(w http.ResponseWriter, r *http.Request, id crmcontr
 	httperr.WriteJSON(w, http.StatusOK, wireAdminTeam(team))
 }
 
-func (h Handlers) AddTeamMember(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, userID openapi_types.UUID) {
+// AddTeamMember implements PUT /teams/{id}/members/{userId}.
+func (h Handlers) AddTeamMember(w http.ResponseWriter, r *http.Request, id commonapi.Id, userID openapi_types.UUID) {
 	h.setTeamMember(w, r, id, userID, true)
 }
 
-func (h Handlers) RemoveTeamMember(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, userID openapi_types.UUID) {
+// RemoveTeamMember implements DELETE /teams/{id}/members/{userId}.
+func (h Handlers) RemoveTeamMember(w http.ResponseWriter, r *http.Request, id commonapi.Id, userID openapi_types.UUID) {
 	h.setTeamMember(w, r, id, userID, false)
 }
 
-func (h Handlers) setTeamMember(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, userID openapi_types.UUID, on bool) {
+func (h Handlers) setTeamMember(w http.ResponseWriter, r *http.Request, id commonapi.Id, userID openapi_types.UUID, on bool) {
 	actor, ok := h.actingFor(w, r)
 	if !ok {
 		return
@@ -73,7 +78,7 @@ func (h Handlers) setTeamMember(w http.ResponseWriter, r *http.Request, id crmco
 // read wearing POST was refused to a read-seat admin — a read, denied to the
 // seat whose whole purpose is reading. The role and teams ride the query for
 // that reason rather than a body.
-func (h Handlers) PreviewAccess(w http.ResponseWriter, r *http.Request, params crmcontracts.PreviewAccessParams) {
+func (h Handlers) PreviewAccess(w http.ResponseWriter, r *http.Request, params identityapi.PreviewAccessParams) {
 	actor, ok := h.actor(w, r)
 	if !ok {
 		return
@@ -92,7 +97,8 @@ func (h Handlers) PreviewAccess(w http.ResponseWriter, r *http.Request, params c
 	httperr.WriteJSON(w, http.StatusOK, wireAccess(access))
 }
 
-func (h Handlers) GetUserAccess(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+// GetUserAccess implements GET /users/{id}/access.
+func (h Handlers) GetUserAccess(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	actor, ok := h.actor(w, r)
 	if !ok {
 		return
@@ -107,8 +113,8 @@ func (h Handlers) GetUserAccess(w http.ResponseWriter, r *http.Request, id crmco
 
 // wireAdminTeam maps a team the admin surface wrote; archived_at rides along
 // because the admin list is the one place an archived team is still shown.
-func wireAdminTeam(t Team) crmcontracts.Team {
-	out := crmcontracts.Team{Id: openapi_types.UUID(t.ID), Name: t.Name}
+func wireAdminTeam(t Team) identityapi.Team {
+	out := identityapi.Team{Id: openapi_types.UUID(t.ID), Name: t.Name}
 	if t.ArchivedAt != nil {
 		out.ArchivedAt = t.ArchivedAt
 	}
@@ -118,7 +124,7 @@ func wireAdminTeam(t Team) crmcontracts.Team {
 // wireAccess maps the evaluated policy onto the contract. identity_read is
 // the one fact the role document does not carry: customer identity is
 // workspace-readable for every seat (platform/auth/tableclass.go).
-func wireAccess(a Access) crmcontracts.AccessPreview {
+func wireAccess(a Access) identityapi.AccessPreview {
 	objects := make(map[string]struct {
 		Create bool `json:"create"`
 		Delete bool `json:"delete"`
@@ -134,28 +140,28 @@ func wireAccess(a Access) crmcontracts.AccessPreview {
 		}{Create: g.Create, Delete: g.Delete, Read: g.Read, Update: g.Update}
 	}
 	masks := make([]struct {
-		Condition crmcontracts.AccessPreviewFieldMasksCondition `json:"condition"`
-		Field     string                                        `json:"field"`
-		Object    string                                        `json:"object"`
+		Condition identityapi.AccessPreviewFieldMasksCondition `json:"condition"`
+		Field     string                                       `json:"field"`
+		Object    string                                       `json:"object"`
 	}, 0, len(a.Permissions.FieldMasks))
 	for _, m := range a.Permissions.FieldMasks {
 		masks = append(masks, struct {
-			Condition crmcontracts.AccessPreviewFieldMasksCondition `json:"condition"`
-			Field     string                                        `json:"field"`
-			Object    string                                        `json:"object"`
-		}{Condition: crmcontracts.AccessPreviewFieldMasksCondition(m.Condition), Field: m.Field, Object: m.Object})
+			Condition identityapi.AccessPreviewFieldMasksCondition `json:"condition"`
+			Field     string                                       `json:"field"`
+			Object    string                                       `json:"object"`
+		}{Condition: identityapi.AccessPreviewFieldMasksCondition(m.Condition), Field: m.Field, Object: m.Object})
 	}
-	teams := make([]crmcontracts.Team, 0, len(a.Teams))
+	teams := make([]identityapi.Team, 0, len(a.Teams))
 	for _, t := range a.Teams {
 		teams = append(teams, wireTeam(t))
 	}
-	identityRead := crmcontracts.AccessPreviewIdentityReadWorkspace
-	var memberStatus *crmcontracts.AccessPreviewMemberStatus
+	identityRead := identityapi.AccessPreviewIdentityReadWorkspace
+	var memberStatus *identityapi.AccessPreviewMemberStatus
 	if a.MemberStatus != "" {
-		status := crmcontracts.AccessPreviewMemberStatus(a.MemberStatus)
+		status := identityapi.AccessPreviewMemberStatus(a.MemberStatus)
 		memberStatus = &status
 	}
-	return crmcontracts.AccessPreview{
+	return identityapi.AccessPreview{
 		Role:         a.Role,
 		MemberStatus: memberStatus,
 		RowScope:     accessPreviewRowScope(a.Permissions.RowScope),

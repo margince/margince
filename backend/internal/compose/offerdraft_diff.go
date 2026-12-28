@@ -14,7 +14,7 @@ package compose
 // genuinely diverge.
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 )
 
 // offerLineDiffFields mirrors crmcontracts.Offer.DiffFromPrevious's
@@ -26,19 +26,19 @@ import (
 // field: Go struct types are identical when their field sequence, types,
 // and tags match, and an alias is that same type, not a lookalike one.
 type offerLineDiffFields = struct {
-	Added   *[]crmcontracts.OfferLineItem `json:"added,omitempty"`
+	Added   *[]offersapi.OfferLineItem `json:"added,omitempty"`
 	Changed *[]struct {
-		After  *crmcontracts.OfferLineItem `json:"after,omitempty"`
-		Before *crmcontracts.OfferLineItem `json:"before,omitempty"`
+		After  *offersapi.OfferLineItem `json:"after,omitempty"`
+		Before *offersapi.OfferLineItem `json:"before,omitempty"`
 	} `json:"changed,omitempty"`
-	Removed *[]crmcontracts.OfferLineItem `json:"removed,omitempty"`
+	Removed *[]offersapi.OfferLineItem `json:"removed,omitempty"`
 }
 
 // DraftResult is what DraftOfferLines hands its caller (T9's regenerate
 // handler): the offer AFTER staging, plus the same three facts flattened
 // so the handler needs no Offer-field archaeology to build its response.
 type DraftResult struct {
-	Offer              crmcontracts.Offer
+	Offer              offersapi.Offer
 	AIGenerated        bool
 	AIProvenanceNotice *string
 	Diff               *offerLineDiffFields
@@ -47,7 +47,7 @@ type DraftResult struct {
 // linesOf reads an offer's nested line items defensively — GetOffer
 // always populates LineItems, but a zero-value Offer{} (the honest-empty
 // path's "before" on a hypothetical future caller) must not panic.
-func linesOf(o crmcontracts.Offer) []crmcontracts.OfferLineItem {
+func linesOf(o offersapi.Offer) []offersapi.OfferLineItem {
 	if o.LineItems == nil {
 		return nil
 	}
@@ -57,8 +57,8 @@ func linesOf(o crmcontracts.Offer) []crmcontracts.OfferLineItem {
 // diffOfferLines compares an offer's line set before and after a change
 // by id: new ids are additions, missing ids are removals, ids present in
 // both with different content are changes.
-func diffOfferLines(before, after []crmcontracts.OfferLineItem) (added, removed []crmcontracts.OfferLineItem, changed []offerLineChange) {
-	beforeByID := make(map[string]crmcontracts.OfferLineItem, len(before))
+func diffOfferLines(before, after []offersapi.OfferLineItem) (added, removed []offersapi.OfferLineItem, changed []offerLineChange) {
+	beforeByID := make(map[string]offersapi.OfferLineItem, len(before))
 	for _, l := range before {
 		beforeByID[l.Id.String()] = l
 	}
@@ -84,11 +84,11 @@ func diffOfferLines(before, after []crmcontracts.OfferLineItem) (added, removed 
 
 // offerLineChange is one before/after pair diffOfferLines found.
 type offerLineChange struct {
-	Before crmcontracts.OfferLineItem
-	After  crmcontracts.OfferLineItem
+	Before offersapi.OfferLineItem
+	After  offersapi.OfferLineItem
 }
 
-func sameOfferLineContent(a, b crmcontracts.OfferLineItem) bool {
+func sameOfferLineContent(a, b offersapi.OfferLineItem) bool {
 	return a.Description == b.Description && a.Quantity == b.Quantity &&
 		a.UnitPriceMinor == b.UnitPriceMinor && a.TaxRate == b.TaxRate && a.DiscountPct == b.DiscountPct
 }
@@ -97,7 +97,7 @@ func sameOfferLineContent(a, b crmcontracts.OfferLineItem) bool {
 // crmcontracts.Offer.DiffFromPrevious points to, or nil when nothing
 // moved — a regenerate response with no AI lines carries no
 // diff_from_previous at all, not an empty one.
-func buildOfferDiff(added, removed []crmcontracts.OfferLineItem, changed []offerLineChange) *offerLineDiffFields {
+func buildOfferDiff(added, removed []offersapi.OfferLineItem, changed []offerLineChange) *offerLineDiffFields {
 	if len(added) == 0 && len(removed) == 0 && len(changed) == 0 {
 		return nil
 	}
@@ -110,13 +110,13 @@ func buildOfferDiff(added, removed []crmcontracts.OfferLineItem, changed []offer
 	}
 	if len(changed) > 0 {
 		pairs := make([]struct {
-			After  *crmcontracts.OfferLineItem `json:"after,omitempty"`
-			Before *crmcontracts.OfferLineItem `json:"before,omitempty"`
+			After  *offersapi.OfferLineItem `json:"after,omitempty"`
+			Before *offersapi.OfferLineItem `json:"before,omitempty"`
 		}, len(changed))
 		for i, c := range changed {
 			pairs[i] = struct {
-				After  *crmcontracts.OfferLineItem `json:"after,omitempty"`
-				Before *crmcontracts.OfferLineItem `json:"before,omitempty"`
+				After  *offersapi.OfferLineItem `json:"after,omitempty"`
+				Before *offersapi.OfferLineItem `json:"before,omitempty"`
 			}{After: &c.After, Before: &c.Before}
 		}
 		diff.Changed = &pairs

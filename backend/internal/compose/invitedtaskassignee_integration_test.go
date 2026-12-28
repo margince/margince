@@ -22,7 +22,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -38,7 +38,7 @@ func TestANamedInvitedColleagueMayBeGivenANewTask(t *testing.T) {
 	due := time.Now().Add(24 * time.Hour)
 
 	assignee := openapi_types.UUID(e.Rep3)
-	status, task := postActivity(e.Admin(), t, e, crmcontracts.CreateActivityRequest{
+	status, task := postActivity(e.Admin(), t, e, activitiesapi.CreateActivityRequest{
 		Source: "manual",
 		Kind:   "task", Subject: &subject, DueAt: &due, AssigneeId: &assignee,
 	})
@@ -78,7 +78,7 @@ func TestANamedInvitedColleagueMayBeGivenANewTask(t *testing.T) {
 
 	// A suspended seat stays refused on the HTTP door too.
 	e.WsExec(t, `UPDATE app_user SET status = 'suspended' WHERE id = $1`, e.Rep3)
-	if status, _ := postActivity(e.Admin(), t, e, crmcontracts.CreateActivityRequest{
+	if status, _ := postActivity(e.Admin(), t, e, activitiesapi.CreateActivityRequest{
 		Source: "manual",
 		Kind:   "task", Subject: &subject, DueAt: &due, AssigneeId: &assignee,
 	}); status != http.StatusUnprocessableEntity {

@@ -12,6 +12,8 @@ import {
   it,
   vi,
 } from "vitest";
+// Loaded while the file is collected, so no case times the form's first import.
+import "../../components/logactivity";
 import { pickOption } from "../../design-system/select-testing";
 import { translate } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
@@ -445,6 +447,10 @@ describe("LeadScreen — score explain + override (P-10)", () => {
       score: 90,
       score_override_reason: "Strong buying signal",
     });
+    // The form goes once the score is stored.
+    await waitFor(() =>
+      expect(screen.queryByRole("spinbutton", { name: "Score" })).toBeNull(),
+    );
   });
 
   it("disables Save override for an out-of-range or non-integer score even with a reason filled in", async () => {
@@ -871,7 +877,7 @@ describe("LeadScreen — the header's Email verb", () => {
     stubFetchWithMe(async () => jsonResponse(lead));
     render(<LeadScreen id="l-1" />);
     const verb = await screen.findByRole("button", { name: "Email" });
-    expect(verb.querySelector(".lucide-mail")).toBeTruthy();
+    expect(verb.querySelector("[data-icon='mail']")).toBeTruthy();
     await waitFor(() => expect(verb.hasAttribute("disabled")).toBe(false));
   });
 

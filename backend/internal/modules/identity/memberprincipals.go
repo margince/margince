@@ -16,8 +16,13 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/authz"
 )
 
-// init tells platform/auth how to ask a task giver's authority now.
-func init() { auth.UseWorkGivers(WorkGivers) }
+// init tells platform/auth how to ask a task giver's authority now, and how it reads what members' roles allow.
+func init() {
+	auth.UseWorkGivers(WorkGivers)
+	auth.UseMemberRoles(func(ctx context.Context, tx pgx.Tx, users []ids.UUID) (map[ids.UUID]principal.Principal, error) {
+		return MemberPrincipalsTx(ctx, tx, RbacObjects{}, users)
+	})
+}
 
 // WorkGivers reads the live task givers' principals under the authorization
 // lock. A giver reaches only core tables a task links, so no unit's objects

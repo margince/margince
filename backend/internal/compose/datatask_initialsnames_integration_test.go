@@ -336,7 +336,7 @@ func TestTheInitialsTaskInspectsAtMostItsLimitAndResumesAfterIt(t *testing.T) {
 	in := datatask.BatchIn{Limit: 2, RunID: ids.NewV7()}
 	var inspected []ids.UUID
 	for range 50 {
-		var page contacts.InitialsNamePage
+		var page contacts.NameRepairPage
 		var out datatask.BatchOut
 		err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 			after, err := datatask.UUIDCursor(in.Cursor)

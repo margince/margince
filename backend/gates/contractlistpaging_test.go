@@ -40,6 +40,10 @@ import (
 // and the next reader can check. It only shrinks — a route that grows a
 // continuation leaves, and one that cannot be cut short says why it cannot.
 var boundedButWhole = gatekit.Waive(map[string]string{
+	"listHiddenMail (/capture/hidden-mail)": "a key-set page in thread-key order: `after` takes the last thread " +
+		"key of the previous page and the answer names the next one in `next_after`, absent on the last " +
+		"page, the same walk the bulk preview takes. Moving it to `cursor` and `page` is a contract " +
+		"change of its own",
 	"listLegacyLossReasons (/loss-reasons/legacy)": "the most frequent notes still to map, and the answer carries " +
 		"`distinct_total`, so the screen says how many remain. Mapping and applying a page takes those " +
 		"notes off the list, and the next read is the rest",

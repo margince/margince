@@ -26,6 +26,8 @@ package events
 // link (audit_log OR system_log) so the outcome stays attributable — Validate
 // enforces the trace, only the entity is relaxed.
 var pipelineEventTypes = map[string]struct{}{
+	// Attention belongs to one importing reader and cannot reach webhook subscribers.
+	"activity.mail_attention_changed": {},
 	// Spelling repairs are internal housekeeping, not identity-change subscriptions.
 	"identifier.spelling_changed": {},
 	// Staffing changes remain private to the readers of their parent records.

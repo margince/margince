@@ -2,10 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Globe, Mail, Phone } from "lucide-react";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { en } from "../i18n/en";
 import { Badge } from "./atoms";
+import { Globe, Mail, Phone } from "./icons";
 import { RecordDetails } from "./recorddetails";
 
 const meta: Meta<typeof RecordDetails> = {
@@ -35,7 +35,7 @@ export const Company: Story = {
         rows: [
           { key: "lifecycle", term: "Lifecycle", value: "Customer" },
           { key: "industry", term: "Industry", value: "Automotive" },
-          { key: "size", term: "Size", value: "201–500" },
+          { key: "size", term: "Size", value: "201-500" },
           { key: "legal", term: "Legal name", value: "", empty: true },
         ],
       },
@@ -242,7 +242,7 @@ export const LongGermanTerms: Story = {
         key: "about",
         label: "Überblick",
         rows: [
-          { key: "size", term: "Unternehmensgröße", value: "201–500" },
+          { key: "size", term: "Unternehmensgröße", value: "201-500" },
           {
             key: "register",
             term: "Handelsregisternummer",

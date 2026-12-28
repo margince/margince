@@ -20,7 +20,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -29,15 +30,15 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
-func (v *dealVerdictEnv) teamChanges(ctx context.Context, t *testing.T) crmcontracts.TeamMarginceChanges {
+func (v *dealVerdictEnv) teamChanges(ctx context.Context, t *testing.T) briefapi.TeamMarginceChanges {
 	t.Helper()
 	w := httptest.NewRecorder()
 	newMarginceChangeHandlers(v.Pool).GetTeamMarginceChanges(w, httptest.NewRequest(http.MethodGet, "/", nil).WithContext(ctx),
-		crmcontracts.GetTeamMarginceChangesParams{})
+		briefapi.GetTeamMarginceChangesParams{})
 	if w.Code != http.StatusOK {
 		t.Fatalf("team changes = %d %s", w.Code, w.Body.String())
 	}
-	var out crmcontracts.TeamMarginceChanges
+	var out briefapi.TeamMarginceChanges
 	if err := json.Unmarshal(w.Body.Bytes(), &out); err != nil {
 		t.Fatal(err)
 	}
@@ -90,23 +91,23 @@ func TestTheTeamListShowsEveryDealTheNightlyCheckSkipsForWantOfALiveOwner(t *tes
 		t.Fatalf("model calls = %d, want none: no deal has a live owner the check could act for", v.lane.calls)
 	}
 	report := v.teamChanges(v.colleague(), t)
-	got := map[ids.UUID]crmcontracts.TeamMarginceOwnerlessDeal{}
+	got := map[ids.UUID]briefapi.TeamMarginceOwnerlessDeal{}
 	for _, d := range report.Ownerless {
 		got[ids.UUID(d.DealId)] = d
 	}
 	if len(got) != 5 {
 		t.Fatalf("ownerless = %+v, want the unowned, departed, invited, suspended and archived owners' deals", report.Ownerless)
 	}
-	if d := got[unowned]; d.Reason != crmcontracts.TeamMarginceOwnerlessDealReasonNoOwner || d.OwnerId != nil {
+	if d := got[unowned]; d.Reason != briefapi.TeamMarginceOwnerlessDealReasonNoOwner || d.OwnerId != nil {
 		t.Errorf("unowned deal = %+v, want no_owner and no owner", d)
 	}
 	departed := got[v.deal]
-	if departed.Reason != crmcontracts.TeamMarginceOwnerlessDealReasonDepartedOwner || departed.OwnerName == nil ||
+	if departed.Reason != briefapi.TeamMarginceOwnerlessDealReasonDepartedOwner || departed.OwnerName == nil ||
 		departed.ValueBaseMinor == nil || *departed.ValueBaseMinor != 4_000_000 {
 		t.Errorf("departed owner's deal = %+v, want departed_owner, the owner's name and 40,000.00 EUR", departed)
 	}
 	for deal, state := range inactive {
-		if d := got[deal]; d.Reason != crmcontracts.TeamMarginceOwnerlessDealReasonInactiveOwner || d.OwnerId == nil {
+		if d := got[deal]; d.Reason != briefapi.TeamMarginceOwnerlessDealReasonInactiveOwner || d.OwnerId == nil {
 			t.Errorf("%s owner's deal = %+v, want inactive_owner naming the owner", state, d)
 		}
 	}
@@ -152,15 +153,15 @@ func TestTheOwnerReadsWhyMarginceChangedNothingAndAColleagueDoesNot(t *testing.T
 		t.Fatal(err)
 	}
 	if owned == nil || !owned.Explained || len(owned.Outcomes) != 1 ||
-		owned.Outcomes[0].Kind != crmcontracts.DealMarginceCheckOutcomeKindAmount ||
-		owned.Outcomes[0].Why != crmcontracts.DealMarginceCheckOutcomeWhyNotSure {
+		owned.Outcomes[0].Kind != dealsapi.DealMarginceCheckOutcomeKindAmount ||
+		owned.Outcomes[0].Why != dealsapi.DealMarginceCheckOutcomeWhyNotSure {
 		t.Fatalf("owner's check = %+v, want the amount left alone as not sure", owned)
 	}
-	states := map[crmcontracts.DealMarginceCheckSourceSource]crmcontracts.DealMarginceCheckSourceState{}
+	states := map[dealsapi.DealMarginceCheckSourceSource]dealsapi.DealMarginceCheckSourceState{}
 	for _, s := range owned.Sources {
 		states[s.Source] = s.State
 	}
-	want := map[crmcontracts.DealMarginceCheckSourceSource]crmcontracts.DealMarginceCheckSourceState{
+	want := map[dealsapi.DealMarginceCheckSourceSource]dealsapi.DealMarginceCheckSourceState{
 		"notes": "read", "calls": "private", "mail": "unavailable", "meetings": "none", "offers": "none",
 	}
 	for source, state := range want {

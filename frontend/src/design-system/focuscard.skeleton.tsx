@@ -13,7 +13,7 @@ import "./focuscard.skeleton.css";
 
 // Which line a bone stands in for: it takes that line's type token, so it is
 // one line box tall wherever it sits.
-type BoneType = "body" | "small" | "step" | "figure" | "control" | "toggle";
+type BoneType = "body" | "small" | "figure" | "control" | "toggle";
 
 function Bone({
   type,
@@ -142,17 +142,6 @@ function FocusCardBones() {
       </div>
       <div className="focus-card-step">
         <div className="focus-card-move-body">
-          <div className="focus-card-move-text">
-            <p className="focus-card-move">
-              <span className="focus-bones-lines">
-                <Bone type="step" width="92%" />
-                <Bone type="step" width="58%" />
-              </span>
-            </p>
-            <span className="focus-card-sub">
-              <Bone type="body" width="64%" />
-            </span>
-          </div>
           <div className="focus-card-verbs">
             <Bone type="control" width="8rem" />
             <Bone type="control" width="6rem" />
@@ -165,7 +154,9 @@ function FocusCardBones() {
         </p>
         <span className="focus-card-quote">
           <Bone type="body" width="82%" />
+          <Bone type="body" width="74%" />
         </span>
+        <Bone type="small" width="5rem" />
       </div>
       <StatStrip density="plate">
         {SIGNAL_BONES.map((key) => (

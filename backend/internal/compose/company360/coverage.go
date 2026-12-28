@@ -26,7 +26,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/activitywhen"
 	"github.com/margince/margince/backend/internal/compose/proposeroles"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -43,22 +43,22 @@ import (
 // committee is dealID's when one is named, else the newest open deal's.
 func (s *Service) Coverage(
 	ctx context.Context, companyID ids.CompanyID, dealID *ids.DealID,
-) (crmcontracts.CompanyCoverage, error) {
+) (companiesapi.CompanyCoverage, error) {
 	// The account admission its siblings state. Coverage was the fourth company360
 	// read of this shape and the one left behind: its root grant came only from
 	// GetCompanyTx, one package away, where the entry-point gate cannot
 	// see it.
 	if err := auth.Require(ctx, "company", principal.ActionRead); err != nil {
-		return crmcontracts.CompanyCoverage{}, err
+		return companiesapi.CompanyCoverage{}, err
 	}
 	now := s.now().UTC()
-	out := crmcontracts.CompanyCoverage{
+	out := companiesapi.CompanyCoverage{
 		AsOf:  now,
-		Deals: []crmcontracts.CompanyCoverageDeal{},
+		Deals: []companiesapi.CompanyCoverageDeal{},
 	}
 	active, err := s.contacts.ActiveCompanyColumns(ctx)
 	if err != nil {
-		return crmcontracts.CompanyCoverage{}, err
+		return companiesapi.CompanyCoverage{}, err
 	}
 	err = database.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		if _, err := s.contacts.GetCompanyTx(ctx, tx, companyID, storekit.LiveOnly, active); err != nil {
@@ -75,14 +75,14 @@ func (s *Service) Coverage(
 		return s.fillCommittee(ctx, tx, companyID, dealID, now, all, &out)
 	})
 	if err != nil {
-		return crmcontracts.CompanyCoverage{}, err
+		return companiesapi.CompanyCoverage{}, err
 	}
 	return out, nil
 }
 
 // summarise counts the account by engagement state.
-func summarise(all []contacts.ContactStrength) crmcontracts.CompanyCoverageSummary {
-	out := crmcontracts.CompanyCoverageSummary{ContactsTotal: len(all)}
+func summarise(all []contacts.ContactStrength) companiesapi.CompanyCoverageSummary {
+	out := companiesapi.CompanyCoverageSummary{ContactsTotal: len(all)}
 	for _, c := range all {
 		switch contacts.EngagementOf(c.Strength) {
 		case contacts.EngagementWaiting:
@@ -107,7 +107,7 @@ func summarise(all []contacts.ContactStrength) crmcontracts.CompanyCoverageSumma
 // put first, on the one screen that shows both.
 func (s *Service) fillBestWayIn(
 	ctx context.Context, tx pgx.Tx, companyID ids.CompanyID,
-	all []contacts.ContactStrength, out *crmcontracts.CompanyCoverage,
+	all []contacts.ContactStrength, out *companiesapi.CompanyCoverage,
 ) error {
 	if len(all) == 0 {
 		return nil
@@ -128,11 +128,11 @@ func (s *Service) fillBestWayIn(
 		return err
 	}
 	who := identity[best.ContactID]
-	out.BestWayIn = &crmcontracts.CompanyCoverageRoute{
+	out.BestWayIn = &companiesapi.CompanyCoverageRoute{
 		ContactId:     openapi_types.UUID(best.ContactID.UUID),
 		FullName:      who.fullName,
 		Title:         who.title,
-		Engagement:    crmcontracts.ContactEngagement(contacts.EngagementOf(best.Strength)),
+		Engagement:    companiesapi.ContactEngagement(contacts.EngagementOf(best.Strength)),
 		LastInboundAt: best.Strength.LastInbound,
 
 		LastInboundPrecision: activitywhen.Stated(best.Strength.LastInboundPrecision),
@@ -148,7 +148,7 @@ func (s *Service) fillBestWayIn(
 // allowed to ask is the disclosure inverted.
 func (s *Service) fillCommittee(
 	ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, named *ids.DealID, now time.Time,
-	all []contacts.ContactStrength, out *crmcontracts.CompanyCoverage,
+	all []contacts.ContactStrength, out *companiesapi.CompanyCoverage,
 ) error {
 	openDeals, err := s.visibleOpenDeals(ctx, tx, companyID)
 	if errors.Is(err, apperrors.ErrPermissionDenied) && named == nil {
@@ -200,7 +200,7 @@ func (s *Service) fillCommittee(
 // selectedDeal is the position of the deal whose committee to read: the one the
 // caller named, else the first. -1 is an account with no open deal. A named deal
 // outside the open deals this caller may see is not found, as a row out of scope is.
-func selectedDeal(openDeals []crmcontracts.CompanyCoverageDeal, named *ids.DealID) (int, error) {
+func selectedDeal(openDeals []companiesapi.CompanyCoverageDeal, named *ids.DealID) (int, error) {
 	if named == nil {
 		if len(openDeals) == 0 {
 			return -1, nil
@@ -219,9 +219,9 @@ func (s *Service) wireCommittee(
 	ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, dealID ids.DealID,
 	now time.Time, seats []deals.DealStakeholder, total int,
 	all []contacts.ContactStrength,
-) (crmcontracts.CompanyCoverageCommittee, error) {
-	out := crmcontracts.CompanyCoverageCommittee{
-		Seats:         []crmcontracts.CompanyCoverageSeat{},
+) (companiesapi.CompanyCoverageCommittee, error) {
+	out := companiesapi.CompanyCoverageCommittee{
+		Seats:         []companiesapi.CompanyCoverageSeat{},
 		Gaps:          []string{},
 		UnlistedSeats: total - len(seats),
 	}
@@ -235,16 +235,16 @@ func (s *Service) wireCommittee(
 	}
 	identity, err := contactIdentity(ctx, tx, companyID, contactIDs)
 	if err != nil {
-		return crmcontracts.CompanyCoverageCommittee{}, err
+		return companiesapi.CompanyCoverageCommittee{}, err
 	}
 	// Who on our side can reach each seat, from the SAME reader the 360's
 	// contacts section uses — a second route ranking would let the map and the
 	// roster disagree about which colleague to ask. Absent without the
 	// activity grant, because an empty set is an answer.
-	var routes map[ids.UUID]crmcontracts.Company360ContactRoutes
+	var routes map[ids.UUID]companiesapi.Company360ContactRoutes
 	mayRoutes, err := mayReadRoutes(ctx)
 	if err != nil {
-		return crmcontracts.CompanyCoverageCommittee{}, err
+		return companiesapi.CompanyCoverageCommittee{}, err
 	}
 	if mayRoutes {
 		raw := make([]ids.UUID, len(contactIDs))
@@ -253,7 +253,7 @@ func (s *Service) wireCommittee(
 		}
 		routes, err = contactRoutes(ctx, tx, raw, now)
 		if err != nil {
-			return crmcontracts.CompanyCoverageCommittee{}, err
+			return companiesapi.CompanyCoverageCommittee{}, err
 		}
 	}
 	// Which of these seats the product read rather than a human asserted, and
@@ -261,18 +261,18 @@ func (s *Service) wireCommittee(
 	// needing provenance is not a reason to widen the shape every caller reads.
 	marks, err := suggestedSeats(ctx, tx, dealID, seats)
 	if err != nil {
-		return crmcontracts.CompanyCoverageCommittee{}, err
+		return companiesapi.CompanyCoverageCommittee{}, err
 	}
 	held := map[string]bool{}
 	for _, seat := range seats {
 		held[dealrole.Recorded(seat.Role)] = true
-		wire := crmcontracts.CompanyCoverageSeat{
+		wire := companiesapi.CompanyCoverageSeat{
 			ContactId: openapi_types.UUID(seat.ContactID),
 			FullName:  identity[ids.From[ids.ContactKind](seat.ContactID)].fullName,
 			Role:      seat.Role,
 		}
 		if state, ok := engagement[seat.ContactID]; ok {
-			at := crmcontracts.ContactEngagement(state)
+			at := companiesapi.ContactEngagement(state)
 			wire.Engagement = &at
 		}
 		if route, ok := routes[seat.ContactID]; ok {
@@ -313,7 +313,7 @@ func (s *Service) wireCommittee(
 // to show.
 func (s *Service) visibleOpenDeals(
 	ctx context.Context, tx pgx.Tx, companyID ids.CompanyID,
-) ([]crmcontracts.CompanyCoverageDeal, error) {
+) ([]companiesapi.CompanyCoverageDeal, error) {
 	// The OBJECT grant first, and separately from the row scope: scope answers
 	// WHICH deals this caller may see, never WHETHER they may ask. A caller
 	// holding company, contact and relationship but not deal was being
@@ -336,14 +336,14 @@ func (s *Service) visibleOpenDeals(
 		return nil, fmt.Errorf("company360: reading the account's open deals: %w", err)
 	}
 	defer rows.Close()
-	out := []crmcontracts.CompanyCoverageDeal{}
+	out := []companiesapi.CompanyCoverageDeal{}
 	for rows.Next() {
 		var id ids.UUID
 		var name string
 		if err := rows.Scan(&id, &name); err != nil {
 			return nil, err
 		}
-		out = append(out, crmcontracts.CompanyCoverageDeal{
+		out = append(out, companiesapi.CompanyCoverageDeal{
 			DealId: openapi_types.UUID(id), Name: name,
 		})
 	}

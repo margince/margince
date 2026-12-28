@@ -12,7 +12,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -65,17 +66,17 @@ func (t *Trigger) HandleEvent(ctx context.Context, env events.Envelope) error {
 // files many tasks of its own, and what is owed is on the page.
 func (t *Trigger) moves(ctx context.Context, env events.Envelope) bool {
 	if env.Type == activityUpdated {
-		var updated crmcontracts.PublicEventActivityUpdated
+		var updated eventsapi.PublicEventActivityUpdated
 		if err := json.Unmarshal(env.Payload, &updated); err != nil {
 			t.log.WarnContext(ctx, "standing line trigger: unreadable payload", "event", env.EventID.String(), "err", err)
 			return false
 		}
 		return updated.ChangedFields.Relinked != nil || updated.ChangedFields.MeetingStatus != nil
 	}
-	var captured crmcontracts.PublicEventActivityCaptured
+	var captured eventsapi.PublicEventActivityCaptured
 	if err := json.Unmarshal(env.Payload, &captured); err != nil {
 		t.log.WarnContext(ctx, "standing line trigger: unreadable payload", "event", env.EventID.String(), "err", err)
 		return false
 	}
-	return captured.Kind != string(crmcontracts.ActivityKindTask)
+	return captured.Kind != string(commonapi.ActivityKindTask)
 }

@@ -6,6 +6,8 @@
 package capture
 
 import (
+	"context"
+	"errors"
 	"strings"
 	"testing"
 
@@ -166,8 +168,8 @@ func TestAChatHookHoldClosesTheMessageAndLeavesItRecoverable(t *testing.T) {
 		if _, err := tx.Exec(ctx, `INSERT INTO capture_import (activity_id, user_id) VALUES ($1, $2)`, chat, seat); err != nil {
 			return err
 		}
-		if err := holdChatMessageTx(ctx, tx, ids.ActivityID{UUID: chat}); err != nil {
-			return err
+		if held, err := holdChatMessageTx(ctx, tx, ids.ActivityID{UUID: chat}); err != nil || !held {
+			return errors.Join(err, errors.New("a message a seat imported must report held"))
 		}
 		var audience, status, why string
 		if err := tx.QueryRow(ctx, `SELECT audience, coalesce(audience_reason, '') FROM activity WHERE id = $1`, chat).Scan(&audience, &why); err != nil {
@@ -186,8 +188,122 @@ func TestAChatHookHoldClosesTheMessageAndLeavesItRecoverable(t *testing.T) {
 			t.Errorf("burst status = %q, want held", status)
 		}
 		// A second hold changes nothing and still holds.
-		return holdChatMessageTx(ctx, tx, ids.ActivityID{UUID: chat})
+		_, err := holdChatMessageTx(ctx, tx, ids.ActivityID{UUID: chat})
+		return err
 	}); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// A message no seat imported has no ledger to hold it in. The hold reports that
+// it did not take effect, and the audience stays open.
+func TestAChatHookHoldOnAMessageNoSeatImportedReportsNotHeld(t *testing.T) {
+	t.Parallel()
+	ctx, pool := meetingTenureEnv(t)
+	if err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
+		chat := ids.NewV7()
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO activity (id, kind, subject, body, direction, source_system, source_id, source, captured_by, thread_key, channel_provider)
+			VALUES ($1, 'message', 's', 'hello', 'inbound', 'telegram', $2, 'telegram:'||$2, 'connector:telegram', 'telegram:scope:room', 'telegram')`,
+			chat, "nohold-"+chat.String()); err != nil {
+			return err
+		}
+		held, err := holdChatMessageTx(ctx, tx, ids.ActivityID{UUID: chat})
+		if err != nil || held {
+			t.Errorf("held = %v, err = %v, want not held", held, err)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// A restriction that landed after capture leaves the import rows but no burst
+// takes the message, so the hold must not report success.
+func TestAChatHookHoldOnARestrictedMessageReportsNotHeld(t *testing.T) {
+	t.Parallel()
+	ctx, pool := meetingTenureEnv(t)
+	if err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
+		seat, chat := ids.NewV7(), ids.NewV7()
+		if _, err := tx.Exec(ctx, `INSERT INTO app_user (id, email, display_name, status)
+			VALUES ($1, $2, 'Seat', 'active')`, seat, seat.String()+"@seat.example"); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO activity (id, kind, subject, body, direction, source_system, source_id, source, captured_by, thread_key, channel_provider)
+			VALUES ($1, 'message', 's', 'hello', 'inbound', 'telegram', $2, 'telegram:'||$2, 'connector:telegram', 'telegram:scope:room', 'telegram')`,
+			chat, "restricted-"+chat.String()); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO capture_import (activity_id, user_id) VALUES ($1, $2)`, chat, seat); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO activity_retention_evidence (activity_id, basis, qualified_at, decided_by_name, reason)
+			VALUES ($1, 'controller_pin', now(), 'Datenschutz', 'litigation hold')`, chat); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `
+			UPDATE activity
+			   SET restricted_at = now(), archived_at = now(),
+			       restricted_reason = 'litigation hold',
+			       restricted_until = now() + interval '1 year',
+			       retention_class = 'commercial_correspondence', retention_class_at = now()
+			 WHERE id = $1`, chat); err != nil {
+			return err
+		}
+		held, err := holdChatMessageTx(ctx, tx, ids.ActivityID{UUID: chat})
+		if err != nil || held {
+			t.Errorf("held = %v, err = %v, want not held", held, err)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// The sink's own hold and filing writes settle without a failing capture. A
+// held message reports true, a spent context reports false, and a filing write
+// outlives the caller's cancelled context.
+func TestTheSinkHoldsAChatMessageAndSettlesItsFilingPastACancelledContext(t *testing.T) {
+	t.Parallel()
+	ctx, pool := meetingTenureEnv(t)
+	ws, _ := ctx.Value(tenantKey{}).(ids.UUID)
+	s := NewSink(database.BindTo(pool, ids.From[ids.WorkspaceKind](ws)))
+	seat, chat := ids.NewV7(), ids.NewV7()
+	if _, err := pool.Exec(ctx, `INSERT INTO app_user (id, email, display_name, status)
+		VALUES ($1, $2, 'Seat', 'active')`, seat, seat.String()+"@seat.example"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `
+		INSERT INTO activity (id, kind, subject, body, direction, source_system, source_id, source, captured_by, thread_key, channel_provider)
+		VALUES ($1, 'message', 's', 'hello', 'inbound', 'telegram', $2, 'telegram:'||$2, 'connector:telegram', 'telegram:scope:room', 'telegram')`,
+		chat, "sink-"+chat.String()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO capture_import (activity_id, user_id) VALUES ($1, $2)`, chat, seat); err != nil {
+		t.Fatal(err)
+	}
+	if !s.holdChatMessage(ctx, chat) {
+		t.Error("a message a seat imported must report held")
+	}
+	spent, cancel := context.WithCancel(ctx)
+	cancel()
+	if s.holdChatMessage(spent, chat) {
+		t.Error("a hold on a spent context must report not held")
+	}
+	changed := []HookChange{{Unit: "u", Hook: "counterparty", Reason: "vip", Declared: true, Result: HookChanged, Effect: EffectHeld}}
+	s.recordChatFiling(spent, chat, changed, chatApplied{held: true})
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := tx.Rollback(context.Background()); err != nil {
+			t.Logf("rolling back the probe: %v", err)
+		}
+	}()
+	if _, err := holdChatMessageTx(spent, tx, ids.ActivityID{UUID: chat}); err == nil {
+		t.Error("reading the seats on a spent context must fail")
 	}
 }

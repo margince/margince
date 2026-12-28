@@ -17,7 +17,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/contact360"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/comms"
@@ -165,8 +166,8 @@ func TestTheContactTimelineCarriesActivityCustomFieldValues(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
 	store, column := visitNoteStore(t, e)
-	author := e.As(e.Rep1, []ids.UUID{e.Team1}, activityLifecyclePerms)
-	colleague := e.As(e.Rep3, []ids.UUID{e.Team2}, activityLifecyclePerms)
+	author := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.ActivityLifecyclePerms)
+	colleague := e.As(e.Rep3, []ids.UUID{e.Team2}, testworkspace.ActivityLifecyclePerms)
 	contact := e.SeedContact(t, "Dana Buyer", &e.Rep1)
 	links := []activities.ActivityLinkInput{{EntityType: "contact", EntityID: contact}}
 	open, limited := "Plant walk-through", "Pricing talk"
@@ -200,7 +201,7 @@ func TestTheContactTimelineCarriesActivityCustomFieldValues(t *testing.T) {
 	}
 	withheldRows := 0
 	for _, row := range page.Activities.Data {
-		withheld := row.ContentState != nil && *row.ContentState == crmcontracts.ActivityContentStateWithheld
+		withheld := row.ContentState != nil && *row.ContentState == commonapi.ActivityContentStateWithheld
 		if withheld {
 			withheldRows++
 		}

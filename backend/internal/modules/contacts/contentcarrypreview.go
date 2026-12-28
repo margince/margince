@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -18,14 +18,14 @@ import (
 
 // MergeDraft makes draft collisions visible before either record is retired.
 type MergeDraft struct {
-	Source crmcontracts.MailDraft
-	Target *crmcontracts.MailDraft
+	Source activitiesapi.MailDraft
+	Target *activitiesapi.MailDraft
 }
 
 // MergeContentReader keeps preview reads under the owning module’s authorization policy.
 type MergeContentReader interface {
 	PreviewFileCarryTx(context.Context, pgx.Tx, string, ids.UUID, ids.UUID) ([]recordfiles.CarriedFile, error)
-	PreviewDraftCarryTx(context.Context, pgx.Tx, string, ids.UUID, ids.UUID) (*crmcontracts.MailDraft, *crmcontracts.MailDraft, error)
+	PreviewDraftCarryTx(context.Context, pgx.Tx, string, ids.UUID, ids.UUID) (*activitiesapi.MailDraft, *activitiesapi.MailDraft, error)
 }
 
 // WithMergeContentReader uses the owning module’s authorized reader so preview and execution share its policy.

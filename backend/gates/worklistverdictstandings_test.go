@@ -44,7 +44,7 @@ import (
 	"sort"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
 
@@ -139,11 +139,11 @@ func standingsTheMapperServes(t *testing.T) []string {
 //
 // Written as the CONSTANTS rather than as string literals, so the values come
 // from the generated contract and a renamed member is a compile error here.
-var standingConstants = map[string]crmcontracts.WorklistDealVerdictStanding{
-	"WorklistDealVerdictStandingWorklistStandingLive":     crmcontracts.WorklistDealVerdictStandingWorklistStandingLive,
-	"WorklistDealVerdictStandingWorklistStandingDrifting": crmcontracts.WorklistDealVerdictStandingWorklistStandingDrifting,
-	"WorklistDealVerdictStandingWorklistStandingBlocked":  crmcontracts.WorklistDealVerdictStandingWorklistStandingBlocked,
-	"WorklistDealVerdictStandingWorklistStandingCold":     crmcontracts.WorklistDealVerdictStandingWorklistStandingCold,
+var standingConstants = map[string]briefapi.WorklistDealVerdictStanding{
+	"WorklistDealVerdictStandingWorklistStandingLive":     briefapi.WorklistDealVerdictStandingWorklistStandingLive,
+	"WorklistDealVerdictStandingWorklistStandingDrifting": briefapi.WorklistDealVerdictStandingWorklistStandingDrifting,
+	"WorklistDealVerdictStandingWorklistStandingBlocked":  briefapi.WorklistDealVerdictStandingWorklistStandingBlocked,
+	"WorklistDealVerdictStandingWorklistStandingCold":     briefapi.WorklistDealVerdictStandingWorklistStandingCold,
 }
 
 // constantsInKnownStandingCases walks knownStanding's switch and collects the

@@ -6,17 +6,18 @@ package capture
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // UpdateWhatsAppConnectionCredentials replaces a number's secrets once Meta accepts them; the account and its readers stay.
-func (h ChannelHandlers) UpdateWhatsAppConnectionCredentials(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h ChannelHandlers) UpdateWhatsAppConnectionCredentials(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if !h.composed(w, r) {
 		return
 	}
-	var req crmcontracts.UpdateWhatsAppCredentialsRequest
+	var req connectorsapi.UpdateWhatsAppCredentialsRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -29,11 +30,11 @@ func (h ChannelHandlers) UpdateWhatsAppConnectionCredentials(w http.ResponseWrit
 }
 
 // UpdateZaloOAConnectionCredentials replaces an OA's secrets once Zalo accepts them; the account and its readers stay.
-func (h ChannelHandlers) UpdateZaloOAConnectionCredentials(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h ChannelHandlers) UpdateZaloOAConnectionCredentials(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if !h.composed(w, r) {
 		return
 	}
-	var req crmcontracts.UpdateZaloOACredentialsRequest
+	var req connectorsapi.UpdateZaloOACredentialsRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}

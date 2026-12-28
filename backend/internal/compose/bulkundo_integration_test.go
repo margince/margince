@@ -18,7 +18,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	bulkapi "github.com/margince/margince/backend/internal/contracts/bulk"
 	"github.com/margince/margince/backend/internal/modules/collections"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -29,7 +29,7 @@ import (
 // surroundedContact is a contact seeded with one of everything an archive
 // takes down: an email, a tag, a list membership and an employment.
 type surroundedContact struct {
-	item     crmcontracts.BulkItem
+	item     bulkapi.BulkItem
 	email    string
 	tag      ids.UUID
 	list     ids.UUID
@@ -77,23 +77,23 @@ func seedSurroundedContacts(t *testing.T, e *integration.Env, n int) []surrounde
 		}
 		version := e.WsCount(t, `SELECT version FROM contact WHERE id = $1`, id)
 		out = append(out, surroundedContact{
-			item:  crmcontracts.BulkItem{Id: created.Id, Version: int64(version)},
+			item:  bulkapi.BulkItem{Id: created.Id, Version: int64(version)},
 			email: email, tag: tag.ID.UUID, list: list.ID.UUID, employer: employer,
 		})
 	}
 	return out
 }
 
-func itemsOf(seeded []surroundedContact) []crmcontracts.BulkItem {
-	items := make([]crmcontracts.BulkItem, len(seeded))
+func itemsOf(seeded []surroundedContact) []bulkapi.BulkItem {
+	items := make([]bulkapi.BulkItem, len(seeded))
 	for i, s := range seeded {
 		items[i] = s.item
 	}
 	return items
 }
 
-func archiveContacts(items []crmcontracts.BulkItem) bulkChange {
-	return bulkChange{recordType: crmcontracts.BulkRecordTypeContact, verb: crmcontracts.BulkVerbArchive, items: items}
+func archiveContacts(items []bulkapi.BulkItem) bulkChange {
+	return bulkChange{recordType: bulkapi.BulkRecordTypeContact, verb: bulkapi.BulkVerbArchive, items: items}
 }
 
 // surroundings counts what an archive takes down, for one contact.
@@ -225,8 +225,8 @@ func TestAnUndoLeavesAContactEditedSinceTheBatch(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Undo: %v", err)
 	}
-	assertReasons(t, "undo", skipReasons(undone.Skipped), map[openapi_types.UUID]crmcontracts.BulkSkipReason{
-		items[1].Id: crmcontracts.BulkSkipReasonChangedSinceBatch,
+	assertReasons(t, "undo", skipReasons(undone.Skipped), map[openapi_types.UUID]bulkapi.BulkSkipReason{
+		items[1].Id: bulkapi.BulkSkipReasonChangedSinceBatch,
 	})
 	if got := contactOwner(t, e, items[1].Id); got != e.Rep2.String() {
 		t.Errorf("the edited contact was handed back anyway (owner %q)", got)
@@ -254,8 +254,8 @@ func TestAnUndoLeavesAnErasedContactArchived(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Undo: %v", err)
 	}
-	assertReasons(t, "undo", skipReasons(undone.Skipped), map[openapi_types.UUID]crmcontracts.BulkSkipReason{
-		erased: crmcontracts.BulkSkipReasonErased,
+	assertReasons(t, "undo", skipReasons(undone.Skipped), map[openapi_types.UUID]bulkapi.BulkSkipReason{
+		erased: bulkapi.BulkSkipReasonErased,
 	})
 	if n := e.WsCount(t, `SELECT count(*) FROM contact WHERE id = $1 AND archived_at IS NULL`, erased); n != 0 {
 		t.Error("the erased contact came back")
@@ -283,8 +283,8 @@ func TestAnUndoLeavesAContactWhoseEmailAnotherContactHoldsNow(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Undo: %v", err)
 	}
-	assertReasons(t, "undo", skipReasons(undone.Skipped), map[openapi_types.UUID]crmcontracts.BulkSkipReason{
-		seeded[0].item.Id: crmcontracts.BulkSkipReasonValueTaken,
+	assertReasons(t, "undo", skipReasons(undone.Skipped), map[openapi_types.UUID]bulkapi.BulkSkipReason{
+		seeded[0].item.Id: bulkapi.BulkSkipReasonValueTaken,
 	})
 	if undone.Changed != 1 {
 		t.Errorf("undo changed %d, want the other contact back", undone.Changed)
@@ -312,7 +312,7 @@ func TestAnUndoRestoresTheRecordAndNamesAMembershipWhoseListWasArchived(t *testi
 		t.Fatalf("Undo → %+v, %v; want the contact back", undone, err)
 	}
 	if undone.LeftBehind == nil || len(*undone.LeftBehind) != 1 ||
-		(*undone.LeftBehind)[0].Kind != crmcontracts.BulkLeftBehindKindList ||
+		(*undone.LeftBehind)[0].Kind != bulkapi.BulkLeftBehindKindList ||
 		(*undone.LeftBehind)[0].RefId != openapi_types.UUID(seeded[0].list) {
 		t.Errorf("left behind %v; want exactly the archived list's membership", undone.LeftBehind)
 	}
@@ -377,7 +377,7 @@ func TestOnlyTheRequesterOrAnAdminReadsOrUndoesABatch(t *testing.T) {
 	batch := ids.UUID(moved.BatchId)
 
 	status, err := engine.Status(rep1, batch)
-	if err != nil || status.Changed != 2 || status.Verb != crmcontracts.BulkVerbReassignOwner || status.UndoneBy != nil {
+	if err != nil || status.Changed != 2 || status.Verb != bulkapi.BulkVerbReassignOwner || status.UndoneBy != nil {
 		t.Fatalf("the requester's status read → %+v, %v", status, err)
 	}
 	if _, err := engine.Status(rep2, batch); !errors.Is(err, apperrors.ErrNotFound) {

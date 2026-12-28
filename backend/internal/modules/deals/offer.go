@@ -21,7 +21,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -78,16 +79,17 @@ type CreateOfferInput struct {
 	Source           string
 }
 
-func (s *Store) CreateOffer(ctx context.Context, dealID ids.DealID, in CreateOfferInput) (crmcontracts.Offer, error) {
+// CreateOffer opens a draft offer on a deal, resolving its legal entity, language and tax basis.
+func (s *Store) CreateOffer(ctx context.Context, dealID ids.DealID, in CreateOfferInput) (offersapi.Offer, error) {
 	if err := auth.Require(ctx, "offer", principal.ActionCreate); err != nil {
-		return crmcontracts.Offer{}, err
+		return offersapi.Offer{}, err
 	}
 	by, err := storekit.CapturedBy(ctx)
 	if err != nil {
-		return crmcontracts.Offer{}, err
+		return offersapi.Offer{}, err
 	}
 
-	var out crmcontracts.Offer
+	var out offersapi.Offer
 	err = s.Tx(ctx, func(tx pgx.Tx) error {
 		entity, err := s.offerEntity(ctx, tx, in.LegalEntityID)
 		if err != nil {
@@ -107,23 +109,23 @@ func (s *Store) CreateOffer(ctx context.Context, dealID ids.DealID, in CreateOff
 // createOfferTx resolves the buyer company, mints the offer number, inserts
 // the offer and its lines, derives the totals, and runs the write shape. All
 // of it runs inside the caller's transaction, for the issuing entity and its tax basis.
-func createOfferTx(ctx context.Context, tx pgx.Tx, dealID ids.DealID, in CreateOfferInput, entity ids.LegalEntityID, basis lazyTaxBasis, by string) (crmcontracts.Offer, error) {
+func createOfferTx(ctx context.Context, tx pgx.Tx, dealID ids.DealID, in CreateOfferInput, entity ids.LegalEntityID, basis lazyTaxBasis, by string) (offersapi.Offer, error) {
 	wsID, err := storekit.Workspace(ctx, tx)
 	if err != nil {
-		return crmcontracts.Offer{}, err
+		return offersapi.Offer{}, err
 	}
 	in, err = admitOfferCreation(ctx, tx, dealID, in)
 	if err != nil {
-		return crmcontracts.Offer{}, err
+		return offersapi.Offer{}, err
 	}
 	in, sources, fromRevision, err := admitOfferLines(ctx, tx, dealID, in)
 	if err != nil {
-		return crmcontracts.Offer{}, err
+		return offersapi.Offer{}, err
 	}
 
 	number, err := nextOfferNumber(ctx, tx, wsID)
 	if err != nil {
-		return crmcontracts.Offer{}, err
+		return offersapi.Offer{}, err
 	}
 
 	id := ids.New[ids.OfferKind]()
@@ -136,32 +138,32 @@ func createOfferTx(ctx context.Context, tx pgx.Tx, dealID ids.DealID, in CreateO
 		columnValue{"legal_entity_id", entity}, columnValue{"language", in.Language},
 		columnValue{"source_commercial_revision", fromRevision})
 	if _, err := tx.Exec(ctx, `INSERT INTO offer (`+cols+`) VALUES (`+holders+`)`, args...); err != nil {
-		return crmcontracts.Offer{}, fmt.Errorf("insert offer: %w", err)
+		return offersapi.Offer{}, fmt.Errorf("insert offer: %w", err)
 	}
 	if err := insertOfferLines(ctx, tx, id, in.Currency, languageOf(in.Language), basis, in.LineItems); err != nil {
-		return crmcontracts.Offer{}, err
+		return offersapi.Offer{}, err
 	}
 	if err := bindOfferLinesToDeal(ctx, tx, id, sources); err != nil {
-		return crmcontracts.Offer{}, err
+		return offersapi.Offer{}, err
 	}
 	if _, err := recomputeOfferTotals(ctx, tx, id); err != nil {
-		return crmcontracts.Offer{}, err
+		return offersapi.Offer{}, err
 	}
 
 	auditID, err := storekit.Audit(ctx, tx, "create", "offer", id.UUID,
 		nil, map[string]any{offerNumberColumn: number, dealIDColumn: dealID, currencyField: in.Currency})
 	if err != nil {
-		return crmcontracts.Offer{}, fmt.Errorf("audit offer create: %w", err)
+		return offersapi.Offer{}, fmt.Errorf("audit offer create: %w", err)
 	}
-	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventOfferCreated{
+	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventOfferCreated{
 		OfferId: openapi_types.UUID(id.UUID), DealId: openapi_types.UUID(dealID.UUID), Revision: 1,
 		Currency: in.Currency, Source: in.Source, CapturedBy: by,
 	}); err != nil {
-		return crmcontracts.Offer{}, fmt.Errorf("emit offer.created: %w", err)
+		return offersapi.Offer{}, fmt.Errorf("emit offer.created: %w", err)
 	}
 	out, err := readOfferWithLines(ctx, tx, id, storekit.LiveOnly)
 	if err != nil {
-		return crmcontracts.Offer{}, fmt.Errorf("read created offer: %w", err)
+		return offersapi.Offer{}, fmt.Errorf("read created offer: %w", err)
 	}
 	return out, nil
 }
@@ -304,13 +306,13 @@ func statefulOfferLines(ctx context.Context, tx pgx.Tx, offerID ids.OfferID) ([]
 // This is the row-scope half of auth.DealChildScopeClause, as a probe on the
 // loaded row. It leaves out the deal's object grant: an offer is gated on
 // offer.read, and a seat without deal.read keeps reading the offers it is shown.
-func visibleOffer(ctx context.Context, tx pgx.Tx, id ids.OfferID, archived storekit.ArchivedFilter) (crmcontracts.Offer, error) {
+func visibleOffer(ctx context.Context, tx pgx.Tx, id ids.OfferID, archived storekit.ArchivedFilter) (offersapi.Offer, error) {
 	offer, err := readOffer(ctx, tx, id, archived)
 	if err != nil {
-		return crmcontracts.Offer{}, err
+		return offersapi.Offer{}, err
 	}
 	if err := auth.EnsureVisible(ctx, tx, dealTable, ids.UUID(offer.DealId)); err != nil {
-		return crmcontracts.Offer{}, err
+		return offersapi.Offer{}, err
 	}
 	return offer, nil
 }
@@ -330,13 +332,13 @@ func visibleOffer(ctx context.Context, tx pgx.Tx, id ids.OfferID, archived store
 // to an EXISTING offer takes it through visibleOfferLocked, which adds the row
 // lock. A create is the one write with no offer row to resolve: it gates on the
 // deal it is being hung off, through auth.EnsureLinkTarget in createOfferTx.
-func writableOffer(ctx context.Context, tx pgx.Tx, id ids.OfferID, archived storekit.ArchivedFilter) (crmcontracts.Offer, error) {
+func writableOffer(ctx context.Context, tx pgx.Tx, id ids.OfferID, archived storekit.ArchivedFilter) (offersapi.Offer, error) {
 	offer, err := visibleOffer(ctx, tx, id, archived)
 	if err != nil {
-		return crmcontracts.Offer{}, err
+		return offersapi.Offer{}, err
 	}
 	if err := auth.EnsureWritable(ctx, tx, dealTable, ids.UUID(offer.DealId)); err != nil {
-		return crmcontracts.Offer{}, err
+		return offersapi.Offer{}, err
 	}
 	return offer, nil
 }
@@ -346,20 +348,20 @@ func writableOffer(ctx context.Context, tx pgx.Tx, id ids.OfferID, archived stor
 // So concurrent editors linearize and the totals never miss a line. The
 // witness lets the caller patch under the held lock (storekit.ApplyLocked).
 // It also asks the harder authority question, spelled in writableOffer above.
-func visibleOfferLocked(ctx context.Context, tx pgx.Tx, id ids.OfferID, archived storekit.ArchivedFilter) (crmcontracts.Offer, storekit.RowLock, error) {
+func visibleOfferLocked(ctx context.Context, tx pgx.Tx, id ids.OfferID) (offersapi.Offer, storekit.RowLock, error) {
 	if err := lockOfferDeal(ctx, tx, id); err != nil {
-		return crmcontracts.Offer{}, storekit.RowLock{}, err
+		return offersapi.Offer{}, storekit.RowLock{}, err
 	}
 	if err := refuseArchivedOffer(ctx, tx, id); err != nil {
-		return crmcontracts.Offer{}, storekit.RowLock{}, err
+		return offersapi.Offer{}, storekit.RowLock{}, err
 	}
 	lock, err := storekit.LockRow(ctx, tx, "offer", id.UUID, storekit.LiveOnly)
 	if err != nil {
-		return crmcontracts.Offer{}, storekit.RowLock{}, err
+		return offersapi.Offer{}, storekit.RowLock{}, err
 	}
-	offer, err := writableOffer(ctx, tx, id, archived)
+	offer, err := writableOffer(ctx, tx, id, storekit.LiveOnly)
 	if err != nil {
-		return crmcontracts.Offer{}, storekit.RowLock{}, err
+		return offersapi.Offer{}, storekit.RowLock{}, err
 	}
 	return offer, lock, nil
 }
@@ -374,8 +376,8 @@ func refuseArchivedOffer(ctx context.Context, tx pgx.Tx, id ids.OfferID) error {
 }
 
 // ensureDraft gates every offer/line edit: mutable only while draft.
-func ensureDraft(offer crmcontracts.Offer) error {
-	if offer.Status != crmcontracts.OfferStatusDraft {
+func ensureDraft(offer offersapi.Offer) error {
+	if offer.Status != offersapi.OfferStatusDraft {
 		return &OfferNotDraftError{Status: string(offer.Status)}
 	}
 	return nil
@@ -398,14 +400,14 @@ type UpdateOfferInput struct {
 
 // UpdateOffer also answers the rendering a buyer or issuer change retired, nil
 // when none was. The caller reclaims the object the committed row no longer names.
-func (s *Store) UpdateOffer(ctx context.Context, id ids.OfferID, in UpdateOfferInput) (crmcontracts.Offer, *string, error) {
+func (s *Store) UpdateOffer(ctx context.Context, id ids.OfferID, in UpdateOfferInput) (offersapi.Offer, *string, error) {
 	if err := auth.Require(ctx, "offer", principal.ActionUpdate); err != nil {
-		return crmcontracts.Offer{}, nil, err
+		return offersapi.Offer{}, nil, err
 	}
-	var out crmcontracts.Offer
+	var out offersapi.Offer
 	var retired *string
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
-		current, _, err := visibleOfferLocked(ctx, tx, id, storekit.LiveOnly)
+		current, _, err := visibleOfferLocked(ctx, tx, id)
 		if err != nil {
 			return err
 		}
@@ -415,16 +417,8 @@ func (s *Store) UpdateOffer(ctx context.Context, id ids.OfferID, in UpdateOfferI
 		// Refused before anything is built. The patch is a statement of what
 		// the edit changes, and a currency this draft may not take is not a
 		// field to record — it is a request to turn down.
-		if in.Currency != nil && *in.Currency != current.Currency {
-			if err := checkCurrency(*in.Currency); err != nil {
-				return err
-			}
-			if err := ensureOfferLinesTyped(current); err != nil {
-				return err
-			}
-			if err := refuseRepricingByCurrency(ctx, tx, current, *in.Currency); err != nil {
-				return err
-			}
+		if err := refuseOfferCurrencyChange(ctx, tx, current, in.Currency); err != nil {
+			return err
 		}
 		p, dropped, err := offerHeaderPatch(ctx, tx, current, in)
 		if err != nil {
@@ -453,14 +447,14 @@ func (s *Store) UpdateOffer(ctx context.Context, id ids.OfferID, in UpdateOfferI
 		return nil
 	})
 	if err != nil {
-		return crmcontracts.Offer{}, nil, err
+		return offersapi.Offer{}, nil, err
 	}
 	return out, retired, nil
 }
 
 // offerHeaderPatch is the patch UpdateOffer applies to the offer's header, with
 // the rendering a buyer change retired.
-func offerHeaderPatch(ctx context.Context, tx pgx.Tx, current crmcontracts.Offer, in UpdateOfferInput) (*storekit.Patch, *string, error) {
+func offerHeaderPatch(ctx context.Context, tx pgx.Tx, current offersapi.Offer, in UpdateOfferInput) (*storekit.Patch, *string, error) {
 	p := storekit.NewPatch()
 	if err := storekit.ApplyClears(p, in.Clear, clearableOfferColumns(current)); err != nil {
 		return nil, nil, err

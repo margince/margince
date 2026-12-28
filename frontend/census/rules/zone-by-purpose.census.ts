@@ -68,6 +68,26 @@ export function code(path: string, source: string): string {
 // cannot stand in for.
 const pinnedZones: { file: string; why: string }[] = [
   {
+    file: "features/brief/home.duezone.test.ts",
+    why: "A deadline with no time keeps the company's day: a reader in Tokyo against a company in Berlin tells the two calendars apart.",
+  },
+  {
+    file: "lib/workrow.test.ts",
+    why: "A task is late by the company's day and a mail known by its date keeps it: readers in Ho Chi Minh City and Auckland against a company in Berlin show both.",
+  },
+  {
+    file: "features/worklist/taskdetail.home.test.tsx",
+    why: "A date-only deadline set in Honolulu is read on the company's day: a zone behind Berlin stores an instant still ahead when that day has ended.",
+  },
+  {
+    file: "features/brief/daily.deals.test.tsx",
+    why: "A deal's reason is dropped or kept by the day it names: UTC for reader and company makes that day the same on every runner.",
+  },
+  {
+    file: "features/brief/daily.week.test.ts",
+    why: "The strip groups meetings by the viewer's own day: a fixed zone makes the day boundaries exact.",
+  },
+  {
     file: "app/noticewhen.test.ts",
     why: "A notice's day group is cut at the reader's midnight: UTC makes the boundaries exact, and Berlin shows the same instant on the next day.",
   },
@@ -396,10 +416,6 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "The days-late count takes the zone its date is drawn in; the fixture pins UTC so the expected count does not move with the test machine.",
   },
   {
-    file: "features/brief/brief.taskcard.words.test.ts",
-    why: "A task card counts the days a task is late in the zone it is given; the fixture pins UTC so the count does not move with the test machine.",
-  },
-  {
     file: "features/companies/companynextbar.late.test.tsx",
     why: "A promise 35 hours late is one elapsed day and two midnights only in a named zone; the badge and the sentence must both say two.",
   },
@@ -597,7 +613,7 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "Same: the stubbed report result carries the installation zone the server sends, and the caption assertion is about that zone reaching the screen unchanged. Reading the runner's zone would make the assertion about the machine.",
   },
   {
-    file: "features/records/recordconversations.test.tsx",
+    file: "components/recordconversations.test.tsx",
     why: "The component takes the zone as a required prop and these cases assert which GROUPS render and which badges they carry — no date rendering is asserted. The zone is the shape being satisfied, not a rendering under test.",
   },
   {
@@ -609,23 +625,19 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "The gutter case asserts that a row's time is drawn in the RECORD's zone rather than the instant's — '14:22' for a 12:22Z instant — which needs a zone whose offset is not zero, and the component takes it as a required prop. The other cases pass UTC as the shape being satisfied and assert who wrote what, not a rendering of the clock.",
   },
   {
-    file: "features/records/historyreversalrow.stories.tsx",
+    file: "components/historyreversalrow.stories.tsx",
     why: "The story hand-renders a member row and passes the formatter's required zone directly — a story has no installation read to take it from, and a zone read off the runner would draw a different date column on every machine the catalog builds on.",
   },
   {
-    file: "components/pageaside.stories.tsx",
-    why: "The story hand-renders a RecordView around the details pane and passes the view's required zone; nothing in it renders a date, so the zone is the shape being satisfied, not a rendering under review.",
-  },
-  {
-    file: "features/records/recordconversations.stories.tsx",
+    file: "components/recordconversations.stories.tsx",
     why: "The story passes the component's required zone prop directly — a story has no installation read to take it from, and a zone read off the runner would draw a different date column on every machine the catalog builds on.",
   },
   {
-    file: "features/records/historyfielddiff.test.tsx",
+    file: "components/historyfielddiff.test.tsx",
     why: "The component under test takes a reading context whose zone is required, and these cases assert the CURRENCY scaling — no value here renders a date. The zone is the shape being satisfied, not a rendering being asserted.",
   },
   {
-    file: "features/records/history.timeline.test.tsx",
+    file: "components/history.timeline.test.tsx",
     why: "The adapter under test takes a reading context whose zone is required, and none of these rows carries a timestamp for it to render — the zone is the SHAPE being satisfied, not a rendering being asserted, so it is pinned rather than read from a provider these unit calls do not have.",
   },
   {
@@ -758,7 +770,7 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "Proves a task's deadline reads the same day on the row and in the detail modal, which only says anything from a zone where the record's clock has already turned over.",
   },
   {
-    file: "features/automations/connected-agents.test.tsx",
+    file: "app/settings/connected-agents.test.tsx",
     why: "Proves the record/viewer split on one row, which only works by naming both zones and a boundary-straddling instant.",
   },
   {
@@ -838,15 +850,15 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "endOfDayInZone is a zone-taking function and is proven by naming one.",
   },
   {
-    file: "features/privacy/privacy.test.tsx",
+    file: "app/settings/privacy.test.tsx",
     why: "Pretends to be in a zone behind UTC to prove a DSR deadline mints and reads back on the same calendar day; the claim is unwritable without naming that zone.",
   },
   {
-    file: "features/privacy/privacy.dsr.test.tsx",
+    file: "app/settings/privacy.dsr.test.tsx",
     why: "Pretends to be in a zone behind UTC to prove a DSR opened there gets its deadline on the day the reader chose.",
   },
   {
-    file: "features/privacy/privacy.deadline.test.tsx",
+    file: "app/settings/privacy.deadline.test.tsx",
     why: "Pretends to be in a zone behind UTC to prove an earlier deadline mints at the end of the chosen day there and never passes an hour-exact deadline.",
   },
   {
@@ -868,6 +880,18 @@ const pinnedZones: { file: string; why: string }[] = [
   {
     file: "features/mail/scheduledorigin.sentanyway.test.tsx",
     why: "The member's stored zone is served by the provider, and a mail set in another named zone must name it; both must differ from the host's.",
+  },
+  {
+    file: "features/mail/scheduledsends.bulk.test.tsx",
+    why: "One choice is asserted in the zone every ticked message shares, and in the reader's zone when two named zones differ.",
+  },
+  {
+    file: "features/mail/scheduledsends.bulk.stories.tsx",
+    why: "The bulk picker's mixed-zone note needs a row in a zone NOT the host's, so it picks whichever of two named zones differs.",
+  },
+  {
+    file: "features/mail/scheduledsends.reschedule.test.tsx",
+    why: "A preset past the end of summer time is asserted in a zone that has one, so the picker's zone caption is read where an offset would contradict a preset.",
   },
   {
     file: "features/mail/scheduledtimeline.test.ts",

@@ -10,14 +10,14 @@ import (
 	"errors"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-func loggedTask(ctx context.Context, t *testing.T, e *sendEnv, subject string) crmcontracts.Activity {
+func loggedTask(ctx context.Context, t *testing.T, e *sendEnv, subject string) commonapi.Activity {
 	t.Helper()
-	in, err := TaskInputFrom(crmcontracts.CreateTaskRequest{Subject: subject, Source: "manual"})
+	in, err := TaskInputFrom(commonapi.CreateTaskRequest{Subject: subject, Source: "manual"})
 	if err != nil {
 		t.Fatalf("TaskInputFrom: %v", err)
 	}

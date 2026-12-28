@@ -19,7 +19,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/installseam"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/reportfixture"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	extensionsapi "github.com/margince/margince/backend/internal/contracts/extensions"
 	"github.com/margince/margince/backend/internal/modules/customfields"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -288,20 +288,20 @@ func TestOneReportThatCannotRunLeavesTheOthersOnTheDirectory(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, body %s; want 200", rec.Code, rec.Body.String())
 	}
-	var directory crmcontracts.ExtensionReportDirectory
+	var directory extensionsapi.ExtensionReportDirectory
 	if err := json.Unmarshal(rec.Body.Bytes(), &directory); err != nil {
 		t.Fatal(err)
 	}
-	byName := map[string]crmcontracts.ExtensionReport{}
+	byName := map[string]extensionsapi.ExtensionReport{}
 	for _, report := range directory.Data {
 		byName[report.Name] = report
 	}
 	gone := byName["ext:brokendemo:gone"]
-	if gone.Status != crmcontracts.ExtensionReportStatusUnavailable || len(gone.Groups) != 0 || gone.Total != nil {
+	if gone.Status != extensionsapi.ExtensionReportStatusUnavailable || len(gone.Groups) != 0 || gone.Total != nil {
 		t.Errorf("the broken report = %+v, want it listed unavailable with no figures", gone)
 	}
 	visits := byName["ext:reportdemo:visits"]
-	if visits.Status != crmcontracts.ExtensionReportStatusOk || visits.Total == nil || *visits.Total != 6 {
+	if visits.Status != extensionsapi.ExtensionReportStatusOk || visits.Total == nil || *visits.Total != 6 {
 		t.Errorf("the healthy report = %+v, want ok with 6 visits", visits)
 	}
 	if strings.Contains(rec.Body.String(), "ext_brokendemo_gone") {

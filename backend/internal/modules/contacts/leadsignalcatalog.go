@@ -34,6 +34,11 @@ const (
 // without changing a reader. The order is the order the form asks in.
 func LeadSignalCatalog() []LeadSignalFactor {
 	return []LeadSignalFactor{
+		{ID: buyerEvidence, Bands: []LeadSignalBand{
+			{ID: "interest", Points: interestFloor},
+			{ID: "need", Points: needFloor},
+			{ID: "purchase", Points: purchaseFloor},
+		}},
 		{ID: "web_traffic", Bands: []LeadSignalBand{
 			{ID: "low", Points: 0, Max: new(9_999)},
 			{ID: "medium", Points: 4, Min: new(10_000), Max: new(100_000)},

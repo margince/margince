@@ -20,7 +20,7 @@ package pipelinetrace
 import (
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	trace "github.com/margince/margince/backend/internal/shared/kernel/pipelinetrace"
@@ -281,7 +281,7 @@ func materialEventsRung(out Rung, v view, facts *activities.PipelineFacts, readi
 // A chat with a thread key would otherwise read as "archived", because the
 // extractor sees no conversation under its key.
 func hasReadableConversation(facts activities.PipelineFacts) bool {
-	return facts.ThreadKey != "" && facts.Kind == string(crmcontracts.ActivityKindEmail)
+	return facts.ThreadKey != "" && facts.Kind == string(commonapi.ActivityKindEmail)
 }
 
 // threadRefusal names the first arm of the offer this conversation fails, and

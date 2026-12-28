@@ -1,5 +1,6 @@
 import { lazy, useEffect } from "react";
 import { SCREEN_CODE } from "./App.screencode";
+import { LinkedApprovalDrawer } from "./app/approvalhost";
 import { AuthScreen } from "./app/authscreens";
 import { findCustomScreen } from "./app/custom";
 import { firstAvailableRoute, opensReservedPage } from "./app/nav";
@@ -13,13 +14,18 @@ import {
   SectionHeader,
 } from "./design-system/atoms";
 import { ListSkeleton } from "./design-system/listskeleton";
+import { UnitHomeScreen } from "./features/brief/home.sections";
 import { useLocale, useT } from "./i18n";
 import type { MessageKey } from "./i18n/en";
 import { useHiddenCoreFeatures } from "./lib/corefeatures";
 import { findApp, mayOpenApp } from "./lib/extensionapps";
 import { findExtension, unitTitle } from "./lib/extensions";
 import { EXTENSION_SCREEN } from "./lib/extensionscreen";
-import { composedApps, composedScreens } from "./lib/extensionscreens";
+import {
+  composedApps,
+  composedScreens,
+  useHomeReplacement,
+} from "./lib/extensionscreens";
 import { navigate, type Route, routeHash, type Screen } from "./lib/router";
 import { useMe } from "./lib/session";
 import { useAddressWriters } from "./lib/urlstate";
@@ -74,8 +80,7 @@ export const LeadsScreen = lazy(() =>
   SCREEN_CODE.leads().then((m) => ({ default: m.LeadsScreen })),
 );
 
-// The records feature's history panel an archived project's page shows. The
-// shell hands it over, since one feature never imports another.
+// The shared history panel, which the shell passes to an archived project's page.
 export const ArchivedRecordHistory = lazy(() =>
   SCREEN_CODE.recordHistory().then((m) => ({
     default: m.ArchivedRecordHistory,
@@ -402,6 +407,18 @@ export function CustomRoute({ name }: Readonly<{ name?: string }>) {
   }
   const ForkScreen = screen.component;
   return <ForkScreen />;
+}
+
+// Home, or the whole one a unit offers a reader who may open it.
+export function HomeRoute() {
+  const home = useHomeReplacement();
+  if (home === "pending") return <ScreenPending />;
+  if (!home) return <BriefScreen />;
+  return (
+    <UnitHomeScreen {...home}>
+      <LinkedApprovalDrawer />
+    </UnitHomeScreen>
+  );
 }
 
 // A unit's app, at `#/app/<unit>`, drawn in the home layout with no Settings

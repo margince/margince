@@ -189,7 +189,7 @@ describe("deal and activity hits", () => {
       const icon = open
         .closest(".search-row")
         ?.querySelector("svg")
-        ?.getAttribute("class");
+        ?.getAttribute("data-icon");
       cleanup();
       return icon;
     };

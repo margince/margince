@@ -9,7 +9,8 @@ import (
 	"fmt"
 
 	"github.com/margince/margince/backend/internal/compose/installseam"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -62,16 +63,16 @@ func listPage(ctx context.Context, db *database.DB, object string, q listQuery) 
 	switch object {
 	case objectContact:
 		rows, page, err := contacts.NewStore(db).ListContacts(ctx, contacts.ListContactsInput{Cursor: q.cursor, Limit: &limit, Sort: q.sort, Membership: q.only})
-		return idsOf(rows, func(r crmcontracts.Contact) ids.UUID { return ids.UUID(r.Id) }), page, err
+		return idsOf(rows, func(r commonapi.Contact) ids.UUID { return ids.UUID(r.Id) }), page, err
 	case objectCompany:
 		rows, page, err := contacts.NewStore(db).ListCompanies(ctx, contacts.ListCompaniesInput{Cursor: q.cursor, Limit: &limit, Sort: q.sort, Membership: q.only})
-		return idsOf(rows, func(r crmcontracts.Company) ids.UUID { return ids.UUID(r.Id) }), page, err
+		return idsOf(rows, func(r companiesapi.Company) ids.UUID { return ids.UUID(r.Id) }), page, err
 	case objectLead:
 		rows, page, err := contacts.NewStore(db).ListLeads(ctx, contacts.ListLeadsInput{Cursor: q.cursor, Limit: &limit, Sort: q.sort, Membership: q.only})
-		return idsOf(rows, func(r crmcontracts.Lead) ids.UUID { return ids.UUID(r.Id) }), page, err
+		return idsOf(rows, func(r commonapi.Lead) ids.UUID { return ids.UUID(r.Id) }), page, err
 	case objectDeal:
 		rows, page, err := deals.NewStore(db, installseam.Deals()).ListDeals(ctx, deals.ListDealsInput{Cursor: q.cursor, Limit: &limit, Sort: q.sort, Membership: q.only})
-		return idsOf(rows, func(r crmcontracts.Deal) ids.UUID { return ids.UUID(r.Id) }), page, err
+		return idsOf(rows, func(r commonapi.Deal) ids.UUID { return ids.UUID(r.Id) }), page, err
 	}
 	return nil, storekit.Page{}, fmt.Errorf("export: %q has no list to order by", object)
 }

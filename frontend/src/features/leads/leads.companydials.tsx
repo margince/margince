@@ -71,7 +71,7 @@ export function leadCompanyChips(
       allLabel: t("lead.filterCompanySizeAll"),
       options: SIZE_BAND_OPTIONS.map((band) => ({
         value: band,
-        label: formatSizeBand(t, band),
+        label: formatSizeBand(t, band, locale),
       })),
     },
   };

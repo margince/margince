@@ -7,13 +7,13 @@ import (
 	"context"
 	"slices"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 )
 
 // Choices use admitted current work before it is folded into groups.
 // A pin admits a choice without turning the contact's silence into an obligation.
-func (s *Service) relationshipChoices(ctx context.Context, day crmcontracts.Attention, work []ranked, scope string) (
-	[]ranked, []crmcontracts.WorklistItem, []crmcontracts.WorklistSourceUnavailable, scopeNote,
+func (s *Service) relationshipChoices(ctx context.Context, day briefapi.Attention, work []ranked, scope string) (
+	[]ranked, []briefapi.WorklistItem, []briefapi.WorklistSourceUnavailable, scopeNote,
 ) {
 	choices := relationshipCandidates(day)
 	choices, refused := admitBySource(ctx, choices)
@@ -60,7 +60,7 @@ func dropDecayAlreadyWaiting(rows []ranked) []ranked {
 	})
 }
 
-func relationshipCandidates(day crmcontracts.Attention) []ranked {
+func relationshipCandidates(day briefapi.Attention) []ranked {
 	return appendLane(nil, sourceDecay, day.RelationshipDecay, day.AsOf, classifyDecay)
 }
 

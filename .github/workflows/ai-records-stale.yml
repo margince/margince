@@ -49,7 +49,9 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
+          cache: false
+      - name: Restore the Go module cache
+        uses: ./.github/actions/go-module-cache
       # reportcmd imports most of the backend, and setup-go's build cache is a
       # near-empty snapshot (see the action). The shared entry cache-warm.yml
       # writes on main lets both builds below compile only what changed.

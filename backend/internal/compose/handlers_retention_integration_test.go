@@ -24,7 +24,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -61,8 +62,8 @@ func TestRetentionPolicyHandlersSpeakTheContract(t *testing.T) {
 		t.Fatalf("list status = %d, want 200 (body %s)", rec.Code, rec.Body)
 	}
 	var page struct {
-		Data []crmcontracts.RetentionPolicy `json:"data"`
-		Page crmcontracts.PageInfo          `json:"page"`
+		Data []complianceapi.RetentionPolicy `json:"data"`
+		Page commonapi.PageInfo              `json:"page"`
 	}
 	if err := json.Unmarshal(rec.Body.Bytes(), &page); err != nil {
 		t.Fatalf("decode list: %v", err)
@@ -107,11 +108,11 @@ func TestRetentionPolicyHandlersSpeakTheContract(t *testing.T) {
 	h.UpdateRetentionPolicy(patchRec,
 		httptest.NewRequest(http.MethodPatch, "/v1/retention-policies/"+created.Id.String(),
 			strings.NewReader(`{"enabled":false}`)).WithContext(admin),
-		crmcontracts.Id(created.Id))
+		commonapi.Id(created.Id))
 	if patchRec.Code != http.StatusOK {
 		t.Fatalf("patch status = %d, want 200 (body %s)", patchRec.Code, patchRec.Body)
 	}
-	var patched crmcontracts.RetentionPolicy
+	var patched complianceapi.RetentionPolicy
 	if err := json.Unmarshal(patchRec.Body.Bytes(), &patched); err != nil {
 		t.Fatalf("decode patch: %v", err)
 	}
@@ -128,7 +129,7 @@ func TestRetentionPolicyHandlersSpeakTheContract(t *testing.T) {
 	h.DeleteRetentionPolicy(delRec,
 		httptest.NewRequest(http.MethodDelete, "/v1/retention-policies/"+created.Id.String(), nil).
 			WithContext(admin),
-		crmcontracts.Id(created.Id))
+		commonapi.Id(created.Id))
 	if delRec.Code != http.StatusNoContent {
 		t.Fatalf("delete status = %d, want 204 (body %s)", delRec.Code, delRec.Body)
 	}
@@ -136,7 +137,7 @@ func TestRetentionPolicyHandlersSpeakTheContract(t *testing.T) {
 	h.UpdateRetentionPolicy(againRec,
 		httptest.NewRequest(http.MethodPatch, "/v1/retention-policies/"+created.Id.String(),
 			strings.NewReader(`{"enabled":true}`)).WithContext(admin),
-		crmcontracts.Id(created.Id))
+		commonapi.Id(created.Id))
 	if againRec.Code != http.StatusNotFound {
 		t.Errorf("patching a deleted policy = %d, want 404", againRec.Code)
 	}
@@ -146,7 +147,7 @@ func TestRetentionPolicyHandlersSpeakTheContract(t *testing.T) {
 // body on success.
 func createRetentionPolicy(ctx context.Context, t *testing.T, h privacy.Handlers,
 	body string, wantStatus int,
-) crmcontracts.RetentionPolicy {
+) complianceapi.RetentionPolicy {
 	t.Helper()
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/v1/retention-policies", strings.NewReader(body)).
@@ -157,9 +158,9 @@ func createRetentionPolicy(ctx context.Context, t *testing.T, h privacy.Handlers
 		t.Fatalf("create %s: status = %d, want %d (body %s)", body, rec.Code, wantStatus, rec.Body)
 	}
 	if wantStatus != http.StatusCreated {
-		return crmcontracts.RetentionPolicy{}
+		return complianceapi.RetentionPolicy{}
 	}
-	var out crmcontracts.RetentionPolicy
+	var out complianceapi.RetentionPolicy
 	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 		t.Fatalf("decode create: %v", err)
 	}
@@ -241,7 +242,7 @@ func TestRetentionSettingsHandlersToggleThePostureAndReportIt(t *testing.T) {
 	h.ListRetentionPolicies(listRec,
 		httptest.NewRequest(http.MethodGet, "/v1/retention-policies", nil).WithContext(admin))
 	var page struct {
-		Data []crmcontracts.RetentionPolicy `json:"data"`
+		Data []complianceapi.RetentionPolicy `json:"data"`
 	}
 	if err := json.Unmarshal(listRec.Body.Bytes(), &page); err != nil {
 		t.Fatalf("decode list: %v", err)
@@ -271,7 +272,7 @@ func readRetentionPosture(ctx context.Context, t *testing.T, h privacy.Handlers)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("posture read = %d, want 200 (body %s)", rec.Code, rec.Body)
 	}
-	var out crmcontracts.RetentionSettings
+	var out complianceapi.RetentionSettings
 	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 		t.Fatalf("decode posture: %v", err)
 	}
@@ -316,7 +317,7 @@ func TestARetentionPolicyPatchTellsANullFromAnOmission(t *testing.T) {
 	h.UpdateRetentionPolicy(refused,
 		httptest.NewRequest(http.MethodPatch, "/v1/retention-policies/"+created.Id.String(),
 			strings.NewReader(`{"retain_days":null}`)).WithContext(admin),
-		crmcontracts.Id(created.Id))
+		commonapi.Id(created.Id))
 	if refused.Code != http.StatusUnprocessableEntity {
 		t.Errorf("a null retain_days answered %d, want 422 (body %s)", refused.Code, refused.Body)
 	}
@@ -329,17 +330,17 @@ func TestARetentionPolicyPatchTellsANullFromAnOmission(t *testing.T) {
 // patchRetentionPolicy sends one PATCH and decodes the policy it answers with.
 func patchRetentionPolicy(ctx context.Context, t *testing.T, h privacy.Handlers,
 	id openapi_types.UUID, body string, wantStatus int,
-) crmcontracts.RetentionPolicy {
+) complianceapi.RetentionPolicy {
 	t.Helper()
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPatch, "/v1/retention-policies/"+id.String(),
 		strings.NewReader(body)).WithContext(ctx)
 	req.Header.Set("Content-Type", "application/json")
-	h.UpdateRetentionPolicy(rec, req, crmcontracts.Id(id))
+	h.UpdateRetentionPolicy(rec, req, commonapi.Id(id))
 	if rec.Code != wantStatus {
 		t.Fatalf("patch %s: status = %d, want %d (body %s)", body, rec.Code, wantStatus, rec.Body)
 	}
-	var out crmcontracts.RetentionPolicy
+	var out complianceapi.RetentionPolicy
 	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 		t.Fatalf("decode patch %s: %v", body, err)
 	}
@@ -351,7 +352,7 @@ func patchRetentionPolicy(ctx context.Context, t *testing.T, h privacy.Handlers,
 // the response it just refused.
 func retentionPolicyByID(ctx context.Context, t *testing.T, h privacy.Handlers,
 	id openapi_types.UUID,
-) crmcontracts.RetentionPolicy {
+) complianceapi.RetentionPolicy {
 	t.Helper()
 	rec := httptest.NewRecorder()
 	h.ListRetentionPolicies(rec,
@@ -360,7 +361,7 @@ func retentionPolicyByID(ctx context.Context, t *testing.T, h privacy.Handlers,
 		t.Fatalf("list: status = %d, want 200 (body %s)", rec.Code, rec.Body)
 	}
 	var page struct {
-		Data []crmcontracts.RetentionPolicy `json:"data"`
+		Data []complianceapi.RetentionPolicy `json:"data"`
 	}
 	if err := json.Unmarshal(rec.Body.Bytes(), &page); err != nil {
 		t.Fatalf("decode list: %v", err)
@@ -371,5 +372,5 @@ func retentionPolicyByID(ctx context.Context, t *testing.T, h privacy.Handlers,
 		}
 	}
 	t.Fatalf("the policy %s is not in the list", id)
-	return crmcontracts.RetentionPolicy{}
+	return complianceapi.RetentionPolicy{}
 }

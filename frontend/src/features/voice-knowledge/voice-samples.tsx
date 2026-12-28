@@ -359,7 +359,6 @@ export function VoiceSamples({
     canEdit,
     onRemove: (source) => {
       remove.reset();
-      removed.current = false;
       setRemoving(source);
     },
   });
@@ -400,7 +399,10 @@ export function VoiceSamples({
               confirmVariant="danger"
               pending={remove.isPending}
               error={remove.isError ? problemMessageOf(remove.error, t) : null}
-              onClose={() => setRemoving(null)}
+              onClose={() => {
+                removed.current = false;
+                setRemoving(null);
+              }}
               returnFocusTo={() =>
                 removed.current ? document.getElementById(meterId) : null
               }

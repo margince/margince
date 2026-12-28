@@ -171,7 +171,7 @@
      box and does not stand in for the layer the way a field's glow does. */
   box-shadow: none;
 }
-/* An icon a caller drops into a button arrives from lucide at its own default
+/* An icon a caller drops into a button arrives at a line icon's own default
    of 24px, which is taller than the 13.5px label beside it — 31 call sites
    shipped that way because Button has no icon slot to size one through. The
    size belongs to the control, not to the call site: a button knows how big its
@@ -183,10 +183,11 @@
   block-size: var(--controlIcon);
   flex: none;
 }
-/* The AI mark is solid wherever it is drawn. A property here beats lucide's
-   `fill="none"` attribute, so no call site has to ask. */
-.lucide-sparkles {
-  fill: currentColor;
+/* The AI mark fills its box to the edge, where a line icon keeps air around it,
+   so at the same size it would shout over the label. */
+.btn .sparks-mark {
+  inline-size: 12px;
+  block-size: 12px;
 }
 /* The filled tones are FLAT: a fill and its ink, no shadow under it and no
    lift on hover. A button that casts a shadow sits above the pane it belongs
@@ -224,23 +225,9 @@
 .btn-danger:hover:where(:not(:disabled, [aria-disabled="true"])) {
   filter: brightness(1.06);
 }
-/* The agent's own verb as the one filled control of its screen, panel or
-   card. --ai does not lift in dark, so the ink is --textOnAccent, the light
-   ink every fill that stays put takes: the dark --textOnAccentControl reads
-   3.73:1 on it. The sparkle takes the label's ink. */
-.btn-ai {
-  --btnFill: var(--ai);
-  --btnInk: var(--textOnAccent);
-  background: var(--btnFill);
-  color: var(--btnInk);
-}
-.btn-ai:hover:where(:not(:disabled, [aria-disabled="true"])) {
-  filter: brightness(1.06);
-}
-/* Every other agent verb is a ghost that also carries this class (see
-   `faceClass` in button.tsx), so a row of verbs reads as one volume, and only
-   the sparkle in --aiText says the press starts a model. */
-.btn-aiQuiet .lucide-sparkles {
+/* An agent's verb is a ghost that also carries this class (see `faceClass` in
+   button.tsx), so only the spark in --aiText says the press starts a model. */
+.btn-aiQuiet .sparks-mark {
   color: var(--aiText);
 }
 
@@ -268,17 +255,16 @@
 }
 /* A button that TOGGLES has to show which way it is set, from `aria-pressed`:
    a selected relationship-graph node drives the detail below it, and has to
-   look unlike its neighbours. The pair is the pressed filter pill's
-   (filterpills.css), because a set toggle says where the reader is; in the
-   accent it read as the page's one action.
+   look unlike its neighbours. The edge and ground are the pressed filter
+   pill's (filterpills.css): in the accent it read as the page's one action.
 
    Scoped to the ghost variant: primary and danger carry a fill already, and a
    pressed state has to differ from the resting one rather than replace a
    stronger signal with a weaker. */
 .btn-ghost[aria-pressed="true"] {
-  --btnFill: var(--bgChip);
+  --btnFill: var(--bgInset);
   --btnInk: var(--textPrimary);
-  border-color: var(--borderStrong);
+  border-color: var(--borderControl);
   background: var(--btnFill);
   color: var(--btnInk);
 }
@@ -325,7 +311,7 @@
   color: var(--btnInk);
 }
 /* The mark is another company's logo rather than one of our icons, so it keeps
-   the size `provider-mark.css` gives it. `.btn svg` sizes a lucide glyph to the
+   the size `provider-mark.css` gives it. `.btn svg` sizes a line icon to the
    label beside it, which is right for a glyph and wrong for a brand mark drawn
    to its own proportions. `.busy-mark` is ours and stays at the button's size,
    which is why this is scoped to the mark rather than to every svg. */
@@ -421,7 +407,7 @@
   transform: none;
   filter: none;
 }
-.btn-aiQuiet[aria-disabled="true"]:not([aria-busy="true"]) .lucide-sparkles {
+.btn-aiQuiet[aria-disabled="true"]:not([aria-busy="true"]) .sparks-mark {
   color: color-mix(in srgb, var(--aiText) 50%, transparent);
 }
 /* Another company's mark is faded, never recoloured. */
@@ -772,36 +758,12 @@ a:not([class]):focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
-/* The VOICE: what Margince wrote itself, by a model or by a fixed rule, in the
-   serif. A sentence wears `t-voice`; the one sentence a screen leads with wears
-   `t-voice-lead`; Home's greeting wears `t-voice-greeting`. A name, a figure, a
-   label, the buyer's own words and anything the user wrote stay in the sans.
-   These rules are the only reads of the voice tokens outside tokens.css
-   (census/rules/voice.census.ts), so a sentence changes face in one place. */
-/* A Heading sizes itself on `[data-size]`, which outweighs a bare class. */
-.t-voice,
-.heading[data-size].t-voice {
-  font: var(--fontVoice);
-}
-.t-voice-lead,
-.heading[data-size].t-voice-lead {
-  font: var(--fontVoiceLead);
-}
-.t-voice-greeting,
-.heading[data-size].t-voice-greeting {
-  font: var(--fontVoiceGreeting);
-}
 /* The Daily edition sets its own furniture (section titles, dateline, edition
-   line) in the serif, as a paper does. It is not Margince speaking, so no
-   voice role, and it holds only inside the edition. */
+   line) in the serif, as a paper does. It is not Margince speaking, so it is no
+   Voice, and it holds only inside the edition. */
 .daily :is(.t-editorial, .heading[data-size].t-editorial) {
-  font-family: var(--fontFamilySerif);
+  font-family: var(--fontFamilyPaper);
   font-weight: var(--fontWeightRegular);
-}
-/* A name, a link or a chip inside a sentence is not Margince's prose: it keeps
-   the face of the screen around the sentence. */
-:is(.t-voice, .t-voice-lead) :is(a, .entity-link, .co-brief-cite) {
-  font-family: var(--fontFamilyBody);
 }
 
 /* Mono is for code, and only for code: an element that IS code — `<code>`,

@@ -18,6 +18,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
@@ -48,8 +49,9 @@ type Invoker interface {
 // Meta names the model identity a completion was served with — the
 // RUNNER-AC-4 replay evidence the trace step records.
 type Meta struct {
-	ModelID string
-	Tier    string
+	RecordValidation func(int, []homereview.Validation)
+	ModelID          string
+	Tier             string
 	// Reject reports that the runner refused this reply, so a brain that keeps
 	// answers never serves it again. Nil for a brain that keeps none.
 	Reject func()
@@ -187,6 +189,9 @@ func (r *Runner) Run(ctx context.Context, job Job) (Result, error) {
 		return r.degrade(Result{}, "this agent's passport does not admit "+
 			strings.Join(missing, ", ")+" — grant the scope those tools need, or narrow the agent's catalog entry"), nil
 	}
+	if job.Home != nil && job.HomeDraft == nil {
+		job.HomeDraft = new(homereview.Draft)
+	}
 	win := newWindow(job, job.Narrow(admitted), r.tools.Specs())
 	return r.loop(ctx, job, win, Result{})
 }
@@ -306,27 +311,36 @@ func (r *Runner) loop(ctx context.Context, job Job, win *window, acc Result) (Re
 		}
 		acc.StepsUsed++
 
-		callCap := min(budget.MaxOutputTokens-acc.OutputTokens, retry.ceiling)
-		// Home can return the entire portfolio on any turn. A short tool
-		// ceiling would discard that answer and bill for the same prompt again.
+		remaining := budget.MaxOutputTokens - acc.OutputTokens
+		turn, callCap := acc.StepsUsed, min(remaining, retry.ceiling)
 		if job.Home != nil {
-			callCap = budget.MaxOutputTokens - acc.OutputTokens
+			turn, callCap = job.homeBudget(budget, turn, remaining)
 		}
-		req, err := job.request(ctx, win, callCap, r.brain.PromptWindow(), acc.StepsUsed)
+		req, err := job.request(ctx, win, callCap, r.brain.PromptWindow(), turn)
 		if err != nil {
 			return Result{}, err
 		}
 		resp, meta, err := r.brain.Complete(ctx, req)
 		if err != nil {
 			if job.Home != nil {
-				return Result{}, fmt.Errorf("review provider: %w", err)
+				return Result{}, job.reviewFailure(meta, acc.StepsUsed, err)
 			}
 			return r.degradeFromCause(acc, job, modelCallReason(err), err), nil
 		}
 		acc.OutputTokens += resp.OutputTokens
 
-		step, parseErr := parseStep(resp.Text, job, acc.StepsUsed)
+		turnState := reviewTurn{correction: job.correcting(), allTokens: callCap == remaining}
+		step, parseErr := parseStep(resp.Text, job, turn)
+		if job.Home != nil {
+			stop := job.reviewReply(win, meta, acc, resp, parseErr, turnState)
+			if stop != "" {
+				return r.degradeFromCause(acc, job, stop, homeFailureCause(parseErr)), nil
+			}
+		}
 		if parseErr != nil {
+			if job.Home != nil {
+				continue
+			}
 			if meta.Reject != nil {
 				meta.Reject()
 			}
@@ -360,11 +374,17 @@ func (r *Runner) loop(ctx context.Context, job Job, win *window, acc Result) (Re
 
 func (r *Runner) applyStep(ctx context.Context, job Job, win *window, acc Result, step modelStep, meta Meta, resp model.Response) (Result, bool) {
 	out, err := r.invokePermitted(ctx, job, step.Tool, step.Args)
-	if job.Home != nil && err == nil {
-		if len(out) > 16000 || requestTokens(win.system, win.schema, win.msgs)+len(out)/estimatedBytesPerToken+256 > HomeInputLimit {
-			out = json.RawMessage(`{"omitted":"record too large to inspect, treat as unknown"}`)
+	if job.Home != nil {
+		// No record text or tool error may reach the model without a replayable read.
+		if err != nil || len(out) > 16000 || requestTokens(win.system, win.schema, win.msgs)+len(out)/estimatedBytesPerToken+256 > HomeInputLimit {
+			job.Home.RecordUnavailable(err != nil)
+			return refuseHomeRead(acc, win, step, meta, resp), false
 		}
+		before := len(job.Home.Reads)
 		out = json.RawMessage(job.Home.Observation(step.Args, out))
+		if len(job.Home.Reads) != before+1 {
+			return r.degradeFromCause(acc, job, reasonInvalidHomeReview, errors.New("unverified review read")), true
+		}
 	}
 	if staged, ok := errors.AsType[*workflow.StagedApprovalError](err); ok {
 		if !staged.AlreadyApproved {

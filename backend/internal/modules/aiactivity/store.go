@@ -231,74 +231,76 @@ func (c Change) args() []any {
 // reaches this column.
 const abandonedReason = "abandoned"
 
-// closeAbandonedSQL settles the live occurrences whose source will never settle
-// them, each past its own lease by its source's grace. The router holds no
-// durable claim and gets the short grace ($1); every other source the long one
-// ($3). A carrier that still works re-arms with a higher attempt, which the
-// upsert guard admits over a row this closed. Without it, a lost terminal event
-// leaves a row live for good, because the purge sees only settled rows. It
-// settles rather than deletes: the work did start, and a settled row ages out
-// through the ordinary retention window.
-//
-// finished_at is set because ai_task_run_settled_has_finish requires it, and the
-// lease is cleared because a settled row has nothing left to miss.
+// A queued lease may expire before work starts. Preserve the actual start,
+// if any, and allow a higher attempt to reopen the occurrence.
 const closeAbandonedSQL = `
+WITH expired AS (
+  SELECT id FROM ai_task_run
+   WHERE state IN ('queued','running')
+     AND stale_after IS NOT NULL
+     AND ((source = 'ai_router' AND stale_after < $1)
+       OR (source <> 'ai_router' AND stale_after < $3))
+   LIMIT $4 FOR UPDATE SKIP LOCKED
+)
 UPDATE ai_task_run
    SET state = 'failed',
        finished_at = now(),
        stale_after = NULL,
        degrade_reason = $2,
        seq = nextval('ai_task_run_seq')
- WHERE state IN ('queued','running')
-   AND stale_after IS NOT NULL
-   AND ((source = 'ai_router' AND stale_after < $1)
-     OR (source <> 'ai_router' AND stale_after < $3))`
+ WHERE id IN (SELECT id FROM expired)`
 
-// CloseAbandonedRuns settles live occurrences whose lease ran out before their
-// source's cutoff, returning how many went.
-//
-// The cutoffs are the caller's, not now(). A row closed the instant its lease
-// expired would race the settle about to land. The caller knows each source's slack.
+// CloseAbandonedRuns allows each source time to renew or settle after its lease.
 func (s *Store) CloseAbandonedRuns(ctx context.Context, routerCutoff, otherCutoff time.Time) (int64, error) {
-	var closed int64
-	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, closeAbandonedSQL, routerCutoff, abandonedReason, otherCutoff)
+	return s.retain(ctx, func(tx pgx.Tx) (int64, error) {
+		tag, err := tx.Exec(ctx, closeAbandonedSQL, routerCutoff, abandonedReason, otherCutoff, retentionBatch)
 		if err != nil {
-			return fmt.Errorf("aiactivity: closing abandoned occurrences (router before %s, others before %s): %w", routerCutoff, otherCutoff, err)
+			return 0, fmt.Errorf("aiactivity: closing abandoned occurrences: %w", err)
 		}
-		closed = tag.RowsAffected()
-		return nil
+		return tag.RowsAffected(), nil
 	})
-	if err != nil {
-		return 0, err
-	}
-	return closed, nil
 }
 
-// purgeSettledSQL drops what the feed no longer reaches. Only settled rows: a
-// live one has no finished_at to compare, and deleting one would erase an
-// occurrence the source still holds a claim on.
 const purgeSettledSQL = `
-DELETE FROM ai_task_run
- WHERE state IN ('done','degraded','failed')
-   AND finished_at < $1`
+WITH expired AS (
+  SELECT id FROM ai_task_run
+   WHERE state IN ('done','degraded','failed')
+     AND finished_at < $1
+   LIMIT $2 FOR UPDATE SKIP LOCKED
+)
+DELETE FROM ai_task_run WHERE id IN (SELECT id FROM expired)`
 
-// PurgeSettledBefore removes settled occurrences older than cutoff, returning
-// how many went.
+// PurgeSettledBefore removes settled occurrences older than cutoff.
 func (s *Store) PurgeSettledBefore(ctx context.Context, cutoff time.Time) (int64, error) {
-	var deleted int64
-	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, purgeSettledSQL, cutoff)
+	return s.retain(ctx, func(tx pgx.Tx) (int64, error) {
+		tag, err := tx.Exec(ctx, purgeSettledSQL, cutoff, retentionBatch)
 		if err != nil {
-			return fmt.Errorf("aiactivity: purging settled occurrences before %s: %w", cutoff, err)
+			return 0, fmt.Errorf("aiactivity: purging settled occurrences: %w", err)
 		}
-		deleted = tag.RowsAffected()
-		return nil
+		return tag.RowsAffected(), nil
 	})
-	if err != nil {
-		return 0, err
+}
+
+const retentionBatch = 500
+
+// Release locks between batches. Count only committed rows if a later pass fails.
+func (s *Store) retain(ctx context.Context, batch func(pgx.Tx) (int64, error)) (int64, error) {
+	var total int64
+	for {
+		var rows int64
+		err := s.db.Tx(ctx, func(tx pgx.Tx) error {
+			var err error
+			rows, err = batch(tx)
+			return err
+		})
+		if err != nil {
+			return total, err
+		}
+		total += rows
+		if rows < retentionBatch {
+			return total, nil
+		}
 	}
-	return deleted, nil
 }
 
 // textOrNil maps an empty string to SQL NULL: an absent kind, task or reason is

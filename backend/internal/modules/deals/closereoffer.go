@@ -15,7 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -120,7 +120,7 @@ func reofferCloseTx(ctx context.Context, tx pgx.Tx, closed SilentClose, record f
 	if err != nil {
 		return false, err
 	}
-	if err := storekit.EmitEvent(ctx, tx, auditID, closed.Deal.UUID, crmcontracts.PublicEventDealUpdated{ChangedFields: change(true)}); err != nil {
+	if err := storekit.EmitEvent(ctx, tx, auditID, closed.Deal.UUID, eventsapi.PublicEventDealUpdated{ChangedFields: change(true)}); err != nil {
 		return false, err
 	}
 	return true, record(ctx, tx)

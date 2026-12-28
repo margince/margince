@@ -168,7 +168,13 @@ export function LeadDisqualifyReasonsCard() {
   const [naming, setNaming] = useState<Naming>({ mode: "create" });
   const [namingOpen, setNamingOpen] = useState(false);
   const [removing, setRemoving] = useState<LeadDisqualifyReason | null>(null);
-  const removal = useRemovalFocus();
+  const {
+    titleId,
+    addVerb,
+    returnFocusTo,
+    opened: removalOpened,
+    landed: removalLanded,
+  } = useRemovalFocus();
   const refusalId = useId();
   const reasons = rowsOf(query.data);
   const write = naming.mode === "rename" ? rename : create;
@@ -195,7 +201,7 @@ export function LeadDisqualifyReasonsCard() {
     onActive: (reason, active) => update.mutate({ id: reason.id, active }),
     onRename: (reason) => open({ mode: "rename", reason }),
     onRemove: (reason) => {
-      removal.opened();
+      removalOpened();
       setRemoving(reason);
     },
   });
@@ -203,16 +209,13 @@ export function LeadDisqualifyReasonsCard() {
   return (
     <Panel
       title={
-        <span id={removal.titleId} tabIndex={-1}>
+        <span id={titleId} tabIndex={-1}>
           {t("leadReasons.title")}
         </span>
       }
       titleAction={
         canCreate && (
-          <Button
-            ref={removal.addVerb}
-            onClick={() => open({ mode: "create" })}
-          >
+          <Button ref={addVerb} onClick={() => open({ mode: "create" })}>
             {t("leadReasons.newLabel")}
           </Button>
         )
@@ -280,7 +283,7 @@ export function LeadDisqualifyReasonsCard() {
           remove.reset();
           setRemoving(null);
         }}
-        returnFocusTo={removal.returnFocusTo}
+        returnFocusTo={returnFocusTo}
         title={t("leadReasons.removeTitle")}
         confirmLabel={t("leadSources.remove")}
         confirmVariant="danger"
@@ -290,7 +293,7 @@ export function LeadDisqualifyReasonsCard() {
           if (removing) {
             remove.mutate(removing.id, {
               onSuccess: () => {
-                removal.landed();
+                removalLanded();
                 setRemoving(null);
               },
             });

@@ -7,13 +7,13 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // A connector's captured name of spaces is no name, and the fold treats it as
 // absent: refusing it would drop the title and company the same capture carries.
 func TestACapturedNameOfSpacesIsAbsentAndTheRestOfTheFoldStands(t *testing.T) {
-	patch := emptyFieldPatch(crmcontracts.Lead{}, CapturedLeadFields{FullName: "   ", Title: "CTO"})
+	patch := emptyFieldPatch(commonapi.Lead{}, CapturedLeadFields{FullName: "   ", Title: "CTO"})
 	if patch.FullName != nil {
 		t.Errorf("a name of spaces was folded in as %q", *patch.FullName)
 	}
@@ -26,7 +26,7 @@ func TestACapturedNameOfSpacesIsAbsentAndTheRestOfTheFoldStands(t *testing.T) {
 // An approved fold never fails on text nobody can shorten.
 func TestACapturedTextPastItsLimitFoldsInCut(t *testing.T) {
 	long := strings.Repeat("n", ContactNameLimit+1)
-	patch := emptyFieldPatch(crmcontracts.Lead{}, CapturedLeadFields{FullName: long, CompanyName: long, Title: long})
+	patch := emptyFieldPatch(commonapi.Lead{}, CapturedLeadFields{FullName: long, CompanyName: long, Title: long})
 	for field, got := range map[string]*string{"full_name": patch.FullName, "company_name": patch.CompanyName, "title": patch.Title} {
 		if got == nil || *got != long[:ContactNameLimit] {
 			t.Errorf("%s folded in as %v, want the first %d characters", field, got, ContactNameLimit)
@@ -37,7 +37,7 @@ func TestACapturedTextPastItsLimitFoldsInCut(t *testing.T) {
 // A stored name of spaces is a blank, so a captured name fills it.
 func TestAStoredNameOfSpacesIsFilledByACapturedOne(t *testing.T) {
 	spaces := "  "
-	patch := emptyFieldPatch(crmcontracts.Lead{FullName: &spaces}, CapturedLeadFields{FullName: "Ada Lovelace"})
+	patch := emptyFieldPatch(commonapi.Lead{FullName: &spaces}, CapturedLeadFields{FullName: "Ada Lovelace"})
 	if patch.FullName == nil || *patch.FullName != "Ada Lovelace" {
 		t.Errorf("a stored name of spaces kept the captured name out: %v", patch.FullName)
 	}

@@ -15,7 +15,8 @@ import (
 	"strings"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/capture"
@@ -65,15 +66,15 @@ func newApprovalPreviewReader(db *database.DB) approvalPreviewReader {
 }
 
 // buildPreview dispatches to each kind's preview, reading as whichever principal ctx carries.
-func (r approvalPreviewReader) buildPreview(ctx context.Context, approval crmcontracts.Approval) (*crmcontracts.ApprovalPreview, error) {
+func (r approvalPreviewReader) buildPreview(ctx context.Context, approval commonapi.Approval) (*commonapi.ApprovalPreview, error) {
 	if approval.Kind == "merge_members" {
 		return r.memberMergePreview(ctx, approval)
 	}
 	if approval.Kind == CommitmentTaskKind {
 		return r.commitmentPreview(ctx, approval)
 	}
-	out := &crmcontracts.ApprovalPreview{Version: 1, State: previewUnavailableState, Changes: []crmcontracts.ApprovalPreviewChange{}, ReviewerReason: previewReviewer(ctx, approval)}
-	out.Evidence = &[]crmcontracts.ApprovalEvidence{}
+	out := &commonapi.ApprovalPreview{Version: 1, State: previewUnavailableState, Changes: []commonapi.ApprovalPreviewChange{}, ReviewerReason: previewReviewer(ctx, approval)}
+	out.Evidence = &[]commonapi.ApprovalEvidence{}
 	if directCompanyRead(approval) {
 		return r.companyReadPreview(ctx, approval, out)
 	}
@@ -88,7 +89,7 @@ func (r approvalPreviewReader) buildPreview(ctx context.Context, approval crmcon
 
 // previewBuilders are the kinds whose preview reads its own proposal shape
 // rather than a commercial field change.
-var previewBuilders = map[string]func(approvalPreviewReader, context.Context, crmcontracts.Approval, *crmcontracts.ApprovalPreview) (*crmcontracts.ApprovalPreview, error){
+var previewBuilders = map[string]func(approvalPreviewReader, context.Context, commonapi.Approval, *commonapi.ApprovalPreview) (*commonapi.ApprovalPreview, error){
 	heldScheduledSendKind: approvalPreviewReader.scheduledApprovalPreview,
 	"coldstart":           approvalPreviewReader.coldStartPreview,
 	toolMergeRecords:      approvalPreviewReader.mergePreview,
@@ -97,14 +98,14 @@ var previewBuilders = map[string]func(approvalPreviewReader, context.Context, cr
 	operationCommitImport: approvalPreviewReader.importPreview,
 }
 
-func (r approvalPreviewReader) mergePreview(ctx context.Context, approval crmcontracts.Approval, out *crmcontracts.ApprovalPreview) (*crmcontracts.ApprovalPreview, error) {
+func (r approvalPreviewReader) mergePreview(ctx context.Context, approval commonapi.Approval, out *commonapi.ApprovalPreview) (*commonapi.ApprovalPreview, error) {
 	if approval.TargetEntityType != nil && *approval.TargetEntityType == captureCollisionTarget {
 		return r.capturedLeadPreview(ctx, approval, out)
 	}
 	return r.recordMergePreview(ctx, approval, out)
 }
 
-func (r approvalPreviewReader) commercialPreview(ctx context.Context, approval crmcontracts.Approval, out *crmcontracts.ApprovalPreview) (*crmcontracts.ApprovalPreview, error) {
+func (r approvalPreviewReader) commercialPreview(ctx context.Context, approval commonapi.Approval, out *commonapi.ApprovalPreview) (*commonapi.ApprovalPreview, error) {
 	changes, covered, err := commercialChanges(approval)
 	if !covered {
 		if hasTypedProposalDisplay(approval.Kind) {
@@ -134,7 +135,7 @@ func (r approvalPreviewReader) commercialPreview(ctx context.Context, approval c
 	return r.targetPreview(ctx, approval, changes, out)
 }
 
-func (r approvalPreviewReader) targetPreview(ctx context.Context, approval crmcontracts.Approval, changes map[string]json.RawMessage, out *crmcontracts.ApprovalPreview) (*crmcontracts.ApprovalPreview, error) {
+func (r approvalPreviewReader) targetPreview(ctx context.Context, approval commonapi.Approval, changes map[string]json.RawMessage, out *commonapi.ApprovalPreview) (*commonapi.ApprovalPreview, error) {
 	record, err := r.records.Read(ctx, datasource.EntityRef{Type: datasource.EntityType(*approval.TargetEntityType), ID: ids.UUID(*approval.TargetEntityId)})
 	if previewUnavailable(err) {
 		return out, nil
@@ -152,7 +153,7 @@ func (r approvalPreviewReader) targetPreview(ctx context.Context, approval crmco
 	return r.recordPreview(ctx, approval, record, changes, out)
 }
 
-func (r approvalPreviewReader) recordPreview(ctx context.Context, approval crmcontracts.Approval, record datasource.Record, changes map[string]json.RawMessage, out *crmcontracts.ApprovalPreview) (*crmcontracts.ApprovalPreview, error) {
+func (r approvalPreviewReader) recordPreview(ctx context.Context, approval commonapi.Approval, record datasource.Record, changes map[string]json.RawMessage, out *commonapi.ApprovalPreview) (*commonapi.ApprovalPreview, error) {
 	if approval.Kind == toolArchiveRecord {
 		return r.archivePreview(ctx, approval, record.Fields, out)
 	}
@@ -183,7 +184,7 @@ func (r approvalPreviewReader) recordPreview(ctx context.Context, approval crmco
 	return r.populateChanges(ctx, approval, record.Fields, changes, out)
 }
 
-func (r approvalPreviewReader) populateChanges(ctx context.Context, approval crmcontracts.Approval, fields json.RawMessage, changes map[string]json.RawMessage, out *crmcontracts.ApprovalPreview) (*crmcontracts.ApprovalPreview, error) {
+func (r approvalPreviewReader) populateChanges(ctx context.Context, approval commonapi.Approval, fields json.RawMessage, changes map[string]json.RawMessage, out *commonapi.ApprovalPreview) (*commonapi.ApprovalPreview, error) {
 	current, err := previewCurrentFields(fields, changes)
 	if err != nil {
 		return nil, err
@@ -205,7 +206,7 @@ func (r approvalPreviewReader) populateChanges(ctx context.Context, approval crm
 	}
 	out.Changes, err = r.changedValues(ctx, approval.Kind, derefString(approval.TargetEntityType), current, changes)
 	if previewUnavailable(err) {
-		out.Changes = []crmcontracts.ApprovalPreviewChange{}
+		out.Changes = []commonapi.ApprovalPreviewChange{}
 		return out, nil
 	}
 	if err != nil {
@@ -222,7 +223,7 @@ func (r approvalPreviewReader) populateChanges(ctx context.Context, approval crm
 	return out, nil
 }
 
-func (r approvalPreviewReader) changedValues(ctx context.Context, kind, recordType string, current, changes map[string]json.RawMessage) ([]crmcontracts.ApprovalPreviewChange, error) {
+func (r approvalPreviewReader) changedValues(ctx context.Context, kind, recordType string, current, changes map[string]json.RawMessage) ([]commonapi.ApprovalPreviewChange, error) {
 	labels, err := r.referenceNames(ctx, current, changes)
 	if err != nil {
 		return nil, err
@@ -235,7 +236,7 @@ func (r approvalPreviewReader) changedValues(ctx context.Context, kind, recordTy
 		keys = append(keys, key)
 	}
 	sort.Strings(keys)
-	out := make([]crmcontracts.ApprovalPreviewChange, 0, len(keys))
+	out := make([]commonapi.ApprovalPreviewChange, 0, len(keys))
 	for _, key := range keys {
 		before, visible := current[key]
 		if key == bulkParamNote && kind == previewProgressDeal {
@@ -246,7 +247,7 @@ func (r approvalPreviewReader) changedValues(ctx context.Context, kind, recordTy
 		}
 		old, err := r.value(ctx, key, before)
 		if key == bulkParamOwner && errors.Is(err, apperrors.ErrNotFound) {
-			old, err = crmcontracts.ApprovalPreviewValue{Kind: "unavailable_name"}, nil
+			old, err = commonapi.ApprovalPreviewValue{Kind: "unavailable_name"}, nil
 		}
 		if err != nil {
 			return nil, err
@@ -263,14 +264,14 @@ func (r approvalPreviewReader) changedValues(ctx context.Context, kind, recordTy
 		}
 		markCompanyStatus(recordType, key, &old)
 		markCompanyStatus(recordType, key, &next)
-		out = append(out, crmcontracts.ApprovalPreviewChange{Field: key, Before: old, After: next})
+		out = append(out, commonapi.ApprovalPreviewChange{Field: key, Before: old, After: next})
 	}
 	return out, nil
 }
 
 // markCompanyStatus gives a company's status the kind a reader translates as a
 // funnel position. A deal and a lead name another vocabulary `status`.
-func markCompanyStatus(recordType, field string, value *crmcontracts.ApprovalPreviewValue) {
+func markCompanyStatus(recordType, field string, value *commonapi.ApprovalPreviewValue) {
 	if recordType == string(recordTypeCompany) && field == previewFieldStatus && value.Kind == previewValueText {
 		value.Kind = previewValueLifecycle
 	}
@@ -299,7 +300,7 @@ const (
 	reviewerRecordAuthority  = "record_authority"
 )
 
-func previewReviewer(ctx context.Context, approval crmcontracts.Approval) string {
+func previewReviewer(ctx context.Context, approval commonapi.Approval) string {
 	actor, ok := principal.Actor(ctx)
 	viewer := actor.UserID
 	if !actor.OnBehalfOf.IsZero() {
@@ -314,9 +315,9 @@ func previewReviewer(ctx context.Context, approval crmcontracts.Approval) string
 	return reviewerRecordAuthority
 }
 
-func (r approvalPreviewReader) value(ctx context.Context, field string, raw json.RawMessage) (crmcontracts.ApprovalPreviewValue, error) {
+func (r approvalPreviewReader) value(ctx context.Context, field string, raw json.RawMessage) (commonapi.ApprovalPreviewValue, error) {
 	raw = bytes.TrimSpace(raw)
-	value := crmcontracts.ApprovalPreviewValue{Kind: previewValueEmpty, Text: ""}
+	value := commonapi.ApprovalPreviewValue{Kind: previewValueEmpty, Text: ""}
 	if string(raw) == jsonNull {
 		return value, nil
 	}
@@ -346,22 +347,22 @@ func (r approvalPreviewReader) value(ctx context.Context, field string, raw json
 	return value, nil
 }
 
-func previewScalar(raw json.RawMessage) (crmcontracts.ApprovalPreviewValue, error) {
-	value := crmcontracts.ApprovalPreviewValue{Kind: previewValueEmpty}
+func previewScalar(raw json.RawMessage) (commonapi.ApprovalPreviewValue, error) {
+	value := commonapi.ApprovalPreviewValue{Kind: previewValueEmpty}
 	var number json.Number
 	if err := json.Unmarshal(raw, &number); err == nil && number != "" {
-		return crmcontracts.ApprovalPreviewValue{Kind: previewValueNumber, Text: number.String()}, nil
+		return commonapi.ApprovalPreviewValue{Kind: previewValueNumber, Text: number.String()}, nil
 	}
 	var flag bool
 	if err := json.Unmarshal(raw, &flag); err == nil {
-		return crmcontracts.ApprovalPreviewValue{Kind: previewValueBoolean, Text: strconv.FormatBool(flag)}, nil
+		return commonapi.ApprovalPreviewValue{Kind: previewValueBoolean, Text: strconv.FormatBool(flag)}, nil
 	}
 	if len(raw) > 0 && (raw[0] == '{' || raw[0] == '[') {
 		var compact bytes.Buffer
 		if err := json.Compact(&compact, raw); err != nil {
 			return value, apperrors.ErrInvalidArgument
 		}
-		return crmcontracts.ApprovalPreviewValue{Kind: "structured", Text: compact.String()}, nil
+		return commonapi.ApprovalPreviewValue{Kind: "structured", Text: compact.String()}, nil
 	}
 	return value, apperrors.ErrInvalidArgument
 }
@@ -392,7 +393,7 @@ func previewCurrentFields(raw json.RawMessage, changes map[string]json.RawMessag
 	return fields, nil
 }
 
-func (r approvalPreviewReader) stageChanges(ctx context.Context, approval crmcontracts.Approval, current, changes map[string]json.RawMessage, out *crmcontracts.ApprovalPreview) error {
+func (r approvalPreviewReader) stageChanges(ctx context.Context, approval commonapi.Approval, current, changes map[string]json.RawMessage, out *commonapi.ApprovalPreview) error {
 	if approval.Kind == operationDisqualifyLead {
 		return r.disqualifyLeadChanges(ctx, approval, current, changes, out)
 	}
@@ -407,7 +408,7 @@ func (r approvalPreviewReader) stageChanges(ctx context.Context, approval crmcon
 		return err
 	}
 	var input struct {
-		crmcontracts.AdvanceDealRequest
+		dealsapi.AdvanceDealRequest
 		StageID ids.StageID `json:"stage_id"`
 	}
 	decoder := json.NewDecoder(bytes.NewReader(raw))
@@ -455,7 +456,7 @@ func applyPreviewChanges(current, changes map[string]json.RawMessage, beforeJSON
 	return nil
 }
 
-func markExecutionValues(kind string, changes []crmcontracts.ApprovalPreviewChange) {
+func markExecutionValues(kind string, changes []commonapi.ApprovalPreviewChange) {
 	if !stagePreviewKind(kind) {
 		return
 	}
@@ -465,7 +466,7 @@ func markExecutionValues(kind string, changes []crmcontracts.ApprovalPreviewChan
 		}
 		switch changes[i].Field {
 		case previewFieldClosedAt, "fx_rate_to_base", previewFXRateDate, "amount_minor_base":
-			changes[i].After = crmcontracts.ApprovalPreviewValue{Kind: "execution", Text: ""}
+			changes[i].After = commonapi.ApprovalPreviewValue{Kind: "execution", Text: ""}
 		}
 	}
 }

@@ -22,7 +22,8 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -37,13 +38,13 @@ const recentInvoiceLimit = 5
 // SummaryFor answers the finance card for one company.
 func (s *Store) SummaryFor(
 	ctx context.Context, companyID ids.CompanyID,
-) (crmcontracts.CompanyFinanceSummary, error) {
+) (companiesapi.CompanyFinanceSummary, error) {
 	if err := auth.Require(ctx, "finance", principal.ActionRead); err != nil {
-		return crmcontracts.CompanyFinanceSummary{}, err
+		return companiesapi.CompanyFinanceSummary{}, err
 	}
-	out := crmcontracts.CompanyFinanceSummary{
+	out := companiesapi.CompanyFinanceSummary{
 		CompanyId: openapi_types.UUID(companyID.UUID),
-		State:     crmcontracts.FinanceSummaryStateNoConnection,
+		State:     commonapi.FinanceSummaryStateNoConnection,
 	}
 	// One snapshot for the whole card: the billing list and its hidden count
 	// are two statements, and must describe one moment.
@@ -89,11 +90,11 @@ func (s *Store) SummaryFor(
 			// A source is connected but nobody has said which of its customers
 			// this is. The fix is a mapping, not a sync, and the card must say
 			// so rather than showing an account that owes nothing.
-			out.State = crmcontracts.FinanceSummaryStateUnmapped
+			out.State = commonapi.FinanceSummaryStateUnmapped
 			return nil
 		}
 		out.State = connectionState(conn, s.now())
-		if out.State == crmcontracts.FinanceSummaryStateSyncing {
+		if out.State == commonapi.FinanceSummaryStateSyncing {
 			// The first pass has not finished, so any total would be the sum of
 			// however much has landed so far — a smaller number wearing the
 			// label of the whole one. The state is the answer until it does.
@@ -102,7 +103,7 @@ func (s *Store) SummaryFor(
 		return s.fillFigures(ctx, tx, companyID, conn, lifecycle, &out)
 	})
 	if err != nil {
-		return crmcontracts.CompanyFinanceSummary{}, err
+		return companiesapi.CompanyFinanceSummary{}, err
 	}
 	return out, nil
 }
@@ -201,19 +202,19 @@ func companyLifecycle(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID) (
 // A failed attempt does NOT hide the figures: the last good answer is more
 // useful than a blank card, as long as the reader is told it is not current.
 // That is the difference between `error` and `no_connection`.
-func connectionState(conn connection, now time.Time) crmcontracts.FinanceSummaryState {
+func connectionState(conn connection, now time.Time) commonapi.FinanceSummaryState {
 	if conn.status == "error" {
-		return crmcontracts.FinanceSummaryStateError
+		return commonapi.FinanceSummaryStateError
 	}
 	if conn.lastSuccessAt == nil {
 		// Connected, never synced: the first pass has not finished, so the
 		// figures below are partial rather than final.
-		return crmcontracts.FinanceSummaryStateSyncing
+		return commonapi.FinanceSummaryStateSyncing
 	}
 	if now.Sub(*conn.lastSuccessAt) > staleAfter {
-		return crmcontracts.FinanceSummaryStateStale
+		return commonapi.FinanceSummaryStateStale
 	}
-	return crmcontracts.FinanceSummaryStateConnected
+	return commonapi.FinanceSummaryStateConnected
 }
 
 // fillFigures computes the card's readings from the account's own invoices.
@@ -224,7 +225,7 @@ func connectionState(conn connection, now time.Time) crmcontracts.FinanceSummary
 // the rows that happened to convert.
 func (s *Store) fillFigures(
 	ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, conn connection, lifecycle string,
-	out *crmcontracts.CompanyFinanceSummary,
+	out *companiesapi.CompanyFinanceSummary,
 ) error {
 	// The figures below are base-currency by contract: each is an `*MinorBase`,
 	// converted at the rate frozen on its invoice's issue date. So they wear
@@ -318,10 +319,10 @@ func paymentBehaviour(invoices []Invoice, asOf time.Time) *[]int {
 	return &series
 }
 
-func money(minor int64, currency string) *crmcontracts.Money {
+func money(minor int64, currency string) *commonapi.Money {
 	amount := minor
 	code := currency
-	return &crmcontracts.Money{AmountMinor: &amount, Currency: &code}
+	return &commonapi.Money{AmountMinor: &amount, Currency: &code}
 }
 
 // fillRecent carries the handful of invoices the card lists, and says whether
@@ -329,7 +330,7 @@ func money(minor int64, currency string) *crmcontracts.Money {
 // whole ledger.
 func (s *Store) fillRecent(
 	ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, connectionID ids.UUID,
-	out *crmcontracts.CompanyFinanceSummary,
+	out *companiesapi.CompanyFinanceSummary,
 ) error {
 	rows, err := tx.Query(ctx, `
 		SELECT id, number, issued_at, due_at, fully_paid_at, status, currency,
@@ -342,7 +343,7 @@ func (s *Store) fillRecent(
 		return fmt.Errorf("read recent invoices: %w", err)
 	}
 	defer rows.Close()
-	recent := make([]crmcontracts.FinanceInvoice, 0, recentInvoiceLimit)
+	recent := make([]companiesapi.FinanceInvoice, 0, recentInvoiceLimit)
 	truncated := false
 	for rows.Next() {
 		if len(recent) == recentInvoiceLimit {
@@ -365,7 +366,7 @@ func (s *Store) fillRecent(
 	return nil
 }
 
-func scanRecentInvoice(rows pgx.Rows, now time.Time) (crmcontracts.FinanceInvoice, error) {
+func scanRecentInvoice(rows pgx.Rows, now time.Time) (companiesapi.FinanceInvoice, error) {
 	var (
 		id       ids.UUID
 		number   *string
@@ -380,14 +381,14 @@ func scanRecentInvoice(rows pgx.Rows, now time.Time) (crmcontracts.FinanceInvoic
 	)
 	if err := rows.Scan(&id, &number, &issued, &due, &paid, &status,
 		&currency, &gross, &credited, &open); err != nil {
-		return crmcontracts.FinanceInvoice{}, fmt.Errorf("scan invoice: %w", err)
+		return companiesapi.FinanceInvoice{}, fmt.Errorf("scan invoice: %w", err)
 	}
 	status = statusAsOf(status, gross, credited, open, due, now)
-	out := crmcontracts.FinanceInvoice{
+	out := companiesapi.FinanceInvoice{
 		Id:         openapi_types.UUID(id),
 		Number:     number,
 		IssuedAt:   openapi_types.Date{Time: issued},
-		Status:     crmcontracts.FinanceInvoiceStatus(status),
+		Status:     companiesapi.FinanceInvoiceStatus(status),
 		Currency:   currency,
 		GrossMinor: gross,
 		OpenMinor:  open,

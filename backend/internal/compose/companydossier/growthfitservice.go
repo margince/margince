@@ -27,7 +27,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/briefevidence"
 	"github.com/margince/margince/backend/internal/compose/claims"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/generatedsummary"
@@ -97,9 +98,9 @@ func (s *GrowthFitService) WithEmailSummaries(reader briefevidence.Reader) *Grow
 //
 // Five lists cite records — the four prose lanes and the sub-scores, whose
 // evidence is on the same footing as any other claim's.
-func (s *GrowthFitService) enrich(ctx context.Context, out crmcontracts.CompanyGrowthFit) (crmcontracts.CompanyGrowthFit, error) {
+func (s *GrowthFitService) enrich(ctx context.Context, out companiesapi.CompanyGrowthFit) (companiesapi.CompanyGrowthFit, error) {
 	var targets []briefevidence.Target
-	for _, lane := range []*[]crmcontracts.CompanyBriefSentence{
+	for _, lane := range []*[]commonapi.CompanyBriefSentence{
 		out.PositiveFactors, out.NegativeFactors, out.Objections, out.Whitespace,
 	} {
 		if lane != nil {
@@ -115,7 +116,7 @@ func (s *GrowthFitService) enrich(ctx context.Context, out crmcontracts.CompanyG
 		}
 	}
 	if err := briefevidence.Attach(ctx, s.emailRows, targets); err != nil {
-		return crmcontracts.CompanyGrowthFit{}, err
+		return companiesapi.CompanyGrowthFit{}, err
 	}
 	return out, nil
 }
@@ -151,8 +152,8 @@ type storedGrowthFit struct {
 	GeneratedBy  string                         `json:"generated_by"`
 	Band         string                         `json:"band"`
 	CappedReason string                         `json:"capped_reason"`
-	NextStep     crmcontracts.GrowthFitNextStep `json:"next_step"`
-	Completeness crmcontracts.DataCompleteness  `json:"completeness"`
+	NextStep     companiesapi.GrowthFitNextStep `json:"next_step"`
+	Completeness companiesapi.DataCompleteness  `json:"completeness"`
 	Claims       GrowthFitClaims                `json:"claims"`
 	// StaleAt is when the completeness figure above stops being true on the
 	// clock alone. Zero means nothing it counted can age out.
@@ -186,8 +187,8 @@ func (s *GrowthFitService) read(
 
 // Get serves the growth fit, re-assessing when the cache no longer describes
 // the company's current facts or our own confirmation state.
-func (s *GrowthFitService) Get(ctx context.Context, companyID ids.CompanyID, force bool) (crmcontracts.CompanyGrowthFit, error) {
-	var zero crmcontracts.CompanyGrowthFit
+func (s *GrowthFitService) Get(ctx context.Context, companyID ids.CompanyID, force bool) (companiesapi.CompanyGrowthFit, error) {
+	var zero companiesapi.CompanyGrowthFit
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
 		return zero, err
 	}
@@ -218,7 +219,7 @@ func (s *GrowthFitService) Get(ctx context.Context, companyID ids.CompanyID, for
 		return zero, err
 	}
 	if found && !force && cached.usable(fingerprint, utc()) {
-		return s.enrich(ctx, cached.wire(companyID, crmcontracts.AssemblyServedFromCache))
+		return s.enrich(ctx, cached.wire(companyID, companiesapi.AssemblyServedFromCache))
 	}
 
 	lane, withheld := ai.ReadLane(ctx, s.lane)
@@ -233,7 +234,7 @@ func (s *GrowthFitService) Get(ctx context.Context, companyID ids.CompanyID, for
 		// The contract says as much for this endpoint: a refresh the budget
 		// refuses returns the cached assembly with its age rather than an
 		// error. Its `generated_at` is that age.
-		return s.enrich(ctx, cached.wire(companyID, crmcontracts.AssemblyServedFromCache))
+		return s.enrich(ctx, cached.wire(companyID, companiesapi.AssemblyServedFromCache))
 	}
 	written := storedGrowthFit{
 		Fingerprint:  fingerprint,
@@ -255,7 +256,7 @@ func (s *GrowthFitService) Get(ctx context.Context, companyID ids.CompanyID, for
 	// retry never happens. For a company held on human-entered values there is
 	// no expiry either, so that would be permanent.
 	if laneFailed || withheld {
-		return s.enrich(ctx, written.wire(companyID, crmcontracts.AssemblyServedFromGenerated))
+		return s.enrich(ctx, written.wire(companyID, companiesapi.AssemblyServedFromGenerated))
 	}
 	standing := func(ctx context.Context) (string, error) {
 		_, _, current, err := s.read(ctx, companyID, lang)
@@ -264,7 +265,7 @@ func (s *GrowthFitService) Get(ctx context.Context, companyID ids.CompanyID, for
 	if err := s.save(ctx, userID, companyID, written, standing); err != nil {
 		return zero, err
 	}
-	return s.enrich(ctx, written.wire(companyID, crmcontracts.AssemblyServedFromGenerated))
+	return s.enrich(ctx, written.wire(companyID, companiesapi.AssemblyServedFromGenerated))
 }
 
 // usable reports whether this build may still serve a cached entry.
@@ -310,13 +311,13 @@ func growthFitFingerprint(in Input, routingVersion string, offering Offering, la
 	return hex.EncodeToString(sum[:]), nil
 }
 
-func (g storedGrowthFit) wire(companyID ids.CompanyID, from crmcontracts.AssemblyServedFrom) crmcontracts.CompanyGrowthFit {
-	out := crmcontracts.CompanyGrowthFit{
+func (g storedGrowthFit) wire(companyID ids.CompanyID, from companiesapi.AssemblyServedFrom) companiesapi.CompanyGrowthFit {
+	out := companiesapi.CompanyGrowthFit{
 		CompanyId:        openapi_types.UUID(companyID.UUID),
-		Band:             crmcontracts.GrowthFitBand(g.Band),
+		Band:             companiesapi.GrowthFitBand(g.Band),
 		DataCompleteness: g.Completeness,
 		GeneratedAt:      g.GeneratedAt,
-		GeneratedBy:      crmcontracts.WrittenBy(g.GeneratedBy),
+		GeneratedBy:      commonapi.WrittenBy(g.GeneratedBy),
 		ServedFrom:       &from,
 	}
 	// Both stay ABSENT rather than empty when nothing capped the band and
@@ -324,7 +325,7 @@ func (g storedGrowthFit) wire(companyID ids.CompanyID, from crmcontracts.Assembl
 	// next step that say nothing, which reads as a finding rather than as none.
 	if g.Offering.ID != "" {
 		if id, err := ids.Parse(g.Offering.ID); err == nil {
-			out.AssessedAgainst = &crmcontracts.GrowthFitOffering{
+			out.AssessedAgainst = &companiesapi.GrowthFitOffering{
 				EntityId: openapi_types.UUID(id), DisplayName: g.Offering.Name, IsDefault: g.Offering.IsDefault,
 			}
 		}

@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/initiatives"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -46,7 +46,7 @@ func initiativeMembershipOf(ctx context.Context) *initiativeMembership {
 
 // reportingInitiativeContext names the selected initiative on the frame. The
 // read needs the initiative grant; a missing or archived one is not found.
-func reportingInitiativeContext(ctx context.Context, tx pgx.Tx, selection crmcontracts.ReportingSelection, out *crmcontracts.ReportingContext) error {
+func reportingInitiativeContext(ctx context.Context, tx pgx.Tx, selection commonapi.ReportingSelection, out *commonapi.ReportingContext) error {
 	if selection.InitiativeId == nil {
 		return nil
 	}
@@ -79,7 +79,7 @@ func reportingInitiativeContext(ctx context.Context, tx pgx.Tx, selection crmcon
 
 // withInitiativeMembers carries the frame's initiative membership on ctx, for
 // initiativeMemberSQL, after checking the reader may read it.
-func withInitiativeMembers(ctx context.Context, tx pgx.Tx, store *initiatives.Store, frame crmcontracts.ReportingContext) (context.Context, error) {
+func withInitiativeMembers(ctx context.Context, tx pgx.Tx, store *initiatives.Store, frame commonapi.ReportingContext) (context.Context, error) {
 	if err := requireInitiativeRead(ctx, frame); err != nil {
 		return ctx, err
 	}
@@ -91,7 +91,7 @@ func withInitiativeMembers(ctx context.Context, tx pgx.Tx, store *initiatives.St
 }
 
 // loadInitiativeMembership reads the membership the metric readers narrow by.
-func loadInitiativeMembership(ctx context.Context, tx pgx.Tx, store *initiatives.Store, frame crmcontracts.ReportingContext) (*initiativeMembership, error) {
+func loadInitiativeMembership(ctx context.Context, tx pgx.Tx, store *initiatives.Store, frame commonapi.ReportingContext) (*initiativeMembership, error) {
 	if frame.InitiativeId == nil || store == nil {
 		return nil, nil
 	}
@@ -146,7 +146,7 @@ func initiativeMemberSQL(ctx context.Context, b *reportingBindings, alias string
 // readReportingInitiativePipeline reads the open member deals of the
 // selected initiative, each under its origin. Without an initiative there is
 // no population to read.
-func readReportingInitiativePipeline(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, _ crmcontracts.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, crmcontracts.ReportingCoverage, error) {
+func readReportingInitiativePipeline(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, _ commonapi.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, commonapi.ReportingCoverage, error) {
 	members := initiativeMembershipOf(ctx)
 	if members == nil {
 		return nil, reportingGap("unsupported", reporting.ExplanationCopy(frame).Say(reportingCoverageWords.ChooseInitiative)), nil
@@ -168,7 +168,7 @@ func readReportingInitiativePipeline(ctx context.Context, tx pgx.Tx, frame crmco
 // readReportingQualifiedCount counts the distinct deals that reached a
 // qualifying stage in the period. Under an initiative it counts the sourced
 // deals alone: membership says a deal belongs, never that the effort made it.
-func readReportingQualifiedCount(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, framework crmcontracts.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, crmcontracts.ReportingCoverage, error) {
+func readReportingQualifiedCount(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, framework commonapi.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, commonapi.ReportingCoverage, error) {
 	if !reportingHasQualification(frame, framework) {
 		return nil, reportingGap("not_configured", reporting.ExplanationCopy(frame).Say(reportingCoverageWords.Qualification)), nil
 	}
@@ -183,7 +183,7 @@ func readReportingQualifiedCount(ctx context.Context, tx pgx.Tx, frame crmcontra
 
 // requireInitiativeRead is the grant an initiative dimension needs on top of
 // the metric's own: the reader must be able to open the initiative itself.
-func requireInitiativeRead(ctx context.Context, frame crmcontracts.ReportingContext) error {
+func requireInitiativeRead(ctx context.Context, frame commonapi.ReportingContext) error {
 	if frame.InitiativeId == nil {
 		return nil
 	}

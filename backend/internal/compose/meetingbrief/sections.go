@@ -18,7 +18,9 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/claims"
 	"github.com/margince/margince/backend/internal/compose/contactcontext"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/dealrole"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
@@ -39,8 +41,8 @@ const (
 // that are not plain facts are the ones that must say so. Anything unlabelled
 // is a fact, which is the contract's default.
 const (
-	natureAssessment     = string(crmcontracts.CompanyBriefSentenceNatureAssessment)
-	natureRecommendation = string(crmcontracts.CompanyBriefSentenceNatureRecommendation)
+	natureAssessment     = string(commonapi.CompanyBriefSentenceNatureAssessment)
+	natureRecommendation = string(commonapi.CompanyBriefSentenceNatureRecommendation)
 )
 
 // The claim kinds this floor reads, bound to the contract enum rather than
@@ -48,32 +50,32 @@ const (
 // here, instead of silently emptying the section that reads it — a section that
 // quietly stops having anything to say is invisible to every gate.
 const (
-	kindCommitmentOurs   = string(crmcontracts.ConversationClaimKindCommitmentOurs)
-	kindCommitmentTheirs = string(crmcontracts.ConversationClaimKindCommitmentTheirs)
-	kindOpenQuestion     = string(crmcontracts.ConversationClaimKindOpenQuestion)
-	kindDecision         = string(crmcontracts.ConversationClaimKindDecision)
-	kindDecisionProcess  = string(crmcontracts.ConversationClaimKindDecisionProcess)
-	kindObjection        = string(crmcontracts.ConversationClaimKindObjection)
-	kindPriority         = string(crmcontracts.ConversationClaimKindPriority)
-	kindSuccessCriterion = string(crmcontracts.ConversationClaimKindSuccessCriterion)
+	kindCommitmentOurs   = string(contactsapi.ConversationClaimKindCommitmentOurs)
+	kindCommitmentTheirs = string(contactsapi.ConversationClaimKindCommitmentTheirs)
+	kindOpenQuestion     = string(contactsapi.ConversationClaimKindOpenQuestion)
+	kindDecision         = string(contactsapi.ConversationClaimKindDecision)
+	kindDecisionProcess  = string(contactsapi.ConversationClaimKindDecisionProcess)
+	kindObjection        = string(contactsapi.ConversationClaimKindObjection)
+	kindPriority         = string(contactsapi.ConversationClaimKindPriority)
+	kindSuccessCriterion = string(contactsapi.ConversationClaimKindSuccessCriterion)
 )
 
 // statusOpen is the claim status the risk and goal rules test. A claim already
 // done is not a watch-out and not an ask.
-const statusOpen = string(crmcontracts.ConversationClaimStatusOpen)
+const statusOpen = string(contactsapi.ConversationClaimStatusOpen)
 
 // specOrder is the order the sections render in: goal and commitments lead
 // because burying the ask is the canonical prep failure, and company context
 // is last because it is background a reader skims only if they have time.
-var specOrder = map[crmcontracts.MeetingBriefSectionKind]int{
-	crmcontracts.MeetingBriefSectionKindHeader:         0,
-	crmcontracts.MeetingBriefSectionKindGoal:           1,
-	crmcontracts.MeetingBriefSectionKindWhatChanged:    2,
-	crmcontracts.MeetingBriefSectionKindAttendees:      3,
-	crmcontracts.MeetingBriefSectionKindCommitments:    4,
-	crmcontracts.MeetingBriefSectionKindDealState:      5,
-	crmcontracts.MeetingBriefSectionKindTalkingPoints:  6,
-	crmcontracts.MeetingBriefSectionKindCompanyContext: 7,
+var specOrder = map[activitiesapi.MeetingBriefSectionKind]int{
+	activitiesapi.MeetingBriefSectionKindHeader:         0,
+	activitiesapi.MeetingBriefSectionKindGoal:           1,
+	activitiesapi.MeetingBriefSectionKindWhatChanged:    2,
+	activitiesapi.MeetingBriefSectionKindAttendees:      3,
+	activitiesapi.MeetingBriefSectionKindCommitments:    4,
+	activitiesapi.MeetingBriefSectionKindDealState:      5,
+	activitiesapi.MeetingBriefSectionKindTalkingPoints:  6,
+	activitiesapi.MeetingBriefSectionKindCompanyContext: 7,
 }
 
 // specSequence is specOrder read as a list: the same order, for the writer that
@@ -81,8 +83,8 @@ var specOrder = map[crmcontracts.MeetingBriefSectionKind]int{
 // the map above so the two cannot disagree about where a section sits.
 var specSequence = orderedKinds()
 
-func orderedKinds() []crmcontracts.MeetingBriefSectionKind {
-	out := make([]crmcontracts.MeetingBriefSectionKind, 0, len(specOrder))
+func orderedKinds() []activitiesapi.MeetingBriefSectionKind {
+	out := make([]activitiesapi.MeetingBriefSectionKind, 0, len(specOrder))
 	for kind := range specOrder {
 		out = append(out, kind)
 	}
@@ -92,7 +94,7 @@ func orderedKinds() []crmcontracts.MeetingBriefSectionKind {
 
 // Section is one heading with its lines, before the grounding filter runs.
 type Section struct {
-	Kind      crmcontracts.MeetingBriefSectionKind
+	Kind      activitiesapi.MeetingBriefSectionKind
 	Sentences []Sentence
 }
 
@@ -108,14 +110,14 @@ func Deterministic(in Input) []Section {
 	// commitments ledger reads the whole set without taking.
 	ranked := rankClaims(in)
 	built := []Section{
-		{Kind: crmcontracts.MeetingBriefSectionKindHeader, Sentences: headerSection(in)},
-		{Kind: crmcontracts.MeetingBriefSectionKindGoal, Sentences: goalSection(in, ranked)},
-		{Kind: crmcontracts.MeetingBriefSectionKindWhatChanged, Sentences: whatChangedSection(in, ranked)},
-		{Kind: crmcontracts.MeetingBriefSectionKindAttendees, Sentences: attendeesSection(in)},
-		{Kind: crmcontracts.MeetingBriefSectionKindCommitments, Sentences: append(in.words().commitmentsSection(ranked), looksKeptLines(in)...)},
-		{Kind: crmcontracts.MeetingBriefSectionKindDealState, Sentences: dealStateSection(in, ranked)},
-		{Kind: crmcontracts.MeetingBriefSectionKindTalkingPoints, Sentences: in.words().talkingPointsSection(ranked)},
-		{Kind: crmcontracts.MeetingBriefSectionKindCompanyContext, Sentences: companyContextSection(in)},
+		{Kind: activitiesapi.MeetingBriefSectionKindHeader, Sentences: headerSection(in)},
+		{Kind: activitiesapi.MeetingBriefSectionKindGoal, Sentences: goalSection(in, ranked)},
+		{Kind: activitiesapi.MeetingBriefSectionKindWhatChanged, Sentences: whatChangedSection(in, ranked)},
+		{Kind: activitiesapi.MeetingBriefSectionKindAttendees, Sentences: attendeesSection(in)},
+		{Kind: activitiesapi.MeetingBriefSectionKindCommitments, Sentences: append(in.words().commitmentsSection(ranked), looksKeptLines(in)...)},
+		{Kind: activitiesapi.MeetingBriefSectionKindDealState, Sentences: dealStateSection(in, ranked)},
+		{Kind: activitiesapi.MeetingBriefSectionKindTalkingPoints, Sentences: in.words().talkingPointsSection(ranked)},
+		{Kind: activitiesapi.MeetingBriefSectionKindCompanyContext, Sentences: companyContextSection(in)},
 	}
 	// Rendered in the spec's order whatever order they were filled in.
 	sort.SliceStable(built, func(i, j int) bool { return specOrder[built[i].Kind] < specOrder[built[j].Kind] })

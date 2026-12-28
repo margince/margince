@@ -11,14 +11,14 @@ import (
 	"errors"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
 func TestActivityLogInputRefusesTheImporterNamespace(t *testing.T) {
 	reserved := "mirror:legacy_crm"
-	_, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{
+	_, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{
 		Source: "manual",
 		Kind:   "email", SourceSystem: &reserved, SourceId: new("emails:900"),
 	})
@@ -31,7 +31,7 @@ func TestActivityLogInputRefusesTheImporterNamespace(t *testing.T) {
 // one reserved value, not a ban on naming a system.
 func TestActivityLogInputAcceptsAnOrdinarySourceSystem(t *testing.T) {
 	ordinary := "gmail"
-	in, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{
+	in, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{
 		Source: "manual",
 		Kind:   "email", SourceSystem: &ordinary, SourceId: new("msg-1"),
 	})
@@ -50,9 +50,9 @@ func TestActivityLogInputAcceptsAnOrdinarySourceSystem(t *testing.T) {
 func TestActivityLogInputRefusesTheMailIdentity(t *testing.T) {
 	// Every kind, not just email: the unique index spans kinds, so a planted
 	// note under a Message-ID suppresses the mail just as well.
-	for _, kind := range []crmcontracts.CreateActivityRequestKind{"email", "note", "call"} {
+	for _, kind := range []activitiesapi.CreateActivityRequestKind{"email", "note", "call"} {
 		reserved := connector.EmailSourceSystem
-		_, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{
+		_, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{
 			Source: "manual",
 			Kind:   kind, SourceSystem: &reserved, SourceId: new("planted@acme.test"),
 		})
@@ -62,6 +62,24 @@ func TestActivityLogInputRefusesTheMailIdentity(t *testing.T) {
 		}
 		if field, code, _ := refused.FieldFault(); field != "source_system" || code != "reserved_source_system" {
 			t.Errorf("[%s] refusal names (%q, %q), want (source_system, reserved_source_system)", kind, field, code)
+		}
+	}
+}
+
+// Calendars, chat networks and units key their captures the way mail does, so
+// their names are refused too, for every writer on this wire.
+func TestActivityLogInputRefusesACaptureIdentity(t *testing.T) {
+	for _, system := range []string{"telegram", "whatsapp", "zalo_oa", "gcal", "graphcal", "ext:unit:chat"} {
+		reserved := system
+		req := activitiesapi.CreateActivityRequest{Source: "manual", Kind: "note", SourceSystem: &reserved, SourceId: new("1:2:3")}
+		for door, mapped := range map[string]func(activitiesapi.CreateActivityRequest) (LogActivityInput, error){
+			"client": LogActivityInputFrom, "importer": LogActivityInputFromImporter,
+		} {
+			_, err := mapped(req)
+			var refused *ReservedCaptureIdentityError
+			if !errors.As(err, &refused) || refused.System != system {
+				t.Errorf("[%s/%s] err = %v, want ReservedCaptureIdentityError", system, door, err)
+			}
 		}
 	}
 }
@@ -98,7 +116,7 @@ func TestActivityLogInputRefusesTheMailIdentity(t *testing.T) {
 func TestAStatedMessageIDIsAcceptedAndClaimsOnlyAnIdentity(t *testing.T) {
 	planted := "never-received@counterparty.example"
 	ordinary := "hubspot"
-	in, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{
+	in, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{
 		Source: "manual",
 		Kind:   "email", SourceSystem: &ordinary, SourceId: new("engagement-4471"),
 		RfcMessageId: &planted,
@@ -128,7 +146,7 @@ func TestAStatedMessageIDIsAcceptedAndClaimsOnlyAnIdentity(t *testing.T) {
 // of the classes the crash repair scans by provenance, so a client that
 // could write the namespace there could have a planted row adopted.
 func TestActivityLogInputRefusesAReservedSource(t *testing.T) {
-	_, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{
+	_, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{
 		Kind: "note", Source: "mirror:legacy_crm:activity:a-1",
 	})
 	var refused *provenance.ReservedError
@@ -145,7 +163,7 @@ func TestActivityLogInputAcceptsAnOrdinarySource(t *testing.T) {
 	// provenance string has to survive, or every capture connector that
 	// stamps its own source would start failing at the wire.
 	subject := "Form submission"
-	in, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{Kind: "note", Subject: &subject, Source: "webform"})
+	in, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{Kind: "note", Subject: &subject, Source: "webform"})
 	if err != nil {
 		t.Fatalf("an ordinary source must stay writable: %v", err)
 	}
@@ -156,7 +174,7 @@ func TestActivityLogInputAcceptsAnOrdinarySource(t *testing.T) {
 
 func TestActivityLogInputRefusesInternalRequestProvenance(t *testing.T) {
 	reserved := provenance.EmailRequestSource
-	_, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{Source: "manual", Kind: "task", SourceSystem: &reserved, SourceId: new("request-1")})
+	_, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{Source: "manual", Kind: "task", SourceSystem: &reserved, SourceId: new("request-1")})
 	if _, ok := errors.AsType[*provenance.ReservedError](err); !ok {
 		t.Fatalf("internal request source was writable: %v", err)
 	}
@@ -176,9 +194,9 @@ func TestActivityLogInputRefusesInternalRequestProvenance(t *testing.T) {
 // suppresses the reminder as well as a planted task would.
 func TestActivityLogInputRefusesAQuietAccountReminderIdentity(t *testing.T) {
 	for _, reserved := range []string{provenance.NoActivityReminderSource, provenance.CheckInCadenceSource} {
-		for _, kind := range []crmcontracts.CreateActivityRequestKind{"task", "note"} {
+		for _, kind := range []activitiesapi.CreateActivityRequestKind{"task", "note"} {
 			planted := reserved
-			_, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{
+			_, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{
 				Source: "manual",
 				Kind:   kind, SourceSystem: &planted,
 				SourceId: new("no_activity_reminder:company:11111111-1111-1111-1111-111111111111:anchor:2026-09-05T00:00:00Z"),
@@ -202,7 +220,7 @@ func TestActivityLogInputRefusesAQuietAccountReminderIdentity(t *testing.T) {
 // reads back to recognize its own rows.
 func TestTheImporterDoorAdmitsItsNamespaceAndNothingElse(t *testing.T) {
 	namespaced := "mirror:hubspot"
-	in, err := LogActivityInputFromImporter(crmcontracts.CreateActivityRequest{
+	in, err := LogActivityInputFromImporter(activitiesapi.CreateActivityRequest{
 		Source: "manual",
 		Kind:   "email", SourceSystem: &namespaced, SourceId: new("emails:900"),
 	})
@@ -222,7 +240,7 @@ func TestTheImporterDoorAdmitsItsNamespaceAndNothingElse(t *testing.T) {
 		provenance.CheckInCadenceSource,
 	} {
 		planted := engines
-		_, err := LogActivityInputFromImporter(crmcontracts.CreateActivityRequest{
+		_, err := LogActivityInputFromImporter(activitiesapi.CreateActivityRequest{
 			Source: "manual",
 			Kind:   "task", SourceSystem: &planted, SourceId: new("planted"),
 		})
@@ -235,7 +253,7 @@ func TestTheImporterDoorAdmitsItsNamespaceAndNothingElse(t *testing.T) {
 	// refused outside the admission — for the importer too.
 	mail := connector.EmailSourceSystem
 	var mailRefused *ReservedMailIdentityError
-	if _, err := LogActivityInputFromImporter(crmcontracts.CreateActivityRequest{
+	if _, err := LogActivityInputFromImporter(activitiesapi.CreateActivityRequest{
 		Source: "manual",
 		Kind:   "email", SourceSystem: &mail, SourceId: new("msg-1"),
 	}); !errors.As(err, &mailRefused) {
@@ -244,7 +262,7 @@ func TestTheImporterDoorAdmitsItsNamespaceAndNothingElse(t *testing.T) {
 
 	// `source` is guarded independently of the admission.
 	var sourceRefused *provenance.ReservedError
-	if _, err := LogActivityInputFromImporter(crmcontracts.CreateActivityRequest{
+	if _, err := LogActivityInputFromImporter(activitiesapi.CreateActivityRequest{
 		Kind: "note", Source: "mirror:hubspot",
 	}); !errors.As(err, &sourceRefused) {
 		t.Errorf("source: err = %v, want the namespace refused on source", err)

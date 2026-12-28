@@ -40,12 +40,13 @@ func longestClosing() int {
 const nameWordsMax = 2
 
 // IsClosing reports a line that is a sign-off, with at most a name after it.
-// The name is capitalised words, so "Thanks, could you send it" is an ask.
+// The name is capitalised words in the closing's sentence, so "Thanks, could
+// you send it" and "Thanks. Please RSVP." are asks.
 func IsClosing(line string) bool {
-	words := lineWords(line)
+	words, stops := lineWords(line), sentenceStops(line)
 	for n := min(len(words), closingWordsMax); n > 0; n-- {
 		if closings[FoldName(strings.Join(words[:n], " "))] {
-			return signedBy(words[n:])
+			return !slices.Contains(stops[n:], true) && signedBy(words[n:])
 		}
 	}
 	return false
@@ -154,5 +155,29 @@ func signatureLine(line string) bool {
 
 // lineWords are the letters-and-digits runs of a line.
 func lineWords(line string) []string {
-	return strings.FieldsFunc(line, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
+	return strings.FieldsFunc(line, notWordRune)
+}
+
+func notWordRune(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }
+
+// sentenceStops holds, for each of lineWords(text), whether a sentence or a
+// line ended before it.
+func sentenceStops(text string) []bool {
+	var stops []bool
+	inWord, stopped := false, false
+	for _, r := range text {
+		switch {
+		case !notWordRune(r):
+			if !inWord {
+				stops = append(stops, stopped)
+				stopped = false
+			}
+			inWord = true
+			continue
+		case r == '\n' || r == ';' || unicode.Is(unicode.Sentence_Terminal, r):
+			stopped = true
+		}
+		inWord = false
+	}
+	return stops
 }

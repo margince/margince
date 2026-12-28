@@ -10,7 +10,8 @@ package finance
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	financeapi "github.com/margince/margince/backend/internal/contracts/finance"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -31,7 +32,7 @@ func NewHandlers(db *database.DB, rates Rates) Handlers {
 // GetCompanyFinanceSummary implements
 // GET /companies/{id}/finance-summary.
 func (h Handlers) GetCompanyFinanceSummary(
-	w http.ResponseWriter, r *http.Request, id crmcontracts.Id,
+	w http.ResponseWriter, r *http.Request, id commonapi.Id,
 ) {
 	summary, err := h.store.SummaryFor(r.Context(),
 		ids.From[ids.CompanyKind](ids.UUID(id)))
@@ -43,7 +44,7 @@ func (h Handlers) GetCompanyFinanceSummary(
 }
 
 // GetCustomerPayments keeps Home and agent reads on the same scoped store path.
-func (h Handlers) GetCustomerPayments(w http.ResponseWriter, r *http.Request, params crmcontracts.GetCustomerPaymentsParams) {
+func (h Handlers) GetCustomerPayments(w http.ResponseWriter, r *http.Request, params financeapi.GetCustomerPaymentsParams) {
 	summary, err := h.store.CustomerPayments(r.Context(), params.Cursor, params.Limit)
 	if err != nil {
 		httperr.Write(w, r, err)

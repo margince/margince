@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useT } from "../i18n";
-import { type BindingKeys, goToBindingFor, shortcutTip } from "../lib/keymap";
+import { type BindingKeys, goToBindingFor } from "../lib/keymap";
 import { useSingleKeyShortcuts } from "../lib/shortcuts";
 import type { NavTrailLevel } from "./nav";
+import type { NavTipContent } from "./navtip";
 
 export type TipState = Readonly<{
   collapsed: boolean;
@@ -25,7 +25,8 @@ function useGoToKeys(
 
 /**
  * A row's tip: the label while the rail is collapsed, and the go-to keys
- * whenever the row has them. A row with neither raises no tip.
+ * whenever the row has them. The two stay apart so each key gets its own cap.
+ * A row with neither raises no tip.
  */
 export function useRowTip(
   state: TipState,
@@ -36,14 +37,14 @@ export function useRowTip(
     label: string;
   }>,
 ) {
-  const t = useT();
   const keys = useGoToKeys(row.level, row.id);
   const label = state.collapsed ? row.label : undefined;
-  const text = keys ? shortcutTip(label, keys, t) : (label ?? null);
+  const content: NavTipContent | null =
+    label === undefined && keys === undefined ? null : { label, keys };
   return {
-    text,
+    content,
     raise: (by: "pointer" | "focus") => {
-      if (text !== null) {
+      if (content !== null) {
         state.onTip(row.key, by);
       }
     },

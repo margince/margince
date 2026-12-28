@@ -22,7 +22,7 @@ import (
 	"context"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 )
 
 // CurrencyAmount is one figure in the currency its own record carries — the
@@ -84,7 +84,7 @@ func (m dayMoney) converted() bool { return m.ran }
 // the base currency once conversion ran, the deal's own before that. Either
 // way the number and its units travel together — a figure without units
 // reaches the reader as a bare verdict with the amount silently dropped.
-func (m dayMoney) value(minor int64, deal *crmcontracts.AttentionDealFacts) *crmcontracts.WorklistValue {
+func (m dayMoney) value(minor int64, deal *briefapi.AttentionDealFacts) *briefapi.WorklistValue {
 	// No base to name means no converted figure to state, whether or not the
 	// seam ran: a day that ran with nothing convertible learns no base, and a
 	// currency of "" reaches the client as a figure it refuses to format.
@@ -96,7 +96,7 @@ func (m dayMoney) value(minor int64, deal *crmcontracts.AttentionDealFacts) *crm
 	}
 	value := minor
 	currency := m.base
-	return &crmcontracts.WorklistValue{Kind: valueMoney, Minor: &value, Currency: &currency}
+	return &briefapi.WorklistValue{Kind: valueMoney, Minor: &value, Currency: &currency}
 }
 
 // priceDayOnto prices the day and keeps the answer on THIS service value.
@@ -111,7 +111,7 @@ func (m dayMoney) value(minor int64, deal *crmcontracts.AttentionDealFacts) *crm
 // numbers is the defect this seam exists to end, not a degraded mode to fall
 // back into — the unconverted path below is for an assembly with no seam
 // bound at all, which production never is.
-func (s *Service) priceDayOnto(ctx context.Context, day crmcontracts.Attention) error {
+func (s *Service) priceDayOnto(ctx context.Context, day briefapi.Attention) error {
 	money, err := s.priceTheDay(ctx, day)
 	if err != nil {
 		return err
@@ -127,11 +127,11 @@ func (s *Service) priceDayOnto(ctx context.Context, day crmcontracts.Attention) 
 // is a property of the DEAL, not of which lane happened to put it on the
 // queue today, so both are priced here in one batch. An unbound seam, or a
 // day with nothing to price, answers the zero dayMoney and costs no read.
-func (s *Service) priceTheDay(ctx context.Context, day crmcontracts.Attention) (dayMoney, error) {
+func (s *Service) priceTheDay(ctx context.Context, day briefapi.Attention) (dayMoney, error) {
 	if s.fx == nil {
 		return dayMoney{}, nil
 	}
-	var lanes []crmcontracts.AttentionItem
+	var lanes []briefapi.AttentionItem
 	if day.AtRisk != nil {
 		lanes = append(lanes, *day.AtRisk...)
 	}

@@ -19,7 +19,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/claims"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
@@ -54,12 +55,12 @@ func taskAndCommitment() Input {
 	}
 }
 
-func answerOpen(t *testing.T, lane Completer, in Input) ([]Sentence, crmcontracts.WrittenBy) {
+func answerOpen(t *testing.T, lane Completer, in Input) ([]Sentence, commonapi.WrittenBy) {
 	t.Helper()
 	if canned, ok := lane.(cannedLane); ok {
 		lane = citingLane{in: in, reply: canned.reply}
 	}
-	answered, by, err := Answer(t.Context(), lane, crmcontracts.CompanyQuestionWhatsOpen, askCompanyID, in, string(textlang.English))
+	answered, by, err := Answer(t.Context(), lane, companiesapi.CompanyQuestionWhatsOpen, askCompanyID, in, string(textlang.English))
 	if err != nil {
 		t.Fatalf("answer: %v", err)
 	}
@@ -70,7 +71,7 @@ func TestAOneSentenceReplyOverTwoKindsOfOpenWorkServesTheFloor(t *testing.T) {
 	in := taskAndCommitment()
 	lane := replyOf(citing("You have one open task.", "activity", taskActivity))
 	answered, by := answerOpen(t, lane, in)
-	if by != crmcontracts.WrittenByDeterministic {
+	if by != commonapi.WrittenByDeterministic {
 		t.Fatalf("generated_by = %q, want the floor: the reply left the commitment out", by)
 	}
 	joined := strings.Join(texts(answered), " ")
@@ -88,7 +89,7 @@ func TestAReplyCitingEveryOpenRecordIsKept(t *testing.T) {
 		citing("We promised the security audit.", "activity", commitmentActivity),
 	)
 	_, by := answerOpen(t, lane, in)
-	if by != crmcontracts.WrittenByModel {
+	if by != commonapi.WrittenByModel {
 		t.Errorf("generated_by = %q, want the model: the reply cited both records", by)
 	}
 }
@@ -99,7 +100,7 @@ func TestAReplyMissingTheCommitmentIsRefusedWhateverItSaysAboutTasks(t *testing.
 		citing("Send the quote is open.", "activity", taskActivity),
 		citing("Brandt is an automotive account.", "company", askCompanyID),
 	)
-	if _, by := answerOpen(t, lane, in); by != crmcontracts.WrittenByDeterministic {
+	if _, by := answerOpen(t, lane, in); by != commonapi.WrittenByDeterministic {
 		t.Errorf("generated_by = %q, want the floor", by)
 	}
 }
@@ -116,10 +117,10 @@ func TestACappedListNeedsListedRecordsCitationsNotAll(t *testing.T) {
 		}
 		return replyOf(sentences...)
 	}
-	if _, by := answerOpen(t, cite(listedRecords), in); by != crmcontracts.WrittenByModel {
+	if _, by := answerOpen(t, cite(listedRecords), in); by != commonapi.WrittenByModel {
 		t.Errorf("a reply citing %d of %d deals was refused (%q)", listedRecords, len(in.OpenDeals), by)
 	}
-	if _, by := answerOpen(t, cite(listedRecords-1), in); by != crmcontracts.WrittenByDeterministic {
+	if _, by := answerOpen(t, cite(listedRecords-1), in); by != commonapi.WrittenByDeterministic {
 		t.Errorf("a reply citing %d deals was kept (%q)", listedRecords-1, by)
 	}
 }
@@ -132,7 +133,7 @@ func TestTheFloorPassesItsOwnCompletenessCheck(t *testing.T) {
 			Claim: fmt.Sprintf("Promise %d", i), Side: sideTheirs, Holder: "Dana Buyer",
 		})
 	}
-	floorAnswer := deterministicAnswer(crmcontracts.CompanyQuestionWhatsOpen, askCompanyID, in, "en")
+	floorAnswer := deterministicAnswer(companiesapi.CompanyQuestionWhatsOpen, askCompanyID, in, "en")
 	if missing := uncitedOpenWork(floorAnswer, in); missing != "" {
 		t.Errorf("the floor leaves out open %s", missing)
 	}
@@ -143,7 +144,7 @@ func TestTwoPromisesFromOneMessageEachNameTheirOwnClaim(t *testing.T) {
 		{ID: "c1", ActivityID: commitmentActivity, Claim: "Send the price list", Side: sideOurs},
 		{ID: "c2", ActivityID: commitmentActivity, Claim: "Book the site visit", Side: sideOurs},
 	}}
-	answered := deterministicAnswer(crmcontracts.CompanyQuestionWhatsOpen, askCompanyID, in, "en")
+	answered := deterministicAnswer(companiesapi.CompanyQuestionWhatsOpen, askCompanyID, in, "en")
 	names := map[string]bool{}
 	for _, sentence := range answered {
 		for _, cite := range sentence.Evidence {
@@ -233,7 +234,7 @@ func TestTheFloorNamesClaimHolderAndDateInEveryLanguage(t *testing.T) {
 		{ID: "c2", ActivityID: taskActivity, Claim: "THEIRS-CLAIM", Side: sideTheirs, Holder: "Dana Buyer", Due: "2026-07-29T09:00:00Z"},
 	}, OpenTasks: []TaskIn{{ID: "t1", Name: "TASK-NAME", Holder: "Mira Vogt", Due: "2026-07-30T09:00:00Z"}}}
 	for _, lang := range []string{"en", "de", "vi"} {
-		joined := strings.Join(texts(deterministicAnswer(crmcontracts.CompanyQuestionWhatsOpen, askCompanyID, in, lang)), "\n")
+		joined := strings.Join(texts(deterministicAnswer(companiesapi.CompanyQuestionWhatsOpen, askCompanyID, in, lang)), "\n")
 		for _, want := range []string{"OURS-CLAIM", "THEIRS-CLAIM", "Dana Buyer", "TASK-NAME", "Mira Vogt", "28", "29", "30"} {
 			if !strings.Contains(joined, want) {
 				t.Errorf("%s: the answer lacks %q:\n%s", lang, want, joined)
@@ -246,15 +247,15 @@ func TestTheFloorNamesClaimHolderAndDateInEveryLanguage(t *testing.T) {
 }
 
 func TestACommitmentOfOursHasNoHolder(t *testing.T) {
-	view := crmcontracts.Company360{}
+	view := companiesapi.Company360{}
 	view.OpenCommitments = &struct {
-		Data []crmcontracts.Company360Commitment `json:"data"`
-		Page crmcontracts.PageInfo               `json:"page"`
-	}{Data: []crmcontracts.Company360Commitment{{
-		Kind: crmcontracts.Company360CommitmentKindOurs, Body: "Send the quote", ContactName: "Dana Buyer",
+		Data []companiesapi.Company360Commitment `json:"data"`
+		Page commonapi.PageInfo                  `json:"page"`
+	}{Data: []companiesapi.Company360Commitment{{
+		Kind: companiesapi.Company360CommitmentKindOurs, Body: "Send the quote", ContactName: "Dana Buyer",
 		ClaimId: openapi_types.UUID{1}, ActivityId: openapi_types.UUID{2},
 	}, {
-		Kind: crmcontracts.Company360CommitmentKindTheirs, Body: "Pay the invoice", ContactName: "Dana Buyer",
+		Kind: companiesapi.Company360CommitmentKindTheirs, Body: "Pay the invoice", ContactName: "Dana Buyer",
 		ClaimId: openapi_types.UUID{3}, ActivityId: openapi_types.UUID{4},
 	}}}
 	folded := FromView(view).OpenCommitments
@@ -268,13 +269,13 @@ func TestACutOrNarrowedReadNeverReadsAsEverything(t *testing.T) {
 		"withheld and empty": {OpenWorkWithheld: true},
 		"capped":             {OpenWorkCapped: true, OpenTasks: []TaskIn{{ID: taskActivity, Name: "Send the quote"}}},
 	} {
-		answered := deterministicAnswer(crmcontracts.CompanyQuestionWhatsOpen, askCompanyID, in, "en")
+		answered := deterministicAnswer(companiesapi.CompanyQuestionWhatsOpen, askCompanyID, in, "en")
 		last := answered[len(answered)-1]
 		if !strings.Contains(last.Text, "may not show everything") || last.Evidence[0].EntityID != askCompanyID {
 			t.Errorf("%s: last sentence %q, want the incomplete-list sentence citing the company", name, last.Text)
 		}
 	}
-	if got := deterministicAnswer(crmcontracts.CompanyQuestionWhatsOpen, askCompanyID, Input{}, "en"); len(got) != 0 {
+	if got := deterministicAnswer(companiesapi.CompanyQuestionWhatsOpen, askCompanyID, Input{}, "en"); len(got) != 0 {
 		t.Errorf("a complete empty read answered %q", texts(got))
 	}
 }
@@ -287,7 +288,7 @@ func TestAModelAnswerOverACutReadStillSaysSo(t *testing.T) {
 		citing("We promised the security audit.", "activity", commitmentActivity),
 	)
 	answered, by := answerOpen(t, lane, in)
-	if by != crmcontracts.WrittenByModel {
+	if by != commonapi.WrittenByModel {
 		t.Fatalf("generated_by = %q", by)
 	}
 	if last := answered[len(answered)-1]; !strings.Contains(last.Text, "may not show everything") {
@@ -319,7 +320,7 @@ func TestEveryInputListIsClassifiedAsOpenWorkOrNot(t *testing.T) {
 func TestEveryOpenRecordKindIsCitedAndNamed(t *testing.T) {
 	in := taskAndCommitment()
 	in.OpenDeals = []DealIn{{ID: "019fac6c-60d1-732b-ab2b-d3611745aaaa", Name: "Fleet deal"}}
-	answered := deterministicAnswer(crmcontracts.CompanyQuestionWhatsOpen, askCompanyID, in, "en")
+	answered := deterministicAnswer(companiesapi.CompanyQuestionWhatsOpen, askCompanyID, in, "en")
 	names := recordNames(in)
 	for _, group := range requiredOpenCitations(in) {
 		if len(group.Cites) == 0 {
@@ -338,18 +339,18 @@ func TestEveryOpenRecordKindIsCitedAndNamed(t *testing.T) {
 
 func TestAViewWithItsOpenWorkCutFoldsTheGapIntoTheInput(t *testing.T) {
 	withheld := true
-	view := crmcontracts.Company360{AttentionWithheld: &withheld}
+	view := companiesapi.Company360{AttentionWithheld: &withheld}
 	view.NextSteps = &struct {
-		Data []crmcontracts.Company360NextStep `json:"data"`
-		Page crmcontracts.PageInfo             `json:"page"`
-	}{Page: crmcontracts.PageInfo{HasMore: true}}
+		Data []companiesapi.Company360NextStep `json:"data"`
+		Page commonapi.PageInfo                `json:"page"`
+	}{Page: commonapi.PageInfo{HasMore: true}}
 	in := FromView(view)
 	if !in.OpenWorkWithheld || !in.OpenWorkCapped {
 		t.Errorf("gaps = capped %v withheld %v, want both", in.OpenWorkCapped, in.OpenWorkWithheld)
 	}
 	due := time.Date(2026, 7, 1, 9, 0, 0, 0, time.UTC)
 	name := "Mira Vogt"
-	view.NextSteps.Data = []crmcontracts.Company360NextStep{{Subject: "Send", DueAt: &due, AssigneeName: &name}}
+	view.NextSteps.Data = []companiesapi.Company360NextStep{{Subject: "Send", DueAt: &due, AssigneeName: &name}}
 	if got := FromView(view).OpenTasks[0].Holder; got != name {
 		t.Errorf("task holder = %q, want %q", got, name)
 	}
@@ -372,7 +373,7 @@ func TestTwoPromisesFromOneMessageNeedASentenceEach(t *testing.T) {
 }
 
 func TestTheAskPromptCarriesTheOpenWorkRule(t *testing.T) {
-	system := AskRequest(crmcontracts.CompanyQuestionWhatsOpen, Input{}, "en").System
+	system := AskRequest(companiesapi.CompanyQuestionWhatsOpen, Input{}, "en").System
 	if !strings.Contains(system, openWorkRule) {
 		t.Error("the ask prompt lacks the open-work rule")
 	}
@@ -380,7 +381,7 @@ func TestTheAskPromptCarriesTheOpenWorkRule(t *testing.T) {
 
 func TestACommitmentIsCitedByItsMessageNotItsClaimID(t *testing.T) {
 	for name, system := range map[string]string{
-		"ask":   AskRequest(crmcontracts.CompanyQuestionWhatsOpen, Input{}, "en").System,
+		"ask":   AskRequest(companiesapi.CompanyQuestionWhatsOpen, Input{}, "en").System,
 		"brief": BriefRequest(Input{}, "en").System,
 	} {
 		if !strings.Contains(system, "by its activity_id, never by its id") {
@@ -391,7 +392,7 @@ func TestACommitmentIsCitedByItsMessageNotItsClaimID(t *testing.T) {
 	byClaimID := replyOf(
 		citing("Send the quote is open.", "activity", taskActivity),
 		citing("We promised the security audit.", "activity", in.OpenCommitments[0].ID))
-	if _, by := answerOpen(t, byClaimID, in); by != crmcontracts.WrittenByDeterministic {
+	if _, by := answerOpen(t, byClaimID, in); by != commonapi.WrittenByDeterministic {
 		t.Errorf("generated_by = %q, want the floor: the claim id is not a citable record", by)
 	}
 }

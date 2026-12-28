@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { CalendarPlus } from "lucide-react";
 import { Button } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { Checklist, ChecklistStep } from "../../design-system/checklist";
+import { CalendarPlus } from "../../design-system/icons";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { useT } from "../../i18n";
 import { useCalendarConnect } from "./booking-calendar-state";

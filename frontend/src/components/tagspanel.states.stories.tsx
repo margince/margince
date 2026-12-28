@@ -138,6 +138,23 @@ export const Overflowing: Story = {
   ),
 };
 
+/** A name wider than the panel truncates; Add tag follows the last tag. */
+export const LongName: Story = {
+  render: () => (
+    <div style={{ maxWidth: 320 }}>
+      <Panel
+        tags={[
+          {
+            ...KEY_ACCOUNT,
+            name: "Regional trade fair programme for suppliers in Baden-Wuerttemberg",
+          },
+          CHURN_RISK,
+        ]}
+      />
+    </div>
+  ),
+};
+
 /** A reader who may not change the record sees the words and no verbs. */
 export const ReadOnly: Story = {
   render: () => <Panel tags={[KEY_ACCOUNT]} canEdit={false} />,

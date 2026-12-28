@@ -26,6 +26,12 @@ export const CALL_ACTION = "call";
  */
 export const QUALIFY_ACTION = "qualify";
 
+/**
+ * Arrive with the list of colleagues open, from a mail or a notice about a
+ * lead or a contact. The reader still picks, so the link itself assigns nothing.
+ */
+export const ASSIGN_ACTION = "assign";
+
 // Unlike a manual qualification, a stale suggestion must not open the dialog.
 export const REVIEW_DEAL_ACTION = "review-deal";
 

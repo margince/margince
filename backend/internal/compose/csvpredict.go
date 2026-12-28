@@ -17,7 +17,7 @@ import (
 	"errors"
 
 	"github.com/margince/margince/backend/internal/compose/importwire"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -184,7 +184,7 @@ func (w *csvWriters) predictCreatePath(ctx context.Context, row migration.Row, t
 	if !collides {
 		return predictCreate, migration.Reason{}, nil
 	}
-	if w.onDuplicate == string(crmcontracts.ImportOnDuplicateSkip) {
+	if w.onDuplicate == string(importapi.ImportOnDuplicateSkip) {
 		return predictCollidesSkipped, migration.Reason{}, nil
 	}
 	return predictCollides, migration.Reason{}, nil

@@ -19,7 +19,7 @@ import (
 	"net/http"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/imagenorm"
@@ -55,14 +55,14 @@ const logoWriteBackTimeout = 5 * time.Second
 
 // GetCompanyLogo streams the company's wide mark — the lockup a
 // record page and an expanded sidebar draw.
-func (h Handlers) GetCompanyLogo(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetCompanyLogo(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	h.streamLogo(w, r, id, LogoWide, "GetCompanyLogo")
 }
 
 // GetCompanyLogoIcon streams the square badge a collapsed sidebar draws.
 // Only the installation's own company wears one today; every other record
 // answers the same 404 it answers for a mark it does not have.
-func (h Handlers) GetCompanyLogoIcon(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetCompanyLogoIcon(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	h.streamLogo(w, r, id, LogoIcon, "GetCompanyLogoIcon")
 }
 
@@ -70,7 +70,7 @@ func (h Handlers) GetCompanyLogoIcon(w http.ResponseWriter, r *http.Request, id 
 // slot, one this caller cannot see, and one that does not exist all answer 404:
 // the client's response to all three is the same monogram, and telling them
 // apart would leak which companies exist.
-func (h Handlers) streamLogo(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, slot LogoSlot, operation string) {
+func (h Handlers) streamLogo(w http.ResponseWriter, r *http.Request, id commonapi.Id, slot LogoSlot, operation string) {
 	companyID := pathID[ids.CompanyKind](id)
 	key, err := h.store.CompanyLogoKey(r.Context(), companyID, slot)
 	if err != nil {
@@ -80,7 +80,7 @@ func (h Handlers) streamLogo(w http.ResponseWriter, r *http.Request, id crmcontr
 	h.streamLogoKey(w, r, id, slot, key, operation, logoCacheControl, true)
 }
 
-func (h Handlers) streamLogoKey(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, slot LogoSlot, key, operation, cacheControl string, writeBack bool) {
+func (h Handlers) streamLogoKey(w http.ResponseWriter, r *http.Request, id commonapi.Id, slot LogoSlot, key, operation, cacheControl string, writeBack bool) {
 	companyID := pathID[ids.CompanyKind](id)
 	if h.blob == nil {
 		httperr.NotImplemented(w, r, operation)
@@ -134,7 +134,7 @@ func servedAsStored(tight bool, size int64) bool {
 // streamLegacyLogo serves a mark stored before PutLogo trimmed at write time:
 // such an object may still carry the transparent square canvas older uploads
 // were given, so it is cropped here and the crop written back.
-func (h Handlers) streamLegacyLogo(w http.ResponseWriter, r *http.Request, companyID ids.CompanyID, id crmcontracts.Id, slot LogoSlot, key, etag string, rc io.ReadCloser, cacheControl string, writeBack bool) {
+func (h Handlers) streamLegacyLogo(w http.ResponseWriter, r *http.Request, companyID ids.CompanyID, id commonapi.Id, slot LogoSlot, key, etag string, rc io.ReadCloser, cacheControl string, writeBack bool) {
 	// Bounded although the caller already checked object.Size: the size is what the
 	// store reports, and this reads the bytes. Truncating would be the worse failure
 	// — a valid PNG with trailing bytes still decodes, so the crop would be written
@@ -191,7 +191,7 @@ func (h Handlers) streamLegacyLogo(w http.ResponseWriter, r *http.Request, compa
 
 // writeLogo sends one mark's bytes under the headers every logo response
 // carries, whichever path produced them.
-func writeLogo(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, etag string, body io.ReadCloser, size int64, cacheControl string) {
+func writeLogo(w http.ResponseWriter, r *http.Request, id commonapi.Id, etag string, body io.ReadCloser, size int64, cacheControl string) {
 	// These bytes were normalized from a third-party website's asset. Every
 	// stored object is this server's own PNG, so the type is fixed to it.
 	httperr.StreamOwnImage(w, r, httperr.OwnImage{

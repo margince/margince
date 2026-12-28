@@ -161,7 +161,7 @@ describe("the New deal currency", () => {
     await waitFor(() =>
       expect(
         dialog
-          .getAllByRole("button", { name: /Kr/ })
+          .getAllByRole("option", { name: /Kr/ })
           .slice(0, 2)
           .map((option) => option.textContent),
       ).toEqual(["NOK – Norwegian Krone", "SEK – Swedish Krona"]),
@@ -176,7 +176,7 @@ describe("the New deal currency", () => {
 
     await user.type(await dialog.findByLabelText("Currency *"), "dong");
     await user.click(
-      await dialog.findByRole("button", { name: "VND – Vietnamese Dong" }),
+      await dialog.findByRole("option", { name: "VND – Vietnamese Dong" }),
     );
 
     expect(dialog.getByText("VND – Vietnamese Dong")).toBeTruthy();
@@ -285,5 +285,46 @@ describe("a New deal amount typed in German", () => {
       await dialog.findByText("Gib den Betrag als 1500 oder 1500,00 ein."),
     ).toBeTruthy();
     expect(posted).toEqual([]);
+  });
+});
+
+describe("the New deal stage and close", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("says what the stage's chance makes of the amount, and a quick pick sends a month's end", async () => {
+    // Only Date is faked, so user-event's own timers still run.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-15T12:00:00Z"));
+    const posted: unknown[] = [];
+    stubApi(posted);
+    renderDeals();
+    const user = userEvent.setup();
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(
+      await dialog.findByText("Qualify carries a usual 20% chance."),
+    ).toBeTruthy();
+    // Every stage option carries the hint, so focus on one hears the chance.
+    for (const option of within(
+      dialog.getByRole("group", { name: "Stage" }),
+    ).getAllByRole("button")) {
+      expect(option.getAttribute("aria-describedby")).toBeTruthy();
+    }
+    await user.type(dialog.getByLabelText("Deal name *"), "Fjord rollout");
+    await user.type(dialog.getByLabelText(englishCopy["deals.amount"]), "480");
+    expect(
+      dialog.getByText("Expected NOK 96 at Qualify's usual 20% chance.", {
+        normalizer: (text) => text.replace(/\s/g, " "),
+      }),
+    ).toBeTruthy();
+    await user.click(
+      dialog.getByRole("button", { name: englishCopy["deals.closeNextMonth"] }),
+    );
+    await user.click(dialog.getByRole("button", { name: "Create" }));
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toMatchObject({
+      expected_close_date: "2027-01-31",
+    });
   });
 });

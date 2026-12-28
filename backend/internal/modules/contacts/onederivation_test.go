@@ -37,7 +37,7 @@ const candidateBuilder = "leadContactCandidate"
 // resolve, a manual dedupe — and those are different derivations of a different
 // thing. The claim is about the one the preview and the promotion share, and
 // its input is what identifies it.
-const leadType = "crmcontracts.Lead"
+const leadType = "commonapi.Lead"
 
 func TestTheLadderCandidateIsDerivedInOnePlace(t *testing.T) {
 	// Every function handed a lead is placed — one, a pointer to one, or an
@@ -127,7 +127,7 @@ func TestEveryLeadUpdateDecodeKeepsTheNullGesture(t *testing.T) {
 			return
 		}
 		transports++
-		if bare := zeroValuesOf(fn.Body, "crmcontracts."+contractLeadUpdate); len(bare) > 0 {
+		if bare := zeroValuesOf(fn.Body, "leadsapi."+contractLeadUpdate); len(bare) > 0 {
 			t.Errorf("%s (%s) decodes a lead update into the bare %s.\n\nJSON erases the "+
 				"difference between null and absent on a pointer field, and only %s records "+
 				"it — decoded this way, a caller asking to CLEAR an override gets a successful "+

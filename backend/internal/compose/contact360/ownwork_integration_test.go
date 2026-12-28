@@ -17,7 +17,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/contact360"
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -77,19 +77,19 @@ func (f ownWork) task(t *testing.T, subject string, holder ids.UUID, daysLate in
 }
 
 // cards reads the Next card of both pages as one reader.
-func (f ownWork) cards(reader context.Context, t *testing.T) map[string]crmcontracts.ContactMoment {
+func (f ownWork) cards(reader context.Context, t *testing.T) map[string]commonapi.ContactMoment {
 	t.Helper()
 	account, err := f.accounts.Assemble(reader, f.company)
 	if err != nil || account.Moment == nil {
 		t.Fatalf("assembling the company page: %v (moment %v)", err, account.Moment)
 	}
-	return map[string]crmcontracts.ContactMoment{
+	return map[string]commonapi.ContactMoment{
 		"company": *account.Moment,
 		"contact": contactMoment(reader, t, f.pages, f.contact),
 	}
 }
 
-func cardCites(moment crmcontracts.ContactMoment, id ids.UUID) bool {
+func cardCites(moment commonapi.ContactMoment, id ids.UUID) bool {
 	for _, evidence := range moment.Evidence {
 		if evidence.Id != nil && ids.UUID(*evidence.Id) == id {
 			return true
@@ -103,7 +103,7 @@ func cardCites(moment crmcontracts.ContactMoment, id ids.UUID) bool {
 func (f ownWork) headlinesOwn(reader context.Context, t *testing.T, who string, cited ids.UUID) {
 	t.Helper()
 	for page, card := range f.cards(reader, t) {
-		if card.Rule == crmcontracts.ContactMomentRuleNothingNeeded || !cardCites(card, cited) {
+		if card.Rule == commonapi.ContactMomentRuleNothingNeeded || !cardCites(card, cited) {
 			t.Errorf("%s's %s card does not headline their promise %s: %+v", who, page, cited, card)
 		}
 	}
@@ -111,15 +111,15 @@ func (f ownWork) headlinesOwn(reader context.Context, t *testing.T, who string, 
 
 // opening is where a card's action leads: a surface and the record it opens.
 type opening struct {
-	surface crmcontracts.ContactMomentDestinationSurface
+	surface commonapi.ContactMomentDestinationSurface
 	record  ids.UUID
 }
 
 // taskLists is each page opening its own task list.
 func (f ownWork) taskLists() map[string]opening {
 	return map[string]opening{
-		"company": {crmcontracts.ContactMomentDestinationSurfaceTaskList, f.company.UUID},
-		"contact": {crmcontracts.ContactMomentDestinationSurfaceTaskList, f.contact.UUID},
+		"company": {commonapi.ContactMomentDestinationSurfaceTaskList, f.company.UUID},
+		"contact": {commonapi.ContactMomentDestinationSurfaceTaskList, f.contact.UUID},
 	}
 }
 
@@ -136,7 +136,7 @@ func (f ownWork) saysColleaguesOweOpening(reader context.Context, t *testing.T, 
 	t.Helper()
 	for page, card := range f.cards(reader, t) {
 		to, want := card.RecommendedAction.Destination, opens[page]
-		if card.Rule != crmcontracts.ContactMomentRuleNothingNeeded || card.Headline != line {
+		if card.Rule != commonapi.ContactMomentRuleNothingNeeded || card.Headline != line {
 			t.Errorf("the %s card = %q (%s), want the quiet card saying %q", page, card.Headline, card.Rule, line)
 		}
 		if to == nil || to.Surface != want.surface || to.EntityId == nil || ids.UUID(*to.EntityId) != want.record {
@@ -190,13 +190,13 @@ func TestAnUntakenPromiseIsTheRecordOwners(t *testing.T) {
 	})
 
 	for page, card := range f.cards(f.priya, t) {
-		if card.Rule != crmcontracts.ContactMomentRuleOpenPromise {
+		if card.Rule != commonapi.ContactMomentRuleOpenPromise {
 			t.Errorf("the owner's %s card does not headline the untaken promise: %+v", page, card)
 		}
 	}
 	// The company's Tasks tab lists no commitment, so its line opens the contact.
 	opens := f.taskLists()
-	opens["company"] = opening{crmcontracts.ContactMomentDestinationSurfaceRecord, f.contact.UUID}
+	opens["company"] = opening{commonapi.ContactMomentDestinationSurfaceRecord, f.contact.UUID}
 	f.saysColleaguesOweOpening(f.sam, t, "Priya Raman has 1 open task here", opens)
 }
 
@@ -248,12 +248,12 @@ func TestAPromiseTaskPastTheCapFallsToItsAssignee(t *testing.T) {
 			t.Fatal("Sam's task is on the capped page, so the fixture does not put it past the cap")
 		}
 	}
-	if card := *page.Moment; card.Rule != crmcontracts.ContactMomentRuleOpenPromise || !cardCites(card, ids.UUID(message.Id)) {
+	if card := *page.Moment; card.Rule != commonapi.ContactMomentRuleOpenPromise || !cardCites(card, ids.UUID(message.Id)) {
 		t.Errorf("Sam's card does not headline the promise his task holds: %+v", card)
 	}
 
 	owners := contactMoment(f.priya, t, f.pages, f.contact)
-	if owners.Rule != crmcontracts.ContactMomentRuleNothingNeeded || cardCites(owners, ids.UUID(message.Id)) {
+	if owners.Rule != commonapi.ContactMomentRuleNothingNeeded || cardCites(owners, ids.UUID(message.Id)) {
 		t.Errorf("the owner's card headlines Sam's promise as her own: %+v", owners)
 	}
 	if want := "2 colleagues have 26 open tasks here"; owners.Headline != want {

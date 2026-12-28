@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgconn"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
 
@@ -55,7 +55,7 @@ func TestAFailedTailSourceIsCountedAndTimedAsItsOwnStage(t *testing.T) {
 	stage := StageKey{Read: ReadUnmetered, Stage: "tail_" + string(sourceTask)}
 	droppedBefore, timedBefore := LaneFailures()[lane], StageTimings()[stage].Count()
 
-	_, _, failed := svc.backlogTail(t.Context(), tailPage{scope: scopeMine, day: crmcontracts.Attention{AsOf: readInstant}}, 5, from, nil)
+	_, _, failed := svc.backlogTail(t.Context(), tailPage{scope: scopeMine, day: briefapi.Attention{AsOf: readInstant}}, 5, from, nil)
 
 	if len(failed) != 1 || failed[0].Source != string(sourceTask) {
 		t.Fatalf("the page named %+v, want the task source as failed", failed)

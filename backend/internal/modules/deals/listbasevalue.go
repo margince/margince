@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/ports/fieldcatalog"
@@ -49,7 +49,7 @@ type baseFigure struct {
 
 func (f *baseFigure) dests() []any { return []any{&f.minor, &f.day} }
 
-func (f baseFigure) applyTo(d *crmcontracts.Deal, currency string) {
+func (f baseFigure) applyTo(d *commonapi.Deal, currency string) {
 	if f.minor == nil {
 		return
 	}
@@ -70,6 +70,6 @@ func (b *listBaseValue) selectList() string {
 
 // scan reads the rows of a statement built from selectList. A nil receiver is a
 // page with no base-currency figure.
-func (b *listBaseValue) scan(rows pgx.Rows, active []fieldcatalog.Column, sorted *storekit.ListSort) ([]crmcontracts.Deal, []*string, error) {
+func (b *listBaseValue) scan(rows pgx.Rows, active []fieldcatalog.Column, sorted *storekit.ListSort) ([]commonapi.Deal, []*string, error) {
 	return scanDealRows(rows, active, sorted, b)
 }

@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"slices"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -16,10 +16,10 @@ import (
 // PublicProfile is the deliberately small pre-auth view of the process's AI
 // posture. It describes the bound configuration, never provider health.
 type PublicProfile struct {
-	State            crmcontracts.AssistantProfileState
-	InferenceMode    crmcontracts.AssistantProfileInferenceMode
-	Providers        []crmcontracts.AssistantProfileProviders
-	ConfiguredModels []crmcontracts.AssistantConfiguredModel
+	State            aiapi.AssistantProfileState
+	InferenceMode    aiapi.AssistantProfileInferenceMode
+	Providers        []aiapi.AssistantProfileProviders
+	ConfiguredModels []aiapi.AssistantConfiguredModel
 }
 
 // NewPublicProfile derives the anonymous view from the same validated routing
@@ -29,36 +29,36 @@ func NewPublicProfile(runtimeState string, cfg RoutingConfig) PublicProfile {
 	switch runtimeState {
 	case "fake":
 		return PublicProfile{
-			State:            crmcontracts.AssistantProfileStateDevelopment,
-			InferenceMode:    crmcontracts.AssistantProfileInferenceModeDevelopment,
-			Providers:        []crmcontracts.AssistantProfileProviders{},
-			ConfiguredModels: []crmcontracts.AssistantConfiguredModel{},
+			State:            aiapi.AssistantProfileStateDevelopment,
+			InferenceMode:    aiapi.AssistantProfileInferenceModeDevelopment,
+			Providers:        []aiapi.AssistantProfileProviders{},
+			ConfiguredModels: []aiapi.AssistantConfiguredModel{},
 		}
 	case "configured":
 		providers := publicProviders(cfg)
 		return PublicProfile{
-			State:            crmcontracts.AssistantProfileStateConfigured,
+			State:            aiapi.AssistantProfileStateConfigured,
 			InferenceMode:    publicInferenceMode(providers),
 			Providers:        providers,
 			ConfiguredModels: publicConfiguredModels(cfg),
 		}
 	default:
 		return PublicProfile{
-			State:            crmcontracts.AssistantProfileStateUnconfigured,
-			InferenceMode:    crmcontracts.AssistantProfileInferenceModeNone,
-			Providers:        []crmcontracts.AssistantProfileProviders{},
-			ConfiguredModels: []crmcontracts.AssistantConfiguredModel{},
+			State:            aiapi.AssistantProfileStateUnconfigured,
+			InferenceMode:    aiapi.AssistantProfileInferenceModeNone,
+			Providers:        []aiapi.AssistantProfileProviders{},
+			ConfiguredModels: []aiapi.AssistantConfiguredModel{},
 		}
 	}
 }
 
-func publicConfiguredModels(cfg RoutingConfig) []crmcontracts.AssistantConfiguredModel {
+func publicConfiguredModels(cfg RoutingConfig) []aiapi.AssistantConfiguredModel {
 	tiers := make([]Tier, 0, len(cfg.Tiers))
 	for tier := range cfg.Tiers {
 		tiers = append(tiers, tier)
 	}
 	slices.Sort(tiers)
-	models := make([]crmcontracts.AssistantConfiguredModel, 0, len(tiers))
+	models := make([]aiapi.AssistantConfiguredModel, 0, len(tiers))
 	for _, tier := range tiers {
 		binding := cfg.Tiers[tier]
 		provider, ok := publicProvider(binding.Provider)
@@ -69,17 +69,17 @@ func publicConfiguredModels(cfg RoutingConfig) []crmcontracts.AssistantConfigure
 		if fallback := providerDefaultModel(binding.Provider); fallback != "" {
 			modelID = defaulted(modelID, fallback)
 		}
-		models = append(models, crmcontracts.AssistantConfiguredModel{
-			Tier:     crmcontracts.AssistantConfiguredModelTier(tier),
-			Provider: crmcontracts.AssistantConfiguredModelProvider(provider),
+		models = append(models, aiapi.AssistantConfiguredModel{
+			Tier:     aiapi.AssistantConfiguredModelTier(tier),
+			Provider: aiapi.AssistantConfiguredModelProvider(provider),
 			Model:    modelID,
 		})
 	}
 	return models
 }
 
-func publicProviders(cfg RoutingConfig) []crmcontracts.AssistantProfileProviders {
-	set := make(map[crmcontracts.AssistantProfileProviders]struct{}, len(cfg.Tiers)+1)
+func publicProviders(cfg RoutingConfig) []aiapi.AssistantProfileProviders {
+	set := make(map[aiapi.AssistantProfileProviders]struct{}, len(cfg.Tiers)+1)
 	for _, binding := range cfg.Tiers {
 		if provider, ok := publicProvider(binding.Provider); ok {
 			set[provider] = struct{}{}
@@ -88,7 +88,7 @@ func publicProviders(cfg RoutingConfig) []crmcontracts.AssistantProfileProviders
 	if provider, ok := publicProvider(cfg.Embeddings.Provider); ok {
 		set[provider] = struct{}{}
 	}
-	providers := make([]crmcontracts.AssistantProfileProviders, 0, len(set))
+	providers := make([]aiapi.AssistantProfileProviders, 0, len(set))
 	for provider := range set {
 		providers = append(providers, provider)
 	}
@@ -96,17 +96,17 @@ func publicProviders(cfg RoutingConfig) []crmcontracts.AssistantProfileProviders
 	return providers
 }
 
-func publicProvider(provider string) (crmcontracts.AssistantProfileProviders, bool) {
+func publicProvider(provider string) (aiapi.AssistantProfileProviders, bool) {
 	d, ok := providerByName(provider)
 	if !ok || !d.public {
 		return "", false
 	}
-	return crmcontracts.AssistantProfileProviders(d.name), true
+	return aiapi.AssistantProfileProviders(d.name), true
 }
 
-func publicInferenceMode(providers []crmcontracts.AssistantProfileProviders) crmcontracts.AssistantProfileInferenceMode {
+func publicInferenceMode(providers []aiapi.AssistantProfileProviders) aiapi.AssistantProfileInferenceMode {
 	if len(providers) == 0 {
-		return crmcontracts.AssistantProfileInferenceModeDevelopment
+		return aiapi.AssistantProfileInferenceModeDevelopment
 	}
 	local, cloud := false, false
 	for _, provider := range providers {
@@ -118,11 +118,11 @@ func publicInferenceMode(providers []crmcontracts.AssistantProfileProviders) crm
 	}
 	switch {
 	case local && cloud:
-		return crmcontracts.AssistantProfileInferenceModeHybrid
+		return aiapi.AssistantProfileInferenceModeHybrid
 	case local:
-		return crmcontracts.AssistantProfileInferenceModeLocal
+		return aiapi.AssistantProfileInferenceModeLocal
 	default:
-		return crmcontracts.AssistantProfileInferenceModeCloud
+		return aiapi.AssistantProfileInferenceModeCloud
 	}
 }
 
@@ -136,8 +136,8 @@ func (h Handlers) WithPublicProfile(profile func() PublicProfile) Handlers {
 // GetAssistantProfile implements (GET /assistant/profile).
 func (h Handlers) GetAssistantProfile(w http.ResponseWriter, _ *http.Request) {
 	profile := h.publicProfile()
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.AssistantProfile{
-		Name: crmcontracts.AssistantProfileNameMargince, Kind: crmcontracts.AssistantProfileKindAi,
+	httperr.WriteJSON(w, http.StatusOK, aiapi.AssistantProfile{
+		Name: aiapi.AssistantProfileNameMargince, Kind: aiapi.AssistantProfileKindAi,
 		State: profile.State, InferenceMode: profile.InferenceMode,
 		Providers: profile.Providers,
 	})
@@ -152,19 +152,19 @@ func (h Handlers) GetAiProfile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	profile := h.publicProfile()
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.AiProfile{
-		Name: crmcontracts.AiProfileNameMargince, Kind: crmcontracts.AiProfileKindAi,
-		State:            crmcontracts.AiProfileState(profile.State),
-		InferenceMode:    crmcontracts.AiProfileInferenceMode(profile.InferenceMode),
+	httperr.WriteJSON(w, http.StatusOK, aiapi.AiProfile{
+		Name: aiapi.AiProfileNameMargince, Kind: aiapi.AiProfileKindAi,
+		State:            aiapi.AiProfileState(profile.State),
+		InferenceMode:    aiapi.AiProfileInferenceMode(profile.InferenceMode),
 		Providers:        makeAiProfileProviders(profile.Providers),
 		ConfiguredModels: profile.ConfiguredModels,
 	})
 }
 
-func makeAiProfileProviders(in []crmcontracts.AssistantProfileProviders) []crmcontracts.AiProfileProviders {
-	out := make([]crmcontracts.AiProfileProviders, len(in))
+func makeAiProfileProviders(in []aiapi.AssistantProfileProviders) []aiapi.AiProfileProviders {
+	out := make([]aiapi.AiProfileProviders, len(in))
 	for i, provider := range in {
-		out[i] = crmcontracts.AiProfileProviders(provider)
+		out[i] = aiapi.AiProfileProviders(provider)
 	}
 	return out
 }

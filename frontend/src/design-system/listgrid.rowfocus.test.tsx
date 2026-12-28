@@ -6,6 +6,7 @@ import "@testing-library/jest-dom/vitest";
 import {
   act,
   cleanup,
+  fireEvent,
   render as rtlRender,
   screen,
 } from "@testing-library/react";
@@ -22,6 +23,7 @@ import {
   setSingleKeyShortcutsOn,
   useShortcutDispatcher,
 } from "../lib/shortcuts";
+import { useRowFocus } from "./listgrid.rowfocus";
 import { useRowSelection } from "./listselection";
 import { ListTable } from "./listtable";
 import { columns, type Row, render, testRows } from "./listtable.testkit";
@@ -254,5 +256,115 @@ describe("a list's rows from the keyboard", () => {
       screen: "deals",
       id: "r3",
     });
+  });
+});
+
+type Message = Readonly<{ id: string; subject: string }>;
+
+const days: readonly (readonly Message[])[] = [
+  [
+    { id: "m1", subject: "Monday call" },
+    { id: "m2", subject: "Monday recap" },
+  ],
+  [{ id: "m3", subject: "Tuesday offer" }],
+];
+
+// One list per day, each closed by a sizer that is no row, as a grouped page draws them.
+function GroupedRows() {
+  const focus = useRowFocus<Message, HTMLLIElement>({
+    rows: days.flat(),
+    rowKey: (message) => message.id,
+    onOpen: () => undefined,
+    fromPage: true,
+  });
+  return (
+    <>
+      <Listening />
+      <ol>
+        {days.map((day) => (
+          <li key={day[0].id}>
+            <ul>
+              {day.map((message) => (
+                <li key={message.id} {...focus(message)}>
+                  {message.subject}
+                </li>
+              ))}
+              <li aria-hidden inert data-testid="sizer">
+                sizer
+              </li>
+            </ul>
+          </li>
+        ))}
+      </ol>
+    </>
+  );
+}
+
+const itemOf = (subject: string) => {
+  const item = screen.getByText(subject);
+  if (item.tagName !== "LI") {
+    throw new Error(`${subject} is not a row`);
+  }
+  return item;
+};
+
+describe("rows grouped in lists, from the keyboard", () => {
+  it("steps from the last row of one group to the first of the next and back", async () => {
+    const user = userEvent.setup();
+    render(<GroupedRows />);
+    const sizers = screen.getAllByTestId("sizer");
+    const sizerFocused = vi.fn();
+    for (const sizer of sizers) sizer.addEventListener("focus", sizerFocused);
+    act(() => itemOf("Monday recap").focus());
+
+    await user.keyboard("j");
+    expect(itemOf("Tuesday offer")).toHaveFocus();
+    expect(itemOf("Tuesday offer")).toHaveAttribute("tabindex", "0");
+
+    await user.keyboard("k");
+    expect(itemOf("Monday recap")).toHaveFocus();
+    await user.keyboard("{ArrowDown}{ArrowUp}{ArrowUp}");
+    expect(itemOf("Monday call")).toHaveFocus();
+    expect(sizerFocused).not.toHaveBeenCalled();
+    for (const sizer of sizers) expect(sizer).not.toHaveAttribute("tabindex");
+  });
+
+  it("spends the arrows at either end and stays put", async () => {
+    const user = userEvent.setup();
+    render(<GroupedRows />);
+    act(() => itemOf("Monday call").focus());
+
+    expect(fireEvent.keyDown(itemOf("Monday call"), { key: "ArrowUp" })).toBe(
+      false,
+    );
+    expect(itemOf("Monday call")).toHaveFocus();
+
+    act(() => itemOf("Tuesday offer").focus());
+    expect(
+      fireEvent.keyDown(itemOf("Tuesday offer"), { key: "ArrowDown" }),
+    ).toBe(false);
+    await user.keyboard("j");
+    expect(itemOf("Tuesday offer")).toHaveFocus();
+  });
+
+  it("leaves J and K to a field on the page", async () => {
+    const user = userEvent.setup();
+    render(<GroupedRows />);
+    const field = screen.getByRole("textbox", { name: "Search" });
+
+    await user.click(field);
+    await user.keyboard("jk");
+
+    expect(field).toHaveFocus();
+    expect(field).toHaveValue("jk");
+  });
+
+  it("brings focus to the first row with J from the page", async () => {
+    const user = userEvent.setup();
+    render(<GroupedRows />);
+
+    await user.keyboard("j");
+
+    expect(itemOf("Monday call")).toHaveFocus();
   });
 });

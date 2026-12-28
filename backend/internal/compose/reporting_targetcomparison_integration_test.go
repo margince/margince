@@ -16,7 +16,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/reportingcsv"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/forecasting"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -42,7 +43,7 @@ type targetQuarter struct {
 }
 
 // openDeal writes an open deal expected to close in the quarter.
-func (q targetQuarter) openDeal(t *testing.T, owner ids.UUID, name string, amount int64) crmcontracts.Deal {
+func (q targetQuarter) openDeal(t *testing.T, owner ids.UUID, name string, amount int64) commonapi.Deal {
 	t.Helper()
 	seat, currency := ids.From[ids.UserKind](owner), "EUR"
 	created, err := q.deals.CreateDeal(q.writer, deals.CreateDealInput{Name: name, AmountMinor: &amount, Currency: &currency, PipelineID: ids.From[ids.PipelineKind](q.env.pipeline), StageID: ids.From[ids.StageKind](q.env.stages[pipelineTestStage]), OwnerID: &seat, ExpectedClose: &q.closeOn, Source: "manual"})
@@ -53,7 +54,7 @@ func (q targetQuarter) openDeal(t *testing.T, owner ids.UUID, name string, amoun
 }
 
 // win closes a deal as won at the store's clock.
-func (q targetQuarter) win(t *testing.T, deal crmcontracts.Deal) {
+func (q targetQuarter) win(t *testing.T, deal commonapi.Deal) {
 	t.Helper()
 	reason := "purchase_order"
 	if _, err := q.deals.AdvanceDeal(q.writer, ids.From[ids.DealKind](ids.UUID(deal.Id)), deals.AdvanceDealInput{ToStageID: ids.From[ids.StageKind](q.won), WonWithoutContractReason: &reason}); err != nil {
@@ -62,15 +63,15 @@ func (q targetQuarter) win(t *testing.T, deal crmcontracts.Deal) {
 }
 
 // quarterTarget sets this quarter's sales won target for a scope.
-func (q targetQuarter) quarterTarget(t *testing.T, scope crmcontracts.ReportingScope, value int64) {
+func (q targetQuarter) quarterTarget(t *testing.T, scope commonapi.ReportingScope, value int64) {
 	t.Helper()
-	if _, err := q.service.CreateTarget(q.human, crmcontracts.ReportingTargetInput{Metric: "bookings_won", Scope: scope, PeriodKind: "fiscal_quarter", PeriodStart: openapi_types.Date{Time: q.quarter}, Value: value, Reason: "Quarter commitment"}); err != nil {
+	if _, err := q.service.CreateTarget(q.human, reportsapi.ReportingTargetInput{Metric: "bookings_won", Scope: scope, PeriodKind: "fiscal_quarter", PeriodStart: openapi_types.Date{Time: q.quarter}, Value: value, Reason: "Quarter commitment"}); err != nil {
 		t.Fatal(err)
 	}
 }
 
-func (q targetQuarter) selection() crmcontracts.ReportingSelection {
-	return crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: "workspace"}, Period: "this_quarter", TargetBasis: "fiscal_quarter", CloseWindow: "fiscal_quarter", Metrics: []crmcontracts.ReportingMetricID{"forecast_landing"}, Blocks: []crmcontracts.ReportingBlockKind{}}
+func (q targetQuarter) selection() commonapi.ReportingSelection {
+	return commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: "workspace"}, Period: "this_quarter", TargetBasis: "fiscal_quarter", CloseWindow: "fiscal_quarter", Metrics: []commonapi.ReportingMetricID{"forecast_landing"}, Blocks: []commonapi.ReportingBlockKind{}}
 }
 
 func seedTargetQuarter(t *testing.T) targetQuarter {
@@ -105,16 +106,16 @@ func seedTargetQuarter(t *testing.T) targetQuarter {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	q.quarterTarget(t, crmcontracts.ReportingScope{Kind: "workspace"}, 80_000_000)
+	q.quarterTarget(t, commonapi.ReportingScope{Kind: "workspace"}, 80_000_000)
 	return q
 }
 
-func (q targetQuarter) comparison(t *testing.T, selection crmcontracts.ReportingSelection) (crmcontracts.ReportingEvaluation, crmcontracts.ReportingTargetComparison) {
+func (q targetQuarter) comparison(t *testing.T, selection commonapi.ReportingSelection) (commonapi.ReportingEvaluation, commonapi.ReportingTargetComparison) {
 	t.Helper()
 	return q.comparisonFor(q.human, t, selection)
 }
 
-func (q targetQuarter) comparisonFor(reader context.Context, t *testing.T, selection crmcontracts.ReportingSelection) (crmcontracts.ReportingEvaluation, crmcontracts.ReportingTargetComparison) {
+func (q targetQuarter) comparisonFor(reader context.Context, t *testing.T, selection commonapi.ReportingSelection) (commonapi.ReportingEvaluation, commonapi.ReportingTargetComparison) {
 	t.Helper()
 	evaluation, err := q.service.Evaluate(reader, selection)
 	if err != nil || len(evaluation.Metrics) != 1 || evaluation.Metrics[0].TargetComparison == nil {
@@ -164,7 +165,7 @@ func TestAComparisonTheQuarterCannotSupportSaysWhyAndOffersOneItCan(t *testing.T
 	pipeline.PipelineId = ptrUUID(q.env.pipeline)
 	_, only := q.comparison(t, pipeline)
 	var frozen *int64
-	if err := (&forecastSnapshotSweepWorker{pool: q.env.Pool, now: func() time.Time { return q.at }}).freezeContext(q.writer, crmcontracts.ReportingCaptureContext{Scope: pipeline.Scope, PipelineId: pipeline.PipelineId}); err != nil || q.env.Pool.QueryRow(q.human, "SELECT landing_call_minor FROM forecast_snapshot WHERE pipeline_id=$1", q.env.pipeline).Scan(&frozen) != nil {
+	if err := (&forecastSnapshotSweepWorker{pool: q.env.Pool, now: func() time.Time { return q.at }}).freezeContext(q.writer, commonapi.ReportingCaptureContext{Scope: pipeline.Scope, PipelineId: pipeline.PipelineId}); err != nil || q.env.Pool.QueryRow(q.human, "SELECT landing_call_minor FROM forecast_snapshot WHERE pipeline_id=$1", q.env.pipeline).Scan(&frozen) != nil {
 		t.Fatalf("capturing the only live pipeline: %v", err)
 	}
 	q.env.seedID(t, `INSERT INTO pipeline (id, name, is_default, position) VALUES ($1, 'Partners', false, 1)`)
@@ -181,7 +182,7 @@ func TestAComparisonTheQuarterCannotSupportSaysWhyAndOffersOneItCan(t *testing.T
 	}
 }
 
-func comparisonCSV(t *testing.T, evaluation crmcontracts.ReportingEvaluation) map[string]string {
+func comparisonCSV(t *testing.T, evaluation commonapi.ReportingEvaluation) map[string]string {
 	t.Helper()
 	raw, err := reportingCSV(evaluation)
 	records, readErr := csv.NewReader(bytes.NewReader(raw)).ReadAll()
@@ -206,7 +207,7 @@ func TestASentEditionKeepsTheTargetComparisonItWasEvaluatedWith(t *testing.T) {
 	q := seedTargetQuarter(t)
 	reportingWorkerIdentity(t, q.env)
 	_, live := q.comparison(t, q.selection())
-	report, err := q.service.CreateReport(q.human, crmcontracts.ReportingReportInput{Name: "Quarter review", Audience: "workspace", Selection: q.selection()})
+	report, err := q.service.CreateReport(q.human, reportsapi.ReportingReportInput{Name: "Quarter review", Audience: "workspace", Selection: q.selection()})
 	if err != nil {
 		t.Fatal(err)
 	}

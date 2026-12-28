@@ -9,13 +9,14 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // RecordQualifyingEvent records the assertion under the contact's write authority.
-func (h Handlers) RecordQualifyingEvent(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) RecordQualifyingEvent(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	in, ok := decodeQualifyingEvent(w, r)
 	if !ok {
 		return
@@ -29,7 +30,7 @@ func (h Handlers) RecordQualifyingEvent(w http.ResponseWriter, r *http.Request, 
 }
 
 // RecordLeadQualifyingEvent uses the lead's own write authority for the exchange.
-func (h Handlers) RecordLeadQualifyingEvent(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) RecordLeadQualifyingEvent(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	in, ok := decodeQualifyingEvent(w, r)
 	if !ok {
 		return
@@ -43,7 +44,7 @@ func (h Handlers) RecordLeadQualifyingEvent(w http.ResponseWriter, r *http.Reque
 }
 
 func decodeQualifyingEvent(w http.ResponseWriter, r *http.Request) (RecordQualifyingEventInput, bool) {
-	var req crmcontracts.RecordQualifyingEventRequest
+	var req complianceapi.RecordQualifyingEventRequest
 	if !httperr.Decode(w, r, &req) {
 		return RecordQualifyingEventInput{}, false
 	}
@@ -67,8 +68,8 @@ func writeQualifyingEventRecordAs(w http.ResponseWriter, r *http.Request, status
 		writeConsentErr(w, r, fmt.Errorf("consent: the recorded exchange has no id: %w", err))
 		return
 	}
-	out := crmcontracts.QualifyingEventRecord{
-		Id: openapi_types.UUID(recordedID), Kind: crmcontracts.QualifyingEventRecordKind(recorded.Kind),
+	out := complianceapi.QualifyingEventRecord{
+		Id: openapi_types.UUID(recordedID), Kind: complianceapi.QualifyingEventRecordKind(recorded.Kind),
 		OccurredAt: recorded.OccurredAt, AsksForQuote: recorded.AsksForQuote, Retracted: recorded.Retracted,
 	}
 	if recorded.Note != "" {
@@ -79,7 +80,7 @@ func writeQualifyingEventRecordAs(w http.ResponseWriter, r *http.Request, status
 }
 
 // RetractQualifyingEvent keeps retraction under the same contact authority as recording.
-func (h Handlers) RetractQualifyingEvent(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, eventID openapi_types.UUID) {
+func (h Handlers) RetractQualifyingEvent(w http.ResponseWriter, r *http.Request, id commonapi.Id, eventID openapi_types.UUID) {
 	if err := h.store.RetractQualifyingEvent(r.Context(), pathID[ids.ContactKind](id), ids.UUID(eventID)); err != nil {
 		writeConsentErr(w, r, err)
 		return
@@ -88,7 +89,7 @@ func (h Handlers) RetractQualifyingEvent(w http.ResponseWriter, r *http.Request,
 }
 
 // RetractLeadQualifyingEvent keeps retraction under the same lead authority as recording.
-func (h Handlers) RetractLeadQualifyingEvent(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, eventID openapi_types.UUID) {
+func (h Handlers) RetractLeadQualifyingEvent(w http.ResponseWriter, r *http.Request, id commonapi.Id, eventID openapi_types.UUID) {
 	if err := h.store.RetractLeadQualifyingEvent(r.Context(), pathID[ids.LeadKind](id), ids.UUID(eventID)); err != nil {
 		writeConsentErr(w, r, err)
 		return
@@ -98,8 +99,8 @@ func (h Handlers) RetractLeadQualifyingEvent(w http.ResponseWriter, r *http.Requ
 
 // MarkContactKnownPersonally records the signed-in member's own mark. The member
 // comes from the principal, never the body.
-func (h Handlers) MarkContactKnownPersonally(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.MarkKnownPersonallyRequest
+func (h Handlers) MarkContactKnownPersonally(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req complianceapi.MarkKnownPersonallyRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -112,7 +113,7 @@ func (h Handlers) MarkContactKnownPersonally(w http.ResponseWriter, r *http.Requ
 }
 
 // UnmarkContactKnownPersonally takes back the signed-in member's own mark.
-func (h Handlers) UnmarkContactKnownPersonally(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) UnmarkContactKnownPersonally(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if err := h.store.UnmarkKnownPersonally(r.Context(), pathID[ids.ContactKind](id)); err != nil {
 		writeConsentErr(w, r, err)
 		return

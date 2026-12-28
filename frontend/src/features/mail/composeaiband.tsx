@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { RotateCcw, Undo2 } from "lucide-react";
 import type { components } from "../../api/schema";
 import { ErrorLine } from "../../design-system/errorline";
 import { IconAction } from "../../design-system/iconaction";
+import { RotateCcw, Undo2 } from "../../design-system/icons";
 import { LanguageSelect } from "../../design-system/languageselect";
 import { useT } from "../../i18n";
 import { isLocale, LOCALES, type Locale } from "../../i18n/locale";

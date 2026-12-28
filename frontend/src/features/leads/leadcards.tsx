@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import type { components } from "../../api/schema";
 import { EntityRef } from "../../components/entityref";
+import { LeadArrival, LeadInquiry } from "../../components/leadinquiry";
 import { Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
@@ -12,6 +13,7 @@ import {
   OverviewText,
 } from "../../design-system/overviewcard";
 import type { RecordTimeline } from "../../design-system/recordtimeline";
+import { Voice } from "../../design-system/voice";
 import { emailSummaryText } from "../../format/emailtext";
 import { useT } from "../../i18n";
 import { useDeal } from "../../lib/dealread";
@@ -45,20 +47,46 @@ export function firstMessage(timeline: RecordTimeline): Activity | undefined {
     .sort((a, b) => Date.parse(a.occurred_at) - Date.parse(b.occurred_at))[0];
 }
 
-/**
- * What they asked for: the lead's first message in their own words. A lead
- * carries no typed enquiry, so a lead whose first message is not on record
- * has no card rather than an invented quote.
- */
-export function LeadEnquiryCard({
+export function LeadInquiryCard({
+  lead,
   thread,
+  reviewShown = false,
   onOpenEmail,
 }: Readonly<{
+  lead: Lead;
+  /** The Focus card beside this one already carries the review's reason. */
+  reviewShown?: boolean;
   thread: RecordTimeline;
   onOpenEmail: (activityId: string) => void;
 }>) {
   const t = useT();
-  const message = firstMessage(thread);
+  const latest = lead.last_inbound_id;
+  const message = latest
+    ? thread.activities.find(
+        (row) => row.id === latest && row.content_state !== "withheld",
+      )
+    : firstMessage(thread);
+  if (latest) {
+    return (
+      <OverviewCard
+        title={<LeadArrival lead={lead} />}
+        action={
+          message?.kind === "email" ? (
+            <Button variant="link" onClick={() => onOpenEmail(latest)}>
+              {t("lead.card.askedOpen")}
+            </Button>
+          ) : undefined
+        }
+      >
+        <div className="lead-inquiry-card">
+          {!reviewShown && lead.assessment_reason && (
+            <Voice kind="insight">{lead.assessment_reason}</Voice>
+          )}
+          <LeadInquiry key={latest} id={latest} expanded />
+        </div>
+      </OverviewCard>
+    );
+  }
   if (!message) {
     return null;
   }
@@ -81,7 +109,7 @@ export function LeadEnquiryCard({
       }
     >
       <OverviewText>
-        <span className="lead-enquiry">{words}</span>
+        <span className="lead-inquiry">{words}</span>
       </OverviewText>
     </OverviewCard>
   );

@@ -19,7 +19,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -79,15 +79,15 @@ func TestMeResponseSeatTypeFailsClosed(t *testing.T) {
 	tests := []struct {
 		name string
 		seat string
-		want crmcontracts.AuthorizationSeatType
+		want identityapi.AuthorizationSeatType
 	}{
-		{"full seat mutates", "full", crmcontracts.AuthorizationSeatTypeFull},
-		{"read seat does not", "read", crmcontracts.AuthorizationSeatTypeRead},
+		{"full seat mutates", "full", identityapi.AuthorizationSeatTypeFull},
+		{"read seat does not", "read", identityapi.AuthorizationSeatTypeRead},
 		// Neither is reachable through the schema (app_user.seat_type is NOT
 		// NULL and CHECK-constrained to read|full), so these pin the posture
 		// for a seat that arrives unresolved rather than a live case.
-		{"unset seat denies", "", crmcontracts.AuthorizationSeatTypeRead},
-		{"unknown seat denies", "enterprise", crmcontracts.AuthorizationSeatTypeRead},
+		{"unset seat denies", "", identityapi.AuthorizationSeatTypeRead},
+		{"unknown seat denies", "enterprise", identityapi.AuthorizationSeatTypeRead},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -120,7 +120,7 @@ func TestGetCurrentPrincipalForbidsCaching(t *testing.T) {
 		}))
 	rec := httptest.NewRecorder()
 
-	Handlers{}.GetCurrentPrincipal(rec, req, crmcontracts.GetCurrentPrincipalParams{})
+	Handlers{}.GetCurrentPrincipal(rec, req, identityapi.GetCurrentPrincipalParams{})
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200", rec.Code)
@@ -142,7 +142,7 @@ func TestGetCurrentPrincipalForbidsCaching(t *testing.T) {
 func TestGetCurrentPrincipalRejectsAPrincipalWithoutASession(t *testing.T) {
 	rec := httptest.NewRecorder()
 
-	Handlers{}.GetCurrentPrincipal(rec, httptest.NewRequest(http.MethodGet, "/me", nil), crmcontracts.GetCurrentPrincipalParams{})
+	Handlers{}.GetCurrentPrincipal(rec, httptest.NewRequest(http.MethodGet, "/me", nil), identityapi.GetCurrentPrincipalParams{})
 
 	if rec.Code != http.StatusUnauthorized {
 		t.Errorf("status = %d, want 401 — an agent must not receive a human profile", rec.Code)

@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/datatask"
@@ -90,5 +90,5 @@ func RestoreTaskSystemTextTx(ctx context.Context, tx pgx.Tx, task LegacySystemTa
 	if err != nil {
 		return false, err
 	}
-	return true, storekit.EmitEvent(ctx, tx, audit, task.ID, crmcontracts.PublicEventActivityUpdated{ChangedFields: crmcontracts.PublicEventActivityChangedFields{AutomaticTaskRepaired: new(true)}})
+	return true, storekit.EmitEvent(ctx, tx, audit, task.ID, eventsapi.PublicEventActivityUpdated{ChangedFields: eventsapi.PublicEventActivityChangedFields{AutomaticTaskRepaired: new(true)}})
 }

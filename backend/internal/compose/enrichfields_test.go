@@ -6,7 +6,7 @@ package compose
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // The extraction vocabulary feeds the model prompt and the schema `field`
@@ -20,7 +20,7 @@ func TestExtractionFieldNamesAreContractValidAndUnique(t *testing.T) {
 	}
 	seen := make(map[string]bool, len(extractionFieldNames))
 	for _, name := range extractionFieldNames {
-		if !crmcontracts.ColdStartFieldField(name).Valid() {
+		if !commonapi.ColdStartFieldField(name).Valid() {
 			t.Errorf("%q is not a valid ColdStartField — the enum would outrun the gate", name)
 		}
 		if seen[name] {

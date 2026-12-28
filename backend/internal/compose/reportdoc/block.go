@@ -15,7 +15,7 @@ import (
 	"fmt"
 	"slices"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
@@ -70,8 +70,8 @@ const (
 // grants, which is why two readers of one report can legitimately see
 // different figures and one of them can see a refusal.
 type Cell struct {
-	MetricRef  *crmcontracts.ReportMetricReference  `json:"metric_ref,omitempty"`
-	EditionRef *crmcontracts.ReportEditionReference `json:"edition_ref,omitempty"`
+	MetricRef  *reportsapi.ReportMetricReference  `json:"metric_ref,omitempty"`
+	EditionRef *reportsapi.ReportEditionReference `json:"edition_ref,omitempty"`
 	// RunID is the saved run. A string rather than a parsed uuid because this
 	// is wire-shaped input and a malformed one is a refusal with a message,
 	// not a parse panic.

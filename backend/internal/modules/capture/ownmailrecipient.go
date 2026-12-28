@@ -15,13 +15,9 @@ import (
 
 // Raw address evidence keeps parsed recipients distinct from legacy delivery stamps.
 // Own identities never pass through the external-contact admission path.
-func stampOwnMailRecipient(ctx context.Context, tx pgx.Tx, id ids.ActivityID, fields ActivityFields) error {
+func stampOwnMailRecipient(ctx context.Context, tx pgx.Tx, id ids.ActivityID, fields ActivityFields, own SelfSet) error {
 	if fields.Kind != kindEmail || fields.Envelope == nil {
 		return nil
-	}
-	own, err := ownerIdentitiesTx(ctx, tx)
-	if err != nil {
-		return err
 	}
 	return stampMailRecipients(ctx, tx, id, fields.Envelope, own.Covers)
 }

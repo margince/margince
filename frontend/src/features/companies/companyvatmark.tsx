@@ -2,12 +2,16 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ShieldAlert, ShieldCheck, ShieldQuestion } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Badge, Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
+import {
+  ShieldAlert,
+  ShieldCheck,
+  ShieldQuestion,
+} from "../../design-system/icons";
 import { Popover } from "../../design-system/popover";
 import { formatDateAbbrev } from "../../format/format";
 import { type Locale, useLocale, useT } from "../../i18n";
@@ -339,27 +343,18 @@ function useAskTheRegister(companyId: string, answeredAt: string | null) {
     companyId: string;
     since: string | null;
   } | null>(null);
-  useEffect(() => {
-    if (waitingFor !== null && answeredAt !== waitingFor.since) {
-      setWaitingFor(null);
-    }
-  }, [answeredAt, waitingFor]);
+  if (waitingFor !== null && answeredAt !== waitingFor.since) {
+    setWaitingFor(null);
+  }
 
   const ask = useMutation({
-    // Both the company and the BASELINE travel as mutation variables. The
-    // id for the reason every mutationFn here takes one — a click landing
-    // before React Query re-arms its options would otherwise run against the
-    // previous render's value — and the baseline for a sharper version of the
-    // same hazard: closed over, a stale `answeredAt` makes the effect above see
-    // a mismatch immediately and clear a wait that had not started.
+    // The company and the baseline are variables: a click can land before React
+    // Query re-arms its options. A stale `answeredAt` would then end the wait
+    // before it had started.
     mutationFn: async (asked: { companyId: string; since: string | null }) => {
       const { error, response } = await api.POST("/companies/{id}/vat-check", {
         params: { path: { id: asked.companyId } },
       });
-      // `response.ok` as well as `error`, and the second is what catches a
-      // failure here: this endpoint answers 202 with NO BODY, so a bodiless
-      // non-2xx leaves openapi-fetch nothing to parse and `error` comes back
-      // falsy. Checked alone it would report a refused request as asked.
       if (error || !response.ok) {
         throwProblem(error);
       }

@@ -21,7 +21,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/modules/projects"
@@ -122,7 +123,7 @@ func SkippedFor(why migration.Reason) migration.EnsureResult {
 
 // encode renders one stored record as JSON, the surface a row's cells are
 // compared against.
-func encode[T crmcontracts.Project | crmcontracts.Product](record T) ([]byte, error) {
+func encode[T projectsapi.Project | offersapi.Product](record T) ([]byte, error) {
 	encoded, err := json.Marshal(record)
 	if err != nil {
 		return nil, fmt.Errorf("import: reading the stored record: %w", err)

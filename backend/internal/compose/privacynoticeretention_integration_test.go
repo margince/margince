@@ -12,7 +12,7 @@ import (
 	"slices"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	publicapi "github.com/margince/margince/backend/internal/contracts/public"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -51,7 +51,7 @@ func TestThePrivacyPageShowsWhatThePrivacyModuleHoldsForTheReader(t *testing.T) 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status %d, want 200: %s", rec.Code, rec.Body.String())
 	}
-	var notice crmcontracts.PrivacyInformationPage
+	var notice publicapi.PrivacyInformationPage
 	if err := json.Unmarshal(rec.Body.Bytes(), &notice); err != nil {
 		t.Fatal(err)
 	}

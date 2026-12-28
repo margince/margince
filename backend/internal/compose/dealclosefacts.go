@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/assurance"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -155,7 +155,7 @@ func repliesOwed(ctx context.Context, tx pgx.Tx, now time.Time, dealIDs []string
 		return map[string]bool{}, nil
 	}
 	one := 1
-	mail := string(crmcontracts.ActivityKindEmail)
+	mail := string(commonapi.ActivityKindEmail)
 	sweep := principal.SystemActing(ctx, closeDateSweepActor)
 	current, err := activities.ListActivitiesByDealTx(sweep, tx, parsed, activities.ListActivitiesInput{
 		Kind: &mail, Limit: &one, RequestCurrentAsOf: &now,

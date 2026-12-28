@@ -32,7 +32,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -78,10 +78,10 @@ func (n *NoticeCaseOpen) HandleEvent(ctx context.Context, env events.Envelope) e
 	// and nothing fails when a consumer does nothing.
 	var run func(context.Context, pgx.Tx, ids.UUID) error
 	switch {
-	case env.Entity.Type == noticeCaseContactEntity && env.Type == string(crmcontracts.ContactCreated):
+	case env.Entity.Type == noticeCaseContactEntity && env.Type == string(eventsapi.ContactCreated):
 		run = n.openFor
-	case env.Entity.Type == noticeCaseContactEntity && (env.Type == string(crmcontracts.ContactUpdated) || env.Type == string(crmcontracts.ContactMerged)):
-		if env.Type == string(crmcontracts.ContactMerged) {
+	case env.Entity.Type == noticeCaseContactEntity && (env.Type == string(eventsapi.ContactUpdated) || env.Type == string(eventsapi.ContactMerged)):
+		if env.Type == string(eventsapi.ContactMerged) {
 			survivor, ok := survivorOf(env)
 			if !ok {
 				return nil
@@ -89,7 +89,7 @@ func (n *NoticeCaseOpen) HandleEvent(ctx context.Context, env events.Envelope) e
 			env.Entity.ID = survivor
 		}
 		run = n.settleContactApproach
-	case (env.Type == string(crmcontracts.ActivityCaptured) || env.Type == string(crmcontracts.ActivityUpdated)) && env.Entity.Type == entityActivity:
+	case (env.Type == string(eventsapi.ActivityCaptured) || env.Type == string(eventsapi.ActivityUpdated)) && env.Entity.Type == entityActivity:
 		run = n.settleWhenSubjectWrote
 	default:
 		return nil

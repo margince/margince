@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
@@ -46,12 +46,12 @@ func TestTheUpdateEventNamesThePrecisionBesideTheTime(t *testing.T) {
 	t.Parallel()
 	day, instant := PrecisionDay, PrecisionInstant
 	anchor := time.Date(2026, 3, 9, 12, 0, 0, 0, time.UTC)
-	stored := func(precision string) crmcontracts.Activity {
-		return crmcontracts.Activity{OccurredPrecision: crmcontracts.OccurredPrecision(precision)}
+	stored := func(precision string) commonapi.Activity {
+		return commonapi.Activity{OccurredPrecision: commonapi.OccurredPrecision(precision)}
 	}
 	for name, c := range map[string]struct {
 		in      UpdateActivityInput
-		current crmcontracts.Activity
+		current commonapi.Activity
 		want    string
 	}{
 		"a day moved to a day":      {UpdateActivityInput{OccurredAt: &anchor, OccurredPrecision: &day}, stored(PrecisionDay), PrecisionDay},
@@ -75,7 +75,7 @@ func TestTheUpdateEventNamesThePrecisionBesideTheTime(t *testing.T) {
 // sides. A day moved to another date then still reads as a date.
 func TestTheAuditImagesCarryThePrecisionBesideTheTime(t *testing.T) {
 	t.Parallel()
-	before := crmcontracts.Activity{OccurredAt: time.Date(2026, 3, 9, 12, 0, 0, 0, time.UTC), OccurredPrecision: crmcontracts.OccurredPrecisionOccurredPrecisionDay}
+	before := commonapi.Activity{OccurredAt: time.Date(2026, 3, 9, 12, 0, 0, 0, time.UTC), OccurredPrecision: commonapi.OccurredPrecisionOccurredPrecisionDay}
 	after := before
 	after.OccurredAt = after.OccurredAt.AddDate(0, 0, 2)
 	was, now := storekit.ChangedColumns(activityColumnImage(before), activityColumnImage(after))

@@ -62,6 +62,8 @@ export const KIND_LABEL: Readonly<Record<string, MessageKey>> = {
   // A proposal went out on the deal; the owner decides whether it moves to the
   // proposal stage. Nothing moves until they accept.
   deal_proposal_stage: "approval.kind.deal_proposal_stage",
+  // The reviewed deal re-run proposes an amount or stage change to the owner.
+  deal_change_proposal: "approval.kind.deal_change_proposal",
   deal_follow_up: "approval.kind.deal_follow_up",
   capture_counterparty: "approval.kind.capture_counterparty",
   // A colleague asks the owner to share a contact capture kept private.

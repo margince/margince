@@ -292,6 +292,33 @@ test("reads a colleague's route in the direction they asked", () => {
   expect(line).not.toContain("Sofia Meier → Sofia Meier");
 });
 
+test("the tab stop follows a selection made outside the map, and arrows leave it", async () => {
+  const user = userEvent.setup();
+  const map = (focusId: string | null) => (
+    <RelationshipMap
+      model={model()}
+      focusId={focusId}
+      onFocus={() => {}}
+      completenessText=""
+      labels={LABELS}
+    />
+  );
+  const { container, rerender } = render(map("p-1"));
+  const stop = () =>
+    container.querySelector('[tabindex="0"]')?.getAttribute("data-node-id");
+  expect(stop()).toBe("p-1");
+  rerender(map("p-2"));
+  expect(stop()).toBe("p-2");
+  await user.tab();
+  await user.keyboard("{ArrowUp}");
+  expect(stop()).not.toBe("p-2");
+  const walkedTo = stop();
+  rerender(map("p-2"));
+  expect(stop()).toBe(walkedTo);
+  rerender(map(null));
+  expect(stop()).toBe(walkedTo);
+});
+
 test("Escape clears the focus", async () => {
   const user = userEvent.setup();
   const { onFocus } = draw({ focusId: "p-1" });

@@ -9,7 +9,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -58,7 +58,7 @@ func TestALongLabelIsCutBetweenCharacters(t *testing.T) {
 // the name from the row the instant the work finished.
 func TestASubjectStampsTheAnnouncementOrLeavesItUntouched(t *testing.T) {
 	ref := acmeRef()
-	var named crmcontracts.InternalEventAiTaskStateChanged
+	var named eventsapi.InternalEventAiTaskStateChanged
 	Subject{Ref: ref, Label: "Acme"}.stamp(&named)
 	if named.SubjectType == nil || *named.SubjectType != "company" {
 		t.Errorf("subject_type = %v, want company", named.SubjectType)
@@ -72,13 +72,13 @@ func TestASubjectStampsTheAnnouncementOrLeavesItUntouched(t *testing.T) {
 
 	// A record with no name is still a record: the rail draws its unnamed
 	// sentence, and the projection still knows what the work was about.
-	var unnamed crmcontracts.InternalEventAiTaskStateChanged
+	var unnamed eventsapi.InternalEventAiTaskStateChanged
 	Subject{Ref: ref}.stamp(&unnamed)
 	if unnamed.SubjectId == nil || unnamed.SubjectLabel != nil {
 		t.Errorf("an unnamed record stamped id=%v label=%v; want the id and no label", unnamed.SubjectId, unnamed.SubjectLabel)
 	}
 
-	var none crmcontracts.InternalEventAiTaskStateChanged
+	var none eventsapi.InternalEventAiTaskStateChanged
 	Subject{}.stamp(&none)
 	if none.SubjectType != nil || none.SubjectId != nil || none.SubjectLabel != nil {
 		t.Error("no subject wrote subject fields onto the announcement")

@@ -40,9 +40,9 @@ it("names a pick by its candidate, and a restored value by the options", async (
     </LocaleProvider>,
   );
 
-  await user.type(screen.getByRole("searchbox"), "Name");
+  await user.type(screen.getByRole("combobox"), "Name");
   await user.click(
-    await screen.findByRole("button", { name: "Name from the search" }),
+    await screen.findByRole("option", { name: "Name from the search" }),
   );
   expect(screen.getByText("Name from the search")).toBeTruthy();
 

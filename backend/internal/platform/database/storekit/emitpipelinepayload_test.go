@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -23,7 +23,7 @@ func TestEmitPipelinePayloadStagesAnEntitylessEnvelopeOnThePayloadsOwnStream(t *
 	tx := &fakeTx{}
 	ledgerID := ids.NewV7()
 
-	err := EmitPipelinePayload(ctx, tx, ledgerID, crmcontracts.InternalEventAiTaskStateChanged{
+	err := EmitPipelinePayload(ctx, tx, ledgerID, eventsapi.InternalEventAiTaskStateChanged{
 		Source: "attachment_extraction", OccurrenceKey: "k", Kind: "document_extract",
 		Attempt: 1, State: "queued",
 	})
@@ -44,7 +44,7 @@ func TestEmitPipelinePayloadStagesAnEntitylessEnvelopeOnThePayloadsOwnStream(t *
 	if env.Trace.AuditLogID != ledgerID {
 		t.Fatalf("envelope.Trace.AuditLogID = %v, want the ledger row written in the same transaction %v", env.Trace.AuditLogID, ledgerID)
 	}
-	var decoded crmcontracts.InternalEventAiTaskStateChanged
+	var decoded eventsapi.InternalEventAiTaskStateChanged
 	if err := json.Unmarshal(env.Payload, &decoded); err != nil {
 		t.Fatalf("unmarshaling the staged payload: %v", err)
 	}
@@ -58,7 +58,7 @@ func TestEmitPipelinePayloadStagesAnEntitylessEnvelopeOnThePayloadsOwnStream(t *
 // Validate rejects only at the outbox write — after the domain row is already
 // in the transaction.
 func TestEmitPipelinePayloadRefusesANonPipelinePayload(t *testing.T) {
-	err := EmitPipelinePayload(emitTestContext(), &fakeTx{}, ids.NewV7(), crmcontracts.PublicEventDealCreated{})
+	err := EmitPipelinePayload(emitTestContext(), &fakeTx{}, ids.NewV7(), eventsapi.PublicEventDealCreated{})
 	if err == nil {
 		t.Fatal("expected a refusal for a non-pipeline event type")
 	}

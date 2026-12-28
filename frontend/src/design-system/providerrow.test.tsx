@@ -3,7 +3,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { BADGE_TONES, Button } from "./atoms";
 import { ProviderMark } from "./provider-mark";
@@ -12,6 +18,7 @@ import {
   ProviderList,
   ProviderListNote,
   ProviderRow,
+  ProviderRowFolds,
 } from "./providerrow";
 
 afterEach(cleanup);
@@ -223,5 +230,172 @@ describe("PROVIDER_ROW_TONES", () => {
     for (const tone of PROVIDER_ROW_TONES) {
       expect(badgeTones, tone).toContain(tone);
     }
+  });
+});
+
+describe("ProviderRowFolds", () => {
+  const label = (name: string, open: boolean) =>
+    `${open ? "Hide" : "Show"} details for ${name}`;
+
+  function rows(round: number, open: boolean) {
+    return (
+      <ProviderRowFolds round={round} open={open} label={label}>
+        <ProviderList>
+          <ProviderRow
+            mark={<ProviderMark providerKey="telegram" />}
+            name="Company bot"
+            status={{ tone: "success", label: "Capturing" }}
+            facts={<span>Last message today</span>}
+            action={<Button>Pause</Button>}
+            menu={<Button>More for the bot</Button>}
+          />
+          <ProviderRow
+            mark={<ProviderMark providerKey="whatsapp" />}
+            name="WhatsApp"
+            status={{ tone: "warning", label: "Needs attention" }}
+            reason="Reconnect to capture again."
+            menu={<Button>More for WhatsApp</Button>}
+          />
+          <ProviderRow
+            mark={<ProviderMark providerKey="dispact" />}
+            name="Dispact"
+            facts={<span>Not set up</span>}
+            action={<Button>Set up</Button>}
+          />
+        </ProviderList>
+      </ProviderRowFolds>
+    );
+  }
+
+  it("folds a connected account's facts and keeps its verbs on the line", () => {
+    render(rows(0, false));
+
+    const chevron = screen.getByRole("button", {
+      name: "Show details for Company bot",
+    });
+    expect(chevron.getAttribute("aria-expanded")).toBe("false");
+    const fold = document.getElementById(
+      chevron.getAttribute("aria-controls") ?? "",
+    );
+    expect(fold?.hidden).toBe(true);
+    expect(fold?.textContent).toContain("Last message today");
+    expect(screen.getByRole("button", { name: "Pause" })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "More for the bot" }),
+    ).toBeVisible();
+
+    fireEvent.click(chevron);
+    expect(fold?.hidden).toBe(false);
+    expect(
+      screen.getByRole("button", { name: "Hide details for Company bot" }),
+    ).toBeTruthy();
+  });
+
+  it("opens a row whose status needs someone, and leaves a row still to set up flat", () => {
+    render(rows(0, false));
+
+    expect(
+      screen.getByRole("button", { name: "Hide details for WhatsApp" }),
+    ).toBeTruthy();
+    expect(screen.getByText("Reconnect to capture again.")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /details for Dispact/ })).toBe(
+      null,
+    );
+    expect(screen.getByText("Not set up")).toBeVisible();
+  });
+
+  it("opens and closes every row on a new round, then hears the reader again", () => {
+    const { rerender } = render(rows(0, false));
+
+    rerender(rows(1, true));
+    expect(
+      screen.getByRole("button", { name: "Hide details for Company bot" }),
+    ).toBeTruthy();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Hide details for Company bot" }),
+    );
+    expect(
+      screen.getByRole("button", { name: "Show details for Company bot" }),
+    ).toBeTruthy();
+
+    rerender(rows(2, false));
+    expect(
+      screen.getByRole("button", { name: "Show details for WhatsApp" }),
+    ).toBeTruthy();
+  });
+
+  it("opens a row on a press that lands on no control in it", () => {
+    render(rows(0, false));
+
+    fireEvent.click(screen.getByText("Company bot"));
+    expect(
+      screen.getByRole("button", { name: "Hide details for Company bot" }),
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+    expect(
+      screen.getByRole("button", { name: "Hide details for Company bot" }),
+    ).toBeTruthy();
+  });
+
+  it("opens a green row that needs someone, and keeps its notice on the line", () => {
+    render(
+      <ProviderRowFolds round={0} open={false} label={label}>
+        <ProviderList>
+          <ProviderRow
+            mark={<ProviderMark providerKey="zalo" />}
+            name="Zalo"
+            status={{ tone: "success", label: "Receiving" }}
+            reason="2 files could not be filed."
+            attention
+            menu={<Button>More for Zalo</Button>}
+          />
+          <ProviderRow
+            mark={<ProviderMark providerKey="whatsapp" />}
+            name="Sales line"
+            status={{ tone: "success", label: "Receiving" }}
+            facts={<span>Read by Sales</span>}
+            notice={<p role="status">3 events sent again.</p>}
+            menu={<Button>More for the sales line</Button>}
+          />
+        </ProviderList>
+      </ProviderRowFolds>,
+    );
+
+    expect(screen.getByText("2 files could not be filed.")).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Show details for Sales line" }),
+    ).toBeTruthy();
+    expect(screen.getByText("Read by Sales")).not.toBeVisible();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "3 events sent again.",
+    );
+    expect(screen.getByRole("status")).toBeVisible();
+  });
+
+  it("hands focus to the chevron when a row closes on its own", () => {
+    function zalo(tone: "warning" | "success") {
+      return (
+        <ProviderRowFolds round={0} open={false} label={label}>
+          <ProviderRow
+            mark={<ProviderMark providerKey="zalo" />}
+            name="Zalo"
+            status={{ tone, label: "Status" }}
+            menu={<Button>More for Zalo</Button>}
+          >
+            <Button>Check again</Button>
+          </ProviderRow>
+        </ProviderRowFolds>
+      );
+    }
+    const { rerender } = render(zalo("warning"));
+    screen.getByRole("button", { name: "Check again" }).focus();
+
+    rerender(zalo("success"));
+
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Show details for Zalo" }),
+    );
   });
 });

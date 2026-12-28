@@ -17,7 +17,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
@@ -46,8 +47,8 @@ func (privateCalendar) ResolveAttendees(_ context.Context, _ ids.UserID, address
 	return out, nil
 }
 
-func (privateCalendar) Blocker(context.Context, ids.UserID, string) (crmcontracts.SchedulingProfileBlocker, error) {
-	return crmcontracts.SchedulingProfileBlockerNone, nil
+func (privateCalendar) Blocker(context.Context, ids.UserID, string) (activitiesapi.SchedulingProfileBlocker, error) {
+	return activitiesapi.SchedulingProfileBlockerNone, nil
 }
 
 func (privateCalendar) CheckRecipient(context.Context, ids.UserID, ids.UUID, string) error {
@@ -83,15 +84,15 @@ func verifyMeetingPrivacy(t *testing.T, anonymize bool) {
 	store := e.Activities.WithClock(func() time.Time { return now }).WithPublicBaseURL("https://crm.example.test").WithMeetingVault(vault).WithSchedulingCalendar(privateCalendar{}).WithWorkingHours(func(context.Context, ids.UserID) (activities.WorkingHours, error) {
 		return activities.WorkingHours{StartMinute: 540, EndMinute: 1020, Days: []int{1, 2, 3, 4, 5}, Location: time.UTC}, nil
 	})
-	if _, err := store.SaveSchedulingProfile(ctx, crmcontracts.SchedulingProfile{Provider: "gcal", CalendarId: "primary", DurationMinutes: 30, NoticeMinutes: 120, HorizonDays: 30, Title: "Discovery"}); err != nil {
+	if _, err := store.SaveSchedulingProfile(ctx, activitiesapi.SchedulingProfile{Provider: "gcal", CalendarId: "primary", DurationMinutes: 30, NoticeMinutes: 120, HorizonDays: 30, Title: "Discovery"}); err != nil {
 		t.Fatal(err)
 	}
-	request := crmcontracts.MeetingInvitationRequest{ContactId: crmcontracts.Id(contact), AttendeeEmail: "guest@example.test", Subject: "Private project discovery", Start: now.Add(4 * time.Hour), End: now.Add(5 * time.Hour)}
+	request := activitiesapi.MeetingInvitationRequest{ContactId: commonapi.Id(contact), AttendeeEmail: "guest@example.test", Subject: "Private project discovery", Start: now.Add(4 * time.Hour), End: now.Add(5 * time.Hour)}
 	meeting, err := store.CreateInvitation(ctx, request)
 	if err != nil {
 		t.Fatal(err)
 	}
-	proposal, err := store.CreateProposal(ctx, crmcontracts.MeetingProposalRequest{ContactId: request.ContactId, AttendeeEmail: request.AttendeeEmail, Subject: request.Subject, DurationMinutes: 30})
+	proposal, err := store.CreateProposal(ctx, activitiesapi.MeetingProposalRequest{ContactId: request.ContactId, AttendeeEmail: request.AttendeeEmail, Subject: request.Subject, DurationMinutes: 30})
 	if err != nil {
 		t.Fatal(err)
 	}

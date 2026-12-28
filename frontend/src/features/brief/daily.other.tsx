@@ -1,25 +1,32 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ArrowRight, Flag, Minus, Plus } from "lucide-react";
 import { useId, useState } from "react";
 import type { components } from "../../api/schema";
+import { ArrowRight, Minus, Plus } from "../../design-system/icons";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { formatNumber } from "../../format/format";
-import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useHoldsOperatorSeat } from "../../lib/capability";
 import type { HomeDeals } from "../../lib/homedeals";
 import { dueToday } from "../../lib/homerows";
 import { navigate } from "../../lib/router";
+import { useRowWords } from "../../lib/rowwords";
+import { useUrlParams } from "../../lib/urlstate";
 import { worklistLaneTarget } from "../../lib/worklistrouting";
 import { viewOfCategory } from "../../lib/worklistviews";
+import { itemDueWhen } from "../../lib/worktime";
 import { openQueue } from "./brief.queue";
+import { frontDeals, ownDeals } from "./daily.deals.shown";
 import { SectionHead } from "./daily.section";
+import { type DealTasks, displayedTask } from "./daily.tasks";
 import { useSectionView } from "./home.currency";
-import { earliest, rowKey, useWhen } from "./home.otherdue";
+import { DEAL_PARAM } from "./home.focuslink";
+import { earliest, rowKey } from "./home.otherdue";
 import { OtherRow, withHeld } from "./home.otherwork";
-import { housekeeping } from "./home.queue";
+import { currentRows, housekeeping } from "./home.queue";
+
+import { useHomeSectionVisible } from "./home.sections";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
 
@@ -72,7 +79,7 @@ function OtherFold({
         onClick={onToggle}
       >
         <span>
-          {t(`daily.other.${group}`)}
+          {t(`daily.other.${group}`)}{" "}
           <span className="daily-count t-num">
             {formatNumber(rows.length, locale)}
           </span>
@@ -96,20 +103,42 @@ function OtherFold({
  * the same rows, with the same verbs, as the classic Home.
  */
 export function DailyOther({
+  tasks,
+  featured,
   data,
   read,
-}: Readonly<{ data: HomeDeals | undefined; read: SectionRead }>) {
+}: Readonly<{
+  data: HomeDeals | undefined;
+  read: SectionRead;
+  tasks?: DealTasks;
+  featured?: ReadonlySet<string>;
+}>) {
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
-  const now = useNow(60_000);
-  const when = useWhen();
+  const words = useRowWords();
   const titleId = useId();
   // Undo can bring back the last row after its fold has left the page.
   const [expanded, setExpanded] = useState<Partial<Record<Group, boolean>>>({});
   const [held, setHeld] = useState<Held>(new Map());
-  const items = data?.other_work ?? [];
-  const today = items.filter(dueToday);
+  const [params] = useUrlParams();
+  const queueVisible = useHomeSectionVisible("work_queue");
+  const pipelineVisible = useHomeSectionVisible("pipeline");
+  const shown = frontDeals(
+    pipelineVisible ? ownDeals(data?.deals ?? []) : [],
+    params.get(DEAL_PARAM) ?? undefined,
+  );
+  const covered = new Set(shown.map((row) => displayedTask(row, tasks)));
+  const items = currentRows(data?.other_work ?? []);
+  const today = items.filter(
+    (item) =>
+      dueToday(item) &&
+      !(
+        item.source === "task" &&
+        !item.batch &&
+        (covered.has(item.id) || (queueVisible && featured?.has(item.id)))
+      ),
+  );
   const rows = withHeld(today, held);
   const later = items.filter((item) => !dueToday(item));
   const next = earliest(later);
@@ -132,69 +161,68 @@ export function DailyOther({
   // partial one says so where the rows would be.
   const nothing = rows.length === 0 && later.length === 0 && issues === 0;
   if (!data || (nothing && view.answered)) return null;
+  const systemOnly = !rows.length && !later.length && view.answered;
   return (
     <section
       className="daily-section"
       id="home-other"
-      aria-labelledby={titleId}
+      aria-labelledby={systemOnly ? undefined : titleId}
     >
-      <SectionHead
-        id={titleId}
-        title={t("daily.other.title")}
-        more={
-          <button
-            type="button"
-            className="link-button daily-arrow-link"
-            onClick={() => openQueue()}
+      {!systemOnly && (
+        <>
+          <SectionHead
+            id={titleId}
+            title={t("daily.other.title")}
+            more={
+              <button
+                type="button"
+                className="link-button daily-arrow-link"
+                onClick={() => openQueue()}
+              >
+                {t("daily.other.today")}
+                <ArrowRight aria-hidden="true" />
+              </button>
+            }
+          />
+          <SurfaceState
+            state={view.state}
+            emptyLabel={view.emptyLabel}
+            loadingLabel={t("daily.other.title")}
+            detail={view.detail}
           >
-            {t("daily.other.today")}
-            <ArrowRight aria-hidden="true" />
-          </button>
-        }
-      />
-      <SurfaceState
-        state={view.state}
-        emptyLabel={view.emptyLabel}
-        loadingLabel={t("daily.other.title")}
-        detail={view.detail}
-      >
-        <ul className="daily-folds">
-          {GROUPS.map((group) => {
-            const inGroup = rows.filter((item) => groupOf(item) === group);
-            return inGroup.length > 0 ? (
-              <OtherFold
-                key={group}
-                group={group}
-                open={expanded[group] ?? false}
-                onToggle={() =>
-                  setExpanded((previous) => ({
-                    ...previous,
-                    [group]: !previous[group],
-                  }))
-                }
-                rows={inGroup}
-                onHold={hold}
-              />
-            ) : null;
-          })}
-        </ul>
-      </SurfaceState>
+            <ul className="daily-folds">
+              {GROUPS.map((group) => {
+                const inGroup = rows.filter((item) => groupOf(item) === group);
+                return inGroup.length > 0 ? (
+                  <OtherFold
+                    key={group}
+                    group={group}
+                    open={expanded[group] ?? false}
+                    onToggle={() =>
+                      setExpanded((previous) => ({
+                        ...previous,
+                        [group]: !previous[group],
+                      }))
+                    }
+                    rows={inGroup}
+                    onHold={hold}
+                  />
+                ) : null;
+              })}
+            </ul>
+          </SurfaceState>
+        </>
+      )}
       {later.length > 0 && next && (
         <p className="daily-foot">
           {plural("home.other.later", later.length, {
             count: formatNumber(later.length, locale),
-            when: when(next, now) ?? "",
+            when: itemDueWhen(next, words),
           })}
         </p>
       )}
       {issues > 0 && (
         <p className="daily-foot">
-          <Flag aria-hidden="true" />
-          <span>
-            {plural("home.other.system", issues, {
-              count: formatNumber(issues, locale),
-            })}
-          </span>
           <button
             type="button"
             className="link-button"

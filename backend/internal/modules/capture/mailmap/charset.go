@@ -90,3 +90,13 @@ func toUTF8(content []byte, label string) []byte {
 func usablePart(err error) bool {
 	return err == nil || message.IsUnknownCharset(err)
 }
+
+func messageSenders(header mail.Header) (from []*mail.Address, viaGroup, singleSender bool) {
+	if original, group := googleGroupSender(header); group {
+		return original, true, false
+	}
+	from, err := addressList(header, "From")
+	singleSender = err == nil && len(from) == 1 && len(header.Values("From")) == 1 &&
+		len(header.Values("Sender")) == 0 && len(header.Values("Resent-From")) == 0 && len(header.Values("Resent-Sender")) == 0
+	return from, false, singleSender
+}

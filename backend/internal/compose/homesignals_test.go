@@ -12,7 +12,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/briefs"
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/buyerreadiness"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -56,15 +56,15 @@ func TestAMarkedNotRightRowWaitsAndCountsNowhereWhileTheAdviceIsTheSame(t *testi
 	deal, request := ids.UUID{1}, ids.UUID{2}
 	f := signalsFacts(deal, actNowOnRequest(t, request, signalsNow.Add(-time.Hour)))
 	row := homeRowOf(f, f.deals[0])
-	if row.State != crmcontracts.HomeDealRowStateActNow || row.RecommendationId == nil {
+	if row.State != commonapi.HomeDealRowStateActNow || row.RecommendationId == nil {
 		t.Fatalf("an unmarked request is Act now with a name for its advice: %+v", row)
 	}
 	f.marks = map[ids.UUID]dealstatus.SetAsideMark{deal: {Fingerprint: *row.RecommendationId, Reason: dealstatus.ReasonTooEarly}}
 	held := homeRowOf(f, f.deals[0])
-	if held.State != crmcontracts.HomeDealRowStateWaiting || held.Action != nil {
+	if held.State != commonapi.HomeDealRowStateWaiting || held.Action != nil {
 		t.Errorf("a refused advice leaves Act now and loses its button: %+v", held)
 	}
-	if held.NotRight == nil || held.NotRight.Reason != crmcontracts.HomeDealNotRightReasonTooEarly {
+	if held.NotRight == nil || held.NotRight.Reason != commonapi.HomeDealNotRightReasonTooEarly {
 		t.Errorf("the row does not say why: %+v", held.NotRight)
 	}
 }
@@ -77,7 +77,7 @@ func TestANewRequestEndsTheNotRightMark(t *testing.T) {
 	renewed := signalsFacts(deal, actNowOnRequest(t, ids.UUID{3}, signalsNow.Add(-time.Hour)))
 	renewed.marks = map[ids.UUID]dealstatus.SetAsideMark{deal: {Fingerprint: refused, Reason: dealstatus.ReasonNotRequest}}
 	row := homeRowOf(renewed, renewed.deals[0])
-	if row.State != crmcontracts.HomeDealRowStateActNow || row.NotRight != nil {
+	if row.State != commonapi.HomeDealRowStateActNow || row.NotRight != nil {
 		t.Fatalf("a newer request must bring the deal back: %+v", row)
 	}
 }
@@ -88,7 +88,7 @@ func TestAPlainSetAsideWithNoReasonHoldsNothing(t *testing.T) {
 	f := signalsFacts(deal, actNowOnRequest(t, ids.UUID{2}, signalsNow.Add(-time.Hour)))
 	rec := *homeRowOf(f, f.deals[0]).RecommendationId
 	f.marks = map[ids.UUID]dealstatus.SetAsideMark{deal: {Fingerprint: rec}}
-	if row := homeRowOf(f, f.deals[0]); row.State != crmcontracts.HomeDealRowStateActNow {
+	if row := homeRowOf(f, f.deals[0]); row.State != commonapi.HomeDealRowStateActNow {
 		t.Fatalf("the card's Not now must not move a Home row: %+v", row)
 	}
 }
@@ -128,7 +128,7 @@ func TestAChangedActionWithTheSameSourceTimeIsNotUnchanged(t *testing.T) {
 	f := signalsFacts(deal, actNowOnRequest(t, ids.UUID{2}, signalsNow.Add(-72*time.Hour)))
 	row := homeRowOf(f, f.deals[0])
 	earlier := row
-	earlier.Action = &crmcontracts.HomeDealAction{Kind: crmcontracts.HomeDealActionKindEmail}
+	earlier.Action = &commonapi.HomeDealAction{Kind: commonapi.HomeDealActionKindEmail}
 	earlier.RecommendationId = nil
 	f.sent = sentWith(deal, dealstatus.AdviceDecision(earlier))
 	if now := homeRowOf(f, f.deals[0]); *now.UnchangedSinceBrief {
@@ -138,11 +138,11 @@ func TestAChangedActionWithTheSameSourceTimeIsNotUnchanged(t *testing.T) {
 
 func TestASofterSignalIsNamedWithItsMessageAndSetsNoDate(t *testing.T) {
 	t.Parallel()
-	for kind, want := range map[string]crmcontracts.HomeDealSoftSignalKind{
-		"invoice_address_asked": crmcontracts.HomeDealSoftSignalKindInvoiceAddressAsked,
-		"start_date_asked":      crmcontracts.HomeDealSoftSignalKindStartDateAsked,
-		"contract_terms_asked":  crmcontracts.HomeDealSoftSignalKindContractTermsAsked,
-		"procurement_asked":     crmcontracts.HomeDealSoftSignalKindProcurementAsked,
+	for kind, want := range map[string]commonapi.HomeDealSoftSignalKind{
+		"invoice_address_asked": commonapi.HomeDealSoftSignalKindInvoiceAddressAsked,
+		"start_date_asked":      commonapi.HomeDealSoftSignalKindStartDateAsked,
+		"contract_terms_asked":  commonapi.HomeDealSoftSignalKindContractTermsAsked,
+		"procurement_asked":     commonapi.HomeDealSoftSignalKindProcurementAsked,
 	} {
 		deal, message := ids.UUID{1}, ids.UUID{7}
 		f := signalsFacts(deal, standingDoc(t, map[string]any{
@@ -153,7 +153,7 @@ func TestASofterSignalIsNamedWithItsMessageAndSetsNoDate(t *testing.T) {
 		if row.SoftSignal == nil || row.SoftSignal.Kind != want || row.SoftSignal.Ref.Id != openapi_types.UUID(message) {
 			t.Fatalf("%s: the row does not name the question and its message: %+v", kind, row.SoftSignal)
 		}
-		if row.Due != nil || row.State != crmcontracts.HomeDealRowStateWaiting {
+		if row.Due != nil || row.State != commonapi.HomeDealRowStateWaiting {
 			t.Errorf("%s: one softer signal set a date or a state: %+v", kind, row)
 		}
 		if got := homeSoftWeight(f.stored[deal]); got != buyerreadiness.SoftSignalWeight {
@@ -188,7 +188,7 @@ func TestAHeldMarkEndsWhenTheReadinessKindChanges(t *testing.T) {
 	}
 	f := signalsFacts(deal, standing("budget_confirmed"))
 	row := homeRowOf(f, f.deals[0])
-	if row.RecommendationId == nil || row.State != crmcontracts.HomeDealRowStateSuggested {
+	if row.RecommendationId == nil || row.State != commonapi.HomeDealRowStateSuggested {
 		t.Fatalf("the fixture must give advice: %+v", row)
 	}
 	f.marks = map[ids.UUID]dealstatus.SetAsideMark{deal: {Fingerprint: *row.RecommendationId, Reason: dealstatus.ReasonTooEarly}}
@@ -196,7 +196,7 @@ func TestAHeldMarkEndsWhenTheReadinessKindChanges(t *testing.T) {
 		t.Fatalf("the same evidence keeps the mark: %+v", held)
 	}
 	f.stored = map[ids.UUID]dealstatus.StoredRead{deal: standing("legal_cleared")}
-	if back := homeRowOf(f, f.deals[0]); back.NotRight != nil || back.State != crmcontracts.HomeDealRowStateSuggested {
+	if back := homeRowOf(f, f.deals[0]); back.NotRight != nil || back.State != commonapi.HomeDealRowStateSuggested {
 		t.Fatalf("evidence of another kind must bring the deal back: %+v", back)
 	}
 }

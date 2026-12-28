@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQuery } from "@tanstack/react-query";
-import { Lock } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -13,6 +12,7 @@ import {
   ConfirmPhraseBox,
   phraseMatches,
 } from "../../design-system/confirmphrase";
+import { Lock } from "../../design-system/icons";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { PanelNotices } from "../../design-system/panelnotices";
 import { providerBrandName } from "../../design-system/provider-mark";

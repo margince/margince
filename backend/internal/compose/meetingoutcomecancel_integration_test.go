@@ -16,7 +16,9 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -28,10 +30,10 @@ import (
 )
 
 // Past meeting outcomes remain writable while an invitation owns their timing.
-func TestAMeetingOutcomeRowOffersCancelOnlyWhereTheWriteIsAccepted(t *testing.T) {
+func TestPastMeetingsStayEditableWithoutAnOutcomeReminder(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	now := laneDay.Add(3 * time.Hour)
+	now := integration.LaneDay.Add(3 * time.Hour)
 	// A signed-in member holds a full seat, and only a full seat is offered a write.
 	reader := memberSeat(e, e.Rep1, principal.SeatFull)
 	host := ids.From[ids.UserKind](e.Rep1)
@@ -78,9 +80,9 @@ func TestAMeetingOutcomeRowOffersCancelOnlyWhereTheWriteIsAccepted(t *testing.T)
 	}
 	offers := cancelOffers(reader, t, e, now)
 	for name, meeting := range meetings {
-		offered, read := offers[meeting]
-		if !read {
-			t.Fatalf("%s: no meeting_outcome row for the meeting", name)
+		_, read := offers[meeting]
+		if read {
+			t.Fatalf("%s: unexpected meeting_outcome row", name)
 		}
 		stamped, err := e.Activities.GetActivity(reader, ids.From[ids.ActivityKind](meeting), storekit.LiveOnly)
 		if err != nil {
@@ -93,15 +95,15 @@ func TestAMeetingOutcomeRowOffersCancelOnlyWhereTheWriteIsAccepted(t *testing.T)
 		if err != nil && !refused {
 			t.Fatalf("%s: cancel: %v", name, err)
 		}
-		if offered == refused {
-			t.Errorf("%s: the row offers cancel = %v while the write is refused = %v", name, offered, refused)
+		if refused {
+			t.Errorf("%s: past meeting refused cancellation", name)
 		}
 		wantManaged := meeting == confirmed || meeting == shared
 		if managed := stamped.CalendarManaged != nil && *stamped.CalendarManaged; managed != wantManaged {
 			t.Errorf("%s: calendar_managed = %v, want %v", name, managed, wantManaged)
 		}
-		if !offered || err != nil {
-			t.Errorf("%s: past cancellation offered=%v, error=%v", name, offered, err)
+		if err != nil {
+			t.Errorf("%s: past cancellation error=%v", name, err)
 		}
 	}
 	held := inviting.invite(t, customer("Held guest"), monday(16))
@@ -127,10 +129,10 @@ func assertAHeldInvitedMeetingMovedAheadIsCalendarManaged(reader context.Context
 
 // A reader who may not change the meeting is offered no verb on its outcome
 // row, and the row says why.
-func TestAMeetingOutcomeRowForAReadSeatOffersNoVerb(t *testing.T) {
+func TestReadSeatHasNoOutcomeReminder(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	now := laneDay.Add(3 * time.Hour)
+	now := integration.LaneDay.Add(3 * time.Hour)
 	guest, err := e.Contacts.CreateContact(e.Admin(), contacts.CreateContactInput{FullName: "Customer met"})
 	if err != nil {
 		t.Fatalf("creating the customer: %v", err)
@@ -150,18 +152,11 @@ func TestAMeetingOutcomeRowForAReadSeatOffersNoVerb(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reading the worklist: %v", err)
 	}
-	i := slices.IndexFunc(page.Queue, func(row crmcontracts.WorklistItem) bool {
-		return row.Source == crmcontracts.WorklistItemSourceMeetingOutcome && row.Id == meeting.Id.String()
+	i := slices.IndexFunc(page.Queue, func(row briefapi.WorklistItem) bool {
+		return row.Source == briefapi.WorklistItemSourceMeetingOutcome && row.Id == meeting.Id.String()
 	})
-	if i < 0 {
-		t.Fatal("the read seat has no meeting_outcome row for the meeting")
-	}
-	row := page.Queue[i]
-	if len(row.Actions) != 0 {
-		t.Errorf("the read seat is offered %v, want no verb", row.Actions)
-	}
-	if !slices.ContainsFunc(row.Because, func(why crmcontracts.WorklistReason) bool { return why.Kind == "read_only" }) {
-		t.Errorf("the row gives %v, want a read_only reason", row.Because)
+	if i >= 0 {
+		t.Fatal("past meeting created a reminder")
 	}
 }
 
@@ -209,7 +204,7 @@ func newInvitingStore(ctx context.Context, t *testing.T, e *integration.Env, sen
 		WithWorkingHours(func(context.Context, ids.UserID) (activities.WorkingHours, error) {
 			return activities.WorkingHours{StartMinute: 540, EndMinute: 1020, Days: []int{1, 2, 3, 4, 5}, Location: time.UTC}, nil
 		})
-	if _, err := store.SaveSchedulingProfile(ctx, crmcontracts.SchedulingProfile{Provider: "gcal", CalendarId: "primary", DurationMinutes: 30, NoticeMinutes: 120, HorizonDays: 30, Title: "Discovery"}); err != nil {
+	if _, err := store.SaveSchedulingProfile(ctx, activitiesapi.SchedulingProfile{Provider: "gcal", CalendarId: "primary", DurationMinutes: 30, NoticeMinutes: 120, HorizonDays: 30, Title: "Discovery"}); err != nil {
 		t.Fatalf("saving the scheduling profile: %v", err)
 	}
 	return invitingStore{ctx: ctx, store: store, eraser: eraserWithGraph(e.DB())}
@@ -218,8 +213,8 @@ func newInvitingStore(ctx context.Context, t *testing.T, e *integration.Env, sen
 // invite books guest at start through the invitation engine and delivers it.
 func (s invitingStore) invite(t *testing.T, guest ids.UUID, start time.Time) ids.UUID {
 	t.Helper()
-	meeting, err := s.store.CreateInvitation(s.ctx, crmcontracts.MeetingInvitationRequest{
-		ContactId: crmcontracts.Id(guest), AttendeeEmail: openapi_types.Email(fmt.Sprintf("guest-%d@example.test", start.Hour())), Subject: "Invited for " + start.Format(time.Kitchen),
+	meeting, err := s.store.CreateInvitation(s.ctx, activitiesapi.MeetingInvitationRequest{
+		ContactId: commonapi.Id(guest), AttendeeEmail: openapi_types.Email(fmt.Sprintf("guest-%d@example.test", start.Hour())), Subject: "Invited for " + start.Format(time.Kitchen),
 		Start: start, End: start.Add(30 * time.Minute),
 	})
 	if err != nil {
@@ -247,7 +242,7 @@ func (s invitingStore) cancel(t *testing.T, meeting ids.UUID) {
 	if err != nil {
 		t.Fatalf("reading the invitation: %v", err)
 	}
-	if _, err := s.store.ChangeInvitation(s.ctx, meeting, crmcontracts.MeetingInvitationChange{Action: "cancel", Version: current.Version}); err != nil {
+	if _, err := s.store.ChangeInvitation(s.ctx, meeting, commonapi.MeetingInvitationChange{Action: "cancel", Version: current.Version}); err != nil {
 		t.Fatalf("canceling the invitation: %v", err)
 	}
 	s.deliver(t)
@@ -270,14 +265,14 @@ func cancelOffers(reader context.Context, t *testing.T, e *integration.Env, now 
 	}
 	out := map[ids.UUID]bool{}
 	for _, row := range page.Queue {
-		if row.Source != crmcontracts.WorklistItemSourceMeetingOutcome {
+		if row.Source != briefapi.WorklistItemSourceMeetingOutcome {
 			continue
 		}
 		id, err := ids.Parse(row.Id)
 		if err != nil {
 			t.Fatalf("row id %q: %v", row.Id, err)
 		}
-		out[id] = slices.Contains(row.Actions, crmcontracts.WorklistItemActionsCancel)
+		out[id] = slices.Contains(row.Actions, briefapi.WorklistItemActionsCancel)
 	}
 	return out
 }

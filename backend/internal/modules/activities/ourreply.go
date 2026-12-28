@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -86,14 +86,14 @@ func (r *ourReplyRow) targets() []any {
 
 // contract renders the row for the request it was read on, or nil when the
 // rule does not hold.
-func (r ourReplyRow) contract(request openapi_types.UUID) *crmcontracts.RequestReply {
+func (r ourReplyRow) contract(request openapi_types.UUID) *commonapi.RequestReply {
 	if r.repliedAt == nil || r.precision == nil {
 		return nil
 	}
-	out := &crmcontracts.RequestReply{
+	out := &commonapi.RequestReply{
 		RequestActivityId: request,
 		RepliedAt:         *r.repliedAt,
-		RepliedPrecision:  crmcontracts.OccurredPrecision(*r.precision),
+		RepliedPrecision:  commonapi.OccurredPrecision(*r.precision),
 		ByReader:          r.byReader != nil && *r.byReader,
 	}
 	if r.stillAsked != nil && *r.stillAsked != "" {

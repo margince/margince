@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -18,7 +18,7 @@ import (
 
 // MergeObservation keeps observation provenance available when relationships move.
 type MergeObservation struct {
-	Relationship crmcontracts.Relationship
+	Relationship commonapi.Relationship
 	Before       *time.Time
 	After        time.Time
 }

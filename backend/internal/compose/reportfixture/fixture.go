@@ -19,7 +19,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/installseam"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	customfieldsapi "github.com/margince/margince/backend/internal/contracts/customfields"
 	"github.com/margince/margince/backend/internal/modules/customfields"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -34,7 +34,7 @@ const visitTable = "ext_reportdemo_visit"
 type Fixture struct {
 	E       *integration.Env
 	Catalog *customfields.Service
-	Field   crmcontracts.CustomField
+	Field   customfieldsapi.CustomField
 }
 
 // Prepare seeds scoped deals through their owning stores.

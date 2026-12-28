@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/shared/kernel/datenotation"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -22,7 +22,7 @@ var DateFormat = config.DefineStored(config.Spec[string]{
 	Type:    config.String,
 	Default: config.Some("locale"),
 	Validate: func(value string) error {
-		if !crmcontracts.InstallationSettingsDateFormat(value).Valid() {
+		if !identityapi.InstallationSettingsDateFormat(value).Valid() {
 			return errors.New("a date format is one of locale, dmy, mdy, ymd")
 		}
 		return nil
@@ -37,7 +37,7 @@ var TimeFormat = config.DefineStored(config.Spec[string]{
 	Type:    config.String,
 	Default: config.Some("locale"),
 	Validate: func(value string) error {
-		if !crmcontracts.InstallationSettingsTimeFormat(value).Valid() {
+		if !identityapi.InstallationSettingsTimeFormat(value).Valid() {
 			return errors.New("a time format is one of locale, 24h, 12h")
 		}
 		return nil

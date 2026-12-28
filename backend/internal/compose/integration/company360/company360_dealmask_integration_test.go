@@ -19,7 +19,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -169,7 +169,7 @@ func TestTheConnectionsCardDoesNotRankByAMaskedAmount(t *testing.T) {
 	}
 	var drawn []ids.UUID
 	for _, node := range graph.Nodes {
-		if node.Kind == crmcontracts.CompanyGraphNodeKindDeal {
+		if node.Kind == companiesapi.CompanyGraphNodeKindDeal {
 			drawn = append(drawn, ids.UUID(node.Id))
 		}
 	}

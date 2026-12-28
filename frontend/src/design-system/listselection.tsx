@@ -6,16 +6,19 @@ import {
   type RefObject,
   useEffect,
   useEffectEvent,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
 import { formatNumber } from "../format/format";
 import { useLocale, usePlural, useT } from "../i18n";
 import { Button, Checkbox } from "./atoms";
-import { coveredByDialog } from "./dialogfocus";
+import { coveredByDialog, panelsOpenedFrom } from "./dialogfocus";
+import { useFocusHandoff } from "./focushandoff";
 import { IconAction } from "./iconaction";
 import type { ListSelection } from "./listcolumn";
 import { SelectionBar } from "./selectionbar";
+import { useDetailTooltip } from "./tooltip";
 
 const NOTHING: ReadonlySet<string> = new Set();
 
@@ -139,7 +142,8 @@ export function useSelectAll<Row>({
     setWalkFrom(null);
   }
 
-  useEffect(() => {
+  // Not a passive effect: a clear before it ran would get its ticks back.
+  useLayoutEffect(() => {
     if (!walking || failed || narrowed || !selection) {
       return;
     }
@@ -166,7 +170,10 @@ export function useSelectAll<Row>({
       shown: selection !== undefined && onPage.length > 0,
       checked: pageOn,
       mixed: !pageOn && onPage.some(isSelected),
-      toggle: () => selection?.onChange(onPage, !pageOn),
+      toggle: () => {
+        if (pageOn) setWalkFrom(null);
+        selection?.onChange(onPage, !pageOn);
+      },
     },
     complete,
     atLimit,
@@ -185,7 +192,12 @@ export function useSelectAll<Row>({
       askedAt.current = -1;
       setWalkFrom(rows.length);
     },
-    clear: () => selection?.onChange(held, false),
+    /** Ends the walk too, so a page that lands later ticks nothing. A page
+     * read at an offset is in view without being in `rows`. */
+    clear: () => {
+      setWalkFrom(null);
+      selection?.onChange([...held, ...onPage], false);
+    },
     limit,
   };
 }
@@ -203,11 +215,46 @@ export function PageSelectBox({ all }: Readonly<{ all: SelectAll }>) {
   return (
     <Checkbox
       className="lt-select"
-      label={<span className="sr-only">{t("bulk.selectPage")}</span>}
+      label={t("bulk.selectPage")}
+      labelHidden
       checked={all.page.checked}
       indeterminate={all.page.mixed}
       onChange={all.page.toggle}
     />
+  );
+}
+
+/**
+ * The box's place where no box is drawn, at its size and gap, so the name
+ * beside it starts where a ticked row's does.
+ */
+export function SelectSlot({
+  loading = false,
+  reason,
+  reasonId,
+}: Readonly<{
+  /** The rows are loading: the place pulses with the bones beside it. */
+  loading?: boolean;
+  /** Why the verbs refuse this row: the place's tip, and the text `reasonId` names. */
+  reason?: string;
+  reasonId?: string;
+}>) {
+  const { ref, trigger, tip } = useDetailTooltip<HTMLSpanElement>(
+    reason ?? "",
+    false,
+  );
+  const className = `lt-select lt-select-slot${loading ? " skeleton" : ""}`;
+  if (!reason) {
+    return <span className={className} aria-hidden="true" />;
+  }
+  // The place takes no focus, so the row is what the reason describes.
+  return (
+    <span ref={ref} className={className} {...trigger}>
+      {tip}
+      <span id={reasonId} hidden>
+        {reason}
+      </span>
+    </span>
   );
 }
 
@@ -218,7 +265,6 @@ export function PageSelectBox({ all }: Readonly<{ all: SelectAll }>) {
 export function SelectAllControls({
   all,
 }: Readonly<{ all: SelectAll }>): ReactNode {
-  const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
   return (
@@ -242,13 +288,30 @@ export function SelectAllControls({
               })}
         </span>
       )}
-      {!all.complete && !all.atLimit && (
-        <Button variant="ghost" pending={all.pending} onClick={all.run}>
-          {t("bulk.selectAll")}
-        </Button>
-      )}
+      {!all.complete && !all.atLimit && <SelectAllButton all={all} />}
     </span>
   );
+}
+
+function SelectAllButton({ all }: Readonly<{ all: SelectAll }>) {
+  const t = useT();
+  const button = useRef<HTMLButtonElement>(null);
+  useFocusHandoff(button, barInFocus, { preventScroll: true });
+  return (
+    <Button
+      ref={button}
+      variant="ghost"
+      pending={all.pending}
+      onClick={all.run}
+    >
+      {t("bulk.selectAll")}
+    </Button>
+  );
+}
+
+// Not the bar's first control: a held Enter would press it.
+function barInFocus(): HTMLElement | null {
+  return document.activeElement?.closest<HTMLElement>(".lt-bulkbar") ?? null;
 }
 
 /**
@@ -261,7 +324,12 @@ export function ListBulkBar<Row>({
 }: Readonly<{ selection: ListSelection<Row>; all: SelectAll }>) {
   const t = useT();
   const bar = useRef<HTMLDivElement>(null);
-  useClearOnEscape(bar, all.clear);
+  useClearOnEscape(
+    bar,
+    all.clear,
+    ".lt",
+    ':is(.lt-head, .lt-tools) [aria-expanded="true"]',
+  );
   return (
     <SelectionBar inToolbar barRef={bar}>
       <IconAction
@@ -275,34 +343,44 @@ export function ListBulkBar<Row>({
   );
 }
 
-// Escape clears only while the reader is in this list, or nowhere at all.
-// A menu of the head or toolbar, or a dialog, takes its own Escape first.
-function useClearOnEscape(
+/** Escape clears while focus is in `within` or nowhere, and a drawer stays open.
+ * An `openControl` match, a panel from `within` or a dialog over it goes first. */
+export function useClearOnEscape(
   bar: RefObject<HTMLElement | null>,
   clear: () => void,
+  within: string,
+  openControl?: string,
 ) {
   const latest = useEffectEvent(clear);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      const list = bar.current?.closest(".lt");
+      const region = bar.current?.closest<HTMLElement>(within);
       if (
         event.key !== "Escape" ||
         event.defaultPrevented ||
-        !list ||
-        !focusIsIn(list) ||
-        list.querySelector(':is(.lt-head, .lt-tools) [aria-expanded="true"]') ||
-        coveredByDialog(list)
+        !region ||
+        !focusIsIn(region) ||
+        (openControl !== undefined && region.querySelector(openControl)) ||
+        panelsOpenedFrom(region).length > 0 ||
+        coveredByDialog(region)
       ) {
         return;
       }
+      event.preventDefault();
       latest();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [bar]);
+  }, [bar, within, openControl]);
 }
 
-function focusIsIn(list: Element): boolean {
+function focusIsIn(region: Element): boolean {
   const active = document.activeElement;
-  return active === null || active === document.body || list.contains(active);
+  return active === null || active === document.body || region.contains(active);
+}
+
+export function holdsTicks<Row>(
+  selection: ListSelection<Row> | undefined,
+): selection is ListSelection<Row> {
+  return selection !== undefined && selection.selected.size > 0;
 }

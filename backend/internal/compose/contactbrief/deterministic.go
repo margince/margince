@@ -17,7 +17,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/claims"
 	"github.com/margince/margince/backend/internal/compose/contactcontext"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/dealrole"
 )
 
@@ -30,9 +31,9 @@ import (
 // longer carries — a citation that silently stops grounding, on a card whose
 // whole promise is that a reader can check it.
 const (
-	citeContact  = string(crmcontracts.CompanyBriefEvidenceEntityTypeContact)
-	citeActivity = string(crmcontracts.CompanyBriefEvidenceEntityTypeActivity)
-	citeDeal     = string(crmcontracts.CompanyBriefEvidenceEntityTypeDeal)
+	citeContact  = string(commonapi.CompanyBriefEvidenceEntityTypeContact)
+	citeActivity = string(commonapi.CompanyBriefEvidenceEntityTypeActivity)
+	citeDeal     = string(commonapi.CompanyBriefEvidenceEntityTypeDeal)
 )
 
 // Deterministic writes the brief from the assembled input alone.
@@ -105,7 +106,7 @@ func momentEvidence(in Input, self []Evidence) []Evidence {
 // invented sentence about it.
 func changeLine(change ChangeIn, say spoken) string {
 	switch change.Kind {
-	case string(crmcontracts.ContactRelationshipChangeKindRepliedAfterGap):
+	case string(contactsapi.ContactRelationshipChangeKindRepliedAfterGap):
 		switch {
 		case change.Days == 1:
 			return say.Say(floor.AnsweredAfterADay)
@@ -113,7 +114,7 @@ func changeLine(change ChangeIn, say spoken) string {
 			return fmt.Sprintf(say.Say(floor.AnsweredAfterDays), change.Days)
 		}
 		return say.Say(floor.AnsweredAfterLong)
-	case string(crmcontracts.ContactRelationshipChangeKindWentQuiet):
+	case string(contactsapi.ContactRelationshipChangeKindWentQuiet):
 		switch {
 		case change.Days == 1:
 			return say.Say(floor.QuietForADay)
@@ -121,7 +122,7 @@ func changeLine(change ChangeIn, say spoken) string {
 			return fmt.Sprintf(say.Say(floor.QuietForDays), change.Days)
 		}
 		return say.Say(floor.GoneQuiet)
-	case string(crmcontracts.ContactRelationshipChangeKindWarmed), string(crmcontracts.ContactRelationshipChangeKindCooled):
+	case string(contactsapi.ContactRelationshipChangeKindWarmed), string(contactsapi.ContactRelationshipChangeKindCooled):
 		return fmt.Sprintf(say.Say(floor.BandMoved),
 			readableBand(change.From, say), readableBand(change.To, say))
 	default:
@@ -189,11 +190,11 @@ func caresAboutLine(in Input, say spoken) (string, []Evidence, bool) {
 	var parts []string
 	var evidence []Evidence
 	for _, kind := range []struct {
-		claim                   crmcontracts.ConversationClaimKind
+		claim                   contactsapi.ConversationClaimKind
 		spoken, reported, noted phrase
 	}{
-		{crmcontracts.ConversationClaimKindPriority, floor.CaresPriority, floor.CaresPriorityReported, floor.CaresPriorityNoted},
-		{crmcontracts.ConversationClaimKindObjection, floor.CaresObjection, floor.CaresObjectionReported, floor.CaresObjectionNoted},
+		{contactsapi.ConversationClaimKindPriority, floor.CaresPriority, floor.CaresPriorityReported, floor.CaresPriorityNoted},
+		{contactsapi.ConversationClaimKindObjection, floor.CaresObjection, floor.CaresObjectionReported, floor.CaresObjectionNoted},
 	} {
 		found := claimsOfKind(in, string(kind.claim))
 		if len(found) == 0 {
@@ -260,8 +261,8 @@ func speakerKind(act ActIn) string {
 // contract's own enum rather than re-spelled. A rename upstream fails to
 // compile here instead of silently making every message read as settled.
 const (
-	moveNeedsReply     = string(crmcontracts.EmailSummaryMoveNeedsReply)
-	moveWaitingForThem = string(crmcontracts.EmailSummaryMoveWaitingForThem)
+	moveNeedsReply     = string(commonapi.EmailSummaryMoveNeedsReply)
+	moveWaitingForThem = string(commonapi.EmailSummaryMoveWaitingForThem)
 )
 
 // answerStateClause decides whether the floor may say a message is outstanding.

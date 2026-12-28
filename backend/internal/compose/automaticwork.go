@@ -23,7 +23,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/adminadmit"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -44,10 +44,10 @@ const (
 // automaticWorkKinds lists the kinds in the order the report shows them, with
 // whether a colleague can say an item of it is not theirs. An approval's decider
 // can only accept or reject.
-var automaticWorkKinds = []crmcontracts.AutomaticWorkKind{
-	{Kind: crmcontracts.AutomaticWorkKindNamePromiseTask, RecordsNotMine: true},
-	{Kind: crmcontracts.AutomaticWorkKindNameReplyReminder, RecordsNotMine: true},
-	{Kind: crmcontracts.AutomaticWorkKindNameApprovalRequest, RecordsNotMine: false},
+var automaticWorkKinds = []identityapi.AutomaticWorkKind{
+	{Kind: identityapi.AutomaticWorkKindNamePromiseTask, RecordsNotMine: true},
+	{Kind: identityapi.AutomaticWorkKindNameReplyReminder, RecordsNotMine: true},
+	{Kind: identityapi.AutomaticWorkKindNameApprovalRequest, RecordsNotMine: false},
 }
 
 type automaticWorkHandlers struct {
@@ -57,7 +57,7 @@ type automaticWorkHandlers struct {
 
 // GetAutomaticWorkHealth reports the automatic work per colleague for the window.
 func (h automaticWorkHandlers) GetAutomaticWorkHealth(
-	w http.ResponseWriter, r *http.Request, params crmcontracts.GetAutomaticWorkHealthParams,
+	w http.ResponseWriter, r *http.Request, params identityapi.GetAutomaticWorkHealthParams,
 ) {
 	if !adminadmit.HealthReader(w, r) {
 		return
@@ -74,31 +74,31 @@ func (h automaticWorkHandlers) GetAutomaticWorkHealth(
 	}
 	now := h.now()
 	adminadmit.ServeReport(w, r, h.pool, "automatic work health",
-		func(ctx context.Context, tx pgx.Tx) (crmcontracts.AutomaticWorkHealth, error) {
+		func(ctx context.Context, tx pgx.Tx) (identityapi.AutomaticWorkHealth, error) {
 			return readAutomaticWorkHealth(ctx, tx, now, days)
 		})
 }
 
 // readAutomaticWorkHealth builds the report for the `days` calendar days that
 // end today in the installation's zone.
-func readAutomaticWorkHealth(ctx context.Context, tx pgx.Tx, now time.Time, days int) (crmcontracts.AutomaticWorkHealth, error) {
+func readAutomaticWorkHealth(ctx context.Context, tx pgx.Tx, now time.Time, days int) (identityapi.AutomaticWorkHealth, error) {
 	zone, from, lastDay, err := automaticWorkWindow(ctx, tx, now, days)
 	if err != nil {
-		return crmcontracts.AutomaticWorkHealth{}, err
+		return identityapi.AutomaticWorkHealth{}, err
 	}
 	rows, err := readAutomaticWorkRows(ctx, tx, zone, from, now)
 	if err != nil {
-		return crmcontracts.AutomaticWorkHealth{}, err
+		return identityapi.AutomaticWorkHealth{}, err
 	}
 	marks, err := readWaitingNotMine(ctx, tx, from, now)
 	if err != nil {
-		return crmcontracts.AutomaticWorkHealth{}, err
+		return identityapi.AutomaticWorkHealth{}, err
 	}
 	seats, err := readAutomaticWorkSeats(ctx, tx, namedSeats(rows, marks))
 	if err != nil {
-		return crmcontracts.AutomaticWorkHealth{}, err
+		return identityapi.AutomaticWorkHealth{}, err
 	}
-	out := crmcontracts.AutomaticWorkHealth{
+	out := identityapi.AutomaticWorkHealth{
 		GeneratedAt:      now,
 		Days:             days,
 		FirstDay:         calendarDay(from),
@@ -106,15 +106,15 @@ func readAutomaticWorkHealth(ctx context.Context, tx pgx.Tx, now time.Time, days
 		ShareThreshold:   automaticWorkShareThreshold,
 		SmallSampleBelow: automaticWorkSmallSample,
 		Kinds:            automaticWorkKinds,
-		Colleagues:       []crmcontracts.AutomaticWorkColleague{},
+		Colleagues:       []identityapi.AutomaticWorkColleague{},
 	}
 	byColleague, unattributed, err := groupAutomaticWork(rows, seats)
 	if err != nil {
-		return crmcontracts.AutomaticWorkHealth{}, err
+		return identityapi.AutomaticWorkHealth{}, err
 	}
 	out.Unattributed = unattributed
 	for _, seat := range seats {
-		out.Colleagues = append(out.Colleagues, crmcontracts.AutomaticWorkColleague{
+		out.Colleagues = append(out.Colleagues, identityapi.AutomaticWorkColleague{
 			UserId:         openapi_types.UUID(seat.id),
 			DisplayName:    seat.name,
 			Status:         seat.status,
@@ -160,7 +160,7 @@ func namedSeats(rows []automaticWorkRow, marks map[ids.UUID]int) []ids.UUID {
 }
 
 // colleagueDays is one colleague's counts per kind and per day.
-type colleagueDays map[crmcontracts.AutomaticWorkKindName]map[time.Time]crmcontracts.AutomaticWorkCounts
+type colleagueDays map[identityapi.AutomaticWorkKindName]map[time.Time]identityapi.AutomaticWorkCounts
 
 // groupAutomaticWork files each row under its seat. A row naming no seat that
 // still exists is counted as unattributed, so the total stays whole.
@@ -182,7 +182,7 @@ func groupAutomaticWork(rows []automaticWorkRow, seats []automaticWorkSeat) (map
 			byColleague[*row.colleague] = colleague
 		}
 		if colleague[row.kind] == nil {
-			colleague[row.kind] = map[time.Time]crmcontracts.AutomaticWorkCounts{}
+			colleague[row.kind] = map[time.Time]identityapi.AutomaticWorkCounts{}
 		}
 		counts := colleague[row.kind][row.day]
 		if err := addOutcome(&counts, row.outcome, row.count); err != nil {
@@ -204,7 +204,7 @@ const (
 	workOpen      = "open"
 )
 
-func addOutcome(c *crmcontracts.AutomaticWorkCounts, outcome string, n int) error {
+func addOutcome(c *identityapi.AutomaticWorkCounts, outcome string, n int) error {
 	switch outcome {
 	case workNotMine:
 		c.NotMine += n
@@ -228,10 +228,10 @@ func addOutcome(c *crmcontracts.AutomaticWorkCounts, outcome string, n int) erro
 }
 
 // tallies gives one tally per kind, zero when the colleague had none of it.
-func tallies(colleague colleagueDays) []crmcontracts.AutomaticWorkTally {
-	out := make([]crmcontracts.AutomaticWorkTally, 0, len(automaticWorkKinds))
+func tallies(colleague colleagueDays) []identityapi.AutomaticWorkTally {
+	out := make([]identityapi.AutomaticWorkTally, 0, len(automaticWorkKinds))
 	for _, kind := range automaticWorkKinds {
-		tally := crmcontracts.AutomaticWorkTally{Kind: kind.Kind, ByDay: []crmcontracts.AutomaticWorkDay{}}
+		tally := identityapi.AutomaticWorkTally{Kind: kind.Kind, ByDay: []identityapi.AutomaticWorkDay{}}
 		perDay := colleague[kind.Kind]
 		dates := make([]time.Time, 0, len(perDay))
 		for day := range perDay {
@@ -240,7 +240,7 @@ func tallies(colleague colleagueDays) []crmcontracts.AutomaticWorkTally {
 		slices.SortFunc(dates, func(a, b time.Time) int { return a.Compare(b) })
 		for _, day := range dates {
 			counts := perDay[day]
-			tally.ByDay = append(tally.ByDay, crmcontracts.AutomaticWorkDay{Date: calendarDay(day), Counts: counts})
+			tally.ByDay = append(tally.ByDay, identityapi.AutomaticWorkDay{Date: calendarDay(day), Counts: counts})
 			sumCounts(&tally.Counts, counts)
 		}
 		tally.SmallSample, tally.NotMineShare, tally.AboveThreshold = automaticRouting(tally.Counts, kind.RecordsNotMine)
@@ -249,7 +249,7 @@ func tallies(colleague colleagueDays) []crmcontracts.AutomaticWorkTally {
 	return out
 }
 
-func sumCounts(total *crmcontracts.AutomaticWorkCounts, day crmcontracts.AutomaticWorkCounts) {
+func sumCounts(total *identityapi.AutomaticWorkCounts, day identityapi.AutomaticWorkCounts) {
 	total.Created += day.Created
 	total.NotMine += day.NotMine
 	total.Rerouted += day.Rerouted
@@ -260,7 +260,7 @@ func sumCounts(total *crmcontracts.AutomaticWorkCounts, day crmcontracts.Automat
 	total.Open += day.Open
 }
 
-func automaticRouting(counts crmcontracts.AutomaticWorkCounts, recordsNotMine bool) (bool, *float32, bool) {
+func automaticRouting(counts identityapi.AutomaticWorkCounts, recordsNotMine bool) (bool, *float32, bool) {
 	small := counts.Created < automaticWorkSmallSample
 	if !recordsNotMine || counts.Created == 0 {
 		return small, nil, false

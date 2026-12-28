@@ -11,7 +11,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/momentaction"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/owedwork"
@@ -19,7 +20,7 @@ import (
 
 // colleagueLine is the quiet card a reader who owes nothing on the account
 // gets, when two colleagues hold its open work.
-func colleagueLine(t *testing.T, tasks []crmcontracts.Company360NextStep, claims []contacts.CompanyCommitment) crmcontracts.ContactMoment {
+func colleagueLine(t *testing.T, tasks []companiesapi.Company360NextStep, claims []contacts.CompanyCommitment) commonapi.ContactMoment {
 	t.Helper()
 	company := openapi_types.UUID(ids.NewV7())
 	_, theirs := owedwork.Whose{Reader: ids.NewV7()}.Split(accountPromises(tasks, nil, claims, time.UTC))
@@ -27,7 +28,7 @@ func colleagueLine(t *testing.T, tasks []crmcontracts.Company360NextStep, claims
 	moment := said.accountNothingNeeded()
 	// Two holders, so the line names nobody and reads no member's name.
 	err := momentaction.ColleagueWork(context.Background(), nil, said.Spoken, theirs,
-		crmcontracts.ContactMomentDestinationEntityTypeCompany, company, &moment)
+		commonapi.ContactMomentDestinationEntityTypeCompany, company, &moment)
 	if err != nil {
 		t.Fatalf("drawing the colleague line: %v", err)
 	}
@@ -50,12 +51,12 @@ func TestTheColleagueLineAboutCommitmentsAloneOpensTheirContact(t *testing.T) {
 	got := colleagueLine(t, nil, []contacts.CompanyCommitment{later, late})
 
 	dest := got.RecommendedAction.Destination
-	if dest == nil || dest.Surface != crmcontracts.ContactMomentDestinationSurfaceRecord ||
-		dest.EntityType == nil || *dest.EntityType != crmcontracts.ContactMomentDestinationEntityTypeContact ||
+	if dest == nil || dest.Surface != commonapi.ContactMomentDestinationSurfaceRecord ||
+		dest.EntityType == nil || *dest.EntityType != commonapi.ContactMomentDestinationEntityTypeContact ||
 		dest.EntityId == nil || ids.UUID(*dest.EntityId) != late.ContactID.UUID {
 		t.Fatalf("destination = %+v, want the contact of the late commitment", dest)
 	}
-	if got.Rule != crmcontracts.ContactMomentRuleNothingNeeded {
+	if got.Rule != commonapi.ContactMomentRuleNothingNeeded {
 		t.Errorf("rule = %q, want the quiet card the colleague line is", got.Rule)
 	}
 }
@@ -66,7 +67,7 @@ func TestTheColleagueLineWithATaskOpensTheTaskList(t *testing.T) {
 
 	got := colleagueLine(t, tasksOf(step), []contacts.CompanyCommitment{heldBy(commitment("Send the NDA", 3, "Jonas Brandt"))})
 
-	if dest := got.RecommendedAction.Destination; dest == nil || dest.Surface != crmcontracts.ContactMomentDestinationSurfaceTaskList {
+	if dest := got.RecommendedAction.Destination; dest == nil || dest.Surface != commonapi.ContactMomentDestinationSurfaceTaskList {
 		t.Fatalf("destination = %+v, want the task list", dest)
 	}
 }

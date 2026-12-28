@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -52,7 +52,7 @@ func (s *Store) MembershipOf(ctx context.Context, tx pgx.Tx, id ids.UUID) (Membe
 	return s.membersTx(ctx, tx, initiative, boundedRead)
 }
 
-func (s *Store) membersTx(ctx context.Context, tx pgx.Tx, initiative crmcontracts.SalesInitiative, read ruleRead) (Membership, error) {
+func (s *Store) membersTx(ctx context.Context, tx pgx.Tx, initiative reportsapi.SalesInitiative, read ruleRead) (Membership, error) {
 	out := Membership{Reasons: map[string]map[ids.UUID]string{recordLead: {}, recordDeal: {}}, Excluded: map[string]map[ids.UUID]bool{recordLead: {}, recordDeal: {}}}
 	if initiative.LaunchAt != nil {
 		out.Launch = *initiative.LaunchAt
@@ -117,7 +117,7 @@ func storedMembers(ctx context.Context, tx pgx.Tx, id ids.UUID, out *Membership)
 
 // ruleMembers is the lead and deal rule matches, less the ones created after
 // the launch of an initiative that closed its doors to later matches.
-func (s *Store) ruleMembers(ctx context.Context, tx pgx.Tx, initiative crmcontracts.SalesInitiative, read ruleRead, out *Membership) (leads, deals []ids.UUID, err error) {
+func (s *Store) ruleMembers(ctx context.Context, tx pgx.Tx, initiative reportsapi.SalesInitiative, read ruleRead, out *Membership) (leads, deals []ids.UUID, err error) {
 	if leads, err = s.ruleMatches(ctx, tx, recordLead, initiative.LeadRule, read, out); err != nil {
 		return nil, nil, err
 	}
@@ -135,11 +135,11 @@ func (s *Store) ruleMembers(ctx context.Context, tx pgx.Tx, initiative crmcontra
 }
 
 // Members lists the membership with labels, for the editor and the review.
-func (s *Store) Members(ctx context.Context, id ids.UUID, recordType *string) (crmcontracts.SalesInitiativeMembers, error) {
+func (s *Store) Members(ctx context.Context, id ids.UUID, recordType *string) (reportsapi.SalesInitiativeMembers, error) {
 	if err := auth.Require(ctx, object, principal.ActionRead); err != nil {
-		return crmcontracts.SalesInitiativeMembers{}, err
+		return reportsapi.SalesInitiativeMembers{}, err
 	}
-	out := crmcontracts.SalesInitiativeMembers{Data: []crmcontracts.SalesInitiativeMember{}}
+	out := reportsapi.SalesInitiativeMembers{Data: []reportsapi.SalesInitiativeMember{}}
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		membership, err := s.MembershipOf(ctx, tx, id)
 		if err != nil {
@@ -207,7 +207,7 @@ func memberRead(ctx context.Context, recordType, alias string, wanted []ids.UUID
 	return alias + ".id = ANY($1) AND " + alias + ".archived_at IS NULL AND " + scope, companyLabel, args, nil
 }
 
-func leadRows(ctx context.Context, tx pgx.Tx, membership Membership, companies map[ids.UUID]bool) ([]crmcontracts.SalesInitiativeMember, error) {
+func leadRows(ctx context.Context, tx pgx.Tx, membership Membership, companies map[ids.UUID]bool) ([]reportsapi.SalesInitiativeMember, error) {
 	wanted := append(slices.Clone(membership.Leads), excludedOf(membership, recordLead)...)
 	if len(wanted) == 0 || !auth.ReadGranted(ctx, recordLead) {
 		return nil, nil
@@ -221,10 +221,10 @@ func leadRows(ctx context.Context, tx pgx.Tx, membership Membership, companies m
 	if err != nil {
 		return nil, fmt.Errorf("read member leads: %w", err)
 	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (crmcontracts.SalesInitiativeMember, error) {
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (reportsapi.SalesInitiativeMember, error) {
 		var id ids.UUID
 		var company *ids.UUID
-		var member crmcontracts.SalesInitiativeMember
+		var member reportsapi.SalesInitiativeMember
 		var status string
 		if err := row.Scan(&id, &member.Label, &company, &member.CompanyLabel, &status, &member.CreatedAt); err != nil {
 			return member, err
@@ -238,7 +238,7 @@ func leadRows(ctx context.Context, tx pgx.Tx, membership Membership, companies m
 	})
 }
 
-func dealRows(ctx context.Context, tx pgx.Tx, membership Membership, companies map[ids.UUID]bool) ([]crmcontracts.SalesInitiativeMember, error) {
+func dealRows(ctx context.Context, tx pgx.Tx, membership Membership, companies map[ids.UUID]bool) ([]reportsapi.SalesInitiativeMember, error) {
 	wanted := append(slices.Clone(membership.Deals), excludedOf(membership, recordDeal)...)
 	if len(wanted) == 0 || !auth.ReadGranted(ctx, recordDeal) {
 		return nil, nil
@@ -270,10 +270,10 @@ func dealRows(ctx context.Context, tx pgx.Tx, membership Membership, companies m
 	if err != nil {
 		return nil, fmt.Errorf("read member deals: %w", err)
 	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (crmcontracts.SalesInitiativeMember, error) {
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (reportsapi.SalesInitiativeMember, error) {
 		var id ids.UUID
 		var company *ids.UUID
-		var member crmcontracts.SalesInitiativeMember
+		var member reportsapi.SalesInitiativeMember
 		var status string
 		if err := row.Scan(&id, &member.Label, &company, &member.CompanyLabel, &status, &member.AmountMinorBase, &member.CreatedAt); err != nil {
 			return member, err
@@ -287,12 +287,12 @@ func dealRows(ctx context.Context, tx pgx.Tx, membership Membership, companies m
 	})
 }
 
-func memberReason(member *crmcontracts.SalesInitiativeMember, recordType string, id ids.UUID, membership Membership) {
+func memberReason(member *reportsapi.SalesInitiativeMember, recordType string, id ids.UUID, membership Membership) {
 	if membership.Excluded[recordType][id] {
-		member.Reason, member.Included = crmcontracts.SalesInitiativeMemberReasonExcluded, false
+		member.Reason, member.Included = reportsapi.SalesInitiativeMemberReasonExcluded, false
 		return
 	}
-	member.Reason, member.Included = crmcontracts.SalesInitiativeMemberReason(membership.Reasons[recordType][id]), true
+	member.Reason, member.Included = reportsapi.SalesInitiativeMemberReason(membership.Reasons[recordType][id]), true
 }
 
 func excludedOf(membership Membership, recordType string) []ids.UUID {
@@ -305,20 +305,16 @@ func excludedOf(membership Membership, recordType string) []ids.UUID {
 
 // ReplaceMembers sets the picked and the excluded records. The rule rows are
 // never written: a match is evaluated live, and an exclusion stands over it.
-func (s *Store) ReplaceMembers(ctx context.Context, id ids.UUID, picked, excluded []crmcontracts.SalesInitiativeMemberRef) (crmcontracts.SalesInitiativeMembers, error) {
+func (s *Store) ReplaceMembers(ctx context.Context, id ids.UUID, picked, excluded []reportsapi.SalesInitiativeMemberRef) (reportsapi.SalesInitiativeMembers, error) {
 	if err := auth.Require(ctx, object, principal.ActionUpdate); err != nil {
-		return crmcontracts.SalesInitiativeMembers{}, err
+		return reportsapi.SalesInitiativeMembers{}, err
 	}
 	by, err := storekit.CapturedBy(ctx)
 	if err != nil {
-		return crmcontracts.SalesInitiativeMembers{}, err
+		return reportsapi.SalesInitiativeMembers{}, err
 	}
-	for _, ref := range picked {
-		for _, other := range excluded {
-			if ref.RecordType == other.RecordType && ref.RecordId == other.RecordId {
-				return crmcontracts.SalesInitiativeMembers{}, httperr.Validation("excluded", "conflict", "a record is picked and excluded at once")
-			}
-		}
+	if err := refusePickedAndExcluded(picked, excluded); err != nil {
+		return reportsapi.SalesInitiativeMembers{}, err
 	}
 	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
 		before, err := lockInitiative(ctx, tx, id)
@@ -331,13 +327,8 @@ func (s *Store) ReplaceMembers(ctx context.Context, id ids.UUID, picked, exclude
 		if err := clearReadableMembers(ctx, tx, id); err != nil {
 			return err
 		}
-		for reason, refs := range map[string][]crmcontracts.SalesInitiativeMemberRef{"picked": picked, "excluded": excluded} {
-			for _, ref := range refs {
-				if _, err := tx.Exec(ctx, `INSERT INTO sales_initiative_member (initiative_id, record_type, record_id, reason, captured_by) VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING`,
-					id, string(ref.RecordType), ids.UUID(ref.RecordId), reason, by); err != nil {
-					return fmt.Errorf("write initiative member: %w", err)
-				}
-			}
+		if err := writeMembers(ctx, tx, id, by, picked, excluded); err != nil {
+			return err
 		}
 		tag, err := tx.Exec(ctx, `UPDATE sales_initiative SET version = version + 1, updated_at = now() WHERE id = $1 AND version = $2`, id, versionOf(before))
 		if err != nil {
@@ -357,9 +348,35 @@ func (s *Store) ReplaceMembers(ctx context.Context, id ids.UUID, picked, exclude
 		return err
 	})
 	if err != nil {
-		return crmcontracts.SalesInitiativeMembers{}, err
+		return reportsapi.SalesInitiativeMembers{}, err
 	}
 	return s.Members(ctx, id, nil)
+}
+
+// refusePickedAndExcluded refuses a save that both picks and excludes one
+// record, since the two reasons contradict each other.
+func refusePickedAndExcluded(picked, excluded []reportsapi.SalesInitiativeMemberRef) error {
+	for _, ref := range picked {
+		for _, other := range excluded {
+			if ref.RecordType == other.RecordType && ref.RecordId == other.RecordId {
+				return httperr.Validation("excluded", "conflict", "a record is picked and excluded at once")
+			}
+		}
+	}
+	return nil
+}
+
+// writeMembers inserts the picked and excluded rows of one save.
+func writeMembers(ctx context.Context, tx pgx.Tx, id ids.UUID, by string, picked, excluded []reportsapi.SalesInitiativeMemberRef) error {
+	for reason, refs := range map[string][]reportsapi.SalesInitiativeMemberRef{"picked": picked, "excluded": excluded} {
+		for _, ref := range refs {
+			if _, err := tx.Exec(ctx, `INSERT INTO sales_initiative_member (initiative_id, record_type, record_id, reason, captured_by) VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING`,
+				id, string(ref.RecordType), ids.UUID(ref.RecordId), reason, by); err != nil {
+				return fmt.Errorf("write initiative member: %w", err)
+			}
+		}
+	}
+	return nil
 }
 
 // clearReadableMembers deletes the member rows the editor can read, which are
@@ -389,7 +406,7 @@ func clearReadableMembers(ctx context.Context, tx pgx.Tx, id ids.UUID) error {
 // ensureVisibleRefs refuses, as not found, a pick or exclusion of a record
 // the caller cannot read. So a guessed id neither joins nor leaves an
 // initiative.
-func ensureVisibleRefs(ctx context.Context, tx pgx.Tx, picked, excluded []crmcontracts.SalesInitiativeMemberRef) error {
+func ensureVisibleRefs(ctx context.Context, tx pgx.Tx, picked, excluded []reportsapi.SalesInitiativeMemberRef) error {
 	named := map[string][]ids.UUID{}
 	for _, ref := range append(slices.Clone(picked), excluded...) {
 		named[string(ref.RecordType)] = append(named[string(ref.RecordType)], ids.UUID(ref.RecordId))

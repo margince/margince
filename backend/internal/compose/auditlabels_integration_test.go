@@ -21,6 +21,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/modules/collections"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -43,8 +45,8 @@ func auditPageLabels(ctx context.Context, t *testing.T, e *integration.Env) map[
 		t.Fatalf("GET /audit-log: status %d: %s", response.Code, response.Body.String())
 	}
 	var page struct {
-		Data []crmcontracts.AuditLogEntry `json:"data"`
-		Page crmcontracts.PageInfo        `json:"page"`
+		Data []complianceapi.AuditLogEntry `json:"data"`
+		Page commonapi.PageInfo            `json:"page"`
 	}
 	if err := json.Unmarshal(response.Body.Bytes(), &page); err != nil {
 		t.Fatalf("decoding the audit page: %v", err)

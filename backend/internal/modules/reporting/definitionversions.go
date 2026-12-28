@@ -14,13 +14,13 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 )
 
 // MetricVersions maps a metric to the definition version a revision saved it with.
-type MetricVersions map[crmcontracts.ReportingMetricID]string
+type MetricVersions map[commonapi.ReportingMetricID]string
 
 var definitionChangedWords = langcopy.Phrase{
 	En: "How this figure is counted changed after the report was saved. Save the report again to read it under the new definition.",
@@ -48,22 +48,22 @@ func (s *Service) revisionMetricVersions(ctx context.Context, tx pgx.Tx, report 
 // withdrawChangedDefinitions empties every metric, chart and fact whose
 // definition version differs from the one the revision recorded, and says why.
 func withdrawChangedDefinitions(out *Evaluation, recorded MetricVersions) error {
-	changed := []crmcontracts.ReportingMetricID{}
+	changed := []commonapi.ReportingMetricID{}
 	reason := ExplanationCopy(out.Result.Context).Say(definitionChangedWords)
-	coverage := crmcontracts.ReportingCoverage{Status: crmcontracts.ReportingStatusUnsupported, Reason: &reason}
+	coverage := commonapi.ReportingCoverage{Status: commonapi.ReportingStatusUnsupported, Reason: &reason}
 	for i, metric := range out.Result.Metrics {
 		if saved, ok := recorded[metric.Id]; !ok || saved == metric.Version {
 			continue
 		}
 		changed = append(changed, metric.Id)
-		out.Result.Metrics[i] = crmcontracts.ReportingMetric{Id: metric.Id, Version: metric.Version, Unit: metric.Unit, Coverage: coverage, Evidence: metric.Evidence}
+		out.Result.Metrics[i] = commonapi.ReportingMetric{Id: metric.Id, Version: metric.Version, Unit: metric.Unit, Coverage: coverage, Evidence: metric.Evidence}
 	}
 	if len(changed) == 0 {
 		return nil
 	}
 	for i, chart := range out.Result.Charts {
 		if slices.Contains(changed, chart.Metric) {
-			out.Result.Charts[i] = crmcontracts.ReportingChart{Kind: chart.Kind, Metric: chart.Metric, ContextId: chart.ContextId, Unit: chart.Unit, Coverage: coverage, Points: []crmcontracts.ReportingPoint{}}
+			out.Result.Charts[i] = commonapi.ReportingChart{Kind: chart.Kind, Metric: chart.Metric, ContextId: chart.ContextId, Unit: chart.Unit, Coverage: coverage, Points: []commonapi.ReportingPoint{}}
 		}
 	}
 	out.Facts = slices.DeleteFunc(out.Facts, func(fact Fact) bool { return slices.Contains(changed, fact.Metric) })

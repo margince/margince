@@ -167,6 +167,8 @@ func repairReasonForward(owner, receiver string) bool {
 		return receiver == "decision"
 	case "compose.homeRepairReviewWire", "compose.homeRepairReviewInput":
 		return receiver == "task"
+	case "compose.homeRepairDealRef":
+		return receiver == "o"
 	default:
 		return false
 	}
@@ -242,6 +244,10 @@ func (c *repairReasonCensus) reason(expression ast.Expr, owner string, depth int
 	case *ast.Ident:
 		// These variables forward the admission owner whose complete vocabulary is read above.
 		if value.Name == "reason" && (owner == "compose.homeRepairCommitmentAdmissionTx" || owner == "compose.homeRepairCommitmentProposalTx") {
+			return
+		}
+		// The deal preview forwards what dealAskReason and parseDealAnswer return, both read as constants.
+		if value.Name == "reason" && owner == "compose.previewDeal" {
 			return
 		}
 		c.resolve(strings.Split(owner, ".")[0]+"."+value.Name, owner, depth)

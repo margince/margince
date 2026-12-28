@@ -76,7 +76,9 @@ func TestCurrentRequestReadAdmitsBeforeLimitingAndRechecksSourceAccess(t *testin
 func TestCurrentRequestsKeepEachReadersDispositionAndReplyWake(t *testing.T) {
 	t.Parallel()
 	e := setupLoad(t)
-	id := seedEmailRequest(t, e, "Please send prices", "commitment", OwedVerdictAsksUs)
+	contact := e.buyer(t)
+	links := []ActivityLinkInput{{EntityType: "contact", EntityID: contact}}
+	id := seedEmailRequestFiledUnder(t, e, "Please send prices", "commitment", OwedVerdictAsksUs, requestCounterparty, links, mailParticipants{})
 	at := requestInstant.Add(time.Hour)
 	store := storeKnowing(e).WithClock(func() time.Time { return at })
 	reader := e.asSeat(e.rep)
@@ -90,6 +92,11 @@ func TestCurrentRequestsKeepEachReadersDispositionAndReplyWake(t *testing.T) {
 		found := false
 		for _, row := range rows {
 			found = found || ids.UUID(row.Id) == id
+		}
+		// A reply without its own contact link must also wake the original on the record.
+		latest := latestOn(t, e, store, contact)
+		if (len(latest) == 1 && ids.UUID(latest[0].Activity.Id) == id) != want || len(latest) > 1 {
+			t.Fatalf("latest inbound = %+v, want request present %v", latest, want)
 		}
 		if found != want {
 			t.Fatalf("current request = %v, want %v", found, want)
@@ -120,6 +127,11 @@ func TestCurrentRequestsKeepEachReadersDispositionAndReplyWake(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	at = at.Add(time.Minute)
+	e.exec(t, `INSERT INTO workspace_email_domain(domain,verified) VALUES('team.test',true)`)
+	copyID := e.mailAt(t, *source.ThreadKey, "inbound", "rep@team.test", at)
+	e.exec(t, `INSERT INTO activity_participant(id,activity_id,role,address,address_domain_folded) VALUES($1,$2,'from','rep@team.test','team.test')`, ids.NewV7(), copyID)
+	assertCurrent(false)
 	at = at.Add(time.Minute)
 	direction, subject := "inbound", "Re: Please send prices"
 	if _, _, err := store.LogActivity(reader, LogActivityInput{

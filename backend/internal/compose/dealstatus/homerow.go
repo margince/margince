@@ -7,7 +7,7 @@ import (
 	"context"
 	"log/slog"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -16,7 +16,7 @@ import (
 // HomeRowReader builds the row Home shows for one deal. Compose binds the
 // reader that builds every Home row. The card keeps the sentence, the source,
 // the action and the state in that one place only.
-type HomeRowReader func(ctx context.Context, deal ids.UUID) (*crmcontracts.HomeDealRow, error)
+type HomeRowReader func(ctx context.Context, deal ids.UUID) (*commonapi.HomeDealRow, error)
 
 // WithHomeRow binds the reader of the deal's Home row. Without it the card
 // carries no `home_row`.
@@ -27,7 +27,7 @@ func (s *Service) WithHomeRow(read HomeRowReader) *Service {
 
 // HomeRow is the deal's Home row for the reader, or nil. A failed read costs
 // the row only: the card is still whole.
-func (s *Service) HomeRow(ctx context.Context, deal ids.DealID) *crmcontracts.HomeDealRow {
+func (s *Service) HomeRow(ctx context.Context, deal ids.DealID) *commonapi.HomeDealRow {
 	if s.homeRow == nil {
 		return nil
 	}

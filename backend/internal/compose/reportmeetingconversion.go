@@ -105,19 +105,6 @@ var whereHeldMeeting = "t.kind = 'meeting' AND " + meetingoutcome.HeldSQL("t") +
 // colCreditedSeat is the colleague filter's null test and value shape; its match is filterPredicates.
 var colCreditedSeat, colCreditedSeats = storekit.LatestHeldCredit.LowestSeatSQL("t"), storekit.LatestHeldCredit.SeatListSQL("t")
 
-// activityOwnRowFields names, per report, each dimension or filter read off
-// the base activity's own rows (its participants, its invitations) through a
-// correlated join. Those rows carry the activity's scope. The activity walk
-// applies it to t, so a report listed here must walk activities.
-var activityOwnRowFields = map[string]map[string]string{
-	"meeting-conversion": {
-		fieldMeetingHost: "the credited seats are read off the meeting's own participant and invitation rows",
-	},
-	"activities-by-kind": {
-		fieldHostUserID: "the credited seat is read off the meeting's own held transition, keyed by activity_id",
-	},
-}
-
 // meetingConversionSpec is the held-meeting-to-accepted-opportunity key.
 //
 // The grain is ONE ROW PER HELD MEETING, so a meeting counts once whether the

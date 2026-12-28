@@ -10,13 +10,13 @@ package companybrief
 import (
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 )
 
 // Sides a commitment can be on, as the contract spells them.
 const (
-	sideOurs   = string(crmcontracts.Company360CommitmentKindOurs)
-	sideTheirs = string(crmcontracts.Company360CommitmentKindTheirs)
+	sideOurs   = string(companiesapi.Company360CommitmentKindOurs)
+	sideTheirs = string(companiesapi.Company360CommitmentKindTheirs)
 )
 
 // CommitmentIn is one open promise read out of a conversation.
@@ -36,7 +36,7 @@ type CommitmentIn struct {
 	Due string `json:"due,omitempty"`
 }
 
-func foldCommitments(view crmcontracts.Company360, in *Input) {
+func foldCommitments(view companiesapi.Company360, in *Input) {
 	if view.OpenCommitments == nil {
 		return
 	}
@@ -45,7 +45,7 @@ func foldCommitments(view crmcontracts.Company360, in *Input) {
 			ID: claim.ClaimId.String(), ActivityID: claim.ActivityId.String(),
 			Claim: claim.Body, Side: string(claim.Kind),
 		}
-		if claim.Kind == crmcontracts.Company360CommitmentKindTheirs {
+		if claim.Kind == companiesapi.Company360CommitmentKindTheirs {
 			open.Holder = claim.ContactName
 		}
 		if claim.DueAt != nil {
@@ -57,7 +57,7 @@ func foldCommitments(view crmcontracts.Company360, in *Input) {
 
 // foldOpenWorkGaps records that a list of open work is shorter than the open
 // work. Either a page was cut or the reader's row scope narrowed the read.
-func foldOpenWorkGaps(view crmcontracts.Company360, in *Input) {
+func foldOpenWorkGaps(view companiesapi.Company360, in *Input) {
 	in.OpenWorkCapped = (view.Deals != nil && view.Deals.Page.HasMore) ||
 		(view.NextSteps != nil && view.NextSteps.Page.HasMore) ||
 		(view.OpenCommitments != nil && view.OpenCommitments.Page.HasMore)

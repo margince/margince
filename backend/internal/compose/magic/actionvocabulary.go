@@ -22,7 +22,9 @@ package magic
 // action is worth a rep's attention and writes its three answers, never by an
 // action arriving in the ledger.
 
-import crmcontracts "github.com/margince/margince/backend/internal/contracts"
+import (
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+)
 
 // admittedAction is what one machine action means to a reader.
 type admittedAction struct {
@@ -182,8 +184,8 @@ func meaningOf(action string) (admittedAction, bool) {
 // machinery would be a lie about who did it.
 func MachineActors() []string {
 	return []string{
-		string(crmcontracts.MagicActorTypeMagicActorAgent),
-		string(crmcontracts.MagicActorTypeMagicActorSystem),
-		string(crmcontracts.MagicActorTypeMagicActorConnector),
+		string(commonapi.MagicActorTypeMagicActorAgent),
+		string(commonapi.MagicActorTypeMagicActorSystem),
+		string(commonapi.MagicActorTypeMagicActorConnector),
 	}
 }

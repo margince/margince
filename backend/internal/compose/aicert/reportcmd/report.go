@@ -11,6 +11,8 @@ package main
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"sort"
 	"strings"
 	"text/tabwriter"
@@ -19,13 +21,21 @@ import (
 	"github.com/margince/margince/backend/internal/compose/aitasks"
 )
 
+// The columns every table the report prints shares.
+const (
+	siteColumn   = "SITE"
+	statusColumn = "STATUS"
+	envColumn    = "ENV"
+	runsColumn   = "RUNS"
+)
+
 // reportColumns is the table's header and, by its length, how wide a row is —
 // so an absent site's dashes and a certified site's numbers cannot drift apart
 // from the header they sit under.
 var reportColumns = []string{
-	"SITE", "SCOPE", "STATUS", "SCENARIOS", "BAND",
-	"PROVIDER", "MODEL", "ENV",
-	"RUNS", "PASSED", "RELIABILITY",
+	siteColumn, "SCOPE", statusColumn, "SCENARIOS", "BAND",
+	"PROVIDER", "MODEL", envColumn,
+	runsColumn, "PASSED", "RELIABILITY",
 	"ACCEPTED", "WRONG_ANSWER", "INVALID", "ABSTAINED",
 }
 
@@ -63,6 +73,9 @@ func renderReadiness(census aicert.Census, stamps map[string]string, perScenario
 		if recovery := record.Recovery; recovery != nil {
 			writeRow("RECOVERY RECORD %s/%s @ %s: first recovery step %s; mechanical completion %s; refusal observed %d/%d; repaired %d; repeated terminal %d\n", record.Task, record.ServedModel, record.RanAt, aicert.ReliabilityCell(recovery.FirstStepCorrect, recovery.Runs), aicert.ReliabilityCell(recovery.Completed, recovery.Runs), recovery.RunsWithRefusal, recovery.Runs, recovery.RecoveredRuns, recovery.TerminalRepeatedRuns)
 		}
+		if c := record.Corrections; c != nil {
+			writeRow("CORRECTION RECORD %s/%s @ %s: %s\n", record.Task, record.ServedModel, record.RanAt, correctionLine(*c))
+		}
 	}
 	for _, line := range legend(rows, census.Sites, unclaimed, contextOwed) {
 		writeRow("%s\n", line)
@@ -77,6 +90,20 @@ func renderReadiness(census aicert.Census, stamps map[string]string, perScenario
 		return fmt.Sprintf("aicert: formatting the readiness report: %v\n", writeErr)
 	}
 	return buf.String()
+}
+
+// correctionLine says how often a reply needed the correction turn and how
+// those runs ended. It speaks only for the runs that recorded an outcome.
+func correctionLine(c aicert.CorrectionTally) string {
+	var line strings.Builder
+	fmt.Fprintf(&line, "correction needed %d/%d; corrected %d; gave up %d", c.Needed, c.Runs, c.Corrected, c.GaveUp)
+	for _, rule := range slices.Sorted(maps.Keys(c.ByRule)) {
+		fmt.Fprintf(&line, "; %s %d", rule, c.ByRule[rule])
+	}
+	if c.Needed == 0 {
+		line.WriteString("; no measured run recorded the correction prompt, so for these runs only the scripted tests cover it")
+	}
+	return line.String()
 }
 
 // cells renders one row's columns, one per reportColumns entry. An absent row

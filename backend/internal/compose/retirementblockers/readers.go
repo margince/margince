@@ -34,6 +34,7 @@ type reader struct {
 var readers = map[string]reader{
 	"deal_room.steward_user_id": {objects: []string{"deal_room", dealPage}, name: "b.title", rows: dealRoomRows, pageType: dealPage, pageID: "b.deal_id"},
 	"automation.owner_id":       {objects: []string{"automation"}, name: nameCol},
+	"web_form.claimant_ids":     {objects: []string{"integrations"}, name: nameCol},
 	"web_form.owner_id":         {objects: []string{"integrations"}, name: nameCol},
 	// A target address can carry a credential in its user info, path or query.
 	// Only its origin names it, as webhooks.forReader shows it to a reader.

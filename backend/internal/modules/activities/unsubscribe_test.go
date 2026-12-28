@@ -255,7 +255,7 @@ func TestTheLinksNameThePurposeTheCredentialStops(t *testing.T) {
 	store.publicBaseURL = "https://mail.example.test"
 	surface := unsubscribeSurface{category: commsauthz.CategoryMarketing, purposeKey: "no_such_purpose"}
 
-	got, err := store.deliverability(context.Background(), "Hello there", "Offer",
+	got, err := store.deliverability(context.Background(), SignOff{}, "Hello there", "Offer",
 		[]string{"an@example.test"}, nil, surface, ids.Nil, textlang.English)
 	if err != nil {
 		t.Fatalf("deriving the message: %v", err)

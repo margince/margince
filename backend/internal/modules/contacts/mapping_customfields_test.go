@@ -15,7 +15,9 @@ import (
 	"encoding/json"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 )
 
 //craft:ignore naked-any the decode target is whichever generated contract request struct the case exercises — the same seam shape as datasource.StrictDecode
@@ -27,7 +29,7 @@ func decodeInto(t *testing.T, raw string, into any) {
 }
 
 func TestContactCreateInputCarriesCustomFieldKeys(t *testing.T) {
-	var req crmcontracts.CreateContactRequest
+	var req contactsapi.CreateContactRequest
 	decodeInto(t, `{"full_name":"Ada","source":"manual","linkedin_url":"https://www.linkedin.com/in/ada","cf_tier":"gold","cf_seats":12}`, &req)
 
 	in, err := ContactCreationInput(req)
@@ -43,7 +45,7 @@ func TestContactCreateInputCarriesCustomFieldKeys(t *testing.T) {
 }
 
 func TestContactUpdateInputCarriesCustomFieldKeys(t *testing.T) {
-	var req crmcontracts.UpdateContactRequest
+	var req contactsapi.UpdateContactRequest
 	decodeInto(t, `{"title":"CTO","cf_tier":"silver"}`, &req)
 
 	in := contactUpdateInput(req, nil)
@@ -53,7 +55,7 @@ func TestContactUpdateInputCarriesCustomFieldKeys(t *testing.T) {
 }
 
 func TestCompanyCreateInputCarriesCustomFieldKeys(t *testing.T) {
-	var req crmcontracts.CreateCompanyRequest
+	var req companiesapi.CreateCompanyRequest
 	decodeInto(t, `{"display_name":"Acme","source":"manual","cf_region":"emea"}`, &req)
 
 	in, err := CompanyCreationInput(req)
@@ -66,7 +68,7 @@ func TestCompanyCreateInputCarriesCustomFieldKeys(t *testing.T) {
 }
 
 func TestCompanyUpdateInputCarriesCustomFieldKeys(t *testing.T) {
-	var req crmcontracts.UpdateCompanyRequest
+	var req companiesapi.UpdateCompanyRequest
 	decodeInto(t, `{"industry":"robotics","cf_region":"apac"}`, &req)
 
 	in := companyUpdateInput(req, nil)
@@ -76,7 +78,7 @@ func TestCompanyUpdateInputCarriesCustomFieldKeys(t *testing.T) {
 }
 
 func TestLeadCreateInputCarriesCustomFieldKeys(t *testing.T) {
-	var req crmcontracts.CreateLeadRequest
+	var req leadsapi.CreateLeadRequest
 	decodeInto(t, `{"source":"manual","cf_iscool":true,"cf_tier":"gold"}`, &req)
 
 	in, err := LeadCreationInput(req)

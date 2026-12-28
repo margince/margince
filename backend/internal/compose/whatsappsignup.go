@@ -19,7 +19,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/whatsappsignup"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -90,7 +91,7 @@ func (s Server) StartWhatsAppSignup(w http.ResponseWriter, r *http.Request) {
 		httperr.Write(w, r, err)
 		return
 	}
-	var in crmcontracts.StartWhatsAppSignupRequest
+	var in connectorsapi.StartWhatsAppSignupRequest
 	if !httperr.Decode(w, r, &in) {
 		return
 	}
@@ -108,14 +109,14 @@ func (s Server) StartWhatsAppSignup(w http.ResponseWriter, r *http.Request) {
 	state.Coexistence = in.Coexistence != nil && *in.Coexistence
 	state.Nonce = setCSRFNonce(w, whatsappSignupCSRF, whatsappsignup.Path)
 	signed := h.signer().signFor(r.Context(), state, h.now().Add(connectStateTTL))
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ExtOAuthConnectResponse{
+	httperr.WriteJSON(w, http.StatusOK, commonapi.ExtOAuthConnectResponse{
 		AuthorizeUrl: whatsapp.DialogURL(app, h.whatsappSignupCallbackURL(), signed, state.Coexistence),
 	})
 }
 
 // WhatsAppSignupCallback checks the state and this browser's nonce, trades the
 // code for the business's token, and holds it for the admin's pick.
-func (s Server) WhatsAppSignupCallback(w http.ResponseWriter, r *http.Request, params crmcontracts.WhatsAppSignupCallbackParams) {
+func (s Server) WhatsAppSignupCallback(w http.ResponseWriter, r *http.Request, params connectorsapi.WhatsAppSignupCallbackParams) {
 	h := s.messengerOAuthHandlers
 	session := h.whatsappSignup
 	if h.now == nil || session == nil {

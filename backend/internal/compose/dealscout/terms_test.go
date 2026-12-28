@@ -17,11 +17,15 @@ func TestRequestFactsKeepOnlyWhatTheMessageStates(t *testing.T) {
 	if _, kept := facts[BudgetQuoteKey]; kept {
 		t.Errorf("a budget the body does not contain was kept: %v", facts)
 	}
-	if _, kept := facts[DecisionDateKey]; kept {
+	if _, kept := facts[verifiedDecisionDay]; kept {
 		t.Errorf("a decision day that is no date was kept: %v", facts)
 	}
-	facts = RequestFacts(RequestKindExplicit, "Our budget  is 10,000", "2026-12-01", body)
-	if facts[BudgetQuoteKey] != "Our budget is 10,000" || facts[DecisionDateKey] != "2026-12-01" {
+	facts = RequestFacts(RequestKindExplicit, "Our budget  is 10,000", "2026-12-01", body+" Send your proposal by 2026-12-01.")
+	if _, kept := facts[verifiedDecisionDay]; kept {
+		t.Fatal("proposal deadline became the decision day")
+	}
+	facts = RequestFacts(RequestKindExplicit, "Our budget  is 10,000", "2026-12-01", body+" We decide on 2026-12-01.")
+	if facts[BudgetQuoteKey] != "Our budget is 10,000" || facts[verifiedDecisionDay] != "2026-12-01" {
 		t.Errorf("facts = %v, want the quoted budget words and the day", facts)
 	}
 	if facts := RequestFacts("", "Our budget is 10,000", "2026-12-01", body); facts != nil {

@@ -17,7 +17,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -92,11 +93,11 @@ type storedReadiness struct {
 // storedMove is the move without its sentences, which are written again for the
 // reader who sees them. It keeps what names a record.
 type storedMove struct {
-	Action      string                          `json:"action"`
-	Arguments   *map[string]any                 `json:"arguments,omitempty"`
-	Basis       *crmcontracts.WorkEvidenceBasis `json:"basis,omitempty"`
-	Fingerprint *string                         `json:"fingerprint,omitempty"`
-	Contacts    []ids.UUID                      `json:"contact_ids,omitempty"`
+	Action      string                       `json:"action"`
+	Arguments   *map[string]any              `json:"arguments,omitempty"`
+	Basis       *commonapi.WorkEvidenceBasis `json:"basis,omitempty"`
+	Fingerprint *string                      `json:"fingerprint,omitempty"`
+	Contacts    []ids.UUID                   `json:"contact_ids,omitempty"`
 	// EvidenceIDs are the activities the move cites, so a reader who cannot
 	// open one of them does not get the move.
 	EvidenceIDs []ids.UUID `json:"evidence_ids,omitempty"`
@@ -244,7 +245,7 @@ func (w *StoredStandings) standingsAs(ctx context.Context, tx pgx.Tx, user ids.U
 		return nil, err
 	}
 	standings := make(map[ids.UUID]Standing, len(current))
-	moves := map[ids.UUID]crmcontracts.DealStatusCardMove{}
+	moves := map[ids.UUID]dealsapi.DealStatusCardMove{}
 	if err := s.assessCurrent(ctx, tx, current, extras, false, moves, standings); err != nil {
 		return nil, err
 	}
@@ -305,7 +306,7 @@ func storedOf(f facts, x standingExtras, standing Standing) Stored {
 	return doc
 }
 
-func storedMoveOf(move crmcontracts.DealStatusCardMove) *storedMove {
+func storedMoveOf(move dealsapi.DealStatusCardMove) *storedMove {
 	return &storedMove{
 		Action: move.Action, Arguments: IDArguments(move), Basis: move.Basis,
 		Fingerprint: move.Fingerprint, Contacts: NamedContacts(move), EvidenceIDs: moveEvidenceIDs(move),
@@ -313,7 +314,7 @@ func storedMoveOf(move crmcontracts.DealStatusCardMove) *storedMove {
 }
 
 // moveEvidenceIDs lists the activities a move cites, each once, in id order.
-func moveEvidenceIDs(move crmcontracts.DealStatusCardMove) []ids.UUID {
+func moveEvidenceIDs(move dealsapi.DealStatusCardMove) []ids.UUID {
 	var out []ids.UUID
 	for _, cited := range move.Evidence {
 		if cited.ActivityId != nil {
@@ -328,7 +329,7 @@ func moveEvidenceIDs(move crmcontracts.DealStatusCardMove) []ids.UUID {
 // activity it works on and the entities it links. Every other argument is
 // text somebody or a model wrote, such as a subject or a body, and is left out.
 // The reader's side writes the sentences again.
-func IDArguments(move crmcontracts.DealStatusCardMove) *map[string]any {
+func IDArguments(move dealsapi.DealStatusCardMove) *map[string]any {
 	if move.Arguments == nil {
 		return nil
 	}
@@ -374,7 +375,7 @@ func utc(t *time.Time) *time.Time {
 }
 
 // storedCitations lists the activities the document cites, each once, in id order.
-func storedCitations(doc Stored, move crmcontracts.DealStatusCardMove) []ids.UUID {
+func storedCitations(doc Stored, move dealsapi.DealStatusCardMove) []ids.UUID {
 	set := map[ids.UUID]bool{}
 	add := func(id *ids.UUID) {
 		if id != nil {

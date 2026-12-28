@@ -21,7 +21,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/recordexport"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/modules/projects"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -196,7 +196,7 @@ func (r projectRecord) updateFrom(changed map[string]string, typed map[string]an
 // RefuseChange refuses a row that names another company than the one the
 // project holds, and one whose dates leave the target end before the start.
 func (r projectRecord) RefuseChange(current []byte, changed map[string]string, typed map[string]any) migration.Reason {
-	var stored crmcontracts.Project
+	var stored projectsapi.Project
 	if err := json.Unmarshal(current, &stored); err != nil {
 		return migration.Why(migration.ReasonValueUnreadable, "value", "project")
 	}

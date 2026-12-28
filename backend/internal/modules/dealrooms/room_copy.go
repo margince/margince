@@ -18,7 +18,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -51,23 +51,23 @@ var errNoFileCopier error = &httperr.DetailedError{
 type roomCopy struct {
 	title     string
 	welcome   *string
-	documents []crmcontracts.DealRoomDocument
+	documents []dealsapi.DealRoomDocument
 }
 
 // copyRoom opens a room as a copy of in.SourceRoomID. The bytes are copied
 // before the room's transaction, as an upload's are. A copy the transaction
 // did not file is discarded, so a failed copy leaves no room and no file.
-func (s *Store) copyRoom(ctx context.Context, in CreateRoomInput, by string) (crmcontracts.DealRoom, error) {
+func (s *Store) copyRoom(ctx context.Context, in CreateRoomInput, by string) (dealsapi.DealRoom, error) {
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
-		return crmcontracts.DealRoom{}, err
+		return dealsapi.DealRoom{}, err
 	}
 	source, err := s.readRoomCopy(ctx, in)
 	if err != nil {
-		return crmcontracts.DealRoom{}, err
+		return dealsapi.DealRoom{}, err
 	}
 	// After the read, so a room the caller cannot see answers 404 everywhere.
 	if s.files == nil {
-		return crmcontracts.DealRoom{}, errNoFileCopier
+		return dealsapi.DealRoom{}, errNoFileCopier
 	}
 	in.Title, in.WelcomeMessage = source.title, source.welcome
 	copies := make([]CopiedFile, 0, len(source.documents))
@@ -82,11 +82,11 @@ func (s *Store) copyRoom(ctx context.Context, in CreateRoomInput, by string) (cr
 		file, err := s.files.CopyFile(ctx, ids.UUID(doc.AttachmentId))
 		if err != nil {
 			discard()
-			return crmcontracts.DealRoom{}, err
+			return dealsapi.DealRoom{}, err
 		}
 		copies = append(copies, file)
 	}
-	var out crmcontracts.DealRoom
+	var out dealsapi.DealRoom
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		room, err := createRoomTx(ctx, tx, in, by)
 		if err != nil {
@@ -186,7 +186,7 @@ func wordRune(r rune) bool {
 
 // copiedTitle is the source's title with the source deal's name replaced by
 // the new deal's, where the title names it.
-func copiedTitle(ctx context.Context, tx pgx.Tx, source crmcontracts.DealRoom, deal ids.DealID) (string, error) {
+func copiedTitle(ctx context.Context, tx pgx.Tx, source dealsapi.DealRoom, deal ids.DealID) (string, error) {
 	if err := auth.Require(ctx, dealObject, principal.ActionRead); err != nil {
 		return "", err
 	}

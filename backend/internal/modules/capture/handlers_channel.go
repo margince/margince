@@ -22,7 +22,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/modules/capture/zalo"
@@ -114,11 +115,11 @@ func (h ChannelHandlers) ListChannelConnections(w http.ResponseWriter, r *http.R
 		writeChannelErr(w, r, err)
 		return
 	}
-	data := make([]crmcontracts.ChannelConnection, 0, len(conns))
+	data := make([]connectorsapi.ChannelConnection, 0, len(conns))
 	for _, c := range conns {
 		data = append(data, wireChannelConnection(c, h.store.now()))
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ChannelConnectionListResponse{Data: data})
+	httperr.WriteJSON(w, http.StatusOK, connectorsapi.ChannelConnectionListResponse{Data: data})
 }
 
 // ConnectChannel binds a bot to the workspace and returns the live connection.
@@ -126,7 +127,7 @@ func (h ChannelHandlers) ConnectChannel(w http.ResponseWriter, r *http.Request) 
 	if !h.composed(w, r) {
 		return
 	}
-	var req crmcontracts.ConnectChannelRequest
+	var req connectorsapi.ConnectChannelRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -146,11 +147,11 @@ func (h ChannelHandlers) ConnectChannel(w http.ResponseWriter, r *http.Request) 
 // ReplaceChannelToken rotates a connection's bot token in place and returns the
 // reconnected row — re-read rather than assembled from the request, so the
 // response shows the bot the provider actually confirmed.
-func (h ChannelHandlers) ReplaceChannelToken(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h ChannelHandlers) ReplaceChannelToken(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if !h.composed(w, r) {
 		return
 	}
-	var req crmcontracts.ReplaceChannelTokenRequest
+	var req connectorsapi.ReplaceChannelTokenRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -167,7 +168,7 @@ func (h ChannelHandlers) ReplaceChannelToken(w http.ResponseWriter, r *http.Requ
 }
 
 // DisconnectChannel withdraws the binding.
-func (h ChannelHandlers) DisconnectChannel(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h ChannelHandlers) DisconnectChannel(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if !h.composed(w, r) {
 		return
 	}
@@ -179,7 +180,7 @@ func (h ChannelHandlers) DisconnectChannel(w http.ResponseWriter, r *http.Reques
 }
 
 // CheckTelegramBotSetup asks Telegram about a connected bot and changes nothing.
-func (h ChannelHandlers) CheckTelegramBotSetup(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h ChannelHandlers) CheckTelegramBotSetup(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	w.Header().Set("Cache-Control", "no-store")
 	if !h.composed(w, r) {
 		return
@@ -192,11 +193,11 @@ func (h ChannelHandlers) CheckTelegramBotSetup(w http.ResponseWriter, r *http.Re
 	httperr.WriteJSON(w, http.StatusOK, wireTelegramBotSetup(setup))
 }
 
-func wireTelegramBotSetup(s TelegramBotSetup) crmcontracts.TelegramBotSetup {
+func wireTelegramBotSetup(s TelegramBotSetup) connectorsapi.TelegramBotSetup {
 	if !s.TokenAccepted {
-		return crmcontracts.TelegramBotSetup{TokenAccepted: false}
+		return connectorsapi.TelegramBotSetup{TokenAccepted: false}
 	}
-	return crmcontracts.TelegramBotSetup{
+	return connectorsapi.TelegramBotSetup{
 		TokenAccepted:     true,
 		BotUsername:       &s.BotUsername,
 		BusinessMode:      &s.BusinessMode,
@@ -220,16 +221,16 @@ func (h ChannelHandlers) composed(w http.ResponseWriter, r *http.Request) bool {
 	return false
 }
 
-func wireChannelConnection(c ChannelConnection, now time.Time) crmcontracts.ChannelConnection {
+func wireChannelConnection(c ChannelConnection, now time.Time) connectorsapi.ChannelConnection {
 	pollingStopped := c.PollingStopped(now)
-	return crmcontracts.ChannelConnection{
+	return connectorsapi.ChannelConnection{
 		Id:              openapi_types.UUID(c.ID),
-		Provider:        crmcontracts.ChannelConnectionProvider(c.Provider),
+		Provider:        connectorsapi.ChannelConnectionProvider(c.Provider),
 		ChannelId:       c.ChannelID,
 		ChannelLabel:    c.ChannelLabel,
 		Address:         optionalString(c.Address),
 		EventsSecretSet: &c.EventsSecretSet,
-		Status:          crmcontracts.ChannelConnectionStatus(c.Status),
+		Status:          connectorsapi.ChannelConnectionStatus(c.Status),
 		Version:         c.Version,
 		CreatedAt:       &c.CreatedAt,
 		UpdatedAt:       &c.UpdatedAt,

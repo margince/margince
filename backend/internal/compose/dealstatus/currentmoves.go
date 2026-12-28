@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -18,7 +18,7 @@ import (
 )
 
 // CurrentMoves chooses from batched owning reads, without model calls or cached operands.
-func (s *Service) CurrentMoves(ctx context.Context, dealIDs []ids.UUID) (map[ids.UUID]crmcontracts.DealStatusCardMove, error) {
+func (s *Service) CurrentMoves(ctx context.Context, dealIDs []ids.UUID) (map[ids.UUID]dealsapi.DealStatusCardMove, error) {
 	moves, _, err := s.readCurrent(ctx, dealIDs, false)
 	return moves, err
 }
@@ -34,8 +34,8 @@ func (s *Service) CurrentStandings(ctx context.Context, dealIDs []ids.UUID) (map
 	return standings, nil
 }
 
-func (s *Service) readCurrent(ctx context.Context, dealIDs []ids.UUID, withStandings bool) (map[ids.UUID]crmcontracts.DealStatusCardMove, map[ids.UUID]Standing, error) {
-	out := make(map[ids.UUID]crmcontracts.DealStatusCardMove, len(dealIDs))
+func (s *Service) readCurrent(ctx context.Context, dealIDs []ids.UUID, withStandings bool) (map[ids.UUID]dealsapi.DealStatusCardMove, map[ids.UUID]Standing, error) {
+	out := make(map[ids.UUID]dealsapi.DealStatusCardMove, len(dealIDs))
 	standings := make(map[ids.UUID]Standing, len(dealIDs))
 	if len(dealIDs) == 0 {
 		return out, standings, nil
@@ -70,7 +70,7 @@ func (s *Service) readCurrent(ctx context.Context, dealIDs []ids.UUID, withStand
 }
 
 func (s *Service) assessCurrent(ctx context.Context, tx pgx.Tx, current map[ids.UUID]facts, extras map[ids.UUID]standingExtras, personal bool,
-	out map[ids.UUID]crmcontracts.DealStatusCardMove, standings map[ids.UUID]Standing,
+	out map[ids.UUID]dealsapi.DealStatusCardMove, standings map[ids.UUID]Standing,
 ) error {
 	withStandings := extras != nil
 	for id, facts := range current {
@@ -101,14 +101,14 @@ func (s *Service) assessCurrent(ctx context.Context, tx pgx.Tx, current map[ids.
 		if move, kept := out[id]; kept {
 			standing.Move = move
 		} else if standing.Move.Action != ActionNone {
-			standing.Move, standing.MoveWithheld = crmcontracts.DealStatusCardMove{Action: ActionNone}, true
+			standing.Move, standing.MoveWithheld = dealsapi.DealStatusCardMove{Action: ActionNone}, true
 		}
 		standings[id] = standing
 	}
 	return nil
 }
 
-func admitCurrentMoves(ctx context.Context, tx pgx.Tx, moves map[ids.UUID]crmcontracts.DealStatusCardMove, personal bool) error {
+func admitCurrentMoves(ctx context.Context, tx pgx.Tx, moves map[ids.UUID]dealsapi.DealStatusCardMove, personal bool) error {
 	readable, err := activities.CitedActivityContent(ctx, tx, namedActivities(moves))
 	if err != nil {
 		return err

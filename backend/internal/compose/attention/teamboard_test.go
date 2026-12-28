@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -58,7 +58,7 @@ func TestTheTeamScopeReportsARosterThatCameBackAtItsCap(t *testing.T) {
 
 	svc := &Service{now: func() time.Time { return boardInstant }}
 	svc.teammates = cutRoster{{UserID: theColleague}}
-	rows := []ranked{{item: crmcontracts.WorklistItem{Id: "teammate"}, ownerRef: ownedBy(theColleague)}}
+	rows := []ranked{{item: briefapi.WorklistItem{Id: "teammate"}, ownerRef: ownedBy(theColleague)}}
 
 	kept, note := svc.narrowToScope(boardReaderAt(principal.RowScopeTeam), rows, scopeTeam, ids.UUID{})
 	if len(kept) != 1 {
@@ -405,10 +405,10 @@ func TestTheTeamScopeKeepsTheTeamsRowsAndNobodyElses(t *testing.T) {
 		now: func() time.Time { return boardInstant },
 	}
 	rows := []ranked{
-		{item: crmcontracts.WorklistItem{Id: "mine"}, ownerRef: ownedBy(theReader)},
-		{item: crmcontracts.WorklistItem{Id: "teammate"}, ownerRef: ownedBy(theColleague)},
-		{item: crmcontracts.WorklistItem{Id: "outsider"}, ownerRef: ownedBy(outsider)},
-		{item: crmcontracts.WorklistItem{Id: "nobody"}},
+		{item: briefapi.WorklistItem{Id: "mine"}, ownerRef: ownedBy(theReader)},
+		{item: briefapi.WorklistItem{Id: "teammate"}, ownerRef: ownedBy(theColleague)},
+		{item: briefapi.WorklistItem{Id: "outsider"}, ownerRef: ownedBy(outsider)},
+		{item: briefapi.WorklistItem{Id: "nobody"}},
 	}
 
 	kept := map[string]bool{}
@@ -441,7 +441,7 @@ func TestTheTeamScopeFailsClosedWithoutTheMembershipReader(t *testing.T) {
 	t.Parallel()
 
 	svc := &Service{now: func() time.Time { return boardInstant }}
-	rows := []ranked{{item: crmcontracts.WorklistItem{Id: "somebody's"}, ownerRef: ownedBy(theColleague)}}
+	rows := []ranked{{item: briefapi.WorklistItem{Id: "somebody's"}, ownerRef: ownedBy(theColleague)}}
 	got, note := svc.narrowToScope(boardReaderAt(principal.RowScopeTeam), rows, scopeTeam, ids.UUID{})
 	if len(got) != 0 {
 		t.Fatalf("the team scope answered %d rows with no membership reader bound", len(got))
@@ -497,7 +497,7 @@ func TestAWorklistOverACappedRosterSaysTheScopeWasCut(t *testing.T) {
 	svc := &Service{now: func() time.Time { return boardInstant }}
 	svc.teammates = cutRoster{{UserID: theColleague}}
 	page := svc.worklistFrom(
-		boardReaderAt(principal.RowScopeTeam), crmcontracts.Attention{AsOf: boardInstant},
+		boardReaderAt(principal.RowScopeTeam), briefapi.Attention{AsOf: boardInstant},
 		scopeTeam, "", 25, waitingRead{}, worklistCursor{}, nil)
 	if page.ScopeTruncated == nil || !*page.ScopeTruncated {
 		t.Error("a team page answered over a capped roster does not say its scope was cut")
@@ -512,7 +512,7 @@ func TestAWorklistOverAWholeRosterClaimsNoTruncation(t *testing.T) {
 	svc := &Service{now: func() time.Time { return boardInstant }}
 	svc.teammates = roster{{UserID: theColleague}}
 	page := svc.worklistFrom(
-		boardReaderAt(principal.RowScopeTeam), crmcontracts.Attention{AsOf: boardInstant},
+		boardReaderAt(principal.RowScopeTeam), briefapi.Attention{AsOf: boardInstant},
 		scopeTeam, "", 25, waitingRead{}, worklistCursor{}, nil)
 	if page.ScopeTruncated != nil {
 		t.Errorf("a team page over a whole roster claims scope_truncated=%v", *page.ScopeTruncated)
@@ -527,11 +527,11 @@ func TestAWorklistWhoseRosterDidNotAnswerNamesTheRefusal(t *testing.T) {
 
 	svc := &Service{now: func() time.Time { return boardInstant }}
 	page := svc.worklistFrom(
-		boardReaderAt(principal.RowScopeTeam), crmcontracts.Attention{AsOf: boardInstant},
+		boardReaderAt(principal.RowScopeTeam), briefapi.Attention{AsOf: boardInstant},
 		scopeTeam, "", 25, waitingRead{}, worklistCursor{}, nil)
 	var named bool
 	for _, missing := range page.SourcesUnavailable {
-		if missing.Source == teamRosterSource && missing.Reason == crmcontracts.WorklistSourceUnavailableReasonFailed {
+		if missing.Source == teamRosterSource && missing.Reason == briefapi.WorklistSourceUnavailableReasonFailed {
 			named = true
 		}
 	}
@@ -549,7 +549,7 @@ func TestTheRosterRefusalNamesNoCategory(t *testing.T) {
 
 	svc := &Service{now: func() time.Time { return boardInstant }}
 	page := svc.worklistFrom(
-		boardReaderAt(principal.RowScopeTeam), crmcontracts.Attention{AsOf: boardInstant},
+		boardReaderAt(principal.RowScopeTeam), briefapi.Attention{AsOf: boardInstant},
 		scopeTeam, "", 25, waitingRead{}, worklistCursor{}, nil)
 	for _, missing := range page.SourcesUnavailable {
 		if missing.Source != teamRosterSource {

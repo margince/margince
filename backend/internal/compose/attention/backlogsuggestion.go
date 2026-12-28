@@ -14,7 +14,10 @@ import (
 	"fmt"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
+	tagsapi "github.com/margince/margince/backend/internal/contracts/tags"
 	"github.com/margince/margince/backend/internal/modules/collections"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -29,7 +32,7 @@ type DealSuggestionBacklog interface {
 	// under the lane's owners and visibility rule, each with the position
 	// after it. more says suggestions lie past the batch.
 	SuggestionsAfter(ctx context.Context, owners *storekit.OwnerSet, after string, limit int) (
-		read []Positioned[crmcontracts.DealSuggestion], more bool, err error)
+		read []Positioned[dealsapi.DealSuggestion], more bool, err error)
 }
 
 // TagSuggestionBacklog continues the tag suggestions past the census depth.
@@ -39,7 +42,7 @@ type TagSuggestionBacklog interface {
 	// position, under the lane's visibility rule, each with the position after
 	// it. more says suggestions lie past the batch.
 	TagSuggestionsAfter(ctx context.Context, after string, limit int) (
-		read []Positioned[crmcontracts.TagSuggestion], more bool, err error)
+		read []Positioned[tagsapi.TagSuggestion], more bool, err error)
 }
 
 // WithDealSuggestionBacklog binds the deal suggestion continuation, an option
@@ -60,14 +63,14 @@ func (s *Service) WithTagSuggestionBacklog(b TagSuggestionBacklog) *Service {
 // after the last row of it the lane kept. interleave keeps a prefix of each
 // producer, so that row is the producer's last in the lane.
 func decisionTailStarts(
-	lane []crmcontracts.AttentionItem, staged []crmcontracts.Approval,
-) (map[crmcontracts.WorklistItemSource]string, error) {
+	lane []briefapi.AttentionItem, staged []commonapi.Approval,
+) (map[briefapi.WorklistItemSource]string, error) {
 	approvalsFrom, err := approvalTailStart(lane, staged)
 	if err != nil {
 		return nil, err
 	}
-	at := map[crmcontracts.WorklistItemSource]string{}
-	at[crmcontracts.WorklistItemSourceApproval] = approvalsFrom
+	at := map[briefapi.WorklistItemSource]string{}
+	at[briefapi.WorklistItemSourceApproval] = approvalsFrom
 	for source, position := range map[string]func(time.Time, ids.UUID) (string, error){
 		sourceDealSuggestion: deals.SuggestionPositionAfter,
 		sourceTagSuggestion:  collections.TagSuggestionPositionAfter,
@@ -76,7 +79,7 @@ func decisionTailStarts(
 		if err != nil {
 			return nil, err
 		}
-		at[crmcontracts.WorklistItemSource(source)] = from
+		at[briefapi.WorklistItemSource(source)] = from
 	}
 	return at, nil
 }
@@ -85,9 +88,9 @@ func decisionTailStarts(
 // lane, which its rendering keeps as the row's id and occurred time. Empty when
 // the lane kept none.
 func suggestionTailStart(
-	lane []crmcontracts.AttentionItem, source string, position func(time.Time, ids.UUID) (string, error),
+	lane []briefapi.AttentionItem, source string, position func(time.Time, ids.UUID) (string, error),
 ) (string, error) {
-	var last *crmcontracts.AttentionItem
+	var last *briefapi.AttentionItem
 	for i := range lane {
 		if string(lane[i].Source) == source {
 			last = &lane[i]
@@ -125,7 +128,7 @@ func (s *Service) moreDealSuggestions(ctx context.Context, _ tailPage, walk tail
 	if err != nil {
 		return tailBatch{}, err
 	}
-	items := make([]crmcontracts.AttentionItem, len(read))
+	items := make([]briefapi.AttentionItem, len(read))
 	positions := make([]string, len(read))
 	for i, suggestion := range read {
 		items[i], positions[i] = suggestionItem(suggestion.Row), suggestion.After
@@ -146,7 +149,7 @@ func (s *Service) moreTagSuggestions(ctx context.Context, _ tailPage, walk tailW
 	if err != nil {
 		return tailBatch{}, err
 	}
-	items := make([]crmcontracts.AttentionItem, len(read))
+	items := make([]briefapi.AttentionItem, len(read))
 	positions := make([]string, len(read))
 	for i, suggestion := range read {
 		items[i], positions[i] = tagSuggestionItem(suggestion.Row), suggestion.After
@@ -157,9 +160,9 @@ func (s *Service) moreTagSuggestions(ctx context.Context, _ tailPage, walk tailW
 // suggestionBatch draws suggestion items as the decision lane draws them:
 // named under the reader's grants and classified as decisions.
 func (s *Service) suggestionBatch(
-	ctx context.Context, walk tailWindow, items []crmcontracts.AttentionItem, positions []string, more bool,
+	ctx context.Context, walk tailWindow, items []briefapi.AttentionItem, positions []string, more bool,
 ) (tailBatch, error) {
-	subjects := make([]*crmcontracts.AttentionSubject, len(items))
+	subjects := make([]*commonapi.AttentionSubject, len(items))
 	for i := range items {
 		subjects[i] = items[i].Subject
 	}
@@ -168,7 +171,7 @@ func (s *Service) suggestionBatch(
 	}
 	// appendLane draws one row per suggestion, in order, under the lane that
 	// carries suggestions in the ranked rows.
-	rows := appendLane(nil, crmcontracts.WorklistItemSourceApproval, &items, walk.AsOf, classifyDecision)
+	rows := appendLane(nil, briefapi.WorklistItemSourceApproval, &items, walk.AsOf, classifyDecision)
 	batch := tailBatch{more: more, rows: make([]tailRow, len(rows))}
 	for i := range rows {
 		batch.rows[i] = tailRow{row: rows[i], after: positions[i]}

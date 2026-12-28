@@ -185,7 +185,11 @@ var routeVerbFixtures = map[string]func(p *recordPool) map[string]any{
 	"save_mail_draft": func(p *recordPool) map[string]any {
 		return map[string]any{"request_body": map[string]any{"anchor_type": "company", "anchor_id": p.take("company")}}
 	},
-	"set_activity_disposition":   byID("inbound_email"),
+	"set_activity_disposition": byID("inbound_email"),
+	"set_mail_attention": func(p *recordPool) map[string]any {
+		id := p.take("imported_email")
+		return map[string]any{"id": id, "request_body": map[string]any{"category": "work", "version": 0, "digest": p.fact(id, "digest")}}
+	},
 	"answer_calendar_invitation": byID("calendar_invitation"),
 	"decline_activity_deal": func(p *recordPool) map[string]any {
 		return map[string]any{"id": p.take("inbound_email"), "request_body": map[string]any{"deal_id": p.take("deal")}}
@@ -223,7 +227,8 @@ var routeVerbFixtures = map[string]func(p *recordPool) map[string]any{
 	"dismiss_relationship_nudges": func(p *recordPool) map[string]any {
 		return map[string]any{"request_body": map[string]any{"contact_ids": []any{p.take("contact")}, "days": 7}}
 	},
-	"mark_notice_read": byID("notice"),
+	"mark_notice_read":           byID("notice"),
+	"undo_mark_all_notices_read": byID("settled_notices"),
 	"raise_notice": func(p *recordPool) map[string]any {
 		return map[string]any{"request_body": map[string]any{"kind": "coach_reply_aging", "recipient_user_id": p.take("teammate")}}
 	},

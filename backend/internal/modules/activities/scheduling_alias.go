@@ -19,7 +19,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -81,19 +82,19 @@ type bookingAddressAudit struct {
 
 // SetSchedulingAlias claims, changes or clears the acting host's own alias.
 // An empty value clears it.
-func (s *Store) SetSchedulingAlias(ctx context.Context, raw string) (crmcontracts.SchedulingProfile, error) {
+func (s *Store) SetSchedulingAlias(ctx context.Context, raw string) (activitiesapi.SchedulingProfile, error) {
 	host, err := schedulingHost(ctx)
 	if err != nil {
-		return crmcontracts.SchedulingProfile{}, err
+		return activitiesapi.SchedulingProfile{}, err
 	}
 	alias := normalizeBookingAlias(raw)
 	if alias != "" {
 		if err := validateBookingAlias(alias); err != nil {
-			return crmcontracts.SchedulingProfile{}, err
+			return activitiesapi.SchedulingProfile{}, err
 		}
 	}
 	if err := s.tx(ctx, func(tx pgx.Tx) error { return s.setBookingAliasTx(ctx, tx, host, alias) }); err != nil {
-		return crmcontracts.SchedulingProfile{}, err
+		return activitiesapi.SchedulingProfile{}, err
 	}
 	return s.SchedulingProfile(ctx)
 }
@@ -104,7 +105,7 @@ func (s *Store) setBookingAliasTx(ctx context.Context, tx pgx.Tx, host ids.UserI
 	}
 	args := schedulingArgs{}
 	var page ids.UUID
-	var policy *crmcontracts.SchedulingProfile
+	var policy *activitiesapi.SchedulingProfile
 	err := tx.QueryRow(ctx, `SELECT id, scheduling_policy FROM booking_page WHERE `+livePageSQL(&args, host, ids.Nil)+` FOR UPDATE`, args...).Scan(&page, &policy)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return errAliasNoPage
@@ -127,7 +128,7 @@ func (s *Store) setBookingAliasTx(ctx context.Context, tx pgx.Tx, host ids.UserI
 	if err != nil {
 		return err
 	}
-	return storekit.EmitEvent(ctx, tx, audit, page, crmcontracts.InternalEventBookingPageUpdated{Enabled: policy != nil && policy.Enabled})
+	return storekit.EmitEvent(ctx, tx, audit, page, eventsapi.InternalEventBookingPageUpdated{Enabled: policy != nil && policy.Enabled})
 }
 
 // liveBookingPageAlias is the host's live alias on their personal page, or "".

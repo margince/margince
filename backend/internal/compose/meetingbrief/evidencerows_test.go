@@ -9,11 +9,12 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-var evidenceType = reflect.TypeFor[crmcontracts.CompanyBriefEvidence]()
+var evidenceType = reflect.TypeFor[commonapi.CompanyBriefEvidence]()
 
 // fillEveryCitation sets every pointer and gives every slice one element, so
 // each place the contract can carry a citation carries one, and counts them.
@@ -27,8 +28,8 @@ func fillEveryCitation(value reflect.Value) int {
 		return fillEveryCitation(value.Index(0))
 	case reflect.Struct:
 		if value.Type() == evidenceType {
-			value.Set(reflect.ValueOf(crmcontracts.CompanyBriefEvidence{
-				EntityType: crmcontracts.CompanyBriefEvidenceEntityTypeActivity,
+			value.Set(reflect.ValueOf(commonapi.CompanyBriefEvidence{
+				EntityType: commonapi.CompanyBriefEvidenceEntityTypeActivity,
 				EntityId:   openapi_types.UUID(ids.MustParse(activityID)),
 			}))
 			return 1
@@ -48,7 +49,7 @@ func fillEveryCitation(value reflect.Value) int {
 // The census comes from the contract, so a citation added to the brief later
 // fails here until the walk reaches it.
 func TestEveryCitationInTheBriefIsWalked(t *testing.T) {
-	var brief crmcontracts.MeetingBrief
+	var brief activitiesapi.MeetingBrief
 	want := fillEveryCitation(reflect.ValueOf(&brief).Elem())
 	if got := len(meetingCitations(&brief)); got != want || want == 0 {
 		t.Fatalf("walked %d citations, the contract holds %d", got, want)
@@ -57,7 +58,7 @@ func TestEveryCitationInTheBriefIsWalked(t *testing.T) {
 
 func TestACitedActivityCarriesItsSubjectAndTime(t *testing.T) {
 	in := fullInput()
-	var brief crmcontracts.MeetingBrief
+	var brief activitiesapi.MeetingBrief
 	fillEveryCitation(reflect.ValueOf(&brief).Elem())
 	citations := meetingCitations(&brief)
 	nameCitations(citations, in)
@@ -75,7 +76,7 @@ func TestAWithheldConversationKeepsItsSubject(t *testing.T) {
 	in := fullInput()
 	in.Recent, in.Commitments = nil, nil
 	in.History = []HistoryIn{{ID: activityID, Subject: "Private thread", At: at(3), Withheld: true}}
-	var brief crmcontracts.MeetingBrief
+	var brief activitiesapi.MeetingBrief
 	fillEveryCitation(reflect.ValueOf(&brief).Elem())
 	citations := meetingCitations(&brief)
 	nameCitations(citations, in)

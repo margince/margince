@@ -14,7 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -26,13 +26,13 @@ const (
 
 // recordEmails puts a contact's address set into an audit image pair.
 
-func recordEmails(before, after map[string]any, was, now *[]crmcontracts.ContactEmail) {
+func recordEmails(before, after map[string]any, was, now *[]commonapi.ContactEmail) {
 	before[auditKeyEmails], after[auditKeyEmails] = was, now
 }
 
 // recordPhones puts a contact's number set into an audit image pair.
 
-func recordPhones(before, after map[string]any, was, now *[]crmcontracts.ContactPhone) {
+func recordPhones(before, after map[string]any, was, now *[]commonapi.ContactPhone) {
 	before[auditKeyPhones], after[auditKeyPhones] = was, now
 }
 
@@ -44,7 +44,7 @@ func recordDomains(before, after map[string]any, was, now []map[string]any) {
 }
 
 // contactSetsSeen is a contact's emails and phones as a writer found them.
-type contactSetsSeen struct{ was crmcontracts.Contact }
+type contactSetsSeen struct{ was commonapi.Contact }
 
 // seeContactSets reads the sets a writer is about to change.
 func seeContactSets(ctx context.Context, tx pgx.Tx, id ids.ContactID) (contactSetsSeen, error) {

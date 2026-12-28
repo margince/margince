@@ -28,7 +28,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/installseam"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -356,7 +357,7 @@ func TestTheRenderEndpointAnswers403ForABuyerTheSeatCannotOpen(t *testing.T) {
 
 	rec := httptest.NewRecorder()
 	h.RenderOffer(rec, httptest.NewRequest(http.MethodPost, "/v1/offers/"+offer.String()+"/render", nil).WithContext(desk),
-		crmcontracts.Id(offer.UUID), crmcontracts.RenderOfferParams{})
+		commonapi.Id(offer.UUID), offersapi.RenderOfferParams{})
 	if rec.Code != http.StatusForbidden {
 		t.Fatalf("render = %d %s, want 403", rec.Code, rec.Body.String())
 	}
@@ -512,16 +513,16 @@ func TestABuyerChangeStandsWhenTheRetiredPdfCannotBeDeleted(t *testing.T) {
 
 // changeBuyerAs sends the buyer change through the real handler and answers the
 // offer it returned.
-func changeBuyerAs(ctx context.Context, t *testing.T, h deals.Handlers, offer ids.OfferID, buyer ids.CompanyID) crmcontracts.Offer {
+func changeBuyerAs(ctx context.Context, t *testing.T, h deals.Handlers, offer ids.OfferID, buyer ids.CompanyID) offersapi.Offer {
 	t.Helper()
 	rec := httptest.NewRecorder()
 	h.UpdateOffer(rec, httptest.NewRequest(http.MethodPatch, "/v1/offers/"+offer.String(),
 		strings.NewReader(`{"buyer_company_id":"`+buyer.String()+`"}`)).WithContext(ctx),
-		crmcontracts.Id(offer.UUID), crmcontracts.UpdateOfferParams{})
+		commonapi.Id(offer.UUID), offersapi.UpdateOfferParams{})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("changing the draft's buyer = %d %s, want 200", rec.Code, rec.Body.String())
 	}
-	var changed crmcontracts.Offer
+	var changed offersapi.Offer
 	if err := json.Unmarshal(rec.Body.Bytes(), &changed); err != nil {
 		t.Fatalf("decoding the changed offer: %v", err)
 	}
@@ -533,11 +534,11 @@ func renderOfferAs(ctx context.Context, t *testing.T, h deals.Handlers, offer id
 	t.Helper()
 	rec := httptest.NewRecorder()
 	h.RenderOffer(rec, httptest.NewRequest(http.MethodPost, "/v1/offers/"+offer.String()+"/render", nil).WithContext(ctx),
-		crmcontracts.Id(offer.UUID), crmcontracts.RenderOfferParams{})
+		commonapi.Id(offer.UUID), offersapi.RenderOfferParams{})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("rendering the offer = %d %s, want 200", rec.Code, rec.Body.String())
 	}
-	var rendered crmcontracts.Offer
+	var rendered offersapi.Offer
 	if err := json.Unmarshal(rec.Body.Bytes(), &rendered); err != nil || rendered.PdfAssetRef == nil {
 		t.Fatalf("the render named no ref it stored (err=%v): %s", err, rec.Body.String())
 	}
@@ -547,7 +548,7 @@ func renderOfferAs(ctx context.Context, t *testing.T, h deals.Handlers, offer id
 func downloadOfferPdfAs(ctx context.Context, h deals.Handlers, offer ids.OfferID) *httptest.ResponseRecorder {
 	rec := httptest.NewRecorder()
 	h.DownloadOfferPdf(rec, httptest.NewRequest(http.MethodGet, "/v1/offers/"+offer.String()+"/pdf", nil).WithContext(ctx),
-		crmcontracts.Id(offer.UUID))
+		commonapi.Id(offer.UUID))
 	return rec
 }
 

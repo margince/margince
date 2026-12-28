@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -20,6 +19,7 @@ import { ErrorLine } from "../../design-system/errorline";
 import { useFocusHandoff } from "../../design-system/focushandoff";
 import { Heading } from "../../design-system/heading";
 import { IconAction } from "../../design-system/iconaction";
+import { Trash2 } from "../../design-system/icons";
 import {
   Panel,
   PanelBody,
@@ -32,13 +32,13 @@ import { SettingList, SettingRow } from "../../design-system/settingrow";
 import { useToast } from "../../design-system/toast";
 import { useLocale, useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
+import { captureValueMessage } from "../../lib/capturevalue";
 import { blankRequired, throwProblem, unwrap } from "../../lib/problem";
 import {
   type MutationOutcome,
   useRowHandoff,
   useUndoableRemoval,
 } from "../../lib/undoableremoval";
-import { captureValueMessage } from "./capturevalue";
 
 // The own-domain surface (CAP-WIRE-2a, ADR-0082/A127): which domains this
 // installation treats as its own, and therefore whose mail it does not store.

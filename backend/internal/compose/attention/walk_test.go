@@ -20,7 +20,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/worklistsnap"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -286,8 +286,8 @@ func TestAWalkThatCannotBeFrozenStillReachesEveryRow(t *testing.T) {
 // is refused before a dozen lanes are read — so a test that called the
 // projection alone would exercise a service that never resumed anything.
 func walkFrom(
-	t *testing.T, svc *Service, day crmcontracts.Attention, limit int, cursor worklistCursor,
-) crmcontracts.Worklist {
+	t *testing.T, svc *Service, day briefapi.Attention, limit int, cursor worklistCursor,
+) briefapi.Worklist {
 	t.Helper()
 	walk, walking, err := svc.walkNamedBy(context.Background(), cursor, scopeAll, "", ids.UUID{})
 	if err != nil {
@@ -318,26 +318,26 @@ func decodedCursor(t *testing.T, token string) worklistCursor {
 // The fixture a frozen walk needs: over a day that ranks the same on every read
 // there is nothing for freezing to protect, and a test built on one cannot see
 // the difference it exists to prove.
-func aDayReordered(n int) crmcontracts.Attention {
-	tasks := make([]crmcontracts.AttentionItem, 0, n)
+func aDayReordered(n int) briefapi.Attention {
+	tasks := make([]briefapi.AttentionItem, 0, n)
 	for i := range n {
 		tasks = append(tasks, item(
 			"task-"+string(rune('0'+i)), "task",
 			withDue(rankInstant.Add(time.Duration(n-i)*time.Hour))))
 	}
-	return crmcontracts.Attention{AsOf: rankInstant, Planned: tasks}
+	return briefapi.Attention{AsOf: rankInstant, Planned: tasks}
 }
 
 // aDayOfTasks is n agreed tasks, each with its own deadline so the ranking has
 // something to order by and the sequence is stable across reads.
-func aDayOfTasks(n int) crmcontracts.Attention {
-	tasks := make([]crmcontracts.AttentionItem, 0, n)
+func aDayOfTasks(n int) briefapi.Attention {
+	tasks := make([]briefapi.AttentionItem, 0, n)
 	for i := range n {
 		tasks = append(tasks, item(
 			"task-"+string(rune('0'+i)), "task",
 			withDue(rankInstant.Add(time.Duration(i)*time.Hour))))
 	}
-	return crmcontracts.Attention{AsOf: rankInstant, Planned: tasks}
+	return briefapi.Attention{AsOf: rankInstant, Planned: tasks}
 }
 
 // walkStore is the seam, in memory.
@@ -405,7 +405,7 @@ func TestAWalkDoesNotSkipRowsWhenEarlierOnesAreDealtWith(t *testing.T) {
 
 	// Two rows the reader has ALREADY seen are answered between pages.
 	thinner := aDayOfTasks(8)
-	kept := make([]crmcontracts.AttentionItem, 0, 6)
+	kept := make([]briefapi.AttentionItem, 0, 6)
 	for _, task := range thinner.Planned {
 		if task.Id == "task-0" || task.Id == "task-1" {
 			continue
@@ -446,7 +446,7 @@ func TestAFoldedGroupLosingOneMemberDoesNotLoseTheOthers(t *testing.T) {
 	// behind the cursor — which is what makes the group's fate on page two the
 	// thing this test observes.
 	whole := aDayOfAlikeDecisions(batchFloor)
-	whole.Planned = []crmcontracts.AttentionItem{item("task-ahead", "task", withDue(rankInstant))}
+	whole.Planned = []briefapi.AttentionItem{item("task-ahead", "task", withDue(rankInstant))}
 
 	first := walkFrom(t, svc, whole, 1, worklistCursor{})
 	if first.NextCursor == nil {
@@ -492,12 +492,12 @@ func TestAFoldedGroupLosingOneMemberDoesNotLoseTheOthers(t *testing.T) {
 
 // aDayOfAlikeDecisions is n routine duplicate pairs, which fold into one group
 // once they reach the floor.
-func aDayOfAlikeDecisions(n int) crmcontracts.Attention {
-	pairs := make([]crmcontracts.AttentionItem, 0, n)
+func aDayOfAlikeDecisions(n int) briefapi.Attention {
+	pairs := make([]briefapi.AttentionItem, 0, n)
 	for i := range n {
 		pairs = append(pairs, item(fmt.Sprintf("pair-%d", i), "dedupe_candidate"))
 	}
-	return crmcontracts.Attention{AsOf: rankInstant, NeedsYou: pairs}
+	return briefapi.Attention{AsOf: rankInstant, NeedsYou: pairs}
 }
 
 // TestARowThatComesBackStopsCountingAsGone.
@@ -547,13 +547,13 @@ func TestARowThatComesBackStopsCountingAsGone(t *testing.T) {
 // By ID rather than by slicing, because the fixture re-mints its rows on every
 // call: a slice drops whichever ids happen to sit at the end, which is not the
 // row a test about a SPECIFIC departure means.
-func aDayOfTasksWithout(n int, dealtWith ...string) crmcontracts.Attention {
+func aDayOfTasksWithout(n int, dealtWith ...string) briefapi.Attention {
 	skip := make(map[string]bool, len(dealtWith))
 	for _, id := range dealtWith {
 		skip[id] = true
 	}
 	whole := aDayOfTasks(n)
-	out := crmcontracts.Attention{AsOf: whole.AsOf}
+	out := briefapi.Attention{AsOf: whole.AsOf}
 	for _, at := range whole.Planned {
 		if skip[at.Id] {
 			continue

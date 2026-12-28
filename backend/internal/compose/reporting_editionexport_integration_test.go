@@ -12,17 +12,18 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // exportedEditionRows downloads an edition's CSV as reader and returns the
 // rows of its block, the header left out.
-func exportedEditionRows(reader context.Context, t *testing.T, q *questionEditions, edition crmcontracts.ReportingEdition, block string) [][]string {
+func exportedEditionRows(reader context.Context, t *testing.T, q *questionEditions, edition reportsapi.ReportingEdition, block string) [][]string {
 	t.Helper()
 	response := httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodGet, "/v1/analytics/editions/x/export.csv", nil).WithContext(reader)
-	reportingExportHandlers{service: q.service}.ExportReportingEdition(response, request, crmcontracts.Id(edition.Id))
+	reportingExportHandlers{service: q.service}.ExportReportingEdition(response, request, commonapi.Id(edition.Id))
 	if response.Code != http.StatusOK {
 		t.Fatalf("export: status %d: %s", response.Code, response.Body.String())
 	}

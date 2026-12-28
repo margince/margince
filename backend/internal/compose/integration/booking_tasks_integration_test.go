@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -89,8 +89,8 @@ func TestABookingOnTheHostsLeadThroughThePublicPageClosesTheHostsTaskAndCancelRe
 	handler := activities.QuietReminderReopenWorkflows(activities.NewStore(b.e.DB()))[0]
 	wsID := apptest.InstallationWorkspaceUUID(context.Background(), t, b.e.Pool)
 	ctx := principal.SystemActing(context.Background(), "system:test")
-	canceled := crmcontracts.MeetingWasCanceled
-	payload, err := json.Marshal(crmcontracts.PublicEventActivityUpdated{ChangedFields: crmcontracts.PublicEventActivityChangedFields{MeetingStatus: &canceled}})
+	canceled := eventsapi.MeetingWasCanceled
+	payload, err := json.Marshal(eventsapi.PublicEventActivityUpdated{ChangedFields: eventsapi.PublicEventActivityChangedFields{MeetingStatus: &canceled}})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/settings"
@@ -25,7 +25,7 @@ import (
 // a save refuses, what each task would then be sent with, and the stored
 // overrides for tasks this build no longer runs.
 type TaskOverridesPreview struct {
-	Errors    *[]crmcontracts.AiFieldError
+	Errors    *[]aiapi.AiFieldError
 	Effective map[Task]EffectiveTask
 	Stale     []Task
 }
@@ -136,10 +136,10 @@ func (v TaskOverrides) withoutEmpty() TaskOverrides {
 
 // Wire leaves a zero field absent: zero is "keep the product's value", which
 // the contract spells as a missing key.
-func (o TaskOverride) Wire() crmcontracts.AiTaskOverride {
-	var wire crmcontracts.AiTaskOverride
+func (o TaskOverride) Wire() aiapi.AiTaskOverride {
+	var wire aiapi.AiTaskOverride
 	if o.Thinking != "" {
-		level := crmcontracts.AiTaskOverrideThinking(o.Thinking)
+		level := aiapi.AiTaskOverrideThinking(o.Thinking)
 		wire.Thinking = &level
 	}
 	if o.DecisionTimeoutMs != 0 {
@@ -156,7 +156,7 @@ func (o TaskOverride) Wire() crmcontracts.AiTaskOverride {
 // body that is null is refused rather than read as that, since none is a
 // value the contract allows. written is each task's value as the client sent
 // it, which the decoded type cannot tell from an omission.
-func TaskOverridesFromWire(v crmcontracts.AiTaskOverrides, written func(task string) (json.RawMessage, bool)) (TaskOverrides, error) {
+func TaskOverridesFromWire(v aiapi.AiTaskOverrides, written func(task string) (json.RawMessage, bool)) (TaskOverrides, error) {
 	if v == nil {
 		return nil, settings.InvalidValue{
 			Setting: TaskOverridesKey, Code: settings.CodeInvalidValue,

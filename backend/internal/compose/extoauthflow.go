@@ -17,7 +17,8 @@ import (
 	"net/http"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	extensionsapi "github.com/margince/margince/backend/internal/contracts/extensions"
 	"github.com/margince/margince/backend/internal/modules/capture/oauthflow"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -83,7 +84,7 @@ func (h connectorHandlers) ConnectExtOauth(w http.ResponseWriter, r *http.Reques
 	state := h.signer.signFor(r.Context(), connectState{
 		User: actor.UserID, Provider: flow, Nonce: nonce, Version: stateVersionNamespacedCSRF,
 	}, time.Now().Add(connectStateTTL))
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ExtOAuthConnectResponse{
+	httperr.WriteJSON(w, http.StatusOK, commonapi.ExtOAuthConnectResponse{
 		AuthorizeUrl: client.AuthCodeURL(state, h.extCallbackURL(provider)),
 	})
 }
@@ -92,7 +93,7 @@ func (h connectorHandlers) ConnectExtOauth(w http.ResponseWriter, r *http.Reques
 // answer past the two route checks is a redirect to the unit's screen, and none
 // carries vendor text.
 func (h connectorHandlers) ExtOauthCallback(
-	w http.ResponseWriter, r *http.Request, provider string, params crmcontracts.ExtOauthCallbackParams,
+	w http.ResponseWriter, r *http.Request, provider string, params extensionsapi.ExtOauthCallbackParams,
 ) {
 	unit, app, ok := h.extensions.oauthApp(provider)
 	if !ok {
@@ -110,7 +111,7 @@ func (h connectorHandlers) ExtOauthCallback(
 // completeExtOAuth runs the callback and answers the landing outcome.
 func (h connectorHandlers) completeExtOAuth(
 	w http.ResponseWriter, r *http.Request, unit extension.Extension, app extension.OAuthApp,
-	params crmcontracts.ExtOauthCallbackParams,
+	params extensionsapi.ExtOauthCallbackParams,
 ) string {
 	ctx := r.Context()
 	flow := extOAuthStateProvider(app.Provider)

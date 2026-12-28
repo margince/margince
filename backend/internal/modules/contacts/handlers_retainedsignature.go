@@ -9,7 +9,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/signature"
@@ -35,7 +36,7 @@ func (h Handlers) GetRetainedEmailSignature(w http.ResponseWriter, r *http.Reque
 // SaveRetainedEmailSignature requires body and expected_version to be sent,
 // so a missing field is refused instead of clearing the signature.
 func (h Handlers) SaveRetainedEmailSignature(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
-	var body crmcontracts.SaveRetainedEmailSignatureRequest
+	var body complianceapi.SaveRetainedEmailSignatureRequest
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -61,13 +62,13 @@ func (h Handlers) SaveRetainedEmailSignature(w http.ResponseWriter, r *http.Requ
 
 // retainedSignatureWire draws the preview's images here, after the store's
 // transaction has ended, so no fetch runs while a row is locked.
-func (h Handlers) retainedSignatureWire(ctx context.Context, saved RetainedSignature) crmcontracts.RetainedEmailSignature {
-	version := crmcontracts.RowVersion(saved.Version)
+func (h Handlers) retainedSignatureWire(ctx context.Context, saved RetainedSignature) complianceapi.RetainedEmailSignature {
+	version := commonapi.RowVersion(saved.Version)
 	preview := saved.PreviewHTML
 	if h.signatureImages != nil {
 		preview = h.signatureImages.Inline(ctx, preview)
 	}
-	return crmcontracts.RetainedEmailSignature{
+	return complianceapi.RetainedEmailSignature{
 		Id: openapi_types.UUID(saved.ID), OwnerId: openapi_types.UUID(saved.OwnerID), OwnerName: saved.OwnerName,
 		Version: &version, PreviewHtml: &preview, Signature: emailSignatureWire(saved.Signature),
 	}

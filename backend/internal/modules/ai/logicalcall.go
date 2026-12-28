@@ -37,8 +37,9 @@ var attemptReasons = append([]string{
 // attempt to non-terminal before adding the new one, so "the last thing
 // appended" always names the caller's actual outcome.
 type logicalCall struct {
-	id       ids.UUID
-	attempts []Call
+	dispatched bool
+	id         ids.UUID
+	attempts   []Call
 	// railAnnounced records that this call's occurrence has been opened on the
 	// AI-activity rail. It lives here rather than on Router because the unit it
 	// guards is THIS call: a Router serves many concurrently, and a flag on it

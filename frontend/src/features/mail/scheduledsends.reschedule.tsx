@@ -1,22 +1,30 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { components } from "../../api/schema";
 import { Button } from "../../design-system/atoms";
 import { isoOrBlank } from "../../design-system/dateinput";
 import { Popover } from "../../design-system/popover";
 import { clockOrBlank } from "../../design-system/timeinput";
+import { QuietVerbs } from "../../design-system/verbvolume";
 import { localDateTimeValue } from "../../format/calendarday";
 import { useLocale, useT } from "../../i18n";
 import { useViewerZone } from "../../lib/viewerzone";
 import {
-  momentLabel,
+  momentInZone,
+  type ScheduleFields,
   scheduleFields,
-  schedulePresets,
 } from "./composeschedule";
-import { MomentFields, messageZone, useMomentChoice } from "./scheduledmoment";
+import {
+  type MomentChoice,
+  MomentFields,
+  MomentPicker,
+  messageZone,
+  useMomentChoice,
+} from "./scheduledmoment";
 import type { ScheduledSend } from "./scheduledqueue";
+import { Named } from "./scheduledsends.parts";
 
 /** The write: the row's identity and version travel with the new moment. */
 export type Move = Readonly<{
@@ -29,9 +37,8 @@ export type Move = Readonly<{
 }>;
 
 /**
- * Rescheduling in one press: the composer's own three moments, and a picker.
- * The presets come from the composer's function, so "Tomorrow morning" is the
- * same hour in both places.
+ * Rescheduling in one press: the composer's own moment picker, with a day and
+ * a time of the sender's own under it.
  *
  * Only the time can change, because the approval is bound to the content.
  * The picker reads back through `scheduleFields`, as the composer does.
@@ -40,30 +47,43 @@ export function RescheduleMenu({
   send,
   now,
   pending,
+  waiting = false,
   onMove,
+  onClose,
 }: Readonly<{
   send: ScheduledSend;
   now: Date;
+  /** This message's own move or undo is running. */
   pending: boolean;
-  onMove: (move: Move) => void;
+  /** Another move is running. */
+  waiting?: boolean;
+  /** `from` is the message as it stood when the picker opened. */
+  onMove: (move: Move, from: ScheduledSend) => void;
+  /** The picker closed, `moved` when a save closed it. */
+  onClose?: (moved: boolean) => void;
 }>) {
   const readerZone = useViewerZone();
   const t = useT();
-  const { locale } = useLocale();
   const [open, setOpen] = useState(false);
+  // The row as it stood when the picker opened: a save moves that version.
+  const [opened, setOpened] = useState(send);
   const choiceZone = messageZone(send, readerZone);
   // The button refuses half a moment or a past one, which the server would 422.
   const choice = useMomentChoice(choiceZone, now);
 
-  const move = (chosen: ReturnType<typeof scheduleFields>) => {
+  const move = (chosen: ScheduleFields) => {
     if (chosen.scheduled_at === undefined) return;
-    onMove({
-      id: send.id,
-      version: send.version,
-      at: chosen.scheduled_at,
-      tz: chosen.scheduled_tz,
-      intent: chosen.scheduled_intent,
-    });
+    onMove(
+      {
+        id: opened.id,
+        version: opened.version,
+        at: chosen.scheduled_at,
+        tz: chosen.scheduled_tz,
+        intent: chosen.scheduled_intent,
+      },
+      opened,
+    );
+    onClose?.(true);
     setOpen(false);
   };
 
@@ -71,10 +91,12 @@ export function RescheduleMenu({
     <Popover
       dialog
       variant="ghost"
-      disabled={pending}
+      pending={pending}
+      waiting={waiting}
       open={open}
       onOpenChange={(next) => {
         if (next) {
+          setOpened(send);
           // An overdue message starts empty: its own time is in the past and
           // the button refuses it, so the sender chooses a new one.
           const overdue =
@@ -92,70 +114,105 @@ export function RescheduleMenu({
               ).split("T");
           choice.setDay(isoOrBlank(shownDay));
           choice.setTime(clockOrBlank(shownTime));
+        } else {
+          onClose?.(false);
         }
         setOpen(next);
       }}
-      panelClassName="scheduledsends-menu"
+      width="wide"
+      align="end"
       label={
-        <>
-          <span aria-hidden>{t("sched.move")}</span>
-          <span className="sr-only">
-            {t("sched.moveFor", { subject: send.subject })}
-          </span>
-        </>
+        <span data-reschedule-label>
+          <Named
+            word={t("sched.move")}
+            name={t("sched.moveFor", { subject: send.subject })}
+          />
+        </span>
       }
     >
-      <div className="scheduledsends-presets">
-        {schedulePresets(now, choiceZone).map((preset) => (
-          <Button
-            key={preset.key}
-            variant="ghost"
-            onClick={() =>
-              move(
-                scheduleFields(
-                  localDateTimeValue(preset.at.toISOString(), choiceZone),
-                  undefined,
-                  choiceZone,
-                ),
-              )
-            }
-          >
-            <span>{t(preset.key)}</span>
-            <span className="t-caption">
-              {momentLabel(preset.at, locale, choiceZone)}
-            </span>
-          </Button>
-        ))}
-      </div>
-      <div className="scheduledsends-custom">
-        <MomentFields
-          choice={choice}
-          dayLabel={t("sched.moveToDay", { subject: send.subject })}
-          timeLabel={t("sched.moveToTime", { subject: send.subject })}
-        />
-        {choice.ready && choice.fields.scheduled_at && (
-          <p className="t-caption" role="status">
-            {t("sched.willSend", {
-              when: momentLabel(
-                new Date(choice.fields.scheduled_at),
-                locale,
-                choiceZone,
-              ),
-            })}
-          </p>
-        )}
-        <Button
-          variant="primary"
-          disabled={!choice.ready}
-          reason={choice.past ? t("compose.schedulePast") : undefined}
-          pending={pending}
-          onClick={() => {
-            if (choice.ready) move(choice.fields);
-          }}
-        >
-          {t("sched.moveSave")}
-        </Button>
-      </div>
+      <MomentPanel
+        now={now}
+        zone={choiceZone}
+        choice={choice}
+        pending={pending}
+        waiting={waiting}
+        onChoose={move}
+      />
     </Popover>
+  );
+}
+
+/**
+ * The picker's panel: the presets, then a day and a time of the sender's own
+ * and the button that saves them. `onChoose` hears the moment read in `zone`.
+ */
+export function MomentPanel({
+  now,
+  zone,
+  choice,
+  pending,
+  waiting,
+  onChoose,
+}: Readonly<{
+  now: Date;
+  zone: string;
+  choice: MomentChoice;
+  pending: boolean;
+  waiting: boolean;
+  onChoose: (chosen: ScheduleFields) => void;
+}>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const sentenceId = useId();
+  return (
+    // The panel is the surface in hand, so its save keeps its fill in a quiet row.
+    <QuietVerbs quiet={false}>
+      <MomentPicker
+        now={now}
+        zone={zone}
+        waiting={pending || waiting}
+        onPick={(local) => onChoose(scheduleFields(local, undefined, zone))}
+      >
+        <div className="momentpicker-custom">
+          <MomentFields
+            choice={choice}
+            dayLabel={t("compose.scheduleDate")}
+            timeLabel={t("compose.scheduleTime")}
+          />
+          {(choice.ready || choice.past) && (
+            <p
+              id={sentenceId}
+              className="t-caption momentpicker-sentence"
+              role="status"
+            >
+              {choice.ready && choice.fields.scheduled_at
+                ? t("sched.willSend", {
+                    when: momentInZone(
+                      new Date(choice.fields.scheduled_at),
+                      locale,
+                      zone,
+                      now,
+                    ),
+                  })
+                : t("compose.schedulePast")}
+            </p>
+          )}
+          <div className="momentpicker-commit">
+            <Button
+              variant="primary"
+              disabled={!choice.ready}
+              reasonId={choice.past ? sentenceId : undefined}
+              pending={pending}
+              waiting={waiting}
+              onClick={() => {
+                if (choice.ready) onChoose(choice.fields);
+              }}
+            >
+              {t("sched.moveSave")}
+            </Button>
+          </div>
+        </div>
+      </MomentPicker>
+    </QuietVerbs>
   );
 }

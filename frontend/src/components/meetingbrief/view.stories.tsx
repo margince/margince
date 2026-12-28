@@ -25,6 +25,14 @@ const meta: Meta<typeof MeetingBriefView> = {
 export default meta;
 type Story = StoryObj<typeof MeetingBriefView>;
 
+function composed(brief: typeof briefPrepared): typeof briefPrepared {
+  return {
+    ...brief,
+    generated_by: "deterministic",
+    plan: brief.plan && { ...brief.plan, generated_by: "deterministic" },
+  };
+}
+
 function body(state: BriefViewState) {
   return () => (
     <StoryProviders>
@@ -52,6 +60,17 @@ export const Prepared: Story = {
  *  say, show and avoid columns, what Anna Weber may ask and the history line. */
 export const FullPlan: Story = {
   render: body({ kind: "ready", brief: briefPrepared }),
+};
+
+/** The full plan written by the rules: the same bubbles on the advice, no ✦ on
+ *  the labels. */
+export const FullPlanComposed: Story = {
+  render: body({ kind: "ready", brief: composed(briefPrepared) }),
+};
+
+export const FullPlanDark: Story = {
+  ...FullPlan,
+  globals: { theme: "dark" },
 };
 
 /** The records-only brief while the model's is written: the head says so. */

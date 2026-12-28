@@ -11,7 +11,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -34,9 +35,9 @@ type Reading struct {
 }
 
 // GetSalesProgress answers closed revenue against the goal for one period.
-func (h Reading) GetSalesProgress(w http.ResponseWriter, r *http.Request, params crmcontracts.GetSalesProgressParams) {
+func (h Reading) GetSalesProgress(w http.ResponseWriter, r *http.Request, params reportsapi.GetSalesProgressParams) {
 	ctx := r.Context()
-	var out crmcontracts.SalesProgress
+	var out reportsapi.SalesProgress
 	err := h.DB.TxIsolated(ctx, pgx.RepeatableRead, func(tx pgx.Tx) error {
 		var err error
 		out, err = h.read(ctx, tx, params)
@@ -51,7 +52,7 @@ func (h Reading) GetSalesProgress(w http.ResponseWriter, r *http.Request, params
 
 // progressPeriod is the month or calendar year a reading asks about.
 type progressPeriod struct {
-	kind  crmcontracts.GetSalesProgressParamsPeriod
+	kind  reportsapi.GetSalesProgressParamsPeriod
 	year  int
 	month *int
 }
@@ -64,12 +65,12 @@ type progressFrame struct {
 	zone     *time.Location
 	now      time.Time
 	currency string
-	horizon  crmcontracts.ReportingWindow
+	horizon  commonapi.ReportingWindow
 	// year is what the selected goal year counts, from the day the team set
 	// to the next year's. calendar is its twelve calendar months, which the
 	// month rows and the monthly reading follow whatever the year counts.
-	year     crmcontracts.ReportingWindow
-	calendar crmcontracts.ReportingWindow
+	year     commonapi.ReportingWindow
+	calendar commonapi.ReportingWindow
 }
 
 // countsFrom is the day the selected goal year starts counting won deals.
@@ -118,12 +119,12 @@ func (h Reading) frame(ctx context.Context, tx pgx.Tx, period progressPeriod) (p
 		return progressFrame{}, err
 	}
 	yearStart := time.Date(period.year, time.January, 1, 0, 0, 0, 0, zone)
-	out.calendar = crmcontracts.ReportingWindow{StartAt: yearStart, EndAt: yearStart.AddDate(1, 0, 0)}
+	out.calendar = commonapi.ReportingWindow{StartAt: yearStart, EndAt: yearStart.AddDate(1, 0, 0)}
 	out.year = reporting.GoalYearWindow(starts, period.year, zone)
 	out.horizon = out.year
 	if !period.yearly() {
 		start := time.Date(period.year, time.Month(*period.month), 1, 0, 0, 0, 0, zone)
-		out.horizon = crmcontracts.ReportingWindow{StartAt: start, EndAt: start.AddDate(0, 1, 0)}
+		out.horizon = commonapi.ReportingWindow{StartAt: start, EndAt: start.AddDate(0, 1, 0)}
 	}
 	return out, nil
 }
@@ -135,34 +136,34 @@ func civilDay(at time.Time) time.Time {
 
 // progressScope is the population asked about: the caller's own figures when
 // the request names none.
-func progressScope(ctx context.Context, kind *crmcontracts.GetSalesProgressParamsScopeKind, id *openapi_types.UUID) (crmcontracts.ReportingScope, error) {
+func progressScope(ctx context.Context, kind *reportsapi.GetSalesProgressParamsScopeKind, id *openapi_types.UUID) (commonapi.ReportingScope, error) {
 	if kind != nil {
 		if id == nil {
-			return crmcontracts.ReportingScope{}, httperr.Validation("scope_id", "required", "choose the seller or team to read")
+			return commonapi.ReportingScope{}, httperr.Validation("scope_id", "required", "choose the seller or team to read")
 		}
-		return crmcontracts.ReportingScope{Kind: crmcontracts.ReportingScopeKind(*kind), Id: id}, nil
+		return commonapi.ReportingScope{Kind: commonapi.ReportingScopeKind(*kind), Id: id}, nil
 	}
 	actor, ok := principal.Actor(ctx)
 	if !ok {
-		return crmcontracts.ReportingScope{}, apperrors.ErrPermissionDenied
+		return commonapi.ReportingScope{}, apperrors.ErrPermissionDenied
 	}
 	self := actor.UserID
 	if actor.Type == principal.PrincipalAgent {
 		self = actor.OnBehalfOf
 	}
 	if self.IsZero() {
-		return crmcontracts.ReportingScope{}, apperrors.ErrPermissionDenied
+		return commonapi.ReportingScope{}, apperrors.ErrPermissionDenied
 	}
 	own := openapi_types.UUID(self)
-	return crmcontracts.ReportingScope{Kind: crmcontracts.ReportingScopeKindOwner, Id: &own}, nil
+	return commonapi.ReportingScope{Kind: commonapi.ReportingScopeKindOwner, Id: &own}, nil
 }
 
 // readableScope is the population a reading or its deal list asks about. A
 // named scope must be inside the reader's own lens. Analytics offers every
 // seat a team's totals, which in a small team is a colleague's figure.
 func (h Reading) readableScope(
-	ctx context.Context, tx pgx.Tx, kind *crmcontracts.GetSalesProgressParamsScopeKind, id *openapi_types.UUID,
-) (crmcontracts.ReportingScope, error) {
+	ctx context.Context, tx pgx.Tx, kind *reportsapi.GetSalesProgressParamsScopeKind, id *openapi_types.UUID,
+) (commonapi.ReportingScope, error) {
 	scope, err := progressScope(ctx, kind, id)
 	if err != nil || kind == nil {
 		return scope, err
@@ -170,35 +171,35 @@ func (h Reading) readableScope(
 	return h.Reports.GoalScope(ctx, tx, scope)
 }
 
-func (h Reading) read(ctx context.Context, tx pgx.Tx, params crmcontracts.GetSalesProgressParams) (crmcontracts.SalesProgress, error) {
+func (h Reading) read(ctx context.Context, tx pgx.Tx, params reportsapi.GetSalesProgressParams) (reportsapi.SalesProgress, error) {
 	if params.Period == "year" {
 		ctx = reporting.ForGoalYear(ctx)
 	}
 	frame, err := h.frame(ctx, tx, progressPeriod{kind: params.Period, year: params.Year, month: params.Month})
 	if err != nil {
-		return crmcontracts.SalesProgress{}, err
+		return reportsapi.SalesProgress{}, err
 	}
 	scope, err := h.readableScope(ctx, tx, params.ScopeKind, params.ScopeId)
 	if err != nil {
-		return crmcontracts.SalesProgress{}, err
+		return reportsapi.SalesProgress{}, err
 	}
 	headline, err := h.Reports.EvaluateFactsTx(ctx, tx, headlineSelection(scope, frame))
 	if err != nil {
-		return crmcontracts.SalesProgress{}, err
+		return reportsapi.SalesProgress{}, err
 	}
 	year := headline
 	if !frame.period.yearly() {
 		if year, err = h.yearEvaluation(ctx, tx, scope, frame); err != nil {
-			return crmcontracts.SalesProgress{}, err
+			return reportsapi.SalesProgress{}, err
 		}
 	}
 	sellers, err := h.Reports.GoalSellers(ctx, tx, headline.Result.Context.Scope)
 	if err != nil {
-		return crmcontracts.SalesProgress{}, err
+		return reportsapi.SalesProgress{}, err
 	}
 	goals, err := h.Reports.ReadOwnerGoals(ctx, tx, sellers, frame.period.year, frame.currency)
 	if err != nil {
-		return crmcontracts.SalesProgress{}, err
+		return reportsapi.SalesProgress{}, err
 	}
 	out := progressShell(frame, headline)
 	fillFigures(frame, headline, goals, sellers, &out)
@@ -213,7 +214,7 @@ func (h Reading) read(ctx context.Context, tx pgx.Tx, params crmcontracts.GetSal
 	if err := h.fillScenarios(ctx, tx, frame, &out); err != nil {
 		return out, err
 	}
-	if scope.Kind == crmcontracts.ReportingScopeKindOwner {
+	if scope.Kind == commonapi.ReportingScopeKindOwner {
 		out.Capabilities.WriteGoals, err = h.Reports.CanSetGoals(ctx, tx, ids.UUID(*scope.Id))
 	}
 	return out, err
@@ -222,51 +223,51 @@ func (h Reading) read(ctx context.Context, tx pgx.Tx, params crmcontracts.GetSal
 // headlineSelection reads closed revenue to the cutoff and the open deals
 // expected in the whole period. A period that has not started reads the open
 // deals alone, since it has no actuals yet.
-func headlineSelection(scope crmcontracts.ReportingScope, frame progressFrame) crmcontracts.ReportingSelection {
+func headlineSelection(scope commonapi.ReportingScope, frame progressFrame) commonapi.ReportingSelection {
 	horizon := frame.horizon
-	selection := crmcontracts.ReportingSelection{
-		Scope: scope, Period: crmcontracts.ReportingSelectionPeriodCustom, Interval: &horizon, TargetBasis: crmcontracts.ReportingSelectionTargetBasisMonth,
-		CloseWindow: crmcontracts.ReportingSelectionCloseWindowCustom, CloseInterval: &horizon,
-		Metrics: []crmcontracts.ReportingMetricID{crmcontracts.ReportingMetricIDBookingsWon, crmcontracts.ReportingMetricIDBookingsMix, crmcontracts.ReportingMetricIDOpenPipeline},
+	selection := commonapi.ReportingSelection{
+		Scope: scope, Period: commonapi.ReportingSelectionPeriodCustom, Interval: &horizon, TargetBasis: commonapi.ReportingSelectionTargetBasisMonth,
+		CloseWindow: commonapi.ReportingSelectionCloseWindowCustom, CloseInterval: &horizon,
+		Metrics: []commonapi.ReportingMetricID{commonapi.ReportingMetricIDBookingsWon, commonapi.ReportingMetricIDBookingsMix, commonapi.ReportingMetricIDOpenPipeline},
 	}
 	if !frame.started() {
-		selection.Period, selection.Interval = crmcontracts.ReportingSelectionPeriodThisMonth, nil
-		selection.Metrics = []crmcontracts.ReportingMetricID{crmcontracts.ReportingMetricIDOpenPipeline}
+		selection.Period, selection.Interval = commonapi.ReportingSelectionPeriodThisMonth, nil
+		selection.Metrics = []commonapi.ReportingMetricID{commonapi.ReportingMetricIDOpenPipeline}
 	}
 	if frame.empty() {
-		selection.Period, selection.Interval = crmcontracts.ReportingSelectionPeriodThisMonth, nil
-		selection.CloseWindow, selection.CloseInterval = crmcontracts.ReportingSelectionCloseWindowAllOpen, nil
-		selection.Metrics = []crmcontracts.ReportingMetricID{crmcontracts.ReportingMetricIDOpenPipeline}
+		selection.Period, selection.Interval = commonapi.ReportingSelectionPeriodThisMonth, nil
+		selection.CloseWindow, selection.CloseInterval = commonapi.ReportingSelectionCloseWindowAllOpen, nil
+		selection.Metrics = []commonapi.ReportingMetricID{commonapi.ReportingMetricIDOpenPipeline}
 	}
 	return selection
 }
 
 // yearEvaluation reads the closed revenue of the year around a month, for the
 // monthly table. A year that has not started has none.
-func (h Reading) yearEvaluation(ctx context.Context, tx pgx.Tx, scope crmcontracts.ReportingScope, frame progressFrame) (reporting.Evaluation, error) {
+func (h Reading) yearEvaluation(ctx context.Context, tx pgx.Tx, scope commonapi.ReportingScope, frame progressFrame) (reporting.Evaluation, error) {
 	if !frame.calendar.StartAt.Before(frame.now) {
 		return reporting.Evaluation{}, nil
 	}
 	window := frame.calendar
-	return h.Reports.EvaluateFactsTx(ctx, tx, crmcontracts.ReportingSelection{
-		Scope: scope, Period: crmcontracts.ReportingSelectionPeriodCustom, Interval: &window, TargetBasis: crmcontracts.ReportingSelectionTargetBasisMonth, CloseWindow: crmcontracts.ReportingSelectionCloseWindowAllOpen,
-		Metrics: []crmcontracts.ReportingMetricID{crmcontracts.ReportingMetricIDBookingsWon},
+	return h.Reports.EvaluateFactsTx(ctx, tx, commonapi.ReportingSelection{
+		Scope: scope, Period: commonapi.ReportingSelectionPeriodCustom, Interval: &window, TargetBasis: commonapi.ReportingSelectionTargetBasisMonth, CloseWindow: commonapi.ReportingSelectionCloseWindowAllOpen,
+		Metrics: []commonapi.ReportingMetricID{commonapi.ReportingMetricIDBookingsWon},
 	})
 }
 
-func progressShell(frame progressFrame, headline reporting.Evaluation) crmcontracts.SalesProgress {
-	out := crmcontracts.SalesProgress{
+func progressShell(frame progressFrame, headline reporting.Evaluation) reportsapi.SalesProgress {
+	out := reportsapi.SalesProgress{
 		Scope: headline.Result.Context.Scope, Horizon: frame.horizon, CountsFrom: openapi_types.Date{Time: civilDay(frame.countsFrom())}, Cutoff: frame.now,
-		Timezone: frame.zone.String(), Currency: frame.currency, State: crmcontracts.SalesProgressStateCurrent,
-		Months: []crmcontracts.SalesProgressMonth{}, Members: []crmcontracts.SalesProgressMember{},
+		Timezone: frame.zone.String(), Currency: frame.currency, State: reportsapi.SalesProgressStateCurrent,
+		Months: []reportsapi.SalesProgressMonth{}, Members: []reportsapi.SalesProgressMember{},
 		PlannedValuedAt: headline.Result.Context.EvaluatedAt,
 	}
-	out.Period.Kind, out.Period.Year, out.Period.Month = crmcontracts.SalesProgressPeriodKind(frame.period.kind), frame.period.year, frame.period.month
+	out.Period.Kind, out.Period.Year, out.Period.Month = reportsapi.SalesProgressPeriodKind(frame.period.kind), frame.period.year, frame.period.month
 	switch {
 	case !frame.started():
-		out.State = crmcontracts.SalesProgressStateNotStarted
+		out.State = reportsapi.SalesProgressStateNotStarted
 	case !frame.now.Before(frame.horizon.EndAt):
-		out.State = crmcontracts.SalesProgressStateEnded
+		out.State = reportsapi.SalesProgressStateEnded
 	}
 	if frame.started() && !frame.empty() {
 		actual := headline.Result.Context.Interval

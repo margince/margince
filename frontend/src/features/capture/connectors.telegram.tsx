@@ -196,6 +196,7 @@ function BotConnectionRow({
         account={account}
         facts={facts}
         reason={reason}
+        notice={<RetryEventsOutcome retry={retry} account={connection.id} />}
         status={{
           tone: tone ?? "default",
           label: attention
@@ -229,7 +230,6 @@ function BotConnectionRow({
             name={t("connectors.channel.telegram")}
           />
         )}
-        <RetryEventsOutcome retry={retry} account={connection.id} />
       </ProviderRow>
     </div>
   );

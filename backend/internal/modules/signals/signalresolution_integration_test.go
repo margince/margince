@@ -24,7 +24,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -102,7 +101,7 @@ func TestASignalCarriesTheAnswerAHumanGaveIt(t *testing.T) {
 		}
 	}()
 
-	sig, err := readSignal(ctx, tx, id, storekit.LiveOnly)
+	sig, err := readSignal(ctx, tx, id)
 	if err != nil {
 		t.Fatalf("reading the signal back: %v", err)
 	}
@@ -140,7 +139,7 @@ func TestAnUnansweredSignalCarriesNoResolution(t *testing.T) {
 		}
 	}()
 
-	sig, err := readSignal(ctx, tx, id, storekit.LiveOnly)
+	sig, err := readSignal(ctx, tx, id)
 	if err != nil {
 		t.Fatalf("reading the signal back: %v", err)
 	}

@@ -14,7 +14,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/capturepurgebind"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	captureapi "github.com/margince/margince/backend/internal/contracts/capture"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -31,7 +32,7 @@ func (h captureExclusionHandlers) ListCaptureExclusions(w http.ResponseWriter, r
 		httperr.Write(w, r, err)
 		return
 	}
-	out := crmcontracts.CaptureExclusionListResponse{Data: make([]crmcontracts.CaptureExclusion, 0, len(rules))}
+	out := captureapi.CaptureExclusionListResponse{Data: make([]captureapi.CaptureExclusion, 0, len(rules))}
 	for _, rule := range rules {
 		out.Data = append(out.Data, toContractExclusion(rule))
 	}
@@ -39,7 +40,7 @@ func (h captureExclusionHandlers) ListCaptureExclusions(w http.ResponseWriter, r
 }
 
 func (h captureExclusionHandlers) CreateCaptureExclusion(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.CreateCaptureExclusionRequest
+	var req captureapi.CreateCaptureExclusionRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -52,7 +53,7 @@ func (h captureExclusionHandlers) CreateCaptureExclusion(w http.ResponseWriter, 
 	httperr.WriteJSON(w, http.StatusCreated, toContractExclusion(rule))
 }
 
-func (h captureExclusionHandlers) DeleteCaptureExclusion(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h captureExclusionHandlers) DeleteCaptureExclusion(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if err := h.store.Remove(r.Context(), ids.UUID(id)); err != nil {
 		httperr.Write(w, r, err)
 		return
@@ -60,11 +61,11 @@ func (h captureExclusionHandlers) DeleteCaptureExclusion(w http.ResponseWriter, 
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func toContractExclusion(rule capture.Exclusion) crmcontracts.CaptureExclusion {
-	return crmcontracts.CaptureExclusion{
+func toContractExclusion(rule capture.Exclusion) captureapi.CaptureExclusion {
+	return captureapi.CaptureExclusion{
 		Id:            openapi_types.UUID(rule.ID),
-		Scope:         crmcontracts.CaptureExclusionScope(rule.Scope),
-		Kind:          crmcontracts.CaptureExclusionKind(rule.Kind),
+		Scope:         captureapi.CaptureExclusionScope(rule.Scope),
+		Kind:          captureapi.CaptureExclusionKind(rule.Kind),
 		Value:         rule.Value,
 		ConnectionId:  (*openapi_types.UUID)(rule.ConnectionID),
 		CreatedAt:     rule.CreatedAt,
@@ -84,7 +85,7 @@ func toContractExclusion(rule capture.Exclusion) crmcontracts.CaptureExclusion {
 // workspace captured and takes the admin role. Purge answers both, so this
 // handler passes the id through rather than deciding here.
 func (h captureExclusionHandlers) PurgeCaptureExclusion(
-	w http.ResponseWriter, r *http.Request, id crmcontracts.Id, params crmcontracts.PurgeCaptureExclusionParams,
+	w http.ResponseWriter, r *http.Request, id commonapi.Id, params captureapi.PurgeCaptureExclusionParams,
 ) {
 	if h.purger == nil {
 		// A role composed without an object store has no purge: destroying the
@@ -105,7 +106,7 @@ func (h captureExclusionHandlers) PurgeCaptureExclusion(
 		httperr.Write(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.CapturePurgeOutcome{
+	httperr.WriteJSON(w, http.StatusOK, captureapi.CapturePurgeOutcome{
 		Destroyed:  outcome.Destroyed,
 		Released:   outcome.Released,
 		Skipped:    outcome.Skipped,
@@ -118,8 +119,8 @@ func (h captureExclusionHandlers) PurgeCaptureExclusion(
 // keptContract carries the reasons onto the wire. The statutory fields stay
 // pointers so a purge that kept nothing under the floor omits them entirely
 // rather than sending an empty class beside a zero.
-func keptContract(kept KeptBreakdown) crmcontracts.CaptureKeptBreakdown {
-	out := crmcontracts.CaptureKeptBreakdown{
+func keptContract(kept KeptBreakdown) captureapi.CaptureKeptBreakdown {
+	out := captureapi.CaptureKeptBreakdown{
 		Held:                   kept.Held,
 		UnderStatute:           kept.UnderStatute,
 		UnderRequest:           kept.UnderRequest,

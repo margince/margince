@@ -11,7 +11,9 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/briefevidence"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -22,13 +24,13 @@ import (
 type fakeReader struct {
 	calls  int
 	asked  [][]ids.UUID
-	answer map[ids.UUID]crmcontracts.EmailSummary
+	answer map[ids.UUID]commonapi.EmailSummary
 	err    error
 }
 
 func (f *fakeReader) EmailSummariesByID(
 	_ context.Context, activityIDs []ids.UUID,
-) (map[ids.UUID]crmcontracts.EmailSummary, error) {
+) (map[ids.UUID]commonapi.EmailSummary, error) {
 	f.calls++
 	f.asked = append(f.asked, activityIDs)
 	if f.err != nil {
@@ -44,20 +46,20 @@ func uuid(t *testing.T, last byte) openapi_types.UUID {
 	return openapi_types.UUID(raw)
 }
 
-func summary(t *testing.T, id openapi_types.UUID, subject string) crmcontracts.EmailSummary {
+func summary(t *testing.T, id openapi_types.UUID, subject string) commonapi.EmailSummary {
 	t.Helper()
-	return crmcontracts.EmailSummary{ActivityId: id, Subject: &subject}
+	return commonapi.EmailSummary{ActivityId: id, Subject: &subject}
 }
 
-func cited(kind crmcontracts.CompanyBriefEvidenceEntityType, id openapi_types.UUID) crmcontracts.CompanyBriefEvidence {
-	return crmcontracts.CompanyBriefEvidence{EntityType: kind, EntityId: id}
+func cited(kind commonapi.CompanyBriefEvidenceEntityType, id openapi_types.UUID) commonapi.CompanyBriefEvidence {
+	return commonapi.CompanyBriefEvidence{EntityType: kind, EntityId: id}
 }
 
 const (
-	activity     = crmcontracts.CompanyBriefEvidenceEntityTypeActivity
-	deal         = crmcontracts.CompanyBriefEvidenceEntityTypeDeal
-	contact      = crmcontracts.CompanyBriefEvidenceEntityTypeContact
-	factEvidence = crmcontracts.CompanyBriefEvidenceEntityTypeFact
+	activity     = commonapi.CompanyBriefEvidenceEntityTypeActivity
+	deal         = commonapi.CompanyBriefEvidenceEntityTypeDeal
+	contact      = commonapi.CompanyBriefEvidenceEntityTypeContact
+	factEvidence = commonapi.CompanyBriefEvidenceEntityTypeFact
 )
 
 // Two sentences citing one message ask for it once, and both are filled. The
@@ -66,11 +68,11 @@ const (
 func TestOneMessageCitedTwiceIsReadOnceAndFillsBoth(t *testing.T) {
 	t.Parallel()
 	id := uuid(t, 1)
-	sentences := []crmcontracts.CompanyBriefSentence{
-		{Text: "They asked about fallbacks.", Evidence: []crmcontracts.CompanyBriefEvidence{cited(activity, id)}},
-		{Text: "Nobody has answered.", Evidence: []crmcontracts.CompanyBriefEvidence{cited(activity, id)}},
+	sentences := []commonapi.CompanyBriefSentence{
+		{Text: "They asked about fallbacks.", Evidence: []commonapi.CompanyBriefEvidence{cited(activity, id)}},
+		{Text: "Nobody has answered.", Evidence: []commonapi.CompanyBriefEvidence{cited(activity, id)}},
 	}
-	reader := &fakeReader{answer: map[ids.UUID]crmcontracts.EmailSummary{
+	reader := &fakeReader{answer: map[ids.UUID]commonapi.EmailSummary{
 		ids.UUID(id): summary(t, id, "Translation fallback"),
 	}}
 
@@ -100,9 +102,9 @@ func TestOneMessageCitedTwiceIsReadOnceAndFillsBoth(t *testing.T) {
 // that always read.
 func TestEvidenceWithNoActivityReadsNothing(t *testing.T) {
 	t.Parallel()
-	sentences := []crmcontracts.CompanyBriefSentence{{
+	sentences := []commonapi.CompanyBriefSentence{{
 		Text: "The deal is open and the champion is named.",
-		Evidence: []crmcontracts.CompanyBriefEvidence{
+		Evidence: []commonapi.CompanyBriefEvidence{
 			cited(deal, uuid(t, 2)),
 			cited(contact, uuid(t, 3)),
 			cited(factEvidence, uuid(t, 4)),
@@ -130,10 +132,10 @@ func TestEvidenceWithNoActivityReadsNothing(t *testing.T) {
 func TestAnUnansweredIdLeavesTheCitationBare(t *testing.T) {
 	t.Parallel()
 	readable, withheld := uuid(t, 5), uuid(t, 6)
-	suggestions := []crmcontracts.Company360Suggestion{{
-		Evidence: []crmcontracts.CompanyBriefEvidence{cited(activity, readable), cited(activity, withheld)},
+	suggestions := []companiesapi.Company360Suggestion{{
+		Evidence: []commonapi.CompanyBriefEvidence{cited(activity, readable), cited(activity, withheld)},
 	}}
-	reader := &fakeReader{answer: map[ids.UUID]crmcontracts.EmailSummary{
+	reader := &fakeReader{answer: map[ids.UUID]commonapi.EmailSummary{
 		ids.UUID(readable): summary(t, readable, "Yours to read"),
 	}}
 
@@ -155,9 +157,9 @@ func TestAnUnansweredIdLeavesTheCitationBare(t *testing.T) {
 func TestAReaderErrorFailsTheResponseAndTouchesNothing(t *testing.T) {
 	t.Parallel()
 	id := uuid(t, 7)
-	reasons := []crmcontracts.AccountDraftReason{{
-		Kind: crmcontracts.AccountDraftReasonKindConversation, Label: "They asked",
-		EvidenceRef: &crmcontracts.CompanyBriefEvidence{EntityType: activity, EntityId: id},
+	reasons := []commonapi.AccountDraftReason{{
+		Kind: commonapi.AccountDraftReasonKindConversation, Label: "They asked",
+		EvidenceRef: &commonapi.CompanyBriefEvidence{EntityType: activity, EntityId: id},
 	}}
 	sentinel := errors.New("the connection went away")
 	reader := &fakeReader{err: sentinel}
@@ -177,8 +179,8 @@ func TestAReaderErrorFailsTheResponseAndTouchesNothing(t *testing.T) {
 // holds that every production construction wires one.
 func TestANilReaderChangesNothing(t *testing.T) {
 	t.Parallel()
-	sentences := []crmcontracts.CompanyBriefSentence{{
-		Evidence: []crmcontracts.CompanyBriefEvidence{cited(activity, uuid(t, 8))},
+	sentences := []commonapi.CompanyBriefSentence{{
+		Evidence: []commonapi.CompanyBriefEvidence{cited(activity, uuid(t, 8))},
 	}}
 
 	if err := briefevidence.Attach(context.Background(), nil, briefevidence.FromSentences(sentences)); err != nil {
@@ -194,11 +196,11 @@ func TestANilReaderChangesNothing(t *testing.T) {
 func TestTheDealMoveBasisIsEnrichedAndAProseLineIsNot(t *testing.T) {
 	t.Parallel()
 	id := uuid(t, 9)
-	basis := []crmcontracts.DealNextBestActionEvidence{
+	basis := []dealsapi.DealNextBestActionEvidence{
 		{Text: "They asked on 3 September and nobody replied.", ActivityId: &id},
 		{Text: "The close date is inside the week."},
 	}
-	reader := &fakeReader{answer: map[ids.UUID]crmcontracts.EmailSummary{
+	reader := &fakeReader{answer: map[ids.UUID]commonapi.EmailSummary{
 		ids.UUID(id): summary(t, id, "Fallback decision"),
 	}}
 
@@ -224,11 +226,11 @@ func TestFromActivitiesAnswersHeldRowsAndSkipsNonEmails(t *testing.T) {
 	t.Parallel()
 	mail, note := uuid(t, 10), uuid(t, 11)
 	held := summary(t, mail, "Held already")
-	rows := []crmcontracts.Activity{
+	rows := []commonapi.Activity{
 		{Id: mail, EmailSummary: &held},
 		{Id: note},
 	}
-	evidence := []crmcontracts.CompanyBriefEvidence{cited(activity, mail), cited(activity, note)}
+	evidence := []commonapi.CompanyBriefEvidence{cited(activity, mail), cited(activity, note)}
 
 	if err := briefevidence.Attach(context.Background(), briefevidence.FromActivities(rows), briefevidence.FromEvidence(evidence)); err != nil {
 		t.Fatalf("attaching: %v", err)
@@ -249,10 +251,10 @@ func TestFromActivitiesAnswersHeldRowsAndSkipsNonEmails(t *testing.T) {
 func TestStripClearsWhatAttachFilled(t *testing.T) {
 	t.Parallel()
 	id := uuid(t, 12)
-	sentences := []crmcontracts.CompanyBriefSentence{{
-		Evidence: []crmcontracts.CompanyBriefEvidence{cited(activity, id)},
+	sentences := []commonapi.CompanyBriefSentence{{
+		Evidence: []commonapi.CompanyBriefEvidence{cited(activity, id)},
 	}}
-	reader := &fakeReader{answer: map[ids.UUID]crmcontracts.EmailSummary{
+	reader := &fakeReader{answer: map[ids.UUID]commonapi.EmailSummary{
 		ids.UUID(id): summary(t, id, "Not for the cache"),
 	}}
 	if err := briefevidence.Attach(context.Background(), reader, briefevidence.FromSentences(sentences)); err != nil {

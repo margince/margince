@@ -17,7 +17,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -28,19 +29,19 @@ import (
 // list says so. Absent means the caller lacks the grant, which is why the slice
 // is always non-nil on success.
 func (s *Service) billingRolesSection(
-	ctx context.Context, tx pgx.Tx, contactID ids.ContactID, out *crmcontracts.Contact360,
+	ctx context.Context, tx pgx.Tx, contactID ids.ContactID, out *contactsapi.Contact360,
 ) error {
 	rows, err := s.contacts.BillingRolesOf(ctx, tx, contactID)
 	if err != nil {
 		return err
 	}
-	payload := make([]crmcontracts.BillingCompany, 0, len(rows))
+	payload := make([]contactsapi.BillingCompany, 0, len(rows))
 	for _, r := range rows {
-		payload = append(payload, crmcontracts.BillingCompany{
+		payload = append(payload, contactsapi.BillingCompany{
 			RelationshipId: openapi_types.UUID(r.RelationshipID),
 			CompanyId:      openapi_types.UUID(r.CompanyID.UUID),
 			CompanyName:    r.CompanyName,
-			Role:           crmcontracts.BillingContactRole(r.Role),
+			Role:           commonapi.BillingContactRole(r.Role),
 		})
 	}
 	out.BillingRoles = &payload

@@ -12,6 +12,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/noticekeys"
 )
 
 // OutstandingApprovalPage keeps a cursor even when every key in a page is unreadable.
@@ -60,4 +61,16 @@ func (s *Store) OutstandingApprovalNotices(ctx context.Context, tx pgx.Tx, after
 		}
 	}
 	return page, rows.Err()
+}
+
+// ApprovalNoticeKey names one announcement of a pending decision across every
+// seat told about it. The writer, the retraction and the centre's routing all
+// read this one spelling.
+func ApprovalNoticeKey(approvalID ids.UUID) string { return noticekeys.Approval(approvalID) }
+
+func approvalOfNoticeKey(kind, noticeKey string) (ids.UUID, bool) {
+	if kind != KindApprovalPending {
+		return ids.Nil, false
+	}
+	return noticekeys.ParseApproval(noticeKey)
 }

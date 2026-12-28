@@ -9,7 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
 
@@ -19,7 +20,7 @@ func TestDecodeRefusesAnEmploymentBackfillLimitOutsideItsRange(t *testing.T) {
 	for _, limit := range []string{"1", "10", "25"} {
 		rec := httptest.NewRecorder()
 		req := httptest.NewRequest(http.MethodPost, "/v1/employment-import/backfill", strings.NewReader(`{"limit":`+limit+`}`))
-		var into crmcontracts.BackfillEmploymentImportJSONRequestBody
+		var into contactsapi.BackfillEmploymentImportJSONRequestBody
 		if !Decode(rec, req, &into) {
 			t.Errorf("limit %s refused: %d %s", limit, rec.Code, rec.Body)
 		}
@@ -27,7 +28,7 @@ func TestDecodeRefusesAnEmploymentBackfillLimitOutsideItsRange(t *testing.T) {
 	for _, limit := range []string{"0", "-1", "26", "1000"} {
 		rec := httptest.NewRecorder()
 		req := httptest.NewRequest(http.MethodPost, "/v1/employment-import/backfill", strings.NewReader(`{"limit":`+limit+`}`))
-		var into crmcontracts.BackfillEmploymentImportJSONRequestBody
+		var into contactsapi.BackfillEmploymentImportJSONRequestBody
 		if Decode(rec, req, &into) {
 			t.Errorf("limit %s accepted", limit)
 			continue
@@ -45,7 +46,7 @@ func TestDecodeRefusesAHomeRepairPreviewOfZeroRecords(t *testing.T) {
 	for body, refused := range map[string]bool{`{"limit":0}`: true, `{"limit":1}`: false, `{}`: false} {
 		rec := httptest.NewRecorder()
 		req := httptest.NewRequest(http.MethodPost, "/v1/admin/home-repair/preview", strings.NewReader(body))
-		var into crmcontracts.PreviewHomeRepairJSONBody
+		var into identityapi.PreviewHomeRepairJSONBody
 		if Decode(rec, req, &into) == refused {
 			t.Errorf("%s: decoded = %v, want refused = %v (%d %s)", body, !refused, refused, rec.Code, rec.Body)
 			continue
@@ -59,7 +60,7 @@ func TestDecodeRefusesAHomeRepairPreviewOfZeroRecords(t *testing.T) {
 // The provider seam decodes with StrictDecode. Its refusal of a limit past the
 // bound answers as the REST decode does: the field, and out_of_range.
 func TestTheProviderSeamNamesAnOutOfRangeFieldAsTheRESTDecodeDoes(t *testing.T) {
-	var into crmcontracts.BackfillEmploymentImportJSONRequestBody
+	var into contactsapi.BackfillEmploymentImportJSONRequestBody
 	err := datasource.StrictDecode([]byte(`{"limit":26}`), &into)
 	if err == nil {
 		t.Fatal("a limit of 26 decoded")

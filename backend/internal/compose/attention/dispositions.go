@@ -10,7 +10,7 @@ package attention
 // withheld from a rep entitled to it.
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -41,8 +41,8 @@ const (
 //
 // `not_mine` is withheld from the row's own owner. It means "somebody else
 // must still see this", and on the owner's row there is nobody else.
-func waitingDispositions(row ranked, reader ids.UUID) []crmcontracts.WorklistItemDispositions {
-	offered := []crmcontracts.WorklistItemDispositions{disposeHandled}
+func waitingDispositions(row ranked, reader ids.UUID) []briefapi.WorklistItemDispositions {
+	offered := []briefapi.WorklistItemDispositions{disposeHandled}
 	if row.threaded {
 		offered = append(offered, disposeSnooze)
 	}
@@ -70,11 +70,11 @@ func namesReaderAsOwner(row ranked, reader ids.UUID) bool {
 // Absent is a real answer rather than a gap: a duplicate pair genuinely asks the
 // reader which record survives, and naming one side would be this surface
 // deciding something it has no basis to.
-func primaryActionFor(item crmcontracts.WorklistItem) *crmcontracts.WorklistItemPrimaryAction {
+func primaryActionFor(item briefapi.WorklistItem) *briefapi.WorklistItemPrimaryAction {
 	for _, want := range primaryVerbOrder {
 		for _, offered := range item.Actions {
 			if string(offered) == want {
-				action := crmcontracts.WorklistItemPrimaryAction(want)
+				action := briefapi.WorklistItemPrimaryAction(want)
 				return &action
 			}
 		}

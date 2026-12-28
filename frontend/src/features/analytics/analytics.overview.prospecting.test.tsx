@@ -387,6 +387,33 @@ describe("My prospecting's next moves", () => {
     expect(moves.getByText("All 5 items in your Worklist")).toBeVisible();
   });
 
+  it("words a deadline as the Worklist does", async () => {
+    const due = { due_at: "2030-12-28T09:30:00Z", overdue: false };
+    const request = {
+      ...workRows[0],
+      ...due,
+      id: "work-request",
+      source: "introduction_request",
+    } as (typeof workRows)[number];
+    const legal = {
+      ...workRows[0],
+      ...due,
+      id: "work-legal",
+      source: "dsr",
+    } as (typeof workRows)[number];
+    open(ADDRESS, weekAnd(prospectingEvaluation()), {
+      seat: "sdr",
+      worklist: () => jsonResponse(workday(week.clock, [request, legal])),
+    });
+    const moves = within(
+      await screen.findByRole("region", { name: "Do next" }),
+    );
+    const said = await moves.findAllByText(/due 28 Dec(ember)? 2030/);
+    expect(said).toHaveLength(2);
+    expect(said[0].textContent).toMatch(/2030, \d\d:\d\d/);
+    expect(said[1].textContent).not.toMatch(/\d:\d\d/);
+  });
+
   it("says the day's whole total when a card folds several items", async () => {
     const folded = {
       ...workRows[2],

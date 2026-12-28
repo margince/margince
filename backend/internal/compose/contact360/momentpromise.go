@@ -16,7 +16,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/momentaction"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
@@ -50,29 +51,29 @@ const (
 // not yet due reaches this card exactly as a task does. Reading only tasks
 // here was how a contact owing nothing but an extracted commitment showed
 // "nothing needed" while the commitments card beneath said otherwise.
-func (said momentCopy) openPromiseMoment(ctx context.Context, now time.Time, page *crmcontracts.Contact360) (crmcontracts.ContactMoment, bool) {
+func (said momentCopy) openPromiseMoment(ctx context.Context, now time.Time, page *contactsapi.Contact360) (commonapi.ContactMoment, bool) {
 	next, ok := owedwork.Soonest(said.ownPromises(page), now)
 	if !ok {
-		return crmcontracts.ContactMoment{}, false
+		return commonapi.ContactMoment{}, false
 	}
 	switch promise := next.Ref.(type) {
-	case crmcontracts.Activity:
+	case commonapi.Activity:
 		card := said.openPromiseFrom(ctx, now, promise)
 		said.callsBack(&card, promise, page.Contact)
 		return card, true
-	case crmcontracts.ConversationClaim:
+	case contactsapi.ConversationClaim:
 		return said.openClaimCard(now, promise), true
 	default:
 		// owedPromises puts only those two types in a Ref; a third would be a
 		// promise this card cannot render rather than one to show blank.
-		return crmcontracts.ContactMoment{}, false
+		return commonapi.ContactMoment{}, false
 	}
 }
 
 // openPromiseFrom is the card both promise rungs show: same headline, same
 // reason, same verb. Only the rung's name and its place on the ladder differ,
 // and neither is a fact about the promise.
-func (said momentCopy) openPromiseFrom(ctx context.Context, now time.Time, task crmcontracts.Activity) crmcontracts.ContactMoment {
+func (said momentCopy) openPromiseFrom(ctx context.Context, now time.Time, task commonapi.Activity) commonapi.ContactMoment {
 	// A task filed without a subject is still owed; the card names it as the
 	// task list does rather than printing an empty promise.
 	subject := said.Say(momentWords.OpenTask)
@@ -85,8 +86,8 @@ func (said momentCopy) openPromiseFrom(ctx context.Context, now time.Time, task 
 	// due: a task due next month is not "updated today", and the due date is
 	// the reason's to state.
 	observed := task.OccurredAt
-	evidence := []crmcontracts.ContactMomentEvidence{{
-		Type:              crmcontracts.ContactMomentEvidenceTypeTask,
+	evidence := []commonapi.ContactMomentEvidence{{
+		Type:              commonapi.ContactMomentEvidenceTypeTask,
 		Id:                new(task.Id),
 		Label:             subject,
 		ObservedAt:        &observed,
@@ -99,26 +100,26 @@ func (said momentCopy) openPromiseFrom(ctx context.Context, now time.Time, task 
 	// without the holder in the fingerprint an old dismissal would keep
 	// suppressing it — hiding the promise at the moment it became theirs to
 	// deliver.
-	return crmcontracts.ContactMoment{
+	return commonapi.ContactMoment{
 		ClaimKey:            openTaskKey,
-		Rule:                crmcontracts.ContactMomentRuleOpenPromise,
+		Rule:                commonapi.ContactMomentRuleOpenPromise,
 		RuleVersion:         new(ruleVersion),
 		EvidenceFingerprint: fingerprintOf(evidence) + heldMarker(ctx, task) + dueMarker(task.DueAt),
 		Headline:            said.openPromiseHeadline(ctx, task, subject),
 		WhyNow:              said.openPromiseWhyNow(now, task),
-		Confidence:          crmcontracts.ContactMomentConfidenceObservedFact,
+		Confidence:          commonapi.ContactMomentConfidenceObservedFact,
 		Evidence:            evidence,
 		FreshnessAt:         &observed,
 		// Writing to them is the one move every promise shares, whether it is
 		// a document to send or a room to book they are waiting to hear about.
 		// The composer opens on the promise itself, so the label says what the
 		// button does rather than presuming the promise is a thing to send.
-		RecommendedAction: crmcontracts.ContactMomentAction{
-			Kind:  crmcontracts.ContactMomentActionKindDraftReply,
+		RecommendedAction: commonapi.ContactMomentAction{
+			Kind:  commonapi.ContactMomentActionKindDraftReply,
 			Label: said.Say(momentWords.Write),
-			State: crmcontracts.ContactMomentActionStateWillConfirm,
-			Destination: &crmcontracts.ContactMomentDestination{
-				Surface: crmcontracts.ContactMomentDestinationSurfaceComposer,
+			State: commonapi.ContactMomentActionStateWillConfirm,
+			Destination: &commonapi.ContactMomentDestination{
+				Surface: commonapi.ContactMomentDestinationSurfaceComposer,
 				Prefill: new(map[string]string{prefillIntent: deliverCommitmentIntent, prefillSubject: prefill}),
 			},
 		},
@@ -134,7 +135,7 @@ func (said momentCopy) openPromiseFrom(ctx context.Context, now time.Time, task 
 // the record owes it either way — but it is not the reader's to deliver, and
 // a card that says otherwise sends them to do somebody else's job. Unassigned
 // work is the workspace's, and the reader is the workspace.
-func (said momentCopy) openPromiseHeadline(ctx context.Context, task crmcontracts.Activity, subject string) string {
+func (said momentCopy) openPromiseHeadline(ctx context.Context, task commonapi.Activity, subject string) string {
 	if heldByAnother(ctx, task) {
 		return fmt.Sprintf(said.Say(momentWords.TeamOwes), subject)
 	}
@@ -143,7 +144,7 @@ func (said momentCopy) openPromiseHeadline(ctx context.Context, task crmcontract
 
 // heldMarker distinguishes the two cards one task can produce, so a
 // dismissal of one does not silence the other.
-func heldMarker(ctx context.Context, task crmcontracts.Activity) string {
+func heldMarker(ctx context.Context, task commonapi.Activity) string {
 	var assignee *ids.UUID
 	if task.AssigneeId != nil {
 		assignee = new(ids.UUID(*task.AssigneeId))
@@ -166,7 +167,7 @@ func dueMarker(due *time.Time) string {
 //
 // An agent on its user's passport reads as that user, so its dismissal key is
 // theirs. Passportless work holds nothing, whatever id it carries.
-func heldByAnother(ctx context.Context, task crmcontracts.Activity) bool {
+func heldByAnother(ctx context.Context, task commonapi.Activity) bool {
 	if task.AssigneeId == nil {
 		return false
 	}
@@ -182,7 +183,7 @@ func heldByAnother(ctx context.Context, task crmcontracts.Activity) bool {
 
 // openPromiseWhyNow says what the date on the promise is, in the reader's
 // terms: a deadline still ahead, one already behind, or none at all.
-func (said momentCopy) openPromiseWhyNow(now time.Time, task crmcontracts.Activity) string {
+func (said momentCopy) openPromiseWhyNow(now time.Time, task commonapi.Activity) string {
 	if task.DueAt == nil {
 		logged := occurredday.DateIn(occurredday.Moment{At: task.OccurredAt, DateOnly: occurredday.IsDay(task.OccurredPrecision)}, said.zone)
 		return fmt.Sprintf(said.Say(momentWords.TaskUndated), logged.Format(time.DateOnly))
@@ -200,22 +201,22 @@ func (said momentCopy) openPromiseWhyNow(now time.Time, task crmcontracts.Activi
 // The choice of WHICH late promise to name is kernel/owedwork's, so this card
 // and every other surface answering "what do we owe them?" name the same one.
 // That package states why the latest slip wins and why a tie goes to the claim.
-func (said momentCopy) overduePromiseMoment(ctx context.Context, now time.Time, page *crmcontracts.Contact360) (crmcontracts.ContactMoment, bool) {
+func (said momentCopy) overduePromiseMoment(ctx context.Context, now time.Time, page *contactsapi.Contact360) (commonapi.ContactMoment, bool) {
 	slipped, ok := owedwork.MostRecentlySlipped(said.ownPromises(page), now)
 	if !ok {
-		return crmcontracts.ContactMoment{}, false
+		return commonapi.ContactMoment{}, false
 	}
 	switch promise := slipped.Ref.(type) {
-	case crmcontracts.Activity:
+	case commonapi.Activity:
 		card := said.overdueTaskCard(ctx, now, promise)
 		said.callsBack(&card, promise, page.Contact)
 		return card, true
-	case crmcontracts.ConversationClaim:
+	case contactsapi.ConversationClaim:
 		return said.overdueClaimCard(now, promise), true
 	default:
 		// owedPromises puts only those two types in a Ref; a third would be a
 		// promise this card cannot render rather than one to show blank.
-		return crmcontracts.ContactMoment{}, false
+		return commonapi.ContactMoment{}, false
 	}
 }
 
@@ -230,7 +231,7 @@ func (said momentCopy) overduePromiseMoment(ctx context.Context, now time.Time, 
 // A claim is counted once: claimStandsAlone leaves it to a listed task. A task
 // a rep typed for a promise an extractor also read stays a second row. Nothing
 // links the two, and guessing which pairs mean one promise would invent a fact.
-func owedPromises(page *crmcontracts.Contact360, zone *time.Location) []owedwork.Item {
+func owedPromises(page *contactsapi.Contact360, zone *time.Location) []owedwork.Item {
 	var items []owedwork.Item
 	listed := map[openapi_types.UUID]bool{}
 	if page.NextSteps != nil {
@@ -259,8 +260,8 @@ func owedPromises(page *crmcontracts.Contact360, zone *time.Location) []owedwork
 	}
 	if page.Claims != nil {
 		for _, claim := range *page.Claims {
-			if claim.Kind != crmcontracts.ConversationClaimKindCommitmentOurs ||
-				claim.Status != crmcontracts.ConversationClaimStatusOpen || claim.NeedsReview || !claimStandsAlone(claim, listed) {
+			if claim.Kind != contactsapi.ConversationClaimKindCommitmentOurs ||
+				claim.Status != contactsapi.ConversationClaimStatusOpen || claim.NeedsReview || !claimStandsAlone(claim, listed) {
 				continue
 			}
 			items = append(items, owedwork.Item{
@@ -275,14 +276,14 @@ func owedPromises(page *crmcontracts.Contact360, zone *time.Location) []owedwork
 
 // ownPromises is the page's open promises that fall to the reader. The
 // promise rungs rank only these, so a colleague's task never headlines the card.
-func (said momentCopy) ownPromises(page *crmcontracts.Contact360) []owedwork.Item {
+func (said momentCopy) ownPromises(page *contactsapi.Contact360) []owedwork.Item {
 	mine, _ := said.whose.Split(owedPromises(page, said.zone))
 	return mine
 }
 
 // claimHolder is who keeps a claim: its task's assignee, else the colleague who
 // took it over. A claim with a task stands alone only past the next_steps cap.
-func claimHolder(claim crmcontracts.ConversationClaim) ids.UUID {
+func claimHolder(claim contactsapi.ConversationClaim) ids.UUID {
 	if claim.TaskActivityId != nil {
 		return holder(claim.TaskAssigneeId)
 	}
@@ -300,7 +301,7 @@ func holder(user *openapi_types.UUID) ids.UUID {
 // no task, or its task is open (task_open) but past the next_steps cap. The
 // same rule counts the page in contactpromises.ts, and
 // testdata/claimstandsalone.json holds the two equal.
-func claimStandsAlone(claim crmcontracts.ConversationClaim, listed map[openapi_types.UUID]bool) bool {
+func claimStandsAlone(claim contactsapi.ConversationClaim, listed map[openapi_types.UUID]bool) bool {
 	if claim.TaskActivityId == nil {
 		return true
 	}
@@ -315,16 +316,16 @@ func claimStandsAlone(claim crmcontracts.ConversationClaim, listed map[openapi_t
 // reader had already put away — and the key is also what keeps a dismissal of
 // the late card from silencing the not-yet-due one, which shares the task but
 // says something different about it.
-func (said momentCopy) overdueTaskCard(ctx context.Context, now time.Time, task crmcontracts.Activity) crmcontracts.ContactMoment {
+func (said momentCopy) overdueTaskCard(ctx context.Context, now time.Time, task commonapi.Activity) commonapi.ContactMoment {
 	moment := said.openPromiseFrom(ctx, now, task)
 	moment.ClaimKey = overdueTaskKey
-	moment.Rule = crmcontracts.ContactMomentRuleOverduePromise
+	moment.Rule = commonapi.ContactMomentRuleOverduePromise
 	return moment
 }
 
 // overdueClaimCard is the card for a promise read out of a conversation. It
 // carries the quote it was read from, which a task has nothing to match.
-func (said momentCopy) overdueClaimCard(now time.Time, claim crmcontracts.ConversationClaim) crmcontracts.ContactMoment {
+func (said momentCopy) overdueClaimCard(now time.Time, claim contactsapi.ConversationClaim) commonapi.ContactMoment {
 	// Not owedwork.LateWords: a claim keeps the speaker's framing, "promised for".
 	whyNow := said.Say(momentWords.PromisedToday)
 	if overdue := elapsed.Days(*claim.DueAt, now, said.zone); overdue > 0 {
@@ -333,29 +334,29 @@ func (said momentCopy) overdueClaimCard(now time.Time, claim crmcontracts.Conver
 			whyNow = said.Say(momentWords.PromisedYesterday)
 		}
 	}
-	evidence := []crmcontracts.ContactMomentEvidence{{
-		Type:       crmcontracts.ContactMomentEvidenceTypeActivity,
+	evidence := []commonapi.ContactMomentEvidence{{
+		Type:       commonapi.ContactMomentEvidenceTypeActivity,
 		Id:         &claim.SourceActivityId,
 		Label:      claim.Body,
 		Snippet:    &claim.SourceQuote,
 		ObservedAt: claim.DueAt,
 	}}
-	return crmcontracts.ContactMoment{
+	return commonapi.ContactMoment{
 		ClaimKey:            claimMomentKey(overdueClaimRung, claim),
-		Rule:                crmcontracts.ContactMomentRuleOverduePromise,
+		Rule:                commonapi.ContactMomentRuleOverduePromise,
 		RuleVersion:         new(ruleVersion),
 		EvidenceFingerprint: fingerprintOf(evidence),
 		Headline:            fmt.Sprintf(said.Say(momentWords.TeamOwes), claim.Body),
 		WhyNow:              whyNow,
-		Confidence:          crmcontracts.ContactMomentConfidenceObservedFact,
+		Confidence:          commonapi.ContactMomentConfidenceObservedFact,
 		Evidence:            evidence,
 		FreshnessAt:         claim.DueAt,
-		RecommendedAction: crmcontracts.ContactMomentAction{
-			Kind:  crmcontracts.ContactMomentActionKindDraftReply,
+		RecommendedAction: commonapi.ContactMomentAction{
+			Kind:  commonapi.ContactMomentActionKindDraftReply,
 			Label: said.Say(momentWords.Send),
-			State: crmcontracts.ContactMomentActionStateWillConfirm,
-			Destination: &crmcontracts.ContactMomentDestination{
-				Surface: crmcontracts.ContactMomentDestinationSurfaceComposer,
+			State: commonapi.ContactMomentActionStateWillConfirm,
+			Destination: &commonapi.ContactMomentDestination{
+				Surface: commonapi.ContactMomentDestinationSurfaceComposer,
 				Prefill: new(map[string]string{prefillIntent: deliverCommitmentIntent, prefillSubject: claim.Body}),
 			},
 		},
@@ -369,7 +370,7 @@ func (said momentCopy) overdueClaimCard(now time.Time, claim crmcontracts.Conver
 // loses every tie rather than inventing one. The alternative — reaching for
 // "now" — would make an undated claim the newest promise on the record on
 // every render, and it would move each time the page was drawn.
-func claimFiledAt(claim crmcontracts.ConversationClaim) time.Time {
+func claimFiledAt(claim contactsapi.ConversationClaim) time.Time {
 	if claim.OccurredAt == nil {
 		return time.Time{}
 	}
@@ -377,9 +378,9 @@ func claimFiledAt(claim crmcontracts.ConversationClaim) time.Time {
 }
 
 // A claim has no assignee, so its original quote describes a team promise.
-func (said momentCopy) openClaimCard(now time.Time, claim crmcontracts.ConversationClaim) crmcontracts.ContactMoment {
-	evidence := []crmcontracts.ContactMomentEvidence{{
-		Type:       crmcontracts.ContactMomentEvidenceTypeActivity,
+func (said momentCopy) openClaimCard(now time.Time, claim contactsapi.ConversationClaim) commonapi.ContactMoment {
+	evidence := []commonapi.ContactMomentEvidence{{
+		Type:       commonapi.ContactMomentEvidenceTypeActivity,
 		Id:         &claim.SourceActivityId,
 		Label:      claim.Body,
 		Snippet:    &claim.SourceQuote,
@@ -388,22 +389,22 @@ func (said momentCopy) openClaimCard(now time.Time, claim crmcontracts.Conversat
 	if claim.OccurredAt != nil {
 		evidence[0].ObservedPrecision = new(claim.OccurredPrecision)
 	}
-	return crmcontracts.ContactMoment{
+	return commonapi.ContactMoment{
 		ClaimKey:            claimMomentKey(openClaimRung, claim),
-		Rule:                crmcontracts.ContactMomentRuleOpenPromise,
+		Rule:                commonapi.ContactMomentRuleOpenPromise,
 		RuleVersion:         new(ruleVersion),
 		EvidenceFingerprint: fingerprintOf(evidence),
 		Headline:            fmt.Sprintf(said.Say(momentWords.TeamOwes), claim.Body),
 		WhyNow:              said.openClaimWhyNow(now, claim),
-		Confidence:          crmcontracts.ContactMomentConfidenceObservedFact,
+		Confidence:          commonapi.ContactMomentConfidenceObservedFact,
 		Evidence:            evidence,
 		FreshnessAt:         claim.OccurredAt,
-		RecommendedAction: crmcontracts.ContactMomentAction{
-			Kind:  crmcontracts.ContactMomentActionKindDraftReply,
+		RecommendedAction: commonapi.ContactMomentAction{
+			Kind:  commonapi.ContactMomentActionKindDraftReply,
 			Label: said.Say(momentWords.Write),
-			State: crmcontracts.ContactMomentActionStateWillConfirm,
-			Destination: &crmcontracts.ContactMomentDestination{
-				Surface: crmcontracts.ContactMomentDestinationSurfaceComposer,
+			State: commonapi.ContactMomentActionStateWillConfirm,
+			Destination: &commonapi.ContactMomentDestination{
+				Surface: commonapi.ContactMomentDestinationSurfaceComposer,
 				Prefill: new(map[string]string{prefillIntent: deliverCommitmentIntent, prefillSubject: claim.Body}),
 			},
 		},
@@ -413,7 +414,7 @@ func (said momentCopy) openClaimCard(now time.Time, claim crmcontracts.Conversat
 // openClaimWhyNow says what the date on a promised commitment is. The task
 // rung's sentence, for the source that has no task: a deadline still ahead,
 // or none at all.
-func (said momentCopy) openClaimWhyNow(now time.Time, claim crmcontracts.ConversationClaim) string {
+func (said momentCopy) openClaimWhyNow(now time.Time, claim contactsapi.ConversationClaim) string {
 	if claim.DueAt == nil {
 		return said.Say(momentWords.ClaimUndated)
 	}
@@ -441,6 +442,6 @@ func (said momentCopy) openClaimWhyNow(now time.Time, claim crmcontracts.Convers
 // a promise the reader never dismissed, permanently and invisibly — they are
 // never told the second promise exists. A card that comes back is visible and
 // one click to put away again.
-func claimMomentKey(rung string, claim crmcontracts.ConversationClaim) string {
+func claimMomentKey(rung string, claim contactsapi.ConversationClaim) string {
 	return rung + ":" + claim.Id.String()
 }

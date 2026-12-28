@@ -16,7 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/analyticsquery"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 )
 
 // listSavedQuestions pages GET /analytics/runs as reader, two at a time,
@@ -30,11 +30,11 @@ func listSavedQuestions(reader context.Context, t *testing.T, e *forecastEnv) []
 	for range 10 {
 		response := httptest.NewRecorder()
 		request := httptest.NewRequest(http.MethodGet, "/v1/analytics/runs", nil).WithContext(reader)
-		h.ListReportRuns(response, request, crmcontracts.ListReportRunsParams{Cursor: cursor, Limit: &limit})
+		h.ListReportRuns(response, request, reportsapi.ListReportRunsParams{Cursor: cursor, Limit: &limit})
 		if response.Code != http.StatusOK {
 			t.Fatalf("list: status %d: %s", response.Code, response.Body.String())
 		}
-		var page crmcontracts.ReportRunList
+		var page reportsapi.ReportRunList
 		if err := json.Unmarshal(response.Body.Bytes(), &page); err != nil {
 			t.Fatal(err)
 		}
@@ -119,14 +119,14 @@ func TestASavedQuestionsFilterValueIsNotListed(t *testing.T) {
 
 	response := httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodGet, "/v1/analytics/runs", nil).WithContext(mine)
-	analyticsQueryHandlers{db: InstallationDB(e.Pool)}.ListReportRuns(response, request, crmcontracts.ListReportRunsParams{})
+	analyticsQueryHandlers{db: InstallationDB(e.Pool)}.ListReportRuns(response, request, reportsapi.ListReportRunsParams{})
 	if response.Code != http.StatusOK {
 		t.Fatalf("list: status %d: %s", response.Code, response.Body.String())
 	}
 	if strings.Contains(response.Body.String(), "CHF") {
 		t.Fatalf("the list carries the filter value: %s", response.Body.String())
 	}
-	var page crmcontracts.ReportRunList
+	var page reportsapi.ReportRunList
 	if err := json.Unmarshal(response.Body.Bytes(), &page); err != nil {
 		t.Fatal(err)
 	}

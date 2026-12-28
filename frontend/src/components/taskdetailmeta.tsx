@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { CalendarDays } from "lucide-react";
 import { useState } from "react";
 import type { components } from "../api/schema";
+import { AiTag } from "../design-system/aitag";
 import { Badge } from "../design-system/atoms";
 import { ChipFace, chipClass } from "../design-system/chipface";
+import { CalendarDays } from "../design-system/icons";
 import { Popover } from "../design-system/popover";
 import { provenanceOf } from "../design-system/provenanceof";
 import { Chip } from "../design-system/readings";
@@ -38,21 +39,7 @@ export function TaskDetailMeta({
   canAct: boolean;
 }>) {
   const t = useT();
-  const { locale } = useLocale();
-  // A date-only deadline is a fact colleagues read back, so its day is the
-  // company's and cannot depend on where the reader sits.
-  const { print } = useTaskDueClocks()(task.due_has_time, task.due_intent);
-  const due = task.due_at
-    ? t("co.next.due", {
-        when: formatDue(
-          task.due_at,
-          task.due_has_time,
-          locale,
-          print,
-          task.due_intent,
-        ),
-      })
-    : t("co.next.undated");
+  const due = useTaskDueWords(task) ?? t("co.next.undated");
   return (
     <div className="task-detail-meta">
       {canAct ? (
@@ -70,11 +57,30 @@ export function TaskDetailMeta({
       {task.is_done && <Badge tone="success">{t("tasks.isDone")}</Badge>}
       {/* A task an agent wrote says so, so a reader knows it was read out of
           a conversation rather than typed by a colleague. */}
-      {provenanceOf(task.captured_by).kind === "agent" && (
-        <Badge tone="ai">{t("co.assistant.aiTag")}</Badge>
-      )}
+      {provenanceOf(task.captured_by).kind === "agent" && <AiTag />}
     </div>
   );
+}
+
+/** "Due …" for a dated task, else nothing. */
+export function useTaskDueWords(
+  task: Pick<Activity, "due_at" | "due_has_time" | "due_intent">,
+): string | undefined {
+  const t = useT();
+  const { locale } = useLocale();
+  // A date-only deadline is a fact colleagues read back, so its day is the
+  // company's and cannot depend on where the reader sits.
+  const { print } = useTaskDueClocks()(task.due_has_time, task.due_intent);
+  if (!task.due_at) return undefined;
+  return t("co.next.due", {
+    when: formatDue(
+      task.due_at,
+      task.due_has_time,
+      locale,
+      print,
+      task.due_intent,
+    ),
+  });
 }
 
 /** The due chip, which opens the day and time to move the task to. */

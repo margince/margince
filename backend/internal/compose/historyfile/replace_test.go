@@ -16,7 +16,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	captureapi "github.com/margince/margince/backend/internal/contracts/capture"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -119,10 +120,10 @@ func TestWithoutASeatTheReplaceAndTheStartGoThroughTheRegistry(t *testing.T) {
 	noErr(t, s.blob.Put(t.Context(), Prefix(s.seat.Workspace, s.user)+ref+".json", bytes.NewReader(meta), int64(len(meta)), "application/json"))
 	for name, start := range map[string]func(http.ResponseWriter, *http.Request){
 		"member": func(w http.ResponseWriter, r *http.Request) {
-			s.StartConnectorHistoryFile(w, r, Mailbox, crmcontracts.StartConnectorHistoryFileParams{})
+			s.StartConnectorHistoryFile(w, r, Mailbox, captureapi.StartConnectorHistoryFileParams{})
 		},
 		"shared": func(w http.ResponseWriter, r *http.Request) {
-			s.StartSharedMailboxHistoryFile(w, r, crmcontracts.Id{})
+			s.StartSharedMailboxHistoryFile(w, r, commonapi.Id{})
 		},
 	} {
 		w := httptest.NewRecorder()

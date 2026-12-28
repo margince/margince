@@ -6,6 +6,9 @@ import { AppLink } from "../../design-system/applink";
 import { Badge, EmptyState } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { InlineMarkdown } from "../../design-system/markdown";
+import { Voice } from "../../design-system/voice";
+import { VoiceBlock } from "../../design-system/voiceblock";
+import { wholeEnd } from "../../design-system/voiceend";
 import { formatNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
@@ -69,6 +72,14 @@ export function AnswerView({
   // claim answers to, has written a paragraph a reader cannot check.
   const summary = answer.summary ?? "";
   const showSummary = summary !== "" && resolvesAnyCite(summary, claims);
+  const written = showSummary && (
+    <Summary
+      summary={summary}
+      claims={claims}
+      openCite={openCite}
+      onOpenCite={onOpenCite}
+    />
+  );
   return (
     <div className="form-stack">
       {/* NOBODY READ THESE. The passages are what the search ranked nearest,
@@ -87,24 +98,27 @@ export function AnswerView({
       {/* WHO WROTE THIS. Never omitted, and never inferred from whether the
           claims carry sentences: a reader deciding how much to trust a line
           needs to be told, not to work it out from the shape of the page. The
-          head's badge says this SURFACE is AI-assisted, which is a different
+          head's badge says this SURFACE answers with AI, which is a different
           claim — a deterministic answer arrives on the same surface and nobody
           wrote a word of it. */}
-      <Badge tone={answer.generated_by === "model" ? "ai" : undefined}>
-        {answer.generated_by === "model"
-          ? t("corpusAsk.byModel")
-          : t("corpusAsk.byPassages")}
-      </Badge>
-      {showSummary ? (
-        <p className="ask-summary t-voice">
-          <Summary
-            summary={summary}
-            claims={claims}
-            openCite={openCite}
-            onOpenCite={onOpenCite}
-          />
-        </p>
-      ) : null}
+      <VoiceBlock
+        label={
+          answer.generated_by === "model" ? (
+            <Badge job="category" tone="ai" detail={t("corpusAsk.byModel")}>
+              {t("aiBadge.answer")}
+            </Badge>
+          ) : (
+            <Badge>{t("corpusAsk.byPassages")}</Badge>
+          )
+        }
+      >
+        {/* Quiet, since the badge over it already names what it is. */}
+        {written && (
+          <Voice kind="summary" quiet>
+            {written}
+          </Voice>
+        )}
+      </VoiceBlock>
       {/* The claims, when the summary did not carry them. A deterministic answer
           has no summary at all — nothing wrote prose — and a written one whose
           markers resolve to nothing is the same situation for a reader: a
@@ -178,7 +192,11 @@ function Summary({
     }
   }
   parts.push(
-    <InlineMarkdown key={`t${cut}`} links={false} text={summary.slice(cut)} />,
+    <InlineMarkdown
+      key={`t${cut}`}
+      links={false}
+      text={wholeEnd(summary.slice(cut))}
+    />,
   );
   return <>{parts}</>;
 }

@@ -15,7 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -199,7 +199,7 @@ func auditChannelIdentityChange(ctx context.Context, tx pgx.Tx, contactID ids.Co
 		return err
 	}
 	return storekit.EmitEvent(ctx, tx, auditID, contactID.UUID,
-		crmcontracts.PublicEventContactUpdated{ChangedFields: after})
+		eventsapi.PublicEventContactUpdated{ChangedFields: after})
 }
 
 // ReachableChannelIdentities returns every identity contactID can currently be

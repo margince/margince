@@ -6,19 +6,27 @@ package activities
 import (
 	"reflect"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 )
 
 // changesNothing is true when every field the patch names already holds the
 // sent value, and no clear names a field that holds one. That is a form saved
 // untouched: writing it would bump the version and audit an empty change set.
-func (in UpdateActivityInput) changesNothing(current crmcontracts.Activity) bool {
+func (in UpdateActivityInput) changesNothing(current commonapi.Activity) bool {
 	return !in.movesAField(current) && !in.clearsAValue(current) && !in.changesCustom(current)
 }
 
-func (in UpdateActivityInput) movesAField(current crmcontracts.Activity) bool {
+func (in UpdateActivityInput) movesAField(current commonapi.Activity) bool {
 	p := storekit.NewPatch()
+	in.setTimingFields(p, current)
+	in.setEntryFields(p, current)
+	return !p.Empty()
+}
+
+// setTimingFields records the patch's moves of when the entry happens, is due
+// or reminds.
+func (in UpdateActivityInput) setTimingFields(p *storekit.Patch, current commonapi.Activity) {
 	if in.MeetingIntent != nil {
 		p.Set(fieldMeetingIntent, current.MeetingIntent, *in.MeetingIntent)
 	}
@@ -27,21 +35,6 @@ func (in UpdateActivityInput) movesAField(current crmcontracts.Activity) bool {
 	}
 	if in.RemindIntent != nil {
 		p.Set("remind_intent", current.RemindIntent, *in.RemindIntent)
-	}
-	if in.sourceActivityID != nil {
-		p.Set("source_activity_id", current.SourceActivityId, *in.sourceActivityID)
-	}
-	if in.Subject != nil {
-		p.Set(fieldSubject, current.Subject, *in.Subject)
-	}
-	if in.MeetingCanceledBy != nil {
-		p.Set("meeting_canceled_by", current.MeetingCanceledBy, *in.MeetingCanceledBy)
-	}
-	if in.MeetingNotes != nil {
-		p.Set(fieldMeetingNotes, current.MeetingNotes, *in.MeetingNotes)
-	}
-	if in.Body != nil {
-		p.Set("body", current.Body, *in.Body)
 	}
 	if in.OccurredAt != nil && !SameStoredStart(*in.OccurredAt, current.OccurredAt) {
 		p.Set("occurred_at", current.OccurredAt, *in.OccurredAt)
@@ -61,6 +54,26 @@ func (in UpdateActivityInput) movesAField(current crmcontracts.Activity) bool {
 	if in.RemindAt != nil {
 		p.Set("remind_at", current.RemindAt, *in.RemindAt)
 	}
+}
+
+// setEntryFields records the patch's moves of what the entry says, who holds
+// it and where it stands.
+func (in UpdateActivityInput) setEntryFields(p *storekit.Patch, current commonapi.Activity) {
+	if in.sourceActivityID != nil {
+		p.Set("source_activity_id", current.SourceActivityId, *in.sourceActivityID)
+	}
+	if in.Subject != nil {
+		p.Set(fieldSubject, current.Subject, *in.Subject)
+	}
+	if in.MeetingCanceledBy != nil {
+		p.Set("meeting_canceled_by", current.MeetingCanceledBy, *in.MeetingCanceledBy)
+	}
+	if in.MeetingNotes != nil {
+		p.Set(fieldMeetingNotes, current.MeetingNotes, *in.MeetingNotes)
+	}
+	if in.Body != nil {
+		p.Set("body", current.Body, *in.Body)
+	}
 	if in.AssigneeID != nil {
 		p.Set("assignee_id", current.AssigneeId, *in.AssigneeID)
 	}
@@ -79,10 +92,9 @@ func (in UpdateActivityInput) movesAField(current crmcontracts.Activity) bool {
 	if in.AIAssisted != nil && *in.AIAssisted {
 		p.Set(fieldAIAssisted, current.AiAssisted != nil && *current.AiAssisted, true)
 	}
-	return !p.Empty()
 }
 
-func (in UpdateActivityInput) clearsAValue(current crmcontracts.Activity) bool {
+func (in UpdateActivityInput) clearsAValue(current commonapi.Activity) bool {
 	return (in.clears("due_at") && current.DueAt != nil) ||
 		(in.clears("remind_at") && current.RemindAt != nil) ||
 		(in.clears("assignee_id") && current.AssigneeId != nil) ||
@@ -94,7 +106,7 @@ func (in UpdateActivityInput) clearsAValue(current crmcontracts.Activity) bool {
 // nothing else, on a task that is already done. The state the caller asked for
 // holds, so its version no longer matters: a background write that moved the
 // version must not make Done fail.
-func (in UpdateActivityInput) asksOnlyForTheDoneItHolds(current crmcontracts.Activity) bool {
+func (in UpdateActivityInput) asksOnlyForTheDoneItHolds(current commonapi.Activity) bool {
 	return in.doneAtAnyVersion && current.IsDone != nil && *current.IsDone && in.onlyMarksTaskDone()
 }
 

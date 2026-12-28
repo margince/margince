@@ -1,4 +1,3 @@
-import { ChevronDown } from "lucide-react";
 import {
   type ComponentProps,
   type ComponentType,
@@ -11,7 +10,6 @@ import {
   useState,
 } from "react";
 import type { components } from "../api/schema";
-import { AppLink } from "../design-system/applink";
 import {
   Button,
   Checkbox,
@@ -22,14 +20,20 @@ import {
 import { focusableWithin } from "../design-system/dialogfocus";
 import { DrawerBody, DrawerHead } from "../design-system/drawerbands";
 import { Heading } from "../design-system/heading";
+import { ChevronDown } from "../design-system/icons";
 import { MenuGroup } from "../design-system/overflowmenu";
 import { WriteRefused } from "../design-system/querystates";
 import { SourceEvidence } from "../design-system/sourceevidence";
-import { formatActivityWhen } from "../format/activitywhen";
-import { useLocale, useT } from "../i18n";
+import { useT } from "../i18n";
 import { useCanWriteRecord } from "../lib/capability";
 import { isWebsiteInquiryTask } from "../lib/websiteinquiries";
-import { TaskAssignee } from "./taskassignee";
+import {
+  TaskHomeActions,
+  TaskHomeFacts,
+  TaskHomeHead,
+  type TaskHomeLook,
+} from "./taskdetail.home";
+import { TaskHomeFold } from "./taskdetail.homefold";
 import { TaskDetailReading, TaskDetailTitle } from "./taskdetailtext";
 import "./taskactions.css";
 import { ErrorLine } from "../design-system/errorline";
@@ -37,14 +41,15 @@ import { useActivity } from "../lib/activityread";
 import { CallStartProvider } from "../lib/callstart";
 import type { SourceOpenerFor } from "../lib/opensource";
 import { useViewerId } from "../lib/session";
-import { taskContactId, useTaskContact } from "../lib/taskcontact";
-import { useViewerZone } from "../lib/viewerzone";
-import { type BriefedRecord, meetingBriefHref } from "../lib/worklistcopy";
+import { useTaskContact } from "../lib/taskcontact";
 import { CallLogInline, useCallLogFor } from "./calllog.host";
+import { HOLDER_REVIEW } from "./heldconversation";
 import { useCompleteTask } from "./taskcomplete";
+import { MeetingBriefLink, TaskDetailFootnote } from "./taskdetailfoot";
 import { TaskDetailMeta } from "./taskdetailmeta";
-import { TaskNextStepsPending, useTaskNextSteps } from "./tasknextsteps";
-import { FIRST_MEETING_PREP, taskOriginKey } from "./taskorigin";
+import { type TaskContactMode, useTaskDetailSteps } from "./taskdetailsteps";
+import { TaskNextStepsPending } from "./tasknextsteps";
+import { taskOriginKey } from "./taskorigin";
 import { TaskOutcomeForm } from "./taskoutcome";
 import { TaskQuickActions } from "./taskquickactions";
 import type { useTaskUpdate } from "./taskwrite";
@@ -157,6 +162,9 @@ export type TaskPanelHandle = Readonly<{
 type HeadProps = Readonly<{ className?: string; children: ReactNode }>;
 type BodyProps = HeadProps & Readonly<{ ref?: Ref<HTMLDivElement> }>;
 
+const heldByAnother = (task: Activity | undefined, viewer?: string) =>
+  Boolean(task?.assignee_id) && task?.assignee_id !== viewer;
+
 /**
  * The task's head and body without a window around them.
  * The dialog above puts them in a drawer, and Home's drawer puts them in its panel.
@@ -164,6 +172,7 @@ type BodyProps = HeadProps & Readonly<{ ref?: Ref<HTMLDivElement> }>;
  */
 export function TaskDetailPanel({
   personal = false,
+  contactMode,
   activityId,
   readOnly,
   update,
@@ -174,8 +183,10 @@ export function TaskDetailPanel({
   Head,
   Body,
   ref,
+  home,
 }: Readonly<{
   personal?: boolean;
+  contactMode?: TaskContactMode;
   activityId: string;
   // An archived company takes no new activity, so the verbs below would only
   // be refused server-side — omitted here rather than disabled and left
@@ -192,6 +203,8 @@ export function TaskDetailPanel({
   Head: ComponentType<HeadProps>;
   Body: ComponentType<BodyProps>;
   ref?: Ref<TaskPanelHandle>;
+  // Home's drawer: its record, why now, the verbs, the facts, then one fold.
+  home?: TaskHomeLook;
 }>) {
   const t = useT();
   const query = useActivity(activityId);
@@ -205,11 +218,18 @@ export function TaskDetailPanel({
   const body = useRef<HTMLDivElement>(null);
   const own = useRef<HTMLSpanElement>(null);
   const viewer = useViewerId(personal);
-  const elsewhere =
-    personal && task?.assignee_id && task.assignee_id !== viewer;
+  const elsewhere = personal && heldByAnother(task, viewer);
   const canAct = Boolean(
     task && !task.is_done && !readOnly && rowWritable && !elsewhere,
   );
+  const verbs = {
+    contactMode,
+    canAct,
+    elsewhere,
+    update,
+    own,
+    onLog: () => setLogging(true),
+  };
   // Done, else the box: Enter on a first-focused step could send mail or
   // start a call, and on More it would open a menu.
   const firstFocus = () =>
@@ -227,28 +247,48 @@ export function TaskDetailPanel({
       (controls.find((c) => c.tagName !== "BUTTON") ?? controls[0])?.focus();
     } else queueMicrotask(() => firstFocus()?.focus());
   };
+  // The verbs give way to the log form while it is open.
+  const acting = logging ? undefined : task;
+  const failure = acting && (
+    <TaskWriteFailure taskId={acting.id} update={update} />
+  );
+  // What the reader holds open: the log form, or the call they started.
+  const held = task && (
+    <>
+      {logging && (
+        <div ref={formMounted}>
+          <TaskOutcomeForm task={task} onLogged={closeLog} onBack={closeLog} />
+        </div>
+      )}
+      {callLog.call && (
+        <CallLogInline
+          key={callLog.call.entityId}
+          call={callLog.call}
+          onClose={callLog.close}
+        />
+      )}
+    </>
+  );
   return (
     <CallStartProvider start={callLog.start}>
-      <Head className="task-detail-head">
-        <Heading size="medium" as="h2" id={titleId}>
-          {title ?? <TaskDetailTitle task={task} />}
-        </Heading>
-        {task && (
-          <>
+      {home ? (
+        <Head className="work-detail">
+          <TaskHomeHead task={task} look={home} titleId={titleId} />
+          {acting && <TaskHomeActions {...verbs} task={acting} look={home} />}
+          {failure}
+        </Head>
+      ) : (
+        <Head className="task-detail-head">
+          <Heading size="medium" as="h2" id={titleId}>
+            {title ?? <TaskDetailTitle task={task} />}
+          </Heading>
+          {task && (
             <TaskDetailMeta task={task} update={update} canAct={canAct} />
-            {!logging && !elsewhere && (
-              <TaskDetailVerbs
-                task={task}
-                canAct={canAct}
-                update={update}
-                own={own}
-                onLog={() => setLogging(true)}
-              />
-            )}
-            {!logging && <TaskWriteFailure taskId={task.id} update={update} />}
-          </>
-        )}
-      </Head>
+          )}
+          {acting && <TaskDetailVerbs {...verbs} task={acting} />}
+          {failure}
+        </Head>
+      )}
       <Body ref={body}>
         {query.isPending && <PendingBody label={t("tasks.detailLoading")} />}
         <WriteRefused
@@ -264,29 +304,21 @@ export function TaskDetailPanel({
             </Button>
           }
         />
-        {task && (
-          <div className="form-stack task-detail-sections">
-            {logging && (
-              <div ref={formMounted}>
-                <TaskOutcomeForm
-                  task={task}
-                  onLogged={closeLog}
-                  onBack={closeLog}
-                />
-              </div>
-            )}
-            {callLog.call && (
-              <CallLogInline
-                key={callLog.call.entityId}
-                call={callLog.call}
-                onClose={callLog.close}
-              />
-            )}
-            {why}
-            <TaskDetailContext task={task} openerFor={openerFor} />
-            <TaskDetailFootnote task={task} />
-          </div>
-        )}
+        {task &&
+          (home ? (
+            <div className="work-detail">
+              {held}
+              <TaskHomeFacts task={task} look={home} />
+              <TaskHomeFold task={task} look={home} openerFor={openerFor} />
+            </div>
+          ) : (
+            <div className="form-stack task-detail-sections">
+              {held}
+              {why}
+              <TaskDetailContext task={task} openerFor={openerFor} />
+              <TaskDetailFootnote task={task} />
+            </div>
+          ))}
       </Body>
     </CallStartProvider>
   );
@@ -297,22 +329,28 @@ export function TaskDetailPanel({
  * in one order: log what happened, the other way to reach them, open them.
  */
 function TaskDetailVerbs({
+  contactMode,
   task,
   canAct,
+  elsewhere,
   update,
   own,
   onLog,
 }: Readonly<{
   task: Activity;
   canAct: boolean;
+  /** A colleague holds it, so the reader's own panel offers no verbs. */
+  elsewhere: boolean;
   update: ReturnType<typeof useTaskUpdate>;
+  contactMode?: TaskContactMode;
   own: React.RefObject<HTMLSpanElement | null>;
   onLog: () => void;
 }>) {
   const t = useT();
   // The type's own step is the panel's one filled verb, so Done steps back.
-  const next = useTaskNextSteps(task, false, true);
-  if (!canAct && next.steps === null && !next.others) return null;
+  const next = useTaskDetailSteps(task, contactMode);
+  if (elsewhere || (!canAct && next.steps === null && !next.others))
+    return null;
   return (
     <div className="task-detail-verbs">
       {/* Done's weight waits on the contact read, so its place is held. */}
@@ -321,7 +359,7 @@ function TaskDetailVerbs({
       {canAct && (
         <span ref={own} className="task-detail-own">
           <TaskQuickActions
-            showComplete={!next.pending}
+            showComplete={!next.pending && task.source_system !== HOLDER_REVIEW}
             completeLabel={
               isWebsiteInquiryTask(task) ? t("inquiry.markHandled") : undefined
             }
@@ -378,61 +416,5 @@ function TaskDetailContext({
       )}
       <MeetingBriefLink task={task} />
     </section>
-  );
-}
-
-/** A first meeting's preparation task opens that meeting's brief. */
-function MeetingBriefLink({ task }: Readonly<{ task: Activity }>) {
-  const t = useT();
-  const record = briefedRecord(task);
-  const meeting = task.source_activity_id;
-  if (task.source_system !== FIRST_MEETING_PREP || !record || !meeting) {
-    return null;
-  }
-  return (
-    <p className="t-body">
-      <AppLink href={meetingBriefHref(record, meeting)}>
-        {t("deal360.openBrief")}
-      </AppLink>
-    </p>
-  );
-}
-
-/** The guest a preparation task is filed under: their contact, else their lead. */
-function briefedRecord(task: Activity): BriefedRecord | undefined {
-  const contact = taskContactId(task);
-  if (contact) {
-    return { kind: "contact", id: contact };
-  }
-  const lead = task.links?.find((link) => link.entity_type === "lead");
-  return lead ? { kind: "lead", id: lead.entity_id } : undefined;
-}
-
-/** When the task was logged and who holds it, as the pane's last line. */
-function TaskDetailFootnote({ task }: Readonly<{ task: Activity }>) {
-  const t = useT();
-  const { locale } = useLocale();
-  const readerZone = useViewerZone();
-  return (
-    <p className="t-caption task-detail-foot">
-      <span>
-        {t("tasks.logged")}{" "}
-        {formatActivityWhen(
-          task.occurred_at,
-          task.occurred_precision,
-          locale,
-          readerZone,
-        )}
-      </span>
-      {/* A held task names its holder after a label, as Logged names its
-          time; an unheld one reads Unassigned alone. */}
-      {task.assignee_id ? (
-        <span>
-          {t("tasks.heldBy")} <TaskAssignee id={task.assignee_id} />
-        </span>
-      ) : (
-        <TaskAssignee id={task.assignee_id} />
-      )}
-    </p>
   );
 }

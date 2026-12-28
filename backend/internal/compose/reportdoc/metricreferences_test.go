@@ -8,12 +8,12 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 func TestMetricReferencesCannotMasqueradeAsLiveRuns(t *testing.T) {
-	edition := &crmcontracts.ReportEditionReference{EditionId: openapi_types.UUID(ids.NewV7()), Metric: "bookings_won"}
+	edition := &reportsapi.ReportEditionReference{EditionId: openapi_types.UUID(ids.NewV7()), Metric: "bookings_won"}
 	doc := Document{Blocks: []Block{{Kind: KindStatStrip, Cells: []Cell{{EditionRef: edition}}}}}
 	runs, err := Validate(doc)
 	if err != nil || len(runs) != 0 {

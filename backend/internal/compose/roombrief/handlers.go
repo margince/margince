@@ -7,7 +7,7 @@ import (
 	"net/http"
 
 	"github.com/margince/margince/backend/internal/compose/modelfailure"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -23,7 +23,7 @@ func NewHandlers(svc *Service) Handlers {
 }
 
 // GetDealRoomBrief implements GET /deal-rooms/{id}/brief.
-func (h Handlers) GetDealRoomBrief(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetDealRoomBrief(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	brief, err := h.svc.Get(r.Context(), ids.From[ids.DealRoomKind](ids.UUID(id)))
 	if err != nil {
 		modelfailure.Write(w, r, err)

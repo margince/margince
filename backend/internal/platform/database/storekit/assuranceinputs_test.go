@@ -6,7 +6,7 @@ package storekit
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -15,7 +15,7 @@ import (
 func insertedReadFlag(t *testing.T) bool {
 	t.Helper()
 	tx := &fakeTx{}
-	if err := EmitEvent(emitTestContext(), tx, ids.NewV7(), ids.NewV7(), crmcontracts.PublicEventDealStageChanged{}); err != nil {
+	if err := EmitEvent(emitTestContext(), tx, ids.NewV7(), ids.NewV7(), eventsapi.PublicEventDealStageChanged{}); err != nil {
 		t.Fatalf("EmitEvent: %v", err)
 	}
 	decodedOutboxRow(t, tx)

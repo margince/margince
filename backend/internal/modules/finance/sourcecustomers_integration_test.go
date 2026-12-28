@@ -17,7 +17,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	financeapi "github.com/margince/margince/backend/internal/contracts/finance"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -56,16 +56,16 @@ func (a *sourceAdmin) seedUser(t *testing.T) ids.UUID {
 func (a *sourceAdmin) list(ctx context.Context, cursor *string, limit int) *httptest.ResponseRecorder {
 	return call(ctx, http.MethodGet, "", func(w http.ResponseWriter, r *http.Request) {
 		a.handlers.ListFinanceSourceCustomers(w, r,
-			crmcontracts.ListFinanceSourceCustomersParams{Cursor: cursor, Limit: &limit})
+			financeapi.ListFinanceSourceCustomersParams{Cursor: cursor, Limit: &limit})
 	})
 }
 
-func (a *sourceAdmin) entries(ctx context.Context, t *testing.T) map[string]crmcontracts.FinanceSourceCustomer {
+func (a *sourceAdmin) entries(ctx context.Context, t *testing.T) map[string]financeapi.FinanceSourceCustomer {
 	t.Helper()
 	rec := a.list(ctx, nil, 50)
 	expect(t, rec, http.StatusOK, "")
-	out := map[string]crmcontracts.FinanceSourceCustomer{}
-	for _, each := range decode[crmcontracts.FinanceSourceCustomerListResponse](t, rec).Data {
+	out := map[string]financeapi.FinanceSourceCustomer{}
+	for _, each := range decode[financeapi.FinanceSourceCustomerListResponse](t, rec).Data {
 		out[each.ExternalId] = each
 	}
 	return out
@@ -84,7 +84,7 @@ func (a *sourceAdmin) unlink(ctx context.Context, externalID string) *httptest.R
 	})
 }
 
-func linkedName(entry crmcontracts.FinanceSourceCustomer) string {
+func linkedName(entry financeapi.FinanceSourceCustomer) string {
 	if entry.Company == nil {
 		return ""
 	}
@@ -99,7 +99,7 @@ func TestTheDirectoryPagesInNameOrderAndNamesTheLinkedCompany(t *testing.T) {
 
 	rec := a.list(ctx, nil, 2)
 	expect(t, rec, http.StatusOK, "")
-	first := decode[crmcontracts.FinanceSourceCustomerListResponse](t, rec)
+	first := decode[financeapi.FinanceSourceCustomerListResponse](t, rec)
 	if len(first.Data) != 2 || first.Data[0].ExternalId != "ACME-01" || first.Data[1].ExternalId != "BETA-02" {
 		t.Fatalf("first page = %+v, want ACME-01 then BETA-02", first.Data)
 	}
@@ -110,7 +110,7 @@ func TestTheDirectoryPagesInNameOrderAndNamesTheLinkedCompany(t *testing.T) {
 		t.Fatalf("page = %+v, want a cursor to the rest", first.Page)
 	}
 
-	second := decode[crmcontracts.FinanceSourceCustomerListResponse](t, a.list(ctx, first.Page.NextCursor, 2))
+	second := decode[financeapi.FinanceSourceCustomerListResponse](t, a.list(ctx, first.Page.NextCursor, 2))
 	if len(second.Data) != 1 || second.Data[0].ExternalId != "CETO-03" || second.Page.HasMore {
 		t.Errorf("second page = %+v, want CETO-03 and the end", second)
 	}
@@ -145,7 +145,7 @@ func TestLinkingMovesACustomerAndUnlinkingTakesItOff(t *testing.T) {
 
 	rec := a.link(ctx, "BETA-02", beta)
 	expect(t, rec, http.StatusOK, "")
-	if got := decode[crmcontracts.FinanceSourceCustomer](t, rec); got.DisplayName != "Beta Corp" || linkedName(got) != "Beta GmbH" {
+	if got := decode[financeapi.FinanceSourceCustomer](t, rec); got.DisplayName != "Beta Corp" || linkedName(got) != "Beta GmbH" {
 		t.Fatalf("link answered %+v, want Beta Corp on Beta GmbH", got)
 	}
 	expect(t, a.link(ctx, "BETA-02", beta), http.StatusOK, "")

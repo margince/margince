@@ -16,7 +16,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/webread"
 )
 
@@ -25,7 +25,7 @@ import (
 type admission struct {
 	cand crawlCandidate
 	url  string
-	kind crmcontracts.SiteReadPageKind
+	kind companiesapi.SiteReadPageKind
 }
 
 // admit screens one selected candidate before its wave fetches: URL
@@ -64,7 +64,7 @@ func (r *crawlRun) admit(cand crawlCandidate) (admission, bool) {
 		// The security property of the whole crawler: no page content can
 		// send the crawl off the seed's site — off-domain candidates are
 		// recorded, never fetched.
-		r.skip(candURL, crmcontracts.SiteReadSkipReasonSiteReadSkipReasonOffDomain)
+		r.skip(candURL, companiesapi.SiteReadSkipReasonSiteReadSkipReasonOffDomain)
 		return admission{}, false
 	}
 	return admission{cand: cand, url: candURL, kind: kind}, true
@@ -104,8 +104,8 @@ func (r *crawlRun) fetchWave(ctx context.Context, admitted []admission) []fetchR
 // a translation.
 const maxLegalLocalePages = 2
 
-func (r *crawlRun) legalCensusOpen(kind crmcontracts.SiteReadPageKind) bool {
-	return kind == crmcontracts.SiteReadPageKindImpressum && r.impressumRead < maxLegalLocalePages
+func (r *crawlRun) legalCensusOpen(kind companiesapi.SiteReadPageKind) bool {
+	return kind == companiesapi.SiteReadPageKindImpressum && r.impressumRead < maxLegalLocalePages
 }
 
 // commit folds one fetched candidate into the run — as a page, a
@@ -128,16 +128,16 @@ func (r *crawlRun) commit(ctx context.Context, adm admission, res fetchResult) {
 	}
 	switch {
 	case errors.Is(res.err, webread.ErrRobotsDisallowed):
-		r.skip(adm.url, crmcontracts.SiteReadSkipReasonSiteReadSkipReasonRobots)
+		r.skip(adm.url, companiesapi.SiteReadSkipReasonSiteReadSkipReasonRobots)
 		return
 	case crawlDeadlineError(ctx, res.err):
 		// Only the crawl context can end the whole walk. http.Client reports
 		// its own per-request timeout as context.DeadlineExceeded too; that
 		// page is unreadable, but the other discovery candidates remain valid.
-		r.crawl.Stopped = new(crmcontracts.SiteReadReportStoppedReasonSiteReadReportStoppedReasonDeadline)
+		r.crawl.Stopped = new(companiesapi.SiteReadReportStoppedReasonSiteReadReportStoppedReasonDeadline)
 		return
 	case res.err != nil:
-		r.skip(adm.url, crmcontracts.SiteReadSkipReasonSiteReadSkipReasonUnreadable)
+		r.skip(adm.url, companiesapi.SiteReadSkipReasonSiteReadSkipReasonUnreadable)
 		return
 	}
 	page := res.page
@@ -147,7 +147,7 @@ func (r *crawlRun) commit(ctx context.Context, adm admission, res fetchResult) {
 		// off-site link, discovered one fetch later — the body is discarded
 		// unread, links and all. Only the SEED's redirect may move the
 		// boundary (siteseed.go); a later page's never widens it.
-		r.skip(adm.url, crmcontracts.SiteReadSkipReasonSiteReadSkipReasonOffDomain)
+		r.skip(adm.url, companiesapi.SiteReadSkipReasonSiteReadSkipReasonOffDomain)
 		return
 	}
 	if r.seenText[bodyIdentity(page.Text, page.HeadText)] {
@@ -172,7 +172,7 @@ func (r *crawlRun) commit(ctx context.Context, adm admission, res fetchResult) {
 		// as thirty-one separate unreadable pages. The FIRST one is the honest
 		// report; the repeats are the same fact again.
 		r.seenText[bodyIdentity(page.Text, page.HeadText)] = true
-		r.skip(adm.url, crmcontracts.SiteReadSkipReasonSiteReadSkipReasonUnreadable)
+		r.skip(adm.url, companiesapi.SiteReadSkipReasonSiteReadSkipReasonUnreadable)
 		return
 	}
 
@@ -181,8 +181,8 @@ func (r *crawlRun) commit(ctx context.Context, adm admission, res fetchResult) {
 	// cap. Over-cap → record it as a byte_cap skip and stop, rather than
 	// silently exceeding the byte budget the report promises.
 	if r.totalBytes+page.Bytes > r.crawler.maxBytes {
-		r.skip(adm.url, crmcontracts.SiteReadSkipReasonSiteReadSkipReasonByteCap)
-		r.crawl.Stopped = new(crmcontracts.SiteReadReportStoppedReasonSiteReadReportStoppedReasonByteCap)
+		r.skip(adm.url, companiesapi.SiteReadSkipReasonSiteReadSkipReasonByteCap)
+		r.crawl.Stopped = new(companiesapi.SiteReadReportStoppedReasonSiteReadReportStoppedReasonByteCap)
 		return
 	}
 
@@ -199,7 +199,7 @@ func (r *crawlRun) commit(ctx context.Context, adm admission, res fetchResult) {
 	}
 	r.seenText[bodyIdentity(page.Text, page.HeadText)] = true
 	r.canonicalDone[localeCanonical(adm.url)] = true
-	if kind == crmcontracts.SiteReadPageKindImpressum {
+	if kind == companiesapi.SiteReadPageKindImpressum {
 		r.impressumRead++
 	}
 	r.totalBytes += page.Bytes

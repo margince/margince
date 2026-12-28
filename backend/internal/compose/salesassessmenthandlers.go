@@ -9,7 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/modelfailure"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
@@ -23,7 +23,7 @@ type salesAssessmentHandlers struct {
 
 // AssessSalesReview implements POST /analytics/assessment.
 func (h salesAssessmentHandlers) AssessSalesReview(w http.ResponseWriter, r *http.Request) {
-	var body crmcontracts.SalesAssessmentRequest
+	var body reportsapi.SalesAssessmentRequest
 	if !httperr.Decode(w, r, &body) {
 		return
 	}

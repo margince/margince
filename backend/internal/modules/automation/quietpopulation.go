@@ -9,7 +9,7 @@ import (
 	"errors"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	automationsapi "github.com/margince/margince/backend/internal/contracts/automations"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -108,7 +108,7 @@ func (s *AutomationStore) quietPreview(ctx context.Context, stored Automation, i
 		return AutomationPreviewResult{}, true, err
 	}
 	result := AutomationPreviewResult{
-		Kind: crmcontracts.AutomationPreviewKindPopulation, MatchesNowAvailable: true,
+		Kind: automationsapi.AutomationPreviewKindPopulation, MatchesNowAvailable: true,
 		MatchesNow: candidates.Total, WindowDays: window,
 	}
 	for _, record := range candidates.Records {

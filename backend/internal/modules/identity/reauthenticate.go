@@ -15,7 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/ratelimit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -76,7 +76,7 @@ func (s *Service) proveMember(ctx context.Context, tx pgx.Tx, human ids.UserID, 
 // Reauthenticate implements POST /auth/reauthenticate. Each kind of proof spends
 // the attempt budget of the route that already takes it.
 func (h Handlers) Reauthenticate(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.ReauthenticateRequest
+	var req identityapi.ReauthenticateRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}

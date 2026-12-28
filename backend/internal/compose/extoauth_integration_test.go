@@ -20,7 +20,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/extsecrets"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -101,7 +101,7 @@ func TestTheAppListNamesAUnitAppWithItsTitleUnitAndCallback(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("list status = %d, want 200 (body %s)", rec.Code, rec.Body)
 	}
-	var list crmcontracts.ConnectorAppList
+	var list identityapi.ConnectorAppList
 	if err := json.NewDecoder(rec.Body).Decode(&list); err != nil {
 		t.Fatalf("decoding the list: %v", err)
 	}
@@ -117,11 +117,11 @@ func TestTheAppListNamesAUnitAppWithItsTitleUnitAndCallback(t *testing.T) {
 	if books.Title == nil || *books.Title != "Books ledger" || books.Unit == nil || *books.Unit != "ledger" {
 		t.Fatalf("the unit app's title and unit = %v, %v; want the declaration's", books.Title, books.Unit)
 	}
-	if !books.Configured || books.ClientId != "ledgerly-client" || books.Source != crmcontracts.ConnectorAppSourceStored {
+	if !books.Configured || books.ClientId != "ledgerly-client" || books.Source != identityapi.ConnectorAppSourceStored {
 		t.Fatalf("the unit app = %+v, want the stored client id", books)
 	}
-	want := []crmcontracts.ConnectorAppRedirectUri{{
-		Purpose: crmcontracts.ConnectorAppRedirectUriPurposeExtensionConnect,
+	want := []identityapi.ConnectorAppRedirectUri{{
+		Purpose: identityapi.ConnectorAppRedirectUriPurposeExtensionConnect,
 		Url:     "https://api.test/v1/ext-oauth/books/callback",
 	}}
 	if !slices.Equal(books.RedirectUris, want) {

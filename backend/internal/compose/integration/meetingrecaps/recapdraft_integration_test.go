@@ -16,7 +16,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/automation"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -74,7 +75,7 @@ func TestTwoMeetingRecapRulesStageOneDraftAfterNotesAndHeld(t *testing.T) {
 	}
 	brain := &changingMeetingModel{}
 	engine := compose.NewWorkflowEngineWithReplyDraft(db, brain, compose.SendOrigin{})
-	dispatch := func(kind string, source crmcontracts.Id, becameReady bool) {
+	dispatch := func(kind string, source commonapi.Id, becameReady bool) {
 		t.Helper()
 		var raw json.RawMessage
 		err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
@@ -90,7 +91,7 @@ func TestTwoMeetingRecapRulesStageOneDraftAfterNotesAndHeld(t *testing.T) {
 			t.Fatal(err)
 		}
 		if kind == "activity.updated" {
-			var update crmcontracts.PublicEventActivityUpdated
+			var update eventsapi.PublicEventActivityUpdated
 			if err := json.Unmarshal(event.Payload, &update); err != nil {
 				t.Fatal(err)
 			}

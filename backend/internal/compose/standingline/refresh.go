@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -25,8 +25,8 @@ import (
 
 // ActivityReader is the activities store's gated reads, run as the system.
 type ActivityReader interface {
-	GetActivity(ctx context.Context, id ids.ActivityID, archived storekit.ArchivedFilter) (crmcontracts.Activity, error)
-	ListActivities(ctx context.Context, in activities.ListActivitiesInput) ([]crmcontracts.Activity, storekit.Page, error)
+	GetActivity(ctx context.Context, id ids.ActivityID, archived storekit.ArchivedFilter) (commonapi.Activity, error)
+	ListActivities(ctx context.Context, in activities.ListActivitiesInput) ([]commonapi.Activity, storekit.Page, error)
 }
 
 // Refresher checks each record an activity landed on.
@@ -77,11 +77,29 @@ func (r *Refresher) Refresh(ctx context.Context, activityID ids.ActivityID) erro
 	return nil
 }
 
+// RefreshDue revisits one record even when no new activity arrived.
+func (r *Refresher) RefreshDue(ctx context.Context) error {
+	var record generatedsummary.StandingRecord
+	var found bool
+	err := database.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
+		var err error
+		record, found, err = generatedsummary.ClaimStandingLineTx(ctx, tx)
+		return err
+	})
+	if err != nil || !found {
+		return err
+	}
+	return r.check(ctx, record, identity.BaseLanguageForPrompt(ctx, r.pool))
+}
+
 // check rewrites one record's line when its newest activities moved and the
 // model says the shown line no longer holds.
 func (r *Refresher) check(ctx context.Context, record generatedsummary.StandingRecord, lang string) error {
 	read, err := r.read(ctx, record, lang)
-	if err != nil || read.fingerprint == "" || (read.found && read.shown == read.fingerprint) {
+	if err == nil && read.fingerprint == "" {
+		return r.retire(ctx, record)
+	}
+	if err != nil || (read.found && read.shown == read.fingerprint) {
 		return err
 	}
 	answer, err := Write(ai.WithSubject(ctx, ids.Ref{Type: record.EntityType, ID: record.EntityID}, ""), r.lane, read.input, lang)
@@ -89,7 +107,9 @@ func (r *Refresher) check(ctx context.Context, record generatedsummary.StandingR
 		return fmt.Errorf("check the status line of a %s: %w", record.EntityType, err)
 	}
 	if answer.Text == "" {
-		// Kept, or too little to say: the line stands and this input is read.
+		if !read.found {
+			return r.retire(ctx, record)
+		}
 		return database.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
 			return generatedsummary.TouchStandingLineTx(ctx, tx, record, read.fingerprint)
 		})
@@ -112,6 +132,12 @@ func (r *Refresher) check(ctx context.Context, record generatedsummary.StandingR
 }
 
 // reading is a record's newest activities beside the line it shows now. Its
+func (r *Refresher) retire(ctx context.Context, record generatedsummary.StandingRecord) error {
+	return database.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
+		return generatedsummary.RetireExpiredLineTx(ctx, tx, record)
+	})
+}
+
 // fingerprint is empty when there is nothing recent to write a line from.
 type reading struct {
 	input       Input
@@ -137,6 +163,9 @@ func (r *Refresher) read(ctx context.Context, record generatedsummary.StandingRe
 		return err
 	}); err != nil {
 		return reading{}, err
+	}
+	if shown.Expired {
+		shown, found = generatedsummary.StandingLine{}, false
 	}
 	in := FromActivities(record.EntityType, shown.Text, rows)
 	if len(in.Recent) == 0 {

@@ -6,13 +6,13 @@ package compose
 import (
 	"context"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-func (s *Server) analyticsStartup(ctx context.Context) (*crmcontracts.AnalyticsStartup, error) {
+func (s *Server) analyticsStartup(ctx context.Context) (*identityapi.AnalyticsStartup, error) {
 	if !auth.Allows(ctx, "report_definition", principal.ActionRead) || !auth.Allows(ctx, "reporting_framework", principal.ActionRead) {
 		return nil, nil //nolint:nilnil // ungranted callers omit optional startup data
 	}
@@ -32,7 +32,7 @@ func (s *Server) analyticsStartup(ctx context.Context) (*crmcontracts.AnalyticsS
 	if err != nil {
 		return nil, err
 	}
-	out := &crmcontracts.AnalyticsStartup{Context: frame, Catalog: catalog, Framework: framework, InstallationSettings: settings, CompanyContext: s.contextCapabilities()}
+	out := &identityapi.AnalyticsStartup{Context: frame, Catalog: catalog, Framework: framework, InstallationSettings: settings, CompanyContext: s.contextCapabilities()}
 	if auth.Allows(ctx, "pipeline", principal.ActionRead) {
 		pipelines, err := s.dealsStore.ListPipelines(ctx, storekit.LiveOnly)
 		if err != nil {

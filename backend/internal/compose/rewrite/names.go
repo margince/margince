@@ -16,9 +16,9 @@ import (
 // keepsMeaning reports whether a kept answer sentence says what its source
 // sentence says. The stems match (claims), it keeps the same names, it
 // negates the same number of times, and it adds no promise and drops none. It
-// keeps an obligation as binding as written (commitmentLost). sourceText and
-// answerText are the whole bodies, which show a first word to be a name.
-func keepsMeaning(lang textlang.Lang, answer, source, answerText, sourceText string) bool {
+// keeps an obligation as binding as written (commitmentLost). answerText and
+// sourceText are the whole bodies, which show a first word to be a name.
+func keepsMeaning(lang textlang.Lang, answer, source string, answerText, sourceText spellings) bool {
 	return claims(lang, answer, source) &&
 		specifics.Negations(answer, lang) == specifics.Negations(source, lang) &&
 		!promisesUnbacked(lang, answer, []string{source}) &&
@@ -29,11 +29,10 @@ func keepsMeaning(lang textlang.Lang, answer, source, answerText, sourceText str
 // keepsNames reports an answer sentence that names whom its source names. A
 // first word read as a name only because a present tense follows it may stay
 // unnamed, as "Budget covers it" becomes "It covers it". It may not be added.
-func keepsNames(lang textlang.Lang, answer, source, answerText, sourceText string) bool {
-	both := answerText + "\n" + sourceText
-	said := nameStems(lang, answer, answerText, both, true)
-	sure := nameStems(lang, source, sourceText, both, false)
-	likely := nameStems(lang, source, sourceText, both, true)
+func keepsNames(lang textlang.Lang, answer, source string, answerText, sourceText spellings) bool {
+	said := nameStems(lang, answer, answerText, sourceText, true)
+	sure := nameStems(lang, source, sourceText, answerText, false)
+	likely := nameStems(lang, source, sourceText, answerText, true)
 	return subset(sure, said) && subset(said, likely)
 }
 
@@ -112,16 +111,13 @@ func wordSetOf(words ...string) map[string]bool {
 }
 
 // nameStems returns the stems of the names in a sentence. A capitalized word
-// inside the sentence is a name, except a German noun. The first word is a
-// name when a helper verb follows it (English, German) or when text writes it
-// capitalized inside a sentence. A past tense or a Vietnamese tense marker
-// after it makes it a name too. With presentTense, an English present tense
-// does as well. Neither body may also write it in lower case then.
-func nameStems(lang textlang.Lang, sentence, text, both string, presentTense bool) map[string]bool {
+// inside the sentence is a name, except a German noun. The first word follows
+// opensWithName.
+func nameStems(lang textlang.Lang, sentence string, own, other spellings, presentTense bool) map[string]bool {
 	words := strings.Fields(withoutMarkup(sentence))
 	names := map[string]bool{}
 	for i, raw := range words {
-		word := strings.TrimFunc(raw, func(r rune) bool { return !unicode.IsLetter(r) })
+		word := lettersOf(raw)
 		runes := []rune(word)
 		lower := strings.ToLower(word)
 		if len(runes) < 2 || !unicode.IsUpper(runes[0]) || isAcronym(runes) || speakerI(lower) {
@@ -130,9 +126,7 @@ func nameStems(lang textlang.Lang, sentence, text, both string, presentTense boo
 		isName := false
 		switch {
 		case i == 0:
-			stem := withoutPossessive(lower)
-			isName = !opensWithoutName(lang, stem) && (writtenInsideASentence(stem, text) || startsWithName(raw, words) ||
-				(actsAfterOpening(lang, stem, words) || presentTense && englishActsNow(lang, stem, words)) && !writtenInLowerCase(stem, both))
+			isName = opensWithName(lang, words, own, other, presentTense)
 		case lang == textlang.German:
 			isName = !germanNoun(lower, words, i)
 		default:
@@ -143,6 +137,22 @@ func nameStems(lang textlang.Lang, sentence, text, both string, presentTense boo
 		}
 	}
 	return names
+}
+
+// opensWithName reports a first word that is a name. It is one when a helper verb
+// follows it, or when its own body capitalizes it inside a sentence. A past tense
+// or a Vietnamese tense marker after it makes it a name too. With presentTense, an
+// English present tense does as well. Neither body may write it in lower case then.
+func opensWithName(lang textlang.Lang, words []string, own, other spellings, presentTense bool) bool {
+	stem := withoutPossessive(strings.ToLower(lettersOf(words[0])))
+	if opensWithoutName(lang, stem) {
+		return false
+	}
+	if own.capitalizedInside[stem] || startsWithName(words[0], words) {
+		return true
+	}
+	acts := actsAfterOpening(lang, stem, words) || presentTense && englishActsNow(lang, stem, words)
+	return acts && !own.asWritten[stem] && !other.asWritten[stem]
 }
 
 func withoutPossessive(lower string) string {
@@ -178,9 +188,9 @@ func speakerI(lower string) bool {
 // every noun, so there a word counts only when it looks like no noun.
 func inventedName(lang textlang.Lang, source, answer string) string {
 	known := knownNames(source)
-	both := answer + "\n" + source
+	answerText, sourceText := spellingsOf(answer), spellingsOf(source)
 	for _, sentence := range sentencesOf(answer) {
-		for stem := range nameStems(lang, sentence, answer, both, true) {
+		for stem := range nameStems(lang, sentence, answerText, sourceText, true) {
 			if !known[salutation.FoldName(stem)] && (lang != textlang.German || !germanCommonNoun(stem)) {
 				return stem
 			}
@@ -248,18 +258,35 @@ func germanNoun(lower string, words []string, at int) bool {
 	return germanDeterminers[before] && !unicode.IsUpper([]rune(words[at-1])[0])
 }
 
-// writtenInsideASentence reports a capitalized spelling of the word that is
-// not the first word of its sentence. A list marker is no word.
-func writtenInsideASentence(lower, text string) bool {
+// spellings are the ways one body writes its words. It is read once per body:
+// looking each sentence's opener up in the text would cost the square of it.
+type spellings struct {
+	// capitalizedInside are words, in lower case, that the body capitalizes
+	// where they are not the first of their sentence. A list marker is no word.
+	capitalizedInside map[string]bool
+	// asWritten are the body's words as they stand. A stem is lower case, so
+	// finding one here means the body writes it so.
+	asWritten map[string]bool
+}
+
+func spellingsOf(text string) spellings {
+	found := spellings{capitalizedInside: map[string]bool{}, asWritten: map[string]bool{}}
 	for _, sentence := range sentencesOf(text) {
 		for i, raw := range strings.Fields(withoutMarkup(sentence)) {
-			word := strings.TrimFunc(raw, func(r rune) bool { return !unicode.IsLetter(r) })
-			if i > 0 && word != "" && unicode.IsUpper([]rune(word)[0]) && withoutPossessive(strings.ToLower(word)) == lower {
-				return true
+			word := lettersOf(raw)
+			if i > 0 && word != "" && unicode.IsUpper([]rune(word)[0]) {
+				found.capitalizedInside[withoutPossessive(strings.ToLower(word))] = true
 			}
 		}
 	}
-	return false
+	for raw := range strings.FieldsSeq(text) {
+		found.asWritten[lettersOf(raw)] = true
+	}
+	return found
+}
+
+func lettersOf(raw string) string {
+	return strings.TrimFunc(raw, func(r rune) bool { return !unicode.IsLetter(r) })
 }
 
 // actsAfterOpening reports an opening word that a verb follows, as a subject
@@ -289,16 +316,6 @@ func actsAfterOpening(lang textlang.Lang, lower string, words []string) bool {
 func germanActsInPast(lower, next string) bool {
 	weakPast := len(next) > 3 && strings.HasSuffix(next, "te") && next != "bitte"
 	return (weakPast || germanStrongPast[next]) && !hasGermanNounEnding(lower)
-}
-
-// writtenInLowerCase reports the word written all in lower case in text.
-func writtenInLowerCase(lower, text string) bool {
-	for raw := range strings.FieldsSeq(text) {
-		if strings.TrimFunc(raw, func(r rune) bool { return !unicode.IsLetter(r) }) == lower {
-			return true
-		}
-	}
-	return false
 }
 
 // startsWithName reports an opening word that a helper verb, "and" or a

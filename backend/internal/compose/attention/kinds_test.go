@@ -6,7 +6,7 @@ package attention
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 )
 
 // The catalog's key set equals the contract's source enum both ways. A source
@@ -14,7 +14,7 @@ import (
 // source is a decision about nothing.
 func TestEveryWorklistSourceHasExactlyOneKind(t *testing.T) {
 	t.Parallel()
-	declared := map[crmcontracts.WorklistItemSource]bool{}
+	declared := map[briefapi.WorklistItemSource]bool{}
 	for _, source := range contractEnum(t, "WorklistItemSource") {
 		declared[source] = true
 		if _, ok := worklistKinds[source]; !ok {
@@ -34,7 +34,7 @@ func TestEveryKindAnswersInTheContractsVocabulary(t *testing.T) {
 		if !kind.category.Valid() {
 			t.Errorf("%q is counted under %q, which crm.yaml does not declare as a category", source, kind.category)
 		}
-		folds := source == crmcontracts.WorklistItemSourceBatch
+		folds := source == briefapi.WorklistItemSourceBatch
 		if folds != (kind.destination == destinationNone) {
 			t.Errorf("%q has destination %q: only a fold takes its members' screen", source, kind.destination)
 		}
@@ -63,14 +63,14 @@ func TestASideLaneIsNoWorklistKind(t *testing.T) {
 
 func TestASourceOutsideTheCatalogClaimsNothing(t *testing.T) {
 	t.Parallel()
-	const unknown = crmcontracts.WorklistItemSource("new_producer")
+	const unknown = briefapi.WorklistItemSource("new_producer")
 	if _, ok := ownerAnswersOf(unknown); ok {
 		t.Error("an unknown source has owner answers")
 	}
 	if offersDone(unknown) || answersForTheActorOnly(unknown) {
 		t.Error("an unknown source offers Done or claims a personal read")
 	}
-	if got := categoryOfSource(unknown); got != crmcontracts.WorklistItemCategorySystem {
+	if got := categoryOfSource(unknown); got != briefapi.WorklistItemCategorySystem {
 		t.Errorf("an unknown source is counted under %q, want system", got)
 	}
 	if got := DestinationOfSource(unknown); got != destinationNone {

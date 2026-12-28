@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -164,17 +164,17 @@ func restoreArchivedMeetingStartTx(ctx context.Context, tx pgx.Tx, m NoonMeeting
 	instant := string(PrecisionInstant)
 	before := map[string]any{auditFieldOccurredAt: m.Noon, fieldOccurredPrecision: instant}
 	after := map[string]any{auditFieldOccurredAt: m.Original, fieldOccurredPrecision: instant}
-	original, precision := m.Original, crmcontracts.ActivityTimeIsAnInstant
-	changed := crmcontracts.PublicEventActivityChangedFields{OccurredAt: &original, OccurredPrecision: &precision}
+	original, precision := m.Original, eventsapi.ActivityTimeIsAnInstant
+	changed := eventsapi.PublicEventActivityChangedFields{OccurredAt: &original, OccurredPrecision: &precision}
 	if status != nil {
 		before[auditFieldMeetingStatus], after[auditFieldMeetingStatus] = deref(m.Status), *status
-		changed.MeetingStatus = new(crmcontracts.PublicEventActivityChangedFieldsMeetingStatus(*status))
+		changed.MeetingStatus = new(eventsapi.PublicEventActivityChangedFieldsMeetingStatus(*status))
 	}
 	auditID, err := storekit.Audit(ctx, tx, "update", "activity", m.ID, before, after)
 	if err != nil {
 		return false, err
 	}
-	if err := storekit.EmitEvent(ctx, tx, auditID, m.ID, crmcontracts.PublicEventActivityUpdated{ChangedFields: changed}); err != nil {
+	if err := storekit.EmitEvent(ctx, tx, auditID, m.ID, eventsapi.PublicEventActivityUpdated{ChangedFields: changed}); err != nil {
 		return false, err
 	}
 	if err := restoreMeetingHistoryStartTx(ctx, tx, m); err != nil {

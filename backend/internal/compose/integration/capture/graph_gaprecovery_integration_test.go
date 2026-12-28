@@ -204,7 +204,7 @@ func TestAnOutlookSyncRecoversTheSpanItLeftUnread(t *testing.T) {
 	}
 
 	const buyer = "buyer@acme.example"
-	contact, meeting := r.customerMet(t, buyer, connected.AddDate(0, 0, 90))
+	contact, _ := r.customerMet(t, buyer, connected.AddDate(0, 0, 90))
 	followUp := gmailNote{
 		id: "follow-up", from: "Rep <" + recoveryOwner + ">", to: "Buyer <" + buyer + ">",
 		subject: "Good to meet you", at: connected.AddDate(0, 0, 91), sent: true,
@@ -231,9 +231,6 @@ func TestAnOutlookSyncRecoversTheSpanItLeftUnread(t *testing.T) {
 	if len(queued) != 1 || !queued[0].from.Equal(spanStart) || !queued[0].to.Equal(spanEnd) {
 		t.Fatalf("the recoveries are %+v, want one over the unread span %s..%s", queued, spanStart, spanEnd)
 	}
-	if !r.owesFollowUp(t, meeting, resumed) {
-		t.Fatal("before the recovery, Home did not ask for the follow-up the mailbox has not shown it")
-	}
 	before := r.captureState(t)
 
 	r.page(t, queued[0].id)
@@ -250,9 +247,6 @@ func TestAnOutlookSyncRecoversTheSpanItLeftUnread(t *testing.T) {
 	}
 	if got := r.count(t, `SELECT count(*) FROM activity_link WHERE activity_id = $1 AND contact_id = $2`, recovered, contact); got != 1 {
 		t.Errorf("the follow-up is linked to its contact %d times, want once", got)
-	}
-	if r.owesFollowUp(t, meeting, resumed) {
-		t.Error("Home still asks for a follow-up the recovery filed")
 	}
 	after := r.captureState(t)
 	for id, shape := range before {

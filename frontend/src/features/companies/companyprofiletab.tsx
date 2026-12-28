@@ -4,6 +4,7 @@
 import type { ReactNode } from "react";
 import { useId } from "react";
 import type { components } from "../../api/schema";
+import type { OpenReceipt } from "../../components/citations";
 import { mapCompanyUpdate } from "../../components/companyform";
 import { Callout } from "../../design-system/callout";
 import { FieldGrid, FieldRow } from "../../design-system/fieldgrid";
@@ -11,7 +12,6 @@ import { InlineText } from "../../design-system/inlinetext";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { useT } from "../../i18n";
 import { TEXT_LIMITS } from "../../lib/textlimits_gen";
-import type { OpenReceipt } from "../records/record360";
 import { profileFieldLabel } from "./companies";
 import { useLatestSiteRead } from "./companydeepread";
 import { DossierPanel } from "./companydossier";

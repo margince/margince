@@ -29,7 +29,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -63,7 +63,7 @@ func TestEveryRequiredApprovalFieldIsAnswered(t *testing.T) {
 	// from a neighbouring column would satisfy every zero-check here and name
 	// the wrong thing everywhere. So it is checked by VALUE, against the row it
 	// came from.
-	if got, want := wired.Interface().(crmcontracts.Approval).Id, openapi_types.UUID(source.ID.UUID); got != want {
+	if got, want := wired.Interface().(commonapi.Approval).Id, openapi_types.UUID(source.ID.UUID); got != want {
 		t.Errorf("Approval.Id = %s, want the row's own id %s", got, want)
 	}
 

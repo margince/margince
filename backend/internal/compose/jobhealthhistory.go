@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/adminadmit"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/jobs"
@@ -24,7 +24,7 @@ type jobHistoryCursor struct {
 	Before              int64
 }
 
-func (h jobHealthHandlers) GetJobHealthHistory(w http.ResponseWriter, r *http.Request, p crmcontracts.GetJobHealthHistoryParams) {
+func (h jobHealthHandlers) GetJobHealthHistory(w http.ResponseWriter, r *http.Request, p identityapi.GetJobHealthHistoryParams) {
 	if !adminadmit.HealthReader(w, r) {
 		return
 	}
@@ -64,9 +64,9 @@ func (h jobHealthHandlers) GetJobHealthHistory(w http.ResponseWriter, r *http.Re
 		httperr.Write(w, r, err)
 		return
 	}
-	out := crmcontracts.JobHealthHistory{ObservedAt: now, Cutoff: cursor.Cutoff, WindowStart: from, Coverage: "retained_only", HasMore: result.More, PopulationMayHaveChanged: p.Cursor != nil, Groups: []crmcontracts.JobHealthGroup{}, Runs: jobFailuresResponse(ctx, h.jobTable, result.Runs)}
+	out := identityapi.JobHealthHistory{ObservedAt: now, Cutoff: cursor.Cutoff, WindowStart: from, Coverage: "retained_only", HasMore: result.More, PopulationMayHaveChanged: p.Cursor != nil, Groups: []identityapi.JobHealthGroup{}, Runs: jobFailuresResponse(ctx, h.jobTable, result.Runs)}
 	for _, g := range result.Groups {
-		out.Groups = append(out.Groups, crmcontracts.JobHealthGroup{Kind: g.Kind, State: crmcontracts.JobHealthGroupState(g.State), FleetWide: g.FleetWide, Count: g.Count, FirstAt: g.FirstAt, LatestAt: g.LatestAt})
+		out.Groups = append(out.Groups, identityapi.JobHealthGroup{Kind: g.Kind, State: identityapi.JobHealthGroupState(g.State), FleetWide: g.FleetWide, Count: g.Count, FirstAt: g.FirstAt, LatestAt: g.LatestAt})
 	}
 	if result.More {
 		cursor.Before = result.Runs[len(result.Runs)-1].ID
@@ -86,7 +86,7 @@ func jobHistoryFilterError(cursor jobHistoryCursor) error {
 		return httperr.Validation("days", "out_of_range", "choose a window from one to seven days")
 	case len(cursor.Kind) > 200:
 		return httperr.TooLong("kind", 200, len(cursor.Kind))
-	case cursor.State != "" && cursor.State != string(crmcontracts.GetJobHealthHistoryParamsStateRetryable) && cursor.State != string(crmcontracts.GetJobHealthHistoryParamsStateDiscarded) && cursor.State != string(crmcontracts.GetJobHealthHistoryParamsStateCancelled):
+	case cursor.State != "" && cursor.State != string(identityapi.GetJobHealthHistoryParamsStateRetryable) && cursor.State != string(identityapi.GetJobHealthHistoryParamsStateDiscarded) && cursor.State != string(identityapi.GetJobHealthHistoryParamsStateCancelled):
 		return httperr.Validation("state", "invalid_state", "choose retryable, discarded or cancelled")
 	default:
 		return nil

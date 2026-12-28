@@ -23,7 +23,8 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	knowledgeapi "github.com/margince/margince/backend/internal/contracts/knowledge"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/knowledge"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -97,8 +98,8 @@ func corpusQuietLog() *slog.Logger {
 
 func answeredState() knowledge.Readiness {
 	return knowledge.Readiness{
-		Outcome: crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeAnswered,
-		Corpus:  crmcontracts.KnowledgeAnswerCorpus{Name: "How-to", TopicStatement: "How this product is operated."},
+		Outcome: knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeAnswered,
+		Corpus:  knowledgeapi.KnowledgeAnswerCorpus{Name: "How-to", TopicStatement: "How this product is operated."},
 	}
 }
 
@@ -191,7 +192,7 @@ func TestAClaimThePassageCannotPlaceCarriesNoRange(t *testing.T) {
 
 // assertClaimSpan reads the four location fields as one range, because that is
 // what they are to the reader following the citation.
-func assertClaimSpan(t *testing.T, claim crmcontracts.KnowledgeClaim, line, column, endLine, endColumn int) {
+func assertClaimSpan(t *testing.T, claim knowledgeapi.KnowledgeClaim, line, column, endLine, endColumn int) {
 	t.Helper()
 	if claim.Line == nil || claim.Column == nil || claim.EndLine == nil || claim.EndColumn == nil {
 		t.Fatalf("the claim carries no range: %+v", claim)
@@ -304,7 +305,7 @@ func TestAnAnswerWhoseClaimsAllFailIsNotCovered(t *testing.T) {
 	answer := AnswerCorpus(t.Context(), lane, answeredState(), "what does it cost", passages,
 		string(textlang.English), corpusQuietLog())
 
-	if answer.Outcome != crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotCovered {
+	if answer.Outcome != knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotCovered {
 		t.Fatalf("outcome = %q, want not_covered", answer.Outcome)
 	}
 	if answer.Claims != nil {
@@ -323,10 +324,10 @@ func TestWithNoLaneThePassagesComeBackUnreviewed(t *testing.T) {
 	answer := AnswerCorpus(t.Context(), nil, answeredState(), "how long are messages kept", passages,
 		string(textlang.English), corpusQuietLog())
 
-	if answer.Outcome != crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeUnreviewed {
+	if answer.Outcome != knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeUnreviewed {
 		t.Fatalf("outcome = %q, want unreviewed", answer.Outcome)
 	}
-	if answer.GeneratedBy != crmcontracts.WrittenByDeterministic {
+	if answer.GeneratedBy != commonapi.WrittenByDeterministic {
 		t.Fatalf("generated_by = %q, want deterministic", answer.GeneratedBy)
 	}
 	if answer.Claims == nil || len(*answer.Claims) != 1 {
@@ -353,10 +354,10 @@ func TestAFailedLaneDegradesToUnreviewedPassages(t *testing.T) {
 	answer := AnswerCorpus(t.Context(), lane, answeredState(), "how long are messages kept", passages,
 		string(textlang.English), corpusQuietLog())
 
-	if answer.Outcome != crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeUnreviewed {
+	if answer.Outcome != knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeUnreviewed {
 		t.Fatalf("outcome = %q, want unreviewed", answer.Outcome)
 	}
-	if answer.GeneratedBy != crmcontracts.WrittenByDeterministic {
+	if answer.GeneratedBy != commonapi.WrittenByDeterministic {
 		t.Fatalf("generated_by = %q, want deterministic", answer.GeneratedBy)
 	}
 	if answer.Claims == nil || len(*answer.Claims) != 1 {
@@ -369,11 +370,11 @@ func TestAFailedLaneDegradesToUnreviewedPassages(t *testing.T) {
 // arrive at the answer already in hand.
 func TestARefusalNeverReachesTheLane(t *testing.T) {
 	lane := &fixedLane{text: corpusReply()}
-	for _, outcome := range []crmcontracts.KnowledgeAnswerOutcome{
-		crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotReady,
-		crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotCovered,
-		crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeRetrievalUnavailable,
-		crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeUnreviewed,
+	for _, outcome := range []knowledgeapi.KnowledgeAnswerOutcome{
+		knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotReady,
+		knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotCovered,
+		knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeRetrievalUnavailable,
+		knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeUnreviewed,
 	} {
 		state := answeredState()
 		state.Outcome = outcome
@@ -478,10 +479,10 @@ func TestAWrittenAnswerIsNeverUnreviewed(t *testing.T) {
 	answer := AnswerCorpus(t.Context(), lane, answeredState(), "how long are messages kept",
 		passages, string(textlang.English), corpusQuietLog())
 
-	if answer.Outcome != crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeAnswered {
+	if answer.Outcome != knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeAnswered {
 		t.Fatalf("outcome = %q, want answered", answer.Outcome)
 	}
-	if answer.GeneratedBy != crmcontracts.WrittenByModel {
+	if answer.GeneratedBy != commonapi.WrittenByModel {
 		t.Fatalf("generated_by = %q, want model", answer.GeneratedBy)
 	}
 }
@@ -529,10 +530,10 @@ func TestAnUnreadableReplyIsReAskedThroughTheSitesOwnRefusal(t *testing.T) {
 	if lane.refused == nil {
 		t.Fatal("the validator accepted a reply GroundCorpusAnswer refuses, so nothing was re-asked")
 	}
-	if answer.Outcome != crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeAnswered {
+	if answer.Outcome != knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeAnswered {
 		t.Fatalf("outcome = %q, want answered from the second reply", answer.Outcome)
 	}
-	if answer.GeneratedBy != crmcontracts.WrittenByModel {
+	if answer.GeneratedBy != commonapi.WrittenByModel {
 		t.Fatalf("generated_by = %q, want model", answer.GeneratedBy)
 	}
 	if answer.Claims == nil || len(*answer.Claims) != 1 {
@@ -555,7 +556,7 @@ func TestAnAnswerWithNoClaimsIsNotReAsked(t *testing.T) {
 	if lane.refused != nil {
 		t.Fatalf("an empty answer was refused: %v", lane.refused)
 	}
-	if answer.Outcome != crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotCovered {
+	if answer.Outcome != knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotCovered {
 		t.Fatalf("outcome = %q, want not_covered", answer.Outcome)
 	}
 }
@@ -642,7 +643,7 @@ func TestAReplyWithoutAClaimsKeyIsReAsked(t *testing.T) {
 	if lane.refused == nil {
 		t.Fatal("a reply with no claims key was accepted, so nothing was re-asked")
 	}
-	if answer.Outcome != crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeAnswered {
+	if answer.Outcome != knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeAnswered {
 		t.Fatalf("outcome = %q, want answered from the second reply", answer.Outcome)
 	}
 }
@@ -701,7 +702,7 @@ func TestOnlyADeclaredRefusalKeepsItsSentence(t *testing.T) {
 			answer := AnswerCorpus(t.Context(), lane, answeredState(), "how long are messages kept",
 				passages, string(textlang.English), corpusQuietLog())
 
-			if answer.Outcome != crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotCovered {
+			if answer.Outcome != knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotCovered {
 				t.Fatalf("outcome = %q, want not_covered", answer.Outcome)
 			}
 			if answer.Claims != nil {
@@ -709,7 +710,7 @@ func TestOnlyADeclaredRefusalKeepsItsSentence(t *testing.T) {
 			}
 			// The model DID read the passages either way, and the reader is
 			// told so: a refusal it wrote is not the degrade of a missing lane.
-			if answer.GeneratedBy != crmcontracts.WrittenByModel {
+			if answer.GeneratedBy != commonapi.WrittenByModel {
 				t.Errorf("generated_by = %q, want model", answer.GeneratedBy)
 			}
 			switch {
@@ -748,7 +749,7 @@ func TestASummaryGoesWhenTheQuoteCheckRenumbersTheClaims(t *testing.T) {
 	answer := AnswerCorpus(t.Context(), &fixedLane{text: string(reply)}, answeredState(),
 		"how long are messages kept", passages, "en", slog.New(slog.DiscardHandler))
 
-	if answer.Outcome != crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeAnswered {
+	if answer.Outcome != knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeAnswered {
 		t.Fatalf("outcome %v, want answered — one claim did survive", answer.Outcome)
 	}
 	if answer.Summary != nil {
@@ -769,7 +770,7 @@ func TestAGroundedAnswerKeepsItsSummary(t *testing.T) {
 	answer := AnswerCorpus(t.Context(), lane, answeredState(), "how long are messages kept",
 		passages, string(textlang.English), corpusQuietLog())
 
-	if answer.Outcome != crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeAnswered {
+	if answer.Outcome != knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeAnswered {
 		t.Fatalf("outcome = %q, want answered", answer.Outcome)
 	}
 	if answer.Summary == nil || *answer.Summary != "Messages are kept for 400 days. [1]" {
@@ -786,7 +787,7 @@ func TestAFailedLaneLogsTheReasonAndNotTheReply(t *testing.T) {
 	answer := AnswerCorpus(t.Context(), &fixedLane{err: errors.New("the lane timed out")}, answeredState(),
 		"how long are messages kept", passages, string(textlang.English), log)
 
-	if answer.Outcome != crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeUnreviewed {
+	if answer.Outcome != knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeUnreviewed {
 		t.Fatalf("outcome = %q, want unreviewed", answer.Outcome)
 	}
 	line := logged.String()
@@ -823,7 +824,7 @@ func TestAnInstallationWithNoEmbedLaneNamesNoBinding(t *testing.T) {
 // installation that composed no retrieval cannot answer, and pretending to
 // would be worse. After it runs, the same endpoint is the engine's.
 func TestTheAskEndpointIsAnsweredOnlyOnceWithCorpusAskHasRun(t *testing.T) {
-	id := crmcontracts.Id(ids.NewV7())
+	id := commonapi.Id(ids.NewV7())
 	ask := func(s *Server) *httptest.ResponseRecorder {
 		w := httptest.NewRecorder()
 		r := httptest.NewRequest(http.MethodPost, "/v1/corpora/"+id.String()+"/ask", strings.NewReader("{"))

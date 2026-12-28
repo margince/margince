@@ -10,7 +10,9 @@ package attention
 import (
 	"context"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	tagsapi "github.com/margince/margince/backend/internal/contracts/tags"
 )
 
 const sourceTagSuggestion = "tag_suggestion"
@@ -18,7 +20,7 @@ const sourceTagSuggestion = "tag_suggestion"
 // TagSuggestions reads the open tag suggestions the reader may see, newest
 // first, and how many there are, both under the collections visibility rule.
 type TagSuggestions interface {
-	OpenTagSuggestions(ctx context.Context, limit int) ([]crmcontracts.TagSuggestion, error)
+	OpenTagSuggestions(ctx context.Context, limit int) ([]tagsapi.TagSuggestion, error)
 	CountOpenTagSuggestions(ctx context.Context) (int, error)
 }
 
@@ -31,12 +33,12 @@ func (s *Service) WithTagSuggestions(t TagSuggestions) *Service {
 
 func (s *Service) openTagSuggestionItems(
 	ctx context.Context, depth int,
-) ([]crmcontracts.AttentionItem, *int, *crmcontracts.WorklistSourceUnavailable) {
+) ([]briefapi.AttentionItem, *int, *briefapi.WorklistSourceUnavailable) {
 	if s.tagSuggestions == nil || !s.unassignedDecisions() {
 		return nil, nil, nil
 	}
 	return readSuggestionLane(ctx, s, sourceTagSuggestion,
-		func(ctx context.Context) ([]crmcontracts.TagSuggestion, bool, error) {
+		func(ctx context.Context) ([]tagsapi.TagSuggestion, bool, error) {
 			page, err := s.tagSuggestions.OpenTagSuggestions(ctx, depth)
 			return page, false, err
 		}, s.tagSuggestions.CountOpenTagSuggestions, tagSuggestionItem)
@@ -45,19 +47,19 @@ func (s *Service) openTagSuggestionItems(
 // tagSuggestionItem renders one suggestion. Its subject is the record the tag
 // would go on, which is where `open` leads; `decide` accepts it. It carries no
 // title: the client words the row, and its card reads the tag and evidence.
-func tagSuggestionItem(suggestion crmcontracts.TagSuggestion) crmcontracts.AttentionItem {
-	subject := crmcontracts.AttentionSubjectType(subjectContact)
-	if suggestion.EntityType == crmcontracts.TagSuggestionEntityTypeCompany {
-		subject = crmcontracts.AttentionSubjectType(subjectCompany)
+func tagSuggestionItem(suggestion tagsapi.TagSuggestion) briefapi.AttentionItem {
+	subject := commonapi.AttentionSubjectType(subjectContact)
+	if suggestion.EntityType == tagsapi.TagSuggestionEntityTypeCompany {
+		subject = commonapi.AttentionSubjectType(subjectCompany)
 	}
 	occurred := suggestion.CreatedAt
-	return crmcontracts.AttentionItem{
+	return briefapi.AttentionItem{
 		Id:         suggestion.Id.String(),
-		Source:     crmcontracts.AttentionItemSource(sourceTagSuggestion),
+		Source:     briefapi.AttentionItemSource(sourceTagSuggestion),
 		OccurredAt: &occurred,
-		Subject:    &crmcontracts.AttentionSubject{Type: subject, Id: suggestion.EntityId},
-		Actions: []crmcontracts.AttentionItemActions{
-			crmcontracts.AttentionItemActionsDecide, actionDismiss, crmcontracts.AttentionItemActionsOpen,
+		Subject:    &commonapi.AttentionSubject{Type: subject, Id: suggestion.EntityId},
+		Actions: []briefapi.AttentionItemActions{
+			briefapi.AttentionItemActionsDecide, actionDismiss, briefapi.AttentionItemActionsOpen,
 		},
 	}
 }

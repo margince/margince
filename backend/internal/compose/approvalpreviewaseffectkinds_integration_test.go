@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/approvals"
@@ -112,7 +112,7 @@ func newMailSight(t *testing.T) *promotionSight {
 
 // requireAgentsPlanIsShown holds that an approver who opens every record sees
 // the plan, and that it names text.
-func requireAgentsPlanIsShown(t *testing.T, preview crmcontracts.ApprovalPreview, text string) {
+func requireAgentsPlanIsShown(t *testing.T, preview commonapi.ApprovalPreview, text string) {
 	t.Helper()
 	if preview.State != previewReadyState {
 		t.Fatalf("preview for an approver who opens everything = %s, want ready: %+v", preview.State, preview)
@@ -122,7 +122,7 @@ func requireAgentsPlanIsShown(t *testing.T, preview crmcontracts.ApprovalPreview
 	}
 }
 
-func previewMentions(preview crmcontracts.ApprovalPreview, text string) bool {
+func previewMentions(preview commonapi.ApprovalPreview, text string) bool {
 	for _, change := range preview.Changes {
 		if change.Before.Text == text || change.After.Text == text {
 			return true

@@ -9,13 +9,13 @@ import (
 	"slices"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/capture"
 )
 
 func TestConcernKindsMatchTheContract(t *testing.T) {
 	for _, kind := range capture.ConcernKinds {
-		if !crmcontracts.CaptureConcernKind(kind).Valid() {
+		if !commonapi.CaptureConcernKind(kind).Valid() {
 			t.Fatalf("unpublished concern %q", kind)
 		}
 	}

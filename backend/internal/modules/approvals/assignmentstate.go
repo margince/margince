@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/approvalsubject"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -20,7 +20,7 @@ func (s *Service) WithAssigneeCheck(check func(context.Context, pgx.Tx, ids.User
 	return s
 }
 
-func (s *Service) readAssignmentStates(ctx context.Context, approvals []crmcontracts.Approval) error {
+func (s *Service) readAssignmentStates(ctx context.Context, approvals []commonapi.Approval) error {
 	assignees := commitmentAssignees(approvals)
 	if len(assignees) == 0 || s.assigneeCanHoldWork == nil {
 		return nil
@@ -29,7 +29,7 @@ func (s *Service) readAssignmentStates(ctx context.Context, approvals []crmcontr
 }
 
 // Only assignees of already-visible proposals reach the writer's check.
-func (s *Service) assignmentStates(ctx context.Context, tx pgx.Tx, approvals []crmcontracts.Approval, assignees map[ids.UUID][]int) error {
+func (s *Service) assignmentStates(ctx context.Context, tx pgx.Tx, approvals []commonapi.Approval, assignees map[ids.UUID][]int) error {
 	if s.assigneeCanHoldWork == nil {
 		return nil
 	}
@@ -45,10 +45,10 @@ func (s *Service) assignmentStates(ctx context.Context, tx pgx.Tx, approvals []c
 	return nil
 }
 
-func commitmentAssignees(approvals []crmcontracts.Approval) map[ids.UUID][]int {
+func commitmentAssignees(approvals []commonapi.Approval) map[ids.UUID][]int {
 	assignees := make(map[ids.UUID][]int)
 	for index, approval := range approvals {
-		if approval.Kind != kindCommitmentTask || approval.Status != crmcontracts.ApprovalStatusPending || approval.ProposedChange == nil {
+		if approval.Kind != kindCommitmentTask || approval.Status != commonapi.ApprovalStatusPending || approval.ProposedChange == nil {
 			continue
 		}
 		raw, err := json.Marshal(*approval.ProposedChange)

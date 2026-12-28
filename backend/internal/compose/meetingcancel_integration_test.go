@@ -32,6 +32,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/workmeetings"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -349,7 +350,7 @@ func TestACancelledMeetingLeavesTodaysSchedule(t *testing.T) {
 	ctx := calendarOwnerCtx(e, e.AdminUser)
 	captureMeeting(t, e, e.AdminUser)
 
-	lane := attentionMeetings{store: activities.NewStore(e.DB())}
+	lane := workmeetings.Meetings{Store: activities.NewStore(e.DB())}
 	from, until := meetingStart.Add(-time.Hour), meetingStart.Add(time.Hour)
 
 	booked, _, err := lane.Today(ctx, attention.MeetingWindow{From: from, Until: until}, 50, attention.TasksVisible, ids.UUID{})

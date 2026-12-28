@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -376,7 +376,7 @@ func requireOneSnapshot(ctx context.Context, tx pgx.Tx) error {
 // populationBelowFloor answers, while the switch is off, whether a reporting
 // scope's members fall below the floor. In a team of two, a figure credited to
 // the reader can be a colleague's work.
-func populationBelowFloor(ctx context.Context, tx pgx.Tx, scope crmcontracts.ReportingScope, owners reporting.MeasurableOwners) (bool, error) {
+func populationBelowFloor(ctx context.Context, tx pgx.Tx, scope commonapi.ReportingScope, owners reporting.MeasurableOwners) (bool, error) {
 	if !owners.IndividualOff {
 		return false, nil
 	}
@@ -395,8 +395,8 @@ func populationBelowFloor(ctx context.Context, tx pgx.Tx, scope crmcontracts.Rep
 // in an edition. "My teams" is the capturer's teams, not the reader's, so it
 // is judged by the roster the edition kept. A roster that no longer matches
 // the population fingerprint taken with it cannot be trusted, and is withheld.
-func frozenPopulationBelowFloor(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, owners reporting.MeasurableOwners) (bool, error) {
-	if !owners.IndividualOff || frame.Scope.Kind != crmcontracts.ReportingScopeKindManagedTeams {
+func frozenPopulationBelowFloor(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, owners reporting.MeasurableOwners) (bool, error) {
+	if !owners.IndividualOff || frame.Scope.Kind != commonapi.ReportingScopeKindManagedTeams {
 		return populationBelowFloor(ctx, tx, frame.Scope, owners)
 	}
 	fingerprint, err := reportingPopulationFingerprint(frame.Scope, reportingMemberStrings(frame))

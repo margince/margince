@@ -12,7 +12,6 @@ import { ViewerZoneProvider } from "../../lib/viewerzone";
 import { jsonResponse } from "../../testing/company.fixtures";
 import { FIXTURE_TIMEZONE, meFixture } from "../../testing/mefixture";
 import { project, project360 } from "../../testing/projects.fixtures";
-import { RecordShell } from "../../testing/recordshell.testkit";
 import { ProjectScreen } from "./project360";
 import { projectsBackend } from "./projects.testing";
 
@@ -75,9 +74,7 @@ function renderProject(): Write[] {
       <LocaleProvider initial="en">
         <ViewerZoneProvider zone={FIXTURE_TIMEZONE}>
           <ToastProvider>
-            <RecordShell>
-              <ProjectScreen id={project().id} />
-            </RecordShell>
+            <ProjectScreen id={project().id} />
             <ToastRegion />
           </ToastProvider>
         </ViewerZoneProvider>

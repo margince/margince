@@ -11,13 +11,14 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // ListDedupeCandidates serves the confidence-sorted queue page (DH-EXT-1).
-func (h Handlers) ListDedupeCandidates(w http.ResponseWriter, r *http.Request, params crmcontracts.ListDedupeCandidatesParams) {
+func (h Handlers) ListDedupeCandidates(w http.ResponseWriter, r *http.Request, params contactsapi.ListDedupeCandidatesParams) {
 	in := DedupeQueueInput{}
 	if params.Status != nil {
 		in.Status = string(*params.Status)
@@ -40,7 +41,7 @@ func (h Handlers) ListDedupeCandidates(w http.ResponseWriter, r *http.Request, p
 		writeStoreErr(w, r, err)
 		return
 	}
-	resp := crmcontracts.DedupeCandidateListResponse{Data: make([]crmcontracts.DedupeCandidate, 0, len(rows))}
+	resp := contactsapi.DedupeCandidateListResponse{Data: make([]contactsapi.DedupeCandidate, 0, len(rows))}
 	for _, row := range rows {
 		c, err := toContractDedupeCandidate(row)
 		if err != nil {
@@ -52,7 +53,7 @@ func (h Handlers) ListDedupeCandidates(w http.ResponseWriter, r *http.Request, p
 	// ALWAYS, and required on the wire: a continuation a client has to branch
 	// around is one it can forget to read, and a queue that sometimes omits its
 	// page is a queue that sometimes forgets to say it was cut.
-	resp.Page = crmcontracts.PageInfo{HasMore: next != ""}
+	resp.Page = commonapi.PageInfo{HasMore: next != ""}
 	if next != "" {
 		resp.Page.NextCursor = &next
 	}
@@ -71,7 +72,7 @@ func (h Handlers) GetDedupeCandidate(w http.ResponseWriter, r *http.Request, id 
 
 // DisposeDedupeCandidate decides one pair (DH-EXT-2).
 func (h Handlers) DisposeDedupeCandidate(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
-	var req crmcontracts.DedupeDispositionRequest
+	var req contactsapi.DedupeDispositionRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -110,14 +111,14 @@ func (h Handlers) writeDedupeCandidate(w http.ResponseWriter, r *http.Request, r
 // toContractDedupeCandidate renders one row; the stored evidence jsonb IS
 // the wire evidence — decoded into the contract's typed items, never
 // recomputed.
-func toContractDedupeCandidate(row DedupeCandidateRow) (crmcontracts.DedupeCandidate, error) {
-	c := crmcontracts.DedupeCandidate{
+func toContractDedupeCandidate(row DedupeCandidateRow) (contactsapi.DedupeCandidate, error) {
+	c := contactsapi.DedupeCandidate{
 		Id:         openapi_types.UUID(row.ID),
-		EntityType: crmcontracts.DedupeCandidateEntityType(row.EntityType),
+		EntityType: contactsapi.DedupeCandidateEntityType(row.EntityType),
 		LeftId:     openapi_types.UUID(row.LeftID),
 		RightId:    openapi_types.UUID(row.RightID),
 		Confidence: float32(row.Confidence),
-		Status:     crmcontracts.DedupeCandidateStatus(row.Disposition),
+		Status:     contactsapi.DedupeCandidateStatus(row.Disposition),
 		CreatedAt:  row.CreatedAt,
 		DisposedAt: row.DisposedAt,
 		CanDecide:  row.CanDecide,
@@ -130,7 +131,7 @@ func toContractDedupeCandidate(row DedupeCandidateRow) (crmcontracts.DedupeCandi
 	}
 	if len(row.Evidence) > 0 {
 		if err := json.Unmarshal(row.Evidence, &c.Evidence); err != nil {
-			return crmcontracts.DedupeCandidate{}, err
+			return contactsapi.DedupeCandidate{}, err
 		}
 	}
 	return c, nil
@@ -138,8 +139,8 @@ func toContractDedupeCandidate(row DedupeCandidateRow) (crmcontracts.DedupeCandi
 
 // MergeContact relies on the admission gate before this transport runs.
 // Relinking and consent checks belong to the store.
-func (h Handlers) MergeContact(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.MergeContactParams) {
-	var req crmcontracts.MergeContactJSONBody
+func (h Handlers) MergeContact(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ contactsapi.MergeContactParams) {
+	var req contactsapi.MergeContactJSONBody
 	if !httperr.Decode(w, r, &req) {
 		return
 	}

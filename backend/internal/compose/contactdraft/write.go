@@ -14,7 +14,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/draftcore"
 	"github.com/margince/margince/backend/internal/compose/draftrules"
 	"github.com/margince/margince/backend/internal/compose/draftvoice"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
@@ -76,13 +76,13 @@ func draftSystemFor(fence promptfence.Fence, voiced bool) string {
 // `dossier` is absent on purpose. It names a company's recorded facts, and this
 // draft never reads them — admitting it would let the model label a contact's
 // claim as something the company published.
-var reasonKinds = []crmcontracts.AccountDraftReasonKind{
-	crmcontracts.AccountDraftReasonKindIntent,
-	crmcontracts.AccountDraftReasonKindRecipient,
-	crmcontracts.AccountDraftReasonKindRelationship,
-	crmcontracts.AccountDraftReasonKindDeal,
-	crmcontracts.AccountDraftReasonKindCommitment,
-	crmcontracts.AccountDraftReasonKindConversation,
+var reasonKinds = []commonapi.AccountDraftReasonKind{
+	commonapi.AccountDraftReasonKindIntent,
+	commonapi.AccountDraftReasonKindRecipient,
+	commonapi.AccountDraftReasonKindRelationship,
+	commonapi.AccountDraftReasonKindDeal,
+	commonapi.AccountDraftReasonKindCommitment,
+	commonapi.AccountDraftReasonKindConversation,
 }
 
 // knownRecords maps every id this draft's own input carried to the KIND that id
@@ -113,14 +113,14 @@ func knownRecords(in Input) map[string]string {
 // matching a type the wire no longer carries — a citation that silently stops
 // grounding.
 var (
-	citeDeal     = string(crmcontracts.CompanyBriefEvidenceEntityTypeDeal)
-	citeActivity = string(crmcontracts.CompanyBriefEvidenceEntityTypeActivity)
+	citeDeal     = string(commonapi.CompanyBriefEvidenceEntityTypeDeal)
+	citeActivity = string(commonapi.CompanyBriefEvidenceEntityTypeActivity)
 )
 
 // citedAs is the evidence type the recipient is cited under. It is empty when
 // the contract has no type for the record, because that chip would open nothing.
 func (r RecipientIn) citedAs() string {
-	cited := crmcontracts.CompanyBriefEvidenceEntityType(r.Kind)
+	cited := commonapi.CompanyBriefEvidenceEntityType(r.Kind)
 	if !cited.Valid() {
 		return ""
 	}
@@ -161,8 +161,8 @@ func surface(in Input) draftcore.Surface {
 		// Only the caller's own intent is honest with nothing cited: they typed
 		// it. An uncited "deal" or "conversation" is a claim about a record with
 		// no record behind it.
-		KeepUncited: func(kind crmcontracts.AccountDraftReasonKind, _ string) bool {
-			return kind == crmcontracts.AccountDraftReasonKindIntent
+		KeepUncited: func(kind commonapi.AccountDraftReasonKind, _ string) bool {
+			return kind == commonapi.AccountDraftReasonKindIntent
 		},
 		Known: known,
 	}
@@ -177,7 +177,7 @@ func surface(in Input) draftcore.Surface {
 // failing, and `generated_by` says which writer produced the result.
 func Write(
 	ctx context.Context, lane Completer, in Input, voice draftvoice.Context,
-) (Draft, crmcontracts.WrittenBy, error) {
+) (Draft, commonapi.WrittenBy, error) {
 	draft, by := draftcore.Write(ctx, lane, surface(in), in, voice, Deterministic(in))
 	return draft, by, nil
 }

@@ -13,7 +13,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -141,7 +142,7 @@ func (h Handlers) ImportLinkedInConnections(w http.ResponseWriter, r *http.Reque
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.LinkedInImportSummary{
+	httperr.WriteJSON(w, http.StatusOK, contactsapi.LinkedInImportSummary{
 		Rows:      result.Rows,
 		Imported:  result.Imported,
 		Skipped:   result.Skipped,
@@ -162,7 +163,7 @@ func (h Handlers) GetMyLinkedInAccount(w http.ResponseWriter, r *http.Request) {
 
 // SaveMyLinkedInAccount implements PUT /me/linkedin-account.
 func (h Handlers) SaveMyLinkedInAccount(w http.ResponseWriter, r *http.Request) {
-	var body crmcontracts.SaveLinkedInAccountRequest
+	var body contactsapi.SaveLinkedInAccountRequest
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -179,7 +180,7 @@ func (h Handlers) SaveMyLinkedInAccount(w http.ResponseWriter, r *http.Request) 
 }
 
 // GetMyLinkedInReach implements GET /me/linkedin-reach.
-func (h Handlers) GetMyLinkedInReach(w http.ResponseWriter, r *http.Request, params crmcontracts.GetMyLinkedInReachParams) {
+func (h Handlers) GetMyLinkedInReach(w http.ResponseWriter, r *http.Request, params contactsapi.GetMyLinkedInReachParams) {
 	cursor := ""
 	if params.Cursor != nil {
 		cursor = *params.Cursor
@@ -189,16 +190,16 @@ func (h Handlers) GetMyLinkedInReach(w http.ResponseWriter, r *http.Request, par
 		writeStoreErr(w, r, err)
 		return
 	}
-	accounts := make([]crmcontracts.LinkedInReachAccount, 0, len(reach.Accounts))
+	accounts := make([]contactsapi.LinkedInReachAccount, 0, len(reach.Accounts))
 	for _, a := range reach.Accounts {
-		accounts = append(accounts, crmcontracts.LinkedInReachAccount{
+		accounts = append(accounts, contactsapi.LinkedInReachAccount{
 			CompanyId:      openapi_types.UUID(a.CompanyID),
 			DisplayName:    a.DisplayName,
 			Connections:    a.Connections,
 			ContactsOnFile: a.ContactsOnFile,
 		})
 	}
-	body := crmcontracts.LinkedInReachResponse{
+	body := contactsapi.LinkedInReachResponse{
 		Accounts:              accounts,
 		AccountsTotal:         reach.AccountsTotal,
 		UnresolvedConnections: reach.UnresolvedConnections,
@@ -216,7 +217,7 @@ func (h Handlers) GetMyLinkedInReach(w http.ResponseWriter, r *http.Request, par
 // overwrites the other two with Go's zero. An absent URL would clear the stored
 // one, and an absent answer would withhold a reach the member shares.
 func saveLinkedInAccountInput(
-	body crmcontracts.SaveLinkedInAccountRequest,
+	body contactsapi.SaveLinkedInAccountRequest,
 ) SaveMyLinkedInAccountInput {
 	return SaveMyLinkedInAccountInput{
 		ProfileURL:         body.ProfileUrl,
@@ -227,9 +228,9 @@ func saveLinkedInAccountInput(
 
 // linkedInAccountWire is the one place the account crosses to the wire, so the
 // two handlers cannot describe the same row differently.
-func linkedInAccountWire(a LinkedInAccount) crmcontracts.LinkedInAccount {
+func linkedInAccountWire(a LinkedInAccount) contactsapi.LinkedInAccount {
 	visible := a.ReachVisibleToTeam
-	return crmcontracts.LinkedInAccount{
+	return contactsapi.LinkedInAccount{
 		Connected:          a.ConnectedAt != nil,
 		ConnectedAt:        a.ConnectedAt,
 		ProfileUrl:         a.ProfileURL,
@@ -243,7 +244,7 @@ func linkedInAccountWire(a LinkedInAccount) crmcontracts.LinkedInAccount {
 //
 // The store takes the gates: company read, then the row probe that answers 404
 // for an account this caller cannot open. This handler shapes the answer.
-func (h Handlers) GetCompanyLinkedInReach(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetCompanyLinkedInReach(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	colleagues, err := h.store.CompanyReach(r.Context(), ids.From[ids.CompanyKind](ids.UUID(id)))
 	if err != nil {
 		writeStoreErr(w, r, err)
@@ -255,15 +256,15 @@ func (h Handlers) GetCompanyLinkedInReach(w http.ResponseWriter, r *http.Request
 // companyReachWire shapes the answer. The slice is built empty rather than
 // left nil, so an account nobody reaches serialises as [] and not null.
 // A reader cannot tell a null from a field that was never sent.
-func companyReachWire(colleagues []CompanyReachColleague) crmcontracts.CompanyLinkedInReachResponse {
-	out := make([]crmcontracts.CompanyLinkedInReachColleague, 0, len(colleagues))
+func companyReachWire(colleagues []CompanyReachColleague) contactsapi.CompanyLinkedInReachResponse {
+	out := make([]contactsapi.CompanyLinkedInReachColleague, 0, len(colleagues))
 	for _, c := range colleagues {
-		out = append(out, crmcontracts.CompanyLinkedInReachColleague{
+		out = append(out, contactsapi.CompanyLinkedInReachColleague{
 			UserId:      openapi_types.UUID(c.UserID),
 			DisplayName: c.DisplayName,
 			Connections: c.Connections,
 			Functions:   c.Functions,
 		})
 	}
-	return crmcontracts.CompanyLinkedInReachResponse{Colleagues: out}
+	return contactsapi.CompanyLinkedInReachResponse{Colleagues: out}
 }

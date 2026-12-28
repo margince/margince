@@ -31,7 +31,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/adminadmit"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 )
 
 type captureHealthHandlers struct {
@@ -46,7 +46,7 @@ func (h captureHealthHandlers) GetCaptureHealth(w http.ResponseWriter, r *http.R
 	}
 	now := h.now()
 	adminadmit.ServeReport(w, r, h.pool, "capture health",
-		func(ctx context.Context, tx pgx.Tx) (crmcontracts.CaptureHealth, error) {
+		func(ctx context.Context, tx pgx.Tx) (identityapi.CaptureHealth, error) {
 			return readCaptureHealth(ctx, tx, now)
 		})
 }

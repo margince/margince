@@ -3,7 +3,13 @@
 
 package aicert
 
-import "github.com/margince/margince/backend/internal/modules/ai"
+import (
+	"context"
+	"errors"
+
+	"github.com/margince/margince/backend/internal/compose/aitasks"
+	"github.com/margince/margince/backend/internal/modules/ai"
+)
 
 // The verdict rule's thresholds, reached by the certification page so its
 // plain-words grading summary quotes the rule rather than restating it.
@@ -55,4 +61,20 @@ var RecordMeasures = recordMeasures
 
 func RungsBound(routing ai.RoutingConfig, task ai.Task) []BoundRung {
 	return boundLadder(routing, task)
+}
+
+// RouteStampPasses is how many scripted walks a route stamp takes.
+var RouteStampPasses = stampPasses
+
+// RouteRequests is what a route stamp digests for sc: each request its case's
+// chain sends over the stamping passes.
+func RouteRequests(ctx context.Context, sc Scenario, census *aitasks.Registry) ([]string, error) {
+	rc, ok, err := routeCaseFor(sc, census)
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
+		return nil, errors.New("aicert: scenario " + sc.Name + " runs no chain")
+	}
+	return chainRequests(ctx, rc)
 }

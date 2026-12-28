@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -67,7 +67,7 @@ func TestATranscriptKeepsTheReadersOfTheMeetingItRecords(t *testing.T) {
 	t.Parallel()
 	e := setupSend(t)
 	customer, deal := seedCustomer(t, e), e.seedDeal(t, "Renewal")
-	booked := string(crmcontracts.ActivityMeetingStatusBooked)
+	booked := string(commonapi.ActivityMeetingStatusBooked)
 	meeting := customerMeeting(t, e, customer, "Quarterly review", clocktest.Now(t).Add(-2*time.Hour), &booked)
 	created, err := transcriptOf(t, e, meeting, customer, deal)
 	if err != nil {
@@ -76,7 +76,7 @@ func TestATranscriptKeepsTheReadersOfTheMeetingItRecords(t *testing.T) {
 	transcript := ids.From[ids.ActivityKind](ids.UUID(created.Id))
 
 	if _, err := meetingStore(e).SetAudience(meetingCtx(e), meeting,
-		SetAudienceInput{Audience: string(crmcontracts.ActivityAudienceParticipants)}); err != nil {
+		SetAudienceInput{Audience: string(commonapi.ActivityAudienceParticipants)}); err != nil {
 		t.Fatalf("limiting the meeting to its guests: %v", err)
 	}
 	if colleagueReads(t, e, transcript) {
@@ -84,7 +84,7 @@ func TestATranscriptKeepsTheReadersOfTheMeetingItRecords(t *testing.T) {
 	}
 	var refused *InvalidAudienceError
 	if _, err := meetingStore(e).SetAudience(meetingCtx(e), transcript,
-		SetAudienceInput{Audience: string(crmcontracts.ActivityAudienceWorkspace)}); !errors.As(err, &refused) {
+		SetAudienceInput{Audience: string(commonapi.ActivityAudienceWorkspace)}); !errors.As(err, &refused) {
 		t.Fatalf("widening the transcript alone answered %v, want the audience refused", err)
 	}
 
@@ -131,10 +131,10 @@ func TestATranscriptIsReadByTheMeetingsGuestsJudgedOnTheMeeting(t *testing.T) {
 	t.Parallel()
 	e := setupSend(t)
 	customer, deal := seedCustomer(t, e), e.seedDeal(t, "Renewal")
-	booked := string(crmcontracts.ActivityMeetingStatusBooked)
+	booked := string(commonapi.ActivityMeetingStatusBooked)
 	meeting := customerMeeting(t, e, customer, "Quarterly review", clocktest.Now(t).Add(-2*time.Hour), &booked)
 	if _, err := meetingStore(e).SetAudience(meetingCtx(e), meeting,
-		SetAudienceInput{Audience: string(crmcontracts.ActivityAudienceParticipants)}); err != nil {
+		SetAudienceInput{Audience: string(commonapi.ActivityAudienceParticipants)}); err != nil {
 		t.Fatalf("limiting the meeting to its guests: %v", err)
 	}
 	created, err := transcriptOf(t, e, meeting, customer, deal)
@@ -171,7 +171,7 @@ func TestATranscriptCitingATaskIsReadByItsOwnGuests(t *testing.T) {
 	t.Parallel()
 	e := setupSend(t)
 	customer, deal := seedCustomer(t, e), e.seedDeal(t, "Renewal")
-	booked := string(crmcontracts.ActivityMeetingStatusBooked)
+	booked := string(commonapi.ActivityMeetingStatusBooked)
 	meeting := customerMeeting(t, e, customer, "Quarterly review", clocktest.Now(t).Add(-2*time.Hour), &booked)
 	created, err := transcriptOf(t, e, meeting, customer, deal)
 	if err != nil {

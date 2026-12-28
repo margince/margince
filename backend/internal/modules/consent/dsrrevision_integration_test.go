@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 )
 
 func TestASaveFromAnOlderCopyOfARequestIsRefused(t *testing.T) {
@@ -36,7 +36,7 @@ func TestASaveFromAnOlderCopyOfARequestIsRefused(t *testing.T) {
 		t.Fatalf("the refused save left resolution %v, want the first officer's answer", after.Resolution)
 	}
 
-	var saved crmcontracts.DataSubjectRequest
+	var saved complianceapi.DataSubjectRequest
 	if err := json.Unmarshal(first.Body.Bytes(), &saved); err != nil {
 		t.Fatalf("reading the first save's answer: %v", err)
 	}

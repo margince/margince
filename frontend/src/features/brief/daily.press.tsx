@@ -7,16 +7,14 @@ import { Heading } from "../../design-system/heading";
 import { usePrefersReducedMotion } from "../../design-system/motion";
 import { calendarDay } from "../../format/calendarday";
 import { formatDayLong, formatNumber } from "../../format/format";
-import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
 import type { HomeDeals } from "../../lib/homedeals";
-import { useViewerZone } from "../../lib/viewerzone";
+import { useRowWords } from "../../lib/rowwords";
 import { dailyFront } from "./daily.model";
 import { type PressEdition, pressEdition } from "./daily.press.edition";
 import { FEED_MS, paperFeed } from "./daily.press.feed";
 import { pdfOf } from "./daily.press.pdf";
 import { drawEdition, pressLook } from "./daily.press.sheet";
-import { buildQueue } from "./home.queue";
 
 type Press =
   | Readonly<{ phase: "printing" }>
@@ -107,28 +105,26 @@ function usePress(
 export function DailyPress({
   data,
   firstName,
+  stale,
   onClose,
 }: Readonly<{
   data: HomeDeals;
   firstName: string | null;
+  /** The last refresh failed, so the edition prints what it still holds as such. */
+  stale: boolean;
   onClose: () => void;
 }>) {
-  const t = useT();
+  const words = useRowWords();
+  const { t, locale, zone, now } = words;
+  const [run, setRun] = useState(0);
   const plural = usePlural();
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  const now = useNow(60_000);
   const titleId = useId();
   const print = () => {
-    const queue = buildQueue(data, now, locale, zone);
     return {
       day: calendarDay(new Date(now), zone),
-      edition: pressEdition(data, dailyFront(data, queue), {
-        t,
+      edition: pressEdition(data, dailyFront(data, stale), {
+        ...words,
         plural,
-        locale,
-        zone,
-        now,
         date: formatDayLong(new Date(now).toISOString(), locale, zone),
         edition: firstName
           ? t("daily.edition", { name: firstName })
@@ -136,17 +132,16 @@ export function DailyPress({
       }),
     };
   };
-  const [job, setJob] = useState(print);
-  const [run, setRun] = useState(0);
+  // A heartbeat changes as_of. Only changes to the printed content invalidate the file.
+  const job = print();
   return (
     <Modal open onClose={onClose} labelledBy={titleId} intent="form">
       <PressRun
-        key={run}
+        key={JSON.stringify([job, run])}
         titleId={titleId}
         edition={job.edition}
         file={`Margince-Daily-${job.day}.pdf`}
         onAgain={() => {
-          setJob(print());
           setRun(run + 1);
         }}
       />
@@ -172,7 +167,8 @@ function PressRun({
   const calm = usePrefersReducedMotion();
   const canvas = useRef<HTMLCanvasElement>(null);
   const skip = useRef(false);
-  const press = usePress(canvas, edition, skip, calm);
+  const [printedEdition] = useState(edition);
+  const press = usePress(canvas, printedEdition, skip, calm);
   const download = (url: string) => {
     const anchor = document.createElement("a");
     anchor.href = url;

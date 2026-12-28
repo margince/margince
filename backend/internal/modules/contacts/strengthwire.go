@@ -9,14 +9,14 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
 
 // StrengthToWire renders a strength result onto the contract's shared shape,
 // which the contact route, the company route and the company view all answer.
 // factors.direction has no domain field, so it is recomputed from the counts.
-func StrengthToWire(rs RelationshipStrength, now time.Time) crmcontracts.RelationshipStrength {
+func StrengthToWire(rs RelationshipStrength, now time.Time) commonapi.RelationshipStrength {
 	inbound, outbound := rs.Inbound90d, rs.Outbound90d
 	direction := 0.0
 	if directed := inbound + outbound; directed > 0 {
@@ -27,7 +27,7 @@ func StrengthToWire(rs RelationshipStrength, now time.Time) crmcontracts.Relatio
 		contributing[i] = openapi_types.UUID(activityID.UUID)
 	}
 	computedAt := now
-	wire := crmcontracts.RelationshipStrength{
+	wire := commonapi.RelationshipStrength{
 		Score:                   rs.Strength,
 		Bucket:                  StrengthBucketToWire(rs.Bucket),
 		LastInteraction:         rs.LastInteraction,
@@ -46,15 +46,15 @@ func StrengthToWire(rs RelationshipStrength, now time.Time) crmcontracts.Relatio
 
 // StrengthBucketToWire types the domain's display bucket for the contract. A
 // value the kernel never emits reads as none, not as a value the enum lacks.
-func StrengthBucketToWire(bucket string) crmcontracts.RelationshipStrengthBucket {
+func StrengthBucketToWire(bucket string) commonapi.RelationshipStrengthBucket {
 	switch bucket {
 	case relstrength.BucketWeak:
-		return crmcontracts.RelationshipStrengthBucketWeak
+		return commonapi.RelationshipStrengthBucketWeak
 	case relstrength.BucketModerate:
-		return crmcontracts.RelationshipStrengthBucketModerate
+		return commonapi.RelationshipStrengthBucketModerate
 	case relstrength.BucketStrong:
-		return crmcontracts.RelationshipStrengthBucketStrong
+		return commonapi.RelationshipStrengthBucketStrong
 	default:
-		return crmcontracts.RelationshipStrengthBucketNone
+		return commonapi.RelationshipStrengthBucketNone
 	}
 }

@@ -12,6 +12,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
+	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/projects"
@@ -72,7 +74,7 @@ func TestThreeCompaniesWorkOneProjectAndEachPageFindsIt(t *testing.T) {
 	// And every one of the three finds the project on its OWN company page —
 	// which is the whole point: a partner who cannot see the delivery they are
 	// on has been told it is not theirs.
-	svc := companySurfaceService(e)
+	svc := viewfixture.Company(&e.Env, approvals.NewService(e.DB()))
 	for _, company := range []ids.UUID{compA, compB, compC} {
 		page, err := svc.Assemble(admin, companyIDOf(company))
 		if err != nil {

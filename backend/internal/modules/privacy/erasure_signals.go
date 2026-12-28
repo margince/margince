@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	signalsapi "github.com/margince/margince/backend/internal/contracts/signals"
 	"github.com/margince/margince/backend/internal/shared/kernel/erasedmark"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/signaltypes"
@@ -81,7 +81,7 @@ func subjectSignals(ctx context.Context, tx pgx.Tx, subject ids.ContactID, activ
 // unit builds it from the event's key, which can be an address or a name.
 func redactSignals(ctx context.Context, tx pgx.Tx, signals []heldSignal) error {
 	for _, s := range signals {
-		var claims []crmcontracts.SignalEvidence
+		var claims []signalsapi.SignalEvidence
 		if err := json.Unmarshal(s.Evidence, &claims); err != nil {
 			return fmt.Errorf("privacy: signal evidence is not the contract shape: %w", err)
 		}

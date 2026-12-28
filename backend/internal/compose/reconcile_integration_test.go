@@ -235,7 +235,7 @@ func (e *reconcileEnv) followUpEvidence(t *testing.T, dealID ids.UUID) (ids.UUID
 	if err := e.owner.QueryRow(context.Background(), `
 		SELECT ev.id, ev.kind, ev.occurred_at FROM activity a
 		JOIN activity_link l ON l.activity_id = a.id AND l.deal_id = $1
-		JOIN activity ev ON a.source_id = $1::text || '/' || ev.id::text
+		JOIN activity ev ON ev.id = a.source_activity_id AND a.source_id = $1::text || '/' || ev.id::text
 		WHERE a.kind = 'task' AND a.source_system = 'overnight-reconcile'
 		ORDER BY a.created_at DESC LIMIT 1`, dealID).Scan(&evidence, &kind, &occurred); err != nil {
 		t.Fatalf("no follow-up task names its evidence: %v", err)

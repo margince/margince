@@ -72,7 +72,7 @@ something (or decide where new code goes):
 | You want… | It lives in |
 |---|---|
 | The request and response shape of an HTTP operation | `backend/api/crm.yaml` (the contract, the source of truth) |
-| Generated types + the `ServerInterface` | `internal/contracts/api_gen.go` *(generated, never edit)* |
+| Generated types + the `ServerInterface` | `internal/contracts/api_gen.go` and one `api_gen.go` per tag below it *(generated, never edit)* |
 | A feature's store, handlers, SQL | `internal/modules/<name>/` (flat package; **which module owns what → [reference/modules.md](../reference/modules.md)**) |
 | A shared tool (do not build it again) | `internal/platform/*`, `internal/shared/*` (**catalog → [reference/platform-toolkit.md](../reference/platform-toolkit.md)**) |
 | The pool + the workspace transaction contract | `internal/platform/database/database.go` |
@@ -102,7 +102,8 @@ hand. You write all the rest.
 
 | File | What it is | Made from |
 |---|---|---|
-| `internal/contracts/api_gen.go` | request and response model types, the `ServerInterface`, the chi router | `crm.yaml` → 3.0 overlay → oapi-codegen |
+| `internal/contracts/api_gen.go` | the `ServerInterface` and the chi router | `crm.yaml` → 3.0 overlay → oapi-codegen → split-contract |
+| `internal/contracts/<tag>/api_gen.go` | that tag's request and response models; `common` holds the shared ones | the same, split by tag |
 | `internal/compose/stubs_gen.go` | one **501** stub per operation, stated in full (the fallback that a real handler can take the place of) | `ServerInterface` |
 | `internal/compose/agentpolicy_gen.go` | the agent admission table (verb and tier per route) | `crm.yaml` `x-mcp-tool` / `x-agent-access` |
 | `internal/modules/ai/tasks_gen.go` | the AI task registry (task → tier ladder / `execution_mode`) | `api/ai-tasks.yaml` (through `tools/gen-aitasks`) |
@@ -244,7 +245,7 @@ into one check list:
 | Owner DSN (migrate) | `postgres://margince_owner:dev@localhost:15432/margince` |
 | App DSN (api/worker) | `postgres://margince_app:margince_app_dev@localhost:15432/margince` |
 | Contract | `backend/api/crm.yaml`; generate again with `make gen` |
-| Generated (never edit) | `internal/contracts/api_gen.go`, `compose/stubs_gen.go`, `compose/agentpolicy_gen.go`, `modules/ai/tasks_gen.go`, `config/margince.schema.json` |
+| Generated (never edit) | `internal/contracts/**/api_gen.go`, `compose/stubs_gen.go`, `compose/agentpolicy_gen.go`, `modules/ai/tasks_gen.go`, `config/margince.schema.json` |
 | Merge gate | `make check` (+ `make test-integration`, which needs `make db-up`) |
 
 Every flag and environment value: [configuration.md](../reference/configuration.md). Every target:

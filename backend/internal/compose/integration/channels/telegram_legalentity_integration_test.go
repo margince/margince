@@ -21,7 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/datatask"
@@ -75,7 +75,7 @@ func TestACustomerWhoWroteToTheBotIsAnsweredWhenTheInstallHasTwoLegalEntities(t 
 		t.Fatalf("a reply to a customer who wrote to the bot → %d, want 202", status)
 	}
 
-	var moved crmcontracts.ChannelConnection
+	var moved connectorsapi.ChannelConnection
 	status := c.Call(t, http.MethodPut, "/v1/channel-connections/"+c.conn.ID.String()+"/legal-entity",
 		integration.AnyMap{"legalEntityId": second}, nil, &moved)
 	if status != http.StatusOK || moved.LegalEntityId == nil || moved.LegalEntityId.String() != second {
@@ -175,8 +175,9 @@ func TestARestrictedBotMessageDoesNotStopTheLegalEntityStamp(t *testing.T) {
 			VALUES ($1, 'controller_pin', now(), 'Datenschutz', 'litigation hold')`, heldID); err != nil {
 			return err
 		}
-		_, err := tx.Exec(ctx, `UPDATE activity SET restricted_at = now(), archived_at = coalesce(archived_at, now()), restricted_reason = 'litigation hold',
-			restricted_until = now() + interval '1 year', retention_class = 'commercial_correspondence', retention_class_at = now() WHERE id = $1`, heldID)
+		_, err := tx.Exec(ctx, `UPDATE activity SET restricted_at = @heldAt, archived_at = coalesce(archived_at, @heldAt), restricted_reason = 'litigation hold',
+  restricted_until = @heldAt::timestamptz + interval '1 year', retention_class = 'commercial_correspondence', retention_class_at = @heldAt WHERE id = @id`,
+			pgx.StrictNamedArgs{"heldAt": clocktest.Now(t), "id": heldID})
 		return err
 	}); err != nil {
 		t.Fatalf("seeding a held message filed before the stamp: %v", err)

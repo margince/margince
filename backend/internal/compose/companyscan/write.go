@@ -29,7 +29,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/promptlang"
 	"github.com/margince/margince/backend/internal/compose/promptvoice"
 	"github.com/margince/margince/backend/internal/compose/receiptcopy"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
@@ -43,10 +44,10 @@ import (
 const maxFindings = 4
 
 // Contract values keep a renamed finding kind from reaching the model unchanged.
-var readKinds = []crmcontracts.Company360SuggestionKind{
-	crmcontracts.Company360SuggestionKindQuestionUnanswered,
-	crmcontracts.Company360SuggestionKindRiskRaised,
-	crmcontracts.Company360SuggestionKindNeedRaised,
+var readKinds = []companiesapi.Company360SuggestionKind{
+	companiesapi.Company360SuggestionKindQuestionUnanswered,
+	companiesapi.Company360SuggestionKindRiskRaised,
+	companiesapi.Company360SuggestionKindNeedRaised,
 }
 
 const (
@@ -159,9 +160,9 @@ func (e *LaneError) Unwrap() error { return e.Cause }
 // nothing to read as the deterministic floor.
 func Read(
 	ctx context.Context, lane Completer, companyID ids.CompanyID, in Input, lang string,
-) ([]crmcontracts.Company360Suggestion, crmcontracts.WrittenBy, error) {
+) ([]companiesapi.Company360Suggestion, commonapi.WrittenBy, error) {
 	if lane == nil || len(in.Messages) == 0 {
-		return nil, crmcontracts.WrittenByDeterministic, nil
+		return nil, commonapi.WrittenByDeterministic, nil
 	}
 	resp, err := ai.Ask(ctx, lane, ScanRequest(in, lang), func(text string) error {
 		_, refused, parseErr := ParseFindings(text, companyID, in, lang)
@@ -174,20 +175,20 @@ func Read(
 		return nil
 	})
 	if ai.IsDeferral(err) {
-		return nil, crmcontracts.WrittenByDeterministic, err
+		return nil, commonapi.WrittenByDeterministic, err
 	}
 	// A restricted contact on the account: the floor, not a failed read.
 	if errors.Is(err, ai.ErrSubjectRestricted) {
-		return nil, crmcontracts.WrittenByDeterministic, nil
+		return nil, commonapi.WrittenByDeterministic, nil
 	}
 	if err != nil {
-		return nil, crmcontracts.WrittenByDeterministic, &LaneError{Cause: err}
+		return nil, commonapi.WrittenByDeterministic, &LaneError{Cause: err}
 	}
 	kept, _, err := ParseFindings(resp.Text, companyID, in, lang)
 	if err != nil {
-		return nil, crmcontracts.WrittenByDeterministic, &LaneError{Cause: err}
+		return nil, commonapi.WrittenByDeterministic, &LaneError{Cause: err}
 	}
-	return kept, crmcontracts.WrittenByModel, nil
+	return kept, commonapi.WrittenByModel, nil
 }
 
 // rawFinding is the reply's shape before anything is checked.
@@ -210,7 +211,7 @@ type rawFinding struct {
 // the question.
 func ParseFindings(
 	reply string, companyID ids.CompanyID, in Input, lang string,
-) (kept []crmcontracts.Company360Suggestion, refused []string, err error) {
+) (kept []companiesapi.Company360Suggestion, refused []string, err error) {
 	var parsed struct {
 		Findings *[]rawFinding `json:"findings"`
 	}
@@ -240,40 +241,40 @@ func ParseFindings(
 }
 
 // ground turns one raw finding into a suggestion, or says why it cannot.
-func ground(raw rawFinding, companyID ids.CompanyID, in Input, refs scanRefs, said langcopy.Spoken) (crmcontracts.Company360Suggestion, string) {
+func ground(raw rawFinding, companyID ids.CompanyID, in Input, refs scanRefs, said langcopy.Spoken) (companiesapi.Company360Suggestion, string) {
 	kind, ok := readKind(raw.Kind)
 	if !ok {
-		return crmcontracts.Company360Suggestion{}, fmt.Sprintf("kind %q is not one the scan raises", clamp(raw.Kind))
+		return companiesapi.Company360Suggestion{}, fmt.Sprintf("kind %q is not one the scan raises", clamp(raw.Kind))
 	}
 	messageID, shown := refs.messages.ID(raw.MessageID)
 	message, ok := in.message(messageID)
 	if !shown || !ok {
-		return crmcontracts.Company360Suggestion{}, fmt.Sprintf("message %q was not among the exchanges given", clamp(raw.MessageID))
+		return companiesapi.Company360Suggestion{}, fmt.Sprintf("message %q was not among the exchanges given", clamp(raw.MessageID))
 	}
 	if why := standingRefusal(kind, message, in.NoDealAdvice); why != "" {
-		return crmcontracts.Company360Suggestion{}, why
+		return companiesapi.Company360Suggestion{}, why
 	}
 	if !claims.Quoted(message.Text, raw.Quote) {
-		return crmcontracts.Company360Suggestion{}, "the quote is not in the message it cites, verbatim"
+		return companiesapi.Company360Suggestion{}, "the quote is not in the message it cites, verbatim"
 	}
 	title, reason, why := readWording(raw, refs)
 	if why != "" {
-		return crmcontracts.Company360Suggestion{}, why
+		return companiesapi.Company360Suggestion{}, why
 	}
 	quote := claims.CollapseSpace(raw.Quote)
 	if why := quoteOutOfBounds(quote, claims.CollapseSpace(message.Text)); why != "" {
-		return crmcontracts.Company360Suggestion{}, why
+		return companiesapi.Company360Suggestion{}, why
 	}
-	evidence := []crmcontracts.CompanyBriefEvidence{{
-		EntityType: crmcontracts.CompanyBriefEvidenceEntityTypeActivity,
+	evidence := []commonapi.CompanyBriefEvidence{{
+		EntityType: commonapi.CompanyBriefEvidenceEntityTypeActivity,
 		EntityId:   openapi_types.UUID(message.ID),
 		Name:       nonEmpty(message.Subject),
 		Quote:      &quote,
 		At:         &message.At,
 		Origin:     new(receiptcopy.Origin(said, message.Kind, message.Direction)),
 	}}
-	by := crmcontracts.WrittenByModel
-	out := crmcontracts.Company360Suggestion{
+	by := commonapi.WrittenByModel
+	out := companiesapi.Company360Suggestion{
 		Kind:        kind,
 		Title:       &title,
 		Reason:      reason,
@@ -286,7 +287,7 @@ func ground(raw rawFinding, companyID ids.CompanyID, in Input, refs scanRefs, sa
 	}
 	switch raw.Action {
 	case actionDraftReply:
-		out.Action = company360.NewSuggestionAction(crmcontracts.Company360SuggestionActionKindDraftReply)
+		out.Action = company360.NewSuggestionAction(companiesapi.Company360SuggestionActionKindDraftReply)
 		out.Action.ActivityId = &evidence[0].EntityId
 	}
 	return out, ""
@@ -307,7 +308,7 @@ func readWording(raw rawFinding, refs scanRefs) (title, reason, why string) {
 	return title, reason, ""
 }
 
-func readKind(name string) (crmcontracts.Company360SuggestionKind, bool) {
+func readKind(name string) (companiesapi.Company360SuggestionKind, bool) {
 	for _, kind := range readKinds {
 		if string(kind) == name {
 			return kind, true

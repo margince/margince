@@ -21,8 +21,9 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/notices"
 	kevents "github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -39,6 +40,9 @@ import (
 // would let the two drift into arguing about different leads.
 func breachedLeadEvent(t *testing.T, e *integration.Env, owner *pgx.Conn) (ids.UUID, workflow.Event, time.Time, context.Context) {
 	t.Helper()
+	// A reminder reaches a colleague who may open the lead.
+	e.GrantRole(t, e.Rep1, "rep")
+	e.GrantRole(t, e.Rep2, "rep")
 	lead := ids.NewV7()
 	if _, err := owner.Exec(context.Background(),
 		`INSERT INTO lead (id, full_name, status, source, captured_by, owner_id)
@@ -54,7 +58,7 @@ func breachedLeadEvent(t *testing.T, e *integration.Env, owner *pgx.Conn) (ids.U
 	}
 	deadline := time.Date(2026, 8, 18, 9, 0, 0, 0, time.UTC)
 	target := openapi_types.UUID(e.Rep1)
-	payload, err := json.Marshal(crmcontracts.PublicEventLeadSlaBreached{
+	payload, err := json.Marshal(eventsapi.PublicEventLeadSlaBreached{
 		Deadline: deadline, OwnerId: &target, EscalationTarget: &target,
 	})
 	if err != nil {
@@ -90,7 +94,7 @@ func openTasksOnLead(t *testing.T, owner *pgx.Conn, lead ids.UUID) (int, *ids.UU
 func leadSLANoticeRecipients(t *testing.T, owner *pgx.Conn) []ids.UUID {
 	t.Helper()
 	rows, err := owner.Query(context.Background(),
-		`SELECT recipient_user_id FROM notice WHERE kind = $1 ORDER BY id`, noticeKindLeadSLA)
+		`SELECT recipient_user_id FROM notice WHERE kind = $1 ORDER BY id`, notices.KindLeadSLA)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -179,7 +183,7 @@ func TestLeadSLAEscalationLogsOneTaskOnTheLead(t *testing.T) {
 		JOIN activity_link l ON l.activity_id = a.id
 		CROSS JOIN notice n
 		WHERE l.lead_id = $1 AND a.kind = 'task' AND n.kind = $2`,
-		lead, noticeKindLeadSLA).Scan(&taskKey, &noticeKey); err != nil {
+		lead, notices.KindLeadSLA).Scan(&taskKey, &noticeKey); err != nil {
 		t.Fatal(err)
 	}
 	if taskKey != wantKey {
@@ -343,7 +347,7 @@ func escalateAndReadNoticeSubject(t *testing.T, e *integration.Env, owner *pgx.C
 	if err := owner.QueryRow(context.Background(), `
 		SELECT subject FROM notice
 		 WHERE kind = $1 ORDER BY created_at DESC, id DESC LIMIT 1`,
-		noticeKindLeadSLA).Scan(&subject); err != nil {
+		notices.KindLeadSLA).Scan(&subject); err != nil {
 		t.Fatalf("reading the stored notice: %v", err)
 	}
 	return subject

@@ -11,7 +11,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -25,7 +26,7 @@ import (
 // WebsiteInquiryAdoption is a submission note after a policy accepted it, and
 // the event that tells the policy to handle it.
 type WebsiteInquiryAdoption struct {
-	Activity crmcontracts.Activity
+	Activity commonapi.Activity
 	Event    events.Envelope
 }
 
@@ -74,10 +75,10 @@ func adoptWebsiteInquiryInTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID, 
 	if err != nil {
 		return WebsiteInquiryAdoption{}, err
 	}
-	kind, wirePolicy := string(crmcontracts.ActivityKindNote), crmcontracts.Id(policy)
-	event, err := storekit.EmitEventEnvelope(ctx, tx, audit, id.UUID, crmcontracts.PublicEventActivityUpdated{
+	kind, wirePolicy := string(commonapi.ActivityKindNote), commonapi.Id(policy)
+	event, err := storekit.EmitEventEnvelope(ctx, tx, audit, id.UUID, eventsapi.PublicEventActivityUpdated{
 		Kind: &kind, HandlingAutomationId: &wirePolicy, SourceSystem: current.SourceSystem, WebsiteSubmissionKey: current.SourceId,
-		ChangedFields: crmcontracts.PublicEventActivityChangedFields{HandlingAutomationId: &wirePolicy},
+		ChangedFields: eventsapi.PublicEventActivityChangedFields{HandlingAutomationId: &wirePolicy},
 	})
 	if err != nil {
 		return WebsiteInquiryAdoption{}, err
@@ -87,9 +88,9 @@ func adoptWebsiteInquiryInTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID, 
 
 // adoptableInquiryNote reads the submission note a policy may accept, and the
 // policy that accepted it already, if any. Another policy's note refuses.
-func adoptableInquiryNote(ctx context.Context, tx pgx.Tx, id ids.ActivityID, version int64, form, policy ids.UUID) (crmcontracts.Activity, *ids.UUID, error) {
+func adoptableInquiryNote(ctx context.Context, tx pgx.Tx, id ids.ActivityID, version int64, form, policy ids.UUID) (commonapi.Activity, *ids.UUID, error) {
 	if err := auth.EnsureActivityWritableIn(ctx, tx, id.UUID, true); err != nil {
-		return crmcontracts.Activity{}, nil, err
+		return commonapi.Activity{}, nil, err
 	}
 	current, err := ReadActivityContentTx(ctx, tx, id, storekit.LiveOnly)
 	if err != nil {
@@ -98,7 +99,7 @@ func adoptableInquiryNote(ctx context.Context, tx pgx.Tx, id ids.ActivityID, ver
 	if current.Version == nil || int64(*current.Version) != version {
 		return current, nil, apperrors.ErrVersionSkew
 	}
-	if current.Kind != crmcontracts.ActivityKindNote || current.SourceSystem == nil || *current.SourceSystem != provenance.WebFormSource || current.SourceId == nil || current.Raw == nil || !strings.HasPrefix(*current.SourceId, form.String()+":") {
+	if current.Kind != commonapi.ActivityKindNote || current.SourceSystem == nil || *current.SourceSystem != provenance.WebFormSource || current.SourceId == nil || current.Raw == nil || !strings.HasPrefix(*current.SourceId, form.String()+":") {
 		return current, nil, apperrors.ErrConflict
 	}
 	owner, err := workflow.AcceptedInquiryOwner(current.Raw)

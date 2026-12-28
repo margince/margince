@@ -36,7 +36,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
 
@@ -58,8 +58,8 @@ import (
 func payloadEventTypes(t *testing.T) map[string]string {
 	t.Helper()
 	generated := []string{
-		"internal/contracts/publicevents_gen.go",
-		"internal/contracts/internalevents_gen.go",
+		"internal/contracts/events/publicevents_gen.go",
+		"internal/contracts/events/internalevents_gen.go",
 	}
 	out := map[string]string{}
 	for _, path := range generated {
@@ -114,7 +114,7 @@ func collectEventTypeMethods(file *ast.File, out map[string]string) {
 func assertEveryPublicTypeWasDerived(t *testing.T, out map[string]string, generated []string) {
 	t.Helper()
 	missing := make([]string, 0)
-	for eventType := range crmcontracts.PublicEventVersions {
+	for eventType := range eventsapi.PublicEventVersions {
 		if !slices.Contains(slices.Collect(maps.Values(out)), eventType) {
 			missing = append(missing, eventType)
 		}
@@ -123,7 +123,7 @@ func assertEveryPublicTypeWasDerived(t *testing.T, out map[string]string, genera
 		t.Fatalf("derived %d event types from %v but PublicEventVersions carries %d; %v have a "+
 			"contract entry and no EventType() this walk could read. The walk has stopped seeing "+
 			"payloads, so both gates would pass over every type it lost",
-			len(out), generated, len(crmcontracts.PublicEventVersions), slices.Sorted(slices.Values(missing)))
+			len(out), generated, len(eventsapi.PublicEventVersions), slices.Sorted(slices.Values(missing)))
 	}
 }
 
@@ -278,6 +278,8 @@ func modulesEmitting(sites []emitSite) []string {
 // module announces a fact that IS the first module's fact. None is a second
 // meaning for one name, which is what the rule protects.
 var sharedEventTypes = gatekit.Waive(map[string]string{
+	"user.updated <- internal/modules/ai":                     "a member's own task instructions are part of their account; the change announces the member the same way every other self-service account change does",
+	"user.updated <- internal/modules/identity":               "identity owns the member; the AI module announces a change to the member's own task instructions with the same event",
 	"contact.updated <- internal/modules/contacts":            "the module owns ordinary updates; storekit emits the same typed update for a trigger-normalized source in the committing transaction",
 	"contact.updated <- internal/platform/database/storekit":  "the module owns ordinary updates; storekit emits the same typed update for a trigger-normalized source in the committing transaction",
 	"company.updated <- internal/modules/contacts":            "the module owns ordinary updates; storekit emits the same typed update for a trigger-normalized source in the committing transaction",
@@ -415,7 +417,7 @@ func TestEveryUnemittedEventTypeSaysWhyNothingEmitsIt(t *testing.T) {
 	// Iterating the generated map rather than the derived values: it is keyed on
 	// the event type, so it is deduped by construction, and payloadEventTypes has
 	// already asserted the two agree.
-	for _, eventType := range slices.Sorted(maps.Keys(crmcontracts.PublicEventVersions)) {
+	for _, eventType := range slices.Sorted(maps.Keys(eventsapi.PublicEventVersions)) {
 		if len(sites[eventType]) > 0 || unemittedEventTypes.Waived(t, eventType) {
 			continue
 		}
@@ -506,20 +508,9 @@ func qualifiedName(sel *ast.SelectorExpr, qualifier string) (string, bool) {
 	return sel.Sel.Name, true
 }
 
-// contractsQualifier answers the name internal/contracts is reachable under in
-// one file, and whether the file imports it at all.
+// contractsQualifier answers the name the event payload package is reachable
+// under in one file, and whether the file imports it at all.
 func contractsQualifier(file *ast.File) (string, bool) {
-	const contractsPath = `"github.com/margince/margince/backend/internal/contracts"`
-	for _, imp := range file.Imports {
-		if imp.Path.Value != contractsPath {
-			continue
-		}
-		if imp.Name != nil {
-			return imp.Name.Name, true
-		}
-		// Unaliased: the package declares itself crmcontracts, which is also the
-		// alias the other 600-odd imports spell explicitly.
-		return "crmcontracts", true
-	}
-	return "", false
+	qualifier, _ := gatekit.ImportedAs(file, contractImportPath+"/events")
+	return qualifier, qualifier != ""
 }

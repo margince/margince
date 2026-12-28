@@ -7,7 +7,7 @@
 // mutation hook to do it.
 //
 // The split holds only transitively, so this walks the graph from each entry
-// point. No shell module or other screen may reach `settings.tsx`, and
+// point. No other shell module or screen may reach `settings.tsx`, and
 // `settingsnav.tsx` may not either.
 
 import { join } from "node:path";
@@ -15,8 +15,7 @@ import { SCREEN_ROOTS } from "../../src/testing/screenfiles";
 import { importTrail, productionModules, trailsFrom } from "../imports";
 import { type CensusRule, srcDir } from "../tree";
 
-const settingsDir = join(srcDir, "features", "settings");
-const settingsScreen = join(settingsDir, "settings.tsx");
+const settingsScreen = join(srcDir, "app", "settings", "settings.tsx");
 
 export const rule: CensusRule = {
   name: "settings-imports",

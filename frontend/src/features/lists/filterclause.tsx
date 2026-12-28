@@ -5,9 +5,9 @@
 // builder (filterbuilder.tsx) lays these out; this file knows how one is drawn
 // and how an edit to it is written back.
 
-import { X } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 import { Badge, Button } from "../../design-system/atoms";
+import { X } from "../../design-system/icons";
 import { Select, type SelectOption } from "../../design-system/select";
 import { forReader } from "../../format/collate";
 import { type Locale, useLocale, useT } from "../../i18n";
@@ -200,7 +200,11 @@ export function ClauseRow({
           />
         </>
       )}
-      {proposed && <Badge tone="ai">{t("filters.proposed")}</Badge>}
+      {proposed && (
+        <Badge job="category" tone="ai" detail={t("filters.proposed")}>
+          {t("voiceKind.suggestion")}
+        </Badge>
+      )}
       <Button
         variant="ghost"
         iconOnly

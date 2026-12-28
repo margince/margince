@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Plus } from "lucide-react";
 import { useState } from "react";
 import type { components } from "../../api/schema";
+import { useAssignOnPage } from "../../components/assigncolleague";
+import { ClaimRefused, claimStep } from "../../components/claimstep";
 import { EntityRef } from "../../components/entityref";
 import { useJustInStep, useLastExchange } from "../../components/latestinbound";
 import { LogActivityAction } from "../../components/logactivity.action";
@@ -13,6 +14,7 @@ import {
   type FocusMore,
   type FocusStep,
 } from "../../design-system/focuscard";
+import { Plus } from "../../design-system/icons";
 import type { RecordTimeline } from "../../design-system/recordtimeline";
 import { StandingDims } from "../../design-system/standingdims";
 import { taskDueOnDay } from "../../format/calendarday";
@@ -27,11 +29,13 @@ import { latestEvidence, latestWord } from "../../lib/standinglatest";
 import { type PeekTask, tasksPeek } from "../../lib/standingpeeks";
 import { useViewerZone } from "../../lib/viewerzone";
 import {
+  LEAD_MOVE_SAYS,
   type LeadFocusMove,
   leadFocusMove,
   leadFocusSignals,
   leadFocusStatus,
 } from "./leadfocusmap";
+import { useMayClaimLead } from "./leadheader";
 import type { Lead, LeadWriter } from "./leads";
 import { useLeadScore } from "./leadscore.queries";
 import { standingReasons } from "./leadstanding";
@@ -91,13 +95,17 @@ export function LeadFocusCard({
       </Button>
     ),
   );
-  const steps = [step, inbound].filter(
-    (each): each is FocusStep => each !== undefined,
-  );
+  const assign = useAssignOnPage("lead", lead);
+  const { steps, statement } = useLeadSteps(lead, writer, assign.ask, [
+    step,
+    inbound,
+  ]);
   const openHistory = () =>
     navigate({ screen: "leads", id: lead.id, id2: "history" });
   return (
     <>
+      <ClaimRefused kind="lead" ownerId={lead.owner_id} claim={writer.claim} />
+      {assign.list}
       <FocusCard
         status={{
           ...focus.status,
@@ -112,7 +120,7 @@ export function LeadFocusCard({
           ),
         }}
         steps={steps}
-        statement={writer.readOnly ? writer.readOnlyReason : undefined}
+        statement={statement}
         empty={lead.archived_at ? null : undefined}
         add={
           canAddTask && !lead.archived_at ? (
@@ -164,6 +172,28 @@ export function LeadFocusCard({
   );
 }
 
+// A lead nobody owns asks its reader to keep it or hand it on first. Nobody else
+// may change such a lead, so for them that step stands alone, where the refusal
+// would.
+function useLeadSteps(
+  lead: Lead,
+  writer: LeadWriter,
+  onAssign: () => void,
+  own: readonly (FocusStep | undefined)[],
+): Readonly<{ steps: FocusStep[]; statement?: string }> {
+  const t = useT();
+  const claimable = useMayClaimLead(lead);
+  const others = own.filter((each): each is FocusStep => each !== undefined);
+  if (claimable) {
+    const claim = claimStep("lead", lead.version, writer.claim, onAssign, t);
+    return { steps: writer.readOnly ? [claim] : [claim, ...others] };
+  }
+  return {
+    steps: others,
+    statement: writer.readOnly ? writer.readOnlyReason : undefined,
+  };
+}
+
 function moveStep(
   move: LeadFocusMove,
   verbs: FocusStep["action"],
@@ -175,9 +205,10 @@ function moveStep(
     key: `lead-${move.kind}`,
     kind: move.urgent ? "urgent" : "task",
     title: move.title,
-    voice: { title: move.kind !== "task" },
+    says: LEAD_MOVE_SAYS[move.kind],
     late: move.late,
     sub: move.sub,
+    why: move.why,
     action: verbs,
   };
 }

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { components } from "../../../api/schema";
 import type { CompanyDraft, CompanyFieldName } from "../onboarding";
 import type { ArtifactMode, FindingHighlight } from "./artifact";
@@ -71,11 +71,9 @@ export function useArtifactNavigation() {
 export function useFindingHighlight(
   state: ConversationState,
 ): FindingHighlight | null {
-  const mountedEntryIds = useRef<ReadonlySet<string> | null>(null);
-  if (mountedEntryIds.current === null) {
-    mountedEntryIds.current = new Set(state.thread.map((entry) => entry.id));
-  }
-  const preRendered = mountedEntryIds.current;
+  const [preRendered] = useState<ReadonlySet<string>>(
+    () => new Set(state.thread.map((entry) => entry.id)),
+  );
   const lastEntry = state.thread.at(-1);
   // The review and decision scenes replace the dossier, so a highlight there
   // would land on whatever the new scene renders.

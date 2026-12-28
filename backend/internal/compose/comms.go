@@ -13,7 +13,8 @@ import (
 	"fmt"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/automation"
@@ -351,11 +352,11 @@ func defaultHost(ctx context.Context, host *ids.UUID) (ids.UUID, error) {
 }
 
 // InvitationRoster resolves the request's addresses as delivery will.
-func (c commsAdapter) InvitationRoster(ctx context.Context, in crmcontracts.MeetingInvitationRequest) ([]connector.CalendarAttendee, error) {
+func (c commsAdapter) InvitationRoster(ctx context.Context, in activitiesapi.MeetingInvitationRequest) ([]connector.CalendarAttendee, error) {
 	return c.store.InvitationRoster(ctx, in)
 }
 
-func (c commsAdapter) InviteMeeting(ctx context.Context, in crmcontracts.MeetingInvitationRequest) (crmcontracts.MeetingInvitation, error) {
+func (c commsAdapter) InviteMeeting(ctx context.Context, in activitiesapi.MeetingInvitationRequest) (commonapi.MeetingInvitation, error) {
 	return c.store.CreateInvitation(ctx, in)
 }
 

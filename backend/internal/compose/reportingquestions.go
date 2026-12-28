@@ -15,7 +15,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/analyticsquery"
 	"github.com/margince/margince/backend/internal/compose/attention"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -41,8 +42,8 @@ var _ reporting.Questions = reportingQuestions{}
 
 // questionQuery is the question as the live card asks it: over the report's
 // scope, which managed teams leaves unnamed as the reader's own default.
-func questionQuery(question crmcontracts.ReportingCardQuestion, scope crmcontracts.ReportingScope) analyticsquery.Query {
-	wire := crmcontracts.AnalyticsQuery{Entity: question.Entity, GroupBy: question.GroupBy, Measures: question.Measures, Limit: question.Limit}
+func questionQuery(question commonapi.ReportingCardQuestion, scope commonapi.ReportingScope) analyticsquery.Query {
+	wire := commonapi.AnalyticsQuery{Entity: question.Entity, GroupBy: question.GroupBy, Measures: question.Measures, Limit: question.Limit}
 	if wire.Limit == nil {
 		rows := questionCardRows
 		wire.Limit = &rows
@@ -66,11 +67,11 @@ func unanswerable(err error) bool {
 
 // Capture implements reporting.Questions. A sender who may not see what a
 // bound card filters on keeps no answer, as for a question they cannot ask.
-func (q reportingQuestions) Capture(ctx context.Context, tx pgx.Tx, card reporting.QuestionCard, scope crmcontracts.ReportingScope) (reporting.CapturedQuestion, error) {
+func (q reportingQuestions) Capture(ctx context.Context, tx pgx.Tx, card reporting.QuestionCard, scope commonapi.ReportingScope) (reporting.CapturedQuestion, error) {
 	out := reporting.CapturedQuestion{Entity: card.Question.Entity}
 	query, askable, err := senderQuery(ctx, tx, card, scope)
 	if err != nil || !askable {
-		out.Reason = crmcontracts.ReportingEditionQuestionReasonUnanswered
+		out.Reason = reportsapi.ReportingEditionQuestionReasonUnanswered
 		return out, err
 	}
 	other, err := countsOtherRecords(ctx, tx, query)
@@ -78,12 +79,12 @@ func (q reportingQuestions) Capture(ctx context.Context, tx pgx.Tx, card reporti
 		return out, err
 	}
 	if other {
-		out.Reason = crmcontracts.ReportingEditionQuestionReasonCountsOtherRecords
+		out.Reason = reportsapi.ReportingEditionQuestionReasonCountsOtherRecords
 		return out, nil
 	}
 	answer, err := RunAnalyticsQuery(ctx, tx, query, q.floor)
 	if unanswerable(err) {
-		out.Reason = crmcontracts.ReportingEditionQuestionReasonUnanswered
+		out.Reason = reportsapi.ReportingEditionQuestionReasonUnanswered
 		return out, nil
 	}
 	if err != nil {
@@ -91,14 +92,14 @@ func (q reportingQuestions) Capture(ctx context.Context, tx pgx.Tx, card reporti
 	}
 	sourceType, records, err := analyticsSources(ctx, tx, query, shownGroups(query, answer.Rows))
 	if unanswerable(err) {
-		out.Reason = crmcontracts.ReportingEditionQuestionReasonUnanswered
+		out.Reason = reportsapi.ReportingEditionQuestionReasonUnanswered
 		return out, nil
 	}
 	if err != nil {
 		return out, err
 	}
 	if len(records) > maxQuestionSources {
-		out.Reason = crmcontracts.ReportingEditionQuestionReasonTooManyRecords
+		out.Reason = reportsapi.ReportingEditionQuestionReasonTooManyRecords
 		return out, nil
 	}
 	rowOf := map[string]int{}
@@ -122,7 +123,7 @@ func (q reportingQuestions) Capture(ctx context.Context, tx pgx.Tx, card reporti
 
 // senderQuery is the card's question as the sender asks it. askable is false
 // when they may not, which keeps no answer rather than failing the edition.
-func senderQuery(ctx context.Context, tx pgx.Tx, card reporting.QuestionCard, scope crmcontracts.ReportingScope) (query analyticsquery.Query, askable bool, err error) {
+func senderQuery(ctx context.Context, tx pgx.Tx, card reporting.QuestionCard, scope commonapi.ReportingScope) (query analyticsquery.Query, askable bool, err error) {
 	query, restricted, err := resolveCard(ctx, tx, card, scope)
 	if restricted || unanswerable(err) {
 		return query, false, nil
@@ -161,13 +162,13 @@ func shownGroups(query analyticsquery.Query, rows []map[string]any) analyticsque
 // served row must also still be in their population and in that row's group.
 // Anything less withholds the whole answer: a part of it, read beside the
 // floor's complements, could describe the rows left out.
-func (q reportingQuestions) Reveal(ctx context.Context, tx pgx.Tx, card reporting.QuestionCard, scope crmcontracts.ReportingScope, kept reporting.KeptQuestion) (crmcontracts.AnalyticsAnswer, bool, error) {
+func (q reportingQuestions) Reveal(ctx context.Context, tx pgx.Tx, card reporting.QuestionCard, scope commonapi.ReportingScope, kept reporting.KeptQuestion) (commonapi.AnalyticsAnswer, bool, error) {
 	query, restricted, err := resolveCard(ctx, tx, card, scope)
 	if restricted || unanswerable(err) {
-		return crmcontracts.AnalyticsAnswer{}, false, nil
+		return commonapi.AnalyticsAnswer{}, false, nil
 	}
 	if err != nil {
-		return crmcontracts.AnalyticsAnswer{}, false, err
+		return commonapi.AnalyticsAnswer{}, false, err
 	}
 	only := []string{}
 	for _, records := range kept.Sources {
@@ -177,10 +178,10 @@ func (q reportingQuestions) Reveal(ctx context.Context, tx pgx.Tx, card reportin
 	}
 	_, readable, err := analyticsSources(ctx, tx, query, analyticsquery.SourceFilter{Only: only})
 	if unanswerable(err) {
-		return crmcontracts.AnalyticsAnswer{}, false, nil
+		return commonapi.AnalyticsAnswer{}, false, nil
 	}
 	if err != nil {
-		return crmcontracts.AnalyticsAnswer{}, false, err
+		return commonapi.AnalyticsAnswer{}, false, err
 	}
 	groupOf := make(map[string]string, len(readable))
 	for _, record := range readable {
@@ -191,7 +192,7 @@ func (q reportingQuestions) Reveal(ctx context.Context, tx pgx.Tx, card reportin
 			continue
 		}
 		if !stillGrouped(query, row, sourcesOf(kept.Sources, i), groupOf) {
-			return crmcontracts.AnalyticsAnswer{}, false, nil
+			return commonapi.AnalyticsAnswer{}, false, nil
 		}
 	}
 	out := keptAnalyticsAnswer(kept.Answer)

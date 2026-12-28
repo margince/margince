@@ -8,12 +8,13 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 func TestADraftIsHeldToTheContractsSubjectAndAddressCaps(t *testing.T) {
-	anchor := MailDraftAnchor{Type: crmcontracts.MailDraftAnchorTypeActivity, ID: ids.NewV7()}
+	anchor := MailDraftAnchor{Type: activitiesapi.MailDraftAnchorTypeActivity, ID: ids.NewV7()}
 	for name, tc := range map[string]struct {
 		content MailDraftContent
 		field   string
@@ -47,8 +48,8 @@ func TestADraftServesTheRecordsItWasWrittenFrom(t *testing.T) {
 	deal, project := ids.NewV7(), ids.NewV7()
 	out := mailDraftResponse(MailDraft{
 		Grounding: []MailDraftAnchor{
-			{Type: crmcontracts.MailDraftAnchorTypeDeal, ID: deal},
-			{Type: crmcontracts.MailDraftAnchorTypeProject, ID: project},
+			{Type: activitiesapi.MailDraftAnchorTypeDeal, ID: deal},
+			{Type: activitiesapi.MailDraftAnchorTypeProject, ID: project},
 		},
 	})
 	if out.Grounding == nil {
@@ -58,11 +59,11 @@ func TestADraftServesTheRecordsItWasWrittenFrom(t *testing.T) {
 	if len(served) != 2 {
 		t.Fatalf("served %d grounds, want the two the draft carried", len(served))
 	}
-	if served[0].AnchorType != crmcontracts.MailDraftAnchorTypeDeal ||
+	if served[0].AnchorType != activitiesapi.MailDraftAnchorTypeDeal ||
 		ids.UUID(served[0].AnchorId) != deal {
 		t.Errorf("the first ground is %v %v, want the deal", served[0].AnchorType, served[0].AnchorId)
 	}
-	if served[1].AnchorType != crmcontracts.MailDraftAnchorTypeProject {
+	if served[1].AnchorType != activitiesapi.MailDraftAnchorTypeProject {
 		t.Errorf("the second ground is %v, want the project", served[1].AnchorType)
 	}
 }
@@ -83,21 +84,21 @@ func TestAnUngroundedDraftServesAnEmptyList(t *testing.T) {
 }
 
 func TestDraftFilingKeepsOnlyOneDealAndProjectAndCanBeCleared(t *testing.T) {
-	deal, project := crmcontracts.Id(ids.NewV7()), crmcontracts.Id(ids.NewV7())
-	selection := []crmcontracts.MailDraftGround{
-		{AnchorType: crmcontracts.MailDraftAnchorTypeContact, AnchorId: deal},
-		{AnchorType: crmcontracts.MailDraftAnchorTypeDeal},
-		{AnchorType: crmcontracts.MailDraftAnchorTypeDeal, AnchorId: deal},
-		{AnchorType: crmcontracts.MailDraftAnchorTypeDeal, AnchorId: project},
-		{AnchorType: crmcontracts.MailDraftAnchorTypeProject, AnchorId: project},
+	deal, project := commonapi.Id(ids.NewV7()), commonapi.Id(ids.NewV7())
+	selection := []activitiesapi.MailDraftGround{
+		{AnchorType: activitiesapi.MailDraftAnchorTypeContact, AnchorId: deal},
+		{AnchorType: activitiesapi.MailDraftAnchorTypeDeal},
+		{AnchorType: activitiesapi.MailDraftAnchorTypeDeal, AnchorId: deal},
+		{AnchorType: activitiesapi.MailDraftAnchorTypeDeal, AnchorId: project},
+		{AnchorType: activitiesapi.MailDraftAnchorTypeProject, AnchorId: project},
 	}
-	bounded := boundedDraftEditorState(crmcontracts.MailDraftEditorState{Filing: &selection})
+	bounded := boundedDraftEditorState(activitiesapi.MailDraftEditorState{Filing: &selection})
 	if bounded.Filing == nil || len(*bounded.Filing) != 2 ||
 		(*bounded.Filing)[0].AnchorId != deal || (*bounded.Filing)[1].AnchorId != project {
 		t.Fatalf("draft filing = %+v, want one deal and one project", bounded.Filing)
 	}
-	empty := []crmcontracts.MailDraftGround{}
-	cleared := boundedDraftEditorState(crmcontracts.MailDraftEditorState{Filing: &empty})
+	empty := []activitiesapi.MailDraftGround{}
+	cleared := boundedDraftEditorState(activitiesapi.MailDraftEditorState{Filing: &empty})
 	if cleared.Filing == nil || len(*cleared.Filing) != 0 {
 		t.Fatal("clearing the filing became an absent selection")
 	}

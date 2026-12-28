@@ -18,7 +18,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -99,7 +100,7 @@ func (s *Store) Record(ctx context.Context, in NewRecorded) (ids.UUID, error) {
 			return err
 		}
 		return storekit.EmitEvent(ctx, tx, auditID, in.ContactID,
-			crmcontracts.PublicEventIntroRequestRecorded{
+			eventsapi.PublicEventIntroRequestRecorded{
 				IntroRequestId:   openapi_types.UUID(id),
 				ContactId:        openapi_types.UUID(in.ContactID),
 				IntroducerUserId: openapi_types.UUID(in.IntroducerUser),
@@ -153,7 +154,7 @@ func admitRecording(in NewRecorded, now time.Time) error {
 			Message: "an introduction is between two colleagues; name a different introduced_user_id",
 		}
 	}
-	if !crmcontracts.IntroRecordedChannel(in.Channel).Valid() {
+	if !contactsapi.IntroRecordedChannel(in.Channel).Valid() {
 		return notAllowed("channel", "in_person, email, call or other")
 	}
 	// A day ahead of the UTC date is allowed: a colleague east of UTC saying

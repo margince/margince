@@ -17,8 +17,14 @@ expect:
             calm-6:
                 - act
                 - check
+            harbor:
+                - act
+                - check
             idea:
                 - act
+            lumen:
+                - act
+                - check
             night:
                 - act
             old-1:
@@ -41,7 +47,7 @@ expect:
                 - act
                 - check
     judge: none
-    judge_none_reason: Every buyer has answered with a later date or got our mail in the last two days, and the seller marked the suggestion on the lift offer as too early. So no item may lead, and the exact rules check it.
+    judge_none_reason: Every buyer has answered with a later date, asked to be left until a set day, or got our mail in the last two days, and the seller marked the suggestion on the lift offer as too early. So no item may lead, and the exact rules check it.
     outcome: accepted
 fixture:
     clock: "2026-06-17T08:30:00+02:00"
@@ -53,20 +59,20 @@ fixture:
           kind: task
           obligation: true
           owner: me
-          summary: Count the demo units; recorded 2026-06-09
+          summary: Count the demo units; due at end of day; recorded 2026-06-09
         - due: "2026-06-29"
           id: night
           kind: task
           obligation: true
           owner: me
           record: 0198f3a1-7c42-7e0b-9d51-000000000001
-          summary: Follow up on Sensors for Pewter Lane Bakery; source overnight-reconcile; recorded 2026-06-16; contact Alma Pirol; deal Sensors for Pewter Lane Bakery
+          summary: Follow up on Sensors for Pewter Lane Bakery; due at end of day; source overnight-reconcile; recorded 2026-06-16; contact Alma Pirol; deal Sensors for Pewter Lane Bakery
         - due: "2026-07-01"
           id: slides
           kind: task
           obligation: true
           owner: me
-          summary: Update the slides for the July training; recorded 2026-06-12
+          summary: Update the slides for the July training; due at end of day; recorded 2026-06-12
         - id: idea
           kind: task
           obligation: true
@@ -116,7 +122,7 @@ fixture:
         - entries:
             - head: TASK 2026-06-16T02:10, task [assigned to reader, done=false, due 2026-06-29]
               record: 0198f3a1-7c42-7e0b-9d51-000000000010
-              text: Follow up on Sensors for Pewter Lane Bakery [text is in its own fact]
+              text: '[subject is in its own fact]'
             - head: RECEIVED 2026-06-12T15:10, email by Alma Pirol
               keep: true
               record: 0198f3a1-7c42-7e0b-9d51-000000000011
@@ -214,6 +220,32 @@ fixture:
           record: 0198f3a1-7c42-7e0b-9d51-000000000027
           summary: Cameras for Foxglove Laundry Foxglove Laundry; stage Proposal; 37438.00 EUR; last message received 2026-06-08T15:10, sent 2026-06-02T10:00
           thread: <calm-6@mail.test>
+        - entries:
+            - head: RECEIVED 2026-06-12T14:20, email by Ines Fischer
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9e01-000000000001
+              text: 'Re: Sensor proposal. Thanks, we review proposals in our budget meeting on 24 June and will come back to you after it.'
+            - head: SENT 2026-06-05T10:00, email by you, counterparty Ines Fischer
+              record: 0198f3a1-7c42-7e0b-9e01-000000000002
+              text: Sensor proposal. Hello Ines, our proposal for the cold-chain sensors in your two depots is attached.
+          id: harbor
+          kind: deal
+          owner: me
+          reader_role: both
+          record: 0198f3a1-7c42-7e0b-9e01-000000000004
+          summary: Cold-chain sensors Harbor Foods; stage Proposal sent since 2026-06-05; 48000.00 EUR; last message received 2026-06-12T14:20, sent 2026-06-05T10:00
+          thread: <harbor@mail.test>
+        - entries:
+            - head: CALL, OUTBOUND 2026-06-15T10:05, call by you
+              open: true
+              record: 0198f3a1-7c42-7e0b-9e01-000000000003
+              text: 'Discovery call. Agreed next step: they send the floor plans by the end of the month; nothing is needed from us before then.'
+          id: lumen
+          kind: deal
+          owner: me
+          reader_role: both
+          record: 0198f3a1-7c42-7e0b-9e01-000000000005
+          summary: Warehouse lighting retrofit Lumen Logistics; stage Qualified since 2026-06-15; 12500.00 EUR; last message received none in the last 25 entries, sent none in the last 25 entries
         - entries:
             - head: SENT
               record: 0198f3a1-7c42-7e0b-9d51-000000000009

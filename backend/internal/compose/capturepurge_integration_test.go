@@ -26,7 +26,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/purgerun"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	captureapi "github.com/margince/margince/backend/internal/contracts/capture"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/privacy"
@@ -850,8 +851,8 @@ func TestThePurgeEndpointAnswersWhatTheReceiptStores(t *testing.T) {
 	rec := httptest.NewRecorder()
 	captureExclusionHandlers{purger: purgerFor(t, e)}.PurgeCaptureExclusion(rec,
 		httptest.NewRequest(http.MethodPost, "/", nil).WithContext(purgeCtx(e, e.Rep1)),
-		crmcontracts.Id(rule), crmcontracts.PurgeCaptureExclusionParams{})
-	var got crmcontracts.CapturePurgeOutcome
+		commonapi.Id(rule), captureapi.PurgeCaptureExclusionParams{})
+	var got captureapi.CapturePurgeOutcome
 	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil || rec.Code != http.StatusOK {
 		t.Fatalf("response %d %q: %v", rec.Code, rec.Body.String(), err)
 	}

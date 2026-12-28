@@ -17,7 +17,7 @@ import (
 	"fmt"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 )
 
 // questionCap is what a rep can hold walking into the room.
@@ -58,7 +58,7 @@ func likelyAsksFor(in Input, ranked *rankedClaims) []Ask {
 				Nature:   natureAssessment,
 				Evidence: []Evidence{{EntityType: citeActivity, EntityID: claim.SourceID}},
 			},
-			Relevance: crmcontracts.MeetingPlanTierMeetingPlanTierHigh,
+			Relevance: activitiesapi.MeetingPlanTierMeetingPlanTierHigh,
 			Prepare:   prepare,
 		})
 	}
@@ -142,7 +142,7 @@ func gapQuestions(in Input, typ MeetingType) []Question {
 	}
 	cite := []Evidence{{EntityType: citeActivity, EntityID: in.ActivityID}}
 	var out []Question
-	if typ.Value == crmcontracts.MeetingPlanTypeValueMeetingPlanTypeUnknown {
+	if typ.Value == activitiesapi.MeetingPlanTypeValueMeetingPlanTypeUnknown {
 		out = append(out, Question{
 			Ask: said.Say(questionWords.Intent), Why: fmt.Sprintf(said.Say(questionWords.WhyIntent), anchor),
 			ListenFor: said.Say(questionWords.ListenProblem), Evidence: cite, asksIntent: true,
@@ -176,8 +176,8 @@ func accountAnchor(in Input) string {
 }
 
 func commercialRoom(typ MeetingType) bool {
-	return typ.Value == crmcontracts.MeetingPlanTypeValueMeetingPlanTypeCommercial ||
-		typ.Value == crmcontracts.MeetingPlanTypeValueMeetingPlanTypeDecision
+	return typ.Value == activitiesapi.MeetingPlanTypeValueMeetingPlanTypeCommercial ||
+		typ.Value == activitiesapi.MeetingPlanTypeValueMeetingPlanTypeDecision
 }
 
 // intentQuestions turn the buyer's request into the two things a first call

@@ -18,7 +18,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -121,9 +121,9 @@ func (f *sourceReviewEnv) assessment() AnyMap {
 	}
 }
 
-func (f *sourceReviewEnv) preview(t *testing.T, input AnyMap) crmcontracts.NoticeSourcePreview {
+func (f *sourceReviewEnv) preview(t *testing.T, input AnyMap) complianceapi.NoticeSourcePreview {
 	t.Helper()
-	var preview crmcontracts.NoticeSourcePreview
+	var preview complianceapi.NoticeSourcePreview
 	if status := f.Call(t, "POST", f.sourcePath()+"/preview", input, nil, &preview); status != http.StatusOK {
 		t.Fatalf("preview answered %d", status)
 	}
@@ -155,7 +155,7 @@ func TestTheSourcePreviewAndConfirmationUseTheSameAssessmentAcrossHTTPAndTools(t
 	}
 	agent := f.agent
 	fromTool := agent.CallOK(t, "read_details", AnyMap{"action": "notice_source_preview", "id": f.caseID, "request_body": input}).Envelope(t).Data
-	var toolPreview crmcontracts.NoticeSourcePreview
+	var toolPreview complianceapi.NoticeSourcePreview
 	if err := json.Unmarshal(fromTool, &toolPreview); err != nil {
 		t.Fatal(err)
 	}
@@ -170,7 +170,7 @@ func TestTheSourcePreviewAndConfirmationUseTheSameAssessmentAcrossHTTPAndTools(t
 		t.Fatalf("agent learned creator attribution: %s", listed)
 	}
 	input["preview_token"] = preview.PreviewToken
-	var confirmed crmcontracts.NoticeCaseReview
+	var confirmed complianceapi.NoticeCaseReview
 	if status := f.Call(t, "POST", f.sourcePath(), input, nil, &confirmed); status != http.StatusOK {
 		t.Fatal(status)
 	}

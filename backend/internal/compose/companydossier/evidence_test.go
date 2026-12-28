@@ -17,19 +17,19 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func siteReadField() crmcontracts.CompanyProfileField {
-	return crmcontracts.CompanyProfileField{
+func siteReadField() companiesapi.CompanyProfileField {
+	return companiesapi.CompanyProfileField{
 		Id:              rowID(),
-		Field:           crmcontracts.CompanyProfileFieldFieldOfferSummary,
+		Field:           companiesapi.CompanyProfileFieldFieldOfferSummary,
 		Value:           "Load-shifting software",
-		Source:          crmcontracts.CompanyProfileFieldSourceSiteRead,
+		Source:          companiesapi.CompanyProfileFieldSourceSiteRead,
 		CapturedBy:      new("site_read:crawler"),
 		EvidenceSnippet: new("We build load-shifting software for industry."),
 		SourceUrl:       new("https://voltaq.example/about"),
@@ -39,9 +39,9 @@ func siteReadField() crmcontracts.CompanyProfileField {
 	}
 }
 
-func receiptFor(t *testing.T, field crmcontracts.CompanyProfileField) crmcontracts.ClaimEvidence {
+func receiptFor(t *testing.T, field companiesapi.CompanyProfileField) companiesapi.ClaimEvidence {
 	t.Helper()
-	in := Input{CompanyID: "o-1", ProfileFields: []crmcontracts.CompanyProfileField{field}}
+	in := Input{CompanyID: "o-1", ProfileFields: []companiesapi.CompanyProfileField{field}}
 	got, err := profileFieldEvidence(in, *field.Id, "en")
 	if err != nil {
 		t.Fatalf("evidence: %v", err)
@@ -53,7 +53,7 @@ func receiptFor(t *testing.T, field crmcontracts.CompanyProfileField) crmcontrac
 func TestASiteReadReceiptCarriesTheURLAndTheSpanItWasReadFrom(t *testing.T) {
 	got := receiptFor(t, siteReadField())
 
-	if got.SourceKind != crmcontracts.ClaimEvidenceSourceKindSiteRead {
+	if got.SourceKind != companiesapi.ClaimEvidenceSourceKindSiteRead {
 		t.Errorf("source kind = %q, want site_read", got.SourceKind)
 	}
 	if got.Identity == nil || (*got.Identity)["source_url"] != "https://voltaq.example/about" {
@@ -112,17 +112,17 @@ func TestAReceiptNamesTheFieldsItsKindOwesAndCannotFill(t *testing.T) {
 // confidence, and printing one would fabricate a number nobody computed.
 func TestOnlyAMachineReadValueCarriesAModelConfidence(t *testing.T) {
 	for name, tc := range map[string]struct {
-		source   crmcontracts.CompanyProfileFieldSource
-		wantKind crmcontracts.ClaimEvidenceSourceKind
+		source   companiesapi.CompanyProfileFieldSource
+		wantKind companiesapi.ClaimEvidenceSourceKind
 	}{
 		"a contact's own answer": {
-			crmcontracts.CompanyProfileFieldSourceHuman, crmcontracts.ClaimEvidenceSourceKindHuman,
+			companiesapi.CompanyProfileFieldSourceHuman, companiesapi.ClaimEvidenceSourceKindHuman,
 		},
 		"a connector record": {
-			crmcontracts.CompanyProfileFieldSourceConnector, crmcontracts.ClaimEvidenceSourceKindConnector,
+			companiesapi.CompanyProfileFieldSourceConnector, companiesapi.ClaimEvidenceSourceKindConnector,
 		},
 		"an imported row": {
-			crmcontracts.CompanyProfileFieldSourceMigration, crmcontracts.ClaimEvidenceSourceKindMigration,
+			companiesapi.CompanyProfileFieldSourceMigration, companiesapi.ClaimEvidenceSourceKindMigration,
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -165,7 +165,7 @@ func TestAReceiptKeepsWhenItWasReadApartFromWhenAContactConfirmedIt(t *testing.T
 // "typed once" and "checked recently" are different assurances.
 func TestAHumanValueNobodyConfirmedNamesThatGap(t *testing.T) {
 	field := siteReadField()
-	field.Source = crmcontracts.CompanyProfileFieldSourceHuman
+	field.Source = companiesapi.CompanyProfileFieldSourceHuman
 	field.CapturedBy = new("human:ada")
 	field.VerifiedAt = nil
 
@@ -192,7 +192,7 @@ func TestAHumanValueNobodyConfirmedNamesThatGap(t *testing.T) {
 // or they may not see it. Both answer alike: the existence of a record they
 // cannot open is itself a disclosure (DOSS-AC-11).
 func TestARecordTheReaderCannotSeeIsIndistinguishableFromOneThatDoesNotExist(t *testing.T) {
-	in := Input{CompanyID: "o-1", ProfileFields: []crmcontracts.CompanyProfileField{siteReadField()}}
+	in := Input{CompanyID: "o-1", ProfileFields: []companiesapi.CompanyProfileField{siteReadField()}}
 	// A well-formed id this caller was never handed.
 	stranger := openapi_types.UUID(ids.NewV7())
 
@@ -207,11 +207,11 @@ func TestARecordTheReaderCannotSeeIsIndistinguishableFromOneThatDoesNotExist(t *
 // goes through the profile-field path.
 func TestAFactReceiptCarriesItsOwnProvenance(t *testing.T) {
 	id := rowID()
-	in := Input{CompanyID: "o-1", Facts: []crmcontracts.CompanyFact{{
+	in := Input{CompanyID: "o-1", Facts: []companiesapi.CompanyFact{{
 		Id:              id,
-		Field:           crmcontracts.CompanyFactFieldTechnology,
+		Field:           companiesapi.CompanyFactFieldTechnology,
 		Value:           "SAP S/4HANA",
-		Source:          crmcontracts.CompanyFactSourceSiteRead,
+		Source:          companiesapi.CompanyFactSourceSiteRead,
 		CapturedBy:      new("site_read:crawler"),
 		EvidenceSnippet: new("We run SAP S/4HANA across the group."),
 		SourceUrl:       new("https://voltaq.example/tech"),
@@ -227,7 +227,7 @@ func TestAFactReceiptCarriesItsOwnProvenance(t *testing.T) {
 	if got.ClaimVersion == nil || *got.ClaimVersion != 7 {
 		t.Errorf("claim version = %v, want the stored fact's version 7", got.ClaimVersion)
 	}
-	if got.EntityType != crmcontracts.ClaimEvidenceEntityTypeFact {
+	if got.EntityType != companiesapi.ClaimEvidenceEntityTypeFact {
 		t.Errorf("entity type = %q, want fact", got.EntityType)
 	}
 	if got.Label == nil || *got.Label == "" {
@@ -259,26 +259,26 @@ type stubFacts struct{ in Input }
 
 func (s stubFacts) ListCompanyProfileFields(
 	context.Context, ids.CompanyID,
-) ([]crmcontracts.CompanyProfileField, error) {
+) ([]companiesapi.CompanyProfileField, error) {
 	return s.in.ProfileFields, nil
 }
 
 func (s stubFacts) ListCompanyFacts(
 	context.Context, ids.CompanyID,
-) ([]crmcontracts.CompanyFact, error) {
+) ([]companiesapi.CompanyFact, error) {
 	return s.in.Facts, nil
 }
 
 func (s stubFacts) GetCompany(
 	context.Context, ids.CompanyID, storekit.ArchivedFilter,
-) (crmcontracts.Company, error) {
-	company := crmcontracts.Company{DisplayName: s.in.Name}
+) (companiesapi.Company, error) {
+	company := companiesapi.Company{DisplayName: s.in.Name}
 	if s.in.Industry != "" {
-		industry := crmcontracts.CompanyIndustry(s.in.Industry)
+		industry := companiesapi.CompanyIndustry(s.in.Industry)
 		company.Industry = &industry
 	}
 	if s.in.SizeBand != "" {
-		band := crmcontracts.CompanySizeBand(s.in.SizeBand)
+		band := companiesapi.CompanySizeBand(s.in.SizeBand)
 		company.SizeBand = &band
 	}
 	return company, nil
@@ -287,16 +287,16 @@ func (s stubFacts) GetCompany(
 // ListCompanies answers the one company row the standing is read from.
 func (s stubFacts) ListCompanies(
 	context.Context, contacts.ListCompaniesInput,
-) ([]crmcontracts.Company, storekit.Page, error) {
-	row := crmcontracts.Company{
+) ([]companiesapi.Company, storekit.Page, error) {
+	row := companiesapi.Company{
 		Description: &s.in.Standing.Description, ContactCount: s.in.Standing.Contacts,
 		OpenDealCount: s.in.Standing.OpenDeals,
 	}
 	if s.in.Standing.Lifecycle != "" {
-		lifecycle := crmcontracts.CompanyStatus(s.in.Standing.Lifecycle)
+		lifecycle := companiesapi.CompanyStatus(s.in.Standing.Lifecycle)
 		row.Status = &lifecycle
 	}
-	return []crmcontracts.Company{row}, storekit.Page{}, nil
+	return []companiesapi.Company{row}, storekit.Page{}, nil
 }
 
 // A receipt must not both NAME a field as missing and render it blank. The
@@ -305,10 +305,10 @@ func TestAnAbsentCapturerIsNamedAsAGapAndNotAlsoRenderedBlank(t *testing.T) {
 	// Every kind that names the capturer under some key, because the fix was
 	// applied at four call sites and a test for one of them lets the other
 	// three regress silently.
-	for source, key := range map[crmcontracts.CompanyProfileFieldSource]string{
-		crmcontracts.CompanyProfileFieldSourceHuman:     "actor",
-		crmcontracts.CompanyProfileFieldSourceConnector: "connector",
-		crmcontracts.CompanyProfileFieldSourceMigration: "import",
+	for source, key := range map[companiesapi.CompanyProfileFieldSource]string{
+		companiesapi.CompanyProfileFieldSourceHuman:     "actor",
+		companiesapi.CompanyProfileFieldSourceConnector: "connector",
+		companiesapi.CompanyProfileFieldSourceMigration: "import",
 	} {
 		t.Run(string(source), func(t *testing.T) {
 			field := siteReadField()
@@ -337,7 +337,7 @@ func namesGap(gaps []string, want string) bool {
 // and does not also render it.
 func TestAnAbsentHumanCapturerIsNeitherAttributedNorSilent(t *testing.T) {
 	field := siteReadField()
-	field.Source = crmcontracts.CompanyProfileFieldSourceHuman
+	field.Source = companiesapi.CompanyProfileFieldSourceHuman
 	field.CapturedBy = nil
 
 	got := receiptFor(t, field)

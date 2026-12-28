@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/provider"
 )
@@ -58,7 +58,7 @@ func TestASkippedRunCarriesItsReasonItsContactAndItsOwnTimes(t *testing.T) {
 		if !run.UpdatedAt.Equal(updated) {
 			t.Errorf("updated_at = %v, want the run's own %v", run.UpdatedAt, updated)
 		}
-		if run.State != crmcontracts.ProviderRunStateSkipped {
+		if run.State != commonapi.ProviderRunStateSkipped {
 			t.Errorf("state = %s, want skipped", run.State)
 		}
 	}

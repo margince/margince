@@ -17,7 +17,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture/gmail"
 	"github.com/margince/margince/backend/internal/modules/capture/oauthflow"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -74,11 +75,11 @@ func TestConcurrentGmailAndGraphConsentDoNotClobberEachOther(t *testing.T) {
 		t.Helper()
 		rec := httptest.NewRecorder()
 		req := httptest.NewRequest(http.MethodPost, "/v1/connectors/"+provider+"/connect", nil).WithContext(humanCtx())
-		h.ConnectConnector(rec, req, crmcontracts.CaptureProvider(provider))
+		h.ConnectConnector(rec, req, commonapi.CaptureProvider(provider))
 		if rec.Code != http.StatusOK {
 			t.Fatalf("%s connect status = %d, want 200 (body %s)", provider, rec.Code, rec.Body)
 		}
-		var resp crmcontracts.ConnectConnectorResponse
+		var resp connectorsapi.ConnectConnectorResponse
 		if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
 			t.Fatalf("%s connect decode: %v", provider, err)
 		}
@@ -105,7 +106,7 @@ func TestConcurrentGmailAndGraphConsentDoNotClobberEachOther(t *testing.T) {
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v1/connectors/gmail/callback", nil)
 	jar.attach(req)
-	h.ConnectorOAuthCallback(rec, req, "gmail", crmcontracts.ConnectorOAuthCallbackParams{State: gmailState, Code: &code})
+	h.ConnectorOAuthCallback(rec, req, "gmail", connectorsapi.ConnectorOAuthCallbackParams{State: gmailState, Code: &code})
 
 	if rec.Code != http.StatusFound {
 		t.Fatalf("gmail callback status = %d, want 302", rec.Code)
@@ -140,7 +141,7 @@ func TestCallbackAcceptsAConsentStartedBeforeTheCookieWasNamespaced(t *testing.T
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v1/connectors/gmail/callback", nil)
 	req.AddCookie(&http.Cookie{Name: oauthCSRFCookie, Value: "legacy-nonce"})
-	h.ConnectorOAuthCallback(rec, req, "gmail", crmcontracts.ConnectorOAuthCallbackParams{State: state, Code: &code})
+	h.ConnectorOAuthCallback(rec, req, "gmail", connectorsapi.ConnectorOAuthCallbackParams{State: state, Code: &code})
 
 	if rec.Code != http.StatusFound {
 		t.Fatalf("pre-namespacing callback status = %d, want 302", rec.Code)

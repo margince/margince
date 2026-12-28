@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 )
 
 // A group's legal notice states the same entity more than once: every
@@ -226,8 +226,8 @@ func TestLegalAbstentionNamesTheCauseThatFired(t *testing.T) {
 // address for citing a neighbouring passage, so the field never existed.
 func TestCensusFillsTheAddressTheProfileLaneMissed(t *testing.T) {
 	const impressum = "https://example.com/impressum"
-	kinds := map[string]crmcontracts.SiteReadPageKind{
-		impressum: crmcontracts.SiteReadPageKindImpressum,
+	kinds := map[string]companiesapi.SiteReadPageKind{
+		impressum: companiesapi.SiteReadPageKindImpressum,
 	}
 	entities := []corpusLegalEntity{{
 		Name:              "communicode GmbH",
@@ -367,7 +367,7 @@ func TestADetailIsNeverBorrowedFromAnotherPage(t *testing.T) {
 // simply swapped the two destinations would pass a test that checked one.
 func TestEachLegalNumberReachesItsOwnField(t *testing.T) {
 	const impressum = "https://example.com/impressum"
-	kinds := map[string]crmcontracts.SiteReadPageKind{impressum: crmcontracts.SiteReadPageKindImpressum}
+	kinds := map[string]companiesapi.SiteReadPageKind{impressum: companiesapi.SiteReadPageKindImpressum}
 	entities := []corpusLegalEntity{{
 		Name:            "Acme GmbH",
 		RegisterNumber:  "HRB 12345 B",
@@ -392,7 +392,7 @@ func TestEachLegalNumberReachesItsOwnField(t *testing.T) {
 // produced and the gate kept is the more specific answer and stands.
 func TestCensusFillNeverOverwritesTheProfileLane(t *testing.T) {
 	const impressum = "https://example.com/impressum"
-	kinds := map[string]crmcontracts.SiteReadPageKind{impressum: crmcontracts.SiteReadPageKindImpressum}
+	kinds := map[string]companiesapi.SiteReadPageKind{impressum: companiesapi.SiteReadPageKindImpressum}
 	entities := []corpusLegalEntity{{
 		Name: "Census GmbH", RegisteredAddress: "Census Weg 1 12345 Ort",
 		EvidenceSnippet: "Census GmbH Census Weg 1 12345 Ort", SourceURL: impressum,
@@ -427,7 +427,7 @@ func TestCensusFillRespectsTheAbstentionAndTheAuthorityRule(t *testing.T) {
 		Name: "Anything GmbH", RegisteredAddress: "Irgendwo 1 11111 Ort",
 		EvidenceSnippet: "Anything GmbH Irgendwo 1 11111 Ort", SourceURL: impressum,
 	}
-	legalKinds := map[string]crmcontracts.SiteReadPageKind{impressum: crmcontracts.SiteReadPageKindImpressum}
+	legalKinds := map[string]companiesapi.SiteReadPageKind{impressum: companiesapi.SiteReadPageKindImpressum}
 
 	if got := fillLegalTrioFromCensus(nil, []corpusLegalEntity{entity}, legalKinds, true); len(got) != 0 {
 		t.Error("an abstained read was filled from the census it abstained on")
@@ -437,8 +437,8 @@ func TestCensusFillRespectsTheAbstentionAndTheAuthorityRule(t *testing.T) {
 		t.Error("an unsettled census with two entities was used to fill legal identity")
 	}
 	// A contact page is not legal authority, however plainly it prints an address.
-	contactOnly := map[string]crmcontracts.SiteReadPageKind{
-		impressum: crmcontracts.SiteReadPageKindContact,
+	contactOnly := map[string]companiesapi.SiteReadPageKind{
+		impressum: companiesapi.SiteReadPageKindContact,
 	}
 	if got := fillLegalTrioFromCensus(nil, []corpusLegalEntity{entity}, contactOnly, false); len(got) != 0 {
 		t.Error("a non-legal page was allowed to state the company's legal identity")
@@ -446,7 +446,7 @@ func TestCensusFillRespectsTheAbstentionAndTheAuthorityRule(t *testing.T) {
 	// And a deep path is content ABOUT a legal page, not one.
 	deep := entity
 	deep.SourceURL = "https://example.com/a/b/c/impressum"
-	deepKinds := map[string]crmcontracts.SiteReadPageKind{deep.SourceURL: crmcontracts.SiteReadPageKindImpressum}
+	deepKinds := map[string]companiesapi.SiteReadPageKind{deep.SourceURL: companiesapi.SiteReadPageKindImpressum}
 	if got := fillLegalTrioFromCensus(nil, []corpusLegalEntity{deep}, deepKinds, false); len(got) != 0 {
 		t.Error("a deep-path legal page was treated as the company's own")
 	}
@@ -457,7 +457,7 @@ func TestCensusFillRespectsTheAbstentionAndTheAuthorityRule(t *testing.T) {
 // than becoming empty fields.
 func TestCensusFillAddsNothingWhenTheCensusHasNothing(t *testing.T) {
 	const impressum = "https://example.com/impressum"
-	kinds := map[string]crmcontracts.SiteReadPageKind{impressum: crmcontracts.SiteReadPageKindImpressum}
+	kinds := map[string]companiesapi.SiteReadPageKind{impressum: companiesapi.SiteReadPageKindImpressum}
 	entities := []corpusLegalEntity{{Name: "Bare GmbH", SourceURL: impressum, EvidenceSnippet: "Bare GmbH"}}
 	out := fillLegalTrioFromCensus(nil, entities, kinds, false)
 	if len(out) != 1 || out[0].Field != "legal_name" {
@@ -472,7 +472,7 @@ func TestCensusFillAddsNothingWhenTheCensusHasNothing(t *testing.T) {
 // hash on each run.
 func TestCensusFillIsDeterministic(t *testing.T) {
 	const impressum = "https://example.com/impressum"
-	kinds := map[string]crmcontracts.SiteReadPageKind{impressum: crmcontracts.SiteReadPageKindImpressum}
+	kinds := map[string]companiesapi.SiteReadPageKind{impressum: companiesapi.SiteReadPageKindImpressum}
 	entities := []corpusLegalEntity{{
 		Name: "Order GmbH", RegisteredAddress: "Weg 1 11111 Ort", RegisterNumber: "HRB 999",
 		VatNumber:       "DE999999999",
@@ -574,8 +574,8 @@ func TestTheLegalTrioIsWithheldWhenOneNameCarriesTwoRegistrations(t *testing.T) 
 	fields := []evidencedField{
 		{Field: fieldRegisteredAddress, Value: "Weg 1 11111 Ort", SourceURL: seedURL + "/impressum"},
 	}
-	kinds := map[string]crmcontracts.SiteReadPageKind{
-		seedURL + "/impressum": crmcontracts.SiteReadPageKindImpressum,
+	kinds := map[string]companiesapi.SiteReadPageKind{
+		seedURL + "/impressum": companiesapi.SiteReadPageKindImpressum,
 	}
 	kept, abstained, dropped := applyLegalGate(fields, entities, kinds, false)
 	if !abstained {
@@ -618,7 +618,7 @@ func TestARepeatedSightingWithNoIdentifierStillFolds(t *testing.T) {
 // that refusal rolls back the whole deep read.
 func TestCensusFillSkipsAnEntityWhoseEvidenceBlockWasRefused(t *testing.T) {
 	const impressum = "https://example.com/impressum"
-	kinds := map[string]crmcontracts.SiteReadPageKind{impressum: crmcontracts.SiteReadPageKindImpressum}
+	kinds := map[string]companiesapi.SiteReadPageKind{impressum: companiesapi.SiteReadPageKindImpressum}
 	entities := []corpusLegalEntity{{
 		Name:           "Acme GmbH",
 		RegisterNumber: "HRB 12345 B",

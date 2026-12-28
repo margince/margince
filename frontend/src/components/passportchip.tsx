@@ -13,12 +13,17 @@ import { usePassportName } from "../lib/passports.queries";
 //
 // The list holds only the newest passport per connection.
 //
-// So a change made under a rotated token read as "An agent", even where the
+// So a change made under a rotated token read as "Agent" alone, even where the
 // reader still held the connection.
 export function ResolvedPassportChip({
   passportId,
   agentClient,
-}: Readonly<{ passportId: string; agentClient?: string | null }>) {
+  bare,
+}: Readonly<{
+  passportId: string;
+  agentClient?: string | null;
+  bare?: boolean;
+}>) {
   const fromList = usePassportName(passportId);
-  return <PassportChip name={agentClient ?? fromList} />;
+  return <PassportChip name={agentClient ?? fromList} bare={bare} />;
 }

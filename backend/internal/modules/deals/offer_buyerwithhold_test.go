@@ -10,7 +10,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -33,11 +33,11 @@ func deskWithoutCompanyAccess() context.Context {
 	})
 }
 
-func offerNamingBuyer(company ids.UUID) crmcontracts.Offer {
+func offerNamingBuyer(company ids.UUID) offersapi.Offer {
 	buyer := openapi_types.UUID(company)
 	snapshot := map[string]any{"display_name": "Meridian Labs"}
 	rendering := "offers/meridian-labs.pdf"
-	return crmcontracts.Offer{BuyerCompanyId: &buyer, BuyerSnapshot: &snapshot, PdfAssetRef: &rendering}
+	return offersapi.Offer{BuyerCompanyId: &buyer, BuyerSnapshot: &snapshot, PdfAssetRef: &rendering}
 }
 
 // The read-back is the whole reason this spelling exists. Withholding against
@@ -61,7 +61,7 @@ func TestWithholdingABuyerReachesTheCallersOwnOffer(t *testing.T) {
 // back the NAME of a company whose id was judged too much to disclose,
 // which is the worse half of the pair rather than a partial fix.
 func TestWithholdingTakesTheSnapshotWithTheReference(t *testing.T) {
-	offers := []crmcontracts.Offer{offerNamingBuyer(ids.NewV7()), offerNamingBuyer(ids.NewV7())}
+	offers := []offersapi.Offer{offerNamingBuyer(ids.NewV7()), offerNamingBuyer(ids.NewV7())}
 	if err := withholdUnreadableBuyer(deskWithoutCompanyAccess(), nil, offers); err != nil {
 		t.Fatalf("withholding across the page: %v", err)
 	}
@@ -76,7 +76,7 @@ func TestWithholdingTakesTheSnapshotWithTheReference(t *testing.T) {
 // block as its renderer could read it, so a reader denied the buyer is not
 // handed the document that names it.
 func TestWithholdingTakesTheRenderingWithTheBuyer(t *testing.T) {
-	offers := []crmcontracts.Offer{offerNamingBuyer(ids.NewV7())}
+	offers := []offersapi.Offer{offerNamingBuyer(ids.NewV7())}
 	if err := withholdUnreadableBuyer(deskWithoutCompanyAccess(), nil, offers); err != nil {
 		t.Fatalf("withholding the buyer: %v", err)
 	}
@@ -116,7 +116,7 @@ func TestABuyerChangeOnAnUnrenderedOfferRetiresNothing(t *testing.T) {
 func TestTheHeaderPatchCarriesEachNamedField(t *testing.T) {
 	intro, terms := "Was intro", "Was terms"
 	until := openapi_types.Date{Time: time.Date(2026, 11, 30, 0, 0, 0, 0, time.UTC)}
-	current := crmcontracts.Offer{Currency: "EUR", ValidUntil: &until, IntroText: &intro, TermsText: &terms}
+	current := offersapi.Offer{Currency: "EUR", ValidUntil: &until, IntroText: &intro, TermsText: &terms}
 	newCurrency, newUntil, newIntro, newTerms := "USD", "2026-12-31", "New intro", "New terms"
 	p, retired, err := offerHeaderPatch(context.Background(), nil, current, UpdateOfferInput{
 		Currency: &newCurrency, ValidUntil: &newUntil, IntroText: &newIntro, TermsText: &newTerms,
@@ -160,7 +160,7 @@ func TestTheSameBuyerKeepsTheRendering(t *testing.T) {
 // the fields stay as they were rather than being rewritten to the same value.
 func TestAnOfferWithNoBuyerIsLeftAlone(t *testing.T) {
 	rendering := "offers/no-buyer.pdf"
-	offer := crmcontracts.Offer{PdfAssetRef: &rendering}
+	offer := offersapi.Offer{PdfAssetRef: &rendering}
 	if err := withholdUnreadableBuyerOn(deskWithoutCompanyAccess(), nil, &offer); err != nil {
 		t.Fatalf("withholding on an offer with no buyer: %v", err)
 	}

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/notices"
@@ -26,25 +26,25 @@ func factsText(facts approvalMailFacts) string {
 	return facts.Heading + "\n" + strings.Join(out, "\n")
 }
 
-func previewText(kind, text string) crmcontracts.ApprovalPreviewValue {
-	return crmcontracts.ApprovalPreviewValue{Kind: kind, Text: text}
+func previewText(kind, text string) commonapi.ApprovalPreviewValue {
+	return commonapi.ApprovalPreviewValue{Kind: kind, Text: text}
 }
 
 func TestAChangeEmailNamesTheRecordAndEachFieldBeforeAndAfter(t *testing.T) {
 	words := mailcopy.For("en")
 	usd := "USD"
 	summary := `Update deal "Margince CRM build": overwrite Value, Expected close, edited by hand`
-	approval := crmcontracts.Approval{
+	approval := commonapi.Approval{
 		Summary:     &summary,
 		TargetLabel: new("Margince CRM build"),
-		Preview: &crmcontracts.ApprovalPreview{
+		Preview: &commonapi.ApprovalPreview{
 			Version:        1,
 			State:          previewReadyState,
 			ReviewerReason: reviewerOnBehalfOf,
-			Changes: []crmcontracts.ApprovalPreviewChange{
+			Changes: []commonapi.ApprovalPreviewChange{
 				{
-					Field: "amount_minor", Before: crmcontracts.ApprovalPreviewValue{Kind: "money", Text: "2500000", Currency: &usd},
-					After: crmcontracts.ApprovalPreviewValue{Kind: "money", Text: "2703600", Currency: &usd},
+					Field: "amount_minor", Before: commonapi.ApprovalPreviewValue{Kind: "money", Text: "2500000", Currency: &usd},
+					After: commonapi.ApprovalPreviewValue{Kind: "money", Text: "2703600", Currency: &usd},
 				},
 				{Field: "expected_close_date", Before: previewText(previewValueEmpty, ""), After: previewText(previewValueDate, "2026-10-11")},
 				{Field: "owner_id", Before: previewText(previewValueUnavailable, ""), After: previewText("owner", "Rainer")},
@@ -81,16 +81,16 @@ func TestAChangeEmailNamesTheRecordAndEachFieldBeforeAndAfter(t *testing.T) {
 
 // The count after the limit covers only changes the email could have shown.
 func TestAChangeEmailListsAtMostItsLimitAndCountsTheRest(t *testing.T) {
-	changes := make([]crmcontracts.ApprovalPreviewChange, mailChangeLimit+4)
-	changes[0] = crmcontracts.ApprovalPreviewChange{
+	changes := make([]commonapi.ApprovalPreviewChange, mailChangeLimit+4)
+	changes[0] = commonapi.ApprovalPreviewChange{
 		Field: "owner_id", Before: previewText(previewValueUnavailable, ""), After: previewText("owner", "Rainer"),
 	}
 	for i := 1; i < len(changes); i++ {
-		changes[i] = crmcontracts.ApprovalPreviewChange{
+		changes[i] = commonapi.ApprovalPreviewChange{
 			Field: fmt.Sprintf("field_%d", i), Before: previewText(previewValueText, "a"), After: previewText(previewValueText, "b"),
 		}
 	}
-	facts := changeMailFacts(crmcontracts.Approval{Preview: &crmcontracts.ApprovalPreview{Version: 1, State: previewReadyState, Changes: changes}}, mailcopy.For("en"))
+	facts := changeMailFacts(commonapi.Approval{Preview: &commonapi.ApprovalPreview{Version: 1, State: previewReadyState, Changes: changes}}, mailcopy.For("en"))
 	listed := 0
 	for _, line := range facts.Lines {
 		if strings.HasPrefix(line.Label, "Field ") {
@@ -110,17 +110,17 @@ func TestAChangeEmailListsAtMostItsLimitAndCountsTheRest(t *testing.T) {
 // them as the card does. A message body is shown on the card, not as a line.
 func TestAChangeEmailSaysWhatThePromotionWillDo(t *testing.T) {
 	words := mailcopy.For("en")
-	details := []crmcontracts.ApprovalPreviewDetail{
+	details := []commonapi.ApprovalPreviewDetail{
 		{Field: "promotion_contact_name", Value: previewText(previewValueText, "Pat Typed")},
 		{Field: "promotion_contact_email", Value: previewText(previewValueUnavailable, "")},
 		{Field: "body", Value: previewText(previewValueText, "Dear Pat")},
 	}
 	effects := []string{"promote_lead_archive_source", "promote_create_contact"}
-	approval := crmcontracts.Approval{
+	approval := commonapi.Approval{
 		TargetLabel: new("Pat Typed"),
-		Preview: &crmcontracts.ApprovalPreview{
+		Preview: &commonapi.ApprovalPreview{
 			Version: 2, State: previewReadyState, ReviewerReason: reviewerOnBehalfOf,
-			Changes: []crmcontracts.ApprovalPreviewChange{}, Details: &details, Effects: &effects,
+			Changes: []commonapi.ApprovalPreviewChange{}, Details: &details, Effects: &effects,
 		},
 	}
 	text := factsText(changeMailFacts(approval, words))
@@ -145,12 +145,12 @@ func TestAChangeEmailSaysWhatThePromotionWillDo(t *testing.T) {
 // As on the card, they are told that a colleague who can must decide it.
 func TestAChangeEmailSaysWhoMustDecideAChangeTheReaderCannotSee(t *testing.T) {
 	words := mailcopy.For("en")
-	approval := crmcontracts.Approval{
+	approval := commonapi.Approval{
 		TargetLabel: new("Kit Merge"),
 		Summary:     new("Convert lead Kit Merge"),
-		Preview: &crmcontracts.ApprovalPreview{
+		Preview: &commonapi.ApprovalPreview{
 			Version: 2, State: approvals.PreviewNeedsWiderSight, ReviewerReason: reviewerOnBehalfOf,
-			Changes: []crmcontracts.ApprovalPreviewChange{},
+			Changes: []commonapi.ApprovalPreviewChange{},
 		},
 	}
 	facts := changeMailFacts(approval, words)
@@ -171,11 +171,11 @@ func TestAChangeEmailSaysWhoMustDecideAChangeTheReaderCannotSee(t *testing.T) {
 func TestAChangeEmailShowsTheSummaryFieldsApartFromItsSentence(t *testing.T) {
 	words := mailcopy.For("en")
 	summary := "Update record deal: name=Acme, Inc., +1 more"
-	parts := &crmcontracts.ApprovalSummaryParts{
-		Sentence: "Update record deal", Fields: []crmcontracts.ApprovalSummaryField{{Field: "name", Value: "Acme, Inc."}}, MoreFields: 1,
+	parts := &commonapi.ApprovalSummaryParts{
+		Sentence: "Update record deal", Fields: []commonapi.ApprovalSummaryField{{Field: "name", Value: "Acme, Inc."}}, MoreFields: 1,
 	}
-	empty := &crmcontracts.ApprovalPreview{Version: 1, State: previewReadyState, Changes: []crmcontracts.ApprovalPreviewChange{}}
-	got := factsText(changeMailFacts(crmcontracts.Approval{Summary: &summary, SummaryParts: parts, Preview: empty}, words))
+	empty := &commonapi.ApprovalPreview{Version: 1, State: previewReadyState, Changes: []commonapi.ApprovalPreviewChange{}}
+	got := factsText(changeMailFacts(commonapi.Approval{Summary: &summary, SummaryParts: parts, Preview: empty}, words))
 	for _, want := range []string{"Proposal: Update record deal\n", "Name: Acme, Inc.\n", ": +1 more"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("email without preview changes misses %q:\n%s", want, got)
@@ -184,13 +184,13 @@ func TestAChangeEmailShowsTheSummaryFieldsApartFromItsSentence(t *testing.T) {
 
 	// The preview names `name`, so the summary does not list it again; a field
 	// the preview leaves out is still listed.
-	ready := &crmcontracts.ApprovalPreview{Version: 1, State: previewReadyState, Changes: []crmcontracts.ApprovalPreviewChange{
+	ready := &commonapi.ApprovalPreview{Version: 1, State: previewReadyState, Changes: []commonapi.ApprovalPreviewChange{
 		{Field: "name", Before: previewText(previewValueText, "Acme"), After: previewText(previewValueText, "Acme, Inc.")},
 	}}
-	both := &crmcontracts.ApprovalSummaryParts{Sentence: "Update record deal", Fields: []crmcontracts.ApprovalSummaryField{
+	both := &commonapi.ApprovalSummaryParts{Sentence: "Update record deal", Fields: []commonapi.ApprovalSummaryField{
 		{Field: "name", Value: "Acme, Inc."}, {Field: "close_reason", Value: ""},
 	}}
-	got = factsText(changeMailFacts(crmcontracts.Approval{Summary: &summary, SummaryParts: both, Preview: ready}, words))
+	got = factsText(changeMailFacts(commonapi.Approval{Summary: &summary, SummaryParts: both, Preview: ready}, words))
 	if strings.Contains(got, "Name: Acme, Inc.\n") {
 		t.Errorf("email repeats a field its preview already shows:\n%s", got)
 	}
@@ -203,7 +203,7 @@ func TestAChangeEmailShowsTheSummaryFieldsApartFromItsSentence(t *testing.T) {
 // The single email's subject is the sentence, with the values below it.
 func TestADigestLineKeepsTheSummaryValuesTheSubjectLeavesBelow(t *testing.T) {
 	summary := "Update record deal: name=Acme, Inc."
-	approval := crmcontracts.Approval{Summary: &summary, SummaryParts: &crmcontracts.ApprovalSummaryParts{Sentence: "Update record deal"}}
+	approval := commonapi.Approval{Summary: &summary, SummaryParts: &commonapi.ApprovalSummaryParts{Sentence: "Update record deal"}}
 	if got := digestOrSubjectLine(approval, forDigestLine); got != summary {
 		t.Errorf("digest line = %q, want the whole summary %q", got, summary)
 	}
@@ -221,24 +221,24 @@ func TestADigestLineKeepsTheSummaryValuesTheSubjectLeavesBelow(t *testing.T) {
 // email's limit with the preview lines.
 func TestAChangeEmailListsWhatThePreviewHidAndCountsItInTheLimit(t *testing.T) {
 	words := mailcopy.For("en")
-	parts := &crmcontracts.ApprovalSummaryParts{Sentence: "Update record deal", Fields: []crmcontracts.ApprovalSummaryField{
+	parts := &commonapi.ApprovalSummaryParts{Sentence: "Update record deal", Fields: []commonapi.ApprovalSummaryField{
 		{Field: "owner_id", Value: "u-7"},
 	}}
-	hidden := &crmcontracts.ApprovalPreview{Version: 1, State: previewReadyState, Changes: []crmcontracts.ApprovalPreviewChange{
+	hidden := &commonapi.ApprovalPreview{Version: 1, State: previewReadyState, Changes: []commonapi.ApprovalPreviewChange{
 		{Field: "owner_id", Before: previewText(previewValueUnavailable, ""), After: previewText("owner", "Rainer")},
 	}}
-	got := factsText(changeMailFacts(crmcontracts.Approval{SummaryParts: parts, Preview: hidden}, words))
+	got := factsText(changeMailFacts(commonapi.Approval{SummaryParts: parts, Preview: hidden}, words))
 	if !strings.Contains(got, ": u-7") {
 		t.Errorf("email dropped the owner the preview could not render:\n%s", got)
 	}
 
-	full := make([]crmcontracts.ApprovalPreviewChange, mailChangeLimit)
+	full := make([]commonapi.ApprovalPreviewChange, mailChangeLimit)
 	for i := range full {
-		full[i] = crmcontracts.ApprovalPreviewChange{
+		full[i] = commonapi.ApprovalPreviewChange{
 			Field: fmt.Sprintf("field_%d", i), Before: previewText(previewValueText, "a"), After: previewText(previewValueText, "b"),
 		}
 	}
-	facts := changeMailFacts(crmcontracts.Approval{SummaryParts: parts, Preview: &crmcontracts.ApprovalPreview{
+	facts := changeMailFacts(commonapi.Approval{SummaryParts: parts, Preview: &commonapi.ApprovalPreview{
 		Version: 1, State: previewReadyState, Changes: full,
 	}}, words)
 	if got := factsText(facts); strings.Contains(got, "u-7") || !strings.Contains(got, ": +1 more") {
@@ -248,9 +248,9 @@ func TestAChangeEmailListsWhatThePreviewHidAndCountsItInTheLimit(t *testing.T) {
 
 func TestLocalizedDigestRetainsTheAuthorizedFieldValues(t *testing.T) {
 	sentence := "Datensatz aktualisieren"
-	approval := crmcontracts.Approval{
-		SystemDisplay: &crmcontracts.SystemDisplay{Locale: "de", Subject: &sentence},
-		SummaryParts:  &crmcontracts.ApprovalSummaryParts{Fields: []crmcontracts.ApprovalSummaryField{{Field: "name", Value: "Acme, Inc."}}},
+	approval := commonapi.Approval{
+		SystemDisplay: &commonapi.SystemDisplay{Locale: "de", Subject: &sentence},
+		SummaryParts:  &commonapi.ApprovalSummaryParts{Fields: []commonapi.ApprovalSummaryField{{Field: "name", Value: "Acme, Inc."}}},
 	}
 	digest := digestOrSubjectLine(approval, forDigestLine)
 	if !strings.Contains(digest, sentence) || !strings.Contains(digest, "Acme, Inc.") {

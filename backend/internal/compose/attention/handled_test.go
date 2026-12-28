@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -27,7 +27,7 @@ import (
 // and this holds that: `done_for_you` is not a source the queue can emit.
 func TestAReceiptNeverBecomesAnObligation(t *testing.T) {
 	t.Parallel()
-	if crmcontracts.WorklistItemSource("done_for_you").Valid() {
+	if briefapi.WorklistItemSource("done_for_you").Valid() {
 		t.Error("the queue can emit done_for_you, so a completed act can come back as " +
 			"work the reader is asked to do again")
 	}

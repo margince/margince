@@ -19,10 +19,14 @@ import (
 // or filed already when the ensure took its lock. Nothing was written.
 var ErrActivityNotHeld = errors.New("contacts: the forward is no longer held")
 
+// OnHeldForward changes a held forward in the transaction that files it, under
+// its row lock and before the link is written.
+type OnHeldForward func(ctx context.Context, tx pgx.Tx, forward ids.ActivityID) error
+
 // EnsureHeldChannelCounterparty is EnsureChannelCounterparty for an activity that
 // must still be a held forward. The check runs under the activity's row lock, in
 // the transaction that links it, so a purge cannot slip between them.
-func (s *Store) EnsureHeldChannelCounterparty(ctx context.Context, in EnsureChannelCounterpartyInput) (EnsureChannelCounterpartyResult, error) {
+func (s *Store) EnsureHeldChannelCounterparty(ctx context.Context, in EnsureChannelCounterpartyInput, onHeld OnHeldForward) (EnsureChannelCounterpartyResult, error) {
 	if in.Identity.Provider == "" || in.Identity.ChannelUserID == "" {
 		return EnsureChannelCounterpartyResult{}, errors.New("contacts: a channel counterparty needs both a provider and a channel user id")
 	}
@@ -34,6 +38,9 @@ func (s *Store) EnsureHeldChannelCounterparty(ctx context.Context, in EnsureChan
 			return err
 		}
 		if err := stampHeldChannelAuthor(ctx, tx, in); err != nil {
+			return err
+		}
+		if err := onHeld(ctx, tx, in.ActivityID); err != nil {
 			return err
 		}
 		var err error

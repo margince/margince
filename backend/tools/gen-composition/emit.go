@@ -20,9 +20,8 @@ import (
 	"github.com/margince/margince/backend/pkg/extension"
 )
 
-// compositionModule is the constant import path the role binaries wire
-// (backend/go.mod resolves it to the committed vanilla stub; the
-// generated go.work overrides it with build/composition/backend).
+// compositionModule is the import path the role binaries wire. backend/go.mod
+// resolves it to the committed vanilla stub; the generated go.work overrides it.
 const compositionModule = unitset.CompositionModule
 
 // extensionsGenHeader is shared by the vanilla stub and every composed
@@ -71,6 +70,13 @@ const extensionsGenAITasksDoc = `
 // declare, read out of the merged contract at generation time and re-emitted
 // here as literals, so the boot registers them in the router with no file I/O.
 func AITasks() []extension.AITaskDeclaration {
+`
+
+const extensionsGenAITaskOverridesDoc = `
+// AITaskOverrides returns every prompt and answer-schema override the enabled
+// units' ai-task-overrides.yaml files declare, checked at generation time and
+// re-emitted here as literals, so the boot registers them with no file I/O.
+func AITaskOverrides() []extension.AITaskOverride {
 `
 
 const extensionsGenJobsDoc = `
@@ -169,7 +175,7 @@ export type ExtensionAppDescriptor = {
   readonly export: string;
 };
 
-/** One enabled extension unit, as the composed installation publishes it. */
+` + frontendHomeTypes + `/** One enabled extension unit, as the composed installation publishes it. */
 export type ExtensionDescriptor = {
   readonly name: string;
   /**
@@ -187,6 +193,7 @@ export type ExtensionDescriptor = {
   readonly panels: readonly ExtensionPanelDescriptor[];
   /** The unit's drawer destination, absent when it declares none. */
   readonly app?: ExtensionAppDescriptor;
+  readonly home?: ExtensionHomeDescriptor;
   /**
    * The scope the unit's declared secrets ask for, or "" when it declares
    * none. A unit spanning both scopes is refused at generation time, so this
@@ -219,6 +226,7 @@ type composition struct {
 	Verbs     []declaredVerb
 	Jobs      []extension.JobDeclaration
 	AITasks   []extension.AITaskDeclaration
+	Overrides []extension.AITaskOverride
 	Manifests []derivedManifest
 }
 
@@ -255,10 +263,15 @@ func composedFiles(root string) (composition, error) {
 	if err != nil {
 		return composition{}, err
 	}
+	// A unit's overrides of core AI sites, checked against the core tables.
+	overrideDecls, err := extensionAITaskOverrides(units)
+	if err != nil {
+		return composition{}, err
+	}
 	// The declarations themselves, which the manifests and the SPA registry
 	// below are both a projection of. Derived here, after the verbs a unit's
 	// tools are validated against, and read exactly once.
-	manifests, err := deriveUnitManifests(root, units, verbs, jobDecls)
+	manifests, err := deriveUnitManifests(root, units, verbs, jobDecls, overrideDecls)
 	if err != nil {
 		return composition{}, err
 	}
@@ -296,7 +309,7 @@ func composedFiles(root string) (composition, error) {
 	if err := checkInstrumentFrontends(manifests); err != nil {
 		return composition{}, err
 	}
-	wiring, err := canonicalGoSource("backend/extensions_gen.go", extensionsGen(units, verbs, jobDecls, taskDecls))
+	wiring, err := canonicalGoSource("backend/extensions_gen.go", extensionsGen(units, verbs, jobDecls, taskDecls, overrideDecls))
 	if err != nil {
 		return composition{}, err
 	}
@@ -310,7 +323,7 @@ func composedFiles(root string) (composition, error) {
 		"backend/go.mod":                 composedGoMod(goVersion),
 		"backend/extensions_gen.go":      wiring,
 		"frontend/extensions.gen.ts":     frontendGen(manifests, verbs, mergedCopy),
-		"frontend/extscreens.gen.ts":     extScreensGen(units, manifestPanels(manifests), manifestApps(manifests)),
+		"frontend/extscreens.gen.ts":     extScreensGen(units, manifestPanels(manifests), manifestApps(manifests), manifestHomes(manifests)),
 		"frontend/extlocales.gen.ts":     extLocalesGen(mergedCopy, mergedOverrides),
 		"frontend/extinstruments.gen.ts": extInstrumentsGen(units, manifestBrowserInstruments(manifests)),
 	}
@@ -319,7 +332,7 @@ func composedFiles(root string) (composition, error) {
 	for base, content := range contracts {
 		files["api/"+base] = content
 	}
-	return composition{Files: files, Verbs: verbs, Jobs: jobDecls, AITasks: taskDecls, Manifests: manifests}, nil
+	return composition{Files: files, Verbs: verbs, Jobs: jobDecls, AITasks: taskDecls, Overrides: overrideDecls, Manifests: manifests}, nil
 }
 
 // canonicalGoSource parses emitted Go source and requires it to already
@@ -404,7 +417,7 @@ func composedGoMod(goVersion string) []byte {
 // pinned to its extensions/<name> directory — composition.json and the
 // boot inventory attribute the unit by that name, so a declaration
 // disagreeing with it must not compose under a different identity.
-func extensionsGen(units []extensionUnit, verbs []declaredVerb, jobDecls []extension.JobDeclaration, taskDecls []extension.AITaskDeclaration) []byte {
+func extensionsGen(units []extensionUnit, verbs []declaredVerb, jobDecls []extension.JobDeclaration, taskDecls []extension.AITaskDeclaration, overrideDecls []extension.AITaskOverride) []byte {
 	var b strings.Builder
 	b.WriteString(extensionsGenHeader)
 	if anySchema(verbs) {
@@ -452,6 +465,8 @@ func extensionsGen(units []extensionUnit, verbs []declaredVerb, jobDecls []exten
 		b.WriteString("\treturn nil\n}\n")
 		b.WriteString(extensionsGenAITasksDoc)
 		b.WriteString("\treturn nil\n}\n")
+		b.WriteString(extensionsGenAITaskOverridesDoc)
+		b.WriteString("\treturn nil\n}\n")
 		return []byte(b.String())
 	}
 	b.WriteString("\treturn []extension.Extension{\n")
@@ -468,6 +483,8 @@ func extensionsGen(units []extensionUnit, verbs []declaredVerb, jobDecls []exten
 	}
 	b.WriteString(extensionsGenAITasksDoc)
 	writeAITaskLiterals(&b, taskDecls)
+	b.WriteString(extensionsGenAITaskOverridesDoc)
+	writeAITaskOverrideLiterals(&b, overrideDecls)
 	b.WriteString(`
 // mustBe pins a unit to its extensions/<name> directory: a declaration
 // whose Name disagrees with the directory it shipped in is a wiring

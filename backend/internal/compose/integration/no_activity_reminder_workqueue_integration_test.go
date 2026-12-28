@@ -67,7 +67,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -241,7 +241,7 @@ func reminderTaskID(t *testing.T, e *Env, dealID ids.UUID) ids.UUID {
 // taskListContains reports whether id is among the activities a
 // work-queue read returned — the assertions above check for ONE
 // specific task rather than merely "the list is non-empty".
-func taskListContains(tasks []crmcontracts.Activity, id ids.UUID) bool {
+func taskListContains(tasks []commonapi.Activity, id ids.UUID) bool {
 	for _, a := range tasks {
 		if ids.UUID(a.Id) == id {
 			return true

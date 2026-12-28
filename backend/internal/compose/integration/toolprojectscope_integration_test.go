@@ -22,6 +22,8 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -61,25 +63,25 @@ func contextIDs(t *testing.T, data json.RawMessage) map[string]bool {
 func TestCatchMeUpOnScopedToAProjectDropsTheOtherEngagement(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	f := seedTwoEngagementAccount(t, e)
+	f := recordfixture.SeedTwoEngagements(t, &e.Env, viewfixture.FixedNow)
 	registry := compose.NewRegistry(e.Pool, compose.SendPath{})
-	ctx := e.As(e.Rep1, []ids.UUID{e.Team1}, roomPerms)
-	anchor := fmt.Sprintf(`"record_type":"contact","record_id":%q,"max_items":20`, f.contact.String())
+	ctx := e.As(e.Rep1, []ids.UUID{e.Team1}, viewfixture.TeamGrants)
+	anchor := fmt.Sprintf(`"record_type":"contact","record_id":%q,"max_items":20`, f.Contact.String())
 
 	scoped := contextIDs(t, toolData(ctx, t, registry, "catch_me_up_on",
-		fmt.Sprintf(`{%s,"project_id":%q}`, anchor, f.erp.String())))
-	if scoped[f.onOther] {
+		fmt.Sprintf(`{%s,"project_id":%q}`, anchor, f.ERP.String())))
+	if scoped[f.OnOther] {
 		t.Error("catch_me_up_on carried the other engagement's mail into a picture scoped to ERP-27")
 	}
-	if !scoped[f.onERP] {
+	if !scoped[f.OnERP] {
 		t.Error("the scoped project's own mail is missing from the picture")
 	}
-	if !scoped[f.unfiled] {
+	if !scoped[f.Unfiled] {
 		t.Error("the picture dropped mail filed under no project; the rule keeps it")
 	}
 
 	wide := contextIDs(t, toolData(ctx, t, registry, "catch_me_up_on", `{`+anchor+`}`))
-	if !wide[f.onOther] {
+	if !wide[f.OnOther] {
 		t.Error("an unscoped catch-up lost the other engagement, so the scoped absence proves nothing")
 	}
 }
@@ -93,13 +95,13 @@ func TestCatchMeUpOnScopedToAProjectDropsTheOtherEngagement(t *testing.T) {
 func TestPrepForMeetingUnderTheMeetingsOwnProjectNamesItAndUnderAnotherIsNotFound(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	f := seedTwoEngagementAccount(t, e)
+	f := recordfixture.SeedTwoEngagements(t, &e.Env, viewfixture.FixedNow)
 	registry := compose.NewRegistry(e.Pool, compose.SendPath{})
-	ctx := e.As(e.Rep1, []ids.UUID{e.Team1}, roomPerms)
-	meeting := fmt.Sprintf(`"record_type":"activity","record_id":%q`, f.erpMeeting)
+	ctx := e.As(e.Rep1, []ids.UUID{e.Team1}, viewfixture.TeamGrants)
+	meeting := fmt.Sprintf(`"record_type":"activity","record_id":%q`, f.ERPMeeting)
 
 	agreeing := toolData(ctx, t, registry, "prep_for_meeting",
-		fmt.Sprintf(`{%s,"project_id":%q}`, meeting, f.erp.String()))
+		fmt.Sprintf(`{%s,"project_id":%q}`, meeting, f.ERP.String()))
 	var prepared agents.PrepForMeetingResult
 	if err := json.Unmarshal(agreeing, &prepared); err != nil {
 		t.Fatalf("decode the prep: %v", err)
@@ -107,12 +109,12 @@ func TestPrepForMeetingUnderTheMeetingsOwnProjectNamesItAndUnderAnotherIsNotFoun
 	if prepared.Brief == nil {
 		t.Fatal("the meeting anchored prep carried no brief")
 	}
-	if prepared.Brief.ProjectID == nil || *prepared.Brief.ProjectID != f.erp.UUID {
-		t.Errorf("brief.project_id = %v, want the project the meeting is filed under (%s)", prepared.Brief.ProjectID, f.erp)
+	if prepared.Brief.ProjectID == nil || *prepared.Brief.ProjectID != f.ERP.UUID {
+		t.Errorf("brief.project_id = %v, want the project the meeting is filed under (%s)", prepared.Brief.ProjectID, f.ERP)
 	}
 
 	_, err := registry.Invoke(ctx, "prep_for_meeting",
-		json.RawMessage(fmt.Sprintf(`{%s,"project_id":%q}`, meeting, f.other.String())))
+		json.RawMessage(fmt.Sprintf(`{%s,"project_id":%q}`, meeting, f.Other.String())))
 	if !errors.Is(err, apperrors.ErrNotFound) {
 		t.Fatalf("a project_id the meeting is not filed under = %v, want ErrNotFound", err)
 	}
@@ -121,9 +123,9 @@ func TestPrepForMeetingUnderTheMeetingsOwnProjectNamesItAndUnderAnotherIsNotFoun
 func TestReviewCommitmentsScopedToAProjectDropsTheOtherEngagementsPromise(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	f := seedTwoEngagementAccount(t, e)
+	f := recordfixture.SeedTwoEngagements(t, &e.Env, viewfixture.FixedNow)
 	registry := compose.NewRegistry(e.Pool, compose.SendPath{})
-	ctx := e.As(e.Rep1, []ids.UUID{e.Team1}, roomPerms)
+	ctx := e.As(e.Rep1, []ids.UUID{e.Team1}, viewfixture.TeamGrants)
 
 	commitments := func(args string) map[string]bool {
 		t.Helper()
@@ -138,15 +140,15 @@ func TestReviewCommitmentsScopedToAProjectDropsTheOtherEngagementsPromise(t *tes
 		return out
 	}
 
-	scoped := commitments(fmt.Sprintf(`{"project_id":%q}`, f.erp.String()))
-	if scoped[f.otherTask] {
+	scoped := commitments(fmt.Sprintf(`{"project_id":%q}`, f.ERP.String()))
+	if scoped[f.OtherTask] {
 		t.Error("review_commitments scoped to ERP-27 still reports the other engagement's task")
 	}
-	if !scoped[f.erpTask] {
+	if !scoped[f.ERPTask] {
 		t.Error("the scoped project's own task is missing from the sweep")
 	}
 	wide := commitments(`{}`)
-	if !wide[f.otherTask] {
+	if !wide[f.OtherTask] {
 		t.Error("an unscoped sweep lost the other engagement's task, so the scoped absence proves nothing")
 	}
 }
@@ -158,11 +160,11 @@ func TestReviewCommitmentsScopedToAProjectDropsTheOtherEngagementsPromise(t *tes
 func TestAProjectScopeTheCallerCannotSeeIsRefusedThroughTheToolSurface(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	f := seedTwoEngagementAccount(t, e)
+	f := recordfixture.SeedTwoEngagements(t, &e.Env, viewfixture.FixedNow)
 	registry := compose.NewRegistry(e.Pool, compose.SendPath{})
-	granted := e.As(e.Rep1, []ids.UUID{e.Team1}, roomPerms)
-	noProjectGrant := e.As(e.Rep1, []ids.UUID{e.Team1}, withoutGrant(roomPerms, "project"))
-	anchor := fmt.Sprintf(`"record_type":"contact","record_id":%q`, f.contact.String())
+	granted := e.As(e.Rep1, []ids.UUID{e.Team1}, viewfixture.TeamGrants)
+	noProjectGrant := e.As(e.Rep1, []ids.UUID{e.Team1}, viewfixture.WithoutGrant(viewfixture.TeamGrants, "project"))
+	anchor := fmt.Sprintf(`"record_type":"contact","record_id":%q`, f.Contact.String())
 
 	for _, call := range []struct{ tool, args string }{
 		{"catch_me_up_on", `{` + anchor + `,"project_id":%q}`},
@@ -170,7 +172,7 @@ func TestAProjectScopeTheCallerCannotSeeIsRefusedThroughTheToolSurface(t *testin
 		{"review_commitments", `{"project_id":%q}`},
 	} {
 		t.Run(call.tool, func(t *testing.T) {
-			_, err := registry.Invoke(noProjectGrant, call.tool, json.RawMessage(fmt.Sprintf(call.args, f.erp.String())))
+			_, err := registry.Invoke(noProjectGrant, call.tool, json.RawMessage(fmt.Sprintf(call.args, f.ERP.String())))
 			if !errors.Is(err, apperrors.ErrPermissionDenied) {
 				t.Errorf("without the project grant = %v, want ErrPermissionDenied", err)
 			}
@@ -191,24 +193,24 @@ func TestAProjectScopeTheCallerCannotSeeIsRefusedThroughTheToolSurface(t *testin
 func TestAnActivityAnchorFiledUnderAnotherProjectIsNotFoundUnderTheScope(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	f := seedTwoEngagementAccount(t, e)
+	f := recordfixture.SeedTwoEngagements(t, &e.Env, viewfixture.FixedNow)
 	registry := compose.NewRegistry(e.Pool, compose.SendPath{})
-	ctx := e.As(e.Rep1, []ids.UUID{e.Team1}, roomPerms)
+	ctx := e.As(e.Rep1, []ids.UUID{e.Team1}, viewfixture.TeamGrants)
 
 	for _, call := range []struct{ name, tool, anchor string }{
-		{"catch up on the other engagement's meeting", "catch_me_up_on", f.otherMeeting},
-		{"prep for the other engagement's meeting", "prep_for_meeting", f.otherMeeting},
-		{"prep anchored on the other engagement's mail, which has no brief", "prep_for_meeting", f.onOther},
+		{"catch up on the other engagement's meeting", "catch_me_up_on", f.OtherMeeting},
+		{"prep for the other engagement's meeting", "prep_for_meeting", f.OtherMeeting},
+		{"prep anchored on the other engagement's mail, which has no brief", "prep_for_meeting", f.OnOther},
 	} {
 		t.Run(call.name, func(t *testing.T) {
-			args := fmt.Sprintf(`{"record_type":"activity","record_id":%q,"project_id":%q}`, call.anchor, f.erp.String())
+			args := fmt.Sprintf(`{"record_type":"activity","record_id":%q,"project_id":%q}`, call.anchor, f.ERP.String())
 			_, err := registry.Invoke(ctx, call.tool, json.RawMessage(args))
 			if !errors.Is(err, apperrors.ErrNotFound) {
 				t.Errorf("%s scoped to ERP-27 = %v, want ErrNotFound", call.tool, err)
 			}
 			// The same anchor under its own project, and under no scope, still
 			// answers — so the refusal above is the scope's doing.
-			for _, scope := range []string{fmt.Sprintf(`,"project_id":%q`, f.other.String()), ""} {
+			for _, scope := range []string{fmt.Sprintf(`,"project_id":%q`, f.Other.String()), ""} {
 				own := fmt.Sprintf(`{"record_type":"activity","record_id":%q%s}`, call.anchor, scope)
 				if _, err := registry.Invoke(ctx, call.tool, json.RawMessage(own)); err != nil {
 					t.Errorf("%s(%s): %v, want an answer", call.tool, own, err)

@@ -17,7 +17,7 @@ import (
 	"maps"
 	"math"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	automationsapi "github.com/margince/margince/backend/internal/contracts/automations"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -70,7 +70,7 @@ const listRuleDescription = " It fires from the list's check every 15 minutes, o
 func listRuleEntries() []CatalogEntry {
 	entry := func(key, name, description string, action ActionType, extra map[string]any) CatalogEntry {
 		return CatalogEntry{
-			Group: crmcontracts.AutomationCatalogEntryGroupLists,
+			Group: automationsapi.AutomationCatalogEntryGroupLists,
 			Key:   key, Name: name, Description: description + listRuleDescription,
 			Trigger: eventListEvaluated, Action: string(action),
 			ParamsSchema: listRuleSchema(extra), Validate: validateListRuleParams(extra),

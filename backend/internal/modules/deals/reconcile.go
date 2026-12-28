@@ -35,6 +35,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/meetingoutcome"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 	"github.com/margince/margince/backend/internal/shared/ports/baselanguage"
@@ -43,7 +44,7 @@ import (
 // FollowUpReconcileKind is the approvals staging kind the pass surfaces
 // through; its decision grant lives in the approvals module and its
 // confirm effect is injected at the composition root.
-const FollowUpReconcileKind = "deal_follow_up"
+const FollowUpReconcileKind = provenance.FollowUpApprovalKind
 
 const (
 	// reconcileLookback is the interaction window the pass reconciles: a
@@ -200,7 +201,7 @@ func reconcileCandidatesSQL(ctx context.Context, tx pgx.Tx, now time.Time) (stri
 			FROM activity a
 			JOIN activity_link l ON l.activity_id = a.id AND l.deal_id = d.id
 			WHERE a.kind IN ('call','email','meeting')
-			  AND a.archived_at IS NULL
+			  AND a.archived_at IS NULL AND a.restricted_at IS NULL
 			  -- The subject lands in an approval every decider of the
 			  -- deal reads, so only a message the whole workspace may
 			  -- read is evidence here; a limited one is its audience's.
@@ -215,6 +216,18 @@ func reconcileCandidatesSQL(ctx context.Context, tx pgx.Tx, now time.Time) (stri
 			  -- A call grounds a follow-up only when it reached somebody: a
 			  -- voicemail is no conversation to follow up on.
 			  AND (a.kind <> 'call' OR %[6]s)
+			  -- A first offer can need a reminder. A follow-up on an
+			  -- existing thread is itself the next step.
+			  AND (a.kind <> 'email' OR coalesce(a.thread_key,'')='' OR NOT EXISTS (
+			      SELECT 1 FROM activity sibling
+			      JOIN activity_link linked ON linked.activity_id=sibling.id AND linked.deal_id=d.id
+			      WHERE sibling.kind='email' AND sibling.thread_key=a.thread_key
+			        AND sibling.channel_provider IS NOT DISTINCT FROM a.channel_provider
+			        AND sibling.archived_at IS NULL AND sibling.restricted_at IS NULL
+			        AND `+auth.WorkspaceAudienceSQL("sibling")+`
+			        AND sibling.id<>a.id AND %[7]s
+			        AND (%[8]s OR sibling.id IN (%[9]s))
+			  ))
 			ORDER BY a.occurred_at DESC, a.id DESC
 			LIMIT 1
 		) ev ON true
@@ -227,7 +240,8 @@ func reconcileCandidatesSQL(ctx context.Context, tx pgx.Tx, now time.Time) (stri
 		meetingoutcome.HeldSQL("a"),
 		occurredday.BegunSQL("a", "$3"),
 		occurredday.FromSQL("a", "$1"),
-		relstrength.CallCountsSQL("a")), args, nil
+		relstrength.CallCountsSQL("a"), occurredday.BegunSQL("sibling", "$3"),
+		relstrength.WeWroteSQL("a"), storekit.ThreadAnswerIDsSQL("a", "$3")), args, nil
 }
 
 func (r *FollowUpReconciler) reconcileWorkspace(ctx context.Context) error {

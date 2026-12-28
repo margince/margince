@@ -18,7 +18,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -56,7 +56,7 @@ func readsMailIn(ctx context.Context, t *testing.T, e *integration.Env, activity
 	if err != nil {
 		t.Fatalf("reading the message: %v", err)
 	}
-	return got.ContentState != nil && *got.ContentState == crmcontracts.ActivityContentStateAvailable
+	return got.ContentState != nil && *got.ContentState == commonapi.ActivityContentStateAvailable
 }
 
 func TestMailJudgedAboutItsSenderStaysClosedToTheStandInHoweverItIsFiled(t *testing.T) {

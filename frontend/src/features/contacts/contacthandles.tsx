@@ -1,13 +1,18 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Mail, MessageCircle, MessageSquare, Phone } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import type { components } from "../../api/schema";
 import { LinkedInLink } from "../../components/linkedinchip";
 import { Badge, Button } from "../../design-system/atoms";
 import { ContactLink } from "../../design-system/contactlink";
 import { IconAction } from "../../design-system/iconaction";
+import {
+  Mail,
+  MessageCircle,
+  MessageSquare,
+  Phone,
+} from "../../design-system/icons";
 import { ProviderMark } from "../../design-system/provider-mark";
 import { ReachEmail } from "../../design-system/reachemail";
 import type { DetailRow } from "../../design-system/recorddetails";
@@ -15,7 +20,7 @@ import {
   EMAIL_TYPE_LABEL,
   PHONE_TYPE_LABEL,
 } from "../../format/contactchannels";
-import { primaryPhone } from "../../format/contacturi";
+import { groupedPhone, primaryPhone } from "../../format/contacturi";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { messengerOf } from "../../lib/callmessengers";
@@ -127,7 +132,7 @@ function handleOf(identity: ChannelIdentity): string | undefined {
   if (identity.username) return `@${identity.username}`;
   if (identity.account_scope) return undefined;
   if (identity.provider === "whatsapp" && /^\d+$/.test(identity.customer_id)) {
-    return `+${identity.customer_id}`;
+    return groupedPhone(`+${identity.customer_id}`);
   }
   return identity.customer_id;
 }

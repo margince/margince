@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/datatask"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
@@ -22,14 +22,14 @@ import (
 
 // CalendarNotice distinguishes generated invitations and reminders from a guest's reply.
 func CalendarNotice(method, subject, body string) bool {
-	return calendarmethod.IsInvitation(method) || mailcopy.IsMeetingReminder(subject, textlang.OwnWords(body))
+	return calendarmethod.IsNotice(method, subject, body) || mailcopy.IsMeetingReminder(subject, textlang.OwnWords(body))
 }
 
 // CalendarCommitmentsDataTask withdraws only the automatic decision. A human
 // edit or pin keeps the task current independently of that decision.
 func CalendarCommitmentsDataTask(now func() time.Time) datatask.Task {
 	return datatask.Task{
-		ID: "core/1797493595_calendar_commitments", Version: 1,
+		ID: "core/1797493595_calendar_commitments", Version: 2,
 		Title:    systemtext.Literal("datatask.title.core.1797493595_calendar_commitments"),
 		Requires: []string{"core/" + CalendarMethodMigration, "core/1792393316"},
 		Steps: []datatask.Step{{
@@ -70,13 +70,13 @@ func withdrawCalendarCommitments(ctx context.Context, tx pgx.Tx, in datatask.Bat
 		return datatask.BatchOut{}, err
 	}
 	var scanned []ids.UUID
-	var notices []crmcontracts.Activity
+	var notices []commonapi.Activity
 	var id ids.UUID
 	var method, subject, body string
 	_, err = pgx.ForEachRow(rows, []any{&id, &method, &subject, &body}, func() error {
 		scanned = append(scanned, id)
 		if CalendarNotice(method, subject, body) {
-			notices = append(notices, crmcontracts.Activity{Id: crmcontracts.Id(id)})
+			notices = append(notices, commonapi.Activity{Id: commonapi.Id(id)})
 		}
 		return nil
 	})

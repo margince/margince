@@ -22,7 +22,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -64,7 +64,7 @@ func sitePageFactsClaim(field, value, snippetID string) string {
 // sitePageFactsSnippetID numbers the page the way the case does and returns the
 // id of the first passage carrying the given text. The packer decides where a
 // page splits, so a citation is computed rather than written down.
-func sitePageFactsSnippetID(t *testing.T, kind crmcontracts.SiteReadPageKind, text, contains string) string {
+func sitePageFactsSnippetID(t *testing.T, kind companiesapi.SiteReadPageKind, text, contains string) string {
 	t.Helper()
 	excerpt, _ := pageFactsExcerpt(crawlPage{URL: sitePageFactsURL, Kind: kind, Text: text})
 	idx := newSnippetIndex(excerpt)
@@ -80,17 +80,17 @@ func sitePageFactsSnippetID(t *testing.T, kind crmcontracts.SiteReadPageKind, te
 // sitePageFactsCatalogID names the catalog passage carrying a phrase.
 func sitePageFactsCatalogID(t *testing.T, contains string) string {
 	t.Helper()
-	return sitePageFactsSnippetID(t, crmcontracts.SiteReadPageKindServices, sitePageFactsText, contains)
+	return sitePageFactsSnippetID(t, companiesapi.SiteReadPageKindServices, sitePageFactsText, contains)
 }
 
-func sitePageFactsFixtureJSON(t *testing.T, kind crmcontracts.SiteReadPageKind, text string) json.RawMessage {
+func sitePageFactsFixtureJSON(t *testing.T, kind companiesapi.SiteReadPageKind, text string) json.RawMessage {
 	t.Helper()
 	return fixtureJSON(t, sitePageFactsFixture{URL: sitePageFactsURL, Kind: kind, Text: text})
 }
 
 func sitePageFactsCatalogFixture(t *testing.T) json.RawMessage {
 	t.Helper()
-	return sitePageFactsFixtureJSON(t, crmcontracts.SiteReadPageKindServices, sitePageFactsText)
+	return sitePageFactsFixtureJSON(t, companiesapi.SiteReadPageKindServices, sitePageFactsText)
 }
 
 func runSitePageFactsCase(t *testing.T, fixture json.RawMessage, want map[string]string, reply string) (aitasks.Outcome, aitasks.Trace) {
@@ -246,8 +246,8 @@ func sitePageFactsAuditClaim(t *testing.T, value string) string {
 func TestSitePageFactsCaseHoldsASingleValueFactToItsWholeValue(t *testing.T) {
 	const contact = "Rufen Sie uns an unter 0711 123456 oder schreiben Sie an hallo@acme.example. " +
 		"Unser Buero in Stuttgart ist werktags von 9 bis 17 Uhr besetzt."
-	fixture := sitePageFactsFixtureJSON(t, crmcontracts.SiteReadPageKindContact, contact)
-	cited := sitePageFactsSnippetID(t, crmcontracts.SiteReadPageKindContact, contact, "0711 123456")
+	fixture := sitePageFactsFixtureJSON(t, companiesapi.SiteReadPageKindContact, contact)
+	cited := sitePageFactsSnippetID(t, companiesapi.SiteReadPageKindContact, contact, "0711 123456")
 	want := map[string]string{contacts.FactPhone: "0711 123456"}
 
 	outcome, _ := runSitePageFactsCase(t, fixture, want,

@@ -20,7 +20,8 @@ import (
 	"sync"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -237,7 +238,7 @@ func TestPasswordLinkHandlerServesTheLinkAndHoldsItsCeiling(t *testing.T) {
 		rec := httptest.NewRecorder()
 		req := httptest.NewRequest(http.MethodPost, "/v1/users/"+member.String()+"/password-link", nil)
 		h.IssueUserPasswordLink(rec, req.WithContext(withIdentity(e.wsCtx(e.admin), e.admin)),
-			crmcontracts.Id(member.UUID))
+			commonapi.Id(member.UUID))
 		return rec
 	}
 
@@ -250,7 +251,7 @@ func TestPasswordLinkHandlerServesTheLinkAndHoldsItsCeiling(t *testing.T) {
 	if got := rec.Header().Get("Cache-Control"); got != "no-store" {
 		t.Errorf("Cache-Control = %q, want no-store", got)
 	}
-	var issued crmcontracts.IssuePasswordLinkResponse
+	var issued identityapi.IssuePasswordLinkResponse
 	if err := json.Unmarshal(rec.Body.Bytes(), &issued); err != nil {
 		t.Fatalf("decode issue body: %v", err)
 	}
@@ -295,7 +296,7 @@ func TestPasswordLinkHandlerRefusesANonActiveMember(t *testing.T) {
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/v1/users/"+member.String()+"/password-link", nil)
 	h.IssueUserPasswordLink(rec, req.WithContext(withIdentity(e.wsCtx(e.admin), e.admin)),
-		crmcontracts.Id(member.UUID))
+		commonapi.Id(member.UUID))
 	if rec.Code != http.StatusConflict {
 		t.Fatalf("deactivated target = %d, want 409: %s", rec.Code, rec.Body)
 	}
@@ -324,7 +325,7 @@ func TestPasswordLinkHandlerRefusesTheAgentSeat(t *testing.T) {
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/v1/users/"+seat.String()+"/password-link", nil)
 	h.IssueUserPasswordLink(rec, req.WithContext(withIdentity(e.wsCtx(e.admin), e.admin)),
-		crmcontracts.Id(seat.UUID))
+		commonapi.Id(seat.UUID))
 	if rec.Code != http.StatusConflict {
 		t.Fatalf("agent-seat target = %d, want 409: %s", rec.Code, rec.Body)
 	}

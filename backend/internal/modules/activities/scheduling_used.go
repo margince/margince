@@ -15,7 +15,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -27,7 +28,7 @@ import (
 // Title names a team link, and is empty for the host's personal page.
 type BookingPageConcern struct {
 	PageID  ids.UUID
-	Blocker crmcontracts.SchedulingProfileBlocker
+	Blocker activitiesapi.SchedulingProfileBlocker
 	Title   string
 }
 
@@ -63,7 +64,7 @@ func stampBookingPageUseTx(ctx context.Context, tx pgx.Tx, host ids.UserID, page
 	}
 	args := schedulingArgs{}
 	var used *time.Time
-	var policy *crmcontracts.SchedulingProfile
+	var policy *activitiesapi.SchedulingProfile
 	err := tx.QueryRow(ctx, `SELECT id, first_used_at, scheduling_policy FROM booking_page WHERE `+livePageSQL(&args, host, page)+` FOR UPDATE`, args...).Scan(&page, &used, &policy)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
@@ -84,7 +85,7 @@ func writeBookingPageUseTx(ctx context.Context, tx pgx.Tx, page ids.UUID, at tim
 	if err != nil {
 		return err
 	}
-	return storekit.EmitEvent(ctx, tx, audit, page, crmcontracts.InternalEventBookingPageUpdated{Enabled: enabled})
+	return storekit.EmitEvent(ctx, tx, audit, page, eventsapi.InternalEventBookingPageUpdated{Enabled: enabled})
 }
 
 // carryBookingPageUseTx copies the first use of the host's personal page onto
@@ -162,7 +163,7 @@ func (s *Store) hostBookingConcerns(ctx context.Context, host ids.UserID) ([]Boo
 	var out []BookingPageConcern
 	// Every page of a host books into the one calendar, so one card names a
 	// calendar fault. Only a team that is not ready is each link's own.
-	named := map[crmcontracts.SchedulingProfileBlocker]bool{crmcontracts.SchedulingProfileBlockerNone: true}
+	named := map[activitiesapi.SchedulingProfileBlocker]bool{activitiesapi.SchedulingProfileBlockerNone: true}
 	for _, page := range pages {
 		profile, err := s.bookingPageProfile(ctx, page)
 		if err != nil {
@@ -178,7 +179,7 @@ func (s *Store) hostBookingConcerns(ctx context.Context, host ids.UserID) ([]Boo
 		if named[blocker] {
 			continue
 		}
-		named[blocker] = blocker != crmcontracts.SchedulingProfileBlockerTeamNotReady
+		named[blocker] = blocker != activitiesapi.SchedulingProfileBlockerTeamNotReady
 		concern := BookingPageConcern{PageID: page.ID, Blocker: blocker}
 		if page.TeamLink {
 			concern.Title = profile.Title

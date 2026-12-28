@@ -4,6 +4,7 @@
 
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { en as englishCopy } from "../../i18n/en";
 import { suggestion } from "../../testing/dealsuggestion.fixture";
@@ -12,6 +13,7 @@ import { jsonResponse, render } from "../../testing/settings.testkit";
 import { HomeRepairControls } from "./homerepair";
 import {
   classificationRepairReview,
+  dealRepairReview,
   proposalRepairReview as proposalReview,
   provenanceRepairReview,
   repairReview as review,
@@ -47,6 +49,9 @@ function serve(
             },
           }),
         );
+      }
+      if (request.url.includes("/deals/")) {
+        return jsonResponse({ name: "Support rollout" });
       }
       if (request.url.includes("/deal-suggestions/")) {
         return jsonResponse(suggestion);
@@ -374,4 +379,55 @@ it("explains an adopted task when no verdict change identifies the outcome, and 
     ).toBeNull();
     view.unmount();
   }
+});
+
+it("previews a deal review from a chosen day and lists what it would change", async () => {
+  const user = userEvent.setup();
+  const previews: unknown[] = [];
+  const writes = serve(204, dealRepairReview, previews);
+  render(<HomeRepairControls version={7} canActivate />);
+  fireEvent.click(
+    screen.getByRole("button", { name: englishCopy["homeRepair.deals"] }),
+  );
+  const preview = screen.getByRole("button", {
+    name: englishCopy["homeRepair.preview"],
+  });
+  expect(preview).toBeDisabled();
+  await user.type(
+    screen.getByLabelText(englishCopy["homeRepair.dealSince"]),
+    "2026-05-01{Enter}",
+  );
+  fireEvent.click(preview);
+  expect(await screen.findByText("Support rollout")).toBeInTheDocument();
+  expect(previews).toEqual([
+    { limit: 25, source: "deal", occurred_from: "2026-05-01T00:00:00Z" },
+  ]);
+  expect(
+    screen.getByText(
+      "Judged under the core instructions, version 1a2b3c4d. A change to them refuses this review.",
+    ),
+  ).toBeInTheDocument();
+  expect(screen.getByText("2026-06-30")).toBeInTheDocument();
+  expect(screen.getByText("45000 EUR")).toBeInTheDocument();
+  expect(
+    screen.getByText(englishCopy["homeRepair.correction.stageValue"]),
+  ).toBeInTheDocument();
+  expect(
+    screen.getAllByText(englishCopy["homeRepair.correction.applies"]),
+  ).toHaveLength(2);
+  expect(
+    screen.getAllByText(englishCopy["homeRepair.correction.shown"]),
+  ).toHaveLength(2);
+  fireEvent.click(
+    screen.getByRole("button", { name: "Apply 1 reviewed change" }),
+  );
+  await waitFor(() =>
+    expect(writes).toEqual([
+      {
+        version: 7,
+        review: dealRepairReview,
+        reviewed_actions: ["apply_deal_corrections"],
+      },
+    ]),
+  );
 });

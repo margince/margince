@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -115,7 +115,7 @@ func (s *Store) addTeamStandings(
 			standing.AboveMedian = standing.AboveMedian || float64(*row.BaseMinor) > *median
 		}
 		for _, signal := range row.Signals {
-			if crmcontracts.ForecastRiskSignalCode(signal.Code) == crmcontracts.ForecastRiskSignalCodeStuck {
+			if reportsapi.ForecastRiskSignalCode(signal.Code) == reportsapi.ForecastRiskSignalCodeStuck {
 				standing.Stuck, standing.StuckStage = true, signal.StageID
 			}
 		}

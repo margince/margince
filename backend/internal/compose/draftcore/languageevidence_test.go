@@ -9,17 +9,17 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/draftcore"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 func TestLanguageEvidenceReadsTheRecipientsOwnMailFirst(t *testing.T) {
 	t.Parallel()
-	in, out := crmcontracts.ActivityDirectionInbound, crmcontracts.ActivityDirectionOutbound
-	rows := []crmcontracts.Activity{
-		turnRow(crmcontracts.ActivityKindEmail, out, 1, "our newest"),
-		turnRow(crmcontracts.ActivityKindEmail, in, 5, "their newer"),
-		turnRow(crmcontracts.ActivityKindEmail, in, 9, "their older"),
-		turnRow(crmcontracts.ActivityKindEmail, out, 3, "our middle"),
+	in, out := commonapi.ActivityDirectionInbound, commonapi.ActivityDirectionOutbound
+	rows := []commonapi.Activity{
+		turnRow(commonapi.ActivityKindEmail, out, 1, "our newest"),
+		turnRow(commonapi.ActivityKindEmail, in, 5, "their newer"),
+		turnRow(commonapi.ActivityKindEmail, in, 9, "their older"),
+		turnRow(commonapi.ActivityKindEmail, out, 3, "our middle"),
 	}
 	got := draftcore.LanguageEvidenceOf(rows, turnsNow, time.UTC)
 	want := []string{"their newer", "their older", "our newest", "our middle"}
@@ -35,15 +35,15 @@ func TestLanguageEvidenceReadsTheRecipientsOwnMailFirst(t *testing.T) {
 
 func TestLanguageEvidenceDropsWithheldAndEmptyRowsAndStaysBounded(t *testing.T) {
 	t.Parallel()
-	in := crmcontracts.ActivityDirectionInbound
-	withheld := turnRow(crmcontracts.ActivityKindEmail, in, 1, "secret words")
-	state := crmcontracts.ActivityContentStateWithheld
+	in := commonapi.ActivityDirectionInbound
+	withheld := turnRow(commonapi.ActivityKindEmail, in, 1, "secret words")
+	state := commonapi.ActivityContentStateWithheld
 	withheld.ContentState = &state
-	empty := turnRow(crmcontracts.ActivityKindEmail, in, 2, "")
+	empty := turnRow(commonapi.ActivityKindEmail, in, 2, "")
 	empty.Subject = nil
-	rows := []crmcontracts.Activity{withheld, empty}
+	rows := []commonapi.Activity{withheld, empty}
 	for i := range 20 {
-		rows = append(rows, turnRow(crmcontracts.ActivityKindEmail, in, 3+i, strings.Repeat("long ", 500)))
+		rows = append(rows, turnRow(commonapi.ActivityKindEmail, in, 3+i, strings.Repeat("long ", 500)))
 	}
 	got := draftcore.LanguageEvidenceOf(rows, turnsNow, time.UTC)
 	if want := draftcore.LanguageEvidenceTurns; len(got) != want {
@@ -58,12 +58,12 @@ func TestLanguageEvidenceDropsWithheldAndEmptyRowsAndStaysBounded(t *testing.T) 
 
 func TestLanguageEvidenceKeepsAnOldInboundMessageBehindManyNewerOutboundOnes(t *testing.T) {
 	t.Parallel()
-	in, out := crmcontracts.ActivityDirectionInbound, crmcontracts.ActivityDirectionOutbound
-	var rows []crmcontracts.Activity
+	in, out := commonapi.ActivityDirectionInbound, commonapi.ActivityDirectionOutbound
+	var rows []commonapi.Activity
 	for i := range draftcore.LanguageEvidenceTurns + 3 {
-		rows = append(rows, turnRow(crmcontracts.ActivityKindEmail, out, i+1, "our newer mail"))
+		rows = append(rows, turnRow(commonapi.ActivityKindEmail, out, i+1, "our newer mail"))
 	}
-	rows = append(rows, turnRow(crmcontracts.ActivityKindEmail, in, 40, "their old reply"))
+	rows = append(rows, turnRow(commonapi.ActivityKindEmail, in, 40, "their old reply"))
 	got := draftcore.LanguageEvidenceOf(rows, turnsNow, time.UTC)
 	if len(got) == 0 || !strings.HasSuffix(got[0], "their old reply") {
 		t.Errorf("first evidence = %q, want their old inbound reply ahead of newer outbound mail", got)
@@ -91,7 +91,7 @@ func TestLanguageEvidencePrefersTheAddresseesMailOverAnotherParticipants(t *test
 
 func TestAddresseeEvidenceIsOnlyTheAddresseesOwnTextNewestFirst(t *testing.T) {
 	t.Parallel()
-	mail, chat, call := crmcontracts.ActivityKindEmail, crmcontracts.ActivityKindMessage, crmcontracts.ActivityKindCall
+	mail, chat, call := commonapi.ActivityKindEmail, commonapi.ActivityKindMessage, commonapi.ActivityKindCall
 	turns := []draftcore.Turn{
 		{Kind: mail, SideKnown: true, SenderID: "addressee", At: turnsNow.Add(-72 * time.Hour), Subject: "Pricing", Text: "addressee oldest"},
 		{Kind: mail, SideKnown: true, SenderID: "cc-colleague", At: turnsNow, Text: "colleague newest"},
@@ -115,11 +115,11 @@ func TestAddresseeEvidenceIsOnlyTheAddresseesOwnTextNewestFirst(t *testing.T) {
 // mirrored our own writing back at them. The row's voice says who wrote it.
 func TestLanguageEvidenceSkipsAColleaguesOwnInboundMail(t *testing.T) {
 	t.Parallel()
-	in := crmcontracts.ActivityDirectionInbound
-	ours := turnRow(crmcontracts.ActivityKindEmail, in, 1, "our own words")
-	ours.Voice = authoredBy(crmcontracts.ActivityAuthorKindColleague)
-	turns := draftcore.Conversation([]crmcontracts.Activity{
-		ours, turnRow(crmcontracts.ActivityKindEmail, in, 24, "their words"),
+	in := commonapi.ActivityDirectionInbound
+	ours := turnRow(commonapi.ActivityKindEmail, in, 1, "our own words")
+	ours.Voice = authoredBy(commonapi.ActivityAuthorKindColleague)
+	turns := draftcore.Conversation([]commonapi.Activity{
+		ours, turnRow(commonapi.ActivityKindEmail, in, 24, "their words"),
 	}, nil, turnsNow, time.UTC, 6)
 	got := draftcore.LanguageEvidence(turns, "")
 	if len(got) == 0 || !strings.HasSuffix(got[0], "their words") {
@@ -132,21 +132,21 @@ func TestLanguageEvidenceSkipsAColleaguesOwnInboundMail(t *testing.T) {
 // keeps its direction: the voice there names who wrote the record down.
 func TestATurnSaysWhoseWordItIs(t *testing.T) {
 	t.Parallel()
-	in, out := crmcontracts.ActivityDirectionInbound, crmcontracts.ActivityDirectionOutbound
-	mail := crmcontracts.ActivityKindEmail
+	in, out := commonapi.ActivityDirectionInbound, commonapi.ActivityDirectionOutbound
+	mail := commonapi.ActivityKindEmail
 	for _, c := range []struct {
 		name       string
-		row        crmcontracts.Activity
+		row        commonapi.Activity
 		their, our bool
 	}{
 		{"their inbound mail", turnRow(mail, in, 1, "x"), true, false},
-		{"our colleague's inbound mail", withAuthor(turnRow(mail, in, 1, "x"), crmcontracts.ActivityAuthorKindColleague), false, true},
-		{"the contact's mail sent from here", withAuthor(turnRow(mail, out, 1, "x"), crmcontracts.ActivityAuthorKindContactRecord), true, false},
+		{"our colleague's inbound mail", withAuthor(turnRow(mail, in, 1, "x"), commonapi.ActivityAuthorKindColleague), false, true},
+		{"the contact's mail sent from here", withAuthor(turnRow(mail, out, 1, "x"), commonapi.ActivityAuthorKindContactRecord), true, false},
 		{"our outbound mail", turnRow(mail, out, 1, "x"), false, true},
-		{"an inbound call a colleague logged", withAuthor(turnRow(crmcontracts.ActivityKindCall, in, 1, "x"), crmcontracts.ActivityAuthorKindColleague), true, false},
-		{"a note naming no direction", turnRow(crmcontracts.ActivityKindNote, "", 1, "x"), false, false},
+		{"an inbound call a colleague logged", withAuthor(turnRow(commonapi.ActivityKindCall, in, 1, "x"), commonapi.ActivityAuthorKindColleague), true, false},
+		{"a note naming no direction", turnRow(commonapi.ActivityKindNote, "", 1, "x"), false, false},
 	} {
-		turns := draftcore.Conversation([]crmcontracts.Activity{c.row}, nil, turnsNow, time.UTC, 6)
+		turns := draftcore.Conversation([]commonapi.Activity{c.row}, nil, turnsNow, time.UTC, 6)
 		if len(turns) != 1 {
 			t.Fatalf("%s: got %d turns, want 1", c.name, len(turns))
 		}
@@ -156,11 +156,11 @@ func TestATurnSaysWhoseWordItIs(t *testing.T) {
 	}
 }
 
-func authoredBy(kind crmcontracts.ActivityAuthorKind) *crmcontracts.ActivityVoice {
-	return &crmcontracts.ActivityVoice{Author: &crmcontracts.ActivityAuthor{Kind: kind}}
+func authoredBy(kind commonapi.ActivityAuthorKind) *commonapi.ActivityVoice {
+	return &commonapi.ActivityVoice{Author: &commonapi.ActivityAuthor{Kind: kind}}
 }
 
-func withAuthor(row crmcontracts.Activity, kind crmcontracts.ActivityAuthorKind) crmcontracts.Activity {
+func withAuthor(row commonapi.Activity, kind commonapi.ActivityAuthorKind) commonapi.Activity {
 	row.Voice = authoredBy(kind)
 	return row
 }

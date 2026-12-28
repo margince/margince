@@ -160,6 +160,10 @@ A row with **no owner** (`owner_id IS NULL`) is nobody's to change until someone
 (`EnsureClaimable`, `POST /v1/records/{record_type}/{id}/claim`). Claiming makes the claimer the
 owner. Everyone can read the row the whole time.
 
+There is a second way for a lead or a contact.
+A user who may change that kind of record can give it to a colleague. The patch must name `owner_id`
+and nothing else. The colleague's own role must let them open and change the record.
+
 A contact, company, lead, deal or project carries `writable`, which reports this caller's row update authority and is false for archived records.
 Clients also check the seat and object grant before offering an edit.
 The flag guides the screen; mutation checks still authorize every write.
@@ -320,7 +324,7 @@ gives `rep` to its second user for this reason.
 Row scope has only three steps (own / team / all). **Record sharing** works on one record at a time.
 It grants **one record** to **one user or team**, at **read or write**, with a reason. It can also
 carry an end date.
-This is the Share screen (`frontend/src/features/records/share.tsx`, `#/share/<type>/<id>`) and the
+This is the Share screen (`frontend/src/components/share.tsx`, `#/share/<type>/<id>`) and the
 `record_grant` table and `/v1/record-grants` API.
 
 How it works with everything above:

@@ -9,7 +9,8 @@ import (
 	"slices"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -69,7 +70,7 @@ func (s Server) companyRecordPreview(ctx context.Context, id ids.UUID) (recordPr
 	if err != nil {
 		return recordPreview{}, err
 	}
-	if company.MergedIntoId != nil || ownerPrivate(company.Visibility, crmcontracts.CompanyVisibilityOwner) {
+	if company.MergedIntoId != nil || ownerPrivate(company.Visibility, companiesapi.CompanyVisibilityOwner) {
 		return recordPreview{}, apperrors.ErrNotFound
 	}
 	var domainName string
@@ -89,7 +90,7 @@ func (s Server) contactRecordPreview(ctx context.Context, id ids.UUID) (recordPr
 	if err != nil {
 		return recordPreview{}, err
 	}
-	if contact.MergedIntoId != nil || ownerPrivate(contact.Visibility, crmcontracts.ContactVisibilityOwner) {
+	if contact.MergedIntoId != nil || ownerPrivate(contact.Visibility, commonapi.ContactVisibilityOwner) {
 		return recordPreview{}, apperrors.ErrNotFound
 	}
 	var details []string
@@ -120,7 +121,7 @@ func (s Server) cardCompanyName(ctx context.Context, id ids.UUID) (string, error
 	if err != nil {
 		return "", err
 	}
-	if company.MergedIntoId != nil || ownerPrivate(company.Visibility, crmcontracts.CompanyVisibilityOwner) {
+	if company.MergedIntoId != nil || ownerPrivate(company.Visibility, companiesapi.CompanyVisibilityOwner) {
 		return "", nil
 	}
 	return company.DisplayName, nil

@@ -13,15 +13,15 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/shared/ports/messagingrules"
 )
 
 // footerWarning answers System health's footer finding for the default entity,
 // nil when it raises none. A seat the page refuses answers nil too.
-func footerWarning(t *testing.T, e *apptest.AppEnv) *crmcontracts.HealthFinding {
+func footerWarning(t *testing.T, e *apptest.AppEnv) *identityapi.HealthFinding {
 	t.Helper()
-	var report crmcontracts.SystemHealth
+	var report identityapi.SystemHealth
 	status := e.Call(t, "GET", "/v1/admin/system-health", nil, nil, &report)
 	if status == http.StatusForbidden {
 		return nil
@@ -29,7 +29,7 @@ func footerWarning(t *testing.T, e *apptest.AppEnv) *crmcontracts.HealthFinding 
 	if status != http.StatusOK {
 		t.Fatalf("system health = %d", status)
 	}
-	i := slices.IndexFunc(report.Findings, func(f crmcontracts.HealthFinding) bool {
+	i := slices.IndexFunc(report.Findings, func(f identityapi.HealthFinding) bool {
 		return f.Code == "footer_incomplete" && f.FooterGap != nil && f.FooterGap.IsDefault
 	})
 	if i < 0 {
@@ -52,7 +52,7 @@ func TestAHeldSendWarnsAdminsUntilTheCompanyDetailIsStated(t *testing.T) {
 	if _, err := p.Owner.Exec(t.Context(), `UPDATE contact SET address_country=@country WHERE id=@contact`, pgx.StrictNamedArgs{"contact": p.contactID, "country": footerOnlyCountry()}); err != nil {
 		t.Fatal(err)
 	}
-	objection := crmcontracts.HealthFooterGapMissing(messagingrules.ObjectionRoute)
+	objection := identityapi.HealthFooterGapMissing(messagingrules.ObjectionRoute)
 	if warning := footerWarning(t, p.AppEnv); warning != nil && slices.Contains(warning.FooterGap.Missing, objection) {
 		t.Fatalf("warned before any send owed the detail: %+v", warning.FooterGap)
 	}
@@ -72,7 +72,7 @@ func TestAHeldSendWarnsAdminsUntilTheCompanyDetailIsStated(t *testing.T) {
 	if warning.FooterGap.HeldByUser != 1 || warning.FooterGap.HeldInBackground != 0 || !warning.RequiresAction {
 		t.Errorf("warning %+v, want one held send by a user that needs an admin", warning.FooterGap)
 	}
-	if warning.Action.Destination != crmcontracts.HealthActionDestinationDisclosures {
+	if warning.Action.Destination != identityapi.HealthActionDestinationDisclosures {
 		t.Errorf("the warning opens %s, want the disclosure page", warning.Action.Destination)
 	}
 

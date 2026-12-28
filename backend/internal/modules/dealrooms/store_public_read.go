@@ -16,7 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	publicapi "github.com/margince/margince/backend/internal/contracts/public"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/workforce"
@@ -100,11 +100,11 @@ func servesContent(access string) bool {
 //
 // companyName is read only when the engagement notice is due, so an ordinary
 // bootstrap pays nothing for it.
-func (s *Store) BuyerView(ctx context.Context, sess Session, companyName func(context.Context, pgx.Tx) (string, error)) (crmcontracts.BuyerRoomView, error) {
+func (s *Store) BuyerView(ctx context.Context, sess Session, companyName func(context.Context, pgx.Tx) (string, error)) (publicapi.BuyerRoomView, error) {
 	if sess.ID == ids.Nil {
-		return crmcontracts.BuyerRoomView{}, apperrors.ErrPermissionDenied
+		return publicapi.BuyerRoomView{}, apperrors.ErrPermissionDenied
 	}
-	var out crmcontracts.BuyerRoomView
+	var out publicapi.BuyerRoomView
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		var err error
 		out.Participant, err = readBuyerParticipant(ctx, tx, sess)
@@ -115,7 +115,7 @@ func (s *Store) BuyerView(ctx context.Context, sess Session, companyName func(co
 		if err != nil {
 			return err
 		}
-		out.Access = crmcontracts.BuyerRoomAccess(st.access())
+		out.Access = publicapi.BuyerRoomAccess(st.access())
 		out.StewardName = st.stewardName
 		if sess.Preview {
 			preview := true
@@ -124,7 +124,7 @@ func (s *Store) BuyerView(ctx context.Context, sess Session, companyName func(co
 		if !servesContent(string(out.Access)) {
 			return nil
 		}
-		out.Room = &crmcontracts.BuyerRoomContent{
+		out.Room = &publicapi.BuyerRoomContent{
 			Title:          st.title,
 			WelcomeMessage: st.welcome,
 			StewardName:    st.stewardName,
@@ -142,7 +142,7 @@ func (s *Store) BuyerView(ctx context.Context, sess Session, companyName func(co
 // Session ids are time-ordered and a signed-out session stays as a revoked
 // row, so a later sign-in never counts as the first. A seller preview always
 // sees it.
-func engagementNotice(ctx context.Context, tx pgx.Tx, sess Session, companyName func(context.Context, pgx.Tx) (string, error)) (*crmcontracts.BuyerEngagementNotice, error) {
+func engagementNotice(ctx context.Context, tx pgx.Tx, sess Session, companyName func(context.Context, pgx.Tx) (string, error)) (*publicapi.BuyerEngagementNotice, error) {
 	if !sess.Preview {
 		var earlier bool
 		if err := tx.QueryRow(ctx,
@@ -159,15 +159,15 @@ func engagementNotice(ctx context.Context, tx pgx.Tx, sess Session, companyName 
 	if err != nil {
 		return nil, fmt.Errorf("read the company named in the room notice: %w", err)
 	}
-	return &crmcontracts.BuyerEngagementNotice{Company: company}, nil
+	return &publicapi.BuyerEngagementNotice{Company: company}, nil
 }
 
 // readBuyerParticipant returns the caller's own row — and only theirs. The
 // predicate is the session's (participant, room) pair, so even a session whose
 // room column was somehow wrong could not read another room's contact.
-func readBuyerParticipant(ctx context.Context, tx pgx.Tx, sess Session) (crmcontracts.BuyerRoomParticipant, error) {
+func readBuyerParticipant(ctx context.Context, tx pgx.Tx, sess Session) (publicapi.BuyerRoomParticipant, error) {
 	var (
-		out   crmcontracts.BuyerRoomParticipant
+		out   publicapi.BuyerRoomParticipant
 		email string
 	)
 	err := tx.QueryRow(ctx,
@@ -175,10 +175,10 @@ func readBuyerParticipant(ctx context.Context, tx pgx.Tx, sess Session) (crmcont
 		  WHERE id = $1 AND room_id = $2 AND revoked_at IS NULL`,
 		sess.ParticipantID, sess.RoomID).Scan(&out.Id, &out.FullName, &email, &out.Capability)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return crmcontracts.BuyerRoomParticipant{}, apperrors.ErrNotFound
+		return publicapi.BuyerRoomParticipant{}, apperrors.ErrNotFound
 	}
 	if err != nil {
-		return crmcontracts.BuyerRoomParticipant{}, fmt.Errorf("read deal room buyer: %w", err)
+		return publicapi.BuyerRoomParticipant{}, fmt.Errorf("read deal room buyer: %w", err)
 	}
 	out.Email = openapi_types.Email(email)
 	return out, nil

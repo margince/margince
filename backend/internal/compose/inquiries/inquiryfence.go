@@ -9,7 +9,7 @@ import (
 	"log/slog"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/automation"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -79,7 +79,7 @@ func (f *FiringFence) Within(ctx context.Context, spec workflow.Spec, ev workflo
 
 // legacyMayFire declines an earlier lead rule for an inquiry a reviewed policy
 // accepted, or one that waits for its accepted note.
-func (f *FiringFence) legacyMayFire(ctx context.Context, lead crmcontracts.Lead, formID ids.UUID) error {
+func (f *FiringFence) legacyMayFire(ctx context.Context, lead commonapi.Lead, formID ids.UUID) error {
 	note, err := f.notes.ActivityBySource(ctx, provenance.WebFormSource, *lead.SourceId, storekit.IncludeArchived)
 	if errors.Is(err, apperrors.ErrNotFound) {
 		form, err := f.forms.GetForm(ctx, formID)

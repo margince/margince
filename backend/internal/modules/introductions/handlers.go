@@ -9,7 +9,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -42,22 +43,22 @@ func NewHandlers(store *Store, now func() time.Time) Handlers {
 
 // ListIntroRequests returns the asks about one contact that the caller is
 // party to.
-func (h Handlers) ListIntroRequests(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) ListIntroRequests(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	rows, err := h.store.ForContact(r.Context(), ids.UUID(id), listCap)
 	if err != nil {
 		httperr.Write(w, r, err)
 		return
 	}
-	out := make([]crmcontracts.IntroRequest, 0, len(rows))
+	out := make([]contactsapi.IntroRequest, 0, len(rows))
 	for i := range rows {
 		out = append(out, wire(&rows[i]))
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.IntroRequestListResponse{Data: out})
+	httperr.WriteJSON(w, http.StatusOK, contactsapi.IntroRequestListResponse{Data: out})
 }
 
 // CreateIntroRequest records one rep's ask that a colleague open a door.
-func (h Handlers) CreateIntroRequest(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var body crmcontracts.IntroRequestInput
+func (h Handlers) CreateIntroRequest(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var body contactsapi.IntroRequestInput
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -75,8 +76,8 @@ func (h Handlers) CreateIntroRequest(w http.ResponseWriter, r *http.Request, id 
 }
 
 // RecordIntroduction records an introduction that already happened.
-func (h Handlers) RecordIntroduction(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var body crmcontracts.RecordIntroductionInput
+func (h Handlers) RecordIntroduction(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var body contactsapi.RecordIntroductionInput
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -95,8 +96,8 @@ func (h Handlers) RecordIntroduction(w http.ResponseWriter, r *http.Request, id 
 }
 
 // DecideIntroRequest records the colleague's answer.
-func (h Handlers) DecideIntroRequest(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var body crmcontracts.IntroRequestDecisionInput
+func (h Handlers) DecideIntroRequest(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var body contactsapi.IntroRequestDecisionInput
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -110,8 +111,8 @@ func (h Handlers) DecideIntroRequest(w http.ResponseWriter, r *http.Request, id 
 
 // CompleteIntroRequest records the handshake, or the rep having used a lent
 // name. Which one is read from the ask's own state, never from this body.
-func (h Handlers) CompleteIntroRequest(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var body crmcontracts.IntroRequestCompleteInput
+func (h Handlers) CompleteIntroRequest(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var body contactsapi.IntroRequestCompleteInput
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -124,8 +125,8 @@ func (h Handlers) CompleteIntroRequest(w http.ResponseWriter, r *http.Request, i
 }
 
 // CancelIntroRequest withdraws an ask the caller made.
-func (h Handlers) CancelIntroRequest(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var body crmcontracts.IntroRequestCancelInput
+func (h Handlers) CancelIntroRequest(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var body contactsapi.IntroRequestCancelInput
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -152,19 +153,19 @@ func (h Handlers) writeAsk(w http.ResponseWriter, r *http.Request, id ids.UUID, 
 }
 
 // wire puts one ask on the contract's shape.
-func wire(r *Request) crmcontracts.IntroRequest {
-	out := crmcontracts.IntroRequest{
+func wire(r *Request) contactsapi.IntroRequest {
+	out := contactsapi.IntroRequest{
 		Id:               openapi_types.UUID(r.ID),
 		ContactId:        openapi_types.UUID(r.ContactID),
 		RequesterUserId:  openapi_types.UUID(r.RequesterUserID),
 		IntroducerUserId: openapi_types.UUID(r.IntroducerUser),
-		RouteType:        crmcontracts.ContactGraphRouteType(r.RouteType),
+		RouteType:        contactsapi.ContactGraphRouteType(r.RouteType),
 		InternalReason:   r.InternalReason,
-		Origin:           crmcontracts.IntroOrigin(r.Origin),
-		Status:           crmcontracts.IntroRequestStatus(r.Status),
+		Origin:           contactsapi.IntroOrigin(r.Origin),
+		Status:           contactsapi.IntroRequestStatus(r.Status),
 		NameDropAllowed:  r.NameDropAllowed,
-		FallbackPolicy:   crmcontracts.IntroFallbackPolicy(r.FallbackPolicy),
-		NoteGeneratedBy:  crmcontracts.IntroNoteOrigin(r.NoteGeneratedBy),
+		FallbackPolicy:   contactsapi.IntroFallbackPolicy(r.FallbackPolicy),
+		NoteGeneratedBy:  contactsapi.IntroNoteOrigin(r.NoteGeneratedBy),
 		NoteAiGenerated:  r.NoteAIGenerated,
 		RequestedAt:      r.RequestedAt,
 		DueAt:            r.DueAt,
@@ -181,7 +182,7 @@ func wire(r *Request) crmcontracts.IntroRequest {
 		out.ForwardableNote = &r.ForwardableNote
 	}
 	if r.RecordedChannel != nil {
-		channel := crmcontracts.IntroRecordedChannel(*r.RecordedChannel)
+		channel := contactsapi.IntroRecordedChannel(*r.RecordedChannel)
 		out.RecordedChannel = &channel
 	}
 	out.ThroughContactId = wireID(r.ThroughContactID)
@@ -226,10 +227,10 @@ func enumOf[T ~string](v *T, field, allowed string) (string, error) {
 	return string(*v), nil
 }
 
-func (h Handlers) requestInput(body crmcontracts.IntroRequestInput, contactID ids.UUID) (NewRequest, error) {
+func (h Handlers) requestInput(body contactsapi.IntroRequestInput, contactID ids.UUID) (NewRequest, error) {
 	// Check both route arms so the caller gets a field refusal before the table constraint.
 	throughGiven := body.ThroughContactId != nil
-	wantsThrough := body.RouteType == crmcontracts.ContactGraphRouteTypeContactGraphRouteTypeThroughContact
+	wantsThrough := body.RouteType == contactsapi.ContactGraphRouteTypeContactGraphRouteTypeThroughContact
 	if throughGiven != wantsThrough {
 		return NewRequest{}, httperr.Validation(
 			"through_contact_id", "route_shape",
@@ -261,8 +262,8 @@ func (h Handlers) requestInput(body crmcontracts.IntroRequestInput, contactID id
 }
 
 // ReplaceIntroRequest keeps withdrawal and a fresh ask atomic.
-func (h Handlers) ReplaceIntroRequest(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var body crmcontracts.IntroRequestReplaceInput
+func (h Handlers) ReplaceIntroRequest(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var body contactsapi.IntroRequestReplaceInput
 	if !httperr.Decode(w, r, &body) {
 		return
 	}

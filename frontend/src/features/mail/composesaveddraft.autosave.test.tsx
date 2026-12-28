@@ -166,6 +166,7 @@ function mount(initial: SavedDraftFields, opening: Opening = {}) {
         offeredRecipient: undefined,
         initialMessage: opening.initialMessage,
         onRestore,
+        putBack: null,
         onClose,
         sending: sending === true,
       }),

@@ -20,7 +20,7 @@ import (
 	"sort"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	voiceapi "github.com/margince/margince/backend/internal/contracts/voice"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -88,7 +88,7 @@ type voiceEvaluationResult struct {
 	Classification string
 	Action         string
 	StatusCode     string
-	Reasons        []crmcontracts.VoiceReviewReason
+	Reasons        []voiceapi.VoiceReviewReason
 }
 
 // splitVoiceHeldOut deterministically reserves up to voiceEvalHeldOutPrompts

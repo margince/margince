@@ -19,7 +19,7 @@ import (
 	"strings"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/leadsource"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -144,7 +144,7 @@ func readStageMove(payload json.RawMessage) (stageMove, error) {
 	if len(payload) == 0 {
 		return stageMove{}, nil
 	}
-	var moved crmcontracts.PublicEventDealStageChanged
+	var moved eventsapi.PublicEventDealStageChanged
 	if err := json.Unmarshal(payload, &moved); err != nil {
 		return stageMove{}, fmt.Errorf("automation: reading the stage move: %w", err)
 	}
@@ -232,7 +232,7 @@ func (routeLeadCreateTask) Match(_ context.Context, ev workflow.Event) (bool, er
 	if len(ev.Payload) == 0 {
 		return true, nil
 	}
-	var payload crmcontracts.PublicEventLeadCreated
+	var payload eventsapi.PublicEventLeadCreated
 	if err := json.Unmarshal(ev.Payload, &payload); err != nil {
 		return false, err
 	}
@@ -342,7 +342,7 @@ func (w stageChangeNotify) Plan(ctx context.Context, ev workflow.Event) (workflo
 		(strings.EqualFold(ev.Actor.ID, ownerID) || strings.EqualFold(ev.Actor.ID, principal.HumanIDPrefix+ownerID)) {
 		return workflow.Effect{}, workflow.Declined("the owner made this stage change")
 	}
-	var change crmcontracts.PublicEventDealStageChanged
+	var change eventsapi.PublicEventDealStageChanged
 	if len(ev.Payload) > 0 {
 		if err := json.Unmarshal(ev.Payload, &change); err != nil {
 			return workflow.Effect{}, fmt.Errorf("automation: decoding the stage change: %w", err)
@@ -377,7 +377,7 @@ func (w stageChangeNotify) Plan(ctx context.Context, ev workflow.Event) (workflo
 
 // stageMoveText names the deal first and the stage it reached. The stage it
 // left is the body; a move whose stage names were not recorded says so.
-func stageMoveText(dealName string, change crmcontracts.PublicEventDealStageChanged) *systemtext.Message {
+func stageMoveText(dealName string, change eventsapi.PublicEventDealStageChanged) *systemtext.Message {
 	deal := systemtext.Text(dealName)
 	if dealName == "" {
 		deal = systemtext.MessageArgument("automation.unnamed_deal")

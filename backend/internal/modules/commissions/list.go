@@ -13,7 +13,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commissionsapi "github.com/margince/margince/backend/internal/contracts/commissions"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -30,11 +31,11 @@ type ListInput struct {
 }
 
 // List pages the ledger under the caller's row scope.
-func (s *Store) List(ctx context.Context, in ListInput) (crmcontracts.CommissionEntryListResponse, error) {
+func (s *Store) List(ctx context.Context, in ListInput) (commissionsapi.CommissionEntryListResponse, error) {
 	if err := auth.Require(ctx, commissionObject, principal.ActionRead); err != nil {
-		return crmcontracts.CommissionEntryListResponse{}, err
+		return commissionsapi.CommissionEntryListResponse{}, err
 	}
-	var out crmcontracts.CommissionEntryListResponse
+	var out commissionsapi.CommissionEntryListResponse
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		var err error
 		out, err = listTx(ctx, tx, in)
@@ -43,13 +44,13 @@ func (s *Store) List(ctx context.Context, in ListInput) (crmcontracts.Commission
 	return out, err
 }
 
-func listTx(ctx context.Context, tx pgx.Tx, in ListInput) (crmcontracts.CommissionEntryListResponse, error) {
+func listTx(ctx context.Context, tx pgx.Tx, in ListInput) (commissionsapi.CommissionEntryListResponse, error) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 
 	where, err := listPredicates(ctx, tx, in, arg)
 	if err != nil {
-		return crmcontracts.CommissionEntryListResponse{}, err
+		return commissionsapi.CommissionEntryListResponse{}, err
 	}
 
 	limit := storekit.ClampLimit(in.Limit)
@@ -58,23 +59,23 @@ func listTx(ctx context.Context, tx pgx.Tx, in ListInput) (crmcontracts.Commissi
 		commissionColumns, strings.Join(where, " AND "), arg(limit+1))
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
-		return crmcontracts.CommissionEntryListResponse{}, fmt.Errorf("list commission entries: %w", err)
+		return commissionsapi.CommissionEntryListResponse{}, fmt.Errorf("list commission entries: %w", err)
 	}
 	defer rows.Close()
 
-	entries := make([]crmcontracts.CommissionEntry, 0, limit)
+	entries := make([]commissionsapi.CommissionEntry, 0, limit)
 	for rows.Next() {
 		e, err := scanEntry(rows)
 		if err != nil {
-			return crmcontracts.CommissionEntryListResponse{}, fmt.Errorf("scan commission entry: %w", err)
+			return commissionsapi.CommissionEntryListResponse{}, fmt.Errorf("scan commission entry: %w", err)
 		}
 		entries = append(entries, e)
 	}
 	if err := rows.Err(); err != nil {
-		return crmcontracts.CommissionEntryListResponse{}, fmt.Errorf("read commission page: %w", err)
+		return commissionsapi.CommissionEntryListResponse{}, fmt.Errorf("read commission page: %w", err)
 	}
 
-	page := crmcontracts.PageInfo{}
+	page := commonapi.PageInfo{}
 	// One row beyond the page proves another page exists without a second
 	// count query, which would answer a different question under concurrency.
 	if len(entries) > limit {
@@ -82,12 +83,12 @@ func listTx(ctx context.Context, tx pgx.Tx, in ListInput) (crmcontracts.Commissi
 		last := entries[len(entries)-1]
 		next, err := storekit.EncodeCursor("commissions", last.CreatedAt, ids.UUID(last.Id))
 		if err != nil {
-			return crmcontracts.CommissionEntryListResponse{}, err
+			return commissionsapi.CommissionEntryListResponse{}, err
 		}
 		page.NextCursor = &next
 		page.HasMore = true
 	}
-	return crmcontracts.CommissionEntryListResponse{Data: entries, Page: page}, nil
+	return commissionsapi.CommissionEntryListResponse{Data: entries, Page: page}, nil
 }
 
 // listPredicates renders the WHERE arms a ledger enumeration carries: the
@@ -135,11 +136,11 @@ func listPredicates(ctx context.Context, tx pgx.Tx, in ListInput, arg func(any) 
 // Summed PER CURRENCY, never across one: adding EUR to VND produces a number
 // that means nothing, and a liability figure nobody can act on is worse than
 // no figure. A caller wanting one total converts deliberately.
-func (s *Store) Summary(ctx context.Context) (crmcontracts.CommissionSummaryResponse, error) {
+func (s *Store) Summary(ctx context.Context) (commissionsapi.CommissionSummaryResponse, error) {
 	if err := auth.Require(ctx, commissionObject, principal.ActionRead); err != nil {
-		return crmcontracts.CommissionSummaryResponse{}, err
+		return commissionsapi.CommissionSummaryResponse{}, err
 	}
-	var out crmcontracts.CommissionSummaryResponse
+	var out commissionsapi.CommissionSummaryResponse
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		var err error
 		out, err = summaryTx(ctx, tx)
@@ -148,12 +149,12 @@ func (s *Store) Summary(ctx context.Context) (crmcontracts.CommissionSummaryResp
 	return out, err
 }
 
-func summaryTx(ctx context.Context, tx pgx.Tx) (crmcontracts.CommissionSummaryResponse, error) {
+func summaryTx(ctx context.Context, tx pgx.Tx) (commissionsapi.CommissionSummaryResponse, error) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	where, _, err := readableWhere(ctx, tx, arg)
 	if err != nil {
-		return crmcontracts.CommissionSummaryResponse{}, err
+		return commissionsapi.CommissionSummaryResponse{}, err
 	}
 
 	rows, err := tx.Query(ctx, storekit.SQLf(
@@ -162,22 +163,22 @@ func summaryTx(ctx context.Context, tx pgx.Tx) (crmcontracts.CommissionSummaryRe
 		  GROUP BY partner_company_id, status, currency
 		  ORDER BY partner_company_id, status, currency`, where), args...)
 	if err != nil {
-		return crmcontracts.CommissionSummaryResponse{}, fmt.Errorf("summarize commissions: %w", err)
+		return commissionsapi.CommissionSummaryResponse{}, fmt.Errorf("summarize commissions: %w", err)
 	}
 	defer rows.Close()
 
-	out := crmcontracts.CommissionSummaryResponse{Data: []crmcontracts.CommissionSummaryRow{}}
+	out := commissionsapi.CommissionSummaryResponse{Data: []commissionsapi.CommissionSummaryRow{}}
 	for rows.Next() {
-		var row crmcontracts.CommissionSummaryRow
+		var row commissionsapi.CommissionSummaryRow
 		var partner ids.UUID
 		if err := rows.Scan(&partner, &row.Status, &row.Currency, &row.EntryCount, &row.AmountMinor); err != nil {
-			return crmcontracts.CommissionSummaryResponse{}, fmt.Errorf("scan commission summary: %w", err)
+			return commissionsapi.CommissionSummaryResponse{}, fmt.Errorf("scan commission summary: %w", err)
 		}
 		row.PartnerCompanyId = openapi_types.UUID(partner)
 		out.Data = append(out.Data, row)
 	}
 	if err := rows.Err(); err != nil {
-		return crmcontracts.CommissionSummaryResponse{}, fmt.Errorf("read commission summary: %w", err)
+		return commissionsapi.CommissionSummaryResponse{}, fmt.Errorf("read commission summary: %w", err)
 	}
 	return out, nil
 }

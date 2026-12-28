@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/forecasting"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -36,7 +36,7 @@ func accountableHuman(ctx context.Context, users *identity.Service, workspace, u
 	return principal.WithCorrelationID(human, ids.NewV7()), nil
 }
 
-func reportingRequested(scope crmcontracts.ReportingScope) RequestedScope {
+func reportingRequested(scope commonapi.ReportingScope) RequestedScope {
 	// My teams is a live, deduplicated default, never a caller-selected union.
 	if scope.Kind == ScopeKindManagedTeams {
 		return RequestedScope{}
@@ -44,38 +44,38 @@ func reportingRequested(scope crmcontracts.ReportingScope) RequestedScope {
 	return RequestedScope{Kind: string(scope.Kind), ID: (*ids.UUID)(scope.Id)}
 }
 
-func (a reportingAuthority) Scope(ctx context.Context, tx pgx.Tx, scope crmcontracts.ReportingScope, write bool) (crmcontracts.ReportingScope, error) {
+func (a reportingAuthority) Scope(ctx context.Context, tx pgx.Tx, scope commonapi.ReportingScope, write bool) (commonapi.ReportingScope, error) {
 	return reportingScopeUnder(ctx, tx, scope, ResolveAnalyticsScope, write)
 }
 
-func (a reportingAuthority) AssertedScope(ctx context.Context, tx pgx.Tx, scope crmcontracts.ReportingScope) (crmcontracts.ReportingScope, error) {
+func (a reportingAuthority) AssertedScope(ctx context.Context, tx pgx.Tx, scope commonapi.ReportingScope) (commonapi.ReportingScope, error) {
 	return reportingScopeUnder(ctx, tx, scope, ResolveAssertionScope, false)
 }
 
 func reportingScopeUnder(
-	ctx context.Context, tx pgx.Tx, scope crmcontracts.ReportingScope,
+	ctx context.Context, tx pgx.Tx, scope commonapi.ReportingScope,
 	resolve func(context.Context, pgx.Tx, RequestedScope) (ResolvedScope, error), write bool,
-) (crmcontracts.ReportingScope, error) {
+) (commonapi.ReportingScope, error) {
 	resolved, err := resolve(ctx, tx, reportingRequested(scope))
 	if err != nil {
 		// Reporting carries a scope object where analytics queries use flat fields.
 		if refused, ok := errors.AsType[*values.ParseError](err); ok && (refused.Field == reportingScopeKind || refused.Field == scopeIDKey) {
 			nested := *refused
 			nested.Field = reportingScope
-			return crmcontracts.ReportingScope{}, &nested
+			return commonapi.ReportingScope{}, &nested
 		}
-		return crmcontracts.ReportingScope{}, err
+		return commonapi.ReportingScope{}, err
 	}
 	if scope.Kind == ScopeKindManagedTeams && resolved.Kind != ScopeKindManagedTeams {
-		return crmcontracts.ReportingScope{}, apperrors.ErrPermissionDenied
+		return commonapi.ReportingScope{}, apperrors.ErrPermissionDenied
 	}
 	if write {
 		if err := reportingWriteReach(ctx, tx, resolved); err != nil {
-			return crmcontracts.ReportingScope{}, err
+			return commonapi.ReportingScope{}, err
 		}
 	}
 
-	return crmcontracts.ReportingScope{Kind: crmcontracts.ReportingScopeKind(resolved.Kind), Id: (*openapi_types.UUID)(resolved.ID), Label: &resolved.Label}, nil
+	return commonapi.ReportingScope{Kind: commonapi.ReportingScopeKind(resolved.Kind), Id: (*openapi_types.UUID)(resolved.ID), Label: &resolved.Label}, nil
 }
 
 func (a reportingAuthority) MeasurableOwnerSet(ctx context.Context, tx pgx.Tx) (reporting.MeasurableOwners, error) {
@@ -106,7 +106,7 @@ func readerMeasurableOwners(ctx context.Context, tx pgx.Tx) (reporting.Measurabl
 	if auth.Unbounded(actor) || actor.Permissions.RowScope == principal.RowScopeAll {
 		return reporting.MeasurableOwners{Every: true}, nil
 	}
-	members, err := reportingMembers(ctx, tx, crmcontracts.ReportingScope{})
+	members, err := reportingMembers(ctx, tx, commonapi.ReportingScope{})
 	return reporting.MeasurableOwners{Members: members}, err
 }
 
@@ -125,16 +125,16 @@ func (a reportingAuthority) MeasurableOwners(ctx context.Context, tx pgx.Tx, can
 		}
 		candidates = []ids.UUID{own}
 	}
-	return reportingMembersAmong(ctx, tx, crmcontracts.ReportingScope{}, candidates)
+	return reportingMembersAmong(ctx, tx, commonapi.ReportingScope{}, candidates)
 }
 
-func reportingMembers(ctx context.Context, tx pgx.Tx, scope crmcontracts.ReportingScope) ([]ids.UUID, error) {
+func reportingMembers(ctx context.Context, tx pgx.Tx, scope commonapi.ReportingScope) ([]ids.UUID, error) {
 	return reportingMembersAmong(ctx, tx, scope, nil)
 }
 
 // reportingMembersAmong answers the scope's live members, only among
 // candidates when candidates is not nil.
-func reportingMembersAmong(ctx context.Context, tx pgx.Tx, scope crmcontracts.ReportingScope, candidates []ids.UUID) ([]ids.UUID, error) {
+func reportingMembersAmong(ctx context.Context, tx pgx.Tx, scope commonapi.ReportingScope, candidates []ids.UUID) ([]ids.UUID, error) {
 	var b reportingBindings
 	_, clause, err := analyticsPopulationExpression(ctx, tx, reportingRequested(scope), "u.id", b.arg, unownedIsExcluded)
 	if err != nil {
@@ -153,7 +153,7 @@ func reportingMembersAmong(ctx context.Context, tx pgx.Tx, scope crmcontracts.Re
 	return pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
 }
 
-func (a reportingAuthority) ValidateFramework(ctx context.Context, tx pgx.Tx, in crmcontracts.ReportingFrameworkInput) error {
+func (a reportingAuthority) ValidateFramework(ctx context.Context, tx pgx.Tx, in commonapi.ReportingFrameworkInput) error {
 	pipelines := map[openapi_types.UUID]bool{}
 	for _, qualification := range in.Qualification {
 		if pipelines[qualification.PipelineId] || len(qualification.StageIds) == 0 {
@@ -229,7 +229,7 @@ func (a reportingAuthority) PublicationHuman(ctx context.Context, tx pgx.Tx, use
 	return principal.WithCorrelationID(human, ids.NewV7()), nil
 }
 
-func (a reportingAuthority) MembersFor(ctx context.Context, tx pgx.Tx, scope crmcontracts.ReportingScope) ([]ids.UUID, error) {
+func (a reportingAuthority) MembersFor(ctx context.Context, tx pgx.Tx, scope commonapi.ReportingScope) ([]ids.UUID, error) {
 	return reportingMembers(ctx, tx, scope)
 }
 

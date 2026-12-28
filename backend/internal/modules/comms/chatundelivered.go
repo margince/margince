@@ -71,7 +71,7 @@ func (s *Store) RecordChatUndelivered(ctx context.Context, report ChatUndelivere
 			return err
 		}
 		marked = true
-		return auditBounceTx(ctx, tx, activityID, report.ProviderMessageID, kind, reason)
+		return s.auditBounceTx(ctx, tx, activityID, report.ProviderMessageID, kind, reason)
 	})
 	return marked, err
 }

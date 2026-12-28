@@ -37,7 +37,7 @@ import {
   type WebFormSender,
 } from "./webformkinds";
 import "./webforms.css";
-import { OwnerField } from "./webformowner";
+import { DestinationFields } from "./webformowner";
 import { PrivacyNoticeFields } from "./webformprivacy";
 import { ProductField } from "./webformproduct";
 import { SenderField } from "./webformsender";
@@ -47,7 +47,9 @@ export type WebFormDraft = Readonly<{
   sender: WebFormSender;
   origins: string;
   senderSecret: string;
-  ownerId: string;
+  // Who the form names: one colleague owns its new leads, several hand them out.
+  colleagues: readonly string[];
+  claimTeamId: string;
   productId: string;
   consentRequired: boolean;
   notifyOwner: boolean;
@@ -65,7 +67,8 @@ export function draftFor(form?: WebForm): WebFormDraft {
     sender: form?.sender ?? "browser",
     origins: (form?.allowed_origins ?? []).join("\n"),
     senderSecret: "",
-    ownerId: form?.owner_id ?? "",
+    colleagues: form?.owner_id ? [form.owner_id] : (form?.claimant_ids ?? []),
+    claimTeamId: form?.claim_team_id ?? "",
     productId: form?.product_id ?? "",
     consentRequired: form?.consent_required ?? false,
     notifyOwner: form?.notify_owner ?? false,
@@ -135,21 +138,28 @@ export function narrowedOrigins(
 }
 
 // The settings create and update share. Webflow's secret is sent only when one
-// was typed, so an edit that leaves the field empty keeps the stored one. The
-// owner is sent only when it changed. The server checks that a sent owner can
-// still take leads, so one who left must not block renaming the form.
+// was typed, so an edit that leaves the field empty keeps the stored one. Who
+// gets the leads is sent only when it changed, so an owner who left does not
+// block renaming the form.
 export function webFormBodyOf(draft: WebFormDraft, form?: WebForm) {
   // Sent as the Origin header spells it, so a stored `:443` never refuses the
   // site. Text that is no address goes as typed, for the server to refuse.
   const origins = originsOf(draft).map((entry) => websiteOf(entry) ?? entry);
+  const owner =
+    draft.colleagues.length === 1 ? (draft.colleagues[0] ?? "") : "";
+  const claimants = draft.colleagues.length > 1 ? draft.colleagues : [];
   return {
     name: draft.name.trim(),
     ...(draft.sender === "browser" ? { allowed_origins: origins } : {}),
     ...(pastesSecret(draft.sender) && draft.senderSecret.trim() !== ""
       ? { sender_secret: draft.senderSecret.trim() }
       : {}),
-    ...(draft.ownerId !== (form?.owner_id ?? "")
-      ? { owner_id: optional(draft.ownerId) }
+    ...(owner !== (form?.owner_id ?? "") ? { owner_id: optional(owner) } : {}),
+    ...(claimants.join() !== (form?.claimant_ids ?? []).join()
+      ? { claimant_ids: [...claimants] }
+      : {}),
+    ...(draft.claimTeamId !== (form?.claim_team_id ?? "")
+      ? { claim_team_id: optional(draft.claimTeamId) }
       : {}),
     ...(draft.productId !== (form?.product_id ?? "")
       ? { product_id: optional(draft.productId) }
@@ -192,6 +202,8 @@ const FIELDS_WITH_A_SLOT = new Set([
   "allowed_origins",
   "sender_secret",
   "owner_id",
+  "claim_team_id",
+  "claimant_ids",
   "product_id",
   "consent_wording",
   "consent_policy_version",
@@ -354,26 +366,12 @@ export function WebFormDrawer({
             </Field>
           )}
         </div>
-        {!form?.handling_automation_id && (
-          <OwnerField
-            ownerId={draft.ownerId}
-            error={fieldErrors.get("owner_id")}
-            onChange={(ownerId) => set({ ownerId })}
-          />
-        )}
-        <Field
-          label={t("webForms.field.notifyOwner")}
-          hint={t("webForms.field.notifyOwnerHint")}
-        >
-          {(field) => (
-            <Checkbox
-              {...field}
-              checked={draft.notifyOwner}
-              label={null}
-              onChange={(event) => set({ notifyOwner: event.target.checked })}
-            />
-          )}
-        </Field>
+        <DestinationFields
+          form={form}
+          draft={draft}
+          errors={fieldErrors}
+          onChange={set}
+        />
         <ProductField
           productId={draft.productId}
           error={fieldErrors.get("product_id")}

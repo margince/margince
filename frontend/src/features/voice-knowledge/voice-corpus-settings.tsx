@@ -1,7 +1,7 @@
-import { FileUp } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button, Field, Radio, Textarea } from "../../design-system/atoms";
 import { FileDropzoneControl } from "../../design-system/filedropzone";
+import { FileUp } from "../../design-system/icons";
 import { useFieldFaults } from "../../design-system/savepage";
 import { SettingRow } from "../../design-system/settingrow";
 import { formatBytes, formatNumber } from "../../format/format";

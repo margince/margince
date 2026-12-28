@@ -7,12 +7,12 @@ import (
 	"bytes"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
 func TestProblemsCSVDefusesAFormulaInAValue(t *testing.T) {
-	rep := crmcontracts.ImportRunReport{Issues: []crmcontracts.ImportRowIssue{
+	rep := importapi.ImportRunReport{Issues: []importapi.ImportRowIssue{
 		{Line: new(3), Reason: "not a number", Column: new("Value"), Value: new(`=HYPERLINK("x")`), File: new("deals.csv")},
 		{Line: new(7), Reason: "-1 is not a size"},
 		{Reason: "a new tag", File: new("companies.csv"), Value: new("vip")},
@@ -31,9 +31,9 @@ func TestProblemsCSVDefusesAFormulaInAValue(t *testing.T) {
 }
 
 func TestProblemsCSVWritesTheCatalogEnglishForACodedIssue(t *testing.T) {
-	code := crmcontracts.ImportReasonCode("link_not_found")
+	code := importapi.ImportReasonCode("link_not_found")
 	params := map[string]string{"ref": "CO-7"}
-	rep := crmcontracts.ImportRunReport{Issues: []crmcontracts.ImportRowIssue{
+	rep := importapi.ImportRunReport{Issues: []importapi.ImportRowIssue{
 		{Line: new(2), Reason: "no company with \"CO-7\" in this upload", ReasonCode: &code, Params: &params},
 	}}
 	var buf bytes.Buffer

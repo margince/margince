@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -24,7 +24,7 @@ type cardAccess struct {
 	Masks      []string   `json:"masks,omitempty"`
 }
 
-func accessForCard(f facts, in StatusInput, move crmcontracts.DealStatusCardMove) *cardAccess {
+func accessForCard(f facts, in StatusInput, move dealsapi.DealStatusCardMove) *cardAccess {
 	out := &cardAccess{Room: in.Room != nil}
 	if f.deal.MaskedFields != nil {
 		out.Masks = slices.Clone(*f.deal.MaskedFields)

@@ -9,8 +9,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/salutation"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/mailquote"
@@ -52,6 +53,8 @@ func insertLoggedActivityRow(ctx context.Context, tx pgx.Tx, in LogActivityInput
 	entityHolder := storekit.SQLf("$%d", len(args))
 	args = append(args, mailquote.OwnEnd(in.Kind, deref(in.Subject), in.Body))
 	ownEndHolder := storekit.SQLf(", $%d", len(args))
+	args = append(args, salutation.ClosesThread(in.Kind, deref(in.Direction), deref(in.Subject), in.Body))
+	ownEndHolder += storekit.SQLf(", $%d", len(args))
 	args = append(args, orWallClock(in.recordedAt))
 	undated := occurredday.UndatedSQL(storekit.SQLf("$%d", len(args)))
 	args = append(args, pickedWall(in.DueIntent), pickedZone(in.DueIntent), pickedWall(in.RemindIntent), pickedZone(in.RemindIntent), pickedWall(in.MeetingIntent), pickedZone(in.MeetingIntent))
@@ -72,7 +75,7 @@ func insertLoggedActivityRow(ctx context.Context, tx pgx.Tx, in LogActivityInput
 		`INSERT INTO activity (id, kind, channel_provider, subject, body, occurred_at, direction, meeting_status,
 		                       due_at, remind_at, assignee_id, host_user_id, claims_host_slot, booking_interval_exact, source_system, source_id, source, captured_by,
 		                       thread_key, counterparty_email, counterparty_outbound_attested, origin,
-		                       source_activity_id, raw, duration_seconds, sender_is_machine, due_has_time, call_outcome, task_type`+authorCols+`, legal_entity_id, body_own_end`+precisionCol+languageCol+assistedCol+systemCol+cfCols+`, due_wall, due_zone, remind_wall, remind_zone, meeting_wall, meeting_zone, business_chat_link_id, business_chat_customer_keys)
+		                       source_activity_id, raw, duration_seconds, sender_is_machine, due_has_time, call_outcome, task_type`+authorCols+`, legal_entity_id, body_own_end, closes_thread`+precisionCol+languageCol+assistedCol+systemCol+cfCols+`, due_wall, due_zone, remind_wall, remind_zone, meeting_wall, meeting_zone, business_chat_link_id, business_chat_customer_keys)
 		 VALUES ($1, $2, NULLIF($3, ''), $4, $5, coalesce($6, `+undated+`), $7, $8, $9, $10, $11, $12, $13, $13, $14, $15, $16, $17, NULLIF($18, ''),
 		         NULLIF($19, ''), $20, $21, $22, $23, $24, $25, $26, $27, $28`+authorHolders+`, `+entityHolder+ownEndHolder+precisionHolder+languageHolder+assistedHolder+systemHolder+cfHolders+timeHolders+businessChatHolder+`) RETURNING occurred_at`,
 		args...).Scan(&occurredAt)
@@ -123,52 +126,66 @@ func writeActivitySatellites(
 	return recordInitialActivity(ctx, tx, id, in)
 }
 
-func logActivityInTx(ctx context.Context, tx pgx.Tx, in LogActivityInput) (crmcontracts.Activity, bool, error) {
+func logActivityInTx(ctx context.Context, tx pgx.Tx, in LogActivityInput) (commonapi.Activity, bool, error) {
 	if err := prepareLoggedActivity(ctx, tx, &in); err != nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 	by, err := storekit.CapturedBy(ctx)
 	if err != nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 	assignee, err := checkedTaskAssignee(ctx, tx, in)
 	if err != nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 	host := meetingHost(ctx, in)
 
-	if replayed, found, err := replayLanding(ctx, tx, in); err != nil || found {
-		return replayed, false, err
-	}
-	if prior, found, err := scheduledRunNoteLanding(ctx, tx, &in); err != nil || found {
-		return prior, false, err
-	}
-	if bound, found, err := recognizedMessage(ctx, tx, in); err != nil || found {
-		return bound, false, err
+	if landed, found, err := landedBefore(ctx, tx, &in); err != nil || found {
+		return landed, false, err
 	}
 	if err := refuseLoggedOutcomeBeforeStart(ctx, tx, in); err != nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
+	}
+	if err := refuseLoggedAhead(ctx, tx, in); err != nil {
+		return commonapi.Activity{}, false, err
 	}
 	if err := applyLoggedDealFiling(ctx, tx, &in); err != nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 	if err := inheritDealProject(ctx, tx, &in); err != nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 
 	id, occurredAt, err := insertLoggedActivityRow(ctx, tx, in, by, assignee, host)
 	if err != nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 
 	if err := writeActivitySatellites(ctx, tx, id, in, occurredAt.UTC(), by); err != nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 	out, err := readActivityAt(ctx, tx, id, storekit.LiveOnly, orWallClock(in.recordedAt))
 	if err != nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
+	}
+	// After the answer is read: a message that joins a hidden thread is hidden
+	// itself, and the ordinary read above would no longer find it.
+	if err := inheritHiddenThread(ctx, tx, id, in); err != nil {
+		return commonapi.Activity{}, false, err
 	}
 	return out, true, nil
+}
+
+// landedBefore finds the row an earlier write already landed for this log: a
+// replayed request, a scheduled run's note, or a message the inbox recognized.
+func landedBefore(ctx context.Context, tx pgx.Tx, in *LogActivityInput) (commonapi.Activity, bool, error) {
+	if replayed, found, err := replayLanding(ctx, tx, *in); err != nil || found {
+		return replayed, found, err
+	}
+	if prior, found, err := scheduledRunNoteLanding(ctx, tx, in); err != nil || found {
+		return prior, found, err
+	}
+	return recognizedMessage(ctx, tx, *in)
 }
 
 // aiAssistedInsertFragment stamps a row whose words a model rewrote; every

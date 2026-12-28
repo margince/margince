@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { SquareCheck } from "lucide-react";
 import { useState } from "react";
 import { EntityRef } from "../../components/entityref";
 import { Badge, Button, Checkbox, TextInput } from "../../design-system/atoms";
 import { FieldEditDialog } from "../../design-system/fieldeditdialog";
+import { SquareCheck } from "../../design-system/icons";
 import { Panel, PanelBody, PanelRow } from "../../design-system/panel";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { isoDay, middayInstant } from "../../format/calendarday";
@@ -327,7 +327,7 @@ function CommitmentRow({
         <div className="plan-row-body">
           <span>{commitment.label}</span>
           <span className="plan-row-meta">
-            <Badge tone={STATE_TONE[commitment.state]}>
+            <Badge job="status" tone={STATE_TONE[commitment.state]}>
               {t(labelFor(STATE_LABEL, commitment.state))}
             </Badge>
             {commitment.linked_record && (

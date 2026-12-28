@@ -20,7 +20,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -442,7 +442,7 @@ func auditRetractions(ctx context.Context, tx pgx.Tx, rows pgx.Rows, reason stri
 			return 0, err
 		}
 		if err := storekit.EmitEvent(ctx, tx, auditID, contactID.UUID,
-			crmcontracts.PublicEventContactUpdated{
+			eventsapi.PublicEventContactUpdated{
 				ChangedFields: map[string]any{auditKeyFields: fields, auditKeySource: enrichSource},
 			}); err != nil {
 			return 0, err

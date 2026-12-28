@@ -16,7 +16,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -29,12 +30,12 @@ func TestReportingTeamTargetRemainsIndependentOfOwnerAllocations(t *testing.T) {
 	at := time.Date(2026, 9, 29, 12, 0, 0, 0, time.UTC)
 	service := newReportingService(e.Pool, func() time.Time { return at })
 	ctx := reportingActor(e)
-	input := crmcontracts.ReportingTargetInput{Metric: "bookings_won", Scope: crmcontracts.ReportingScope{Kind: "team", Id: ptrUUID(e.Team1)}, PeriodKind: "month", PeriodStart: openapi_types.Date{Time: time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)}, Value: 30000000, Reason: "Team commitment"}
+	input := reportsapi.ReportingTargetInput{Metric: "bookings_won", Scope: commonapi.ReportingScope{Kind: "team", Id: ptrUUID(e.Team1)}, PeriodKind: "month", PeriodStart: openapi_types.Date{Time: time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)}, Value: 30000000, Reason: "Team commitment"}
 	team, err := service.CreateTarget(ctx, input)
 	if err != nil {
 		t.Fatal(err)
 	}
-	input.Scope = crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep1)}
+	input.Scope = commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep1)}
 	input.Value = 22000000
 	owner, err := service.CreateTarget(ctx, input)
 	if err != nil {
@@ -83,7 +84,7 @@ func TestReportingRetiredTargetStopsLiveAttainmentAndKeepsRevisionHistory(t *tes
 	if before.Metrics[0].Target == nil {
 		t.Fatal("active target was not applied")
 	}
-	report, err := f.service.CreateReport(f.human, crmcontracts.ReportingReportInput{Name: "Monthly review", Audience: "private", Selection: f.selection()})
+	report, err := f.service.CreateReport(f.human, reportsapi.ReportingReportInput{Name: "Monthly review", Audience: "private", Selection: f.selection()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -149,11 +150,11 @@ func TestReportingRetiredTargetStopsLiveAttainmentAndKeepsRevisionHistory(t *tes
 func TestReportingPausedSchedulesRemainDiscoverableWithoutExposingSetupToReaders(t *testing.T) {
 	t.Parallel()
 	f := reportingBusiness(t)
-	report, err := f.service.CreateReport(f.human, crmcontracts.ReportingReportInput{Name: "Scheduled review", Audience: "private", Selection: f.selection()})
+	report, err := f.service.CreateReport(f.human, reportsapi.ReportingReportInput{Name: "Scheduled review", Audience: "private", Selection: f.selection()})
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = f.service.CreateSchedule(f.human, ids.UUID(report.Id), crmcontracts.ReportingScheduleInput{Frequency: "weekly", Day: 1, LocalTime: "09:00", ReportRevision: report.Revision, Enabled: false})
+	_, err = f.service.CreateSchedule(f.human, ids.UUID(report.Id), reportsapi.ReportingScheduleInput{Frequency: "weekly", Day: 1, LocalTime: "09:00", ReportRevision: report.Revision, Enabled: false})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -193,7 +194,7 @@ func TestReportingTargetFiltersApplyBeforePagination(t *testing.T) {
 	t.Parallel()
 	f := reportingBusiness(t)
 	input := f.target.Definition
-	input.Scope = crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(f.env.Rep1)}
+	input.Scope = commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(f.env.Rep1)}
 	input.Reason = "Individual allocation"
 	owner, err := f.service.CreateTarget(f.human, input)
 	if err != nil {
@@ -253,7 +254,7 @@ func TestReportingTargetFiltersApplyBeforePagination(t *testing.T) {
 				params.Set("period_start", tc.filter.PeriodStart.Format("2006-01-02"))
 			}
 			response := reportingRequest(f.human, t, handler, http.MethodGet, "targets?"+params.Encode(), nil, -1, http.StatusOK)
-			page := reportingResponse[crmcontracts.ReportingTargetList](t, response)
+			page := reportingResponse[reportsapi.ReportingTargetList](t, response)
 			if len(page.Data) != tc.want {
 				t.Fatalf("HTTP filter returned %d targets, want %d", len(page.Data), tc.want)
 			}
@@ -273,8 +274,8 @@ func TestReportingRepReadsOwnTeamAndCompanyTargets(t *testing.T) {
 	service := newReportingService(e.Pool, func() time.Time { return at })
 	writer := reportingActor(e)
 	teammate := reportingTeammate(t, e)
-	created := map[string]crmcontracts.ReportingTarget{}
-	for name, scope := range map[string]crmcontracts.ReportingScope{
+	created := map[string]reportsapi.ReportingTarget{}
+	for name, scope := range map[string]commonapi.ReportingScope{
 		"own":        {Kind: "owner", Id: ptrUUID(e.Rep1)},
 		"teammate":   {Kind: "owner", Id: ptrUUID(teammate)},
 		"other rep":  {Kind: "owner", Id: ptrUUID(e.Rep3)},
@@ -282,7 +283,7 @@ func TestReportingRepReadsOwnTeamAndCompanyTargets(t *testing.T) {
 		"other team": {Kind: "team", Id: ptrUUID(e.Team2)},
 		"company":    {Kind: "workspace"},
 	} {
-		target, err := service.CreateTarget(writer, crmcontracts.ReportingTargetInput{Metric: "meetings_held", Scope: scope, PeriodKind: "month", PeriodStart: openapi_types.Date{Time: time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)}, Value: 15, Reason: "Month plan"})
+		target, err := service.CreateTarget(writer, reportsapi.ReportingTargetInput{Metric: "meetings_held", Scope: scope, PeriodKind: "month", PeriodStart: openapi_types.Date{Time: time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)}, Value: 15, Reason: "Month plan"})
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
@@ -326,7 +327,7 @@ func TestReportingRepReadsOwnTeamAndCompanyTargets(t *testing.T) {
 	}
 	// The evaluation holds a figure against a target only when the reader may
 	// read that target, so naming another team does not reveal its target.
-	other := crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: "team", Id: ptrUUID(e.Team2)}, Period: "this_month", TargetBasis: "month", CloseWindow: "all_open", Metrics: []crmcontracts.ReportingMetricID{"meetings_held"}, Blocks: []crmcontracts.ReportingBlockKind{}}
+	other := commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: "team", Id: ptrUUID(e.Team2)}, Period: "this_month", TargetBasis: "month", CloseWindow: "all_open", Metrics: []commonapi.ReportingMetricID{"meetings_held"}, Blocks: []commonapi.ReportingBlockKind{}}
 	for _, tc := range []struct {
 		name   string
 		reader context.Context
@@ -351,12 +352,12 @@ func TestReportingNarrowSeatGetsNoChartAllocation(t *testing.T) {
 	service := newReportingService(e.Pool, func() time.Time { return at })
 	writer := reportingActor(e)
 	teammate := reportingTeammate(t, e)
-	for _, scope := range []crmcontracts.ReportingScope{{Kind: "team", Id: ptrUUID(e.Team1)}, {Kind: "owner", Id: ptrUUID(e.Rep1)}, {Kind: "owner", Id: ptrUUID(teammate)}} {
-		if _, err := service.CreateTarget(writer, crmcontracts.ReportingTargetInput{Metric: "bookings_won", Scope: scope, PeriodKind: "month", PeriodStart: openapi_types.Date{Time: time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)}, Value: 1000000, Reason: "Month plan"}); err != nil {
+	for _, scope := range []commonapi.ReportingScope{{Kind: "team", Id: ptrUUID(e.Team1)}, {Kind: "owner", Id: ptrUUID(e.Rep1)}, {Kind: "owner", Id: ptrUUID(teammate)}} {
+		if _, err := service.CreateTarget(writer, reportsapi.ReportingTargetInput{Metric: "bookings_won", Scope: scope, PeriodKind: "month", PeriodStart: openapi_types.Date{Time: time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)}, Value: 1000000, Reason: "Month plan"}); err != nil {
 			t.Fatal(err)
 		}
 	}
-	selection := crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: "team", Id: ptrUUID(e.Team1)}, Period: "this_month", TargetBasis: "month", CloseWindow: "all_open", Metrics: []crmcontracts.ReportingMetricID{"bookings_won"}, Blocks: []crmcontracts.ReportingBlockKind{"owner_attainment"}}
+	selection := commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: "team", Id: ptrUUID(e.Team1)}, Period: "this_month", TargetBasis: "month", CloseWindow: "all_open", Metrics: []commonapi.ReportingMetricID{"bookings_won"}, Blocks: []commonapi.ReportingBlockKind{"owner_attainment"}}
 	for _, tc := range []struct {
 		name   string
 		reader context.Context
@@ -400,13 +401,13 @@ func TestReportingTeamLeadRevisesLedTeamTarget(t *testing.T) {
 		t.Fatal(err)
 	}
 	seat := reportingLeadSeat(e, lead)
-	input := crmcontracts.ReportingTargetInput{Metric: "meetings_held", Scope: crmcontracts.ReportingScope{Kind: "team", Id: ptrUUID(e.Team1)}, PeriodKind: "month", PeriodStart: openapi_types.Date{Time: time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)}, Value: 40, Reason: "Team plan"}
+	input := reportsapi.ReportingTargetInput{Metric: "meetings_held", Scope: commonapi.ReportingScope{Kind: "team", Id: ptrUUID(e.Team1)}, PeriodKind: "month", PeriodStart: openapi_types.Date{Time: time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)}, Value: 40, Reason: "Team plan"}
 	team, err := service.CreateTarget(seat, input)
 	if err != nil {
 		t.Fatal(err)
 	}
 	member := input
-	member.Scope = crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep1)}
+	member.Scope = commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep1)}
 	member.Value = 25
 	if _, err := service.CreateTarget(seat, member); err != nil {
 		t.Fatal(err)
@@ -423,7 +424,7 @@ func TestReportingTeamLeadRevisesLedTeamTarget(t *testing.T) {
 	if read.AllocationDifference == nil || *read.AllocationDifference != 20 {
 		t.Fatalf("the lead's team target lost its allocation: %+v", read)
 	}
-	company, err := service.CreateTarget(reportingActor(e), crmcontracts.ReportingTargetInput{Metric: "meetings_held", Scope: crmcontracts.ReportingScope{Kind: "workspace"}, PeriodKind: "month", PeriodStart: input.PeriodStart, Value: 90, Reason: "Company plan"})
+	company, err := service.CreateTarget(reportingActor(e), reportsapi.ReportingTargetInput{Metric: "meetings_held", Scope: commonapi.ReportingScope{Kind: "workspace"}, PeriodKind: "month", PeriodStart: input.PeriodStart, Value: 90, Reason: "Company plan"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -431,7 +432,7 @@ func TestReportingTeamLeadRevisesLedTeamTarget(t *testing.T) {
 		t.Fatalf("company target for a lead: %+v %v", read, err)
 	}
 	other := input
-	other.Scope = crmcontracts.ReportingScope{Kind: "team", Id: ptrUUID(e.Team2)}
+	other.Scope = commonapi.ReportingScope{Kind: "team", Id: ptrUUID(e.Team2)}
 	if _, err := service.CreateTarget(seat, other); err == nil {
 		t.Fatal("a lead set a target for a team they do not lead")
 	}

@@ -1,12 +1,13 @@
-import { Check } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useActivityGate, writableTarget } from "../../components/activitygate";
 import { AddToShortlistAction } from "../../components/addtoshortlist";
 import { CopyRecordLink } from "../../components/copyrecordlink";
 import { EntityRef } from "../../components/entityref";
 import { LogActivityAction } from "../../components/logactivity.action";
+import { ShareAction } from "../../components/share";
 import { Button } from "../../design-system/atoms";
 import { IconAction } from "../../design-system/iconaction";
+import { Check } from "../../design-system/icons";
 import { MenuGroup, OverflowMenu } from "../../design-system/overflowmenu";
 import { useT } from "../../i18n";
 import { useDealReviewHref } from "../../lib/leaddealreview";
@@ -15,7 +16,6 @@ import { ACTION_PARAM, CALL_ACTION } from "../../lib/leads.address";
 import { useShortcut } from "../../lib/shortcuts";
 import { useUrlParams } from "../../lib/urlstate";
 import { RecordEmailVerb } from "../records/recordemail";
-import { ShareAction } from "../records/share";
 import { ReopenAction, terminalSentence } from "./leadband";
 import { promoteEligible } from "./leadpresentation";
 import type { Lead, LeadWriter } from "./leads";
@@ -70,6 +70,30 @@ const OPENING_KIND = {
   call: "call",
 } as const;
 
+// The verb the reader arrived to perform, named by the address rather than
+// guessed. A link sent here to log a call says so. The drawer then opens on
+// the call instead of the note they would have to change.
+//
+// It stays in the address, like every other dial this product carries. The
+// link is one somebody can paste, and Back returns to the screen it named.
+function useActivityDrawer() {
+  const [params] = useUrlParams();
+  const askedToLogCall = params.get(ACTION_PARAM) === CALL_ACTION;
+  const [drawer, setDrawer] = useState<keyof typeof OPENING_KIND | null>(
+    askedToLogCall ? "call" : null,
+  );
+  // A link pressed on the record the reader is already on changes only the
+  // address, with no remount. So the initializer above never runs again.
+  const [wasAsked, setWasAsked] = useState(askedToLogCall);
+  if (askedToLogCall !== wasAsked) {
+    setWasAsked(askedToLogCall);
+    if (askedToLogCall) {
+      setDrawer("call");
+    }
+  }
+  return { drawer, setDrawer };
+}
+
 // The lead's identity row and its verbs. It stands apart from LeadScreen to
 // keep that render inside the complexity budget. A header is a unit of its own:
 // the name, why the verbs are gone when they are, and the verbs themselves.
@@ -118,24 +142,7 @@ export function LeadActions({
   const logOffered = Boolean(archived) || !activity.refusalKey;
   const recordOffered = Boolean(archived) || !writer.readOnly;
   const logPending = !archived && activity.pending;
-  // The verb the reader arrived to perform, named by the address rather than
-  // guessed. A link sent here to log a call says so. The drawer then opens on
-  // the call instead of the note they would have to change.
-  //
-  // It stays in the address, like every other dial this product carries. The
-  // link is one somebody can paste, and Back returns to the screen it named.
-  const [params] = useUrlParams();
-  const askedToLogCall = params.get(ACTION_PARAM) === CALL_ACTION;
-  const [drawer, setDrawer] = useState<"log" | "call" | "task" | null>(
-    askedToLogCall ? "call" : null,
-  );
-  // A link pressed on the record the reader is already on changes only the
-  // address, with no remount. So the initializer above never runs again.
-  useEffect(() => {
-    if (askedToLogCall) {
-      setDrawer("call");
-    }
-  }, [askedToLogCall]);
+  const { drawer, setDrawer } = useActivityDrawer();
   const logOpen = logOffered && !logPending && !archived;
   const logKeys = useShortcut(
     "record.logActivity",

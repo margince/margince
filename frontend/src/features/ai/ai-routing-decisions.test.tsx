@@ -32,7 +32,9 @@ describe("the decision model lane", () => {
     render(<AiRoutingCard />);
 
     const absent = await screen.findByTestId("ai-routing-decisions");
-    expect(within(absent).getByText(/no decision model/i)).toBeInTheDocument();
+    expect(
+      within(absent).getByText(/no default decision model/i),
+    ).toBeInTheDocument();
     await user.click(
       within(absent).getByRole("button", {
         name: englishCopy["aiRouting.decisions.add"],

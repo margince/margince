@@ -7,15 +7,15 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 func TestOverviewActionsKeepTheirMeasuredPopulationAndDoNotExposeWithheldReadings(t *testing.T) {
 	value, count := 1200.0, int64(4)
-	evidence := crmcontracts.ReportingEvidenceRef{Metric: reportingOpenPipeline, ContextId: "state"}
-	evaluation := crmcontracts.ReportingEvaluation{Metrics: []crmcontracts.ReportingMetric{{Id: reportingOpenPipeline, Value: &value, Evidence: evidence, Coverage: crmcontracts.ReportingCoverage{Status: "partial", EligibleCount: &count}}}}
+	evidence := commonapi.ReportingEvidenceRef{Metric: reportingOpenPipeline, ContextId: "state"}
+	evaluation := commonapi.ReportingEvaluation{Metrics: []commonapi.ReportingMetric{{Id: reportingOpenPipeline, Value: &value, Evidence: evidence, Coverage: commonapi.ReportingCoverage{Status: "partial", EligibleCount: &count}}}}
 	actions := reportingOverviewActions(evaluation, nil)
 	if len(actions) != 1 || actions[0].Count != 4 || actions[0].Evidence != evidence {
 		t.Fatalf("actions: %+v", actions)
@@ -33,9 +33,9 @@ func TestOverviewActionsKeepTheirMeasuredPopulationAndDoNotExposeWithheldReading
 
 func TestRemedyCountsIncludeOwnerHiddenEvidenceAndActionsStayBounded(t *testing.T) {
 	count, value := int64(1), 1.0
-	evaluation := crmcontracts.ReportingEvaluation{}
-	for _, id := range []crmcontracts.ReportingMetricID{reportingForecastLanding, reportingLeadsAwaitingResponseNow, reportingLeadsAwaitingResponse, reportingOpenPipeline} {
-		evaluation.Metrics = append(evaluation.Metrics, crmcontracts.ReportingMetric{Id: id, Value: &value, Coverage: crmcontracts.ReportingCoverage{Status: "ok", EligibleCount: &count}})
+	evaluation := commonapi.ReportingEvaluation{}
+	for _, id := range []commonapi.ReportingMetricID{reportingForecastLanding, reportingLeadsAwaitingResponseNow, reportingLeadsAwaitingResponse, reportingOpenPipeline} {
+		evaluation.Metrics = append(evaluation.Metrics, commonapi.ReportingMetric{Id: id, Value: &value, Coverage: commonapi.ReportingCoverage{Status: "ok", EligibleCount: &count}})
 	}
 	facts := []reporting.Fact{{Metric: reportingForecastLanding, ContextID: "forecast_missing_amount", OwnerWithheld: true}, {Metric: reportingForecastLanding, ContextID: "forecast_missing_amount"}, {Metric: reportingForecastLanding, ContextID: "forecast_missing_fx"}}
 	actions := reportingOverviewActions(evaluation, facts)

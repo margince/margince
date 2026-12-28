@@ -9,7 +9,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	viewsapi "github.com/margince/margince/backend/internal/contracts/views"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/recordkinds"
 )
@@ -27,7 +28,7 @@ func TestAKindNoExtensionDeclaresAnswers404OnTheVocabularyAndATypoStays422(t *te
 	} {
 		w := httptest.NewRecorder()
 		r := httptest.NewRequest(http.MethodGet, "/v1/filters/vocabulary", nil).WithContext(reader)
-		NewHandlers(&Store{}).GetFilterVocabulary(w, r, crmcontracts.GetFilterVocabularyParams{Resource: crmcontracts.FilterResource(resource)})
+		NewHandlers(&Store{}).GetFilterVocabulary(w, r, viewsapi.GetFilterVocabularyParams{Resource: commonapi.FilterResource(resource)})
 		if w.Code != want {
 			t.Errorf("resource %q answered %d, want %d", resource, w.Code, want)
 		}

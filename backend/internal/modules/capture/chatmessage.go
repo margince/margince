@@ -75,6 +75,11 @@ func FileChatMessage(
 	if err != nil {
 		return ref, err
 	}
+	if noticer, ok := sink.(forwardNoticer); ok && !route.answered.IsZero() {
+		if err := noticer.NoteForward(ctx, binding, msg, route.answered, ref.ID, route.held); err != nil {
+			return ref, err
+		}
+	}
 	if !route.held {
 		settler, ok := sink.(businessChatSettler)
 		switch adopted := adoptedBusinessReply(ctx); {

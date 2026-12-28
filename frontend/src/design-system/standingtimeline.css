@@ -84,6 +84,29 @@
   border: 0;
   background: var(--textPrimary);
 }
+/* The key's entry for a toned mark, drawn as its chips are. */
+.standing-timeline-key-item[data-tone="warning"] .standing-timeline-key-chip {
+  border-color: var(--warning);
+  background: color-mix(in srgb, var(--warning) 22%, var(--ground));
+  color: var(--warningText);
+}
+.standing-timeline-key-item[data-tone="muted"] .standing-timeline-key-chip {
+  border-style: dashed;
+  border-color: var(--borderStrong);
+  background: var(--ground);
+}
+
+/* A date still ahead: the hollow ring its marker draws. */
+.standing-timeline-key-item[data-side="ahead"] .standing-timeline-key-chip {
+  inline-size: 12px;
+  block-size: 12px;
+  border: 2px solid var(--accent);
+  background: var(--ground);
+}
+.standing-timeline-key-item[data-side="ahead"]
+  .standing-timeline-key-chip::after {
+  content: none;
+}
 
 .standing-timeline-range {
   display: inline-flex;

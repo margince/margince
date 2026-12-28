@@ -29,7 +29,8 @@ import (
 	company360svc "github.com/margince/margince/backend/internal/compose/company360"
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -57,8 +58,8 @@ var graphAdminPerms = withSignalRead(testworkspace.AdminPerms)
 
 // graphNodeKinds counts the nodes of each kind, which is how a test states
 // "the contacts are gone" without depending on their order.
-func graphNodeKinds(graph crmcontracts.CompanyGraph) map[crmcontracts.CompanyGraphNodeKind]int {
-	out := map[crmcontracts.CompanyGraphNodeKind]int{}
+func graphNodeKinds(graph companiesapi.CompanyGraph) map[companiesapi.CompanyGraphNodeKind]int {
+	out := map[companiesapi.CompanyGraphNodeKind]int{}
 	for _, node := range graph.Nodes {
 		out[node.Kind]++
 	}
@@ -66,8 +67,8 @@ func graphNodeKinds(graph crmcontracts.CompanyGraph) map[crmcontracts.CompanyGra
 }
 
 // graphEdgeKinds counts the edges of each kind.
-func graphEdgeKinds(graph crmcontracts.CompanyGraph) map[crmcontracts.CompanyGraphEdgeKind]int {
-	out := map[crmcontracts.CompanyGraphEdgeKind]int{}
+func graphEdgeKinds(graph companiesapi.CompanyGraph) map[companiesapi.CompanyGraphEdgeKind]int {
+	out := map[companiesapi.CompanyGraphEdgeKind]int{}
 	for _, edge := range graph.Edges {
 		out[edge.Kind]++
 	}
@@ -75,8 +76,8 @@ func graphEdgeKinds(graph crmcontracts.CompanyGraph) map[crmcontracts.CompanyGra
 }
 
 // graphHasNode reports whether the graph drew one record.
-func graphHasNode(graph crmcontracts.CompanyGraph, id ids.UUID) bool {
-	return slices.ContainsFunc(graph.Nodes, func(node crmcontracts.CompanyGraphNode) bool {
+func graphHasNode(graph companiesapi.CompanyGraph, id ids.UUID) bool {
+	return slices.ContainsFunc(graph.Nodes, func(node companiesapi.CompanyGraphNode) bool {
 		return ids.UUID(node.Id) == id
 	})
 }
@@ -195,7 +196,7 @@ func TestCompanyGraphCentresOnTheAccountAndWalksOneHop(t *testing.T) {
 
 // assertExactlyOneRoot: the card is an ego view, so a second centre — or none —
 // would leave the client with no defined layout.
-func assertExactlyOneRoot(t *testing.T, graph crmcontracts.CompanyGraph, company ids.UUID) {
+func assertExactlyOneRoot(t *testing.T, graph companiesapi.CompanyGraph, company ids.UUID) {
 	t.Helper()
 	roots := 0
 	for _, node := range graph.Nodes {
@@ -214,15 +215,15 @@ func assertExactlyOneRoot(t *testing.T, graph crmcontracts.CompanyGraph, company
 // assertOneEdgeOfEachKind: the fixture holds exactly one of every edge kind the
 // card can draw, so a kind at any other count means an arm double-counted or
 // went missing.
-func assertOneEdgeOfEachKind(t *testing.T, graph crmcontracts.CompanyGraph) {
+func assertOneEdgeOfEachKind(t *testing.T, graph companiesapi.CompanyGraph) {
 	t.Helper()
 	edges := graphEdgeKinds(graph)
-	for _, kind := range []crmcontracts.CompanyGraphEdgeKind{
-		crmcontracts.CompanyGraphEdgeKindEmployment,
-		crmcontracts.CompanyGraphEdgeKindHasDeal,
-		crmcontracts.CompanyGraphEdgeKindDealStakeholder,
-		crmcontracts.CompanyGraphEdgeKindParentOf,
-		crmcontracts.CompanyGraphEdgeKindPartnerOf,
+	for _, kind := range []companiesapi.CompanyGraphEdgeKind{
+		companiesapi.CompanyGraphEdgeKindEmployment,
+		companiesapi.CompanyGraphEdgeKindHasDeal,
+		companiesapi.CompanyGraphEdgeKindDealStakeholder,
+		companiesapi.CompanyGraphEdgeKindParentOf,
+		companiesapi.CompanyGraphEdgeKindPartnerOf,
 	} {
 		if edges[kind] != 1 {
 			t.Errorf("%s edges = %d, want 1 (all edges: %v)", kind, edges[kind], edges)
@@ -232,7 +233,7 @@ func assertOneEdgeOfEachKind(t *testing.T, graph crmcontracts.CompanyGraph) {
 
 // assertNoDanglingEdge: an edge naming a record that is not a node is a hole
 // the client would have to render as something, and it has nothing to render.
-func assertNoDanglingEdge(t *testing.T, graph crmcontracts.CompanyGraph) {
+func assertNoDanglingEdge(t *testing.T, graph companiesapi.CompanyGraph) {
 	t.Helper()
 	for _, edge := range graph.Edges {
 		if !graphHasNode(graph, ids.UUID(edge.From)) || !graphHasNode(graph, ids.UUID(edge.To)) {
@@ -277,7 +278,7 @@ func TestCompanyGraphRelatedCapCountsCompaniesNotEdges(t *testing.T) {
 	}
 	companies := 0
 	for _, node := range graph.Nodes {
-		if node.Kind == crmcontracts.CompanyGraphNodeKindCompany && !node.Root {
+		if node.Kind == companiesapi.CompanyGraphNodeKindCompany && !node.Root {
 			companies++
 		}
 	}
@@ -292,9 +293,9 @@ func TestCompanyGraphRelatedCapCountsCompaniesNotEdges(t *testing.T) {
 	// The 90 duplicate edge records collapse: the same relationship recorded
 	// twice is one line on the card.
 	kinds := graphEdgeKinds(graph)
-	for _, kind := range []crmcontracts.CompanyGraphEdgeKind{
-		crmcontracts.CompanyGraphEdgeKindReferredBy,
-		crmcontracts.CompanyGraphEdgeKindCoSellWith,
+	for _, kind := range []companiesapi.CompanyGraphEdgeKind{
+		companiesapi.CompanyGraphEdgeKindReferredBy,
+		companiesapi.CompanyGraphEdgeKindCoSellWith,
 	} {
 		if kinds[kind] != 1 {
 			t.Errorf("%s edges = %d, want 1 — duplicate records are one edge", kind, kinds[kind])
@@ -327,7 +328,7 @@ func TestCompanyGraphHierarchyEdgePointsParentToChild(t *testing.T) {
 	want := map[ids.UUID]ids.UUID{parent: company, company: child}
 	seen := map[ids.UUID]ids.UUID{}
 	for _, edge := range graph.Edges {
-		if edge.Kind != crmcontracts.CompanyGraphEdgeKindParentOf {
+		if edge.Kind != companiesapi.CompanyGraphEdgeKindParentOf {
 			continue
 		}
 		seen[ids.UUID(edge.From)] = ids.UUID(edge.To)
@@ -353,12 +354,12 @@ func TestCompanyGraphTransportServesAWorkspace(t *testing.T) {
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v1/companies/"+company.String()+"/graph", nil)
-	handlers.GetCompanyGraph(rec, req.WithContext(rep), crmcontracts.Id(company.UUID))
+	handlers.GetCompanyGraph(rec, req.WithContext(rep), commonapi.Id(company.UUID))
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200; body %s", rec.Code, rec.Body.String())
 	}
-	var body crmcontracts.CompanyGraph
+	var body companiesapi.CompanyGraph
 	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 		t.Fatalf("decoding the graph body: %v", err)
 	}
@@ -373,7 +374,7 @@ func TestCompanyGraphTransportServesAWorkspace(t *testing.T) {
 	if body.Nodes[0].Label != "Acme" {
 		t.Errorf("root label = %q, want Acme", body.Nodes[0].Label)
 	}
-	if body.Nodes[1].Kind != crmcontracts.CompanyGraphNodeKindUser {
+	if body.Nodes[1].Kind != companiesapi.CompanyGraphNodeKindUser {
 		t.Errorf("second node kind = %q, want the account owner's user node", body.Nodes[1].Kind)
 	}
 	// The three collection fields are always arrays on the wire: a client that

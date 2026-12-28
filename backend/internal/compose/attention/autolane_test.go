@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -68,7 +68,7 @@ func TestATroubledFiringNamesItsRuleAndItsReason(t *testing.T) {
 	// blocked is the permission gate having refused it on purpose and a retry
 	// would ask the same question of the same authority. Neither card offers a
 	// verb that FIXES the rule — that lives on the automation screens.
-	if !slices.Contains(failed.Actions, crmcontracts.AttentionItemActionsRetry) {
+	if !slices.Contains(failed.Actions, briefapi.AttentionItemActionsRetry) {
 		t.Errorf("a failed firing offers %v, want retry among them", failed.Actions)
 	}
 	if len(blocked.Actions) != 0 {
@@ -84,7 +84,7 @@ func TestARefusedAutomationReadIsNamedAsWithheld(t *testing.T) {
 	if out.AutomationHealth != nil {
 		t.Fatalf("automation_health = %v, want the lane withheld", out.AutomationHealth)
 	}
-	if out.LanesOmitted == nil || !slices.Contains(*out.LanesOmitted, crmcontracts.AttentionLanesOmitted("automation_health")) {
+	if out.LanesOmitted == nil || !slices.Contains(*out.LanesOmitted, briefapi.AttentionLanesOmitted("automation_health")) {
 		t.Fatal("a refused automation read was not named in lanes_omitted")
 	}
 }

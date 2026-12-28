@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Building2 } from "lucide-react";
 import { Breadcrumb } from "./breadcrumb";
+import { Building2 } from "./icons";
 
 /**
  * The trail that says where the reader is and how they got here.

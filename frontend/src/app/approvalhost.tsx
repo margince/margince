@@ -9,7 +9,9 @@ const ApprovalDecisionDrawer = lazy(async () => ({
     .ApprovalDecisionDrawer,
 }));
 
+import { APPROVAL_PARAM } from "../lib/approvalhref";
 import { OpenApprovalProvider } from "../lib/openapproval";
+import { useUrlParams } from "../lib/urlstate";
 
 /** The shell's drawer for a decision opened from a record page under it. */
 export function ApprovalHost({ children }: Readonly<{ children: ReactNode }>) {
@@ -39,4 +41,24 @@ export function ApprovalHost({ children }: Readonly<{ children: ReactNode }>) {
       )}
     </OpenApprovalProvider>
   );
+}
+
+const LinkedDrawer = lazy(async () => ({
+  default: (await import("../features/automations/approvaldrawer"))
+    .LinkedApprovalDrawer,
+}));
+
+/**
+ * A link to one decision, from a notice or a receipt, opens it over Home. Once
+ * opened it stays mounted, so closing it plays the drawer's exit.
+ */
+export function LinkedApprovalDrawer() {
+  const [params] = useUrlParams();
+  const [asked, setAsked] = useState(false);
+  if (params.get(APPROVAL_PARAM) && !asked) setAsked(true);
+  return asked ? (
+    <Suspense fallback={null}>
+      <LinkedDrawer />
+    </Suspense>
+  ) : null;
 }

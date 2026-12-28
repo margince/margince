@@ -10,7 +10,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -35,7 +36,7 @@ func TestACasePreferenceMustNameASelectedMember(t *testing.T) {
 func TestTheContractPreferenceKeepsEveryNamedSlot(t *testing.T) {
 	t.Parallel()
 	member := ids.NewV7()
-	in := &crmcontracts.ContactCasePreference{Name: new(openapi_types.UUID(member)), Employment: new(openapi_types.UUID(member))}
+	in := &contactsapi.ContactCasePreference{Name: new(openapi_types.UUID(member)), Employment: new(openapi_types.UUID(member))}
 	want := MergePreference{MergeFieldName: member, MergeFieldEmployment: member}
 	if got := MergePreferenceOf(in); !maps.Equal(got, want) {
 		t.Errorf("MergePreferenceOf = %v, want %v", got, want)
@@ -49,8 +50,8 @@ func TestTheContractPreferenceKeepsEveryNamedSlot(t *testing.T) {
 func TestTheSurvivorshipPatchFollowsThePreference(t *testing.T) {
 	t.Parallel()
 	source := ids.From[ids.ContactKind](ids.NewV7())
-	target := crmcontracts.Contact{FullName: "Ann Lee", FirstName: new("Ann"), LastName: new("Lee"), Title: new("Rep")}
-	merged := crmcontracts.Contact{FullName: "Annie Lee-Park", FirstName: new("Annie"), LastName: new("Lee-Park"), Title: new("Head")}
+	target := commonapi.Contact{FullName: "Ann Lee", FirstName: new("Ann"), LastName: new("Lee"), Title: new("Rep")}
+	merged := commonapi.Contact{FullName: "Annie Lee-Park", FirstName: new("Annie"), LastName: new("Lee-Park"), Title: new("Head")}
 
 	if after := buildSurvivorshipPatch(target, merged, source, nil).After(); len(after) != 0 {
 		t.Errorf("with no preference the survivor's values changed: %v", after)
@@ -61,7 +62,7 @@ func TestTheSurvivorshipPatchFollowsThePreference(t *testing.T) {
 		t.Errorf("with the source preferred the patch = %v, want %v", after, want)
 	}
 	survivorNamed := MergePreference{MergeFieldName: ids.NewV7()}
-	unnamed := crmcontracts.Contact{FullName: "Ann Lee"}
+	unnamed := commonapi.Contact{FullName: "Ann Lee"}
 	if after := buildSurvivorshipPatch(unnamed, merged, source, survivorNamed).After(); len(after) != 1 {
 		t.Errorf("a name another member won took this member's parts: %v", after)
 	}
@@ -75,12 +76,12 @@ func TestTheSurvivorshipPatchFollowsThePreference(t *testing.T) {
 func TestTheSurvivorshipPatchKeepsOrFillsTheGreetingRegister(t *testing.T) {
 	t.Parallel()
 	source := ids.From[ids.ContactKind](ids.NewV7())
-	formal, familiar := crmcontracts.ContactGreetingRegisterFormal, crmcontracts.ContactGreetingRegisterFamiliar
-	contact := func(register *crmcontracts.ContactGreetingRegister) crmcontracts.Contact {
-		return crmcontracts.Contact{FullName: "Ann Lee", GreetingRegister: register}
+	formal, familiar := commonapi.ContactGreetingRegisterFormal, commonapi.ContactGreetingRegisterFamiliar
+	contact := func(register *commonapi.ContactGreetingRegister) commonapi.Contact {
+		return commonapi.Contact{FullName: "Ann Lee", GreetingRegister: register}
 	}
 	for name, tc := range map[string]struct {
-		survivor, merged *crmcontracts.ContactGreetingRegister
+		survivor, merged *commonapi.ContactGreetingRegister
 		want             any
 	}{
 		"an empty register takes the duplicate's":    {nil, &formal, "formal"},

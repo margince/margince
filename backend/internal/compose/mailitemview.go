@@ -9,13 +9,13 @@ import (
 	"strings"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/platform/emailview"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 )
 
-func mailWorkItem(item crmcontracts.WorklistItem, words mailcopy.Copy, zone *time.Location) (emailview.Item, bool) {
-	if item.Source == crmcontracts.WorklistItemSourceApproval && !slices.Contains(item.Actions, crmcontracts.WorklistItemActions("decide")) {
+func mailWorkItem(item briefapi.WorklistItem, words mailcopy.Copy, zone *time.Location) (emailview.Item, bool) {
+	if item.Source == briefapi.WorklistItemSourceApproval && !slices.Contains(item.Actions, briefapi.WorklistItemActions("decide")) {
 		return emailview.Item{}, false
 	}
 	row := emailview.Item{Title: mailcopy.OneLine(mailWorkLabel(item)), Verb: mailWorkAction(item, words)}
@@ -45,7 +45,7 @@ func mailWorkItem(item crmcontracts.WorklistItem, words mailcopy.Copy, zone *tim
 }
 
 // mailWorkLabel prefers the item's own title over its subject's label.
-func mailWorkLabel(item crmcontracts.WorklistItem) string {
+func mailWorkLabel(item briefapi.WorklistItem) string {
 	if item.Title != nil && *item.Title != "" {
 		return *item.Title
 	}
@@ -56,8 +56,8 @@ func mailWorkLabel(item crmcontracts.WorklistItem) string {
 }
 
 // mailWorkDue names a weekly commitment's day, which has no clock time.
-func mailWorkDue(item crmcontracts.WorklistItem, dueAt time.Time, words mailcopy.Copy, zone *time.Location) string {
-	if item.Source == crmcontracts.WorklistItemSourceWeeklyCommitment {
+func mailWorkDue(item briefapi.WorklistItem, dueAt time.Time, words mailcopy.Copy, zone *time.Location) string {
+	if item.Source == briefapi.WorklistItemSourceWeeklyCommitment {
 		return words.Date(dueAt)
 	}
 	if zone != nil {
@@ -76,12 +76,12 @@ func routineFooterContent(base string, words mailcopy.Copy) emailview.Content {
 // writeMailItemLink links every row. A task, a meeting or its outcome opens
 // on Home; any other row opens its record page, or Home when it has none. An
 // approval with no record opens itself: Home's focus finds only the day's rows.
-func writeMailItemLink(body *emailview.Content, item crmcontracts.WorklistItem, base string, words mailcopy.Copy) {
+func writeMailItemLink(body *emailview.Content, item briefapi.WorklistItem, base string, words mailcopy.Copy) {
 	fragment := ""
 	if item.Subject != nil && !opensOnHome(item.Source) {
 		fragment = mailcopy.RecordFragment(string(item.Subject.Type), item.Subject.Id.String())
 	}
-	if item.Subject == nil && item.Source == crmcontracts.WorklistItemSourceApproval {
+	if item.Subject == nil && item.Source == briefapi.WorklistItemSourceApproval {
 		fragment = mailcopy.RecordFragment("approval", item.Id)
 	}
 	if fragment == "" {
@@ -91,23 +91,23 @@ func writeMailItemLink(body *emailview.Content, item crmcontracts.WorklistItem, 
 }
 
 // opensOnHome names the rows whose id is an activity with no page of its own.
-func opensOnHome(source crmcontracts.WorklistItemSource) bool {
+func opensOnHome(source briefapi.WorklistItemSource) bool {
 	switch source {
-	case crmcontracts.WorklistItemSourceTask, crmcontracts.WorklistItemSourceMeeting, crmcontracts.WorklistItemSourceMeetingOutcome:
+	case briefapi.WorklistItemSourceTask, briefapi.WorklistItemSourceMeeting, briefapi.WorklistItemSourceMeetingOutcome:
 		return true
 	default:
 		return false
 	}
 }
 
-func mailWorkAction(item crmcontracts.WorklistItem, words mailcopy.Copy) string {
-	if item.PrimaryAction != nil && *item.PrimaryAction == crmcontracts.WorklistItemPrimaryActionComplete {
+func mailWorkAction(item briefapi.WorklistItem, words mailcopy.Copy) string {
+	if item.PrimaryAction != nil && *item.PrimaryAction == briefapi.WorklistItemPrimaryActionComplete {
 		return words.MailTask
 	}
-	if slices.Contains(item.Actions, crmcontracts.WorklistItemActionsReply) {
+	if slices.Contains(item.Actions, briefapi.WorklistItemActionsReply) {
 		return words.MailReply
 	}
-	if item.Source == crmcontracts.WorklistItemSourceMeeting {
+	if item.Source == briefapi.WorklistItemSourceMeeting {
 		return words.MailPrepare
 	}
 	return words.MailReview
@@ -116,8 +116,8 @@ func mailWorkAction(item crmcontracts.WorklistItem, words mailcopy.Copy) string 
 // mailDomainQuestion is the question a company-question row asks, which its
 // reason alone never states. It names a sender the reader may see, else the
 // sender's address, else the domain, as the app's row does.
-func mailDomainQuestion(item crmcontracts.WorklistItem, words mailcopy.Copy) string {
-	if item.Source != crmcontracts.WorklistItemSourceDomainQuestion {
+func mailDomainQuestion(item briefapi.WorklistItem, words mailcopy.Copy) string {
+	if item.Source != briefapi.WorklistItemSourceDomainQuestion {
 		return ""
 	}
 	asked := item.DomainContext
@@ -133,8 +133,8 @@ func mailDomainQuestion(item crmcontracts.WorklistItem, words mailcopy.Copy) str
 
 // mailDomainSuggestion names the company a confirm would link, so the mail
 // says what Review will ask the reader to approve.
-func mailDomainSuggestion(item crmcontracts.WorklistItem, words mailcopy.Copy) string {
-	if item.Source != crmcontracts.WorklistItemSourceDomainQuestion || item.DomainContext == nil || item.DomainContext.SuggestedCompany == nil {
+func mailDomainSuggestion(item briefapi.WorklistItem, words mailcopy.Copy) string {
+	if item.Source != briefapi.WorklistItemSourceDomainQuestion || item.DomainContext == nil || item.DomainContext.SuggestedCompany == nil {
 		return ""
 	}
 	return fmt.Sprintf(words.MailDomainSuggested, item.DomainContext.SuggestedCompany.Name)

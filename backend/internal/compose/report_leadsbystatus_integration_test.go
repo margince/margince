@@ -17,7 +17,8 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -106,13 +107,13 @@ func repReadingLeads(e *integration.Env) context.Context {
 // board makes, archived rows and all.
 func disqualifiedLeadsListed(as context.Context, t *testing.T, e *integration.Env) int {
 	t.Helper()
-	status := crmcontracts.ListLeadsParamsStatus("disqualified")
+	status := leadsapi.ListLeadsParamsStatus("disqualified")
 	archived := true
 	rec := httptest.NewRecorder()
 	contacts.NewHandlers(InstallationDB(e.Pool)).ListLeads(rec,
 		httptest.NewRequest(http.MethodGet, "/v1/leads", nil).WithContext(as),
-		crmcontracts.ListLeadsParams{Status: &status, IncludeArchived: &archived})
-	var page crmcontracts.LeadListResponse
+		leadsapi.ListLeadsParams{Status: &status, IncludeArchived: &archived})
+	var page commonapi.LeadListResponse
 	decodeWire(t, rec, http.StatusOK, &page)
 	return len(page.Data)
 }

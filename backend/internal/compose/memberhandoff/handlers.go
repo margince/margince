@@ -9,7 +9,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -31,8 +32,8 @@ func NewHandlers(db *database.DB, rbac identity.RbacObjects) Handlers {
 }
 
 // GetHandoffAssignee reads current versions, so a report snapshot cannot overwrite newer assignments.
-func (h Handlers) GetHandoffAssignee(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var result crmcontracts.HandoffAssignee
+func (h Handlers) GetHandoffAssignee(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var result leadsapi.HandoffAssignee
 	err := h.db.Tx(r.Context(), func(tx pgx.Tx) error {
 		var err error
 		result, err = contacts.HandoffAssignmentTx(r.Context(), tx, ids.UUID(id))
@@ -53,12 +54,12 @@ func (h Handlers) GetHandoffAssignee(w http.ResponseWriter, r *http.Request, id 
 }
 
 // ReassignHandoff retains prospect scope while resolving current receiver grants.
-func (h Handlers) ReassignHandoff(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var body crmcontracts.HandoffAssigneeInput
+func (h Handlers) ReassignHandoff(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var body leadsapi.HandoffAssigneeInput
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
-	var result crmcontracts.HandoffAssignee
+	var result leadsapi.HandoffAssignee
 	err := h.db.Tx(r.Context(), func(tx pgx.Tx) error {
 		var err error
 		result, err = contacts.HandoffAssignmentTx(r.Context(), tx, ids.UUID(id))

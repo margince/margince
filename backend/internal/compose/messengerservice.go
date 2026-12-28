@@ -7,7 +7,8 @@ import (
 	"net/http"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/chatwire"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -35,7 +36,7 @@ func (s Server) GetMessengerService(w http.ResponseWriter, r *http.Request) {
 		chatlinks.WriteMessengerFailure(w, r, err)
 		return
 	}
-	out := crmcontracts.MessengerService{Providers: []crmcontracts.MessengerProvider{}}
+	out := connectorsapi.MessengerService{Providers: []commonapi.MessengerProvider{}}
 	if selected == chatlinks.ProviderSlack && s.historyProfile != nil {
 		profile, err := s.historyProfile(r.Context(), selected)
 		if err != nil {
@@ -45,17 +46,17 @@ func (s Server) GetMessengerService(w http.ResponseWriter, r *http.Request) {
 		out.HistoryProfile = chatlinks.WireHistoryProfile(profile)
 	}
 	if selected != "" {
-		active := crmcontracts.MessengerProvider(selected)
+		active := commonapi.MessengerProvider(selected)
 		out.ActiveProvider = &active
 	}
 	for _, provider := range providers {
-		out.Providers = append(out.Providers, crmcontracts.MessengerProvider(provider))
+		out.Providers = append(out.Providers, commonapi.MessengerProvider(provider))
 	}
 	httperr.WriteJSON(w, http.StatusOK, out)
 }
 
 // DisconnectMessengerService revokes shared and personal access through their existing owners.
-func (s Server) DisconnectMessengerService(w http.ResponseWriter, r *http.Request, provider crmcontracts.MessengerProvider) {
+func (s Server) DisconnectMessengerService(w http.ResponseWriter, r *http.Request, provider commonapi.MessengerProvider) {
 	if _, ok := signedInHuman(w, r); !ok {
 		return
 	}
@@ -115,7 +116,7 @@ func (s Server) SelectMessengerService(w http.ResponseWriter, r *http.Request) {
 		httperr.Write(w, r, apperrors.ErrSeatTierInsufficient)
 		return
 	}
-	var in crmcontracts.SelectMessengerServiceJSONRequestBody
+	var in connectorsapi.SelectMessengerServiceJSONRequestBody
 	if !httperr.Decode(w, r, &in) {
 		return
 	}
@@ -160,11 +161,11 @@ func (s Server) SelectMessengerService(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func validMessengerServiceProfile(in crmcontracts.SelectMessengerServiceJSONRequestBody, at time.Time) bool {
+func validMessengerServiceProfile(in connectorsapi.SelectMessengerServiceJSONRequestBody, at time.Time) bool {
 	if in.SlackDistribution == nil {
 		return true
 	}
-	if in.Provider != crmcontracts.MessengerProvider("slack") {
+	if in.Provider != commonapi.MessengerProvider("slack") {
 		return false
 	}
 	_, err := chatwire.SlackHistoryProfile(*in.SlackDistribution, at)

@@ -19,7 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -182,11 +182,11 @@ func (s *Service) ReactivateUser(ctx context.Context, actor Identity, userID ids
 // The status travels because it is not always 'active': a member deactivated
 // before redeeming their invitation comes back 'invited', and a subscriber that
 // assumed otherwise would record somebody as able to sign in who cannot.
-func userReactivatedPayload(userID, by ids.UserID, status string) crmcontracts.PublicEventUserReactivated {
-	return crmcontracts.PublicEventUserReactivated{
+func userReactivatedPayload(userID, by ids.UserID, status string) eventsapi.PublicEventUserReactivated {
+	return eventsapi.PublicEventUserReactivated{
 		UserId: openapi_types.UUID(userID.UUID),
 		By:     openapi_types.UUID(by.UUID),
-		Status: crmcontracts.UserReactivatedStatus(status),
+		Status: eventsapi.UserReactivatedStatus(status),
 	}
 }
 
@@ -435,8 +435,8 @@ func endCredentialAuthority(ctx context.Context, tx pgx.Tx, userID ids.UserID, r
 
 // userDeactivatedPayload builds user.deactivated's typed payload. reason
 // rides the payload only when the operator supplied one.
-func userDeactivatedPayload(userID ids.UserID, by ids.UserID, reason *string) crmcontracts.PublicEventUserDeactivated {
-	return crmcontracts.PublicEventUserDeactivated{
+func userDeactivatedPayload(userID ids.UserID, by ids.UserID, reason *string) eventsapi.PublicEventUserDeactivated {
+	return eventsapi.PublicEventUserDeactivated{
 		UserId: openapi_types.UUID(userID.UUID),
 		By:     openapi_types.UUID(by.UUID),
 		Reason: reason,

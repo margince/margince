@@ -9,6 +9,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -151,7 +152,7 @@ func TestEveryUninjectedInstallationSeamRefuses(t *testing.T) {
 				if seam == nil {
 					t.Fatalf("%s is nil after orRefusing; an un-injected seam must refuse, not panic", field)
 				}
-				err = seam(context.Background(), nil, ids.DealID{}, "")
+				err = seam(context.Background(), nil, ids.DealID{})
 			case FollowOwner:
 				if seam == nil {
 					t.Fatalf("%s is nil after orRefusing; an un-injected seam must refuse, not panic", field)
@@ -189,6 +190,8 @@ func TestEveryUninjectedInstallationSeamRefuses(t *testing.T) {
 					t.Fatalf("%s is empty after orRefusing; an un-injected seam must refuse, not panic", field)
 				}
 				_, err = seam[0](context.Background(), nil, ids.UUID{}, ids.UUID{})
+			case func(context.Context, pgx.Tx, ids.DealID, bool, time.Time) error:
+				err = seam(context.Background(), nil, ids.DealID{}, false, time.Time{})
 			case MergeReach:
 				_, err = seam()
 			case WinChanceReader:

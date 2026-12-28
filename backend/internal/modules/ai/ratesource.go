@@ -64,9 +64,7 @@ func pricedRate(alias string, fromArg, toArg int) string {
 		answeredModelSQL(alias)+" <> "+alias+".model_id")
 }
 
-// callDaySQL is the installation's day the ai_call row aliased alias took place
-// on. Pricing, grouping and the reported day all read it, so a call is never
-// priced on one day and listed under another.
+// callDaySQL selects the rate in force on the installation's local date.
 func callDaySQL(alias string) string {
 	return occurredday.TodaySQL(alias + ".occurred_at")
 }

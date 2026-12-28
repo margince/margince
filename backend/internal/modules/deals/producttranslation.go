@@ -17,7 +17,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -53,11 +54,11 @@ func languageRefusal() error {
 }
 
 // ListProductTranslations answers a product's text in every further language.
-func (s *Store) ListProductTranslations(ctx context.Context, id ids.ProductID) ([]crmcontracts.ProductTranslation, error) {
+func (s *Store) ListProductTranslations(ctx context.Context, id ids.ProductID) ([]offersapi.ProductTranslation, error) {
 	if err := auth.Require(ctx, "product", principal.ActionRead); err != nil {
 		return nil, err
 	}
-	var out []crmcontracts.ProductTranslation
+	var out []offersapi.ProductTranslation
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		if _, err := readProduct(ctx, tx, id, storekit.IncludeArchived); err != nil {
 			return err
@@ -71,13 +72,13 @@ func (s *Store) ListProductTranslations(ctx context.Context, id ids.ProductID) (
 		return err
 	})
 	if out == nil {
-		out = []crmcontracts.ProductTranslation{}
+		out = []offersapi.ProductTranslation{}
 	}
 	return out, err
 }
 
-func scanProductTranslation(row pgx.CollectableRow) (crmcontracts.ProductTranslation, error) {
-	var t crmcontracts.ProductTranslation
+func scanProductTranslation(row pgx.CollectableRow) (offersapi.ProductTranslation, error) {
+	var t offersapi.ProductTranslation
 	var updated time.Time
 	err := row.Scan(&t.Language, &t.Name, &t.Description, &t.Version, &updated)
 	t.UpdatedAt = updated
@@ -85,27 +86,19 @@ func scanProductTranslation(row pgx.CollectableRow) (crmcontracts.ProductTransla
 }
 
 // PutProductTranslation sets a product's text in one language.
-func (s *Store) PutProductTranslation(ctx context.Context, id ids.ProductID, language, name string, description *string) (crmcontracts.ProductTranslation, error) {
+func (s *Store) PutProductTranslation(ctx context.Context, id ids.ProductID, language, name string, description *string) (offersapi.ProductTranslation, error) {
 	if err := auth.Require(ctx, "product", principal.ActionUpdate); err != nil {
-		return crmcontracts.ProductTranslation{}, err
+		return offersapi.ProductTranslation{}, err
 	}
-	name = strings.TrimSpace(name)
-	if description != nil && strings.TrimSpace(*description) == "" {
-		description = nil
-	}
-	if !values.HasVisibleText(name) {
-		return crmcontracts.ProductTranslation{}, &RequiredFieldError{Field: dealNameColumn}
-	}
-	if description != nil {
-		if err := httperr.RequireWithin("description", *description, translationTextLimit); err != nil {
-			return crmcontracts.ProductTranslation{}, err
-		}
+	name, description, err := cleanProductTranslation(name, description)
+	if err != nil {
+		return offersapi.ProductTranslation{}, err
 	}
 	by, err := storekit.CapturedBy(ctx)
 	if err != nil {
-		return crmcontracts.ProductTranslation{}, err
+		return offersapi.ProductTranslation{}, err
 	}
-	var out crmcontracts.ProductTranslation
+	var out offersapi.ProductTranslation
 	err = s.Tx(ctx, func(tx pgx.Tx) error {
 		if err := lockProductForTranslation(ctx, tx, id); err != nil {
 			return err
@@ -137,6 +130,24 @@ func (s *Store) PutProductTranslation(ctx context.Context, id ids.ProductID, lan
 		return auditTranslation(ctx, tx, id, before, &out)
 	})
 	return out, err
+}
+
+// cleanProductTranslation trims the name, drops a blank description, and
+// refuses a missing name or an over-long description.
+func cleanProductTranslation(name string, description *string) (string, *string, error) {
+	name = strings.TrimSpace(name)
+	if description != nil && strings.TrimSpace(*description) == "" {
+		description = nil
+	}
+	if !values.HasVisibleText(name) {
+		return "", nil, &RequiredFieldError{Field: dealNameColumn}
+	}
+	if description != nil {
+		if err := httperr.RequireWithin("description", *description, translationTextLimit); err != nil {
+			return "", nil, err
+		}
+	}
+	return name, description, nil
 }
 
 // DeleteProductTranslation removes a product's text in one language.
@@ -175,7 +186,7 @@ func lockProductForTranslation(ctx context.Context, tx pgx.Tx, id ids.ProductID)
 	return err
 }
 
-func readProductTranslation(ctx context.Context, tx pgx.Tx, id ids.ProductID, language string) (*crmcontracts.ProductTranslation, error) {
+func readProductTranslation(ctx context.Context, tx pgx.Tx, id ids.ProductID, language string) (*offersapi.ProductTranslation, error) {
 	rows, err := tx.Query(ctx, `SELECT language, name, description, version, updated_at
 		FROM product_translation WHERE product_id = $1 AND language = $2`, id, language)
 	if err != nil {
@@ -193,8 +204,8 @@ func readProductTranslation(ctx context.Context, tx pgx.Tx, id ids.ProductID, la
 
 // auditTranslation records the change on the product, as a product edit is:
 // the translation is part of what the product says about itself.
-func auditTranslation(ctx context.Context, tx pgx.Tx, id ids.ProductID, before, after *crmcontracts.ProductTranslation) error {
-	image := func(t *crmcontracts.ProductTranslation) map[string]any {
+func auditTranslation(ctx context.Context, tx pgx.Tx, id ids.ProductID, before, after *offersapi.ProductTranslation) error {
+	image := func(t *offersapi.ProductTranslation) map[string]any {
 		if t == nil {
 			return nil
 		}
@@ -221,18 +232,18 @@ func auditTranslation(ctx context.Context, tx pgx.Tx, id ids.ProductID, before, 
 }
 
 // ListProductTranslations implements GET /products/{id}/translations.
-func (h Handlers) ListProductTranslations(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) ListProductTranslations(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	list, err := h.store.ListProductTranslations(r.Context(), pathID[ids.ProductKind](id))
 	if err != nil {
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ProductTranslationListResponse{Data: list})
+	httperr.WriteJSON(w, http.StatusOK, offersapi.ProductTranslationListResponse{Data: list})
 }
 
 // PutProductTranslation implements PUT /products/{id}/translations/{language}.
-func (h Handlers) PutProductTranslation(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, language string) {
-	var req crmcontracts.PutProductTranslationRequest
+func (h Handlers) PutProductTranslation(w http.ResponseWriter, r *http.Request, id commonapi.Id, language string) {
+	var req offersapi.PutProductTranslationRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -245,7 +256,7 @@ func (h Handlers) PutProductTranslation(w http.ResponseWriter, r *http.Request, 
 }
 
 // DeleteProductTranslation implements DELETE /products/{id}/translations/{language}.
-func (h Handlers) DeleteProductTranslation(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, language string) {
+func (h Handlers) DeleteProductTranslation(w http.ResponseWriter, r *http.Request, id commonapi.Id, language string) {
 	if err := h.store.DeleteProductTranslation(r.Context(), pathID[ids.ProductKind](id), language); err != nil {
 		writeStoreErr(w, r, err)
 		return

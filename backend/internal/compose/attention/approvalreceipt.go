@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -27,9 +27,9 @@ const approvalPageWidth = 200
 // ReceiptsWithin is what makes the deref of DecidedAt safe in this package.
 func RecentReceipts(
 	since time.Time, limit int,
-	page func(cursor string, width int) ([]crmcontracts.Approval, storekit.Page, error),
+	page func(cursor string, width int) ([]commonapi.Approval, storekit.Page, error),
 ) ([]Receipt, bool, error) {
-	var rows []crmcontracts.Approval
+	var rows []commonapi.Approval
 	cursor := ""
 	for len(rows) < limit {
 		got, next, err := page(cursor, min(approvalPageWidth, limit-len(rows)))
@@ -46,7 +46,7 @@ func RecentReceipts(
 }
 
 // ReceiptsWithin keeps the decided rows inside the lane's window.
-func ReceiptsWithin(rows []crmcontracts.Approval, since time.Time) []Receipt {
+func ReceiptsWithin(rows []commonapi.Approval, since time.Time) []Receipt {
 	out := make([]Receipt, 0, len(rows))
 	for _, row := range rows {
 		// Inside the window, not before it. `since` is the lane's horizon, and
@@ -89,7 +89,7 @@ func ReceiptsWithin(rows []crmcontracts.Approval, since time.Time) []Receipt {
 // proposerOf is who staged a decision the system then applied: the member or
 // agent whose work the receipt reports. An id outside the principal
 // vocabulary names nobody, so the receipt says nothing about who.
-func proposerOf(row crmcontracts.Approval) ReceiptActor {
+func proposerOf(row commonapi.Approval) ReceiptActor {
 	kind, _, _ := strings.Cut(row.ProposedBy, ":")
 	switch principal.PrincipalType(kind) {
 	case principal.PrincipalHuman, principal.PrincipalAgent, principal.PrincipalConnector, principal.PrincipalSystem:
@@ -105,12 +105,12 @@ func proposerOf(row crmcontracts.Approval) ReceiptActor {
 }
 
 // citedActivity is the first message a decision's evidence was read from.
-func citedActivity(evidence *[]crmcontracts.ApprovalEvidence) ids.UUID {
+func citedActivity(evidence *[]commonapi.ApprovalEvidence) ids.UUID {
 	if evidence == nil {
 		return ids.Nil
 	}
 	for _, claim := range *evidence {
-		if claim.SourceType != nil && *claim.SourceType == crmcontracts.ApprovalEvidenceSourceTypeActivity && claim.SourceId != nil {
+		if claim.SourceType != nil && *claim.SourceType == commonapi.ApprovalEvidenceSourceTypeActivity && claim.SourceId != nil {
 			return ids.UUID(*claim.SourceId)
 		}
 	}

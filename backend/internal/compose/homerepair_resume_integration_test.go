@@ -47,7 +47,7 @@ func TestReviewedHomeRepairResumesItsExactPageAfterARolledBackTail(t *testing.T)
 	e.WsExec(t, `UPDATE role SET permissions=jsonb_set(permissions,'{objects,data_task}','{"read":true,"update":true,"create":false,"delete":false}'::jsonb) WHERE key='admin'`)
 	var review datatask.ReviewRequest
 	if err := e.DB().Tx(operator, func(tx pgx.Tx) error {
-		first, err := previewHomeRepairAfterTx(operator, tx, ids.Nil, 2, now)
+		first, err := previewHomeRepairSourceTx(operator, tx, repairSourceTask, ids.Nil, 2, now)
 		if err != nil {
 			return err
 		}
@@ -58,7 +58,7 @@ func TestReviewedHomeRepairResumesItsExactPageAfterARolledBackTail(t *testing.T)
 		if len(scope.Tasks) != 2 {
 			t.Fatalf("first page=%+v", scope)
 		}
-		tail, err := previewHomeRepairAfterTx(operator, tx, scope.Tasks[1].ID, 2, now)
+		tail, err := previewHomeRepairSourceTx(operator, tx, repairSourceTask, scope.Tasks[1].ID, 2, now)
 		if err != nil {
 			return err
 		}

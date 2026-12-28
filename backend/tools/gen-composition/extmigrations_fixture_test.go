@@ -105,3 +105,10 @@ func TestTheNamespaceWallFixtureDeclaresTheSameKeyAsNotes(t *testing.T) {
 		}
 	}
 }
+
+func TestALineCommentEndsAtACarriageReturn(t *testing.T) {
+	t.Parallel()
+	if got := maskNonCode("-- note\rCREATE TABLE t ()"); !strings.Contains(got, "CREATE TABLE t ()") {
+		t.Errorf("a statement after a carriage return is masked: %q", got)
+	}
+}

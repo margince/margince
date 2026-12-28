@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
@@ -30,5 +30,5 @@ func disconnectMemberGrantTx(ctx context.Context, tx pgx.Tx, before MemberGrant,
 	if err != nil {
 		return err
 	}
-	return storekit.EmitEvent(ctx, tx, audit, before.ID, crmcontracts.InternalEventChatMemberGrantDisconnected{})
+	return storekit.EmitEvent(ctx, tx, audit, before.ID, eventsapi.InternalEventChatMemberGrantDisconnected{})
 }

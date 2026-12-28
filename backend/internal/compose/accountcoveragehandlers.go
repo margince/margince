@@ -6,7 +6,7 @@ package compose
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
@@ -16,7 +16,7 @@ type accountCoverageHandlers struct {
 }
 
 // GetAccountCoverage implements GET /analytics/account-coverage.
-func (h accountCoverageHandlers) GetAccountCoverage(w http.ResponseWriter, r *http.Request, params crmcontracts.GetAccountCoverageParams) {
+func (h accountCoverageHandlers) GetAccountCoverage(w http.ResponseWriter, r *http.Request, params reportsapi.GetAccountCoverageParams) {
 	out, err := h.svc.Read(r.Context(), params)
 	if err != nil {
 		httperr.Write(w, r, err)

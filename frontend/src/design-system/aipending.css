@@ -30,8 +30,7 @@
   flex: 1 1 auto;
   min-width: 0;
 }
-/* The sentence is the agent's, so it takes the agent's ink — over the page
-   ground, not the tint, where --aiText reads without failing contrast. */
+/* The sentence is the agent's, so it takes the agent's ink. */
 .aipending-body .pending-note {
   color: var(--aiText);
 }

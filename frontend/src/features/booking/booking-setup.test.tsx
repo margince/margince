@@ -44,8 +44,9 @@ it("books from an empty Meetings tab with this contact selected", async () => {
     ...view,
     activities: { data: [], page: { has_more: false } },
   });
+  await screen.findByText(englishCopy["contact.meetings.emptyTitle"]);
   await user.click(
-    await screen.findByRole("button", { name: englishCopy["scheduling.new"] }),
+    screen.getByRole("button", { name: englishCopy["scheduling.new"] }),
   );
   expect(window.location.hash).toBe("#/book/contact-p-1");
 });

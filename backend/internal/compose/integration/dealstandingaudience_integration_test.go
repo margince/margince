@@ -40,7 +40,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	"github.com/margince/margince/backend/internal/compose/installseam"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -176,8 +177,8 @@ func TestACachedStandingCitingNoMessageIsUnaffectedByAnAudience(t *testing.T) {
 	// deal.read has already reached.
 	seedCachedStandingCiting(t, e, readerOf(reader, t), deal,
 		"drifting", "The close date has passed twice without a new one.",
-		crmcontracts.CompanyBriefEvidence{
-			EntityType: crmcontracts.CompanyBriefEvidenceEntityTypeDeal,
+		commonapi.CompanyBriefEvidence{
+			EntityType: commonapi.CompanyBriefEvidenceEntityTypeDeal,
 			EntityId:   openapi_types.UUID(deal),
 		})
 
@@ -201,8 +202,8 @@ func TestACachedStandingCitingNoMessageIsUnaffectedByAnAudience(t *testing.T) {
 func seedCachedStanding(t *testing.T, e *teamEnv, userID, deal, activity ids.UUID, standing, line string) {
 	t.Helper()
 	seedCachedStandingCiting(t, e, userID, deal, standing, line,
-		crmcontracts.CompanyBriefEvidence{
-			EntityType: crmcontracts.CompanyBriefEvidenceEntityTypeActivity,
+		commonapi.CompanyBriefEvidence{
+			EntityType: commonapi.CompanyBriefEvidenceEntityTypeActivity,
 			EntityId:   openapi_types.UUID(activity),
 		})
 }
@@ -213,17 +214,17 @@ func seedCachedStanding(t *testing.T, e *teamEnv, userID, deal, activity ids.UUI
 // would make the fixture depend on it.
 func seedCachedStandingCiting(
 	t *testing.T, e *teamEnv, userID, deal ids.UUID,
-	standing, line string, cites ...crmcontracts.CompanyBriefEvidence,
+	standing, line string, cites ...commonapi.CompanyBriefEvidence,
 ) {
 	t.Helper()
 	payload, err := json.Marshal(map[string]any{
 		"projection_version": dealstatus.ProjectionVersion,
 		"access":             map[string]any{},
-		"card": crmcontracts.DealStatusCard{
-			Verdict: &crmcontracts.DealStatusCardVerdict{
+		"card": dealsapi.DealStatusCard{
+			Verdict: &dealsapi.DealStatusCardVerdict{
 				Standing: standing,
-				Because: crmcontracts.DealStatusCardSection{
-					Sentences: []crmcontracts.CompanyBriefSentence{
+				Because: dealsapi.DealStatusCardSection{
+					Sentences: []commonapi.CompanyBriefSentence{
 						{Text: line, Evidence: cites},
 					},
 				},

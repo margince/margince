@@ -12,7 +12,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/salesassessment"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 )
@@ -36,10 +37,10 @@ var summaryWords = struct{ Goal, Closed, Missing, Over, Completion, Planned, Pro
 // SummaryInput reads one Progress page as the figures its summary may cite,
 // with the key of the evaluation they came from. The page's own read answers
 // it, so the summary holds no figure the reader's page does not.
-func (h Reading) SummaryInput(ctx context.Context, params crmcontracts.GetSalesProgressParams) (salesassessment.Input, string, error) {
+func (h Reading) SummaryInput(ctx context.Context, params reportsapi.GetSalesProgressParams) (salesassessment.Input, string, error) {
 	// The summary cites no scenario, so it reads no forecast.
 	h.Forecast = nil
-	var progress crmcontracts.SalesProgress
+	var progress reportsapi.SalesProgress
 	err := h.DB.TxIsolated(ctx, pgx.RepeatableRead, func(tx pgx.Tx) error {
 		var err error
 		progress, err = h.read(ctx, tx, params)
@@ -60,7 +61,7 @@ func (h Reading) SummaryInput(ctx context.Context, params crmcontracts.GetSalesP
 
 // SummaryOf turns a Progress reading into the summary's cells. A figure the
 // page withholds or has not started is left out, so no sentence can rest on it.
-func SummaryOf(progress crmcontracts.SalesProgress, zone *time.Location, words langcopy.Spoken) salesassessment.Input {
+func SummaryOf(progress reportsapi.SalesProgress, zone *time.Location, words langcopy.Spoken) salesassessment.Input {
 	period := summaryWindow(progress.Horizon, zone)
 	figures := summaryFigures{currency: progress.Currency, period: period, actual: period}
 	if progress.ActualWindow != nil {
@@ -106,57 +107,57 @@ func (f *summaryFigures) money(id, label string, minor int64, window, coverage s
 	return &f.cells[len(f.cells)-1]
 }
 
-func (f *summaryFigures) amount(id, label string, amount crmcontracts.SalesProgressAmount, window string) {
+func (f *summaryFigures) amount(id, label string, amount reportsapi.SalesProgressAmount, window string) {
 	if amount.AmountMinor == nil {
 		return
 	}
 	switch amount.Status {
-	case crmcontracts.SalesProgressAmountStatusOk:
-		f.money(id, label, *amount.AmountMinor, window, string(crmcontracts.ReportingStatusOk))
-	case crmcontracts.SalesProgressAmountStatusPartial:
-		f.money(id, label, *amount.AmountMinor, window, string(crmcontracts.ReportingStatusPartial))
+	case reportsapi.SalesProgressAmountStatusOk:
+		f.money(id, label, *amount.AmountMinor, window, string(commonapi.ReportingStatusOk))
+	case reportsapi.SalesProgressAmountStatusPartial:
+		f.money(id, label, *amount.AmountMinor, window, string(commonapi.ReportingStatusPartial))
 	}
 }
 
 // part adds one category of closed revenue under the closed figure's own
 // coverage. A category with nothing in it is not a figure to read.
-func (f *summaryFigures) part(id, label string, minor int64, closed crmcontracts.SalesProgressAmountStatus) {
+func (f *summaryFigures) part(id, label string, minor int64, closed reportsapi.SalesProgressAmountStatus) {
 	if minor > 0 {
-		f.amount(id, label, crmcontracts.SalesProgressAmount{Status: closed, AmountMinor: &minor}, f.actual)
+		f.amount(id, label, reportsapi.SalesProgressAmount{Status: closed, AmountMinor: &minor}, f.actual)
 	}
 }
 
 // goal adds a goal set for the whole period, or the months that have one as
 // a partial figure. Any other goal is no figure.
-func (f *summaryFigures) goal(id, label string, goal crmcontracts.SalesProgressGoal, words langcopy.Spoken) {
+func (f *summaryFigures) goal(id, label string, goal reportsapi.SalesProgressGoal, words langcopy.Spoken) {
 	if goal.AmountMinor == nil {
 		return
 	}
 	switch goal.Status {
-	case crmcontracts.SalesProgressGoalStatusSet, crmcontracts.SalesProgressGoalStatusZero:
-		f.money(id, label, *goal.AmountMinor, f.period, string(crmcontracts.ReportingStatusOk))
-	case crmcontracts.SalesProgressGoalStatusIncomplete:
-		cell := f.money(id, label, *goal.AmountMinor, f.period, string(crmcontracts.ReportingStatusPartial))
+	case reportsapi.SalesProgressGoalStatusSet, reportsapi.SalesProgressGoalStatusZero:
+		f.money(id, label, *goal.AmountMinor, f.period, string(commonapi.ReportingStatusOk))
+	case reportsapi.SalesProgressGoalStatusIncomplete:
+		cell := f.money(id, label, *goal.AmountMinor, f.period, string(commonapi.ReportingStatusPartial))
 		cell.CoverageDetail = strconv.Itoa(goal.MonthsSet) + "/" + strconv.Itoa(goal.MonthsNeeded) + " " + words.Say(summaryWords.GoalMonths)
 	}
 }
 
 // comparison adds what the page compares: the amount missing to the goal or
 // above it. The share reached is the whole percent the page prints.
-func (f *summaryFigures) comparison(progress crmcontracts.SalesProgress, words langcopy.Spoken) {
+func (f *summaryFigures) comparison(progress reportsapi.SalesProgress, words langcopy.Spoken) {
 	if delta := progress.DeltaMinor; delta != nil && *delta < 0 {
-		f.money("progress:missing", words.Say(summaryWords.Missing), -*delta, f.period, string(crmcontracts.ReportingStatusOk))
+		f.money("progress:missing", words.Say(summaryWords.Missing), -*delta, f.period, string(commonapi.ReportingStatusOk))
 	} else if delta != nil && *delta > 0 {
-		f.money("progress:over", words.Say(summaryWords.Over), *delta, f.period, string(crmcontracts.ReportingStatusOk))
+		f.money("progress:over", words.Say(summaryWords.Over), *delta, f.period, string(commonapi.ReportingStatusOk))
 	}
 	if progress.Completion != nil {
 		f.cells = append(f.cells, salesassessment.CellIn{
 			ID: "progress:completion", Label: words.Say(summaryWords.Completion), Unit: "percent", Window: f.actual,
-			Coverage: string(crmcontracts.ReportingStatusOk), Value: salesassessment.FigureText(math.Round(*progress.Completion*100), "percent"),
+			Coverage: string(commonapi.ReportingStatusOk), Value: salesassessment.FigureText(math.Round(*progress.Completion*100), "percent"),
 		})
 	}
 }
 
-func summaryWindow(window crmcontracts.ReportingWindow, zone *time.Location) string {
+func summaryWindow(window commonapi.ReportingWindow, zone *time.Location) string {
 	return window.StartAt.In(zone).Format(time.DateOnly) + " to " + window.EndAt.In(zone).Format(time.DateOnly)
 }

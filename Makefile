@@ -32,23 +32,22 @@ endif
 # The deterministic script gates `check-root-gates` fans out. One list, one
 # consumer — see the comment on check-root-gates for why they are not that
 # target's prerequisites.
-ROOT_SCRIPT_GATES := check-craft-doc test-dev-isolation test-dev-dsn test-dev-env-local test-dev-tunnel test-api-entrypoint \
+ROOT_SCRIPT_GATES := demo-check check-craft-doc test-dev-isolation test-dev-dsn test-dev-env-local test-dev-tunnel test-api-entrypoint \
   test-dev-cleanup test-disk-headroom test-dev-ready test-composed-units test-compose-recreate-guard \
-  test-golangci-guard test-scheduled-report test-clock-drift-host test-renovate-liveness test-pace-workflow test-ci-verdict test-ci-integration-proven test-ci-test-budget test-merge-verdict \
+  test-golangci-guard test-scheduled-report test-clock-drift-host test-renovate-liveness test-pace-workflow test-ci-verdict test-ci-integration-proven test-ci-gates-passed-before test-ci-test-budget test-ci-scope-touched test-merge-verdict \
   test-review-coverage test-home-budget-compare test-repeat-changed-tests \
   test-laneorder test-fetch-integration-timing test-shardqueue test-lane-binaries test-integration-artifacts test-merge-go-coverage check-image-pins check-early-pipe-readers check-host-ports ci-doc-parity \
   make-target-parity test-make-target-parity contract-breaking-check \
   test-contract-frontend-drift migration-versions test-migration-versions \
-  style-baseline-shrinks test-style-baseline-shrinks \
   test-lanes test-census-changed-packages env-reads gofmt go-file-length fe-file-length test-fe-file-length test-test-budget rls-store-path \
   comment-budget test-comment-budget comment-density test-keep-unchanged-mtimes test-phase-timer test-check-lane-end test-slow-statements \
   check-extension-modules go-work-sum \
   no-jurisdiction test-no-jurisdiction \
   pkg-freeze test-pkg-freeze \
-  test-dev-postgres-container test-e2e-llm-check test-gate-slot \
+  test-dev-postgres-container test-e2e-llm-check test-gate-slot test-check-width \
   test-closing-declaration test-docs-describing test-craft-review test-build-revision \
   test-backend-notices embedded-binary-licenses third-party-files test-third-party-files \
-  test-strict-lint-packages test-ci-change-base
+  test-strict-lint-packages test-ci-change-base test-require-check-base
 
 # The release scripts' own tests, which `check-release` fans out. Only the
 # release workflows run these scripts, so `make check` leaves them out; the
@@ -95,7 +94,8 @@ MINIO_PORT ?= 29000
 
 .PHONY: gate-timings preflight
 .PHONY: repeat-changed-tests test-repeat-changed-tests
-.PHONY: help help-all install dev-fresh prod prod-stop check check-config check-all check-backend check-root-gates check-release check-lane-craft check-lane-gates check-lane-backend check-lane-fe check-lane-generators check-q check-go check-gates check-fe test-gate-slot dev dev-stop dev-sweep dev-snapshot dev-restore dev-logs dev-tunnel test-dev-tunnel infra-up seed-dev seed-analytics verify-boot frontend-check frontend-e2e bench-mobile bench-mobile-check bench-home home-budget test-home-budget-compare e2e-company e2e-brief e2e-llm e2e-llm-guards e2e-llm-report fe-install fe-typecheck fe-typecheck-composed fe-lint fe-compiler-lint fe-build fe-preview fe-format fe-test fe-test-ext fe-ds-gates fe-drift fe-unit fe-census fe-unit-merge fe-clock-drift backend-clock-drift fe-edge-padding fe-quality fe-bundle fe-storybook ds-purity font-lock icon-lint ds-spacing ds-spacing-roles space-tokens native-controls ext-imports action-rows storybook fe-uat fe-plays craft-static craft-review test-craft-review craft-residue craft-prose check-craft-doc test-craft-pin test-golangci-guard test-scheduled-report test-clock-drift-host test-renovate-liveness test-pace-workflow test-ci-verdict test-ci-integration-proven test-ci-test-budget test-merge-verdict test-review-coverage test-laneorder test-fetch-integration-timing test-shardqueue test-lane-binaries test-integration-artifacts test-merge-go-coverage secret-scan test-secret-scan test-sbom-sign release-sign test-sbom-census embedded-binary-licenses test-embedded-binary-licenses test-dev-dsn test-dev-env-local test-testdb-redis test-lane-timeout-report test-dev-isolation test-dev-cleanup test-disk-headroom test-dev-ready test-composed-units test-compose-recreate-guard test-api-entrypoint check-image-pins check-early-pipe-readers check-host-ports ci-doc-parity make-target-parity test-make-target-parity check-ext-migrations check-extension-modules go-work-sum contract-breaking-check messaging-rules-drift policy-refresh contract-frontend-drift test-contract-frontend-drift migration-versions test-migration-versions style-baseline-shrinks test-style-baseline-shrinks test-lanes env-reads gofmt lint-modules go-file-length fe-file-length test-fe-file-length test-budget test-input-census test-input-census-judge test-strict-lint-packages test-test-budget comment-budget test-comment-budget comment-density test-keep-unchanged-mtimes test-check-lane-end test-slow-statements test-phase-timer comment-stats comment-stats-pin slop-trend rls-store-path no-jurisdiction test-no-jurisdiction pkg-freeze test-pkg-freeze test-release-tag-version test-release-dist-version test-release-license-stamped test-release-policy-sources-fresh test-release-version-file test-build-revision test-release-tag-on-main test-release-tag-go-proxy test-release-notes test-release-bundle test-release-compose test-release-version-stamped test-closing-declaration test-ci-change-base test-release-patch-base test-release-changelog docs-describing test-docs-describing test-dev-postgres-container test-e2e-llm-check hooks sbom sbom-normalize sbom-supplement sbom-parity sbom-census sbom-validate sbom-sign release-sign sbom-check sbom-gate e2e-secondary
+.PHONY: test-ci-scope-touched
+.PHONY: help help-all install dev-fresh prod prod-stop check check-config check-all check-backend check-root-gates check-release check-lane-craft check-lane-gates check-lane-backend check-lane-fe check-lane-generators check-q check-go check-gates check-fe test-gate-slot test-check-width dev dev-stop dev-sweep dev-snapshot dev-restore dev-logs dev-tunnel test-dev-tunnel infra-up seed-dev seed-analytics verify-boot frontend-check frontend-e2e test-offer-browser bench-mobile bench-mobile-check bench-home home-budget test-home-budget-compare e2e-company e2e-brief e2e-llm e2e-llm-guards e2e-llm-report fe-install fe-typecheck fe-typecheck-composed fe-lint fe-compiler-lint fe-build fe-preview fe-format fe-test fe-test-ext fe-ds-gates fe-drift fe-unit fe-unit-ci fe-census fe-unit-merge fe-clock-drift backend-clock-drift fe-edge-padding fe-quality fe-bundle fe-storybook ds-purity font-lock icon-lint ds-spacing ds-spacing-roles space-tokens native-controls ext-imports action-rows storybook fe-uat fe-plays craft-static craft-review test-craft-review craft-residue craft-prose check-craft-doc test-craft-pin test-golangci-guard test-scheduled-report test-clock-drift-host test-renovate-liveness test-pace-workflow test-ci-verdict test-ci-integration-proven test-ci-gates-passed-before test-ci-test-budget test-merge-verdict test-review-coverage test-laneorder test-fetch-integration-timing test-shardqueue test-lane-binaries test-integration-artifacts test-merge-go-coverage secret-scan test-secret-scan test-sbom-sign release-sign test-sbom-census embedded-binary-licenses test-embedded-binary-licenses test-dev-dsn test-dev-env-local test-testdb-redis test-lane-timeout-report test-dev-isolation test-dev-cleanup test-disk-headroom test-dev-ready test-composed-units test-compose-recreate-guard test-api-entrypoint check-image-pins check-early-pipe-readers check-host-ports ci-doc-parity make-target-parity test-make-target-parity check-ext-migrations check-extension-modules go-work-sum contract-breaking-check messaging-rules-drift policy-refresh contract-frontend-drift test-contract-frontend-drift migration-versions test-migration-versions test-lanes env-reads gofmt lint-modules go-file-length fe-file-length test-fe-file-length test-budget test-input-census test-input-census-judge test-strict-lint-packages test-test-budget comment-budget test-comment-budget comment-density test-keep-unchanged-mtimes test-check-lane-end test-slow-statements test-phase-timer comment-stats comment-stats-pin slop-trend rls-store-path no-jurisdiction test-no-jurisdiction pkg-freeze test-pkg-freeze test-release-tag-version test-release-dist-version test-release-license-stamped test-release-policy-sources-fresh test-release-version-file test-build-revision test-release-tag-on-main test-release-tag-go-proxy test-release-notes test-release-bundle test-release-compose test-release-version-stamped test-closing-declaration test-ci-change-base test-require-check-base test-release-patch-base test-release-changelog docs-describing test-docs-describing test-dev-postgres-container test-e2e-llm-check hooks sbom sbom-normalize sbom-supplement sbom-parity sbom-census sbom-validate sbom-sign release-sign sbom-check sbom-gate e2e-secondary
 # Bare `make` lists every command instead of running the first target.
 .DEFAULT_GOAL := help
 
@@ -222,13 +222,33 @@ CHECK_WRITERS := fe-install composition drift contract-frontend-drift
 # line and do nothing, and the backend gate leaves out drift and
 # generators-twice. The generators lane runs generators-twice in a copy of the
 # tree, so it writes nothing the other lanes read.
-CHECK_LANES := check-lane-craft check-lane-gates check-lane-backend check-lane-fe check-lane-generators
+CHECK_LANES := check-lane-craft check-lane-gates check-lane-backend check-lane-fe
+# Off CI the check is scoped to the change: vitest runs the files the diff
+# reaches, generators-twice is left to main-health, as on a pull request, and
+# the frontend lane runs only when the `frontend` filter in ci.yml would run it.
+# The test-input census is left to the unit leg of a pull request into main;
+# one into develop runs no census, so run CHECK_FULL=1 there. fe-census is left
+# to the pull request's frontend job: its one type-checked program of the whole
+# frontend holds about 10 GB. CHECK_FULL=1 runs all of them, and CI runs the
+# lanes in full and the census in its own step.
+FE_CHECK_CENSUS = fe-census
+ifneq ($(CI)$(CHECK_FULL),)
+CHECK_LANES += check-lane-generators
+else
+FE_UNIT_SCOPE = --changed $(CHECK_BASE_REF) --passWithNoTests
+FE_CHECK_CENSUS =
+endif
 
-# How many lanes run at once: all of them by default. vitest and go test each
-# use every core, so on a machine that is already busy the lanes slow each
-# other until tests hit their timeouts. `CHECK_LANE_JOBS=1 make check` runs the
+# How many lanes run at once. CI runs all of them. A local run takes the width
+# memory allows (scripts/check-width.sh): lanes that do not fit swap each other
+# out until tests hit their timeouts. `CHECK_LANE_JOBS=1 make check` runs the
 # lanes one after the other and keeps the writers first.
+ifeq ($(CI),)
+# The fallback keeps a failed script from leaving a bare -j, which has no limit.
+CHECK_LANE_JOBS ?= $(or $(shell bash scripts/check-width.sh $(words $(CHECK_LANES))),1)
+else
 CHECK_LANE_JOBS ?= $(words $(CHECK_LANES))
+endif
 
 # Make 3.81, which macOS ships, has no --output-sync, so each lane writes its
 # own log. scripts/check-lane-end.sh prints the log of a lane that failed. A
@@ -236,14 +256,30 @@ CHECK_LANE_JOBS ?= $(words $(CHECK_LANES))
 # folder somewhere else, so it does not write over the logs of the real run.
 CHECK_LANE_LOGS ?= .tmp/check-lanes
 
+.PHONY: demo-check demo-seed demo-guide demo-verify
+demo-check:
+	@python3 -B scripts/demo/test_edition.py
+	@python3 -B scripts/demo/impact.py
+
+demo-seed:
+	@bash scripts/seed-dev.sh --edition
+
+demo-guide: demo-check
+	@python3 -B scripts/demo/export.py "$$(date +%F)"
+	@for lang in en de vi; do (cd .tmp/demo/$$lang && node "$(CURDIR)/scripts/demo/assets.mjs") || exit 1; done
+
+demo-verify:
+	@bash scripts/demo/verify.sh
+
 ## check — the full merge gate: both halves, plus the craft bar CI's
-## craftsmanship job holds. The writers run first, then five lanes side by
-## side: craft static, the root script gates, the backend gate, check-fe and
-## generators-twice in a copy of the tree.
+## craftsmanship job holds. The writers run first, then five lanes, as many at
+## once as CHECK_LANE_JOBS allows: craft static, the root script gates, the
+## backend gate, check-fe and generators-twice in a copy of the tree.
 ## Spelled as recipe lines rather than prerequisites because it owns the timing
 ## ledger, and a prerequisite would record a phase before the reset. check-fe
 ## needs `make install` first.
 check:
+	@bash scripts/require-check-base.sh "$(CHECK_BASE_REF)"
 	@bash scripts/gate-slot.sh acquire $@
 	@[ -n "$$PHASE_TIMER_OWNED" ] || bash scripts/phase-timer.sh reset
 	@bash scripts/phase-timer.sh start "writers ($(CHECK_WRITERS))"
@@ -251,7 +287,8 @@ check:
 	@bash scripts/phase-timer.sh stop
 	@rm -rf "$(CHECK_LANE_LOGS)"
 	@echo "check: $(words $(CHECK_LANES)) lanes, $(CHECK_LANE_JOBS) at a time, each logs to $(CHECK_LANE_LOGS)/<lane>.log"
-	@CHECK_WRITERS_RAN=1 PHASE_TIMER_OWNED=1 $(MAKE) -j$(CHECK_LANE_JOBS) $(CHECK_LANES)
+	@# -k: with lanes run one after the other, a red lane must not skip the rest.
+	@CHECK_WRITERS_RAN=1 PHASE_TIMER_OWNED=1 $(MAKE) -k -j$(CHECK_LANE_JOBS) $(CHECK_LANES)
 	@$(MAKE) -s -C backend mcp-inaccessible
 	@[ -n "$$PHASE_TIMER_OWNED" ] || bash scripts/phase-timer.sh report
 
@@ -271,7 +308,12 @@ check-lane-backend:
 	@mkdir -p "$(CHECK_LANE_LOGS)" && PHASE_LANE=backend $(MAKE) -C backend check >"$(CHECK_LANE_LOGS)/backend.log" 2>&1; bash scripts/check-lane-end.sh backend $$? "$(CHECK_LANE_LOGS)/backend.log"
 
 check-lane-fe:
-	@mkdir -p "$(CHECK_LANE_LOGS)" && PHASE_LANE=fe $(MAKE) check-fe >"$(CHECK_LANE_LOGS)/fe.log" 2>&1; bash scripts/check-lane-end.sh fe $$? "$(CHECK_LANE_LOGS)/fe.log"
+	@if [ -z "$(CI)$(CHECK_FULL)" ] && [ "$$(./scripts/ci-scope-touched.sh frontend "$(CHECK_BASE_REF)")" = no ]; then \
+		echo "check: the frontend lane is left out, since no path the frontend filter in ci.yml lists has changed since $(CHECK_BASE_REF) (CHECK_FULL=1 runs it)"; \
+		exit 0; \
+	fi; \
+	$(if $(FE_CHECK_CENSUS),,echo "check: fe-census is left out of the frontend lane (CHECK_FULL=1 or make fe-census runs it)";) \
+	mkdir -p "$(CHECK_LANE_LOGS)" && PHASE_LANE=fe $(MAKE) check-fe >"$(CHECK_LANE_LOGS)/fe.log" 2>&1; bash scripts/check-lane-end.sh fe $$? "$(CHECK_LANE_LOGS)/fe.log"
 
 check-lane-generators:
 	@PHASE_LANE=generators bash scripts/phase-timer.sh start "generators run twice (in a copy)"
@@ -424,6 +466,11 @@ dev-logs:
 dev-tunnel:
 	@bash scripts/dev-tunnel.sh "$(DEV_SLUG)"
 
+## test-ci-scope-touched — prove scripts/ci-scope-touched.sh, which `make check`
+## asks whether the frontend filter in ci.yml reaches the change, on planted changes.
+test-ci-scope-touched:
+	bash scripts/test-ci-scope-touched.sh
+
 ## test-dev-tunnel — prove the dev tunnel's proxy passes on only the webhooks and
 ## Zalo's domain file, and that it edits only its own line of .env.local.
 test-dev-tunnel:
@@ -463,16 +510,19 @@ check-fe: fe-typecheck-composed
 	@bash scripts/phase-timer.sh stop
 	@[ -n "$$PHASE_TIMER_OWNED" ] || bash scripts/phase-timer.sh report
 
+## The app's type-checked program outgrows the 4 GB heap Node gives by default.
+FE_HEAP = NODE_OPTIONS="$${NODE_OPTIONS:-} --max-old-space-size=6144"
+
 ## fe-lint — Biome lint the frontend.
 fe-lint:
 	cd frontend && pnpm install --frozen-lockfile && pnpm lint
-## fe-compiler-lint — the React Compiler's rules (eslint-plugin-react-hooks),
-## ratcheted per file and rule via frontend/scripts/compiler-lint-waivers.txt.
+## fe-compiler-lint — the React Compiler's rules (eslint-plugin-react-hooks);
+## any finding fails.
 fe-compiler-lint:
 	cd frontend && pnpm install --frozen-lockfile && pnpm lint:compiler
 ## fe-build — production build of the web app.
 fe-build:
-	cd frontend && pnpm install --frozen-lockfile && pnpm build
+	cd frontend && pnpm install --frozen-lockfile && $(FE_HEAP) pnpm build
 ## fe-preview — preview the production build.
 fe-preview:
 	cd frontend && pnpm preview
@@ -536,7 +586,7 @@ ds-purity:
 font-lock:
 	frontend/scripts/check-font-lock.sh
 	bash frontend/scripts/check-font-lock.test.sh
-## icon-lint — icon-glyph lock lint (UI chrome is Lucide only).
+## icon-lint — icon-glyph lock lint (UI chrome draws icon components only).
 icon-lint:
 	frontend/scripts/check-icon-glyph.sh
 ## ds-spacing — spacing gate: no NEW raw-px margin/padding/gap, in inline styles
@@ -656,7 +706,7 @@ verify-boot:
 ## names every finding. -j1 keeps the legs one at a time under a parallel
 ## caller, because several of them install into one frontend/node_modules.
 frontend-check:
-	$(MAKE) -k -j1 fe-ds-gates fe-drift fe-file-length fe-lint fe-compiler-lint fe-unit fe-census fe-build
+	$(MAKE) -k -j1 fe-ds-gates fe-drift fe-file-length fe-lint fe-compiler-lint fe-unit $(FE_CHECK_CENSUS) fe-build
 
 ## fe-ds-gates — the frontend's cheap grep gates on their own, so the CI job that
 ## wants only them does not also pull a vitest run behind them. Most are
@@ -739,22 +789,28 @@ endif
 ## and writes the report directly.
 FE_COVERAGE ?=
 FE_SHARD ?=
+FE_UNIT_ENV =
 ## Named on both sides because vitest's own default for --merge-reports moved
 ## between majors (.vitest-reports → .vitest/blob); the upload step reads it too.
 FE_BLOB_DIR := .vitest-reports
 ## TEST_SHUFFLE_SEED=<n> shuffles the tests inside each vitest file with that
 ## seed (frontend/scripts/vitest-shards.ts); CI passes its run number. Unset,
 ## they run in source order.
-FE_SHUFFLE_NOTE = $(if $(TEST_SHUFFLE_SEED),@echo "$@: test order seed $(TEST_SHUFFLE_SEED); replay: make $@ TEST_SHUFFLE_SEED=$(TEST_SHUFFLE_SEED) or cd frontend && TEST_SHUFFLE_SEED=$(TEST_SHUFFLE_SEED) $(if $(filter fe-test-ext,$@),MARGINCE_COMPOSITION_FRONTEND=../build/composition/frontend pnpm test:ext,pnpm exec vitest run) <file>")
+FE_SHUFFLE_NOTE = $(if $(TEST_SHUFFLE_SEED),@echo "$@: test order seed $(TEST_SHUFFLE_SEED); replay: make $(if $(FE_UNIT_ENV),fe-unit-ci,$@) TEST_SHUFFLE_SEED=$(TEST_SHUFFLE_SEED) or cd frontend && $(if $(FE_UNIT_ENV),$(FE_UNIT_ENV) )TEST_SHUFFLE_SEED=$(TEST_SHUFFLE_SEED) $(if $(filter fe-test-ext,$@),MARGINCE_COMPOSITION_FRONTEND=../build/composition/frontend pnpm test:ext,pnpm exec vitest run) <file>")
 fe-unit:
 	$(FE_SHUFFLE_NOTE)
 	node --test scripts/ensure-pnpm.test.mjs
 	bash frontend/scripts/check-lcov-paths.test.sh
 	bash frontend/scripts/check-shard-union.test.sh
-	cd frontend && pnpm install --frozen-lockfile && pnpm exec vitest run \
+	cd frontend && pnpm install --frozen-lockfile && $(FE_UNIT_ENV) pnpm exec vitest run $(FE_UNIT_SCOPE) \
 		$(if $(FE_SHARD),--shard=$(FE_SHARD) --reporter=blob --outputFile=$(FE_BLOB_DIR)/blob-$(subst /,-,$(FE_SHARD)).json --reporter=default) \
 		$(if $(FE_COVERAGE),--coverage.enabled)
 	$(if $(FE_SHARD),,$(if $(FE_COVERAGE),frontend/scripts/check-lcov-paths.sh frontend/coverage/lcov.info))
+
+## fe-unit-ci — fe-unit in the vitest pool CI uses, over the files fe-unit would run here.
+# Not `--pool`: it overrides the pool of every project, and two keep threads in CI.
+fe-unit-ci:
+	$(MAKE) fe-unit FE_UNIT_ENV="CI=true"
 
 ## fe-census — the whole-tree censuses: frontend/census/census.test.ts walks
 ## and parses frontend/src, frontend/scripts and every extension frontend layer
@@ -764,7 +820,7 @@ fe-unit:
 ## default. A thread past its heap dies as "Worker exited unexpectedly", naming no rule.
 fe-census:
 	cd frontend && pnpm install --frozen-lockfile && \
-		NODE_OPTIONS="$${NODE_OPTIONS:-} --max-old-space-size=6144" pnpm exec vitest run \
+		$(FE_HEAP) pnpm exec vitest run \
 		-c vitest.census.config.ts
 
 ## fe-unit-merge — one measurement out of the shards' blob reports. CI only:
@@ -867,7 +923,7 @@ fe-install:
 ## fe-typecheck — TypeScript typecheck of the frontend (tsc project build, no
 ## app build). A scope-aware per-task gate for FE-only work.
 fe-typecheck:
-	cd frontend && pnpm install --frozen-lockfile && pnpm exec tsc -b
+	cd frontend && pnpm install --frozen-lockfile && $(FE_HEAP) pnpm exec tsc -b
 
 ## fe-typecheck-composed — the COMPOSED frontend lane (ADR-0120): typecheck the
 ## same sources against the generated registry under build/composition/frontend/
@@ -937,6 +993,10 @@ fe-typecheck-composed: composition
 frontend-e2e:
 	cd frontend && pnpm install --frozen-lockfile && pnpm e2e $(E2E_ARGS)
 
+## test-offer-browser — follow a proposal from the overnight job into the composer.
+test-offer-browser: fe-build
+	IT_TAGS=integration,browser $(MAKE) test-it DIR=backend/internal/compose/integration RUN=TestBrowserFollowsTheReconciledProposal
+
 ## e2e-secondary — the `@smoke` end-to-end tests in WebKit and Firefox, on
 ## Playwright's own engine builds. The daily `fe-secondary-browsers` job in
 ## scheduled.yml runs it; pull requests stay on Chromium. Needs the engines
@@ -955,7 +1015,7 @@ e2e-secondary:
 ## construction.
 BENCH_RENDER ?= 1
 bench-mobile:
-	cd frontend && pnpm install --frozen-lockfile && pnpm build && \
+	cd frontend && pnpm install --frozen-lockfile && $(FE_HEAP) pnpm build && \
 		MARGINCE_BENCH_MOBILE=1 MARGINCE_BENCH_RECORD=1 pnpm exec playwright test
 	@if [ -n "$(BENCH_RENDER)" ]; then $(MAKE) --no-print-directory perfdoc; fi
 
@@ -967,7 +1027,7 @@ bench-mobile:
 ## the mobile switch are cleared, so it always measures the build it made.
 bench-home:
 	@test -n "$(BENCH_API_PORT)" || { echo "bench-home: set BENCH_API_PORT to the api port of a running stack"; exit 2; }
-	cd frontend && pnpm install --frozen-lockfile && pnpm build && \
+	cd frontend && pnpm install --frozen-lockfile && $(FE_HEAP) pnpm build && \
 		env -u BASE_URL -u MARGINCE_BENCH_MOBILE MARGINCE_BENCH_HOME=1 BACKEND_PORT=$(BENCH_API_PORT) \
 		pnpm exec playwright test
 
@@ -998,7 +1058,7 @@ test-home-budget-compare:
 ## perfdoc is not run here either. It re-renders the published page from the
 ## COMMITTED records, so a run that recorded nothing has nothing to re-render.
 bench-mobile-check:
-	cd frontend && pnpm install --frozen-lockfile && pnpm build && \
+	cd frontend && pnpm install --frozen-lockfile && $(FE_HEAP) pnpm build && \
 		MARGINCE_BENCH_MOBILE=1 MARGINCE_BENCH_RECORD= pnpm exec playwright test
 
 ## e2e-company — the company record page against the V2 mockups in
@@ -1340,7 +1400,8 @@ test-dev-dsn:
 
 ## test-testdb-redis — prove `make test-it` and scripts/test-integration-one.sh
 ## settle on ONE Redis address, the port compose publishes redis-test on, and
-## that TEST_REDIS_PORT reaches both.
+## on the Makefile's MinIO settings, and that TEST_REDIS_PORT and MINIO_PORT
+## reach both.
 ##
 ## The failure it replaces: the script route left MARGINCE_TEST_REDIS unset, so
 ## every Redis-using test in the package failed naming Redis and telling the
@@ -1437,6 +1498,11 @@ test-ci-verdict:
 ## only on a tree that a run of the entry's own pull request passed.
 test-ci-integration-proven:
 	@./scripts/test-ci-integration-proven.sh
+
+## test-ci-gates-passed-before — prove a pull request run starts the integration
+## shards early only after its last gate verdict was a pass.
+test-ci-gates-passed-before:
+	@./scripts/test-ci-gates-passed-before.sh
 
 ## test-merge-verdict — prove the push-time alarm still tells an ABSENT verdict
 ## from a green one. The alarm is silent when it is working, so "it did not go
@@ -1594,17 +1660,6 @@ migration-versions:
 test-migration-versions:
 	@./scripts/test-migration-versions.sh
 
-## style-baseline-shrinks — langcopytest/stylebaseline.txt only shrinks: a waiver
-## line its copy at the merge base with CHECK_BASE_REF lacks fails, a swap
-## included. A file that base has never held is its first cut and passes.
-style-baseline-shrinks:
-	@STYLE_BASELINE_REQUIRE_BASE="$(if $(filter file,$(origin CHECK_BASE_REF)),$(STYLE_BASELINE_REQUIRE_BASE),1)" ./scripts/check-style-baseline-shrinks.sh "$(CHECK_BASE_REF)"
-
-## test-style-baseline-shrinks — the gate's own test, in throwaway repositories:
-## an added, swapped or recreated line fails; a removal, a comment and a first cut pass.
-test-style-baseline-shrinks:
-	@./scripts/test-style-baseline-shrinks.sh
-
 ## test-keep-unchanged-mtimes — keep-unchanged-mtimes.sh's own test: a file
 ## rewritten with its own bytes keeps its mtime, and a changed or hand-edited
 ## one does not, so Go's test cache never replays a stale result.
@@ -1612,15 +1667,21 @@ test-keep-unchanged-mtimes:
 	@bash scripts/keep-unchanged-mtimes.test.sh
 
 ## gate-slot.sh gives check, check-backend, check-go, check-fe and (in backend/)
-## test-integration one of the machine's gate slots for the whole run: two by
-## default, GATE_SLOTS=N to change, 0 to switch off, never taken when CI is set.
+## test-integration one of the machine's gate slots for the whole run: one per
+## 8 GiB of memory by default (scripts/mem-gib.sh), GATE_SLOTS=N to change, 0 to
+## switch off, never taken when CI is set.
 ## The make running the recipe is the holder, so the slot frees itself when that
 ## make ends, and a sub-make under it takes none.
 ##
-## test-gate-slot — gate-slot.sh's own test: a third run waits, a dead
-## holder's slot is reclaimed, and CI, GATE_SLOTS=0 and a nested call take none.
+## test-gate-slot — gate-slot.sh's own test: a run past the last slot waits, a
+## dead holder's slot is reclaimed, and CI, GATE_SLOTS=0 and a nested call take none.
 test-gate-slot:
 	@bash scripts/gate-slot.test.sh
+
+## test-check-width — check-width.sh's own test: memory sets how many lanes and
+## legs a local check runs at once, within 1 and the most the caller allows.
+test-check-width:
+	@bash scripts/check-width.test.sh
 
 ## test-phase-timer — phase-timer.sh's own test: phases in one lane do not
 ## nest, lanes overlap, and the report gives the wall time next to the sum.
@@ -1646,14 +1707,14 @@ test-lanes:
 ## it read every file and when its comment stripper read none of them — an awk
 ## program that failed to load printed exactly the same line as a clean tree.
 	@bash ./scripts/check-test-lanes.test.sh
+	@bash ./scripts/test-memory.test.sh
 
 .PHONY: test-census-changed-packages
 test-census-changed-packages:
 	@bash scripts/census-changed-packages.test.sh
 
 ## env-reads — OPS-CFG-2: configuration is read once at the composition root,
-## never by a package below it (ratcheted via scripts/env-read-waivers.txt;
-## pre-existing offenders may shrink, never grow).
+## never by a package below it. Any such read fails.
 env-reads:
 	@./scripts/check-env-reads.sh
 
@@ -1683,14 +1744,12 @@ test-strict-lint-packages:
 test-golangci-guard:
 	@./scripts/test-run-golangci.sh
 
-## go-file-length — hard 500-LOC cap on hand-written Go files, ratcheted via
-## scripts/go-file-length-waivers.txt (pre-existing offenders may shrink,
-## never grow).
+## go-file-length — hard 500-LOC cap on hand-written Go files.
 go-file-length:
 	@./scripts/check-go-file-length.sh
 
 ## fe-file-length — the same cap on frontend sources (1000 for a test or a
-## story), ratcheted via scripts/fe-file-length-waivers.txt. Its counterpart
+## story). Its counterpart
 ## above held one half of the product while the other could grow without limit.
 fe-file-length:
 	@./scripts/check-fe-file-length.sh
@@ -1743,11 +1802,8 @@ test-ci-test-budget:
 	@./scripts/test-ci-test-budget.sh
 
 ## test-fe-file-length — the length gate's own test, a separate target like
-## every other gate-plus-test pair here. The RATCHET is what it holds: a waived
-## file that grew, one that came back under the cap with its entry standing,
-## and an entry for a file that is gone are three refusals nobody meets until
-## they fire, and none can be exercised against the real tree, where each would
-## be a real failure.
+## every other gate-plus-test pair here. No refusal can be exercised against the
+## real tree, where each would be a real failure.
 test-fe-file-length:
 	@./scripts/check-fe-file-length.test.sh
 
@@ -1841,6 +1897,11 @@ test-closing-declaration:
 ## with no base the way its caller asked.
 test-ci-change-base:
 	@bash scripts/ci-change-base.test.sh
+
+## test-require-check-base — prove scripts/require-check-base.sh passes a clone
+## with a merge base, refuses one without, and runs first in `make check`.
+test-require-check-base:
+	@bash scripts/require-check-base.test.sh
 
 ## docs-describing — list the explanation and handbook pages whose describes
 ## line names code this branch changes. Each one goes in the pull request body
@@ -2022,8 +2083,8 @@ hooks:
 # comments — bump tag and digest together. Override SYFT/GRANT/COSIGN to use
 # host binaries (e.g. `make sbom SYFT=syft GRANT=grant`).
 SBOM_DIR     := sboms
-SYFT_IMAGE   ?= anchore/syft@sha256:e97e20b6e6d1699c60296b66ab337941724f9bd06ac279d893eda89601fc4b2a # v1.57.2
-GRANT_IMAGE  ?= anchore/grant@sha256:b1496c1b94608176e6c515108dbc54851b8e6cda5cf7f97b4a4f2a4792e93714 # v0.8.0
+SYFT_IMAGE   ?= anchore/syft@sha256:1be4f32a53fdf0e20751603b88a26853044648089a017cc5cad7f5778a9fda03 # v1.58.0
+GRANT_IMAGE  ?= anchore/grant@sha256:8d6f61ec8223d65864e5933f73ed46abbe88845463beed01c86f042ad4a9f174 # v0.8.1
 COSIGN_IMAGE ?= gcr.io/projectsigstore/cosign@sha256:c77247c92f4dfea851c70555738226498393e34e2f9ca83cb959e51c230e4ad7 # v2.4.3
 # Per-format validators (sbom-validate). No single tool covers all three, so:
 # cyclonedx-cli is the first-party CycloneDX validator and bundles its own spec

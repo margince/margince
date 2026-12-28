@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/introductions"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -21,7 +21,7 @@ import (
 
 type reportingVisibilityKey struct {
 	table  string
-	metric crmcontracts.ReportingMetricID
+	metric commonapi.ReportingMetricID
 	money  bool
 }
 
@@ -29,7 +29,7 @@ func factVisibilityKey(fact reporting.Fact) reportingVisibilityKey {
 	return reportingVisibilityKey{table: fact.SourceType, metric: fact.Metric, money: fact.SourceType == string(recordTypeDeal) && slices.Contains(reportingDealFields(fact.Metric), reportingAmountField)}
 }
 
-func (a reportingAuthority) Visible(ctx context.Context, tx pgx.Tx, owners reporting.MeasurableOwners, frame crmcontracts.ReportingContext, facts []reporting.Fact) ([]reporting.Fact, bool, error) {
+func (a reportingAuthority) Visible(ctx context.Context, tx pgx.Tx, owners reporting.MeasurableOwners, frame commonapi.ReportingContext, facts []reporting.Fact) ([]reporting.Fact, bool, error) {
 	if _, ok := principal.Actor(ctx); !ok {
 		return nil, false, apperrors.ErrPermissionDenied
 	}
@@ -86,14 +86,14 @@ func (a reportingAuthority) visibleFacts(ctx context.Context, tx pgx.Tx, owners 
 // visibleSourceLeads answers, per metric, which of the leads that facts were
 // derived from this reader may see. A company fact is as visible as the lead
 // behind it, as it is on a live evaluation.
-func (reportingAuthority) visibleSourceLeads(ctx context.Context, tx pgx.Tx, facts []reporting.Fact) (map[crmcontracts.ReportingMetricID]map[ids.UUID]bool, error) {
-	via := map[crmcontracts.ReportingMetricID][]ids.UUID{}
+func (reportingAuthority) visibleSourceLeads(ctx context.Context, tx pgx.Tx, facts []reporting.Fact) (map[commonapi.ReportingMetricID]map[ids.UUID]bool, error) {
+	via := map[commonapi.ReportingMetricID][]ids.UUID{}
 	for _, fact := range facts {
 		if fact.ViaID != nil {
 			via[fact.Metric] = append(via[fact.Metric], *fact.ViaID)
 		}
 	}
-	out := map[crmcontracts.ReportingMetricID]map[ids.UUID]bool{}
+	out := map[commonapi.ReportingMetricID]map[ids.UUID]bool{}
 	for metric, leads := range via {
 		allowed, err := reportingVisibleSources(ctx, tx, reportingVisibilityKey{table: string(recordTypeLead), metric: metric}, leads)
 		if err != nil {
@@ -226,7 +226,7 @@ func markOwnerWithheld(owners reporting.MeasurableOwners, facts []reporting.Fact
 
 // leadAdmits holds a lead-derived fact to the lead it came from. A company
 // fact of account progression with no lead recorded fails closed.
-func leadAdmits(fact reporting.Fact, leads map[crmcontracts.ReportingMetricID]map[ids.UUID]bool) bool {
+func leadAdmits(fact reporting.Fact, leads map[commonapi.ReportingMetricID]map[ids.UUID]bool) bool {
 	if fact.ViaID == nil {
 		return fact.Metric != reportingAccountProgression || fact.SourceType != string(recordTypeCompany)
 	}

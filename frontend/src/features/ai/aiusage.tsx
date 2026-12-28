@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -10,6 +9,7 @@ import {
   SegmentedControl,
   StatCard,
 } from "../../design-system/atoms";
+import { ChevronLeft, ChevronRight } from "../../design-system/icons";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { QueryGate, QueryStates } from "../../design-system/querystates";
 import { StatStrip } from "../../design-system/statstrip";
@@ -211,9 +211,10 @@ function AiUsageBody({
     [lines],
   );
 
-  const decisions = decisionsBound && (
+  const decisions = (
     <DecisionSummary
-      decisions={data.decisions ?? []}
+      decisions={decisionsBound ? (data.decisions ?? []) : undefined}
+      usage={lines}
       taskName={(task) => aiTaskLabel(task, t, taskNames.get(task))}
       taskSummary={(task) => taskSummaries.get(task)}
     />
@@ -305,7 +306,9 @@ export function AiUsageCard() {
   // cannot be told whether one is bound, so the rates stay hidden for them too.
   const canRoute = useCan("ai_routing", "read");
   const routing = useRouting(canSee && canRoute);
-  const decisionsBound = routing.data?.routing.decisions !== undefined;
+  const decisionsBound =
+    routing.data?.routing.decisions !== undefined ||
+    routing.data?.routing.premium_decisions !== undefined;
 
   if (!canSee) {
     // Withheld, not absent. An absent spend card on the AI page is a claim about

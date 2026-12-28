@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -36,12 +36,12 @@ func TestCaptureObservationFailureLeavesTheWorklistSnapshotUsable(t *testing.T) 
 	if _, err := cards.ReadFacts(reader, ids.From[ids.DealKind](e.booked)); err != nil {
 		t.Fatal(err)
 	}
-	cards.WithMailCoverage(func(ctx context.Context, _ *time.Time, _ time.Time) (crmcontracts.MailCaptureCoverage, error) {
+	cards.WithMailCoverage(func(ctx context.Context, _ *time.Time, _ time.Time) (commonapi.MailCaptureCoverage, error) {
 		err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 			_, err := tx.Exec(ctx, "SELECT 1 / 0")
 			return err
 		})
-		return crmcontracts.MailCaptureCoverage{}, err
+		return commonapi.MailCaptureCoverage{}, err
 	})
 	err := database.WithSnapshot(reader, e.Pool, func(ctx context.Context) error {
 		moves, err := cards.CurrentMoves(ctx, []ids.UUID{e.booked})
@@ -49,7 +49,7 @@ func TestCaptureObservationFailureLeavesTheWorklistSnapshotUsable(t *testing.T) 
 			return err
 		}
 		move, found := moves[e.booked]
-		if !found || move.MailCoverage == nil || move.MailCoverage.State != crmcontracts.MailCaptureCoverageStateUnknown {
+		if !found || move.MailCoverage == nil || move.MailCoverage.State != commonapi.MailCaptureCoverageStateUnknown {
 			t.Fatalf("failed observation removed recorded work: %+v", moves)
 		}
 		return database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {

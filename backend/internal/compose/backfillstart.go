@@ -13,7 +13,7 @@ import (
 	"github.com/riverqueue/river"
 
 	"github.com/margince/margince/backend/internal/compose/sharedmailboxhttp"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -83,13 +83,13 @@ func (h backfillHandlers) importOnConnect() connectImport {
 	return connectImport{estimate: h.registry.EstimateBackfill, begin: h.begin}
 }
 
-func (h backfillHandlers) StartSharedMailboxHistoryImport(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h backfillHandlers) StartSharedMailboxHistoryImport(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if h.backfillWired(w, r, "StartSharedMailboxHistoryImport") {
 		h.sharedHistory().Start(w, r, id)
 	}
 }
 
-func (h backfillHandlers) PreviewSharedMailboxHistoryImport(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h backfillHandlers) PreviewSharedMailboxHistoryImport(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if h.backfillWired(w, r, "PreviewSharedMailboxHistoryImport") {
 		h.sharedHistory().Preview(w, r, id)
 	}

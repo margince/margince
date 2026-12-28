@@ -10,7 +10,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -20,7 +20,7 @@ func TestADecisionIsDrawnOnceAcrossBothSources(t *testing.T) {
 	t.Parallel()
 	at := time.Date(2026, time.October, 20, 9, 0, 0, 0, time.UTC)
 	applied, grouped, alone := ids.NewV7(), ids.NewV7(), ids.NewV7()
-	drawn := []crmcontracts.MagicLine{
+	drawn := []commonapi.MagicLine{
 		{Id: openapi_types.UUID(ids.NewV7()), ReceiptIds: &[]openapi_types.UUID{openapi_types.UUID(applied)}},
 		{Id: openapi_types.UUID(ids.NewV7()), ReceiptIds: &[]openapi_types.UUID{
 			openapi_types.UUID(ids.NewV7()), openapi_types.UUID(grouped),
@@ -37,7 +37,7 @@ func TestADecisionIsDrawnOnceAcrossBothSources(t *testing.T) {
 		t.Fatalf("drew %+v, want the one decision no line stands for, once", lines)
 	}
 	line := lines[0]
-	if line.Lane != crmcontracts.MagicLineLaneMagicLaneDone || line.Summary.Key != "magic.action.decided_summary" ||
+	if line.Lane != commonapi.MagicLineLaneMagicLaneDone || line.Summary.Key != "magic.action.decided_summary" ||
 		(*line.Summary.Values)["summary"] != "Sent the follow-up" || line.Undo != nil {
 		t.Fatalf("the decision line reads %+v, want a done line with its summary and no Undo", line)
 	}
@@ -78,12 +78,12 @@ func decisions(n int) []DecidedReceipt {
 }
 
 // One grouped audit line stands for the newest `covered` decisions.
-func groupedLine(receipts []DecidedReceipt, covered int) []crmcontracts.MagicLine {
+func groupedLine(receipts []DecidedReceipt, covered int) []commonapi.MagicLine {
 	held := make([]openapi_types.UUID, 0, covered)
 	for _, r := range receipts[:covered] {
 		held = append(held, openapi_types.UUID(r.ID))
 	}
-	return []crmcontracts.MagicLine{{Id: openapi_types.UUID(ids.NewV7()), ReceiptIds: &held, Count: &covered}}
+	return []commonapi.MagicLine{{Id: openapi_types.UUID(ids.NewV7()), ReceiptIds: &held, Count: &covered}}
 }
 
 func TestADecisionOlderThanTheOverlapIsStillDrawn(t *testing.T) {

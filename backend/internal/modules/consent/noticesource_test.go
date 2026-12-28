@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 )
 
 func TestSourceAssessmentRequiresEvidenceAndRejectsFutureDates(t *testing.T) {
@@ -49,7 +49,7 @@ func TestAnAbsentNoteIsNeededOnlyWithoutSelectedEvidence(t *testing.T) {
 		{"nothing selected", `{"kind":"subject_initiated"}`, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			var req crmcontracts.AssessNoticeSource
+			var req complianceapi.AssessNoticeSource
 			if err := json.Unmarshal([]byte(tc.body), &req); err != nil {
 				t.Fatal(err)
 			}

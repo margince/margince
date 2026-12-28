@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -31,7 +31,7 @@ const liveAcquisitionRequestSQL = `contact_id = @contact AND kind = ANY(@kinds::
 
 // liveAcquisitionRequest reads the request the contact's acquisition still
 // records, or nil when none stands.
-func liveAcquisitionRequest(ctx context.Context, tx pgx.Tx, contactID ids.ContactID) (*crmcontracts.ContactAcquisitionRequest, error) {
+func liveAcquisitionRequest(ctx context.Context, tx pgx.Tx, contactID ids.ContactID) (*commonapi.ContactAcquisitionRequest, error) {
 	var kinds []string
 	var occurredAt *time.Time
 	err := tx.QueryRow(ctx, `
@@ -44,11 +44,11 @@ func liveAcquisitionRequest(ctx context.Context, tx pgx.Tx, contactID ids.Contac
 	if len(kinds) == 0 {
 		return nil, nil
 	}
-	wire := make([]crmcontracts.ContactAcquisitionRequestKinds, len(kinds))
+	wire := make([]commonapi.ContactAcquisitionRequestKinds, len(kinds))
 	for i, kind := range kinds {
-		wire[i] = crmcontracts.ContactAcquisitionRequestKinds(kind)
+		wire[i] = commonapi.ContactAcquisitionRequestKinds(kind)
 	}
-	return &crmcontracts.ContactAcquisitionRequest{Kinds: wire, OccurredAt: occurredAt}, nil
+	return &commonapi.ContactAcquisitionRequest{Kinds: wire, OccurredAt: occurredAt}, nil
 }
 
 // RetractAcquisitionRequest takes back the request this contact's acquisition

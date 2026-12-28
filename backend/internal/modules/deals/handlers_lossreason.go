@@ -6,7 +6,8 @@ package deals
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -21,12 +22,12 @@ func (h Handlers) ListLossReasons(w http.ResponseWriter, r *http.Request) {
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.LossReasonListResponse{Data: out})
+	httperr.WriteJSON(w, http.StatusOK, dealsapi.LossReasonListResponse{Data: out})
 }
 
 // CreateLossReason adds a reason to the catalog.
-func (h Handlers) CreateLossReason(w http.ResponseWriter, r *http.Request, _ crmcontracts.CreateLossReasonParams) {
-	var req crmcontracts.CreateLossReasonRequest
+func (h Handlers) CreateLossReason(w http.ResponseWriter, r *http.Request, _ dealsapi.CreateLossReasonParams) {
+	var req dealsapi.CreateLossReasonRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -47,12 +48,12 @@ func (h Handlers) CreateLossReason(w http.ResponseWriter, r *http.Request, _ crm
 }
 
 // UpdateLossReason relabels, reorders or retires one.
-func (h Handlers) UpdateLossReason(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.UpdateLossReasonParams) {
+func (h Handlers) UpdateLossReason(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ dealsapi.UpdateLossReasonParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
 	}
-	var req crmcontracts.UpdateLossReasonRequest
+	var req dealsapi.UpdateLossReasonRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -67,7 +68,7 @@ func (h Handlers) UpdateLossReason(w http.ResponseWriter, r *http.Request, id cr
 }
 
 // ListLegacyLossReasons answers the distinct notes still to map.
-func (h Handlers) ListLegacyLossReasons(w http.ResponseWriter, r *http.Request, params crmcontracts.ListLegacyLossReasonsParams) {
+func (h Handlers) ListLegacyLossReasons(w http.ResponseWriter, r *http.Request, params dealsapi.ListLegacyLossReasonsParams) {
 	limit := defaultLegacyLossReasons
 	if params.Limit != nil {
 		limit = *params.Limit
@@ -82,9 +83,9 @@ func (h Handlers) ListLegacyLossReasons(w http.ResponseWriter, r *http.Request, 
 
 // DecideLegacyLossReason records the code one legacy note counts under.
 func (h Handlers) DecideLegacyLossReason(
-	w http.ResponseWriter, r *http.Request, textHash string, _ crmcontracts.DecideLegacyLossReasonParams,
+	w http.ResponseWriter, r *http.Request, textHash string, _ dealsapi.DecideLegacyLossReasonParams,
 ) {
-	var req crmcontracts.DecideLegacyLossReasonRequest
+	var req dealsapi.DecideLegacyLossReasonRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}

@@ -25,7 +25,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -74,6 +74,9 @@ func (e *Eraser) ReleaseRestriction(ctx context.Context, activityID ids.UUID, re
 		if err := e.purgeContentDerivedFrom(ctx, tx, activityID, aControllerDecided); err != nil {
 			return err
 		}
+		if err := e.withdrawFromGraph(ctx, tx, activityID); err != nil {
+			return err
+		}
 		auditID, err := storekit.AuditWithEvidence(ctx, tx, actionRelease, "activity", activityID, nil, nil, map[string]any{
 			evidenceKeyCause: causeControllerRelease, evidenceKeyClass: class,
 			evidenceKeyReason: decision.reason, "decided_by_name": decision.name,
@@ -84,8 +87,8 @@ func (e *Eraser) ReleaseRestriction(ctx context.Context, activityID ids.UUID, re
 		if err := storekit.RedactAuditHistory(ctx, tx, auditID); err != nil {
 			return err
 		}
-		return storekit.EmitEvent(ctx, tx, auditID, activityID, crmcontracts.PublicEventRetentionRestricted{
-			Action:     crmcontracts.Release,
+		return storekit.EmitEvent(ctx, tx, auditID, activityID, eventsapi.PublicEventRetentionRestricted{
+			Action:     eventsapi.Release,
 			ActivityId: openapi_types.UUID(activityID),
 		})
 	})
@@ -188,8 +191,8 @@ func (e *Eraser) PinToFloor(ctx context.Context, activityID ids.UUID, reason Sta
 		if err != nil {
 			return err
 		}
-		return storekit.EmitEvent(ctx, tx, auditID, activityID, crmcontracts.PublicEventRetentionRestricted{
-			Action:          crmcontracts.Pin,
+		return storekit.EmitEvent(ctx, tx, auditID, activityID, eventsapi.PublicEventRetentionRestricted{
+			Action:          eventsapi.Pin,
 			ActivityId:      openapi_types.UUID(activityID),
 			RestrictedUntil: &until,
 			RetentionClass:  &class,

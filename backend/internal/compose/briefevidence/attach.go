@@ -9,7 +9,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -24,18 +26,18 @@ import (
 type Reader interface {
 	EmailSummariesByID(
 		ctx context.Context, activityIDs []ids.UUID,
-	) (map[ids.UUID]crmcontracts.EmailSummary, error)
+	) (map[ids.UUID]commonapi.EmailSummary, error)
 }
 
 // ReaderFunc adapts a plain function to Reader.
 type ReaderFunc func(
 	ctx context.Context, activityIDs []ids.UUID,
-) (map[ids.UUID]crmcontracts.EmailSummary, error)
+) (map[ids.UUID]commonapi.EmailSummary, error)
 
 // EmailSummariesByID satisfies Reader.
 func (f ReaderFunc) EmailSummariesByID(
 	ctx context.Context, activityIDs []ids.UUID,
-) (map[ids.UUID]crmcontracts.EmailSummary, error) {
+) (map[ids.UUID]commonapi.EmailSummary, error) {
 	return f(ctx, activityIDs)
 }
 
@@ -46,11 +48,11 @@ func (f ReaderFunc) EmailSummariesByID(
 //nolint:ireturn // Reader IS the product: the caller holds a transaction and wants the one interface Attach takes, and a concrete type here would be a second name for the same thing.
 func InTx(
 	tx pgx.Tx,
-	batch func(context.Context, pgx.Tx, []ids.UUID) (map[ids.UUID]crmcontracts.EmailSummary, error),
+	batch func(context.Context, pgx.Tx, []ids.UUID) (map[ids.UUID]commonapi.EmailSummary, error),
 ) Reader {
 	return ReaderFunc(func(
 		ctx context.Context, activityIDs []ids.UUID,
-	) (map[ids.UUID]crmcontracts.EmailSummary, error) {
+	) (map[ids.UUID]commonapi.EmailSummary, error) {
 		return batch(ctx, tx, activityIDs)
 	})
 }
@@ -64,8 +66,8 @@ func InTx(
 // same question of the same gate and get the same answer, one statement later.
 //
 //nolint:ireturn // same as InTx — this exists to produce a Reader out of rows already held.
-func FromActivities(rows []crmcontracts.Activity) Reader {
-	held := make(map[ids.UUID]crmcontracts.EmailSummary, len(rows))
+func FromActivities(rows []commonapi.Activity) Reader {
+	held := make(map[ids.UUID]commonapi.EmailSummary, len(rows))
 	for _, row := range rows {
 		if row.EmailSummary != nil {
 			held[ids.UUID(row.Id)] = *row.EmailSummary
@@ -73,8 +75,8 @@ func FromActivities(rows []crmcontracts.Activity) Reader {
 	}
 	return ReaderFunc(func(
 		_ context.Context, activityIDs []ids.UUID,
-	) (map[ids.UUID]crmcontracts.EmailSummary, error) {
-		out := make(map[ids.UUID]crmcontracts.EmailSummary, len(activityIDs))
+	) (map[ids.UUID]commonapi.EmailSummary, error) {
+		out := make(map[ids.UUID]commonapi.EmailSummary, len(activityIDs))
 		for _, id := range activityIDs {
 			if summary, ok := held[id]; ok {
 				out[id] = summary
@@ -93,7 +95,7 @@ func FromActivities(rows []crmcontracts.Activity) Reader {
 // batching rule serve both without reflection and without a second copy.
 type Target struct {
 	activityID ids.UUID
-	set        func(*crmcontracts.EmailSummary)
+	set        func(*commonapi.EmailSummary)
 }
 
 // Attach fills every target's summary from one read.
@@ -144,22 +146,22 @@ func Attach(ctx context.Context, reader Reader, targets []Target) error {
 
 // evidenceTargets collects the activity citations out of one evidence slice,
 // addressing the real elements so the setter writes back into the response.
-func evidenceTargets(out *[]Target, evidence []crmcontracts.CompanyBriefEvidence) {
+func evidenceTargets(out *[]Target, evidence []commonapi.CompanyBriefEvidence) {
 	for i := range evidence {
 		row := &evidence[i]
-		if row.EntityType != crmcontracts.CompanyBriefEvidenceEntityTypeActivity {
+		if row.EntityType != commonapi.CompanyBriefEvidenceEntityTypeActivity {
 			continue
 		}
 		*out = append(*out, Target{
 			activityID: ids.UUID(row.EntityId),
-			set:        func(summary *crmcontracts.EmailSummary) { row.EmailSummary = summary },
+			set:        func(summary *commonapi.EmailSummary) { row.EmailSummary = summary },
 		})
 	}
 }
 
 // FromEvidence is the collector for a bare evidence slice — a growth-fit
 // sub-score's sources, one sentence's citations on their own.
-func FromEvidence(evidence []crmcontracts.CompanyBriefEvidence) []Target {
+func FromEvidence(evidence []commonapi.CompanyBriefEvidence) []Target {
 	var targets []Target
 	evidenceTargets(&targets, evidence)
 	return targets
@@ -171,19 +173,19 @@ func FromEvidence(evidence []crmcontracts.CompanyBriefEvidence) []Target {
 // It takes the pointer rather than a copy for the reason the whole package
 // takes addresses: an enriched copy is thrown away, and the response ships the
 // bare citation while every test over the collector passes.
-func FromEvidenceRef(row *crmcontracts.CompanyBriefEvidence) []Target {
-	if row == nil || row.EntityType != crmcontracts.CompanyBriefEvidenceEntityTypeActivity {
+func FromEvidenceRef(row *commonapi.CompanyBriefEvidence) []Target {
+	if row == nil || row.EntityType != commonapi.CompanyBriefEvidenceEntityTypeActivity {
 		return nil
 	}
 	return []Target{{
 		activityID: ids.UUID(row.EntityId),
-		set:        func(summary *crmcontracts.EmailSummary) { row.EmailSummary = summary },
+		set:        func(summary *commonapi.EmailSummary) { row.EmailSummary = summary },
 	}}
 }
 
 // FromSentences is the collector for grounded prose: the brief's sections, the
 // dossier's, the answer to a prepared question, the deal card's story.
-func FromSentences(sentences []crmcontracts.CompanyBriefSentence) []Target {
+func FromSentences(sentences []commonapi.CompanyBriefSentence) []Target {
 	var targets []Target
 	for i := range sentences {
 		evidenceTargets(&targets, sentences[i].Evidence)
@@ -193,7 +195,7 @@ func FromSentences(sentences []crmcontracts.CompanyBriefSentence) []Target {
 
 // FromSuggestions is the collector for the account page's advice, whose
 // evidence is what the rule fired on.
-func FromSuggestions(suggestions []crmcontracts.Company360Suggestion) []Target {
+func FromSuggestions(suggestions []companiesapi.Company360Suggestion) []Target {
 	var targets []Target
 	for i := range suggestions {
 		evidenceTargets(&targets, suggestions[i].Evidence)
@@ -203,7 +205,7 @@ func FromSuggestions(suggestions []crmcontracts.Company360Suggestion) []Target {
 
 // FromReasons is the collector for a generated draft's "why this draft?" list,
 // where each reason cites at most one record.
-func FromReasons(reasons []crmcontracts.AccountDraftReason) []Target {
+func FromReasons(reasons []commonapi.AccountDraftReason) []Target {
 	var targets []Target
 	for i := range reasons {
 		targets = append(targets, FromEvidenceRef(reasons[i].EvidenceRef)...)
@@ -213,7 +215,7 @@ func FromReasons(reasons []crmcontracts.AccountDraftReason) []Target {
 
 // FromDealMove is the collector for the deal card's recommended move, whose
 // basis is its own wire shape rather than the shared citation.
-func FromDealMove(basis []crmcontracts.DealNextBestActionEvidence) []Target {
+func FromDealMove(basis []dealsapi.DealNextBestActionEvidence) []Target {
 	var targets []Target
 	for i := range basis {
 		row := &basis[i]
@@ -222,7 +224,7 @@ func FromDealMove(basis []crmcontracts.DealNextBestActionEvidence) []Target {
 		}
 		targets = append(targets, Target{
 			activityID: ids.UUID(*row.ActivityId),
-			set:        func(summary *crmcontracts.EmailSummary) { row.EmailSummary = summary },
+			set:        func(summary *commonapi.EmailSummary) { row.EmailSummary = summary },
 		})
 	}
 	return targets

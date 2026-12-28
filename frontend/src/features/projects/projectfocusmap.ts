@@ -124,6 +124,7 @@ function closedStatus(view: Project360, ctx: Ctx): FocusStatus {
     word: phaseName("closed", ctx.t),
     tone: "neutral",
     driver: [day, reason].filter(Boolean).join(" · ") || undefined,
+    typed: reason ? true : undefined,
   };
 }
 

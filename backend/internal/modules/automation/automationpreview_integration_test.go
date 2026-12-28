@@ -19,7 +19,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	automationsapi "github.com/margince/margince/backend/internal/contracts/automations"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -174,15 +175,15 @@ func TestEventPreviewResponseMarksPopulationAndHistoryUnavailable(t *testing.T) 
 	request := httptest.NewRequest(http.MethodPost, "/automations/"+automation.String()+"/preview", nil)
 	request = request.WithContext(fx.humanCtx(fx.rep1, principal.RowScopeOwn))
 	response := httptest.NewRecorder()
-	Handlers{automations: store}.PreviewAutomation(response, request, crmcontracts.Id(automation.UUID))
+	Handlers{automations: store}.PreviewAutomation(response, request, commonapi.Id(automation.UUID))
 	if response.Code != http.StatusOK {
 		t.Fatalf("preview status = %d, body %s", response.Code, response.Body.String())
 	}
-	var result crmcontracts.AutomationPreview
+	var result automationsapi.AutomationPreview
 	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
 		t.Fatal(err)
 	}
-	if result.PreviewKind == nil || *result.PreviewKind != crmcontracts.AutomationPreviewKindEvent {
+	if result.PreviewKind == nil || *result.PreviewKind != automationsapi.AutomationPreviewKindEvent {
 		t.Fatalf("preview kind = %v", result.PreviewKind)
 	}
 	if result.MatchesNowAvailable == nil || *result.MatchesNowAvailable || result.HistoricalPreviewAvailable == nil || *result.HistoricalPreviewAvailable {

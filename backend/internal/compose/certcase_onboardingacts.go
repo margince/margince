@@ -39,7 +39,7 @@ import (
 	"strings"
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
@@ -58,7 +58,7 @@ import (
 type onboardingActFixture struct {
 	Act     string                                         `json:"act"`
 	Message string                                         `json:"message"`
-	History []crmcontracts.CompanySiteReadConversationTurn `json:"history"`
+	History []companiesapi.CompanySiteReadConversationTurn `json:"history"`
 	Context json.RawMessage                                `json:"context"`
 	Locale  string                                         `json:"locale"`
 }
@@ -126,14 +126,14 @@ func (onboardingActCases) Prepare(fixture, expected json.RawMessage) (aitasks.Pr
 // would quietly take the connect act's role and be judged by a validator that
 // refuses the very changes it exists to propose.
 func refuseUnsendableActTurn(f onboardingActFixture) error {
-	switch crmcontracts.OnboardingAct(f.Act) {
-	case crmcontracts.OnboardingActOnboardingActVoice, crmcontracts.OnboardingActOnboardingActResults, crmcontracts.OnboardingActOnboardingActConnect:
+	switch companiesapi.OnboardingAct(f.Act) {
+	case companiesapi.OnboardingActOnboardingActVoice, companiesapi.OnboardingActOnboardingActResults, companiesapi.OnboardingActOnboardingActConnect:
 	default:
 		return fmt.Errorf(
 			"cold_start/acts: the fixture speaks to the %q act, and this site answers voice, results or connect", f.Act,
 		)
 	}
-	if !crmcontracts.OnboardingCompanyMessageRequestLocale(f.Locale).Valid() {
+	if !companiesapi.OnboardingCompanyMessageRequestLocale(f.Locale).Valid() {
 		return fmt.Errorf("cold_start/acts: the fixture asks for the locale %q, which onboarding never answers in", f.Locale)
 	}
 	if strings.TrimSpace(f.Message) == "" {

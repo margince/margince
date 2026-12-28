@@ -16,7 +16,8 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -31,12 +32,12 @@ func TestUpdateCompanyProfileFieldHandler(t *testing.T) {
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPatch, "/companies/x/profile-fields/icp",
 		strings.NewReader(`{"value":"Utilities"}`)).WithContext(ctx)
-	h.UpdateCompanyProfileField(rec, req, crmcontracts.Id(companyID.UUID), "icp",
-		crmcontracts.UpdateCompanyProfileFieldParams{})
+	h.UpdateCompanyProfileField(rec, req, commonapi.Id(companyID.UUID), "icp",
+		companiesapi.UpdateCompanyProfileFieldParams{})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("profile-field correction status = %d, want 200 (body: %s)", rec.Code, rec.Body.String())
 	}
-	var out crmcontracts.CompanyProfileField
+	var out companiesapi.CompanyProfileField
 	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 		t.Fatalf("decode corrected profile field: %v", err)
 	}
@@ -64,8 +65,8 @@ func TestUpdateCompanyProfileFieldHandler(t *testing.T) {
 	req = httptest.NewRequest(http.MethodPatch, "/companies/x/profile-fields/icp",
 		strings.NewReader(`{"value":"Nope"}`)).WithContext(ctx)
 	req.Header.Set("If-Match", "not-a-version")
-	h.UpdateCompanyProfileField(rec, req, crmcontracts.Id(companyID.UUID), "icp",
-		crmcontracts.UpdateCompanyProfileFieldParams{})
+	h.UpdateCompanyProfileField(rec, req, commonapi.Id(companyID.UUID), "icp",
+		companiesapi.UpdateCompanyProfileFieldParams{})
 	if rec.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("malformed If-Match status = %d, want 422", rec.Code)
 	}
@@ -81,12 +82,12 @@ func TestConfirmCompanyProfileFieldHandler(t *testing.T) {
 	// Confirming keeps the value and records the human agreement.
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/companies/x/profile-fields/icp/confirm", nil).WithContext(ctx)
-	h.ConfirmCompanyProfileField(rec, req, crmcontracts.Id(companyID.UUID), "icp",
-		crmcontracts.ConfirmCompanyProfileFieldParams{})
+	h.ConfirmCompanyProfileField(rec, req, commonapi.Id(companyID.UUID), "icp",
+		companiesapi.ConfirmCompanyProfileFieldParams{})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("profile-field confirm status = %d, want 200 (body: %s)", rec.Code, rec.Body.String())
 	}
-	var out crmcontracts.CompanyProfileField
+	var out companiesapi.CompanyProfileField
 	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 		t.Fatalf("decode confirmed profile field: %v", err)
 	}
@@ -122,8 +123,8 @@ func TestConfirmCompanyProfileFieldHandler(t *testing.T) {
 
 	// A foreign/absent company is existence-hidden rather than refused.
 	rec = httptest.NewRecorder()
-	h.ConfirmCompanyProfileField(rec, req, crmcontracts.Id(ids.NewV7()), "icp",
-		crmcontracts.ConfirmCompanyProfileFieldParams{})
+	h.ConfirmCompanyProfileField(rec, req, commonapi.Id(ids.NewV7()), "icp",
+		companiesapi.ConfirmCompanyProfileFieldParams{})
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("absent-company confirm status = %d, want 404", rec.Code)
 	}
@@ -141,12 +142,12 @@ func TestUpdateCompanyFactHandler(t *testing.T) {
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPatch, "/companies/x/facts/phone:",
 		strings.NewReader(`{"value":"+49 30 9999"}`)).WithContext(ctx)
-	h.UpdateCompanyFact(rec, req, crmcontracts.Id(companyID.UUID), "phone:",
-		crmcontracts.UpdateCompanyFactParams{})
+	h.UpdateCompanyFact(rec, req, commonapi.Id(companyID.UUID), "phone:",
+		companiesapi.UpdateCompanyFactParams{})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("fact correction status = %d, want 200 (body: %s)", rec.Code, rec.Body.String())
 	}
-	var out crmcontracts.CompanyFact
+	var out companiesapi.CompanyFact
 	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 		t.Fatalf("decode corrected fact: %v", err)
 	}
@@ -171,8 +172,8 @@ func TestUpdateCompanyFactHandler(t *testing.T) {
 	rec = httptest.NewRecorder()
 	req = httptest.NewRequest(http.MethodPatch, "/companies/x/facts/phone",
 		strings.NewReader(`{"value":"+49 30 0000"}`)).WithContext(ctx)
-	h.UpdateCompanyFact(rec, req, crmcontracts.Id(companyID.UUID), "phone",
-		crmcontracts.UpdateCompanyFactParams{})
+	h.UpdateCompanyFact(rec, req, commonapi.Id(companyID.UUID), "phone",
+		companiesapi.UpdateCompanyFactParams{})
 	if rec.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("separator-less fact key status = %d, want 422", rec.Code)
 	}
@@ -187,12 +188,12 @@ func TestConfirmCompanyFactHandler(t *testing.T) {
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/companies/x/facts/confirm", nil).WithContext(ctx)
-	h.ConfirmCompanyFact(rec, req, crmcontracts.Id(companyID.UUID), "certification:iso 9001",
-		crmcontracts.ConfirmCompanyFactParams{})
+	h.ConfirmCompanyFact(rec, req, commonapi.Id(companyID.UUID), "certification:iso 9001",
+		companiesapi.ConfirmCompanyFactParams{})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("fact confirm status = %d, want 200 (body: %s)", rec.Code, rec.Body.String())
 	}
-	var out crmcontracts.CompanyFact
+	var out companiesapi.CompanyFact
 	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 		t.Fatalf("decode confirmed fact: %v", err)
 	}
@@ -207,8 +208,8 @@ func TestConfirmCompanyFactHandler(t *testing.T) {
 	rec = httptest.NewRecorder()
 	req = httptest.NewRequest(http.MethodPost, "/companies/x/facts/confirm", nil).WithContext(ctx)
 	req.Header.Set("If-Match", "1")
-	h.ConfirmCompanyFact(rec, req, crmcontracts.Id(companyID.UUID), "certification:iso 9001",
-		crmcontracts.ConfirmCompanyFactParams{})
+	h.ConfirmCompanyFact(rec, req, commonapi.Id(companyID.UUID), "certification:iso 9001",
+		companiesapi.ConfirmCompanyFactParams{})
 	if rec.Code != http.StatusPreconditionFailed && rec.Code != http.StatusConflict {
 		t.Fatalf("stale If-Match status = %d, want 409/412 version skew", rec.Code)
 	}
@@ -230,8 +231,8 @@ func TestACorrectedFactSurvivesTheNextDeepRead(t *testing.T) {
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPatch, "/companies/x/facts/phone:",
 		strings.NewReader(`{"value":"+49 30 9999"}`)).WithContext(ctx)
-	h.UpdateCompanyFact(rec, req, crmcontracts.Id(companyID.UUID), "phone:",
-		crmcontracts.UpdateCompanyFactParams{})
+	h.UpdateCompanyFact(rec, req, commonapi.Id(companyID.UUID), "phone:",
+		companiesapi.UpdateCompanyFactParams{})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("correction status = %d, want 200 (body: %s)", rec.Code, rec.Body.String())
 	}
@@ -384,20 +385,20 @@ func TestAConfirmedClaimSurvivesTheNextDeepRead(t *testing.T) {
 	}
 }
 
-func factOf(facts []crmcontracts.CompanyFact, field string) (crmcontracts.CompanyFact, bool) {
+func factOf(facts []companiesapi.CompanyFact, field string) (companiesapi.CompanyFact, bool) {
 	for _, f := range facts {
 		if string(f.Field) == field {
 			return f, true
 		}
 	}
-	return crmcontracts.CompanyFact{}, false
+	return companiesapi.CompanyFact{}, false
 }
 
-func profileFieldOf(fields []crmcontracts.CompanyProfileField, field string) (crmcontracts.CompanyProfileField, bool) {
+func profileFieldOf(fields []companiesapi.CompanyProfileField, field string) (companiesapi.CompanyProfileField, bool) {
 	for _, f := range fields {
 		if string(f.Field) == field {
 			return f, true
 		}
 	}
-	return crmcontracts.CompanyProfileField{}, false
+	return companiesapi.CompanyProfileField{}, false
 }

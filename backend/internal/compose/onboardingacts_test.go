@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/promptlang"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -52,11 +52,11 @@ func TestVerifySelectedOptionBindsTheGrantToTheCurrentClarifications(t *testing.
 		{Name: "Acme Holding AG", SourceURL: "https://acme.example/legal"},
 	}}
 	comparisons := []contacts.SiteReadComparison{{Key: "display_name", Classification: "human_conflict", CurrentValue: &current, ProposedValue: "Acme GmbH"}}
-	selection := func(id, field, value string) crmcontracts.OnboardingClarifySelection {
-		return crmcontracts.OnboardingClarifySelection{ClarifyId: id, Field: field, Value: value}
+	selection := func(id, field, value string) companiesapi.OnboardingClarifySelection {
+		return companiesapi.OnboardingClarifySelection{ClarifyId: id, Field: field, Value: value}
 	}
 	tests := map[string]struct {
-		selection crmcontracts.OnboardingClarifySelection
+		selection companiesapi.OnboardingClarifySelection
 		read      *contacts.SiteRead
 		wantOK    bool
 	}{
@@ -145,12 +145,12 @@ func TestSelectedOptionAuthorizesTheChangeEndToEnd(t *testing.T) {
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %s", recorder.Code, recorder.Body.String())
 	}
-	var reply crmcontracts.OnboardingCompanyMessageReply
+	var reply companiesapi.OnboardingCompanyMessageReply
 	if err := json.Unmarshal(recorder.Body.Bytes(), &reply); err != nil {
 		t.Fatalf("decode reply: %v", err)
 	}
-	if reply.Kind != crmcontracts.CompanyConversationResponseKindCompanyConversationCorrection || len(reply.ProposedChanges) != 1 ||
-		reply.ProposedChanges[0].Value != "Acme GmbH" || reply.Act != crmcontracts.OnboardingActOnboardingActCompany {
+	if reply.Kind != companiesapi.CompanyConversationResponseKindCompanyConversationCorrection || len(reply.ProposedChanges) != 1 ||
+		reply.ProposedChanges[0].Value != "Acme GmbH" || reply.Act != companiesapi.OnboardingActOnboardingActCompany {
 		t.Fatalf("reply = %+v", reply)
 	}
 	// The click reaches the model as an explicit administrator statement, so the
@@ -226,7 +226,7 @@ func TestCompanyActClarificationCarriesTheDetectedQuestion(t *testing.T) {
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %s", recorder.Code, recorder.Body.String())
 	}
-	var reply crmcontracts.OnboardingCompanyMessageReply
+	var reply companiesapi.OnboardingCompanyMessageReply
 	if err := json.Unmarshal(recorder.Body.Bytes(), &reply); err != nil {
 		t.Fatalf("decode reply: %v", err)
 	}
@@ -256,7 +256,7 @@ func TestCompanyActClarificationSkipsQuestionsTheDraftAnswers(t *testing.T) {
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %s", recorder.Code, recorder.Body.String())
 	}
-	var reply crmcontracts.OnboardingCompanyMessageReply
+	var reply companiesapi.OnboardingCompanyMessageReply
 	if err := json.Unmarshal(recorder.Body.Bytes(), &reply); err != nil {
 		t.Fatalf("decode reply: %v", err)
 	}
@@ -281,12 +281,12 @@ func TestVoiceActAnswersFromServerCorpusNumbersOnly(t *testing.T) {
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %s", recorder.Code, recorder.Body.String())
 	}
-	var reply crmcontracts.OnboardingCompanyMessageReply
+	var reply companiesapi.OnboardingCompanyMessageReply
 	if err := json.Unmarshal(recorder.Body.Bytes(), &reply); err != nil {
 		t.Fatalf("decode reply: %v", err)
 	}
-	if reply.Act != crmcontracts.OnboardingActOnboardingActVoice || len(reply.ProposedChanges) != 0 ||
-		reply.AvailableAction == nil || *reply.AvailableAction != crmcontracts.OnboardingCompanyMessageReplyAvailableActionOnboardingAvailableActionStartVoiceBuild {
+	if reply.Act != companiesapi.OnboardingActOnboardingActVoice || len(reply.ProposedChanges) != 0 ||
+		reply.AvailableAction == nil || *reply.AvailableAction != companiesapi.OnboardingCompanyMessageReplyAvailableActionOnboardingAvailableActionStartVoiceBuild {
 		t.Fatalf("voice reply = %+v", reply)
 	}
 	if !strings.Contains(brain.request.Messages[0].Content, `"corpus_total_words":1240`) ||
@@ -311,11 +311,11 @@ func TestVoiceActBelowTheFloorOffersUploadInstead(t *testing.T) {
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %s", recorder.Code, recorder.Body.String())
 	}
-	var reply crmcontracts.OnboardingCompanyMessageReply
+	var reply companiesapi.OnboardingCompanyMessageReply
 	if err := json.Unmarshal(recorder.Body.Bytes(), &reply); err != nil {
 		t.Fatalf("decode reply: %v", err)
 	}
-	if reply.AvailableAction == nil || *reply.AvailableAction != crmcontracts.OnboardingCompanyMessageReplyAvailableActionOnboardingAvailableActionUploadVoiceSource {
+	if reply.AvailableAction == nil || *reply.AvailableAction != companiesapi.OnboardingCompanyMessageReplyAvailableActionOnboardingAvailableActionUploadVoiceSource {
 		t.Fatalf("below-floor voice reply = %+v", reply)
 	}
 }
@@ -354,11 +354,11 @@ func TestResultsActRecognizesAManuallySavedCompany(t *testing.T) {
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %s", recorder.Code, recorder.Body.String())
 	}
-	var reply crmcontracts.OnboardingCompanyMessageReply
+	var reply companiesapi.OnboardingCompanyMessageReply
 	if err := json.Unmarshal(recorder.Body.Bytes(), &reply); err != nil {
 		t.Fatalf("decode reply: %v", err)
 	}
-	if reply.AvailableAction == nil || *reply.AvailableAction != crmcontracts.OnboardingCompanyMessageReplyAvailableActionOnboardingAvailableActionFinish ||
+	if reply.AvailableAction == nil || *reply.AvailableAction != companiesapi.OnboardingCompanyMessageReplyAvailableActionOnboardingAvailableActionFinish ||
 		len(reply.RemainingRequiredFields) != 0 {
 		t.Fatalf("manual-anchor results reply = %+v", reply)
 	}
@@ -379,7 +379,7 @@ func TestResultsActWithoutAnyCompanyStaysUnconfirmed(t *testing.T) {
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %s", recorder.Code, recorder.Body.String())
 	}
-	var reply crmcontracts.OnboardingCompanyMessageReply
+	var reply companiesapi.OnboardingCompanyMessageReply
 	if err := json.Unmarshal(recorder.Body.Bytes(), &reply); err != nil {
 		t.Fatalf("decode reply: %v", err)
 	}
@@ -398,10 +398,10 @@ func TestResultsAndConnectActsAnswerFromProgressContext(t *testing.T) {
 	confirmed.ConfirmedAt = &now
 	tests := map[string]struct {
 		act        string
-		wantAction crmcontracts.OnboardingCompanyMessageReplyAvailableAction
+		wantAction companiesapi.OnboardingCompanyMessageReplyAvailableAction
 	}{
-		"results": {act: "results", wantAction: crmcontracts.OnboardingCompanyMessageReplyAvailableActionOnboardingAvailableActionFinish},
-		"connect": {act: "connect", wantAction: crmcontracts.OnboardingCompanyMessageReplyAvailableActionOnboardingAvailableActionConnectInbox},
+		"results": {act: "results", wantAction: companiesapi.OnboardingCompanyMessageReplyAvailableActionOnboardingAvailableActionFinish},
+		"connect": {act: "connect", wantAction: companiesapi.OnboardingCompanyMessageReplyAvailableActionOnboardingAvailableActionConnectInbox},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -417,7 +417,7 @@ func TestResultsAndConnectActsAnswerFromProgressContext(t *testing.T) {
 			if recorder.Code != http.StatusOK {
 				t.Fatalf("status = %d, body = %s", recorder.Code, recorder.Body.String())
 			}
-			var reply crmcontracts.OnboardingCompanyMessageReply
+			var reply companiesapi.OnboardingCompanyMessageReply
 			if err := json.Unmarshal(recorder.Body.Bytes(), &reply); err != nil {
 				t.Fatalf("decode reply: %v", err)
 			}

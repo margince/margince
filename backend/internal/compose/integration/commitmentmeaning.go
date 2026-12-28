@@ -5,11 +5,13 @@
 
 package integration
 
-import crmcontracts "github.com/margince/margince/backend/internal/contracts"
+import (
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+)
 
 // OpenCommitmentMeaning preserves an explicit deadline without inventing one.
-func OpenCommitmentMeaning(due, words string) *crmcontracts.CommitmentMeaning {
-	meaning := &crmcontracts.CommitmentMeaning{State: "open", DeadlinePrecision: "none"}
+func OpenCommitmentMeaning(due, words string) *commonapi.CommitmentMeaning {
+	meaning := &commonapi.CommitmentMeaning{State: "open", DeadlinePrecision: "none"}
 	if due != "" {
 		meaning.DeadlinePrecision, meaning.DeadlineQuote = "day", words
 	}

@@ -16,7 +16,7 @@ package meetingbrief
 // be worth reading on its own.
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 )
 
 // Plan is the internal shape, before grounding and wire rendering.
@@ -55,7 +55,7 @@ type Response struct {
 type Ask struct {
 	Question  string
 	Basis     Sentence
-	Relevance crmcontracts.MeetingPlanTier
+	Relevance activitiesapi.MeetingPlanTier
 	Prepare   string
 }
 

@@ -19,7 +19,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -77,7 +78,7 @@ func seedPricedProjectDeals(t *testing.T, e *Env, status string) ids.ProjectID {
 // vanished would say the project has no deals and no work.
 func projectHeader(t *testing.T, e *Env, project ids.ProjectID,
 	perms principal.Permissions,
-) crmcontracts.Project360Rollups {
+) projectsapi.Project360Rollups {
 	t.Helper()
 	page, err := project360Service(e, time.Now().UTC()).
 		Assemble(e.As(e.Rep1, []ids.UUID{e.Team1}, perms), project)
@@ -93,7 +94,7 @@ func projectHeader(t *testing.T, e *Env, project ids.ProjectID,
 
 // headerAmount is one header figure. Project360Rollups requires both Money
 // fields, so an absent amount is a broken contract rather than a narrow answer.
-func headerAmount(t *testing.T, figure string, money crmcontracts.Money) int64 {
+func headerAmount(t *testing.T, figure string, money commonapi.Money) int64 {
 	t.Helper()
 	if money.AmountMinor == nil {
 		t.Fatalf("%s carried no amount at all; a narrowed total is still a figure", figure)
@@ -104,7 +105,7 @@ func headerAmount(t *testing.T, figure string, money crmcontracts.Money) int64 {
 // Exactly one of the two deals, the reader's own. Asserting the VALUE rather
 // than "less than both" is what catches a mask that zeroed the whole header,
 // which would hide the reader's own money and read as a fix.
-func assertOneDealCounted(t *testing.T, figure string, money crmcontracts.Money) {
+func assertOneDealCounted(t *testing.T, figure string, money commonapi.Money) {
 	t.Helper()
 	got := headerAmount(t, figure, money)
 	if got != maskedProjectDealAmount {

@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -108,5 +108,5 @@ func auditPurposeChange(ctx context.Context, tx pgx.Tx, id ids.PurposeID, action
 	if err != nil {
 		return err
 	}
-	return storekit.EmitEvent(ctx, tx, audit, id.UUID, crmcontracts.InternalEventConsentPurposeChanged{Action: crmcontracts.InternalEventConsentPurposeChangedAction(action)})
+	return storekit.EmitEvent(ctx, tx, audit, id.UUID, eventsapi.InternalEventConsentPurposeChanged{Action: eventsapi.InternalEventConsentPurposeChangedAction(action)})
 }

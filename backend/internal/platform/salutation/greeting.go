@@ -57,6 +57,24 @@ var greetingOpeners = map[textlang.Lang][]string{
 	textlang.Vietnamese: {"xin chào", "chào", "kính gửi", "kính thưa", "thân gửi", "hi", "hello", "dear"},
 }
 
+// openersBeforeName are complete only with somebody after them: "Dear," greets nobody.
+var openersBeforeName = foldedSet(
+	"dear", "sehr geehrte", "sehr geehrter", "liebe", "lieber", "kính gửi", "kính thưa", "thân gửi",
+)
+
+// GreetsNobody reports a line that is a whole greeting in lang and addresses
+// no one, such as "Guten Morgen,".
+func GreetsNobody(line string, lang textlang.Lang) bool {
+	line = strings.TrimSpace(line)
+	for _, opener := range greetingOpeners[lang] {
+		end, ok := foldedPrefix(line, opener)
+		if ok && !openersBeforeName[FoldName(opener)] && strings.Trim(line[end:], " ,.!:;") == "" {
+			return true
+		}
+	}
+	return false
+}
+
 // addressForms are the words a greeting carries around a name without being
 // one. They are titles, honorifics, group words and conjunctions, so "Sehr
 // geehrte Damen und Herren" names nobody. Keys are folded as a greeted word is.

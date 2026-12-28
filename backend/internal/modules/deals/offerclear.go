@@ -6,7 +6,7 @@ package deals
 // Which of an offer's header fields a null can empty.
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 )
 
@@ -34,7 +34,7 @@ const (
 // Clearing the buyer does not retire the rendering the way a buyer CHANGE
 // does. A rendering names the buyer it was made for, and there is no new buyer
 // for it to disagree with.
-func clearableOfferColumns(current crmcontracts.Offer) map[string]storekit.Clearable {
+func clearableOfferColumns(current offersapi.Offer) map[string]storekit.Clearable {
 	return map[string]storekit.Clearable{
 		buyerCompanyColumn: {Column: buyerCompanyColumn, Current: current.BuyerCompanyId},
 		introTextColumn:    {Column: introTextColumn, Current: current.IntroText},

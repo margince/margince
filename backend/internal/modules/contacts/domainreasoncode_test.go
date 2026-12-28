@@ -6,20 +6,20 @@ package contacts
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 func TestDomainReasonCodesDoNotInferMeaningFromCurrentWording(t *testing.T) {
 	for _, test := range []struct {
 		name string
 		row  BlockedDomain
-		code crmcontracts.BlockedDomainReasonCode
+		code commonapi.BlockedDomainReasonCode
 		note bool
 	}{
-		{"human quoted old machine wording", BlockedDomain{Source: AdmissionSourceHuman, Reason: keptDomainReason, ReasonCode: "stated"}, crmcontracts.BlockedDomainReasonCodeStated, true},
-		{"translated keep", BlockedDomain{Source: AdmissionSourceHuman, Reason: "Als Unternehmen behalten.", ReasonCode: "kept_as_company"}, crmcontracts.BlockedDomainReasonCodeKeptAsCompany, false},
-		{"legacy keep", BlockedDomain{Source: AdmissionSourceHuman, Reason: keptDomainReason}, crmcontracts.BlockedDomainReasonCodeKeptAsCompany, false},
-		{"newer code", BlockedDomain{Source: AdmissionSourceHuman, Reason: keptDomainReason, ReasonCode: "future_reason"}, crmcontracts.BlockedDomainReasonCodeUnknown, false},
+		{"human quoted old machine wording", BlockedDomain{Source: AdmissionSourceHuman, Reason: keptDomainReason, ReasonCode: "stated"}, commonapi.BlockedDomainReasonCodeStated, true},
+		{"translated keep", BlockedDomain{Source: AdmissionSourceHuman, Reason: "Als Unternehmen behalten.", ReasonCode: "kept_as_company"}, commonapi.BlockedDomainReasonCodeKeptAsCompany, false},
+		{"legacy keep", BlockedDomain{Source: AdmissionSourceHuman, Reason: keptDomainReason}, commonapi.BlockedDomainReasonCodeKeptAsCompany, false},
+		{"newer code", BlockedDomain{Source: AdmissionSourceHuman, Reason: keptDomainReason, ReasonCode: "future_reason"}, commonapi.BlockedDomainReasonCodeUnknown, false},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			code, note, _ := reasonCodeOf(test.row)
@@ -36,7 +36,7 @@ func TestDomainReasonCodesDoNotInferMeaningFromCurrentWording(t *testing.T) {
 func TestBulkSenderReasonUsesTheStoredKind(t *testing.T) {
 	row := BlockedDomain{Source: AdmissionSourceVerdict, Reason: "Unchanged evidence words", ReasonCode: "bulk_sender", SenderKind: "newsletter"}
 	code, _, kind := reasonCodeOf(row)
-	if code != crmcontracts.BlockedDomainReasonCodeBulkSender || kind == nil || string(*kind) != row.SenderKind {
+	if code != commonapi.BlockedDomainReasonCodeBulkSender || kind == nil || string(*kind) != row.SenderKind {
 		t.Fatalf("structured sender kind was lost: %s %v", code, kind)
 	}
 	row.SenderKind = "future_sender_kind"

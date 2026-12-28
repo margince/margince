@@ -12,7 +12,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -36,7 +37,7 @@ func TestAccountStrengthToWireCarriesTheContributorAndCount(t *testing.T) {
 	if wire.ContributorContactId == nil || ids.UUID(*wire.ContributorContactId) != contributor.UUID {
 		t.Errorf("contributor_contact_id = %v, want %v", wire.ContributorContactId, contributor)
 	}
-	if wire.Bucket != crmcontracts.CompanyStrengthBucket(crmcontracts.RelationshipStrengthBucketStrong) {
+	if wire.Bucket != companiesapi.CompanyStrengthBucket(commonapi.RelationshipStrengthBucketStrong) {
 		t.Errorf("bucket = %q, want strong", wire.Bucket)
 	}
 }

@@ -7,15 +7,47 @@ import {
   SourceReviewDialog,
   useCanChangeNoticeCase,
 } from "../../components/sourcereviewdialog";
+import { WorkDetailVerbs } from "../../components/workdetail";
 import { Button } from "../../design-system/atoms";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { useT } from "../../i18n";
 import type { NoticeCase } from "./noticecases.logic";
 
-export function NoticeSourceReview({ duty }: Readonly<{ duty: NoticeCase }>) {
+export function NoticeSourceReview({
+  duty,
+  headed = false,
+}: Readonly<{
+  duty: NoticeCase;
+  /** The pane around it already names the contact. */
+  headed?: boolean;
+}>) {
   const t = useT();
   const canWork = useCanChangeNoticeCase();
   const [open, setOpen] = useState(false);
+  const review = (
+    <>
+      {canWork && (
+        <Button onClick={() => setOpen(true)}>
+          {t("notice.source.review")}
+        </Button>
+      )}
+      {open && (
+        <SourceReviewDialog
+          key={duty.id}
+          caseId={duty.id}
+          open={open}
+          onClose={() => setOpen(false)}
+        />
+      )}
+    </>
+  );
+  if (headed)
+    return (
+      <>
+        <p className="notice-duty-say">{t("notice.source.explanation")}</p>
+        <WorkDetailVerbs>{review}</WorkDetailVerbs>
+      </>
+    );
   return (
     <Panel title={t("notice.source.title")}>
       <PanelBody>
@@ -27,19 +59,7 @@ export function NoticeSourceReview({ duty }: Readonly<{ duty: NoticeCase }>) {
             name={duty.contact_name}
           />
         )}
-        {canWork && (
-          <Button onClick={() => setOpen(true)}>
-            {t("notice.source.review")}
-          </Button>
-        )}
-        {open && (
-          <SourceReviewDialog
-            key={duty.id}
-            caseId={duty.id}
-            open={open}
-            onClose={() => setOpen(false)}
-          />
-        )}
+        {review}
       </PanelBody>
     </Panel>
   );

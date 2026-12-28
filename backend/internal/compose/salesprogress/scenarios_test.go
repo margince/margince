@@ -12,7 +12,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/forecasting"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -24,7 +25,7 @@ import (
 type scenarioCase struct {
 	ctx   context.Context
 	frame progressFrame
-	out   crmcontracts.SalesProgress
+	out   reportsapi.SalesProgress
 }
 
 func runningMarch(t *testing.T, objects map[string]principal.ObjectGrant) scenarioCase {
@@ -40,12 +41,12 @@ func runningMarch(t *testing.T, objects map[string]principal.ObjectGrant) scenar
 		ctx: ctx,
 		frame: progressFrame{
 			period: progressPeriod{kind: "month", year: 2026, month: &month}, now: start.AddDate(0, 0, 19),
-			horizon: crmcontracts.ReportingWindow{StartAt: start, EndAt: start.AddDate(0, 1, 0)},
+			horizon: commonapi.ReportingWindow{StartAt: start, EndAt: start.AddDate(0, 1, 0)},
 		},
-		out: crmcontracts.SalesProgress{
-			Scope: crmcontracts.ReportingScope{Kind: crmcontracts.ReportingScopeKindOwner, Id: &seller},
-			State: crmcontracts.SalesProgressStateCurrent, Closed: okAmount(60_000),
-			Goal: crmcontracts.SalesProgressGoal{Status: crmcontracts.SalesProgressGoalStatusSet, AmountMinor: &goal},
+		out: reportsapi.SalesProgress{
+			Scope: commonapi.ReportingScope{Kind: commonapi.ReportingScopeKindOwner, Id: &seller},
+			State: reportsapi.SalesProgressStateCurrent, Closed: okAmount(60_000),
+			Goal: reportsapi.SalesProgressGoal{Status: reportsapi.SalesProgressGoalStatusSet, AmountMinor: &goal},
 		},
 	}
 }
@@ -87,13 +88,13 @@ func TestARunningMonthStatesEachCaseAgainstItsGoal(t *testing.T) {
 func TestAReadingWithNoCaseToStateAsksNoForecast(t *testing.T) {
 	for name, change := range map[string]func(*scenarioCase){
 		"a year":                 func(c *scenarioCase) { c.frame.period = progressPeriod{kind: "year", year: 2026} },
-		"an ended month":         func(c *scenarioCase) { c.out.State = crmcontracts.SalesProgressStateEnded },
-		"an incomplete goal":     func(c *scenarioCase) { c.out.Goal.Status = crmcontracts.SalesProgressGoalStatusIncomplete },
-		"a masked closed amount": func(c *scenarioCase) { c.out.Closed.Status = crmcontracts.SalesProgressAmountStatusWithheld },
-		"a partly priced amount": func(c *scenarioCase) { c.out.Closed.Status = crmcontracts.SalesProgressAmountStatusPartial },
+		"an ended month":         func(c *scenarioCase) { c.out.State = reportsapi.SalesProgressStateEnded },
+		"an incomplete goal":     func(c *scenarioCase) { c.out.Goal.Status = reportsapi.SalesProgressGoalStatusIncomplete },
+		"a masked closed amount": func(c *scenarioCase) { c.out.Closed.Status = reportsapi.SalesProgressAmountStatusWithheld },
+		"a partly priced amount": func(c *scenarioCase) { c.out.Closed.Status = reportsapi.SalesProgressAmountStatusPartial },
 		"masked open deals in a month not started": func(c *scenarioCase) {
-			c.out.State, c.out.Closed.Status = crmcontracts.SalesProgressStateNotStarted, crmcontracts.SalesProgressAmountStatusNotStarted
-			c.out.Planned.Status = crmcontracts.SalesProgressAmountStatusPartial
+			c.out.State, c.out.Closed.Status = reportsapi.SalesProgressStateNotStarted, reportsapi.SalesProgressAmountStatusNotStarted
+			c.out.Planned.Status = reportsapi.SalesProgressAmountStatusPartial
 		},
 		"a seat that may not read the forecast": func(c *scenarioCase) {
 			c.ctx = principal.WithActor(c.ctx, principal.Principal{Type: principal.PrincipalHuman})
@@ -116,8 +117,8 @@ func TestAReadingWithNoCaseToStateAsksNoForecast(t *testing.T) {
 // A month not started whose open deals are all visible still has cases.
 func TestAMonthNotStartedWithVisibleOpenDealsHasCases(t *testing.T) {
 	c := runningMarch(t, forecastReader)
-	c.out.State, c.out.Closed.Status = crmcontracts.SalesProgressStateNotStarted, crmcontracts.SalesProgressAmountStatusNotStarted
-	c.out.Planned.Status = crmcontracts.SalesProgressAmountStatusOk
+	c.out.State, c.out.Closed.Status = reportsapi.SalesProgressStateNotStarted, reportsapi.SalesProgressAmountStatusNotStarted
+	c.out.Planned.Status = reportsapi.SalesProgressAmountStatusOk
 	asked := 0
 	if err := (Reading{Forecast: forecastOf(&asked, nil)}).fillScenarios(c.ctx, nil, c.frame, &c.out); err != nil {
 		t.Fatal(err)

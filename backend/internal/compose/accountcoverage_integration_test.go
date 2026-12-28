@@ -14,7 +14,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/network"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -88,17 +89,17 @@ func coverageViewer(e *forecastEnv) context.Context {
 	return principal.WithActor(ctx, p)
 }
 
-func coverageOf(t *testing.T, e *forecastEnv, ctx context.Context, now time.Time, view crmcontracts.GetAccountCoverageParamsView) crmcontracts.AccountCoverage {
+func coverageOf(ctx context.Context, t *testing.T, e *forecastEnv, now time.Time, view reportsapi.GetAccountCoverageParamsView) reportsapi.AccountCoverage {
 	t.Helper()
 	svc := accountCoverage{db: InstallationDB(e.Pool), now: func() time.Time { return now }}
-	out, err := svc.Read(ctx, crmcontracts.GetAccountCoverageParams{View: &view})
+	out, err := svc.Read(ctx, reportsapi.GetAccountCoverageParams{View: &view})
 	if err != nil {
 		t.Fatalf("reading the %s view: %v", view, err)
 	}
 	return out
 }
 
-func dealNames(rows []crmcontracts.AccountCoverageRow) []string {
+func dealNames(rows []reportsapi.AccountCoverageRow) []string {
 	var names []string
 	for _, row := range rows {
 		if row.Deal != nil {
@@ -119,7 +120,7 @@ func TestTheAccountCoverageViewsJudgeEachAccountOnce(t *testing.T) {
 	f := seedCoverageAccounts(t, e, now)
 	ctx := coverageViewer(e)
 
-	single := coverageOf(t, e, ctx, now, crmcontracts.GetAccountCoverageParamsViewSingleThreaded)
+	single := coverageOf(ctx, t, e, now, reportsapi.GetAccountCoverageParamsViewSingleThreaded)
 	if got := dealNames(single.Rows); len(got) != 1 || got[0] != "Linden spares" {
 		t.Fatalf("single-threaded deals %v, want the touched deal with one engaged seat alone", got)
 	}
@@ -133,7 +134,7 @@ func TestTheAccountCoverageViewsJudgeEachAccountOnce(t *testing.T) {
 	if *single.Thresholds.MaxEngagedSeats != 1 || *single.Thresholds.UntouchedDays != 21 || *single.Thresholds.SilentDays != 30 || *single.Thresholds.WonWithinDays != 180 {
 		t.Fatalf("the thresholds are %+v, want the defaults", single.Thresholds)
 	}
-	if !single.ActivityReadable || single.Scope.Kind != crmcontracts.AnalyticsScopeKindWorkspace && single.Scope.Kind != crmcontracts.AnalyticsScopeKindManagedTeams {
+	if !single.ActivityReadable || single.Scope.Kind != commonapi.AnalyticsScopeKindWorkspace && single.Scope.Kind != commonapi.AnalyticsScopeKindManagedTeams {
 		t.Fatalf("the answer is %+v", single)
 	}
 
@@ -142,12 +143,12 @@ func TestTheAccountCoverageViewsJudgeEachAccountOnce(t *testing.T) {
 	p.Permissions.RowScope = principal.RowScopeOwn
 	for field, want := range map[string]int{"project_id": 2, "company_id": 0} {
 		p.Permissions.FieldMasks = []principal.FieldMask{{Object: "deal", Field: field, Condition: principal.MaskAlways}}
-		if got := coverageOf(t, e, principal.WithActor(ctx, p), now, crmcontracts.GetAccountCoverageParamsViewUntouched).Rows; len(got) != want {
+		if got := coverageOf(principal.WithActor(ctx, p), t, e, now, reportsapi.GetAccountCoverageParamsViewUntouched).Rows; len(got) != want {
 			t.Errorf("a mask on deal.%s left %d untouched accounts, want %d", field, len(got), want)
 		}
 	}
 
-	untouched := coverageOf(t, e, ctx, now, crmcontracts.GetAccountCoverageParamsViewUntouched)
+	untouched := coverageOf(ctx, t, e, now, reportsapi.GetAccountCoverageParamsViewUntouched)
 	if got := dealNames(untouched.Rows); len(got) != 2 || got[0] != "Tern" || got[1] != "Globex" {
 		t.Fatalf("untouched accounts %v, want the two accounts nobody exchanged a word with, largest first", got)
 	}
@@ -155,7 +156,7 @@ func TestTheAccountCoverageViewsJudgeEachAccountOnce(t *testing.T) {
 		t.Fatalf("the untouched row is %+v, want one open deal and no silence count", untouched.Rows[0])
 	}
 
-	silent := coverageOf(t, e, ctx, now, crmcontracts.GetAccountCoverageParamsViewSilent)
+	silent := coverageOf(ctx, t, e, now, reportsapi.GetAccountCoverageParamsViewSilent)
 	if got := dealNames(silent.Rows); len(got) != 1 || got[0] != "Acme" {
 		t.Fatalf("silent accounts %v, want the won account alone", got)
 	}
@@ -165,7 +166,7 @@ func TestTheAccountCoverageViewsJudgeEachAccountOnce(t *testing.T) {
 	if single.Truncated != nil && *single.Truncated {
 		t.Fatalf("a population under the cap reads as truncated")
 	}
-	empty := coverageOf(t, e, ctx, now.AddDate(0, 0, 400), crmcontracts.GetAccountCoverageParamsViewSilent)
+	empty := coverageOf(ctx, t, e, now.AddDate(0, 0, 400), reportsapi.GetAccountCoverageParamsViewSilent)
 	if empty.Rows == nil || len(empty.Rows) != 0 {
 		t.Fatalf("a view with nothing at risk answers %#v, want an empty list on the wire", empty.Rows)
 	}
@@ -185,7 +186,7 @@ func TestTheAccountCoverageReadWithoutActivityJudgesNothing(t *testing.T) {
 	}
 	ctx = principal.WithActor(ctx, principal.Principal{Type: principal.PrincipalHuman, ID: "human:" + e.Rep1.String(), UserID: e.Rep1, SeatType: principal.SeatFull, TeamIDs: []ids.UUID{e.Team1}, Permissions: principal.Permissions{RowScope: principal.RowScopeAll, Objects: grants}})
 
-	out := coverageOf(t, e, ctx, now, crmcontracts.GetAccountCoverageParamsViewSingleThreaded)
+	out := coverageOf(ctx, t, e, now, reportsapi.GetAccountCoverageParamsViewSingleThreaded)
 	if out.ActivityReadable || out.Counts.Untouched != nil || out.Counts.Silent != nil || len(out.Rows) != 0 || out.Counts.SingleThreaded != 0 || out.Withheld != nil {
 		t.Fatalf("without activity the answer is %+v, want nothing judged", out)
 	}
@@ -209,7 +210,7 @@ func TestThePublishedThresholdsMoveTheAccountCoverageVerdict(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("publishing a framework: %v", err)
 	}
-	out := coverageOf(t, e, ctx, now, crmcontracts.GetAccountCoverageParamsViewSingleThreaded)
+	out := coverageOf(ctx, t, e, now, reportsapi.GetAccountCoverageParamsViewSingleThreaded)
 	if out.Counts.SingleThreaded != 2 || *out.Thresholds.MaxEngagedSeats != 2 || out.FrameworkRevision != 1 {
 		t.Fatalf("under a threshold of two the answer is counts %+v, thresholds %+v, revision %d", out.Counts, out.Thresholds, out.FrameworkRevision)
 	}

@@ -10,17 +10,17 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 func TestSelectedGeneratedProseNeverSendsTheQuotedComponent(t *testing.T) {
-	activity := note(crmcontracts.ActivityKindTask, "PRIVATE SOURCE QUOTATION", nil)
+	activity := note(commonapi.ActivityKindTask, "PRIVATE SOURCE QUOTATION", nil)
 	activity.Subject = new(germanBody)
-	activity.Version = new(crmcontracts.RowVersion(7))
-	activity.SystemDisplay = &crmcontracts.SystemDisplay{GeneratedParts: &[]crmcontracts.SystemDisplayGeneratedParts{crmcontracts.SystemDisplayGeneratedPartsSubject}}
+	activity.Version = new(commonapi.RowVersion(7))
+	activity.SystemDisplay = &commonapi.SystemDisplay{GeneratedParts: &[]commonapi.SystemDisplayGeneratedParts{commonapi.SystemDisplayGeneratedPartsSubject}}
 	lane := &recordingLane{reply: `{"already_in_target":false,"subject":"We talked about the renewal. They want to see the offer by Friday, and purchasing is no longer against the price.","body":""}`}
 	now := clocktest.Now(t)
 	svc := NewService(nil, oneActivity{activity}, func() time.Time { return now }).WithLane(lane)
@@ -42,8 +42,8 @@ func TestSelectedGeneratedProseNeverSendsTheQuotedComponent(t *testing.T) {
 }
 
 func TestAStaleOrUnmarkedGeneratedPartNeverReachesTheModel(t *testing.T) {
-	activity := note(crmcontracts.ActivityKindTask, germanBody, nil)
-	activity.Version = new(crmcontracts.RowVersion(7))
+	activity := note(commonapi.ActivityKindTask, germanBody, nil)
+	activity.Version = new(commonapi.RowVersion(7))
 	lane := &recordingLane{reply: englishReply}
 	now := clocktest.Now(t)
 	svc := NewService(nil, oneActivity{activity}, func() time.Time { return now }).WithLane(lane)
@@ -62,8 +62,8 @@ func TestAStaleOrUnmarkedGeneratedPartNeverReachesTheModel(t *testing.T) {
 }
 
 func TestSelectedGeneratedProseRequiresItsSourceVersion(t *testing.T) {
-	activity := note(crmcontracts.ActivityKindTask, germanBody, nil)
-	activity.SystemDisplay = &crmcontracts.SystemDisplay{GeneratedParts: &[]crmcontracts.SystemDisplayGeneratedParts{crmcontracts.SystemDisplayGeneratedPartsBody}}
+	activity := note(commonapi.ActivityKindTask, germanBody, nil)
+	activity.SystemDisplay = &commonapi.SystemDisplay{GeneratedParts: &[]commonapi.SystemDisplayGeneratedParts{commonapi.SystemDisplayGeneratedPartsBody}}
 	lane := &recordingLane{reply: englishReply}
 	now := clocktest.Now(t)
 	svc := NewService(nil, oneActivity{activity}, func() time.Time { return now }).WithLane(lane)

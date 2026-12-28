@@ -1,4 +1,3 @@
-import { Menu, X } from "lucide-react";
 import {
   type ComponentProps,
   Suspense,
@@ -11,6 +10,7 @@ import { AppLink } from "../design-system/applink";
 import { Avatar, BusyMark } from "../design-system/atoms";
 import { SilentCardBoundary } from "../design-system/cardboundary";
 import { Heading } from "../design-system/heading";
+import { Menu, X } from "../design-system/icons";
 import { Logomark } from "../design-system/logomark";
 import { useTruncationTooltipAround } from "../design-system/tooltip";
 import { useSettingsSection } from "../features/settings/settingsnav";
@@ -441,7 +441,7 @@ export function WorkspaceRail({
  * The rail on a settings route, carrying the settings level.
  *
  * Which settings entries exist for a principal is a grant question. Grants
- * belong to the screen whose cards ask for them (features/settings/settings.tsx); the
+ * belong to the screen whose cards ask for them (app/settings/settings.tsx); the
  * shell only ever receives a finished section. Mounted on that route alone, so
  * no other screen pays for the visibility probes the hook makes.
  */

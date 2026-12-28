@@ -15,7 +15,7 @@ import (
 	"strings"
 
 	"github.com/margince/margince/backend/internal/compose/claims"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
@@ -48,7 +48,7 @@ func readStanding(ctx context.Context, facts Facts, id ids.CompanyID) (Standing,
 	if row.Description != nil {
 		standing.Description = strings.TrimSpace(*row.Description)
 	}
-	if row.Status != nil && *row.Status != crmcontracts.CompanyStatusUnknown {
+	if row.Status != nil && *row.Status != companiesapi.CompanyStatusUnknown {
 		standing.Lifecycle = string(*row.Status)
 	}
 	return standing, nil
@@ -68,7 +68,7 @@ func standingSentences(in Input, lang textlang.Lang) map[string][]claims.Sentenc
 		out[kind] = append(out[kind], claims.Sentence{Text: said.Say(label) + ": " + value, Nature: natureFact, Evidence: cite})
 	}
 	add(sectionSummary, standingLabels.Description, in.Standing.Description)
-	if words, ok := lifecycleWords[crmcontracts.CompanyStatus(in.Standing.Lifecycle)]; ok {
+	if words, ok := lifecycleWords[companiesapi.CompanyStatus(in.Standing.Lifecycle)]; ok {
 		add(sectionSummary, standingLabels.Lifecycle, said.Say(words))
 	}
 	add(sectionSummary, standingLabels.Contacts, countWords(in.Standing.Contacts))

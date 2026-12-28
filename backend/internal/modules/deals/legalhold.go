@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
@@ -32,7 +32,7 @@ func (s *Store) SetLegalHold(ctx context.Context, id ids.UUID, held bool, reason
 			return err
 		}
 		return storekit.SetLegalHold(ctx, tx, dealTable, id, held, reason, func(changed map[string]any) events.Payload {
-			return crmcontracts.PublicEventDealUpdated{ChangedFields: changed}
+			return eventsapi.PublicEventDealUpdated{ChangedFields: changed}
 		})
 	})
 }

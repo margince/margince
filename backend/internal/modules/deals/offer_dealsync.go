@@ -19,7 +19,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -50,7 +52,7 @@ type dealWrite struct {
 // that, and its paired deal.updated reports the complete delta. On a closed deal
 // that includes the re-frozen fx_rate_to_base and fx_rate_date.
 func (s *Store) syncDealAmountFromOffer(ctx context.Context, tx pgx.Tx,
-	dealID ids.DealID, offer crmcontracts.Offer,
+	dealID ids.DealID, offer offersapi.Offer,
 ) (dealWrite, error) {
 	if offer.NetMinor == nil {
 		// The totals engine derives a net for every line and send refuses an
@@ -228,7 +230,7 @@ func auditDealRepricing(ctx context.Context, tx pgx.Tx, dealID ids.DealID, offer
 	if err != nil {
 		return fmt.Errorf("audit deal repricing from accepted offer: %w", err)
 	}
-	if err := storekit.EmitEvent(ctx, tx, auditID, dealID.UUID, crmcontracts.PublicEventDealUpdated{
+	if err := storekit.EmitEvent(ctx, tx, auditID, dealID.UUID, eventsapi.PublicEventDealUpdated{
 		ChangedFields: changed,
 	}); err != nil {
 		return fmt.Errorf("emit paired deal.updated: %w", err)
@@ -237,7 +239,7 @@ func auditDealRepricing(ctx context.Context, tx pgx.Tx, dealID ids.DealID, offer
 }
 
 // withProducts adds the products a deal held to its before-image.
-func withProducts(before map[string]any, products []crmcontracts.DealProduct) map[string]any {
+func withProducts(before map[string]any, products []dealsapi.DealProduct) map[string]any {
 	image := maps.Clone(before)
 	if image == nil {
 		image = map[string]any{}

@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/reportingcsv"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy/langcopytest"
 )
 
@@ -26,8 +26,8 @@ func TestMajorWritesTheDigitsEachCurrencyHas(t *testing.T) {
 
 func TestFilenameNamesScopePeriodAndLocalDay(t *testing.T) {
 	name := "Müller / Team"
-	var frame crmcontracts.ReportingContext
-	frame.Scope = crmcontracts.ReportingScope{Kind: "team", Label: &name}
+	var frame commonapi.ReportingContext
+	frame.Scope = commonapi.ReportingScope{Kind: "team", Label: &name}
 	frame.PeriodKind = "this_quarter"
 	frame.Timezone = "Europe/Berlin"
 	frame.EvaluatedAt = time.Date(2026, 12, 31, 23, 30, 0, 0, time.UTC)

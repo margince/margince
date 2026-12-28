@@ -24,7 +24,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/identity"
 )
 
@@ -68,10 +68,10 @@ func companyMessageDossier() []companyReadEvidence {
 func companyMessageFixture() onboardingCompanyMessageFixture {
 	return onboardingCompanyMessageFixture{
 		Message: "Acme Robotics",
-		History: []crmcontracts.CompanySiteReadConversationTurn{
-			{Role: crmcontracts.CompanySiteReadConversationTurnRoleUser, Message: "Let's set the company up."},
+		History: []companiesapi.CompanySiteReadConversationTurn{
+			{Role: companiesapi.CompanySiteReadConversationTurnRoleUser, Message: "Let's set the company up."},
 			{
-				Role:    crmcontracts.CompanySiteReadConversationTurnRoleAssistant,
+				Role:    companiesapi.CompanySiteReadConversationTurnRoleAssistant,
 				Message: "What name should I show for your company?",
 			},
 		},
@@ -80,7 +80,7 @@ func companyMessageFixture() onboardingCompanyMessageFixture {
 			NextRequired:      fieldDisplayName,
 			RemainingRequired: []string{fieldDisplayName, fieldOfferSummary, fieldICP},
 		},
-		Locale: string(crmcontracts.OnboardingCompanyMessageRequestLocaleOnboardingCompanyLocaleEN),
+		Locale: string(companiesapi.OnboardingCompanyMessageRequestLocaleOnboardingCompanyLocaleEN),
 	}
 }
 
@@ -90,7 +90,7 @@ func companyMessageFixture() onboardingCompanyMessageFixture {
 func companyMessageClickFixture() onboardingCompanyMessageFixture {
 	fixture := companyMessageFixture()
 	fixture.Message = "That one."
-	fixture.SelectedOption = &crmcontracts.OnboardingClarifySelection{
+	fixture.SelectedOption = &companiesapi.OnboardingClarifySelection{
 		ClarifyId: "clarify:legal_name:1", Field: fieldLegalName, Value: "Acme Robotics GmbH",
 	}
 	return fixture

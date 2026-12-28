@@ -270,8 +270,9 @@ func (p pendingSource) pendingIDsSQL(entityType string, scope DriftScope) string
 }
 
 // activityIndexable is an activity whose text may be embedded. Mail a contact
-// restricted under GDPR Art. 18 sends or receives is not, until the lift.
+// restricted under GDPR Art. 18 sends or receives is not, until the lift. Nor
+// is mail a colleague hid as not relevant, until it is restored.
 func activityIndexable(alias string) string {
-	return auth.WorkspaceAudienceSQL(alias) + " AND " + alias + ".restricted_at IS NULL AND " + auth.CommitmentContentRetainedClause(alias) +
+	return auth.WorkspaceAudienceSQL(alias) + " AND " + alias + ".restricted_at IS NULL AND " + alias + ".hidden_at IS NULL AND " + auth.CommitmentContentRetainedClause(alias) +
 		" AND NOT " + auth.ActivityRestrictedSQL(alias+".id")
 }

@@ -14,7 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/storedobjects"
@@ -51,7 +51,7 @@ func (s *Store) CopyFile(ctx context.Context, source ids.UUID) (FileCopy, error)
 	return copied, err
 }
 
-func copyOf(meta crmcontracts.Attachment) FileCopy {
+func copyOf(meta commonapi.Attachment) FileCopy {
 	c := FileCopy{
 		sourceType: string(meta.EntityType),
 		file:       AttachmentInput{Filename: meta.Filename, Title: meta.Title, Category: copiedCategory(meta.Category)},
@@ -86,7 +86,7 @@ func (s *Store) storeCopy(ctx context.Context, c FileCopy, body io.Reader) (File
 
 // copiedCategory keeps what a user may say a document is. A provenance value
 // says how the source arrived, which is not true of the copy.
-func copiedCategory(category *crmcontracts.AttachmentCategory) string {
+func copiedCategory(category *commonapi.AttachmentCategory) string {
 	if category == nil {
 		return ""
 	}

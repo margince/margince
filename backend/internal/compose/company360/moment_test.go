@@ -10,7 +10,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/owedwork"
@@ -40,7 +41,7 @@ func commitment(body string, dueInDays int, who string) contacts.CompanyCommitme
 // the card. Every task here was filed thirty days ago unless a case says
 // otherwise, so a tie-break on the filing moment is visible rather than
 // accidental.
-func stepsOf(rows ...crmcontracts.Company360NextStep) ([]crmcontracts.Company360NextStep, []time.Time) {
+func stepsOf(rows ...companiesapi.Company360NextStep) ([]companiesapi.Company360NextStep, []time.Time) {
 	filed := make([]time.Time, len(rows))
 	for i := range rows {
 		filed[i] = momentNow.AddDate(0, 0, -30)
@@ -51,19 +52,19 @@ func stepsOf(rows ...crmcontracts.Company360NextStep) ([]crmcontracts.Company360
 // accountMomentOf reads as one call at the call sites, where pairing tasks with
 // their filing moments is not the thing under test.
 func accountMomentOf(
-	tasks []crmcontracts.Company360NextStep, claims []contacts.CompanyCommitment,
-) crmcontracts.ContactMoment {
+	tasks []companiesapi.Company360NextStep, claims []contacts.CompanyCommitment,
+) commonapi.ContactMoment {
 	rows, filed := stepsOf(tasks...)
 	return momentCopyFor("en").accountMoment(momentNow, rows, filed, claims)
 }
 
 // tasksOf is the account's open tasks, as the read hands them over.
-func tasksOf(rows ...crmcontracts.Company360NextStep) []crmcontracts.Company360NextStep {
+func tasksOf(rows ...companiesapi.Company360NextStep) []companiesapi.Company360NextStep {
 	return rows
 }
 
-func task(subject string, dueInDays int) crmcontracts.Company360NextStep {
-	return crmcontracts.Company360NextStep{
+func task(subject string, dueInDays int) companiesapi.Company360NextStep {
+	return companiesapi.Company360NextStep{
 		ActivityId: openapi_types.UUID(ids.NewV7()),
 		Subject:    subject,
 		DueAt:      due(dueInDays),
@@ -77,7 +78,7 @@ func TestAnAccountWithAnOverduePromiseSaysSo(t *testing.T) {
 		commitment("Send the signed order form", -4, "Carol Wagner"),
 	})
 
-	if got.Rule != crmcontracts.ContactMomentRuleOverduePromise {
+	if got.Rule != commonapi.ContactMomentRuleOverduePromise {
 		t.Fatalf("rule = %q, want overdue_promise", got.Rule)
 	}
 	if got.Headline != "You owe Carol Wagner: Send the signed order form" {
@@ -116,7 +117,7 @@ func TestAnUpcomingPromiseIsTheCard(t *testing.T) {
 	got := accountMomentOf(nil, []contacts.CompanyCommitment{
 		commitment("Send the security questionnaire", 3, "Carol Wagner"),
 	})
-	if got.Rule != crmcontracts.ContactMomentRuleOpenPromise {
+	if got.Rule != commonapi.ContactMomentRuleOpenPromise {
 		t.Fatalf("rule = %q, want open_promise", got.Rule)
 	}
 	if got.WhyNow != "Due in 3 days." {
@@ -126,7 +127,7 @@ func TestAnUpcomingPromiseIsTheCard(t *testing.T) {
 
 func TestAnAccountOwingNothingGetsTheQuietState(t *testing.T) {
 	got := accountMomentOf(nil, nil)
-	if got.Rule != crmcontracts.ContactMomentRuleNothingNeeded {
+	if got.Rule != commonapi.ContactMomentRuleNothingNeeded {
 		t.Errorf("rule = %q, want nothing_needed", got.Rule)
 	}
 	if got.Headline == "" {
@@ -174,7 +175,7 @@ func TestAPromiseWithNoNameableContactStillShows(t *testing.T) {
 // that would land the reader nowhere.
 func TestATaskLinkedToNothingOffersNoDestination(t *testing.T) {
 	got := momentCopyFor("en").accountTaskCard(momentNow, task("Renew the certificate", -1), true)
-	if got.RecommendedAction.State != crmcontracts.ContactMomentActionStateBlocked {
+	if got.RecommendedAction.State != commonapi.ContactMomentActionStateBlocked {
 		t.Errorf("action state = %q, want blocked when there is no record to open",
 			got.RecommendedAction.State)
 	}
@@ -192,7 +193,7 @@ func TestATaskLinkedToAContactRoutesThere(t *testing.T) {
 
 	got := momentCopyFor("en").accountTaskCard(momentNow, step, true)
 
-	if got.RecommendedAction.State != crmcontracts.ContactMomentActionStateAvailable {
+	if got.RecommendedAction.State != commonapi.ContactMomentActionStateAvailable {
 		t.Fatalf("action state = %q, want available", got.RecommendedAction.State)
 	}
 	if got.RecommendedAction.Destination.EntityId == nil ||
@@ -242,7 +243,7 @@ func TestATaskCarriesTheMomentItWasFiled(t *testing.T) {
 func TestAWithheldPromiseIsAdmittedRatherThanSilent(t *testing.T) {
 	// The store reports incompleteness; this holds the contract that the page
 	// turns it into a visible admission rather than dropping it.
-	page := &crmcontracts.Company360{}
+	page := &companiesapi.Company360{}
 	markAttentionWithheld(page)
 	if page.AttentionWithheld == nil || !*page.AttentionWithheld {
 		t.Error("a withheld promise left no mark; a silent card reads as 'this account owes nothing'")
@@ -258,16 +259,16 @@ func TestADateOnlyTaskIsRankedByItsPickedDate(t *testing.T) {
 		t.Fatal(err)
 	}
 	due := time.Date(2026, 11, 17, 7, 59, 59, 0, time.UTC)
-	step := crmcontracts.Company360NextStep{
+	step := companiesapi.Company360NextStep{
 		Subject: "Send the contract", DueAt: &due, DueHasTime: new(false),
-		DueIntent: &crmcontracts.IntentTime{WallClock: "2026-11-16T23:59:59", Timezone: "America/Los_Angeles"},
+		DueIntent: &commonapi.IntentTime{WallClock: "2026-11-16T23:59:59", Timezone: "America/Los_Angeles"},
 	}
 	now := time.Date(2026, 11, 17, 7, 0, 0, 0, time.UTC)
-	items := accountPromises([]crmcontracts.Company360NextStep{step}, nil, nil, berlin)
+	items := accountPromises([]companiesapi.Company360NextStep{step}, nil, nil, berlin)
 	if _, late := owedwork.MostRecentlySlipped(items, now); !late {
 		t.Error("a task picked for the 16th is not late at 08:00 Berlin on the 17th")
 	}
-	items = accountPromises([]crmcontracts.Company360NextStep{step}, nil, nil, time.FixedZone("Los Angeles", -8*3600))
+	items = accountPromises([]companiesapi.Company360NextStep{step}, nil, nil, time.FixedZone("Los Angeles", -8*3600))
 	if _, late := owedwork.MostRecentlySlipped(items, now); late {
 		t.Error("a task picked for the 16th is late at 23:00 Los Angeles on the 16th")
 	}

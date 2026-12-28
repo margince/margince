@@ -31,7 +31,7 @@ import { companyContactsListKey } from "../../../lib/companycontacts.keys";
 import { labelFor } from "../../../lib/labelfor";
 import { throwProblem } from "../../../lib/problem";
 import { useViewerZone } from "../../../lib/viewerzone";
-import { CoverageExplorer } from "../../contacts/coverageexplorer";
+import { CoverageExplorer } from "./coverageexplorer";
 import { DomainContactsCallout } from "./domaincontacts";
 
 // The company's contacts, as a list a rep works from rather than a roster they
@@ -285,7 +285,7 @@ export function CompanyContactsList({
       {/* Not in the head's action slot: a narrow viewport moves that slot into
           a menu, which would remount the drawer and lose its report. */}
       <VCardImportDrawer
-        key={companyId}
+        key={`import-${companyId}`}
         open={importingFor === companyId}
         onClose={() => setImportingFor(undefined)}
         companyId={companyId}

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
 
@@ -57,7 +57,7 @@ func TestTheFrontendFilterViewsMatchTheServer(t *testing.T) {
 func TestTheFrontendCategoryViewsMatchTheServer(t *testing.T) {
 	views := []string{viewToday, viewDecisions, viewSystem}
 	for category, view := range mirrorTable(t, "CATEGORY_VIEW") {
-		row := ranked{item: crmcontracts.WorklistItem{Category: crmcontracts.WorklistItemCategory(category)}}
+		row := ranked{item: briefapi.WorklistItem{Category: briefapi.WorklistItemCategory(category)}}
 		for _, candidate := range views {
 			if inView(row.item.Category, candidate) != (candidate == view) {
 				t.Errorf("category %q: the frontend puts it in view %q, the server disagrees about %q", category, view, candidate)

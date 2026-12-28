@@ -7,11 +7,11 @@
 // send, and because compose.tsx already carries the drafting, the consent gate,
 // the refusal vocabulary and the send itself. What is here is only the form.
 
-import { Mail, MessageSquare } from "lucide-react";
 import { memo, type ReactNode, useState } from "react";
 import { Button, Field, TextInput } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { ErrorLine } from "../../design-system/errorline";
+import { Mail, MessageSquare } from "../../design-system/icons";
 import { Select } from "../../design-system/select";
 import {
   TokenInput,

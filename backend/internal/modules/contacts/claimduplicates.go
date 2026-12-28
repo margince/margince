@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/datatask"
@@ -112,7 +112,7 @@ func deleteArchivedClaim(ctx context.Context, tx pgx.Tx, claimID ids.UUID) (bool
 	if err != nil {
 		return false, fmt.Errorf("audit the deleted claim: %w", err)
 	}
-	return true, storekit.EmitEvent(ctx, tx, auditID, contactID, crmcontracts.PublicEventConversationClaimChanged{
+	return true, storekit.EmitEvent(ctx, tx, auditID, contactID, eventsapi.PublicEventConversationClaimChanged{
 		ClaimId: openapi_types.UUID(claimID), Status: "erased",
 	})
 }

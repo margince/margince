@@ -2,12 +2,16 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { QueryClient } from "@tanstack/react-query";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { api } from "../api/client";
 import { useModelCallsInFlight } from "../api/model-inflight";
 import type { components } from "../api/schema";
+import { useLocale, useT } from "../i18n";
+import { readActivity } from "../lib/activityread";
+import { homeDealsKey } from "../lib/homedeals";
 import { unwrap } from "../lib/problem";
+import { displayedSubject } from "../lib/systemdisplay";
 import { displayedKinds } from "./ai-activity-speak";
 
 type AiActivityItem = components["schemas"]["AiActivityItem"];
@@ -260,14 +264,31 @@ export function useAiActivity(): AiActivity {
   const running = feed?.running ?? NOTHING;
   const recent = feed?.recent ?? NOTHING;
   const faults = feed?.faults ?? NOTHING;
+  const published = recent.find(
+    (item) => item.kind === "home_review" && item.state === "done",
+  )?.id;
+  const lastHome = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (!feed) return;
+    // A finished run can appear between polls, without a running event.
+    if (
+      published &&
+      lastHome.current !== undefined &&
+      lastHome.current !== published
+    ) {
+      void client.invalidateQueries({ queryKey: homeDealsKey });
+    }
+    lastHome.current = published ?? lastHome.current ?? null;
+  }, [client, feed, published]);
+  const label = useTaskLabels([...running, ...recent, ...faults]);
   const asking = useLingeringAsk(open, recent[0]?.id);
   // The total counts work within its lease, so a stalled row is not in it.
   const listedLive = running.filter((item) => item.state !== "stalled");
   const unnamed = (feed?.live_total ?? 0) > listedLive.length;
   return {
-    running,
-    recent,
-    faults,
+    running: running.map(label),
+    recent: recent.map(label),
+    faults: faults.map(label),
     answered: feed !== undefined,
     // STALLED is not working. The server derives that state for an occurrence
     // whose own source says it should have finished by now, and the chrome that
@@ -335,34 +356,64 @@ function useLingeringAsk(
   open: number,
   newestSettled: string | undefined,
 ): boolean {
-  const [lingering, setLingering] = useState(false);
-  // What the feed's newest settled occurrence was when the ask left. Null
-  // while no ask is being held, so a settlement from some other run does not
-  // count as this one's.
-  const settledAtAsk = useRef<{ id: string | undefined } | null>(null);
+  // The feed's newest settled occurrence when the held ask left. Null while none
+  // is held, so a settlement from some other run does not count as this one's.
+  const [held, setHeld] = useState<{ settled: string | undefined } | null>(
+    null,
+  );
+  if (open > 0 && held === null) {
+    setHeld({ settled: newestSettled });
+  } else if (open === 0 && held !== null && held.settled !== newestSettled) {
+    setHeld(null);
+  }
+  // Armed only for a held ask, or every rail would start a timer on mount.
+  const lingering = open === 0 && held !== null;
   useEffect(() => {
-    if (open > 0) {
-      settledAtAsk.current ??= { id: newestSettled };
-      setLingering(true);
-      return undefined;
-    }
     if (!lingering) {
-      // Nothing is being held over, so there is nothing to stop holding. The
-      // guard is what keeps a rail that has never seen an ask from arming a
-      // timer on every mount, which is a page that never goes quiet.
-      settledAtAsk.current = null;
-      return undefined;
-    }
-    if (settledAtAsk.current && settledAtAsk.current.id !== newestSettled) {
-      setLingering(false);
       return undefined;
     }
     const timer = setTimeout(() => {
-      setLingering(false);
+      setHeld(null);
     }, ASK_LINGER_MS);
     return () => {
       clearTimeout(timer);
     };
-  }, [open, lingering, newestSettled]);
-  return open > 0 || lingering;
+  }, [lingering]);
+  return held !== null;
+}
+
+function taskRef(item: AiActivityItem) {
+  return item.kind === "summarize" &&
+    item.subject_type === "activity" &&
+    !item.subject_label
+    ? item.subject_id
+    : undefined;
+}
+
+function useTaskLabels(items: AiActivityItem[]) {
+  const { locale } = useLocale();
+  const t = useT();
+  const ids = Array.from(
+    new Set(items.map(taskRef).filter((id): id is string => !!id)),
+  );
+  const labels = useQueries({
+    queries: ids.map((id) => ({
+      queryKey: ["activity", id, "rail", locale],
+      queryFn: async () => {
+        const record = await readActivity(id, t);
+        return record.kind === "task" && record.content_state !== "withheld"
+          ? (displayedSubject(record) ?? null)
+          : null;
+      },
+      retry: false,
+      gcTime: 0,
+      staleTime: POLL_IDLE_MS,
+    })),
+  });
+  return (item: AiActivityItem) => {
+    const id = taskRef(item);
+    if (!id) return item;
+    const result = labels[ids.indexOf(id)];
+    return result?.isSuccess ? { ...item, subject_label: result.data } : item;
+  };
 }

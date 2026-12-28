@@ -11,7 +11,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	searchapi "github.com/margince/margince/backend/internal/contracts/search"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -28,7 +29,7 @@ func TestEveryHitCarriesTheAuthoritativeTier(t *testing.T) {
 		{Type: "contact", ID: ids.NewV7(), Title: "Anna Schuster", Snippet: "…", Score: 0.9},
 		{Type: "company", ID: ids.NewV7()},
 		{Type: "tag", ID: ids.NewV7(), Title: "prospect", CarriedBy: &carried},
-		{Type: "activity", ID: ids.NewV7(), EmailSummary: &crmcontracts.EmailSummary{}},
+		{Type: "activity", ID: ids.NewV7(), EmailSummary: &commonapi.EmailSummary{}},
 	}
 
 	for at, result := range wireHits(hits) {
@@ -37,7 +38,7 @@ func TestEveryHitCarriesTheAuthoritativeTier(t *testing.T) {
 				at, hits[at].Type)
 			continue
 		}
-		if want := crmcontracts.SearchResultTrustTierSearchResultTrustTierAuthoritative; *result.TrustTier != want {
+		if want := searchapi.SearchResultTrustTierSearchResultTrustTierAuthoritative; *result.TrustTier != want {
 			t.Errorf("hit %d (%s) carries tier %q, want %q", at, hits[at].Type, *result.TrustTier, want)
 		}
 	}
@@ -111,13 +112,13 @@ func TestAHitRendersItsEmployerAndLogo(t *testing.T) {
 func TestAnActivityHitRendersItsContext(t *testing.T) {
 	t.Parallel()
 	due, hasTime, done := time.Date(2026, 12, 3, 22, 59, 59, 0, time.UTC), false, false
-	want := crmcontracts.SearchHitActivity{
-		Kind:              crmcontracts.SearchHitActivityKindTask,
+	want := searchapi.SearchHitActivity{
+		Kind:              searchapi.SearchHitActivityKindTask,
 		OccurredAt:        time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC),
-		OccurredPrecision: crmcontracts.OccurredPrecisionOccurredPrecisionDay,
+		OccurredPrecision: commonapi.OccurredPrecisionOccurredPrecisionDay,
 		DueAt:             &due, DueHasTime: &hasTime, IsDone: &done,
-		DueIntent: &crmcontracts.IntentTime{WallClock: "2026-12-03T23:59:59", Timezone: "Europe/Berlin"},
-		Linked: &crmcontracts.SearchHitLinkedRecord{
+		DueIntent: &commonapi.IntentTime{WallClock: "2026-12-03T23:59:59", Timezone: "Europe/Berlin"},
+		Linked: &searchapi.SearchHitLinkedRecord{
 			EntityType: "company", Id: openapi_types.UUID(ids.NewV7()), Name: "Brandt Automotive GmbH",
 		},
 	}
@@ -182,7 +183,7 @@ func TestTypesTimedOutIsPresentOnAGroupedPageAlone(t *testing.T) {
 
 func TestIdentifierEvidenceDoesNotComeFromTheScore(t *testing.T) {
 	t.Parallel()
-	for _, match := range []*crmcontracts.SearchResultIdentifierMatch{nil, new(crmcontracts.SearchResultIdentifierMatchExact), new(crmcontracts.SearchResultIdentifierMatchPrefix)} {
+	for _, match := range []*searchapi.SearchResultIdentifierMatch{nil, new(searchapi.SearchResultIdentifierMatchExact), new(searchapi.SearchResultIdentifierMatchPrefix)} {
 		for _, score := range []float64{-1, 0, 4, 8, 16, 100} {
 			got := wireHits([]Hit{{Type: "contact", ID: ids.NewV7(), Score: score, IdentifierMatch: match}})[0].IdentifierMatch
 			if (got == nil) != (match == nil) || (got != nil && *got != *match) {

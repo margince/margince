@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Bell } from "lucide-react";
 import { useCallback, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNoticeRead } from "../components/taskactions.rowwrites";
 import { Badge, Button, Modal } from "../design-system/atoms";
+import { Bell } from "../design-system/icons";
 import { usePortalPanelFocus } from "../design-system/portalfocus";
 import {
-  NOTIFICATIONS_KEY,
+  NOTICE_READS,
   useMarkAllNoticesRead,
   useNotifications,
 } from "../features/settings/notifications.queries";
@@ -16,8 +16,8 @@ import { formatBadgeCount } from "../format/badgecount";
 import { formatNumber } from "../format/format";
 import { useLocale, usePlural, useT } from "../i18n";
 import { useFirstScreenSettled } from "../lib/journeymarks";
+import { useClosesWithPage } from "../lib/pageleave";
 import { useFoldedViewport } from "../lib/viewport";
-import { worklistKey } from "../lib/workkeys";
 import { NotificationCentre } from "./notificationcentre";
 import { usePopoverDismiss } from "./popover";
 import "./notificationbell.css";
@@ -41,7 +41,7 @@ export function NotificationBell() {
   // Both settles live here, not in the centre: a write still in flight when the
   // panel closes would lose the listener its invalidation rides on.
   const settleAll = useMarkAllNoticesRead();
-  const settle = useNoticeRead([NOTIFICATIONS_KEY, worklistKey]);
+  const settle = useNoticeRead(NOTICE_READS);
 
   // Every page carries the reader's whole unread total, so the first one's is
   // the badge and paging back never moves it.
@@ -49,6 +49,8 @@ export function NotificationBell() {
 
   const dismiss = useCallback(() => setOpen(false), []);
   usePopoverDismiss(open && !phone, panel, dismiss);
+  // The phone sheet closes with its page by itself (`Modal`).
+  useClosesWithPage({ open: open && !phone, close: dismiss });
   const panelFocus = usePortalPanelFocus({
     open: open && !phone,
     openedBy: "press",

@@ -280,7 +280,7 @@ export function draftWithLegalEntity(
       source_url: entity.source_url,
     };
   }
-  return { values, grounded, edited };
+  return { values, grounded, edited, pickedEntity: entity };
 }
 
 // One entity on the whole site is not a question, so nothing is asked and
@@ -309,7 +309,7 @@ export function draftWithSoleLegalEntity(
   }
   const unanswered = (field: CompanyFieldName): boolean =>
     draft.values[field].trim() === "" && !draft.edited.has(field);
-  return draftWithLegalEntity(draft, {
+  const filled = draftWithLegalEntity(draft, {
     ...entity,
     name: unanswered("legal_name") ? entity.name : "",
     registered_address: unanswered("registered_address")
@@ -320,6 +320,7 @@ export function draftWithSoleLegalEntity(
       : undefined,
     vat_number: unanswered("register_vat") ? entity.vat_number : undefined,
   });
+  return { ...filled, pickedEntity: draft.pickedEntity };
 }
 
 // The fields only a legal/imprint page can ground — the same set

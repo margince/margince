@@ -6,7 +6,7 @@ package activities
 import (
 	"encoding/json"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
@@ -15,7 +15,7 @@ import (
 // the body still carries the same facts as text.
 //
 //craft:ignore naked-any raw is the activity's free-form source payload column
-func webFormSubmissionOf(sourceSystem *string, raw map[string]any) *crmcontracts.WebFormSubmission {
+func webFormSubmissionOf(sourceSystem *string, raw map[string]any) *commonapi.WebFormSubmission {
 	if sourceSystem == nil || *sourceSystem != provenance.WebFormSource || raw == nil {
 		return nil
 	}
@@ -23,7 +23,7 @@ func webFormSubmissionOf(sourceSystem *string, raw map[string]any) *crmcontracts
 	if err != nil {
 		return nil
 	}
-	var sent crmcontracts.WebFormSubmission
+	var sent commonapi.WebFormSubmission
 	if err := json.Unmarshal(encoded, &sent); err != nil || sent.Email == "" {
 		return nil
 	}

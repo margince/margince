@@ -16,9 +16,9 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/activities"
-	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -34,18 +34,18 @@ func TestSharingCompanyContactsGrantsOnlyTheReadableCurrentContactsTheCallerMayS
 	for _, name := range []string{"Buyer", "Engineer", "Finance"} {
 		contact := e.SeedContact(t, name, &e.Rep1)
 		owned = append(owned, contact)
-		shareCompanyEmployee(t, e, company, contact, false)
+		ShareCompanyEmployee(t, e, company, contact, false)
 		e.MakeCapturePrivate(t, "contact", contact, e.Rep1)
 	}
 	visible := e.SeedContact(t, "Readable colleague contact", &e.Rep3)
-	shareCompanyEmployee(t, e, company, visible, false)
+	ShareCompanyEmployee(t, e, company, visible, false)
 	hidden := e.SeedContact(t, "Hidden colleague contact", &e.Rep3)
-	shareCompanyEmployee(t, e, company, hidden, false)
+	ShareCompanyEmployee(t, e, company, hidden, false)
 	e.MakeCapturePrivate(t, "contact", hidden, e.Rep3)
 	former := e.SeedContact(t, "Former employee", &e.Rep1)
-	shareCompanyEmployee(t, e, company, former, true)
+	ShareCompanyEmployee(t, e, company, former, true)
 	archived := e.SeedContact(t, "Archived employee", &e.Rep1)
-	shareCompanyEmployee(t, e, company, archived, false)
+	ShareCompanyEmployee(t, e, company, archived, false)
 	if _, err := e.Contacts.ArchiveContact(e.Admin(), ContactIDOf(archived), nil); err != nil {
 		t.Fatal(err)
 	}
@@ -63,8 +63,8 @@ func TestSharingCompanyContactsGrantsOnlyTheReadableCurrentContactsTheCallerMayS
 			t.Fatalf("team membership alone disclosed a private contact: %v", err)
 		}
 	}
-	out, err := compose.ShareCompanyContacts(owner, e.DB(), identity.NewServiceFor(e.DB()), company, crmcontracts.ShareCompanyContactsRequest{
-		SubjectType: "team", SubjectId: crmcontracts.Id(e.Team1), Access: "write",
+	out, err := compose.ShareCompanyContacts(owner, e.DB(), identity.NewServiceFor(e.DB()), company, companiesapi.ShareCompanyContactsRequest{
+		SubjectType: "team", SubjectId: commonapi.Id(e.Team1), Access: "write",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -91,20 +91,6 @@ func TestSharingCompanyContactsGrantsOnlyTheReadableCurrentContactsTheCallerMayS
 	}
 }
 
-func shareCompanyEmployee(t *testing.T, e *Env, company ids.CompanyID, contact ids.UUID, ended bool) {
-	t.Helper()
-	in := contacts.CreateRelationshipInput{
-		Kind: "employment", CompanyID: &company, ContactID: new(ContactIDOf(contact)), Source: "manual",
-	}
-	if ended {
-		in.StartedAt = new(time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC))
-		in.EndedAt = new(time.Date(2021, 1, 1, 0, 0, 0, 0, time.UTC))
-	}
-	if _, err := e.Contacts.CreateRelationship(e.Admin(), in); err != nil {
-		t.Fatal(err)
-	}
-}
-
 func TestSharingCompanyContactsValidatesRecipientsWithoutEligibleContacts(t *testing.T) {
 	t.Parallel()
 	for _, populated := range []bool{false, true} {
@@ -114,7 +100,7 @@ func TestSharingCompanyContactsValidatesRecipientsWithoutEligibleContacts(t *tes
 				company := companyIDOf(e.SeedCompany(t, "Empty or unshareable", &e.Rep1))
 				if populated {
 					contact := e.SeedContact(t, "Another owner's contact", &e.Rep3)
-					shareCompanyEmployee(t, e, company, contact, false)
+					ShareCompanyEmployee(t, e, company, contact, false)
 				}
 				recipient := e.Rep2
 				want := apperrors.ErrSeatTierInsufficient
@@ -130,8 +116,8 @@ func TestSharingCompanyContactsValidatesRecipientsWithoutEligibleContacts(t *tes
 						"contact": {Read: true, Update: true}, "company": {Read: true}, "relationship": {Read: true},
 					},
 				})
-				result, err := compose.ShareCompanyContacts(caller, e.DB(), identity.NewServiceFor(e.DB()), company, crmcontracts.ShareCompanyContactsRequest{
-					SubjectType: "user", SubjectId: crmcontracts.Id(recipient), Access: "write",
+				result, err := compose.ShareCompanyContacts(caller, e.DB(), identity.NewServiceFor(e.DB()), company, companiesapi.ShareCompanyContactsRequest{
+					SubjectType: "user", SubjectId: commonapi.Id(recipient), Access: "write",
 				})
 				if !errors.Is(err, want) || result.Shared != 0 || result.Skipped != 0 {
 					t.Fatalf("result = %+v, err = %v, want %v and no successful counts", result, err, want)
@@ -149,7 +135,7 @@ func TestSharingCompanyContactsRestatesAnExistingMemberGrantAtTheChosenLevel(t *
 	e := Setup(t)
 	company := companyIDOf(e.SeedCompany(t, "Shared account", &e.Rep1))
 	contact := e.SeedContact(t, "Shared employee", &e.Rep1)
-	shareCompanyEmployee(t, e, company, contact, false)
+	ShareCompanyEmployee(t, e, company, contact, false)
 	e.MakeCapturePrivate(t, "contact", contact, e.Rep1)
 	caller := e.As(e.Rep1, nil, principal.Permissions{
 		RoleKeys: []string{"rep"}, RowScope: principal.RowScopeOwn,
@@ -164,8 +150,8 @@ func TestSharingCompanyContactsRestatesAnExistingMemberGrantAtTheChosenLevel(t *
 		t.Fatal(err)
 	}
 	expires := time.Date(2099, 1, 1, 0, 0, 0, 0, time.UTC)
-	result, err := compose.ShareCompanyContacts(caller, e.DB(), grants, company, crmcontracts.ShareCompanyContactsRequest{
-		SubjectType: "user", SubjectId: crmcontracts.Id(e.Rep2), Access: "read", ExpiresAt: &expires,
+	result, err := compose.ShareCompanyContacts(caller, e.DB(), grants, company, companiesapi.ShareCompanyContactsRequest{
+		SubjectType: "user", SubjectId: commonapi.Id(e.Rep2), Access: "read", ExpiresAt: &expires,
 	})
 	if err != nil || result.Shared != 1 || result.Skipped != 0 {
 		t.Fatalf("result = %+v, err = %v", result, err)
@@ -194,7 +180,7 @@ func TestSharingCompanyContactsThroughTheHTTPRoute(t *testing.T) {
 			t.Fatalf("create employment: %d", status)
 		}
 	}
-	var result crmcontracts.ShareCompanyContactsResult
+	var result companiesapi.ShareCompanyContactsResult
 	if status := e.Call(t, "POST", "/v1/companies/00000000-0000-0000-0000-000000000000/share-contacts", AnyMap{
 		"subject_type": "user", "subject_id": meUserID(t, e), "access": "write",
 	}, nil, nil); status != http.StatusNotFound {
@@ -238,7 +224,7 @@ func TestSharingCompanyContactsThroughTheOwnersAgent(t *testing.T) {
 	e := Setup(t)
 	company := companyIDOf(e.SeedCompany(t, "Owner's account", &e.Rep1))
 	contact := e.SeedContact(t, "Owner's employee", &e.Rep1)
-	shareCompanyEmployee(t, e, company, contact, false)
+	ShareCompanyEmployee(t, e, company, contact, false)
 	e.MakeCapturePrivate(t, "contact", contact, e.Rep1)
 	agent := e.AgentOnPassport(t, e.Rep1, []ids.UUID{e.Team1}, principal.Permissions{
 		RoleKeys: []string{"rep"}, RowScope: principal.RowScopeOwn,
@@ -246,8 +232,8 @@ func TestSharingCompanyContactsThroughTheOwnersAgent(t *testing.T) {
 			"contact": {Read: true, Update: true}, "company": {Read: true}, "relationship": {Read: true},
 		},
 	}, ids.From[ids.PassportKind](e.AgentPassport))
-	result, err := compose.ShareCompanyContacts(agent, e.DB(), identity.NewServiceFor(e.DB()), company, crmcontracts.ShareCompanyContactsRequest{
-		SubjectType: "team", SubjectId: crmcontracts.Id(e.Team1), Access: "write",
+	result, err := compose.ShareCompanyContacts(agent, e.DB(), identity.NewServiceFor(e.DB()), company, companiesapi.ShareCompanyContactsRequest{
+		SubjectType: "team", SubjectId: commonapi.Id(e.Team1), Access: "write",
 	})
 	if err != nil || result.Shared != 1 || result.Skipped != 0 {
 		t.Fatalf("agent share: result %+v, err %v", result, err)

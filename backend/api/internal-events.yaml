@@ -599,3 +599,11 @@ components:
         A website lead's queued notice bounced, so the lead is deleted in the
         same transaction. Entity-less for the reason the created event gives.
       additionalProperties: false
+
+    InternalEventMailAttentionChanged:
+      type: object
+      x-event-type: activity.mail_attention_changed
+      x-entity-type: activity
+      description: A private attention decision changed. Read it under the importing reader's grants.
+      properties: {}
+      additionalProperties: false

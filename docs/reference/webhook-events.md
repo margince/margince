@@ -1517,6 +1517,7 @@ Payload for pipeline.created, a pipeline was created with its initial stage set 
 
 | Field | Type | Always present | What it is |
 |---|---|---|---|
+| `data.deal_name_template` | string | no | The template that names deals Margince opens in this pipeline. Absent when none is set. |
 | `data.is_default` | boolean | yes | Whether this pipeline is the workspace default. |
 | `data.name` | string | yes | The pipeline's name. |
 | `data.stages` | array of PublicEventPipelineCreatedStage | yes | The pipeline's initial stages, in the order created. |

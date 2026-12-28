@@ -6,14 +6,18 @@ import { ConversationSuggestionRows } from "../../components/conversationsuggest
 import { lazyWhenAsked } from "../../components/lazywhenasked";
 import { MeetingOutcome } from "../../components/meetingoutcome";
 import { useClaimSettle, useTaskDone } from "../../components/taskactions";
+import { ReviewConversation } from "../../components/tasknextsteps.review";
 import { Button } from "../../design-system/atoms";
 import { useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
+import { panelFor, salesActions } from "../../lib/salesactions";
+import { useSeatUndo } from "../../lib/seatundo";
 import { hasMoveControl, MoveButton } from "../records/movebutton";
 import {
+  ApprovalFailureSeen,
+  ApprovalRetry,
   BounceSendAgain,
-  FailedApprovalAnswer,
   NoticeAcknowledge,
 } from "./worklist.acknowledge";
 import {
@@ -33,7 +37,12 @@ import {
 } from "./worklist.queries";
 import { MeetingReadyVerb, needsReadiness } from "./worklist.ready";
 import { RowTaskReminder } from "./worklist.reminder";
-import { repliedMessage, replyTarget, WaitingReply } from "./worklist.reply";
+import {
+  repliedMessage,
+  replyTarget,
+  taskConversation,
+  WaitingReply,
+} from "./worklist.reply";
 import { AutomationRetry } from "./worklist.row.retry";
 import { answerBelow } from "./worklist.suggestion";
 
@@ -69,6 +78,8 @@ export type RowPlacement = Readonly<{
   below?: ReactNode;
   /** The lane's rarer answers, as lines at the top of the row's menu. */
   menu?: ReactNode;
+  /** The primary drafts a message, which may be refused to this reader now. */
+  drafts?: boolean;
 }>;
 
 // The answers the row itself is enough for, keyed by the source that carries
@@ -88,7 +99,7 @@ const ANSWER_BY_SOURCE: Partial<
     WorklistItem["source"],
     {
       verbs: readonly WorklistItem["actions"][number][];
-      draw: (item: WorklistItem, quiet: boolean) => RowPlacement;
+      draw: (item: WorklistItem) => RowPlacement;
     }
   >
 > = {
@@ -98,7 +109,14 @@ const ANSWER_BY_SOURCE: Partial<
   },
   failed_approval: {
     verbs: ["acknowledge"],
-    draw: (item) => ({ primary: <FailedApprovalAnswer item={item} /> }),
+    draw: (item) => {
+      const seen = item.occurred_at && (
+        <ApprovalFailureSeen item={item} failedAt={item.occurred_at} />
+      );
+      return item.actions.includes("retry")
+        ? { primary: <ApprovalRetry item={item} />, equals: seen || undefined }
+        : { primary: seen || undefined };
+    },
   },
   automation_run: {
     verbs: ["retry"],
@@ -155,15 +173,27 @@ const ANSWER_BY_SOURCE: Partial<
   // and completing it stays beside the draft.
   task: {
     verbs: ["complete"],
-    draw: (item, quiet) => {
-      const complete = <TaskComplete item={item} quiet={quiet} />;
+    draw: (item) => {
+      const complete = <TaskComplete item={item} />;
       const replyTo = repliedMessage(item) ? replyTarget(item) : undefined;
       const menu = <RowTaskReminder item={item} />;
+      const conversation = taskConversation(item);
+      if (conversation) {
+        return {
+          primary: (
+            <ReviewConversation {...conversation} subject={item.title} />
+          ),
+          equals: complete,
+          menu,
+          drafts: true,
+        };
+      }
       return replyTo
         ? {
             primary: <WaitingReply item={item} to={replyTo} />,
             equals: complete,
             menu,
+            drafts: true,
           }
         : { primary: complete, menu };
     },
@@ -180,47 +210,49 @@ const ANSWER_BY_SOURCE: Partial<
   },
 };
 
-// `quiet` outlines the row's own verb where its card already holds a filled
-// one, since a card carries one filled button.
-export function rowAnswer(
-  item: WorklistItem,
-  brief: BriefAnswer,
-  quiet = false,
-): RowPlacement {
-  if (item.source === "weekly_commitment")
-    return { primary: <PlanWorkActions item={item} /> };
-  if (decidable(item)) {
-    return { primary: <RowDecision item={item} /> };
-  }
-  const below = answerBelow(item);
-  if (below) {
-    return below;
-  }
-  // Never a batch: a group row stands for a pile and names no single record.
-  // Every id-keyed answer below would act on the wrong one.
+function keyedAnswer(item: WorklistItem) {
   const keyed = ANSWER_BY_SOURCE[item.source];
   if (
     keyed &&
     !item.batch &&
     keyed.verbs.some((verb) => item.actions.includes(verb))
   ) {
-    return keyed.draw(item, quiet);
+    return keyed.draw(item);
   }
+}
+
+function planningControl(item: WorklistItem) {
+  return (item.move?.action === "create_task" ||
+    item.move?.action === "bring_in_manager") &&
+    hasMoveControl(item.move) ? (
+    <MoveButton
+      dealId={item.subject?.type === "deal" ? item.subject.id : undefined}
+      move={item.move}
+    />
+  ) : undefined;
+}
+
+export function rowAnswer(
+  item: WorklistItem,
+  brief: BriefAnswer,
+): RowPlacement {
+  if (decidable(item)) return { primary: <RowDecision item={item} /> };
+  const panel = panelFor(item);
+  if (!panel)
+    return item.source === "task"
+      ? (keyedAnswer({ ...item, move: undefined }) ?? {})
+      : {};
+  if (item.source === "weekly_commitment")
+    return { primary: <PlanWorkActions item={item} /> };
+  const answer = answerBelow(item) ?? keyedAnswer(item);
+  if (answer) return answer;
   // Its own branch: this answer needs more than the row's id. The composer
   // files the sent message against a record, so the subject travels with it.
   const replyTo = replyTarget(item);
   if (replyTo) {
-    return { primary: <WaitingReply item={item} to={replyTo} /> };
+    return { primary: <WaitingReply item={item} to={replyTo} />, drafts: true };
   }
-  const primary =
-    (item.move?.action === "create_task" ||
-      item.move?.action === "bring_in_manager") &&
-    hasMoveControl(item.move) ? (
-      <MoveButton
-        dealId={item.subject?.type === "deal" ? item.subject.id : undefined}
-        move={item.move}
-      />
-    ) : undefined;
+  const primary = planningControl(item);
   // The brief stays the way in; "I'm ready" stands beside it, never instead.
   if (needsReadiness(item)) {
     return { primary, equals: <MeetingReadyVerb item={item} /> };
@@ -252,6 +284,7 @@ function NudgeDismiss({
 }: Readonly<{ contactId: string; permanent: boolean }>) {
   const t = useT();
   const toast = useToast();
+  const seatUndo = useSeatUndo();
   const { dismiss, restore } = useNudgeDismissal();
   return (
     <Button
@@ -269,9 +302,7 @@ function NudgeDismiss({
                     : "worklist.verb.dismissed",
                 ),
                 {
-                  action: {
-                    kind: "undo",
-                    label: t("worklist.verb.dismissUndo"),
+                  action: seatUndo(t("worklist.verb.dismissUndo"), () => {
                     // The toast dismisses itself when the action is pressed.
                     // A failed undo leaves the contact set aside, with the only
                     // way back already off the screen.
@@ -281,14 +312,12 @@ function NudgeDismiss({
                     // unmounted, and React Query has dropped the observer that
                     // per-call callbacks hang off. A refused undo would fail
                     // with the screen silent.
-                    onAct: () => {
-                      restore.mutateAsync({ contactId }).catch(() =>
-                        toast.show(t("worklist.verb.dismissUndoFailed"), {
-                          tone: "danger",
-                        }),
-                      );
-                    },
-                  },
+                    restore.mutateAsync({ contactId }).catch(() =>
+                      toast.show(t("worklist.verb.dismissUndoFailed"), {
+                        tone: "danger",
+                      }),
+                    );
+                  }),
                 },
               ),
             onError: () =>
@@ -311,9 +340,6 @@ const ApprovalDecisionDrawer = lazyWhenAsked(
   async () => ({ default: (await loadApproval()).ApprovalDecisionDrawer }),
   (props) => props.open,
 );
-const ApprovalProposalPreview = lazy(async () => ({
-  default: (await loadApproval()).ApprovalProposalPreview,
-}));
 
 // Whether this row is a decision a reader answers here.
 //
@@ -322,18 +348,6 @@ const ApprovalProposalPreview = lazy(async () => ({
 // answerable where it was ranked, not on a second screen.
 function decidable(item: WorklistItem): boolean {
   return item.actions.includes("decide") && item.source === "approval";
-}
-
-/** What a decision row's proposal would do, for a card read on its own. */
-export function RowProposal({ item }: Readonly<{ item: WorklistItem }>) {
-  return decidable(item) ? (
-    <Suspense fallback={null}>
-      <ApprovalProposalPreview
-        approvalId={item.id}
-        className="worklist-row-proposal"
-      />
-    </Suspense>
-  ) : null;
 }
 
 /**
@@ -371,11 +385,12 @@ function RowDecision({ item }: Readonly<{ item: WorklistItem }>) {
     <div data-testid="worklist-row-decision">
       <Button
         ref={opener}
+        action="review"
         variant="primary"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
       >
-        {t("worklist.verb.decide")}
+        {t(salesActions.decide.label)}
       </Button>
       <ApprovalDecisionDrawer
         approvalId={item.id}
@@ -393,21 +408,18 @@ function RowDecision({ item }: Readonly<{ item: WorklistItem }>) {
 // the task's own record, a fair address and the wrong promise. A "Done" control
 // that opens a page leaves the task open while the reader believes otherwise.
 // Every other surface uses the mutation, so the row completes the task too.
-function TaskComplete({
-  item,
-  quiet,
-}: Readonly<{ item: WorklistItem; quiet: boolean }>) {
+function TaskComplete({ item }: Readonly<{ item: WorklistItem }>) {
   const t = useT();
   const done = useTaskDone(item.id, item.version);
   const inquiry = item.kind === "website_inquiry";
   return (
     <Button
       action="done"
-      variant={quiet ? "ghost" : "primary"}
+      variant="primary"
       pending={done.pending}
       onClick={done.complete}
     >
-      {t(inquiry ? "inquiry.markHandled" : "tasks.complete")}
+      {t(inquiry ? "inquiry.markHandled" : salesActions.complete.label)}
     </Button>
   );
 }
@@ -431,6 +443,7 @@ function PromiseKept({ id }: Readonly<{ id: string }>) {
   const settle = useClaimSettle([worklistKey]);
   return (
     <Button
+      action="done"
       variant="primary"
       pending={settle.isPending}
       onClick={() =>

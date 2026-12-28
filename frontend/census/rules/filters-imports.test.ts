@@ -32,6 +32,16 @@ describe("the filters-imports rule", () => {
     ]);
   });
 
+  it("lets a lazy settings page draw a filter page", () => {
+    const findings = plantedFindings(rule, [
+      at("app/settings/page.tsx", 'import "../../features/lists/filters";'),
+      at("features/lists/filters.tsx"),
+      at("features/ai/aicalls-filters.tsx"),
+      at("features/analytics/reporting.filters.tsx"),
+    ]);
+    expect(findings).toEqual([]);
+  });
+
   it("fails a page that names a noun past the start of its name", () => {
     const findings = plantedFindings(rule, [
       at("features/lists/list-filter.tsx"),

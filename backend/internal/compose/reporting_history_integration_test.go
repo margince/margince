@@ -10,7 +10,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -33,14 +34,14 @@ func TestReportingHTTPCompleteMonthComparisonAndHistoryPagination(t *testing.T) 
 	}
 	selection := f.selection()
 	selection.Period = "last_month"
-	selection.Metrics = []crmcontracts.ReportingMetricID{"bookings_won"}
-	selection.Blocks = []crmcontracts.ReportingBlockKind{"bookings_trend"}
-	report, err := f.service.CreateReport(f.human, crmcontracts.ReportingReportInput{Name: "Monthly review", Audience: "workspace", Selection: selection})
+	selection.Metrics = []commonapi.ReportingMetricID{"bookings_won"}
+	selection.Blocks = []commonapi.ReportingBlockKind{"bookings_trend"}
+	report, err := f.service.CreateReport(f.human, reportsapi.ReportingReportInput{Name: "Monthly review", Audience: "workspace", Selection: selection})
 	if err != nil {
 		t.Fatal(err)
 	}
 	path := "reports/" + report.Id.String()
-	editions := []crmcontracts.ReportingEdition{}
+	editions := []reportsapi.ReportingEdition{}
 	worker := &reportScheduleSweepWorker{pool: f.env.Pool, now: func() time.Time { return f.at }}
 	for _, month := range []time.Month{time.October, time.November} {
 		f.at = time.Date(2026, month, 1, 12, 0, 0, 0, time.UTC)
@@ -62,7 +63,7 @@ func TestReportingHTTPCompleteMonthComparisonAndHistoryPagination(t *testing.T) 
 		editions = append(editions, edition)
 	}
 	comparisonPath := "editions/compare?left_id=" + editions[0].Id.String() + "&right_id=" + editions[1].Id.String()
-	comparison := reportingResponse[crmcontracts.ReportingComparison](t, reportingRequest(f.human, t, handler, http.MethodGet, comparisonPath, nil, -1, http.StatusOK))
+	comparison := reportingResponse[reportsapi.ReportingComparison](t, reportingRequest(f.human, t, handler, http.MethodGet, comparisonPath, nil, -1, http.StatusOK))
 	if !comparison.Compatible || len(comparison.Deltas) != 1 || comparison.Deltas[0].Absolute != -10800000 || comparison.Deltas[0].Percentage == nil || *comparison.Deltas[0].Percentage != -50 {
 		t.Fatalf("month comparison: compatible=%v, reason=%v, deltas=%+v", comparison.Compatible, comparison.Reason, comparison.Deltas)
 	}
@@ -70,23 +71,23 @@ func TestReportingHTTPCompleteMonthComparisonAndHistoryPagination(t *testing.T) 
 	if err != nil || repeated.Compatible || len(repeated.Deltas) != 0 {
 		t.Fatalf("same-period comparison: %+v %v", repeated, err)
 	}
-	page := reportingResponse[crmcontracts.ReportingEditionList](t, reportingRequest(f.human, t, handler, http.MethodGet, path+"/editions?limit=1", nil, -1, http.StatusOK))
+	page := reportingResponse[reportsapi.ReportingEditionList](t, reportingRequest(f.human, t, handler, http.MethodGet, path+"/editions?limit=1", nil, -1, http.StatusOK))
 	if len(page.Data) != 1 || page.NextCursor == nil {
 		t.Fatalf("edition cursor: %+v", page)
 	}
-	next := reportingResponse[crmcontracts.ReportingEditionList](t, reportingRequest(f.human, t, handler, http.MethodGet, path+"/editions?limit=1&cursor="+*page.NextCursor, nil, -1, http.StatusOK))
+	next := reportingResponse[reportsapi.ReportingEditionList](t, reportingRequest(f.human, t, handler, http.MethodGet, path+"/editions?limit=1&cursor="+*page.NextCursor, nil, -1, http.StatusOK))
 	if len(next.Data) != 1 || next.Data[0].Id == page.Data[0].Id {
 		t.Fatal("edition continuation repeated its boundary")
 	}
 	reportingAssertToolHistory(t, f, report, editions)
 }
 
-func reportingAssertToolHistory(t *testing.T, f *reportingBusinessFixture, report crmcontracts.ReportingReport, editions []crmcontracts.ReportingEdition) {
+func reportingAssertToolHistory(t *testing.T, f *reportingBusinessFixture, report reportsapi.ReportingReport, editions []reportsapi.ReportingEdition) {
 	t.Helper()
 	reads := []agents.ReportingRead{
 		{Mode: "editions", ID: ids.UUID(report.Id)},
 		{Mode: "compare", ID: ids.UUID(editions[0].Id), RightID: ids.UUID(editions[1].Id)},
-		{Mode: "evidence", ID: ids.UUID(editions[0].Id), Reference: crmcontracts.ReportingEvidenceRef{Metric: "bookings_won", ContextId: "interval"}},
+		{Mode: "evidence", ID: ids.UUID(editions[0].Id), Reference: commonapi.ReportingEvidenceRef{Metric: "bookings_won", ContextId: "interval"}},
 	}
 	for _, read := range reads {
 		answer, err := readReportingResult(f.human, f.service, read)

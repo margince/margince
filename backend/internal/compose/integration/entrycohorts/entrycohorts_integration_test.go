@@ -19,7 +19,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/analyticsquery"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/reporting"
@@ -276,7 +277,7 @@ func leadsOf(t *testing.T, e *integration.Env, at time.Time) (create func(origin
 type cohortWorld struct {
 	e         *integration.Env
 	service   *reporting.Service
-	selection crmcontracts.ReportingSelection
+	selection commonapi.ReportingSelection
 	qualified ids.LeadID
 }
 
@@ -305,23 +306,23 @@ func seedCohort(t *testing.T, e *integration.Env) cohortWorld {
 	if opened := e.WsCount(t, `SELECT count(*) FROM deal WHERE id::text = $1`, deal); deal == "" || opened != 1 {
 		t.Fatalf("qualifying opened deal %q and %d deals match it, want the lead to name one deal", deal, opened)
 	}
-	interval := crmcontracts.ReportingWindow{StartAt: start, EndAt: at}
-	return cohortWorld{e: e, qualified: qualified, service: compose.ReportingServiceFor(e.Pool, func() time.Time { return at }), selection: crmcontracts.ReportingSelection{
-		Scope: crmcontracts.ReportingScope{Kind: "workspace"}, Period: "custom", Interval: &interval, TargetBasis: "month", CloseWindow: "all_open",
-		Metrics: []crmcontracts.ReportingMetricID{"account_progression", "source_quality"},
-		Blocks:  []crmcontracts.ReportingBlockKind{"account_cohort", "source_quality"},
+	interval := commonapi.ReportingWindow{StartAt: start, EndAt: at}
+	return cohortWorld{e: e, qualified: qualified, service: compose.ReportingServiceFor(e.Pool, func() time.Time { return at }), selection: commonapi.ReportingSelection{
+		Scope: commonapi.ReportingScope{Kind: "workspace"}, Period: "custom", Interval: &interval, TargetBasis: "month", CloseWindow: "all_open",
+		Metrics: []commonapi.ReportingMetricID{"account_progression", "source_quality"},
+		Blocks:  []commonapi.ReportingBlockKind{"account_cohort", "source_quality"},
 	}}
 }
 
-func chartsOf(result crmcontracts.ReportingEvaluation) map[crmcontracts.ReportingBlockKind]crmcontracts.ReportingChart {
-	out := map[crmcontracts.ReportingBlockKind]crmcontracts.ReportingChart{}
+func chartsOf(result commonapi.ReportingEvaluation) map[commonapi.ReportingBlockKind]commonapi.ReportingChart {
+	out := map[commonapi.ReportingBlockKind]commonapi.ReportingChart{}
 	for _, chart := range result.Charts {
 		out[chart.Kind] = chart
 	}
 	return out
 }
 
-func countsOf(point crmcontracts.ReportingPoint) map[string]int64 {
+func countsOf(point commonapi.ReportingPoint) map[string]int64 {
 	out := map[string]int64{}
 	for _, outcome := range *point.Outcomes {
 		out[outcome.Key] = outcome.Count
@@ -365,7 +366,7 @@ func TestTheEntryCohortReadsAsCompaniesAndAsSources(t *testing.T) {
 		t.Errorf("website campaign outcomes %v, want none linked", got)
 	}
 
-	rows := func(ref crmcontracts.ReportingEvidenceRef) []crmcontracts.ReportingEvidenceRow {
+	rows := func(ref commonapi.ReportingEvidenceRef) []reportsapi.ReportingEvidenceRow {
 		t.Helper()
 		page, err := w.service.Evidence(reader, w.selection, ref.Metric, ref.ContextId, *ref.GroupKey, nil, nil, 50, reportingExpectation(result))
 		if err != nil {
@@ -464,7 +465,7 @@ func TestAnEditionWithTheEntryCohortCardsReadsBack(t *testing.T) {
 	if whole.Withheld || len(charts["account_cohort"].Points) != 1 || len(charts["source_quality"].Points) != 2 {
 		t.Errorf("admin edition: withheld %v, charts %+v, want both cards whole", whole.Withheld, charts)
 	}
-	for _, kind := range []crmcontracts.ReportingBlockKind{"account_cohort", "source_quality"} {
+	for _, kind := range []commonapi.ReportingBlockKind{"account_cohort", "source_quality"} {
 		metric := charts[kind].Metric
 		group := charts[kind].Points[0].Evidence.GroupKey
 		page, err := w.service.EditionEvidence(admin, edition, metric, "interval", deref(group), nil, nil, 50)
@@ -498,7 +499,7 @@ func deref(s *string) string {
 }
 
 // reportingExpectation binds evidence to the evaluation a reader just saw.
-func reportingExpectation(result crmcontracts.ReportingEvaluation) reporting.EvidenceExpectation {
+func reportingExpectation(result commonapi.ReportingEvaluation) reporting.EvidenceExpectation {
 	return reporting.EvidenceExpectation{Key: result.EvaluationKey, At: result.Context.EvaluatedAt, FrameworkRevision: result.Context.FrameworkRevision}
 }
 
@@ -506,7 +507,7 @@ func reportingExpectation(result crmcontracts.ReportingEvaluation) reporting.Evi
 func (w cohortWorld) publish(admin context.Context, t *testing.T) ids.UUID {
 	t.Helper()
 	w.e.GrantRole(t, w.e.Rep1, "admin")
-	report, err := w.service.CreateReport(admin, crmcontracts.ReportingReportInput{Name: "Entry cohort", Audience: "workspace", Selection: w.selection})
+	report, err := w.service.CreateReport(admin, reportsapi.ReportingReportInput{Name: "Entry cohort", Audience: "workspace", Selection: w.selection})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -543,8 +544,8 @@ func TestTheCompanyCardIsWithheldFromAReaderWhoMayNotReadItsLeads(t *testing.T) 
 	}
 
 	selection := w.selection
-	selection.Metrics = []crmcontracts.ReportingMetricID{"account_progression"}
-	selection.Blocks = []crmcontracts.ReportingBlockKind{"account_cohort"}
+	selection.Metrics = []commonapi.ReportingMetricID{"account_progression"}
+	selection.Blocks = []commonapi.ReportingBlockKind{"account_cohort"}
 	// The reader's catalog leaves the lead-derived metric out, so a live
 	// evaluation refuses it by name rather than drawing the card.
 	live, err := w.service.Evaluate(noLeads, selection)

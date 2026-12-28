@@ -1,0 +1,22 @@
+name: action_check_outbound_asks_buyer
+task: mail_assessment
+site: action_check
+source: hand_authored
+sanitized_by: hand_authored/claude-opus-5-5
+fixture:
+  subject: "Re: Product walkthrough"
+  direction: outbound
+  body: |-
+    Hi Priya,
+
+    Hope the internal items are moving along. I know December was off the table, so I'm looking ahead to January. Could you send me two or three dates in the first half of the month that suit your team?
+
+    Best,
+    Ravi
+expect:
+  outcome: accepted
+  answer: "no"
+  judge: none
+  judge_none_reason: >
+    The reader checks the closed decision against a known answer. A positive
+    action also needs a complete clause from the current message.

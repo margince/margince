@@ -45,6 +45,7 @@ const REASON_KEYS: Readonly<Record<string, MessageKey>> = {
   deferred_too_long: "deliveryReason.waitedTooLong",
   mail_setup_incomplete: "deliveryReason.setup",
   reply_window_closed: "deliveryReason.replyWindowClosed",
+  chat_with_colleague: "deliveryReason.chatWithColleague",
   recipient_refused: "deliveryReason.recipientRefused",
   recipient_not_allowed: "deliveryReason.recipientNotAllowed",
   undelivered: "deliveryReason.undelivered",

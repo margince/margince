@@ -16,7 +16,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/ports/provider"
 )
 
@@ -48,7 +48,7 @@ func TestAConfidenceTheContractCannotCarryIsNotServed(t *testing.T) {
 		{"no score at all", nil, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			var out crmcontracts.ContactProviderProfile
+			var out contactsapi.ContactProviderProfile
 			if err := foldPhones(phoneClaim(t, tc.score), &out); err != nil {
 				t.Fatalf("folding: %v", err)
 			}
@@ -87,7 +87,7 @@ func TestTheColumnFallbackPassesThroughTheSameGuard(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			claim := phoneClaim(t, nil)
 			claim.confidence = new(tc.column)
-			var out crmcontracts.ContactProviderProfile
+			var out contactsapi.ContactProviderProfile
 			if err := foldPhones(claim, &out); err != nil {
 				t.Fatalf("folding: %v", err)
 			}
@@ -106,7 +106,7 @@ func TestTheColumnFallbackPassesThroughTheSameGuard(t *testing.T) {
 // certainty, the phone is unaffected — so an unstatable score must cost the
 // confidence and nothing else.
 func TestAnUnstatableScoreNeverCostsTheNumber(t *testing.T) {
-	var out crmcontracts.ContactProviderProfile
+	var out contactsapi.ContactProviderProfile
 	if err := foldPhones(phoneClaim(t, new(87.0)), &out); err != nil {
 		t.Fatalf("folding: %v", err)
 	}

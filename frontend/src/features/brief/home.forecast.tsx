@@ -24,7 +24,7 @@ export function HomeForecast({
     },
     { stageName: undefined, t, locale, editable: false },
   );
-  const text = [t("deal.winChance.atReview"), reason].join(" ");
+  const text = reason ?? t("deal.winChance.unavailable");
   const ring = <ProbabilityRing percent={row.win_probability} />;
   return compact ? (
     <span>

@@ -262,6 +262,10 @@ export const NewDealWithAttribution: Story = {
     // state: the partner field appears after picking the referral source, which no prop does
     await NewDealOpen.play?.(context);
     const body = within(context.canvasElement.ownerDocument.body);
+    // The partner waits under More details.
+    await userEvent.click(
+      await body.findByText(englishCopy["create.moreDetails"]),
+    );
     await userEvent.click(
       await body.findByRole("combobox", {
         name: englishCopy["deal.partnerCompany"],

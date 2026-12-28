@@ -42,7 +42,7 @@ import (
 	"strings"
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -76,7 +76,7 @@ type companyReadMessageFixture struct {
 // The wire carries no offer, so this is the only place a scenario can say one
 // was made.
 type companyReadFixtureTurn struct {
-	crmcontracts.CompanySiteReadConversationTurn
+	companiesapi.CompanySiteReadConversationTurn
 	Offer *companyReadOffer `json:"offer,omitempty"`
 }
 
@@ -91,14 +91,14 @@ const companyReadFixtureDraftVersion = 1
 // turn that made it. An offer the gate would have refused when it was made
 // describes a slot the server never writes, so it is refused here.
 func companyReadFixtureConversation(site string, turns []companyReadFixtureTurn, evidence []companyReadEvidence) ([]model.Message, *companyReadOffer, error) {
-	wire := make([]crmcontracts.CompanySiteReadConversationTurn, len(turns))
+	wire := make([]companiesapi.CompanySiteReadConversationTurn, len(turns))
 	var recorded *contacts.SiteReadOffer
 	for i, turn := range turns {
 		wire[i] = turn.CompanySiteReadConversationTurn
 		if turn.Offer == nil {
 			continue
 		}
-		if turn.Role != crmcontracts.CompanySiteReadConversationTurnRoleAssistant {
+		if turn.Role != companiesapi.CompanySiteReadConversationTurnRoleAssistant {
 			return nil, nil, fmt.Errorf("%s: turn %d is the administrator's and carries an offer; only Margince makes one", site, i+1)
 		}
 		cited := make(map[string]struct{}, len(turn.Offer.SourceIDs))

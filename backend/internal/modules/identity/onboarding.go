@@ -15,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -460,8 +460,8 @@ func auditOnboardingState(
 
 // onboardingStateChangedPayload builds onboarding.state_changed's typed
 // payload from the state row the transaction just wrote.
-func onboardingStateChangedPayload(userID ids.UUID, state OnboardingState) crmcontracts.PublicEventOnboardingStateChanged {
-	return crmcontracts.PublicEventOnboardingStateChanged{
+func onboardingStateChangedPayload(userID ids.UUID, state OnboardingState) eventsapi.PublicEventOnboardingStateChanged {
+	return eventsapi.PublicEventOnboardingStateChanged{
 		UserId:         openapi_types.UUID(userID),
 		Path:           state.Path,
 		Step:           state.Step,

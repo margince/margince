@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useId, useState } from "react";
+import { useCallback, useId, useState } from "react";
 import { api } from "../../api/client";
 import { useIdempotencyKey } from "../../api/idempotencykey";
 import { useEmployerSummary } from "../../components/contactemployersummary";
@@ -13,11 +13,7 @@ import { RecordGone } from "../../components/recordgone";
 import { ViewOnly } from "../../components/viewonly";
 import { ErrorLine } from "../../design-system/errorline";
 import { QueryGate } from "../../design-system/querystates";
-import { RecordTabs } from "../../design-system/recordtabs";
-import {
-  type RecordTimeline,
-  useRecordTimeline,
-} from "../../design-system/recordtimeline";
+import { useRecordTimeline } from "../../design-system/recordtimeline";
 import {
   RecordView,
   type RecordViewProps,
@@ -26,6 +22,12 @@ import { useLocale, useT } from "../../i18n";
 import { useTargetApprovals } from "../../lib/approvals.queries";
 import { useDeal } from "../../lib/dealread";
 import { usePipeline } from "../../lib/deals.queries";
+import {
+  DEAL_TAB_PARAM,
+  type DealTab,
+  isDealTab,
+  openDealTab,
+} from "../../lib/dealtab";
 import { useOpensOnHistory } from "../../lib/historyentry";
 import { useLegalReviewAvailable } from "../../lib/legalreviews.queries";
 import { useDealChangesWhere } from "../../lib/marginchanges";
@@ -33,13 +35,14 @@ import { fromHere } from "../../lib/navigatefrom";
 import { useOpenEmail } from "../../lib/openemail";
 import { inPositionOrder } from "../../lib/pipelines.queries";
 import { unwrap } from "../../lib/problem";
-import type { RecordTabId } from "../../lib/recordtaborder";
 import { scrollPageToTop } from "../../lib/reveal";
 import { useMe, useViewerId } from "../../lib/session";
+import { useUrlParams } from "../../lib/urlstate";
 import { useDealCoverage } from "../../lib/usedealcoverage";
 import { useViewerZone } from "../../lib/viewerzone";
 import { useKindWriteRefusal } from "../../lib/writerefusal";
 import { OpenEmailDrawer } from "../mail/openemaildrawer";
+import { BillingAsk } from "./deal360/billingask";
 import {
   type ClosedDeal,
   CloseReviewOffer,
@@ -52,6 +55,7 @@ import {
 } from "./deal360/confirmadvance";
 import { DealActions } from "./deal360/dealactions";
 import { dealBand } from "./deal360/dealband";
+import { DealContactsTab } from "./deal360/dealcontactstab";
 import { DealTimeline } from "./deal360/dealfigures";
 import { DealHeadValue, DealSubtitle } from "./deal360/dealheaderfacts";
 import { DealHistoryTab, DealLatestInbound } from "./deal360/dealhistorytab";
@@ -60,7 +64,7 @@ import { marginceLineOf } from "./deal360/dealmarginceline";
 import { DealRoomTab } from "./deal360/dealroomtab";
 import { DealStageChip } from "./deal360/dealstagechip";
 import type { DealStandingInputs } from "./deal360/dealstanding";
-import { useDealTabCounts } from "./deal360/dealtabcounts";
+import { DealTabs, tabsOf } from "./deal360/dealtabs";
 import { currentReplyTarget } from "./deal360/dealwaiting";
 import { useAdvanceDeal } from "./dealadvance";
 import { DealAside } from "./dealaside";
@@ -74,59 +78,6 @@ import { DealPulsePills } from "./deals.pulsepills";
 import { useDealStatusCard } from "./dealstatus.queries";
 import { offerWriteRefusal, settleUnsureOfferWrite } from "./offers.actions";
 
-const DEAL_TABS = [
-  "overview",
-  "history",
-  "room",
-  "legal",
-  "files",
-] as const satisfies readonly RecordTabId[];
-
-type DealTab = (typeof DEAL_TABS)[number];
-
-// The tabs this deal offers. The server refuses the legal reviews of an
-// archived deal, so the tab is left out there. A reader who had it open lands
-// on the overview.
-function tabsOf(deal: Deal, legalReview: boolean): readonly DealTab[] {
-  return DEAL_TABS.filter(
-    (each) => each !== "legal" || (legalReview && !deal.archived_at),
-  );
-}
-
-function DealTabs({
-  deal,
-  legalReview,
-  thread,
-  value,
-  onChange,
-}: Readonly<{
-  deal: Deal;
-  legalReview: boolean;
-  // The page's own thread read, so History is counted off the rows it holds.
-  thread: RecordTimeline;
-  value: DealTab;
-  onChange: (next: DealTab) => void;
-}>) {
-  const t = useT();
-  const counts = useDealTabCounts(deal, legalReview, thread);
-  return (
-    <RecordTabs
-      options={tabsOf(deal, legalReview)}
-      value={value}
-      onChange={onChange}
-      keepPlace
-      counts={counts}
-      labels={{
-        overview: t("tab.overview"),
-        room: t("tab.dealRoom"),
-        files: t("tab.documents"),
-        legal: t("legalReview.tab"),
-        history: t("tab.history"),
-      }}
-    />
-  );
-}
-
 export function DealScreen({ id }: Readonly<{ id: string }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -139,13 +90,22 @@ export function DealScreen({ id }: Readonly<{ id: string }>) {
   const readOnlyReasonId = useId();
   // A channel post links to one History entry; the page then opens on History.
   const opensOnHistory = useOpensOnHistory();
-  const [tab, setTab] = useState<DealTab>(
-    opensOnHistory ? "history" : "overview",
-  );
-  // The tab lives in state, so no move of the address opens the new one at its
-  // top. A door in a tab's body does that here; the strip keeps the place.
+  // The open tab rides the address, so it survives a reload, can be linked to
+  // and Back returns to the one before. An unknown value reads as none.
+  const [params] = useUrlParams();
+  const asked = params.get(DEAL_TAB_PARAM);
+  const tab: DealTab = isDealTab(asked)
+    ? asked
+    : opensOnHistory
+      ? "history"
+      : "overview";
+  const [doorTab, setDoorTab] = useState<DealTab>();
+  const clearDoor = useCallback(() => setDoorTab(undefined), []);
+  // A door in a tab's body opens the new tab at its top; the strip keeps the
+  // place.
   const openTab = (next: DealTab) => {
-    setTab(next);
+    setDoorTab(next);
+    openDealTab(id, next);
     scrollPageToTop();
   };
   const [editingDetails, setEditingDetails] = useState(false);
@@ -196,7 +156,7 @@ export function DealScreen({ id }: Readonly<{ id: string }>) {
   // The Focus card reads the whole history, not what the History tab's own
   // filter has narrowed. A "no reply" read off a filtered view would be false.
   const threadQuery = useRecordTimeline("deal", id);
-  const [openEmail, setOpenEmail] = useOpenEmail();
+  const [openEmail, setOpenEmail, emailFocus] = useOpenEmail();
   const offersQuery = useQuery({
     queryKey: ["deal-offers", id],
     queryFn: async () => {
@@ -379,13 +339,17 @@ export function DealScreen({ id }: Readonly<{ id: string }>) {
                   refusedReasonId,
                 }),
               })}
+              overviewOpen={shownTab === "overview"}
               tabs={
                 <DealTabs
                   deal={deal}
                   legalReview={legalReview}
                   thread={threadQuery}
+                  coverage={coverageRead}
                   value={shownTab}
-                  onChange={setTab}
+                  onChange={(next) => openDealTab(id, next)}
+                  focusAfterOpen={doorTab}
+                  onFocused={clearDoor}
                 />
               }
             >
@@ -421,6 +385,13 @@ export function DealScreen({ id }: Readonly<{ id: string }>) {
                   />
                 </DealLatestInbound>
               )}
+              {shownTab === "contacts" && (
+                <DealContactsTab
+                  deal={deal}
+                  coverage={coverageRead}
+                  refusedReasonId={refusedReasonId}
+                />
+              )}
               {shownTab === "room" && (
                 <DealRoomTab
                   dealId={deal.id}
@@ -451,9 +422,16 @@ export function DealScreen({ id }: Readonly<{ id: string }>) {
               <OpenEmailDrawer
                 activityId={openEmail}
                 zone={readerZone}
+                focus={emailFocus}
                 onClose={() => setOpenEmail(null)}
               />
               <ErrorLine error={pipelineQuery.error} />
+              <BillingAsk
+                disabled={[pending, readOnly, pipelineRetired].some(Boolean)}
+                reader={me.data?.user.id}
+                deal={deal}
+                stage={stages.find((s) => s.id === deal.stage_id)}
+              />
               <ErrorLine
                 error={advanceErrorBehind(advance.error, pending !== null)}
               />

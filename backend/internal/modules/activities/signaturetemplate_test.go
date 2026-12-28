@@ -240,9 +240,9 @@ func TestPersonalMarkupSignsOnceAboveDisclosuresAndTheUnsubscribeFooter(t *testi
 		t.Fatal(err)
 	}
 	derived := sendDeliverability{
-		links:       unsubscribeLinks{unsubscribe: "https://app.test/unsubscribe/token", manage: "https://app.test/preferences/token"},
-		disclosures: []DisclosureLine{{Kind: "identity", Text: "Controller identity"}},
-		words:       mailcopy.For("en"),
+		links: unsubscribeLinks{unsubscribe: "https://app.test/unsubscribe/token", manage: "https://app.test/preferences/token"},
+		shown: []DisclosureLine{{Kind: "identity", Text: "Controller identity"}},
+		words: mailcopy.For("en"),
 	}
 	markup := signedHTML("<p>Body</p>", sign, derived)
 	if strings.Count(markup, sign.HTML) != 1 || strings.Count(markup, "Controller identity") != 1 {

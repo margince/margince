@@ -15,7 +15,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -69,7 +69,7 @@ func teamPlanService(teammates Teammates, plans WeeklyPlans) *Service {
 	return meetingPrepService(nil).WithTeammates(teammates).WithWeeklyPlans(plans)
 }
 
-func planRowOwners(day crmcontracts.Worklist) map[string]ids.UUID {
+func planRowOwners(day briefapi.Worklist) map[string]ids.UUID {
 	owners := map[string]ids.UUID{}
 	for _, row := range day.Queue {
 		if row.Source == sourceWeeklyCommitment && row.Owner != nil && row.Owner.Id != nil {
@@ -79,7 +79,7 @@ func planRowOwners(day crmcontracts.Worklist) map[string]ids.UUID {
 	return owners
 }
 
-func planSourceMissing(day crmcontracts.Worklist) (crmcontracts.WorklistSourceUnavailableReason, bool) {
+func planSourceMissing(day briefapi.Worklist) (briefapi.WorklistSourceUnavailableReason, bool) {
 	for _, missing := range day.SourcesUnavailable {
 		if missing.Source == sourceWeeklyCommitment {
 			return missing.Reason, true
@@ -142,10 +142,10 @@ func TestATeamWhosePlansAllFailedNamesTheSourceUnavailable(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
 		err  error
-		want crmcontracts.WorklistSourceUnavailableReason
+		want briefapi.WorklistSourceUnavailableReason
 	}{
-		{errors.New("plan read failed"), crmcontracts.WorklistSourceUnavailableReasonFailed},
-		{apperrors.ErrPermissionDenied, crmcontracts.WorklistSourceUnavailableReasonWithheld},
+		{errors.New("plan read failed"), briefapi.WorklistSourceUnavailableReasonFailed},
+		{apperrors.ErrPermissionDenied, briefapi.WorklistSourceUnavailableReasonWithheld},
 	} {
 		svc := teamPlanService(theTeam, plansByOwner{failed: map[ids.UUID]error{theReader: tc.err, theColleague: tc.err}})
 		day, err := svc.Worklist(meetingPrepReader(), scopeTeam, "", ids.UUID{}, 25, "")
@@ -163,7 +163,7 @@ func TestATeamReadWithNoRosterNamesThePlansUnavailable(t *testing.T) {
 	var asked []ids.UUID
 	scoped, missing := teamPlanService(teammatesFailing{}, plansByOwner{asked: &asked}).
 		readingPlan(meetingPrepReader(), rankInstant)
-	if missing == nil || missing.Reason != crmcontracts.WorklistSourceUnavailableReasonFailed {
+	if missing == nil || missing.Reason != briefapi.WorklistSourceUnavailableReasonFailed {
 		t.Fatalf("a roster that did not answer must leave the plans named failed, got %+v", missing)
 	}
 	if len(asked) != 0 || len(scoped.planRows) != 0 {
@@ -229,7 +229,7 @@ func TestAFailedTeamPlanReadLeavesEveryMemberUncovered(t *testing.T) {
 		failed: map[ids.UUID]error{theColleague: errors.New("plan read failed")},
 	})
 	scoped, missing := svc.readingPlan(meetingPrepReader(), rankInstant)
-	if missing == nil || missing.Reason != crmcontracts.WorklistSourceUnavailableReasonFailed {
+	if missing == nil || missing.Reason != briefapi.WorklistSourceUnavailableReasonFailed {
 		t.Fatalf("a failed plan read must name the source failed, got %+v", missing)
 	}
 	if len(scoped.planRows) != 0 {
@@ -293,7 +293,7 @@ func TestTheAllScopeReadsTheTeamsPlansAndCountsTasksExactly(t *testing.T) {
 			t.Fatalf("%s: a teammate's promise is missing: %v", scope, owners)
 		}
 		for _, count := range day.Counts {
-			if count.Category == crmcontracts.WorklistCountCategory(categoryOfSource(sourceWeeklyCommitment)) {
+			if count.Category == briefapi.WorklistCountCategory(categoryOfSource(sourceWeeklyCommitment)) {
 				totals[scope] = count.Total
 			}
 		}

@@ -26,7 +26,8 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -91,8 +92,8 @@ func TestRejectingWithoutAReasonCarriesTheStoresRefusalToTheWire(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			rec, req := rejectRequest(t, tc.body)
-			Handlers{}.RejectCompany(rec, req, crmcontracts.Id{},
-				crmcontracts.RejectCompanyParams{})
+			Handlers{}.RejectCompany(rec, req, commonapi.Id{},
+				companiesapi.RejectCompanyParams{})
 
 			if rec.Code != http.StatusUnprocessableEntity {
 				t.Fatalf("status = %d, want 422: %s", rec.Code, rec.Body.String())
@@ -123,8 +124,8 @@ func TestRejectingWithAnOverlongReasonSaysHowLongIsAllowed(t *testing.T) {
 	}
 	rec, req := rejectRequest(t, string(body))
 
-	Handlers{}.RejectCompany(rec, req, crmcontracts.Id{},
-		crmcontracts.RejectCompanyParams{})
+	Handlers{}.RejectCompany(rec, req, commonapi.Id{},
+		companiesapi.RejectCompanyParams{})
 
 	if rec.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("status = %d, want 422: %s", rec.Code, rec.Body.String())
@@ -151,8 +152,8 @@ func TestRejectingIsRefusedToAnAgent(t *testing.T) {
 		Type: principal.PrincipalAgent, ID: "agent:scout",
 	}))
 
-	Handlers{}.RejectCompany(rec, req, crmcontracts.Id{},
-		crmcontracts.RejectCompanyParams{})
+	Handlers{}.RejectCompany(rec, req, commonapi.Id{},
+		companiesapi.RejectCompanyParams{})
 
 	if rec.Code == http.StatusUnprocessableEntity || rec.Code < 400 {
 		t.Fatalf("an agent reached the reason checks (status %d) — the human-only refusal must come first", rec.Code)

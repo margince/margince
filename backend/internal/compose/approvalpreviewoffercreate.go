@@ -11,14 +11,14 @@ import (
 	"slices"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func offerCreationRequest(ctx context.Context, approval crmcontracts.Approval) (ids.DealID, deals.CreateOfferInput, error) {
+func offerCreationRequest(ctx context.Context, approval commonapi.Approval) (ids.DealID, deals.CreateOfferInput, error) {
 	raw, tool, err := creationRequest[json.RawMessage](approval, "offer")
 	if err != nil {
 		return ids.DealID{}, deals.CreateOfferInput{}, err
@@ -41,7 +41,7 @@ func offerCreationRequest(ctx context.Context, approval crmcontracts.Approval) (
 	return ids.From[ids.DealKind](id), in, err
 }
 
-func (r approvalPreviewReader) offerCreationPreview(ctx context.Context, approval crmcontracts.Approval, out *crmcontracts.ApprovalPreview) (*crmcontracts.ApprovalPreview, error) {
+func (r approvalPreviewReader) offerCreationPreview(ctx context.Context, approval commonapi.Approval, out *commonapi.ApprovalPreview) (*commonapi.ApprovalPreview, error) {
 	dealID, in, err := offerCreationRequest(ctx, approval)
 	if previewUnavailable(err) {
 		return out, nil
@@ -73,7 +73,7 @@ func (r approvalPreviewReader) offerCreationPreview(ctx context.Context, approva
 	return out, r.currentEvidence(ctx, approval, out)
 }
 
-func (r approvalPreviewReader) offerCreationDetails(ctx context.Context, dealID ids.DealID, plan deals.OfferCreationPreview) ([]crmcontracts.ApprovalPreviewDetail, error) {
+func (r approvalPreviewReader) offerCreationDetails(ctx context.Context, dealID ids.DealID, plan deals.OfferCreationPreview) ([]commonapi.ApprovalPreviewDetail, error) {
 	in := plan.Input
 	fields := map[string]any{
 		dealIDField: dealID, previewFieldBuyerCompanyID: in.BuyerCompanyID, previewFieldTemplateID: in.TemplateID,
@@ -104,7 +104,7 @@ func (r approvalPreviewReader) offerCreationDetails(ctx context.Context, dealID 
 	return details, nil
 }
 
-func (r approvalPreviewReader) offerCreationLineDetails(ctx context.Context, currency string, line deals.OfferCreationLine) ([]crmcontracts.ApprovalPreviewDetail, error) {
+func (r approvalPreviewReader) offerCreationLineDetails(ctx context.Context, currency string, line deals.OfferCreationLine) ([]commonapi.ApprovalPreviewDetail, error) {
 	in := line.Input
 	fields := map[string]any{
 		previewFieldProductID: in.ProductID, descriptionField: in.Description, previewFieldUnit: in.Unit,
@@ -129,7 +129,7 @@ func (r approvalPreviewReader) offerCreationLineDetails(ctx context.Context, cur
 	if err != nil {
 		return nil, err
 	}
-	return append([]crmcontracts.ApprovalPreviewDetail{{Field: "offer_line_position", Value: value}}, items...), nil
+	return append([]commonapi.ApprovalPreviewDetail{{Field: "offer_line_position", Value: value}}, items...), nil
 }
 
 // withProductNamesIn labels the lines' products by their names in the offer's

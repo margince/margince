@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/dormancy"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -87,7 +87,7 @@ func TestTheDormancyFilterAgreesWithTheLadderOnEveryBoundaryDay(t *testing.T) {
 				last = &occurredday.Moment{At: *at}
 			}
 			want := dormancy.Default.ReadAccount(last, created[id], now, berlin).Rung == rung
-			got := slices.ContainsFunc(listed, func(c crmcontracts.Company) bool { return c.Id == openapiUUID(ids.From[ids.CompanyKind](id)) })
+			got := slices.ContainsFunc(listed, func(c companiesapi.Company) bool { return c.Id == openapiUUID(ids.From[ids.CompanyKind](id)) })
 			if got != want {
 				t.Errorf("rung %s: company with last activity %v listed=%v, want %v", rung, at, got, want)
 			}

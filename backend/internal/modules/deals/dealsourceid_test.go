@@ -8,20 +8,20 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
 func TestTheDealDoorsCarryTheOutsideIDAndRefuseOneWithNoSystem(t *testing.T) {
 	system, id := "acme-erp", "D-1"
-	request := func() crmcontracts.CreateDealRequest {
-		return crmcontracts.CreateDealRequest{
+	request := func() dealsapi.CreateDealRequest {
+		return dealsapi.CreateDealRequest{
 			Name: "X", Source: "manual",
 			PipelineId: openapi_types.UUID(ids.NewV7()), StageId: openapi_types.UUID(ids.NewV7()),
 		}
 	}
-	for name, door := range map[string]func(crmcontracts.CreateDealRequest) (CreateDealInput, error){
+	for name, door := range map[string]func(dealsapi.CreateDealRequest) (CreateDealInput, error){
 		"client":   DealCreationInput,
 		"importer": dealCreateInputFromImporter,
 	} {

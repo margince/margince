@@ -26,7 +26,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -37,7 +37,7 @@ func TestEveryGeocodeStatementRunsAgainstTheRealSchema(t *testing.T) {
 
 	company, err := e.store.CreateCompany(ctx, CreateCompanyInput{
 		DisplayName: "Geocodable Gmbh", Source: "manual",
-		Address: &crmcontracts.Address{
+		Address: &commonapi.Address{
 			Line1:      new("Rosenthaler Str. 40"),
 			City:       new("Berlin"),
 			PostalCode: new("10178"),
@@ -115,7 +115,7 @@ func TestTheSweepFindsCompaniesNoWriteWillEverReach(t *testing.T) {
 
 	located, err := e.store.CreateCompany(ctx, CreateCompanyInput{
 		DisplayName: "Findable GmbH", Source: "manual",
-		Address: &crmcontracts.Address{City: new("Stuttgart"), Country: new("DE")},
+		Address: &commonapi.Address{City: new("Stuttgart"), Country: new("DE")},
 	})
 	if err != nil {
 		t.Fatalf("seeding a company with an address: %v", err)
@@ -123,7 +123,7 @@ func TestTheSweepFindsCompaniesNoWriteWillEverReach(t *testing.T) {
 	// A country alone is not a place; the sweep must not spend a lookup on it.
 	if _, err := e.store.CreateCompany(ctx, CreateCompanyInput{
 		DisplayName: "Nowhere GmbH", Source: "manual",
-		Address: &crmcontracts.Address{Country: new("DE")},
+		Address: &commonapi.Address{Country: new("DE")},
 	}); err != nil {
 		t.Fatalf("seeding a company with no usable address: %v", err)
 	}
@@ -185,7 +185,7 @@ func TestTheSweepLeavesAPointTheCopyHasNotMovedYet(t *testing.T) {
 	ctx := e.as()
 	company, err := e.store.CreateCompany(ctx, CreateCompanyInput{
 		DisplayName: "Vorher GmbH", Source: "manual",
-		Address: &crmcontracts.Address{City: new("Stuttgart"), Country: new("DE")},
+		Address: &commonapi.Address{City: new("Stuttgart"), Country: new("DE")},
 	})
 	if err != nil {
 		t.Fatalf("seeding: %v", err)
@@ -216,7 +216,7 @@ func TestAGeocodeAnswerLeavesAnOpenEditFormSaveable(t *testing.T) {
 	ctx := e.as()
 	company, err := e.store.CreateCompany(ctx, CreateCompanyInput{
 		DisplayName: "Formular GmbH", Source: "manual",
-		Address: &crmcontracts.Address{Line1: new("Rosenthaler Str. 40"), City: new("Berlin"), Country: new("DE")},
+		Address: &commonapi.Address{Line1: new("Rosenthaler Str. 40"), City: new("Berlin"), Country: new("DE")},
 	})
 	if err != nil {
 		t.Fatalf("seeding: %v", err)
@@ -233,7 +233,7 @@ func TestAGeocodeAnswerLeavesAnOpenEditFormSaveable(t *testing.T) {
 	}
 
 	if _, err := e.store.UpdateCompany(ctx, companyID, UpdateCompanyInput{
-		Address: &crmcontracts.Address{Line1: new("Torstr. 1"), City: new("Berlin"), Country: new("DE")}, IfVersion: opened,
+		Address: &commonapi.Address{Line1: new("Torstr. 1"), City: new("Berlin"), Country: new("DE")}, IfVersion: opened,
 	}); err != nil {
 		t.Fatalf("an edit opened before the answer landed was refused: %v", err)
 	}
@@ -258,7 +258,7 @@ func TestAStaleCompanyWithNoJobComingIsSwept(t *testing.T) {
 
 	company, err := e.store.CreateCompany(ctx, CreateCompanyInput{
 		DisplayName: "Moved GmbH", Source: "manual",
-		Address: &crmcontracts.Address{City: new("Hamburg"), Country: new("DE")},
+		Address: &commonapi.Address{City: new("Hamburg"), Country: new("DE")},
 	})
 	if err != nil {
 		t.Fatalf("seeding: %v", err)
@@ -286,7 +286,7 @@ func TestAStaleCompanyWithNoJobComingIsSwept(t *testing.T) {
 	// through table-driven SQL with no seam to carry a callback. Either way the
 	// row ends up stale with nothing coming, and the sweep is what finds it.
 	if _, err := e.store.UpdateCompany(ctx, companyID, UpdateCompanyInput{
-		Address: &crmcontracts.Address{City: new("München"), Country: new("DE")},
+		Address: &commonapi.Address{City: new("München"), Country: new("DE")},
 	}); err != nil {
 		t.Fatalf("moving the company: %v", err)
 	}
@@ -314,7 +314,7 @@ func TestAFailedLookupIsAskedAgainOnceItsBackoffExpires(t *testing.T) {
 
 	company, err := e.store.CreateCompany(ctx, CreateCompanyInput{
 		DisplayName: "Unreachable GmbH", Source: "manual",
-		Address: &crmcontracts.Address{City: new("Leipzig"), Country: new("DE")},
+		Address: &commonapi.Address{City: new("Leipzig"), Country: new("DE")},
 	})
 	if err != nil {
 		t.Fatalf("seeding: %v", err)

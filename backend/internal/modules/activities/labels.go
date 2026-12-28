@@ -39,7 +39,7 @@ func (s *Store) ActivityLabels(ctx context.Context, want []ids.UUID) (map[ids.UU
 	}
 	err := s.tx(ctx, func(tx pgx.Tx) (err error) {
 		if labels, err = storekit.LabelsByID(ctx, tx, `SELECT a.id, coalesce(a.subject, '') FROM activity a
-			 WHERE a.id = ANY($1) AND a.archived_at IS NULL AND `+auth.ActivityAvailableClause("a"), want); err != nil {
+			 WHERE a.id = ANY($1) AND a.archived_at IS NULL AND `+auth.ActivityReadableClause("a"), want); err != nil {
 			return err
 		}
 		return keepReadable(ctx, tx, labels)
@@ -80,7 +80,7 @@ func (s *Store) ActivityOccurredAt(ctx context.Context, want []ids.UUID) (map[id
 	}
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `SELECT a.id, a.occurred_at, a.occurred_precision FROM activity a
-			 WHERE a.id = ANY($1) AND a.archived_at IS NULL AND `+auth.ActivityAvailableClause("a"), want)
+			 WHERE a.id = ANY($1) AND a.archived_at IS NULL AND `+auth.ActivityReadableClause("a"), want)
 		if err != nil {
 			return err
 		}

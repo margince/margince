@@ -15,7 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -64,14 +64,14 @@ func TestAnalyticsKeepsARedatedMeetingInItsHeldWeek(t *testing.T) {
 func analyticsMeetingsIn(t *testing.T, e *forecastEnv, start time.Time) int {
 	t.Helper()
 	ctx := reportingActor(e)
-	frame := crmcontracts.ReportingContext{
+	frame := commonapi.ReportingContext{
 		EvaluatedAt: clocktest.Now(t), StateAt: clocktest.Now(t), PeriodKind: "week", Timezone: "UTC",
-		Interval: crmcontracts.ReportingWindow{StartAt: start, EndAt: start.AddDate(0, 0, 7)},
-		Scope:    crmcontracts.ReportingScope{Kind: "workspace"},
+		Interval: commonapi.ReportingWindow{StartAt: start, EndAt: start.AddDate(0, 0, 7)},
+		Scope:    commonapi.ReportingScope{Kind: "workspace"},
 	}
 	counted := 0
 	if err := InstallationDB(e.Pool).Tx(ctx, func(tx pgx.Tx) error {
-		facts, _, err := readReportingMeetings(ctx, tx, frame, crmcontracts.ReportingFramework{}, metricEvaluator{})
+		facts, _, err := readReportingMeetings(ctx, tx, frame, commonapi.ReportingFramework{}, metricEvaluator{})
 		for _, fact := range facts {
 			if fact.ContextID == reportingInterval {
 				counted++

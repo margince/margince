@@ -3,7 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { components } from "../../api/schema";
-import { Panel } from "../../design-system/panel";
+import { WorkGroup } from "../../design-system/workrow";
 import {
   emptyListAnswer,
   StoryProviders,
@@ -12,18 +12,8 @@ import {
 import { WorklistRow } from "./worklist.row";
 import "./worklist.css";
 
-// What a row says about itself UNDER its title — whose row it is and which
-// side wrote last, then when, worth, why and cost. Every frame goes through
-// `WorklistRow`, because the captions are the row's own account of itself and
-// a frame that drew them alone would be a picture of a part nobody ships.
-//
-// What to check in each frame:
-//   · the contact is linked in the facts line only where the title does not
-//     already name them;
-//   · "Last from / Last to this contact" stand on a line of their own, the dates
-//     in the reading ink, "Never" where a side never wrote;
-//   · a row whose moments the server withheld draws no line at all;
-//   · a row about an account draws the account's pair, naming the company.
+// What a row says beside its name: what to do, then what the time and the title
+// do not tell. A decision's content stands open under it.
 
 type WorklistItem = components["schemas"]["WorklistItem"];
 
@@ -73,13 +63,11 @@ const meta: Meta<typeof WorklistRow> = {
   decorators: [
     (Story) => (
       <StoryProviders>
-        <Panel title="Today">
-          <ol className="worklist-list">
-            <li>
-              <Story />
-            </li>
-          </ol>
-        </Panel>
+        <div className="worklist">
+          <WorkGroup heading="Now">
+            <Story />
+          </WorkGroup>
+        </div>
       </StoryProviders>
     ),
   ],
@@ -88,25 +76,22 @@ export default meta;
 
 type Story = StoryObj<typeof WorklistRow>;
 
-// The sender named beside the deal the thread is filed under, and the silence
-// in both directions: she wrote, nobody here has.
+// A mail filed under a deal goes by who wrote it.
 export const WhoseRowAndWhoWroteLast: Story = {
-  args: { item: dealFiledThread(), position: 1, owner: "" },
+  args: { item: dealFiledThread(), owner: "" },
   render: (args) => {
     stubRow();
     return <WorklistRow {...args} />;
   },
 };
 
-// The reader may see the contact and not the activity: the name stands, and
-// no date is claimed either way.
+// The reader may see the contact and not the activity: the name stands.
 export const MomentsWithheld: Story = {
   args: {
     item: {
       ...dealFiledThread(),
       contact: { id: SONYA, label: "Sonya Beck" },
     },
-    position: 1,
     owner: "",
   },
   render: (args) => {
@@ -115,8 +100,7 @@ export const MomentsWithheld: Story = {
   },
 };
 
-// A row about an account says which side wrote last, in terms that name the
-// company: they wrote in March, nobody here has since.
+// A task about a company goes by the company.
 export const AccountWhoWroteLast: Story = {
   args: {
     item: {
@@ -138,7 +122,6 @@ export const AccountWhoWroteLast: Story = {
       },
       actions: ["complete", "open"],
     },
-    position: 1,
     owner: "",
   },
   render: (args) => {
@@ -159,7 +142,6 @@ export const SupplierRequest: Story = {
       consequence: "none",
       because: [{ kind: "non_buyer_request" }],
     },
-    position: 1,
     owner: "",
   },
 };
@@ -195,17 +177,12 @@ export const SharedDeliverable: Story = {
         },
       ],
     },
-    position: 1,
     owner: "",
   },
   render: (args) => {
     stubRow();
     return <WorklistRow {...args} />;
   },
-};
-export const CompactSharedDeliverable: Story = {
-  ...SharedDeliverable,
-  args: { item: SharedDeliverable.args?.item, owner: "", density: "compact" },
 };
 
 export const RecipientsAtAKnownCompany: Story = {
@@ -214,7 +191,6 @@ export const RecipientsAtAKnownCompany: Story = {
     return <WorklistRow {...args} />;
   },
   args: {
-    position: 1,
     owner: "",
     item: {
       id: "new-recipients",

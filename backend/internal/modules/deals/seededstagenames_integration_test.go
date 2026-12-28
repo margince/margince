@@ -155,7 +155,7 @@ func TestOldSeededLostStageCopyChangesWithoutReplacingAnAdminTranslation(t *test
 		}
 	}
 	for _, id := range []ids.StageID{seeded, restored} {
-		if got := e.stageTranslations(t, id); got["vi"] != "Thua" {
+		if got := e.stageTranslations(t, id); got["vi"] != "Thất bại" {
 			t.Fatalf("the seeded lost stage reads %v", got)
 		}
 	}
@@ -235,4 +235,39 @@ func (e *configEnv) stageTranslations(t *testing.T, id ids.StageID) map[string]s
 		t.Fatal(err)
 	}
 	return got
+}
+
+func TestImportedClosingNamesKeepEveryAdminTranslation(t *testing.T) {
+	t.Parallel()
+	e := setupConfigEnv(t)
+	pipeline, err := e.store.CreatePipeline(e.as(), CreatePipelineInput{Name: "Imported", Stages: []StageInput{{Name: closedLostName, Position: 1, Semantic: string(DealOpen)}, {Name: closedWonName, Position: 2, Semantic: string(DealOpen)}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, stage := range *pipeline.Stages {
+		if stage.Name != closedLostName && stage.Name != closedWonName {
+			continue
+		}
+		id := ids.From[ids.StageKind](ids.UUID(stage.Id))
+		if len(e.stageTranslations(t, id)) < 2 {
+			t.Fatalf("missing translations on import: %s", stage.Name)
+		}
+		if _, err := e.owner.Exec(context.Background(), `UPDATE stage SET name_translations=CASE WHEN name='Closed Lost' THEN '{}'::jsonb ELSE '{"vi":"Custom"}'::jsonb END WHERE id=$1`, id.UUID); err != nil {
+			t.Fatal(err)
+		}
+		ctx := e.system()
+		if err := e.store.Tx(ctx, func(tx pgx.Tx) error {
+			_, err := ClosingStageNamesDataTask().Steps[0].Batch(ctx, tx, datatask.BatchIn{Limit: 50})
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+		got := e.stageTranslations(t, id)
+		if stage.Name == closedLostName && (got["vi"] != "Thất bại" || got["de"] == "") {
+			t.Fatalf("lost: %v", got)
+		}
+		if stage.Name == closedWonName && (got["vi"] != "Custom" || len(got) != 1) {
+			t.Fatalf("won: %v", got)
+		}
+	}
 }

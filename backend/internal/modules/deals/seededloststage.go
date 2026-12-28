@@ -23,7 +23,7 @@ const (
 )
 
 func formerSeededLostTranslations() map[string]string {
-	return map[string]string{"de": "Verloren", "vi": "Thất bại"}
+	return map[string]string{"de": "Verloren", "vi": "Thua"}
 }
 
 func renameSeededLostStages(ctx context.Context, tx pgx.Tx, in datatask.BatchIn) (datatask.BatchOut, error) {

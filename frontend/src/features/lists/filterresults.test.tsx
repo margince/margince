@@ -296,14 +296,13 @@ describe("a cell read by its field's type", () => {
   });
 });
 
-it("shows a dash where a row has no value", () => {
+it("marks a cell where a row has no value as not set", () => {
   render(results([{ id: "p1", full_name: "Ann Lee", cf_loyalty_tier: null }]), {
     wrapper,
   });
 
-  // Not blank: an empty cell cannot be told apart from a column that failed to
-  // render, and "nothing here" is what an `exists` clause is checked against.
-  expect(screen.getByText("—")).toBeTruthy();
+  // Not blank: "nothing here" is what an `exists` clause is checked against.
+  expect(screen.getByText(en["field.unset"])).toBeTruthy();
 });
 
 it("words an industry code in its column", () => {

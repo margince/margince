@@ -18,7 +18,7 @@ package attention
 import (
 	"slices"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 )
 
 // materialBar is the threshold this read judges against, and whether there was
@@ -50,7 +50,7 @@ func (b materialBar) material(expected int64) bool {
 // The median rather than the mean: one very large deal must not lift the bar
 // above every other deal in the pipeline, which is exactly what an average does
 // and exactly the shape a sales pipeline has.
-func materialBarOf(day crmcontracts.Attention, money dayMoney) materialBar {
+func materialBarOf(day briefapi.Attention, money dayMoney) materialBar {
 	if day.AtRisk == nil {
 		return materialBar{}
 	}
@@ -84,7 +84,7 @@ func materialBarOf(day crmcontracts.Attention, money dayMoney) materialBar {
 // currency. Without the FX seam the bar is a median of raw amount_minor values
 // in no one currency, and naming one would assert a conversion that did not
 // happen — worse than a number the client formats cautiously.
-func (b materialBar) stateOn(summary *crmcontracts.WorklistSummary) {
+func (b materialBar) stateOn(summary *briefapi.WorklistSummary) {
 	if !b.known {
 		return
 	}

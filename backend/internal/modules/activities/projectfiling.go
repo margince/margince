@@ -18,7 +18,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -38,7 +38,7 @@ const sqlTrue = "true"
 // which rule stands in the way, and it answers 409 because the request is fine
 // and the record is in a state that forbids it.
 type ProjectFilingRefusedError struct {
-	Code    crmcontracts.ProjectFilingRefusalCode
+	Code    activitiesapi.ProjectFilingRefusalCode
 	Message string
 }
 
@@ -52,26 +52,26 @@ func (e *ProjectFilingRefusedError) MessageFault() (code, message string) {
 func (e *ProjectFilingRefusedError) Unwrap() error { return apperrors.ErrConflict }
 
 // projectFilingRefusals are the ways an undo is refused, one sentence each.
-var projectFilingRefusals = map[crmcontracts.ProjectFilingRefusalCode]string{
-	crmcontracts.ProjectFilingRefusalCodeNotFiled: "Filing under a project is not what keeps this " +
+var projectFilingRefusals = map[activitiesapi.ProjectFilingRefusalCode]string{
+	activitiesapi.ProjectFilingRefusalCodeNotFiled: "Filing under a project is not what keeps this " +
 		"activity, so there is nothing to undo.",
-	crmcontracts.ProjectFilingRefusalCodeRestricted: "A statutory retention hold has already started " +
+	activitiesapi.ProjectFilingRefusalCodeRestricted: "A statutory retention hold has already started " +
 		"on this activity, and a hold that has started never shortens.",
-	crmcontracts.ProjectFilingRefusalCodeLegalHold: "A legal hold sits on a record this activity is " +
+	activitiesapi.ProjectFilingRefusalCodeLegalHold: "A legal hold sits on a record this activity is " +
 		"linked to, so its retention cannot be shortened until the hold is lifted.",
-	crmcontracts.ProjectFilingRefusalCodeArchived: "This activity is archived, so its filing can no longer be undone.",
-	crmcontracts.ProjectFilingRefusalCodeErasurePending: "An open erasure request covers a contact on this " +
+	activitiesapi.ProjectFilingRefusalCodeArchived: "This activity is archived, so its filing can no longer be undone.",
+	activitiesapi.ProjectFilingRefusalCodeErasurePending: "An open erasure request covers a contact on this " +
 		"activity, so its retention class stays until the request is decided.",
-	crmcontracts.ProjectFilingRefusalCodeHiddenProject: "A project you cannot see still holds this " +
+	activitiesapi.ProjectFilingRefusalCodeHiddenProject: "A project you cannot see still holds this " +
 		"activity. Ask someone who can see it to undo the filing.",
-	crmcontracts.ProjectFilingRefusalCodeOtherBasisRemains: "Something else still qualifies this " +
+	activitiesapi.ProjectFilingRefusalCodeOtherBasisRemains: "Something else still qualifies this " +
 		"activity as commercial correspondence — a won deal, a sent offer, a controller's pin — " +
 		"so it keeps its retention class.",
-	crmcontracts.ProjectFilingRefusalCodeQualifyingDeal: "This activity is filed under a deal that " +
+	activitiesapi.ProjectFilingRefusalCodeQualifyingDeal: "This activity is filed under a deal that " +
 		"qualifies it as commercial correspondence, so it keeps its retention class.",
 }
 
-func refusalFor(code crmcontracts.ProjectFilingRefusalCode) *ProjectFilingRefusedError {
+func refusalFor(code activitiesapi.ProjectFilingRefusalCode) *ProjectFilingRefusedError {
 	return &ProjectFilingRefusedError{Code: code, Message: projectFilingRefusals[code]}
 }
 
@@ -144,23 +144,23 @@ type projectFilingFacts struct {
 func (f projectFilingFacts) refusal() *ProjectFilingRefusedError {
 	switch {
 	case len(f.filings) == 0:
-		return refusalFor(crmcontracts.ProjectFilingRefusalCodeNotFiled)
+		return refusalFor(activitiesapi.ProjectFilingRefusalCodeNotFiled)
 	case f.restricted:
-		return refusalFor(crmcontracts.ProjectFilingRefusalCodeRestricted)
+		return refusalFor(activitiesapi.ProjectFilingRefusalCodeRestricted)
 	case f.archived:
-		return refusalFor(crmcontracts.ProjectFilingRefusalCodeArchived)
+		return refusalFor(activitiesapi.ProjectFilingRefusalCodeArchived)
 	case f.legalHold:
-		return refusalFor(crmcontracts.ProjectFilingRefusalCodeLegalHold)
+		return refusalFor(activitiesapi.ProjectFilingRefusalCodeLegalHold)
 	case f.erasurePending:
-		return refusalFor(crmcontracts.ProjectFilingRefusalCodeErasurePending)
+		return refusalFor(activitiesapi.ProjectFilingRefusalCodeErasurePending)
 	case f.hiddenLink:
-		return refusalFor(crmcontracts.ProjectFilingRefusalCodeHiddenProject)
+		return refusalFor(activitiesapi.ProjectFilingRefusalCodeHiddenProject)
 	case f.otherBasis || f.staleFiling:
-		return refusalFor(crmcontracts.ProjectFilingRefusalCodeOtherBasisRemains)
+		return refusalFor(activitiesapi.ProjectFilingRefusalCodeOtherBasisRemains)
 	case f.qualifiedDeal && f.dealVisible:
-		return refusalFor(crmcontracts.ProjectFilingRefusalCodeQualifyingDeal)
+		return refusalFor(activitiesapi.ProjectFilingRefusalCodeQualifyingDeal)
 	case f.qualifiedDeal:
-		return refusalFor(crmcontracts.ProjectFilingRefusalCodeOtherBasisRemains)
+		return refusalFor(activitiesapi.ProjectFilingRefusalCodeOtherBasisRemains)
 	}
 	return nil
 }
@@ -348,14 +348,14 @@ func shareLockQualifyingRecords(ctx context.Context, tx pgx.Tx, id ids.ActivityI
 // taken on it. The user or their agent reads it, like the undo it offers. What
 // the caller may see bounds it: a project out of their sight is unnamed, and a
 // decision that touched one is a bare timestamp.
-func (s *Store) GetProjectFiling(ctx context.Context, id ids.ActivityID) (crmcontracts.ProjectFiling, error) {
+func (s *Store) GetProjectFiling(ctx context.Context, id ids.ActivityID) (activitiesapi.ProjectFiling, error) {
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
-		return crmcontracts.ProjectFiling{}, err
+		return activitiesapi.ProjectFiling{}, err
 	}
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
-		return crmcontracts.ProjectFiling{}, err
+		return activitiesapi.ProjectFiling{}, err
 	}
-	var out crmcontracts.ProjectFiling
+	var out activitiesapi.ProjectFiling
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		if err := auth.EnsureActivityContentVisible(ctx, tx, id.UUID); err != nil {
 			return err
@@ -369,22 +369,22 @@ func (s *Store) GetProjectFiling(ctx context.Context, id ids.ActivityID) (crmcon
 
 // projectFilingState is the read model: the facts, the verdict on them and the
 // undo decisions on record.
-func projectFilingState(ctx context.Context, tx pgx.Tx, id ids.ActivityID) (crmcontracts.ProjectFiling, error) {
+func projectFilingState(ctx context.Context, tx pgx.Tx, id ids.ActivityID) (activitiesapi.ProjectFiling, error) {
 	facts, err := readProjectFilingFacts(ctx, tx, id)
 	if err != nil {
-		return crmcontracts.ProjectFiling{}, err
+		return activitiesapi.ProjectFiling{}, err
 	}
 	undone, err := readUndoDecisions(ctx, tx, id)
 	if err != nil {
-		return crmcontracts.ProjectFiling{}, err
+		return activitiesapi.ProjectFiling{}, err
 	}
-	state := crmcontracts.ProjectFiling{
+	state := activitiesapi.ProjectFiling{
 		Filed:    len(facts.filings) > 0,
-		Projects: make([]crmcontracts.ProjectFilingEntry, 0, len(facts.filings)),
+		Projects: make([]activitiesapi.ProjectFilingEntry, 0, len(facts.filings)),
 		Undone:   undone,
 	}
 	for _, filing := range facts.filings {
-		entry := crmcontracts.ProjectFilingEntry{Name: filing.name, QualifiedAt: filing.qualifiedAt}
+		entry := activitiesapi.ProjectFilingEntry{Name: filing.name, QualifiedAt: filing.qualifiedAt}
 		if filing.projectID != nil && facts.hidden[*filing.projectID] {
 			hiddenFlag := true
 			entry.Name, entry.Hidden = "", &hiddenFlag
@@ -395,7 +395,7 @@ func projectFilingState(ctx context.Context, tx pgx.Tx, id ids.ActivityID) (crmc
 	state.Undoable = refusal == nil
 	// A record that was never filed owes no explanation of why it cannot be undone.
 	if refusal != nil && state.Filed {
-		state.Refusal = &crmcontracts.ProjectFilingRefusal{Code: refusal.Code, Message: refusal.Message}
+		state.Refusal = &activitiesapi.ProjectFilingRefusal{Code: refusal.Code, Message: refusal.Message}
 	}
 	return state, nil
 }
@@ -413,7 +413,7 @@ type undoDecisionEvidence struct {
 // the write committed, not a copy kept beside it. A decision that touched a
 // project the caller cannot see keeps its moment and drops the rest, so a
 // member's words about a project are not shown to somebody who cannot see it.
-func readUndoDecisions(ctx context.Context, tx pgx.Tx, id ids.ActivityID) ([]crmcontracts.ProjectFilingUndoDecision, error) {
+func readUndoDecisions(ctx context.Context, tx pgx.Tx, id ids.ActivityID) ([]activitiesapi.ProjectFilingUndoDecision, error) {
 	rows, err := tx.Query(ctx, `
 		SELECT id, occurred_at, evidence FROM `+storekit.TableAudit+`
 		 WHERE entity_type = 'activity' AND entity_id = $1
@@ -458,15 +458,15 @@ func readUndoDecisions(ctx context.Context, tx pgx.Tx, id ids.ActivityID) ([]crm
 	if err != nil {
 		return nil, err
 	}
-	decisions := make([]crmcontracts.ProjectFilingUndoDecision, 0, len(all))
+	decisions := make([]activitiesapi.ProjectFilingUndoDecision, 0, len(all))
 	for _, entry := range all {
-		decision := crmcontracts.ProjectFilingUndoDecision{
+		decision := activitiesapi.ProjectFilingUndoDecision{
 			Id: openapi_types.UUID(entry.id), At: entry.at, ByName: entry.evidence.DecidedByName,
 			Reason: entry.evidence.Reason, Projects: entry.evidence.Projects,
 		}
 		if slices.ContainsFunc(entry.evidence.ProjectIDs, func(project ids.UUID) bool { return hidden[project] }) {
 			redacted := true
-			decision = crmcontracts.ProjectFilingUndoDecision{Id: openapi_types.UUID(entry.id), At: entry.at, Redacted: &redacted, Projects: []string{}}
+			decision = activitiesapi.ProjectFilingUndoDecision{Id: openapi_types.UUID(entry.id), At: entry.at, Redacted: &redacted, Projects: []string{}}
 		}
 		decisions = append(decisions, decision)
 	}

@@ -16,7 +16,9 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
+	webformsapi "github.com/margince/margince/backend/internal/contracts/webforms"
 	kevents "github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
@@ -24,11 +26,11 @@ import (
 
 type inquiryRecipientFixture struct {
 	e         *apptest.AppEnv
-	role      crmcontracts.Role
-	colleague crmcontracts.User
+	role      identityapi.Role
+	colleague identityapi.User
 	form      createdForm
-	saved     crmcontracts.WebsiteInquiryHandling
-	note      crmcontracts.Activity
+	saved     webformsapi.WebsiteInquiryHandling
+	note      commonapi.Activity
 	event     kevents.Envelope
 }
 
@@ -64,10 +66,10 @@ func setupInquiryRecipient(t *testing.T) inquiryRecipientFixture {
 	return f
 }
 
-func (f inquiryRecipientFixture) preview(t *testing.T) crmcontracts.WebsiteInquiryPreviewItem {
+func (f inquiryRecipientFixture) preview(t *testing.T) webformsapi.WebsiteInquiryPreviewItem {
 	t.Helper()
 	request := integration.AnyMap{"policy": f.saved.Automation.InquiryPolicy, "automation_id": f.saved.Automation.Id, "automation_version": f.saved.Automation.Version, "selected": []integration.AnyMap{{"id": f.note.Id, "version": f.note.Version}}}
-	var out crmcontracts.WebsiteInquiryHandlingPreview
+	var out webformsapi.WebsiteInquiryHandlingPreview
 	if status := f.e.Call(t, "POST", "/v1/web-forms/"+f.form.ID+"/handling/preview", request, nil, &out); status != http.StatusOK || len(out.Items) != 1 {
 		t.Fatalf("preview: %d %+v", status, out)
 	}
@@ -94,7 +96,7 @@ func TestInquiryRecipientAccessLossUsesCoordinatorWithoutAssigningLead(t *testin
 			f.revoke(t, object)
 			preview := f.preview(t)
 			coordinator := f.saved.Automation.InquiryPolicy.CoordinatorId
-			if preview.Status != crmcontracts.WebsiteInquiryPreviewItemStatusEligible || preview.RecipientId == nil || *preview.RecipientId != coordinator || preview.Reason == nil || *preview.Reason != "recipient_no_longer_eligible" {
+			if preview.Status != webformsapi.WebsiteInquiryPreviewItemStatusEligible || preview.RecipientId == nil || *preview.RecipientId != coordinator || preview.Reason == nil || *preview.Reason != "recipient_no_longer_eligible" {
 				t.Fatalf("preview did not explain coordinator fallback: %+v", preview)
 			}
 			if err := compose.NewWorkflowEngine(f.e.DB()).HandleEvent(t.Context(), f.event); err != nil {
@@ -128,7 +130,7 @@ func TestCompletedInquiryRemainsHandledAfterItsRecipientLosesAccess(t *testing.T
 			if err := engine.HandleEvent(t.Context(), f.event); err != nil {
 				t.Fatal(err)
 			}
-			var tasks crmcontracts.ActivityListResponse
+			var tasks commonapi.ActivityListResponse
 			if status := f.e.Call(t, "GET", "/v1/activities?source_activity_id="+f.note.Id.String(), nil, nil, &tasks); status != http.StatusOK || len(tasks.Data) != 1 {
 				t.Fatalf("inquiry task: %d %+v", status, tasks)
 			}
@@ -141,7 +143,7 @@ func TestCompletedInquiryRemainsHandledAfterItsRecipientLosesAccess(t *testing.T
 			}
 			f.revoke(t, object)
 			preview := f.preview(t)
-			if preview.Status != crmcontracts.WebsiteInquiryPreviewItemStatusAlreadyHandled || preview.RecipientId != nil || preview.DueAt != nil {
+			if preview.Status != webformsapi.WebsiteInquiryPreviewItemStatusAlreadyHandled || preview.RecipientId != nil || preview.DueAt != nil {
 				t.Fatalf("completed inquiry was replanned: %+v", preview)
 			}
 			if err := engine.HandleEvent(t.Context(), f.event); err != nil {

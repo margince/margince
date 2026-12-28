@@ -14,7 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -30,7 +30,7 @@ var dealUnarchive = storekit.UnarchiveShape{
 		  AND NOT EXISTS (SELECT 1 FROM company c WHERE c.id IN (r.company_id, r.counterparty_company_id) AND c.archived_at IS NOT NULL)
 		  AND NOT EXISTS (SELECT 1 FROM deal d WHERE d.id = r.deal_id AND d.archived_at IS NOT NULL)
 		  AND NOT EXISTS (SELECT 1 FROM project p WHERE p.id = r.project_id AND p.archived_at IS NOT NULL)`}},
-	Restored: crmcontracts.PublicEventDealRestored{},
+	Restored: eventsapi.PublicEventDealRestored{},
 }
 
 // RestoreDealTx brings an archived deal back on the caller's transaction,
@@ -57,7 +57,7 @@ func (s *Store) RestoreDealTx(
 		return storekit.RestoreReport{}, err
 	}
 	shape := dealUnarchive
-	restored := crmcontracts.PublicEventDealRestored{}
+	restored := eventsapi.PublicEventDealRestored{}
 	restored.Imported, restored.ImportRunId = storekit.ImportMark(ctx)
 	shape.Restored = restored
 	return storekit.Unarchive(ctx, tx, shape, id.UUID, ifVersion, with)

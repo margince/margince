@@ -127,7 +127,7 @@ function escaped(text: string): string {
 
 const WEB_ADDRESS = /[a-z][a-z\d+.-]*:\/\/[^\s“”()]+/gu;
 const LOST_DEAL_KEY =
-  /(?:^|[._-])(?:lost|loss)(?:$|[._-]|[A-Z])|(?:Lost|Loss)(?:$|[._-]|[A-Z])/;
+  /(?:^|[._-])(?:lost|loss)(?:$|[._-]|[A-Z])|(?:Lost|Loss)(?:$|[._-]|[A-Z])|^brief\.done\.moreClosures_/;
 const FILE_NAME = /[^\s“”(),]+\.[a-z][a-z\d]{0,4}(?![\p{L}\d])/gu;
 
 // A file name or a URL keeps the spelling the reader must type.
@@ -414,15 +414,16 @@ export function copyFindings(
       text: (value) => withoutPaths(value).replace(ordinary, " "),
       wording: true,
     }),
-    ...offenders(
-      "uses thua for a lost deal",
-      ([, key, value]) =>
-        (LOST_DEAL_KEY.test(key) || value.includes("{lost}")) &&
-        word("thất bại").test(value),
+    ...offenders("uses the retired word thua for a lost deal", ([, , value]) =>
+      word("thua").test(value),
     ),
     ...offenders(
       "says thất bại only in a sentence, never in a short value",
-      ([, , value]) => word("thất bại").test(value) && wordsIn(value) <= 8,
+      ([, key, value]) =>
+        word("thất bại").test(value) &&
+        wordsIn(value) <= 8 &&
+        !LOST_DEAL_KEY.test(key) &&
+        !value.includes("{lost}"),
     ),
     ...copies
       .filter(({ catalog }) => Object.keys(catalog).length === 0)

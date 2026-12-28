@@ -61,5 +61,5 @@ export const rule: CensusRule = {
   advice:
     `A screen draws ${BORROWED.join(", ")} without importing ${SHARED_SHEET}, ` +
     "so it renders unstyled wherever the company record page has not loaded " +
-    `it. Add 'import "./${SHARED_SHEET}";'.`,
+    `it. Import src/components/${SHARED_SHEET}.`,
 };

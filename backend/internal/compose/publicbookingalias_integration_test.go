@@ -19,7 +19,8 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	publicapi "github.com/margince/margince/backend/internal/contracts/public"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 )
@@ -44,7 +45,7 @@ func newAliasHosts(t *testing.T) *aliasHosts {
 	e.WsExec(t, `UPDATE app_user SET display_name = 'Ben Host', status = 'active' WHERE id = $1`, e.Rep1)
 	h.ada, h.ben = e.Admin(), e.As(e.Rep1, nil, integration.AdminPerms)
 	for _, ctx := range []context.Context{h.ada, h.ben} {
-		if _, err := h.store.SaveSchedulingProfile(ctx, crmcontracts.SchedulingProfile{
+		if _, err := h.store.SaveSchedulingProfile(ctx, activitiesapi.SchedulingProfile{
 			Enabled: true, Provider: "gcal", CalendarId: "primary", DurationMinutes: 30, NoticeMinutes: 120, HorizonDays: 30, Title: "Intro",
 		}); err != nil {
 			t.Fatal(err)
@@ -54,7 +55,7 @@ func newAliasHosts(t *testing.T) *aliasHosts {
 	return h
 }
 
-func (h *aliasHosts) claim(t *testing.T, ctx context.Context, alias string) crmcontracts.SchedulingProfile {
+func (h *aliasHosts) claim(ctx context.Context, t *testing.T, alias string) activitiesapi.SchedulingProfile {
 	t.Helper()
 	profile, err := h.store.SetSchedulingAlias(ctx, alias)
 	if err != nil {
@@ -80,7 +81,7 @@ func (h *aliasHosts) host(t *testing.T, address string) string {
 	if response.Code == http.StatusNotFound {
 		return ""
 	}
-	var profile crmcontracts.PublicSchedulingProfile
+	var profile publicapi.PublicSchedulingProfile
 	if response.Code != http.StatusOK || json.Unmarshal(response.Body.Bytes(), &profile) != nil {
 		t.Fatalf("%s: %d %s", address, response.Code, response.Body.String())
 	}
@@ -94,7 +95,7 @@ func TestABookingAliasOpensTheSamePageAsTheSlugAndBecomesTheSharedAddress(t *tes
 	if err != nil {
 		t.Fatal(err)
 	}
-	profile := h.claim(t, h.ada, "  Ada-Sales ")
+	profile := h.claim(h.ada, t, "  Ada-Sales ")
 	if profile.Alias == nil || *profile.Alias != "ada-sales" || profile.PublicUrl == nil || *profile.PublicUrl != previewOrigin+"/book/ada-sales" {
 		t.Fatalf("profile: alias=%v url=%v", profile.Alias, profile.PublicUrl)
 	}
@@ -118,7 +119,7 @@ func TestABookingAliasOpensTheSamePageAsTheSlugAndBecomesTheSharedAddress(t *tes
 		t.Fatalf("audited alias claims with an event: %d", n)
 	}
 	// Claiming the same alias again changes nothing.
-	h.claim(t, h.ada, "ada-sales")
+	h.claim(h.ada, t, "ada-sales")
 	if n := h.e.WsCount(t, `SELECT count(*) FROM audit_log WHERE entity_type = 'booking_page' AND after->>'alias' = 'ada-sales'`); n != 1 {
 		t.Fatalf("a repeated claim wrote again: %d", n)
 	}
@@ -127,7 +128,7 @@ func TestABookingAliasOpensTheSamePageAsTheSlugAndBecomesTheSharedAddress(t *tes
 func TestAnAliasIsRefusedWithAFieldErrorWhenInvalidReservedOrTaken(t *testing.T) {
 	t.Parallel()
 	h := newAliasHosts(t)
-	h.claim(t, h.ada, "ada")
+	h.claim(h.ada, t, "ada")
 	h.refused(t, h.ben, "ADA", "taken")
 	h.refused(t, h.ben, "ad", "too_short")
 	h.refused(t, h.ben, "ben.host", "invalid")
@@ -145,8 +146,8 @@ func TestAnAliasIsRefusedWithAFieldErrorWhenInvalidReservedOrTaken(t *testing.T)
 func TestARetiredAliasNeverMovesToAnotherHost(t *testing.T) {
 	t.Parallel()
 	h := newAliasHosts(t)
-	h.claim(t, h.ada, "team")
-	h.claim(t, h.ada, "ada") // rename: "team" is retired
+	h.claim(h.ada, t, "team")
+	h.claim(h.ada, t, "ada") // rename: "team" is retired
 	if got := h.host(t, "team"); got != "" {
 		t.Fatalf("a renamed alias still opens %q", got)
 	}
@@ -158,7 +159,7 @@ func TestARetiredAliasNeverMovesToAnotherHost(t *testing.T) {
 		}
 	}
 	// The host who owned it may still take it back.
-	h.claim(t, h.ada, "team")
+	h.claim(h.ada, t, "team")
 	if got := h.host(t, "team"); got != "Ada Host" {
 		t.Fatalf("taken back, team opens %q", got)
 	}
@@ -167,8 +168,8 @@ func TestARetiredAliasNeverMovesToAnotherHost(t *testing.T) {
 func TestAHostMayTakeBackTheirOwnRetiredAliasAtOnce(t *testing.T) {
 	t.Parallel()
 	h := newAliasHosts(t)
-	h.claim(t, h.ada, "ada")
-	h.claim(t, h.ada, "") // clear
+	h.claim(h.ada, t, "ada")
+	h.claim(h.ada, t, "") // clear
 	if got := h.host(t, "ada"); got != "" {
 		t.Fatalf("a cleared alias opens %q", got)
 	}
@@ -179,7 +180,7 @@ func TestAHostMayTakeBackTheirOwnRetiredAliasAtOnce(t *testing.T) {
 	if profile.Alias != nil || profile.PublicUrl == nil || *profile.PublicUrl != previewOrigin+"/book/"+*profile.Slug {
 		t.Fatalf("after clearing: alias=%v url=%v", profile.Alias, profile.PublicUrl)
 	}
-	h.claim(t, h.ada, "ada")
+	h.claim(h.ada, t, "ada")
 	if got := h.host(t, "ada"); got != "Ada Host" {
 		t.Fatalf("taken back, ada opens %q", got)
 	}
@@ -188,7 +189,7 @@ func TestAHostMayTakeBackTheirOwnRetiredAliasAtOnce(t *testing.T) {
 func TestReplaceAddressRetiresTheAliasWithTheOldSlug(t *testing.T) {
 	t.Parallel()
 	h := newAliasHosts(t)
-	before := h.claim(t, h.ada, "ada")
+	before := h.claim(h.ada, t, "ada")
 	replace := true
 	before.ReplaceLink = &replace
 	after, err := h.store.SaveSchedulingProfile(h.ada, before)
@@ -205,7 +206,7 @@ func TestReplaceAddressRetiresTheAliasWithTheOldSlug(t *testing.T) {
 	}
 	h.refused(t, h.ben, "ada", "taken")
 	// The host may choose it again for the new page.
-	h.claim(t, h.ada, "ada")
+	h.claim(h.ada, t, "ada")
 	if got := h.host(t, "ada"); got != "Ada Host" {
 		t.Fatalf("re-chosen alias opens %q", got)
 	}
@@ -214,7 +215,7 @@ func TestReplaceAddressRetiresTheAliasWithTheOldSlug(t *testing.T) {
 func TestADeactivatedHostsAliasOpensNothingAndStaysTheirs(t *testing.T) {
 	t.Parallel()
 	h := newAliasHosts(t)
-	h.claim(t, h.ada, "ada")
+	h.claim(h.ada, t, "ada")
 	h.e.WsExec(t, `UPDATE app_user SET status = 'deactivated' WHERE id = $1`, h.e.AdminUser)
 	if got := h.host(t, "ada"); got != "" {
 		t.Fatalf("a deactivated host's alias opens %q", got)

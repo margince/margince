@@ -11,7 +11,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -41,7 +41,7 @@ func TestAnExpiredButStoredPendingApprovalIsNoWorkOnAnySurface(t *testing.T) {
 	live, lapsed := stage(), stage()
 	e.WsExec(t, `UPDATE approval SET expires_at = now() - interval '1 day' WHERE id = $1`, lapsed)
 
-	status := string(crmcontracts.ApprovalStatusPending)
+	status := string(commonapi.ApprovalStatusPending)
 	count, err := svc.CountPending(e.Admin(), approvals.ListInput{Status: &status, RequestedForReader: true})
 	if err != nil || count.Count != 1 {
 		t.Fatalf("pending count = %d, err %v, want 1", count.Count, err)

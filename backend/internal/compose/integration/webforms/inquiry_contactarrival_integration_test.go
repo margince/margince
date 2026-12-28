@@ -17,15 +17,16 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
 type contactArrivalFixture struct {
 	inquiryRecipientFixture
-	receipt crmcontracts.Activity
-	task    crmcontracts.Activity
+	receipt commonapi.Activity
+	task    commonapi.Activity
 }
 
 func setupContactArrivalBeforeHandling(t *testing.T) contactArrivalFixture {
@@ -46,7 +47,7 @@ func setupContactArrivalBeforeHandling(t *testing.T) contactArrivalFixture {
 	if answer := browserPost(t, base.e, base.form.FormKey, url.Values{"email": {"needs-review@visitor.example"}, "message": {"Another question"}, "_mrg_id": {ids.NewV7().String()}}, siteOrigin); answer.Status != http.StatusAccepted {
 		t.Fatalf("contact inquiry: %d", answer.Status)
 	}
-	var notes crmcontracts.ActivityListResponse
+	var notes commonapi.ActivityListResponse
 	if status := base.e.Call(t, "GET", "/v1/activities?website_form_id="+base.form.ID+"&limit=1", nil, nil, &notes); status != http.StatusOK || len(notes.Data) != 1 || notes.Data[0].SourceId == nil {
 		t.Fatalf("contact receipt: %d %+v", status, notes)
 	}
@@ -66,7 +67,7 @@ func TestWebsiteHandlingPreservesAnEarlierManualTaskAssignment(t *testing.T) {
 	t.Parallel()
 	f := setupContactArrivalBeforeHandling(t)
 	actor := apptest.SessionUserID(t, f.e)
-	var preview crmcontracts.WebsiteInquiryAssignment
+	var preview activitiesapi.WebsiteInquiryAssignment
 	if status := f.e.Call(t, "POST", "/v1/activities/"+f.task.Id.String()+"/inquiry-assignment/preview", integration.AnyMap{"mode": "take", "recipient_id": actor}, nil, &preview); status != http.StatusOK {
 		t.Fatalf("review task before handling: %d", status)
 	}
@@ -76,7 +77,7 @@ func TestWebsiteHandlingPreservesAnEarlierManualTaskAssignment(t *testing.T) {
 	if err := compose.NewWorkflowEngine(f.e.DB()).HandleEvent(t.Context(), inquiryEventByID(t, f.e, f.receipt.Id, "activity.captured")); err != nil {
 		t.Fatal(err)
 	}
-	var task crmcontracts.Activity
+	var task commonapi.Activity
 	if status := f.e.Call(t, "GET", "/v1/activities/"+f.task.Id.String(), nil, nil, &task); status != http.StatusOK || task.AssigneeId == nil || task.AssigneeId.String() != actor {
 		t.Fatalf("automatic handling replaced the chosen holder: %d holder=%v", status, task.AssigneeId)
 	}
@@ -95,7 +96,7 @@ func TestWebsiteHandlingPreservesAnEarlierManualTaskDeadline(t *testing.T) {
 	if err := compose.NewWorkflowEngine(f.e.DB()).HandleEvent(t.Context(), inquiryEventByID(t, f.e, f.receipt.Id, "activity.captured")); err != nil {
 		t.Fatal(err)
 	}
-	var task crmcontracts.Activity
+	var task commonapi.Activity
 	if status := f.e.Call(t, "GET", "/v1/activities/"+f.task.Id.String(), nil, nil, &task); status != http.StatusOK || task.DueAt == nil || !task.DueAt.Equal(due) {
 		t.Fatalf("handling replaced the chosen deadline: %d due=%v want=%v", status, task.DueAt, due)
 	}

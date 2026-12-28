@@ -27,7 +27,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/dayrule"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -209,7 +209,7 @@ func asCommitments(tasks []activities.OpenTask) []agents.OpenCommitment {
 }
 
 // handoffProject carries the project row across the seam.
-func handoffProject(p crmcontracts.Project) agents.HandoffProject {
+func handoffProject(p projectsapi.Project) agents.HandoffProject {
 	out := agents.HandoffProject{
 		ProjectID: ids.UUID(p.Id),
 		Name:      p.Name,

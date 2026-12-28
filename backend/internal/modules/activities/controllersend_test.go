@@ -8,17 +8,17 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 func TestOnlyARelaySendIsMarkedAsOne(t *testing.T) {
 	relay, own, withheld := ids.NewV7(), ids.NewV7(), ids.NewV7()
 	from := "notices@crm.example.test"
-	page := []crmcontracts.Activity{
-		{Id: openapi_types.UUID(relay), EmailSummary: &crmcontracts.EmailSummary{}},
-		{Id: openapi_types.UUID(own), EmailSummary: &crmcontracts.EmailSummary{}},
-		{Id: openapi_types.UUID(withheld), EmailSummary: &crmcontracts.EmailSummary{}},
+	page := []commonapi.Activity{
+		{Id: openapi_types.UUID(relay), EmailSummary: &commonapi.EmailSummary{}},
+		{Id: openapi_types.UUID(own), EmailSummary: &commonapi.EmailSummary{}},
+		{Id: openapi_types.UUID(withheld), EmailSummary: &commonapi.EmailSummary{}},
 	}
 	applyEmailStates(page, map[ids.UUID]EmailRowState{
 		relay: {Delivery: DeliveryState{Status: "sent", Controller: true, FromAddress: &from}},

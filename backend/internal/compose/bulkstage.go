@@ -19,7 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	bulkapi "github.com/margince/margince/backend/internal/contracts/bulk"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -31,7 +31,7 @@ type bulkStageBefore struct{ stage, history ids.UUID }
 // An undo names no stage: each deal goes back to the one it left.
 func admitStage(ctx context.Context, target bulkTarget, change bulkChange) error {
 	mover, ok := target.(bulkStageMover)
-	if !ok || change.verb != crmcontracts.BulkVerbMoveStage || change.undo != nil {
+	if !ok || change.verb != bulkapi.BulkVerbMoveStage || change.undo != nil {
 		return nil
 	}
 	return mover.checkStage(ctx, *change.stageID)
@@ -51,8 +51,8 @@ func moverOf(target bulkTarget) (bulkStageMover, error) {
 
 // applyStageMove moves one deal to the change's stage.
 func applyStageMove(
-	ctx context.Context, tx pgx.Tx, target bulkTarget, change bulkChange, item crmcontracts.BulkItem,
-) (bulkApplied, crmcontracts.BulkSkip, error) {
+	ctx context.Context, tx pgx.Tx, target bulkTarget, change bulkChange, item bulkapi.BulkItem,
+) (bulkApplied, bulkapi.BulkSkip, error) {
 	row, skip, err := lockUnmoved(ctx, tx, target, change, item)
 	if err != nil || skip.Reason != "" {
 		return bulkApplied{}, skip, err
@@ -62,11 +62,11 @@ func applyStageMove(
 
 // undoStageMove puts one deal back on the stage the change took it from.
 func undoStageMove(
-	ctx context.Context, tx pgx.Tx, target bulkTarget, change bulkChange, item crmcontracts.BulkItem,
-) (bulkApplied, crmcontracts.BulkSkip, error) {
+	ctx context.Context, tx pgx.Tx, target bulkTarget, change bulkChange, item bulkapi.BulkItem,
+) (bulkApplied, bulkapi.BulkSkip, error) {
 	before, known := change.undo.stageMoves[item.Id]
 	if !known {
-		return bulkApplied{}, skipped(crmcontracts.BulkSkipReasonNoChange), nil
+		return bulkApplied{}, skipped(bulkapi.BulkSkipReasonNoChange), nil
 	}
 	row, err := target.lock(ctx, tx, ids.UUID(item.Id))
 	if err != nil {
@@ -80,12 +80,12 @@ func undoStageMove(
 // version that moved is changed_since_preview going forward and changed_since_batch
 // on an undo, which undoSkipFor says.
 func moveOneStage(
-	ctx context.Context, tx pgx.Tx, target bulkTarget, recordType crmcontracts.BulkRecordType,
-	row bulkRow, item crmcontracts.BulkItem, to ids.UUID, reversalOf *ids.UUID,
-) (bulkApplied, crmcontracts.BulkSkip, error) {
+	ctx context.Context, tx pgx.Tx, target bulkTarget, recordType bulkapi.BulkRecordType,
+	row bulkRow, item bulkapi.BulkItem, to ids.UUID, reversalOf *ids.UUID,
+) (bulkApplied, bulkapi.BulkSkip, error) {
 	mover, err := moverOf(target)
 	if err != nil {
-		return bulkApplied{}, crmcontracts.BulkSkip{}, err
+		return bulkApplied{}, bulkapi.BulkSkip{}, err
 	}
 	move, err := mover.moveStage(ctx, tx, ids.UUID(item.Id), to, item.Version, reversalOf)
 	if err != nil {
@@ -97,13 +97,13 @@ func moveOneStage(
 		return bulkApplied{}, skip, classifyErr
 	}
 	if !move.Moved {
-		return bulkApplied{}, skipped(crmcontracts.BulkSkipReasonNoChange), nil
+		return bulkApplied{}, skipped(bulkapi.BulkSkipReasonNoChange), nil
 	}
 	from, toWire := openapi_types.UUID(move.From), openapi_types.UUID(to)
-	sample := crmcontracts.BulkSampleRow{
+	sample := bulkapi.BulkSampleRow{
 		Id: item.Id, Label: row.label,
-		Before: crmcontracts.BulkRecordState{OwnerId: wireOwner(row.ownerID), StageId: &from},
-		After:  crmcontracts.BulkRecordState{OwnerId: wireOwner(row.ownerID), StageId: &toWire},
+		Before: bulkapi.BulkRecordState{OwnerId: wireOwner(row.ownerID), StageId: &from},
+		After:  bulkapi.BulkRecordState{OwnerId: wireOwner(row.ownerID), StageId: &toWire},
 	}
 	applied, skip, err := appliedAt(ctx, tx, recordType, sample)
 	history := openapi_types.UUID(move.HistoryID)

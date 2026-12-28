@@ -19,7 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	assignmentsapi "github.com/margince/margince/backend/internal/contracts/assignments"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
@@ -54,9 +54,9 @@ var assignmentSelect = `
 // assignmentRow is the stored shape behind the wire shape.
 type assignmentRow struct {
 	ID              ids.UUID
-	RecordType      crmcontracts.AssignmentRecordType
+	RecordType      assignmentsapi.AssignmentRecordType
 	RecordID        ids.UUID
-	SubjectKind     crmcontracts.AssignmentSubjectKind
+	SubjectKind     assignmentsapi.AssignmentSubjectKind
 	SubjectID       ids.UUID
 	SubjectName     string
 	SubjectInactive bool
@@ -89,20 +89,20 @@ func scanAssignmentRow(sc rowScanner) (assignmentRow, error) {
 	r.RecordType, r.RecordID = rt, id
 	switch {
 	case user != nil:
-		r.SubjectKind, r.SubjectID = crmcontracts.AssignmentSubjectKindUser, *user
+		r.SubjectKind, r.SubjectID = assignmentsapi.AssignmentSubjectKindUser, *user
 	case team != nil:
-		r.SubjectKind, r.SubjectID = crmcontracts.AssignmentSubjectKindTeam, *team
+		r.SubjectKind, r.SubjectID = assignmentsapi.AssignmentSubjectKindTeam, *team
 	default:
 		return assignmentRow{}, errors.New("record_assignment row has no assignee")
 	}
 	return r, nil
 }
 
-func (r assignmentRow) wire() crmcontracts.RecordAssignment {
+func (r assignmentRow) wire() assignmentsapi.RecordAssignment {
 	name, inactive := r.SubjectName, r.SubjectInactive
 	key, label, active := r.RoleKey, r.RoleLabel, r.RoleActive
 	version, created, updated := r.Version, r.CreatedAt, r.UpdatedAt
-	return crmcontracts.RecordAssignment{
+	return assignmentsapi.RecordAssignment{
 		Id:              openapi_types.UUID(r.ID),
 		RecordType:      r.RecordType,
 		RecordId:        openapi_types.UUID(r.RecordID),
@@ -127,13 +127,13 @@ func (r assignmentRow) wire() crmcontracts.RecordAssignment {
 // Authority is the parent's: a caller who cannot see the record gets not-found,
 // so the list never confirms that a record they cannot open exists.
 func (s *Store) ListForRecord(
-	ctx context.Context, rt crmcontracts.AssignmentRecordType, id ids.UUID,
-) ([]crmcontracts.RecordAssignment, error) {
+	ctx context.Context, rt assignmentsapi.AssignmentRecordType, id ids.UUID,
+) ([]assignmentsapi.RecordAssignment, error) {
 	column, err := parentColumn(rt)
 	if err != nil {
 		return nil, err
 	}
-	var out []crmcontracts.RecordAssignment
+	var out []assignmentsapi.RecordAssignment
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		if err := ensureParentReadable(ctx, tx, rt, id, false); err != nil {
 			return err
@@ -158,13 +158,13 @@ func (s *Store) ListForRecord(
 }
 
 // parentColumn names the FK column for a record type.
-func parentColumn(rt crmcontracts.AssignmentRecordType) (string, error) {
+func parentColumn(rt assignmentsapi.AssignmentRecordType) (string, error) {
 	switch rt {
-	case crmcontracts.AssignmentRecordTypeCompany:
+	case assignmentsapi.AssignmentRecordTypeCompany:
 		return "company_id", nil
-	case crmcontracts.AssignmentRecordTypeDeal:
+	case assignmentsapi.AssignmentRecordTypeDeal:
 		return "deal_id", nil
-	case crmcontracts.AssignmentRecordTypeProject:
+	case assignmentsapi.AssignmentRecordTypeProject:
 		return "project_id", nil
 	}
 	return "", &values.ParseError{
@@ -177,10 +177,10 @@ func parentColumn(rt crmcontracts.AssignmentRecordType) (string, error) {
 // readAssignment serves one assignment back to a caller, so it bounds the row on
 // its parent: the record ids it carries are references, and handing one back
 // unbounded would tell a caller a record exists that they cannot open.
-func readAssignment(ctx context.Context, tx pgx.Tx, id ids.UUID) (crmcontracts.RecordAssignment, error) {
+func readAssignment(ctx context.Context, tx pgx.Tx, id ids.UUID) (assignmentsapi.RecordAssignment, error) {
 	row, err := readAssignmentRow(ctx, tx, id)
 	if err != nil {
-		return crmcontracts.RecordAssignment{}, err
+		return assignmentsapi.RecordAssignment{}, err
 	}
 	return row.wire(), nil
 }
@@ -239,7 +239,7 @@ func lockAssignment(ctx context.Context, tx pgx.Tx, id ids.UUID) (assignmentRow,
 
 // assignmentParent is which record an assignment hangs on, and nothing else.
 type assignmentParent struct {
-	recordType crmcontracts.AssignmentRecordType
+	recordType assignmentsapi.AssignmentRecordType
 	recordID   ids.UUID
 }
 
@@ -278,9 +278,9 @@ func roleLookupError(err error) error {
 // Hold the subject stable until the assignment commits, so deactivation cannot overtake it.
 // Staffing grants no access; retirement also checks that the successor can work the parent.
 func ensureSubjectAssignable(
-	ctx context.Context, tx pgx.Tx, kind crmcontracts.AssignmentSubjectKind, id ids.UUID,
+	ctx context.Context, tx pgx.Tx, kind assignmentsapi.AssignmentSubjectKind, id ids.UUID,
 ) error {
-	if kind == crmcontracts.AssignmentSubjectKindTeam {
+	if kind == assignmentsapi.AssignmentSubjectKindTeam {
 		var teamArchived *time.Time
 		if err := tx.QueryRow(ctx, `SELECT archived_at FROM team WHERE id = $1 FOR SHARE`, id).Scan(&teamArchived); err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {

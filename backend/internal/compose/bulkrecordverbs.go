@@ -17,13 +17,15 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	bulkapi "github.com/margince/margince/backend/internal/contracts/bulk"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/collections"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
 // bulkWriters are the stores one admitted change writes through beside the
@@ -39,11 +41,11 @@ type bulkWriters struct {
 func (e *bulkEngine) admitVerb(ctx context.Context, change *bulkChange) (principal.Action, error) {
 	rule, ownerArchives := auth.ArchiveRuleFor(string(change.recordType))
 	switch {
-	case change.verb == crmcontracts.BulkVerbArchive && ownerArchives:
+	case change.verb == bulkapi.BulkVerbArchive && ownerArchives:
 		// Each row's archive, and its undo's restore, asks the record's archive
 		// rule, which admits an owner without the delete grant.
 		return principal.ActionRead, auth.RequireArchiveGrant(ctx, rule)
-	case change.verb == crmcontracts.BulkVerbArchive:
+	case change.verb == bulkapi.BulkVerbArchive:
 		return principal.ActionDelete, nil
 	case isListVerb(change.verb):
 		// A membership changes the list, not the record: reading the record
@@ -53,7 +55,7 @@ func (e *bulkEngine) admitVerb(ctx context.Context, change *bulkChange) (princip
 	case isTagVerb(change.verb):
 		change.writers.tags = e.tags
 		return principal.ActionUpdate, e.admitTagVerb(ctx, *change)
-	case change.verb == crmcontracts.BulkVerbCreateTask:
+	case change.verb == bulkapi.BulkVerbCreateTask:
 		// A task is filed under the record, not written on it: reading the
 		// record is what linking a task to it takes, as createTask asks.
 		change.writers.tasks = e.tasks
@@ -63,14 +65,14 @@ func (e *bulkEngine) admitVerb(ctx context.Context, change *bulkChange) (princip
 }
 
 // isTagVerb says the verb puts a tag on the record or takes it off.
-func isTagVerb(verb crmcontracts.BulkVerb) bool {
-	return verb == crmcontracts.BulkVerbAddTag || verb == crmcontracts.BulkVerbRemoveTag
+func isTagVerb(verb bulkapi.BulkVerb) bool {
+	return verb == bulkapi.BulkVerbAddTag || verb == bulkapi.BulkVerbRemoveTag
 }
 
 // admitTagVerb refuses a tag verb before any row is tried: a tag that does not
 // exist, or a retired one to put on. An undo of remove_tag puts it back on.
 func (e *bulkEngine) admitTagVerb(ctx context.Context, change bulkChange) error {
-	applying := (change.verb == crmcontracts.BulkVerbAddTag) == (change.undo == nil)
+	applying := (change.verb == bulkapi.BulkVerbAddTag) == (change.undo == nil)
 	return e.tags.CheckTagChange(ctx, ids.From[ids.TagKind](*change.tagID), applying)
 }
 
@@ -120,23 +122,23 @@ func reassignerOf(target bulkTarget) (bulkReassigner, error) {
 // the caller was shown; an undo holds it to nothing, because a tag, a
 // membership or a task never moved the record's version.
 func lockUnmoved(
-	ctx context.Context, tx pgx.Tx, target bulkTarget, change bulkChange, item crmcontracts.BulkItem,
-) (bulkRow, crmcontracts.BulkSkip, error) {
+	ctx context.Context, tx pgx.Tx, target bulkTarget, change bulkChange, item bulkapi.BulkItem,
+) (bulkRow, bulkapi.BulkSkip, error) {
 	row, err := target.lock(ctx, tx, ids.UUID(item.Id))
 	if err != nil {
 		skip, classifyErr := bulkSkipFor(err)
 		return bulkRow{}, skip, classifyErr
 	}
 	if change.undo == nil && row.version != item.Version {
-		return bulkRow{}, skipped(crmcontracts.BulkSkipReasonChangedSincePreview), nil
+		return bulkRow{}, skipped(bulkapi.BulkSkipReasonChangedSincePreview), nil
 	}
-	return row, crmcontracts.BulkSkip{}, nil
+	return row, bulkapi.BulkSkip{}, nil
 }
 
 // applyTagging puts the change's tag on one record or takes it off.
 func applyTagging(
-	ctx context.Context, tx pgx.Tx, target bulkTarget, change bulkChange, item crmcontracts.BulkItem, add bool,
-) (bulkApplied, crmcontracts.BulkSkip, error) {
+	ctx context.Context, tx pgx.Tx, target bulkTarget, change bulkChange, item bulkapi.BulkItem, add bool,
+) (bulkApplied, bulkapi.BulkSkip, error) {
 	row, skip, err := lockUnmoved(ctx, tx, target, change, item)
 	if err != nil || skip.Reason != "" {
 		return bulkApplied{}, skip, err
@@ -146,13 +148,13 @@ func applyTagging(
 		return bulkApplied{}, skip, err
 	}
 	before, after := !add, add
-	sample := crmcontracts.BulkSampleRow{
+	sample := bulkapi.BulkSampleRow{
 		Id: item.Id, Label: row.label,
-		Before: crmcontracts.BulkRecordState{OwnerId: wireOwner(row.ownerID), Tagged: &before},
-		After:  crmcontracts.BulkRecordState{OwnerId: wireOwner(row.ownerID), Tagged: &after},
+		Before: bulkapi.BulkRecordState{OwnerId: wireOwner(row.ownerID), Tagged: &before},
+		After:  bulkapi.BulkRecordState{OwnerId: wireOwner(row.ownerID), Tagged: &after},
 	}
 	outcome.ID, outcome.Version = item.Id, row.version
-	return bulkApplied{sample: sample, outcome: outcome}, crmcontracts.BulkSkip{}, nil
+	return bulkApplied{sample: sample, outcome: outcome}, bulkapi.BulkSkip{}, nil
 }
 
 // tagOne is one row's tag write, answering what its undo needs. Putting the
@@ -160,13 +162,13 @@ func applyTagging(
 // so a tag somebody took off and put back since is skipped as
 // changed_since_batch. Taking it off answers the removal its undo restores.
 func tagOne(
-	ctx context.Context, tx pgx.Tx, change bulkChange, item crmcontracts.BulkItem, add bool,
-) (bulkOutcome, crmcontracts.BulkSkip, error) {
+	ctx context.Context, tx pgx.Tx, change bulkChange, item bulkapi.BulkItem, add bool,
+) (bulkOutcome, bulkapi.BulkSkip, error) {
 	tag, entity, id := ids.From[ids.TagKind](*change.tagID), string(change.recordType), ids.UUID(item.Id)
 	tags := change.writers.tags
 	var out bulkOutcome
 	var err error
-	unmoved := crmcontracts.BulkSkipReasonNoChange
+	unmoved := bulkapi.BulkSkipReasonNoChange
 	switch {
 	case add && change.undo != nil:
 		var removal ids.UUID
@@ -178,12 +180,12 @@ func tagOne(
 		err = applyErr
 		assignment := openapi_types.UUID(row.ID)
 		out.TaggableID = &assignment
-	case change.undo != nil && change.verb == crmcontracts.BulkVerbAddTag:
+	case change.undo != nil && change.verb == bulkapi.BulkVerbAddTag:
 		made, known := change.undo.taggings[item.Id]
 		if !known {
-			return bulkOutcome{}, skipped(crmcontracts.BulkSkipReasonNoChange), nil
+			return bulkOutcome{}, skipped(bulkapi.BulkSkipReasonNoChange), nil
 		}
-		unmoved = crmcontracts.BulkSkipReasonChangedSinceBatch
+		unmoved = bulkapi.BulkSkipReasonChangedSinceBatch
 		var removed bool
 		removed, err = tags.RemoveTagAssignmentTx(ctx, tx, ids.UUID(made), tag, entity, id)
 		if err == nil && !removed {
@@ -200,28 +202,28 @@ func tagOne(
 	}
 	switch {
 	case errors.Is(err, collections.ErrRemovalMovedOn):
-		return bulkOutcome{}, skipped(crmcontracts.BulkSkipReasonChangedSinceBatch), nil
+		return bulkOutcome{}, skipped(bulkapi.BulkSkipReasonChangedSinceBatch), nil
 	case add && change.undo == nil && errors.Is(err, apperrors.ErrConflict):
-		return bulkOutcome{}, skipped(crmcontracts.BulkSkipReasonNoChange), nil
+		return bulkOutcome{}, skipped(bulkapi.BulkSkipReasonNoChange), nil
 	case err != nil:
 		skip, classifyErr := bulkSkipFor(err)
 		return bulkOutcome{}, skip, classifyErr
 	}
-	return out, crmcontracts.BulkSkip{}, nil
+	return out, bulkapi.BulkSkip{}, nil
 }
 
 // applyTask files the change's task under one record, through the mapping the
 // createTask door uses.
 func applyTask(
-	ctx context.Context, tx pgx.Tx, target bulkTarget, change bulkChange, item crmcontracts.BulkItem,
-) (bulkApplied, crmcontracts.BulkSkip, error) {
+	ctx context.Context, tx pgx.Tx, target bulkTarget, change bulkChange, item bulkapi.BulkItem,
+) (bulkApplied, bulkapi.BulkSkip, error) {
 	row, skip, err := lockUnmoved(ctx, tx, target, change, item)
 	if err != nil || skip.Reason != "" {
 		return bulkApplied{}, skip, err
 	}
 	in, err := activities.TaskInputFrom(taskRequestFor(change, item.Id))
 	if err != nil {
-		return bulkApplied{}, crmcontracts.BulkSkip{}, err
+		return bulkApplied{}, bulkapi.BulkSkip{}, err
 	}
 	task, _, err := change.writers.tasks.LogActivityTx(ctx, tx, in)
 	if err != nil {
@@ -233,25 +235,25 @@ func applyTask(
 	if task.Version != nil {
 		taskVersion = *task.Version
 	}
-	sample := crmcontracts.BulkSampleRow{
+	sample := bulkapi.BulkSampleRow{
 		Id: item.Id, Label: row.label,
-		Before: crmcontracts.BulkRecordState{OwnerId: wireOwner(row.ownerID)},
-		After:  crmcontracts.BulkRecordState{OwnerId: wireOwner(row.ownerID), TaskId: &taskID},
+		Before: bulkapi.BulkRecordState{OwnerId: wireOwner(row.ownerID)},
+		After:  bulkapi.BulkRecordState{OwnerId: wireOwner(row.ownerID), TaskId: &taskID},
 	}
 	outcome := bulkOutcome{ID: item.Id, Version: row.version, TaskID: &taskID, TaskVersion: taskVersion}
-	return bulkApplied{sample: sample, outcome: outcome}, crmcontracts.BulkSkip{}, nil
+	return bulkApplied{sample: sample, outcome: outcome}, bulkapi.BulkSkip{}, nil
 }
 
 // taskRequestFor is the createTask request one row of create_task makes: the
 // change's task, linked to that record.
-func taskRequestFor(change bulkChange, record openapi_types.UUID) crmcontracts.CreateTaskRequest {
+func taskRequestFor(change bulkChange, record openapi_types.UUID) commonapi.CreateTaskRequest {
 	links := []struct {
-		EntityId   openapi_types.UUID                            `json:"entity_id"` //nolint:staticcheck // the generated link element spells it so, and this literal must match it
-		EntityType crmcontracts.CreateTaskRequestLinksEntityType `json:"entity_type"`
-	}{{EntityId: record, EntityType: crmcontracts.CreateTaskRequestLinksEntityType(change.recordType)}}
-	return crmcontracts.CreateTaskRequest{
+		EntityId   openapi_types.UUID                         `json:"entity_id"` //nolint:staticcheck // the generated link element spells it so, and this literal must match it
+		EntityType commonapi.CreateTaskRequestLinksEntityType `json:"entity_type"`
+	}{{EntityId: record, EntityType: commonapi.CreateTaskRequestLinksEntityType(change.recordType)}}
+	return commonapi.CreateTaskRequest{
 		Subject: change.task.Subject, DueAt: change.task.DueAt, DueIntent: change.task.DueIntent, AssigneeId: change.task.AssigneeId,
-		Links: &links, Source: "manual",
+		Links: &links, Source: provenance.RecordSourceManual,
 	}
 }
 
@@ -259,11 +261,11 @@ func taskRequestFor(change bulkChange, record openapi_types.UUID) crmcontracts.C
 // version the change left it at: a task completed or edited since is someone's
 // work now, and is skipped as changed_since_batch rather than archived.
 func undoTask(
-	ctx context.Context, tx pgx.Tx, target bulkTarget, change bulkChange, item crmcontracts.BulkItem,
-) (bulkApplied, crmcontracts.BulkSkip, error) {
+	ctx context.Context, tx pgx.Tx, target bulkTarget, change bulkChange, item bulkapi.BulkItem,
+) (bulkApplied, bulkapi.BulkSkip, error) {
 	created, ok := change.undo.tasks[item.Id]
 	if !ok {
-		return bulkApplied{}, skipped(crmcontracts.BulkSkipReasonNoChange), nil
+		return bulkApplied{}, skipped(bulkapi.BulkSkipReasonNoChange), nil
 	}
 	row, skip, err := lockUnmoved(ctx, tx, target, change, item)
 	if err != nil || skip.Reason != "" {
@@ -276,10 +278,10 @@ func undoTask(
 		return bulkApplied{}, skip, classifyErr
 	}
 	taskID := created.id
-	sample := crmcontracts.BulkSampleRow{
+	sample := bulkapi.BulkSampleRow{
 		Id: item.Id, Label: row.label,
-		Before: crmcontracts.BulkRecordState{OwnerId: wireOwner(row.ownerID), TaskId: &taskID},
-		After:  crmcontracts.BulkRecordState{OwnerId: wireOwner(row.ownerID)},
+		Before: bulkapi.BulkRecordState{OwnerId: wireOwner(row.ownerID), TaskId: &taskID},
+		After:  bulkapi.BulkRecordState{OwnerId: wireOwner(row.ownerID)},
 	}
-	return bulkApplied{sample: sample, outcome: bulkOutcome{ID: item.Id, Version: row.version}}, crmcontracts.BulkSkip{}, nil
+	return bulkApplied{sample: sample, outcome: bulkOutcome{ID: item.Id, Version: row.version}}, bulkapi.BulkSkip{}, nil
 }

@@ -7,18 +7,19 @@ import (
 	"context"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	webformsapi "github.com/margince/margince/backend/internal/contracts/webforms"
 	"github.com/margince/margince/backend/internal/platform/httperr/faulttest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 func TestEveryRequiredInquiryBodyIDIsNamedWhenAbsent(t *testing.T) {
 	t.Run("recipient_id", func(t *testing.T) {
-		_, err := (Assignment{}).plan(context.Background(), ids.ActivityID{}, crmcontracts.WebsiteInquiryAssignmentRequest{})
+		_, err := (Assignment{}).plan(context.Background(), ids.ActivityID{}, activitiesapi.WebsiteInquiryAssignmentRequest{})
 		faulttest.AssertNamesOmittedID(t, err, "recipient_id")
 	})
 	t.Run("automation_id", func(t *testing.T) {
-		_, _, err := (Settings{}).existingPolicy(context.Background(), ids.Nil, crmcontracts.WebsiteInquiryExistingRequest{})
+		_, _, err := (Settings{}).existingPolicy(context.Background(), ids.Nil, webformsapi.WebsiteInquiryExistingRequest{})
 		faulttest.AssertNamesOmittedID(t, err, "automation_id")
 	})
 }

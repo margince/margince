@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // ReplySubject keeps an email on its selected subject, including a follow-up to sent mail.
@@ -15,8 +15,8 @@ import (
 // Inbound authority remains IsMailThread's separate question. The drafting
 // floor may suggest a subject; this final email header supersedes its prefix.
 // Only Re: is normalized: a forward marker is part of the selected subject.
-func ReplySubject(kind crmcontracts.ActivityKind, topic, fallback string) string {
-	if kind != crmcontracts.ActivityKindEmail {
+func ReplySubject(kind commonapi.ActivityKind, topic, fallback string) string {
+	if kind != commonapi.ActivityKindEmail {
 		return fallback
 	}
 	if strings.TrimFunc(topic, subjectSpace) == "" {
@@ -33,7 +33,7 @@ func ReplySubject(kind crmcontracts.ActivityKind, topic, fallback string) string
 // or without Re:. The composer prefills that subject, so it is the thread's
 // history and not words the rep wrote.
 func IsReplySubjectOf(subject, topic string) bool {
-	email := crmcontracts.ActivityKindEmail
+	email := commonapi.ActivityKindEmail
 	return strings.EqualFold(ReplySubject(email, untagged(subject), ""), ReplySubject(email, untagged(topic), ""))
 }
 

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><style>
+.l{transform-box:view-box;transform-origin:20.75px 20.75px}
+:hover .l{animation:search-tilt .4s}
+@keyframes search-tilt{0%{animation-timing-function:cubic-bezier(.45,0,.2,1)}45%{transform:rotate(-8deg);animation-timing-function:cubic-bezier(.45,0,.2,1)}}
+</style>
+<g class="l"><path d="M3.5 10.75a7.25 7.25 0 1 1 14.5 0a7.25 7.25 0 1 1 -14.5 0ZM16.25 16.25L20.75 20.75"/></g>
+</svg>

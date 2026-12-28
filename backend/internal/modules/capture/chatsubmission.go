@@ -13,17 +13,23 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
+// quotesClarification says a member's message quotes the account's own words, a
+// question about their forwards or an answer to them, and so is no submission.
 func (s *Sink) quotesClarification(ctx context.Context, binding connector.ChatBinding, msg connector.ChatMessage) (bool, error) {
 	if msg.ReplyToID == "" {
 		return false, nil
 	}
 	var asked []askedMessage
+	var notice bool
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		member, found, err := s.members.MemberOf(ctx, tx, binding.Provider, binding.AccountScope, msg.Counterparty.UserID)
 		if err != nil || !found {
 			return err
 		}
-		asked, err = askedMessagesTx(ctx, tx, member, binding.Connection, chatKeys(binding, msg).ThreadKey)
+		if asked, err = askedMessagesTx(ctx, tx, member, binding, msg); err != nil {
+			return err
+		}
+		notice, err = isNoticeTx(ctx, tx, binding, msg, msg.ReplyToID)
 		return err
 	})
 	if err != nil {
@@ -31,7 +37,7 @@ func (s *Sink) quotesClarification(ctx context.Context, binding connector.ChatBi
 	}
 	quoted := clarifyMessageKey(binding.Provider, chatKeys(binding, msg).ThreadKey, msg.ReplyToID)
 	_, known, _ := answeredBatch(asked, quoted, msg.ReplyToID)
-	return known, nil
+	return known || notice, nil
 }
 
 // A known refusal may be retried after repair. An uncertain send keeps its

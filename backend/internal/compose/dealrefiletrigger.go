@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/jobs"
@@ -84,7 +84,7 @@ func dealRefileScope(ctx context.Context, tx pgx.Tx, pool *pgxpool.Pool, env eve
 		if env.Type != "lead.promoted" {
 			return scope, nil
 		}
-		var promoted crmcontracts.PublicEventLeadPromoted
+		var promoted eventsapi.PublicEventLeadPromoted
 		if err := json.Unmarshal(env.Payload, &promoted); err != nil {
 			return scope, fmt.Errorf("%w: decode %s: %v", events.ErrUnactionable, env.Type, err)
 		}
@@ -119,7 +119,7 @@ func activityRefileScope(env events.Envelope) (capture.DealRefileScope, error) {
 	if env.Type != eventActivityUpdated || env.Actor.ID == cohortPromoteActor || env.Actor.ID == dealRefileActor {
 		return scope, nil
 	}
-	var updated crmcontracts.PublicEventActivityUpdated
+	var updated eventsapi.PublicEventActivityUpdated
 	if err := json.Unmarshal(env.Payload, &updated); err != nil {
 		return scope, fmt.Errorf("%w: decode %s: %v", events.ErrUnactionable, env.Type, err)
 	}
@@ -141,7 +141,7 @@ func dealAssociationRefileScope(ctx context.Context, tx pgx.Tx, pool *pgxpool.Po
 		admitted = moved.ToStatus == string(deals.DealOpen)
 	}
 	if env.Type == "deal.updated" {
-		var updated crmcontracts.PublicEventDealUpdated
+		var updated eventsapi.PublicEventDealUpdated
 		if err := json.Unmarshal(env.Payload, &updated); err != nil {
 			return scope, fmt.Errorf("%w: decode %s: %v", events.ErrUnactionable, env.Type, err)
 		}

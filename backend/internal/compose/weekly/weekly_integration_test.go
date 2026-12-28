@@ -19,6 +19,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/compose/installseam"
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/compose/weekly/narrative"
@@ -38,7 +39,8 @@ type weekEnv struct {
 
 func setupWeekly(t *testing.T) *weekEnv {
 	t.Helper()
-	e := recordfixture.Setup(t)
+	// One test merges two won deals, so the store needs the merge edges.
+	e := recordfixture.SetupWith(t, installseam.Deals())
 	return &weekEnv{
 		Env: e,
 		// No membership seam: this suite is about the PER-REP weekly, which is

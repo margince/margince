@@ -12,7 +12,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -39,7 +40,7 @@ func seedKindProduct(t *testing.T, e *reviewEnv, name, kind string) ids.ProductI
 }
 
 // acceptOfferOf sends and accepts a draft offer, as the buyer's yes does.
-func acceptOfferOf(t *testing.T, e *reviewEnv, offer crmcontracts.Offer) {
+func acceptOfferOf(t *testing.T, e *reviewEnv, offer offersapi.Offer) {
 	t.Helper()
 	id := ids.From[ids.OfferKind](ids.UUID(offer.Id))
 	if _, err := e.store.SendOffer(e.productCtx(), id, nil); err != nil {
@@ -60,7 +61,7 @@ func readTag(t *testing.T, e *reviewEnv, dealID ids.DealID) string {
 	return ProductSetTag(products)
 }
 
-func allocationOf(t *testing.T, products []crmcontracts.DealProduct, id ids.ProductID) crmcontracts.DealProduct {
+func allocationOf(t *testing.T, products []dealsapi.DealProduct, id ids.ProductID) dealsapi.DealProduct {
 	t.Helper()
 	for _, product := range products {
 		if ids.UUID(product.ProductId) == id.UUID {
@@ -68,7 +69,7 @@ func allocationOf(t *testing.T, products []crmcontracts.DealProduct, id ids.Prod
 		}
 	}
 	t.Fatalf("product %s has no allocation among %+v", id, products)
-	return crmcontracts.DealProduct{}
+	return dealsapi.DealProduct{}
 }
 
 // Accepting an offer writes one allocation per product on it, valued at the
@@ -175,7 +176,7 @@ func TestAManualProductSetOutlivesTheNextAcceptedOffer(t *testing.T) {
 	acceptOfferOf(t, e, first)
 
 	amount := int64(50_000)
-	products, err := e.store.ReplaceDealProducts(ctx, dealID, readTag(t, e, dealID), []crmcontracts.DealProductInput{{ProductId: openapi_types.UUID(onboarding.UUID), AmountMinor: &amount}})
+	products, err := e.store.ReplaceDealProducts(ctx, dealID, readTag(t, e, dealID), []dealsapi.DealProductInput{{ProductId: openapi_types.UUID(onboarding.UUID), AmountMinor: &amount}})
 	if err != nil {
 		t.Fatalf("setting the products by hand: %v", err)
 	}
@@ -195,7 +196,7 @@ func TestAManualProductSetOutlivesTheNextAcceptedOffer(t *testing.T) {
 	if len(after) != 1 || after[0].Source != "manual" || ids.UUID(after[0].ProductId) != onboarding.UUID {
 		t.Fatalf("the second accept rewrote the manual set: %+v", after)
 	}
-	if _, err := e.store.ReplaceDealProducts(ctx, dealID, readTag(t, e, dealID), []crmcontracts.DealProductInput{{ProductId: openapi_types.UUID(suite.UUID)}, {ProductId: openapi_types.UUID(suite.UUID)}}); err == nil {
+	if _, err := e.store.ReplaceDealProducts(ctx, dealID, readTag(t, e, dealID), []dealsapi.DealProductInput{{ProductId: openapi_types.UUID(suite.UUID)}, {ProductId: openapi_types.UUID(suite.UUID)}}); err == nil {
 		t.Fatal("naming one product twice was accepted")
 	}
 }
@@ -215,11 +216,11 @@ func TestAProductSetStaysInsideTheDealAndClearsBackToTheOffer(t *testing.T) {
 	}
 	acceptOfferOf(t, e, offer)
 	tooMuch := int64(200_000)
-	if _, err := e.store.ReplaceDealProducts(ctx, dealID, readTag(t, e, dealID), []crmcontracts.DealProductInput{{ProductId: openapi_types.UUID(suite.UUID), AmountMinor: &tooMuch}}); err == nil {
+	if _, err := e.store.ReplaceDealProducts(ctx, dealID, readTag(t, e, dealID), []dealsapi.DealProductInput{{ProductId: openapi_types.UUID(suite.UUID), AmountMinor: &tooMuch}}); err == nil {
 		t.Fatal("an allocation above the deal's own amount was accepted")
 	}
 	some := int64(40_000)
-	if _, err := e.store.ReplaceDealProducts(ctx, dealID, readTag(t, e, dealID), []crmcontracts.DealProductInput{{ProductId: openapi_types.UUID(suite.UUID), AmountMinor: &some}}); err != nil {
+	if _, err := e.store.ReplaceDealProducts(ctx, dealID, readTag(t, e, dealID), []dealsapi.DealProductInput{{ProductId: openapi_types.UUID(suite.UUID), AmountMinor: &some}}); err != nil {
 		t.Fatalf("setting a product by hand: %v", err)
 	}
 	cleared, err := e.store.ReplaceDealProducts(ctx, dealID, readTag(t, e, dealID), nil)
@@ -250,15 +251,15 @@ func TestASecondProductSaveFromAStaleReadIsRefused(t *testing.T) {
 		t.Fatalf("reading the deal: %v", err)
 	}
 
-	if _, err := e.store.ReplaceDealProducts(ctx, dealID, "", []crmcontracts.DealProductInput{{ProductId: openapi_types.UUID(suite.UUID)}}); err == nil {
+	if _, err := e.store.ReplaceDealProducts(ctx, dealID, "", []dealsapi.DealProductInput{{ProductId: openapi_types.UUID(suite.UUID)}}); err == nil {
 		t.Fatal("a save that never read the set was accepted")
 	}
 	read := readTag(t, e, dealID)
-	first, err := e.store.ReplaceDealProducts(ctx, dealID, read, []crmcontracts.DealProductInput{{ProductId: openapi_types.UUID(suite.UUID)}})
+	first, err := e.store.ReplaceDealProducts(ctx, dealID, read, []dealsapi.DealProductInput{{ProductId: openapi_types.UUID(suite.UUID)}})
 	if err != nil {
 		t.Fatalf("the first save: %v", err)
 	}
-	_, err = e.store.ReplaceDealProducts(ctx, dealID, read, []crmcontracts.DealProductInput{{ProductId: openapi_types.UUID(onboarding.UUID)}})
+	_, err = e.store.ReplaceDealProducts(ctx, dealID, read, []dealsapi.DealProductInput{{ProductId: openapi_types.UUID(onboarding.UUID)}})
 	if !errors.Is(err, apperrors.ErrVersionSkew) {
 		t.Fatalf("the stale save answered %v, want a version skew", err)
 	}
@@ -270,7 +271,7 @@ func TestASecondProductSaveFromAStaleReadIsRefused(t *testing.T) {
 		t.Fatalf("the refused save changed the set: %+v", after)
 	}
 
-	resaved, err := e.store.ReplaceDealProducts(ctx, dealID, ProductSetTag(after), []crmcontracts.DealProductInput{{ProductId: openapi_types.UUID(suite.UUID)}})
+	resaved, err := e.store.ReplaceDealProducts(ctx, dealID, ProductSetTag(after), []dealsapi.DealProductInput{{ProductId: openapi_types.UUID(suite.UUID)}})
 	if err != nil {
 		t.Fatalf("a save from the fresh read: %v", err)
 	}
@@ -289,7 +290,7 @@ func TestASecondProductSaveFromAStaleReadIsRefused(t *testing.T) {
 // wantStaleTagRefused saves a set from a tag read before some other writer ran.
 func wantStaleTagRefused(t *testing.T, e *reviewEnv, dealID ids.DealID, staleTag string, product ids.ProductID) {
 	t.Helper()
-	_, err := e.store.ReplaceDealProducts(e.productCtx(), dealID, staleTag, []crmcontracts.DealProductInput{{ProductId: openapi_types.UUID(product.UUID)}})
+	_, err := e.store.ReplaceDealProducts(e.productCtx(), dealID, staleTag, []dealsapi.DealProductInput{{ProductId: openapi_types.UUID(product.UUID)}})
 	if !errors.Is(err, apperrors.ErrVersionSkew) {
 		t.Fatalf("a save from the tag read before the other write answered %v, want a version skew", err)
 	}
@@ -329,7 +330,7 @@ func TestLinePricingInvalidatesAnEarlierProductRead(t *testing.T) {
 	dealID, _, _ := twoStagePipeline(t, e.configEnv)
 	suite := seedKindProduct(t, e, "Suite", "software")
 	bananas := seedPricedProduct(t, e, "Bananas", 200, "EUR")
-	if _, err := e.store.ReplaceDealProducts(e.productCtx(), dealID, readTag(t, e, dealID), []crmcontracts.DealProductInput{{ProductId: openapi_types.UUID(suite.UUID)}}); err != nil {
+	if _, err := e.store.ReplaceDealProducts(e.productCtx(), dealID, readTag(t, e, dealID), []dealsapi.DealProductInput{{ProductId: openapi_types.UUID(suite.UUID)}}); err != nil {
 		t.Fatalf("setting the products by hand: %v", err)
 	}
 	stale := readTag(t, e, dealID)

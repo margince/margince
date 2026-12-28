@@ -16,7 +16,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	bulkapi "github.com/margince/margince/backend/internal/contracts/bulk"
 	"github.com/margince/margince/backend/internal/modules/collections"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -66,7 +66,7 @@ func TestUndoingABulkArchiveOfCompaniesBringsBackTheirDomainsTagsAndLists(t *tes
 	engine := bulkEngineFor(e)
 	type seeded struct{ id, tag, list ids.UUID }
 	var companies []seeded
-	var items []crmcontracts.BulkItem
+	var items []bulkapi.BulkItem
 	for i := range 2 {
 		created, err := e.Contacts.CreateCompany(e.Admin(), contacts.CreateCompanyInput{
 			DisplayName: fmt.Sprintf("Undo Company %d %s", i, ids.NewV7().String()[24:]),
@@ -78,10 +78,10 @@ func TestUndoingABulkArchiveOfCompaniesBringsBackTheirDomainsTagsAndLists(t *tes
 		id := ids.UUID(created.Id)
 		tag, list := taggedAndListed(t, e, "company", id)
 		companies = append(companies, seeded{id, tag, list})
-		items = append(items, crmcontracts.BulkItem{Id: created.Id, Version: versionOf(t, e, "company", ids.UUID(created.Id))})
+		items = append(items, bulkapi.BulkItem{Id: created.Id, Version: versionOf(t, e, "company", ids.UUID(created.Id))})
 	}
 	archived, err := engine.Execute(e.Admin(), bulkChange{
-		recordType: crmcontracts.BulkRecordTypeCompany, verb: crmcontracts.BulkVerbArchive, items: items,
+		recordType: bulkapi.BulkRecordTypeCompany, verb: bulkapi.BulkVerbArchive, items: items,
 	})
 	if err != nil || archived.Changed != 2 {
 		t.Fatalf("archiving two companies → %+v, %v", archived, err)
@@ -119,8 +119,8 @@ func TestAnUndoLeavesACompanyWhoseDomainAnotherCompanyHoldsNow(t *testing.T) {
 		t.Fatalf("seeding the company: %v", err)
 	}
 	archived, err := engine.Execute(e.Admin(), bulkChange{
-		recordType: crmcontracts.BulkRecordTypeCompany, verb: crmcontracts.BulkVerbArchive,
-		items: []crmcontracts.BulkItem{{Id: created.Id, Version: versionOf(t, e, "company", ids.UUID(created.Id))}},
+		recordType: bulkapi.BulkRecordTypeCompany, verb: bulkapi.BulkVerbArchive,
+		items: []bulkapi.BulkItem{{Id: created.Id, Version: versionOf(t, e, "company", ids.UUID(created.Id))}},
 	})
 	if err != nil {
 		t.Fatalf("Execute: %v", err)
@@ -135,8 +135,8 @@ func TestAnUndoLeavesACompanyWhoseDomainAnotherCompanyHoldsNow(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Undo: %v", err)
 	}
-	assertReasons(t, "undo", skipReasons(undone.Skipped), map[openapi_types.UUID]crmcontracts.BulkSkipReason{
-		created.Id: crmcontracts.BulkSkipReasonValueTaken,
+	assertReasons(t, "undo", skipReasons(undone.Skipped), map[openapi_types.UUID]bulkapi.BulkSkipReason{
+		created.Id: bulkapi.BulkSkipReasonValueTaken,
 	})
 }
 
@@ -148,7 +148,7 @@ func TestUndoingABulkArchiveOfDealsBringsBackTheirTagsListsAndStakeholders(t *te
 	stakeholder := ids.From[ids.ContactKind](e.SeedContact(t, "Deal Stakeholder", nil))
 	type seeded struct{ id, tag, list, link ids.UUID }
 	var deals []seeded
-	var items []crmcontracts.BulkItem
+	var items []bulkapi.BulkItem
 	for i := range 2 {
 		id := e.SeedDeal(t, fmt.Sprintf("Undo Deal %d", i), pipeline, open, nil)
 		tag, list := taggedAndListed(t, e, "deal", id)
@@ -160,10 +160,10 @@ func TestUndoingABulkArchiveOfDealsBringsBackTheirTagsListsAndStakeholders(t *te
 			t.Fatalf("seeding a stakeholder on deal %d: %v", i, err)
 		}
 		deals = append(deals, seeded{id, tag, list, link.ID})
-		items = append(items, crmcontracts.BulkItem{Id: openapi_types.UUID(id), Version: versionOf(t, e, "deal", id)})
+		items = append(items, bulkapi.BulkItem{Id: openapi_types.UUID(id), Version: versionOf(t, e, "deal", id)})
 	}
 	archived, err := engine.Execute(e.Admin(), bulkChange{
-		recordType: crmcontracts.BulkRecordTypeDeal, verb: crmcontracts.BulkVerbArchive, items: items,
+		recordType: bulkapi.BulkRecordTypeDeal, verb: bulkapi.BulkVerbArchive, items: items,
 	})
 	if err != nil || archived.Changed != 2 {
 		t.Fatalf("archiving two deals → %+v, %v", archived, err)
@@ -189,6 +189,7 @@ func TestAnUndoCannotHandBackARecordThatHadNoOwner(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	engine := bulkEngineFor(e)
+	e.GrantRole(t, e.Rep2, "rep")
 	items := seedBulkContacts(t, e, e.Rep1, 1)
 	unowned := ids.From[ids.ContactKind](ids.UUID(items[0].Id))
 	if _, err := e.Contacts.UpdateContact(e.Admin(), unowned, contacts.UpdateContactInput{Clear: []string{"owner_id"}}); err != nil {
@@ -204,8 +205,8 @@ func TestAnUndoCannotHandBackARecordThatHadNoOwner(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Undo: %v", err)
 	}
-	assertReasons(t, "undo", skipReasons(undone.Skipped), map[openapi_types.UUID]crmcontracts.BulkSkipReason{
-		items[0].Id: crmcontracts.BulkSkipReasonNoPreviousOwner,
+	assertReasons(t, "undo", skipReasons(undone.Skipped), map[openapi_types.UUID]bulkapi.BulkSkipReason{
+		items[0].Id: bulkapi.BulkSkipReasonNoPreviousOwner,
 	})
 	if got := contactOwner(t, e, items[0].Id); got != e.Rep2.String() {
 		t.Errorf("the contact is owned by %q after the undo, want it left with the new owner", got)

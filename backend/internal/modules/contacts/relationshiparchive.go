@@ -68,7 +68,7 @@ func (s *Store) archiveRelationshipTx(ctx context.Context, tx pgx.Tx, id ids.UUI
 	if err != nil {
 		return relationshipRow{}, err
 	}
-	return out, promoteThenFileEmployerTwins(ctx, tx, *out.ContactID, capturedBy)
+	return out, promoteThenFileEmployerTwins(ctx, tx, *out.ContactID, capturedBy, s.consumerMailMatcher)
 }
 
 // requireRelationshipArchive asks the authority questions of an edge removal,

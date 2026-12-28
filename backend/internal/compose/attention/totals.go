@@ -6,7 +6,7 @@ package attention
 import (
 	"maps"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -16,15 +16,15 @@ import (
 // every scope but team. The team scope judges by a roster the lane query does
 // not share, so there the count is not offered. A window read whole counts
 // its considered rows.
-func (s *Service) exactSources(day crmcontracts.Attention, scope string, considered []ranked) map[totalKey]int {
+func (s *Service) exactSources(day briefapi.Attention, scope string, considered []ranked) map[totalKey]int {
 	exact := make(map[totalKey]int, len(s.backlog.exact)+1)
 	maps.Copy(exact, s.backlog.exact)
 	for key := range s.backlog.whole {
 		exact[key] = 0
 	}
 	// A later task its follow-up pulled into today is counted where it is drawn.
-	today := totalKey{sourceTask, crmcontracts.WorklistCountCategory(categoryOfSource(sourceTask))}
-	later := totalKey{sourceTask, crmcontracts.WorklistCountCategory(categoryUpcoming)}
+	today := totalKey{sourceTask, briefapi.WorklistCountCategory(categoryOfSource(sourceTask))}
+	later := totalKey{sourceTask, briefapi.WorklistCountCategory(categoryUpcoming)}
 	for _, row := range considered {
 		if _, counted := s.backlog.exact[later]; counted && row.pulledForward {
 			exact[later]--
@@ -34,24 +34,24 @@ func (s *Service) exactSources(day crmcontracts.Attention, scope string, conside
 		}
 	}
 	for _, row := range considered {
-		key := totalKey{row.item.Source, crmcontracts.WorklistCountCategory(row.item.Category)}
+		key := totalKey{row.item.Source, briefapi.WorklistCountCategory(row.item.Category)}
 		if s.backlog.whole[key] {
 			exact[key]++
 		}
 	}
 	if day.Counts.ApprovalsOpen != nil && (s.taskOwner != ids.Nil || scope != scopeTeam) {
-		approval := crmcontracts.WorklistItemSourceApproval
-		exact[totalKey{approval, crmcontracts.WorklistCountCategory(categoryOfSource(approval))}] = *day.Counts.ApprovalsOpen
+		approval := briefapi.WorklistItemSourceApproval
+		exact[totalKey{approval, briefapi.WorklistCountCategory(categoryOfSource(approval))}] = *day.Counts.ApprovalsOpen
 	}
 	// A suggestion count is offered only where the tail reaches every row it
 	// counts. Its store narrows to the owners the scope keeps. Its rows offer no
 	// Done and are never folded, so the count is of the rows the page admits.
-	for source, counted := range map[crmcontracts.WorklistItemSource]*int{
+	for source, counted := range map[briefapi.WorklistItemSource]*int{
 		sourceDealSuggestion: suggestionCount(day.Counts.DealSuggestionsOpen, s.backlog.dealSuggestions != nil),
 		sourceTagSuggestion:  suggestionCount(day.Counts.TagSuggestionsOpen, s.backlog.tagSuggestions != nil),
 	} {
 		if counted != nil {
-			exact[totalKey{source, crmcontracts.WorklistCountCategory(categoryOfSource(source))}] = *counted
+			exact[totalKey{source, briefapi.WorklistCountCategory(categoryOfSource(source))}] = *counted
 		}
 	}
 	return exact
@@ -72,9 +72,9 @@ func suggestionCount(open *int, continued bool) *int {
 // that never answered, and a scope cut at its roster. Each hides items no
 // figure here can name.
 func withTotals(
-	counts []crmcontracts.WorklistCount, considered []ranked, bounds map[crmcontracts.WorklistItemSource]bool,
-	exact map[totalKey]int, missing []crmcontracts.WorklistSourceUnavailable, scoped scopeNote,
-) []crmcontracts.WorklistCount {
+	counts []briefapi.WorklistCount, considered []ranked, bounds map[briefapi.WorklistItemSource]bool,
+	exact map[totalKey]int, missing []briefapi.WorklistSourceUnavailable, scoped scopeNote,
+) []briefapi.WorklistCount {
 	if scoped.truncated || scoped.failed {
 		return counts
 	}
@@ -88,7 +88,7 @@ func withTotals(
 	// source stays in the map and its bound still holds.
 	read := map[totalKey]int{}
 	for _, row := range considered {
-		at := totalKey{row.item.Source, crmcontracts.WorklistCountCategory(row.item.Category)}
+		at := totalKey{row.item.Source, briefapi.WorklistCountCategory(row.item.Category)}
 		counted := 0
 		if row.item.Category != categoryDecisions || readerSettles(row.item) {
 			counted = 1
@@ -96,13 +96,13 @@ func withTotals(
 		read[at] += counted
 	}
 	for source := range bounds {
-		at := totalKey{source, crmcontracts.WorklistCountCategory(categoryOfSource(source))}
+		at := totalKey{source, briefapi.WorklistCountCategory(categoryOfSource(source))}
 		if _, seen := read[at]; !seen {
 			read[at] = 0
 		}
 	}
-	total := map[crmcontracts.WorklistCountCategory]int{}
-	partial := map[crmcontracts.WorklistCountCategory]bool{}
+	total := map[briefapi.WorklistCountCategory]int{}
+	partial := map[briefapi.WorklistCountCategory]bool{}
 	for at, rows := range read {
 		switch whole, counted := exact[at]; {
 		case !bounds[at.source]:
@@ -125,8 +125,8 @@ func withTotals(
 
 // unreadCategories names the categories a missing lane would have put rows in.
 // known is false when one such lane names no category, so none can be trusted.
-func unreadCategories(missing []crmcontracts.WorklistSourceUnavailable) (unread map[crmcontracts.WorklistCountCategory]bool, known bool) {
-	unread = map[crmcontracts.WorklistCountCategory]bool{}
+func unreadCategories(missing []briefapi.WorklistSourceUnavailable) (unread map[briefapi.WorklistCountCategory]bool, known bool) {
+	unread = map[briefapi.WorklistCountCategory]bool{}
 	for _, source := range missing {
 		if source.ContributesRows != nil && !*source.ContributesRows {
 			continue
@@ -134,7 +134,7 @@ func unreadCategories(missing []crmcontracts.WorklistSourceUnavailable) (unread 
 		if source.Category == nil {
 			return nil, false
 		}
-		unread[crmcontracts.WorklistCountCategory(*source.Category)] = true
+		unread[briefapi.WorklistCountCategory(*source.Category)] = true
 	}
 	return unread, true
 }

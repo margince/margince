@@ -12,7 +12,8 @@ import (
 	"errors"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -36,8 +37,8 @@ func (h Handlers) WithChannelReachability(reach ChannelReachability) Handlers {
 // SendMessage replies on a captured channel conversation: the anchor names the
 // conversation, the server resolves who it is with, and a 202 means the outbound
 // activity is committed and the delivery is queued behind it.
-func (h Handlers) SendMessage(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.SendMessageParams) {
-	var req crmcontracts.SendMessageRequest
+func (h Handlers) SendMessage(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ activitiesapi.SendMessageParams) {
+	var req activitiesapi.SendMessageRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}

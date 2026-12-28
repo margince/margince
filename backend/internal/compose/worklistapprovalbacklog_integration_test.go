@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -61,12 +61,12 @@ func decisionReader(e *integration.Env, seat, team ids.UUID) context.Context {
 // answers how often each approval was served, and the first page.
 func walkDecisions(
 	ctx context.Context, t *testing.T, e *integration.Env, svc *approvals.Service, scope string,
-) (map[string]int, crmcontracts.Worklist) {
+) (map[string]int, briefapi.Worklist) {
 	t.Helper()
 	now := time.Date(2026, 9, 15, 8, 0, 0, 0, time.UTC)
 	feed := newAttentionServiceCapped(e.Pool, svc, func() time.Time { return now }, laneScanCaps{decisionCensus: decisionCensusForTest})
 	served := map[string]int{}
-	var first crmcontracts.Worklist
+	var first briefapi.Worklist
 	cursor := ""
 	for page := 0; ; page++ {
 		if page > 30 {
@@ -80,7 +80,7 @@ func walkDecisions(
 			first = day
 		}
 		for _, row := range day.Queue {
-			if row.Source == crmcontracts.WorklistItemSourceApproval {
+			if row.Source == briefapi.WorklistItemSourceApproval {
 				served[row.Id]++
 			}
 		}
@@ -135,7 +135,7 @@ func TestTheDecisionsViewPagesThroughEveryApprovalPastTheCensus(t *testing.T) {
 			if !check.exact {
 				return
 			}
-			total, stated := totalOf(first, crmcontracts.WorklistCountCategoryDecisions)
+			total, stated := totalOf(first, briefapi.WorklistCountCategoryDecisions)
 			if !stated || total != len(served) || total != len(check.want) {
 				t.Errorf("decisions total = %d (stated %v); the walk served %d of %d", total, stated, len(served), len(check.want))
 			}

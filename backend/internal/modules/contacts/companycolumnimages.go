@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -32,7 +32,7 @@ const columnSizeBand = "size_band"
 func readColdStartColumnImages(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID) (map[string]any, error) {
 	var displayName string
 	var legalName, industry, description, sizeBand, phone, email *string
-	var address crmcontracts.Address
+	var address commonapi.Address
 	// FOR UPDATE, and it is the audit that needs it: the before image and the
 	// apply that follows must describe ONE transaction's work. Read unlocked,
 	// a concurrent update landing between them lands inside this diff, and

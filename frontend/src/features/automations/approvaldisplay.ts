@@ -69,6 +69,16 @@ export const DISPLAY_FIELDS: Readonly<Record<string, readonly DisplayField[]>> =
         optionLabels: CLOSE_DATE_FLAGS,
       },
     ],
+    // The reading's own reason leads. The amount or stage itself is the
+    // preview's change, so it is not repeated as a field.
+    deal_change_proposal: [
+      {
+        field: "basis",
+        label: "approval.field.basis",
+        as: "prose",
+        lead: true,
+      },
+    ],
     // A deal move's reason for a loss and its note. While pending, the preview
     // shows both as changes, so neither leads. Once decided there is no
     // preview, and these tell a reader why the deal closed.

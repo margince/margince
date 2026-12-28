@@ -17,7 +17,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -32,7 +33,7 @@ import (
 func searchEmailStore(t *testing.T, e *Env) *search.Store {
 	t.Helper()
 	at := clocktest.Now(t)
-	return search.NewStore(e.DB()).WithEmailSummaries(func(ctx context.Context, tx pgx.Tx, wanted []ids.UUID) (map[ids.UUID]crmcontracts.EmailSummary, error) {
+	return search.NewStore(e.DB()).WithEmailSummaries(func(ctx context.Context, tx pgx.Tx, wanted []ids.UUID) (map[ids.UUID]commonapi.EmailSummary, error) {
 		return activities.EmailSummariesByIDBatch(ctx, tx, wanted, at)
 	})
 }
@@ -52,7 +53,7 @@ func hitFor(page search.Page, id ids.UUID) *search.Hit {
 func TestAnEmailSearchHitCarriesTheCanonicalRow(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	author := e.As(e.Rep1, []ids.UUID{e.Team1}, activityLifecyclePerms)
+	author := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.ActivityLifecyclePerms)
 	contact := e.SeedContact(t, "Dana Buyer", &e.Rep1)
 
 	subject, body := "Rennsteig renewal terms", "The quote is attached, and it holds until Friday."
@@ -88,10 +89,10 @@ func TestAnEmailSearchHitCarriesTheCanonicalRow(t *testing.T) {
 	// `workspace` and not `team`: the mail is filed against a shared contact, so
 	// a seat with no standing of any kind can find it, and that is what the two
 	// words tell apart. `team` here would be the badge understating the audience.
-	if got.DisplayStatus != crmcontracts.EmailAccessStatusWorkspace {
+	if got.DisplayStatus != commonapi.EmailAccessStatusWorkspace {
 		t.Errorf("display_status = %q, want workspace for a mail every seat can reach", got.DisplayStatus)
 	}
-	if got.Direction == nil || *got.Direction != crmcontracts.EmailSummaryDirectionInbound {
+	if got.Direction == nil || *got.Direction != commonapi.EmailSummaryDirectionInbound {
 		t.Errorf("summary direction = %v, want inbound", got.Direction)
 	}
 	if got.ActivityId != logged.Id {
@@ -110,8 +111,8 @@ func TestAnEmailSearchHitCarriesTheCanonicalRow(t *testing.T) {
 func TestAWithheldEmailProducesNoSearchHit(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	author := e.As(e.Rep1, []ids.UUID{e.Team1}, activityLifecyclePerms)
-	colleague := e.As(e.Rep3, []ids.UUID{e.Team2}, activityLifecyclePerms)
+	author := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.ActivityLifecyclePerms)
+	colleague := e.As(e.Rep3, []ids.UUID{e.Team2}, testworkspace.ActivityLifecyclePerms)
 	contact := e.SeedContact(t, "Dana Buyer", &e.Rep1)
 
 	subject, body := "Rennsteig severance package", "the agreed figure is confidential"
@@ -168,7 +169,7 @@ func TestAWithheldEmailProducesNoSearchHit(t *testing.T) {
 	if hit == nil || hit.EmailSummary == nil {
 		t.Fatalf("the author lost their own limited mail from search: %+v", mine.Hits)
 	}
-	if hit.EmailSummary.DisplayStatus != crmcontracts.EmailAccessStatusParticipants {
+	if hit.EmailSummary.DisplayStatus != commonapi.EmailAccessStatusParticipants {
 		t.Errorf("display_status = %q, want participants — the badge says the mail is limited",
 			hit.EmailSummary.DisplayStatus)
 	}
@@ -180,7 +181,7 @@ func TestAWithheldEmailProducesNoSearchHit(t *testing.T) {
 func TestANonEmailActivityHitKeepsItsGenericTreatment(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	author := e.As(e.Rep1, []ids.UUID{e.Team1}, activityLifecyclePerms)
+	author := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.ActivityLifecyclePerms)
 	contact := e.SeedContact(t, "Dana Buyer", &e.Rep1)
 	store := searchEmailStore(t, e)
 
@@ -218,7 +219,7 @@ func TestANonEmailActivityHitKeepsItsGenericTreatment(t *testing.T) {
 func TestEveryEmailOnAFullPageCarriesItsRow(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	author := e.As(e.Rep1, []ids.UUID{e.Team1}, activityLifecyclePerms)
+	author := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.ActivityLifecyclePerms)
 	contact := e.SeedContact(t, "Dana Buyer", &e.Rep1)
 
 	const mails = 12
@@ -259,8 +260,8 @@ func TestEveryEmailOnAFullPageCarriesItsRow(t *testing.T) {
 func TestTheEmailSummaryBatchRefusesAWithheldRowOnItsOwn(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	author := e.As(e.Rep1, []ids.UUID{e.Team1}, activityLifecyclePerms)
-	colleague := e.As(e.Rep3, []ids.UUID{e.Team2}, activityLifecyclePerms)
+	author := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.ActivityLifecyclePerms)
+	colleague := e.As(e.Rep3, []ids.UUID{e.Team2}, testworkspace.ActivityLifecyclePerms)
 	contact := e.SeedContact(t, "Dana Buyer", &e.Rep1)
 
 	subject, body := "Severance figures", "the agreed figure is confidential"
@@ -273,9 +274,9 @@ func TestTheEmailSummaryBatchRefusesAWithheldRowOnItsOwn(t *testing.T) {
 	}
 	id := ids.UUID(logged.Id)
 
-	read := func(ctx context.Context) map[ids.UUID]crmcontracts.EmailSummary {
+	read := func(ctx context.Context) map[ids.UUID]commonapi.EmailSummary {
 		t.Helper()
-		var got map[ids.UUID]crmcontracts.EmailSummary
+		var got map[ids.UUID]commonapi.EmailSummary
 		if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 			var readErr error
 			got, readErr = activities.EmailSummariesByIDBatch(ctx, tx, []ids.UUID{id}, clocktest.Now(t))
@@ -311,9 +312,9 @@ func TestTheEmailSummaryBatchRefusesAWithheldRowOnItsOwn(t *testing.T) {
 func TestASelectedMemberReadsTheLimitedMailsSummaryInFull(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	author := e.As(e.Rep1, []ids.UUID{e.Team1}, activityLifecyclePerms)
-	member := e.As(e.Rep3, []ids.UUID{e.Team2}, activityLifecyclePerms)
-	teammate := e.As(e.Rep2, []ids.UUID{e.Team1}, activityLifecyclePerms)
+	author := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.ActivityLifecyclePerms)
+	member := e.As(e.Rep3, []ids.UUID{e.Team2}, testworkspace.ActivityLifecyclePerms)
+	teammate := e.As(e.Rep2, []ids.UUID{e.Team1}, testworkspace.ActivityLifecyclePerms)
 	contact := e.SeedContact(t, "Dana Buyer", &e.Rep1)
 
 	subject, body := "Board seat terms", "the board seat comes with the second tranche"
@@ -326,9 +327,9 @@ func TestASelectedMemberReadsTheLimitedMailsSummaryInFull(t *testing.T) {
 	}
 	id := ids.UUID(logged.Id)
 
-	read := func(ctx context.Context) map[ids.UUID]crmcontracts.EmailSummary {
+	read := func(ctx context.Context) map[ids.UUID]commonapi.EmailSummary {
 		t.Helper()
-		var got map[ids.UUID]crmcontracts.EmailSummary
+		var got map[ids.UUID]commonapi.EmailSummary
 		if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 			var readErr error
 			got, readErr = activities.EmailSummariesByIDBatch(ctx, tx, []ids.UUID{id}, clocktest.Now(t))

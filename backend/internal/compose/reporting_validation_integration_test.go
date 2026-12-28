@@ -9,7 +9,8 @@ import (
 	"net/http"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -22,40 +23,40 @@ func TestReportingRejectsInvalidDefinitionsWithoutSavingPartialReports(t *testin
 	cases := []struct {
 		name   string
 		field  string
-		change func(*crmcontracts.ReportingReportInput)
+		change func(*reportsapi.ReportingReportInput)
 	}{
-		{"empty name", "name", func(in *crmcontracts.ReportingReportInput) { in.Name = " " }},
-		{"empty metrics", "selection.metrics", func(in *crmcontracts.ReportingReportInput) { in.Selection.Metrics = nil }},
-		{"duplicate metric", "selection.metrics", func(in *crmcontracts.ReportingReportInput) {
-			in.Selection.Metrics = []crmcontracts.ReportingMetricID{"bookings_won", "bookings_won"}
+		{"empty name", "name", func(in *reportsapi.ReportingReportInput) { in.Name = " " }},
+		{"empty metrics", "selection.metrics", func(in *reportsapi.ReportingReportInput) { in.Selection.Metrics = nil }},
+		{"duplicate metric", "selection.metrics", func(in *reportsapi.ReportingReportInput) {
+			in.Selection.Metrics = []commonapi.ReportingMetricID{"bookings_won", "bookings_won"}
 		}},
-		{"unknown metric", "selection.metrics", func(in *crmcontracts.ReportingReportInput) {
-			in.Selection.Metrics = []crmcontracts.ReportingMetricID{"unknown"}
+		{"unknown metric", "selection.metrics", func(in *reportsapi.ReportingReportInput) {
+			in.Selection.Metrics = []commonapi.ReportingMetricID{"unknown"}
 		}},
-		{"duplicate chart", "selection.blocks", func(in *crmcontracts.ReportingReportInput) {
-			in.Selection.Blocks = []crmcontracts.ReportingBlockKind{"bookings_trend", "bookings_trend"}
+		{"duplicate chart", "selection.blocks", func(in *reportsapi.ReportingReportInput) {
+			in.Selection.Blocks = []commonapi.ReportingBlockKind{"bookings_trend", "bookings_trend"}
 		}},
-		{"unrelated chart", "selection.blocks", func(in *crmcontracts.ReportingReportInput) {
-			in.Selection.Blocks = []crmcontracts.ReportingBlockKind{"forecast_support"}
+		{"unrelated chart", "selection.blocks", func(in *reportsapi.ReportingReportInput) {
+			in.Selection.Blocks = []commonapi.ReportingBlockKind{"forecast_support"}
 		}},
-		{"custom period without an interval", "selection.interval", func(in *crmcontracts.ReportingReportInput) { in.Selection.Period = "custom" }},
-		{"too many charts", "selection.blocks", func(in *crmcontracts.ReportingReportInput) {
-			in.Selection.Blocks = make([]crmcontracts.ReportingBlockKind, 21)
+		{"custom period without an interval", "selection.interval", func(in *reportsapi.ReportingReportInput) { in.Selection.Period = "custom" }},
+		{"too many charts", "selection.blocks", func(in *reportsapi.ReportingReportInput) {
+			in.Selection.Blocks = make([]commonapi.ReportingBlockKind, 21)
 		}},
-		{"invalid close window", "selection.close_window", func(in *crmcontracts.ReportingReportInput) { in.Selection.CloseWindow = "unknown" }},
-		{"invalid period", "selection.period", func(in *crmcontracts.ReportingReportInput) { in.Selection.Period = "unknown" }},
-		{"invalid target basis", "selection.target_basis", func(in *crmcontracts.ReportingReportInput) { in.Selection.TargetBasis = "unknown" }},
-		{"team without identity", "audience_team_id", func(in *crmcontracts.ReportingReportInput) { in.Audience = "team" }},
-		{"private with team", "audience_team_id", func(in *crmcontracts.ReportingReportInput) { in.AudienceTeamId = ptrUUID(f.env.Team1) }},
-		{"company with team", "audience_team_id", func(in *crmcontracts.ReportingReportInput) {
+		{"invalid close window", "selection.close_window", func(in *reportsapi.ReportingReportInput) { in.Selection.CloseWindow = "unknown" }},
+		{"invalid period", "selection.period", func(in *reportsapi.ReportingReportInput) { in.Selection.Period = "unknown" }},
+		{"invalid target basis", "selection.target_basis", func(in *reportsapi.ReportingReportInput) { in.Selection.TargetBasis = "unknown" }},
+		{"team without identity", "audience_team_id", func(in *reportsapi.ReportingReportInput) { in.Audience = "team" }},
+		{"private with team", "audience_team_id", func(in *reportsapi.ReportingReportInput) { in.AudienceTeamId = ptrUUID(f.env.Team1) }},
+		{"company with team", "audience_team_id", func(in *reportsapi.ReportingReportInput) {
 			in.Audience = "workspace"
 			in.AudienceTeamId = ptrUUID(f.env.Team1)
 		}},
-		{"unknown audience", "audience", func(in *crmcontracts.ReportingReportInput) { in.Audience = "unknown" }},
+		{"unknown audience", "audience", func(in *reportsapi.ReportingReportInput) { in.Audience = "unknown" }},
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
-			input := crmcontracts.ReportingReportInput{Name: "Review", Audience: "private", Selection: f.selection()}
+			input := reportsapi.ReportingReportInput{Name: "Review", Audience: "private", Selection: f.selection()}
 			test.change(&input)
 			_, err := f.service.CreateReport(f.human, input)
 			requireRefusedField(t, err, test.field)
@@ -89,7 +90,7 @@ func TestReportingHTTPReadGrantsAreRequiredForEverySavedResource(t *testing.T) {
 func TestReportingMCPReadsShareTheSavedReportAndRejectInvalidPaging(t *testing.T) {
 	t.Parallel()
 	f := reportingBusiness(t)
-	input := crmcontracts.ReportingReportInput{Name: "Team review", Audience: "team", AudienceTeamId: ptrUUID(f.env.Team1), Selection: f.selection()}
+	input := reportsapi.ReportingReportInput{Name: "Team review", Audience: "team", AudienceTeamId: ptrUUID(f.env.Team1), Selection: f.selection()}
 	report, err := f.service.CreateReport(f.human, input)
 	if err != nil {
 		t.Fatal(err)

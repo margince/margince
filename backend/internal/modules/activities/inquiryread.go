@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -18,11 +18,11 @@ import (
 )
 
 // WebsiteInquiryTask recognizes both writers across later changes to the linked record.
-func (s *Store) WebsiteInquiryTask(ctx context.Context, submission string) (crmcontracts.Activity, bool, error) {
+func (s *Store) WebsiteInquiryTask(ctx context.Context, submission string) (commonapi.Activity, bool, error) {
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
-	var task crmcontracts.Activity
+	var task commonapi.Activity
 	var found bool
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		leadSystem, leadKey := provenance.WebsiteInquiryTaskSource(submission, false)

@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
 import { useId, useState } from "react";
 import { api } from "../../api/client";
 import {
@@ -14,6 +13,7 @@ import { useSettledValue } from "../../design-system/debouncedsearch";
 import { DialogCancel } from "../../design-system/dialogcancel";
 import { Heading } from "../../design-system/heading";
 import { IconAction } from "../../design-system/iconaction";
+import { Trash2 } from "../../design-system/icons";
 import {
   Panel,
   PanelBody,
@@ -29,6 +29,7 @@ import { formatNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useCanUpsert, useCanWrite } from "../../lib/capability";
+import { captureValueMessage } from "../../lib/capturevalue";
 import { labelFor } from "../../lib/labelfor";
 import { isOption } from "../../lib/options";
 import {
@@ -37,7 +38,6 @@ import {
   throwProblem,
   unwrap,
 } from "../../lib/problem";
-import { captureValueMessage } from "./capturevalue";
 import { DomainQuestionCallout, domainQuestionOf } from "./domainquestion";
 import "./consumer-mail-domains.css";
 

@@ -1,0 +1,41 @@
+/* Home's task pane. The order and the room between its parts are workdetail.css. */
+.task-home-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.work-detail-verbs .task-detail-own {
+  display: contents;
+}
+
+/* Why a step is refused reads under the row, after the verbs. */
+.work-detail-verbs > .task-next-reason {
+  order: 1;
+}
+
+.task-home-move {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--gapActions);
+}
+
+.task-home-sources,
+.task-home-source-list {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Under a thumb a chip takes the 44px floor base.css gives every .btn. */
+@media (pointer: coarse) {
+  .task-home-links .chip {
+    --controlHeight: 44px;
+    min-block-size: var(--controlHeight);
+  }
+}

@@ -8,14 +8,14 @@ import (
 	"encoding/json"
 	"errors"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func enrichmentCommand(approval crmcontracts.Approval) (agents.EnrichCommand, error) {
+func enrichmentCommand(approval commonapi.Approval) (agents.EnrichCommand, error) {
 	args, err := commercialArguments(approval)
 	if err != nil {
 		return agents.EnrichCommand{}, err
@@ -56,7 +56,7 @@ func enrichmentCommand(approval crmcontracts.Approval) (agents.EnrichCommand, er
 	return cmd, nil
 }
 
-func (r approvalPreviewReader) enrichmentPreview(ctx context.Context, approval crmcontracts.Approval, out *crmcontracts.ApprovalPreview) (*crmcontracts.ApprovalPreview, error) {
+func (r approvalPreviewReader) enrichmentPreview(ctx context.Context, approval commonapi.Approval, out *commonapi.ApprovalPreview) (*commonapi.ApprovalPreview, error) {
 	out.Version, out.State = 2, previewIncompleteState
 	cmd, err := enrichmentCommand(approval)
 	if previewUnavailable(err) {
@@ -78,7 +78,7 @@ func (r approvalPreviewReader) enrichmentPreview(ctx context.Context, approval c
 	if err != nil {
 		return nil, err
 	}
-	details := []crmcontracts.ApprovalPreviewDetail{previewDetail("target_url", target), previewDetail("enrichment_depth", string(cmd.Depth))}
+	details := []commonapi.ApprovalPreviewDetail{previewDetail("target_url", target), previewDetail("enrichment_depth", string(cmd.Depth))}
 	out.Details = &details
 	out.Effects = &[]string{"authorize_website_read"}
 	out.State = previewReadyState

@@ -21,7 +21,8 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -203,9 +204,9 @@ func fullRegistry(t *testing.T, opts ...RegistryOption) *Registry {
 	RegisterHandoffTool(r, func(context.Context, ids.UUID) (HandoffFacts, error) {
 		return HandoffFacts{}, nil
 	})
-	RegisterProject360Tool(r, func(context.Context, ids.UUID) (crmcontracts.Project360, error) {
-		return crmcontracts.Project360{}, nil
-	}, func(crmcontracts.Activity) string { return "" })
+	RegisterProject360Tool(r, func(context.Context, ids.UUID) (projectsapi.Project360, error) {
+		return projectsapi.Project360{}, nil
+	}, func(commonapi.Activity) string { return "" })
 	RegisterNetworkTools(r,
 		func(context.Context, ids.UUID) (WhoKnowsReading, error) { return WhoKnowsReading{}, nil },
 		func(context.Context, ids.UUID) (DealCoverageAnswer, error) { return DealCoverageAnswer{}, nil },

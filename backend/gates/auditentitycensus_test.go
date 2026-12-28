@@ -59,15 +59,31 @@ type auditEntityCensus struct {
 	index *auditIndex
 }
 
-var auditEntityCensusOnce sync.Once
-
-var auditEntityCensusValue *auditEntityCensus
+// heldAuditCensus is the census while a test that asked for it runs. It holds
+// the typed module through its index, so it is dropped with its last reader.
+var heldAuditCensus struct {
+	mu      sync.Mutex
+	readers int
+	census  *auditEntityCensus
+}
 
 func auditEntityCensusOf(t *testing.T) *auditEntityCensus {
 	t.Helper()
-	pkgs := typedModule(t)
-	auditEntityCensusOnce.Do(func() { auditEntityCensusValue = readAuditEntityCensus(pkgs, auditSeedFunc) })
-	return auditEntityCensusValue
+	held := &heldAuditCensus
+	held.mu.Lock()
+	defer held.mu.Unlock()
+	if held.readers == 0 {
+		held.census = readAuditEntityCensus(typedModule(t), auditSeedFunc)
+	}
+	held.readers++
+	t.Cleanup(func() {
+		held.mu.Lock()
+		defer held.mu.Unlock()
+		if held.readers--; held.readers == 0 {
+			held.census = nil
+		}
+	})
+	return held.census
 }
 
 // auditFuncUse is one place a function of this module is named.

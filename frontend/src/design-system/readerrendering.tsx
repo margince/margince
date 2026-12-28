@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { QueryClientContext } from "@tanstack/react-query";
-import { Sparkles } from "lucide-react";
 import {
   type FocusEvent,
   type ReactNode,
@@ -20,6 +19,7 @@ import type { MessageKey } from "../i18n/en";
 import { useCachedHealthScope } from "../lib/healthscope";
 import { problemCodeOf, unwrap } from "../lib/problem";
 import { ErrorLine } from "./errorline";
+import { SparksMark } from "./sparksmark";
 import { useTooltip } from "./tooltip";
 import "./readerrendering.css";
 
@@ -251,9 +251,7 @@ export function TranslateToggle({
   return (
     <span className="readerrendering__toggle">
       {placement === "inline" && "\u00a0"}
-      {shown && (
-        <Sparkles className="readerrendering__mark" aria-hidden="true" />
-      )}
+      {shown && <SparksMark className="readerrendering__mark" />}
       <button
         type="button"
         className={className}

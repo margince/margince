@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -54,8 +54,8 @@ func announceSharedMailboxTx(ctx context.Context, tx pgx.Tx, verb, change string
 	if err != nil {
 		return fmt.Errorf("capture: auditing the %s of shared mailbox %s: %w", verb, id, err)
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.InternalEventSharedMailboxChanged{
-		Change: crmcontracts.InternalEventSharedMailboxChangedChange(change),
+	return storekit.EmitEvent(ctx, tx, auditID, id, eventsapi.InternalEventSharedMailboxChanged{
+		Change: eventsapi.InternalEventSharedMailboxChangedChange(change),
 	})
 }
 

@@ -20,6 +20,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -76,7 +77,7 @@ func TestRelinkingAThreadMovesEveryWritableMemberWithItsOwnWriteShape(t *testing
 	t.Parallel()
 	e := Setup(t)
 	f := seedThreadFixture(t, e, OwnerConn(t))
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, activityLifecyclePerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.ActivityLifecyclePerms)
 
 	out, err := e.Activities.RelinkThread(rep, ids.From[ids.ActivityKind](f.mine[0]), activities.RelinkActivityInput{EntityType: "project", EntityID: f.project})
 	if err != nil {
@@ -124,7 +125,7 @@ func TestRelinkingANamedSetWithAnInvisibleIdMovesNothing(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
 	f := seedThreadFixture(t, e, OwnerConn(t))
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, activityLifecyclePerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.ActivityLifecyclePerms)
 
 	_, err := e.Activities.RelinkActivities(rep, []ids.UUID{f.mine[0], f.mine[1], f.theirs},
 		activities.RelinkActivityInput{EntityType: "project", EntityID: f.project})
@@ -159,7 +160,7 @@ func TestBatchRelinkRefusesAnEmptySelection(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
 	f := seedThreadFixture(t, e, OwnerConn(t))
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, activityLifecyclePerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.ActivityLifecyclePerms)
 	in := activities.RelinkActivityInput{EntityType: "project", EntityID: f.project}
 
 	var detailed *httperr.DetailedError
@@ -200,7 +201,7 @@ func TestRelinkingAChatThreadMovesTheCustomersMessagesWithTheTeams(t *testing.T)
 	for _, id := range append(thread, elsewhere) {
 		LinkActivity(t, owner, id, "contact", contact)
 	}
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, activityLifecyclePerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.ActivityLifecyclePerms)
 
 	out, err := e.Activities.RelinkThread(rep, ids.From[ids.ActivityKind](thread[3]),
 		activities.RelinkActivityInput{EntityType: "project", EntityID: f.project})

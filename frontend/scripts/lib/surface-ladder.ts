@@ -53,6 +53,12 @@ export const PINNED_RUNGS = [
   { selector: ".modal", level: 1, takes: "ground" },
 ] as const;
 
+// A member a step off its host but never shallower than this level, or it fades
+// into a host near the page.
+export const FLOOR_RUNGS = [
+  { selector: ".voice:not([data-paper]) > .voice-bubble", level: 3 },
+] as const;
+
 // A host with a layer under its panes: a ring, a glow, the waves, a gradient.
 // A pane on one of these paints its solid ground, so the layer never shows through.
 export const UNDERLAY_HOSTS = [
@@ -65,8 +71,8 @@ export const UNDERLAY_HOSTS = [
   ".core-glass",
   ".core-glow",
   ".core-rim",
-  ".daily-week-meeting",
-  ".daily-week-more",
+  ".daily-cal-day[data-past] .daily-cal-axis",
+  ".daily-cal-day[data-today] .daily-cal-axis",
   '.focus-card[data-reveal]:not([data-light="neutral"]) > .focus-card-pane:not(.focus-card-ghost)',
   ".meterbar span",
   ".ob-build",
@@ -187,12 +193,22 @@ export function ladderSheet(
   surfaces: readonly string[],
   overlays: readonly string[],
 ): string {
-  const page = PAGE_RUNGS.map((rung, depth) =>
+  // Right before its own level's rule: over the levels above, under the deeper ones.
+  const floorsAt = (level: number, within: string) =>
+    FLOOR_RUNGS.filter(
+      (floor) => floor.level === level && surfaces.includes(floor.selector),
+    ).map(
+      ({ selector }) =>
+        `${within}:where(${selector}) {\n${declarations(PAGE_RUNGS[level - 1])}}\n`,
+    );
+  const page = PAGE_RUNGS.flatMap((rung, depth) => [
+    ...floorsAt(depth + 1, ""),
     rule(Array(depth + 1).fill(surfaces), rung),
-  );
-  const overlay = PAGE_RUNGS.slice(1).map((rung, depth) =>
+  ]);
+  const overlay = PAGE_RUNGS.slice(1).flatMap((rung, depth) => [
+    ...floorsAt(depth + 2, `${compound(overlays, 0, 2)}\n  `),
     rule([overlays, ...Array(depth + 1).fill(surfaces)], rung),
-  );
+  ]);
   const pinned = PINNED_RUNGS.map(({ selector, level, takes }) => {
     const rung = PAGE_RUNGS[level - 1];
     const body =

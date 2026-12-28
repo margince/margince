@@ -21,7 +21,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -97,7 +97,7 @@ func finishOnboardingDraft(t *testing.T, e *integration.Env, read contacts.SiteR
 }
 
 type onboardingRequest interface {
-	crmcontracts.StartCompanySiteReadRequest | crmcontracts.ConfirmCompanySiteReadRequest
+	companiesapi.StartCompanySiteReadRequest | companiesapi.ConfirmCompanySiteReadRequest
 }
 
 func onboardingPOST[T onboardingRequest](ctx context.Context, t *testing.T, path string, body T) *http.Request {
@@ -126,7 +126,7 @@ func TestOnboardingSiteReadTransportPromotesAJoinedReadToo(t *testing.T) {
 	engine.pool = e.Pool
 
 	first := onboardingPOST(human, t, "/v1/company/site-reads",
-		crmcontracts.StartCompanySiteReadRequest{Url: seedURL})
+		companiesapi.StartCompanySiteReadRequest{Url: seedURL})
 	firstRec := httptest.NewRecorder()
 	engine.startCompanySiteRead(firstRec, first)
 	if firstRec.Code != http.StatusAccepted {
@@ -134,7 +134,7 @@ func TestOnboardingSiteReadTransportPromotesAJoinedReadToo(t *testing.T) {
 	}
 
 	second := onboardingPOST(human, t, "/v1/company/site-reads",
-		crmcontracts.StartCompanySiteReadRequest{Url: seedURL})
+		companiesapi.StartCompanySiteReadRequest{Url: seedURL})
 	secondRec := httptest.NewRecorder()
 	engine.startCompanySiteRead(secondRec, second)
 	if secondRec.Code != http.StatusAccepted {
@@ -157,17 +157,17 @@ func TestOnboardingSiteReadTransportStartsPollsAndConfirmsTheDraft(t *testing.T)
 	engine.approvals = approvals.NewService(e.DB())
 
 	start := onboardingPOST(human, t, "/v1/company/site-reads",
-		crmcontracts.StartCompanySiteReadRequest{Url: "  " + seedURL + "  "})
+		companiesapi.StartCompanySiteReadRequest{Url: "  " + seedURL + "  "})
 	startRec := httptest.NewRecorder()
 	engine.startCompanySiteRead(startRec, start)
 	if startRec.Code != http.StatusAccepted {
 		t.Fatalf("start → %d %s, want 202", startRec.Code, startRec.Body.String())
 	}
-	var started crmcontracts.CompanySiteRead
+	var started companiesapi.CompanySiteRead
 	if err := json.Unmarshal(startRec.Body.Bytes(), &started); err != nil {
 		t.Fatal(err)
 	}
-	if started.Status != crmcontracts.CompanySiteReadStatusQueued ||
+	if started.Status != companiesapi.CompanySiteReadStatusQueued ||
 		startRec.Header().Get("Location") != "/v1/company/site-reads/"+started.Id.String() || len(inserter.inserts) != 1 {
 		t.Fatalf("started dossier = %+v, location %q, jobs %d", started, startRec.Header().Get("Location"), len(inserter.inserts))
 	}
@@ -188,21 +188,21 @@ func TestOnboardingSiteReadTransportStartsPollsAndConfirmsTheDraft(t *testing.T)
 	if pollRec.Code != http.StatusOK {
 		t.Fatalf("poll → %d %s, want 200", pollRec.Code, pollRec.Body.String())
 	}
-	var dossier crmcontracts.CompanySiteRead
+	var dossier companiesapi.CompanySiteRead
 	if err := json.Unmarshal(pollRec.Body.Bytes(), &dossier); err != nil {
 		t.Fatal(err)
 	}
-	if dossier.Status != crmcontracts.CompanySiteReadStatusPartial || len(dossier.Pages) != 3 ||
+	if dossier.Status != companiesapi.CompanySiteReadStatusPartial || len(dossier.Pages) != 3 ||
 		len(dossier.ProfileFields) != 4 || len(dossier.Facts) != 2 || len(dossier.Contacts) != 1 ||
 		dossier.Contacts[0].PublishedEmail == nil || dossier.Contacts[0].LinkedinUrl == nil {
 		t.Fatalf("polled dossier lost progressive findings: %+v", dossier)
 	}
 
 	offer, icp, website := "Employee onboarding software", "Growing RevOps teams", seedURL
-	confirmBody := crmcontracts.ConfirmCompanySiteReadRequest{
+	confirmBody := companiesapi.ConfirmCompanySiteReadRequest{
 		DraftVersion: ready.DraftVersion,
 		ProposalHash: ready.ProposalHash,
-		Profile: crmcontracts.CompanyProfileInput{
+		Profile: companiesapi.CompanyProfileInput{
 			DisplayName: "Acme", OfferSummary: &offer, Icp: &icp, Website: &website,
 		},
 		SelectedFactKeys: []string{contacts.SiteReadFactKey(ready.Facts[0])},
@@ -236,11 +236,11 @@ func TestOnboardingSiteReadTransportStartsPollsAndConfirmsTheDraft(t *testing.T)
 	confirmedPoll := httptest.NewRequest(http.MethodGet,
 		"/v1/company/site-reads/"+ready.ID.String(), nil).WithContext(human)
 	engine.getCompanySiteRead(confirmedRec, confirmedPoll, openapi_types.UUID(ready.ID))
-	var confirmed crmcontracts.CompanySiteRead
+	var confirmed companiesapi.CompanySiteRead
 	if err := json.Unmarshal(confirmedRec.Body.Bytes(), &confirmed); err != nil {
 		t.Fatal(err)
 	}
-	if confirmed.Status != crmcontracts.CompanySiteReadStatusConfirmed || confirmed.CompanyId == nil {
+	if confirmed.Status != companiesapi.CompanySiteReadStatusConfirmed || confirmed.CompanyId == nil {
 		t.Fatalf("confirmed dossier = %+v, want confirmed and bound", confirmed)
 	}
 }
@@ -304,7 +304,7 @@ func TestOnboardingSiteReadTransportRejectsInvalidManualInputs(t *testing.T) {
 	engine := newDeepReadTestEngine(e, &fakeInserter{})
 
 	badStart := onboardingPOST(human, t, "/v1/company/site-reads",
-		crmcontracts.StartCompanySiteReadRequest{Url: "mailto:team@acme.example"})
+		companiesapi.StartCompanySiteReadRequest{Url: "mailto:team@acme.example"})
 	badStartRec := httptest.NewRecorder()
 	engine.startCompanySiteRead(badStartRec, badStart)
 	if badStartRec.Code != http.StatusUnprocessableEntity {
@@ -312,7 +312,7 @@ func TestOnboardingSiteReadTransportRejectsInvalidManualInputs(t *testing.T) {
 	}
 
 	offer, icp, badWebsite := "Employee onboarding software", "Growing RevOps teams", "http://"
-	cases := []crmcontracts.CompanyProfileInput{
+	cases := []companiesapi.CompanyProfileInput{
 		{DisplayName: " \u200b ", OfferSummary: &offer, Icp: &icp},
 		{DisplayName: "Acme", Icp: &icp},
 		{DisplayName: "Acme", OfferSummary: &offer},
@@ -320,7 +320,7 @@ func TestOnboardingSiteReadTransportRejectsInvalidManualInputs(t *testing.T) {
 	}
 	for i, profile := range cases {
 		req := onboardingPOST(human, t, "/v1/company/site-reads/missing/confirm",
-			crmcontracts.ConfirmCompanySiteReadRequest{
+			companiesapi.ConfirmCompanySiteReadRequest{
 				DraftVersion: 1, ProposalHash: "hash", Profile: profile, SelectedFactKeys: []string{},
 			})
 		rec := httptest.NewRecorder()
@@ -341,9 +341,9 @@ func TestOnboardingSiteReadTransportRejectsInvalidManualInputs(t *testing.T) {
 		t.Fatalf("missing poll → %d, want 404", missingRec.Code)
 	}
 
-	valid := crmcontracts.CompanyProfileInput{DisplayName: "Acme", OfferSummary: &offer, Icp: &icp}
+	valid := companiesapi.CompanyProfileInput{DisplayName: "Acme", OfferSummary: &offer, Icp: &icp}
 	missingConfirm := onboardingPOST(human, t, "/v1/company/site-reads/missing/confirm",
-		crmcontracts.ConfirmCompanySiteReadRequest{
+		companiesapi.ConfirmCompanySiteReadRequest{
 			DraftVersion: 1, ProposalHash: "hash", Profile: valid, SelectedFactKeys: []string{},
 		})
 	missingConfirmRec := httptest.NewRecorder()
@@ -354,7 +354,7 @@ func TestOnboardingSiteReadTransportRejectsInvalidManualInputs(t *testing.T) {
 
 	brokenQueue := newDeepReadTestEngine(e, &fakeInserter{err: errors.New("queue unavailable")})
 	queueRequest := onboardingPOST(human, t, "/v1/company/site-reads",
-		crmcontracts.StartCompanySiteReadRequest{Url: seedURL})
+		companiesapi.StartCompanySiteReadRequest{Url: seedURL})
 	queueRec := httptest.NewRecorder()
 	brokenQueue.startCompanySiteRead(queueRec, queueRequest)
 	if queueRec.Code != http.StatusInternalServerError {

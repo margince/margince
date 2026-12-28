@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -52,7 +52,7 @@ func TestAnUndatedMeetingHasTakenPlaceForAReaderWhoseClockIsBehind(t *testing.T)
 	e := setupSend(t)
 	behind := databaseClockPlus(t, e, -time.Hour)
 	meeting := logUndated(t, e, meetingStore(e).WithClock(behind), LogActivityInput{
-		Kind: string(crmcontracts.ActivityKindMeeting), Body: new("Priya: I will send the pricing."),
+		Kind: string(commonapi.ActivityKindMeeting), Body: new("Priya: I will send the pricing."),
 	})
 	var evidence CommitmentAdmissionEvidence
 	if err := database.WithTx(meetingCtx(e), e.pool, func(tx pgx.Tx) error {
@@ -74,7 +74,7 @@ func TestAnUndatedInboundMessageWaitsForAReplyAtOnceWhenTheStoreClockIsBehind(t 
 	customer := seedCustomer(t, e)
 	store := meetingStore(e).WithClock(databaseClockPlus(t, e, -time.Hour)).WithOwnDomains(fixedDomains(nil))
 	mail := logUndated(t, e, store, LogActivityInput{
-		Kind: string(crmcontracts.ActivityKindEmail), Direction: new("inbound"),
+		Kind: string(commonapi.ActivityKindEmail), Direction: new("inbound"),
 		Subject: new("Contract?"), Body: new("Where is the contract"),
 		Links: []ActivityLinkInput{{EntityType: "contact", EntityID: customer}},
 	})
@@ -98,7 +98,7 @@ func TestAnUndatedActivityIsTheLastActivityAtOnceWhenTheStoreClockIsAhead(t *tes
 	e := setupSend(t)
 	customer := seedCustomer(t, e)
 	note := logUndated(t, e, meetingStore(e).WithClock(databaseClockPlus(t, e, time.Hour)), LogActivityInput{
-		Kind: string(crmcontracts.ActivityKindNote), Subject: new("Call notes"),
+		Kind: string(commonapi.ActivityKindNote), Subject: new("Call notes"),
 		Links: []ActivityLinkInput{{EntityType: "contact", EntityID: customer}},
 	})
 	var occurred time.Time

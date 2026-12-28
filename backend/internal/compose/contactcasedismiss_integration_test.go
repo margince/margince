@@ -12,14 +12,14 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // edgeBetween finds the case's pair joining two members.
-func edgeBetween(t *testing.T, read crmcontracts.ContactCase, a, b ids.UUID) crmcontracts.ContactCaseEdge {
+func edgeBetween(t *testing.T, read contactsapi.ContactCase, a, b ids.UUID) contactsapi.ContactCaseEdge {
 	t.Helper()
 	for _, e := range read.Edges {
 		left, right := ids.UUID(e.LeftId), ids.UUID(e.RightId)
@@ -28,7 +28,7 @@ func edgeBetween(t *testing.T, read crmcontracts.ContactCase, a, b ids.UUID) crm
 		}
 	}
 	t.Fatalf("the case holds no pair between %s and %s", a, b)
-	return crmcontracts.ContactCaseEdge{}
+	return contactsapi.ContactCaseEdge{}
 }
 
 // caseHolds says whether the case read from one contact names another. A
@@ -69,7 +69,7 @@ func TestAnOwnerOfOneEndDismissesAColleaguesPair(t *testing.T) {
 	}
 	if c.caseHolds(rep, t, members[0], members[1]) {
 		after := c.read(rep, t, members[0])
-		if after.Revision == before.Revision || edgeBetween(t, after, members[0], members[1]).Status != crmcontracts.ContactCaseEdgeStatusNotADuplicate {
+		if after.Revision == before.Revision || edgeBetween(t, after, members[0], members[1]).Status != contactsapi.ContactCaseEdgeStatusNotADuplicate {
 			t.Error("after the dismissal the case still shows the pair open")
 		}
 	}

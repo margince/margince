@@ -41,7 +41,7 @@ import (
 func TestAHeldMessageIsNotCountedInRelationshipStrength(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	contact := seedLinkedContact(t, e, "anwalt@kanzlei.example")
+	contact := integration.SeedLinkedContact(t, e, "anwalt@kanzlei.example")
 	contactID := ids.From[ids.ContactKind](contact)
 	// Both messages are dated by this test, not by the database. The count is
 	// bounded by `occurred_at <= now` (relstrength.InteractionCountsAtSQL), and
@@ -91,7 +91,7 @@ func TestAHeldMessageIsNotCountedInRelationshipStrength(t *testing.T) {
 func TestAHeldMessageDoesNotMoveLastTouch(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	contact := seedLinkedContact(t, e, "spaet@kanzlei.example")
+	contact := integration.SeedLinkedContact(t, e, "spaet@kanzlei.example")
 	contactID := ids.From[ids.ContactKind](contact)
 
 	// Truncated to microseconds: postgres's timestamptz resolution is
@@ -211,25 +211,6 @@ func seedLinkedActivityAt(t *testing.T, e *integration.Env, contact ids.UUID,
 	return id
 }
 
-func seedLinkedContact(t *testing.T, e *integration.Env, email string) ids.UUID {
-	t.Helper()
-	id := ids.NewV7()
-	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(context.Background(), `
-			INSERT INTO contact (id, full_name, source, captured_by, visibility)
-			VALUES ($1, 'Test Contact', 'gmail', 'connector:gmail', 'workspace')`, id); err != nil {
-			return err
-		}
-		_, err := tx.Exec(context.Background(), `
-			INSERT INTO contact_email (contact_id, email, source, captured_by)
-			VALUES ($1, $2, 'gmail', 'connector:gmail')`, id, email)
-		return err
-	}); err != nil {
-		t.Fatalf("seeding a contact: %v", err)
-	}
-	return id
-}
-
 func holdActivity(t *testing.T, e *integration.Env, id ids.UUID) {
 	t.Helper()
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -263,8 +244,8 @@ func retireUnsure(t *testing.T, e *integration.Env, id ids.UUID) {
 func TestLastInboundNamesTheSenderNotEveryoneOnTheThread(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	recipient := seedLinkedContact(t, e, "recipient@example.test")
-	sender := seedLinkedContact(t, e, "sender@example.test")
+	recipient := integration.SeedLinkedContact(t, e, "recipient@example.test")
+	sender := integration.SeedLinkedContact(t, e, "sender@example.test")
 
 	at := time.Now().Add(-time.Hour).Truncate(time.Microsecond)
 	id := ids.NewV7()

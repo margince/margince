@@ -15,7 +15,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	bulkapi "github.com/margince/margince/backend/internal/contracts/bulk"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -57,13 +57,13 @@ func TestUndoingABulkArchiveFilesEachRestoredContactsTwin(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	acme := ids.From[ids.CompanyKind](e.SeedCompany(t, "Acme Robotics GmbH", nil))
-	var items []crmcontracts.BulkItem
+	var items []bulkapi.BulkItem
 	var restored []ids.ContactID
 	for _, name := range []string{"Marlene Wiesinger", "Theodor Brandauer"} {
 		contact := ids.From[ids.ContactKind](e.SeedContact(t, name, nil))
 		employThroughTheWriter(t, e, contact, acme)
 		version := int64(e.WsCount(t, `SELECT version FROM contact WHERE id = $1`, contact.UUID))
-		items = append(items, crmcontracts.BulkItem{Id: openapi_types.UUID(contact.UUID), Version: version})
+		items = append(items, bulkapi.BulkItem{Id: openapi_types.UUID(contact.UUID), Version: version})
 		restored = append(restored, contact)
 	}
 	engine := bulkEngineFor(e)

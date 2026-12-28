@@ -15,7 +15,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/automation"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -30,11 +30,15 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
+	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 	"github.com/margince/margince/backend/internal/shared/ports/fieldcatalog"
 )
 
 // webFormLeadSource is the lead and note `source` a website form stamps.
 const webFormLeadSource = "web_form"
+
+// leadType names a lead where a record type is given as text.
+const leadType = string(datasource.EntityLead)
 
 // FieldValue is the value a lead custom field takes from the text a form sent
 // for it. It answers false when the text does not fit the field.
@@ -52,6 +56,7 @@ type Lander struct {
 	catalog    fieldcatalog.Reader
 	legacy     *automation.AutomationStore
 	fieldValue FieldValue
+	colleague  contacts.ColleagueRule
 	arrival    func(context.Context, ids.UUID, ids.UUID, activities.ActivityLinkInput) error
 	within     func(context.Context, func(context.Context) error) error
 }
@@ -59,9 +64,9 @@ type Lander struct {
 // New builds the lander. fieldValue reads a cf_<key> field the way the import
 // reads a cell, so a form and a spreadsheet accept the same text.
 func New(leads *contacts.Store, notes *activities.Store, catalog fieldcatalog.Reader,
-	legacy *automation.AutomationStore, fieldValue FieldValue,
+	legacy *automation.AutomationStore, fieldValue FieldValue, colleague contacts.ColleagueRule,
 ) Lander {
-	return Lander{leads: leads, activities: notes, catalog: catalog, legacy: legacy, fieldValue: fieldValue}
+	return Lander{leads: leads, activities: notes, catalog: catalog, legacy: legacy, fieldValue: fieldValue, colleague: colleague}
 }
 
 // WithArrival tells the final owner after a post without an inquiry policy lands.
@@ -86,15 +91,28 @@ func (l Lander) Land(ctx context.Context, landing webforms.Landing) error {
 }
 
 func (l Lander) land(ctx context.Context, landing webforms.Landing) error {
-	active, err := l.catalog.ActiveColumns(ctx, "lead")
+	active, err := l.catalog.ActiveColumns(ctx, leadType)
 	if err != nil {
 		return fmt.Errorf("compose: reading the lead custom fields: %w", err)
 	}
 	in := LeadInput(landing)
+	in.ColleagueRule = l.colleague
 	in.CustomFields = webFormCustomFields(active, landing.Enquiry, l.fieldValue)
 	target, err := l.lead(ctx, in)
 	if err != nil || target == nil {
 		return err
+	}
+	test, err := l.isColleagueTest(ctx, target, landing.Enquiry.Email)
+	if err != nil {
+		return err
+	}
+	if test {
+		if err := l.activities.RetireColleagueWork(ctx, target.EntityID); err != nil {
+			return err
+		}
+		// A colleague's post is nobody's work, even on a lead it could not mark.
+		// No inquiry policy takes it, and no owner is told about it.
+		landing.HandlingAutomationID = nil
 	}
 	if landing.HandlingAutomationID != nil && target.EntityType == (ids.LeadID{}).EntityType() {
 		owned, err := l.legacyOwnsInquiry(ctx, target.EntityID, landing.SourceKey)
@@ -114,16 +132,25 @@ func (l Lander) land(ctx context.Context, landing webforms.Landing) error {
 	}
 	note, created, err := l.activities.LogActivity(ctx, activities.LogActivityInput{
 		SystemText: &systemtext.Message{Subject: systemtext.Sentence("form.subject", systemtext.Label(landing.FormName)), Body: webFormBodyComponent(landing, body)},
-		Kind:       string(crmcontracts.ActivityKindNote), Subject: &subject, Body: &body, Links: []activities.ActivityLinkInput{*target},
+		Kind:       string(commonapi.ActivityKindNote), Subject: &subject, Body: &body, Links: []activities.ActivityLinkInput{*target},
 		SourceSystem: &system, SourceID: &key, Source: webFormLeadSource, Raw: &raw,
 	})
 	if err != nil {
 		return fmt.Errorf("compose: writing the website form's note: %w", err)
 	}
-	if created && l.arrival != nil && landing.HandlingAutomationID == nil {
+	if created && !test && l.arrival != nil && landing.HandlingAutomationID == nil {
 		return l.arrival(ctx, landing.FormID, ids.UUID(note.Id), *target)
 	}
 	return nil
+}
+
+// isColleagueTest reports whether the posted address is a colleague's, and has
+// the lead the note lands on marked when it is a website-form lead.
+func (l Lander) isColleagueTest(ctx context.Context, target *activities.ActivityLinkInput, address string) (bool, error) {
+	if target.EntityType != (ids.LeadID{}).EntityType() {
+		return false, nil
+	}
+	return l.leads.ColleagueTestPost(ctx, l.colleague, ids.From[ids.LeadKind](target.EntityID), address)
 }
 
 // lead answers the record the note belongs on. Nil with no error means nothing
@@ -154,7 +181,7 @@ func (l Lander) lead(ctx context.Context, in contacts.CreateLeadInput) (*activit
 // createLead lands the lead without whatever the form names that has gone since
 // it was saved. A visitor is never refused over the form's own setup. Each retry
 // clears one thing, and any of them can be the one refused first.
-func (l Lander) createLead(ctx context.Context, in contacts.CreateLeadInput) (crmcontracts.Lead, error) {
+func (l Lander) createLead(ctx context.Context, in contacts.CreateLeadInput) (commonapi.Lead, error) {
 	for {
 		lead, _, err := l.leads.CreateLead(ctx, in)
 		_, fieldGone := errors.AsType[storekit.CustomFieldErrors](err)
@@ -297,7 +324,7 @@ func webFormNote(landing webforms.Landing) string {
 //craft:ignore naked-any raw is the activity's free-form source payload column
 func webFormRaw(landing webforms.Landing, validated []string) (map[string]any, error) {
 	e := landing.Enquiry
-	sent := crmcontracts.WebFormSubmission{
+	sent := commonapi.WebFormSubmission{
 		Message: optional(e.Message), FullName: optional(e.FullName), Email: e.Email,
 		Phone: optional(e.Phone), Company: optional(e.Company), Title: optional(e.Title),
 		Extra: webFormValues(e.Extra), PageUrl: optional(e.PageURL), Referrer: optional(e.Referrer),
@@ -311,7 +338,7 @@ func webFormRaw(landing webforms.Landing, validated []string) (map[string]any, e
 	}
 	if landing.ConsentWording != nil {
 		formID := openapi_types.UUID(landing.FormID)
-		sent.Consent = &crmcontracts.WebFormConsent{
+		sent.Consent = &commonapi.WebFormConsent{
 			Ticked: e.Consent, Wording: *landing.ConsentWording, PolicyVersion: landing.ConsentPolicyVersion,
 			FormId: &formID, FormName: optional(landing.FormName), PageUrl: optional(e.PageURL),
 		}
@@ -327,10 +354,10 @@ func webFormRaw(landing webforms.Landing, validated []string) (map[string]any, e
 	return raw, nil
 }
 
-func webFormValues(fields []webforms.Field) []crmcontracts.WebFormValue {
-	out := make([]crmcontracts.WebFormValue, len(fields))
+func webFormValues(fields []webforms.Field) []commonapi.WebFormValue {
+	out := make([]commonapi.WebFormValue, len(fields))
 	for i, f := range fields {
-		out[i] = crmcontracts.WebFormValue{Name: f.Name, Value: f.Value}
+		out[i] = commonapi.WebFormValue{Name: f.Name, Value: f.Value}
 	}
 	return out
 }
@@ -420,6 +447,6 @@ func optional(s string) *string {
 }
 
 // submittedSalutation keeps the same explicit-choice mapping as CSV import.
-func submittedSalutation(value string) *crmcontracts.Salutation {
+func submittedSalutation(value string) *commonapi.Salutation {
 	return contacts.SubmittedSalutation(value)
 }

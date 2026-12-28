@@ -44,9 +44,9 @@ test("the main button of an Act now row opens the drawer on that deal, with its 
   await button.click();
   const drawer = page.getByRole("dialog");
   await expect(drawer).toHaveCount(1);
-  await expect(drawer.locator(".home-q[aria-current='true']")).toContainText(
-    "Peltier audit",
-  );
+  await expect(
+    drawer.locator(".home-queue .work-row[aria-current='true']"),
+  ).toContainText("Peltier audit");
   await expect(
     drawer.getByRole("heading", { level: 2, name: "Peltier audit" }),
   ).toBeVisible();
@@ -60,9 +60,9 @@ test("the title of a row opens the drawer on that deal", async ({ page }) => {
   const title = dealName(page, "Ostra rollout");
   await title.click();
   const drawer = page.getByRole("dialog");
-  await expect(drawer.locator(".home-q[aria-current='true']")).toContainText(
-    "Ostra rollout",
-  );
+  await expect(
+    drawer.locator(".home-queue .work-row[aria-current='true']"),
+  ).toContainText("Ostra rollout");
   await page.keyboard.press("Escape");
   await expect(title).toBeFocused();
 });
@@ -80,9 +80,9 @@ test("a waiting deal opens beside the queue without displacing an action", async
     pane.getByRole("heading", { level: 2, name: waiting.name }),
   ).toBeVisible();
   await expect(pane).toContainText(waiting.sentence.text);
-  await expect(drawer.locator(".home-q[aria-current='true']")).toContainText(
-    waiting.name,
-  );
+  await expect(
+    drawer.locator(".home-queue .work-row[aria-current='true']"),
+  ).toContainText(waiting.name);
   await expect(
     drawer.getByRole("button", {
       name: new RegExp(`^Today\\s*,\\s*${callDeals.length}$`),
@@ -123,10 +123,7 @@ test.describe("a task", () => {
   });
 
   const taskView = (page: Page, title: string) =>
-    page
-      .getByRole("dialog")
-      .locator(".home-task")
-      .getByRole("heading", { level: 2, name: title });
+    page.getByRole("dialog").locator(".home-focus").getByText(title).first();
 
   test("a task row opens the drawer on the task, with no second dialog, and Esc returns focus", async ({
     page,
@@ -154,7 +151,9 @@ test.describe("a task", () => {
     await expect(page.getByRole("dialog")).toHaveCount(1);
     await expect(taskView(page, "Prepare the Kessler discount")).toBeVisible();
     await expect(
-      page.getByRole("dialog").locator(".home-q[aria-current='true']"),
+      page
+        .getByRole("dialog")
+        .locator(".home-queue .work-row[aria-current='true']"),
     ).toHaveCount(0);
     await page.keyboard.press("Escape");
     await expect(button).toBeFocused();
@@ -200,7 +199,7 @@ test.describe("a task", () => {
     await page
       .locator(".home-row-title", { hasText: "Send the signing copy" })
       .click();
-    const view = page.getByRole("dialog").locator(".home-task");
+    const view = page.getByRole("dialog").locator(".home-focus");
     await view.getByRole("button", { name: /^Done/ }).click();
     await expect.poll(() => fake.taskWrites).toEqual([true]);
     await page.getByRole("button", { name: "Undo", exact: true }).click();

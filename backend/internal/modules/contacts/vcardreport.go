@@ -14,7 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
@@ -103,7 +103,7 @@ func actionFor(outcome observedOutcome, corrected bool) VCardFieldAction {
 
 // createdReport reads a created card off the contact the create returned.
 // url is the outcome of filing a URL the social slot did not take.
-func createdReport(contact crmcontracts.Contact, entry VCardEntry, url *statedField) []VCardField {
+func createdReport(contact commonapi.Contact, entry VCardEntry, url *statedField) []VCardField {
 	var r cardReport
 	r.add(reportFieldName, contact.FullName, VCardFieldImported)
 	if contact.Emails != nil {

@@ -11,7 +11,8 @@ import (
 	"net/http"
 
 	"github.com/margince/margince/backend/internal/compose/modelfailure"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -27,7 +28,7 @@ func NewHandlers(svc *Service) Handlers {
 }
 
 // GetMeetingBrief implements GET /activities/{id}/meeting-brief.
-func (h Handlers) GetMeetingBrief(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, params crmcontracts.GetMeetingBriefParams) {
+func (h Handlers) GetMeetingBrief(w http.ResponseWriter, r *http.Request, id commonapi.Id, params activitiesapi.GetMeetingBriefParams) {
 	var requested *ids.ProjectID
 	if params.ProjectId != nil {
 		project := ids.From[ids.ProjectKind](ids.UUID(*params.ProjectId))

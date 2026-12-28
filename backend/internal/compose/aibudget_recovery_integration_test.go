@@ -46,6 +46,7 @@ func TestAllowanceRecoveryAdvancesBothWebsiteClocksAndIsIdempotent(t *testing.T)
 	if err := runner.Enqueue(e.Admin(), args, &river.InsertOpts{ScheduledAt: next, MaxAttempts: 3}); err != nil {
 		t.Fatal(err)
 	}
+	assertRoutineWake(t, e, AIBudgetResumeArgs{})
 	recovery := newAIBudgetResumeWorker(e.Pool, slog.New(slog.DiscardHandler))
 	setRecoveryAllowance(t, e, 1)
 	if err := ai.NewMeter(e.DB()).Record(e.Admin(), ai.Usage{Task: ai.TaskSiteExtract, Tier: ai.TierLocalSmall, TokensIn: 2}); err != nil {
@@ -176,6 +177,7 @@ func TestAllowanceRecoveryRequeuesVoiceBuildWithoutResettingItsAttempt(t *testin
 	if err := env.store.DeferBuild(ctx, build.ID, *input.Build.StartedAt, "allowance", next); err != nil {
 		t.Fatal(err)
 	}
+	assertRoutineWake(t, env.e, AIBudgetResumeArgs{})
 	recovery := newAIBudgetResumeWorker(env.e.Pool, slog.New(slog.DiscardHandler))
 	for range 2 {
 		if err := recovery.resumeWorkspace(env.e.Admin(), env.e.WS); err != nil {

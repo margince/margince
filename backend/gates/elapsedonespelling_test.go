@@ -26,7 +26,6 @@ func TestOnlyElapsedCountsDaysOfSilence(t *testing.T) {
 		"internal/modules/activities/scheduleintent.go:validateSchedule":          "The label names a fixed scheduling duration limit, not an activity age or a date difference.",
 		"internal/modules/consent/reviewcontext.go:refuseSubjectExchangeTooOld":   "The refusal names a configured duration window; it does not count dates since the exchange.",
 		"internal/modules/deals/health.go:daysBetween":                            "Fractional elapsed days feed the health decay curve; rounding to calendar boundaries would change the score discontinuously.",
-		"internal/modules/contacts/leadscore.go:ScoreLeadDetail":                  "Fractional elapsed days feed behavioral decay; a local midnight cannot change the age of a signal abruptly.",
 		"internal/modules/search/graphtrust.go:rankScore":                         "Search freshness is continuous exponential decay rather than a displayed calendar age.",
 		"internal/shared/kernel/relstrength/relstrength.go:recency":               "Relationship strength decays with elapsed time, so a calendar boundary cannot change its score abruptly.",
 	})
@@ -35,7 +34,7 @@ func TestOnlyElapsedCountsDaysOfSilence(t *testing.T) {
 		Roots:   []string{"internal"},
 		Subject: func(_ string, file *ast.File) bool { return len(durationDayFunctions(file)) > 0 },
 	}).Files(t)
-	if len(files) < 9 {
+	if len(files) < 8 {
 		t.Fatalf("duration census found only %d source files", len(files))
 	}
 	for _, file := range files {

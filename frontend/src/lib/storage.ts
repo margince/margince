@@ -217,8 +217,12 @@ export const STORAGE_KEYS = {
     area: "local",
     lifetime: "seat",
   },
+  billingLater: {
+    prefix: "margince.billingLater.",
+    area: "session",
+    lifetime: "seat",
+  },
   // Keep the original order so finishing a row never adds another to the round.
-
   dailyRound: {
     name: "margince.daily.round",
     area: "session",

@@ -278,3 +278,43 @@ describe("a string held to its lines by a clamp", () => {
     expect(screen.getByText(LONG)).not.toHaveAttribute("tabindex");
   });
 });
+
+// The anchor sits clear of every viewport edge, so only the side decides.
+function stubBoxes() {
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+    function (this: HTMLElement) {
+      const tip = this.getAttribute("role") === "tooltip";
+      return tip ? new DOMRect(0, 0, 120, 30) : new DOMRect(400, 300, 32, 32);
+    },
+  );
+}
+
+function SidedButton({ side }: Readonly<{ side?: "below-end" }>) {
+  const tip = useTooltip<HTMLSpanElement>("Refresh", side);
+  return (
+    <span ref={tip.ref} {...tip.trigger}>
+      <button type="button">x</button>
+      {tip.tip}
+    </span>
+  );
+}
+
+describe("where a tip hangs", () => {
+  it("sits above its anchor, from the anchor's start edge, by default", () => {
+    stubBoxes();
+    render(<SidedButton />);
+    act(() => screen.getByRole("button").focus());
+    const tip = screen.getByRole("tooltip");
+    expect(tip.style.left).toBe("400px");
+    expect(tip.style.bottom).toBe(`${globalThis.innerHeight - 300 + 6}px`);
+  });
+
+  it("hangs under its anchor, flush with the end edge, for below-end", () => {
+    stubBoxes();
+    render(<SidedButton side="below-end" />);
+    act(() => screen.getByRole("button").focus());
+    const tip = screen.getByRole("tooltip");
+    expect(tip.style.left).toBe(`${432 - 120}px`);
+    expect(tip.style.top).toBe(`${332 + 6}px`);
+  });
+});

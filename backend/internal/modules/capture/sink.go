@@ -58,8 +58,7 @@ type Sink struct {
 	taskAssignee TaskAssigneeCheck
 	// deals files captured mail under its one deal. A zero value files none.
 	deals DealAttribution
-	// purgeRemoved acts on a message the provider says the owner deleted. Nil
-	// captures mail and acts on no deletions.
+	// purgeRemoved acts on a message the owner deleted. Nil acts on no deletions.
 	purgeRemoved MessagePurger
 	// editChat and purgeChat act on a chat message the provider edited or
 	// deleted after it was filed. Nil acts on neither.
@@ -74,8 +73,7 @@ type Sink struct {
 	// mailbox that imported it. Nil derives nothing and leaves the audience the
 	// capture was born with.
 	recomputeAudience AudienceRecomputer
-	// nameParticipants completes a resolved attendee's name from the name the
-	// invitation gave them. Nil names nobody.
+	// nameParticipants completes a resolved attendee's name from the invitation. Nil names nobody.
 	nameParticipants ParticipantNamer
 	// scoreLead scores a lead the sink created. Nil keeps the column default.
 	scoreLead LeadScorer
@@ -88,8 +86,10 @@ type Sink struct {
 	// moveMeeting moves a captured meeting the calendar rescheduled. Nil never
 	// moves one.
 	moveMeeting MeetingMover
-	// foldMeeting retires one of two live rows holding one meeting. Nil keeps both.
-	foldMeeting MeetingFolder
+	// foldMeeting retires one of two live rows holding one meeting, and
+	// foldBookedCopy a colleague's copy of a booking. Nil keeps both.
+	foldMeeting    MeetingFolder
+	foldBookedCopy BookedCopyFolder
 	// replacedSeries folds the meetings a split series replaced. Nil keeps them.
 	replacedSeries SeriesSplitFolder
 	// keepMeetingHost hands a replayed meeting to its organizer. Nil leaves the

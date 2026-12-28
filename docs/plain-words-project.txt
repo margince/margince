@@ -189,6 +189,7 @@ broken
 broker
 brought
 browser
+bubble
 budget
 bug
 build
@@ -637,7 +638,6 @@ glyph
 glyphs
 gmbh
 go
-god
 gone
 good
 got
@@ -658,7 +658,6 @@ grips
 ground
 group
 grow
-growth
 guard
 guardrail
 guess
@@ -684,7 +683,6 @@ hash
 have
 head
 heading
-headline
 health
 hear
 height
@@ -801,7 +799,6 @@ keycaps
 keyset
 kickoff
 kind
-kit
 know
 knowledge
 known
@@ -882,7 +879,6 @@ loudest
 low
 lower
 lowest
-lucide
 m
 machine
 macrotask
@@ -900,7 +896,6 @@ margince
 mark
 market
 markup
-mask
 match
 math
 matter
@@ -1120,6 +1115,7 @@ pipeline
 pitch
 pixel
 pixels
+pixilui
 place
 placeholder
 placement
@@ -1214,7 +1210,6 @@ ran
 range
 rank
 rare
-rarest
 rate
 raw
 raycast

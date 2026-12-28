@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -36,7 +36,7 @@ func (e *forecastEnv) activityReader(objects ...string) context.Context {
 func (e *forecastEnv) explainStatus(ctx context.Context, report, handleURL string) int {
 	req := httptest.NewRequest(http.MethodGet, handleURL, nil).WithContext(ctx)
 	rec := httptest.NewRecorder()
-	e.handlers.ExplainReport(rec, req, report, crmcontracts.ExplainReportParams{})
+	e.handlers.ExplainReport(rec, req, report, reportsapi.ExplainReportParams{})
 	return rec.Code
 }
 

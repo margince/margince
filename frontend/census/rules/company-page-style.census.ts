@@ -5,7 +5,8 @@
 // never show one value in two spellings. A date reads "16 Nov 2026", with the
 // time after it where a row needs one. Money reads as on the deal page: €20,000,
 // cents only when there are some. The compact form stays for tiles. History
-// belongs to the records feature, so its files are in the corpus too.
+// and the access panel show on that page, so their files in components/ are in
+// the corpus too.
 
 import { basename } from "node:path";
 import ts from "typescript";
@@ -20,11 +21,13 @@ export const PAGE_SPELLING: ReadonlyMap<string, string> = new Map([
   ["formatMoneyOrAbsent", "formatMoneyOrWord with formatMoneyWhole"],
 ]);
 
-const HISTORY_ROWS = "src/features/records/historyentries.tsx";
+const HISTORY_ROWS = "src/components/historyentries.tsx";
+const HAND_OVER = "src/components/handoveroffer.tsx";
+const SHARED_PARTS = /^(history|recordaccess|handoveroffer)/;
 
 const onThePage = (file: CensusFile) =>
   file.rel.startsWith("src/features/companies/") ||
-  basename(file.path).startsWith("history");
+  SHARED_PARTS.test(basename(file.path));
 
 function otherSpellings(source: ts.SourceFile): Set<string> {
   const found = new Set<string>();
@@ -41,14 +44,13 @@ function otherSpellings(source: ts.SourceFile): Set<string> {
 export const rule: CensusRule = {
   name: "company-page-style",
   corpus: (tree) =>
-    productionModules(tree.files, [
-      "features/companies",
-      "features/records",
-    ]).filter(onThePage),
+    productionModules(tree.files, ["features/companies", "components"]).filter(
+      onThePage,
+    ),
   floors: (corpus) =>
-    corpus.some((file) => file.rel === HISTORY_ROWS)
-      ? []
-      : [`the census did not reach ${HISTORY_ROWS}`],
+    [HISTORY_ROWS, HAND_OVER]
+      .filter((rel) => !corpus.some((file) => file.rel === rel))
+      .map((rel) => `the census did not reach ${rel}`),
   visit: (file) =>
     file.source
       ? [...otherSpellings(file.source)].map(

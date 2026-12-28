@@ -20,7 +20,7 @@ import (
 	"github.com/riverqueue/river"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -29,8 +29,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func berlinAddress(country string) *crmcontracts.Address {
-	return &crmcontracts.Address{
+func berlinAddress(country string) *commonapi.Address {
+	return &commonapi.Address{
 		Line1: new("Invalidenstr. 1"), PostalCode: new("10115"), City: new("Berlin"), Country: new(country),
 	}
 }
@@ -95,7 +95,7 @@ func readCountryCheck(t *testing.T, e *integration.Env, table string, id ids.UUI
 	return state
 }
 
-func createCompanyAt(t *testing.T, e *integration.Env, name string, address *crmcontracts.Address) ids.CompanyID {
+func createCompanyAt(t *testing.T, e *integration.Env, name string, address *commonapi.Address) ids.CompanyID {
 	t.Helper()
 	company, err := e.Contacts.CreateCompany(e.Admin(), contacts.CreateCompanyInput{
 		DisplayName: name, Source: "manual", Address: address,
@@ -106,7 +106,7 @@ func createCompanyAt(t *testing.T, e *integration.Env, name string, address *crm
 	return ids.From[ids.CompanyKind](ids.UUID(company.Id))
 }
 
-func createContactAt(t *testing.T, e *integration.Env, name string, address *crmcontracts.Address) ids.ContactID {
+func createContactAt(t *testing.T, e *integration.Env, name string, address *commonapi.Address) ids.ContactID {
 	t.Helper()
 	contact, err := e.Contacts.CreateContact(e.Admin(), contacts.CreateContactInput{
 		FullName: name, Source: "manual", Address: address,
@@ -161,10 +161,10 @@ func TestAStoredCountryThatDoesNotFitItsPostalCodeAndCityIsFlagged(t *testing.T)
 
 func TestEditingPostalCodeCityOrCountryClearsTheCountryCheck(t *testing.T) {
 	t.Parallel()
-	edits := map[string]func(*crmcontracts.Address){
-		"postal code": func(a *crmcontracts.Address) { a.PostalCode = new("80331") },
-		"city":        func(a *crmcontracts.Address) { a.City = new("München") },
-		"country":     func(a *crmcontracts.Address) { a.Country = new("DE") },
+	edits := map[string]func(*commonapi.Address){
+		"postal code": func(a *commonapi.Address) { a.PostalCode = new("80331") },
+		"city":        func(a *commonapi.Address) { a.City = new("München") },
+		"country":     func(a *commonapi.Address) { a.Country = new("DE") },
 	}
 	for column, edit := range edits {
 		t.Run("company "+column, func(t *testing.T) {
@@ -269,7 +269,7 @@ func TestOnePassAsksTheProviderAtMostItsBudget(t *testing.T) {
 	e := integration.Setup(t)
 	cities := []string{"Hamburg", "Köln", "Bremen", "Dresden", "Leipzig", "Kiel"}
 	for _, city := range cities {
-		createCompanyAt(t, e, city+" GmbH", &crmcontracts.Address{
+		createCompanyAt(t, e, city+" GmbH", &commonapi.Address{
 			PostalCode: new("12345"), City: new(city), Country: new("DE"),
 		})
 	}
@@ -292,8 +292,8 @@ func TestOnePassAsksTheProviderAtMostItsBudget(t *testing.T) {
 func TestAPostalCodeNamingTwoCountriesFlagsOnlyACountryItNamesNeither(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	border := func(country string) *crmcontracts.Address {
-		return &crmcontracts.Address{PostalCode: new("87567"), City: new("Riezlern"), Country: new(country)}
+	border := func(country string) *commonapi.Address {
+		return &commonapi.Address{PostalCode: new("87567"), City: new("Riezlern"), Country: new(country)}
 	}
 	austrian := createCompanyAt(t, e, "Grenzland GmbH", border("AT"))
 	swiss := createCompanyAt(t, e, "Falsch Abgelegt AG", border("CH"))

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 func TestReplySubjectsMatchTheComposer(t *testing.T) {
@@ -21,14 +21,14 @@ func TestReplySubjectsMatchTheComposer(t *testing.T) {
 		if !ok {
 			t.Fatalf("invalid subject fixture %q", line)
 		}
-		if got := ReplySubject(crmcontracts.ActivityKindEmail, input, "unused"); got != want {
+		if got := ReplySubject(commonapi.ActivityKindEmail, input, "unused"); got != want {
 			t.Errorf("subject %q: got %q, want %q", input, got, want)
 		}
 	}
-	if got := ReplySubject(crmcontracts.ActivityKindNote, "A note", "New message"); got != "New message" {
+	if got := ReplySubject(commonapi.ActivityKindNote, "A note", "New message"); got != "New message" {
 		t.Errorf("non-email subject = %q", got)
 	}
-	if got := ReplySubject(crmcontracts.ActivityKindEmail, "", "Follow-up"); got != "Re: Follow-up" {
+	if got := ReplySubject(commonapi.ActivityKindEmail, "", "Follow-up"); got != "Re: Follow-up" {
 		t.Errorf("subjectless email = %q", got)
 	}
 }

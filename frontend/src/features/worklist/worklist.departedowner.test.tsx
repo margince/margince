@@ -7,7 +7,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../../i18n";
-import { DepartedOwnerCaption } from "./worklist.departedowner";
+import { row } from "./worklist.fixtures";
+import { WorklistRow } from "./worklist.row";
 
 // A team view keeps a departed colleague's open work, so its row says the work
 // needs a new owner. A row owned by somebody still here says nothing extra.
@@ -26,6 +27,9 @@ function names() {
       ),
   );
 }
+
+const ownedBy = (id: string) =>
+  row({ title: "Send the offer", owner: { kind: "user", id } });
 
 function wrap(children: ReactNode) {
   const client = new QueryClient({
@@ -46,9 +50,7 @@ afterEach(() => {
 describe("a Worklist row owned by a colleague who left", () => {
   it("says it needs a new owner", async () => {
     vi.stubGlobal("fetch", names());
-    render(
-      wrap(<DepartedOwnerCaption owner={{ kind: "user", id: "u-gone" }} />),
-    );
+    render(wrap(<WorklistRow item={ownedBy("u-gone")} owner="" />));
     expect(
       await screen.findByText("Shay Left left. This needs a new owner."),
     ).toBeTruthy();
@@ -58,9 +60,9 @@ describe("a Worklist row owned by a colleague who left", () => {
     const fetchMock = names();
     vi.stubGlobal("fetch", fetchMock);
     const { container } = render(
-      wrap(<DepartedOwnerCaption owner={{ kind: "user", id: "u-here" }} />),
+      wrap(<WorklistRow item={ownedBy("u-here")} owner="" />),
     );
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    expect(container.textContent).toBe("");
+    expect(container.textContent).not.toMatch(/needs a new owner/);
   });
 });

@@ -253,7 +253,10 @@ func registerComposedExtensions() (*compose.Extensions, error) {
 	if err != nil {
 		return nil, err
 	}
-	return composed, compose.RegisterExtensionAITasks(extensions, composition.AITasks())
+	if err := compose.RegisterExtensionAITasks(extensions, composition.AITasks()); err != nil {
+		return composed, err
+	}
+	return composed, compose.RegisterExtensionAITaskOverrides(composition.AITaskOverrides())
 }
 
 // workerBoot is everything decided before this process touches a network.

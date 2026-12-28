@@ -70,7 +70,7 @@ const confidentialityFloor = 0.8
 // unread attachment its sender named as private, an image among them.
 func confidentialityOpens(answer confidentialityResult, thread capture.PendingThread) bool {
 	status, _ := statusForConfidentiality(answer.Verdict)
-	if status != capture.VerdictCleared || float64(answer.Confidence) < confidentialityFloor || thread.DocumentsOmitted > 0 {
+	if status != capture.VerdictCleared || !(answer.Confidence >= confidentialityFloor && answer.Confidence <= 1) || thread.DocumentsOmitted > 0 {
 		return false
 	}
 	return !slices.ContainsFunc(thread.Documents, func(doc capture.ThreadDocument) bool { return doc.Unreadable }) &&

@@ -18,7 +18,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -33,8 +33,8 @@ const reviewSummaryColumns = `r.id, r.deal_id, r.status, r.note, r.comments, r.p
 	r.decided_by, (SELECT display_name FROM app_user WHERE id = r.decided_by),
 	r.decided_at, r.created_at, r.version`
 
-func scanReviewSummary(row pgx.Row, extra ...any) (crmcontracts.LegalReviewSummary, error) {
-	var out crmcontracts.LegalReviewSummary
+func scanReviewSummary(row pgx.Row, extra ...any) (dealsapi.LegalReviewSummary, error) {
+	var out dealsapi.LegalReviewSummary
 	var id, dealID ids.UUID
 	var previous, requestedBy, decidedBy *ids.UUID
 	var status string
@@ -47,12 +47,12 @@ func scanReviewSummary(row pgx.Row, extra ...any) (crmcontracts.LegalReviewSumma
 		return out, err
 	}
 	out.Id, out.DealId = openapiUUID(id), openapiUUID(dealID)
-	out.Status = crmcontracts.LegalReviewStatus(status)
+	out.Status = dealsapi.LegalReviewStatus(status)
 	out.PreviousReviewId, out.RequestedBy, out.DecidedBy = uuidPtr(previous), uuidPtr(requestedBy), uuidPtr(decidedBy)
 	return out, nil
 }
 
-func readReviewSummary(ctx context.Context, tx pgx.Tx, id ids.UUID) (crmcontracts.LegalReviewSummary, error) {
+func readReviewSummary(ctx context.Context, tx pgx.Tx, id ids.UUID) (dealsapi.LegalReviewSummary, error) {
 	out, err := scanReviewSummary(tx.QueryRow(ctx,
 		`SELECT `+reviewSummaryColumns+` FROM legal_review r WHERE r.id = $1`, id))
 	if err != nil {
@@ -61,24 +61,24 @@ func readReviewSummary(ctx context.Context, tx pgx.Tx, id ids.UUID) (crmcontract
 	return out, nil
 }
 
-func dealReviewSummaries(ctx context.Context, tx pgx.Tx, dealID ids.UUID) ([]crmcontracts.LegalReviewSummary, error) {
+func dealReviewSummaries(ctx context.Context, tx pgx.Tx, dealID ids.UUID) ([]dealsapi.LegalReviewSummary, error) {
 	rows, err := tx.Query(ctx, `SELECT `+reviewSummaryColumns+`
 		  FROM legal_review r WHERE r.deal_id = $1 ORDER BY r.created_at DESC, r.id DESC`, dealID)
 	if err != nil {
 		return nil, fmt.Errorf("list the deal's legal reviews: %w", err)
 	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (crmcontracts.LegalReviewSummary, error) {
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (dealsapi.LegalReviewSummary, error) {
 		return scanReviewSummary(row)
 	})
 }
 
 // ListDealLegalReviews answers a deal's reviews, newest first, to a reader of
 // the deal.
-func (s *Store) ListDealLegalReviews(ctx context.Context, dealID ids.DealID) ([]crmcontracts.LegalReviewSummary, error) {
+func (s *Store) ListDealLegalReviews(ctx context.Context, dealID ids.DealID) ([]dealsapi.LegalReviewSummary, error) {
 	if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
 		return nil, err
 	}
-	var out []crmcontracts.LegalReviewSummary
+	var out []dealsapi.LegalReviewSummary
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		if err := ensureLegalReviewOn(ctx, tx); err != nil {
 			return err
@@ -97,8 +97,8 @@ func (s *Store) ListDealLegalReviews(ctx context.Context, dealID ids.DealID) ([]
 // reviews, to a holder of legal_review.read. The pack is the reviewer's
 // authority to read the deal's facts, so no deal grant is asked. What keeps
 // its own boundary is in legalreviewview.go.
-func (s *Store) GetLegalReview(ctx context.Context, id ids.UUID) (crmcontracts.LegalReview, error) {
-	var out crmcontracts.LegalReview
+func (s *Store) GetLegalReview(ctx context.Context, id ids.UUID) (dealsapi.LegalReview, error) {
+	var out dealsapi.LegalReview
 	if err := auth.Require(ctx, legalReviewEntity, principal.ActionRead); err != nil {
 		return out, err
 	}
@@ -132,7 +132,7 @@ func (s *Store) GetLegalReview(ctx context.Context, id ids.UUID) (crmcontracts.L
 		if err != nil {
 			return err
 		}
-		out.Earlier = make([]crmcontracts.LegalReviewSummary, 0, len(all))
+		out.Earlier = make([]dealsapi.LegalReviewSummary, 0, len(all))
 		for _, other := range all {
 			if other.Id != review.Id {
 				out.Earlier = append(out.Earlier, other)
@@ -209,7 +209,7 @@ func queueSortKeys(ctx context.Context) (queueSight, error) {
 // ListLegalReviewQueue answers one page of the reviewer's queue.
 func (s *Store) ListLegalReviewQueue(
 	ctx context.Context, filter LegalReviewQueueFilter, cursor *string, limit *int,
-) ([]crmcontracts.LegalReviewQueueItem, storekit.Page, error) {
+) ([]dealsapi.LegalReviewQueueItem, storekit.Page, error) {
 	if err := auth.Require(ctx, legalReviewEntity, principal.ActionRead); err != nil {
 		return nil, storekit.Page{}, err
 	}
@@ -231,7 +231,7 @@ func (s *Store) ListLegalReviewQueue(
 		after = &c
 	}
 	var (
-		out  []crmcontracts.LegalReviewQueueItem
+		out  []dealsapi.LegalReviewQueueItem
 		keys []reviewQueueCursor
 		page storekit.Page
 	)
@@ -259,7 +259,7 @@ func (s *Store) ListLegalReviewQueue(
 
 func readReviewQueue(
 	ctx context.Context, tx pgx.Tx, filter LegalReviewQueueFilter, after *reviewQueueCursor, take int,
-) ([]crmcontracts.LegalReviewQueueItem, []reviewQueueCursor, error) {
+) ([]dealsapi.LegalReviewQueueItem, []reviewQueueCursor, error) {
 	sight, err := queueSortKeys(ctx)
 	if err != nil {
 		return nil, nil, err
@@ -296,13 +296,13 @@ func readReviewQueue(
 	return out, keys, withholdFromReviewer(ctx, tx, out, companies)
 }
 
-func scanReviewQueue(rows pgx.Rows) ([]crmcontracts.LegalReviewQueueItem, []*ids.UUID, []reviewQueueCursor, error) {
+func scanReviewQueue(rows pgx.Rows) ([]dealsapi.LegalReviewQueueItem, []*ids.UUID, []reviewQueueCursor, error) {
 	defer rows.Close()
-	var out []crmcontracts.LegalReviewQueueItem
+	var out []dealsapi.LegalReviewQueueItem
 	var companies []*ids.UUID
 	var keys []reviewQueueCursor
 	for rows.Next() {
-		var item crmcontracts.LegalReviewQueueItem
+		var item dealsapi.LegalReviewQueueItem
 		var key reviewQueueCursor
 		var closeDate *time.Time
 		var companyID *ids.UUID
@@ -327,7 +327,7 @@ func scanReviewQueue(rows pgx.Rows) ([]crmcontracts.LegalReviewQueueItem, []*ids
 // now. That is the deal's facts without deal.read, the value their field
 // masks hide, and a company they cannot see.
 func withholdFromReviewer(
-	ctx context.Context, tx pgx.Tx, items []crmcontracts.LegalReviewQueueItem, companies []*ids.UUID,
+	ctx context.Context, tx pgx.Tx, items []dealsapi.LegalReviewQueueItem, companies []*ids.UUID,
 ) error {
 	dealIDs := make([]ids.UUID, 0, len(items))
 	companyOf := map[ids.UUID]ids.UUID{}

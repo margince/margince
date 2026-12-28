@@ -40,6 +40,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/modules/ai"
+	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 	"github.com/margince/margince/backend/internal/shared/ports/mcp"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -243,7 +244,7 @@ func (c *agentLoopCase) Run(ctx context.Context, completer aitasks.Completer) (a
 		return aitasks.Trace{}, seedErr
 	}
 	recorder := &agentLoopRecorder{completer: completer, seed: seed, home: c.job.Home != nil}
-	res, runErr := runner.New(c.tools, recorder).Run(ctx, c.job)
+	res, runErr := runner.New(c.tools, recorder).Run(ctx, c.runJob())
 	trace := aitasks.Trace{Requests: recorder.requests}
 	run := agentLoopRun{Final: res.Final, Replies: recorder.replies, SeededRefusal: seed != ""}
 	for _, step := range res.Steps {
@@ -362,7 +363,7 @@ func (c *agentLoopCase) EvaluateRecovery(trace aitasks.Trace) (aitasks.Outcome, 
 	}
 	next := 0
 	res, err := runner.New(c.tools, agentLoopReplay{replies: recorded.Replies, next: &next}).
-		Run(context.Background(), c.job)
+		Run(context.Background(), c.runJob())
 	if err != nil {
 		return aitasks.Outcome{
 			Result: aitasks.OutcomeInvalid,
@@ -375,6 +376,16 @@ func (c *agentLoopCase) EvaluateRecovery(trace aitasks.Trace) (aitasks.Outcome, 
 		return c.withRecoveryMeasure(aitasks.Outcome{Result: aitasks.OutcomeInvalid, Detail: "the run did not end: " + res.DegradeDetail()}, res, recorded.Replies)
 	}
 	return c.withRecoveryMeasure(c.gradeRun(res), res, recorded.Replies)
+}
+
+// runJob gives each Home run a fresh draft, as the production reviewer does, so
+// a refused decision gets the same correction turn there and here.
+func (c *agentLoopCase) runJob() runner.Job {
+	job := c.job
+	if job.Home != nil {
+		job.HomeDraft = new(homereview.Draft)
+	}
+	return job
 }
 
 // gradeRun compares what a completed run wrote with what the scenario expects.

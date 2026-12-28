@@ -13,7 +13,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -111,26 +112,18 @@ func validateReviewAnswers(questions []ReviewQuestion, answers map[string]string
 // UpdateReviewTemplate changes the questions future reviews ask, or retires or
 // restores the template. Submitted responses keep their own snapshot; version
 // checking prevents overwriting a concurrent edit.
-func (s *Store) UpdateReviewTemplate(ctx context.Context, id ids.UUID, req crmcontracts.UpdateActivityReviewTemplateRequest) (crmcontracts.ActivityReviewTemplate, error) {
+func (s *Store) UpdateReviewTemplate(ctx context.Context, id ids.UUID, req activitiesapi.UpdateActivityReviewTemplateRequest) (activitiesapi.ActivityReviewTemplate, error) {
 	if err := auth.Require(ctx, "custom_field", principal.ActionUpdate); err != nil {
-		return crmcontracts.ActivityReviewTemplate{}, err
+		return activitiesapi.ActivityReviewTemplate{}, err
 	}
 	// The table's trigger names a built-in question's catalog key while the
 	// question reads as shipped, so the save carries no key of its own.
-	var raw []byte
-	if req.Questions != nil {
-		questions := reviewQuestionsFromWire(*req.Questions)
-		if err := validateReviewQuestions(questions); err != nil {
-			return crmcontracts.ActivityReviewTemplate{}, err
-		}
-		encoded, err := json.Marshal(questions)
-		if err != nil {
-			return crmcontracts.ActivityReviewTemplate{}, fmt.Errorf("encode template: %w", err)
-		}
-		raw = encoded
+	raw, err := encodedReviewQuestions(req.Questions)
+	if err != nil {
+		return activitiesapi.ActivityReviewTemplate{}, err
 	}
-	var result crmcontracts.ActivityReviewTemplate
-	err := s.tx(ctx, func(tx pgx.Tx) error {
+	var result activitiesapi.ActivityReviewTemplate
+	err = s.tx(ctx, func(tx pgx.Tx) error {
 		before, err := scanReviewTemplate(tx.QueryRow(ctx, `SELECT `+reviewTemplateColumns+` FROM activity_review_template WHERE id=$1 FOR UPDATE`, id))
 		if errors.Is(err, pgx.ErrNoRows) {
 			return apperrors.ErrNotFound
@@ -149,13 +142,8 @@ func (s *Store) UpdateReviewTemplate(ctx context.Context, id ids.UUID, req crmco
 		if raw != nil {
 			was[reviewQuestionsField] = before.Questions
 		}
-		if req.Active != nil && *req.Active != before.Active {
-			was[reviewActiveField], now[reviewActiveField] = before.Active, *req.Active
-			if *req.Active {
-				if err := retireAskedTemplate(ctx, tx, string(before.Outcome)); err != nil {
-					return err
-				}
-			}
+		if err := noteActiveChange(ctx, tx, req.Active, before, was, now); err != nil {
+			return err
 		}
 		if len(was) == 0 {
 			result = before
@@ -176,6 +164,36 @@ func (s *Store) UpdateReviewTemplate(ctx context.Context, id ids.UUID, req crmco
 		return recordReviewTemplateUpdate(ctx, tx, id, was, now)
 	})
 	return result, err
+}
+
+// encodedReviewQuestions is the validated questions as stored, or nil when the
+// request leaves the questions alone.
+func encodedReviewQuestions(wire *[]commonapi.ReviewQuestion) ([]byte, error) {
+	if wire == nil {
+		return nil, nil
+	}
+	questions := reviewQuestionsFromWire(*wire)
+	if err := validateReviewQuestions(questions); err != nil {
+		return nil, err
+	}
+	encoded, err := json.Marshal(questions)
+	if err != nil {
+		return nil, fmt.Errorf("encode template: %w", err)
+	}
+	return encoded, nil
+}
+
+// noteActiveChange puts a retire or restore in the audit pair. A restore first
+// retires the template the outcome asked until now.
+func noteActiveChange(ctx context.Context, tx pgx.Tx, active *bool, before activitiesapi.ActivityReviewTemplate, was, now map[string]any) error {
+	if active == nil || *active == before.Active {
+		return nil
+	}
+	was[reviewActiveField], now[reviewActiveField] = before.Active, *active
+	if !*active {
+		return nil
+	}
+	return retireAskedTemplate(ctx, tx, string(before.Outcome))
 }
 
 // unlessStoredQuestions is raw, or nil when the template already holds those
@@ -208,7 +226,7 @@ func unlessStoredQuestions(ctx context.Context, tx pgx.Tx, id ids.UUID, raw []by
 	return raw, nil
 }
 
-func reviewQuestionsFromWire(wire []crmcontracts.ReviewQuestion) []ReviewQuestion {
+func reviewQuestionsFromWire(wire []commonapi.ReviewQuestion) []ReviewQuestion {
 	questions := make([]ReviewQuestion, len(wire))
 	for i, q := range wire {
 		questions[i] = ReviewQuestion{Key: q.Key, Label: q.Label, Type: string(q.Type), Required: q.Required}

@@ -20,7 +20,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	bulkapi "github.com/margince/margince/backend/internal/contracts/bulk"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -30,7 +30,7 @@ import (
 
 // seedWorklistTask files one open task for Rep1 through the task writer, and
 // answers it as the item its Worklist row carries.
-func seedWorklistTask(t *testing.T, e *integration.Env, contact ids.UUID, subject string) crmcontracts.BulkItem {
+func seedWorklistTask(t *testing.T, e *integration.Env, contact ids.UUID, subject string) bulkapi.BulkItem {
 	t.Helper()
 	owner := ids.From[ids.UserKind](e.Rep1)
 	due := time.Now().Add(-time.Hour)
@@ -41,25 +41,25 @@ func seedWorklistTask(t *testing.T, e *integration.Env, contact ids.UUID, subjec
 	if err != nil {
 		t.Fatalf("seeding task %q: %v", subject, err)
 	}
-	return crmcontracts.BulkItem{Id: task.Id, Version: *task.Version}
+	return bulkapi.BulkItem{Id: task.Id, Version: *task.Version}
 }
 
 // seedWorklistPromise records one open promise to contact through the claim
 // writer, quoting a message logged for it.
-func seedWorklistPromise(t *testing.T, e *integration.Env, contact ids.UUID, body string) crmcontracts.BulkItem {
+func seedWorklistPromise(t *testing.T, e *integration.Env, contact ids.UUID, body string) bulkapi.BulkItem {
 	t.Helper()
 	return seedClaim(t, e, contact, body, "commitment_ours")
 }
 
 // seedClaim records one open claim of kind to contact, quoting a message
 // logged for it.
-func seedClaim(t *testing.T, e *integration.Env, contact ids.UUID, body, kind string) crmcontracts.BulkItem {
+func seedClaim(t *testing.T, e *integration.Env, contact ids.UUID, body, kind string) bulkapi.BulkItem {
 	t.Helper()
 	return seedClaimAbout(t, e, contact, "Questions about the offer", body, kind)
 }
 
 // seedClaimAbout is seedClaim from a message with the given subject.
-func seedClaimAbout(t *testing.T, e *integration.Env, contact ids.UUID, subject, body, kind string) crmcontracts.BulkItem {
+func seedClaimAbout(t *testing.T, e *integration.Env, contact ids.UUID, subject, body, kind string) bulkapi.BulkItem {
 	t.Helper()
 	message, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{
 		Kind: "email", Subject: &subject, Body: &body, Source: "manual",
@@ -77,11 +77,11 @@ func seedClaimAbout(t *testing.T, e *integration.Env, contact ids.UUID, subject,
 		t.Fatalf("recording the promise: %v", err)
 	}
 	version := e.WsCount(t, `SELECT version FROM conversation_claim WHERE id = $1`, claim.Id)
-	return crmcontracts.BulkItem{Id: claim.Id, Version: int64(version)}
+	return bulkapi.BulkItem{Id: claim.Id, Version: int64(version)}
 }
 
-func completeItems(items ...crmcontracts.BulkItem) bulkChange {
-	return bulkChange{recordType: crmcontracts.BulkRecordTypeWorklistItem, verb: crmcontracts.BulkVerbComplete, items: items}
+func completeItems(items ...bulkapi.BulkItem) bulkChange {
+	return bulkChange{recordType: bulkapi.BulkRecordTypeWorklistItem, verb: bulkapi.BulkVerbComplete, items: items}
 }
 
 func taskDoneState(t *testing.T, e *integration.Env, id openapi_types.UUID) string {
@@ -93,7 +93,7 @@ func TestBulkCompletingThreeTasksAndUndoingOpensAllThreeAgain(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	contact := e.SeedContact(t, "Herr Vogt", &e.Rep1)
-	items := make([]crmcontracts.BulkItem, 3)
+	items := make([]bulkapi.BulkItem, 3)
 	for i := range items {
 		items[i] = seedWorklistTask(t, e, contact, fmt.Sprintf("Call back %d", i))
 	}
@@ -147,7 +147,7 @@ func TestABulkCompletionRefusesUnassignedClaimsAndReportsWhatItLeftAlone(t *test
 	stale := seedWorklistTask(t, e, contact, "Edited since it was shown")
 	finished := seedWorklistTask(t, e, contact, "Already done")
 	edited, done := "Edited elsewhere", true
-	activityID := func(item crmcontracts.BulkItem) ids.ActivityID { return ids.From[ids.ActivityKind](ids.UUID(item.Id)) }
+	activityID := func(item bulkapi.BulkItem) ids.ActivityID { return ids.From[ids.ActivityKind](ids.UUID(item.Id)) }
 	if _, err := e.Activities.UpdateActivity(e.Admin(), activityID(stale), activities.UpdateActivityInput{Subject: &edited}); err != nil {
 		t.Fatalf("editing a task after it was shown: %v", err)
 	}
@@ -162,10 +162,10 @@ func TestABulkCompletionRefusesUnassignedClaimsAndReportsWhatItLeftAlone(t *test
 	if err != nil || out.Changed != 1 {
 		t.Fatalf("execute → %+v, %v; want only the assigned task done", out, err)
 	}
-	assertReasons(t, "execute", skipReasons(out.Skipped), map[openapi_types.UUID]crmcontracts.BulkSkipReason{
-		promise.Id:  crmcontracts.BulkSkipReasonNotFound,
-		stale.Id:    crmcontracts.BulkSkipReasonChangedSincePreview,
-		finished.Id: crmcontracts.BulkSkipReasonNoChange,
+	assertReasons(t, "execute", skipReasons(out.Skipped), map[openapi_types.UUID]bulkapi.BulkSkipReason{
+		promise.Id:  bulkapi.BulkSkipReasonNotFound,
+		stale.Id:    bulkapi.BulkSkipReasonChangedSincePreview,
+		finished.Id: bulkapi.BulkSkipReasonNoChange,
 	})
 	if got := e.WsScalar(t, `SELECT status FROM conversation_claim WHERE id = $1`, promise.Id); got != "open" {
 		t.Fatalf("the unassigned team claim is %s after the change, want open", got)
@@ -191,7 +191,7 @@ func TestABulkCompletionRefusesUnassignedClaimsAndReportsWhatItLeftAlone(t *test
 
 // settledPromise is a promise already marked done, as the item a Worklist row
 // loaded before that would carry, so a change over it skips it as no_change.
-func settledPromise(t *testing.T, e *integration.Env, contact ids.UUID) crmcontracts.BulkItem {
+func settledPromise(t *testing.T, e *integration.Env, contact ids.UUID) bulkapi.BulkItem {
 	t.Helper()
 	promise := seedWorklistPromise(t, e, contact, "Send the price list")
 	if err := contacts.NewStore(e.DB()).SettleConversationClaim(e.Admin(), ids.UUID(promise.Id), "done"); err != nil {
@@ -316,7 +316,7 @@ func TestABulkCompletionReachesOnlyTheReadersOwnPromises(t *testing.T) {
 		t.Fatalf("execute → %+v, %v; want nothing changed", out, err)
 	}
 	assertReasons(t, "execute", skipReasons(out.Skipped),
-		map[openapi_types.UUID]crmcontracts.BulkSkipReason{theirs.Id: crmcontracts.BulkSkipReasonNotFound})
+		map[openapi_types.UUID]bulkapi.BulkSkipReason{theirs.Id: bulkapi.BulkSkipReasonNotFound})
 	if got := e.WsScalar(t, `SELECT status FROM conversation_claim WHERE id = $1`, theirs.Id); got != "open" {
 		t.Errorf("the customer's promise is %s, want it left open", got)
 	}
@@ -377,17 +377,17 @@ func TestABulkCompletionFindsNothingThatIsNoWorklistItem(t *testing.T) {
 	if _, err := e.Activities.ArchiveActivity(e.Admin(), ids.From[ids.ActivityKind](ids.UUID(archived.Id)), nil); err != nil {
 		t.Fatal(err)
 	}
-	nothing := crmcontracts.BulkItem{Id: openapi_types.UUID(ids.NewV7()), Version: 1}
-	notATask := crmcontracts.BulkItem{Id: email.Id, Version: *email.Version}
+	nothing := bulkapi.BulkItem{Id: openapi_types.UUID(ids.NewV7()), Version: 1}
+	notATask := bulkapi.BulkItem{Id: email.Id, Version: *email.Version}
 
 	out, err := bulkEngineFor(e).Execute(e.Admin(), completeItems(notATask, archived, nothing))
 	if err != nil || out.Changed != 0 {
 		t.Fatalf("execute → %+v, %v; want nothing changed", out, err)
 	}
-	assertReasons(t, "execute", skipReasons(out.Skipped), map[openapi_types.UUID]crmcontracts.BulkSkipReason{
-		notATask.Id: crmcontracts.BulkSkipReasonNotFound,
-		archived.Id: crmcontracts.BulkSkipReasonNotFound,
-		nothing.Id:  crmcontracts.BulkSkipReasonNotFound,
+	assertReasons(t, "execute", skipReasons(out.Skipped), map[openapi_types.UUID]bulkapi.BulkSkipReason{
+		notATask.Id: bulkapi.BulkSkipReasonNotFound,
+		archived.Id: bulkapi.BulkSkipReasonNotFound,
+		nothing.Id:  bulkapi.BulkSkipReasonNotFound,
 	})
 }
 
@@ -409,9 +409,9 @@ func TestABulkCompletionLeavesRowsTheReaderMayNotChange(t *testing.T) {
 	if err != nil || out.Changed != 0 {
 		t.Fatalf("read-only execute → %+v, %v; want nothing changed", out, err)
 	}
-	assertReasons(t, "read-only", skipReasons(out.Skipped), map[openapi_types.UUID]crmcontracts.BulkSkipReason{
-		task.Id:    crmcontracts.BulkSkipReasonNotWritable,
-		promise.Id: crmcontracts.BulkSkipReasonNotFound,
+	assertReasons(t, "read-only", skipReasons(out.Skipped), map[openapi_types.UUID]bulkapi.BulkSkipReason{
+		task.Id:    bulkapi.BulkSkipReasonNotWritable,
+		promise.Id: bulkapi.BulkSkipReasonNotFound,
 	})
 
 	otherTeam := e.As(e.Rep3, []ids.UUID{e.Team2}, integration.SchedulerPerms)
@@ -419,9 +419,9 @@ func TestABulkCompletionLeavesRowsTheReaderMayNotChange(t *testing.T) {
 	if err != nil || out.Changed != 0 {
 		t.Fatalf("other team's execute → %+v, %v; want nothing changed", out, err)
 	}
-	assertReasons(t, "other team", skipReasons(out.Skipped), map[openapi_types.UUID]crmcontracts.BulkSkipReason{
-		task.Id:    crmcontracts.BulkSkipReasonNotWritable,
-		promise.Id: crmcontracts.BulkSkipReasonNotWritable,
+	assertReasons(t, "other team", skipReasons(out.Skipped), map[openapi_types.UUID]bulkapi.BulkSkipReason{
+		task.Id:    bulkapi.BulkSkipReasonNotWritable,
+		promise.Id: bulkapi.BulkSkipReasonNotWritable,
 	})
 	if got := taskDoneState(t, e, task.Id); got != "false" {
 		t.Errorf("the task is done=%s, want it left open", got)
@@ -470,10 +470,10 @@ func TestTheWorklistTargetLocksTasksButNotUnassignedTeamClaims(t *testing.T) {
 	contact := e.SeedContact(t, "Frau Keller", &e.Rep1)
 	task := seedWorklistTask(t, e, contact, "Send the quote")
 	promise := seedWorklistPromise(t, e, contact, "Confirm the delivery date")
-	target := bulkEngineFor(e).targets[crmcontracts.BulkRecordTypeWorklistItem]
+	target := bulkEngineFor(e).targets[bulkapi.BulkRecordTypeWorklistItem]
 
 	for _, want := range []struct {
-		item  crmcontracts.BulkItem
+		item  bulkapi.BulkItem
 		label string
 	}{{task, "Send the quote"}, {promise, "Confirm the delivery date"}} {
 		err := e.DB().Tx(e.Admin(), func(tx pgx.Tx) error {

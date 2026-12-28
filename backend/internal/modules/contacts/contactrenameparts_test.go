@@ -7,19 +7,19 @@ import (
 	"slices"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // A rename drops each stored name part the new display name no longer holds, so
 // a greeting never reads the old first name. A part it still holds, a
 // hyphenated or two-word surname included, stays.
 func TestARenameDropsTheNamePartsTheNewNameNoLongerHolds(t *testing.T) {
-	altmann := crmcontracts.Contact{FullName: "Stefan Altmann", FirstName: new("Stefan"), LastName: new("Altmann")}
-	zoe := crmcontracts.Contact{FullName: "Zoë Müller-Lüdenscheidt", FirstName: new("Zoë"), LastName: new("Müller-Lüdenscheidt")}
-	anna := crmcontracts.Contact{FullName: "Anna van der Meer", FirstName: new("Anna"), LastName: new("van der Meer")}
+	altmann := commonapi.Contact{FullName: "Stefan Altmann", FirstName: new("Stefan"), LastName: new("Altmann")}
+	zoe := commonapi.Contact{FullName: "Zoë Müller-Lüdenscheidt", FirstName: new("Zoë"), LastName: new("Müller-Lüdenscheidt")}
+	anna := commonapi.Contact{FullName: "Anna van der Meer", FirstName: new("Anna"), LastName: new("van der Meer")}
 	cases := []struct {
 		name      string
-		stored    crmcontracts.Contact
+		stored    commonapi.Contact
 		update    UpdateContactInput
 		wantClear []string
 	}{

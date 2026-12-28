@@ -18,7 +18,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
 	"github.com/margince/margince/backend/internal/compose/salesassessment"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -72,7 +72,7 @@ type salesAssessmentExpectation struct {
 type salesAssessmentCases struct{ variant, view string }
 
 var (
-	salesReviewCases     = salesAssessmentCases{variant: "sales_assessment", view: string(crmcontracts.SalesAssessmentViewSales)}
+	salesReviewCases     = salesAssessmentCases{variant: "sales_assessment", view: string(commonapi.SalesAssessmentViewSales)}
 	progressSummaryCases = salesAssessmentCases{variant: "progress_summary", view: salesassessment.ViewProgress}
 )
 

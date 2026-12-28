@@ -50,7 +50,7 @@ import (
 	"strings"
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
@@ -70,10 +70,10 @@ const companyMessageSite = "cold_start/company_message"
 // because it is echoed back by the browser rather than composed here.
 type onboardingCompanyMessageFixture struct {
 	Message        string                                         `json:"message"`
-	History        []crmcontracts.CompanySiteReadConversationTurn `json:"history"`
+	History        []companiesapi.CompanySiteReadConversationTurn `json:"history"`
 	Conversation   onboardingConversationContext                  `json:"conversation"`
 	Locale         string                                         `json:"locale"`
-	SelectedOption *crmcontracts.OnboardingClarifySelection       `json:"selected_option,omitempty"`
+	SelectedOption *companiesapi.OnboardingClarifySelection       `json:"selected_option,omitempty"`
 }
 
 // onboardingCompanyMessageCases serves the site that answers an administrator
@@ -142,7 +142,7 @@ func (onboardingCompanyMessageCases) Prepare(fixture, expected json.RawMessage) 
 // fixture asserts that the human clicked a server-authored option, and what is
 // certified is the prompt and the grant built from it.
 func refuseUnsendableCompanyTurn(f onboardingCompanyMessageFixture) error {
-	if !crmcontracts.OnboardingCompanyMessageRequestLocale(f.Locale).Valid() {
+	if !companiesapi.OnboardingCompanyMessageRequestLocale(f.Locale).Valid() {
 		return fmt.Errorf(
 			"%s: the fixture asks for the locale %q, which onboarding never answers in", companyMessageSite, f.Locale)
 	}
@@ -161,7 +161,7 @@ func refuseUnsendableCompanyTurn(f onboardingCompanyMessageFixture) error {
 			"%s: the fixture's selected option echoes no clarify id, and the transport refuses one that does not",
 			companyMessageSite)
 	}
-	if !crmcontracts.CompanySiteReadSuggestedChangeField(strings.TrimSpace(selection.Field)).Valid() {
+	if !companiesapi.CompanySiteReadSuggestedChangeField(strings.TrimSpace(selection.Field)).Valid() {
 		return fmt.Errorf(
 			"%s: the fixture's selected option names %q, which is not a company field a clarification can offer",
 			companyMessageSite, selection.Field)
@@ -222,7 +222,7 @@ type onboardingCompanyMessageCase struct {
 	history      []model.Message
 	conversation onboardingConversationContext
 	locale       string
-	selection    *crmcontracts.OnboardingClarifySelection
+	selection    *companiesapi.OnboardingClarifySelection
 	gate         companyReadGate
 	expected     companyConversationExpectation
 }

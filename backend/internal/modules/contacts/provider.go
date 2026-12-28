@@ -15,7 +15,11 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
+	relationshipsapi "github.com/margince/margince/backend/internal/contracts/relationships"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/extprivacy"
@@ -159,7 +163,7 @@ func (p *Provider) SearchEntity(ctx context.Context, t datasource.EntityType, te
 		}
 		in.Membership = membership
 		rows, page, err := p.store.ListContacts(ctx, in)
-		return pageOf(datasource.EntityContact, rows, page, err, func(v crmcontracts.Contact) (openapi_types.UUID, *int64) {
+		return pageOf(datasource.EntityContact, rows, page, err, func(v commonapi.Contact) (openapi_types.UUID, *int64) {
 			return v.Id, v.Version
 		})
 	case datasource.EntityCompany:
@@ -174,7 +178,7 @@ func (p *Provider) SearchEntity(ctx context.Context, t datasource.EntityType, te
 		in.Membership = membership
 		rows, page, err := p.store.ListCompanies(ctx, in)
 		return pageOf(datasource.EntityCompany, rows, page, err,
-			func(v crmcontracts.Company) (openapi_types.UUID, *int64) { return v.Id, v.Version })
+			func(v companiesapi.Company) (openapi_types.UUID, *int64) { return v.Id, v.Version })
 	case datasource.EntityLead:
 		in := ListLeadsInput{Query: text, Limit: &limit, Cursor: cursor, Offset: offset}
 		if err := leadListFilters.ApplyCustom(&in, filters, func(in *ListLeadsInput, custom map[string]string) { in.CustomFilters = custom }); err != nil {
@@ -186,7 +190,7 @@ func (p *Provider) SearchEntity(ctx context.Context, t datasource.EntityType, te
 		}
 		in.Membership = membership
 		rows, page, err := p.store.ListLeads(ctx, in)
-		return pageOf(datasource.EntityLead, rows, page, err, func(v crmcontracts.Lead) (openapi_types.UUID, *int64) {
+		return pageOf(datasource.EntityLead, rows, page, err, func(v commonapi.Lead) (openapi_types.UUID, *int64) {
 			return v.Id, v.Version
 		})
 	case datasource.EntityPartner:
@@ -208,7 +212,7 @@ func (p *Provider) SearchEntity(ctx context.Context, t datasource.EntityType, te
 			return nil, "", false, err
 		}
 		return pageOf(datasource.EntityPartner, rows, page, nil,
-			func(v crmcontracts.Partner) (openapi_types.UUID, *int64) {
+			func(v commonapi.Partner) (openapi_types.UUID, *int64) {
 				return v.CompanyId, (*int64)(v.Version)
 			})
 	default:
@@ -245,7 +249,7 @@ func (p *Provider) Create(ctx context.Context, in datasource.CreateInput) (datas
 	}
 	switch in.EntityType {
 	case datasource.EntityContact:
-		var req crmcontracts.CreateContactRequest
+		var req contactsapi.CreateContactRequest
 		if err := datasource.StrictDecode(raw, &req); err != nil {
 			return datasource.EntityRef{}, err
 		}
@@ -257,7 +261,7 @@ func (p *Provider) Create(ctx context.Context, in datasource.CreateInput) (datas
 		v, err := p.store.CreateContact(ctx, mapped)
 		return ref(datasource.EntityContact, v.Id), err
 	case datasource.EntityCompany:
-		var req crmcontracts.CreateCompanyRequest
+		var req companiesapi.CreateCompanyRequest
 		if err := datasource.StrictDecode(raw, &req); err != nil {
 			return datasource.EntityRef{}, err
 		}
@@ -269,7 +273,7 @@ func (p *Provider) Create(ctx context.Context, in datasource.CreateInput) (datas
 		v, err := p.store.CreateCompany(ctx, mapped)
 		return ref(datasource.EntityCompany, v.Id), err
 	case datasource.EntityLead:
-		var req crmcontracts.CreateLeadRequest
+		var req leadsapi.CreateLeadRequest
 		if err := datasource.StrictDecode(raw, &req); err != nil {
 			return datasource.EntityRef{}, err
 		}
@@ -281,7 +285,7 @@ func (p *Provider) Create(ctx context.Context, in datasource.CreateInput) (datas
 		v, _, err := p.store.CreateLead(ctx, mapped)
 		return ref(datasource.EntityLead, v.Id), err
 	case datasource.EntityRelationship:
-		var req crmcontracts.CreateRelationshipRequest
+		var req relationshipsapi.CreateRelationshipRequest
 		if err := datasource.StrictDecode(raw, &req); err != nil {
 			return datasource.EntityRef{}, err
 		}

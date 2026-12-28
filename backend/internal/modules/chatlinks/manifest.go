@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/buildinfo"
@@ -73,24 +73,24 @@ func (h Handlers) GetDispactAppManifest(w http.ResponseWriter, r *http.Request) 
 
 // AppManifest is the manifest for an installation served at base, published
 // by the admin at publisherEmail. Dispact refuses one without that address.
-func AppManifest(base, publisherEmail string) crmcontracts.DispactAppManifest {
+func AppManifest(base, publisherEmail string) connectorsapi.DispactAppManifest {
 	version := buildinfo.ReleaseVersion
 	if version == "" {
 		version = "dev"
 	}
-	return crmcontracts.DispactAppManifest{
-		ManifestVersion: crmcontracts.DispactAppManifestManifestVersionN1,
-		Slug:            crmcontracts.DispactAppManifestSlugMargince,
+	return connectorsapi.DispactAppManifest{
+		ManifestVersion: connectorsapi.DispactAppManifestManifestVersionN1,
+		Slug:            connectorsapi.DispactAppManifestSlugMargince,
 		Name:            appName,
 		Description:     appDescription,
 		IconUrl:         base + "/icon.svg",
-		Publisher:       crmcontracts.DispactAppManifestPublisher{Name: appName, Email: publisherEmail},
+		Publisher:       connectorsapi.DispactAppManifestPublisher{Name: appName, Email: publisherEmail},
 		Version:         version,
 		Surfaces:        map[string]any{},
-		Bot:             crmcontracts.DispactAppManifestBot{DisplayName: appName},
+		Bot:             connectorsapi.DispactAppManifestBot{DisplayName: appName},
 		Scopes:          appScopes,
-		Security:        crmcontracts.DispactAppManifestSecurity{TokenTtlSeconds: appTokenTTL},
-		Mcp:             crmcontracts.DispactAppManifestMcp{Endpoint: base + "/mcp"},
-		Events:          crmcontracts.DispactAppManifestEvents{Url: base + eventsPath, Types: appEventTypes},
+		Security:        connectorsapi.DispactAppManifestSecurity{TokenTtlSeconds: appTokenTTL},
+		Mcp:             connectorsapi.DispactAppManifestMcp{Endpoint: base + "/mcp"},
+		Events:          connectorsapi.DispactAppManifestEvents{Url: base + eventsPath, Types: appEventTypes},
 	}
 }

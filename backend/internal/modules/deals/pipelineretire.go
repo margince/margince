@@ -26,7 +26,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -100,7 +101,7 @@ func (s *Store) ArchivePipeline(ctx context.Context, id ids.PipelineID, ifVersio
 		// its schema and no writer, so a subscriber could subscribe and never
 		// hear anything; that is what this closes.
 		if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID,
-			crmcontracts.PublicEventPipelineArchived{}); err != nil {
+			eventsapi.PublicEventPipelineArchived{}); err != nil {
 			return fmt.Errorf("emit pipeline.archived: %w", err)
 		}
 		return nil
@@ -124,11 +125,11 @@ func (s *Store) ArchivePipeline(ctx context.Context, id ids.PipelineID, ifVersio
 // another pipeline may hold it now. That is answered as a conflict naming the
 // holder, because the caller's way out is to rename one of the two and only they
 // can say which.
-func (s *Store) RestorePipeline(ctx context.Context, id ids.PipelineID) (crmcontracts.Pipeline, error) {
+func (s *Store) RestorePipeline(ctx context.Context, id ids.PipelineID) (commonapi.Pipeline, error) {
 	if err := auth.Require(ctx, "pipeline", principal.ActionUpdate); err != nil {
-		return crmcontracts.Pipeline{}, err
+		return commonapi.Pipeline{}, err
 	}
-	var out crmcontracts.Pipeline
+	var out commonapi.Pipeline
 	txErr := s.Tx(ctx, func(tx pgx.Tx) error {
 		if _, err := storekit.LockRow(ctx, tx, "pipeline", id.UUID, storekit.IncludeArchived); err != nil {
 			return err

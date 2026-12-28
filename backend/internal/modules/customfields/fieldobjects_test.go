@@ -15,7 +15,15 @@ import (
 	"reflect"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
+	contractsapi "github.com/margince/margince/backend/internal/contracts/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
+	relationshipsapi "github.com/margince/margince/backend/internal/contracts/relationships"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 	"github.com/margince/margince/backend/internal/shared/ports/fieldcatalog"
 )
@@ -26,30 +34,30 @@ import (
 // accepted on the way in, gone on the way out.
 var carriageShapes = map[string]struct{ create, read reflect.Type }{
 	string(datasource.EntityContact): {
-		reflect.TypeFor[crmcontracts.CreateContactRequest](), reflect.TypeFor[crmcontracts.Contact](),
+		reflect.TypeFor[contactsapi.CreateContactRequest](), reflect.TypeFor[commonapi.Contact](),
 	},
 	string(datasource.EntityCompany): {
-		reflect.TypeFor[crmcontracts.CreateCompanyRequest](), reflect.TypeFor[crmcontracts.Company](),
+		reflect.TypeFor[companiesapi.CreateCompanyRequest](), reflect.TypeFor[companiesapi.Company](),
 	},
 	string(datasource.EntityDeal): {
-		reflect.TypeFor[crmcontracts.CreateDealRequest](), reflect.TypeFor[crmcontracts.Deal](),
+		reflect.TypeFor[dealsapi.CreateDealRequest](), reflect.TypeFor[commonapi.Deal](),
 	},
 	string(datasource.EntityLead): {
-		reflect.TypeFor[crmcontracts.CreateLeadRequest](), reflect.TypeFor[crmcontracts.Lead](),
+		reflect.TypeFor[leadsapi.CreateLeadRequest](), reflect.TypeFor[commonapi.Lead](),
 	},
 	string(datasource.EntityProject): {
-		reflect.TypeFor[crmcontracts.CreateProjectRequest](), reflect.TypeFor[crmcontracts.Project](),
+		reflect.TypeFor[projectsapi.CreateProjectRequest](), reflect.TypeFor[projectsapi.Project](),
 	},
 	string(datasource.EntityActivity): {
-		reflect.TypeFor[crmcontracts.CreateActivityRequest](), reflect.TypeFor[crmcontracts.Activity](),
+		reflect.TypeFor[activitiesapi.CreateActivityRequest](), reflect.TypeFor[commonapi.Activity](),
 	},
 	string(fieldcatalog.TargetContract): {
-		reflect.TypeFor[crmcontracts.CreateContractRequest](), reflect.TypeFor[crmcontracts.Contract](),
+		reflect.TypeFor[contractsapi.CreateContractRequest](), reflect.TypeFor[commonapi.Contract](),
 	},
 	// The exclusion, carried here so the assertion below can state why it is
 	// excluded rather than assert an absence from FieldObjects.
 	string(datasource.EntityRelationship): {
-		reflect.TypeFor[crmcontracts.CreateRelationshipRequest](), reflect.TypeFor[crmcontracts.Relationship](),
+		reflect.TypeFor[relationshipsapi.CreateRelationshipRequest](), reflect.TypeFor[commonapi.Relationship](),
 	},
 }
 

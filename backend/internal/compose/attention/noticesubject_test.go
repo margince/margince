@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -38,7 +38,7 @@ func TestANoticeRowNamesTheRecordItIsAbout(t *testing.T) {
 	if item.Subject == nil {
 		t.Fatal("the row names no record, so it links nowhere and the reader has to go find it")
 	}
-	if item.Subject.Type != crmcontracts.AttentionSubjectTypeDeal {
+	if item.Subject.Type != commonapi.AttentionSubjectTypeDeal {
 		t.Errorf("subject type = %q, want deal", item.Subject.Type)
 	}
 	if ids.UUID(item.Subject.Id) != deal {

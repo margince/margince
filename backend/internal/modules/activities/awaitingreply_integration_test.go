@@ -17,12 +17,13 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
 const readerAddress = "rep@ourco.test"
@@ -261,11 +262,7 @@ func TestTheCustomerTestReadsOnlyRecordKindsTheReaderMayRead(t *testing.T) {
 	t.Parallel()
 	e := setupLoad(t)
 	s := storeAddressing(e, readerAddress)
-	contact, pipeline, stage, deal := e.buyer(t), ids.NewV7(), ids.NewV7(), ids.NewV7()
-	e.exec(t, `INSERT INTO pipeline (id, name) VALUES ($1, $2)`, pipeline, "Pipeline "+pipeline.String())
-	e.exec(t, `INSERT INTO stage (id, pipeline_id, name, "position") VALUES ($1, $2, 'Qualified', 1)`, stage, pipeline)
-	e.exec(t, `INSERT INTO deal (id, name, status, owner_id, pipeline_id, stage_id, source, captured_by)
-		VALUES ($1, 'Deal A', 'open', $2, $3, $4, 'manual', 'system')`, deal, e.rep, pipeline, stage)
+	contact, deal := e.buyer(t), e.openDeal(t)
 	sent, _ := e.sentTo(t, contact, "", 3*24*time.Hour)
 	e.exec(t, `INSERT INTO activity_link (id, activity_id, entity_type, deal_id)
 		VALUES ($1, $2, 'deal', $3)`, ids.NewV7(), sent, deal)
@@ -346,7 +343,7 @@ func TestAnImportedInboundIsNeverOwedAReply(t *testing.T) {
 	e.exec(t, `INSERT INTO contact (id, full_name, source, captured_by)
 		VALUES ($1, 'Buyer Contact', 'seed', 'system')`, contact)
 	activity := e.seedWait(t, "Can you send the quote?", "contact_id", contact)
-	move := func() crmcontracts.EmailSummaryMove {
+	move := func() commonapi.EmailSummaryMove {
 		tx, err := e.owner.Begin(context.Background())
 		if err != nil {
 			t.Fatal(err)
@@ -360,11 +357,11 @@ func TestAnImportedInboundIsNeverOwedAReply(t *testing.T) {
 		}
 		return states[activity].Move
 	}
-	if got := move(); got != crmcontracts.EmailSummaryMoveNeedsReply {
+	if got := move(); got != commonapi.EmailSummaryMoveNeedsReply {
 		t.Fatalf("a live inbound's move = %q, want needs_reply", got)
 	}
 	e.exec(t, `UPDATE activity SET source_system = 'mirror:csv:old-crm' WHERE id = $1`, activity)
-	if got := move(); got != crmcontracts.EmailSummaryMoveNone {
+	if got := move(); got != commonapi.EmailSummaryMoveNone {
 		t.Fatalf("an imported inbound's move = %q, want none", got)
 	}
 }
@@ -385,7 +382,7 @@ func TestTheFollowUpLaneAndTheBadgeAgreeOnASentMessage(t *testing.T) {
 		calendar = append(calendar, id)
 	}
 
-	moves := func() map[ids.UUID]crmcontracts.EmailSummaryMove {
+	moves := func() map[ids.UUID]commonapi.EmailSummaryMove {
 		tx, err := e.owner.Begin(context.Background())
 		if err != nil {
 			t.Fatal(err)
@@ -399,25 +396,25 @@ func TestTheFollowUpLaneAndTheBadgeAgreeOnASentMessage(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		out := map[ids.UUID]crmcontracts.EmailSummaryMove{plain: states[plain].Move}
+		out := map[ids.UUID]commonapi.EmailSummaryMove{plain: states[plain].Move}
 		for _, id := range calendar {
 			out[id] = states[id].Move
 		}
 		return out
 	}
 	got := moves()
-	if !awaited(t, s, e, plain) || got[plain] != crmcontracts.EmailSummaryMoveWaitingForThem {
+	if !awaited(t, s, e, plain) || got[plain] != commonapi.EmailSummaryMoveWaitingForThem {
 		t.Errorf("an unanswered plain mail: lane %v, move %q; want on the lane and waiting_for_them",
 			awaited(t, s, e, plain), got[plain])
 	}
 	for _, id := range calendar {
-		if awaited(t, s, e, id) || got[id] != crmcontracts.EmailSummaryMoveNone {
+		if awaited(t, s, e, id) || got[id] != commonapi.EmailSummaryMoveNone {
 			t.Errorf("calendar invitation, RSVP or reminder reached ordinary reply tracking: %v %q", id, got[id])
 		}
 	}
 
 	e.afterwards(t, customer, "email", "inbound", thread)
-	if awaited(t, s, e, plain) || moves()[plain] != crmcontracts.EmailSummaryMoveNone {
+	if awaited(t, s, e, plain) || moves()[plain] != commonapi.EmailSummaryMoveNone {
 		t.Error("the customer answered on the thread, yet the lane or the badge still waits on them")
 	}
 }
@@ -513,7 +510,7 @@ func TestATieOffTheThreadIsContactSinceOnlyBetweenTwoInstants(t *testing.T) {
 	s := storeAddressing(e, readerAddress)
 	now := clocktest.Now(t)
 	sent := occurredday.Anchor(now.Add(-3 * 24 * time.Hour))
-	in, out := string(crmcontracts.ActivityDirectionInbound), string(crmcontracts.ActivityDirectionOutbound)
+	in, out := string(commonapi.ActivityDirectionInbound), string(commonapi.ActivityDirectionOutbound)
 	for _, c := range []struct {
 		name      string
 		kind      string
@@ -582,4 +579,55 @@ func TestReviewFindsASentCommitmentBeforeTheBuyerHasADeal(t *testing.T) {
 	}
 	e.afterwards(t, contact, "email", "inbound", thread)
 	check(e.followUpReader(), false)
+}
+
+// metWith seeds a meeting with the contact, `ago` back, held by host.
+func (e *loadEnv) metWith(t *testing.T, contact, host ids.UUID, status string, ago time.Duration) ids.UUID {
+	t.Helper()
+	meeting := ids.NewV7()
+	e.exec(t, `INSERT INTO activity (id, kind, subject, occurred_at, duration_seconds, meeting_status, host_user_id, source, captured_by)
+		VALUES ($1, 'meeting', 'Discovery workshop', now() - $2::interval, 3600, NULLIF($3, ''), $4, 'seed', 'system')`,
+		meeting, ago.String(), status, host)
+	e.exec(t, `INSERT INTO activity_link (id, activity_id, entity_type, contact_id)
+		VALUES ($1, $2, 'contact', $3)`, ids.NewV7(), meeting, contact)
+	return meeting
+}
+
+// privateContactOf writes a contact only its owner may see.
+func (e *loadEnv) privateContactOf(t *testing.T, owner ids.UUID) ids.UUID {
+	t.Helper()
+	contact := ids.NewV7()
+	e.exec(t, `INSERT INTO contact (id, full_name, owner_id, visibility, source, captured_by)
+		VALUES ($1, 'Attendee', $2, 'owner', 'seed', 'system')`, contact, owner)
+	return contact
+}
+
+func TestCompletingAnOvernightReviewDoesNotSettleUnansweredMail(t *testing.T) {
+	t.Parallel()
+	e := setupLoad(t)
+	s := storeAddressing(e, readerAddress)
+	mail, _ := e.sentTo(t, e.customerAt(t, "customer"), "", 3*24*time.Hour)
+	e.exec(t, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by,
+		source_system, source_id, source_activity_id, assignee_id, is_done, done_at)
+		VALUES (@id, 'task', 'Review', now(), 'overnight-reconcile', 'system:overnight',
+		'overnight-reconcile', @key, @mail, @rep, true, now())`,
+		pgx.NamedArgs{"id": ids.NewV7(), "key": provenance.FollowUpSourceID(ids.NewV7(), mail), "mail": mail, "rep": e.rep})
+	if !awaited(t, s, e, mail) {
+		t.Fatal("a completed review hid the unanswered proposal")
+	}
+}
+
+func TestColleagueCopyCannotEndAnExternalFollowUp(t *testing.T) {
+	t.Parallel()
+	e := setupLoad(t)
+	s := storeAddressing(e, readerAddress)
+	contact := e.customerAt(t, "prospect")
+	mail, thread := e.sentTo(t, contact, "", 3*24*time.Hour)
+	e.afterwards(t, contact, "email", "inbound", thread)
+	e.exec(t, `INSERT INTO workspace_email_domain(domain,verified) VALUES('inside.test',true)`)
+	e.exec(t, `INSERT INTO activity_participant(id,activity_id,role,address,address_domain_folded)
+ SELECT $1,id,'from','rep@inside.test','inside.test' FROM activity WHERE thread_key=$2 AND direction='inbound'`, ids.NewV7(), thread)
+	if !awaited(t, s, e, mail) {
+		t.Fatal("a colleague copy removed the follow-up")
+	}
 }

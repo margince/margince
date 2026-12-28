@@ -11,7 +11,7 @@ package compose
 // picker asks before any run exists, and that is the case the cap is for.
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // offeredWindowsPayload renders the admitted set in reach order, through the
@@ -20,14 +20,14 @@ import (
 // A month with no name is skipped rather than guessed at: the names come from
 // capture's own set, so a gap means the two have drifted, and inventing "42m"
 // would offer a picker a value the validator refuses.
-func offeredWindowsPayload(months []int) *[]crmcontracts.BackfillStatusOfferedWindows {
-	out := make([]crmcontracts.BackfillStatusOfferedWindows, 0, len(months))
+func offeredWindowsPayload(months []int) *[]commonapi.BackfillStatusOfferedWindows {
+	out := make([]commonapi.BackfillStatusOfferedWindows, 0, len(months))
 	for _, m := range months {
 		name, ok := windowNames[m]
 		if !ok {
 			continue
 		}
-		out = append(out, crmcontracts.BackfillStatusOfferedWindows(name))
+		out = append(out, commonapi.BackfillStatusOfferedWindows(name))
 	}
 	if len(out) == 0 {
 		return nil

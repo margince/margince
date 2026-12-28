@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -18,7 +18,7 @@ import (
 
 // ActivityRelinkPreview keeps participant changes tied to the exact activity the reviewer can read.
 type ActivityRelinkPreview struct {
-	Activity             crmcontracts.Activity
+	Activity             commonapi.Activity
 	Removed              []ids.UUID
 	Participants         []RelinkParticipantChange
 	AddsLink             bool

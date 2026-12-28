@@ -13,7 +13,7 @@ import (
 	"slices"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -62,7 +62,7 @@ func TestAWriteEchoNamesTheCreatorAsTheGetDoes(t *testing.T) {
 	human := e.As(e.Rep1, []ids.UUID{e.Team1}, recordCreatorPerms)
 	contact, company, deal := createEachRecord(human, t, e)
 	renamed := "Renamed"
-	echoes := map[string]*crmcontracts.PrincipalAttribution{}
+	echoes := map[string]*commonapi.PrincipalAttribution{}
 	updatedContact, err := e.Contacts.UpdateContact(human, ids.From[ids.ContactKind](contact), contacts.UpdateContactInput{FullName: &renamed})
 	if err != nil {
 		t.Fatalf("PATCH /contacts/{id}: %v", err)
@@ -91,7 +91,7 @@ func TestAWriteEchoNamesTheCreatorAsTheGetDoes(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GET /deals/{id}: %v", err)
 	}
-	gets := map[string]*crmcontracts.PrincipalAttribution{
+	gets := map[string]*commonapi.PrincipalAttribution{
 		"contact": gotContact.CreatedBy, "company": gotCompany.CreatedBy, "deal": gotDeal.CreatedBy,
 	}
 	for kind, echo := range echoes {

@@ -22,7 +22,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
@@ -85,13 +85,13 @@ func (t *Trigger) HandleEvent(ctx context.Context, env events.Envelope) error {
 // names reports whether the event can change who a deal names. A new deal or
 // activity can, and so can a stage move, which may reopen a deal. A deal edit
 // counts when its description or company changed. An activity edit counts when
-// its text, audience, assignee or deal changed, or when it came back.
+// its text, audience, assignee, deal or attendees changed, or when it came back.
 func (t *Trigger) names(ctx context.Context, env events.Envelope) bool {
 	switch env.Type {
 	case eventActivityCaptured, eventDealCreated, eventDealStageChanged:
 		return true
 	case eventDealUpdated:
-		var payload crmcontracts.PublicEventDealUpdated
+		var payload eventsapi.PublicEventDealUpdated
 		if !t.read(ctx, env, &payload) {
 			return false
 		}
@@ -99,13 +99,14 @@ func (t *Trigger) names(ctx context.Context, env events.Envelope) bool {
 		_, moved := payload.ChangedFields["company_id"]
 		return described || moved
 	case eventActivityUpdated:
-		var payload crmcontracts.PublicEventActivityUpdated
+		var payload eventsapi.PublicEventActivityUpdated
 		if !t.read(ctx, env, &payload) {
 			return false
 		}
 		changed := payload.ChangedFields
 		return changed.Body != nil || changed.Subject != nil || changed.Audience != nil ||
-			changed.AssigneeId != nil || changed.Relinked != nil || changed.Restored != nil
+			changed.AssigneeId != nil || changed.Relinked != nil || changed.Restored != nil ||
+			changed.ParticipantsChanged != nil
 	}
 	return false
 }

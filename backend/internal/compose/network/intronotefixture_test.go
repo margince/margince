@@ -18,7 +18,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
@@ -39,8 +39,8 @@ func noteFixture() IntroNoteFixture {
 // route candidate and the request body factsFromRoute reads.
 func routeFor(t *testing.T, fixture IntroNoteFixture) noteFacts {
 	t.Helper()
-	bucket := crmcontracts.ContactGraphRouteCandidateStrengthBucket(fixture.Band)
-	route := crmcontracts.ContactGraphRouteCandidate{ViaDisplayName: fixture.Colleague}
+	bucket := contactsapi.ContactGraphRouteCandidateStrengthBucket(fixture.Band)
+	route := contactsapi.ContactGraphRouteCandidate{ViaDisplayName: fixture.Colleague}
 	if fixture.Band != "" {
 		route.StrengthBucket = &bucket
 	}
@@ -50,12 +50,12 @@ func routeFor(t *testing.T, fixture IntroNoteFixture) noteFacts {
 	if when, err := time.Parse("2006-01-02", fixture.LastAt); err == nil {
 		route.Evidence.LastAt = &when
 	}
-	body := crmcontracts.DraftIntroNoteJSONRequestBody{}
+	body := contactsapi.DraftIntroNoteJSONRequestBody{}
 	if fixture.Value != "" {
 		body.ValueForTarget = &fixture.Value
 	}
-	graph := &crmcontracts.ContactGraph{Nodes: []crmcontracts.ContactGraphNode{{
-		Group: crmcontracts.ContactGraphNodeGroupAnchor,
+	graph := &contactsapi.ContactGraph{Nodes: []contactsapi.ContactGraphNode{{
+		Group: contactsapi.ContactGraphNodeGroupAnchor,
 		Label: fixture.Contact,
 	}}}
 	return factsFromRoute(graph, route, fixture.Requester, body)

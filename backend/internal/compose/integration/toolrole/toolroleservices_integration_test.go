@@ -20,12 +20,14 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/integrations"
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/httpserver"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 )
@@ -79,7 +81,16 @@ func toolRoleApp(t *testing.T, slug string, more ...compose.Option) *apptest.Two
 		t.Fatal(err)
 	}
 	// The channel surface takes its vault from WithKeyvault, so it is composed first.
+	registry, err := config.NewRegistry(append(compose.StoredSettings(), activities.ShowMailAttention))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := config.Load(registry, config.Sources{Environ: []string{activities.ShowMailAttention.Env() + "=true"}})
+	if err != nil {
+		t.Fatal(err)
+	}
 	d := apptest.SetupTwoDoors(t, slug, append([]compose.Option{
+		compose.WithConfig(cfg),
 		compose.WithBlobstore(sweepBlobs), compose.WithRouteChecksRecordedForTest(releases.note), compose.WithTrustedProxies(loopback),
 		compose.WithCardPhotoReader(cardReads.DocumentExtract), compose.WithVoiceBuildEnqueue(jobs), compose.WithChannelSurface(), compose.WithKeyvault(vault),
 		compose.WithChatLinks(jobs, true, sweepLane{reply: sweepChatSummaryReply}), compose.WithGmailCapture(compose.GmailConfig{

@@ -14,7 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -104,7 +104,7 @@ func UndoMeetingCopyGuestsTx(ctx context.Context, tx pgx.Tx, copyID, survivor id
 	if err != nil {
 		return fmt.Errorf("activities: auditing the guests a split took back: %w", err)
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, survivor.UUID, crmcontracts.PublicEventActivityUpdated{})
+	return storekit.EmitEvent(ctx, tx, auditID, survivor.UUID, eventsapi.PublicEventActivityUpdated{})
 }
 
 // carriedGuestsListed reads the guest rows a fold listed in its archive

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useEffect, useState } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 
 // The phone breakpoint, for the code that has to know it rather than be laid out
 // by it. At this width the sidebar is a bottom bar of three destinations, the
@@ -42,23 +42,19 @@ export const COARSE_POINTER = "(pointer: coarse)";
  * rotated while the app is open. Where `matchMedia` is absent the answer is no.
  */
 function useMediaMatch(media: string): boolean {
-  const [matches, setMatches] = useState(
-    () => globalThis.matchMedia?.(media).matches ?? false,
+  const subscribe = useCallback(
+    (changed: () => void) => {
+      const query = globalThis.matchMedia?.(media);
+      query?.addEventListener("change", changed);
+      return () => query?.removeEventListener("change", changed);
+    },
+    [media],
   );
-  useEffect(() => {
-    const query = globalThis.matchMedia?.(media);
-    if (!query) {
-      return;
-    }
-    // Read again on subscribe: the first render can happen before the window
-    // has settled at the size it ends up at, and the listener below only ever
-    // reports a CHANGE from whatever the query matched then.
-    setMatches(query.matches);
-    const listen = () => setMatches(query.matches);
-    query.addEventListener("change", listen);
-    return () => query.removeEventListener("change", listen);
-  }, [media]);
-  return matches;
+  return useSyncExternalStore(
+    subscribe,
+    () => globalThis.matchMedia?.(media).matches ?? false,
+    () => false,
+  );
 }
 
 export function useViewportUnder(maxWidth: number): boolean {

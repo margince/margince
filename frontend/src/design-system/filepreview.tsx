@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Download, Printer } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
 import {
   createContext,
@@ -16,6 +15,7 @@ import { useT } from "../i18n";
 import { downloadFrom } from "../lib/download";
 import { EmptyState, Modal, PendingBody } from "./atoms";
 import { IconAction } from "./iconaction";
+import { Download, Printer } from "./icons";
 import "./filepreview.css";
 import { Heading } from "./heading";
 
@@ -61,7 +61,11 @@ export type PreviewFile = Readonly<{
   mediaType: string;
 }>;
 
-type FilePreview = Readonly<{ open: (file: PreviewFile) => void }>;
+type FilePreview = Readonly<{
+  open: (file: PreviewFile) => void;
+  /** Puts away whatever is open, for the sign-in boundary when a session ends. */
+  close: () => void;
+}>;
 
 const FilePreviewContext = createContext<FilePreview | null>(null);
 
@@ -92,7 +96,7 @@ export function FilePreviewProvider({
   const [file, setFile] = useState<PreviewFile | null>(null);
   const open = useCallback((opened: PreviewFile) => setFile(opened), []);
   const close = useCallback(() => setFile(null), []);
-  const controls = useMemo<FilePreview>(() => ({ open }), [open]);
+  const controls = useMemo<FilePreview>(() => ({ open, close }), [open, close]);
   return (
     <FilePreviewContext.Provider value={controls}>
       {children}
@@ -263,11 +267,15 @@ type PreviewObject =
  */
 function usePreviewObject(file: PreviewFile | null): PreviewObject {
   const [object, setObject] = useState<PreviewObject>({ status: "loading" });
+  const [reading, setReading] = useState(file);
+  if (file !== reading) {
+    setReading(file);
+    setObject({ status: "loading" });
+  }
   useEffect(() => {
     if (file === null) {
       return;
     }
-    setObject({ status: "loading" });
     const abort = new AbortController();
     let url: string | null = null;
     fetch(file.href, {

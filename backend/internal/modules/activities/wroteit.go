@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
@@ -21,7 +21,7 @@ import (
 //
 // A machine and an unresolved sender name no side, so those read the transport.
 // known is false when neither can answer.
-func WroteItOurSide(activity crmcontracts.Activity) (ours, known bool) {
+func WroteItOurSide(activity commonapi.Activity) (ours, known bool) {
 	// Direction first, because having one is what makes a row correspondence. A
 	// note or a task is written down rather than sent, whoever authored it, so
 	// no side spoke.
@@ -30,16 +30,16 @@ func WroteItOurSide(activity crmcontracts.Activity) (ours, known bool) {
 	}
 	if voice := activity.Voice; voice != nil && voice.Author != nil && voiceNamesSender(activity.Kind) {
 		switch voice.Author.Kind {
-		case crmcontracts.ActivityAuthorKindColleague:
+		case commonapi.ActivityAuthorKindColleague:
 			return true, true
-		case crmcontracts.ActivityAuthorKindContactRecord:
+		case commonapi.ActivityAuthorKindContactRecord:
 			return false, true
 		}
 	}
 	switch *activity.Direction {
-	case crmcontracts.ActivityDirectionOutbound:
+	case commonapi.ActivityDirectionOutbound:
 		return true, true
-	case crmcontracts.ActivityDirectionInbound:
+	case commonapi.ActivityDirectionInbound:
 		return false, true
 	}
 	return false, false
@@ -48,26 +48,26 @@ func WroteItOurSide(activity crmcontracts.Activity) (ours, known bool) {
 // senderNamingKinds are the kinds whose voice names who sent them. On a logged
 // call the voice names the seat that wrote the record down, and only the
 // direction says who rang.
-var senderNamingKinds = []crmcontracts.ActivityKind{
-	crmcontracts.ActivityKindEmail, crmcontracts.ActivityKindMessage, crmcontracts.ActivityKindMeeting,
+var senderNamingKinds = []commonapi.ActivityKind{
+	commonapi.ActivityKindEmail, commonapi.ActivityKindMessage, commonapi.ActivityKindMeeting,
 }
 
-func voiceNamesSender(kind crmcontracts.ActivityKind) bool {
+func voiceNamesSender(kind commonapi.ActivityKind) bool {
 	return slices.Contains(senderNamingKinds, kind)
 }
 
 // WriterSide spells WroteItOurSide as a direction word: "outbound" for our
 // side, "inbound" for theirs, empty when no side spoke. A prompt that reads
 // direction as authorship then keeps its words and gets the author.
-func WriterSide(activity crmcontracts.Activity) string {
+func WriterSide(activity commonapi.Activity) string {
 	ours, known := WroteItOurSide(activity)
 	switch {
 	case !known:
 		return ""
 	case ours:
-		return string(crmcontracts.ActivityDirectionOutbound)
+		return string(commonapi.ActivityDirectionOutbound)
 	}
-	return string(crmcontracts.ActivityDirectionInbound)
+	return string(commonapi.ActivityDirectionInbound)
 }
 
 // WriterSideSQL is WriterSide over the stored columns of activity alias, for a
@@ -83,7 +83,7 @@ func WriterSideSQL(alias, readable string) string {
 	return fmt.Sprintf(writerSideSQL, alias,
 		firstPartySideSQL(alias, "from", relstrength.SendingSystemSQL(alias)), fromPartyExistsSQL(alias),
 		firstPartySideSQL(alias, "organizer", "false"), `EXISTS (`+partySQL(alias, "organizer")+`)`,
-		storekit.KnownMeetingHostSQL(alias), readable, kindListSQL(crmcontracts.ActivityKindEmail, crmcontracts.ActivityKindMessage))
+		storekit.KnownMeetingHostSQL(alias), readable, kindListSQL(commonapi.ActivityKindEmail, commonapi.ActivityKindMessage))
 }
 
 const writerSideSQL = `(CASE
@@ -101,7 +101,7 @@ const writerSideSQL = `(CASE
 		ELSE %[1]s.direction END
 	ELSE %[1]s.direction END)`
 
-func kindListSQL(kinds ...crmcontracts.ActivityKind) string {
+func kindListSQL(kinds ...commonapi.ActivityKind) string {
 	quoted := make([]string, len(kinds))
 	for i, kind := range kinds {
 		quoted[i] = "'" + string(kind) + "'"

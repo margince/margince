@@ -9,31 +9,31 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 func TestAnEditionWithAFailedMetricIsNotPublished(t *testing.T) {
-	evaluation := crmcontracts.ReportingEvaluation{Metrics: []crmcontracts.ReportingMetric{
-		{Id: "bookings_won", Coverage: crmcontracts.ReportingCoverage{Status: crmcontracts.ReportingStatusOk}},
-		{Id: "stage_age", Coverage: crmcontracts.ReportingCoverage{Status: crmcontracts.ReportingStatusFailed}},
+	evaluation := commonapi.ReportingEvaluation{Metrics: []commonapi.ReportingMetric{
+		{Id: "bookings_won", Coverage: commonapi.ReportingCoverage{Status: commonapi.ReportingStatusOk}},
+		{Id: "stage_age", Coverage: commonapi.ReportingCoverage{Status: commonapi.ReportingStatusFailed}},
 	}}
 	if err := requireEveryMetricCalculated(evaluation); err == nil {
 		t.Fatal("an edition with a failed metric would be published")
 	}
-	evaluation.Metrics[1].Coverage.Status = crmcontracts.ReportingStatusUnavailable
+	evaluation.Metrics[1].Coverage.Status = commonapi.ReportingStatusUnavailable
 	if err := requireEveryMetricCalculated(evaluation); err != nil {
 		t.Fatalf("an unavailable metric blocked publication: %v", err)
 	}
 }
 
 func TestAFailedOwnerChartGetsNoZeroRowsPerMember(t *testing.T) {
-	chart := crmcontracts.ReportingChart{
+	chart := commonapi.ReportingChart{
 		Kind:     "owner_attainment",
-		Coverage: crmcontracts.ReportingCoverage{Status: crmcontracts.ReportingStatusFailed},
-		Points:   []crmcontracts.ReportingPoint{},
+		Coverage: commonapi.ReportingCoverage{Status: commonapi.ReportingStatusFailed},
+		Points:   []commonapi.ReportingPoint{},
 	}
-	frame := crmcontracts.ReportingContext{MemberIds: []openapi_types.UUID{openapi_types.UUID(ids.NewV7())}}
+	frame := commonapi.ReportingContext{MemberIds: []openapi_types.UUID{openapi_types.UUID(ids.NewV7())}}
 	points, takesTargets, err := ownerTargetPoints(context.Background(), nil, frame, &chart)
 	if err != nil {
 		t.Fatal(err)

@@ -13,7 +13,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -33,7 +34,7 @@ func TestADecisionIsOneTaskUntilItsOutcomeIsRecorded(t *testing.T) {
 	ctx := initiativeManager(e)
 	seam := newSalesDecisions(InstallationDB(e.Pool))
 	expected := "Budget owner named"
-	in := crmcontracts.SalesDecisionInput{
+	in := reportsapi.SalesDecisionInput{
 		Decision:       "Call the buyer about the budget",
 		DealId:         openapi_types.UUID(open["Linden press"]),
 		OwnerId:        openapi_types.UUID(e.Rep1),
@@ -44,7 +45,7 @@ func TestADecisionIsOneTaskUntilItsOutcomeIsRecorded(t *testing.T) {
 	if err != nil {
 		t.Fatalf("recording the decision: %v", err)
 	}
-	if !created || first.Status != crmcontracts.SalesDecisionStatusOpen || first.DealId != in.DealId {
+	if !created || first.Status != reportsapi.SalesDecisionStatusOpen || first.DealId != in.DealId {
 		t.Fatalf("the first record gave %+v, created=%v", first, created)
 	}
 	again, created, err := seam.Record(ctx, in)
@@ -85,7 +86,7 @@ func TestADecisionIsOneTaskUntilItsOutcomeIsRecorded(t *testing.T) {
 	if err != nil {
 		t.Fatalf("recording the outcome: %v", err)
 	}
-	if done.Status != crmcontracts.SalesDecisionStatusDone || done.Result == nil || *done.Result != "Buyer met; the budget owner is named" || done.ExpectedResult == nil || *done.ExpectedResult != expected {
+	if done.Status != reportsapi.SalesDecisionStatusDone || done.Result == nil || *done.Result != "Buyer met; the budget owner is named" || done.ExpectedResult == nil || *done.ExpectedResult != expected {
 		t.Fatalf("the outcome left %+v", done)
 	}
 	var status string
@@ -128,14 +129,14 @@ func TestTheDecisionListFollowsTheReviewSelection(t *testing.T) {
 	ctx := initiativeManager(e)
 	seam := newSalesDecisions(InstallationDB(e.Pool))
 	for _, name := range []string{"Linden press", "Tern portal"} {
-		if _, _, err := seam.Record(ctx, crmcontracts.SalesDecisionInput{
+		if _, _, err := seam.Record(ctx, reportsapi.SalesDecisionInput{
 			Decision: "Name the budget owner", DealId: openapi_types.UUID(open[name]),
 			OwnerId: openapi_types.UUID(e.Rep1), ReviewOn: openapi_types.Date{Time: start.AddDate(0, 0, 7)},
 		}); err != nil {
 			t.Fatalf("recording the decision on %s: %v", name, err)
 		}
 	}
-	decided := func(selection crmcontracts.ReportingSelection) []openapi_types.UUID {
+	decided := func(selection commonapi.ReportingSelection) []openapi_types.UUID {
 		t.Helper()
 		listed, err := seam.List(ctx, decisionFilter{selection: selection})
 		if err != nil {
@@ -150,16 +151,16 @@ func TestTheDecisionListFollowsTheReviewSelection(t *testing.T) {
 	manufacturing, retail := "manufacturing", "retail"
 	rep1, rep3 := openapi_types.UUID(e.Rep1), openapi_types.UUID(e.Rep3)
 
-	if got := decided(crmcontracts.ReportingSelection{Industry: &manufacturing}); len(got) != 1 || got[0] != openapi_types.UUID(open["Linden press"]) {
+	if got := decided(commonapi.ReportingSelection{Industry: &manufacturing}); len(got) != 1 || got[0] != openapi_types.UUID(open["Linden press"]) {
 		t.Errorf("the manufacturing review lists decisions on %v, want only Linden press's", got)
 	}
-	if got := decided(crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: "owner", Id: &rep1}}); len(got) != 2 {
+	if got := decided(commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: "owner", Id: &rep1}}); len(got) != 2 {
 		t.Errorf("Rep1's review lists decisions on %v, want both of Rep1's deals", got)
 	}
-	if got := decided(crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: "owner", Id: &rep3}}); len(got) != 0 {
+	if got := decided(commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: "owner", Id: &rep3}}); len(got) != 0 {
 		t.Errorf("Rep3's review lists decisions on %v, want none: Rep3 owns no deal", got)
 	}
-	if got := decided(crmcontracts.ReportingSelection{Industry: &retail}); len(got) != 0 {
+	if got := decided(commonapi.ReportingSelection{Industry: &retail}); len(got) != 0 {
 		t.Errorf("a review of an industry with no deal lists decisions on %v, want none", got)
 	}
 
@@ -169,16 +170,16 @@ func TestTheDecisionListFollowsTheReviewSelection(t *testing.T) {
 		t.Fatalf("reading the deal's pipeline: %v", err)
 	}
 	unknown := openapi_types.UUID(ids.NewV7())
-	if got := decided(crmcontracts.ReportingSelection{PipelineId: &pipeline}); len(got) != 2 {
+	if got := decided(commonapi.ReportingSelection{PipelineId: &pipeline}); len(got) != 2 {
 		t.Errorf("the deals' own pipeline lists decisions on %v, want both", got)
 	}
-	if _, err := seam.List(ctx, decisionFilter{selection: crmcontracts.ReportingSelection{PipelineId: &unknown}}); !errors.Is(err, apperrors.ErrNotFound) {
+	if _, err := seam.List(ctx, decisionFilter{selection: commonapi.ReportingSelection{PipelineId: &unknown}}); !errors.Is(err, apperrors.ErrNotFound) {
 		t.Errorf("an unknown pipeline answered %v, want not found", err)
 	}
 
 	// A named deal stays only if the review holds it.
 	tern := open["Tern portal"]
-	named, err := seam.List(ctx, decisionFilter{deal: &tern, selection: crmcontracts.ReportingSelection{Industry: &manufacturing}})
+	named, err := seam.List(ctx, decisionFilter{deal: &tern, selection: commonapi.ReportingSelection{Industry: &manufacturing}})
 	if err != nil {
 		t.Fatalf("listing a named deal under a review: %v", err)
 	}
@@ -187,7 +188,7 @@ func TestTheDecisionListFollowsTheReviewSelection(t *testing.T) {
 	}
 
 	// A workspace review narrows nothing, and reads as the whole list.
-	if got := decided(crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: crmcontracts.ReportingScopeKindWorkspace}}); len(got) != 2 {
+	if got := decided(commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: commonapi.ReportingScopeKindWorkspace}}); len(got) != 2 {
 		t.Errorf("the workspace review lists decisions on %v, want both", got)
 	}
 
@@ -195,7 +196,7 @@ func TestTheDecisionListFollowsTheReviewSelection(t *testing.T) {
 	if _, err := e.owner.Exec(context.Background(), `UPDATE deal SET archived_at = now() WHERE id = $1`, open["Tern portal"]); err != nil {
 		t.Fatalf("archiving the deal: %v", err)
 	}
-	if got := decided(crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: "owner", Id: &rep1}}); len(got) != 1 {
+	if got := decided(commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: "owner", Id: &rep1}}); len(got) != 1 {
 		t.Errorf("Rep1's review lists decisions on %v, want the live deal only", got)
 	}
 }
@@ -207,13 +208,13 @@ func TestADecisionSelectionHonoursTheReadersGrants(t *testing.T) {
 	e := setupForecast(t)
 	seam := newSalesDecisions(InstallationDB(e.Pool))
 	manufacturing := "manufacturing"
-	narrowed := decisionFilter{selection: crmcontracts.ReportingSelection{Industry: &manufacturing}}
+	narrowed := decisionFilter{selection: commonapi.ReportingSelection{Industry: &manufacturing}}
 
 	if _, err := seam.List(initiativeEditor(e, "deal"), narrowed); !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Errorf("a role with no deal read answered %v, want permission denied", err)
 	}
 	pipeline := openapi_types.UUID(ids.NewV7())
-	piped := decisionFilter{selection: crmcontracts.ReportingSelection{PipelineId: &pipeline}}
+	piped := decisionFilter{selection: commonapi.ReportingSelection{PipelineId: &pipeline}}
 	if _, err := seam.List(initiativeEditor(e, "pipeline"), piped); !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Errorf("a role with no pipeline read answered %v, want permission denied", err)
 	}

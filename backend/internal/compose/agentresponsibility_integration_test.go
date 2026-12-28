@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	assignmentsapi "github.com/margince/margince/backend/internal/contracts/assignments"
 	"github.com/margince/margince/backend/internal/modules/assignments"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -49,7 +49,7 @@ func TestAnActiveAgentCanHoldAResponsibilityWithoutGainingAccess(t *testing.T) {
 	if role.IsZero() {
 		t.Fatal("account manager role missing")
 	}
-	created, err := store.CreateAssignment(e.Admin(), assignments.CreateAssignmentInput{RecordType: crmcontracts.AssignmentRecordTypeCompany, RecordID: company, SubjectKind: crmcontracts.AssignmentSubjectKindUser, SubjectID: agent.UUID, RoleID: role})
+	created, err := store.CreateAssignment(e.Admin(), assignments.CreateAssignmentInput{RecordType: assignmentsapi.AssignmentRecordTypeCompany, RecordID: company, SubjectKind: assignmentsapi.AssignmentSubjectKindUser, SubjectID: agent.UUID, RoleID: role})
 	if err != nil {
 		t.Fatal(err)
 	}

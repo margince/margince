@@ -12,7 +12,8 @@ import (
 	"log/slog"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -29,7 +30,7 @@ import (
 const offerTemplateNameField = "name"
 
 // ListOfferTemplates pages the workspace's offer templates.
-func (h Handlers) ListOfferTemplates(w http.ResponseWriter, r *http.Request, params crmcontracts.ListOfferTemplatesParams) {
+func (h Handlers) ListOfferTemplates(w http.ResponseWriter, r *http.Request, params offersapi.ListOfferTemplatesParams) {
 	in := ListOfferTemplatesInput{
 		Cursor:          params.Cursor,
 		Limit:           params.Limit,
@@ -42,13 +43,13 @@ func (h Handlers) ListOfferTemplates(w http.ResponseWriter, r *http.Request, par
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.OfferTemplateListResponse{Data: templates, Page: pageInfo(page)})
+	httperr.WriteJSON(w, http.StatusOK, offersapi.OfferTemplateListResponse{Data: templates, Page: pageInfo(page)})
 }
 
 // CreateOfferTemplate creates a new offer template, staging validation
 // (required name/layout) before the store's conflict pre-checks.
-func (h Handlers) CreateOfferTemplate(w http.ResponseWriter, r *http.Request, _ crmcontracts.CreateOfferTemplateParams) {
-	var req crmcontracts.CreateOfferTemplateRequest
+func (h Handlers) CreateOfferTemplate(w http.ResponseWriter, r *http.Request, _ offersapi.CreateOfferTemplateParams) {
+	var req offersapi.CreateOfferTemplateRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -67,7 +68,7 @@ func (h Handlers) CreateOfferTemplate(w http.ResponseWriter, r *http.Request, _ 
 }
 
 // GetOfferTemplate returns one template by id (live or archived).
-func (h Handlers) GetOfferTemplate(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetOfferTemplate(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	template, err := h.store.GetOfferTemplate(r.Context(), pathID[ids.OfferTemplateKind](id), storekit.IncludeArchived)
 	if err != nil {
 		writeStoreErr(w, r, err)
@@ -78,12 +79,12 @@ func (h Handlers) GetOfferTemplate(w http.ResponseWriter, r *http.Request, id cr
 
 // UpdateOfferTemplate is the full-replace PUT: every writable field is
 // required on the wire, matching the store's full-replace semantics.
-func (h Handlers) UpdateOfferTemplate(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.UpdateOfferTemplateParams) {
+func (h Handlers) UpdateOfferTemplate(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ offersapi.UpdateOfferTemplateParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
 	}
-	var req crmcontracts.UpdateOfferTemplateRequest
+	var req offersapi.UpdateOfferTemplateRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -102,7 +103,7 @@ func (h Handlers) UpdateOfferTemplate(w http.ResponseWriter, r *http.Request, id
 
 // ArchiveOfferTemplate soft-deletes a template; a repeat archive is a
 // no-op that returns the same entity.
-func (h Handlers) ArchiveOfferTemplate(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.ArchiveOfferTemplateParams) {
+func (h Handlers) ArchiveOfferTemplate(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ offersapi.ArchiveOfferTemplateParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
@@ -135,7 +136,7 @@ func (h Handlers) ArchiveOfferTemplate(w http.ResponseWriter, r *http.Request, i
 // reclaims its own now-superseded PREVIOUS ref (best-effort: the row is
 // already committed at this point, so a stray old blob is a GC concern,
 // never a dangling reference).
-func (h Handlers) RenderOffer(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.RenderOfferParams) {
+func (h Handlers) RenderOffer(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ offersapi.RenderOfferParams) {
 	if h.blob == nil {
 		httperr.NotImplemented(w, r, "RenderOffer")
 		return
@@ -193,10 +194,7 @@ func (h Handlers) RenderOffer(w http.ResponseWriter, r *http.Request, id crmcont
 		// points at, turning a harmless orphan into a download that 404s. So
 		// the unclassified error leaves the blob alone, deliberately: an
 		// orphan is a GC concern, a dangling reference is data loss.
-		refused := errors.Is(err, apperrors.ErrVersionSkew) ||
-			errors.Is(err, apperrors.ErrNotFound) ||
-			errors.Is(err, apperrors.ErrArchived) ||
-			errors.Is(err, apperrors.ErrPermissionDenied)
+		refused := renderPersistRefused(err)
 		// A failed cleanup is logged rather than returned: it leaves an inert
 		// orphan, and the caller is owed the reason their render was refused,
 		// not the reason a cleanup they never asked for did not finish.
@@ -222,13 +220,22 @@ func (h Handlers) RenderOffer(w http.ResponseWriter, r *http.Request, id crmcont
 	httperr.WriteJSON(w, http.StatusOK, updated)
 }
 
+// renderPersistRefused reports whether SetPdfAssetRef failed with one of the
+// store's own refusals, so its transaction is known to have rolled back.
+func renderPersistRefused(err error) bool {
+	return errors.Is(err, apperrors.ErrVersionSkew) ||
+		errors.Is(err, apperrors.ErrNotFound) ||
+		errors.Is(err, apperrors.ErrArchived) ||
+		errors.Is(err, apperrors.ErrPermissionDenied)
+}
+
 // DownloadOfferPdf streams the bytes renderOffer last wrote at
 // pdf_asset_ref. GetOffer already carries the row-scope/RBAC gate, and it
 // withholds the ref from a reader who cannot open the offer's buyer company,
 // so an offer never rendered, a rendering withheld and an invisible offer all
 // fall through to the same apperrors.ErrNotFound — none leaks which case
 // applies (mirrors DownloadAttachment's existence-hiding posture).
-func (h Handlers) DownloadOfferPdf(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) DownloadOfferPdf(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	offer, err := h.store.GetOffer(r.Context(), pathID[ids.OfferKind](id), storekit.IncludeArchived)
 	if err != nil {
 		writeStoreErr(w, r, err)

@@ -15,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	assignmentsapi "github.com/margince/margince/backend/internal/contracts/assignments"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
@@ -43,7 +43,7 @@ const (
 // type this system knows. The DB CHECK enforces the same thing; this exists so
 // a bad request answers 422 with the offending field rather than 500 with a
 // constraint name.
-func validRecordTypes(in []crmcontracts.AssignmentRecordType) ([]string, error) {
+func validRecordTypes(in []assignmentsapi.AssignmentRecordType) ([]string, error) {
 	if len(in) == 0 {
 		return nil, &values.ParseError{
 			Field: "record_types", Code: codeRequired,
@@ -69,7 +69,7 @@ func validRecordTypes(in []crmcontracts.AssignmentRecordType) ([]string, error) 
 }
 
 // validAssigneeKinds is its twin for who may hold the role.
-func validAssigneeKinds(in []crmcontracts.AssignmentSubjectKind) ([]string, error) {
+func validAssigneeKinds(in []assignmentsapi.AssignmentSubjectKind) ([]string, error) {
 	if len(in) == 0 {
 		return nil, &values.ParseError{
 			Field: "assignee_kinds", Code: codeRequired,
@@ -94,7 +94,7 @@ func validAssigneeKinds(in []crmcontracts.AssignmentSubjectKind) ([]string, erro
 	return out, nil
 }
 
-func recordTypeStrings(in []crmcontracts.AssignmentRecordType) []string {
+func recordTypeStrings(in []assignmentsapi.AssignmentRecordType) []string {
 	out := make([]string, 0, len(in))
 	for _, v := range in {
 		out = append(out, string(v))
@@ -102,7 +102,7 @@ func recordTypeStrings(in []crmcontracts.AssignmentRecordType) []string {
 	return out
 }
 
-func assigneeKindStrings(in []crmcontracts.AssignmentSubjectKind) []string {
+func assigneeKindStrings(in []assignmentsapi.AssignmentSubjectKind) []string {
 	out := make([]string, 0, len(in))
 	for _, v := range in {
 		out = append(out, string(v))
@@ -151,8 +151,8 @@ type roleRow struct {
 	Key           string
 	Label         string
 	LabelKey      *string
-	RecordTypes   []crmcontracts.AssignmentRecordType
-	AssigneeKinds []crmcontracts.AssignmentSubjectKind
+	RecordTypes   []assignmentsapi.AssignmentRecordType
+	AssigneeKinds []assignmentsapi.AssignmentSubjectKind
 	SortOrder     int
 	Active        bool
 	System        bool
@@ -171,18 +171,18 @@ func scanRoleRow(sc rowScanner) (roleRow, error) {
 		return roleRow{}, err
 	}
 	for _, v := range recordTypes {
-		r.RecordTypes = append(r.RecordTypes, crmcontracts.AssignmentRecordType(v))
+		r.RecordTypes = append(r.RecordTypes, assignmentsapi.AssignmentRecordType(v))
 	}
 	for _, v := range assigneeKinds {
-		r.AssigneeKinds = append(r.AssigneeKinds, crmcontracts.AssignmentSubjectKind(v))
+		r.AssigneeKinds = append(r.AssigneeKinds, assignmentsapi.AssignmentSubjectKind(v))
 	}
 	return r, nil
 }
 
-func (r roleRow) wire() crmcontracts.RecordRole {
+func (r roleRow) wire() assignmentsapi.RecordRole {
 	system, version := r.System, r.Version
 	created, updated := r.CreatedAt, r.UpdatedAt
-	return crmcontracts.RecordRole{
+	return assignmentsapi.RecordRole{
 		Id:            openapi_types.UUID(r.ID),
 		Key:           r.Key,
 		Label:         r.Label,
@@ -198,22 +198,22 @@ func (r roleRow) wire() crmcontracts.RecordRole {
 	}
 }
 
-func scanRole(sc rowScanner) (crmcontracts.RecordRole, error) {
+func scanRole(sc rowScanner) (assignmentsapi.RecordRole, error) {
 	r, err := scanRoleRow(sc)
 	if err != nil {
-		return crmcontracts.RecordRole{}, fmt.Errorf("scan record role: %w", err)
+		return assignmentsapi.RecordRole{}, fmt.Errorf("scan record role: %w", err)
 	}
 	return r.wire(), nil
 }
 
-func readRole(ctx context.Context, tx pgx.Tx, id ids.UUID) (crmcontracts.RecordRole, error) {
+func readRole(ctx context.Context, tx pgx.Tx, id ids.UUID) (assignmentsapi.RecordRole, error) {
 	row := tx.QueryRow(ctx, `SELECT `+roleColumns+` FROM record_role WHERE id = $1`, id)
 	r, err := scanRoleRow(row)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return crmcontracts.RecordRole{}, apperrors.ErrNotFound
+		return assignmentsapi.RecordRole{}, apperrors.ErrNotFound
 	}
 	if err != nil {
-		return crmcontracts.RecordRole{}, fmt.Errorf("read record role: %w", err)
+		return assignmentsapi.RecordRole{}, fmt.Errorf("read record role: %w", err)
 	}
 	return r.wire(), nil
 }

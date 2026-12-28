@@ -10,7 +10,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/modules/assurance"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -33,7 +33,7 @@ func envelopeOf(t *testing.T, payload events.Payload, entity ids.UUID) events.En
 // carries its record, so both are marked.
 func TestADealMergeMarksBothDeals(t *testing.T) {
 	from, into := ids.New[ids.DealKind](), ids.New[ids.DealKind]()
-	merged := envelopeOf(t, crmcontracts.PublicEventDealMerged{
+	merged := envelopeOf(t, eventsapi.PublicEventDealMerged{
 		MergedFromId: openapi_types.UUID(from.UUID), MergedIntoId: openapi_types.UUID(into.UUID),
 	}, from.UUID)
 	changes, err := inputChangesOf([]events.Envelope{merged})
@@ -52,12 +52,12 @@ func TestADealMergeMarksBothDeals(t *testing.T) {
 // event names no entity, so it is followed by the audit row it links to.
 func TestEventsThatBearOnSignalsAreFollowedToThem(t *testing.T) {
 	signal, company, kept, audit := ids.NewV7(), ids.NewV7(), ids.NewV7(), ids.NewV7()
-	suggestion := envelopeOf(t, crmcontracts.InternalEventDealSuggestionCreated{EvidenceCount: 1}, ids.Nil)
+	suggestion := envelopeOf(t, eventsapi.InternalEventDealSuggestionCreated{EvidenceCount: 1}, ids.Nil)
 	suggestion.Entity = events.EntityRef{}
 	suggestion.Trace.AuditLogID = audit
 	changes, err := inputChangesOf([]events.Envelope{
-		envelopeOf(t, crmcontracts.PublicEventSignalUpdated{}, signal),
-		envelopeOf(t, crmcontracts.PublicEventCompanyMerged{
+		envelopeOf(t, eventsapi.PublicEventSignalUpdated{}, signal),
+		envelopeOf(t, eventsapi.PublicEventCompanyMerged{
 			MergedFromId: openapi_types.UUID(company), MergedIntoId: openapi_types.UUID(kept),
 		}, company),
 		suggestion,

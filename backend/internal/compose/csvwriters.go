@@ -19,7 +19,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/importrecords"
 	"github.com/margince/margince/backend/internal/compose/importtextbounds"
 	"github.com/margince/margince/backend/internal/compose/importwire"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/collections"
@@ -308,7 +308,7 @@ func (w *csvWriters) ensureRow(ctx context.Context, object string, row migration
 	if err != nil {
 		return migration.EnsureResult{}, err
 	}
-	if collides && w.onDuplicate == string(crmcontracts.ImportOnDuplicateSkip) {
+	if collides && w.onDuplicate == string(importapi.ImportOnDuplicateSkip) {
 		// Only a match the caller can see collides (csvcollision.go), so the
 		// outcome never tells them a record they cannot read exists.
 		_, skipWhy := collisionWordingFor(object)

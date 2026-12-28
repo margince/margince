@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -53,14 +53,14 @@ func TestTheSalesAssessmentKeepsGroundedSentencesAndServesThemAgain(t *testing.T
 	ctx := initiativeManager(e)
 	at := start.Add(time.Hour)
 	service := newReportingService(e.Pool, func() time.Time { return at })
-	selection := crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: "workspace"}, Period: "this_quarter", TargetBasis: "fiscal_quarter", CloseWindow: "all_open", Metrics: []crmcontracts.ReportingMetricID{reportingBookingsWon, reportingOpenPipeline}, Blocks: []crmcontracts.ReportingBlockKind{"metric_reading"}}
+	selection := commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: "workspace"}, Period: "this_quarter", TargetBasis: "fiscal_quarter", CloseWindow: "all_open", Metrics: []commonapi.ReportingMetricID{reportingBookingsWon, reportingOpenPipeline}, Blocks: []commonapi.ReportingBlockKind{"metric_reading"}}
 
 	floor := newSalesAssessments(service, newSalesDecisions(InstallationDB(e.Pool)), InstallationDB(e.Pool))
 	out, err := floor.Assess(ctx, selection, false)
 	if err != nil {
 		t.Fatalf("the floor: %v", err)
 	}
-	if out.GeneratedBy != crmcontracts.WrittenByDeterministic || len(out.Sentences) != 0 || out.EvaluationKey == "" {
+	if out.GeneratedBy != commonapi.WrittenByDeterministic || len(out.Sentences) != 0 || out.EvaluationKey == "" {
 		t.Fatalf("without a lane the assessment is %+v, want the deterministic floor with its evaluation key", out)
 	}
 
@@ -79,7 +79,7 @@ func TestTheSalesAssessmentKeepsGroundedSentencesAndServesThemAgain(t *testing.T
 	if err != nil {
 		t.Fatalf("the written assessment: %v", err)
 	}
-	if out.GeneratedBy != crmcontracts.WrittenByModel || len(out.Sentences) != 1 || !strings.HasPrefix(out.Sentences[0].Text, "The open pipeline") {
+	if out.GeneratedBy != commonapi.WrittenByModel || len(out.Sentences) != 1 || !strings.HasPrefix(out.Sentences[0].Text, "The open pipeline") {
 		t.Fatalf("the written assessment is %+v, want the one grounded sentence", out)
 	}
 	at = at.Add(time.Minute)
@@ -95,7 +95,7 @@ func TestAssessmentUsesTheDisplayedReceiptAndSeparatesRoleContext(t *testing.T) 
 	t.Parallel()
 	f := reportingBusiness(t)
 	e, ctx, service := f.env, f.human, f.service
-	selection := crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep1)}, Period: "this_quarter", TargetBasis: "fiscal_quarter", CloseWindow: "all_open", Metrics: []crmcontracts.ReportingMetricID{reportingOpenPipeline}, Blocks: []crmcontracts.ReportingBlockKind{}}
+	selection := commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep1)}, Period: "this_quarter", TargetBasis: "fiscal_quarter", CloseWindow: "all_open", Metrics: []commonapi.ReportingMetricID{reportingOpenPipeline}, Blocks: []commonapi.ReportingBlockKind{}}
 	evaluation, err := service.Evaluate(ctx, selection)
 	if err != nil {
 		t.Fatal(err)
@@ -103,7 +103,7 @@ func TestAssessmentUsesTheDisplayedReceiptAndSeparatesRoleContext(t *testing.T) 
 	lane := &assessmentLane{reply: `{"paragraphs":[[{"text":"Review the open opportunities with their owners.","kind":"observation","cells":["metric:open_pipeline"]}]],"action_ids":[]}`}
 	written := newSalesAssessments(service, newSalesDecisions(InstallationDB(e.Pool)), InstallationDB(e.Pool)).withLane(lane, func() string { return "roles" })
 	receipt := reporting.EvidenceExpectation{Key: evaluation.EvaluationKey, At: evaluation.Context.EvaluatedAt, FrameworkRevision: evaluation.Context.FrameworkRevision}
-	for _, view := range []crmcontracts.SalesAssessmentView{"sales", "team"} {
+	for _, view := range []commonapi.SalesAssessmentView{"sales", "team"} {
 		out, err := written.AssessView(ctx, selection, false, &view, &receipt)
 		if err != nil || out.EvaluationKey != evaluation.EvaluationKey || out.Paragraphs == nil {
 			t.Fatalf("%s assessment: %+v, %v", view, out, err)
@@ -113,7 +113,7 @@ func TestAssessmentUsesTheDisplayedReceiptAndSeparatesRoleContext(t *testing.T) 
 		t.Fatalf("role contexts shared a cache entry: %d calls", lane.calls)
 	}
 	receipt.Key = "unrelated-receipt"
-	view := crmcontracts.SalesAssessmentView("sales")
+	view := commonapi.SalesAssessmentView("sales")
 	if _, err := written.AssessView(ctx, selection, false, &view, &receipt); err == nil {
 		t.Fatal("accepted a receipt from another evaluation")
 	}
@@ -129,9 +129,9 @@ func TestAnEmptyAssessmentDoesNotAskForReassurance(t *testing.T) {
 	service := newReportingService(e.Pool, func() time.Time { return at })
 	lane := &assessmentLane{reply: `{}`}
 	written := newSalesAssessments(service, newSalesDecisions(InstallationDB(e.Pool)), InstallationDB(e.Pool)).withLane(lane, func() string { return "empty" })
-	selection := crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep1)}, Period: "this_quarter", TargetBasis: "fiscal_quarter", CloseWindow: "all_open", Metrics: []crmcontracts.ReportingMetricID{reportingOpenPipeline}}
+	selection := commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(e.Rep1)}, Period: "this_quarter", TargetBasis: "fiscal_quarter", CloseWindow: "all_open", Metrics: []commonapi.ReportingMetricID{reportingOpenPipeline}}
 	out, err := written.Assess(initiativeManager(e), selection, false)
-	if err != nil || lane.calls != 0 || len(out.Sentences) != 0 || out.GeneratedBy != crmcontracts.WrittenByDeterministic {
+	if err != nil || lane.calls != 0 || len(out.Sentences) != 0 || out.GeneratedBy != commonapi.WrittenByDeterministic {
 		t.Fatalf("empty assessment: %+v, calls %d, error %v", out, lane.calls, err)
 	}
 }
@@ -173,7 +173,7 @@ func TestTheSalesAssessmentEvaluatesItsSelectionOnce(t *testing.T) {
 	ctx := initiativeManager(e)
 	at := start.Add(time.Hour)
 	service := newReportingService(e.Pool, func() time.Time { return at })
-	selection := crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: "workspace"}, Period: "this_quarter", TargetBasis: "fiscal_quarter", CloseWindow: "all_open", Metrics: []crmcontracts.ReportingMetricID{reportingBookingsWon, reportingOpenPipeline}, Blocks: []crmcontracts.ReportingBlockKind{"metric_reading"}}
+	selection := commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: "workspace"}, Period: "this_quarter", TargetBasis: "fiscal_quarter", CloseWindow: "all_open", Metrics: []commonapi.ReportingMetricID{reportingBookingsWon, reportingOpenPipeline}, Blocks: []commonapi.ReportingBlockKind{"metric_reading"}}
 	assessments := newSalesAssessments(service, newSalesDecisions(InstallationDB(e.Pool)), InstallationDB(e.Pool))
 
 	metered, meter := database.WithStatementMeter(ctx)

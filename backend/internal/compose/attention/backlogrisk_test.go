@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/worklistsnap"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -16,15 +16,15 @@ import (
 // row the ranked top does not hold reports nothing.
 func TestTheTailLeavesOutADealARankedRowReports(t *testing.T) {
 	briefed, waited, unheld, tasked := ids.NewV7(), ids.NewV7(), ids.NewV7(), ids.NewV7()
-	row := func(source crmcontracts.WorklistItemSource, id string, deal ids.UUID) ranked {
+	row := func(source briefapi.WorklistItemSource, id string, deal ids.UUID) ranked {
 		subject := subjectOf(subjectDeal, deal)
-		return ranked{item: crmcontracts.WorklistItem{Source: source, Id: id, Subject: subject}}
+		return ranked{item: briefapi.WorklistItem{Source: source, Id: id, Subject: subject}}
 	}
 	ranking := []ranked{
-		row(crmcontracts.WorklistItemSourceBriefItem, ids.NewV7().String(), briefed),
-		row(crmcontracts.WorklistItemSourceCustomerWaiting, ids.NewV7().String(), waited),
-		row(crmcontracts.WorklistItemSourceDealAtRisk, unheld.String(), unheld),
-		row(crmcontracts.WorklistItemSourceTask, ids.NewV7().String(), tasked),
+		row(briefapi.WorklistItemSourceBriefItem, ids.NewV7().String(), briefed),
+		row(briefapi.WorklistItemSourceCustomerWaiting, ids.NewV7().String(), waited),
+		row(briefapi.WorklistItemSourceDealAtRisk, unheld.String(), unheld),
+		row(briefapi.WorklistItemSourceTask, ids.NewV7().String(), tasked),
 	}
 	above := map[worklistsnap.Row]bool{
 		rowIdentity(ranking[0]): true, rowIdentity(ranking[1]): true, rowIdentity(ranking[3]): true,

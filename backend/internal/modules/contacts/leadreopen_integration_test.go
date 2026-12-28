@@ -20,7 +20,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 )
 
@@ -38,7 +38,7 @@ func TestReopeningALeadRestoresTheStatusItWasClosedAt(t *testing.T) {
 	if err != nil {
 		t.Fatalf("disqualify: %v", err)
 	}
-	if closed.Status != crmcontracts.LeadStatusDisqualified || closed.ArchivedAt == nil {
+	if closed.Status != commonapi.LeadStatusDisqualified || closed.ArchivedAt == nil {
 		t.Fatalf("after disqualify: status=%s archived=%v, want disqualified and archived", closed.Status, closed.ArchivedAt)
 	}
 
@@ -48,7 +48,7 @@ func TestReopeningALeadRestoresTheStatusItWasClosedAt(t *testing.T) {
 	}
 	// Contacted, not engaged: the lead comes back where it was left, and the
 	// fallback is only for a row whose trail no longer says.
-	if reopened.Status != crmcontracts.LeadStatusContacted {
+	if reopened.Status != commonapi.LeadStatusContacted {
 		t.Errorf("reopened status = %s, want contacted — the status it was closed at, read from the "+
 			"disqualify's audit row", reopened.Status)
 	}
@@ -65,7 +65,7 @@ func TestReopeningALeadRestoresTheStatusItWasClosedAt(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read the reopened lead live: %v", err)
 	}
-	if live.Status != crmcontracts.LeadStatusContacted {
+	if live.Status != commonapi.LeadStatusContacted {
 		t.Errorf("live read status = %s, want contacted", live.Status)
 	}
 
@@ -105,7 +105,7 @@ func TestALeadWhoseClosureIsNoLongerOnTheTrailReopensAsEngaged(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reopen without a trail: %v — a lead nothing can reopen is a dead row", err)
 	}
-	if reopened.Status != crmcontracts.LeadStatusEngaged {
+	if reopened.Status != commonapi.LeadStatusEngaged {
 		t.Errorf("reopened status = %s, want engaged — what a lead somebody is choosing to pursue "+
 			"again is; `new` would claim nobody had touched it", reopened.Status)
 	}

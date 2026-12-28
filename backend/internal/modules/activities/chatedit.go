@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -118,8 +118,8 @@ func emitProviderEdit(ctx context.Context, tx pgx.Tx, t editTarget, revision tim
 		return err
 	}
 	touched := true
-	return storekit.EmitEvent(ctx, tx, auditID, t.id, crmcontracts.PublicEventActivityUpdated{
-		ChangedFields: crmcontracts.PublicEventActivityChangedFields{Body: &touched},
+	return storekit.EmitEvent(ctx, tx, auditID, t.id, eventsapi.PublicEventActivityUpdated{
+		ChangedFields: eventsapi.PublicEventActivityChangedFields{Body: &touched},
 	})
 }
 
@@ -129,7 +129,7 @@ func emitProviderEdit(ctx context.Context, tx pgx.Tx, t editTarget, revision tim
 func writeProviderEdit(ctx context.Context, tx pgx.Tx, id ids.UUID, change connector.ChatChange, revision time.Time) (written, replyCleared bool, err error) {
 	err = tx.QueryRow(ctx, `
 		WITH old AS (SELECT reply_verdict FROM activity WHERE id = $1)
-		UPDATE activity a SET body = $2, body_own_end = NULL, source_revision = $3, source_revision_seq = $4,
+		UPDATE activity a SET body = $2, body_own_end = NULL, closes_thread = NULL, source_revision = $3, source_revision_seq = $4,
 		       raw_capture_id = COALESCE($5, a.raw_capture_id), language = NULL,
 		       capture_label = NULL, capture_labeled_at = NULL,
 		       `+declineStampsClearedWhen("true")+`,

@@ -14,7 +14,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -72,7 +72,7 @@ func TestAiCallsListPagesTerminalCallsNewestFirst(t *testing.T) {
 	e.BootstrapWorkspace(t)
 	seeded := seedAiCallTrace(t, e)
 
-	var first crmcontracts.AiCallListResponse
+	var first aiapi.AiCallListResponse
 	if status := e.Call(t, http.MethodGet, "/v1/ai/calls?limit=1", nil, nil, &first); status != http.StatusOK {
 		t.Fatalf("first page status = %d", status)
 	}
@@ -80,7 +80,7 @@ func TestAiCallsListPagesTerminalCallsNewestFirst(t *testing.T) {
 		t.Fatalf("first page = %+v", first)
 	}
 
-	var second crmcontracts.AiCallListResponse
+	var second aiapi.AiCallListResponse
 	path := "/v1/ai/calls?limit=1&cursor=" + url.QueryEscape(*first.Page.NextCursor)
 	if status := e.Call(t, http.MethodGet, path, nil, nil, &second); status != http.StatusOK {
 		t.Fatalf("second page status = %d", status)
@@ -102,7 +102,7 @@ func TestAiCallsListPagesTerminalCallsNewestFirst(t *testing.T) {
 		"capture_classify": seeded.newest,
 		"enrich":           seeded.older,
 	} {
-		var filtered crmcontracts.AiCallListResponse
+		var filtered aiapi.AiCallListResponse
 		path := "/v1/ai/calls?task=" + url.QueryEscape(task)
 		if status := e.Call(t, http.MethodGet, path, nil, nil, &filtered); status != http.StatusOK {
 			t.Fatalf("task %s status = %d", task, status)
@@ -119,7 +119,7 @@ func TestAiCallDetailCarriesLadderAndPayload(t *testing.T) {
 	e.BootstrapWorkspace(t)
 	seeded := seedAiCallTrace(t, e)
 
-	var detail crmcontracts.AiCall
+	var detail aiapi.AiCall
 	if status := e.Call(t, http.MethodGet, "/v1/ai/calls/"+seeded.newest.String(), nil, nil, &detail); status != http.StatusOK {
 		t.Fatalf("detail status = %d", status)
 	}
@@ -134,7 +134,7 @@ func TestAiCallDetailCarriesLadderAndPayload(t *testing.T) {
 		t.Fatalf("payload request = %#v", detail.Payload.Request)
 	}
 
-	var older crmcontracts.AiCall
+	var older aiapi.AiCall
 	if status := e.Call(t, http.MethodGet, "/v1/ai/calls/"+seeded.older.String(), nil, nil, &older); status != http.StatusOK {
 		t.Fatalf("older detail status = %d", status)
 	}

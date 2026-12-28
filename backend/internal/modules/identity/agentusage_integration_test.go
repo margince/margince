@@ -17,6 +17,11 @@ func TestAgentUsageListsEachUserWithALivePassport(t *testing.T) {
 	t.Parallel()
 	e := setupRevocationEnv(t, "agent-usage")
 	rep := e.seat(t, "rep", "rep")
+	// Only a member who has signed in can mint a passport.
+	if _, err := e.owner.Exec(context.Background(),
+		`UPDATE app_user SET status = 'active' WHERE id = $1`, rep.UserID); err != nil {
+		t.Fatal(err)
+	}
 	first, second := e.mintOwnPassport(t, e.admin, []string{"read"}), e.mintOwnPassport(t, e.admin, []string{"read"})
 	revoked := e.mintOwnPassport(t, rep, []string{"read"})
 	if err := e.svc.RevokePassport(e.wsCtx(rep), rep, revoked); err != nil {

@@ -16,14 +16,14 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 func TestOnlyTaskCreationCanAcceptARequest(t *testing.T) {
 	id := openapi_types.UUID(ids.NewV7())
-	_, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{Kind: "note", RequestActivityId: &id, Source: "manual"})
+	_, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{Kind: "note", RequestActivityId: &id, Source: "manual"})
 	var fault *RequestAcceptanceFieldError
 	if !errors.As(err, &fault) {
 		t.Fatalf("note acceptance = %v, want a correctable field refusal", err)
@@ -55,7 +55,7 @@ func TestEveryReaderOfAnOwedVerdictAsksWhetherItStands(t *testing.T) {
 	for name, sql := range map[string]string{
 		"AutomaticRequestIntentClause": storekit.AutomaticRequestIntentClause("a"),
 		"capturedReplyAdmissionSQL":    capturedReplyAdmissionSQL("false", "false", acceptedRequestSQL),
-		"reviewableRequestSQL":         reviewableRequestSQL("$1", "$2"),
+		"reviewableRequestSQL":         reviewableRequestSQL("$1"),
 		"confirmedRequestSQL":          confirmedRequestSQL,
 	} {
 		if !strings.Contains(sql, stands) {

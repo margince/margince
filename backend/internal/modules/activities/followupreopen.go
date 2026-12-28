@@ -10,7 +10,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/mcp"
 	"github.com/margince/margince/backend/internal/shared/ports/workflow"
@@ -56,7 +56,7 @@ func (w quietReminderReopen) Match(_ context.Context, ev workflow.Event) (bool, 
 	if len(ev.Payload) == 0 {
 		return false, nil
 	}
-	var updated crmcontracts.PublicEventActivityUpdated
+	var updated eventsapi.PublicEventActivityUpdated
 	if err := json.Unmarshal(ev.Payload, &updated); err != nil {
 		return false, fmt.Errorf("activities: decoding the updated activity: %w", err)
 	}
@@ -64,8 +64,8 @@ func (w quietReminderReopen) Match(_ context.Context, ev workflow.Event) (bool, 
 	if status == nil {
 		return false, nil
 	}
-	return *status == crmcontracts.MeetingWasCanceled ||
-		*status == crmcontracts.MeetingWasNoShow || *status == crmcontracts.MeetingWasRescheduled, nil
+	return *status == eventsapi.MeetingWasCanceled ||
+		*status == eventsapi.MeetingWasNoShow || *status == eventsapi.MeetingWasRescheduled, nil
 }
 
 // Plan states the invariant rather than the rows. The envelope carries no

@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -23,19 +23,19 @@ import (
 // order, so authorization refuses before anything else answers. Then the
 // outbound activity and its delivery are written in one transaction. A reply
 // the engine refuses is held, so its review offers Send anyway.
-func (s *Store) SendMessage(ctx context.Context, anchorID ids.ActivityID, in SendMessageInput, gate ConsentGate, stager ChannelDeliveryStager) (crmcontracts.Activity, error) {
+func (s *Store) SendMessage(ctx context.Context, anchorID ids.ActivityID, in SendMessageInput, gate ConsentGate, stager ChannelDeliveryStager) (commonapi.Activity, error) {
 	message, err := s.prepareChannelReply(ctx, anchorID, in, gate, stager)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
-	var sent crmcontracts.Activity
-	err = s.txRetryingLockCycles(ctx, pgx.ReadCommitted, func(tx pgx.Tx) error {
+	var sent commonapi.Activity
+	err = s.txQueuedForThread(ctx, message.anchorID, func(tx pgx.Tx) error {
 		var err error
 		sent, err = s.stageChannelReplyTx(ctx, tx, message, stager)
 		return err
 	})
 	if err != nil {
-		return crmcontracts.Activity{}, s.answerChannelRefusal(ctx, message, stager, err)
+		return commonapi.Activity{}, s.answerChannelRefusal(ctx, message, stager, err)
 	}
 	return sent, nil
 }
@@ -98,37 +98,37 @@ func (s *Store) prepareChannelReply(
 // the caller's transaction.
 func (s *Store) stageChannelReplyTx(
 	ctx context.Context, tx pgx.Tx, message outboundChannelMessage, stager ChannelDeliveryStager,
-) (crmcontracts.Activity, error) {
+) (commonapi.Activity, error) {
 	// The staged delivery names the anchor's conversation and its contact, so
 	// this transaction reads records and carries the row-scope gate itself.
 	if err := auth.EnsureActivityContentVisible(ctx, tx, message.anchorID.UUID); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	if err := FromActivity(message.anchorID).holdReplyAnchor(ctx, tx); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	business := message.conversation.business
 	if err := business.lockLinkTx(ctx, tx); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	record := message.activity()
 	record.answers = &message.anchorID.UUID
 	sent, _, err := logActivityInTx(ctx, tx, record)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	id := ids.From[ids.ActivityKind](ids.UUID(sent.Id))
 	if err := stager.StageChannelTx(ctx, tx, message.delivery(id)); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	if err := fileSentUploadsTx(ctx, tx, id, message.files, categoryMessageAttachment); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	// The reply is read again once a file or the account's readers changed it,
 	// so the answer shows what was committed.
 	if business != nil {
 		if err := followAccountReadersTx(ctx, tx, id); err != nil {
-			return crmcontracts.Activity{}, err
+			return commonapi.Activity{}, err
 		}
 	} else if len(message.files) == 0 {
 		return sent, nil

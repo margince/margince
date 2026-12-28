@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -44,7 +44,7 @@ func emitExtractionActivity(ctx context.Context, tx pgx.Tx, ledgerID ids.UUID, r
 	if err != nil {
 		return err
 	}
-	payload := crmcontracts.InternalEventAiTaskStateChanged{
+	payload := eventsapi.InternalEventAiTaskStateChanged{
 		Source: ExtractionActivitySource,
 		// The reading's own row id. One attachment is read many times over its
 		// life and each reading is its own occurrence, so the key is the

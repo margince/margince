@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -80,7 +80,7 @@ func TestTheTailHeadsItsOwnLastBandAfterAMixedRanking(t *testing.T) {
 			t.Fatalf("row %d reopens %s after %s: %v", i, bands[i], bands[i-1], bands)
 		}
 		pastRanking := *row.Band == bandMore
-		if pastRanking && (row.DueGroup == nil || *row.DueGroup != crmcontracts.WorklistItemDueGroupWorklistDueGroupOverdue) {
+		if pastRanking && (row.DueGroup == nil || *row.DueGroup != briefapi.WorklistItemDueGroupWorklistDueGroupOverdue) {
 			t.Errorf("tail row %s lost its due group: %v", row.Id, row.DueGroup)
 		}
 		if row.AboveNext != nil && (pastRanking || i+1 < len(walk) && *walk[i+1].Band == bandMore) {
@@ -93,9 +93,9 @@ func TestTheTailHeadsItsOwnLastBandAfterAMixedRanking(t *testing.T) {
 }
 
 // walkWorklist reads every page of the reader's Worklist, limit rows at a time.
-func walkWorklist(t *testing.T, svc *Service, limit int) []crmcontracts.WorklistItem {
+func walkWorklist(t *testing.T, svc *Service, limit int) []briefapi.WorklistItem {
 	t.Helper()
-	var rows []crmcontracts.WorklistItem
+	var rows []briefapi.WorklistItem
 	cursor := ""
 	for range 20 {
 		page, err := svc.Worklist(pageReader(), scopeMine, "", ids.Nil, limit, cursor)

@@ -229,3 +229,53 @@ describe("a long list", () => {
     ).toBeNull();
   });
 });
+
+// The part of the page a select stands in can close under its open list. Focus
+// is then in the list's own box, outside that part.
+describe("a long list whose select's part of the page closed", () => {
+  const OPTIONS: readonly SelectOption[] = Array.from(
+    { length: FILTER_FROM },
+    (_, i) => ({ value: `v-${i}`, label: `Value ${i}` }),
+  );
+
+  function Page({ folded = false }: Readonly<{ folded?: boolean }>) {
+    return (
+      <LocaleProvider initial="en">
+        <button type="button" aria-expanded={!folded} aria-controls="part">
+          All details
+        </button>
+        <div id="part" hidden={folded}>
+          <Select
+            aria-label="Industry"
+            options={OPTIONS}
+            value="v-1"
+            onChange={() => {}}
+          />
+        </div>
+      </LocaleProvider>
+    );
+  }
+
+  it.each([
+    ["Escape", { key: "Escape" }],
+    ["a pick", { key: "Enter" }],
+    ["Shift+Tab", { key: "Tab", shiftKey: true }],
+  ])(
+    "hands focus to the control that opens the part, on %s",
+    async (_name, key) => {
+      const user = userEvent.setup();
+      const { rerender } = render(<Page />);
+      await user.click(screen.getByRole("combobox", { name: "Industry" }));
+      const filter = screen.getByRole("combobox", {
+        name: englishCopy["select.filter"],
+      });
+      rerender(<Page folded />);
+      expect(filter).toHaveFocus();
+
+      fireEvent.keyDown(filter, key);
+
+      expect(screen.queryByRole("listbox")).toBeNull();
+      expect(screen.getByRole("button", { name: "All details" })).toHaveFocus();
+    },
+  );
+});

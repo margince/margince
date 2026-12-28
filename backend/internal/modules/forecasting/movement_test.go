@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 )
 
 // open builds a contribution that is in the open pipeline at a base amount.
@@ -396,7 +396,7 @@ func TestAMovementNamesItsBaseCurrency(t *testing.T) {
 }
 
 func TestOnlyADeclaredQualifiedReadingAnswersAsItsBase(t *testing.T) {
-	for sent, want := range map[crmcontracts.GetForecastMovementParamsReading]Reading{
+	for sent, want := range map[reportsapi.GetForecastMovementParamsReading]Reading{
 		"qualified_evidence": ReadingEvidence,
 		"qualified_weighted": ReadingWeighted,
 		"qualified_open":     "qualified_open",

@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/projects"
@@ -106,7 +106,7 @@ func TestAHandoverMovesEverythingADepartedColleagueOwned(t *testing.T) {
 	if err != nil {
 		t.Fatalf("count what the departed rep owns: %v", err)
 	}
-	want := crmcontracts.HandoverCounts{Lead: 2, Contact: 2, Company: 1, Deal: 1, Project: 1, Task: 1, Webhook: 2}
+	want := identityapi.HandoverCounts{Lead: 2, Contact: 2, Company: 1, Deal: 1, Project: 1, Task: 1, Webhook: 2}
 	if owned != want {
 		t.Fatalf("owned = %+v, want %+v", owned, want)
 	}
@@ -115,7 +115,7 @@ func TestAHandoverMovesEverythingADepartedColleagueOwned(t *testing.T) {
 	if err != nil {
 		t.Fatalf("hand over: %v", err)
 	}
-	if out.Moved != want || out.Left != (crmcontracts.HandoverCounts{}) {
+	if out.Moved != want || out.Left != (identityapi.HandoverCounts{}) {
 		t.Fatalf("handover = %+v, want everything moved and nothing left", out)
 	}
 	for _, row := range []struct {
@@ -158,7 +158,7 @@ func TestAHandoverMovesEverythingADepartedColleagueOwned(t *testing.T) {
 	}
 
 	again, err := seam.HandOver(e.Admin(), e.Rep1, e.Rep2)
-	if err != nil || again.Moved != (crmcontracts.HandoverCounts{}) {
+	if err != nil || again.Moved != (identityapi.HandoverCounts{}) {
 		t.Errorf("a second handover → %+v, %v; want nothing left to move", again, err)
 	}
 }
@@ -183,7 +183,7 @@ func TestAHandoverMovesPrivateRecordsAndKeepsThemPrivate(t *testing.T) {
 	if err != nil {
 		t.Fatalf("hand over: %v", err)
 	}
-	if out.Moved.Contact != 1 || out.Moved.Company != 1 || out.Left != (crmcontracts.HandoverCounts{}) {
+	if out.Moved.Contact != 1 || out.Moved.Company != 1 || out.Left != (identityapi.HandoverCounts{}) {
 		t.Fatalf("handover = %+v, want both private records moved and nothing left", out)
 	}
 	for table, id := range map[string]ids.UUID{"contact": private, "company": privateCompany} {

@@ -14,14 +14,14 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/claims"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func field(name, value string, id *openapi_types.UUID) crmcontracts.CompanyProfileField {
-	return crmcontracts.CompanyProfileField{
+func field(name, value string, id *openapi_types.UUID) companiesapi.CompanyProfileField {
+	return companiesapi.CompanyProfileField{
 		Id:    id,
-		Field: crmcontracts.CompanyProfileFieldField(name),
+		Field: companiesapi.CompanyProfileFieldField(name),
 		Value: value,
 	}
 }
@@ -35,7 +35,7 @@ func populatedInput(t *testing.T) Input {
 	t.Helper()
 	return Input{
 		CompanyID: ids.NewV7().String(),
-		ProfileFields: []crmcontracts.CompanyProfileField{
+		ProfileFields: []companiesapi.CompanyProfileField{
 			field("icp", "Energy-intensive manufacturers", rowID()),
 			field("offer_summary", "Load-shifting software for industrial sites", rowID()),
 			field("legal_name", "Voltaq Systems GmbH", rowID()),
@@ -71,7 +71,7 @@ func TestEveryFloorSentenceSurvivesTheSharedGroundingFilter(t *testing.T) {
 func TestAFieldWithNoRowIDIsSkippedRatherThanCitedAgainstTheCompany(t *testing.T) {
 	in := Input{
 		CompanyID: ids.NewV7().String(),
-		ProfileFields: []crmcontracts.CompanyProfileField{
+		ProfileFields: []companiesapi.CompanyProfileField{
 			field("icp", "Energy-intensive manufacturers", nil),
 		},
 	}
@@ -83,7 +83,7 @@ func TestAFieldWithNoRowIDIsSkippedRatherThanCitedAgainstTheCompany(t *testing.T
 func TestAnEmptyFieldWritesNoSentence(t *testing.T) {
 	in := Input{
 		CompanyID: ids.NewV7().String(),
-		ProfileFields: []crmcontracts.CompanyProfileField{
+		ProfileFields: []companiesapi.CompanyProfileField{
 			field("icp", "   ", rowID()),
 			field("legal_name", "Voltaq Systems GmbH", rowID()),
 		},
@@ -109,7 +109,7 @@ func TestAnEmptyFieldWritesNoSentence(t *testing.T) {
 func TestASectionWithNothingToSayIsAbsentRatherThanEmpty(t *testing.T) {
 	in := Input{
 		CompanyID:     ids.NewV7().String(),
-		ProfileFields: []crmcontracts.CompanyProfileField{field("legal_name", "Voltaq Systems GmbH", rowID())},
+		ProfileFields: []companiesapi.CompanyProfileField{field("legal_name", "Voltaq Systems GmbH", rowID())},
 	}
 	sections := Deterministic(in, "en")
 	if len(sections) != 1 {
@@ -182,7 +182,7 @@ func TestNoFloorSentenceSpellsAnIDAtTheReader(t *testing.T) {
 func TestAFieldWithNoMappedLabelWritesNoSentence(t *testing.T) {
 	in := Input{
 		CompanyID:     ids.NewV7().String(),
-		ProfileFields: []crmcontracts.CompanyProfileField{field("display_name", "Acme GmbH", rowID())},
+		ProfileFields: []companiesapi.CompanyProfileField{field("display_name", "Acme GmbH", rowID())},
 	}
 	if sections := Deterministic(in, "en"); len(sections) != 0 {
 		t.Errorf("sections = %+v, want none — display_name has no mapped label", sections)
@@ -194,7 +194,7 @@ func TestAFieldWithNoMappedLabelWritesNoSentence(t *testing.T) {
 func TestAFieldValueEndingItsOwnSentenceIsNotGivenASecondFullStop(t *testing.T) {
 	in := Input{
 		CompanyID: ids.NewV7().String(),
-		ProfileFields: []crmcontracts.CompanyProfileField{
+		ProfileFields: []companiesapi.CompanyProfileField{
 			field("legal_name", "Voltaq Systems GmbH.", rowID()),
 		},
 	}
@@ -213,7 +213,7 @@ func TestAFieldValueEndingItsOwnSentenceIsNotGivenASecondFullStop(t *testing.T) 
 func TestAFieldValueThatIsPunctuationOnlyWritesNoSentence(t *testing.T) {
 	in := Input{
 		CompanyID: ids.NewV7().String(),
-		ProfileFields: []crmcontracts.CompanyProfileField{
+		ProfileFields: []companiesapi.CompanyProfileField{
 			field("legal_name", "; : ,", rowID()),
 			field("history", ".", rowID()),
 		},

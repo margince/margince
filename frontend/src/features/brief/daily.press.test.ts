@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { describe, expect, it } from "vitest";
+/** @vitest-environment happy-dom */
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { browserZone } from "../../format/timezone";
 import {
   type PluralTranslator,
@@ -10,32 +11,82 @@ import {
   translatePlural,
 } from "../../i18n";
 import type { HomeDeals } from "../../lib/homedeals";
+import { meetingRow } from "../../testing/brief.fixtures";
 import { dealRow, homeDeals } from "../../testing/home.fixtures";
 import { dailyFront } from "./daily.model";
 import { pressEdition } from "./daily.press.edition";
 import { pdfOf } from "./daily.press.pdf";
-import { buildQueue } from "./home.queue";
+import { drawEdition } from "./daily.press.sheet";
 
 const t: Translator = (key, params) => translate("en", key, params);
 const plural: PluralTranslator = (key, count, params) =>
   translatePlural("en", key, count, params);
 
-const editionOf = (data: HomeDeals) =>
-  pressEdition(
-    data,
-    dailyFront(data, buildQueue(data, 0, "en", browserZone())),
-    {
-      t,
-      plural,
-      locale: "en",
-      zone: browserZone(),
-      now: 0,
-      date: "Monday, 31 August 2026",
-      edition: "Your edition",
-    },
-  );
+const editionOf = (data: HomeDeals, stale = false) =>
+  pressEdition(data, dailyFront(data, stale), {
+    t,
+    plural,
+    locale: "en",
+    zone: browserZone(),
+    companyZone: browserZone(),
+    now: 0,
+    date: "Monday, 31 August 2026",
+    edition: "Your edition",
+  });
 
 describe("pressEdition", () => {
+  it("prints the same counts and supporting reason for the second choice", () => {
+    const first = "01a00000-aaaa-7000-8000-000000000001";
+    const next = "01a00000-aaaa-7000-8000-000000000002";
+    const edition = editionOf(
+      homeDeals([dealRow(first, "act_now"), dealRow(next, "review")], [], {
+        review: {
+          coverage: "complete",
+          first: `deal:${first}`,
+          decisions: [
+            {
+              obligation: `deal:${first}`,
+              action: "act",
+              why: "Send the signed order.",
+            },
+            {
+              obligation: `deal:${next}`,
+              action: "check",
+              headline: "Confirm the delivery date.",
+              why: "The site closes on Friday.",
+            },
+          ],
+        },
+      }),
+    );
+    expect(edition.dek).toContain("AI review · 1 action · 1 check");
+    expect(edition.columns[0]?.rows[0]?.[1]).toContain(
+      "The site closes on Friday.",
+    );
+  });
+
+  it("keeps the review count off a live headline when an AI check follows", () => {
+    const live = dealRow("01a00000-aaaa-7000-8000-000000000001", "act_now");
+    const next = dealRow("01a00000-aaaa-7000-8000-000000000002", "review");
+    const check = {
+      obligation: `deal:${next.id}`,
+      action: "check" as const,
+      why: "Verify the order.",
+    };
+    const edition = editionOf(
+      homeDeals([live, next], [], {
+        plan: { mode: "personal", items: [check] },
+        priority_order: [
+          { origin: "live", obligation: `deal:${live.id}` },
+          { origin: "reviewed", obligation: check.obligation },
+        ],
+      }),
+    );
+    expect(edition.headline).toBe(live.name);
+    expect(edition.dek).not.toContain(t("daily.review.title"));
+    expect(edition.columns[0]?.rows[0]?.[0]).toContain(check.why);
+  });
+
   it("prints a masked amount as nothing at all", () => {
     const edition = editionOf(
       homeDeals([
@@ -67,24 +118,126 @@ describe("pressEdition", () => {
       leads: { rows: [], folded: { count: 12 }, dormant_count: 45 },
     });
     expect(editionOf(day).columns[3]?.rows).toEqual([
-      ["12 more leads, nothing due", ""],
+      ["12 leads, nothing due", ""],
       ["45 dormant leads", ""],
     ]);
     const failed = editionOf({
       ...day,
       sections: { ...day.sections, leads: { state: "failed" } },
     });
-    expect(failed.columns[3]?.empty).toBe(t("state.partial"));
+    expect(failed.columns[3]?.empty).toBe(t("daily.press.unread"));
     expect(failed.columns[3]?.rows).toEqual([]);
   });
 
+  it("prints a failed refresh of a quiet review as unread, not quiet", () => {
+    const quiet = homeDeals([], [], {
+      review: { coverage: "complete", decisions: [] },
+    });
+    const edition = editionOf(quiet, true);
+    expect(edition.headline).toBe(t("home.sentence.unread"));
+    expect(edition.columns[0]?.empty).toBe(t("home.sentence.unread"));
+  });
+
   it("leads with the quiet line and says so when nothing is planned", () => {
-    const edition = editionOf(homeDeals());
+    const edition = editionOf(
+      homeDeals([], [], { review: { coverage: "complete", decisions: [] } }),
+    );
     expect(edition.headline).toBe(t("daily.priority.quiet"));
     expect(edition.feature.title).toBe(t("daily.week.none"));
     expect(edition.columns.map((column) => column.rows.length)).toEqual([
       0, 0, 0, 0,
     ]);
+  });
+});
+
+/**
+ * The words the press draws. jsdom has no canvas, so a context that records
+ * each fillText stands in at that boundary; every glyph is five points wide.
+ */
+function drawnWords(data: HomeDeals): string {
+  const said: string[] = [];
+  const context = {
+    font: "",
+    fillStyle: "",
+    textAlign: "left",
+    scale: () => undefined,
+    fillRect: () => undefined,
+    measureText: (words: string) => ({ width: words.length * 5 }),
+    fillText: (words: string) => {
+      said.push(words);
+    },
+  };
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
+    () => context as unknown as CanvasRenderingContext2D,
+  );
+  const ink = "#000";
+  drawEdition(
+    editionOf(data),
+    {
+      ink,
+      muted: ink,
+      green: ink,
+      rule: ink,
+      paper: ink,
+      tint: ink,
+      band: ink,
+    },
+    { serif: "serif", sans: "sans-serif" },
+  );
+  return said.join(" | ");
+}
+
+describe("what the press draws", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+  const failed = { state: "failed" as const, failed_sources: ["calendar"] };
+
+  it("never prints an unread calendar as a free day", () => {
+    const empty = homeDeals();
+    const drawn = drawnWords({
+      ...empty,
+      sections: { ...empty.sections, meetings: failed },
+    });
+    expect(drawn).toContain(t("daily.press.unread"));
+    expect(drawn).not.toContain(t("daily.week.none"));
+    expect(drawn).not.toContain(t("daily.priority.quiet"));
+  });
+
+  it("says a pending review is pending instead of calling the day quiet", () => {
+    const drawn = drawnWords(
+      homeDeals([], [], { review: { coverage: "pending", decisions: [] } }),
+    );
+    expect(drawn).toContain(t("homeReview.pending"));
+    expect(drawn).not.toContain(t("daily.priority.quiet"));
+  });
+
+  it("prints leads folded for later as later, not as none", () => {
+    const empty = homeDeals();
+    const drawn = drawnWords({
+      ...empty,
+      leads: { rows: [], folded: { count: 2 } },
+    });
+    expect(drawn).toContain(
+      plural("home.leads.laterUndated", 2, { count: "2" }),
+    );
+    expect(drawn).not.toContain(t("daily.leads.empty"));
+  });
+
+  it("says no more meetings when today's meetings are over", () => {
+    const empty = homeDeals();
+    const over = meetingRow("m1", true, "1970-01-01T00:00:00Z");
+    const drawn = drawnWords({ ...empty, meetings: [over] });
+    expect(drawn).toContain(t("daily.press.noMoreMeetings"));
+    expect(drawn).not.toContain(t("daily.week.none"));
+  });
+
+  it("draws no figure for a masked amount", () => {
+    const drawn = drawnWords(
+      homeDeals([dealRow("hidden", "waiting", { amount_masked: true })]),
+    );
+    expect(drawn).toContain("Deal hidden");
+    expect(drawn).not.toMatch(/€/);
   });
 });
 

@@ -13,6 +13,13 @@ import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import {
+  NEXT_READER,
+  READER,
+  signIn,
+  undoRefusedForSeat,
+} from "../../testing/seat.testkit";
+import { steppedClock } from "../../testing/steppedclock";
+import {
   installFetchStub,
   jsonResponse,
   meRoute,
@@ -29,12 +36,11 @@ afterEach(() => {
 });
 
 function render(ui: ReactNode) {
-  return rtlRender(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+  const client = signIn(
+    new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  );
+  rtlRender(
+    <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
         <ToastProvider>
           {ui}
@@ -43,6 +49,7 @@ function render(ui: ReactNode) {
       </LocaleProvider>
     </QueryClientProvider>,
   );
+  return client;
 }
 
 const INFO = "info@colleague.example";
@@ -50,7 +57,7 @@ const REFUSAL = "/capture/unrouted-mail/info%40colleague.example/refusal";
 
 function showing(routes: RouteMap = {}) {
   installFetchStub({
-    "GET /me": meRoute({}),
+    "GET /me": () => jsonResponse(READER),
     "GET /capture/unrouted-mail": () =>
       jsonResponse({
         messages: 3,
@@ -62,7 +69,7 @@ function showing(routes: RouteMap = {}) {
       }),
     ...routes,
   });
-  render(<UnroutedMailCard />);
+  return render(<UnroutedMailCard />);
 }
 
 it("lists the mail per address with its message count", async () => {
@@ -157,6 +164,27 @@ it("records not mine for the address and takes it back on undo", async () => {
     await screen.findByRole("button", { name: en["common.undo"] }),
   );
   await waitFor(() => expect(restored).toHaveBeenCalledOnce());
+});
+
+it("takes nothing back once another member is signed in", async () => {
+  const user = steppedClock();
+  const restored = vi.fn(() => new Response(null, { status: 204 }));
+  const client = showing({
+    "GET /me": () => jsonResponse(NEXT_READER),
+    [`PUT ${REFUSAL}`]: () => new Response(null, { status: 204 }),
+    [`DELETE ${REFUSAL}`]: restored,
+  });
+
+  await user.click(
+    await screen.findByRole("button", {
+      name: `${en["unroutedMail.notMine"]}: ${INFO}`,
+    }),
+  );
+  await user.click(
+    await screen.findByRole("button", { name: en["common.undo"] }),
+  );
+  await undoRefusedForSeat(client);
+  expect(restored).not.toHaveBeenCalled();
 });
 
 it("asks in place about an address on file and claims it once confirmed", async () => {

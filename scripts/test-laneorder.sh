@@ -333,6 +333,7 @@ printf '//go:build linux\n\npackage b\n\nfunc TestB(t *testing.T) {}\n' > "$mod/
 printf '//go:build integration\n\npackage c\n\nfunc TestC(t *testing.T) {}\n' > "$mod/c/c_test.go"
 printf '//go:build !integration\n\npackage c\n\nfunc TestNotHere(t *testing.T) {}\n' > "$mod/c/unit_test.go"
 printf '//go:build integration && bench\n\npackage c\n\nfunc TestBench(t *testing.T) {}\n' > "$mod/c/bench_test.go"
+printf '//go:build integration && browser\n\npackage c\n\nfunc TestBrowser(t *testing.T) {}\n' > "$mod/c/browser_test.go"
 printf '// +build e2e_llm\n\npackage c\n\nfunc TestLLM(t *testing.T) {}\n' > "$mod/c/llm_test.go"
 : > "$work/untagged"
 expect_order "discovery lists the tagged tests of the lane's packages, as go test runs them" \

@@ -7,20 +7,20 @@
 package commsauthzwire
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 )
 
 // FooterFindings renders footer findings with their provisions. Missing means
 // are an empty list rather than null.
-func FooterFindings(findings []commsauthz.FooterFinding) *[]crmcontracts.FooterFinding {
-	out := make([]crmcontracts.FooterFinding, 0, len(findings))
+func FooterFindings(findings []commsauthz.FooterFinding) *[]commonapi.FooterFinding {
+	out := make([]commonapi.FooterFinding, 0, len(findings))
 	for _, f := range findings {
 		means := f.MissingMeans
 		if means == nil {
 			means = []string{}
 		}
-		out = append(out, crmcontracts.FooterFinding{
+		out = append(out, commonapi.FooterFinding{
 			Kind: f.Kind, Language: f.Language, MissingMeans: means, Provision: Provision(f.Provision),
 			Provisions: Provisions(f.Provisions),
 		})
@@ -29,16 +29,16 @@ func FooterFindings(findings []commsauthz.FooterFinding) *[]crmcontracts.FooterF
 }
 
 // Provision renders a citation, or nil when none is shown.
-func Provision(p commsauthz.Provision) *crmcontracts.CitedProvision {
+func Provision(p commsauthz.Provision) *commonapi.CitedProvision {
 	if !p.Cited() {
 		return nil
 	}
-	return &crmcontracts.CitedProvision{Instrument: p.Instrument, Provision: p.Provision, SourceUrl: p.SourceURL}
+	return &commonapi.CitedProvision{Instrument: p.Instrument, Provision: p.Provision, SourceUrl: p.SourceURL}
 }
 
 // Provisions renders every citation shown, or nil when none is.
-func Provisions(cited []commsauthz.Provision) *[]crmcontracts.CitedProvision {
-	out := make([]crmcontracts.CitedProvision, 0, len(cited))
+func Provisions(cited []commsauthz.Provision) *[]commonapi.CitedProvision {
+	out := make([]commonapi.CitedProvision, 0, len(cited))
 	for _, p := range cited {
 		if wire := Provision(p); wire != nil {
 			out = append(out, *wire)

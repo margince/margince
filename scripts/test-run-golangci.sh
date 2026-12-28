@@ -155,6 +155,29 @@ for needle in "margince-next-erase/extensions/openchannel/client.go" "cache clea
 	esac
 done
 
+# A local run queues on golangci's machine-wide lock, and CI, where each job has
+# its own runner, does not.
+cat >"$stub_dir/golangci-args" <<'STUB'
+#!/usr/bin/env bash
+printf '%s\n' "$@"
+STUB
+chmod +x "$stub_dir/golangci-args"
+runner_flag() {
+	(cd "$root/extensions/openchannel" &&
+		env -u CI ${1:+CI="$1"} GOLANGCI_LINT="$stub_dir/golangci-args" \
+			"$root/scripts/run-golangci.sh" run ./... 2>&1 | grep -- '-runners$' || true)
+}
+for want in "|--allow-serial-runners" "true|--allow-parallel-runners"; do
+	ci="${want%%|*}" flag="${want#*|}"
+	got="$(runner_flag "$ci")"
+	if [[ "$got" == "$flag" ]]; then
+		echo "ok: CI='$ci' runs with $flag"
+	else
+		echo "FAIL: CI='$ci' should run with $flag, got '$got'"
+		failures=$((failures + 1))
+	fi
+done
+
 if [[ "$failures" -ne 0 ]]; then
 	echo "FAIL: $failures case(s) — run-golangci.sh does not separate a stale-cache run from a real one"
 	exit 1

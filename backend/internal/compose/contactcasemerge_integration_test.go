@@ -20,7 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -274,7 +274,7 @@ func TestAMergedSurvivorIsSharedWithItsFormerOwnerOnly(t *testing.T) {
 		if err != nil {
 			t.Fatalf("listing shared contacts: %v", err)
 		}
-		found := slices.ContainsFunc(page, func(row crmcontracts.Contact) bool { return ids.UUID(row.Id) == members[0] })
+		found := slices.ContainsFunc(page, func(row commonapi.Contact) bool { return ids.UUID(row.Id) == members[0] })
 		if found != want {
 			t.Errorf("shared_with_me for %s lists the survivor: %v, want %v", user, found, want)
 		}

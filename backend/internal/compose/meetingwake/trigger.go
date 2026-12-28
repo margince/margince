@@ -10,7 +10,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -36,7 +36,7 @@ func (t *Trigger) HandleEvent(ctx context.Context, env events.Envelope) error {
 	if !events.MeetingDeliveryWakeTypes.Has(env.Type) {
 		return nil
 	}
-	var payload crmcontracts.InternalEventMeetingInvitationUpdated
+	var payload eventsapi.InternalEventMeetingInvitationUpdated
 	if err := json.Unmarshal(env.Payload, &payload); err != nil {
 		return fmt.Errorf("meeting delivery wake: read %s payload: %w", env.Type, err)
 	}

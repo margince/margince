@@ -9,16 +9,16 @@ import (
 	"slices"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // The doors answer an unselected request with the sales preset. A client naming
 // no metric is then asked what the Analytics screen opens on. A copy of this
 // drifted once, by two metrics.
 func TestTheOpeningSelectionIsTheSalesPreset(t *testing.T) {
-	var sales crmcontracts.ReportingPreset
+	var sales commonapi.ReportingPreset
 	for _, preset := range reportingPresets {
-		if preset.Id == crmcontracts.ReportingPresetIdSales {
+		if preset.Id == commonapi.ReportingPresetIdSales {
 			sales = preset
 		}
 	}

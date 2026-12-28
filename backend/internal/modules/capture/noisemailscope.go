@@ -34,12 +34,12 @@ import "time"
 //
 //   - Never linked to a contact the message is WITH, and never for an address a
 //     contact EXISTS for. A linked message belongs to somebody's record; and once
-//     the workspace has a contact at that address — by any route, including a
-//     human typing it in to correct a wrong verdict — the sender is a
-//     counterparty and a stale disposition has no authority over their mail.
-//     Linkage alone is not enough: a manually created contact backfills no
-//     activity_link. A contact filed under only because they were COPIED does not
-//     count either: capture files a message under every participant it resolves
+//     a live contact holds the address in a live row with from_correspondence
+//     set, the sender is a counterparty and a stale disposition has no authority
+//     over their mail. Linkage alone is not enough: mail captured before the
+//     contact is linked by a separate cohort pass, and not if it is already
+//     linked to another contact. A contact filed under only because they were
+//     COPIED does not count either: capture files a message under every participant it resolves
 //     (sinkmaillinks.go), so a newsletter naming one contact in Cc would carry a
 //     contact link forever, and a sender judged noise afterwards could never be
 //     hidden or redacted.
@@ -73,7 +73,7 @@ var noiseMailScope = `
 	  AND NOT EXISTS (
 	    SELECT 1 FROM contact_email pe JOIN contact pr ON pr.id = pe.contact_id
 	     WHERE pe.email = p.email AND pr.archived_at IS NULL
-	       AND pe.from_correspondence)` + googleMeetingMailSpared("p.machine")
+	       AND pe.from_correspondence AND pe.archived_at IS NULL)` + googleMeetingMailSpared("p.machine")
 
 // noiseVerdictReach bounds how far past its own verdict a `noise` disposition
 // may reach forward in time.

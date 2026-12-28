@@ -9,7 +9,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -27,7 +28,7 @@ type PromotionPreviewOptions struct {
 
 // LeadDealSelector delegates deal eligibility and locks to its owning store.
 type LeadDealSelector interface {
-	QualificationDeals(context.Context, pgx.Tx, ids.CompanyID, *string) ([]crmcontracts.Deal, storekit.Page, error)
+	QualificationDeals(context.Context, pgx.Tx, ids.CompanyID, *string) ([]commonapi.Deal, storekit.Page, error)
 	HoldQualificationDeal(context.Context, pgx.Tx, ids.CompanyID, ids.UUID) error
 }
 
@@ -35,7 +36,7 @@ func validatePromotionDeal(in PromoteLeadInput) error {
 	return datasource.ValidatePromotionDeals(datasource.PromotionDealSelection{New: in.Deal != nil, Existing: in.ExistingDealID != nil})
 }
 
-func (s *Store) qualifiedDeal(ctx context.Context, tx pgx.Tx, leadID ids.LeadID, lead crmcontracts.Lead, contactID ids.ContactID, in PromoteLeadInput) (*ids.UUID, error) {
+func (s *Store) qualifiedDeal(ctx context.Context, tx pgx.Tx, leadID ids.LeadID, lead commonapi.Lead, contactID ids.ContactID, in PromoteLeadInput) (*ids.UUID, error) {
 	if in.ExistingDealID == nil {
 		if in.Deal == nil {
 			return nil, nil //nolint:nilnil // Qualification without a deal needs no employer lookup.
@@ -52,7 +53,7 @@ func (s *Store) qualifiedDeal(ctx context.Context, tx pgx.Tx, leadID ids.LeadID,
 	return in.ExistingDealID, nil
 }
 
-func (s *Store) holdPromotionDeal(ctx context.Context, tx pgx.Tx, lead crmcontracts.Lead, employer EmployerChoice, candidate ids.ContactID, deal *ids.UUID) error {
+func (s *Store) holdPromotionDeal(ctx context.Context, tx pgx.Tx, lead commonapi.Lead, employer EmployerChoice, candidate ids.ContactID, deal *ids.UUID) error {
 	if deal == nil {
 		return nil
 	}
@@ -77,7 +78,7 @@ func (s *Store) holdQualificationDeal(ctx context.Context, tx pgx.Tx, company id
 	return selector.HoldQualificationDeal(ctx, tx, company, deal)
 }
 
-func (s *Store) promotionDealCompany(ctx context.Context, tx pgx.Tx, lead crmcontracts.Lead, createsCompany bool, contact ids.ContactID) (*ids.CompanyID, error) {
+func (s *Store) promotionDealCompany(ctx context.Context, tx pgx.Tx, lead commonapi.Lead, createsCompany bool, contact ids.ContactID) (*ids.CompanyID, error) {
 	employer, _, _, err := s.promotionEmployer(ctx, tx, lead, createsCompany)
 	if err != nil {
 		return nil, err
@@ -85,7 +86,7 @@ func (s *Store) promotionDealCompany(ctx context.Context, tx pgx.Tx, lead crmcon
 	return s.promotionDealEmployer(ctx, tx, lead, employer, contact)
 }
 
-func (s *Store) promotionDealEmployer(ctx context.Context, tx pgx.Tx, lead crmcontracts.Lead, employer EmployerChoice, contact ids.ContactID) (*ids.CompanyID, error) {
+func (s *Store) promotionDealEmployer(ctx context.Context, tx pgx.Tx, lead commonapi.Lead, employer EmployerChoice, contact ids.ContactID) (*ids.CompanyID, error) {
 	if !employer.named() && !contact.IsZero() {
 		held, err := hasEmploymentHistory(ctx, tx, contact)
 		if err != nil {
@@ -106,7 +107,7 @@ func (s *Store) promotionDealEmployer(ctx context.Context, tx pgx.Tx, lead crmco
 	return currentEmployerID(ctx, tx, contact)
 }
 
-func (s *Store) promotionDealsPreview(ctx context.Context, tx pgx.Tx, lead crmcontracts.Lead, options PromotionPreviewOptions, match ContactResolution, out *crmcontracts.PromoteLeadPreview) error {
+func (s *Store) promotionDealsPreview(ctx context.Context, tx pgx.Tx, lead commonapi.Lead, options PromotionPreviewOptions, match ContactResolution, out *leadsapi.PromoteLeadPreview) error {
 	selector, ok := s.dealOpener.(LeadDealSelector)
 	if !ok {
 		return nil
@@ -128,7 +129,7 @@ func (s *Store) promotionDealsPreview(ctx context.Context, tx pgx.Tx, lead crmco
 	if err != nil {
 		return err
 	}
-	id := crmcontracts.Id(company.UUID)
+	id := commonapi.Id(company.UUID)
 	out.CompanyId, out.ExistingDeals = &id, &found
 	if page.HasMore {
 		out.ExistingDealsCursor = &page.NextCursor
@@ -165,7 +166,7 @@ func qualificationDealGrant(ctx context.Context) error {
 }
 
 //nolint:nilnil // An unavailable optional company offers no deals without preventing contact qualification.
-func (s *Store) promotionCandidateCompany(ctx context.Context, tx pgx.Tx, lead crmcontracts.Lead, options PromotionPreviewOptions, match ContactResolution) (*ids.CompanyID, error) {
+func (s *Store) promotionCandidateCompany(ctx context.Context, tx pgx.Tx, lead commonapi.Lead, options PromotionPreviewOptions, match ContactResolution) (*ids.CompanyID, error) {
 	var candidate ids.ContactID
 	if match.Decision == DecisionExactCollision {
 		candidate = match.ContactID

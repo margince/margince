@@ -20,7 +20,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
@@ -124,7 +124,7 @@ func moveCapturedMeetingTx(
 	// The event names what the contract can name. It carries no duration, so a
 	// change of length alone is in the audit row and announces nothing.
 	if changed, ok := moved.changedFields(stored); ok {
-		if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventActivityUpdated{
+		if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventActivityUpdated{
 			ChangedFields: changed,
 		}); err != nil {
 			return false, err
@@ -161,17 +161,17 @@ func (p meetingPlace) image(other meetingPlace) map[string]any {
 
 // changedFields is the event delta from before to p, false when the move
 // changed only the length.
-func (p meetingPlace) changedFields(before meetingPlace) (crmcontracts.PublicEventActivityChangedFields, bool) {
-	var fields crmcontracts.PublicEventActivityChangedFields
+func (p meetingPlace) changedFields(before meetingPlace) (eventsapi.PublicEventActivityChangedFields, bool) {
+	var fields eventsapi.PublicEventActivityChangedFields
 	if !before.start.Equal(p.start) {
 		fields.OccurredAt = &p.start
 	}
 	if before.precision != p.precision {
-		precision := crmcontracts.PublicEventActivityChangedFieldsOccurredPrecision(p.precision)
+		precision := eventsapi.PublicEventActivityChangedFieldsOccurredPrecision(p.precision)
 		fields.OccurredPrecision = &precision
 	}
 	if status := changedStatus(deref(before.status), deref(p.status)); status != "" {
-		fields.MeetingStatus = new(crmcontracts.PublicEventActivityChangedFieldsMeetingStatus(status))
+		fields.MeetingStatus = new(eventsapi.PublicEventActivityChangedFieldsMeetingStatus(status))
 	}
 	if before.agenda != p.agenda {
 		fields.AgendaChanged = new(true)

@@ -26,6 +26,7 @@ resolve_test_shuffle
 # from backend/Makefile; run directly — which the usage block above invites — it
 # did not, and every Redis-using test in the package failed naming Redis.
 resolve_test_redis
+resolve_test_blobstore
 # One package oversubscribes nothing, but the harness ASSERTS the ceiling and the
 # budget rather than skipping when they are absent — a skipped capacity check
 # reads exactly like a passing one.
@@ -71,7 +72,7 @@ echo "test-integration-one: backend $rel ${RUN:+(-run $RUN) }(db=$db)"
        MARGINCE_TEST_APP_DSN="$(app_clone_dsn "$db")" \
        MARGINCE_TEST_BLOBSTORE_BUCKET="$(bucket_for one)" \
        MARGINCE_TEST_REDIS="$MARGINCE_TEST_REDIS" \
-    go test -p 1 -parallel "$LANE_TEST_PARALLEL" -tags="${IT_TAGS:-integration}" -v -count=1 -timeout="$IT_TIMEOUT" ${IT_SHUFFLE:+"$IT_SHUFFLE"} "${run_flag[@]+"${run_flag[@]}"}" "$rel" ${IT_ARGS:+$IT_ARGS} )
+    go test -p 1 -exec "'$ROOT/scripts/test-memory.py'" -parallel "$LANE_TEST_PARALLEL" -tags="${IT_TAGS:-integration}" -v -count=1 -timeout="$IT_TIMEOUT" ${IT_SHUFFLE:+"$IT_SHUFFLE"} "${run_flag[@]+"${run_flag[@]}"}" "$rel" ${IT_ARGS:+$IT_ARGS} )
 # A package that opened no pool wrote no census, and has no statement to check.
 if compgen -G "$census/census-*.jsonl" > /dev/null; then
   check_repeated_gates "$census" "$census/repeated-gates.txt"

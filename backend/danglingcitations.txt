@@ -80,7 +80,6 @@ backend/internal/compose/integration/embedreindex_integration_test.go migration 
 backend/internal/compose/integration/growthfit_e2e_integration_test.go migration 0194
 backend/internal/compose/integration/lastactivity_integration_test.go migration 1787032690
 backend/internal/compose/integration/lastactivity_integration_test.go migration 1787044474
-backend/internal/compose/integration/offerstaged_integration_test.go core 0073
 backend/internal/compose/integration/project_integration_test.go migration 1787320003
 backend/internal/compose/integration/projectlastactivity_integration_test.go migration 1787320000
 backend/internal/compose/integration/queryjoinhop_integration_test.go core 0217
@@ -117,6 +116,7 @@ backend/internal/modules/contacts/company_computed.go core 0217
 backend/internal/modules/contacts/companyarchive.go migration 0083
 backend/internal/modules/contacts/companylinkedin_test.go migration 0191
 backend/internal/modules/contacts/displaynameorigin.go core 1792896243
+backend/internal/modules/contacts/displaynameorigin.go core 1798107514
 backend/internal/modules/contacts/geocode.go migration 0217
 backend/internal/modules/contacts/merge_company.go migration 1787320003
 backend/internal/modules/contacts/relationshiperrors.go migration 0007

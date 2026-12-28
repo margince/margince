@@ -58,7 +58,7 @@ func NewProviderFor(db *database.DB) *Provider {
 	return &Provider{
 		// The fieldcatalog seam mirrors the HTTP wiring (server.go): the
 		// MCP surface's record verbs carry cf_* values too.
-		contacts: withContactMergeCarriers(db, contacts.NewProvider(db).WithCompanyTypes(installedCompanyTypes()).WithLeadReview(sellerday.LeadReviewTx).WithConsumerMail(capture.MatcherTx)).
+		contacts: withContactMergeCarriers(db, contacts.NewProvider(db).WithCompanyTypes(installedCompanyTypes()).WithLeadReview(sellerday.LeadReviewTx, sellerday.LeadOrderTx).WithConsumerMail(capture.MatcherTx)).
 			WithDealOpener(leadDealOpener{deals: deals.NewStore(db, DealsInstallation())}).
 			WithFieldCatalog(customfields.NewService(pool, nil)).
 			WithShareRequests(contactShareRequests(pool)).

@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -25,11 +25,11 @@ func rosterLastActive(t *testing.T, e *revocationEnv, caller Identity) map[ids.U
 	req := httptest.NewRequest(http.MethodGet, "/v1/users?include_inactive=true", nil).
 		WithContext(withIdentity(e.wsCtx(caller), caller))
 	inactive, limit := true, 200
-	NewHandlers(e.svc).ListUsers(rec, req, crmcontracts.ListUsersParams{IncludeInactive: &inactive, Limit: &limit})
+	NewHandlers(e.svc).ListUsers(rec, req, identityapi.ListUsersParams{IncludeInactive: &inactive, Limit: &limit})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("roster status = %d: %s", rec.Code, rec.Body)
 	}
-	var page crmcontracts.UserListResponse
+	var page identityapi.UserListResponse
 	if err := json.Unmarshal(rec.Body.Bytes(), &page); err != nil {
 		t.Fatal(err)
 	}

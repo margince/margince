@@ -7,22 +7,22 @@ package attention
 // module, so a broken connector is a single card rather than a flood.
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/capture"
 )
 
 // captureItem carries no subject and no verbs: fixing a connection lives on the
 // capture settings screen.
-func captureItem(concern CaptureConcern) crmcontracts.AttentionItem {
+func captureItem(concern CaptureConcern) briefapi.AttentionItem {
 	kind := concern.Kind
 	medium := captureMedium(concern.Calendar)
-	item := crmcontracts.AttentionItem{
+	item := briefapi.AttentionItem{
 		Id:      concern.ConnectionID.String(),
-		Source:  crmcontracts.AttentionItemSource("capture_health"),
+		Source:  briefapi.AttentionItemSource("capture_health"),
 		Kind:    &kind,
-		Actions: []crmcontracts.AttentionItemActions{},
-		Connection: &crmcontracts.AttentionConnectionFacts{
+		Actions: []briefapi.AttentionItemActions{},
+		Connection: &briefapi.AttentionConnectionFacts{
 			Provider: concern.Provider,
 			Medium:   medium,
 		},
@@ -63,13 +63,13 @@ func captureItem(concern CaptureConcern) crmcontracts.AttentionItem {
 // booking settings screen. The row id and the cause both name the blocker. A
 // page that moves to another blocker is a new card, and a Done on the old one
 // does not hide it. One host never gets two.
-func bookingItem(concern BookingConcern) crmcontracts.AttentionItem {
+func bookingItem(concern BookingConcern) briefapi.AttentionItem {
 	kind := concern.Blocker
-	item := crmcontracts.AttentionItem{
+	item := briefapi.AttentionItem{
 		Id:      concern.PageID.String() + ":" + kind,
-		Source:  crmcontracts.AttentionItemSource("booking_health"),
+		Source:  briefapi.AttentionItemSource("booking_health"),
 		Kind:    &kind,
-		Actions: []crmcontracts.AttentionItemActions{},
+		Actions: []briefapi.AttentionItemActions{},
 	}
 	// Each page is its own incident, so two paused team links never fold into
 	// one card. A team link is named by its title.
@@ -81,11 +81,11 @@ func bookingItem(concern BookingConcern) crmcontracts.AttentionItem {
 	return item
 }
 
-func captureMedium(calendar bool) crmcontracts.AttentionConnectionFactsMedium {
+func captureMedium(calendar bool) briefapi.AttentionConnectionFactsMedium {
 	if calendar {
-		return crmcontracts.AttentionConnectionFactsMediumCalendar
+		return briefapi.AttentionConnectionFactsMediumCalendar
 	}
-	return crmcontracts.AttentionConnectionFactsMediumMailbox
+	return briefapi.AttentionConnectionFactsMediumMailbox
 }
 
 // aiWorkItem draws one troubled AI run. `kind` is the closed failed/stalled
@@ -93,15 +93,15 @@ func captureMedium(calendar bool) crmcontracts.AttentionConnectionFactsMedium {
 // it recorded one, is the headline, and the subject label the supporting
 // line. No subject and no verbs: the run's home is the AI activity rail, and
 // re-running is a decision this surface does not own.
-func aiWorkItem(run TroubledRun) crmcontracts.AttentionItem {
+func aiWorkItem(run TroubledRun) briefapi.AttentionItem {
 	state := run.State
 	occurred := run.OccurredAt
-	item := crmcontracts.AttentionItem{
+	item := briefapi.AttentionItem{
 		Id:         run.ID.String(),
-		Source:     crmcontracts.AttentionItemSource("ai_work_health"),
+		Source:     briefapi.AttentionItemSource("ai_work_health"),
 		Kind:       &state,
 		OccurredAt: &occurred,
-		Actions:    []crmcontracts.AttentionItemActions{},
+		Actions:    []briefapi.AttentionItemActions{},
 	}
 	// The condition is the TASK that ran. Not the run's summary, which is
 	// written per run and would draw one incident per failure, and not the
@@ -127,7 +127,7 @@ func aiWorkItem(run TroubledRun) crmcontracts.AttentionItem {
 		if name := ai.DisplayName(ai.Task(run.Kind)); name != "" {
 			label := name
 			item.CauseLabel = &label
-			item.AiTask = new(crmcontracts.AiTask(run.Kind))
+			item.AiTask = new(briefapi.AiTask(run.Kind))
 		}
 	}
 	if run.Summary != "" {
@@ -147,15 +147,15 @@ func aiWorkItem(run TroubledRun) crmcontracts.AttentionItem {
 // a contact, because that page is where fixing the address by hand lives.
 // `send_again` is offered when the store says this bounce may be sent
 // again, so a bounce that was already repeated keeps `open` alone.
-func bounceItem(send BouncedSend) crmcontracts.AttentionItem {
+func bounceItem(send BouncedSend) briefapi.AttentionItem {
 	kind := "hard"
 	occurred := send.BouncedAt
-	item := crmcontracts.AttentionItem{
+	item := briefapi.AttentionItem{
 		Id:         send.ID.String(),
-		Source:     crmcontracts.AttentionItemSource("bounce"),
+		Source:     briefapi.AttentionItemSource("bounce"),
 		Kind:       &kind,
 		OccurredAt: &occurred,
-		Actions:    []crmcontracts.AttentionItemActions{},
+		Actions:    []briefapi.AttentionItemActions{},
 	}
 	if send.Subject != "" {
 		subject := send.Subject
@@ -193,13 +193,13 @@ func bounceDetail(send BouncedSend) string {
 // headline and the dispatcher's own reason the supporting line, exactly as the
 // bounce card reads — the difference is in the verb the client writes, because
 // this message is still unsent and that one is not.
-func parkedItem(send ParkedSend) crmcontracts.AttentionItem {
+func parkedItem(send ParkedSend) briefapi.AttentionItem {
 	occurred := send.ParkedAt
-	item := crmcontracts.AttentionItem{
+	item := briefapi.AttentionItem{
 		Id:         send.ID.String(),
-		Source:     crmcontracts.AttentionItemSource("undelivered"),
+		Source:     briefapi.AttentionItemSource("undelivered"),
 		OccurredAt: &occurred,
-		Actions:    []crmcontracts.AttentionItemActions{},
+		Actions:    []briefapi.AttentionItemActions{},
 	}
 	if send.Subject != "" {
 		subject := send.Subject
@@ -230,20 +230,20 @@ func parkedItem(send ParkedSend) crmcontracts.AttentionItem {
 // The verb rides `item.Id`, which is the RUN's id. That is what the endpoint
 // takes: a retry re-dispatches one firing, while `cause_ref` below names the
 // rule the firings are grouped under.
-func automationItem(run TroubledAutomationRun) crmcontracts.AttentionItem {
+func automationItem(run TroubledAutomationRun) briefapi.AttentionItem {
 	outcome := run.Outcome
 	name := run.Name
 	occurred := run.OccurredAt
-	item := crmcontracts.AttentionItem{
+	item := briefapi.AttentionItem{
 		Id:         run.ID.String(),
-		Source:     crmcontracts.AttentionItemSource("automation_run"),
+		Source:     briefapi.AttentionItemSource("automation_run"),
 		Kind:       &outcome,
 		Title:      &name,
 		OccurredAt: &occurred,
-		Actions:    []crmcontracts.AttentionItemActions{},
+		Actions:    []briefapi.AttentionItemActions{},
 	}
 	if run.Outcome == outcomeFailed {
-		item.Actions = append(item.Actions, crmcontracts.AttentionItemActionsRetry)
+		item.Actions = append(item.Actions, briefapi.AttentionItemActionsRetry)
 	}
 	// The condition is the RULE, not this firing of it and not its name: a
 	// name is mutable and not unique, so two rules sharing a name would merge
@@ -282,22 +282,22 @@ func automationItem(run TroubledAutomationRun) crmcontracts.AttentionItem {
 // so does one naming a type this feed cannot route to: subjectOf refuses it
 // rather than guessing, because a card pointing at the wrong record is worse
 // than one pointing nowhere.
-func noticeItem(notice UnreadNotice) crmcontracts.AttentionItem {
+func noticeItem(notice UnreadNotice) briefapi.AttentionItem {
 	kind := notice.Kind
 	subject := notice.Subject
 	occurred := notice.CreatedAt
 	if notice.Origin != nil {
 		occurred = notice.Origin.OccurredAt
 	}
-	item := crmcontracts.AttentionItem{
+	item := briefapi.AttentionItem{
 		Id:            notice.ID.String(),
 		NoticeOrigin:  notice.Origin,
-		Source:        crmcontracts.AttentionItemSource("notice"),
+		Source:        briefapi.AttentionItemSource("notice"),
 		Kind:          &kind,
 		Title:         &subject,
 		SystemDisplay: notice.SystemDisplay,
 		OccurredAt:    &occurred,
-		Actions:       []crmcontracts.AttentionItemActions{crmcontracts.AttentionItemActions("acknowledge")},
+		Actions:       []briefapi.AttentionItemActions{briefapi.AttentionItemActions("acknowledge")},
 	}
 	if notice.TargetType != "" {
 		item.Subject = subjectOf(notice.TargetType, notice.TargetID)
@@ -325,15 +325,15 @@ func noticeItem(notice UnreadNotice) crmcontracts.AttentionItem {
 // One verb, `decide`, and it routes to the ask's own endpoint. Answering is
 // irreversible and only the introducer may do it, so it is never settled from
 // the queue row itself.
-func introductionItem(ask PendingIntroduction) crmcontracts.AttentionItem {
+func introductionItem(ask PendingIntroduction) briefapi.AttentionItem {
 	requested := ask.RequestedAt
 	due := ask.DueAt
-	item := crmcontracts.AttentionItem{
+	item := briefapi.AttentionItem{
 		Id:         ask.ID.String(),
-		Source:     crmcontracts.AttentionItemSource("introduction_request"),
+		Source:     briefapi.AttentionItemSource("introduction_request"),
 		OccurredAt: &requested,
 		DueAt:      &due,
-		Actions:    []crmcontracts.AttentionItemActions{crmcontracts.AttentionItemActions("decide")},
+		Actions:    []briefapi.AttentionItemActions{briefapi.AttentionItemActions("decide")},
 		Subject:    subjectOf("contact", ask.ContactID),
 	}
 	if ask.Reason != "" {

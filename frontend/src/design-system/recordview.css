@@ -74,6 +74,7 @@
    Each part carries its own top margin, so an absent part leaves no gap. */
 .record-split-head.panel {
   --headVerb: calc(var(--controlHeight) + var(--space-1));
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
@@ -350,6 +351,101 @@
   }
   .record-split-rename .editable-value {
     padding-inline-start: 0;
+  }
+  /* The verbs start under the chevron's press layer. */
+  .record-split-head > .record-split-chevron ~ .record-split-verbs {
+    margin-block-start: 44px;
+  }
+}
+
+/* The folded head of a phone past Overview. The chevron keeps one corner, so
+   the press that opened the head can close it again. */
+.record-split-head > [hidden],
+.record-split-details > .record-aside[hidden] {
+  display: none;
+}
+/* In a Details chevron's place: its glyph on the panel's inset, centred on a
+   line as tall as the folded name's. */
+.record-split-chevron {
+  position: absolute;
+  inset-block-start: var(--padPanel);
+  inset-inline-end: calc(
+    var(--padPanel) -
+    (var(--controlHeight) - var(--controlIcon)) /
+    2
+  );
+  font: var(--fontHeadingMedium);
+}
+.record-split-head > .record-split-chevron .btn {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+  color: var(--textSecondary);
+}
+/* A Details chevron turns in place, so a press here moves nothing either. */
+.record-split-head > .record-split-chevron .btn:active {
+  transform: none;
+}
+@media (hover: hover) {
+  .record-split-head
+    > .record-split-chevron
+    .btn:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--groundHover);
+    color: var(--textPrimary);
+  }
+}
+@media (max-width: 700px) {
+  .record-split-head.panel[data-folded] {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "mark name"
+      "mark lines"
+      "verbs verbs"
+      "latest latest";
+    grid-template-rows: auto 1fr;
+    column-gap: var(--space-3);
+    justify-items: start;
+    text-align: start;
+    margin-block-end: var(--space-3);
+    padding: var(--padPanel);
+  }
+  .record-split-head[data-folded] > .avatar {
+    grid-area: mark;
+  }
+  .record-split-head[data-folded]
+    > :is(.record-split-name, .record-split-rename) {
+    grid-area: name;
+    margin-block-start: 0;
+  }
+  /* Clear of the chevron's 44px press layer, which is centred on its glyph. */
+  .record-split-head[data-folded]
+    > :is(.record-split-name, .record-split-rename, .record-split-lines) {
+    padding-inline-end: calc((44px + var(--controlIcon)) / 2);
+  }
+  .record-split-head[data-folded] .record-split-rename .editable-value {
+    padding-inline-start: 0;
+  }
+  .record-split-head[data-folded] > .record-split-lines {
+    grid-area: lines;
+    margin-block-start: 0;
+  }
+  .record-split-head[data-folded] > .record-split-verbs {
+    grid-area: verbs;
+    justify-self: stretch;
+    justify-content: start;
+    max-inline-size: none;
+    /* Six 44px verbs fit one line of a 390px phone. */
+    gap: var(--space-2);
+    margin: var(--space-2) 0 0;
+    padding-block-start: 0;
+    border-block-start: 0;
+  }
+  .record-split-head[data-folded] > .record-split-latest {
+    grid-area: latest;
+    margin-block-start: var(--space-2);
+  }
+  .record-split-row:has(.record-split-head[data-folded]) {
+    row-gap: var(--space-3);
   }
 }
 

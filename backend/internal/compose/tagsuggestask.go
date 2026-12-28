@@ -49,6 +49,10 @@ type tagSuggestPayload struct {
 	Items []tagSuggestAnswer `json:"items"` // tagSuggestItemsKey
 }
 
+// tagSuggestSite is the contract site this request is built for. A unit may
+// override its system text, so the request names it.
+const tagSuggestSite = "interest"
+
 // tagSuggestRequest builds the call that reads one batch against the
 // vocabulary. One fence wraps each item in its own span, so no item can close
 // its span and reach another's.
@@ -58,6 +62,7 @@ type tagSuggestPayload struct {
 func tagSuggestRequest(tags []collections.SuggestibleTag, items []tagsuggest.Item) model.Request {
 	fence := promptfence.New()
 	return model.Request{
+		Site:           tagSuggestSite,
 		System:         tagsuggest.SystemFor(fence),
 		Messages:       []model.Message{{Role: chatRoleUser, Content: tagsuggest.Prompt(fence, tags, items)}},
 		MaxTokens:      ai.ReasoningOutputMaxTokens,

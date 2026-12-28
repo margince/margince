@@ -10,8 +10,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/compose/recordexport"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -29,7 +30,7 @@ func TestADealRowCarriesTheFigureTheValueSortOrderedItBy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	byName := map[string]crmcontracts.Deal{}
+	byName := map[string]commonapi.Deal{}
 	var previous int64 = 1<<63 - 1
 	for _, d := range rows {
 		byName[d.Name] = d
@@ -68,7 +69,7 @@ func TestAMaskedAmountOrCurrencyHidesTheBaseFigureWithIt(t *testing.T) {
 
 	for _, field := range []string{"amount_minor", "currency"} {
 		t.Run(field, func(t *testing.T) {
-			perms := activityLifecyclePerms
+			perms := testworkspace.ActivityLifecyclePerms
 			perms.Objects = map[string]principal.ObjectGrant{"deal": {Read: true}, "pipeline": {Read: true}}
 			perms.FieldMasks = []principal.FieldMask{{Object: "deal", Field: field, Condition: principal.MaskAlways}}
 			rep := e.As(e.Rep1, []ids.UUID{e.Team1}, perms)

@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/datatask"
@@ -40,13 +40,13 @@ func importedUnknownEmployment(t *testing.T, e *integration.Env, resolve bool) i
 	if err != nil {
 		t.Fatal(err)
 	}
-	request := crmcontracts.EmploymentImportRequest{}
+	request := contactsapi.EmploymentImportRequest{}
 	if resolve {
 		preview, err := e.Contacts.PreviewEmploymentImport(e.Admin(), contact)
 		if err != nil || len(preview.Items) != 1 {
 			t.Fatalf("preview: %+v %v", preview, err)
 		}
-		request.Action = new(crmcontracts.EmploymentImportRequestActionResolve)
+		request.Action = new(contactsapi.EmploymentImportRequestActionResolve)
 		request.Key = &preview.Items[0].Key
 		request.CompanyId = &company.Id
 	}

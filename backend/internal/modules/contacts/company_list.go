@@ -15,7 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -202,14 +202,14 @@ func companyCommonFilters(in ListCompaniesInput) listFilters {
 
 // ListCompanies answers one page of accounts under the caller's row scope,
 // filtered by the dials the contract declares and ordered by the shared sort.
-func (s *Store) ListCompanies(ctx context.Context, in ListCompaniesInput) ([]crmcontracts.Company, storekit.Page, error) {
+func (s *Store) ListCompanies(ctx context.Context, in ListCompaniesInput) ([]companiesapi.Company, storekit.Page, error) {
 	return listPage(s.withRollupAsOf(ctx), s, in.Sort, in.Limit, companyListSpec(in, s.clock(), s.companyTypes))
 }
 
 // ListCompaniesTx is ListCompanies inside a caller-opened transaction. Same
 // gate, filters and row scope; the catalog answer is threaded in because a
 // caller-opened read cannot fetch it without a second connection.
-func (s *Store) ListCompaniesTx(ctx context.Context, tx pgx.Tx, in ListCompaniesInput, active CustomColumns) ([]crmcontracts.Company, storekit.Page, error) {
+func (s *Store) ListCompaniesTx(ctx context.Context, tx pgx.Tx, in ListCompaniesInput, active CustomColumns) ([]companiesapi.Company, storekit.Page, error) {
 	if err := auth.Require(ctx, companyEntity, principal.ActionRead); err != nil {
 		return nil, storekit.Page{}, err
 	}
@@ -220,17 +220,17 @@ func (s *Store) ListCompaniesTx(ctx context.Context, tx pgx.Tx, in ListCompanies
 	}
 	recs, page, err := listPageTx(ctx, tx, in.Sort, storekit.ClampLimit(in.Limit), active.cols, spec)
 	if recs == nil {
-		recs = []crmcontracts.Company{}
+		recs = []companiesapi.Company{}
 	}
 	return recs, page, err
 }
 
-func companyListSpec(in ListCompaniesInput, now time.Time, declared companytypes.Registry) listPageSpec[crmcontracts.Company] {
+func companyListSpec(in ListCompaniesInput, now time.Time, declared companytypes.Registry) listPageSpec[companiesapi.Company] {
 	shared := companyCommonFilters(in)
 	// The ladder is the installation's setting, read in the page's own
 	// transaction before the filters render.
 	var ladder dormancy.Ladder
-	return listPageSpec[crmcontracts.Company]{
+	return listPageSpec[companiesapi.Company]{
 		entity: companyEntity,
 		cursor: in.Cursor,
 		offset: in.Offset,
@@ -278,7 +278,7 @@ func companyListSpec(in ListCompaniesInput, now time.Time, declared companytypes
 			return appendCompanyEnumClauses(where, in, declared, arg)
 		},
 		scan: scanCompanyPage,
-		attach: func(ctx context.Context, tx pgx.Tx, companies []crmcontracts.Company) error {
+		attach: func(ctx context.Context, tx pgx.Tx, companies []companiesapi.Company) error {
 			if err := attachCompanyDomains(ctx, tx, companies); err != nil {
 				return err
 			}
@@ -292,8 +292,8 @@ func companyListSpec(in ListCompaniesInput, now time.Time, declared companytypes
 				return err
 			}
 			if err := storekit.AttachRowTags(ctx, tx, companyEntity, companies,
-				func(o crmcontracts.Company) ids.UUID { return ids.UUID(o.Id) },
-				func(o *crmcontracts.Company, tags []storekit.RowTag) { o.Tags = wireRowTags(tags) }); err != nil {
+				func(o companiesapi.Company) ids.UUID { return ids.UUID(o.Id) },
+				func(o *companiesapi.Company, tags []storekit.RowTag) { o.Tags = wireRowTags(tags) }); err != nil {
 				return err
 			}
 			// One sample for the page, for the reason the single read binds
@@ -303,7 +303,7 @@ func companyListSpec(in ListCompaniesInput, now time.Time, declared companytypes
 			}
 			return attachCompanyCounts(ctx, tx, companies, rollupAsOf(ctx))
 		},
-		cursorKey: func(last crmcontracts.Company) (time.Time, ids.UUID) {
+		cursorKey: func(last companiesapi.Company) (time.Time, ids.UUID) {
 			return last.CreatedAt, ids.UUID(last.Id)
 		},
 	}
@@ -323,7 +323,7 @@ func appendCompanyEnumClauses(where []string, in ListCompaniesInput, declared co
 		stages []string
 	}{{filterStatus, in.Status}, {"status_any", in.StatusAny}} {
 		for _, status := range check.stages {
-			if !crmcontracts.ListCompaniesParamsStatus(status).Valid() {
+			if !companiesapi.ListCompaniesParamsStatus(status).Valid() {
 				return nil, httperr.Validation(check.param, "not_a_known_value",
 					"filter by the account stages the contract defines, or leave the parameter off")
 			}
@@ -333,21 +333,21 @@ func appendCompanyEnumClauses(where []string, in ListCompaniesInput, declared co
 		where = append(where, storekit.SQLf("status = ANY($%d)", arg(stages)))
 	}
 	if in.Industry != nil {
-		if !crmcontracts.ListCompaniesParamsIndustry(*in.Industry).Valid() {
+		if !companiesapi.ListCompaniesParamsIndustry(*in.Industry).Valid() {
 			return nil, httperr.Validation("industry", "not_a_known_value",
 				"filter by one of the industries the contract defines, or leave the parameter off")
 		}
 		where = append(where, storekit.SQLf("industry = $%d", arg(*in.Industry)))
 	}
 	if in.SizeBand != nil {
-		if !crmcontracts.ListCompaniesParamsSizeBand(*in.SizeBand).Valid() {
+		if !companiesapi.ListCompaniesParamsSizeBand(*in.SizeBand).Valid() {
 			return nil, httperr.Validation("size_band", "not_a_known_value",
 				"filter by one of the size bands the contract defines, or leave the parameter off")
 		}
 		where = append(where, storekit.SQLf("size_band = $%d", arg(*in.SizeBand)))
 	}
 	if in.RelationshipType != nil {
-		if !crmcontracts.ListCompaniesParamsRelationshipType(*in.RelationshipType).Valid() {
+		if !companiesapi.ListCompaniesParamsRelationshipType(*in.RelationshipType).Valid() {
 			return nil, httperr.Validation("relationship_type", "not_a_known_value",
 				"filter by one of the relationship types the contract defines, or leave the parameter off")
 		}
@@ -375,8 +375,8 @@ func relationshipTypeClause(argument int) string {
 // scanCompanyPage drains one list query's rows: each company with its
 // dormancy rung. Under a non-default sort it keeps each row's cursor key too,
 // the trailing __cursor_key column CursorKeySuffix appended.
-func scanCompanyPage(rows pgx.Rows, active []fieldcatalog.Column, sorted *storekit.ListSort) ([]crmcontracts.Company, []*string, error) {
-	var companies []crmcontracts.Company
+func scanCompanyPage(rows pgx.Rows, active []fieldcatalog.Column, sorted *storekit.ListSort) ([]companiesapi.Company, []*string, error) {
+	var companies []companiesapi.Company
 	var cursorKeys []*string
 	for rows.Next() {
 		var key, rung *string
@@ -389,7 +389,7 @@ func scanCompanyPage(rows pgx.Rows, active []fieldcatalog.Column, sorted *storek
 			return nil, nil, err
 		}
 		if rung != nil {
-			stated := crmcontracts.DormancyRung(*rung)
+			stated := companiesapi.DormancyRung(*rung)
 			o.Dormancy = &stated
 		}
 		companies = append(companies, o)

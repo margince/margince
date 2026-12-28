@@ -4,12 +4,12 @@
 package compose
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/forecasting"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 )
 
-func reportingForecastReason(frame crmcontracts.ReportingContext, caveat forecasting.LandingCaveat) string {
+func reportingForecastReason(frame commonapi.ReportingContext, caveat forecasting.LandingCaveat) string {
 	if caveat == "" {
 		return reporting.ExplanationCopy(frame).Say(reportingForecastWords.Unpriced)
 	}

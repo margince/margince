@@ -19,7 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -56,7 +56,7 @@ func normalizedAttendees(addresses []string, skip ...string) ([]string, error) {
 }
 
 // furtherAttendees is the request's extra addresses, normalised against the primary.
-func furtherAttendees(in crmcontracts.MeetingInvitationRequest) ([]string, error) {
+func furtherAttendees(in activitiesapi.MeetingInvitationRequest) ([]string, error) {
 	if in.AttendeeEmails == nil {
 		return nil, nil
 	}
@@ -69,7 +69,7 @@ func furtherAttendees(in crmcontracts.MeetingInvitationRequest) ([]string, error
 
 // withTeamAttendees adds each team member's address to the further attendees,
 // so every member is on the one provider event.
-func withTeamAttendees(in crmcontracts.MeetingInvitationRequest, team []teamCalendar) crmcontracts.MeetingInvitationRequest {
+func withTeamAttendees(in activitiesapi.MeetingInvitationRequest, team []teamCalendar) activitiesapi.MeetingInvitationRequest {
 	if len(team) == 0 {
 		return in
 	}
@@ -87,7 +87,7 @@ func withTeamAttendees(in crmcontracts.MeetingInvitationRequest, team []teamCale
 // resolveRoster resolves the invitation's addresses: what each one is to the host.
 // The primary is the invitee the request names; it was checked against its
 // own record already, so only the further addresses are resolved here.
-func (s *Store) resolveRoster(ctx context.Context, host ids.UserID, in crmcontracts.MeetingInvitationRequest, intent invitationIntent) ([]connector.CalendarAttendee, error) {
+func (s *Store) resolveRoster(ctx context.Context, host ids.UserID, in activitiesapi.MeetingInvitationRequest, intent invitationIntent) ([]connector.CalendarAttendee, error) {
 	primary := connector.CalendarAttendee{Address: string(in.AttendeeEmail), Basis: connector.AttendeeContact, ID: ids.UUID(in.ContactId), AskConsent: true}
 	if !intent.Lead.IsZero() {
 		primary.Basis, primary.ID = connector.AttendeeLead, intent.Lead.UUID
@@ -129,7 +129,7 @@ func rosterAddresses(roster []connector.CalendarAttendee) []string {
 
 // invitationLinks is the invitee's link, then the request's further links,
 // each record once.
-func invitationLinks(in crmcontracts.MeetingInvitationRequest, intent invitationIntent) []ActivityLinkInput {
+func invitationLinks(in activitiesapi.MeetingInvitationRequest, intent invitationIntent) []ActivityLinkInput {
 	first := invitee(in, intent)
 	out := []ActivityLinkInput{first}
 	seen := map[ActivityLinkInput]bool{first: true}
@@ -150,10 +150,12 @@ func invitationLinks(in crmcontracts.MeetingInvitationRequest, intent invitation
 // stampInvitationAttendees records who is in the room: the host as organizer,
 // and every invited address as attendee under the name its record gives it.
 // The organizer carries the host's sign-in address, which the meeting-notes read
-// checks against the own domains. A contact or colleague is written by id. A
-// lead or a host-named address is written by the bare address, as capture
-// records a party who is no contact here yet. A contact the host cannot see
-// resolved as host-named, so its id never lands on this row.
+// checks against the own domains. A contact is written by id. A colleague is
+// written by id and address, so the colleague's own calendar sync joins the
+// booking through the address it has proven. A lead or a host-named address is
+// written by the bare address, as capture records a party who is no contact
+// here yet. A contact the host cannot see resolved as host-named, so its id
+// never lands on this row.
 func stampInvitationAttendees(ctx context.Context, tx pgx.Tx, activityID ids.ActivityID, host ids.UserID, roster []connector.CalendarAttendee) error {
 	hostID := host.UUID
 	var hostAddress string
@@ -170,7 +172,7 @@ func stampInvitationAttendees(ctx context.Context, tx pgx.Tx, activityID ids.Act
 		case connector.AttendeeContact:
 			err = insertParticipantRow(ctx, tx, activityID, "attendee", nil, &id, "", &name)
 		case connector.AttendeeColleague:
-			err = insertParticipantRow(ctx, tx, activityID, "attendee", &id, nil, "", &name)
+			err = insertParticipantRow(ctx, tx, activityID, "attendee", &id, nil, attendee.Address, &name)
 		default:
 			// An address row is read without the lead's scope, so it carries
 			// no name even when the roster has one.
@@ -187,7 +189,7 @@ func stampInvitationAttendees(ctx context.Context, tx pgx.Tx, activityID ids.Act
 // InvitationRoster resolves an invitation request's addresses for the acting
 // host, as delivery will, without reserving anything. Staging reads it to show
 // which addresses no consent check clears.
-func (s *Store) InvitationRoster(ctx context.Context, in crmcontracts.MeetingInvitationRequest) ([]connector.CalendarAttendee, error) {
+func (s *Store) InvitationRoster(ctx context.Context, in activitiesapi.MeetingInvitationRequest) ([]connector.CalendarAttendee, error) {
 	if s.calendar == nil {
 		return nil, nil
 	}

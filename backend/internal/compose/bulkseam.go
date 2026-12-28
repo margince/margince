@@ -15,7 +15,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	bulkapi "github.com/margince/margince/backend/internal/contracts/bulk"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -55,13 +55,13 @@ func (s bulkChangeSeam) UndoBulkChange(ctx context.Context, batchID ids.UUID, co
 }
 
 func bulkChangeFromCommand(cmd agents.BulkChangeCommand) bulkChange {
-	items := make([]crmcontracts.BulkItem, len(cmd.Items))
+	items := make([]bulkapi.BulkItem, len(cmd.Items))
 	for i, item := range cmd.Items {
-		items[i] = crmcontracts.BulkItem{Id: openapi_types.UUID(item.ID), Version: item.Version}
+		items[i] = bulkapi.BulkItem{Id: openapi_types.UUID(item.ID), Version: item.Version}
 	}
 	return bulkChange{
-		recordType:   crmcontracts.BulkRecordType(cmd.RecordType),
-		verb:         crmcontracts.BulkVerb(cmd.Verb),
+		recordType:   bulkapi.BulkRecordType(cmd.RecordType),
+		verb:         bulkapi.BulkVerb(cmd.Verb),
 		items:        items,
 		ownerID:      cmd.OwnerID,
 		listID:       cmd.ListID,
@@ -73,11 +73,11 @@ func bulkChangeFromCommand(cmd agents.BulkChangeCommand) bulkChange {
 	}
 }
 
-func bulkTaskFromCommand(task *agents.BulkTask) *crmcontracts.BulkTask {
+func bulkTaskFromCommand(task *agents.BulkTask) *bulkapi.BulkTask {
 	if task == nil {
 		return nil
 	}
-	return &crmcontracts.BulkTask{Subject: task.Subject, DueAt: task.DueAt, DueIntent: task.DueIntent, AssigneeId: wireOwner(task.AssigneeID)}
+	return &bulkapi.BulkTask{Subject: task.Subject, DueAt: task.DueAt, DueIntent: task.DueIntent, AssigneeId: wireOwner(task.AssigneeID)}
 }
 
 // bulkChangeCommand decodes the bulk routes for the REST door's governance

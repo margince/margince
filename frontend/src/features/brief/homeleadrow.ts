@@ -7,8 +7,9 @@ import { formatSpan } from "../../format/now";
 import type { Locale, PluralTranslator, Translator } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { recordRoute } from "../../lib/entity";
-import type { HomeMark, RowWords } from "../../lib/homedealrow";
+import type { DealWords, HomeMark, RowWords } from "../../lib/homedealrow";
 import { whenText } from "../../lib/homedealrow";
+import { valueFor } from "../../lib/labelfor";
 import {
   allowsReplyClock,
   isLeadNotice,
@@ -16,7 +17,9 @@ import {
   missingAssessment,
   nonBuyer,
 } from "../../lib/leadassessment";
+import { reviewCopy, reviewDates } from "../../lib/reviewcopy";
 import { routeHash } from "../../lib/router";
+import { shippedLabel } from "../../lib/shippedlabels";
 
 export type HomeLeadRow = components["schemas"]["HomeLeadRow"];
 
@@ -72,21 +75,60 @@ export function replyTimerText(
   return t(gap < 0 ? "home.lead.overdue" : "home.lead.left", { span });
 }
 
-/** The row's one sentence, from its state, or the task the lead waits on. */
-export function leadSentence(row: HomeLeadRow, t: Translator): string {
-  const why = row.assessment_reason?.trim();
+export function leadOpenLabel(row: HomeLeadRow, t: Translator) {
+  return t(
+    row.last_inbound_id || row.state === "reply_due"
+      ? "daily.priority.inquiry"
+      : "notifications.action.openLead",
+  );
+}
+
+export function leadSentence(
+  row: HomeLeadRow,
+  t: Translator,
+  locale: Locale,
+): string {
+  const { said, plain } = leadWords(row, t, locale);
+  return said ?? plain ?? "";
+}
+
+/** The same sentence, by whether Margince says it or nothing is known yet. */
+export function leadWords(
+  row: HomeLeadRow,
+  t: Translator,
+  locale: Locale,
+): DealWords {
+  const why = reviewCopy(row.assessment_reason);
   const reason = why ? (leadAssessment(row, t)?.driver ?? why) : undefined;
-  const task = row.state === "attempt_due" && row.next_attempt?.subject;
-  if (task)
-    return reason && reason !== task ? [task, reason].join(" · ") : task;
-  if (reason) return reason;
-  if (!allowsReplyClock(row)) {
-    const assessment = leadAssessment(row, t);
-    if (assessment) return assessment.driver;
+  const task = row.state === "attempt_due" && attemptWords(row.next_attempt);
+  if (task) return task;
+  if (reason) return { said: reviewDates(reason, locale) };
+  if (row.assessment_reason?.trim() && allowsReplyClock(row)) {
+    const step = leadContactStep(row, row.name, t);
+    if (step) return { said: step, step: true };
   }
+  return leadStateWords(row, t);
+}
+
+/** Whether the lead's only assessment is that there is none yet. */
+export function unassessed(
+  row: Pick<HomeLeadRow, "assessment_reason" | "assessment_status">,
+): boolean {
+  return (
+    !reviewCopy(row.assessment_reason) &&
+    (row.assessment_status ?? "review") === "review"
+  );
+}
+
+function leadStateWords(row: HomeLeadRow, t: Translator): DealWords {
+  const assessment = allowsReplyClock(row) ? undefined : leadAssessment(row, t);
+  if (assessment)
+    return unassessed(row)
+      ? { plain: assessment.driver }
+      : { said: assessment.driver };
   if (row.state === "attempt_due" && !row.next_attempt)
-    return t("lead.assessment.reviewWhy");
-  return t(`home.lead.sentence.${row.state}` as MessageKey);
+    return { plain: t("lead.assessment.reviewWhy") };
+  return { said: t(`home.lead.sentence.${row.state}` as MessageKey) };
 }
 
 const CHANNELS = new Set([
@@ -104,7 +146,12 @@ export function leadSourceText(row: HomeLeadRow, t: Translator): string {
     ? row.source.channel
     : "other";
   const word = t(`home.lead.source.${channel}` as MessageKey);
-  return row.source.origin ? `${word} · ${row.source.origin}` : word;
+  if (!row.source.origin) return word;
+  const origin = shippedLabel(
+    { label: row.source.origin, label_key: row.source.origin_label_key },
+    t,
+  );
+  return origin === word ? word : `${word} · ${origin}`;
 }
 
 /** What the due column shows: the reply timer, else the day of the next attempt. */
@@ -131,27 +178,6 @@ export function leadsInHomeOrder(rows: readonly HomeLeadRow[]): HomeLeadRow[] {
   return [...rows].sort((a, b) => a.rank - b.rank);
 }
 
-/**
- * The time each lead takes in a queue ordered by deadline. A lead never moves
- * ahead of the lead above it on Home, so the drawer shows leads as Home does.
- */
-export function leadQueueTimes(
-  rows: readonly HomeLeadRow[],
-): Map<string, string | undefined> {
-  const times = new Map<string, string | undefined>();
-  let floor = Number.NEGATIVE_INFINITY;
-  for (const row of leadsInHomeOrder(rows)) {
-    const at = leadQueueAt(row);
-    if (!at) {
-      times.set(row.id, undefined);
-      continue;
-    }
-    floor = Math.max(floor, Date.parse(at));
-    times.set(row.id, new Date(floor).toISOString());
-  }
-  return times;
-}
-
 export function foldedLeadText(
   folded: components["schemas"]["HomeLeadsFolded"],
   words: RowWords & { plural: PluralTranslator },
@@ -161,7 +187,7 @@ export function foldedLeadText(
   const later = next
     ? words.plural("home.leads.later", folded.count, {
         count,
-        when: whenText(next, true, words),
+        when: whenText(next, folded.next_due_has_time ?? true, words),
       })
     : words.plural("home.leads.laterUndated", folded.count, { count });
   const rows = folded.entries;
@@ -183,4 +209,62 @@ export function foldedLeadText(
   ]
     .filter(Boolean)
     .join(" · ");
+}
+
+export function attemptWords(
+  attempt: HomeLeadRow["next_attempt"],
+): DealWords | undefined {
+  const subject = attempt?.subject?.trim();
+  if (subject)
+    return { said: attempt?.instructions?.trim() || subject, step: true };
+}
+
+export function leadContactStep(row: HomeLeadRow, name: string, t: Translator) {
+  const kind = leadActionKind(row);
+  if (kind === "call") return t("home.action.call", { name });
+  if (kind === "email")
+    return t(
+      row.state === "reply_due" ? "home.action.replyLead" : "home.action.email",
+      { name },
+    );
+}
+
+export function leadExcerpt(row?: HomeLeadRow) {
+  if (
+    row &&
+    missingAssessment(row) &&
+    allowsReplyClock(row) &&
+    row.state !== "attempt_due"
+  )
+    return row.last_inbound_id;
+}
+
+const previewLabels = {
+  meeting: "daily.leads.meeting",
+  task: "daily.leads.task",
+  inquiry: "daily.leads.inquiry",
+} as const;
+
+export function quietLeadWords(
+  row: components["schemas"]["HomeQuietLead"],
+  assessment: ReturnType<typeof leadAssessment>,
+  t: Translator,
+  locale: Locale,
+): DealWords {
+  const shared = row.shared_email_at;
+  const basis =
+    row.preview_basis && row.preview_basis !== "shared"
+      ? valueFor(previewLabels, row.preview_basis, undefined)
+      : undefined;
+  const reason = reviewCopy(row.assessment_reason);
+  const explanation = reason
+    ? reviewDates(assessment?.driver ?? reason, locale)
+    : shared
+      ? t("daily.leads.recipient")
+      : basis
+        ? t(basis)
+        : (assessment?.driver ?? t("lead.assessment.reviewWhy"));
+  return unassessed(row) && !shared && !basis
+    ? { plain: explanation }
+    : { said: explanation };
 }

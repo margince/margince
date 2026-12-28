@@ -8,21 +8,21 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // MergeCompanyFact pairs source evidence with any fact already held by the survivor.
 type MergeCompanyFact struct {
-	Source crmcontracts.CompanyFact
-	Target *crmcontracts.CompanyFact
+	Source companiesapi.CompanyFact
+	Target *companiesapi.CompanyFact
 }
 
 // MergeCompanyProfile pairs source profile evidence with any value already held by the survivor.
 type MergeCompanyProfile struct {
-	Source crmcontracts.CompanyProfileField
-	Target *crmcontracts.CompanyProfileField
+	Source companiesapi.CompanyProfileField
+	Target *companiesapi.CompanyProfileField
 }
 
 func previewCompanyMergeEvidence(ctx context.Context, tx pgx.Tx, source, target ids.UUID, out *MergeSurvivorship) error {
@@ -58,11 +58,11 @@ func previewCompanyMergeFacts(ctx context.Context, tx pgx.Tx, from, to ids.Compa
 		return apperrors.ErrInvalidArgument
 	}
 	type factKey struct {
-		category crmcontracts.CompanyFactCategory
-		field    crmcontracts.CompanyFactField
+		category companiesapi.CompanyFactCategory
+		field    companiesapi.CompanyFactField
 		value    string
 	}
-	kept := map[factKey]crmcontracts.CompanyFact{}
+	kept := map[factKey]companiesapi.CompanyFact{}
 	for _, fact := range targetFacts {
 		kept[factKey{fact.Category, fact.Field, fact.ValueKey}] = fact
 	}
@@ -91,7 +91,7 @@ func previewCompanyMergeProfiles(ctx context.Context, tx pgx.Tx, from, to ids.Co
 	if len(sourceProfile) > 500 {
 		return apperrors.ErrInvalidArgument
 	}
-	profiles := map[crmcontracts.CompanyProfileFieldField]crmcontracts.CompanyProfileField{}
+	profiles := map[companiesapi.CompanyProfileFieldField]companiesapi.CompanyProfileField{}
 	for _, field := range targetProfile {
 		profiles[field.Field] = field
 	}

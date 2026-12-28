@@ -11,7 +11,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -22,25 +23,25 @@ type Questions interface {
 	// BindSavedQuestion reads a saved question whole as the caller may ask it now.
 	BindSavedQuestion(ctx context.Context, tx pgx.Tx, savedQuestion ids.UUID) (Binding, error)
 	// Capture asks the card's question as the edition's sender.
-	Capture(ctx context.Context, tx pgx.Tx, card QuestionCard, scope crmcontracts.ReportingScope) (CapturedQuestion, error)
+	Capture(ctx context.Context, tx pgx.Tx, card QuestionCard, scope commonapi.ReportingScope) (CapturedQuestion, error)
 	// Reveal answers ok=false when the reader may not ask the question now.
 	// Otherwise it returns the kept answer with every row withheld whose
 	// records the reader may not all read.
-	Reveal(ctx context.Context, tx pgx.Tx, card QuestionCard, scope crmcontracts.ReportingScope, kept KeptQuestion) (answer crmcontracts.AnalyticsAnswer, ok bool, err error)
+	Reveal(ctx context.Context, tx pgx.Tx, card QuestionCard, scope commonapi.ReportingScope, kept KeptQuestion) (answer commonapi.AnalyticsAnswer, ok bool, err error)
 }
 
 // CapturedQuestion is one question card's answer at capture.
 type CapturedQuestion struct {
 	Entity string
 	// Reason is set when nothing is kept, and the answer is then empty.
-	Reason crmcontracts.ReportingEditionQuestionReason
+	Reason reportsapi.ReportingEditionQuestionReason
 	KeptQuestion
 }
 
 // KeptQuestion is the answer as its sender was given it. Sources[i] are the
 // records behind Answer.Rows[i]; a row the floor withheld has none.
 type KeptQuestion struct {
-	Answer  crmcontracts.AnalyticsAnswer
+	Answer  commonapi.AnalyticsAnswer
 	Sources [][]QuestionSource
 }
 
@@ -58,8 +59,8 @@ func (s *Service) WithQuestions(questions Questions) *Service {
 }
 
 // QuestionCards lists the layout's question cards in page order.
-func QuestionCards(selection crmcontracts.ReportingSelection) []crmcontracts.ReportingCard {
-	cards := []crmcontracts.ReportingCard{}
+func QuestionCards(selection commonapi.ReportingSelection) []commonapi.ReportingCard {
+	cards := []commonapi.ReportingCard{}
 	if selection.Layout == nil {
 		return cards
 	}
@@ -76,7 +77,7 @@ func QuestionCards(selection crmcontracts.ReportingSelection) []crmcontracts.Rep
 // captureQuestions answers every question card of a revision as the sender.
 // An edition keeps an answer only under a retention policy, which also erases
 // it.
-func (s *Service) captureQuestions(ctx context.Context, tx pgx.Tx, report ids.UUID, revision int64, selection crmcontracts.ReportingSelection) (map[string]CapturedQuestion, error) {
+func (s *Service) captureQuestions(ctx context.Context, tx pgx.Tx, report ids.UUID, revision int64, selection commonapi.ReportingSelection) (map[string]CapturedQuestion, error) {
 	if len(QuestionCards(selection)) == 0 || s.questions == nil {
 		return map[string]CapturedQuestion{}, nil
 	}
@@ -92,7 +93,7 @@ func (s *Service) captureQuestions(ctx context.Context, tx pgx.Tx, report ids.UU
 	}
 	for _, card := range cards {
 		if !ready {
-			out[card.ID] = CapturedQuestion{Entity: card.Question.Entity, Reason: crmcontracts.ReportingEditionQuestionReasonRetentionUnconfigured}
+			out[card.ID] = CapturedQuestion{Entity: card.Question.Entity, Reason: reportsapi.ReportingEditionQuestionReasonRetentionUnconfigured}
 			continue
 		}
 		captured, err := s.questions.Capture(ctx, tx, card, selection.Scope)
@@ -162,7 +163,7 @@ type storedQuestion struct {
 
 // editionQuestions reads what the edition kept for each question card, as this
 // reader may see it.
-func (s *Service) editionQuestions(ctx context.Context, tx pgx.Tx, edition *crmcontracts.ReportingEdition) error {
+func (s *Service) editionQuestions(ctx context.Context, tx pgx.Tx, edition *reportsapi.ReportingEdition) error {
 	var b bindings
 	query := "SELECT card_id,answer,reason FROM report_edition_question WHERE edition_id=" + b.add(edition.Id) + " ORDER BY card_id"
 	rows, err := tx.Query(ctx, query, b.values...)
@@ -184,7 +185,7 @@ func (s *Service) editionQuestions(ctx context.Context, tx pgx.Tx, edition *crmc
 	for _, card := range boundQuestionCards(edition.Evaluation.Selection, kept) {
 		cards[card.ID] = card
 	}
-	out := []crmcontracts.ReportingEditionQuestion{}
+	out := []reportsapi.ReportingEditionQuestion{}
 	for _, q := range stored {
 		card, placed := cards[q.cardID]
 		if !placed {
@@ -200,11 +201,11 @@ func (s *Service) editionQuestions(ctx context.Context, tx pgx.Tx, edition *crmc
 	return nil
 }
 
-func (s *Service) revealQuestion(ctx context.Context, tx pgx.Tx, edition *crmcontracts.ReportingEdition, card QuestionCard, q storedQuestion) (crmcontracts.ReportingEditionQuestion, error) {
-	out := crmcontracts.ReportingEditionQuestion{CardId: q.cardID, Status: crmcontracts.ReportingEditionQuestionStatusWithheld, Binding: card.Binding}
+func (s *Service) revealQuestion(ctx context.Context, tx pgx.Tx, edition *reportsapi.ReportingEdition, card QuestionCard, q storedQuestion) (reportsapi.ReportingEditionQuestion, error) {
+	out := reportsapi.ReportingEditionQuestion{CardId: q.cardID, Status: reportsapi.ReportingEditionQuestionStatusWithheld, Binding: card.Binding}
 	if q.reason != nil {
-		reason := crmcontracts.ReportingEditionQuestionReason(*q.reason)
-		out.Status, out.Reason = crmcontracts.ReportingEditionQuestionStatusNotKept, &reason
+		reason := reportsapi.ReportingEditionQuestionReason(*q.reason)
+		out.Status, out.Reason = reportsapi.ReportingEditionQuestionStatusNotKept, &reason
 		return out, nil
 	}
 	if s.questions == nil {
@@ -223,7 +224,7 @@ func (s *Service) revealQuestion(ctx context.Context, tx pgx.Tx, edition *crmcon
 	if err != nil || !ok {
 		return out, err
 	}
-	out.Status, out.Answer = crmcontracts.ReportingEditionQuestionStatusKept, &answer
+	out.Status, out.Answer = reportsapi.ReportingEditionQuestionStatusKept, &answer
 	return out, nil
 }
 

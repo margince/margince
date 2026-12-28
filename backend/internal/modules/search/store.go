@@ -12,7 +12,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	searchapi "github.com/margince/margince/backend/internal/contracts/search"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -115,17 +116,17 @@ type Hit struct {
 	Title           string
 	Snippet         string
 	Score           float64
-	IdentifierMatch *crmcontracts.SearchResultIdentifierMatch
+	IdentifierMatch *searchapi.SearchResultIdentifierMatch
 	// CarriedBy is set on a `tag` hit alone: how many records the caller may
 	// see carry this word. Nil elsewhere, and nil when no counter is bound.
 	CarriedBy *int
 	// EmailSummary is set on an `activity` hit whose activity is an email the
 	// caller may read. Nil on every other hit type, nil for a non-email
 	// activity, and nil when no reader is bound.
-	EmailSummary *crmcontracts.EmailSummary
+	EmailSummary *commonapi.EmailSummary
 	// Activity is set on an `activity` hit alone: its kind, date and the first
 	// record it is filed on that the caller may read.
-	Activity *crmcontracts.SearchHitActivity
+	Activity *searchapi.SearchHitActivity
 	// IsPartner is set on a `company` hit alone: whether the account carries a
 	// live partner programme. Nil elsewhere, and nil when no marker was taken.
 	IsPartner *bool
@@ -138,7 +139,7 @@ type Hit struct {
 	DealID *ids.UUID
 	// Standing is set on a contact, company, deal, lead or project hit the
 	// caller may read: what a result list shows beside the name.
-	Standing *crmcontracts.SearchHitStanding
+	Standing *searchapi.SearchHitStanding
 }
 
 type Page struct {

@@ -19,10 +19,20 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { type ReactNode, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { Modal } from "../../design-system/atoms";
+import { Heading } from "../../design-system/heading";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
+import {
+  answerSession,
+  NEXT_READER,
+  nextReaderSeen,
+  READER,
+  signIn,
+} from "../../testing/seat.testkit";
 import { day, jsonResponse, row, stub } from "../../testing/worklist.testkit";
 import { WorklistScreen } from "./worklist";
 import { useWorklistPicks } from "./worklist.bulkdone";
@@ -97,6 +107,31 @@ function selectBox(title: string) {
   return screen.queryByRole("checkbox", {
     name: en["bulk.selectRow"].replace("{name}", title),
   });
+}
+
+function tickBox(title: string) {
+  const box = selectBox(title);
+  if (!(box instanceof HTMLInputElement)) throw new Error(`no box: ${title}`);
+  return box;
+}
+
+const drawer = () => screen.queryByRole("dialog", { name: "Queue" });
+
+function WorklistDrawer() {
+  const [open, setOpen] = useState(true);
+  return (
+    <Modal
+      open={open}
+      onClose={() => setOpen(false)}
+      labelledBy="queue-title"
+      intent="drawer-reading"
+    >
+      <Heading size="large" id="queue-title">
+        Queue
+      </Heading>
+      <WorklistScreen embedded />
+    </Modal>
+  );
 }
 
 describe("ticking Worklist rows in selection mode", () => {
@@ -404,6 +439,82 @@ describe("leaving selection mode", () => {
       screen.getByRole("button", { name: en["worklist.bulk.select"] }),
     );
   });
+
+  it("does on Escape what Cancel does, and the next Escape closes the drawer", async () => {
+    stub(theDay());
+    renderUnderAToastRegion(<WorklistDrawer />);
+    const user = await startSelecting();
+    await user.click(tickBox("Send the retrofit quote"));
+
+    await user.keyboard("{Escape}");
+    expect(selectBox("Send the retrofit quote")).toBeNull();
+    expect(drawer()).not.toBeNull();
+    const select = screen.getByRole("button", {
+      name: en["worklist.bulk.select"],
+    });
+    expect(document.activeElement).toBe(select);
+
+    await user.click(select);
+    expect(tickBox("Send the retrofit quote").checked).toBe(false);
+    await user.keyboard("{Escape}");
+    expect(selectBox("Send the retrofit quote")).toBeNull();
+    expect(drawer()).not.toBeNull();
+
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(drawer()).toBeNull());
+  });
+
+  it("keeps the ticks while Escape closes a row's menu", async () => {
+    stub(theDay());
+    renderUnderAToastRegion(<WorklistDrawer />);
+    const user = await startSelecting();
+    await user.click(tickBox("Send the retrofit quote"));
+    const menu = screen.getByRole("button", {
+      name: en["worklist.rowMenu"].replace(
+        "{title}",
+        "Send the retrofit quote",
+      ),
+    });
+    await user.click(menu);
+    expect(menu.getAttribute("aria-expanded")).toBe("true");
+
+    await user.keyboard("{Escape}");
+    expect(menu.getAttribute("aria-expanded")).toBe("false");
+    expect(tickBox("Send the retrofit quote").checked).toBe(true);
+    expect(drawer()).not.toBeNull();
+  });
+
+  it("keeps the ticks while Escape closes the change's dialog", async () => {
+    stub(theDay());
+    const passthrough = globalThis.fetch;
+    vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input instanceof Request ? input.url : input).endsWith(
+        "/bulk/preview",
+      )
+        ? new Promise<Response>(() => undefined)
+        : passthrough(input, init),
+    );
+    renderUnderAToastRegion(<WorklistDrawer />);
+    const user = await startSelecting();
+    await user.click(tickBox("Send the retrofit quote"));
+    await user.click(
+      screen.getByRole("button", {
+        name: en["worklist.bulk.complete_one"].replace("{count}", "1"),
+      }),
+    );
+    const title = en["bulk.titleComplete"].replace(
+      "{unit}",
+      en["unit.worklistItems"],
+    );
+    await screen.findByRole("dialog", { name: title });
+
+    await user.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: title })).toBeNull(),
+    );
+    expect(tickBox("Send the retrofit quote").checked).toBe(true);
+    expect(drawer()).not.toBeNull();
+  });
 });
 
 describe("a queue that mixes rows that can be ticked with rows that cannot", () => {
@@ -516,21 +627,71 @@ describe("the two verbs for ticked rows", () => {
   });
 });
 
+describe("the Undo of rows taken off the list together", () => {
+  /** Takes the deal off the list, then presses Undo as `reader`. */
+  async function undoAs(reader: typeof READER) {
+    stub(
+      day({
+        queue: [aDealAtRisk],
+        summary: { urgent: 0, due: 0, lower_priority: 1, total: 1 },
+      }),
+    );
+    const requests = vi.mocked(globalThis.fetch).mock.calls;
+    let signedIn = READER;
+    answerSession(() => signedIn);
+    const { client } = renderUnderAToastRegion();
+    await screen.findByText("Retrofit for the north plant has gone quiet");
+    const user = await startSelecting();
+    await user.click(tickBox("Retrofit for the north plant"));
+    await user.click(
+      screen.getByRole("button", {
+        name: en["worklist.bulk.putDown_one"].replace("{count}", "1"),
+      }),
+    );
+    const undo = await screen.findByRole("button", {
+      name: en["worklist.disposition.undo"],
+    });
+    signedIn = reader;
+    await user.click(undo);
+    const undone = () =>
+      requests.filter(([input]) =>
+        String(input instanceof Request ? input.url : input).endsWith(
+          "/worklist/done/undo",
+        ),
+      );
+    return { client, undone };
+  }
+
+  it("puts them back for the reader who took them off", async () => {
+    const { undone } = await undoAs(READER);
+    await waitFor(() => expect(undone()).toHaveLength(1));
+  });
+
+  it("puts nothing back once another member is signed in", async () => {
+    const { client, undone } = await undoAs(NEXT_READER);
+    await nextReaderSeen(client);
+    expect(undone()).toHaveLength(0);
+  });
+});
+
 // The toast region is mounted here for the reason worklist.taskdone.test.tsx
 // gives: the app mounts the one region in main.tsx, which a screen test does
 // not render.
-function renderUnderAToastRegion() {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-  return render(
+function renderUnderAToastRegion(
+  screenUnderTest: ReactNode = <WorklistScreen />,
+) {
+  const client = signIn(
+    new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  );
+  const page = render(
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
         <ToastProvider>
-          <WorklistScreen />
+          {screenUnderTest}
           <ToastRegion />
         </ToastProvider>
       </LocaleProvider>
     </QueryClientProvider>,
   );
+  return { ...page, client };
 }

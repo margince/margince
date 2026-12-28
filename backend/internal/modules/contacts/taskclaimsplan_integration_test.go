@@ -75,7 +75,7 @@ func TestTaskRecipientsAreFoundByTheirTask(t *testing.T) {
 		t.Fatalf("reading seeded tasks: %v", err)
 	}
 
-	query, args, err := taskClaimsStatement(ctx, named, "c.task_activity_id")
+	query, args, err := taskClaimsStatement(ctx, named, claimsOnTask)
 	if err != nil {
 		t.Fatalf("building the statement: %v", err)
 	}

@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
@@ -63,7 +63,7 @@ func (s *Store) FileTranscriptRequestTx(ctx context.Context, tx pgx.Tx, in Trans
 	if err != nil {
 		return false, err
 	}
-	if source.Kind != crmcontracts.ActivityKindCall && source.Kind != crmcontracts.ActivityKindMeeting {
+	if source.Kind != commonapi.ActivityKindCall && source.Kind != commonapi.ActivityKindMeeting {
 		return false, nil
 	}
 	ask := strings.TrimSpace(in.Ask)
@@ -104,7 +104,7 @@ func (s *Store) FileTranscriptRequestTx(ctx context.Context, tx pgx.Tx, in Trans
 
 // describeTranscriptRequest says on the reminder who asked for what, and sets
 // the due date the ask states, read in the seat's own zone.
-func (s *Store) describeTranscriptRequest(ctx context.Context, tx pgx.Tx, request *LogActivityInput, source crmcontracts.Activity, seat principal.Principal, ask, party string) error {
+func (s *Store) describeTranscriptRequest(ctx context.Context, tx pgx.Tx, request *LogActivityInput, source commonapi.Activity, seat principal.Principal, ask, party string) error {
 	why := systemtext.Sentence("request.asked_unnamed", systemtext.Text(ask))
 	if party := strings.TrimSpace(party); party != "" {
 		why = systemtext.Sentence("request.asked", systemtext.Text(party), systemtext.Text(ask))
@@ -224,7 +224,7 @@ func RequestSourcesTx(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID) (m
 			return nil, err
 		}
 		source.Words = strings.TrimSpace(ask)
-		if source.Words == "" && (source.Kind == string(crmcontracts.ActivityKindEmail) || source.Kind == string(crmcontracts.ActivityKindMessage)) {
+		if source.Words == "" && (source.Kind == string(commonapi.ActivityKindEmail) || source.Kind == string(commonapi.ActivityKindMessage)) {
 			source.Words = strings.TrimSpace(subject + "\n" + textlang.CurrentMessage(body))
 		}
 		out[id] = source
@@ -242,7 +242,7 @@ func RequestSourcesTx(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID) (m
 func spokenCorrespondentsTx(ctx context.Context, tx pgx.Tx, sources map[ids.UUID]RequestSource) error {
 	var spoken []ids.UUID
 	for id, source := range sources {
-		if source.Kind == string(crmcontracts.ActivityKindCall) || source.Kind == string(crmcontracts.ActivityKindMeeting) {
+		if source.Kind == string(commonapi.ActivityKindCall) || source.Kind == string(commonapi.ActivityKindMeeting) {
 			spoken = append(spoken, id)
 		}
 	}

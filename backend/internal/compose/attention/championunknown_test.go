@@ -6,11 +6,11 @@ package attention
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-const reasonChampionUnknown = crmcontracts.WorklistReasonKind("champion_unknown")
+const reasonChampionUnknown = briefapi.WorklistReasonKind("champion_unknown")
 
 // A deal nobody has recorded a champion for says so, and never as "no
 // champion": the rep's move is to find out who argues for it, not to go and

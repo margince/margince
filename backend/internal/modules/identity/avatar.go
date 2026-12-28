@@ -15,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/storedobjects"
@@ -201,7 +201,7 @@ func recordAvatarChange(ctx context.Context, tx pgx.Tx, user ids.UserID, before,
 	if err != nil {
 		return err
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, user.UUID, crmcontracts.PublicEventUserUpdated{
+	return storekit.EmitEvent(ctx, tx, auditID, user.UUID, eventsapi.PublicEventUserUpdated{
 		UserId: openapi_types.UUID(user.UUID), By: openapi_types.UUID(user.UUID),
 	})
 }

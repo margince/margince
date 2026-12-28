@@ -8,13 +8,19 @@ import (
 	"slices"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 )
 
 // holdsLadderWhenDegraded names the tasks that keep their own ladder while the
 // budget is degraded. The scheduled agent reads record text nobody reviews, and
 // on the cheap tier a line planted in a record reached its findings.
-var holdsLadderWhenDegraded = map[Task]bool{TaskAgentLoop: true, TaskHomeReview: true}
+// Extracted events enter the record directly, so a low budget must not
+// send the thread to a cheaper model.
+var holdsLadderWhenDegraded = map[Task]bool{
+	TaskAgentLoop:     true,
+	TaskHomeReview:    true,
+	TaskSignalExtract: true,
+}
 
 func budgetLadder(task Task, ladder []Tier, band string, now time.Time) ([]Tier, bool, error) {
 	switch band {
@@ -25,6 +31,10 @@ func budgetLadder(task Task, ladder []Tier, band string, now time.Time) ([]Tier,
 		}
 		return []Tier{TierLocalSmall}, true, nil
 	case BandDegraded:
+		// A cheaper review would change both the verdict and its evidence.
+		if task == TaskMailAssessment {
+			return nil, false, ErrBudgetDeferred
+		}
 		if holdsLadderWhenDegraded[task] {
 			return ladder, false, nil
 		}
@@ -70,8 +80,7 @@ type plannedBinding struct {
 // from its providers. A serving role can lag it until its next rebind;
 // in-flight calls retain their original installed snapshot.
 func boundPlan(cfg RoutingConfig, task Task, band string) ([]plannedBinding, bool) {
-	cfg = cfg.canonical().resolveProviders()
-	cfg.applyUpstreamDefaults()
+	cfg = cfg.PlanFor(task)
 	if cfg.Embeddings.Dimensions == 0 {
 		cfg.Embeddings.Dimensions = defaultEmbedDimensions
 	}
@@ -134,8 +143,8 @@ func withDecisionLeadChange(tierImpact string) string {
 	}
 }
 
-func wireCandidates(plan []plannedBinding) []crmcontracts.AiRouteCandidate {
-	out := make([]crmcontracts.AiRouteCandidate, 0, len(plan))
+func wireCandidates(plan []plannedBinding) []aiapi.AiRouteCandidate {
+	out := make([]aiapi.AiRouteCandidate, 0, len(plan))
 	for _, binding := range plan {
 		// A vendor's default spelled out dials its public cloud exactly as an
 		// empty host does, so it is not an endpoint the operator configured.
@@ -143,31 +152,31 @@ func wireCandidates(plan []plannedBinding) []crmcontracts.AiRouteCandidate {
 		if providerIsVendorHosted(binding.config.Provider) && sameHost(binding.config.Provider, binding.config.BaseURL, "") {
 			processing = "cloud_provider"
 		}
-		out = append(out, crmcontracts.AiRouteCandidate{Tier: string(binding.tier), Provider: binding.config.Provider, Model: binding.config.Model, Processing: processing})
+		out = append(out, aiapi.AiRouteCandidate{Tier: string(binding.tier), Provider: binding.config.Provider, Model: binding.config.Model, Processing: processing})
 	}
 	return out
 }
 
 // withCertification stamps each candidate with the verdict CertificationFor
 // gives the model it names for task. A model that is not measured keeps no stamp.
-func withCertification(candidates []crmcontracts.AiRouteCandidate, plan []plannedBinding, task Task, profile Profile) {
+func withCertification(candidates []aiapi.AiRouteCandidate, plan []plannedBinding, task Task, profile Profile) {
 	for i, binding := range plan {
 		candidates[i].Certification = certificationWire(CertificationFor(task, binding.config, profile))
 	}
 }
 
-func certificationWire(cert Certification) *crmcontracts.AiRouteCertification {
+func certificationWire(cert Certification) *aiapi.AiRouteCertification {
 	if cert.Verdict == "" {
 		return nil
 	}
-	return &crmcontracts.AiRouteCertification{Verdict: cert.Verdict, Current: !cert.RecheckPending}
+	return &aiapi.AiRouteCertification{Verdict: cert.Verdict, Current: !cert.RecheckPending}
 }
 
 // switchedCertification grades the model a provider answered with in place of
 // the one bound on tier. It keeps the binding's own settings, so the served
 // model is looked up the way a bound model with those settings would be. Nil
 // when no record measures it, or when cfg no longer walks tier for task.
-func switchedCertification(cfg RoutingConfig, task Task, tier Tier, served string) *crmcontracts.AiRouteCertification {
+func switchedCertification(cfg RoutingConfig, task Task, tier Tier, served string) *aiapi.AiRouteCertification {
 	plan, _ := boundPlan(cfg, task, BandNormal)
 	for _, binding := range plan {
 		if binding.tier == tier {
@@ -182,19 +191,19 @@ func switchedCertification(cfg RoutingConfig, task Task, tier Tier, served strin
 // leadingTierOf is the rung task is first sent to under cfg, read through the
 // ladder the router walks.
 func leadingTierOf(cfg RoutingConfig, task Task) Tier {
-	if ladder := cfg.Ladder(task); len(ladder) > 0 {
+	if ladder := cfg.PlanFor(task).Ladder(task); len(ladder) > 0 {
 		return ladder[0]
 	}
 	return ""
 }
 
 // FeatureRoutes describes policy selection, not a promise that a provider will answer.
-func FeatureRoutes(normalConfig, effectiveConfig RoutingConfig, band string) []crmcontracts.AiFeatureRoute {
+func FeatureRoutes(normalConfig, effectiveConfig RoutingConfig, band string) []aiapi.AiFeatureRoute {
 	return compareFeatureRoutes(normalConfig, effectiveConfig, BandNormal, band)
 }
 
-func compareFeatureRoutes(normalConfig, effectiveConfig RoutingConfig, normalBand, band string) []crmcontracts.AiFeatureRoute {
-	out := make([]crmcontracts.AiFeatureRoute, 0)
+func compareFeatureRoutes(normalConfig, effectiveConfig RoutingConfig, normalBand, band string) []aiapi.AiFeatureRoute {
+	out := make([]aiapi.AiFeatureRoute, 0)
 	tasks := append(RoutedTasks(), TaskEmbeddings)
 	for _, task := range tasks {
 		if task != TaskEmbeddings && Status(task) != StatusShipped {
@@ -209,7 +218,7 @@ func compareFeatureRoutes(normalConfig, effectiveConfig RoutingConfig, normalBan
 			mode = "embedding"
 			leading = "embeddings"
 		}
-		row := crmcontracts.AiFeatureRoute{
+		row := aiapi.AiFeatureRoute{
 			Task: string(task), DisplayName: name, Summary: &summary, ExecutionMode: mode, LeadingTier: leading,
 			NormalCandidates: wireCandidates(normal), EffectiveCandidates: wireCandidates(effective),
 			Impact: routeImpact(normal, effective, blocked), BudgetExempt: task == TaskEmbeddings,
@@ -219,7 +228,7 @@ func compareFeatureRoutes(normalConfig, effectiveConfig RoutingConfig, normalBan
 			row.DegradesOnOutage = &degrades
 			decides, defaults := TaskDecides(task), TaskDefaults(task, plannedModels(effective))
 			row.Decides = &decides
-			row.Defaults = &crmcontracts.AiTaskSettings{
+			row.Defaults = &aiapi.AiTaskSettings{
 				DecisionTimeoutMs: int(defaults.DecisionTimeout.Milliseconds()), AttemptTimeoutMs: int(defaults.AttemptTimeout.Milliseconds()),
 			}
 			row.Certification = leadCertification(task, effective, effectiveConfig.Profile)
@@ -262,18 +271,18 @@ func DegradesOnOutage(task Task) bool { return taskDegradesOnOutage[task] }
 func plannedModels(plan []plannedBinding) []boundModel {
 	out := make([]boundModel, 0, len(plan))
 	for _, rung := range plan {
-		out = append(out, boundModel{provider: rung.config.Provider, model: rung.config.Model})
+		out = append(out, boundModel{provider: rung.config.Provider, model: rung.config.Model, thinking: rung.config.ThinkingLevel})
 	}
 	return out
 }
 
 // leadCertification grades the model that answers task first in plan: the
 // effective lead, which the screen prints beside the grade.
-func leadCertification(task Task, plan []plannedBinding, profile Profile) *crmcontracts.AiTaskCertification {
+func leadCertification(task Task, plan []plannedBinding, profile Profile) *aiapi.AiTaskCertification {
 	if len(plan) == 0 {
 		return nil
 	}
 	lead := plan[0].config
 	cert := CertificationFor(task, lead, profile)
-	return &crmcontracts.AiTaskCertification{Grade: cert.Grade, Model: lead.Model, RecheckPending: cert.RecheckPending}
+	return &aiapi.AiTaskCertification{Grade: cert.Grade, Model: lead.Model, RecheckPending: cert.RecheckPending}
 }

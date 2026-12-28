@@ -1,0 +1,23 @@
+name: action_check_request_with_logo
+task: mail_assessment
+site: action_check
+source: hand_authored
+sanitized_by: hand_authored/claude-opus-5-5
+fixture:
+  subject: "Price list for the Hanoi office"
+  images: true
+  body: |-
+    Hi Tom,
+
+    Could you please send me the updated price list for the Hanoi office by Thursday?
+
+    Thanks,
+    Mia Tran
+    Purchasing lead
+expect:
+  outcome: accepted
+  answer: "yes"
+  judge: none
+  judge_none_reason: >
+    The reader checks the closed decision against a known answer. A positive
+    action also needs a complete clause from the current message.

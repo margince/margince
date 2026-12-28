@@ -13,12 +13,12 @@ package dealrooms
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 )
 
 func TestANullClearsADealRoomField(t *testing.T) {
 	t.Parallel()
-	in, err := updateInput(crmcontracts.UpdateDealRoomRequest{},
+	in, err := updateInput(dealsapi.UpdateDealRoomRequest{},
 		[]string{"welcome_message", "steward_user_id"}, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -40,7 +40,7 @@ func TestANullClearsADealRoomField(t *testing.T) {
 // pointer exists to carry.
 func TestAnAbsentDealRoomFieldIsUntouched(t *testing.T) {
 	t.Parallel()
-	in, err := updateInput(crmcontracts.UpdateDealRoomRequest{}, nil, nil)
+	in, err := updateInput(dealsapi.UpdateDealRoomRequest{}, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

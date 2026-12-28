@@ -1,7 +1,7 @@
-import { ArrowLeft } from "lucide-react";
 import type { Dispatch } from "react";
 import { useEffect, useState } from "react";
 import { Button } from "../../../design-system/atoms";
+import { ArrowLeft } from "../../../design-system/icons";
 import { StageActions } from "../../../design-system/onboarding-stage";
 import { vendorOf } from "../../../format/connectorprovider";
 import { ordinalNumber } from "../../../format/format";

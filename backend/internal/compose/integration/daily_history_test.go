@@ -84,9 +84,9 @@ func (h dailyHistory) addTo(c *CorpusFacts) {
 const composerThreadPage = 12
 
 // dailyHistoryFlows open each long-history record the way its daily flow opens
-// the corpus's own. They are recorded and not gated while no bound holds their reads.
+// the corpus's own. Only the contact read is bounded.
 var dailyHistoryFlows = []dailyFlow{
-	{Name: "history_contact_360", ID: "PERF-7", Budget: search.Perf7Budget, Recorded: true, Calls: contact360Calls},
+	{Name: "history_contact_360", ID: "PERF-7", Budget: search.Perf7Budget, Calls: contact360Calls},
 	{Name: "history_company_360", ID: "PERF-7", Budget: search.Perf7Budget, Recorded: true, Calls: company360Calls},
 	{Name: "history_search_to_deal", Journey: true, Recorded: true, Calls: searchToDealCalls},
 	{Name: "history_thread", ID: "PERF-1", Budget: perf1RecordOpenBudget, Recorded: true, Calls: func(in dailyInput) []dailyCall {
@@ -254,10 +254,14 @@ func TestAShortHistoryIsNamedByKind(t *testing.T) {
 	}
 }
 
-func TestEveryHistoryRowIsRecordedAndNeverGated(t *testing.T) {
+func TestLongContactHistoryUsesTheDailyPageBudget(t *testing.T) {
 	t.Parallel()
-	for _, f := range dailyHistoryFlows {
-		if !f.Recorded || f.note() != dailyRecordedNote {
+	contact := slices.IndexFunc(dailyHistoryFlows, func(f dailyFlow) bool { return f.Name == "history_contact_360" })
+	if contact < 0 || dailyHistoryFlows[contact].Recorded || dailyHistoryFlows[contact].Budget != search.Perf7Budget {
+		t.Fatal("the long contact history must meet the record budget")
+	}
+	for i, f := range dailyHistoryFlows {
+		if i != contact && (!f.Recorded || f.note() != dailyRecordedNote) {
 			t.Errorf("%s: recorded %v, note %q; a history row is recorded beside its budget until its reader is bounded", f.Name, f.Recorded, f.note())
 		}
 		if slices.ContainsFunc(dailyFlows, func(g dailyFlow) bool { return g.Name == f.Name }) {

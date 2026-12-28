@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { withoutTitles } from "../format/nametitle";
+
 // What a chip draws when no picture stands for the record. It draws a solid tone
 // picked by the record's key, and its initials, in the outline of its kind.
 
@@ -94,16 +96,23 @@ export function toneOf(key: string): AvatarTone {
  * punctuation an address uses too, so `jane.doe@example.com` reads "JD" and
  * not the "J" every colleague named J would share. A digit tells no names
  * apart, so "N6" is "N". A company's legal form is no part of its brand, so
- * "Acme GmbH" is "A"; a human's name keeps every part ("Se Jin Park").
+ * "Acme GmbH" is "A". A human's name keeps every part ("Se Jin Park") but the
+ * titles before it: "Dr. Sofia Meier" is "SM".
  */
 export function monogramOf(name: string, kind: AvatarKind): string {
-  const split = name.split(/[\s@._+\p{Pd}]+/u).filter(Boolean);
+  const named = kind === "human" || kind === "lead" ? untitled(name) : name;
+  const split = named.split(/[\s@._+\p{Pd}]+/u).filter(Boolean);
   const parts = kind === "company" ? brandOf(split) : split;
   const initials = parts.map(initialOf).filter(Boolean).slice(0, 2).join("");
   // With no letter left, the brand's first visible character, never the legal
   // form's. A zero-width or other format character would draw an empty chip.
   const brand = (parts.length > 0 ? parts : split).join("");
   return initials || (brand.match(/[^\p{Cf}\s]/u)?.[0] ?? "");
+}
+
+/** The name after its titles, or the title itself when that is all there is. */
+function untitled(name: string): string {
+  return withoutTitles(name.trim().split(/\s+/)).join(" ") || name;
 }
 
 // The legal forms a company name ends in, as the split leaves them ("Co." loses

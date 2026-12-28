@@ -13,7 +13,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -29,18 +30,18 @@ const (
 	targetFrom       = " FROM sales_target t JOIN sales_target_revision r ON r.target_id=t.id AND r.revision=t.revision"
 )
 
-func scanTarget(row pgx.Row) (crmcontracts.ReportingTarget, error) {
-	var out crmcontracts.ReportingTarget
+func scanTarget(row pgx.Row) (reportsapi.ReportingTarget, error) {
+	var out reportsapi.ReportingTarget
 	err := row.Scan(&out.Id, &out.Definition, &out.Interval.StartAt, &out.Interval.EndAt, &out.Unit, &out.Revision, &out.Version, &out.CreatedAt)
 	return out, storedError(err)
 }
 
-func (s *Service) target(ctx context.Context, tx pgx.Tx, id ids.UUID, lock bool) (crmcontracts.ReportingTarget, error) {
+func (s *Service) target(ctx context.Context, tx pgx.Tx, id ids.UUID, lock bool) (reportsapi.ReportingTarget, error) {
 	var b bindings
 	// One target by id answers to the same visibility as the list.
 	visible, err := s.targetClause(ctx, tx, &b)
 	if err != nil {
-		return crmcontracts.ReportingTarget{}, err
+		return reportsapi.ReportingTarget{}, err
 	}
 	query := "SELECT " + targetColumns + targetFrom + " WHERE " + visible + " AND t.id=" + b.add(id)
 	if lock {
@@ -55,11 +56,11 @@ func (s *Service) target(ctx context.Context, tx pgx.Tx, id ids.UUID, lock bool)
 }
 
 // GetTarget checks allocation scope before returning target history.
-func (s *Service) GetTarget(ctx context.Context, id ids.UUID) (crmcontracts.ReportingTarget, error) {
+func (s *Service) GetTarget(ctx context.Context, id ids.UUID) (reportsapi.ReportingTarget, error) {
 	if err := auth.Require(ctx, "sales_target", principal.ActionRead); err != nil {
-		return crmcontracts.ReportingTarget{}, err
+		return reportsapi.ReportingTarget{}, err
 	}
-	var out crmcontracts.ReportingTarget
+	var out reportsapi.ReportingTarget
 	err := s.store.db.Tx(ctx, func(tx pgx.Tx) error {
 		var err error
 		out, err = s.target(ctx, tx, id, false)
@@ -111,7 +112,7 @@ func (s *Service) targetReach(ctx context.Context, tx pgx.Tx) (targetReach, erro
 	}
 	// Only a seat that reaches every team and owner may set the company's
 	// target, so it reads every target it may set.
-	every, err := s.writeReaches(ctx, tx, crmcontracts.ReportingScope{Kind: reportingWorkspace})
+	every, err := s.writeReaches(ctx, tx, commonapi.ReportingScope{Kind: reportingWorkspace})
 	if every && !owners.IndividualOff {
 		owners.Every = true
 	}
@@ -144,7 +145,7 @@ func (r targetReach) reachClause(b *bindings) string {
 
 // writeReaches reports whether the seat may set a target on scope, under the
 // reach CreateTarget checks.
-func (s *Service) writeReaches(ctx context.Context, tx pgx.Tx, scope crmcontracts.ReportingScope) (bool, error) {
+func (s *Service) writeReaches(ctx context.Context, tx pgx.Tx, scope commonapi.ReportingScope) (bool, error) {
 	if !auth.Allows(ctx, "sales_target", principal.ActionCreate) && !auth.Allows(ctx, "sales_target", principal.ActionUpdate) {
 		return false, nil
 	}
@@ -164,12 +165,12 @@ type TargetFilter struct {
 }
 
 // ListTargets exposes only targets within the reader’s live scope.
-func (s *Service) ListTargets(ctx context.Context, after *ids.UUID, limit int, filter TargetFilter) (crmcontracts.ReportingTargetList, error) {
+func (s *Service) ListTargets(ctx context.Context, after *ids.UUID, limit int, filter TargetFilter) (reportsapi.ReportingTargetList, error) {
 	if err := auth.Require(ctx, "sales_target", principal.ActionRead); err != nil {
-		return crmcontracts.ReportingTargetList{}, err
+		return reportsapi.ReportingTargetList{}, err
 	}
 	limit = max(1, min(limit, 100))
-	out := crmcontracts.ReportingTargetList{Data: []crmcontracts.ReportingTarget{}}
+	out := reportsapi.ReportingTargetList{Data: []reportsapi.ReportingTarget{}}
 	err := s.store.db.Tx(ctx, func(tx pgx.Tx) error {
 		reach, err := s.targetReach(ctx, tx)
 		if err != nil {
@@ -195,7 +196,7 @@ func (s *Service) ListTargets(ctx context.Context, after *ids.UUID, limit int, f
 		if err != nil {
 			return err
 		}
-		out.Data, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (crmcontracts.ReportingTarget, error) { return scanTarget(row) })
+		out.Data, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (reportsapi.ReportingTarget, error) { return scanTarget(row) })
 		if err != nil {
 			return err
 		}
@@ -216,12 +217,12 @@ func (s *Service) ListTargets(ctx context.Context, after *ids.UUID, limit int, f
 
 // checkedTarget is what validateTarget derived from a valid target input.
 type checkedTarget struct {
-	interval crmcontracts.ReportingWindow
+	interval commonapi.ReportingWindow
 	unit     string
-	metric   crmcontracts.ReportingMetricDefinition
+	metric   commonapi.ReportingMetricDefinition
 }
 
-func (s *Service) validateTarget(ctx context.Context, tx pgx.Tx, in *crmcontracts.ReportingTargetInput) (checkedTarget, error) {
+func (s *Service) validateTarget(ctx context.Context, tx pgx.Tx, in *reportsapi.ReportingTargetInput) (checkedTarget, error) {
 	if in.Value < 0 || in.Value > values.MaxExactInteger {
 		return checkedTarget{}, refuse("value", "out_of_range", "enter a non-negative target")
 	}
@@ -235,7 +236,7 @@ func (s *Service) validateTarget(ctx context.Context, tx pgx.Tx, in *crmcontract
 	if err != nil {
 		return checkedTarget{}, err
 	}
-	index := slices.IndexFunc(catalog.Metrics, func(m crmcontracts.ReportingMetricDefinition) bool { return m.Id == in.Metric && m.SupportsTarget })
+	index := slices.IndexFunc(catalog.Metrics, func(m commonapi.ReportingMetricDefinition) bool { return m.Id == in.Metric && m.SupportsTarget })
 	if index < 0 {
 		return checkedTarget{}, refuse("metric", "unsupported", "this metric does not support targets")
 	}
@@ -257,7 +258,7 @@ func (s *Service) validateTarget(ctx context.Context, tx pgx.Tx, in *crmcontract
 	}
 	day := in.PeriodStart.Time
 	start := time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, zone)
-	interval, err := TargetWindow(crmcontracts.ReportingWindow{StartAt: start, EndAt: start.AddDate(0, 0, 1)}, string(in.PeriodKind), calendar)
+	interval, err := TargetWindow(commonapi.ReportingWindow{StartAt: start, EndAt: start.AddDate(0, 0, 1)}, string(in.PeriodKind), calendar)
 	if err != nil {
 		return checkedTarget{}, refusedField("period_kind", err)
 	}
@@ -272,11 +273,11 @@ func (s *Service) validateTarget(ctx context.Context, tx pgx.Tx, in *crmcontract
 }
 
 // CreateTarget records an explicit allocation without inferring child targets.
-func (s *Service) CreateTarget(ctx context.Context, in crmcontracts.ReportingTargetInput) (crmcontracts.ReportingTarget, error) {
+func (s *Service) CreateTarget(ctx context.Context, in reportsapi.ReportingTargetInput) (reportsapi.ReportingTarget, error) {
 	if err := requireReadWrite(ctx, "sales_target", principal.ActionCreate); err != nil {
-		return crmcontracts.ReportingTarget{}, err
+		return reportsapi.ReportingTarget{}, err
 	}
-	var out crmcontracts.ReportingTarget
+	var out reportsapi.ReportingTarget
 	err := s.store.db.Tx(ctx, func(tx pgx.Tx) error {
 		if err := s.refusePlanOwned(ctx, tx, in); err != nil {
 			return err
@@ -290,8 +291,8 @@ func (s *Service) CreateTarget(ctx context.Context, in crmcontracts.ReportingTar
 
 // createTargetTx writes a new target, for this route and for a sales goal
 // plan's publication alike.
-func (s *Service) createTargetTx(ctx context.Context, tx pgx.Tx, in crmcontracts.ReportingTargetInput) (crmcontracts.ReportingTarget, error) {
-	out := crmcontracts.ReportingTarget{Id: openapi_types.UUID(ids.NewV7()), Definition: in, Revision: 1, Version: 1, CreatedAt: s.now()}
+func (s *Service) createTargetTx(ctx context.Context, tx pgx.Tx, in reportsapi.ReportingTargetInput) (reportsapi.ReportingTarget, error) {
+	out := reportsapi.ReportingTarget{Id: openapi_types.UUID(ids.NewV7()), Definition: in, Revision: 1, Version: 1, CreatedAt: s.now()}
 	checked, err := s.validateTarget(ctx, tx, &in)
 	if err != nil {
 		return out, err
@@ -316,14 +317,14 @@ func (s *Service) createTargetTx(ctx context.Context, tx pgx.Tx, in crmcontracts
 
 // refuseUnfilteredPipeline refuses a new target on a pipeline its figure ignores.
 // Only a create asks, since a stored target can never change its pipeline.
-func refuseUnfilteredPipeline(metric crmcontracts.ReportingMetricDefinition, in crmcontracts.ReportingTargetInput) error {
+func refuseUnfilteredPipeline(metric commonapi.ReportingMetricDefinition, in reportsapi.ReportingTargetInput) error {
 	if in.PipelineId != nil && (metric.AllowedFilters == nil || !slices.Contains(*metric.AllowedFilters, "pipeline")) {
 		return refuse("pipeline_id", "not_filterable", "this metric counts every pipeline; save the target without one")
 	}
 	return nil
 }
 
-func (s *Service) saveTargetRevision(ctx context.Context, tx pgx.Tx, target crmcontracts.ReportingTarget) error {
+func (s *Service) saveTargetRevision(ctx context.Context, tx pgx.Tx, target reportsapi.ReportingTarget) error {
 	author, err := actorID(ctx)
 	if err != nil {
 		return err
@@ -348,7 +349,7 @@ func sameID(left, right *openapi_types.UUID) bool {
 // refuseIdentityChange names the field that differs. A revision keeps its
 // target's metric, scope, pipeline and period, and a caller fixing one field
 // must not be pointed at another.
-func refuseIdentityChange(before crmcontracts.ReportingTarget, in crmcontracts.ReportingTargetInput, interval crmcontracts.ReportingWindow, unit string) error {
+func refuseIdentityChange(before reportsapi.ReportingTarget, in reportsapi.ReportingTargetInput, interval commonapi.ReportingWindow, unit string) error {
 	const message = "create a separate target for a different metric, scope, pipeline or period"
 	switch {
 	case before.Definition.Metric != in.Metric || before.Unit != unit:
@@ -366,11 +367,11 @@ func refuseIdentityChange(before crmcontracts.ReportingTarget, in crmcontracts.R
 }
 
 // UpdateTarget appends a reasoned revision while preserving prior editions.
-func (s *Service) UpdateTarget(ctx context.Context, id ids.UUID, version int64, in crmcontracts.ReportingTargetInput) (crmcontracts.ReportingTarget, error) {
+func (s *Service) UpdateTarget(ctx context.Context, id ids.UUID, version int64, in reportsapi.ReportingTargetInput) (reportsapi.ReportingTarget, error) {
 	if err := requireReadWrite(ctx, "sales_target", principal.ActionUpdate); err != nil {
-		return crmcontracts.ReportingTarget{}, err
+		return reportsapi.ReportingTarget{}, err
 	}
-	var out crmcontracts.ReportingTarget
+	var out reportsapi.ReportingTarget
 	err := s.store.db.Tx(ctx, func(tx pgx.Tx) error {
 		if err := s.refusePlanOwned(ctx, tx, in); err != nil {
 			return err
@@ -390,7 +391,7 @@ func (s *Service) UpdateTarget(ctx context.Context, id ids.UUID, version int64, 
 
 // updateTargetTx writes a target revision. before is the locked
 // current target.
-func (s *Service) updateTargetTx(ctx context.Context, tx pgx.Tx, before crmcontracts.ReportingTarget, in crmcontracts.ReportingTargetInput) (crmcontracts.ReportingTarget, error) {
+func (s *Service) updateTargetTx(ctx context.Context, tx pgx.Tx, before reportsapi.ReportingTarget, in reportsapi.ReportingTargetInput) (reportsapi.ReportingTarget, error) {
 	checked, err := s.validateTarget(ctx, tx, &in)
 	if err != nil {
 		return before, err

@@ -7,12 +7,12 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/salesassessment"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 )
 
-func assessmentForecastCells(evaluation crmcontracts.ReportingEvaluation, zone *time.Location) []salesassessment.CellIn {
+func assessmentForecastCells(evaluation commonapi.ReportingEvaluation, zone *time.Location) []salesassessment.CellIn {
 	cells := []salesassessment.CellIn{}
 	for _, metric := range evaluation.Metrics {
 		if metric.Id != reportingForecastLanding || metric.Value == nil || metric.Coverage.Withheld {
@@ -23,7 +23,7 @@ func assessmentForecastCells(evaluation crmcontracts.ReportingEvaluation, zone *
 	return cells
 }
 
-func assessmentForecastMetricCells(evaluation crmcontracts.ReportingEvaluation, metric crmcontracts.ReportingMetric, zone *time.Location) []salesassessment.CellIn {
+func assessmentForecastMetricCells(evaluation commonapi.ReportingEvaluation, metric commonapi.ReportingMetric, zone *time.Location) []salesassessment.CellIn {
 	cells := []salesassessment.CellIn{}
 	words := reporting.ExplanationCopy(evaluation.Context)
 	label := func(key string) string { return words.Say(assessmentForecastLabels[key]) }

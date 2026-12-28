@@ -16,7 +16,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/compose/workmeetings"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/meetingmap"
@@ -31,7 +32,7 @@ import (
 func TestAnAllDayCalendarEventIsADayMeeting(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	allDay, ok := meetingmap.AllDayStart(laneDay.Format(time.DateOnly))
+	allDay, ok := meetingmap.AllDayStart(integration.LaneDay.Format(time.DateOnly))
 	if !ok {
 		t.Fatal("the lane day does not parse as a date")
 	}
@@ -42,26 +43,26 @@ func TestAnAllDayCalendarEventIsADayMeeting(t *testing.T) {
 		AllDay: true, Organizer: host, Attendees: guest,
 	})
 	captureCalendarEvent(t, e, e.Rep1, meetingmap.Event{
-		ID: "evt-review", Subject: "Timed review", StartsAt: laneDay.Add(2 * time.Hour), EndsAt: laneDay.Add(3 * time.Hour),
+		ID: "evt-review", Subject: "Timed review", StartsAt: integration.LaneDay.Add(2 * time.Hour), EndsAt: integration.LaneDay.Add(3 * time.Hour),
 		Organizer: host, Attendees: guest,
 	})
 
-	lane := attentionMeetings{store: activities.NewStore(InstallationDB(e.Pool))}
+	lane := workmeetings.Meetings{Store: activities.NewStore(InstallationDB(e.Pool))}
 	window := attention.MeetingWindow{
-		From: laneDay, Until: laneDay.Truncate(24 * time.Hour).Add(24 * time.Hour),
-		DaysFrom: occurredday.Anchor(laneDay), DaysUntil: occurredday.Anchor(laneDay).AddDate(0, 0, 1),
+		From: integration.LaneDay, Until: integration.LaneDay.Truncate(24 * time.Hour).Add(24 * time.Hour),
+		DaysFrom: occurredday.Anchor(integration.LaneDay), DaysUntil: occurredday.Anchor(integration.LaneDay).AddDate(0, 0, 1),
 	}
 	rows, _, err := lane.Today(e.As(e.Rep1, nil, integration.AdminPerms), window, 12, attention.TasksMine, ids.UUID{})
 	if err != nil {
 		t.Fatalf("reading the meeting lane: %v", err)
 	}
-	got := map[string]crmcontracts.OccurredPrecision{}
+	got := map[string]commonapi.OccurredPrecision{}
 	for _, row := range rows {
 		got[row.Subject] = row.Precision
 	}
-	want := map[string]crmcontracts.OccurredPrecision{
-		"Trade fair":   crmcontracts.OccurredPrecisionOccurredPrecisionDay,
-		"Timed review": crmcontracts.OccurredPrecisionOccurredPrecisionInstant,
+	want := map[string]commonapi.OccurredPrecision{
+		"Trade fair":   commonapi.OccurredPrecisionOccurredPrecisionDay,
+		"Timed review": commonapi.OccurredPrecisionOccurredPrecisionInstant,
 	}
 	for subject, precision := range want {
 		if got[subject] != precision {

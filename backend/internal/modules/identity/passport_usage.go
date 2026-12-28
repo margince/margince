@@ -8,7 +8,8 @@ import (
 	"log/slog"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/agentvolume"
 )
 
@@ -49,12 +50,12 @@ func (h Handlers) liveUsage(ctx context.Context, rows []PassportRow, roles []str
 	return usage
 }
 
-func toAgentUsage(u agentvolume.Usage) crmcontracts.AgentUsage {
-	counter := func(c agentvolume.CounterUsage) crmcontracts.AgentCounterUsage {
-		return crmcontracts.AgentCounterUsage{Used: c.Used, Limit: c.Limit, Released: c.Released}
+func toAgentUsage(u agentvolume.Usage) identityapi.AgentUsage {
+	counter := func(c agentvolume.CounterUsage) commonapi.AgentCounterUsage {
+		return commonapi.AgentCounterUsage{Used: c.Used, Limit: c.Limit, Released: c.Released}
 	}
-	return crmcontracts.AgentUsage{
+	return identityapi.AgentUsage{
 		Writes: counter(u.Writes), Egress: counter(u.Egress), Calls: counter(u.Calls),
-		ResetsAt: u.ResetsAt, State: crmcontracts.AgentUsageState(u.State()),
+		ResetsAt: u.ResetsAt, State: commonapi.AgentUsageState(u.State()),
 	}
 }

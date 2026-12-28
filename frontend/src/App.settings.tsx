@@ -4,7 +4,7 @@
 import { lazy } from "react";
 
 const SettingsFeature = lazy(() =>
-  import("./features/settings/settings").then((module) => ({
+  import("./app/settings/settings").then((module) => ({
     default: module.SettingsScreen,
   })),
 );

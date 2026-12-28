@@ -130,7 +130,7 @@ func chatQuestionSQL(askAttempts string) string {
  SELECT 1 FROM raw_capture r JOIN activity a ON a.raw_capture_id=r.id
  WHERE r.held_connection=channel_connection.id AND r.ask_attempts ` + askAttempts + `
  AND r.ask_sent_at IS NULL AND r.ask_claimed_at IS NULL
- AND ` + auth.ActivityAvailableClause("a") + ` AND ` + pendingforward.Predicate("a") + `
+ AND ` + auth.ActivityReadableClause("a") + ` AND ` + pendingforward.Predicate("a") + `
  )`
 }
 

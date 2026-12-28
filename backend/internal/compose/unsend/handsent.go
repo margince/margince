@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -26,7 +26,7 @@ func (s Service) RetryHandSent(ctx context.Context, id ids.ActivityID) error {
 }
 
 // RetryHandSentDelivery handles an explicit retry of a stopped delivery.
-func (h Handlers) RetryHandSentDelivery(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) RetryHandSentDelivery(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if h.Unsend == nil {
 		httperr.NotImplemented(w, r, "RetryHandSentDelivery")
 		return

@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/retentionscope"
@@ -95,6 +95,9 @@ func (s *RetentionService) expireRestriction(ctx context.Context, id ids.UUID) e
 		if err := s.eraser.purgeContentDerivedFrom(ctx, tx, id, theClockRanOut); err != nil {
 			return err
 		}
+		if err := s.eraser.withdrawFromGraph(ctx, tx, id); err != nil {
+			return err
+		}
 		auditID, err := storekit.AuditWithEvidence(ctx, tx, actionExpire, "activity", id, nil, nil, map[string]any{
 			evidenceKeyCause: restrictionExpiredCause, evidenceKeyClass: class, evidenceKeyBasis: statutoryBasisCorrespondence,
 		})
@@ -105,7 +108,7 @@ func (s *RetentionService) expireRestriction(ctx context.Context, id ids.UUID) e
 			return err
 		}
 		reason := restrictionExpiredCause
-		return storekit.EmitEventForEntity(ctx, tx, auditID, "activity", id, retentionAppliedPayload(crmcontracts.RetentionAppliedErase, nil, &reason))
+		return storekit.EmitEventForEntity(ctx, tx, auditID, "activity", id, retentionAppliedPayload(eventsapi.RetentionAppliedErase, nil, &reason))
 	})
 }
 
@@ -127,7 +130,7 @@ func liftAndEraseHeldRecord(ctx context.Context, tx pgx.Tx, id ids.UUID, due str
 		UPDATE activity a
 		   SET internal_mail_authorization = `+erasedInternalMailAuthorizationSQL+`,
  restricted_at = NULL, restricted_reason = NULL, restricted_until = NULL,
-		       subject = NULL, body = NULL, meeting_notes = NULL, body_own_end = NULL, system_text = NULL, raw = NULL, agenda_fingerprint = NULL, calendar_event = NULL, counterparty_email = NULL,
+		       subject = NULL, body = NULL, meeting_notes = NULL, body_own_end = NULL, closes_thread = NULL, system_text = NULL, raw = NULL, agenda_fingerprint = NULL, calendar_event = NULL, counterparty_email = NULL,
 		       source_author_name = NULL, language = NULL,
 		       reply_verdict = NULL, reply_verdict_at = NULL, reply_verdict_by = NULL,
 		       redacted_fields = a.redacted_fields || ARRAY(SELECT c FROM unnest(ARRAY[

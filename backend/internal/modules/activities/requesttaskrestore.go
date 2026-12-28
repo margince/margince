@@ -8,7 +8,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -17,39 +18,39 @@ import (
 
 // Only explicit acceptance restores an archived reminder. Completion is final
 // until somebody edits the task; neither capture nor replay reopens done work.
-func (s *Store) restoreRequestTask(ctx context.Context, tx pgx.Tx, task crmcontracts.Activity, pending bool, userID ids.UUID, in LogActivityInput) (crmcontracts.Activity, bool, error) {
+func (s *Store) restoreRequestTask(ctx context.Context, tx pgx.Tx, task commonapi.Activity, pending bool, userID ids.UUID, in LogActivityInput) (commonapi.Activity, bool, error) {
 	id := ids.UUID(task.Id)
 	// Acceptance locks source then task. Ordinary archived reminders are
 	// restorable; lockActivityForWrite deliberately admits only live or held rows.
 	lock, err := storekit.LockRow(ctx, tx, "activity", id, storekit.IncludeArchived)
 	if err != nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 	current, err := readActivityContentAt(ctx, tx, ids.From[ids.ActivityKind](id), storekit.IncludeArchived, s.now())
 	if err != nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 	if current.AssigneeId == nil || ids.UUID(*current.AssigneeId) != userID {
-		return crmcontracts.Activity{}, false, &requestHeldError{}
+		return commonapi.Activity{}, false, &requestHeldError{}
 	}
 	if current.IsDone != nil && *current.IsDone {
 		return current, false, nil
 	}
 	var adopted bool
 	if err := tx.QueryRow(ctx, "SELECT "+storekit.HumanWroteActivityClause("a")+" FROM activity a WHERE a.id=$1", id).Scan(&adopted); err != nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 	if !pending && !adopted {
-		return crmcontracts.Activity{}, false, &requestHeldError{}
+		return commonapi.Activity{}, false, &requestHeldError{}
 	}
 	if current.ArchivedAt == nil && adopted {
 		return current, false, nil
 	}
 	if err := s.admitRequestRestoration(ctx, tx, id, in); err != nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 	if err := recordRequestAcceptance(ctx, tx, lock, current, id); err != nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 	out, err := readActivityContentAt(ctx, tx, ids.From[ids.ActivityKind](id), storekit.LiveOnly, s.now())
 	return out, false, err
@@ -65,7 +66,7 @@ func (s *Store) admitRequestRestoration(ctx context.Context, tx pgx.Tx, id ids.U
 	return s.checkTaskRecommendation(ctx, tx, &in)
 }
 
-func recordRequestAcceptance(ctx context.Context, tx pgx.Tx, lock storekit.RowLock, current crmcontracts.Activity, id ids.UUID) error {
+func recordRequestAcceptance(ctx context.Context, tx pgx.Tx, lock storekit.RowLock, current commonapi.Activity, id ids.UUID) error {
 	var err error
 	evidence := map[string]any{"accepted_request": true}
 	var audit ids.UUID
@@ -82,9 +83,9 @@ func recordRequestAcceptance(ctx context.Context, tx pgx.Tx, lock storekit.RowLo
 	if err != nil {
 		return err
 	}
-	fields := crmcontracts.PublicEventActivityChangedFields{}
+	fields := eventsapi.PublicEventActivityChangedFields{}
 	if current.ArchivedAt != nil {
 		fields.Restored = new(true)
 	}
-	return storekit.EmitEvent(ctx, tx, audit, id, crmcontracts.PublicEventActivityUpdated{ChangedFields: fields})
+	return storekit.EmitEvent(ctx, tx, audit, id, eventsapi.PublicEventActivityUpdated{ChangedFields: fields})
 }

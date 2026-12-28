@@ -11,6 +11,7 @@ import { translate } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { day, renderWorklist, row, stub } from "../../testing/worklist.testkit";
 import { hostText } from "./worklist.meetingparties";
+import { openRowMenu, rowDetail, rowMenuLines } from "./worklist.row.testing";
 
 const CUSTOMER = "01a05500-0000-7000-8000-0000000000c1";
 const ACME = "01a05500-0000-7000-8000-0000000000c2";
@@ -50,11 +51,18 @@ describe("a meeting row names its parties", () => {
   it("links the customer and their account, and names the host", async () => {
     stub(day({ queue: [aMeetingOwedAnAnswer()] }));
     renderWorklist();
-    const customer = await screen.findByRole("link", { name: "Sonya Beck" });
-    expect(customer.getAttribute("href")).toContain(CUSTOMER);
-    const account = screen.getByRole("link", { name: "Acme GmbH" });
-    expect(account.getAttribute("href")).toContain(ACME);
-    expect(screen.getByText("hosted by Lena Fischer")).toBeTruthy();
+    await screen.findByText("Sonya Beck");
+    expect(rowDetail()).toContain("Acme GmbH");
+    expect(rowDetail()).toContain("hosted by Lena Fischer");
+    const lines = await openRowMenu();
+    const linkOf = (label: string) =>
+      lines.find((line) => line.textContent === label)?.getAttribute("href");
+    expect(linkOf(englishCopy["notifications.action.openContact"])).toContain(
+      CUSTOMER,
+    );
+    expect(linkOf(englishCopy["notifications.action.openCompany"])).toContain(
+      ACME,
+    );
   });
 
   it("draws no host the server named without a label", async () => {
@@ -64,7 +72,7 @@ describe("a meeting row names its parties", () => {
       }),
     );
     renderWorklist();
-    await screen.findByRole("link", { name: "Sonya Beck" });
+    await screen.findByText("Sonya Beck");
     expect(screen.queryByText(/hosted by/)).toBeNull();
   });
 
@@ -79,8 +87,10 @@ describe("a meeting row names its parties", () => {
       }),
     );
     renderWorklist();
-    await screen.findByRole("link", { name: "Sonya Beck" });
-    expect(screen.queryByRole("link", { name: "Acme GmbH" })).toBeNull();
+    await screen.findByText("Sonya Beck");
+    expect(await rowMenuLines()).not.toContain(
+      englishCopy["notifications.action.openCompany"],
+    );
   });
 });
 

@@ -17,7 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	signalsapi "github.com/margince/margince/backend/internal/contracts/signals"
 	"github.com/margince/margince/backend/internal/modules/projects"
 	"github.com/margince/margince/backend/internal/modules/signals"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -42,7 +42,7 @@ func quietProjectPass(t *testing.T, e *Env, now time.Time) compose.GhostedPass {
 // projectSignals reads the signals whose SUBJECT is the project, through the
 // real signal list as a team-scoped rep holding the signal and project grants
 // — the reader the company page's signal section runs as.
-func projectSignals(t *testing.T, e *Env, company ids.UUID, project ids.ProjectID) []crmcontracts.Signal {
+func projectSignals(t *testing.T, e *Env, company ids.UUID, project ids.ProjectID) []signalsapi.Signal {
 	t.Helper()
 	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, principal.Permissions{
 		Objects: map[string]principal.ObjectGrant{
@@ -55,7 +55,7 @@ func projectSignals(t *testing.T, e *Env, company ids.UUID, project ids.ProjectI
 	if err != nil {
 		t.Fatalf("listing the account's signals: %v", err)
 	}
-	var out []crmcontracts.Signal
+	var out []signalsapi.Signal
 	for _, sig := range listed {
 		if sig.EntityType != nil && *sig.EntityType == "project" && sig.EntityId != nil && ids.UUID(*sig.EntityId) == project.UUID {
 			out = append(out, sig)

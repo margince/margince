@@ -18,7 +18,7 @@ import (
 	"net/http"
 	"strconv"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/pstfile"
 	"github.com/margince/margince/backend/internal/modules/capture/pstimport"
@@ -100,14 +100,14 @@ func Present(ctx context.Context, blob blobstore.Store, prefix, ref string) erro
 // then replaces the member's previous file with it. A nil ledger records
 // nothing, which only a test without a database relies on. replace runs the clearing
 // of the previous file while no run is live, so a run cannot lose its source.
-func Store(ctx context.Context, blob blobstore.Store, ledger Ledger, userID ids.UserID, seat capture.FileSeat, file io.ReaderAt, size int64, name string, replace func(context.Context, func(context.Context) error) error) (crmcontracts.HistoryFilePreview, error) {
+func Store(ctx context.Context, blob blobstore.Store, ledger Ledger, userID ids.UserID, seat capture.FileSeat, file io.ReaderAt, size int64, name string, replace func(context.Context, func(context.Context) error) error) (commonapi.HistoryFilePreview, error) {
 	if size > pstimport.MaxFileBytes {
-		return crmcontracts.HistoryFilePreview{}, httperr.BodyTooLargeRefusal(
+		return commonapi.HistoryFilePreview{}, httperr.BodyTooLargeRefusal(
 			"The file exceeds the " + strconv.FormatInt(pstimport.MaxFileBytes>>20, 10) + " MiB limit. Export part of the mailbox and import it in pieces.")
 	}
 	folders, err := readFolders(file, size)
 	if err != nil {
-		return crmcontracts.HistoryFilePreview{}, err
+		return commonapi.HistoryFilePreview{}, err
 	}
 	idx := stored{Roles: 1, Name: name, Size: size}
 	for _, f := range folders {
@@ -115,20 +115,20 @@ func Store(ctx context.Context, blob blobstore.Store, ledger Ledger, userID ids.
 	}
 	meta, err := json.Marshal(idx)
 	if err != nil {
-		return crmcontracts.HistoryFilePreview{}, err
+		return commonapi.HistoryFilePreview{}, err
 	}
 	return put(ctx, blob, ledger, Prefix(seat.Workspace, userID), file, size, idx, meta, replace)
 }
 
 // put replaces the stored file with the read one, once replace allows it.
-func put(ctx context.Context, blob blobstore.Store, ledger Ledger, prefix string, file io.ReaderAt, size int64, idx stored, meta []byte, replace func(context.Context, func(context.Context) error) error) (crmcontracts.HistoryFilePreview, error) {
+func put(ctx context.Context, blob blobstore.Store, ledger Ledger, prefix string, file io.ReaderAt, size int64, idx stored, meta []byte, replace func(context.Context, func(context.Context) error) error) (commonapi.HistoryFilePreview, error) {
 	ref := ids.NewV7().String()
 	for _, key := range []string{prefix + ref + ".pst", prefix + ref + ".json"} {
 		if ledger == nil {
 			break
 		}
 		if err := ledger.Record(ctx, storedobjects.KindHistoryFile, key); err != nil {
-			return crmcontracts.HistoryFilePreview{}, fmt.Errorf("declaring the data file: %w", err)
+			return commonapi.HistoryFilePreview{}, fmt.Errorf("declaring the data file: %w", err)
 		}
 	}
 	if err := replace(ctx, func(ctx context.Context) error {
@@ -137,13 +137,13 @@ func put(ctx context.Context, blob blobstore.Store, ledger Ledger, prefix string
 		}
 		return nil
 	}); err != nil {
-		return crmcontracts.HistoryFilePreview{}, err
+		return commonapi.HistoryFilePreview{}, err
 	}
 	if err := blob.Put(ctx, prefix+ref+".pst", io.NewSectionReader(file, 0, size), size, "application/vnd.ms-outlook"); err != nil {
-		return crmcontracts.HistoryFilePreview{}, fmt.Errorf("storing the data file: %w", err)
+		return commonapi.HistoryFilePreview{}, fmt.Errorf("storing the data file: %w", err)
 	}
 	if err := blob.Put(ctx, prefix+ref+".json", bytes.NewReader(meta), int64(len(meta)), "application/json"); err != nil {
-		return crmcontracts.HistoryFilePreview{}, errors.Join(fmt.Errorf("storing the data file index: %w", err), drop(ctx, blob, prefix))
+		return commonapi.HistoryFilePreview{}, errors.Join(fmt.Errorf("storing the data file index: %w", err), drop(ctx, blob, prefix))
 	}
 	return preview(ref, idx, nil), nil
 }
@@ -169,20 +169,20 @@ func readFolders(file io.ReaderAt, size int64) ([]pstimport.Folder, error) {
 
 // preview is the wire view of a stored index, with the chosen folders
 // marked, or the default selection when none are chosen.
-func preview(ref string, x stored, chosen []uint64) crmcontracts.HistoryFilePreview {
+func preview(ref string, x stored, chosen []uint64) commonapi.HistoryFilePreview {
 	all := x.folders()
 	plan := pstimport.Plan(all, chosen)
 	selected := map[uint64]bool{}
 	for _, f := range plan {
 		selected[f.ID] = true
 	}
-	out := crmcontracts.HistoryFilePreview{
+	out := commonapi.HistoryFilePreview{
 		FileRef: ref, FileName: x.Name, SizeBytes: x.Size, SelectedMessages: pstimport.Total(plan),
-		Folders: make([]crmcontracts.HistoryFileFolder, 0, len(all)),
+		Folders: make([]commonapi.HistoryFileFolder, 0, len(all)),
 	}
 	for _, f := range all {
 		out.TotalMessages += f.Messages
-		out.Folders = append(out.Folders, crmcontracts.HistoryFileFolder{
+		out.Folders = append(out.Folders, commonapi.HistoryFileFolder{
 			Id: strconv.FormatUint(f.ID, 10), Path: f.Path, Messages: f.Messages, Selected: selected[f.ID],
 		})
 	}
@@ -195,7 +195,7 @@ func fileMissing() error {
 
 // Source checks the request against the stored index and builds
 // the run's source and its progress denominator.
-func Source(ctx context.Context, blob blobstore.Store, prefix string, req crmcontracts.StartHistoryFileRequest) (json.RawMessage, connector.BackfillEstimate, error) {
+func Source(ctx context.Context, blob blobstore.Store, prefix string, req commonapi.StartHistoryFileRequest) (json.RawMessage, connector.BackfillEstimate, error) {
 	missing := fileMissing()
 	if _, err := ids.Parse(req.FileRef); err != nil {
 		return nil, connector.BackfillEstimate{}, missing

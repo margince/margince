@@ -65,7 +65,10 @@ type Call struct {
 	Kind string
 	// Extension names the extension unit a call ran for, empty for the
 	// product's own calls. An older row may read "<unit>/<task>".
-	Extension     string
+	Extension string
+	// Override is the unit's site override in force for the call, nil when the
+	// site has none. It lets a bad answer trace to the text that was sent.
+	Override      *SiteOverrideInfo
 	CorrelationID *ids.UUID
 	// Subject is the record the call was about, when the site that made it
 	// said so. It travels to the rail's occurrence — what the reader is told
@@ -322,6 +325,9 @@ func aiCallBindings(c Call) []boundColumn {
 		{"served_provider", c.ServedProvider},
 		{"config_hash", c.ConfigHash},
 		{"extension", c.Extension},
+		{"override_unit", c.Override.unit()},
+		{"override_hash", c.Override.hash()},
+		{"override_reason", c.Override.reason()},
 		{"subject_type", subjectType},
 		{"subject_id", subjectID},
 		{"decision_choice", decisionChoice},

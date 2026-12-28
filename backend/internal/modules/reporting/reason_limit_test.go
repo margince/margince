@@ -7,14 +7,14 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // The contract counts a revision reason in characters, and a reason must say
 // something a reader can see.
 func TestAFrameworkReasonIsBoundedInCharactersAndMustBeVisible(t *testing.T) {
-	input := func(reason string) crmcontracts.ReportingFrameworkInput {
-		return crmcontracts.ReportingFrameworkInput{Reason: reason, Template: reportingSales}
+	input := func(reason string) commonapi.ReportingFrameworkInput {
+		return commonapi.ReportingFrameworkInput{Reason: reason, Template: reportingSales}
 	}
 	if err := validateFrameworkInput(input(strings.Repeat("é", 1000))); err != nil {
 		t.Fatalf("1000 characters (2000 bytes) refused: %v", err)

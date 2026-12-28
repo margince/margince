@@ -20,11 +20,13 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/briefs"
+	"github.com/margince/margince/backend/internal/compose/capturehealth"
 	"github.com/margince/margince/backend/internal/compose/dayrule"
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	"github.com/margince/margince/backend/internal/compose/mailcoverage"
 	"github.com/margince/margince/backend/internal/compose/sellerday"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -62,17 +64,20 @@ func newHomeDealSource(pool *pgxpool.Pool, now func() time.Time) homeDealSource 
 		pool: pool, deals: dealStore,
 		// Reading takes neither the rules nor the owner's seat, only the store.
 		stored:   dealstatus.NewStoredStandings(nil, dealStore, nil),
-		coverage: mailCaptureCoverageReader(db), names: newAttentionNames(db), now: now,
+		coverage: capturehealth.MailCoverage(db), names: newAttentionNames(db), now: now,
 	}
 }
 
 // homeFacts is everything the rows are built from, read before any row is made.
 type homeFacts struct {
-	priorities attention.HomePriorities
-	progress   *[]crmcontracts.HomeMilestone
-	reader     ids.UUID
-	now        time.Time
-	loc        *time.Location
+	mailCovered   bool
+	refresh       *briefapi.HomeDealsRefreshState
+	noPublication bool
+	priorities    attention.HomePriorities
+	progress      *[]briefapi.HomeMilestone
+	reader        ids.UUID
+	now           time.Time
+	loc           *time.Location
 	// zones are the deal owners' zones. A deal's standing is reckoned in its
 	// owner's day for every reader. loc is the reader's own.
 	zones    dealstatus.DealZones
@@ -87,7 +92,7 @@ type homeFacts struct {
 	asked    map[ids.UUID]activities.HomeHolder
 	contacts map[ids.UUID]contacts.HomeContact
 	guards   map[ids.UUID]consent.ChannelGuards
-	touches  map[ids.UUID]crmcontracts.Activity
+	touches  map[ids.UUID]homeTouch
 	// lastExchange is when the newest call, mail or meeting happened on each
 	// deal, by anyone and in either direction. Nil when that read failed.
 	lastExchange map[ids.UUID]time.Time
@@ -114,7 +119,7 @@ func (h homeDealSource) readerDeals(ctx context.Context, only []ids.UUID) (atten
 	}
 	// A nil filter asks for the reader's portfolio. An empty filter asks for nothing.
 	if only != nil && len(only) == 0 {
-		return attention.HomeDealsRead{Rows: []crmcontracts.HomeDealRow{}}, nil
+		return attention.HomeDealsRead{Rows: []commonapi.HomeDealRow{}}, nil
 	}
 	var out attention.HomeDealsRead
 	err := database.WithTx(ctx, h.pool, func(tx pgx.Tx) error {
@@ -125,7 +130,7 @@ func (h homeDealSource) readerDeals(ctx context.Context, only []ids.UUID) (atten
 	return out, err
 }
 
-func (h homeDealSource) HomeRow(ctx context.Context, dealID ids.UUID) (*crmcontracts.HomeDealRow, error) {
+func (h homeDealSource) HomeRow(ctx context.Context, dealID ids.UUID) (*commonapi.HomeDealRow, error) {
 	rows, err := h.HomeRows(ctx, []ids.UUID{dealID})
 	if err != nil || len(rows) == 0 {
 		return nil, err
@@ -133,7 +138,7 @@ func (h homeDealSource) HomeRow(ctx context.Context, dealID ids.UUID) (*crmcontr
 	return &rows[0], nil
 }
 
-func (h homeDealSource) HomeRows(ctx context.Context, dealIDs []ids.UUID) ([]crmcontracts.HomeDealRow, error) {
+func (h homeDealSource) HomeRows(ctx context.Context, dealIDs []ids.UUID) ([]commonapi.HomeDealRow, error) {
 	if dealIDs == nil {
 		dealIDs = []ids.UUID{}
 	}
@@ -148,21 +153,13 @@ func (h homeDealSource) read(ctx context.Context, tx pgx.Tx, reader ids.UUID, on
 		return attention.HomeDealsRead{}, err
 	}
 	rows, total, masked, unpriced := buildHomeRows(f)
-	if first := f.priorities.Review.First; first != nil {
-		for _, d := range f.priorities.Review.Decisions {
-			if d.Obligation == *first && d.Action == crmcontracts.HomeDecisionActionUnknown {
-				f.priorities.Review.First = nil
-				break
-			}
-		}
-	}
-	var workNext []crmcontracts.HomeWorkNext
+	var workNext []briefapi.HomeWorkNext
 	if only == nil {
 		workNext = f.priorities.WorkNext(rows, f.lastExchange, f.now)
 	}
 	return attention.HomeDealsRead{
 		Review: &f.priorities.Review, Progress: f.progress, Rows: rows, Currency: base, TotalMinor: total, MaskedLeftOut: masked, Unpriced: unpriced,
-		BriefGeneratedAt: f.brief, Failed: failed, WorkNext: workNext,
+		MailCovered: f.mailCovered, RefreshState: f.refresh, NoPublication: f.noPublication, BriefGeneratedAt: f.brief, Failed: failed, WorkNext: workNext,
 	}, nil
 }
 
@@ -172,7 +169,7 @@ func (h homeDealSource) read(ctx context.Context, tx pgx.Tx, reader ids.UUID, on
 // It leaves out three parts that need the whole list or the reader's brief.
 // They are the new-since-brief flag, the partial mail coverage flag and the
 // colleague's newest touch. The screen keeps those of the row it already holds.
-func (h homeDealSource) RowTx(ctx context.Context, tx pgx.Tx, reader, deal ids.UUID) (*crmcontracts.HomeDealRow, error) {
+func (h homeDealSource) RowTx(ctx context.Context, tx pgx.Tx, reader, deal ids.UUID) (*commonapi.HomeDealRow, error) {
 	f, _, _, err := h.facts(ctx, tx, reader, []ids.UUID{deal}, true)
 	if err != nil || len(f.deals) == 0 {
 		return nil, err
@@ -189,9 +186,9 @@ const homeHoldersPart = "holders"
 // right, only while the row still gives that advice. The personal review then
 // keeps a "Not right" as long as the list does. It reads the whole row: the
 // colleague's newest touch can change the advice, and with it the match.
-func homeNotRight(pool *pgxpool.Pool) func(context.Context, pgx.Tx, ids.UUID, time.Time, []ids.UUID) (map[ids.UUID]string, error) {
-	return func(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, dealIDs []ids.UUID) (map[ids.UUID]string, error) {
-		out := map[ids.UUID]string{}
+func homeNotRight(pool *pgxpool.Pool) func(context.Context, pgx.Tx, ids.UUID, time.Time, []ids.UUID) (map[ids.UUID]sellerday.Dismissal, error) {
+	return func(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, dealIDs []ids.UUID) (map[ids.UUID]sellerday.Dismissal, error) {
+		out := map[ids.UUID]sellerday.Dismissal{}
 		if len(dealIDs) == 0 {
 			return out, nil
 		}
@@ -204,7 +201,12 @@ func homeNotRight(pool *pgxpool.Pool) func(context.Context, pgx.Tx, ids.UUID, ti
 		}
 		for _, d := range f.deals {
 			if row := homeRowOf(f, d); row.NotRight != nil {
-				out[d.ID] = string(row.NotRight.Reason)
+				original, _, _ := homeStanding(f, d, false)
+				mark := sellerday.Dismissal{Reason: string(row.NotRight.Reason)}
+				if _, visible := f.sources[original.Source.ActivityID]; visible {
+					mark.Source = original.Source.ActivityID
+				}
+				out[d.ID] = mark
 			}
 		}
 		return out, nil
@@ -232,12 +234,10 @@ func (h homeDealSource) facts(ctx context.Context, tx pgx.Tx, reader ids.UUID, o
 		return f, "", nil, err
 	}
 	dealIDs := make([]ids.UUID, 0, len(f.deals))
-	owners := make([]*ids.UUID, 0, len(f.deals))
 	for _, d := range f.deals {
 		dealIDs = append(dealIDs, d.ID)
-		owners = append(owners, d.OwnerID)
 	}
-	if f.zones, err = dealstatus.LoadDealZones(ctx, tx, owners...); err != nil {
+	if f.zones, err = dealstatus.HomeDealZones(ctx, tx, f.deals); err != nil {
 		return f, "", nil, err
 	}
 	if len(dealIDs) > 0 {
@@ -277,7 +277,7 @@ func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []i
 		if parts.details {
 			part("brief", func() error {
 				brief, err := briefs.HomeBriefTx(ctx, tx, f.reader, f.now)
-				f.brief, f.sent = brief.GeneratedAt, brief.Sent
+				f.brief, f.sent, f.mailCovered = brief.GeneratedAt, brief.Sent, brief.MailCovered
 				return err
 			})
 		}
@@ -288,18 +288,22 @@ func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []i
 	if parts.details {
 		part("mail_coverage", func() error {
 			state := mailcoverage.Read(ctx, h.coverage, nil, f.now).State
-			f.partial = state == crmcontracts.MailCaptureCoverageStatePartial ||
-				state == crmcontracts.MailCaptureCoverageStateUnavailable
+			f.partial = state == commonapi.MailCaptureCoverageStatePartial ||
+				state == commonapi.MailCaptureCoverageStateUnavailable
 			return nil
 		})
 	}
+	if parts.progress {
+		f.priorities.ReconcileDeals(f.deals, f.now)
+	}
+	part("sources", func() (err error) {
+		f.sources, err = reviewSources(ctx, tx, &f.priorities, homeCited(*f), f.now)
+		return err
+	})
 	if len(dealIDs) == 0 {
 		return
 	}
-	part("sources", func() (err error) {
-		f.sources, err = activities.HomeSourcesTx(ctx, tx, homeCited(*f))
-		return err
-	})
+	part("win_chances", func() error { return f.priorities.ReadLiveChances(ctx, tx, f.now, f.deals, chances.WinChances) })
 	f.reviewed = true
 	part(homeHoldersPart, func() (err error) {
 		if f.withheld, err = activities.HomeWithheldSourcesTx(ctx, tx, homeWithheld(*f)); err != nil {
@@ -335,7 +339,7 @@ func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []i
 // among the reader's three newest interactions on it.
 func (h homeDealSource) colleagueTouches(
 	ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, now time.Time, reader ids.UUID,
-) (map[ids.UUID]crmcontracts.Activity, map[ids.UUID]time.Time, error) {
+) (map[ids.UUID]homeTouch, map[ids.UUID]time.Time, error) {
 	limit := 3
 	lists, err := activities.ListActivitiesByDealTx(ctx, tx, dealIDs, activities.ListActivitiesInput{
 		Kinds: relstrength.InteractionKinds(), InteractionsAsOf: &now, Limit: &limit, AuthorsOnly: true,
@@ -343,7 +347,7 @@ func (h homeDealSource) colleagueTouches(
 	if err != nil {
 		return nil, nil, err
 	}
-	out := map[ids.UUID]crmcontracts.Activity{}
+	out := map[ids.UUID]homeTouch{}
 	newest := map[ids.UUID]time.Time{}
 	for id, list := range lists {
 		for _, a := range list.Activities {
@@ -352,8 +356,8 @@ func (h homeDealSource) colleagueTouches(
 			}
 		}
 		for _, a := range list.Activities {
-			if by, ok := homeColleagueBy(a, reader); ok && by != reader {
-				out[id] = a
+			if by, ok := homeColleagueBy(a); ok && by != reader {
+				out[id] = homeTouch{by: by, kind: a.Kind, at: a.OccurredAt}
 				break
 			}
 		}
@@ -397,37 +401,25 @@ func (h homeDealSource) CurrentTaskTx(ctx context.Context, tx pgx.Tx, reader, de
 		return shown.Source.ActivityID, true, nil
 	}
 	if p := read.Pending; p != nil && p.Source.ActivityID != nil && (shown.State == dealstatus.StateSuggested || shown.State == dealstatus.StateReview) &&
-		(p.Source.Kind == dealstatus.SourceTask || p.Source.Kind == dealstatus.SourceFollowUp) {
+		p.Source.Kind == dealstatus.SourceTask {
 		return *p.Source.ActivityID, true, nil
 	}
 	return ids.UUID{}, false, nil
 }
 
 func isTaskSource(s dealstatus.Source) bool {
-	return !s.ActivityID.IsZero() && (s.Kind == dealstatus.SourceTask || s.Kind == dealstatus.SourceFollowUp)
-}
-
-func (h homeDealSource) PersonalReview(ctx context.Context) (crmcontracts.HomeReview, error) {
-	var out crmcontracts.HomeReview
-	err := database.WithTx(ctx, h.pool, func(tx pgx.Tx) error {
-		review, err := sellerday.HomeReviewTx(ctx, tx, h.now())
-		if err != nil {
-			return err
-		}
-		priorities, err := homePrioritiesFor(review)
-		out = priorities.Review
-		return err
-	})
-	return out, err
+	return !s.ActivityID.IsZero() && s.Kind == dealstatus.SourceTask
 }
 
 func (f *homeFacts) readPriorities(ctx context.Context, tx pgx.Tx, parts homeReadParts) error {
 	var batch pgx.Batch
 	var brief briefs.HomeBrief
 	var review sellerday.Read
-	var events []crmcontracts.HomeMilestone
+	var events []briefapi.HomeMilestone
 	if parts.details {
-		brief.Queue(&batch, f.reader, f.now)
+		if err := brief.Queue(ctx, &batch, f.reader, f.now, parts.progress); err != nil {
+			return err
+		}
 	}
 	review.Queue(ctx, &batch, f.now, true)
 	if parts.progress {
@@ -441,24 +433,32 @@ func (f *homeFacts) readPriorities(ctx context.Context, tx pgx.Tx, parts homeRea
 	if err := tx.SendBatch(ctx, &batch).Close(); err != nil {
 		return err
 	}
-	f.brief, f.sent = brief.GeneratedAt, brief.Sent
+	f.brief, f.sent, f.mailCovered = brief.GeneratedAt, brief.Sent, brief.MailCovered
 	if parts.progress {
 		f.progress = &events
 	}
-	priorities, err := homePrioritiesFor(review)
-	if err == nil {
-		f.priorities = priorities
+	priorities, err := review.Priorities(ctx, tx)
+	if err != nil {
+		return err
 	}
-	return err
-}
-
-func homePrioritiesFor(review sellerday.Read) (attention.HomePriorities, error) {
-	result, found, err := review.Result()
-	priorities := attention.PersonalPriorities(result, found)
-	if err == nil && review.Granted() && (!found || !review.Current()) {
-		priorities.Review.Coverage = crmcontracts.HomeReviewCoveragePending
+	if priorities.Review.Coverage == briefapi.HomeReviewCoveragePending && priorities.Review.NextReview == nil {
+		var at time.Time
+		err := database.WithDegradableRead(ctx, homeOptionalBudget, func(ctx context.Context) error {
+			var err error
+			at, err = review.NextCheck(ctx, tx, f.now)
+			return err
+		})
+		if err != nil {
+			slog.WarnContext(ctx, "Home review schedule unavailable", "reason", "next_check")
+		} else if !at.IsZero() {
+			priorities.Review.NextReview = &at
+		}
 	}
-	return priorities, err
+	state := briefapi.HomeDealsRefreshState(review.RefreshState())
+	f.refresh = &state
+	f.noPublication = parts.details && !brief.HasOrder && priorities.Review.AsOf == nil
+	f.priorities = priorities
+	return nil
 }
 
 func (h homeDealSource) HomeVersion(ctx context.Context) (string, error) {
@@ -466,7 +466,7 @@ func (h homeDealSource) HomeVersion(ctx context.Context) (string, error) {
 }
 
 func (f *homeFacts) readProgress(ctx context.Context, tx pgx.Tx) error {
-	var events []crmcontracts.HomeMilestone
+	var events []briefapi.HomeMilestone
 	var batch pgx.Batch
 	if err := queueHomeMilestones(ctx, tx, &batch, f.now, &events); err != nil {
 		return err

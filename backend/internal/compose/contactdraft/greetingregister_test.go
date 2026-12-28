@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/contactdraft"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -32,7 +32,7 @@ func humanCaller() context.Context {
 	})
 }
 
-func withRegister(contact crmcontracts.Contact, register crmcontracts.ContactGreetingRegister) crmcontracts.Contact {
+func withRegister(contact commonapi.Contact, register commonapi.ContactGreetingRegister) commonapi.Contact {
 	contact.GreetingRegister = &register
 	last := "Lovelace"
 	contact.LastName = &last
@@ -41,7 +41,7 @@ func withRegister(contact crmcontracts.Contact, register crmcontracts.ContactGre
 
 func TestAStoredRegisterOnTheContactReachesTheContactDraft(t *testing.T) {
 	pathID, path := contactAt("ada@customer.test")
-	path = withRegister(path, crmcontracts.ContactGreetingRegisterFormal)
+	path = withRegister(path, commonapi.ContactGreetingRegisterFormal)
 	svc := contactdraft.NewService(pathContact{path}, nil)
 
 	draft, _, err := svc.Draft(humanCaller(), pathID, contactdraft.Request{})
@@ -55,9 +55,9 @@ func TestAStoredRegisterOnTheContactReachesTheContactDraft(t *testing.T) {
 
 func TestAFamiliarPrimaryWithAFormalCoRecipientDraftsFormally(t *testing.T) {
 	pathID, path := contactAt("ada@customer.test")
-	path = withRegister(path, crmcontracts.ContactGreetingRegisterFamiliar)
+	path = withRegister(path, commonapi.ContactGreetingRegisterFamiliar)
 	otherID, other := contactAt("grace@customer.test")
-	other = withRegister(other, crmcontracts.ContactGreetingRegisterFormal)
+	other = withRegister(other, commonapi.ContactGreetingRegisterFormal)
 	tap := &promptTap{}
 	svc := contactdraft.NewService(pathContact{path}, tap).
 		WithCoRecipients(readableContacts{otherID: other})

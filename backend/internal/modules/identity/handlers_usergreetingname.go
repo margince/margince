@@ -8,7 +8,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
@@ -17,7 +17,7 @@ import (
 // Human-only and self-scoped inside the service, like SaveMyDisplayName. An
 // over-long name is a 422 through InvalidGreetingNameError's FieldFault.
 func (h Handlers) SaveMyGreetingName(w http.ResponseWriter, r *http.Request) {
-	var body crmcontracts.SaveMyGreetingNameRequest
+	var body identityapi.SaveMyGreetingNameRequest
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -36,8 +36,8 @@ func (h Handlers) SaveMyGreetingName(w http.ResponseWriter, r *http.Request) {
 // SeatUser answers a write to the caller's own seat with the seat as it now
 // stands. One mapping for every self-service save, so none of them drops
 // a field the others send.
-func SeatUser(seat Seat) crmcontracts.User {
-	return crmcontracts.User{
+func SeatUser(seat Seat) identityapi.User {
+	return identityapi.User{
 		Id:           openapi_types.UUID(seat.UserID.UUID),
 		Email:        openapi_types.Email(seat.Email),
 		DisplayName:  seat.DisplayName,

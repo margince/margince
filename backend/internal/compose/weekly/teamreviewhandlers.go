@@ -9,7 +9,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -20,7 +20,7 @@ import (
 // assembles one, for the reason the per-rep read gives: a read that could
 // re-derive the week would answer differently depending on when it was asked.
 func (h Handlers) GetTeamWeeklyReview(
-	w http.ResponseWriter, r *http.Request, params crmcontracts.GetTeamWeeklyReviewParams,
+	w http.ResponseWriter, r *http.Request, params briefapi.GetTeamWeeklyReviewParams,
 ) {
 	var week *time.Time
 	if params.Week != nil {
@@ -36,10 +36,10 @@ func (h Handlers) GetTeamWeeklyReview(
 }
 
 // teamReviewToWire puts the snapshot on the contract's shape.
-func teamReviewToWire(review TeamReview) crmcontracts.TeamWeeklyReview {
-	reps := make([]crmcontracts.TeamWeeklyRep, 0, len(review.Reps))
+func teamReviewToWire(review TeamReview) briefapi.TeamWeeklyReview {
+	reps := make([]briefapi.TeamWeeklyRep, 0, len(review.Reps))
 	for _, rep := range review.Reps {
-		reps = append(reps, crmcontracts.TeamWeeklyRep{
+		reps = append(reps, briefapi.TeamWeeklyRep{
 			UserId:          openapi_types.UUID(rep.UserID),
 			DisplayName:     rep.DisplayName,
 			DealsWon:        rep.DealsWon,
@@ -48,14 +48,14 @@ func teamReviewToWire(review TeamReview) crmcontracts.TeamWeeklyReview {
 			CommitmentsDue:  rep.CommitmentsDue,
 			CommitmentsKept: rep.CommitmentsKept,
 			HelpRequested:   rep.HelpRequested,
-			FocusKind:       crmcontracts.TeamWeeklyRepFocusKind(rep.FocusKind),
+			FocusKind:       briefapi.TeamWeeklyRepFocusKind(rep.FocusKind),
 			FocusLabel:      rep.FocusLabel,
 			Patterns:        patternsToWire(rep.Patterns),
 			Funnel:          funnelToWire(rep.Funnel),
 		})
 	}
 	c := review.Counts
-	out := crmcontracts.TeamWeeklyReview{
+	out := briefapi.TeamWeeklyReview{
 		NumericSummary: review.NumericSummary,
 		Id:             openapi_types.UUID(review.ID),
 		TeamId:         openapi_types.UUID(review.TeamID),
@@ -67,7 +67,7 @@ func teamReviewToWire(review TeamReview) crmcontracts.TeamWeeklyReview {
 		// Always sent, so a client can tell a withheld zero from a counted one.
 		MeetingsWithheld: &review.MeetingsWithheld,
 		LeadsWithheld:    &review.LeadsWithheld,
-		Counts: crmcontracts.TeamWeeklyCounts{
+		Counts: briefapi.TeamWeeklyCounts{
 			RepsCounted: c.RepsCounted,
 			DealsWon:    c.DealsWon, DealsLost: c.DealsLost, DealsMoved: c.DealsMoved,
 			LeadsRouted: c.LeadsRouted, LeadsAnsweredInTarget: c.LeadsAnsweredInTarget,
@@ -87,7 +87,7 @@ func teamReviewToWire(review TeamReview) crmcontracts.TeamWeeklyReview {
 	// Rendered by the SAME function the rep's outlook uses, so the two panels
 	// cannot disagree about how a landing is put on the wire.
 	if len(review.Outlook) > 0 {
-		outlook := make([]crmcontracts.WeeklyReviewOutlook, 0, len(review.Outlook))
+		outlook := make([]briefapi.WeeklyReviewOutlook, 0, len(review.Outlook))
 		for _, horizon := range review.Outlook {
 			outlook = append(outlook, outlookToWire(horizon))
 		}

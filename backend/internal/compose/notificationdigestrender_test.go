@@ -3,35 +3,18 @@
 
 package compose
 
-// What the morning digest may NAME, at the one edge a seeded row cannot reach.
-//
-// Everything else about this render is proven against a real database, because
-// everything else is a question about rows. This is not: it is the arm that
-// runs when the row scope has no answer for a target's type at all, and the
-// product writes no notice pointing at such a record today — so a suite that
-// tried to seed one would be seeding a row production never produces.
-
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// A target type the row scope cannot answer about is COUNTED, never quoted.
-//
-// auth.VisibleSubset works by rendering a row-scope predicate, so it can only
-// answer for a table the scope knows. Handed one it does not, it fails — and a
-// failure there costs a colleague their whole morning rather than one line. So
-// the filter sits BEFORE the probe, and such a target is simply absent from the
-// answer, which readDigestLines reads as "count it and do not name it".
-//
-// NO DATABASE, and that is the assertion rather than a shortcut: an unscopable
-// target must not reach a statement at all, so the nil transaction is what
-// proves it. An edit that started probing these would panic here instead of
-// erroring in somebody's inbox.
+// An unknown target must never reach the database, so a nil transaction suffices.
 func TestAnUnscopableTargetIsNeverNamedInTheMorning(t *testing.T) {
 	t.Parallel()
 
@@ -60,5 +43,21 @@ func TestAnUnscopableTargetIsNeverNamedInTheMorning(t *testing.T) {
 	if len(nameable) != 0 {
 		t.Errorf("the answer names %d target(s), and no probe could have run without a transaction: %+v",
 			len(nameable), nameable)
+	}
+}
+
+func TestDigestBookingOpensOnlyTheReadableMeeting(t *testing.T) {
+	guest := notices.Target{Type: "contact", ID: ids.NewV7()}
+	meeting := notices.Target{Type: "activity", ID: ids.NewV7()}
+	for _, destination := range []notices.Target{meeting, {}} {
+		line := digestItem{text: "Intro", target: guest, destination: destination, booking: true}
+		lines := digestLines{total: 1, quotable: []digestItem{line}}
+		for _, lang := range mailcopy.Languages() {
+			words := mailcopy.For(string(lang))
+			body := digestMail(lines, "https://example.org", words).Text
+			if strings.Contains(body, guest.ID.String()) || strings.Contains(body, "/#/book/meeting-"+meeting.ID.String()) != destination.Named() || strings.Contains(body, words.MeetingOpen) != destination.Named() {
+				t.Errorf("%s: %s", lang, body)
+			}
+		}
 	}
 }

@@ -8,20 +8,20 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 const noContactShown = "No exchange is shown in this deal’s recent history"
 
 // A note or an unheld meeting does not prove that contact took place.
 func TestRecentHistoryDoesNotClaimThatNoContactEverHappened(t *testing.T) {
-	canceled := crmcontracts.ActivityMeetingStatusCanceled
-	called := act(crmcontracts.ActivityKindMeeting, testNow.AddDate(0, 0, -2))
+	canceled := commonapi.ActivityMeetingStatusCanceled
+	called := act(commonapi.ActivityKindMeeting, testNow.AddDate(0, 0, -2))
 	called.MeetingStatus = &canceled
 
-	for name, timeline := range map[string][]crmcontracts.Activity{
-		"a note":             {act(crmcontracts.ActivityKindNote, testNow.AddDate(0, 0, -1))},
-		"a booked meeting":   {act(crmcontracts.ActivityKindMeeting, testNow.AddDate(0, 0, 3))},
+	for name, timeline := range map[string][]commonapi.Activity{
+		"a note":             {act(commonapi.ActivityKindNote, testNow.AddDate(0, 0, -1))},
+		"a booked meeting":   {act(commonapi.ActivityKindMeeting, testNow.AddDate(0, 0, 3))},
 		"a canceled meeting": {called},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -49,23 +49,23 @@ func TestRecentHistoryDoesNotClaimThatNoContactEverHappened(t *testing.T) {
 // anyone reported it held. A meeting still to come, a canceled one and a
 // no-show are not.
 func TestAPastMeetingNobodyCalledOffIsTheLastContact(t *testing.T) {
-	status := func(s crmcontracts.ActivityMeetingStatus, at time.Time) crmcontracts.Activity {
-		a := act(crmcontracts.ActivityKindMeeting, at)
+	status := func(s commonapi.ActivityMeetingStatus, at time.Time) commonapi.Activity {
+		a := act(commonapi.ActivityKindMeeting, at)
 		a.MeetingStatus = &s
 		return a
 	}
 	past, ahead := testNow.AddDate(0, 0, -2), testNow.AddDate(0, 0, 3)
 	for name, tc := range map[string]struct {
-		meeting crmcontracts.Activity
+		meeting commonapi.Activity
 		want    bool
 	}{
-		"a past meeting nobody reported": {act(crmcontracts.ActivityKindMeeting, past), true},
-		"a held meeting":                 {status(crmcontracts.ActivityMeetingStatusHeld, past), true},
-		"a meeting still to come":        {status(crmcontracts.ActivityMeetingStatusBooked, ahead), false},
-		"a canceled meeting":             {status(crmcontracts.ActivityMeetingStatusCanceled, past), false},
-		"a no-show":                      {status(crmcontracts.ActivityMeetingStatusNoShow, past), false},
+		"a past meeting nobody reported": {act(commonapi.ActivityKindMeeting, past), true},
+		"a held meeting":                 {status(commonapi.ActivityMeetingStatusHeld, past), true},
+		"a meeting still to come":        {status(commonapi.ActivityMeetingStatusBooked, ahead), false},
+		"a canceled meeting":             {status(commonapi.ActivityMeetingStatusCanceled, past), false},
+		"a no-show":                      {status(commonapi.ActivityMeetingStatusNoShow, past), false},
 	} {
-		f := facts{deal: openDeal(), now: testNow, loc: time.UTC, timeline: []crmcontracts.Activity{tc.meeting}}
+		f := facts{deal: openDeal(), now: testNow, loc: time.UTC, timeline: []commonapi.Activity{tc.meeting}}
 		if _, got := lastContact(f); got != tc.want {
 			t.Errorf("%s is the last contact: %v, want %v", name, got, tc.want)
 		}

@@ -8,13 +8,14 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // AcceptAppliedDealChange records the human’s review against the displayed version.
-func (h Handlers) AcceptAppliedDealChange(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, changeID openapi_types.UUID, _ crmcontracts.AcceptAppliedDealChangeParams) {
+func (h Handlers) AcceptAppliedDealChange(w http.ResponseWriter, r *http.Request, id commonapi.Id, changeID openapi_types.UUID, _ dealsapi.AcceptAppliedDealChangeParams) {
 	version, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return

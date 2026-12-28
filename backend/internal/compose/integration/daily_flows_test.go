@@ -22,7 +22,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/search"
 )
 
@@ -784,7 +784,7 @@ func dailyEvaluateArgs(t *testing.T, e *apptest.AppEnv, s Seat) string {
 			ID   string `json:"id"`
 		} `json:"default_scope"`
 	}
-	var catalog crmcontracts.ReportingCatalog
+	var catalog commonapi.ReportingCatalog
 	var pipelines struct {
 		Data []struct {
 			ID        string `json:"id"`
@@ -817,7 +817,7 @@ func dailyEvaluateArgs(t *testing.T, e *apptest.AppEnv, s Seat) string {
 	args.Set("close_window", "all_open")
 	// The screen opens on the preset its template names, as the catalog
 	// publishes it for this seat.
-	preset := slices.IndexFunc(catalog.Presets, func(p crmcontracts.ReportingPreset) bool { return string(p.Id) == template })
+	preset := slices.IndexFunc(catalog.Presets, func(p commonapi.ReportingPreset) bool { return string(p.Id) == template })
 	if preset < 0 {
 		t.Fatalf("the catalog offers this seat no %q preset; the screen would have nothing to ask", template)
 	}

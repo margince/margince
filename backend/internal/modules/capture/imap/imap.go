@@ -150,7 +150,10 @@ type syncState struct {
 	// container an IMAP message has — the server tells us nothing about where
 	// else a copy might live. A pull selects exactly one, so it is per-pull like
 	// the attestation above.
-	mailbox  string
+	mailbox string
+	// conn is the session's connection, whose budget a streamed body is given
+	// back to.
+	conn     net.Conn
 	contacts map[string]struct{}
 }
 
@@ -294,12 +297,11 @@ func (c *Connector) HealthCheck(ctx context.Context, auth connector.Auth) error 
 	if err := json.Unmarshal(auth, &creds); err != nil {
 		return fmt.Errorf("imap: malformed auth bundle: %w", err)
 	}
-	client, _, err := c.dial(ctx, creds)
+	_, _, end, err := c.boundedSession(ctx, creds, pullDeadline)
 	if err != nil {
 		return err
 	}
-	//craft:ignore swallowed-errors best-effort close of the health probe session — the login answered the question
-	_ = client.Close()
+	end()
 	return nil
 }
 
@@ -317,7 +319,7 @@ func (c *Connector) AccountLabel(auth connector.Auth) (string, error) {
 // data items to the end so the streamed literal is fully consumed (or
 // discarded, past the cap) before the next message — leaving it half-read
 // would desync the connection.
-func readMessageBodyUID(msg *imapclient.FetchMessageData) ([]byte, uint32, time.Time, error) {
+func readMessageBodyUID(msg *imapclient.FetchMessageData, conn net.Conn) ([]byte, uint32, time.Time, error) {
 	var raw []byte
 	var readErr error
 	var uid uint32
@@ -337,7 +339,14 @@ func readMessageBodyUID(msg *imapclient.FetchMessageData) ([]byte, uint32, time.
 			if it.Literal == nil || found {
 				continue
 			}
-			raw, readErr = readCapped(it.Literal)
+			body := streamedBody{Reader: it.Literal, conn: conn}
+			raw, readErr = readCapped(body)
+			if errors.Is(readErr, errMessageTooLarge) {
+				// The rest of a skipped message is no reply the parser holds either.
+				if _, err := io.Copy(io.Discard, body); err != nil {
+					readErr = err
+				}
+			}
 			found = true
 		}
 	}
@@ -382,8 +391,8 @@ func boundedWindow(requested int) uint32 {
 // \Noselect mailboxes are dropped. They are hierarchy nodes rather than places
 // mail sits — a folder that cannot be opened cannot hold a message to exclude —
 // and offering one gives somebody a choice that excludes nothing.
-// Never truncated: LIST "" "*" is one command for the whole account, so this
-// walk has no budget to run out of.
+// Never truncated: a listing past the session's time or read budget fails
+// rather than answering part of the account.
 func (c *Connector) ListContainers(
 	ctx context.Context, auth connector.Auth,
 ) ([]connector.NamedContainer, bool, error) {
@@ -391,12 +400,11 @@ func (c *Connector) ListContainers(
 	if err := json.Unmarshal(auth, &creds); err != nil {
 		return nil, false, fmt.Errorf("imap: malformed auth bundle: %w", err)
 	}
-	client, _, err := c.dial(ctx, creds)
+	client, _, end, err := c.boundedSession(ctx, creds, pullDeadline)
 	if err != nil {
 		return nil, false, err
 	}
-	//craft:ignore swallowed-errors best-effort close of the listing session — the LIST below answered the question
-	defer func() { _ = client.Close() }()
+	defer end()
 
 	mailboxes, err := client.List("", "*", nil).Collect()
 	if err != nil {

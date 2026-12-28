@@ -37,7 +37,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/consent"
@@ -236,7 +237,7 @@ func TestBothSendTransportsCarryTheDraftOutcomeRecorder(t *testing.T) {
 		stager := &recordingStager{}
 		srv := composedSendServer(t, e, stager)
 
-		body, err := json.Marshal(crmcontracts.SendEmailRequest{
+		body, err := json.Marshal(activitiesapi.SendEmailRequest{
 			To: []openapi_types.Email{openapi_types.Email(e.recipient)}, Subject: "Pricing",
 			Body: voiceDraftBody, ConsentPurpose: new("transactional"), DraftRef: &draft.ref,
 		})
@@ -246,7 +247,7 @@ func TestBothSendTransportsCarryTheDraftOutcomeRecorder(t *testing.T) {
 		req := httptest.NewRequest(http.MethodPost,
 			"/v1/activities/"+e.anchor.String()+"/send-email", bytes.NewReader(body)).WithContext(e.ctx)
 		rec := httptest.NewRecorder()
-		srv.SendEmail(rec, req, crmcontracts.Id(e.anchor), crmcontracts.SendEmailParams{})
+		srv.SendEmail(rec, req, commonapi.Id(e.anchor), activitiesapi.SendEmailParams{})
 
 		if rec.Code != http.StatusAccepted {
 			t.Fatalf("send-email → %d, want 202 (body %s)", rec.Code, rec.Body)

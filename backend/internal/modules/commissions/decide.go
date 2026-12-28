@@ -11,7 +11,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commissionsapi "github.com/margince/margince/backend/internal/contracts/commissions"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -56,19 +57,19 @@ type DecideInput struct {
 // beside it carrying the negated arrangement. The pair is what makes a clawback
 // auditable — the original still says what was earned, and the reversal says it
 // was taken back and why.
-func (s *Store) Decide(ctx context.Context, id ids.CommissionEntryID, in DecideInput) (crmcontracts.CommissionEntry, error) {
+func (s *Store) Decide(ctx context.Context, id ids.CommissionEntryID, in DecideInput) (commissionsapi.CommissionEntry, error) {
 	if err := auth.Require(ctx, commissionObject, principal.ActionUpdate); err != nil {
-		return crmcontracts.CommissionEntry{}, err
+		return commissionsapi.CommissionEntry{}, err
 	}
 	if in.Decision == DecisionVoid && emptyReason(in.Reason) {
-		return crmcontracts.CommissionEntry{}, &VoidNeedsReasonError{}
+		return commissionsapi.CommissionEntry{}, &VoidNeedsReasonError{}
 	}
 	by, err := storekit.CapturedBy(ctx)
 	if err != nil {
-		return crmcontracts.CommissionEntry{}, err
+		return commissionsapi.CommissionEntry{}, err
 	}
 
-	var out crmcontracts.CommissionEntry
+	var out commissionsapi.CommissionEntry
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		var err error
 		out, err = decideTx(ctx, tx, id, in, by)
@@ -77,7 +78,7 @@ func (s *Store) Decide(ctx context.Context, id ids.CommissionEntryID, in DecideI
 	return out, err
 }
 
-func decideTx(ctx context.Context, tx pgx.Tx, id ids.CommissionEntryID, in DecideInput, by string) (crmcontracts.CommissionEntry, error) {
+func decideTx(ctx context.Context, tx pgx.Tx, id ids.CommissionEntryID, in DecideInput, by string) (commissionsapi.CommissionEntry, error) {
 	// Read under the caller's scope first: a row they cannot see must read as
 	// not-found rather than as a refusal that confirms it exists.
 	//
@@ -88,7 +89,7 @@ func decideTx(ctx context.Context, tx pgx.Tx, id ids.CommissionEntryID, in Decid
 	void := in.Decision == DecisionVoid
 	current, err := readForDecision(ctx, tx, id, void)
 	if err != nil {
-		return crmcontracts.CommissionEntry{}, err
+		return commissionsapi.CommissionEntry{}, err
 	}
 	// Then the WRITE probe on the deal the entry hangs off, chosen by what this
 	// decision DOES: approving and paying commit money, which an archived deal
@@ -103,7 +104,7 @@ func decideTx(ctx context.Context, tx pgx.Tx, id ids.CommissionEntryID, in Decid
 		err = WritableEntriesForDeal(ctx, tx, deal)
 	}
 	if err != nil {
-		return crmcontracts.CommissionEntry{}, err
+		return commissionsapi.CommissionEntry{}, err
 	}
 
 	// Only now, with the row shown to be the caller's to decide, is it locked —
@@ -113,19 +114,19 @@ func decideTx(ctx context.Context, tx pgx.Tx, id ids.CommissionEntryID, in Decid
 	// reversal. Under the lock the second one reads the first one's result and
 	// is refused as the illegal transition it now is.
 	if _, err := storekit.LockRow(ctx, tx, "commission_entry", id.UUID, storekit.NoArchiveColumn); err != nil {
-		return crmcontracts.CommissionEntry{}, err
+		return commissionsapi.CommissionEntry{}, err
 	}
 	if current, err = readForDecision(ctx, tx, id, void); err != nil {
-		return crmcontracts.CommissionEntry{}, err
+		return commissionsapi.CommissionEntry{}, err
 	}
 
 	allowed, known := legalTransitions[in.Decision]
 	if !known {
-		return crmcontracts.CommissionEntry{}, &UnknownDecisionError{Got: in.Decision}
+		return commissionsapi.CommissionEntry{}, &UnknownDecisionError{Got: in.Decision}
 	}
 	next, legal := allowed[string(current.Status)]
 	if !legal {
-		return crmcontracts.CommissionEntry{}, &IllegalTransitionError{
+		return commissionsapi.CommissionEntry{}, &IllegalTransitionError{
 			Decision: in.Decision, From: string(current.Status),
 		}
 	}
@@ -141,27 +142,27 @@ func decideTx(ctx context.Context, tx pgx.Tx, id ids.CommissionEntryID, in Decid
 	// have — so every decision failed on it.
 	if err := p.ApplyGuardedIn(ctx, tx, "commission_entry", ids.UUID(current.Id), in.IfVersion,
 		storekit.NoArchiveColumn); err != nil {
-		return crmcontracts.CommissionEntry{}, fmt.Errorf("apply commission decision: %w", err)
+		return commissionsapi.CommissionEntry{}, fmt.Errorf("apply commission decision: %w", err)
 	}
 	if in.Decision == DecisionVoid {
 		if err := insertReversal(ctx, tx, current, *in.Reason, by); err != nil {
-			return crmcontracts.CommissionEntry{}, err
+			return commissionsapi.CommissionEntry{}, err
 		}
 	}
 
 	auditID, err := storekit.Audit(ctx, tx, auditVerb(in.Decision), commissionObject, ids.UUID(current.Id),
 		p.Before(), p.After())
 	if err != nil {
-		return crmcontracts.CommissionEntry{}, fmt.Errorf("audit commission decision: %w", err)
+		return commissionsapi.CommissionEntry{}, fmt.Errorf("audit commission decision: %w", err)
 	}
-	decided := crmcontracts.PublicEventCommissionDecided{
+	decided := eventsapi.PublicEventCommissionDecided{
 		Decision: in.Decision, FromStatus: string(current.Status), ToStatus: next,
 	}
 	if in.Decision == DecisionVoid {
 		decided.Reason = in.Reason
 	}
 	if err := storekit.EmitEvent(ctx, tx, auditID, ids.UUID(current.Id), decided); err != nil {
-		return crmcontracts.CommissionEntry{}, fmt.Errorf("emit commission.decided: %w", err)
+		return commissionsapi.CommissionEntry{}, fmt.Errorf("emit commission.decided: %w", err)
 	}
 	// The same scope the read at the top took: a void's own answer must not be
 	// the not-found its subject would read as through the default clause.
@@ -172,7 +173,7 @@ func decideTx(ctx context.Context, tx pgx.Tx, id ids.CommissionEntryID, in Decid
 // reaches an entry on an archived deal, every other decision does not. Direct
 // calls rather than a chosen function value, for the reason readRetractableEntry
 // gives — the censuses read the call graph.
-func readForDecision(ctx context.Context, tx pgx.Tx, id ids.CommissionEntryID, void bool) (crmcontracts.CommissionEntry, error) {
+func readForDecision(ctx context.Context, tx pgx.Tx, id ids.CommissionEntryID, void bool) (commissionsapi.CommissionEntry, error) {
 	if void {
 		return readRetractableEntry(ctx, tx, id)
 	}
@@ -182,7 +183,7 @@ func readForDecision(ctx context.Context, tx pgx.Tx, id ids.CommissionEntryID, v
 // insertReversal writes the row that cancels an entry. It is born void and
 // carries the same arrangement as the entry it undoes, so a reader sees what
 // was taken back rather than having to reconstruct it from the original.
-func insertReversal(ctx context.Context, tx pgx.Tx, original crmcontracts.CommissionEntry, reason, by string) error {
+func insertReversal(ctx context.Context, tx pgx.Tx, original commissionsapi.CommissionEntry, reason, by string) error {
 	id := ids.New[ids.CommissionEntryKind]()
 	_, err := tx.Exec(ctx,
 		`INSERT INTO commission_entry (id, deal_id, partner_company_id, status,
@@ -291,7 +292,7 @@ func (s *Store) ReverseForDeal(ctx context.Context, deal ids.DealID, reason stri
 // is a change, and a manual share widens visibility at either access level — so
 // a read clause here would let a `read` share reverse an accrual. Retractable
 // rather than live, because a reopen sweeping an archived deal is the case.
-func liveEntriesForDeal(ctx context.Context, tx pgx.Tx, deal ids.DealID) ([]crmcontracts.CommissionEntry, error) {
+func liveEntriesForDeal(ctx context.Context, tx pgx.Tx, deal ids.DealID) ([]commissionsapi.CommissionEntry, error) {
 	if err := RetractableEntriesForDeal(ctx, tx, deal); err != nil {
 		return nil, err
 	}
@@ -308,7 +309,7 @@ func liveEntriesForDeal(ctx context.Context, tx pgx.Tx, deal ids.DealID) ([]crmc
 	}
 	defer rows.Close()
 
-	var live []crmcontracts.CommissionEntry
+	var live []commissionsapi.CommissionEntry
 	for rows.Next() {
 		e, err := scanEntry(rows)
 		if err != nil {
@@ -325,7 +326,7 @@ func liveEntriesForDeal(ctx context.Context, tx pgx.Tx, deal ids.DealID) ([]crmc
 // voidOne marks one entry void and writes the reversal beside it — the same
 // pair a human's void produces, so a reopened deal and a cancelled entry leave
 // the ledger in the same shape.
-func voidOne(ctx context.Context, tx pgx.Tx, entry crmcontracts.CommissionEntry, reason, by string) error {
+func voidOne(ctx context.Context, tx pgx.Tx, entry commissionsapi.CommissionEntry, reason, by string) error {
 	// NoArchiveColumn, not IncludeArchived: the ledger has no archived_at at all,
 	// an entry is voided rather than archived, and IncludeArchived would claim
 	// this lock deliberately reaches archived rows that cannot exist. Both
@@ -348,7 +349,7 @@ func voidOne(ctx context.Context, tx pgx.Tx, entry crmcontracts.CommissionEntry,
 	if auditErr != nil {
 		return fmt.Errorf("audit commission reversal: %w", auditErr)
 	}
-	if err := storekit.EmitEvent(ctx, tx, auditID, ids.UUID(entry.Id), crmcontracts.PublicEventCommissionDecided{
+	if err := storekit.EmitEvent(ctx, tx, auditID, ids.UUID(entry.Id), eventsapi.PublicEventCommissionDecided{
 		Decision: DecisionVoid, FromStatus: string(entry.Status), ToStatus: StatusVoid, Reason: &reason,
 	}); err != nil {
 		return fmt.Errorf("emit commission.decided: %w", err)

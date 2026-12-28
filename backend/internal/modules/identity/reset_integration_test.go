@@ -42,7 +42,7 @@ func (m *capturedMail) Send(_ context.Context, to, subject, body string) error {
 	return nil
 }
 
-var resetLinkToken = regexp.MustCompile(`token=([A-Za-z0-9_-]+)`)
+var resetLinkToken = regexp.MustCompile(`token=([A-Za-z0-9_.-]+)`)
 
 func (e *revocationEnv) wsOnlyCtx() context.Context {
 	return context.Background()

@@ -32,6 +32,15 @@ export class ConnectivityError extends Error {
   }
 }
 
+/** A request that opened and never answered, so the server may have acted on it.
+ *  Never sent again on its own: the reader decides to wait once more. */
+export class RequestTimeoutError extends Error {
+  constructor(method: string, url: string, timeoutMs: number) {
+    super(`${method} ${url} did not answer within ${timeoutMs} ms`);
+    this.name = "RequestTimeoutError";
+  }
+}
+
 const READ_METHODS = new Set(["GET", "HEAD"]);
 
 /** What a write the network refused tells the reader. Only one never sent is

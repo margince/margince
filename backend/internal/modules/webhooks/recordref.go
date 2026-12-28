@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/recordpage"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
@@ -73,7 +73,7 @@ func (s *Store) readRecordRef(ctx context.Context, entityType string, id ids.UUI
 // humanize adds the record's name, owner and link to a public envelope, once
 // per event, before any subscription's body is rendered. A failed read is
 // logged and the event still goes out without them.
-func (d *Deliverer) humanize(ctx context.Context, wire *crmcontracts.PublicEventEnvelope) {
+func (d *Deliverer) humanize(ctx context.Context, wire *eventsapi.PublicEventEnvelope) {
 	id := ids.UUID(wire.Entity.Id)
 	wire.Entity.Url = recordURL(d.publicBaseURL, wire.Entity.Type, id)
 	ref, found, err := d.store.readRecordRef(ctx, wire.Entity.Type, id)

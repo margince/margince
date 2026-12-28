@@ -83,7 +83,7 @@ func newestSince(in Input) (contactbrief.ActIn, bool) {
 		return contactbrief.ActIn{}, false
 	}
 	for _, act := range in.Relationship.Recent {
-		if in.Source != nil && (act.ID == in.Source.ID || act.At < in.Source.At) {
+		if in.Source != nil && (!in.replies[act.ID] || act.ID == in.Source.ID || act.At <= in.Source.At) {
 			return contactbrief.ActIn{}, false
 		}
 		if act.Withheld || (act.Preview == "" && act.Subject == "") {

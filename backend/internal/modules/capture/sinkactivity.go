@@ -18,9 +18,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/salutation"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -46,11 +47,13 @@ func (s *Sink) captureActivity(ctx context.Context, tx pgx.Tx, rec connector.Nor
 		return invited, false, counterpartyDecision{}, err
 	}
 	if found {
-		// The booking owns the meeting's title, start and guests. The Docs
-		// Google attaches after the call reach it only through its event.
+		// The booking owns the meeting's title and start. The host's calendar
+		// settles its guests, and the Docs Google attaches after the call reach it.
 		meeting, held, err := lockedMeetingForSeat(ctx, tx, ids.From[ids.ActivityKind](invited.ID))
 		if err == nil && held {
-			err = s.recordMeetingDocuments(ctx, tx, meeting, rec, true)
+			if err = s.settleBookedRoster(ctx, tx, meeting, rec); err == nil {
+				err = s.recordMeetingDocuments(ctx, tx, meeting, rec, true)
+			}
 		}
 		return invited, false, counterpartyDecision{}, err
 	}
@@ -294,8 +297,8 @@ func (s *Sink) finishInternalMail(
 
 // activityCaptureEventPayload builds the activity.captured event for the
 // capture ingestion path. Website-note metadata belongs to the direct-log writer.
-func activityCaptureEventPayload(ctx context.Context, kind, channelProvider, sourceSystem string) crmcontracts.PublicEventActivityCaptured {
-	p := crmcontracts.PublicEventActivityCaptured{Kind: kind, SourceSystem: &sourceSystem}
+func activityCaptureEventPayload(ctx context.Context, kind, channelProvider, sourceSystem string) eventsapi.PublicEventActivityCaptured {
+	p := eventsapi.PublicEventActivityCaptured{Kind: kind, SourceSystem: &sourceSystem}
 	p.Imported, p.ImportRunId = storekit.ImportMark(ctx)
 	// Present only for a message, matching the envelope's own rule. This is the
 	// path that carries every inbound channel message, so a consumer that could
@@ -374,7 +377,8 @@ func (s *Sink) upsertActivity(
 	if err != nil {
 		return ids.ActivityID{}, false, fmt.Errorf("capture: activity replay lookup: %w", err)
 	}
-	if err := auth.EnsureActivityVisible(ctx, tx, id.UUID); err != nil {
+	err = s.shownAfterRuleLift(ctx, tx, id, fields, rec)
+	if err != nil {
 		if errors.Is(err, apperrors.ErrNotFound) {
 			// The id rides WITH the refusal: the caller's next question is
 			// whether this seat can prove anything about that row, and asking
@@ -404,10 +408,11 @@ func capturedActivityInsert(ctx context.Context, rec connector.NormalizedRecord,
 		fields.CalendarEvent,
 		fields.forwardedFrom != nil,
 		mailquote.OwnEnd(fields.Kind, fields.Subject, nullableString(fields.Body)),
+		closesThread(fields),
 		nullableTime(fields.sourceRevision), fields.sourceRevisionSeq, nullableID(fields.businessChatLink), fields.businessChatCustomerKeys,
-		nullableID(fields.legalEntity),
+		nullableID(fields.legalEntity), fields.Kind == kindEmail && fields.forwardedFrom == nil,
 	}
-	query := `INSERT INTO activity(kind,channel_provider,subject,body,occurred_at,direction,source_system,source_id,source,captured_by,thread_key,counterparty_email,counterparty_outbound_attested,bulk_mail_attested,audience,audience_reason,has_calendar_part,host_user_id,language,raw_capture_id,duration_seconds,sent_by_colleague,calendar_method,foreign_link,sender_was_stranger,inbound_sender_authenticated,body_completeness,sender_is_machine,occurred_precision,invitation_sender,agenda_fingerprint,assignee_id,due_at,calendar_uid,calendar_event,forwarded_to_self,body_own_end,source_revision,source_revision_seq,business_chat_link_id,business_chat_customer_keys,legal_entity_id)
+	query := `INSERT INTO activity(kind,channel_provider,subject,body,occurred_at,direction,source_system,source_id,source,captured_by,thread_key,counterparty_email,counterparty_outbound_attested,bulk_mail_attested,audience,audience_reason,has_calendar_part,host_user_id,language,raw_capture_id,duration_seconds,sent_by_colleague,calendar_method,foreign_link,sender_was_stranger,inbound_sender_authenticated,body_completeness,sender_is_machine,occurred_precision,invitation_sender,agenda_fingerprint,assignee_id,due_at,calendar_uid,calendar_event,forwarded_to_self,body_own_end,closes_thread,source_revision,source_revision_seq,business_chat_link_id,business_chat_customer_keys,legal_entity_id,original_mail_context)
  VALUES (` + storekit.Placeholders(args) + `) ON CONFLICT(source_system,source_id) WHERE source_system IS NOT NULL AND source_id IS NOT NULL DO NOTHING RETURNING id`
 	return query, args
 }
@@ -419,4 +424,13 @@ func storedDue(due, now time.Time) time.Time {
 		return time.Time{}
 	}
 	return due
+}
+
+// closesThread decides once, from a complete mail's own words, whether the
+// mail only closes its thread. A partly decoded, calendar or forwarded mail stays undecided.
+func closesThread(fields ActivityFields) *bool {
+	if fields.BodyCompleteness.stored() != BodyComplete || fields.HasCalendarPart || fields.forwardedFrom != nil {
+		return nil
+	}
+	return salutation.ClosesThread(fields.Kind, fields.Direction, fields.Subject, nullableString(fields.Body))
 }

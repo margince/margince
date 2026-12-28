@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { Fragment, useId } from "react";
-import { Kbd } from "../design-system/atoms";
 import { Callout } from "../design-system/callout";
 import {
   DECK_COMMIT_KEY,
@@ -12,6 +11,7 @@ import {
 import { Eyebrow } from "../design-system/eyebrow";
 import { FactList } from "../design-system/factlist";
 import { Heading } from "../design-system/heading";
+import { KeyCaps } from "../design-system/keycaps";
 import { Modal } from "../design-system/modal";
 import { DECK_KEY_WORDS } from "../features/brief/brief.deckwords";
 import { type Translator, useT } from "../i18n";
@@ -152,15 +152,11 @@ function ShortcutKeys({ ways }: Readonly<{ ways: readonly ShortcutWay[] }>) {
           {at > 0 && (
             <span className="t-caption">{t("shell.shortcuts.or")}</span>
           )}
-          {way.caps.map((cap, step) => (
-            // The keys pressed so far: a sequence may press one key twice.
-            <Fragment key={way.caps.slice(0, step + 1).join(" ")}>
-              {way.sequence && step > 0 && (
-                <span className="t-caption">{t("shell.shortcuts.then")}</span>
-              )}
-              <Kbd>{cap}</Kbd>
-            </Fragment>
-          ))}
+          <KeyCaps
+            caps={way.caps}
+            sequence={way.sequence}
+            then={t("shell.shortcuts.then")}
+          />
         </Fragment>
       ))}
     </span>

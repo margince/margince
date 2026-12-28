@@ -16,7 +16,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -105,7 +106,7 @@ func TestASuggestedTaskIsCheckedAgainInsideItsWriter(t *testing.T) {
 	}
 }
 
-func suggestedTaskInput(t *testing.T, move *crmcontracts.DealStatusCardMove) activities.LogActivityInput {
+func suggestedTaskInput(t *testing.T, move *dealsapi.DealStatusCardMove) activities.LogActivityInput {
 	t.Helper()
 	if move.Action != "create_task" || move.Arguments == nil {
 		t.Fatalf("not a suggested task: %+v", move)
@@ -114,7 +115,7 @@ func suggestedTaskInput(t *testing.T, move *crmcontracts.DealStatusCardMove) act
 	if err != nil {
 		t.Fatal(err)
 	}
-	var request crmcontracts.CreateTaskRequest
+	var request commonapi.CreateTaskRequest
 	if err := json.Unmarshal(encoded, &request); err != nil {
 		t.Fatal(err)
 	}

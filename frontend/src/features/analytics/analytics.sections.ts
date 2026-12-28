@@ -3,6 +3,9 @@
 
 import { lazy } from "../../i18n/lazy";
 
+export const RevenueByMonth = lazy(async () => ({
+  default: (await import("./revenuebymonth")).RevenueByMonth,
+}));
 export const ForecastView = lazy(async () => ({
   default: (await import("./analytics.forecast")).ForecastView,
 }));

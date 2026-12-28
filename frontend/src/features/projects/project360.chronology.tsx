@@ -1,5 +1,12 @@
 import { type ReactNode, useState } from "react";
 import { JustInScope, useLatestInbound } from "../../components/latestinbound";
+import {
+  ChronologyFilter,
+  ChronologyFooter,
+  chronologyNotice,
+  useChronologyFilter,
+  useRecordChronology,
+} from "../../components/recordchronology";
 import { RecordStory } from "../../design-system/recordstory";
 import {
   type ActivityKind,
@@ -20,13 +27,6 @@ import {
 import { useOpenEmail } from "../../lib/openemail";
 import { useViewerZone } from "../../lib/viewerzone";
 import { OpenEmailDrawer } from "../mail/openemaildrawer";
-import {
-  ChronologyFilter,
-  ChronologyFooter,
-  chronologyNotice,
-  useChronologyFilter,
-  useRecordChronology,
-} from "../records/recordchronology";
 import { RowAnswerActions, TimelineActions } from "../records/timelineactions";
 import type { Project360 } from "./projectsections";
 
@@ -96,7 +96,7 @@ function useProjectChronology(
   // The change feed loads inside the chronology; the hook looks again on
   // every draw until the change's row is there.
   useScrollToHistoryEntry(useHistoryChange(), true);
-  const [openEmail, setOpenEmail] = useOpenEmail();
+  const [openEmail, setOpenEmail, emailFocus] = useOpenEmail();
   const history = useRecordChronology({
     onOpenEmail: setOpenEmail,
     kind: "project",
@@ -156,6 +156,7 @@ function useProjectChronology(
         <OpenEmailDrawer
           activityId={openEmail}
           zone={readerZone}
+          focus={emailFocus}
           onClose={() => setOpenEmail(null)}
         />
       </>

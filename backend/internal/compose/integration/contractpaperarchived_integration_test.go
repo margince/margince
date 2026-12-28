@@ -18,7 +18,8 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contractsapi "github.com/margince/margince/backend/internal/contracts/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contracts"
 	"github.com/margince/margince/backend/internal/platform/testdb"
@@ -252,8 +253,8 @@ func TestAFilingQueuedBehindAMoveOfItsContractIsJudgedOnTheNewDeal(t *testing.T)
 	}
 	moved, filed := raceBehindContract(t, e, contract.UUID,
 		func() error {
-			to := crmcontracts.Id(other)
-			_, err := e.Contracts.UpdateContract(e.Admin(), contract, crmcontracts.UpdateContractRequest{DealId: &to}, nil, nil)
+			to := commonapi.Id(other)
+			_, err := e.Contracts.UpdateContract(e.Admin(), contract, contractsapi.UpdateContractRequest{DealId: &to}, nil, nil)
 			return err
 		},
 		func() error {

@@ -9,15 +9,16 @@ import (
 	"strings"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	publicapi "github.com/margince/margince/backend/internal/contracts/public"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // CreateMeetingProposal binds offered times to one contact before returning a one-use link.
-func (h Handlers) CreateMeetingProposal(w http.ResponseWriter, r *http.Request, _ crmcontracts.CreateMeetingProposalParams) {
-	var in crmcontracts.MeetingProposalRequest
+func (h Handlers) CreateMeetingProposal(w http.ResponseWriter, r *http.Request, _ activitiesapi.CreateMeetingProposalParams) {
+	var in activitiesapi.MeetingProposalRequest
 	if !httperr.Decode(w, r, &in) {
 		return
 	}
@@ -30,14 +31,14 @@ func (h Handlers) CreateMeetingProposal(w http.ResponseWriter, r *http.Request, 
 }
 
 // ListMeetingProposals shows the acting host's open links to one contact.
-func (h Handlers) ListMeetingProposals(w http.ResponseWriter, r *http.Request, params crmcontracts.ListMeetingProposalsParams) {
+func (h Handlers) ListMeetingProposals(w http.ResponseWriter, r *http.Request, params activitiesapi.ListMeetingProposalsParams) {
 	out, err := h.store.OpenProposals(r.Context(), ids.UUID(params.ContactId))
 	if err != nil {
 		writeStoreErr(w, r, err)
 		return
 	}
 	httperr.WriteJSON(w, http.StatusOK, struct {
-		Data []crmcontracts.MeetingProposal `json:"data"`
+		Data []activitiesapi.MeetingProposal `json:"data"`
 	}{out})
 }
 
@@ -57,7 +58,7 @@ func (h Handlers) proposalForRequest(w http.ResponseWriter, r *http.Request, tok
 
 // publicProfile is the guest's view of a booking page. requested is a
 // proposal's own video choice, nil on the host's standing page.
-func publicProfile(profile crmcontracts.SchedulingProfile, requested *bool) crmcontracts.PublicSchedulingProfile {
+func publicProfile(profile activitiesapi.SchedulingProfile, requested *bool) publicapi.PublicSchedulingProfile {
 	out := pausedPublicProfile(profile)
 	out.Paused = false
 	out.Title, out.Location, out.DurationMinutes, out.Enabled = profile.Title, profile.Location, profile.DurationMinutes, profile.Enabled
@@ -74,8 +75,8 @@ func publicProfile(profile crmcontracts.SchedulingProfile, requested *bool) crmc
 
 // pausedPublicProfile is all a guest of a paused page is told: whose page it
 // is. Every other field the contract requires holds a neutral value.
-func pausedPublicProfile(profile crmcontracts.SchedulingProfile) crmcontracts.PublicSchedulingProfile {
-	out := crmcontracts.PublicSchedulingProfile{Paused: true}
+func pausedPublicProfile(profile activitiesapi.SchedulingProfile) publicapi.PublicSchedulingProfile {
+	out := publicapi.PublicSchedulingProfile{Paused: true}
 	if profile.HostName != nil {
 		out.HostName = *profile.HostName
 	}
@@ -84,12 +85,12 @@ func pausedPublicProfile(profile crmcontracts.SchedulingProfile) crmcontracts.Pu
 
 // videoApp names the conferencing app each calendar provider attaches to a new
 // meeting, which is what a guest needs to know before booking.
-func videoApp(provider crmcontracts.SchedulingProfileProvider) (crmcontracts.PublicSchedulingProfileVideoApp, bool) {
+func videoApp(provider activitiesapi.SchedulingProfileProvider) (publicapi.PublicSchedulingProfileVideoApp, bool) {
 	switch provider {
-	case crmcontracts.SchedulingProfileProviderGcal:
-		return crmcontracts.PublicSchedulingProfileVideoAppGoogleMeet, true
-	case crmcontracts.SchedulingProfileProviderGraphcal:
-		return crmcontracts.PublicSchedulingProfileVideoAppMicrosoftTeams, true
+	case activitiesapi.SchedulingProfileProviderGcal:
+		return publicapi.PublicSchedulingProfileVideoAppGoogleMeet, true
+	case activitiesapi.SchedulingProfileProviderGraphcal:
+		return publicapi.PublicSchedulingProfileVideoAppMicrosoftTeams, true
 	}
 	return "", false
 }
@@ -106,7 +107,7 @@ func (h Handlers) GetPublicMeetingProposal(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	profile = h.store.brandSchedulingProfile(r.Context(), row.Host, profile)
-	out := crmcontracts.PublicMeetingProposal{Profile: publicProfile(profile, row.Request.VideoCall), Description: row.Request.Description, ExpiresAt: row.Expires, Used: row.Used != nil, Options: row.Request.Options}
+	out := publicapi.PublicMeetingProposal{Profile: publicProfile(profile, row.Request.VideoCall), Description: row.Request.Description, ExpiresAt: row.Expires, Used: row.Used != nil, Options: row.Request.Options}
 	out.Profile.PrivacyInformation, err = h.bookingPrivacyInformation(r.Context())
 	if err != nil {
 		writeStoreErr(w, r, err)
@@ -126,7 +127,7 @@ func (h Handlers) GetPublicMeetingProposal(w http.ResponseWriter, r *http.Reques
 		writeStoreErr(w, r, err)
 		return
 	}
-	out.Profile.Paused = blocker != crmcontracts.SchedulingProfileBlockerNone
+	out.Profile.Paused = blocker != activitiesapi.SchedulingProfileBlockerNone
 	if row.Invitation != nil {
 		meeting, err := h.store.recoverProposalInvitation(r.Context(), row)
 		if err != nil {
@@ -139,7 +140,7 @@ func (h Handlers) GetPublicMeetingProposal(w http.ResponseWriter, r *http.Reques
 }
 
 // GetPublicProposalAvailability checks live occupancy for the capability-bound host.
-func (h Handlers) GetPublicProposalAvailability(w http.ResponseWriter, r *http.Request, token string, params crmcontracts.GetPublicProposalAvailabilityParams) {
+func (h Handlers) GetPublicProposalAvailability(w http.ResponseWriter, r *http.Request, token string, params publicapi.GetPublicProposalAvailabilityParams) {
 	row, ok := h.proposalForRequest(w, r, token)
 	if !ok {
 		return
@@ -170,7 +171,7 @@ func (h Handlers) AcceptPublicMeetingProposal(w http.ResponseWriter, r *http.Req
 	if !ok {
 		return
 	}
-	var req crmcontracts.AcceptPublicMeetingProposalJSONRequestBody
+	var req publicapi.AcceptPublicMeetingProposalJSONRequestBody
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -207,7 +208,7 @@ func (h Handlers) AcceptPublicMeetingProposal(w http.ResponseWriter, r *http.Req
 		writeStoreErr(w, r, err)
 		return
 	}
-	in := crmcontracts.MeetingInvitationRequest{ContactId: row.Request.ContactId, AttendeeEmail: row.Request.AttendeeEmail, Subject: row.Request.Subject, Description: row.Request.Description, Location: row.Request.Location, Start: req.Start, End: req.End, VideoCall: row.Request.VideoCall}
+	in := activitiesapi.MeetingInvitationRequest{ContactId: row.Request.ContactId, AttendeeEmail: row.Request.AttendeeEmail, Subject: row.Request.Subject, Description: row.Request.Description, Location: row.Request.Location, Start: req.Start, End: req.End, VideoCall: row.Request.VideoCall}
 	out, err := h.store.reserveAndQueueInvitation(r.Context(), row.Host, in, invitationIntent{ProposalID: row.ID})
 	if err != nil {
 		writeStoreErr(w, r, err)

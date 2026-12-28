@@ -12,7 +12,8 @@ import (
 	"slices"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -30,13 +31,13 @@ func readPage(ctx context.Context, store *Store, kind string, ask pageAsk) ([]id
 	switch kind {
 	case "contact":
 		rows, page, err := store.ListContacts(ctx, ListContactsInput{Limit: &ask.limit, Offset: ask.offset, Cursor: ask.cursor, Sort: ask.sort})
-		return rowIDs(rows, func(c crmcontracts.Contact) ids.UUID { return ids.UUID(c.Id) }), page, err
+		return rowIDs(rows, func(c commonapi.Contact) ids.UUID { return ids.UUID(c.Id) }), page, err
 	case "company":
 		rows, page, err := store.ListCompanies(ctx, ListCompaniesInput{Limit: &ask.limit, Offset: ask.offset, Cursor: ask.cursor, Sort: ask.sort})
-		return rowIDs(rows, func(c crmcontracts.Company) ids.UUID { return ids.UUID(c.Id) }), page, err
+		return rowIDs(rows, func(c companiesapi.Company) ids.UUID { return ids.UUID(c.Id) }), page, err
 	default:
 		rows, page, err := store.ListLeads(ctx, ListLeadsInput{Limit: &ask.limit, Offset: ask.offset, Cursor: ask.cursor, Sort: ask.sort})
-		return rowIDs(rows, func(l crmcontracts.Lead) ids.UUID { return ids.UUID(l.Id) }), page, err
+		return rowIDs(rows, func(l commonapi.Lead) ids.UUID { return ids.UUID(l.Id) }), page, err
 	}
 }
 

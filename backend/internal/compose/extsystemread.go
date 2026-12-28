@@ -24,7 +24,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/companyscan"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -260,7 +260,7 @@ func dealQuestion(user extension.UserID, record extension.EntityRef) (userID, de
 // dealFieldNames are the contract's names for a deal's fields, which are also
 // the names a field mask withholds.
 var dealFieldNames = sync.OnceValue(func() []string {
-	contract := reflect.TypeFor[crmcontracts.Deal]()
+	contract := reflect.TypeFor[commonapi.Deal]()
 	names := make([]string, 0, contract.NumField())
 	for field := range contract.Fields() {
 		name, _, _ := strings.Cut(field.Tag.Get("json"), ",")

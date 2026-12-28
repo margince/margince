@@ -7,7 +7,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy/langcopytest"
@@ -16,16 +16,16 @@ import (
 func TestFrozenReportingKeepsItsExplanationLanguage(t *testing.T) {
 	langcopytest.Census(t, map[string]langcopy.Phrase{"nothingSlipsSummary": nothingSlipsSummary})
 	for _, language := range []string{"", "en", "de", "vi"} {
-		frame := crmcontracts.ReportingContext{Timezone: "UTC"}
+		frame := commonapi.ReportingContext{Timezone: "UTC"}
 		if language != "" {
 			frame.ProseLanguage = &language
 		}
-		before := crmcontracts.ReportingEvaluation{Context: frame, Metrics: []crmcontracts.ReportingMetric{{Id: reportingForecastLanding, Coverage: crmcontracts.ReportingCoverage{Status: "ok"}}}}
+		before := commonapi.ReportingEvaluation{Context: frame, Metrics: []commonapi.ReportingMetric{{Id: reportingForecastLanding, Coverage: commonapi.ReportingCoverage{Status: "ok"}}}}
 		raw, err := json.Marshal(before)
 		if err != nil {
 			t.Fatal(err)
 		}
-		var stored crmcontracts.ReportingEvaluation
+		var stored commonapi.ReportingEvaluation
 		if err := json.Unmarshal(raw, &stored); err != nil {
 			t.Fatal(err)
 		}

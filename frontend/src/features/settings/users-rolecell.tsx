@@ -185,7 +185,8 @@ export function MemberRole({
           hint={(picked) => stopsCapture(picked, value)}
           // Another verb in flight on this member locks the role. This row's own
           // save does not, or the dialog would lose the pill it returns focus to.
-          canEdit={refusal === null && (!busy || setRole.isPending)}
+          canEdit={refusal === null}
+          paused={busy && !setRole.isPending}
           render={() => names}
           onSave={(role) => setRole.mutateAsync({ id: member.id, role })}
           onEditingChange={setChoosing}

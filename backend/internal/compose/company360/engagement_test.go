@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/dormancy"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
@@ -79,16 +79,16 @@ func TestEngagementStateAnswersWhoseMoveItIs(t *testing.T) {
 		// A mail's own badge decides, so a colleague's mail or a calendar copy
 		// leaves the move with nobody, as it does on the account's History.
 		{"a colleague's mail a fortnight ago", suggestionInputs{
-			hasNewest: true, newest: lastMessage{Direction: "outbound", At: ago(14 * day), Move: new(crmcontracts.EmailSummaryMoveNone)},
+			hasNewest: true, newest: lastMessage{Direction: "outbound", At: ago(14 * day), Move: new(commonapi.EmailSummaryMoveNone)},
 		}, "active"},
 		{"a calendar copy a fortnight ago", suggestionInputs{
-			hasNewest: true, newest: lastMessage{Direction: "inbound", At: ago(14 * day), Move: new(crmcontracts.EmailSummaryMoveNone)},
+			hasNewest: true, newest: lastMessage{Direction: "inbound", At: ago(14 * day), Move: new(commonapi.EmailSummaryMoveNone)},
 		}, "active"},
 		{"the reader's mail a fortnight ago", suggestionInputs{
-			hasNewest: true, newest: lastMessage{Direction: "outbound", At: ago(14 * day), Move: new(crmcontracts.EmailSummaryMoveWaitingForThem)},
+			hasNewest: true, newest: lastMessage{Direction: "outbound", At: ago(14 * day), Move: new(commonapi.EmailSummaryMoveWaitingForThem)},
 		}, "waiting_on_them"},
 		{"their mail owed a reply a fortnight ago", suggestionInputs{
-			hasNewest: true, newest: lastMessage{Direction: "inbound", At: ago(14 * day), Move: new(crmcontracts.EmailSummaryMoveNeedsReply)},
+			hasNewest: true, newest: lastMessage{Direction: "inbound", At: ago(14 * day), Move: new(commonapi.EmailSummaryMoveNeedsReply)},
 		}, "waiting_on_us"},
 	}
 	for _, tc := range cases {

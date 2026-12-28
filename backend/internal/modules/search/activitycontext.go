@@ -12,7 +12,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	searchapi "github.com/margince/margince/backend/internal/contracts/search"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -93,13 +94,13 @@ func linkedRecordSQL(ctx context.Context, arg func(any) int) (string, error) {
 		" ORDER BY rank, name, id LIMIT 1) n ON true", nil
 }
 
-func readActivityContexts(ctx context.Context, tx pgx.Tx, statement string, args []any) (map[ids.UUID]crmcontracts.SearchHitActivity, error) {
+func readActivityContexts(ctx context.Context, tx pgx.Tx, statement string, args []any) (map[ids.UUID]searchapi.SearchHitActivity, error) {
 	rows, err := tx.Query(ctx, statement, args...)
 	if err != nil {
 		return nil, fmt.Errorf("search: reading this page's activity context: %w", err)
 	}
 	defer rows.Close()
-	contexts := map[ids.UUID]crmcontracts.SearchHitActivity{}
+	contexts := map[ids.UUID]searchapi.SearchHitActivity{}
 	for rows.Next() {
 		activityID, found, err := scanActivityContext(rows)
 		if err != nil {
@@ -113,35 +114,35 @@ func readActivityContexts(ctx context.Context, tx pgx.Tx, statement string, args
 	return contexts, nil
 }
 
-func scanActivityContext(rows pgx.Rows) (ids.UUID, crmcontracts.SearchHitActivity, error) {
+func scanActivityContext(rows pgx.Rows) (ids.UUID, searchapi.SearchHitActivity, error) {
 	var (
 		activityID             ids.UUID
 		kind, precision        string
 		occurredAt             time.Time
 		dueAt                  *time.Time
-		dueIntent              *crmcontracts.IntentTime
+		dueIntent              *commonapi.IntentTime
 		dueHasTime, isDone     bool
 		linkedType, linkedName *string
 		linkedID               *ids.UUID
 	)
 	if err := rows.Scan(&activityID, &kind, &occurredAt, &precision, &dueAt, &dueHasTime, &dueIntent, &isDone,
 		&linkedType, &linkedID, &linkedName); err != nil {
-		return ids.UUID{}, crmcontracts.SearchHitActivity{}, err
+		return ids.UUID{}, searchapi.SearchHitActivity{}, err
 	}
-	found := crmcontracts.SearchHitActivity{
-		Kind:              crmcontracts.SearchHitActivityKind(kind),
+	found := searchapi.SearchHitActivity{
+		Kind:              searchapi.SearchHitActivityKind(kind),
 		OccurredAt:        occurredAt,
-		OccurredPrecision: crmcontracts.OccurredPrecision(precision),
+		OccurredPrecision: commonapi.OccurredPrecision(precision),
 	}
-	if found.Kind == crmcontracts.SearchHitActivityKindTask {
+	if found.Kind == searchapi.SearchHitActivityKindTask {
 		found.IsDone = &isDone
 		if dueAt != nil {
 			found.DueAt, found.DueHasTime, found.DueIntent = dueAt, &dueHasTime, dueIntent
 		}
 	}
 	if linkedType != nil && linkedID != nil && linkedName != nil {
-		found.Linked = &crmcontracts.SearchHitLinkedRecord{
-			EntityType: crmcontracts.SearchHitLinkedRecordEntityType(*linkedType),
+		found.Linked = &searchapi.SearchHitLinkedRecord{
+			EntityType: searchapi.SearchHitLinkedRecordEntityType(*linkedType),
 			Id:         openapi_types.UUID(*linkedID),
 			Name:       *linkedName,
 		}

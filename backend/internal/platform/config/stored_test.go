@@ -162,6 +162,10 @@ func TestThePairedMachineryReadOfTwoBootValuesReadsNoRow(t *testing.T) {
 	if err != nil || a != 7 || b != 3 {
 		t.Fatalf("a paired read of two boot values = %d, %d, %v; want 7, 3 with no row read", a, b, err)
 	}
+	c, d, e, f, err := config.StoredApplyQuadTx(nobody, nil, cfg, appliedCap, appliedFloor, appliedFloor, appliedCap)
+	if err != nil || c != 7 || d != 3 || e != 3 || f != 7 {
+		t.Fatalf("a read of four boot values = %d, %d, %d, %d, %v; want 7, 3, 3, 7", c, d, e, f, err)
+	}
 }
 
 func TestAnUnlockedStoredSettingNeedsTheDatabase(t *testing.T) {

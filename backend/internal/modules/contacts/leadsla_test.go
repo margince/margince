@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // The derived state follows the §18.1 arithmetic against a pinned clock, and
@@ -19,31 +19,27 @@ func TestLeadSLAFieldsFollowTheClock(t *testing.T) {
 	closed := now
 
 	cases := map[string]struct {
-		routed, created         time.Time
+		created                 time.Time
 		firstResponse, archived *time.Time
-		want                    *crmcontracts.LeadSlaState
+		want                    *commonapi.LeadSlaState
 	}{
-		"fresh, clock from created_at": {created: now.Add(-time.Hour), want: new(crmcontracts.LeadSlaStateLeadSlaStateWithinTarget)},
-		"routing restarts the clock":   {created: now.Add(-48 * time.Hour), routed: now.Add(-time.Hour), want: new(crmcontracts.LeadSlaStateLeadSlaStateWithinTarget)},
-		"inside the last quarter":      {created: routed, want: new(crmcontracts.LeadSlaStateLeadSlaStateAtRisk)},
-		"past the deadline":            {created: now.Add(-DefaultFirstResponseTarget - time.Minute), want: new(crmcontracts.LeadSlaStateLeadSlaStateBreached)},
+		"fresh, clock from created_at": {created: now.Add(-time.Hour), want: new(commonapi.LeadSlaStateLeadSlaStateWithinTarget)},
+		"inside the last quarter":      {created: routed, want: new(commonapi.LeadSlaStateLeadSlaStateAtRisk)},
+		"past the deadline":            {created: now.Add(-DefaultFirstResponseTarget - time.Minute), want: new(commonapi.LeadSlaStateLeadSlaStateBreached)},
 		"answered leads owe nothing":   {created: now.Add(-48 * time.Hour), firstResponse: &responded, want: nil},
 		"closed leads owe nothing":     {created: now.Add(-48 * time.Hour), archived: &closed, want: nil},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			var routedAt *time.Time
-			if !tc.routed.IsZero() {
-				routedAt = &tc.routed
-			}
-			deadline, got := leadSLAFields(now, leadSLAPolicy{enabled: true, target: DefaultFirstResponseTarget}, routedAt, tc.created, tc.firstResponse, tc.archived)
+			clock := leadClock{arrived: tc.created}
+			deadline, got := leadSLAFields(now, leadSLAPolicy{enabled: true, target: DefaultFirstResponseTarget}, clock, tc.firstResponse, tc.archived)
 			if (got == nil) != (tc.want == nil) || (got != nil && *got != *tc.want) {
 				t.Fatalf("sla_state = %v, want %v", got, tc.want)
 			}
 			if tc.archived == nil && deadline == nil {
 				t.Fatal("an open lead always carries its deadline")
 			}
-			offDeadline, offState := leadSLAFields(now, leadSLAPolicy{target: DefaultFirstResponseTarget}, routedAt, tc.created, tc.firstResponse, tc.archived)
+			offDeadline, offState := leadSLAFields(now, leadSLAPolicy{target: DefaultFirstResponseTarget}, clock, tc.firstResponse, tc.archived)
 			if offDeadline != nil || offState != nil {
 				t.Fatalf("with the target switched off a lead carries no SLA field, got deadline %v state %v", offDeadline, offState)
 			}

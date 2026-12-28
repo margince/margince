@@ -15,15 +15,17 @@ import (
 	"slices"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
 // derivedFrom is the activity a row was read out of: a task's source, or the
 // email a follow-up reminder is about. Empty for every other row.
 func derivedFrom(row ranked) string {
 	record := row.item.SourceRecord
-	if record == nil || record.Type != crmcontracts.AttentionSubjectTypeActivity {
+	if record == nil || record.Type != commonapi.AttentionSubjectTypeActivity {
 		return ""
 	}
 	if row.item.Source != sourceTask && row.item.Source != sourceAwaitingReply {
@@ -32,24 +34,17 @@ func derivedFrom(row ranked) string {
 	return record.Id.String()
 }
 
-// ownPromise says whether a task row is the reader's own open task derived
-// from an email. The lane holds only live open tasks. So this is the rule
-// readersPromiseSQL (modules/activities/awaitingreply.go) spells for the
-// reminder's end: same email, a task, held by the reader.
-func ownPromise(row ranked, reader ids.UUID) bool {
-	return row.item.Source == sourceTask && !reader.IsZero() &&
-		row.ownerRef == ownedBy(reader) && derivedFrom(row) != ""
-}
-
-// dueOrder is a task's place in the store's due order: undated last, then by
-// id, as the task lane sorts.
+// Prefer the review that offers a reply, then the earliest due promise.
 type dueOrder struct {
-	due time.Time
-	id  string
+	review bool
+	due    time.Time
+	id     string
 }
 
 func (a dueOrder) before(b dueOrder) bool {
 	switch {
+	case a.review != b.review:
+		return a.review
 	case a.due.IsZero() != b.due.IsZero():
 		return b.due.IsZero()
 	case !a.due.Equal(b.due):
@@ -59,7 +54,7 @@ func (a dueOrder) before(b dueOrder) bool {
 }
 
 func dueOrderOf(row ranked) dueOrder {
-	return dueOrder{due: row.deadlineAt, id: row.item.Id}
+	return dueOrder{review: isOvernight(row.item.Kind), due: row.deadlineAt, id: row.item.Id}
 }
 
 // foldFollowUpsIntoPromises puts each follow-up reminder onto the reader's
@@ -67,55 +62,47 @@ func dueOrderOf(row ranked) dueOrder {
 // tasks from that email stay plain rows. A reminder with no promise of the
 // reader's stays as it was.
 func foldFollowUpsIntoPromises(rows []ranked, reader ids.UUID) []ranked {
-	reminders := map[string]ranked{}
-	for _, row := range rows {
-		if row.item.Source == sourceAwaitingReply {
-			reminders[derivedFrom(row)] = row
-		}
+	rows = groupTaskSignals(rows)
+	if reader.IsZero() {
+		return rows
 	}
-	promises := map[string]int{}
+	promises, reminders := map[string]int{}, map[string]int{}
 	for i, row := range rows {
-		email := derivedFrom(row)
-		if _, waits := reminders[email]; !waits || !ownPromise(row, reader) {
+		if row.item.Source == sourceAwaitingReply {
+			reminders[derivedFrom(row)] = i
 			continue
 		}
-		if at, held := promises[email]; !held || dueOrderOf(row).before(dueOrderOf(rows[at])) {
+		if row.item.Source != sourceTask || row.ownerRef != ownedBy(reader) {
+			continue
+		}
+		email := derivedFrom(row)
+		if at, held := promises[email]; email != "" && (!held || dueOrderOf(row).before(dueOrderOf(rows[at]))) {
 			promises[email] = i
 		}
 	}
-	if len(promises) == 0 {
-		return rows
-	}
-	kept := make([]ranked, 0, len(rows))
-	for i, row := range rows {
-		email := derivedFrom(row)
-		at, held := promises[email]
-		switch {
-		case held && i == at:
-			row = withFollowUp(row, reminders[email])
-		case held && row.item.Source == sourceAwaitingReply:
-			continue
+	for source, i := range reminders {
+		if at, ok := promises[source]; ok {
+			rows[at] = withFollowUp(rows[at], rows[i])
 		}
-		kept = append(kept, row)
 	}
-	return kept
+	return slices.DeleteFunc(rows, func(row ranked) bool {
+		_, held := promises[derivedFrom(row)]
+		return row.item.Source == sourceAwaitingReply && held
+	})
 }
 
-// withFollowUp is the promise row carrying its reminder. That is the email,
-// why it waits, and the follow-up the composer drafts from it. The task's own
-// verbs stay, so completing the row completes the task. The row is never less
-// urgent than the reminder it replaces. A reminder due now keeps a later
-// promise in today's work, because the email is unanswered today. A snooze
-// moves only the task's date.
 func withFollowUp(promise, reminder ranked) ranked {
+	keepUrgency(&promise, reminder)
 	item := &promise.item
 	item.EmailSummary = reminder.item.EmailSummary
 	item.Because = slices.Concat(item.Because, reminder.item.Because)
-	reply := crmcontracts.WorklistItemActionsReply
+	reply := briefapi.WorklistItemActionsReply
 	if slices.Contains(reminder.item.Actions, reply) && !slices.Contains(item.Actions, reply) {
 		item.Actions = append(slices.Clone(item.Actions), reply)
 	}
-	item.Move = reminder.item.Move
+	if item.Move == nil || item.Move.TaskId == nil {
+		item.Move = reminder.item.Move
+	}
 	if item.Contact == nil {
 		item.Contact = reminder.item.Contact
 	}
@@ -145,7 +132,7 @@ func withFollowUp(promise, reminder ranked) ranked {
 // reads it: a frozen walk takes its rows from this read, and without it shows
 // the reminder alone and counts the promise gone. A Done check needs it only
 // for an asked reminder.
-func (s *Service) readingFollowUpPromises(ctx context.Context, day crmcontracts.Attention) *Service {
+func (s *Service) readingFollowUpPromises(ctx context.Context, day briefapi.Attention) *Service {
 	scoped := *s
 	reader := readerOf(ctx)
 	todayCut, laterCut := plannedWindowsAtCap(day.Planned, true)
@@ -186,35 +173,128 @@ func (s *Service) readingFollowUpPromises(ctx context.Context, day crmcontracts.
 // promisesPastTheCap reads the reader's promises of these emails that are not
 // on the day, through the lane's own read. It skips one due after the reader's
 // first promise of the same email on the day.
-func (s *Service) promisesPastTheCap(ctx context.Context, day crmcontracts.Attention, reader ids.UUID, emails []ids.UUID) ([]Task, error) {
+func (s *Service) promisesPastTheCap(ctx context.Context, day briefapi.Attention, reader ids.UUID, emails []ids.UUID) ([]Task, error) {
 	promises, err := s.backlog.tasks.FollowUpPromises(ctx, emails)
 	if err != nil {
 		return nil, err
 	}
-	onTheDay, first := map[string]bool{}, map[string]dueOrder{}
-	for _, task := range day.Planned {
-		onTheDay[task.Id] = true
-		record := task.SourceRecord
-		if record == nil || record.Type != crmcontracts.AttentionSubjectTypeActivity ||
-			task.AssigneeId == nil || ids.UUID(*task.AssigneeId) != reader {
-			continue
-		}
-		order := dueOrder{due: deadlineOf(task.DueAt), id: task.Id}
-		if held, ok := first[record.Id.String()]; !ok || order.before(held) {
-			first[record.Id.String()] = order
-		}
-	}
+	onTheDay, first := firstPlannedPromises(day.Planned, reader)
+	expected := map[ids.UUID]ids.UUID{}
 	var cut []ids.UUID
 	for _, promise := range promises {
-		order := dueOrder{due: deadlineOf(promise.DueAt), id: promise.ID.String()}
+		order := dueOrder{review: promise.Review, due: deadlineOf(promise.DueAt), id: promise.ID.String()}
 		if held, ok := first[promise.Email.String()]; onTheDay[order.id] || ok && held.before(order) {
 			continue
 		}
+		expected[promise.ID] = promise.Email
 		cut = append(cut, promise.ID)
 	}
 	if len(cut) == 0 {
 		return nil, nil
 	}
 	window := TaskWindow{AsOf: day.AsOf, Until: s.backlog.until.AddDate(0, 0, upcomingHorizonDays), Scope: TasksMine, Zone: dayZoneOf(TasksMine, s.backlog.zone)}
-	return s.backlog.tasks.TasksIn(ctx, window, cut)
+	tasks, err := s.backlog.tasks.TasksIn(ctx, window, cut)
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(tasks, func(task Task) bool {
+		return task.SourceActivityID == nil || *task.SourceActivityID != expected[task.ID] || task.AssigneeID == nil || *task.AssigneeID != reader
+	}), nil
+}
+
+// firstPlannedPromises marks every planned task as on the day, and keeps the
+// reader's earliest planned promise per email it follows from.
+func firstPlannedPromises(planned []briefapi.AttentionItem, reader ids.UUID) (map[string]bool, map[string]dueOrder) {
+	onTheDay, first := map[string]bool{}, map[string]dueOrder{}
+	for _, task := range planned {
+		onTheDay[task.Id] = true
+		record := task.SourceRecord
+		if record == nil || record.Type != commonapi.AttentionSubjectTypeActivity ||
+			task.AssigneeId == nil || ids.UUID(*task.AssigneeId) != reader {
+			continue
+		}
+		order := dueOrder{review: isOvernight(task.Kind), due: deadlineOf(task.DueAt), id: task.Id}
+		if held, ok := first[record.Id.String()]; !ok || order.before(held) {
+			first[record.Id.String()] = order
+		}
+	}
+	return onTheDay, first
+}
+
+func isOvernight(kind *string) bool {
+	return kind != nil && *kind == provenance.OvernightReconcileSource
+}
+
+// Ranking uses the earliest signal. The due date on the task remains
+// the one that a reschedule would change.
+func keepUrgency(work *ranked, signal ranked) {
+	workDue, signalDue := work.deadlineAt, signal.deadlineAt
+	if !signalDue.IsZero() && (workDue.IsZero() || signalDue.Before(workDue)) {
+		work.deadlineAt = signalDue
+	}
+	work.overdue = work.overdue || signal.overdue
+}
+
+// The planned lane and a reminder can both supply a task. Only the
+// newest version can authorize a mutation or a conversation.
+func newestTaskVersions(rows []ranked) map[string]int64 {
+	versions := map[string]int64{}
+	for _, row := range rows {
+		item := row.item
+		if item.Source == sourceTask && item.Id != "" && item.Batch == nil && item.Version != nil {
+			versions[item.Id] = max(versions[item.Id], *item.Version)
+		}
+	}
+	return versions
+}
+
+func groupTaskSignals(rows []ranked) []ranked {
+	type identity struct {
+		task, source string
+		owner        ownerRef
+		kind         commonapi.TaskType
+		audience     string
+		subject      ids.UUID
+	}
+	latest := newestTaskVersions(rows)
+	positions := map[identity]int{}
+	kept := make([]ranked, 0, len(rows))
+	for _, row := range rows {
+		item := row.item
+		if item.Source != sourceTask || item.Id == "" || item.Batch != nil {
+			kept = append(kept, row)
+			continue
+		}
+		if version, found := latest[item.Id]; found && (item.Version == nil || *item.Version != version) {
+			continue
+		}
+		key := identity{task: item.Id, owner: row.ownerRef, source: derivedFrom(row)}
+		if item.TaskType != nil {
+			key.kind = *item.TaskType
+		}
+		if item.Subject != nil {
+			key.audience = string(item.Subject.Type)
+			key.subject = ids.UUID(item.Subject.Id)
+		}
+		index, found := positions[key]
+		if !found {
+			positions[key] = len(kept)
+			kept = append(kept, row)
+			continue
+		}
+		task := &kept[index]
+		mergeTaskSignal(task, row)
+	}
+	return kept
+}
+
+func mergeTaskSignal(task *ranked, signal ranked) {
+	keepUrgency(task, signal)
+	for _, reason := range signal.item.Because {
+		if !slices.ContainsFunc(task.item.Because, func(existing briefapi.WorklistReason) bool {
+			return existing.Kind == reason.Kind
+		}) {
+			task.item.Because = append(task.item.Because, reason)
+		}
+	}
 }

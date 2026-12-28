@@ -3,9 +3,11 @@
 
 package contactbrief
 
-import crmcontracts "github.com/margince/margince/backend/internal/contracts"
+import (
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
+)
 
-func foldClaims(in *Input, view crmcontracts.Contact360) {
+func foldClaims(in *Input, view contactsapi.Contact360) {
 	if view.Claims == nil {
 		return
 	}
@@ -13,7 +15,7 @@ func foldClaims(in *Input, view crmcontracts.Contact360) {
 		if len(in.Claims) == briefInputClaims {
 			break
 		}
-		if claim.Status == crmcontracts.ConversationClaimStatusDismissed {
+		if claim.Status == contactsapi.ConversationClaimStatusDismissed {
 			// A dismissed claim is one a human said was never true. Writing a
 			// brief from it would resurrect it in prose.
 			continue
@@ -32,7 +34,7 @@ func foldClaims(in *Input, view crmcontracts.Contact360) {
 	}
 }
 
-func foldChanges(in *Input, view crmcontracts.Contact360) {
+func foldChanges(in *Input, view contactsapi.Contact360) {
 	if view.RelationshipChanges == nil {
 		return
 	}

@@ -24,7 +24,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/briefevidence"
 	"github.com/margince/margince/backend/internal/compose/claims"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/generatedsummary"
@@ -87,13 +88,13 @@ func (s *Service) WithEmailSummaries(reader briefevidence.Reader) *Service {
 
 // enrich attaches the canonical email row behind every citation in a finished
 // dossier, in one read, after any save.
-func (s *Service) enrich(ctx context.Context, out crmcontracts.CompanyDossier) (crmcontracts.CompanyDossier, error) {
+func (s *Service) enrich(ctx context.Context, out companiesapi.CompanyDossier) (companiesapi.CompanyDossier, error) {
 	var targets []briefevidence.Target
 	for i := range out.Sections {
 		targets = append(targets, briefevidence.FromSentences(out.Sections[i].Sentences)...)
 	}
 	if err := briefevidence.Attach(ctx, s.emailRows, targets); err != nil {
-		return crmcontracts.CompanyDossier{}, err
+		return companiesapi.CompanyDossier{}, err
 	}
 	return out, nil
 }
@@ -144,7 +145,7 @@ func (d stored) usable(fingerprint string) bool {
 func newestSource(in Input) time.Time {
 	var newest time.Time
 	consider := func(source string, retrievedAt *time.Time, updatedAt time.Time) {
-		if source == string(crmcontracts.CompanyProfileFieldSourceHuman) {
+		if source == string(companiesapi.CompanyProfileFieldSourceHuman) {
 			return
 		}
 		read := updatedAt
@@ -185,8 +186,8 @@ func (s *Service) read(ctx context.Context, companyID ids.CompanyID, lang string
 
 // Get serves the dossier, reassembling first when the cache no longer describes
 // the company's current facts.
-func (s *Service) Get(ctx context.Context, companyID ids.CompanyID, force bool) (crmcontracts.CompanyDossier, error) {
-	var zero crmcontracts.CompanyDossier
+func (s *Service) Get(ctx context.Context, companyID ids.CompanyID, force bool) (companiesapi.CompanyDossier, error) {
+	var zero companiesapi.CompanyDossier
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
 		return zero, err
 	}
@@ -209,7 +210,7 @@ func (s *Service) Get(ctx context.Context, companyID ids.CompanyID, force bool) 
 		return zero, err
 	}
 	if found && !force && cached.usable(fingerprint) {
-		return s.enrich(ctx, cached.wire(companyID, s.now().UTC(), crmcontracts.AssemblyServedFromCache))
+		return s.enrich(ctx, cached.wire(companyID, s.now().UTC(), companiesapi.AssemblyServedFromCache))
 	}
 
 	// The company is NAMED to the rail here, from the same input the dossier
@@ -225,7 +226,7 @@ func (s *Service) Get(ctx context.Context, companyID ids.CompanyID, force bool) 
 		// The same gate the ordinary read applies: a lane being down is a
 		// reason to keep a good answer, never to serve one written from facts
 		// that have since moved or in a shape this build cannot read.
-		return s.enrich(ctx, cached.wire(companyID, s.now().UTC(), crmcontracts.AssemblyServedFromCache))
+		return s.enrich(ctx, cached.wire(companyID, s.now().UTC(), companiesapi.AssemblyServedFromCache))
 	}
 	written := stored{
 		Fingerprint:    fingerprint,
@@ -239,7 +240,7 @@ func (s *Service) Get(ctx context.Context, companyID ids.CompanyID, force bool) 
 	// the current fingerprint, this plainer answer would be served as a hit on
 	// every later read, so one transient outage would outlive itself.
 	if laneFailed || withheld {
-		return s.enrich(ctx, written.wire(companyID, s.now().UTC(), crmcontracts.AssemblyServedFromGenerated))
+		return s.enrich(ctx, written.wire(companyID, s.now().UTC(), companiesapi.AssemblyServedFromGenerated))
 	}
 	standing := func(ctx context.Context) (string, error) {
 		_, current, err := s.read(ctx, companyID, lang)
@@ -248,7 +249,7 @@ func (s *Service) Get(ctx context.Context, companyID ids.CompanyID, force bool) 
 	if err := s.save(ctx, userID, companyID, written, standing); err != nil {
 		return zero, err
 	}
-	return s.enrich(ctx, written.wire(companyID, s.now().UTC(), crmcontracts.AssemblyServedFromGenerated))
+	return s.enrich(ctx, written.wire(companyID, s.now().UTC(), companiesapi.AssemblyServedFromGenerated))
 }
 
 // keepGrounded runs every assembled sentence past the SHARED filter, whichever
@@ -277,9 +278,9 @@ func keepGrounded(sections []Section, in Input) []Section {
 // re-spelled so a rename upstream fails to compile instead of laundering a
 // hand-typed string past the filter.
 var knownNature = map[string]bool{
-	string(crmcontracts.CompanyBriefSentenceNatureFact):           true,
-	string(crmcontracts.CompanyBriefSentenceNatureAssessment):     true,
-	string(crmcontracts.CompanyBriefSentenceNatureRecommendation): true,
+	string(commonapi.CompanyBriefSentenceNatureFact):           true,
+	string(commonapi.CompanyBriefSentenceNatureAssessment):     true,
+	string(commonapi.CompanyBriefSentenceNatureRecommendation): true,
 }
 
 // Fingerprint covers everything that could change the content: the assembled
@@ -307,8 +308,8 @@ func standingFingerprint(fingerprint string, standing Standing) string {
 	return hex.EncodeToString(sum[:])
 }
 
-func (d stored) wire(companyID ids.CompanyID, now time.Time, from crmcontracts.AssemblyServedFrom) crmcontracts.CompanyDossier {
-	sections := make([]crmcontracts.CompanyDossierSection, 0, len(d.Sections))
+func (d stored) wire(companyID ids.CompanyID, now time.Time, from companiesapi.AssemblyServedFrom) companiesapi.CompanyDossier {
+	sections := make([]companiesapi.CompanyDossierSection, 0, len(d.Sections))
 	for _, section := range d.Sections {
 		sentences := wireSentences(section.Sentences)
 		if len(sentences) == 0 {
@@ -316,15 +317,15 @@ func (d stored) wire(companyID ids.CompanyID, now time.Time, from crmcontracts.A
 			// rule keepGrounded applies at assembly (DOSS-FORM-1).
 			continue
 		}
-		sections = append(sections, crmcontracts.CompanyDossierSection{
-			Kind:      crmcontracts.CompanyDossierSectionKind(section.Kind),
+		sections = append(sections, companiesapi.CompanyDossierSection{
+			Kind:      companiesapi.CompanyDossierSectionKind(section.Kind),
 			Sentences: sentences,
 		})
 	}
-	out := crmcontracts.CompanyDossier{
+	out := companiesapi.CompanyDossier{
 		CompanyId:   openapi_types.UUID(companyID.UUID),
 		GeneratedAt: d.GeneratedAt,
-		GeneratedBy: crmcontracts.WrittenBy(d.GeneratedBy),
+		GeneratedBy: commonapi.WrittenBy(d.GeneratedBy),
 		ServedFrom:  &from,
 		Sections:    sections,
 	}
@@ -344,15 +345,15 @@ func (d stored) wire(companyID ids.CompanyID, now time.Time, from crmcontracts.A
 // sentence is: keeping the number and losing its receipts would render an
 // unbacked score on the one card whose promise is that the band can be taken
 // apart and checked.
-func wireSubScores(in []GrowthFitSubScore) []crmcontracts.GrowthFitSubScore {
-	out := make([]crmcontracts.GrowthFitSubScore, 0, len(in))
+func wireSubScores(in []GrowthFitSubScore) []companiesapi.GrowthFitSubScore {
+	out := make([]companiesapi.GrowthFitSubScore, 0, len(in))
 	for _, sub := range in {
 		evidence, ok := wireEvidence(sub.Evidence)
 		if !ok {
 			continue
 		}
-		out = append(out, crmcontracts.GrowthFitSubScore{
-			Dimension: crmcontracts.GrowthFitSubScoreDimension(sub.Dimension),
+		out = append(out, companiesapi.GrowthFitSubScore{
+			Dimension: companiesapi.GrowthFitSubScoreDimension(sub.Dimension),
 			Score:     sub.Score,
 			Reason:    sub.Reason,
 			Evidence:  &evidence,
@@ -361,8 +362,8 @@ func wireSubScores(in []GrowthFitSubScore) []crmcontracts.GrowthFitSubScore {
 	return out
 }
 
-func wireSentences(in []claims.Sentence) []crmcontracts.CompanyBriefSentence {
-	out := make([]crmcontracts.CompanyBriefSentence, 0, len(in))
+func wireSentences(in []claims.Sentence) []commonapi.CompanyBriefSentence {
+	out := make([]commonapi.CompanyBriefSentence, 0, len(in))
 	for _, sentence := range in {
 		evidence, ok := wireEvidence(sentence.Evidence)
 		if !ok {
@@ -372,8 +373,8 @@ func wireSentences(in []claims.Sentence) []crmcontracts.CompanyBriefSentence {
 			// one place whose whole promise is that every claim is checkable.
 			continue
 		}
-		nature := crmcontracts.CompanyBriefSentenceNature(sentence.Nature)
-		out = append(out, crmcontracts.CompanyBriefSentence{
+		nature := commonapi.CompanyBriefSentenceNature(sentence.Nature)
+		out = append(out, commonapi.CompanyBriefSentence{
 			Text:     sentence.Text,
 			Nature:   &nature,
 			Evidence: evidence,
@@ -384,15 +385,15 @@ func wireSentences(in []claims.Sentence) []crmcontracts.CompanyBriefSentence {
 
 // wireEvidence converts a sentence's citations, and refuses the whole sentence
 // if any of them names an id no record could carry.
-func wireEvidence(cited []claims.Evidence) ([]crmcontracts.CompanyBriefEvidence, bool) {
-	out := make([]crmcontracts.CompanyBriefEvidence, 0, len(cited))
+func wireEvidence(cited []claims.Evidence) ([]commonapi.CompanyBriefEvidence, bool) {
+	out := make([]commonapi.CompanyBriefEvidence, 0, len(cited))
 	for _, one := range cited {
 		id, err := ids.Parse(one.EntityID)
 		if err != nil {
 			return nil, false
 		}
-		out = append(out, crmcontracts.CompanyBriefEvidence{
-			EntityType: crmcontracts.CompanyBriefEvidenceEntityType(one.EntityType),
+		out = append(out, commonapi.CompanyBriefEvidence{
+			EntityType: commonapi.CompanyBriefEvidenceEntityType(one.EntityType),
 			EntityId:   openapi_types.UUID(id),
 		})
 	}

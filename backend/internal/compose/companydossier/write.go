@@ -25,7 +25,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/claims"
 	"github.com/margince/margince/backend/internal/compose/promptlang"
 	"github.com/margince/margince/backend/internal/compose/promptvoice"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -79,10 +79,10 @@ func summaryRefs(in Input) claims.Refs {
 // The floor is a real answer here, unlike the growth fit's: it describes the
 // company from the same fields, just plainly. So a deployment with no lane is
 // not missing the surface, and `generated_by` says which of the two wrote it.
-func WriteDossier(ctx context.Context, lane Completer, in Input, lang string) ([]Section, crmcontracts.WrittenBy, bool) {
+func WriteDossier(ctx context.Context, lane Completer, in Input, lang string) ([]Section, commonapi.WrittenBy, bool) {
 	floor := keepGrounded(Deterministic(in, lang), in)
 	if lane == nil {
-		return floor, crmcontracts.WrittenByDeterministic, false
+		return floor, commonapi.WrittenByDeterministic, false
 	}
 	written, err := writeWithModel(ai.WithFloor(ctx), lane, in, lang)
 	if err != nil {
@@ -96,9 +96,9 @@ func WriteDossier(ctx context.Context, lane Completer, in Input, lang string) ([
 		// Without it one transient outage replaces a written dossier with the
 		// floor under the CURRENT fingerprint — which then reads as a cache
 		// hit forever, until a fact moves or a human asks for a rewrite.
-		return floor, crmcontracts.WrittenByDeterministic, true
+		return floor, commonapi.WrittenByDeterministic, true
 	}
-	return written, crmcontracts.WrittenByModel, false
+	return written, commonapi.WrittenByModel, false
 }
 
 func writeWithModel(ctx context.Context, lane Completer, in Input, lang string) ([]Section, error) {

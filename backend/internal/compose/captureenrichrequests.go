@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/search"
@@ -25,12 +25,12 @@ import (
 func (g *CaptureEnrichTrigger) requestContacts(ctx context.Context, env events.Envelope) (bool, error) {
 	var target *ids.UUID
 	if env.Type == eventActivityUpdated {
-		var payload crmcontracts.PublicEventActivityUpdated
+		var payload eventsapi.PublicEventActivityUpdated
 		if err := json.Unmarshal(env.Payload, &payload); err != nil {
 			return false, err
 		}
 		audience := payload.ChangedFields.Audience
-		if audience == nil || *audience != crmcontracts.Workspace {
+		if audience == nil || *audience != eventsapi.Workspace {
 			target = signatureRelinkedContact(payload.ChangedFields)
 			if target == nil {
 				return false, nil

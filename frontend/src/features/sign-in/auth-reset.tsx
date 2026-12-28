@@ -1,9 +1,9 @@
 import { useMutation } from "@tanstack/react-query";
-import { Lock } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { api } from "../../api/client";
 import { AuthCardTitle } from "../../components/auth-core";
 import { Button, Field, TextInput } from "../../design-system/atoms";
+import { Lock } from "../../design-system/icons";
 import { usePasswordReveal } from "../../design-system/passwordreveal";
 import {
   focusFirstRefused,

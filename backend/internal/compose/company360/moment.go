@@ -33,7 +33,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/momentaction"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -45,7 +46,7 @@ import (
 
 // sectionMoments names this section in sections_omitted, so a caller told the
 // card is absent knows it was withheld rather than empty.
-const sectionMoments = crmcontracts.Company360SectionsOmitted("moments")
+const sectionMoments = companiesapi.Company360SectionsOmitted("moments")
 
 // momentRuleVersion stamps which spelling of the rule produced a card, so a
 // stored dismissal can be told apart from one made against an older reading.
@@ -101,7 +102,7 @@ func (a *assembly) readMoment() error {
 		if err != nil {
 			return err
 		}
-		if moment.Rule == crmcontracts.ContactMomentRuleNothingNeeded {
+		if moment.Rule == commonapi.ContactMomentRuleNothingNeeded {
 			if err := a.colleagueLine(said, meetings.Theirs, theirs, &moment); err != nil {
 				return err
 			}
@@ -115,9 +116,9 @@ func (a *assembly) readMoment() error {
 // colleagueLine fills the quiet card with what colleagues hold here. A meeting
 // goes before their open work.
 func (a *assembly) colleagueLine(
-	said momentCopy, meeting *activities.CardMeeting, theirs owedwork.Colleagues, moment *crmcontracts.ContactMoment,
+	said momentCopy, meeting *activities.CardMeeting, theirs owedwork.Colleagues, moment *commonapi.ContactMoment,
 ) error {
-	record, recordID := crmcontracts.ContactMomentDestinationEntityTypeCompany, openapi_types.UUID(a.companyID.UUID)
+	record, recordID := commonapi.ContactMomentDestinationEntityTypeCompany, openapi_types.UUID(a.companyID.UUID)
 	if meeting != nil {
 		named, err := momentaction.ColleagueMeeting(a.ctx, a.tx, said.Spoken, said.zone, a.now, *meeting, record, recordID, moment)
 		if err != nil || named {
@@ -172,7 +173,7 @@ func (s *Service) promisesFrom(
 // so the card would otherwise show whatever remains — or the quiet state — and
 // a quiet card reads as "this account owes nothing". That is the one thing it
 // must never say by accident, so the omission is stated rather than absorbed.
-func markAttentionWithheld(out *crmcontracts.Company360) {
+func markAttentionWithheld(out *companiesapi.Company360) {
 	withheld := true
 	out.AttentionWithheld = &withheld
 }
@@ -185,12 +186,12 @@ const companyMomentScanCap = 200
 
 // accountMoment is the card itself: the promise that most needs answering, or
 // the quiet state when there is none.
-func (said momentCopy) accountMoment(now time.Time, tasks []crmcontracts.Company360NextStep, filed []time.Time, claims []contacts.CompanyCommitment) crmcontracts.ContactMoment {
+func (said momentCopy) accountMoment(now time.Time, tasks []companiesapi.Company360NextStep, filed []time.Time, claims []contacts.CompanyCommitment) commonapi.ContactMoment {
 	return said.momentOf(now, accountPromises(tasks, filed, claims, time.UTC))
 }
 
 // momentOf ranks the promises still in play and draws the card for the winner.
-func (said momentCopy) momentOf(now time.Time, items []owedwork.Item) crmcontracts.ContactMoment {
+func (said momentCopy) momentOf(now time.Time, items []owedwork.Item) commonapi.ContactMoment {
 	if slipped, ok := owedwork.MostRecentlySlipped(items, now); ok {
 		return said.promiseCard(now, slipped, true)
 	}
@@ -203,7 +204,7 @@ func (said momentCopy) momentOf(now time.Time, items []owedwork.Item) crmcontrac
 // openColleagueCommitments points the colleague line at a contact when every
 // promise colleagues hold is a commitment with no task. The Tasks tab lists
 // only tasks, so the line opens the contact the first-ranked promise came from.
-func (said momentCopy) openColleagueCommitments(now time.Time, theirs owedwork.Colleagues, moment *crmcontracts.ContactMoment) {
+func (said momentCopy) openColleagueCommitments(now time.Time, theirs owedwork.Colleagues, moment *commonapi.ContactMoment) {
 	if len(theirs.Work) == 0 {
 		return
 	}
@@ -224,7 +225,7 @@ func (said momentCopy) openColleagueCommitments(now time.Time, theirs owedwork.C
 // The claims arrive without the ones that became tasks
 // (contacts.ourPromiseNotYetATask), so a promise is counted once. A task a rep
 // typed beside an extracted promise stays a second row: nothing links them.
-func accountPromises(tasks []crmcontracts.Company360NextStep, filed []time.Time, claims []contacts.CompanyCommitment, loc *time.Location) []owedwork.Item {
+func accountPromises(tasks []companiesapi.Company360NextStep, filed []time.Time, claims []contacts.CompanyCommitment, loc *time.Location) []owedwork.Item {
 	var items []owedwork.Item
 	for i, step := range tasks {
 		dated := deadline.TaskDueOn(step.DueAt, step.DueHasTime != nil && *step.DueHasTime, storekit.WallClock(step.DueIntent), loc)
@@ -256,11 +257,11 @@ func accountPromises(tasks []crmcontracts.Company360NextStep, filed []time.Time,
 // quotes the sentence the promise was made in, a task carries only what
 // somebody retyped. Both name who it is owed to, because on an account page
 // "we owe something" is not actionable until a reader knows to whom.
-func (said momentCopy) promiseCard(now time.Time, item owedwork.Item, late bool) crmcontracts.ContactMoment {
+func (said momentCopy) promiseCard(now time.Time, item owedwork.Item, late bool) commonapi.ContactMoment {
 	switch promise := item.Ref.(type) {
 	case contacts.CompanyCommitment:
 		return said.accountClaimCard(now, promise, late)
-	case crmcontracts.Company360NextStep:
+	case companiesapi.Company360NextStep:
 		return said.accountTaskCard(now, promise, late)
 	default:
 		// accountPromises puts only those two types in a Ref; a third would be
@@ -270,25 +271,25 @@ func (said momentCopy) promiseCard(now time.Time, item owedwork.Item, late bool)
 }
 
 // accountClaimCard is the card for a promise read out of a conversation.
-func (said momentCopy) accountClaimCard(now time.Time, claim contacts.CompanyCommitment, late bool) crmcontracts.ContactMoment {
+func (said momentCopy) accountClaimCard(now time.Time, claim contacts.CompanyCommitment, late bool) commonapi.ContactMoment {
 	activity := openapi_types.UUID(claim.ActivityID)
 	observed := claim.OccurredAt
-	evidence := []crmcontracts.ContactMomentEvidence{{
-		Type:              crmcontracts.ContactMomentEvidenceTypeActivity,
+	evidence := []commonapi.ContactMomentEvidence{{
+		Type:              commonapi.ContactMomentEvidenceTypeActivity,
 		Id:                &activity,
 		Label:             claim.Body,
 		Snippet:           &claim.SourceQuote,
 		ObservedAt:        &observed,
-		ObservedPrecision: new(crmcontracts.OccurredPrecision(claim.Precision)),
+		ObservedPrecision: new(commonapi.OccurredPrecision(claim.Precision)),
 	}}
-	return crmcontracts.ContactMoment{
+	return commonapi.ContactMoment{
 		ClaimKey:            momentKey("moment:account_promise_claim", openapi_types.UUID(claim.ID)),
 		Rule:                ruleFor(late),
 		RuleVersion:         new(momentRuleVersion),
 		EvidenceFingerprint: accountFingerprint(evidence, owedwork.Mark{Kind: "claim", ID: claim.ID.String(), At: claim.DueAt}),
 		Headline:            said.owedHeadline(claim.ContactName, claim.Body),
 		WhyNow:              said.owedWhyNow(now, claim.DueAt),
-		Confidence:          crmcontracts.ContactMomentConfidenceObservedFact,
+		Confidence:          commonapi.ContactMomentConfidenceObservedFact,
 		Evidence:            evidence,
 		FreshnessAt:         &observed,
 		RecommendedAction:   said.openTheContact(claim.ContactID),
@@ -296,9 +297,9 @@ func (said momentCopy) accountClaimCard(now time.Time, claim contacts.CompanyCom
 }
 
 // accountTaskCard is the card for a promise somebody filed as a task.
-func (said momentCopy) accountTaskCard(now time.Time, step crmcontracts.Company360NextStep, late bool) crmcontracts.ContactMoment {
-	evidence := []crmcontracts.ContactMomentEvidence{{
-		Type:  crmcontracts.ContactMomentEvidenceTypeTask,
+func (said momentCopy) accountTaskCard(now time.Time, step companiesapi.Company360NextStep, late bool) commonapi.ContactMoment {
+	evidence := []commonapi.ContactMomentEvidence{{
+		Type:  commonapi.ContactMomentEvidenceTypeTask,
 		Id:    &step.ActivityId,
 		Label: step.Subject,
 	}}
@@ -306,14 +307,14 @@ func (said momentCopy) accountTaskCard(now time.Time, step crmcontracts.Company3
 	if step.DueAt == nil {
 		whyNow = said.Say(momentWords.TaskUndated)
 	}
-	moment := crmcontracts.ContactMoment{
+	moment := commonapi.ContactMoment{
 		ClaimKey:            momentKey("moment:account_promise_task", step.ActivityId),
 		Rule:                ruleFor(late),
 		RuleVersion:         new(momentRuleVersion),
 		EvidenceFingerprint: accountFingerprint(evidence, owedwork.Mark{Kind: "due", At: step.DueAt}),
 		Headline:            said.owedHeadline("", step.Subject),
 		WhyNow:              whyNow,
-		Confidence:          crmcontracts.ContactMomentConfidenceObservedFact,
+		Confidence:          commonapi.ContactMomentConfidenceObservedFact,
 		Evidence:            evidence,
 		RecommendedAction:   said.openTheTask(step),
 	}
@@ -321,11 +322,11 @@ func (said momentCopy) accountTaskCard(now time.Time, step crmcontracts.Company3
 }
 
 // ruleFor names the rung, which is what a client renders its tone from.
-func ruleFor(late bool) crmcontracts.ContactMomentRule {
+func ruleFor(late bool) commonapi.ContactMomentRule {
 	if late {
-		return crmcontracts.ContactMomentRuleOverduePromise
+		return commonapi.ContactMomentRuleOverduePromise
 	}
-	return crmcontracts.ContactMomentRuleOpenPromise
+	return commonapi.ContactMomentRuleOpenPromise
 }
 
 // owedHeadline names the promise and, where the row carries it, who is waiting
@@ -364,22 +365,22 @@ func (said momentCopy) owedWhyNow(now time.Time, due *time.Time) string {
 // account through the tool surface. The contact page's rung 10 may say it,
 // having walked eight rungs to get there; this card may not, and the headline
 // says what it looked at instead.
-func (said momentCopy) accountNothingNeeded() crmcontracts.ContactMoment {
-	return crmcontracts.ContactMoment{
+func (said momentCopy) accountNothingNeeded() commonapi.ContactMoment {
+	return commonapi.ContactMoment{
 		ClaimKey:            "moment:nothing_needed",
-		Rule:                crmcontracts.ContactMomentRuleNothingNeeded,
+		Rule:                commonapi.ContactMomentRuleNothingNeeded,
 		RuleVersion:         new(momentRuleVersion),
 		EvidenceFingerprint: "quiet",
 		Headline:            said.Say(momentWords.NothingOwed),
 		WhyNow:              said.Say(momentWords.NothingDue),
-		Confidence:          crmcontracts.ContactMomentConfidenceObservedFact,
-		Evidence:            []crmcontracts.ContactMomentEvidence{},
-		RecommendedAction: crmcontracts.ContactMomentAction{
-			Kind:  crmcontracts.ContactMomentActionKindLogActivity,
+		Confidence:          commonapi.ContactMomentConfidenceObservedFact,
+		Evidence:            []commonapi.ContactMomentEvidence{},
+		RecommendedAction: commonapi.ContactMomentAction{
+			Kind:  commonapi.ContactMomentActionKindLogActivity,
 			Label: said.Say(momentWords.Log),
-			State: crmcontracts.ContactMomentActionStateWillConfirm,
-			Destination: &crmcontracts.ContactMomentDestination{
-				Surface: crmcontracts.ContactMomentDestinationSurfaceActivityLog,
+			State: commonapi.ContactMomentActionStateWillConfirm,
+			Destination: &commonapi.ContactMomentDestination{
+				Surface: commonapi.ContactMomentDestinationSurfaceActivityLog,
 			},
 		},
 	}
@@ -400,7 +401,7 @@ func momentKey(rung string, id openapi_types.UUID) string {
 // the contact page's cards use. Each card adds the promise itself. A claim adds
 // its own id, since one message can hold two promises. Both add the due date,
 // since a promise moved to today must return from a set-aside made earlier.
-func accountFingerprint(evidence []crmcontracts.ContactMomentEvidence, promise owedwork.Mark) string {
+func accountFingerprint(evidence []commonapi.ContactMomentEvidence, promise owedwork.Mark) string {
 	marks := make([]owedwork.Mark, 0, len(evidence))
 	for _, e := range evidence {
 		mark := owedwork.Mark{Kind: string(e.Type), At: e.ObservedAt}
@@ -414,15 +415,15 @@ func accountFingerprint(evidence []crmcontracts.ContactMomentEvidence, promise o
 
 // openTheContact sends the reader to the record the promise lives on, which is
 // where they can see the conversation it was made in and act on it.
-func (said momentCopy) openTheContact(contactID ids.ContactID) crmcontracts.ContactMomentAction {
+func (said momentCopy) openTheContact(contactID ids.ContactID) commonapi.ContactMomentAction {
 	id := openapi_types.UUID(contactID.UUID)
-	return crmcontracts.ContactMomentAction{
-		Kind:  crmcontracts.ContactMomentActionKindOpenRecord,
+	return commonapi.ContactMomentAction{
+		Kind:  commonapi.ContactMomentActionKindOpenRecord,
 		Label: said.Say(momentWords.OpenContact),
-		State: crmcontracts.ContactMomentActionStateAvailable,
-		Destination: &crmcontracts.ContactMomentDestination{
-			Surface:    crmcontracts.ContactMomentDestinationSurfaceRecord,
-			EntityType: new(crmcontracts.ContactMomentDestinationEntityTypeContact),
+		State: commonapi.ContactMomentActionStateAvailable,
+		Destination: &commonapi.ContactMomentDestination{
+			Surface:    commonapi.ContactMomentDestinationSurfaceRecord,
+			EntityType: new(commonapi.ContactMomentDestinationEntityTypeContact),
 			EntityId:   &id,
 		},
 	}
@@ -430,18 +431,18 @@ func (said momentCopy) openTheContact(contactID ids.ContactID) crmcontracts.Cont
 
 // openTheTask sends the reader to the record the task is filed against, or
 // says it cannot when the task names none.
-func (said momentCopy) openTheTask(step crmcontracts.Company360NextStep) crmcontracts.ContactMomentAction {
+func (said momentCopy) openTheTask(step companiesapi.Company360NextStep) commonapi.ContactMomentAction {
 	if step.LinkedContactId != nil {
 		return said.openTheContact(ids.From[ids.ContactKind](ids.UUID(*step.LinkedContactId)))
 	}
 	if step.LinkedDealId != nil {
-		return crmcontracts.ContactMomentAction{
-			Kind:  crmcontracts.ContactMomentActionKindOpenRecord,
+		return commonapi.ContactMomentAction{
+			Kind:  commonapi.ContactMomentActionKindOpenRecord,
 			Label: said.Say(momentWords.OpenDeal),
-			State: crmcontracts.ContactMomentActionStateAvailable,
-			Destination: &crmcontracts.ContactMomentDestination{
-				Surface:    crmcontracts.ContactMomentDestinationSurfaceRecord,
-				EntityType: new(crmcontracts.ContactMomentDestinationEntityTypeDeal),
+			State: commonapi.ContactMomentActionStateAvailable,
+			Destination: &commonapi.ContactMomentDestination{
+				Surface:    commonapi.ContactMomentDestinationSurfaceRecord,
+				EntityType: new(commonapi.ContactMomentDestinationEntityTypeDeal),
 				EntityId:   step.LinkedDealId,
 			},
 		}
@@ -449,9 +450,9 @@ func (said momentCopy) openTheTask(step crmcontracts.Company360NextStep) crmcont
 	// The task is the account's own and names no record beneath it. The card
 	// still states the promise; it offers no button rather than one that would
 	// land the reader nowhere.
-	return crmcontracts.ContactMomentAction{
-		Kind:  crmcontracts.ContactMomentActionKindCompleteTask,
+	return commonapi.ContactMomentAction{
+		Kind:  commonapi.ContactMomentActionKindCompleteTask,
 		Label: said.Say(momentWords.OpenTaskList),
-		State: crmcontracts.ContactMomentActionStateBlocked,
+		State: commonapi.ContactMomentActionStateBlocked,
 	}
 }

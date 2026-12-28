@@ -10,7 +10,9 @@ import (
 	"log/slog"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
+	webformsapi "github.com/margince/margince/backend/internal/contracts/webforms"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/automation"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -28,25 +30,25 @@ var errLegacyInquiryOwned = errors.New("the earlier lead handling still owns thi
 
 // Preview shows who a policy would hand each selected submission to, and when
 // the task would be due. It writes nothing.
-func (s Settings) Preview(ctx context.Context, id ids.UUID, in crmcontracts.WebsiteInquiryPreviewRequest, now time.Time) (crmcontracts.WebsiteInquiryHandlingPreview, error) {
+func (s Settings) Preview(ctx context.Context, id ids.UUID, in webformsapi.WebsiteInquiryPreviewRequest, now time.Time) (webformsapi.WebsiteInquiryHandlingPreview, error) {
 	if err := auth.Require(ctx, "activity", principal.ActionCreate); err != nil {
-		return crmcontracts.WebsiteInquiryHandlingPreview{}, err
+		return webformsapi.WebsiteInquiryHandlingPreview{}, err
 	}
 	if err := auth.Require(ctx, "automation", principal.ActionRead); err != nil {
-		return crmcontracts.WebsiteInquiryHandlingPreview{}, err
+		return webformsapi.WebsiteInquiryHandlingPreview{}, err
 	}
 	if err := validateInquirySelections(in.Selected, false); err != nil {
-		return crmcontracts.WebsiteInquiryHandlingPreview{}, err
+		return webformsapi.WebsiteInquiryHandlingPreview{}, err
 	}
 	raw, err := json.Marshal(in.Policy)
 	if err != nil {
-		return crmcontracts.WebsiteInquiryHandlingPreview{}, err
+		return webformsapi.WebsiteInquiryHandlingPreview{}, err
 	}
 	policy, err := automation.ParseInquiryPolicy(raw)
 	if err != nil {
-		return crmcontracts.WebsiteInquiryHandlingPreview{}, err
+		return webformsapi.WebsiteInquiryHandlingPreview{}, err
 	}
-	var out crmcontracts.WebsiteInquiryHandlingPreview
+	var out webformsapi.WebsiteInquiryHandlingPreview
 	err = database.WithSnapshot(ctx, s.db.Pool(), func(bound context.Context) error {
 		owner, policyID, err := s.previewOwner(bound, id, in, policy)
 		if err != nil {
@@ -66,7 +68,7 @@ func (s Settings) Preview(ctx context.Context, id ids.UUID, in crmcontracts.Webs
 		if err != nil {
 			return err
 		}
-		out = crmcontracts.WebsiteInquiryHandlingPreview{ReceivedAt: now, ExampleDueAt: due, Items: make([]crmcontracts.WebsiteInquiryPreviewItem, 0, len(in.Selected))}
+		out = webformsapi.WebsiteInquiryHandlingPreview{ReceivedAt: now, ExampleDueAt: due, Items: make([]webformsapi.WebsiteInquiryPreviewItem, 0, len(in.Selected))}
 		for _, selected := range in.Selected {
 			out.Items = append(out.Items, s.previewSelected(bound, policyID, owner, raw, selected))
 		}
@@ -77,7 +79,7 @@ func (s Settings) Preview(ctx context.Context, id ids.UUID, in crmcontracts.Webs
 
 // previewOwner is whose grants a preview runs under: the saved policy's owner,
 // or the caller for a policy that is not saved yet.
-func (s Settings) previewOwner(ctx context.Context, formID ids.UUID, in crmcontracts.WebsiteInquiryPreviewRequest, policy crmcontracts.WebsiteInquiryPolicy) (ids.UUID, ids.UUID, error) {
+func (s Settings) previewOwner(ctx context.Context, formID ids.UUID, in webformsapi.WebsiteInquiryPreviewRequest, policy commonapi.WebsiteInquiryPolicy) (ids.UUID, ids.UUID, error) {
 	form, err := s.forms.GetForm(ctx, formID)
 	if err != nil {
 		return ids.Nil, ids.Nil, err
@@ -97,7 +99,7 @@ func (s Settings) previewOwner(ctx context.Context, formID ids.UUID, in crmcontr
 
 // savedPolicyOwner is the owner and id of the saved policy a preview names. It
 // must still be the version the caller saw, for the same form.
-func (s Settings) savedPolicyOwner(ctx context.Context, in crmcontracts.WebsiteInquiryPreviewRequest, policy crmcontracts.WebsiteInquiryPolicy) (ids.UUID, ids.UUID, error) {
+func (s Settings) savedPolicyOwner(ctx context.Context, in webformsapi.WebsiteInquiryPreviewRequest, policy commonapi.WebsiteInquiryPolicy) (ids.UUID, ids.UUID, error) {
 	saved, err := s.policies.Get(ctx, ids.From[ids.AutomationKind](ids.UUID(*in.AutomationId)))
 	if err != nil {
 		return ids.Nil, ids.Nil, err
@@ -118,28 +120,28 @@ func (s Settings) savedPolicyOwner(ctx context.Context, in crmcontracts.WebsiteI
 	return saved.OwnerID.UUID, saved.ID.UUID, nil
 }
 
-func (s Settings) previewSelected(ctx context.Context, policyID, owner ids.UUID, raw json.RawMessage, selected crmcontracts.WebsiteInquirySelection) crmcontracts.WebsiteInquiryPreviewItem {
-	item := crmcontracts.WebsiteInquiryPreviewItem{Id: selected.Id, Version: selected.Version, Status: crmcontracts.WebsiteInquiryPreviewItemStatusUnavailable}
+func (s Settings) previewSelected(ctx context.Context, policyID, owner ids.UUID, raw json.RawMessage, selected webformsapi.WebsiteInquirySelection) webformsapi.WebsiteInquiryPreviewItem {
+	item := webformsapi.WebsiteInquiryPreviewItem{Id: selected.Id, Version: selected.Version, Status: webformsapi.WebsiteInquiryPreviewItemStatusUnavailable}
 	plan, err := s.planSelectedInquiry(ctx, policyID, owner, raw, selected)
 	if err != nil {
 		return previewItemError(item, err)
 	}
 	if plan.ExistingTask != nil {
-		item.Status = crmcontracts.WebsiteInquiryPreviewItemStatusAlreadyHandled
+		item.Status = webformsapi.WebsiteInquiryPreviewItemStatusAlreadyHandled
 		reason := "inquiry_task_exists"
 		item.Reason = &reason
 		return item
 	}
-	recipient, wireTarget := crmcontracts.Id(plan.Recipient), crmcontracts.Id(plan.Target.ID)
-	kind := crmcontracts.WebsiteInquiryPreviewItemTargetType(plan.Target.Type)
-	item.Status, item.RecipientId, item.DueAt, item.Reason, item.TargetType, item.TargetId = crmcontracts.WebsiteInquiryPreviewItemStatusEligible, &recipient, &plan.DueAt, &plan.Reason, &kind, &wireTarget
+	recipient, wireTarget := commonapi.Id(plan.Recipient), commonapi.Id(plan.Target.ID)
+	kind := webformsapi.WebsiteInquiryPreviewItemTargetType(plan.Target.Type)
+	item.Status, item.RecipientId, item.DueAt, item.Reason, item.TargetType, item.TargetId = webformsapi.WebsiteInquiryPreviewItemStatusEligible, &recipient, &plan.DueAt, &plan.Reason, &kind, &wireTarget
 	system, key, err := inquiryTaskSource(plan)
 	if err != nil {
 		return previewItemError(item, err)
 	}
 	_, err = activities.NewStore(s.db).ActivityBySource(ctx, system, key, storekit.IncludeArchived)
 	if err == nil {
-		item.Status = crmcontracts.WebsiteInquiryPreviewItemStatusAlreadyHandled
+		item.Status = webformsapi.WebsiteInquiryPreviewItemStatusAlreadyHandled
 		reason := "inquiry_task_exists"
 		item.RecipientId, item.DueAt, item.Reason = nil, nil, &reason
 	} else if !errors.Is(err, apperrors.ErrNotFound) {
@@ -148,11 +150,11 @@ func (s Settings) previewSelected(ctx context.Context, policyID, owner ids.UUID,
 	return item
 }
 
-func previewItemError(item crmcontracts.WebsiteInquiryPreviewItem, err error) crmcontracts.WebsiteInquiryPreviewItem {
+func previewItemError(item webformsapi.WebsiteInquiryPreviewItem, err error) webformsapi.WebsiteInquiryPreviewItem {
 	item.RecipientId, item.DueAt, item.TargetId, item.TargetType, item.Reason = nil, nil, nil, nil, nil
-	item.Status = crmcontracts.WebsiteInquiryPreviewItemStatusUnavailable
+	item.Status = webformsapi.WebsiteInquiryPreviewItemStatusUnavailable
 	if errors.Is(err, apperrors.ErrVersionSkew) {
-		item.Status = crmcontracts.WebsiteInquiryPreviewItemStatusChanged
+		item.Status = webformsapi.WebsiteInquiryPreviewItemStatusChanged
 		return item
 	}
 	if errors.Is(err, errLegacyInquiryOwned) {
@@ -165,11 +167,11 @@ func previewItemError(item crmcontracts.WebsiteInquiryPreviewItem, err error) cr
 		return item
 	}
 	slog.Error("website inquiry preview failed", "source_activity_id", item.Id, "error", err)
-	item.Status = crmcontracts.WebsiteInquiryPreviewItemStatusFailed
+	item.Status = webformsapi.WebsiteInquiryPreviewItemStatusFailed
 	return item
 }
 
-func (s Settings) planSelectedInquiry(ctx context.Context, policyID, owner ids.UUID, raw json.RawMessage, selected crmcontracts.WebsiteInquirySelection) (automation.InquiryPreview, error) {
+func (s Settings) planSelectedInquiry(ctx context.Context, policyID, owner ids.UUID, raw json.RawMessage, selected webformsapi.WebsiteInquirySelection) (automation.InquiryPreview, error) {
 	note, err := s.selectedNote(ctx, selected)
 	if err != nil {
 		return automation.InquiryPreview{}, err
@@ -189,7 +191,7 @@ func (s Settings) planSelectedInquiry(ctx context.Context, policyID, owner ids.U
 	if owned {
 		return automation.InquiryPreview{}, errLegacyInquiryOwned
 	}
-	payload, err := json.Marshal(crmcontracts.PublicEventActivityCaptured{Kind: "note", SourceSystem: note.SourceSystem, WebsiteSubmissionKey: note.SourceId})
+	payload, err := json.Marshal(eventsapi.PublicEventActivityCaptured{Kind: "note", SourceSystem: note.SourceSystem, WebsiteSubmissionKey: note.SourceId})
 	if err != nil {
 		return automation.InquiryPreview{}, err
 	}
@@ -207,9 +209,9 @@ func (s Settings) planSelectedInquiry(ctx context.Context, policyID, owner ids.U
 
 // selectedNote is the submission note a caller selected, at the version the
 // caller saw.
-func (s Settings) selectedNote(ctx context.Context, selected crmcontracts.WebsiteInquirySelection) (crmcontracts.Activity, error) {
+func (s Settings) selectedNote(ctx context.Context, selected webformsapi.WebsiteInquirySelection) (commonapi.Activity, error) {
 	if selected.Version == nil {
-		return crmcontracts.Activity{}, apperrors.ErrVersionSkew
+		return commonapi.Activity{}, apperrors.ErrVersionSkew
 	}
 	note, err := activities.NewStore(s.db).GetActivityContent(ctx, ids.From[ids.ActivityKind](ids.UUID(selected.Id)), storekit.LiveOnly)
 	if err != nil {
@@ -218,7 +220,7 @@ func (s Settings) selectedNote(ctx context.Context, selected crmcontracts.Websit
 	if note.Version == nil || *note.Version != *selected.Version {
 		return note, apperrors.ErrVersionSkew
 	}
-	if note.Kind != crmcontracts.ActivityKindNote || note.SourceSystem == nil || *note.SourceSystem != provenance.WebFormSource || note.SourceId == nil {
+	if note.Kind != commonapi.ActivityKindNote || note.SourceSystem == nil || *note.SourceSystem != provenance.WebFormSource || note.SourceId == nil {
 		return note, apperrors.ErrNotFound
 	}
 	return note, nil

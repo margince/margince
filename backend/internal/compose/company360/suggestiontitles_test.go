@@ -9,7 +9,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -22,8 +22,8 @@ import (
 // that makes this change safe, and it is the one worth a test of its own.
 
 func TestTheFingerprintIgnoresTheTitleAndTheDate(t *testing.T) {
-	evidence := []crmcontracts.CompanyBriefEvidence{{
-		EntityType: crmcontracts.CompanyBriefEvidenceEntityTypeActivity,
+	evidence := []commonapi.CompanyBriefEvidence{{
+		EntityType: commonapi.CompanyBriefEvidenceEntityTypeActivity,
 		EntityId:   openapi_types.UUID(ids.NewV7()),
 	}}
 	// The fingerprint's whole input, spelled here so a change to its signature
@@ -43,7 +43,7 @@ func TestTheFingerprintIgnoresTheTitleAndTheDate(t *testing.T) {
 	msg := lastMessage{
 		ID:        ids.NewV7(),
 		At:        now.Add(-30 * 24 * time.Hour),
-		Direction: string(crmcontracts.ActivityDirectionOutbound),
+		Direction: string(commonapi.ActivityDirectionOutbound),
 	}
 
 	first := englishSuggestions.staleThread(companyID, now, time.UTC, msg)
@@ -74,7 +74,7 @@ func TestATitleSaysWhatTheRuleKnows(t *testing.T) {
 	out := englishSuggestions.staleThread(companyID, now, time.UTC, lastMessage{
 		ID:        ids.NewV7(),
 		At:        now.Add(-24 * 24 * time.Hour),
-		Direction: string(crmcontracts.ActivityDirectionOutbound),
+		Direction: string(commonapi.ActivityDirectionOutbound),
 	})
 	if out == nil || out.Title == nil {
 		t.Fatal("no suggestion or no title")
@@ -94,13 +94,13 @@ func TestATitleSaysWhatTheRuleKnows(t *testing.T) {
 func TestAQuietThreadsDateSaysHowPreciselyItIsKnown(t *testing.T) {
 	now := time.Date(2026, 8, 10, 12, 0, 0, 0, time.UTC)
 	companyID := ids.CompanyID{UUID: ids.NewV7()}
-	for precision, dateOnly := range map[crmcontracts.OccurredPrecision]bool{
-		crmcontracts.OccurredPrecisionOccurredPrecisionDay:     true,
-		crmcontracts.OccurredPrecisionOccurredPrecisionInstant: false,
+	for precision, dateOnly := range map[commonapi.OccurredPrecision]bool{
+		commonapi.OccurredPrecisionOccurredPrecisionDay:     true,
+		commonapi.OccurredPrecisionOccurredPrecisionInstant: false,
 	} {
 		out := englishSuggestions.staleThread(companyID, now, time.UTC, lastMessage{
 			ID: ids.NewV7(), At: now.AddDate(0, 0, -24), DateOnly: dateOnly,
-			Direction: string(crmcontracts.ActivityDirectionOutbound),
+			Direction: string(commonapi.ActivityDirectionOutbound),
 		})
 		if out == nil || out.DuePrecision == nil || *out.DuePrecision != precision {
 			t.Errorf("a %s thread reads due precision %v, want %s", precision, out, precision)

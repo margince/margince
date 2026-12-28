@@ -19,7 +19,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -243,7 +243,7 @@ func TestARepReadsTheEntitiesAndChangesNone(t *testing.T) {
 	rep := actingAs(e, "rep", entityRep)
 
 	get := httptest.NewRecorder()
-	h.ListLegalEntities(get, httptest.NewRequestWithContext(rep, http.MethodGet, "/v1/legal-entities", nil), crmcontracts.ListLegalEntitiesParams{})
+	h.ListLegalEntities(get, httptest.NewRequestWithContext(rep, http.MethodGet, "/v1/legal-entities", nil), companiesapi.ListLegalEntitiesParams{})
 	if get.Code != http.StatusOK || !strings.Contains(get.Body.String(), `"is_default":true`) {
 		t.Errorf("a rep listing entities got %d %s, want 200 with the default entity", get.Code, get.Body)
 	}

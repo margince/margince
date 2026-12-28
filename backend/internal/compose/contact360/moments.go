@@ -47,7 +47,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/momentaction"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -83,7 +84,7 @@ const prefillSubject = "subject"
 // dismissal the viewer has already made against the same evidence.
 //
 // It runs LAST among the sections so it can read what the others gathered.
-func (s *Service) momentsSection(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, now time.Time, opts AssembleOptions, out *crmcontracts.Contact360) error {
+func (s *Service) momentsSection(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, now time.Time, opts AssembleOptions, out *contactsapi.Contact360) error {
 	putAway, err := s.momentDismissals(ctx, tx, contactID)
 	if err != nil {
 		return err
@@ -111,7 +112,7 @@ func (s *Service) momentsSection(ctx context.Context, tx pgx.Tx, contactID ids.C
 		return err
 	}
 	moment := said.deriveMomentPast(ctx, now, out, dismissed, said.proposer(out, asks, dismissed))
-	if moment.Rule == crmcontracts.ContactMomentRuleNothingNeeded {
+	if moment.Rule == commonapi.ContactMomentRuleNothingNeeded {
 		if err := said.colleagueLine(ctx, tx, now, contactID, out, &moment); err != nil {
 			return err
 		}
@@ -125,9 +126,9 @@ func (s *Service) momentsSection(ctx context.Context, tx pgx.Tx, contactID ids.C
 // colleagueLine fills the quiet card with what colleagues hold here. A meeting
 // goes before their open tasks.
 func (said momentCopy) colleagueLine(
-	ctx context.Context, tx pgx.Tx, now time.Time, contactID ids.ContactID, out *crmcontracts.Contact360, moment *crmcontracts.ContactMoment,
+	ctx context.Context, tx pgx.Tx, now time.Time, contactID ids.ContactID, out *contactsapi.Contact360, moment *commonapi.ContactMoment,
 ) error {
-	record, recordID := crmcontracts.ContactMomentDestinationEntityTypeContact, openapi_types.UUID(contactID.UUID)
+	record, recordID := commonapi.ContactMomentDestinationEntityTypeContact, openapi_types.UUID(contactID.UUID)
 	if theirs := said.meetings.Theirs; theirs != nil {
 		named, err := momentaction.ColleagueMeeting(ctx, tx, said.Spoken, said.zone, now, *theirs, record, recordID, moment)
 		if err != nil || named {
@@ -192,8 +193,8 @@ func (s *Service) momentDismissals(ctx context.Context, tx pgx.Tx, contactID ids
 // Rungs 3 (job change) and 7 (public signal) are absent by design — both need
 // inputs this build does not have, and a rule that cannot fire belongs nowhere
 // on the page.
-func (said momentCopy) deriveMoment(ctx context.Context, now time.Time, page *crmcontracts.Contact360) crmcontracts.ContactMoment {
-	return said.deriveMomentPast(ctx, now, page, func(crmcontracts.ContactMoment) bool { return false }, asAssembled)
+func (said momentCopy) deriveMoment(ctx context.Context, now time.Time, page *contactsapi.Contact360) commonapi.ContactMoment {
+	return said.deriveMomentPast(ctx, now, page, func(commonapi.ContactMoment) bool { return false }, asAssembled)
 }
 
 // deriveMomentPast walks the same ladder and skips the rungs whose card this
@@ -210,10 +211,10 @@ func (said momentCopy) deriveMoment(ctx context.Context, now time.Time, page *cr
 // walk, so the ladder's order still decides what the reader sees — they see
 // the highest rung they have NOT put away.
 func (said momentCopy) deriveMomentPast(
-	ctx context.Context, now time.Time, page *crmcontracts.Contact360,
-	dismissed func(crmcontracts.ContactMoment) bool,
-	propose func(crmcontracts.ContactMoment) crmcontracts.ContactMoment,
-) crmcontracts.ContactMoment {
+	ctx context.Context, now time.Time, page *contactsapi.Contact360,
+	dismissed func(commonapi.ContactMoment) bool,
+	propose func(commonapi.ContactMoment) commonapi.ContactMoment,
+) commonapi.ContactMoment {
 	if notice, ok := said.noticeDutyMoment(now, page); ok {
 		return notice
 	}
@@ -240,7 +241,7 @@ func (said momentCopy) deriveMomentPast(
 }
 
 // ladderRung answers one rung's question over the assembled page.
-type ladderRung = func(context.Context, time.Time, *crmcontracts.Contact360) (crmcontracts.ContactMoment, bool)
+type ladderRung = func(context.Context, time.Time, *contactsapi.Contact360) (commonapi.ContactMoment, bool)
 
 // A meeting deadline wins over a reply, followed by promises and relationship gaps.
 // Role changes need recorded role-change evidence; reply gaps cannot establish them.
@@ -266,45 +267,45 @@ var momentLadderNames = []string{
 // meetingPrepMoment: the reader sits in a meeting close enough that preparing
 // for it is the most valuable thing they could do. A meeting only colleagues
 // attend is not theirs to prepare for; the quiet card names it instead.
-func (said momentCopy) meetingPrepMoment(_ context.Context, _ time.Time, _ *crmcontracts.Contact360) (crmcontracts.ContactMoment, bool) {
+func (said momentCopy) meetingPrepMoment(_ context.Context, _ time.Time, _ *contactsapi.Contact360) (commonapi.ContactMoment, bool) {
 	if said.meetings.Mine == nil {
-		return crmcontracts.ContactMoment{}, false
+		return commonapi.ContactMoment{}, false
 	}
 	return momentaction.MeetingPrepStep(said.Spoken, ruleVersion, said.meetings.Mine.BookedMeeting), true
 }
 
 // reEngagedMoment: they came back. The strongest reason captured data alone can
 // produce, and the one most likely to be acted on the same hour.
-func (said momentCopy) reEngagedMoment(_ context.Context, now time.Time, page *crmcontracts.Contact360) (crmcontracts.ContactMoment, bool) {
+func (said momentCopy) reEngagedMoment(_ context.Context, now time.Time, page *contactsapi.Contact360) (commonapi.ContactMoment, bool) {
 	// Imported mail is history, not a reply, so this rung reads the inbound
 	// that is not import-written.
 	if page.LastLiveInboundAt == nil {
-		return crmcontracts.ContactMoment{}, false
+		return commonapi.ContactMoment{}, false
 	}
 	inbound := *page.LastLiveInboundAt
 	theirs := occurredday.Moment{At: inbound, DateOnly: occurredday.IsStatedDay(page.LastLiveInboundPrecision)}
 	if page.LastOutboundAt != nil && occurredday.Answers(lastOutbound(page), theirs) {
 		// We answered after they wrote. Nothing is owed, and their message is
 		// not news.
-		return crmcontracts.ContactMoment{}, false
+		return commonapi.ContactMoment{}, false
 	}
 	// The gap this rung fires on, and it is OURS: the page carries the latest
 	// message in each direction and nothing between them, so the only interval
 	// derivable here is from our most recent outbound to their most recent
 	// inbound. What that measures is how long it has been since WE wrote.
 	if page.LastOutboundAt == nil {
-		return crmcontracts.ContactMoment{}, false
+		return commonapi.ContactMoment{}, false
 	}
 	sinceWeWrote := occurredday.DaysBetween(
 		occurredday.Moment{At: *page.LastOutboundAt, DateOnly: occurredday.IsStatedDay(page.LastOutboundPrecision)},
 		occurredday.Moment{At: inbound, DateOnly: occurredday.IsStatedDay(page.LastLiveInboundPrecision)}, said.zone)
 	if sinceWeWrote < reEngagedQuietDays {
-		return crmcontracts.ContactMoment{}, false
+		return commonapi.ContactMoment{}, false
 	}
-	evidence := []crmcontracts.ContactMomentEvidence{said.inboundEvidence(page, inbound, page.LastLiveInboundPrecision)}
-	return crmcontracts.ContactMoment{
+	evidence := []commonapi.ContactMomentEvidence{said.inboundEvidence(page, inbound, page.LastLiveInboundPrecision)}
+	return commonapi.ContactMoment{
 		ClaimKey:            "moment:re_engaged",
-		Rule:                crmcontracts.ContactMomentRuleReEngaged,
+		Rule:                commonapi.ContactMomentRuleReEngaged,
 		RuleVersion:         new(ruleVersion),
 		EvidenceFingerprint: fingerprintOf(evidence),
 		// What the two dates support, and no more. "They replied after N quiet
@@ -320,7 +321,7 @@ func (said momentCopy) reEngagedMoment(_ context.Context, now time.Time, page *c
 		// of OUR last message, which is the fact this rung fires on anyway.
 		Headline:          fmt.Sprintf(said.Say(momentWords.Replied), sinceWeWrote),
 		WhyNow:            said.Say(momentWords.RepliedWhy),
-		Confidence:        crmcontracts.ContactMomentConfidenceObservedFact,
+		Confidence:        commonapi.ContactMomentConfidenceObservedFact,
 		Evidence:          evidence,
 		FreshnessAt:       &inbound,
 		RecommendedAction: said.replyAction(said.Say(momentWords.Reply), "reply", page.LastLiveInboundActivityId),
@@ -333,34 +334,34 @@ func (said momentCopy) reEngagedMoment(_ context.Context, now time.Time, page *c
 // The moment names the rule in its own text. A reader who disagrees with the
 // verdict can see what produced it, which is the difference between a system
 // that judges and one that explains.
-func (said momentCopy) goneQuietMoment(_ context.Context, now time.Time, page *crmcontracts.Contact360) (crmcontracts.ContactMoment, bool) {
+func (said momentCopy) goneQuietMoment(_ context.Context, now time.Time, page *contactsapi.Contact360) (commonapi.ContactMoment, bool) {
 	if page.LastOutboundAt == nil {
-		return crmcontracts.ContactMoment{}, false
+		return commonapi.ContactMoment{}, false
 	}
 	outbound := *page.LastOutboundAt
 	if heardSince(page) || said.lastMailAwaitsNothing {
 		// They answered, accepted a meeting, we met them since, or our mail never reached them. Silence is not the story.
-		return crmcontracts.ContactMoment{}, false
+		return commonapi.ContactMoment{}, false
 	}
 	// The headline and the explanation count from one date, our last message.
 	waiting := occurredday.DaysSince(occurredday.Moment{At: outbound, DateOnly: occurredday.IsStatedDay(page.LastOutboundPrecision)}, now, said.zone)
 	if waiting < goneQuietAfterDays {
-		return crmcontracts.ContactMoment{}, false
+		return commonapi.ContactMoment{}, false
 	}
 	evidence := said.outboundEvidence(page, outbound, page.LastOutboundPrecision)
-	return crmcontracts.ContactMoment{
+	return commonapi.ContactMoment{
 		ClaimKey:            "moment:gone_quiet",
-		Rule:                crmcontracts.ContactMomentRuleGoneQuiet,
+		Rule:                commonapi.ContactMomentRuleGoneQuiet,
 		RuleVersion:         new(ruleVersion),
 		EvidenceFingerprint: fingerprintOf(evidence),
 		Headline:            fmt.Sprintf(said.Say(momentWords.Quiet), waiting),
 		WhyNow: fmt.Sprintf(said.Say(momentWords.QuietWhy),
 			waiting, goneQuietAfterDays),
-		Confidence:        crmcontracts.ContactMomentConfidenceObservedFact,
+		Confidence:        commonapi.ContactMomentConfidenceObservedFact,
 		Evidence:          evidence,
 		FreshnessAt:       &outbound,
 		RecommendedAction: said.replyAction(said.Say(momentWords.FollowUp), "follow_up", page.LastOutboundActivityId),
-		SecondaryActions:  &[]crmcontracts.ContactMomentAction{said.askColleague()},
+		SecondaryActions:  &[]commonapi.ContactMomentAction{said.askColleague()},
 	}, true
 }
 
@@ -379,12 +380,12 @@ func (said momentCopy) goneQuietMoment(_ context.Context, now time.Time, page *c
 // the same GET /contacts/{id}/network read. What does not exist is the step after
 // that — a screen for asking one of them — so the reason says that, and not
 // that Margince cannot tell who they are. It sits beside a card listing them.
-func (said momentCopy) askColleague() crmcontracts.ContactMomentAction {
+func (said momentCopy) askColleague() commonapi.ContactMomentAction {
 	reason := said.Say(momentWords.AskUnavailable)
-	return crmcontracts.ContactMomentAction{
-		Kind:          crmcontracts.ContactMomentActionKindAskColleague,
+	return commonapi.ContactMomentAction{
+		Kind:          commonapi.ContactMomentActionKindAskColleague,
 		Label:         said.Say(momentWords.Ask),
-		State:         crmcontracts.ContactMomentActionStateBlocked,
+		State:         commonapi.ContactMomentActionStateBlocked,
 		BlockedReason: &reason,
 	}
 }
@@ -393,13 +394,13 @@ func (said momentCopy) askColleague() crmcontracts.ContactMomentAction {
 // pending: write down something that happened off-system. It opens the
 // log-activity form the contact page mounts, the same form the deal and lead
 // pages keep in their rail.
-func (said momentCopy) logInteraction() crmcontracts.ContactMomentAction {
-	return crmcontracts.ContactMomentAction{
-		Kind:  crmcontracts.ContactMomentActionKindLogActivity,
+func (said momentCopy) logInteraction() commonapi.ContactMomentAction {
+	return commonapi.ContactMomentAction{
+		Kind:  commonapi.ContactMomentActionKindLogActivity,
 		Label: said.Say(momentWords.Log),
-		State: crmcontracts.ContactMomentActionStateAvailable,
-		Destination: &crmcontracts.ContactMomentDestination{
-			Surface: crmcontracts.ContactMomentDestinationSurfaceActivityLog,
+		State: commonapi.ContactMomentActionStateAvailable,
+		Destination: &commonapi.ContactMomentDestination{
+			Surface: commonapi.ContactMomentDestinationSurfaceActivityLog,
 		},
 	}
 }
@@ -410,29 +411,29 @@ func (said momentCopy) logInteraction() crmcontracts.ContactMomentAction {
 // It is a moment rather than an absence because the reader opened the page to
 // be told what to do, and "nothing" is a legitimate answer that an empty card
 // fails to give.
-func (said momentCopy) nothingNeededMoment(_ context.Context, now time.Time, page *crmcontracts.Contact360) crmcontracts.ContactMoment {
+func (said momentCopy) nothingNeededMoment(_ context.Context, now time.Time, page *contactsapi.Contact360) commonapi.ContactMoment {
 	why := said.Say(momentWords.QuietNothing)
 	// Every rung above this one either fired or found nothing, and "found
 	// nothing" includes "was not allowed to look". Saying nobody is waiting on
 	// a reply when the timeline was withheld states a fact about data this
 	// reader could not see, so the sentence says what is actually true instead.
-	if withheld(page, crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedActivities,
-		crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedLastTouch,
-		crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedNextMeeting,
-		crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedNextSteps,
-		crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedClaims,
-		crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedCommercial) {
+	if withheld(page, contactsapi.Contact360SectionsOmittedContact360SectionsOmittedActivities,
+		contactsapi.Contact360SectionsOmittedContact360SectionsOmittedLastTouch,
+		contactsapi.Contact360SectionsOmittedContact360SectionsOmittedNextMeeting,
+		contactsapi.Contact360SectionsOmittedContact360SectionsOmittedNextSteps,
+		contactsapi.Contact360SectionsOmittedContact360SectionsOmittedClaims,
+		contactsapi.Contact360SectionsOmittedContact360SectionsOmittedCommercial) {
 		why = said.Say(momentWords.HiddenNothing)
 	}
-	return crmcontracts.ContactMoment{
+	return commonapi.ContactMoment{
 		ClaimKey:            "moment:nothing_needed",
-		Rule:                crmcontracts.ContactMomentRuleNothingNeeded,
+		Rule:                commonapi.ContactMomentRuleNothingNeeded,
 		RuleVersion:         new(ruleVersion),
 		EvidenceFingerprint: "quiet",
 		Headline:            said.Say(momentWords.Nothing),
 		WhyNow:              why,
-		Confidence:          crmcontracts.ContactMomentConfidenceObservedFact,
-		Evidence:            []crmcontracts.ContactMomentEvidence{},
+		Confidence:          commonapi.ContactMomentConfidenceObservedFact,
+		Evidence:            []commonapi.ContactMomentEvidence{},
 		FreshnessAt:         &now,
 		RecommendedAction:   said.logInteraction(),
 	}
@@ -444,7 +445,7 @@ func recordZone(ctx context.Context, tx pgx.Tx) (*time.Location, error) {
 
 // lastMailAwaitsNothing asks whether our latest mail never reached the contact
 // or they accepted a meeting since. It asks the rule the History badge and the Worklist use.
-func lastMailAwaitsNothing(ctx context.Context, tx pgx.Tx, page *crmcontracts.Contact360, contact ids.ContactID) (bool, error) {
+func lastMailAwaitsNothing(ctx context.Context, tx pgx.Tx, page *contactsapi.Contact360, contact ids.ContactID) (bool, error) {
 	if page.LastOutboundActivityId == nil {
 		return false, nil
 	}

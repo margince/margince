@@ -9,7 +9,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -21,7 +22,7 @@ import (
 
 // owners adds who owns each task's record, and whether the reader may take
 // the task, to facts.
-func (w *Work) owners(ctx context.Context, tasks []crmcontracts.Activity, notes map[string]crmcontracts.Activity, facts map[ids.UUID]*crmcontracts.WebsiteInquiryWork) error {
+func (w *Work) owners(ctx context.Context, tasks []commonapi.Activity, notes map[string]commonapi.Activity, facts map[ids.UUID]*briefapi.WebsiteInquiryWork) error {
 	targets, grouped, err := inquiryWorkTargets(tasks, facts)
 	if err != nil {
 		return err
@@ -48,7 +49,7 @@ func (w *Work) owners(ctx context.Context, tasks []crmcontracts.Activity, notes 
 		detail := facts[id]
 		detail.RecordOwnerKnown = new(true)
 		if owner.OwnerID != nil {
-			value := crmcontracts.Id(*owner.OwnerID)
+			value := commonapi.Id(*owner.OwnerID)
 			detail.RecordOwnerId = &value
 		}
 		if !eligible {
@@ -67,7 +68,7 @@ func (w *Work) owners(ctx context.Context, tasks []crmcontracts.Activity, notes 
 
 // inquiryWorkTargets is the one lead or contact each inquiry task is filed
 // under, also grouped by record type. A task with none, or two, is left out.
-func inquiryWorkTargets(tasks []crmcontracts.Activity, facts map[ids.UUID]*crmcontracts.WebsiteInquiryWork) (map[ids.UUID]datasource.EntityRef, map[string][]ids.UUID, error) {
+func inquiryWorkTargets(tasks []commonapi.Activity, facts map[ids.UUID]*briefapi.WebsiteInquiryWork) (map[ids.UUID]datasource.EntityRef, map[string][]ids.UUID, error) {
 	targets := map[ids.UUID]datasource.EntityRef{}
 	grouped := map[string][]ids.UUID{}
 	for _, task := range tasks {
@@ -107,7 +108,7 @@ func (w *Work) workOwnership(ctx context.Context, grouped map[string][]ids.UUID)
 // mayTake reports whether the reader may take a task they do not already
 // hold. The task and its source note must name the same record, and a lead
 // must be the reader's own or unowned and writable.
-func mayTake(ctx context.Context, actor principal.Principal, task crmcontracts.Activity, target datasource.EntityRef, owner contacts.WorkOwnership, notes map[string]crmcontracts.Activity) (bool, error) {
+func mayTake(ctx context.Context, actor principal.Principal, task commonapi.Activity, target datasource.EntityRef, owner contacts.WorkOwnership, notes map[string]commonapi.Activity) (bool, error) {
 	if task.SourceSystem == nil || task.SourceId == nil || (task.AssigneeId != nil && ids.UUID(*task.AssigneeId) == actor.UserID && (target.Type != datasource.EntityLead || owner.OwnerID != nil)) {
 		return false, nil
 	}
@@ -125,7 +126,7 @@ func mayTake(ctx context.Context, actor principal.Principal, task crmcontracts.A
 
 // sourceNoteMatches reports whether the reader can read the task's source
 // note, and the note names the same record as the task.
-func sourceNoteMatches(task crmcontracts.Activity, target datasource.EntityRef, notes map[string]crmcontracts.Activity) (bool, error) {
+func sourceNoteMatches(task commonapi.Activity, target datasource.EntityRef, notes map[string]commonapi.Activity) (bool, error) {
 	key, _ := provenance.WebsiteInquirySubmission(*task.SourceSystem, *task.SourceId)
 	note, readable := notes[key]
 	if !readable || note.WebForm == nil || (task.SourceActivityId != nil && *task.SourceActivityId != note.Id) {

@@ -48,7 +48,7 @@ function renderRow(item: WorklistItem) {
             item={item}
             title="Send the quote"
             href={undefined}
-            owner=""
+            onHandOff={() => {}}
           />
           <ToastRegion />
         </ToastProvider>
@@ -66,7 +66,12 @@ function LeavingRow({
   const [shown, setShown] = useState(true);
   leaveWith(() => setShown(false));
   return shown ? (
-    <RowActs item={item} title="Send the quote" href={undefined} owner="" />
+    <RowActs
+      item={item}
+      title="Send the quote"
+      href={undefined}
+      onHandOff={() => {}}
+    />
   ) : null;
 }
 

@@ -13,7 +13,8 @@ package attention
 import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // receiptItem renders one thing the system did on its own.
@@ -24,18 +25,18 @@ import (
 // It offers `open` only when the decision named a record. Not every approval is
 // about one, and a card that advertised the verb regardless would send a client
 // that trusts it to a destination the card never carried.
-func receiptItem(receipt Receipt) crmcontracts.AttentionItem {
+func receiptItem(receipt Receipt) briefapi.AttentionItem {
 	kind := receipt.Kind
 	occurred := receipt.OccurredAt
 	summary := receipt.Summary
 	subject := subjectOf(receipt.TargetType, receipt.TargetID)
-	actions := []crmcontracts.AttentionItemActions{}
+	actions := []briefapi.AttentionItemActions{}
 	if openableSubject(subject) {
 		actions = append(actions, actionOpen)
 	}
-	item := crmcontracts.AttentionItem{
+	item := briefapi.AttentionItem{
 		Id:            receipt.ID.String(),
-		Source:        crmcontracts.AttentionItemSource("approval"),
+		Source:        briefapi.AttentionItemSource("approval"),
 		Kind:          &kind,
 		Title:         &summary,
 		SummaryParts:  receipt.SummaryParts,
@@ -53,7 +54,7 @@ func receiptItem(receipt Receipt) crmcontracts.AttentionItem {
 	if undo := receipt.Undo; undo != nil {
 		version := undo.Version
 		item.Version = &version
-		item.Undo = &crmcontracts.AppliedUndo{
+		item.Undo = &commonapi.AppliedUndo{
 			AuditLogId: openapi_types.UUID(undo.AuditLogID),
 			// The same version the item carries. Both, not one: the restore
 			// route REQUIRES If-Match, and a client reading the version off the

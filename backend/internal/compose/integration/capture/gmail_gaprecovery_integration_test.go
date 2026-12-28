@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -88,7 +88,7 @@ func TestASyncThatLostItsCursorRecoversTheMailItLeftOut(t *testing.T) {
 	chosen := r.recoverWindow(t)
 
 	const buyer = "buyer@acme.example"
-	contact, meeting := r.customerMet(t, buyer, connected.Add(25*time.Hour))
+	contact, _ := r.customerMet(t, buyer, connected.Add(25*time.Hour))
 	followUp := gmailNote{
 		id: "follow-up", from: "Rep <" + recoveryOwner + ">", to: "Buyer <" + buyer + ">",
 		subject: "Good to meet you", at: connected.AddDate(0, 0, 2), sent: true,
@@ -124,9 +124,6 @@ func TestASyncThatLostItsCursorRecoversTheMailItLeftOut(t *testing.T) {
 	}
 	if row := r.connectionRow(t); row.UnreadFrom == nil || !row.Recovering {
 		t.Fatalf("the owner's connection reads unread from %v, recovering %v; want the gap under recovery", row.UnreadFrom, row.Recovering)
-	}
-	if !r.owesFollowUp(t, meeting, resumed) {
-		t.Fatal("before the recovery, Home did not ask for the follow-up the mailbox has not shown it")
 	}
 	before := r.captureState(t)
 
@@ -165,11 +162,8 @@ func TestASyncThatLostItsCursorRecoversTheMailItLeftOut(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reading the contact's history as its owner: %v", err)
 	}
-	if !slices.ContainsFunc(timeline, func(a crmcontracts.Activity) bool { return ids.UUID(a.Id) == recovered }) {
+	if !slices.ContainsFunc(timeline, func(a commonapi.Activity) bool { return ids.UUID(a.Id) == recovered }) {
 		t.Errorf("the owner does not see the recovered follow-up in the contact's history (%d rows)", len(timeline))
-	}
-	if r.owesFollowUp(t, meeting, resumed) {
-		t.Error("Home still asks for a follow-up the recovery filed")
 	}
 	if audience, _ := audienceOf(t, r.e, r.activityOf(t, family)); audience != "participants" {
 		t.Errorf("the recovery opened mail on a private thread to %q", audience)

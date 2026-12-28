@@ -111,6 +111,10 @@ type sendDeliverability struct {
 	// disagreed about what was disclosed would be two messages, and which one
 	// the recipient reads is their client's decision rather than ours.
 	disclosures []DisclosureLine
+	// shown is what the bodies print of disclosures: what the sender's
+	// signature does not already state. shortened says the signature stated some.
+	shown     []DisclosureLine
+	shortened bool
 	// transmitted is the body that goes on the wire. It carries the live
 	// token, because the recipient's one-click link IS that token.
 	transmitted string
@@ -304,7 +308,7 @@ func (s *Store) offersUnsubscribe(recipients []string, surface unsubscribeSurfac
 // deliverability renders usable disclosures and private links. Missing parts
 // travel with the message for the sender's recorded confirmation.
 func (s *Store) deliverability(
-	ctx context.Context, body, subject string, recipients []string, countries []commsauthz.CountryOverride, surface unsubscribeSurface, entity ids.UUID, lang textlang.Lang,
+	ctx context.Context, sign SignOff, body, subject string, recipients []string, countries []commsauthz.CountryOverride, surface unsubscribeSurface, entity ids.UUID, lang textlang.Lang,
 ) (sendDeliverability, error) {
 	// THE SURFACE decides whether this is advertising, not the category alone.
 	// A caller that names only the deprecated consent key carries no category,
@@ -319,9 +323,10 @@ func (s *Store) deliverability(
 	if err != nil {
 		return sendDeliverability{}, err
 	}
-	body = appendDisclosures(body, owed)
+	shown, shortened := withoutStatedBySignature(owed, sign)
+	body = appendDisclosures(body, shown, shortened)
 	untokenized := sendDeliverability{
-		transmitted: body, recorded: body, disclosures: owed,
+		transmitted: body, recorded: body, disclosures: owed, shown: shown, shortened: shortened,
 		footerFindings: s.footerFindings(owed, recipients, surface.privateLinks()),
 	}
 	if !s.offersUnsubscribe(recipients, surface) {
@@ -357,6 +362,8 @@ func (s *Store) deliverability(
 		links:           live,
 		words:           words,
 		disclosures:     owed,
+		shown:           shown,
+		shortened:       shortened,
 		transmitted:     appendUnsubscribeFooter(body, live, words),
 		recorded:        appendUnsubscribeFooter(body, redacted, words),
 	}, nil

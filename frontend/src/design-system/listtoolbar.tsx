@@ -3,11 +3,14 @@ import { type Translator, useT } from "../i18n";
 import { useFoldedViewport, useViewportUnder } from "../lib/viewport";
 import { type QuickFilter, QuickFilters } from "./filterpills";
 import { FilterRow, FilterStep } from "./listfilter";
+import { FilterDials } from "./listfilterdials";
 import { ListSearch, type ListSearchControl } from "./listsearch";
 import { SortStep, sortSummary } from "./listsort";
 import {
   chipStated,
+  type FilterDrawerSpec,
   type ListChip,
+  type OwnFilters,
   openRowSegment,
   type SortControl,
   type SortOption,
@@ -23,6 +26,9 @@ export const VIEW_MENU = "view";
 
 // Under a tablet's 768px the Table and Board switch sits in View.
 const LAYOUT_IN_PANEL_MAX_WIDTH = 767;
+
+const toolsClass = (drawer: FilterDrawerSpec | undefined) =>
+  drawer ? "lt-tools lt-tools-drawer" : "lt-tools";
 
 const NOTHING_STATED: Readonly<Record<string, string>> = {};
 
@@ -49,6 +55,7 @@ export function Toolbar({
   quick = [],
   stated = NOTHING_STATED,
   bulk,
+  filterDrawer,
   openMenu,
   setOpenMenu,
 }: Readonly<{
@@ -73,6 +80,8 @@ export function Toolbar({
   stated?: Readonly<Record<string, string>>;
   /** The bulk bar, drawn in place of the search's row while rows are ticked. */
   bulk?: ReactNode;
+  /** Filters behind a Filters button and drawer instead of a View panel row. */
+  filterDrawer?: FilterDrawerSpec;
   openMenu: string | null;
   setOpenMenu: (next: string | null) => void;
 }>) {
@@ -80,8 +89,21 @@ export function Toolbar({
   // From 768px up the switch has room beside the search. There a reader sees
   // which of the two they are on; under it, it waits in View.
   const layoutInRow = !useViewportUnder(LAYOUT_IN_PANEL_MAX_WIDTH);
-  const applied = chips.filter((chip) => chosen[chip.key]);
-  const drawn = drawnRows(applied, chosen, stated, archived, t);
+  const { every, held, change } = withOwnFilters(
+    chips,
+    chosen,
+    onChipChange,
+    filterDrawer?.own,
+  );
+  const pinned = filterDrawer?.pinned ?? [];
+  const applied = every.filter((chip) => held[chip.key]);
+  // A pinned filter names its value on its own button, so no row repeats it.
+  const unpinned = applied.filter((chip) => !pinned.includes(chip.key));
+  // Beside the search there is room for one row; Filters counts them all.
+  const drawn = drawnRows(unpinned, held, stated, archived, t).slice(
+    0,
+    filterDrawer ? 1 : undefined,
+  );
   const panelLayout = layoutInRow ? undefined : layout;
   // The label a searched value was picked under, kept only while that value is
   // still the one applied. A saved view, Clear filters, or the reader deleting
@@ -94,9 +116,9 @@ export function Toolbar({
   };
   const applyFilter = (key: string, value: string, label: string) => {
     setPicked((prev) => ({ ...prev, [key]: [value, label] }));
-    onChipChange?.(key, value);
+    change(key, value);
   };
-  const deleteFilter = (key: string) => onChipChange?.(key, "");
+  const deleteFilter = (key: string) => change(key, "");
   const root = useRef<HTMLDivElement>(null);
   // A closing menu takes focus with it. So a chip's pick or delete hands focus
   // on: to the first of `rows` that is drawn, else to View.
@@ -110,20 +132,17 @@ export function Toolbar({
 
   const rows: ViewRow[] = [
     ...viewRows,
-    ...(chips.length > 0
-      ? [
-          filtersRow(applied, t, (back) => (
-            <FilterStep
-              chips={chips}
-              chosen={chosen}
-              labelFor={labelFor}
-              onPick={applyFilter}
-              onDelete={deleteFilter}
-              back={back}
-            />
-          )),
-        ]
-      : []),
+    // A list with a Filters drawer keeps no Filters row in View.
+    ...filtersRow(filterDrawer ? [] : chips, applied, t, (back) => (
+      <FilterStep
+        chips={chips}
+        chosen={chosen}
+        labelFor={labelFor}
+        onPick={applyFilter}
+        onDelete={deleteFilter}
+        back={back}
+      />
+    )),
     ...sortRows(sort, sortOptions, t),
     ...displayRows,
   ];
@@ -138,8 +157,44 @@ export function Toolbar({
     panelLayout !== undefined ||
     saveView !== undefined;
 
+  const appliedRows = drawn.length > 0 && (
+    <AppliedFilters>
+      {(menuHost) =>
+        drawn.map((chip, index) => (
+          <FilterRow
+            key={chip.key}
+            chip={chip}
+            value={held[chip.key] ?? ""}
+            pickedLabel={labelFor(chip.key, held[chip.key] ?? "")}
+            openSegment={openRowSegment(openMenu, chip.key)}
+            onToggleSegment={(next) => {
+              const key = `row:${chip.key}:${next}`;
+              setOpenMenu(openMenu === key ? null : key);
+            }}
+            onPick={(value, label) => {
+              applyFilter(chip.key, value, label);
+              setOpenMenu(null);
+              // The any option takes the filter, and this row, away.
+              focusApplied(...(value ? [index] : [index + 1, index - 1]));
+            }}
+            onDelete={() => {
+              if (chip.key === ARCHIVED_ROW) {
+                archived?.onChange(false);
+              } else {
+                deleteFilter(chip.key);
+              }
+              setOpenMenu(null);
+              focusApplied(index + 1, index - 1);
+            }}
+            menuHost={menuHost}
+          />
+        ))
+      }
+    </AppliedFilters>
+  );
+
   return (
-    <div className="lt-tools" ref={root}>
+    <div className={toolsClass(filterDrawer)} ref={root}>
       {bulk || (
         <>
           {/* What the list is OF comes before what narrows it: a pipeline is
@@ -155,6 +210,22 @@ export function Toolbar({
               menuOpen={openMenu !== null}
             />
           )}
+          {filterDrawer && (
+            <FilterDials
+              chips={every}
+              chosen={held}
+              pinned={pinned}
+              quick={quick}
+              labelFor={labelFor}
+              onPick={applyFilter}
+              onDelete={deleteFilter}
+              search={search}
+              openMenu={openMenu}
+              setOpenMenu={setOpenMenu}
+            >
+              {appliedRows}
+            </FilterDials>
+          )}
           {panelLayout === undefined && layout && (
             <div className="lt-layout">{layout}</div>
           )}
@@ -162,7 +233,7 @@ export function Toolbar({
             <ListViewMenu
               open={openMenu === VIEW_MENU}
               onOpenChange={(next) => setOpenMenu(next ? VIEW_MENU : null)}
-              filterCount={applied.length}
+              filterCount={filterDrawer ? 0 : applied.length}
               changed={changed}
               layout={panelLayout}
               rows={rows}
@@ -174,48 +245,48 @@ export function Toolbar({
         </>
       )}
       <div className="lt-notice">{notice}</div>
+      {!filterDrawer && <UnderRow quick={quick}>{appliedRows}</UnderRow>}
+    </div>
+  );
+}
+
+// Under the search's row: the quick filters, then the applied rows.
+function UnderRow({
+  quick,
+  children,
+}: Readonly<{ quick: readonly QuickFilter[]; children: ReactNode }>) {
+  const t = useT();
+  return (
+    <>
       {quick.length > 0 && (
         <div className="lt-quick">
           <QuickFilters filters={quick} label={t("list.quickFilters")} />
         </div>
       )}
-      {drawn.length > 0 && (
-        <AppliedFilters>
-          {(menuHost) =>
-            drawn.map((chip, index) => (
-              <FilterRow
-                key={chip.key}
-                chip={chip}
-                value={chosen[chip.key] ?? ""}
-                pickedLabel={labelFor(chip.key, chosen[chip.key] ?? "")}
-                openSegment={openRowSegment(openMenu, chip.key)}
-                onToggleSegment={(next) => {
-                  const key = `row:${chip.key}:${next}`;
-                  setOpenMenu(openMenu === key ? null : key);
-                }}
-                onPick={(value, label) => {
-                  applyFilter(chip.key, value, label);
-                  setOpenMenu(null);
-                  // The any option takes the filter, and this row, away.
-                  focusApplied(...(value ? [index] : [index + 1, index - 1]));
-                }}
-                onDelete={() => {
-                  if (chip.key === ARCHIVED_ROW) {
-                    archived?.onChange(false);
-                  } else {
-                    deleteFilter(chip.key);
-                  }
-                  setOpenMenu(null);
-                  focusApplied(index + 1, index - 1);
-                }}
-                menuHost={menuHost}
-              />
-            ))
-          }
-        </AppliedFilters>
-      )}
-    </div>
+      {children}
+    </>
   );
+}
+
+// The list's filters with the screen's own beside them, and the one writer
+// that sends each key to whichever of the two holds it.
+function withOwnFilters(
+  chips: readonly ListChip[],
+  chosen: Readonly<Record<string, string>>,
+  onChipChange: ((key: string, value: string) => void) | undefined,
+  own: OwnFilters | undefined,
+) {
+  const change = (key: string, value: string) =>
+    own?.chips.some((chip) => chip.key === key)
+      ? own.onChange(key, value)
+      : onChipChange?.(key, value);
+  return own
+    ? {
+        every: [...chips, ...own.chips],
+        held: { ...chosen, ...own.chosen },
+        change,
+      }
+    : { every: chips, held: chosen, change };
 }
 
 // The applied rows: each filter the head does not already state, and Show
@@ -247,11 +318,15 @@ function drawnRows(
 }
 
 function filtersRow(
+  chips: readonly ListChip[],
   applied: readonly ListChip[],
   t: Translator,
   step: ViewRow["step"],
-): ViewRow {
-  return {
+): ViewRow[] {
+  if (chips.length === 0) {
+    return [];
+  }
+  const row: ViewRow = {
     key: "filters",
     label: t("table.filters"),
     value:
@@ -262,6 +337,7 @@ function filtersRow(
     ownHead: true,
     step,
   };
+  return [row];
 }
 
 function sortRows(

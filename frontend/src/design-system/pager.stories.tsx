@@ -67,6 +67,11 @@ export const AskedPage: Story = {
   args: { ...onPage(2, COUNTED), hasMore: true, endKnown: true, asked: 49 },
 };
 
+export const AskedPageDark: Story = {
+  ...AskedPage,
+  globals: { theme: "dark" },
+};
+
 // No count: the pages in hand, then a gap, since more follow.
 export const NotCounted: Story = {
   args: { ...onPage(2, 50, true), hasMore: true },

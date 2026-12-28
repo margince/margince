@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -20,14 +20,14 @@ func TestProspectingPagesFindLeadWorkBeyondTheGeneralFirstPage(t *testing.T) {
 		tasks.rows = append(tasks.rows, Task{ID: ids.NewV7(), Subject: fmt.Sprintf("Call prospect %d", i), LinkType: "lead", LinkID: ids.NewV7()})
 	}
 	svc := NewService(stubApprovals{}, stubDuplicates{}, tasks, stubReceipts{}, stubBriefing{}, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, fixedClock)
-	first, err := svc.Worklist(pageReader(), "", string(crmcontracts.WorklistFilterProspecting), ids.UUID{}, 2, "")
+	first, err := svc.Worklist(pageReader(), "", string(briefapi.WorklistFilterProspecting), ids.UUID{}, 2, "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(first.Queue) != 2 || first.Summary.Total != 3 || first.NextCursor == nil {
 		t.Fatalf("first page: %+v", first)
 	}
-	second, err := svc.Worklist(pageReader(), "", string(crmcontracts.WorklistFilterProspecting), ids.UUID{}, 2, *first.NextCursor)
+	second, err := svc.Worklist(pageReader(), "", string(briefapi.WorklistFilterProspecting), ids.UUID{}, 2, *first.NextCursor)
 	if err != nil {
 		t.Fatal(err)
 	}

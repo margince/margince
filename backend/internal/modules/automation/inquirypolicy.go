@@ -10,7 +10,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
@@ -19,8 +19,8 @@ import (
 const inquiryRecipeName = provenance.WebsiteInquirySource
 
 // ParseInquiryPolicy keeps every policy reader on the same typed configuration.
-func ParseInquiryPolicy(raw json.RawMessage) (crmcontracts.WebsiteInquiryPolicy, error) {
-	var policy crmcontracts.WebsiteInquiryPolicy
+func ParseInquiryPolicy(raw json.RawMessage) (commonapi.WebsiteInquiryPolicy, error) {
+	var policy commonapi.WebsiteInquiryPolicy
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &fields); err != nil {
 		return policy, inquiryParamError("", "must match the website inquiry policy")
@@ -36,7 +36,7 @@ func ParseInquiryPolicy(raw json.RawMessage) (crmcontracts.WebsiteInquiryPolicy,
 	return policy, checkInquiryPolicy(policy)
 }
 
-func checkInquiryPolicy(p crmcontracts.WebsiteInquiryPolicy) error {
+func checkInquiryPolicy(p commonapi.WebsiteInquiryPolicy) error {
 	switch {
 	case ids.UUID(p.FormId) == ids.Nil:
 		return inquiryParamError("form_id", "must name a website form")
@@ -51,8 +51,8 @@ func checkInquiryPolicy(p crmcontracts.WebsiteInquiryPolicy) error {
 // handlingPlan is what a website form's and a chat account's plan share: who
 // gets the work, and when it is due.
 type handlingPlan struct {
-	mode        crmcontracts.WebsiteInquiryMode
-	routing     crmcontracts.LeadRoutingConfig
+	mode        commonapi.WebsiteInquiryMode
+	routing     commonapi.LeadRoutingConfig
 	coordinator ids.UUID
 	dueInDays   int
 	timezone    string
@@ -89,7 +89,7 @@ func checkInquiryRouting(p handlingPlan) error {
 
 // distinctRoutingOwners is the set of colleagues the routing pool names. A
 // colleague named twice, or the zero id, is refused.
-func distinctRoutingOwners(routing crmcontracts.LeadRoutingConfig) (map[ids.UUID]bool, error) {
+func distinctRoutingOwners(routing commonapi.LeadRoutingConfig) (map[ids.UUID]bool, error) {
 	owners := map[ids.UUID]bool{}
 	if routing.Owners == nil {
 		return owners, nil
@@ -107,15 +107,15 @@ func distinctRoutingOwners(routing crmcontracts.LeadRoutingConfig) (map[ids.UUID
 // checkInquiryMode holds the pool size each mode needs.
 func checkInquiryMode(p handlingPlan, owners int) error {
 	switch p.mode {
-	case crmcontracts.WebsiteInquiryModeOneColleague:
+	case commonapi.WebsiteInquiryModeOneColleague:
 		if owners != 1 {
 			return inquiryParamError("routing.owners", "must name exactly one colleague")
 		}
-	case crmcontracts.WebsiteInquiryModeRotate:
+	case commonapi.WebsiteInquiryModeRotate:
 		if owners == 0 {
 			return inquiryParamError("routing.owners", "must name at least one colleague")
 		}
-	case crmcontracts.WebsiteInquiryModeCoordinator:
+	case commonapi.WebsiteInquiryModeCoordinator:
 		if owners != 0 || p.routing.CapPerOwner != nil || (p.routing.Rules != nil && len(*p.routing.Rules) != 0) {
 			return inquiryParamError(paramRouting, "coordinator review leaves the lead unowned")
 		}
@@ -125,7 +125,7 @@ func checkInquiryMode(p handlingPlan, owners int) error {
 
 // checkLeadRoutingShape runs the lead routing params check over the policy's
 // routing, and names any refusal under params.routing.
-func checkLeadRoutingShape(routing crmcontracts.LeadRoutingConfig) error {
+func checkLeadRoutingShape(routing commonapi.LeadRoutingConfig) error {
 	raw, err := json.Marshal(routing)
 	if err != nil {
 		return err

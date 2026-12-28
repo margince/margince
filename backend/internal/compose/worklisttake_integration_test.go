@@ -15,7 +15,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -41,8 +41,8 @@ func (r reminderEnv) unheldTaskOn(t *testing.T, subject string, contact ids.UUID
 	return id
 }
 
-func offersTake(item *crmcontracts.WorklistItem) bool {
-	return slices.Contains(item.Actions, crmcontracts.WorklistItemActionsTake)
+func offersTake(item *briefapi.WorklistItem) bool {
+	return slices.Contains(item.Actions, briefapi.WorklistItemActionsTake)
 }
 
 func (r reminderEnv) auditRowsOf(t *testing.T, task ids.ActivityID) int {

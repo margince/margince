@@ -14,6 +14,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -31,14 +33,17 @@ type answeredCase struct {
 	provider                   string
 	servedModel, servedSource  string
 	wantInputRate, wantOutRate int64
+	// switches is whether the provider answered as another model than the bound one.
+	switches bool
 }
 
 var answeredCases = []answeredCase{
-	{"the provider named a priced model", providerGemini, answeredGemini, servedIdentitySourceResponse, 750_000, 3_750_000},
-	{"the provider named a model the sheet does not price", providerGemini, answeredGemini + "-001", servedIdentitySourceResponse, 1_500_000, 9_000_000},
-	{"the wire only echoed the request", providerGemini, answeredGemini, servedIdentitySourceEcho, 1_500_000, 9_000_000},
-	{"nobody said which model answered", providerGemini, "", servedIdentitySourceConfigured, 1_500_000, 9_000_000},
-	{"Vertex named a model only Gemini prices", providerGeminiVertex, answeredGemini, servedIdentitySourceResponse, 750_000, 3_750_000},
+	{"the provider named a priced model", providerGemini, answeredGemini, servedIdentitySourceResponse, 750_000, 3_750_000, true},
+	{"the provider named a model the sheet does not price", providerGemini, answeredGemini + "-001", servedIdentitySourceResponse, 1_500_000, 9_000_000, true},
+	{"the wire only echoed the request", providerGemini, answeredGemini, servedIdentitySourceEcho, 1_500_000, 9_000_000, false},
+	{"nobody said which model answered", providerGemini, "", servedIdentitySourceConfigured, 1_500_000, 9_000_000, false},
+	{"Vertex named a model only Gemini prices", providerGeminiVertex, answeredGemini, servedIdentitySourceResponse, 750_000, 3_750_000, true},
+	{"the provider named a dated version of the binding", providerGemini, boundGemini + "-20260917", servedIdentitySourceResponse, 1_500_000, 9_000_000, false},
 }
 
 type answeredFixture struct {
@@ -157,7 +162,7 @@ func TestCallStatsGroupByTheModelThatAnsweredAndCountTheSwitch(t *testing.T) {
 	for _, row := range rows {
 		got[row.Key] = [2]int64{row.Calls, row.Switched}
 	}
-	want := map[string][2]int64{answeredGemini: {2, 2}, answeredGemini + "-001": {1, 1}, boundGemini: {2, 0}}
+	want := map[string][2]int64{answeredGemini: {2, 2}, answeredGemini + "-001": {1, 1}, boundGemini: {2, 0}, boundGemini + "-20260917": {1, 0}}
 	if len(got) != len(want) {
 		t.Fatalf("groups = %v, want %v", got, want)
 	}
@@ -176,7 +181,7 @@ func TestCallStatsGroupByTheModelThatAnsweredAndCountTheSwitch(t *testing.T) {
 		byTier[row.Key] = row
 	}
 	if premium := byTier[string(TierPremium)]; premium.Switched != 3 || premium.SwitchedTo != answeredGemini {
-		t.Errorf("premium figures = %+v, want 3 of 5 calls switched, most to %s", premium, answeredGemini)
+		t.Errorf("premium figures = %+v, want 3 of 6 calls switched, most to %s", premium, answeredGemini)
 	}
 	if fake := byTier[string(TierCheapCloud)]; fake.Calls != 1 || fake.Switched != 0 {
 		t.Errorf("test provider figures = %+v, want its call counted and not switched", fake)
@@ -193,7 +198,7 @@ func TestATaskStepNamesTheModelTheProviderSwitchedTo(t *testing.T) {
 			t.Fatal(err)
 		}
 		wantSwitched, wantTo := int64(0), ""
-		if c.servedSource == servedIdentitySourceResponse {
+		if c.switches {
 			wantSwitched, wantTo = 1, c.servedModel
 		}
 		if len(flow.Steps) != 1 || flow.Steps[0].Switched != wantSwitched || flow.Steps[0].SwitchedTo != wantTo {
@@ -266,5 +271,28 @@ func TestServedTaskTotalsSplitASliceByTheModelThatAnswered(t *testing.T) {
 		if got := byTask[f.tasks[i]]; got != want {
 			t.Errorf("%s: answered model = %q, want %q", c.name, got, want)
 		}
+	}
+}
+
+func TestTheSwitchQueryAgreesWithSameServedModel(t *testing.T) {
+	t.Parallel()
+	env := setupRateStore(t)
+	ws, ctx := env.seedWorkspace(context.Background(), t)
+	err := env.dbFor(ws).Tx(ctx, func(tx pgx.Tx) error {
+		for _, c := range servedModelCases {
+			var switched bool
+			if err := tx.QueryRow(ctx, `SELECT `+switchedModelSQL("ac")+`
+				  FROM (VALUES ($1::text, $2::text, $3::text)) AS ac(served_identity_source, model_id, served_model)`,
+				servedIdentitySourceResponse, c.bound, c.served).Scan(&switched); err != nil {
+				return err
+			}
+			if switched == c.same {
+				t.Errorf("%s: switchedModelSQL(%q, %q) = %v, want %v", c.name, c.bound, c.served, switched, !c.same)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 }

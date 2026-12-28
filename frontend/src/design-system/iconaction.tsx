@@ -7,7 +7,7 @@ import { ActionGlyph, type ActionKey } from "./actionicons";
 import { AppLink } from "./applink";
 import { Button } from "./atoms";
 import { OffsiteLink } from "./offsitelink";
-import { useTooltip } from "./tooltip";
+import { type TipSide, useTooltip } from "./tooltip";
 import "./iconaction.css";
 
 type IconActionFace = {
@@ -38,6 +38,8 @@ type IconActionFace = {
   inline?: boolean;
   /** Passed through, for a control a test already reaches by its own handle. */
   testId?: string;
+  /** Where the tooltip hangs; above unless a line under the glyph has room for it. */
+  tipSide?: TipSide;
 };
 
 type IconActionPress = {
@@ -121,6 +123,7 @@ export function IconAction(
   const why = props.reasonId === undefined ? props.reason : props.reasonTip;
   const { ref, trigger, tip } = useTooltip<HTMLSpanElement>(
     tipText(label, why ?? hint),
+    props.tipSide,
   );
   // Not through a local: the dialog census follows `props.icon` to where it
   // renders, and loses a prop handed on through a computed local.

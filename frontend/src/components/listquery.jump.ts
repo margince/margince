@@ -98,20 +98,18 @@ export function useListJump<Row>({
   });
   const pages = jump.data?.pages ?? [];
   const rows = pages.flatMap((page) => page.data);
+  const short = live ? live.from + live.perPage - at - rows.length : 0;
   // A failed read stops the walk; the list shows the failure, and its retry re-reads.
-  const walking =
-    live?.pastCap &&
-    !jump.isError &&
-    rows.length < live.from + live.perPage - at &&
-    jump.hasNextPage;
+  const walks = pastCap && !jump.isError && jump.hasNextPage;
+  const walking = walks && short > 0;
   const { fetchNextPage, isFetching } = jump;
-  // Re-armed by each arriving read, which can land in the render it started in.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: keyed on rows read
+  // `short` re-arms it on each arriving read, which can land in the render it
+  // started in and leave `isFetching` unchanged.
   useEffect(() => {
-    if (walking && !isFetching) {
+    if (walks && short > 0 && !isFetching) {
       fetchNextPage();
     }
-  }, [walking, isFetching, fetchNextPage, rows.length]);
+  }, [walks, short, isFetching, fetchNextPage]);
   const jumped: JumpedRows<Row> | undefined = live && {
     from: at,
     rows,

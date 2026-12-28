@@ -10,7 +10,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 )
@@ -19,7 +20,7 @@ var draftSavedAt = time.Date(2026, 9, 1, 9, 0, 0, 0, time.UTC)
 
 func TestADraftHoldsItsReasonAndMomentToTheSendsRules(t *testing.T) {
 	t.Parallel()
-	anchor := MailDraftAnchor{Type: crmcontracts.MailDraftAnchorTypeContact, ID: ids.NewV7()}
+	anchor := MailDraftAnchor{Type: activitiesapi.MailDraftAnchorTypeContact, ID: ids.NewV7()}
 	tooMany := make([]ids.UUID, 0, maxAttachmentsPerSend+1)
 	for range maxAttachmentsPerSend + 1 {
 		tooMany = append(tooMany, ids.NewV7())
@@ -63,7 +64,7 @@ func TestADraftHoldsItsReasonAndMomentToTheSendsRules(t *testing.T) {
 func TestADraftSaveRefusesAMomentWithoutItsZone(t *testing.T) {
 	t.Parallel()
 	at := draftSavedAt
-	_, err := mailDraftContentFrom(crmcontracts.MailDraftInput{ScheduledAt: &at})
+	_, err := mailDraftContentFrom(activitiesapi.MailDraftInput{ScheduledAt: &at})
 	var refused *InvalidScheduleError
 	if !errors.As(err, &refused) || refused.Field != FieldScheduledTZ {
 		t.Fatalf("a moment with no zone → %v, want a refusal naming %s", err, FieldScheduledTZ)
@@ -72,7 +73,7 @@ func TestADraftSaveRefusesAMomentWithoutItsZone(t *testing.T) {
 
 func TestADraftSaveOmittingTheSendingFieldsMeansNone(t *testing.T) {
 	t.Parallel()
-	content, err := mailDraftContentFrom(crmcontracts.MailDraftInput{})
+	content, err := mailDraftContentFrom(activitiesapi.MailDraftInput{})
 	if err != nil {
 		t.Fatalf("an old client's body → %v", err)
 	}
@@ -94,7 +95,7 @@ func TestADraftServesItsFilesReasonAndMoment(t *testing.T) {
 	if out.Attachments == nil || len(*out.Attachments) != 1 {
 		t.Fatalf("served attachments %v, want the one the reader may attach", out.Attachments)
 	}
-	want := crmcontracts.ApprovalPreviewFile{
+	want := commonapi.ApprovalPreviewFile{
 		Id: openapi_types.UUID(file.AttachmentID), Filename: "quote.pdf", ContentType: "application/pdf", ByteSize: 2048,
 	}
 	if (*out.Attachments)[0] != want {
@@ -103,7 +104,7 @@ func TestADraftServesItsFilesReasonAndMoment(t *testing.T) {
 	if out.AttachmentsUnavailable == nil || *out.AttachmentsUnavailable != 2 {
 		t.Errorf("served %v unavailable, want 2", out.AttachmentsUnavailable)
 	}
-	if out.CommunicationContext == nil || *out.CommunicationContext != crmcontracts.CommunicationContextPrecontractQuote {
+	if out.CommunicationContext == nil || *out.CommunicationContext != commonapi.CommunicationContextPrecontractQuote {
 		t.Errorf("served reason %v, want precontract_quote", out.CommunicationContext)
 	}
 	if out.ScheduledAt == nil || !out.ScheduledAt.Equal(draftSavedAt) || out.ScheduledTz == nil || *out.ScheduledTz != "Europe/Berlin" {

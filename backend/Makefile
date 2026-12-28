@@ -116,6 +116,13 @@ ifeq (,$(findstring -trimpath,$(GOFLAGS)))
 override GOFLAGS += -trimpath
 export GOFLAGS
 endif
+# -p caps how many packages build, link or run their tests at once. Go's default,
+# one per core, linked eight test binaries that import compose at once: 10.8 GiB.
+GO_P ?= 4
+ifeq (,$(filter -p=% --p=%,$(GOFLAGS)))
+override GOFLAGS += -p=$(GO_P)
+export GOFLAGS
+endif
 # -trimpath leaves runtime.GOROOT empty in a `go run` tool such as gen-composition,
 # so the root of the same go is passed in the environment, as in ../Makefile.
 ifeq ($(GOROOT),)
@@ -142,7 +149,9 @@ UNCACHED_TEST_PKGS := ./gates
 # budget cannot tell that spread from a slower change. Alone, the time is
 # their own. test-cached leaves them out, from this one list.
 SOLO_TEST_PKGS := ./internal/compose
-GATES_GOMEMLIMIT ?= 4GiB
+GATES_GOMEMLIMIT ?= 3GiB
+GATES_PARTS ?= heavy rest
+LINT_GOMEMLIMIT ?= 3GiB
 
 # TEST_EXEC=<wrapper> runs every cached test binary through a `go test -exec`
 # wrapper, uncached. `make test-input-census` sets it to scripts/testlog-exec.sh, which logs
@@ -172,7 +181,7 @@ TEST_SHUFFLE_NOTE = $(if $(TEST_SHUFFLE_SEED),@echo "$@: test order -shuffle=$(T
 
 .DEFAULT_GOAL := help
 
-.PHONY: preflight-gates mcp-inaccessible perfdoc config-gen extdoc-gen extdoc-check messaging-rules-drift policy-refresh help check check-static build fetch-test-deps compile-integration test test-cached test-uncached test-v test-cover test-integration e2e-siteread e2e-ai e2e-ai-report e2e-agent-loop e2e-ai-restamp ai-probe ai-eval test-db-up test-it test-roles test-integration-serial lint lint-base lint-strict lint-untagged lint-modules lint-tool arch-lint vet gen gen-workflow mcp-apps-vocab drift generators-twice composition check-composition test-extensions db-up db-init db-wait seed-reset seed-dev-db migrate migrate-up migrate-down run psql redis-cli tidy dev infra-down infra-logs infra-reset clean vuln tools tools-go hooks
+.PHONY: preflight-gates mcp-inaccessible perfdoc config-gen extdoc-gen extdoc-check messaging-rules-drift policy-refresh help check check-static build fetch-test-deps compile-integration test test-cached test-uncached test-v test-cover test-integration e2e-siteread e2e-ai e2e-ai-mail e2e-ai-report e2e-agent-loop e2e-ai-restamp ai-probe ai-eval test-db-up test-it test-select-map test-roles test-integration-serial lint lint-base lint-strict lint-untagged lint-modules lint-tool arch-lint vet gen gen-workflow mcp-apps-vocab drift generators-twice composition check-composition test-extensions db-up db-init db-wait seed-reset seed-dev-db migrate migrate-up migrate-down run psql redis-cli tidy dev infra-down infra-logs infra-reset clean vuln tools tools-go hooks
 
 help: ## List targets with their descriptions (the default goal)
 	@grep -hE '^[a-zA-Z][a-zA-Z0-9_-]*:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
@@ -225,8 +234,14 @@ ifneq ($(filter-out $(GENERATOR_GATES),$(CHECK_GENERATOR_GATES)),)
 $(error CHECK_GENERATOR_GATES names $(filter-out $(GENERATOR_GATES),$(CHECK_GENERATOR_GATES)); it takes only $(GENERATOR_GATES))
 endif
 # How many legs run at once. Each leg already uses every core, so a machine that
-# runs them all, as cache-warm.yml's warm job does, runs fewer at once.
+# runs them all, as cache-warm.yml's warm job does, runs fewer at once. A local
+# run takes the width memory allows, as the root `make check` does for lanes.
+ifeq ($(CI),)
+# The fallback keeps a failed script from leaving a bare -j, which has no limit.
+CHECK_LEG_JOBS ?= $(or $(shell bash ../scripts/check-width.sh 4),1)
+else
 CHECK_LEG_JOBS ?= 4
+endif
 
 check: ## The merge gate: everything a PR must pass
 	@[ -n "$$PHASE_TIMER_OWNED" ] || bash ../scripts/phase-timer.sh reset
@@ -380,12 +395,15 @@ test-cached: composition
 	$(GOWORK_COMPOSED) $(TREE_DIGESTS) $(GO) test $(TEST_EXEC_FLAGS) $(TEST_SHUFFLE_FLAGS) ./tools/...
 	# COMPOSITION_READY: this target composed already, and a second gen-composition
 	# would remove build/composition/ under the legs that read it beside this one.
-	$(if $(CI)$(TEST_EXEC),,$(MAKE) test-input-census-changed COMPOSITION_READY=1)
+	# Only under CHECK_FULL: the unit leg of a pull request into main runs the
+	# whole census. One into develop runs none, so CHECK_FULL=1 is the check there.
+	$(if $(CI)$(TEST_EXEC),,$(if $(CHECK_FULL),$(MAKE) test-input-census-changed COMPOSITION_READY=1))
 
 # test-input-census-changed — the test-input census over every cached package
 # whose test binary is built from a Go file that differs from the branch base,
 # production files included, so a new read outside the module fails on the
-# machine that added it. Local runs only: CI runs the whole census itself.
+# machine that added it. A local test-cached runs it under CHECK_FULL=1 only;
+# CI runs the whole census itself.
 # UNCACHED_TEST_PKGS never replay and need none; the solo packages do replay
 # locally, so they are judged. A change to a widely imported package selects
 # most of the tree, and the target says how many packages and seconds it took.
@@ -417,13 +435,17 @@ test-uncached: composition
 	# which fails a pull request for the lane's own size rather than for
 	# anything in the diff. The perf lanes below name theirs for the same
 	# reason.
-	# GOMEMLIMIT, because the gates binary reaches about 8 GB with no limit and
-	# check runs beside other legs. Its live heap peaks between 3 and 4 GB, so a
-	# limit under 4GiB spends the run collecting. A CI job with a runner to
-	# itself passes 6GiB.
+	# GATES_PARTS runs the memory-heavy gates apart from the rest: in one run
+	# both held a live heap near 4 GB. CI's runner has the memory, so it runs `all`.
+	# GOMEMLIMIT, because the gates binary reaches about 10 GB with no limit and
+	# check runs beside other legs. A CI job with a runner to itself passes 6GiB.
 	# CHECK_BASE_REF, because the citation gate diffs against it and reads no
 	# make variable: unset, it judges a develop branch against main.
-	CHECK_BASE_REF="$(CHECK_BASE_REF)" GOMEMLIMIT=$(GATES_GOMEMLIMIT) $(GOWORK_COMPOSED) $(GO) test -count=1 -timeout 25m $(TEST_SHUFFLE_FLAGS) $(UNCACHED_TEST_PKGS)
+	@test -n "$(strip $(GATES_PARTS))" || { echo "test-uncached: GATES_PARTS is empty; use heavy rest or all" >&2; exit 1; }
+	@status=0; for part in $(GATES_PARTS); do \
+	  echo "test-uncached: GATES_PART=$$part"; \
+	  CHECK_BASE_REF="$(CHECK_BASE_REF)" GATES_PART=$$part GOMEMLIMIT=$(GATES_GOMEMLIMIT) $(GOWORK_COMPOSED) $(GO) test -count=1 -timeout 25m $(TEST_SHUFFLE_FLAGS) $(UNCACHED_TEST_PKGS) || status=1; \
+	done; exit $$status
 
 # The gates a few added lines turn red, asked alone: they answer in the time
 # the gates package takes to link, where the full package takes minutes.
@@ -438,6 +460,14 @@ preflight-gates: composition ## The size gates a small diff trips, in seconds; `
 test-integration: composition ## Integration lane: real Postgres, fails loudly without it (never skips). Parallel — each package on its own throwaway clone db.
 	@bash ../scripts/gate-slot.sh acquire $@
 	@$(GOWORK_COMPOSED) LANE_COVER_FLAGS="$(COVER_FLAGS)" bash ../scripts/test-integration-parallel.sh
+
+# The tool builds in the root workspace, which holds backend/tools, and reads
+# the module's types in the composed one the lane's binaries come from.
+TEST_SELECT_BIN := $(abspath ../build/test-select)
+test-select-map: composition ## Join the per-test-file coverage in COVER=<dir> into the test-select map OUT=<file>
+	@test -n "$(COVER)" -a -n "$(OUT)" || { echo "test-select-map: name the coverage COVER=<dir> and the map OUT=<file>"; exit 1; }
+	$(GOWORK_ROOT) $(GO) build -o $(TEST_SELECT_BIN) ./tools/test-select
+	$(GOWORK_COMPOSED) $(TEST_SELECT_BIN) map -root .. -cover "$(COVER)" -commit "$$(git rev-parse HEAD)" -out "$(OUT)"
 
 # The paid BYOK e2e targets below (e2e-siteread, e2e-ai) call a real cloud model,
 # so they need the provider key (GEMINI_API_KEY, ANTHROPIC_API_KEY, …). `make dev`
@@ -571,6 +601,10 @@ e2e-ai: composition ## Certify AI tasks (paid: real model + network; opt-in). RO
 	  MARGINCE_AICERT_PARALLEL=$(PARALLEL) MARGINCE_AICERT_SITE='$(SITE)' MARGINCE_AICERT_SCENARIO='$(SCENARIO)' \
 	  MARGINCE_AICERT_THINKING=$(THINKING) MARGINCE_AICERT_RECORD_DIR=$(if $(THINKING),$(CURDIR)/../.tmp/aicert/thinking-$(THINKING)) \
 	  $(GOWORK_COMPOSED) $(GO) test -tags e2e_llm ./internal/compose/aicert/ -run TestE2ECertify -v -count=1 -timeout $(AICERT_TIMEOUT)
+
+e2e-ai-mail: ## Certify mail assessment as production runs it (paid, opt-in): the review model alone, each decision site, and each site's chain end to end. ROUTING= names a config that binds premium_decisions (no shipped preset does); every e2e-ai option passes through.
+	@test -n "$(ROUTING)" || { echo "e2e-ai-mail: set ROUTING= to a config that binds premium_decisions; see docs/how-to/certify-the-mail-route.md" >&2; exit 2; }
+	$(MAKE) e2e-ai TASK=mail_assessment ROUTING=$(ROUTING)
 
 e2e-ai-report: ## Print the certification readiness report — every shipped site, its band, and whether its record is current, stale or absent — from internal/compose/aicert/{corpus,records}/.
 	$(GO) run ./internal/compose/aicert/reportcmd
@@ -887,9 +921,9 @@ GOLANGCI_LINT_BIN := $(shell $(GO) env GOPATH)/bin/golangci-lint
 GOLANGCI_LINT ?= $(shell test -x $(GOLANGCI_LINT_BIN) && echo $(GOLANGCI_LINT_BIN) || command -v golangci-lint 2>/dev/null)
 
 # Two passes, two scopes: .golangci.yml is the repo-wide
-# baseline (the depguard DAG lives there and must never be diff-scoped);
-# .golangci.strict.yml is the expanded strict set, gated to new
-# code via new-from-merge-base so the pre-existing backlog is not a burn-down.
+# baseline (the depguard DAG lives there, and CI lints it over the whole tree);
+# .golangci.strict.yml holds the linters old code still has findings under,
+# gated to new code via new-from-merge-base.
 # CI sets CHECK_BASE_REF to the branch a pull request merges into, so a pull
 # request into develop is judged on its own lines, not on all of develop's.
 #
@@ -901,21 +935,42 @@ GOLANGCI_LINT ?= $(shell test -x $(GOLANGCI_LINT_BIN) && echo $(GOLANGCI_LINT_BI
 # as the module lane is, so it is guarded in the same place rather than twice.
 CHECK_BASE_REF ?= $(shell ../scripts/check-base-ref.sh)
 
+# Off CI and without CHECK_FULL both passes skip _test.go files. A change in
+# compose then lints in about 1 minute, not 7, and peaks 1.5 GB lower.
+# unused and unparam need the tests as callers, so they stay CI's.
+LOCAL_LINT_FLAGS := $(if $(CI)$(CHECK_FULL),,--tests=false --disable=unused,unparam)
+
 lint: lint-base lint-strict lint-untagged ## golangci-lint: repo-wide baseline, new-code strict set, and the files only the untagged build reads
 
-# Two targets so CI can run the passes on two runners; each loads the whole tree.
+# Two targets so CI can run the passes on two runners.
 #
 # golangci keys a package's cached result on every package it imports, so a
 # change low in the tree sends most of the baseline back to analysis. CI splits
 # it over runners: LINT_BASE_PART=<k>/<n> lints part k of n (tools/lint-parts),
 # and gates/checklegsplit_test.go fails unless the runners take each part once.
+#
+# Off CI and without CHECK_FULL it lints the changed packages under a memory cap.
+# After a change low in the tree the whole tree peaked at 13 GB, and this at 3.5 GB.
 lint-base: composition lint-tool
 ifdef LINT_BASE_PART
 	@patterns="$$($(GOWORK_ROOT) $(GO) run ./tools/lint-parts -part $(LINT_BASE_PART))" && \
 		echo "lint-base: part $(LINT_BASE_PART):" $$patterns && \
-		$(GOWORK_COMPOSED) GOLANGCI_LINT="$(GOLANGCI_LINT)" ../scripts/run-golangci.sh run $$patterns
-else
+		$(GOWORK_COMPOSED) GOLANGCI_LINT="$(GOLANGCI_LINT)" ../scripts/run-golangci.sh run $(LOCAL_LINT_FLAGS) $$patterns
+else ifneq ($(CI)$(CHECK_FULL),)
 	$(GOWORK_COMPOSED) GOLANGCI_LINT="$(GOLANGCI_LINT)" ../scripts/run-golangci.sh run ./...
+else
+	@if ! git rev-parse --verify -q "$(CHECK_BASE_REF)" >/dev/null; then \
+		echo "lint-base: CHECK_BASE_REF=$(CHECK_BASE_REF) does not resolve, so the whole tree is linted"; \
+		$(GOWORK_COMPOSED) GOLANGCI_LINT="$(GOLANGCI_LINT)" ../scripts/run-golangci.sh run $(LOCAL_LINT_FLAGS) ./...; \
+	else \
+		pkgs="$$(../scripts/strict-lint-packages.sh "$(CHECK_BASE_REF)")" || exit 1; \
+		if [ -z "$$pkgs" ]; then \
+			echo "SKIP lint-base: no Go package under backend/ changed since the merge base with $(CHECK_BASE_REF) (CHECK_FULL=1 lints the tree)"; \
+		else \
+			echo "lint-base: $$(echo "$$pkgs" | wc -l | tr -d ' ') changed package(s); CI and CHECK_FULL=1 lint the whole tree"; \
+			GOMEMLIMIT=$(LINT_GOMEMLIMIT) $(GOWORK_COMPOSED) GOLANGCI_LINT="$(GOLANGCI_LINT)" ../scripts/run-golangci.sh run $(LOCAL_LINT_FLAGS) $$pkgs; \
+		fi; \
+	fi
 endif
 
 # One golangci pass peaks near 10 GB on a cold cache, so when one make runs
@@ -931,7 +986,7 @@ lint-strict: composition lint-tool $(if $(filter lint lint-base,$(MAKECMDGOALS))
 			echo "SKIP strict lint: no Go package under backend/ changed since the merge base with $(CHECK_BASE_REF)"; \
 		else \
 			echo "lint-strict: $$(echo "$$pkgs" | wc -l | tr -d ' ') changed package(s)"; \
-			$(GOWORK_COMPOSED) GOLANGCI_LINT="$(GOLANGCI_LINT)" GOLANGCI_CACHE_PASS=strict ../scripts/run-golangci.sh run --config .golangci.strict.yml --new-from-merge-base="$(CHECK_BASE_REF)" $$pkgs; \
+			$(GOWORK_COMPOSED) GOLANGCI_LINT="$(GOLANGCI_LINT)" GOLANGCI_CACHE_PASS=strict ../scripts/run-golangci.sh run --config .golangci.strict.yml --new-from-merge-base="$(CHECK_BASE_REF)" $(LOCAL_LINT_FLAGS) $$pkgs; \
 		fi; \
 	elif [ "$(origin CHECK_BASE_REF)" = "file" ]; then \
 		echo "SKIP strict lint: $(CHECK_BASE_REF) not found — fetch it to arm the new-code gate"; \
@@ -1019,9 +1074,12 @@ gen: mcp-apps-vocab handbook-embed ## Regenerate everything derived from the con
 	else \
 		echo "gen: approval reading catalog not regenerated (no frontend toolchain); fe-drift checks it"; \
 	fi
+	$(GOWORK_ROOT) $(GO) generate ./internal/contracts
+	# A spec change can move a model to another package; callers follow it.
+	# Before gen-composition, which compiles those callers.
+	$(GOWORK_ROOT) $(GO) run ./tools/contract-imports . ../extensions
 	$(GOWORK_ROOT) $(GO) run ./tools/gen-composition $(COMPOSITION_FLAGS)
 	$(GOWORK_ROOT) $(GO) run ./tools/gen-aitasks -validate -contract ../build/composition/api/ai-tasks.yaml
-	$(GOWORK_ROOT) $(GO) generate ./internal/contracts
 	$(GOWORK_ROOT) $(GO) generate ./pkg/extension/crm
 	$(GOWORK_ROOT) $(GO) run ./tools/gen-stubs
 	$(GOWORK_ROOT) $(GO) run ./tools/gen-agentpolicy -in api/crm.yaml -out internal/compose/agentpolicy_gen.go -agents internal/modules/agents
@@ -1089,7 +1147,7 @@ drift: messaging-rules-drift ## Fail when a committed generated file drifted fro
 	git diff --exit-code -- '*_gen.go' '*_gen.json' internal/compose/agentbundle/agentcontract_gen.yaml internal/compose/agentbundle/agentindex_gen.txt internal/contracts/ ../config/margince.schema.json ../config/margince.example.yaml ../config/margince.defaults.yaml ../.env.example ../docs/reference/configuration.md '../extensions/*/manifest.generated.json' internal/modules/agents/apps/forbidden.json internal/modules/agents/apps/actions.json 'internal/modules/knowledge/handbook/*.md' ../docs/reference/performance-budgets.md ../docs/reference/benchmark.md ../docs/reference/ai-provider-outages.md ../frontend/src/lib/worklistkinds.gen.ts ../frontend/src/lib/modelsetups.gen.ts '../extensions/*/messagingrules_gen.go'
 	# Untracked generated outputs are absent from git diff, including files a
 	# generator recreates after a committed deletion.
-	@u="$$(git ls-files --others --exclude-standard -- '../extensions/*/manifest.generated.json' '../extensions/*/messagingrules_gen.go' '*_gen.json')"; \
+	@u="$$(git ls-files --others --exclude-standard -- '../extensions/*/manifest.generated.json' '../extensions/*/messagingrules_gen.go' '*_gen.json' 'internal/contracts/*/api_gen.go')"; \
 		[ -z "$$u" ] || { echo "drift: uncommitted generated artifact(s):" >&2; echo "$$u" >&2; exit 1; }
 	# Same blind spot, same guard: a handbook page copied in by handbook-embed
 	# and never `git add`ed is untracked, so the diff above sees nothing while

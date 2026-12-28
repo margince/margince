@@ -9,7 +9,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/weekly"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/platform/emailview"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -67,10 +67,10 @@ func (w *weeklyGenerateWorker) openTasksMail(ctx context.Context, review weekly.
 
 // weekTasks reads the reader's tasks due now, then those due after today, each
 // once. A week still running holds tasks the Worklist files as upcoming.
-func weekTasks(ctx context.Context, service *attention.Service) ([]crmcontracts.WorklistItem, error) {
+func weekTasks(ctx context.Context, service *attention.Service) ([]briefapi.WorklistItem, error) {
 	seen := map[string]bool{}
-	var out []crmcontracts.WorklistItem
-	for _, filter := range []crmcontracts.WorklistFilter{crmcontracts.WorklistFilterTasks, crmcontracts.WorklistFilterUpcoming} {
+	var out []briefapi.WorklistItem
+	for _, filter := range []briefapi.WorklistFilter{briefapi.WorklistFilterTasks, briefapi.WorklistFilterUpcoming} {
 		cursor := ""
 		for {
 			day, err := service.Worklist(ctx, "mine", string(filter), ids.Nil, 100, cursor)

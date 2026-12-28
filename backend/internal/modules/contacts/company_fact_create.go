@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -84,21 +84,21 @@ func factValueKeyFor(field, value string) string {
 // so the next site read leaves it alone.
 func (s *Store) CreateCompanyFact(
 	ctx context.Context, companyID ids.CompanyID, in FactCreateInput,
-) (crmcontracts.CompanyFact, error) {
+) (companiesapi.CompanyFact, error) {
 	value := strings.TrimSpace(in.Value)
 	if value == "" {
-		return crmcontracts.CompanyFact{}, &values.ParseError{
+		return companiesapi.CompanyFact{}, &values.ParseError{
 			Field: auditKeyValue, Code: "fact_value_empty",
 			Message: "a fact carries a value",
 		}
 	}
 	if err := factInVocabulary(in.Category, in.Field); err != nil {
-		return crmcontracts.CompanyFact{}, err
+		return companiesapi.CompanyFact{}, err
 	}
 	valueKey := factValueKeyFor(in.Field, value)
 	factKey := in.Field + ":" + valueKey
 
-	return writeEvidence(ctx, s, companyID, evidenceWrite[crmcontracts.CompanyFact]{
+	return writeEvidence(ctx, s, companyID, evidenceWrite[companiesapi.CompanyFact]{
 		entity:     tableCompanyFact,
 		archived:   storekit.NoArchiveColumn,
 		changedKey: factKey,
@@ -125,7 +125,7 @@ func (s *Store) CreateCompanyFact(
 		readLocked: func(ctx context.Context, tx pgx.Tx, id ids.UUID) (evidenceRow, error) {
 			return readFactRowLocked(ctx, tx, companyID, id)
 		},
-		readAfter: func(ctx context.Context, tx pgx.Tx) (crmcontracts.CompanyFact, error) {
+		readAfter: func(ctx context.Context, tx pgx.Tx) (companiesapi.CompanyFact, error) {
 			return readFactWire(ctx, tx, companyID, factKey)
 		},
 	})
@@ -140,7 +140,7 @@ func (s *Store) CreateCompanyFact(
 func (s *Store) DeleteCompanyFact(
 	ctx context.Context, companyID ids.CompanyID, factKey string, in FactWriteInput,
 ) error {
-	_, err := writeEvidence(ctx, s, companyID, evidenceWrite[crmcontracts.CompanyFact]{
+	_, err := writeEvidence(ctx, s, companyID, evidenceWrite[companiesapi.CompanyFact]{
 		entity:     tableCompanyFact,
 		archived:   storekit.NoArchiveColumn,
 		changedKey: factKey,

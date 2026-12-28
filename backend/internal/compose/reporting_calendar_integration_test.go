@@ -13,7 +13,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -25,8 +26,8 @@ func TestReportingQuarterRolloverKeepsPriorWinsInCustomRanges(t *testing.T) {
 	f := reportingBusiness(t)
 	selection := f.selection()
 	selection.Period = "this_quarter"
-	selection.Metrics = []crmcontracts.ReportingMetricID{"bookings_won"}
-	selection.Blocks = []crmcontracts.ReportingBlockKind{"owner_attainment"}
+	selection.Metrics = []commonapi.ReportingMetricID{"bookings_won"}
+	selection.Blocks = []commonapi.ReportingBlockKind{"owner_attainment"}
 	previous, err := f.service.Evaluate(f.human, selection)
 	if err != nil {
 		t.Fatal(err)
@@ -43,7 +44,7 @@ func TestReportingQuarterRolloverKeepsPriorWinsInCustomRanges(t *testing.T) {
 		t.Fatalf("new quarter: %+v", current.Metrics[0])
 	}
 	selection.Period = "custom"
-	selection.Interval = &crmcontracts.ReportingWindow{StartAt: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC), EndAt: time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)}
+	selection.Interval = &commonapi.ReportingWindow{StartAt: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC), EndAt: time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)}
 	ranged, err := f.service.Evaluate(f.human, selection)
 	if err != nil {
 		t.Fatal(err)
@@ -74,9 +75,9 @@ func TestReportingFutureRangeSavesAndFreezesOnlyMeasuredSales(t *testing.T) {
 	f.at = at
 	selection := f.selection()
 	selection.Period = "custom"
-	selection.Interval = &crmcontracts.ReportingWindow{StartAt: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC), EndAt: time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)}
-	selection.Metrics = []crmcontracts.ReportingMetricID{"bookings_won"}
-	selection.Blocks = []crmcontracts.ReportingBlockKind{"owner_attainment"}
+	selection.Interval = &commonapi.ReportingWindow{StartAt: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC), EndAt: time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)}
+	selection.Metrics = []commonapi.ReportingMetricID{"bookings_won"}
+	selection.Blocks = []commonapi.ReportingBlockKind{"owner_attainment"}
 	result, err := f.service.Evaluate(f.human, selection)
 	if err != nil {
 		t.Fatal(err)
@@ -87,7 +88,7 @@ func TestReportingFutureRangeSavesAndFreezesOnlyMeasuredSales(t *testing.T) {
 	if result.Context.TargetInterval == nil || result.Context.TargetInterval.StartAt.Month() != time.September {
 		t.Fatalf("target does not contain the actual cutoff: %+v", result.Context.TargetInterval)
 	}
-	report, err := f.service.CreateReport(f.human, crmcontracts.ReportingReportInput{Name: "Year actuals", Audience: "private", Selection: selection})
+	report, err := f.service.CreateReport(f.human, reportsapi.ReportingReportInput{Name: "Year actuals", Audience: "private", Selection: selection})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -127,7 +128,7 @@ func TestReportingCustomRangeCSVAndDateErrorUseTheHTTPContract(t *testing.T) {
 	f := reportingBusiness(t)
 	handler := reportingHTTPRouter(f)
 	query := url.Values{"scope_kind": {"workspace"}, "period": {"custom"}, "start_at": {"2026-01-01T00:00:00Z"}, "end_at": {"2026-11-01T00:00:00Z"}}
-	evaluation := reportingResponse[crmcontracts.ReportingEvaluation](t, reportingRequest(f.human, t, handler, http.MethodGet, "evaluate?"+query.Encode(), nil, -1, http.StatusOK))
+	evaluation := reportingResponse[commonapi.ReportingEvaluation](t, reportingRequest(f.human, t, handler, http.MethodGet, "evaluate?"+query.Encode(), nil, -1, http.StatusOK))
 	query.Set("evaluation_key", evaluation.EvaluationKey)
 	query.Set("evaluated_at", evaluation.Context.EvaluatedAt.Format(time.RFC3339Nano))
 	query.Set("framework_revision", "1")
@@ -145,7 +146,7 @@ func TestReportingCustomRangeCSVAndDateErrorUseTheHTTPContract(t *testing.T) {
 func TestReportingPublicationCannotShortenACapturedInterval(t *testing.T) {
 	t.Parallel()
 	f := reportingBusiness(t)
-	report, err := f.service.CreateReport(f.human, crmcontracts.ReportingReportInput{Name: "Fixed cutoff", Audience: "private", Selection: f.selection()})
+	report, err := f.service.CreateReport(f.human, reportsapi.ReportingReportInput{Name: "Fixed cutoff", Audience: "private", Selection: f.selection()})
 	if err != nil {
 		t.Fatal(err)
 	}

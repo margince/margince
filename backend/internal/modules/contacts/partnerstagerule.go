@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
@@ -28,7 +28,7 @@ const (
 
 // legacyPartnerRoles are the kinds the deprecated partner_role can name.
 var legacyPartnerRoles = []string{
-	string(crmcontracts.PartnerKindHosting), string(crmcontracts.PartnerKindConsulting), string(crmcontracts.PartnerKindStrategic),
+	string(commonapi.PartnerKindHosting), string(commonapi.PartnerKindConsulting), string(commonapi.PartnerKindStrategic),
 }
 
 // partnerKindsOf settles the kinds a write stores: the list when sent, else the
@@ -46,7 +46,7 @@ func partnerKindsOf(in UpsertPartnerInput) ([]string, error) {
 			"partner_kinds needs at least one of hosting, consulting, strategic or referral")
 	}
 	for _, kind := range kinds {
-		if !crmcontracts.PartnerKind(kind).Valid() {
+		if !commonapi.PartnerKind(kind).Valid() {
 			return nil, httperr.Validation(partnerFieldKinds, codeInvalidValue,
 				"partner_kinds holds only hosting, consulting, strategic or referral; implementation work is not a partner kind")
 		}
@@ -153,7 +153,7 @@ func resolvePartnerStage(ctx context.Context, tx pgx.Tx, in UpsertPartnerInput) 
 // ensureAssignablePartnerStage refuses an unknown or retired key and answers
 // the stage's meaning. The row is locked, so a retirement or meaning change
 // committing between this check and the partner write cannot slip through.
-func ensureAssignablePartnerStage(ctx context.Context, tx pgx.Tx, key string) (crmcontracts.PartnerStageMeaning, error) {
+func ensureAssignablePartnerStage(ctx context.Context, tx pgx.Tx, key string) (commonapi.PartnerStageMeaning, error) {
 	var active bool
 	var meaning string
 	err := tx.QueryRow(ctx, `SELECT active, meaning FROM partner_stage WHERE key = $1 FOR SHARE`, key).Scan(&active, &meaning)
@@ -166,13 +166,13 @@ func ensureAssignablePartnerStage(ctx context.Context, tx pgx.Tx, key string) (c
 	if !active {
 		return "", &InactivePartnerStageError{Key: key}
 	}
-	return crmcontracts.PartnerStageMeaning(meaning), nil
+	return commonapi.PartnerStageMeaning(meaning), nil
 }
 
 // ensureStageAdmissible is the activation rule: a partner stands on a stage
 // meaning active only once it was activated.
-func ensureStageAdmissible(key string, meaning crmcontracts.PartnerStageMeaning, activated bool) error {
-	if meaning == crmcontracts.PartnerStageMeaningActive && !activated {
+func ensureStageAdmissible(key string, meaning commonapi.PartnerStageMeaning, activated bool) error {
+	if meaning == commonapi.PartnerStageMeaningActive && !activated {
 		return &PartnerNotActivatedError{Key: key}
 	}
 	return nil
@@ -200,7 +200,7 @@ func defaultPartnerStageTx(ctx context.Context, tx pgx.Tx) (string, error) {
 type partnerStageFacts struct {
 	label    string
 	labelKey *string
-	meaning  crmcontracts.PartnerStageMeaning
+	meaning  commonapi.PartnerStageMeaning
 }
 
 // loadPartnerStageFacts reads the whole ladder once per page of partners. The
@@ -218,7 +218,7 @@ func loadPartnerStageFacts(ctx context.Context, tx pgx.Tx) (map[string]partnerSt
 		if err := rows.Scan(&key, &facts.label, &facts.labelKey, &meaning); err != nil {
 			return nil, err
 		}
-		facts.meaning = crmcontracts.PartnerStageMeaning(meaning)
+		facts.meaning = commonapi.PartnerStageMeaning(meaning)
 		out[key] = facts
 	}
 	return out, rows.Err()

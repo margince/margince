@@ -10,7 +10,7 @@ import (
 	"encoding/json"
 	"slices"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // Captions may change without changing figures, scope or source identity.
@@ -91,7 +91,7 @@ func resultSets(tree map[string]any) error {
 
 // canonicalResult encodes a result so that a nil and an empty list, or a null
 // and an absent field, read the same. encoding/json sorts the object keys.
-func canonicalResult(result crmcontracts.ReportingEvaluation) ([]byte, error) {
+func canonicalResult(result commonapi.ReportingEvaluation) ([]byte, error) {
 	raw, err := json.Marshal(result)
 	if err != nil {
 		return nil, err

@@ -1,5 +1,5 @@
-import type { LucideIcon } from "lucide-react";
 import type { ComponentType } from "react";
+import type { LineIcon } from "../design-system/icons";
 import type { Locale } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import type { ExtensionAppGroup } from "../lib/extensionapps";
@@ -102,7 +102,7 @@ export type CustomScreen = {
      */
     group: ExtensionAppGroup;
     label: CustomLabel;
-    icon: LucideIcon;
+    icon: LineIcon;
   };
   /**
    * A command-palette entry. Separate from `nav` because they answer different

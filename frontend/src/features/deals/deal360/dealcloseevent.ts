@@ -5,7 +5,7 @@ import type { TimelineEvent } from "../../../design-system/standingtimeline";
 import { formatMoneyCompact, formatPercent } from "../../../format/format";
 import type { Locale, Translator } from "../../../i18n";
 import type { MessageKey } from "../../../i18n/en";
-import { closeDayOf, closePrecisionOf } from "../../../lib/closeday";
+import { closeDayIsInstant, closeDayOf } from "../../../lib/closeday";
 import { labelFor } from "../../../lib/labelfor";
 import type { DealStandingInputs } from "./dealstanding";
 
@@ -34,7 +34,7 @@ export function closeEvent(
     {
       key: "close",
       at: closeDay,
-      precision: closePrecisionOf(deal),
+      precision: closeDayIsInstant(deal) ? "instant" : "day",
       title: t(labelFor(CLOSE_TITLE, deal.status)),
       sub: [
         day(closeDay),

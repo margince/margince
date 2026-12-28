@@ -73,6 +73,15 @@
   cursor: pointer;
 }
 
+/* Paused, the pill is only its box: nothing in it answers a pointer. */
+.editable-value-paused {
+  --editableFill: transparent;
+}
+.editable-value-paused,
+.editable-value-paused > :is(.editable-value-press, .editable-value-edit) {
+  cursor: inherit;
+}
+
 /* Not on a touch screen: a tap leaves `:hover` set, and the fill would stay. */
 @media (hover: hover) {
   .editable-value:hover .editable-value-face {

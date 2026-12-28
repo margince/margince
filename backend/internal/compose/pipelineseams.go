@@ -21,7 +21,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -50,7 +50,7 @@ func pipelineLister(pool *pgxpool.Pool) agents.PipelineLister {
 }
 
 // toAgentPipeline maps one contract pipeline onto the tool shape.
-func toAgentPipeline(p crmcontracts.Pipeline) agents.Pipeline {
+func toAgentPipeline(p commonapi.Pipeline) agents.Pipeline {
 	out := agents.Pipeline{
 		ID:        ids.UUID(p.Id),
 		Name:      p.Name,

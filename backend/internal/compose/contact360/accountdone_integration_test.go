@@ -19,7 +19,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/contact360"
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/approvals"
@@ -36,7 +37,7 @@ func contactPageAsOf(e *recordfixture.Env, now time.Time) *contact360.Service {
 		comms.NewStore(e.DB(), func() time.Time { return now }, activities.NewStore(e.DB())), ai.NewFeedbackStore(e.DB()), func() time.Time { return now })
 }
 
-func contactMoment(as context.Context, t *testing.T, svc *contact360.Service, contactID ids.ContactID) crmcontracts.ContactMoment {
+func contactMoment(as context.Context, t *testing.T, svc *contact360.Service, contactID ids.ContactID) commonapi.ContactMoment {
 	t.Helper()
 	page, err := svc.Assemble(as, contactID)
 	if err != nil || page.Moment == nil {
@@ -74,7 +75,7 @@ func accountPageAsOf(e *recordfixture.Env, now time.Time) *company360.Service {
 		WithDoneAnswers(contactPageAsOf(e, now))
 }
 
-func accountMoment(ctx context.Context, t *testing.T, svc *company360.Service, company ids.CompanyID) crmcontracts.ContactMoment {
+func accountMoment(ctx context.Context, t *testing.T, svc *company360.Service, company ids.CompanyID) commonapi.ContactMoment {
 	t.Helper()
 	page, err := svc.Assemble(ctx, company)
 	if err != nil || page.Moment == nil {
@@ -94,7 +95,7 @@ func TestTheAccountCardAsksDoneAndNotYetBringsThePromiseBack(t *testing.T) {
 	if err := svc.DismissSuggestion(e.Admin(), company, asked.EvidenceFingerprint, nil); err != nil {
 		t.Fatalf("answering Not yet: %v", err)
 	}
-	if plain := accountMoment(e.Admin(), t, svc, company); plain.MayBeDone != nil || plain.Rule != crmcontracts.ContactMomentRuleOpenPromise {
+	if plain := accountMoment(e.Admin(), t, svc, company); plain.MayBeDone != nil || plain.Rule != commonapi.ContactMomentRuleOpenPromise {
 		t.Fatalf("Not yet did not bring the plain promise back: %+v", plain)
 	}
 }
@@ -114,7 +115,7 @@ func TestAnAgentSharesItsUsersSetAsidesOnTheAccountCard(t *testing.T) {
 		t.Fatalf("the user answering Not yet: %v", err)
 	}
 	plain := accountMoment(agent, t, svc, company)
-	if plain.MayBeDone != nil || plain.Rule != crmcontracts.ContactMomentRuleOpenPromise {
+	if plain.MayBeDone != nil || plain.Rule != commonapi.ContactMomentRuleOpenPromise {
 		t.Fatalf("the agent's card ignored its user's Not yet: %+v", plain)
 	}
 	if err := svc.DismissSuggestion(agent, company, plain.EvidenceFingerprint, nil); err != nil {
@@ -125,7 +126,7 @@ func TestAnAgentSharesItsUsersSetAsidesOnTheAccountCard(t *testing.T) {
 		if err != nil {
 			t.Fatalf("assembling the company page: %v", err)
 		}
-		if got := page.Moment; got != nil && got.Rule == crmcontracts.ContactMomentRuleOpenPromise {
+		if got := page.Moment; got != nil && got.Rule == commonapi.ContactMomentRuleOpenPromise {
 			t.Errorf("%s still reads the promise the agent set aside: %+v", name, got)
 		}
 	}
@@ -147,7 +148,7 @@ func TestNotYetToDoneOnOnePageHoldsOnTheOther(t *testing.T) {
 			if answeredOn == "the account card" {
 				err = account.DismissSuggestion(e.Admin(), company, asked.EvidenceFingerprint, nil)
 			} else {
-				err = contactPage.DismissMoment(e.Admin(), p.Contact, crmcontracts.DismissContactMomentRequest{
+				err = contactPage.DismissMoment(e.Admin(), p.Contact, contactsapi.DismissContactMomentRequest{
 					ClaimKey: onContact.ClaimKey, EvidenceFingerprint: onContact.EvidenceFingerprint,
 				})
 			}
@@ -206,7 +207,7 @@ func TestBothPagesAskDoneAboutTheSameClaims(t *testing.T) {
 
 // sameQuestion is whether two pages ask one question: one key, fingerprint,
 // promise, mail evidence and Done.
-func sameQuestion(a, b crmcontracts.ContactMoment) bool {
+func sameQuestion(a, b commonapi.ContactMoment) bool {
 	return a.ClaimKey == b.ClaimKey && a.EvidenceFingerprint == b.EvidenceFingerprint && a.Headline == b.Headline &&
 		*a.MayBeDone == *b.MayBeDone && len(a.Evidence) == 2 && len(b.Evidence) == 2 &&
 		a.Evidence[0].Type == b.Evidence[0].Type && reflect.DeepEqual(a.Evidence[0].Id, b.Evidence[0].Id) &&
@@ -228,7 +229,7 @@ func TestATaskAsksOnlyTheRecipientOurMailReachedAndAReaderWhoMayCompleteIt(t *te
 	contactPage := contactPageAsOf(e, now)
 
 	asked := contactMoment(e.Admin(), t, contactPage, p.Contact)
-	if asked.MayBeDone == nil || asked.MayBeDone.PromiseType != crmcontracts.ContactMomentMayBeDonePromiseTypeTask ||
+	if asked.MayBeDone == nil || asked.MayBeDone.PromiseType != commonapi.ContactMomentMayBeDonePromiseTypeTask ||
 		ids.UUID(asked.MayBeDone.PromiseId) != task || ids.UUID(asked.MayBeDone.EmailActivityId) != reply {
 		t.Fatalf("the reached recipient's page did not ask about the task: %+v", asked)
 	}
@@ -236,7 +237,7 @@ func TestATaskAsksOnlyTheRecipientOurMailReachedAndAReaderWhoMayCompleteIt(t *te
 	if err != nil {
 		t.Fatal(err)
 	}
-	var row *crmcontracts.WorklistMayBeDone
+	var row *commonapi.WorklistMayBeDone
 	for _, step := range account.NextSteps.Data {
 		if ids.UUID(step.ActivityId) == task {
 			row = step.MayBeDone
@@ -263,6 +264,6 @@ func TestATaskAsksOnlyTheRecipientOurMailReachedAndAReaderWhoMayCompleteIt(t *te
 	}
 }
 
-func citesTask(moment crmcontracts.ContactMoment, task ids.UUID) bool {
+func citesTask(moment commonapi.ContactMoment, task ids.UUID) bool {
 	return len(moment.Evidence) > 0 && moment.Evidence[0].Id != nil && ids.UUID(*moment.Evidence[0].Id) == task
 }

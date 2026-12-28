@@ -11,7 +11,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/analyticsquery"
 	"github.com/margince/margince/backend/internal/compose/reportingcsv"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/shared/kernel/formulacell"
 )
@@ -20,13 +21,13 @@ import (
 // writes one row per kept answer row and measure, or one saying why not. A
 // question's text reaches the file only through formulacell.Guard, because
 // a measure's alias and a group's name are typed by hand.
-func questionCSVRows(edition crmcontracts.ReportingEdition) [][]string {
+func questionCSVRows(edition reportsapi.ReportingEdition) [][]string {
 	// Retention and erasure remove every answer and leave no list. That is not
 	// the same as an answer never kept, so such an edition writes no question rows.
 	if edition.Questions == nil {
 		return nil
 	}
-	kept := map[string]crmcontracts.ReportingEditionQuestion{}
+	kept := map[string]reportsapi.ReportingEditionQuestion{}
 	for _, question := range *edition.Questions {
 		kept[question.CardId] = question
 	}
@@ -40,7 +41,7 @@ func questionCSVRows(edition crmcontracts.ReportingEdition) [][]string {
 		switch {
 		case !found:
 			rows = append(rows, cell(questionCell{coverage: "not_kept"}))
-		case question.Status != crmcontracts.ReportingEditionQuestionStatusKept || question.Answer == nil:
+		case question.Status != reportsapi.ReportingEditionQuestionStatusKept || question.Answer == nil:
 			rows = append(rows, cell(questionCell{coverage: questionCoverage(question)}))
 		default:
 			money := answerMoney{spec: prebuiltReports[card.Question.Entity], base: edition.Evaluation.Context.Currency}
@@ -50,7 +51,7 @@ func questionCSVRows(edition crmcontracts.ReportingEdition) [][]string {
 	return rows
 }
 
-func questionCoverage(question crmcontracts.ReportingEditionQuestion) string {
+func questionCoverage(question reportsapi.ReportingEditionQuestion) string {
 	if question.Reason != nil {
 		return "not_kept:" + string(*question.Reason)
 	}
@@ -63,8 +64,8 @@ type questionCell struct {
 	withheld                                        bool
 }
 
-func keptAnswerRows(question crmcontracts.ReportingCardQuestion, answer crmcontracts.AnalyticsAnswer, money answerMoney, cell func(questionCell) []string) [][]string {
-	asked := queryFromWire(crmcontracts.AnalyticsQuery{Entity: question.Entity, GroupBy: question.GroupBy, Measures: question.Measures})
+func keptAnswerRows(question commonapi.ReportingCardQuestion, answer commonapi.AnalyticsAnswer, money answerMoney, cell func(questionCell) []string) [][]string {
+	asked := queryFromWire(commonapi.AnalyticsQuery{Entity: question.Entity, GroupBy: question.GroupBy, Measures: question.Measures})
 	measures := map[string]analyticsquery.Measure{}
 	for _, measure := range asked.Measures {
 		measures[measure.Column()] = measure
@@ -127,7 +128,7 @@ func (m answerMoney) of(measure analyticsquery.Measure, row map[string]any) (uni
 
 // groupLabel names a row by its group keys, a company or project by the name
 // the reader was given for it.
-func groupLabel(groupBy []string, row map[string]any, labels *crmcontracts.AnalyticsIdLabels) string {
+func groupLabel(groupBy []string, row map[string]any, labels *commonapi.AnalyticsIdLabels) string {
 	parts := make([]string, len(groupBy))
 	for i, name := range groupBy {
 		if row[name] == nil {

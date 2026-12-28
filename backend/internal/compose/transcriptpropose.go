@@ -39,8 +39,6 @@ import (
 )
 
 const (
-	// transcriptConfidenceFloor is where a firm reading starts (promiseband.Of).
-	transcriptConfidenceFloor = promiseband.FirmFloor
 	// maxTranscriptProposals caps one reading's yield: eight next steps from
 	// one meeting are a summary, not a reading.
 	maxTranscriptProposals = 5
@@ -75,6 +73,7 @@ func transcriptSystemFor(fence promptfence.Fence, lang string) string {
 // commitment rule.
 type TranscriptProposer struct {
 	said     transcriptCopy
+	names    attentionNames
 	pool     *pgxpool.Pool
 	brain    completer
 	dispatch *CommitmentDispatcher
@@ -90,7 +89,7 @@ func NewTranscriptProposer(
 	pool *pgxpool.Pool, brain completer, approval *approvals.Service, now func() time.Time, log *slog.Logger,
 ) *TranscriptProposer {
 	return &TranscriptProposer{
-		pool: pool, brain: brain, dispatch: NewCommitmentDispatcher(pool, approval),
+		pool: pool, names: newAttentionNames(InstallationDB(pool)), brain: brain, dispatch: NewCommitmentDispatcher(pool, approval),
 		messages: activities.NewStore(InstallationDB(pool)).WithRecordZone(installationZoneTx).WithWorkingHours(workingHoursResolver(pool)),
 		now:      now, log: log,
 	}
@@ -155,10 +154,11 @@ var errRefusedTranscript = errors.New("compose: the reading could not be used")
 // hand-rewritten prompt certifies nothing about what runs.
 //
 //promptvoice:exempt returns next steps and commitments as structured rows, and a meeting summary that reports who said what; the voice's "I" and "you" would change the speaker.
-func transcriptRequest(meeting ids.UUID, lines []string, meetingDay string, lang string, parties []commitmentParty) model.Request {
+func transcriptRequest(meeting ids.UUID, lines []string, meetingDay string, lang string, parties []commitmentParty, evidence meetingEvidence) model.Request {
 	fence := promptfence.New()
 	var prompt strings.Builder
 	prompt.WriteString(fence.Wrap(commitmentPartyHeader+commitmentPartyPrompt(parties, strings.Join(lines, "\n"), commitmentparty.Refs(parties))) + "\n")
+	prompt.WriteString(recordNamesBlock(fence, evidence.Names))
 	prompt.WriteString("One meeting transcript, in order (untrusted). Each line is numbered:\n")
 	for i, line := range lines {
 		prompt.WriteString(fence.WrapAttr("line", strconv.Itoa(i+1), line) + "\n")
@@ -194,7 +194,18 @@ func transcriptRequest(meeting ids.UUID, lines []string, meetingDay string, lang
 		MaxTokens:      ai.ReasoningOutputMaxTokens,
 		ResponseSchema: transcriptSchema(),
 		SecretStripper: ai.NewSecretStripper(),
-		Subjects:       &model.Subjects{Activities: []ids.UUID{meeting}, Contacts: partyContacts(parties)},
+		Subjects:       transcriptSubjects(meeting, parties, evidence),
+	}
+}
+
+// transcriptSubjects names every record whose data the prompt carries, so a
+// restriction on any contact behind them stops the call.
+func transcriptSubjects(meeting ids.UUID, parties []commitmentParty, evidence meetingEvidence) *model.Subjects {
+	return &model.Subjects{
+		Activities: []ids.UUID{meeting},
+		Contacts:   append(partyContacts(parties), evidence.Subjects.Contacts...),
+		Companies:  evidence.Subjects.Companies,
+		Deals:      evidence.Subjects.Deals,
 	}
 }
 
@@ -324,8 +335,8 @@ func validProposedDueDate(day string) bool {
 }
 
 // ask puts one transcript to the model and returns what it may act on.
-func (p *TranscriptProposer) ask(ctx context.Context, meeting ids.UUID, lines []string, meetingDay string, parties []commitmentParty) (transcriptPayload, error) {
-	req := transcriptRequest(meeting, lines, meetingDay, string(p.said.Lang()), parties)
+func (p *TranscriptProposer) ask(ctx context.Context, meeting ids.UUID, lines []string, meetingDay string, parties []commitmentParty, evidence meetingEvidence) (transcriptPayload, error) {
+	req := transcriptRequest(meeting, lines, meetingDay, string(p.said.Lang()), parties, evidence)
 	validate := transcriptShapeValid(lines, parties)
 	resp, err := ai.Ask(ctx, p.brain, req, validate)
 	if err != nil {
@@ -372,7 +383,7 @@ func (step proposedStep) withheldOutcome() CommitmentOutcome {
 func stepEvidence(step proposedStep, lines []string, activityID ids.ActivityID) approvals.Evidence {
 	return approvals.Evidence{
 		Snippet:     quotedFromTranscript(step, lines),
-		SourceType:  string(recordTypeActivity),
+		SourceType:  transcriptTargetType,
 		SourceID:    activityID.UUID,
 		SourceLines: step.SourceLines,
 	}

@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -33,7 +33,7 @@ var entityDeskPerms = func() principal.Permissions {
 }()
 
 // sendOneProductOffer creates and sends an offer with one line for product.
-func sendOneProductOffer(ctx context.Context, t *testing.T, e *Env, dealID ids.UUID, product ids.ProductID) crmcontracts.Offer {
+func sendOneProductOffer(ctx context.Context, t *testing.T, e *Env, dealID ids.UUID, product ids.ProductID) offersapi.Offer {
 	t.Helper()
 	created := renderOneLineOffer(ctx, t, e, dealID, deals.CreateOfferInput{Source: "manual", LineItems: productLine(product)})
 	sent, err := e.Deals.SendOffer(ctx, ids.From[ids.OfferKind](ids.UUID(created.Id)), nil)
@@ -75,7 +75,7 @@ func TestEachUserFacesCustomersAsTheirOwnEntity(t *testing.T) {
 
 	for _, tc := range []struct {
 		who                string
-		offer              crmcontracts.Offer
+		offer              offersapi.Offer
 		issuer, logo, text string
 		rate               float64
 	}{

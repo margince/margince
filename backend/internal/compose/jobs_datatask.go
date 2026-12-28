@@ -180,11 +180,6 @@ func (w *dataTaskRunWorker) logger() *slog.Logger {
 	return w.log
 }
 
-func reconcileDataTasks(ctx context.Context, engine *datatask.Engine) error {
-	_, err := reconcileDataTaskProgress(ctx, engine)
-	return err
-}
-
 func reconcileDataTaskProgress(ctx context.Context, engine *datatask.Engine) ([]datatask.Progress, error) {
 	if err := engine.Seed(ctx); err != nil {
 		return nil, jobs.FaultContext(ctx, err)

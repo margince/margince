@@ -37,7 +37,10 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -305,8 +308,8 @@ func idProbeDispatcher(t *testing.T) *Dispatcher {
 	RegisterAnalyticsReportTool(r, func(context.Context, json.RawMessage) (json.RawMessage, error) {
 		return nil, errSeamReached
 	})
-	RegisterReportDraftTool(r, func(context.Context, ReportDraftRequest) (crmcontracts.ReportingReport, error) {
-		return crmcontracts.ReportingReport{}, errSeamReached
+	RegisterReportDraftTool(r, func(context.Context, ReportDraftRequest) (reportsapi.ReportingReport, error) {
+		return reportsapi.ReportingReport{}, errSeamReached
 	})
 	RegisterAnalyticsQueryTool(r, func(context.Context, json.RawMessage) (json.RawMessage, error) {
 		return nil, errSeamReached
@@ -338,9 +341,9 @@ func idProbeDispatcher(t *testing.T) *Dispatcher {
 	RegisterHandoffTool(r, func(context.Context, ids.UUID) (HandoffFacts, error) {
 		return HandoffFacts{}, errSeamReached
 	})
-	RegisterProject360Tool(r, func(context.Context, ids.UUID) (crmcontracts.Project360, error) {
-		return crmcontracts.Project360{}, errSeamReached
-	}, func(crmcontracts.Activity) string { return "" })
+	RegisterProject360Tool(r, func(context.Context, ids.UUID) (projectsapi.Project360, error) {
+		return projectsapi.Project360{}, errSeamReached
+	}, func(commonapi.Activity) string { return "" })
 	RegisterNetworkTools(r,
 		func(context.Context, ids.UUID) (WhoKnowsReading, error) { return WhoKnowsReading{}, errSeamReached },
 		func(context.Context, ids.UUID) (DealCoverageAnswer, error) {
@@ -667,12 +670,12 @@ func absentIDArgs(t *testing.T, tool string, inputSchema json.RawMessage, omit s
 type seamProbeInviter struct{}
 
 // InvitationRoster resolves nothing: the summary lists the plain addresses.
-func (seamProbeInviter) InvitationRoster(context.Context, crmcontracts.MeetingInvitationRequest) ([]connector.CalendarAttendee, error) {
+func (seamProbeInviter) InvitationRoster(context.Context, activitiesapi.MeetingInvitationRequest) ([]connector.CalendarAttendee, error) {
 	return nil, nil
 }
 
-func (seamProbeInviter) InviteMeeting(context.Context, crmcontracts.MeetingInvitationRequest) (crmcontracts.MeetingInvitation, error) {
-	return crmcontracts.MeetingInvitation{}, errSeamReached
+func (seamProbeInviter) InviteMeeting(context.Context, activitiesapi.MeetingInvitationRequest) (commonapi.MeetingInvitation, error) {
+	return commonapi.MeetingInvitation{}, errSeamReached
 }
 
 // seamProbeRecordParts reports that change_record_parts' arguments reached its seam.

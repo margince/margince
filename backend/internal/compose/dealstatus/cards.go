@@ -13,7 +13,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -35,7 +36,7 @@ type CachedCard struct {
 	// caller re-gates before serving it. Empty where the sentence cites only
 	// records that are not activities — a deal's own fields carry no audience.
 	CitedActivities []ids.UUID
-	Citations       []crmcontracts.CompanyBriefEvidence
+	Citations       []commonapi.CompanyBriefEvidence
 }
 
 // CachedCards answers the already-written standing for each of these deals, for
@@ -127,10 +128,10 @@ func cardFromPayload(payload []byte) (CachedCard, bool) {
 // sentence citing a deal or a contact rests on rows the reader already reached —
 // the deal grant is what put this row on their queue — and asking the audience
 // question about a record that has none would refuse every standing.
-func activitiesCitedBy(sentence crmcontracts.CompanyBriefSentence) []ids.UUID {
+func activitiesCitedBy(sentence commonapi.CompanyBriefSentence) []ids.UUID {
 	cited := make([]ids.UUID, 0, len(sentence.Evidence))
 	for _, evidence := range sentence.Evidence {
-		if evidence.EntityType != crmcontracts.CompanyBriefEvidenceEntityTypeActivity {
+		if evidence.EntityType != commonapi.CompanyBriefEvidenceEntityTypeActivity {
 			continue
 		}
 		cited = append(cited, ids.UUID(evidence.EntityId))
@@ -144,14 +145,14 @@ func activitiesCitedBy(sentence crmcontracts.CompanyBriefSentence) []ids.UUID {
 // order it wants them read, and a queue row draws one line. Concatenating them
 // would compose a sentence nobody wrote, in a length the row cannot draw.
 func firstSentence(
-	section crmcontracts.DealStatusCardSection,
-) (crmcontracts.CompanyBriefSentence, bool) {
+	section dealsapi.DealStatusCardSection,
+) (commonapi.CompanyBriefSentence, bool) {
 	for _, sentence := range section.Sentences {
 		if sentence.Text != "" {
 			return sentence, true
 		}
 	}
-	return crmcontracts.CompanyBriefSentence{}, false
+	return commonapi.CompanyBriefSentence{}, false
 }
 
 // readCachedCards takes the stored cards for these deals, for this reader.
@@ -214,8 +215,8 @@ func allReadable(cited []ids.UUID, readable map[ids.UUID]bool) bool {
 func cardSafeForDeal(card CachedCard, dealID ids.UUID) bool {
 	for _, citation := range card.Citations {
 		switch citation.EntityType {
-		case crmcontracts.CompanyBriefEvidenceEntityTypeActivity:
-		case crmcontracts.CompanyBriefEvidenceEntityTypeDeal:
+		case commonapi.CompanyBriefEvidenceEntityTypeActivity:
+		case commonapi.CompanyBriefEvidenceEntityTypeDeal:
 			if ids.UUID(citation.EntityId) != dealID {
 				return false
 			}

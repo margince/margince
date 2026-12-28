@@ -6,7 +6,7 @@ package approvals
 import (
 	"context"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // SendProbe answers whether the principal in ctx has a mailbox that can
@@ -26,12 +26,12 @@ func (s *Service) WithSendProbe(probe SendProbe) *Service {
 //
 // A probe that cannot answer marks nothing. The send's own refusal still
 // stands. A card blocked on a failed question would strand a sendable mail.
-func (s *Service) readSendBlockers(ctx context.Context, rows []crmcontracts.Approval, subjects []row) {
+func (s *Service) readSendBlockers(ctx context.Context, rows []commonapi.Approval, subjects []row) {
 	if s.sendProbe == nil {
 		return
 	}
 	for i := range rows {
-		if rows[i].Status != crmcontracts.ApprovalStatusPending || !mailKinds[subjects[i].Kind] {
+		if rows[i].Status != commonapi.ApprovalStatusPending || !mailKinds[subjects[i].Kind] {
 			continue
 		}
 		asSender, _, err := EffectContext(s.withPreviewEffect(ctx, subjects[i]))

@@ -9,33 +9,33 @@ package contacts
 import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // wirePartner maps the row and withholds nothing. wirePartners applies the
 // role's masks around it, and a read reaches for that. A record mapped here
 // alone carries the margin tier a masked seat may not have.
-func wirePartner(p partnerRow, stages map[string]partnerStageFacts) crmcontracts.Partner {
-	out := crmcontracts.Partner{
+func wirePartner(p partnerRow, stages map[string]partnerStageFacts) commonapi.Partner {
+	out := commonapi.Partner{
 		CompanyId:  openapi_types.UUID(p.CompanyID.UUID),
-		CertStatus: crmcontracts.PartnerCertStatus(p.CertStatus),
+		CertStatus: commonapi.PartnerCertStatus(p.CertStatus),
 		CreatedAt:  p.CreatedAt,
 		UpdatedAt:  p.UpdatedAt,
 		ArchivedAt: p.ArchivedAt,
 	}
-	version := crmcontracts.RowVersion(p.Version)
+	version := commonapi.RowVersion(p.Version)
 	out.Version = &version
-	kinds := make([]crmcontracts.PartnerKind, 0, len(p.PartnerKinds))
+	kinds := make([]commonapi.PartnerKind, 0, len(p.PartnerKinds))
 	for _, kind := range p.PartnerKinds {
-		kinds = append(kinds, crmcontracts.PartnerKind(kind))
+		kinds = append(kinds, commonapi.PartnerKind(kind))
 	}
 	out.PartnerKinds = &kinds
 	if role := legacyPartnerRole(p.PartnerKinds); role != nil {
-		legacy := crmcontracts.PartnerPartnerRole(*role)
+		legacy := commonapi.PartnerPartnerRole(*role)
 		out.PartnerRole = &legacy
 	}
 	if p.MarginTier != nil {
-		tier := crmcontracts.PartnerMarginTier(*p.MarginTier)
+		tier := commonapi.PartnerMarginTier(*p.MarginTier)
 		out.MarginTier = &tier
 	}
 	out.RelationshipStage = &p.RelationshipStage
@@ -51,7 +51,7 @@ func wirePartner(p partnerRow, stages map[string]partnerStageFacts) crmcontracts
 		segments := p.ServedSegments
 		out.ServedSegments = &segments
 	}
-	metrics := crmcontracts.PartnerGateMetrics{CertifiedStaff: new(int32(p.CertifiedStaff))}
+	metrics := commonapi.PartnerGateMetrics{CertifiedStaff: new(int32(p.CertifiedStaff))}
 	if p.RetentionRate != nil {
 		metrics.RetentionRate = new(int32(*p.RetentionRate))
 	}
@@ -60,10 +60,10 @@ func wirePartner(p partnerRow, stages map[string]partnerStageFacts) crmcontracts
 }
 
 // wirePartnerActivation copies the activation stamp onto the record.
-func wirePartnerActivation(out *crmcontracts.Partner, a partnerActivation) {
+func wirePartnerActivation(out *commonapi.Partner, a partnerActivation) {
 	out.ActivatedAt, out.ActivatedBy = a.At, a.By
 	if a.Basis != nil {
-		basis := crmcontracts.PartnerActivationBasis(*a.Basis)
+		basis := commonapi.PartnerActivationBasis(*a.Basis)
 		out.ActivationBasis = &basis
 	}
 	if a.LeadID != nil {

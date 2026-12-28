@@ -15,7 +15,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -29,7 +30,7 @@ func TestReviewedLegacyCorrectionsCrossTheRealPreviewProtocol(t *testing.T) {
 	if response.Code != http.StatusOK {
 		t.Fatalf("preview response %d: %s", response.Code, response.Body.String())
 	}
-	var wire crmcontracts.HomeRepairReview
+	var wire identityapi.HomeRepairReview
 	if err := json.Unmarshal(response.Body.Bytes(), &wire); err != nil {
 		t.Fatal(err)
 	}
@@ -52,7 +53,7 @@ func TestReviewedLegacyCorrectionsCrossTheRealPreviewProtocol(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if wire.Tasks[0].Id != crmcontracts.Id(f.task.UUID) || ids.UUID(wire.Tasks[0].Id).IsZero() {
+	if wire.Tasks[0].Id != commonapi.Id(f.task.UUID) || ids.UUID(wire.Tasks[0].Id).IsZero() {
 		t.Fatal("preview lost the reviewed identity")
 	}
 }

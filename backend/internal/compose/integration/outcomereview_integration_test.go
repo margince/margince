@@ -27,7 +27,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -69,7 +69,7 @@ func TestAReviewWritesItsNoteAndItsAnswersTogether(t *testing.T) {
 	ctx := e.Admin()
 
 	body := "They moved fast once the security review cleared."
-	review, err := reviews.Write(ctx, deal, crmcontracts.CreateOutcomeReviewRequest{
+	review, err := reviews.Write(ctx, deal, dealsapi.CreateOutcomeReviewRequest{
 		ClosingOccurrenceId: openapi_types.UUID(occurrence),
 		SubmissionId:        openapi_types.UUID(ids.NewV7()),
 		Answers:             map[string]string{"why_we_won": "Best fit on integrations"},
@@ -110,7 +110,7 @@ func TestRetryingASubmissionReturnsTheReviewAlreadyWritten(t *testing.T) {
 	ctx := e.Admin()
 
 	submission := ids.NewV7()
-	req := crmcontracts.CreateOutcomeReviewRequest{
+	req := dealsapi.CreateOutcomeReviewRequest{
 		ClosingOccurrenceId: openapi_types.UUID(occurrence),
 		SubmissionId:        openapi_types.UUID(submission),
 		Answers:             map[string]string{"why_we_won": "Price"},
@@ -160,7 +160,7 @@ func TestAReviewOfAClosingTheDealHasLeftIsRefused(t *testing.T) {
 		t.Fatalf("re-closing: %v", err)
 	}
 
-	_, err = reviews.Write(admin, deal, crmcontracts.CreateOutcomeReviewRequest{
+	_, err = reviews.Write(admin, deal, dealsapi.CreateOutcomeReviewRequest{
 		ClosingOccurrenceId: openapi_types.UUID(staleOccurrence),
 		SubmissionId:        openapi_types.UUID(ids.NewV7()),
 		Answers:             map[string]string{"why_we_won": "Written about the first close"},
@@ -187,7 +187,7 @@ func TestAnAnswerToAQuestionTheTemplateDoesNotAskIsRefused(t *testing.T) {
 	deal, occurrence := closedDeal(t, e, "Bad answer key")
 	reviews := compose.NewOutcomeReviews(e.Pool)
 
-	_, err := reviews.Write(e.Admin(), deal, crmcontracts.CreateOutcomeReviewRequest{
+	_, err := reviews.Write(e.Admin(), deal, dealsapi.CreateOutcomeReviewRequest{
 		ClosingOccurrenceId: openapi_types.UUID(occurrence),
 		SubmissionId:        openapi_types.UUID(ids.NewV7()),
 		Answers:             map[string]string{"invented_question": "who knows"},
@@ -204,7 +204,7 @@ func TestARequiredQuestionMustBeAnswered(t *testing.T) {
 	deal, occurrence := closedDeal(t, e, "Blank required answer")
 	reviews := compose.NewOutcomeReviews(e.Pool)
 
-	_, err := reviews.Write(e.Admin(), deal, crmcontracts.CreateOutcomeReviewRequest{
+	_, err := reviews.Write(e.Admin(), deal, dealsapi.CreateOutcomeReviewRequest{
 		ClosingOccurrenceId: openapi_types.UUID(occurrence),
 		SubmissionId:        openapi_types.UUID(ids.NewV7()),
 		Answers:             map[string]string{"why_we_won": "   "},
@@ -221,7 +221,7 @@ func TestEditingATemplateDoesNotChangeWhatAnOldReviewAsked(t *testing.T) {
 	deal, occurrence := closedDeal(t, e, "Frozen questions")
 	reviews := compose.NewOutcomeReviews(e.Pool)
 
-	review, err := reviews.Write(e.Admin(), deal, crmcontracts.CreateOutcomeReviewRequest{
+	review, err := reviews.Write(e.Admin(), deal, dealsapi.CreateOutcomeReviewRequest{
 		ClosingOccurrenceId: openapi_types.UUID(occurrence),
 		SubmissionId:        openapi_types.UUID(ids.NewV7()),
 		Answers:             map[string]string{"why_we_won": "Integrations"},
@@ -325,7 +325,7 @@ func TestEditingAStagesMeaningDoesNotRewriteAnOldClosing(t *testing.T) {
 	deal, occurrence := closedDeal(t, e, "Stage reconfigured")
 	reviews := compose.NewOutcomeReviews(e.Pool)
 
-	if _, err := reviews.Write(e.Admin(), deal, crmcontracts.CreateOutcomeReviewRequest{
+	if _, err := reviews.Write(e.Admin(), deal, dealsapi.CreateOutcomeReviewRequest{
 		ClosingOccurrenceId: openapi_types.UUID(occurrence),
 		SubmissionId:        openapi_types.UUID(ids.NewV7()),
 		Answers:             map[string]string{"why_we_won": "Before the reconfiguration"},
@@ -402,7 +402,7 @@ func TestReopeningADealKeepsTheReviewOfItsEarlierClosing(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := reviews.Write(admin, deal, crmcontracts.CreateOutcomeReviewRequest{
+	if _, err := reviews.Write(admin, deal, dealsapi.CreateOutcomeReviewRequest{
 		ClosingOccurrenceId: *closed.ClosingOccurrenceId,
 		SubmissionId:        openapi_types.UUID(ids.NewV7()),
 		Answers:             map[string]string{"why_we_won": "Then it reopened"},
@@ -447,7 +447,7 @@ func TestReadingADealIsNotAuthorityToReviewIt(t *testing.T) {
 	reviews := compose.NewOutcomeReviews(e.Pool)
 
 	reader := e.As(e.Rep3, []ids.UUID{e.Team2}, dealReaderNoNotesPerms())
-	_, err := reviews.Write(reader, deal, crmcontracts.CreateOutcomeReviewRequest{
+	_, err := reviews.Write(reader, deal, dealsapi.CreateOutcomeReviewRequest{
 		ClosingOccurrenceId: openapi_types.UUID(occurrence),
 		SubmissionId:        openapi_types.UUID(ids.NewV7()),
 		Answers:             map[string]string{"why_we_won": "I only read it"},

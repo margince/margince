@@ -13,7 +13,7 @@ import (
 	"slices"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	customfieldsapi "github.com/margince/margince/backend/internal/contracts/customfields"
 	collectionsmod "github.com/margince/margince/backend/internal/modules/collections"
 	customfieldsmod "github.com/margince/margince/backend/internal/modules/customfields"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -58,7 +58,7 @@ func TestAListTheAskerCannotFindIsCountedButNotNamed(t *testing.T) {
 	}
 }
 
-func namesOf(got crmcontracts.CustomFieldLiveLists) []string {
+func namesOf(got customfieldsapi.CustomFieldLiveLists) []string {
 	var out []string
 	for _, l := range got.Lists {
 		out = append(out, l.Name)

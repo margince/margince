@@ -15,7 +15,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	captureapi "github.com/margince/margince/backend/internal/contracts/capture"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -36,14 +36,14 @@ func (h consumerMailDomainHandlers) ListConsumerMailDomains(w http.ResponseWrite
 		httperr.Write(w, r, err)
 		return
 	}
-	out := make([]crmcontracts.ConsumerMailDomain, 0, len(entries))
+	out := make([]captureapi.ConsumerMailDomain, 0, len(entries))
 	for _, e := range entries {
 		out = append(out, toContractConsumerMailDomain(e))
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ConsumerMailDomainListResponse{Data: out})
+	httperr.WriteJSON(w, http.StatusOK, captureapi.ConsumerMailDomainListResponse{Data: out})
 }
 
-func (h consumerMailDomainHandlers) ListConsumerMailBaseline(w http.ResponseWriter, r *http.Request, params crmcontracts.ListConsumerMailBaselineParams) {
+func (h consumerMailDomainHandlers) ListConsumerMailBaseline(w http.ResponseWriter, r *http.Request, params captureapi.ListConsumerMailBaselineParams) {
 	// Capture posture, read by a human or by their agent at their word; the
 	// module function re-checks the object read grant.
 	if err := auth.RequireHumanOrItsAgent(r.Context()); err != nil {
@@ -63,7 +63,7 @@ func (h consumerMailDomainHandlers) ListConsumerMailBaseline(w http.ResponseWrit
 	if result.Domains == nil {
 		result.Domains = []string{}
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ConsumerMailBaselineResponse{
+	httperr.WriteJSON(w, http.StatusOK, captureapi.ConsumerMailBaselineResponse{
 		Data:    result.Domains,
 		Matched: result.Matched,
 		Total:   result.Total,
@@ -81,7 +81,7 @@ func (h consumerMailDomainHandlers) AddConsumerMailDomain(w http.ResponseWriter,
 		httperr.Write(w, r, err)
 		return
 	}
-	var req crmcontracts.AddConsumerMailDomainRequest
+	var req captureapi.AddConsumerMailDomainRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -116,11 +116,11 @@ func (h consumerMailDomainHandlers) RemoveConsumerMailDomain(w http.ResponseWrit
 }
 
 // toContractConsumerMailDomain maps one stored entry onto the wire shape.
-func toContractConsumerMailDomain(e capture.FreemailDomain) crmcontracts.ConsumerMailDomain {
-	return crmcontracts.ConsumerMailDomain{
+func toContractConsumerMailDomain(e capture.FreemailDomain) captureapi.ConsumerMailDomain {
+	return captureapi.ConsumerMailDomain{
 		Id:        openapi_types.UUID(e.ID),
 		Domain:    e.Domain,
-		Kind:      crmcontracts.ConsumerMailDomainKind(e.Kind),
+		Kind:      captureapi.ConsumerMailDomainKind(e.Kind),
 		CreatedAt: &e.CreatedAt,
 	}
 }

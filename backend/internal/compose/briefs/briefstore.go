@@ -20,7 +20,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -85,7 +85,7 @@ type BriefRunItem struct {
 	State         string
 	StateAt       *time.Time
 	SnoozedUntil  *time.Time
-	SnoozedIntent *crmcontracts.IntentTime
+	SnoozedIntent *commonapi.IntentTime
 	// ReopenOn is what the rep is waiting for, set only while snoozed. ReopenRef
 	// names the meeting when they are waiting for one.
 	ReopenOn  values.ReopenCondition

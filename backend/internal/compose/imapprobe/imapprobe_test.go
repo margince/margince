@@ -11,12 +11,12 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture/imap"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
-func probeWith(t *testing.T, in *crmcontracts.ImapCredentials, authenticate Authenticate) *httptest.ResponseRecorder {
+func probeWith(t *testing.T, in *connectorsapi.ImapCredentials, authenticate Authenticate) *httptest.ResponseRecorder {
 	t.Helper()
 	w := httptest.NewRecorder()
 	r := httptest.NewRequest(http.MethodPost, "/v1/connectors/imap/connect", nil)
@@ -24,17 +24,17 @@ func probeWith(t *testing.T, in *crmcontracts.ImapCredentials, authenticate Auth
 	return w
 }
 
-func credentials() *crmcontracts.ImapCredentials {
+func credentials() *connectorsapi.ImapCredentials {
 	secret := "app-password"
-	return &crmcontracts.ImapCredentials{Host: "imap.example.test", Username: "ada@example.test", Secret: &secret}
+	return &connectorsapi.ImapCredentials{Host: "imap.example.test", Username: "ada@example.test", Secret: &secret}
 }
 
 // The SMTP settings the form sent reach the connector, which checks the login
 // before anything is stored.
 func TestTheProbeHandsTheSendSettingsToTheConnector(t *testing.T) {
 	in := credentials()
-	host, port, security := "smtp.example.test", 587, crmcontracts.ImapSmtpSettingsSecurity("starttls")
-	in.Smtp = &crmcontracts.ImapSmtpSettings{Host: &host, Port: &port, Security: &security}
+	host, port, security := "smtp.example.test", 587, connectorsapi.ImapSmtpSettingsSecurity("starttls")
+	in.Smtp = &connectorsapi.ImapSmtpSettings{Host: &host, Port: &port, Security: &security}
 	var got imap.Credentials
 	probeWith(t, in, func(_ context.Context, req connector.AuthRequest) (connector.Auth, error) {
 		if err := json.Unmarshal(req.Payload, &got); err != nil {

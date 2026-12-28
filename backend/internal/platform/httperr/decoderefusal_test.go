@@ -19,7 +19,9 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
@@ -65,16 +67,16 @@ func decodeBody(t *testing.T, body string, into func(w http.ResponseWriter, r *h
 // one produces rather than about which struct produced it.
 var (
 	intoAdvanceDeal = func(w http.ResponseWriter, r *http.Request) bool {
-		var req crmcontracts.AdvanceDealRequest
+		var req dealsapi.AdvanceDealRequest
 		return Decode(w, r, &req)
 	}
 	intoCreateDeal = func(w http.ResponseWriter, r *http.Request) bool {
-		var req crmcontracts.CreateDealRequest
+		var req dealsapi.CreateDealRequest
 		return Decode(w, r, &req)
 	}
 	// The activity create body takes cf_ keys, so it decodes the way its doors do.
 	intoCreateActivity = func(w http.ResponseWriter, r *http.Request) bool {
-		var req crmcontracts.CreateActivityRequest
+		var req activitiesapi.CreateActivityRequest
 		return Decode(w, r, &req)
 	}
 	// A hand-written transport shape (activities' relink body) carries ids.UUID,
@@ -293,7 +295,7 @@ func TestClassify_seamFieldDecodeIsRestatedButNeverOverwritten(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			var req crmcontracts.CreateActivityRequest
+			var req activitiesapi.CreateActivityRequest
 			err := datasource.StrictCustomFieldDecode(json.RawMessage(tc.fields), &req)
 			if err == nil {
 				t.Fatalf("fields %s were accepted", tc.fields)
@@ -321,7 +323,7 @@ func TestClassify_theSeamsMaskedCauseStillReachesTheLog(t *testing.T) {
 	slog.SetDefault(slog.New(slog.NewTextHandler(&logged, &slog.HandlerOptions{Level: slog.LevelWarn})))
 	t.Cleanup(func() { slog.SetDefault(restore) })
 
-	var req crmcontracts.CreateActivityRequest
+	var req activitiesapi.CreateActivityRequest
 	err := datasource.StrictCustomFieldDecode(json.RawMessage(`{"assignee_id":"abcdef"}`), &req)
 	if err == nil {
 		t.Fatal("a malformed uuid was accepted")
@@ -348,7 +350,7 @@ func TestClassify_theSeamsOwnRefusalIsNotLoggedAsUnnamed(t *testing.T) {
 	slog.SetDefault(slog.New(slog.NewTextHandler(&logged, &slog.HandlerOptions{Level: slog.LevelWarn})))
 	t.Cleanup(func() { slog.SetDefault(restore) })
 
-	var req crmcontracts.CreateActivityRequest
+	var req activitiesapi.CreateActivityRequest
 	err := datasource.StrictCustomFieldDecode(json.RawMessage(`{"subjekt":"x"}`), &req)
 	if err == nil {
 		t.Fatal("an unknown key was accepted")
@@ -380,7 +382,7 @@ func TestUnmarshalTypeDetail_survivesAnErrorCarryingNoType(t *testing.T) {
 // on before it can read either answer.
 func TestDecode_theReportedCompanyPatchNamesItsField(t *testing.T) {
 	intoUpdateCompany := func(w http.ResponseWriter, r *http.Request) bool {
-		var req crmcontracts.UpdateCompanyRequest
+		var req companiesapi.UpdateCompanyRequest
 		return Decode(w, r, &req)
 	}
 	const want = "`domains` must be an array of objects, not an array of strings; " +
@@ -394,7 +396,7 @@ func TestDecode_theReportedCompanyPatchNamesItsField(t *testing.T) {
 		t.Errorf("REST detail = %q, want it to say %q", detail, want)
 	}
 
-	var req crmcontracts.UpdateCompanyRequest
+	var req companiesapi.UpdateCompanyRequest
 	err := datasource.StrictDecode(json.RawMessage(`{"domains":["openrouter.ai"]}`), &req)
 	if err == nil {
 		t.Fatal("the seam accepted an array of strings")
@@ -410,7 +412,7 @@ func TestDecode_theReportedCompanyPatchNamesItsField(t *testing.T) {
 // structure the decoder then rejects would cost a caller the round trip it was
 // written to save.
 func TestDecode_theShapeTheRefusalNamesIsAccepted(t *testing.T) {
-	var req crmcontracts.UpdateCompanyRequest
+	var req companiesapi.UpdateCompanyRequest
 	raw := json.RawMessage(`{"domains":[{"domain":"openrouter.ai","is_primary":true}]}`)
 	if err := datasource.StrictDecode(raw, &req); err != nil {
 		t.Fatalf("the shape the refusal names was refused: %v", err)

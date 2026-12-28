@@ -9,7 +9,7 @@ package compose
 // in the shape signalsummarycopy.go keeps.
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
@@ -70,11 +70,11 @@ func projectHealthCopyFor(lang textlang.Lang) projectHealthCopy {
 	return projectHealthByLang[textlang.English]
 }
 
-func (words projectHealthCopy) state(state crmcontracts.ProjectHealthState) string {
+func (words projectHealthCopy) state(state projectsapi.ProjectHealthState) string {
 	switch state {
-	case crmcontracts.ProjectHealthStateOffTrack:
+	case projectsapi.ProjectHealthStateOffTrack:
 		return words.offTrack
-	case crmcontracts.ProjectHealthStateAtRisk:
+	case projectsapi.ProjectHealthStateAtRisk:
 		return words.atRisk
 	default:
 		return words.onTrack

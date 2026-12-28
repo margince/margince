@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { Locale, Translator } from "../../i18n";
 import { translate } from "../../i18n";
 import { row } from "./worklist.fixtures";
-import { askKey, askSentence } from "./worklistask";
+import { askKey, outcomeAsk } from "./worklistask";
 import { happenedLines, todoLine } from "./worklisthappened";
 
 const t: Translator = (key, params) => translate("en", key, params);
@@ -44,7 +44,7 @@ describe("a meeting without a recorded outcome", () => {
 
   it("names no invitation for a meeting logged by hand", () => {
     expect(todoLine(dated, t, true)).toBeNull();
-    expect(askSentence(row({ source: "meeting_outcome" }), t)).toBe(
+    expect(outcomeAsk(row({ source: "meeting_outcome" }), t, false)).toBe(
       "Record the outcome or mark the meeting as not held.",
     );
   });
@@ -54,7 +54,7 @@ describe("a meeting without a recorded outcome", () => {
       source: "meeting_outcome",
       kind: "calendar_managed",
     });
-    expect(askSentence(undated, t)).toBe(
+    expect(outcomeAsk(undated, t, false)).toBe(
       "Record the outcome or mark the meeting as not held. You can also cancel from the calendar invitation.",
     );
   });
@@ -88,7 +88,7 @@ describe("a stock ask that yields to what the row already says", () => {
   it("asks only a reader who may create contacts", () => {
     const bare = row({ source: "recipient_suggestion" });
     const may = { canAddContacts: true };
-    expect(askSentence(bare, t, may)).toBe("Add anyone to Contacts?");
+    expect(askKey(bare, may)).toBe("worklist.ask.recipient_suggestion");
     expect(askKey(bare, { canAddContacts: false })).toBeNull();
     expect(askKey(bare)).toBeNull();
     expect(askKey({ ...bare, because: READ_ONLY }, may)).toBeNull();

@@ -11,7 +11,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -77,7 +78,7 @@ func textOrEmpty(value *string) string {
 }
 
 // EvaluateReporting uses the same selection parser as evidence reads.
-func (h Handlers) EvaluateReporting(w http.ResponseWriter, r *http.Request, _ crmcontracts.EvaluateReportingParams) {
+func (h Handlers) EvaluateReporting(w http.ResponseWriter, r *http.Request, _ reportsapi.EvaluateReportingParams) {
 	selection, err := SelectionFromQuery(r.URL.Query(), h.opening)
 	if err != nil {
 		httperr.Write(w, r, err)
@@ -88,7 +89,7 @@ func (h Handlers) EvaluateReporting(w http.ResponseWriter, r *http.Request, _ cr
 }
 
 // GetReportingEvidence checks the live evaluation receipt before returning source rows.
-func (h Handlers) GetReportingEvidence(w http.ResponseWriter, r *http.Request, params crmcontracts.GetReportingEvidenceParams) {
+func (h Handlers) GetReportingEvidence(w http.ResponseWriter, r *http.Request, params reportsapi.GetReportingEvidenceParams) {
 	selection, err := SelectionFromQuery(r.URL.Query(), h.opening)
 	if err != nil {
 		httperr.Write(w, r, err)
@@ -99,7 +100,7 @@ func (h Handlers) GetReportingEvidence(w http.ResponseWriter, r *http.Request, p
 }
 
 // GetReportingEditionEvidence reads frozen contributions under current permissions.
-func (h Handlers) GetReportingEditionEvidence(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, params crmcontracts.GetReportingEditionEvidenceParams) {
+func (h Handlers) GetReportingEditionEvidence(w http.ResponseWriter, r *http.Request, id commonapi.Id, params reportsapi.GetReportingEditionEvidenceParams) {
 	out, err := h.service.EditionEvidence(r.Context(), ids.UUID(id), params.Metric, params.ContextId, textOrEmpty(params.GroupKey), params.Through, params.Cursor, pageLimit(params.Limit))
 	respond(w, r, out, err)
 }
@@ -110,59 +111,34 @@ func (h Handlers) GetReportingEditionEvidence(w http.ResponseWriter, r *http.Req
 // which the Analytics screen and the daily benchmark read. A second copy here
 // drifted from it by two metrics.
 type OpeningSelection struct {
-	Metrics []crmcontracts.ReportingMetricID
-	Blocks  []crmcontracts.ReportingBlockKind
+	Metrics []commonapi.ReportingMetricID
+	Blocks  []commonapi.ReportingBlockKind
 }
 
 // SelectionFromQuery gives live views and evidence identical filter parsing.
-func SelectionFromQuery(q url.Values, opening OpeningSelection) (crmcontracts.ReportingSelection, error) {
-	selection := crmcontracts.ReportingSelection{
+func SelectionFromQuery(q url.Values, opening OpeningSelection) (commonapi.ReportingSelection, error) {
+	selection := commonapi.ReportingSelection{
 		Period: reportingThisMonth, TargetBasis: "month", CloseWindow: reportingFiscalQuarter,
 		Metrics: opening.Metrics, Blocks: opening.Blocks,
 	}
-	selection.Scope.Kind = crmcontracts.ReportingScopeKind(q.Get("scope_kind"))
-	for _, binding := range []struct {
-		name        string
-		destination **openapi_types.UUID
-	}{{"scope_id", &selection.Scope.Id}, {"pipeline_id", &selection.PipelineId}} {
-		if value := q.Get(binding.name); value != "" {
-			id, err := ids.Parse(value)
-			if err != nil {
-				return selection, refuse(binding.name, "invalid_uuid", binding.name+" must be a UUID")
-			}
-			wire := openapi_types.UUID(id)
-			*binding.destination = &wire
-		}
+	selection.Scope.Kind = commonapi.ReportingScopeKind(q.Get("scope_kind"))
+	if err := uuidsFromQuery(q, []uuidParam{{"scope_id", &selection.Scope.Id}, {"pipeline_id", &selection.PipelineId}}); err != nil {
+		return selection, err
 	}
-	if selection.Scope.Kind != "" || selection.Scope.Id != nil {
-		if fault := populationscope.ShapeFault(string(selection.Scope.Kind), selection.Scope.Id != nil); fault != nil {
-			return selection, refuse("scope_"+fault.Part, "invalid", fault.Sentence)
-		}
+	if err := refuseScopeShape(selection.Scope); err != nil {
+		return selection, err
 	}
 	if value := q.Get("period"); value != "" {
-		selection.Period = crmcontracts.ReportingSelectionPeriod(value)
+		selection.Period = commonapi.ReportingSelectionPeriod(value)
 	}
 	if value := q.Get("target_basis"); value != "" {
-		selection.TargetBasis = crmcontracts.ReportingSelectionTargetBasis(value)
+		selection.TargetBasis = commonapi.ReportingSelectionTargetBasis(value)
 	}
 	if value := q.Get("close_window"); value != "" {
-		selection.CloseWindow = crmcontracts.ReportingSelectionCloseWindow(value)
+		selection.CloseWindow = commonapi.ReportingSelectionCloseWindow(value)
 	}
-	if value := q.Get("product_id"); value != "" {
-		id, err := ids.Parse(value)
-		if err != nil {
-			return selection, refuse("product_id", "invalid_uuid", "product_id must be a UUID")
-		}
-		wire := openapi_types.UUID(id)
-		selection.ProductId = &wire
-	}
-	if value := q.Get("initiative_id"); value != "" {
-		id, err := ids.Parse(value)
-		if err != nil {
-			return selection, refuse("initiative_id", "invalid_uuid", "initiative_id must be a UUID")
-		}
-		wire := openapi_types.UUID(id)
-		selection.InitiativeId = &wire
+	if err := uuidsFromQuery(q, []uuidParam{{"product_id", &selection.ProductId}, {"initiative_id", &selection.InitiativeId}}); err != nil {
+		return selection, err
 	}
 	if value := q.Get("country"); value != "" {
 		selection.Country = &value
@@ -171,12 +147,12 @@ func SelectionFromQuery(q url.Values, opening OpeningSelection) (crmcontracts.Re
 		selection.Industry = &value
 	}
 	if value := q.Get("value_basis"); value != "" {
-		basis := crmcontracts.ReportingValueBasis(value)
+		basis := commonapi.ReportingValueBasis(value)
 		selection.ValueBasis = &basis
 	}
 	for _, window := range []struct {
 		start, end  string
-		destination **crmcontracts.ReportingWindow
+		destination **commonapi.ReportingWindow
 	}{{"start_at", "end_at", &selection.Interval}, {"close_start_at", "close_end_at", &selection.CloseInterval}} {
 		bounds, sent, err := windowFromQuery(q, window.start, window.end)
 		if err != nil {
@@ -190,25 +166,58 @@ func SelectionFromQuery(q url.Values, opening OpeningSelection) (crmcontracts.Re
 	return selection, nil
 }
 
+// uuidParam binds one optional UUID query parameter to its selection field.
+type uuidParam struct {
+	name        string
+	destination **openapi_types.UUID
+}
+
+// uuidsFromQuery fills each sent parameter, refusing the first that is not a
+// UUID by its own name.
+func uuidsFromQuery(q url.Values, params []uuidParam) error {
+	for _, param := range params {
+		if value := q.Get(param.name); value != "" {
+			id, err := ids.Parse(value)
+			if err != nil {
+				return refuse(param.name, "invalid_uuid", param.name+" must be a UUID")
+			}
+			wire := openapi_types.UUID(id)
+			*param.destination = &wire
+		}
+	}
+	return nil
+}
+
+// refuseScopeShape refuses a scope kind and id that do not fit together.
+func refuseScopeShape(scope commonapi.ReportingScope) error {
+	if scope.Kind == "" && scope.Id == nil {
+		return nil
+	}
+	if fault := populationscope.ShapeFault(string(scope.Kind), scope.Id != nil); fault != nil {
+		return refuse("scope_"+fault.Part, "invalid", fault.Sentence)
+	}
+	return nil
+}
+
 // windowFromQuery reads a window from its two bounds, and reports whether
 // either was sent. A window needs both, so a missing or malformed bound is
 // refused by its own name.
-func windowFromQuery(q url.Values, startKey, endKey string) (crmcontracts.ReportingWindow, bool, error) {
+func windowFromQuery(q url.Values, startKey, endKey string) (commonapi.ReportingWindow, bool, error) {
 	if !q.Has(startKey) && !q.Has(endKey) {
-		return crmcontracts.ReportingWindow{}, false, nil
+		return commonapi.ReportingWindow{}, false, nil
 	}
 	var bounds [2]time.Time
 	for i, key := range []string{startKey, endKey} {
 		if !q.Has(key) {
-			return crmcontracts.ReportingWindow{}, true, refuse(key, "required", key+" is required when "+startKey+" or "+endKey+" is sent")
+			return commonapi.ReportingWindow{}, true, refuse(key, "required", key+" is required when "+startKey+" or "+endKey+" is sent")
 		}
 		bound, err := time.Parse(time.RFC3339Nano, q.Get(key))
 		if err != nil {
-			return crmcontracts.ReportingWindow{}, true, refuse(key, "datetime_malformed", key+" must be an RFC 3339 timestamp, such as 2026-01-31T00:00:00Z")
+			return commonapi.ReportingWindow{}, true, refuse(key, "datetime_malformed", key+" must be an RFC 3339 timestamp, such as 2026-01-31T00:00:00Z")
 		}
 		bounds[i] = bound
 	}
-	return crmcontracts.ReportingWindow{StartAt: bounds[0], EndAt: bounds[1]}, true, nil
+	return commonapi.ReportingWindow{StartAt: bounds[0], EndAt: bounds[1]}, true, nil
 }
 
 func created[T any](w http.ResponseWriter, r *http.Request, value T, err error) {
@@ -233,20 +242,20 @@ func queryItems(values []string) []string {
 // Metrics named alone carry no charts. The opening's charts belong to the
 // opening's metrics. Drawing them over metrics the caller chose breaks the
 // rule that a chart belongs to what it draws.
-func chooseMembers(q url.Values, selection *crmcontracts.ReportingSelection) {
+func chooseMembers(q url.Values, selection *commonapi.ReportingSelection) {
 	if q.Has("metrics") {
 		selection.Metrics = nil
 		for _, value := range queryItems(q["metrics"]) {
-			selection.Metrics = append(selection.Metrics, crmcontracts.ReportingMetricID(value))
+			selection.Metrics = append(selection.Metrics, commonapi.ReportingMetricID(value))
 		}
 		if !q.Has("blocks") {
-			selection.Blocks = []crmcontracts.ReportingBlockKind{}
+			selection.Blocks = []commonapi.ReportingBlockKind{}
 		}
 	}
 	if q.Has("blocks") {
 		selection.Blocks = nil
 		for _, value := range queryItems(q["blocks"]) {
-			selection.Blocks = append(selection.Blocks, crmcontracts.ReportingBlockKind(value))
+			selection.Blocks = append(selection.Blocks, commonapi.ReportingBlockKind(value))
 		}
 	}
 }

@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 )
 
 func TestEveryMoveBuilderRegistersItsActionAndCurrentValidator(t *testing.T) {
@@ -50,7 +50,7 @@ func TestEveryMoveBuilderRegistersItsActionAndCurrentValidator(t *testing.T) {
 		if built[rule] != 1 || definition.validate == nil || definition.action == "" {
 			t.Errorf("%s needs one actual builder and a complete action/validator pair", rule)
 		}
-		if definition.validate(crmcontracts.DealStatusCardMove{}, crmcontracts.DealStatusCardMove{}) {
+		if definition.validate(dealsapi.DealStatusCardMove{}, dealsapi.DealStatusCardMove{}) {
 			t.Errorf("%s accepts advice without a current basis", rule)
 		}
 		actions[definition.action] = true
@@ -121,7 +121,7 @@ func checkMoveLiteral(report func(string, ...any), node ast.Node, function strin
 	if !ok || named.Sel.Name != "DealStatusCardMove" {
 		return
 	}
-	action, ok := reflect.TypeFor[crmcontracts.DealStatusCardMove]().FieldByName("Action")
+	action, ok := reflect.TypeFor[dealsapi.DealStatusCardMove]().FieldByName("Action")
 	if !ok {
 		report("the contract's move lost its action field")
 		return
@@ -225,12 +225,12 @@ func TestTheMoveBuilderCensusRejectsUnregisteredConstruction(t *testing.T) {
 	for _, body := range []string{
 		`func bad() { move(ActionDraftEmail, "", nil) }`,
 		`func bad() { ruleMove(unknownRule, "", nil) }`,
-		`var bad = crmcontracts.DealStatusCardMove{Action: ActionDraftEmail}`,
-		`func bad() { var m crmcontracts.DealStatusCardMove; m.Action = ActionDraftEmail }`,
-		`var bad=[]crmcontracts.DealStatusCardMove{{Action:ActionDraftEmail}}`,
-		`var bad=map[string]crmcontracts.DealStatusCardMove{"one":{Action:ActionDraftEmail}}`,
-		`type Alias=crmcontracts.DealStatusCardMove; var bad=Alias{Action:ActionDraftEmail}`,
-		`type Alias=crmcontracts.DealStatusCardMove; var bad=[]*Alias{{Action:ActionDraftEmail}}`,
+		`var bad = dealsapi.DealStatusCardMove{Action: ActionDraftEmail}`,
+		`func bad() { var m dealsapi.DealStatusCardMove; m.Action = ActionDraftEmail }`,
+		`var bad=[]dealsapi.DealStatusCardMove{{Action:ActionDraftEmail}}`,
+		`var bad=map[string]dealsapi.DealStatusCardMove{"one":{Action:ActionDraftEmail}}`,
+		`type Alias=dealsapi.DealStatusCardMove; var bad=Alias{Action:ActionDraftEmail}`,
+		`type Alias=dealsapi.DealStatusCardMove; var bad=[]*Alias{{Action:ActionDraftEmail}}`,
 		positionalMoveFixture(t),
 	} {
 		source, err := parser.ParseFile(token.NewFileSet(), "fixture.go", "package dealstatus;"+body, 0)
@@ -258,7 +258,7 @@ func TestTheMoveBuilderCensusRejectsUnregisteredConstruction(t *testing.T) {
 
 func positionalMoveFixture(t *testing.T) string {
 	t.Helper()
-	kind := reflect.TypeFor[crmcontracts.DealStatusCardMove]()
+	kind := reflect.TypeFor[dealsapi.DealStatusCardMove]()
 	action, ok := kind.FieldByName("Action")
 	if !ok {
 		t.Fatal("the contract lost its action field")
@@ -268,5 +268,5 @@ func positionalMoveFixture(t *testing.T) string {
 		fields[index] = "nil"
 	}
 	fields[action.Index[0]] = "ActionDraftEmail"
-	return "var bad=crmcontracts.DealStatusCardMove{" + strings.Join(fields, ",") + "}"
+	return "var bad=dealsapi.DealStatusCardMove{" + strings.Join(fields, ",") + "}"
 }

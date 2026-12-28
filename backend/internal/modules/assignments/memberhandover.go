@@ -11,7 +11,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	assignmentsapi "github.com/margince/margince/backend/internal/contracts/assignments"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -28,7 +29,7 @@ func OwnedMemberAssignmentsTx(ctx context.Context, tx pgx.Tx, member ids.UUID) (
 // TransferMemberAssignmentsTx retains assignments that either party cannot
 // change, and names each retained one the caller may read. Responsibilities
 // Margince added itself are not moved: they end with the member or stay.
-func TransferMemberAssignmentsTx(ctx context.Context, tx pgx.Tx, member ids.UUID, receiver principal.Principal) (int, []crmcontracts.UserHandoverStayed, error) {
+func TransferMemberAssignmentsTx(ctx context.Context, tx pgx.Tx, member ids.UUID, receiver principal.Principal) (int, []identityapi.UserHandoverStayed, error) {
 	if err := auth.Require(ctx, "user_admin", principal.ActionUpdate); err != nil {
 		return 0, nil, err
 	}
@@ -51,7 +52,7 @@ func TransferMemberAssignmentsTx(ctx context.Context, tx pgx.Tx, member ids.UUID
 		return 0, nil, err
 	}
 	moved := 0
-	var stayed []crmcontracts.UserHandoverStayed
+	var stayed []identityapi.UserHandoverStayed
 	for _, id := range candidates {
 		changed, err := transferAssignment(ctx, tx, id, member, receiver)
 		if err != nil {
@@ -75,28 +76,28 @@ func TransferMemberAssignmentsTx(ctx context.Context, tx pgx.Tx, member ids.UUID
 // stayedAssignment describes a responsibility that did not move, without the
 // record's name: the caller names it under its own read scope. A record the
 // caller may not read is dropped here.
-func stayedAssignment(ctx context.Context, tx pgx.Tx, id, member ids.UUID, receiver principal.Principal) (crmcontracts.UserHandoverStayed, bool, error) {
+func stayedAssignment(ctx context.Context, tx pgx.Tx, id, member ids.UUID, receiver principal.Principal) (identityapi.UserHandoverStayed, bool, error) {
 	row, err := readAssignmentRow(ctx, tx, id)
 	if assignmentTransferRefused(err) {
-		return crmcontracts.UserHandoverStayed{}, false, nil
+		return identityapi.UserHandoverStayed{}, false, nil
 	}
 	if err != nil {
-		return crmcontracts.UserHandoverStayed{}, false, err
+		return identityapi.UserHandoverStayed{}, false, err
 	}
 	// Another writer may have moved or ended it since the candidates were read.
-	if row.SubjectKind != crmcontracts.AssignmentSubjectKindUser || row.SubjectID != member || row.ArchivedAt != nil {
-		return crmcontracts.UserHandoverStayed{}, false, nil
+	if row.SubjectKind != assignmentsapi.AssignmentSubjectKindUser || row.SubjectID != member || row.ArchivedAt != nil {
+		return identityapi.UserHandoverStayed{}, false, nil
 	}
 	reason, err := assignmentRefusal(ctx, tx, row, receiver)
 	if err != nil {
-		return crmcontracts.UserHandoverStayed{}, false, err
+		return identityapi.UserHandoverStayed{}, false, err
 	}
 	if reason == "" {
-		reason = crmcontracts.UserHandoverStayedReasonOther
+		reason = identityapi.UserHandoverStayedReasonOther
 	}
 	label := row.RoleLabel
-	return crmcontracts.UserHandoverStayed{
-		RecordType: crmcontracts.UserHandoverStayedRecordType(row.RecordType), RecordId: openapi_types.UUID(row.RecordID),
+	return identityapi.UserHandoverStayed{
+		RecordType: identityapi.UserHandoverStayedRecordType(row.RecordType), RecordId: openapi_types.UUID(row.RecordID),
 		Stayed: &label, Reason: reason,
 	}, true, nil
 }
@@ -149,7 +150,7 @@ func assignmentTransferSource(ctx context.Context, tx pgx.Tx, id, member ids.UUI
 	if err != nil {
 		return before, err
 	}
-	if before.SubjectKind != crmcontracts.AssignmentSubjectKindUser || before.SubjectID != member || before.ArchivedAt != nil {
+	if before.SubjectKind != assignmentsapi.AssignmentSubjectKindUser || before.SubjectID != member || before.ArchivedAt != nil {
 		return before, apperrors.ErrVersionSkew
 	}
 	refusal, err := assignmentRefusal(ctx, tx, before, receiver)

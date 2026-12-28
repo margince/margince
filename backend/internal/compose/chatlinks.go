@@ -115,7 +115,6 @@ func WithChatLinks(inserter *jobs.Runner, private bool, lane ai.Completer) Optio
 		s.channelHandlers = s.WithChatRetry(chatEventRetry(inserter))
 		filer := chatsync.NewFiler(pool, store, chats, lane)
 		s.filer = filer
-		filer.Reconfirm = channelReconfirmation(pool)
 		filer.Reauthorize = s.channelFilingAuthority(pool)
 		filer.PreviewOrigin = func() string { return s.send.PublicBaseURL }
 		s.chatLinkHandlers = chatlinks.NewHandlers(store, filer).WithDeliveryPreviewer(filer).WithManifestBase(func() string { return s.send.PublicBaseURL })
@@ -179,7 +178,6 @@ func registerChatLinkFlush(reg *jobRegistry, pool *pgxpool.Pool, cfg JobRunnerCo
 			Flusher: flusher,
 		})
 		puller := chatsync.NewPuller(pool, store, chats, cfg.ChatSummaryBrain, log).WithNotificationOrigin(cfg.SendOrigin.PublicBaseURL)
-		puller.Reconfirm = channelReconfirmation(pool)
 		addDeclaredWorker[ChatPullArgs](reg, &chatsync.PullWorker[ChatPullArgs]{
 			Puller: puller, Marks: cfg.ChatPushMarks,
 		})

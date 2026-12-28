@@ -49,7 +49,7 @@ const SHOWN_ATTRIBUTES = new Set([
   "alt",
 ]);
 
-const SETTINGS = /^src\/features\/settings\//;
+const SETTINGS_DIRS = ["src/app/settings/", "src/features/settings/"];
 
 // The other style of day, kept out of Settings.
 const SECOND_DAY_STYLE = "formatDateAbbrev";
@@ -172,7 +172,7 @@ function rawDatesIn(
   checker: ts.TypeChecker,
 ): FileReading {
   const reading: FileReading = { findings: [], wireDates: 0 };
-  const settings = SETTINGS.test(rel);
+  const settings = SETTINGS_DIRS.some((dir) => rel.startsWith(dir));
   const at = (node: ts.Node, text: string) => {
     const { line } = source.getLineAndCharacterOfPosition(
       node.getStart(source),
@@ -228,9 +228,9 @@ export const rule: CensusRule = {
     const seen = readingOf(corpus, tree.checked().getTypeChecker()).wireDates;
     return [
       ...(corpus.length > 100 ? [] : ["fewer than 100 screens were read"]),
-      ...(corpus.some((file) => SETTINGS.test(file.rel))
-        ? []
-        : ["no Settings screen was read"]),
+      ...SETTINGS_DIRS.filter(
+        (dir) => !corpus.some((file) => file.rel.startsWith(dir)),
+      ).map((dir) => `no screen under ${dir} was read`),
       ...(seen >= WIRE_DATE_FLOOR
         ? []
         : [

@@ -92,36 +92,12 @@ function isInstallationRead(key: QueryKey): boolean {
   return key[0] === INSTALLATION_SETTINGS_KEY[0];
 }
 
-// A live work read is read again on every mount, so a screen never opens on an
-// answer fetched before it. The exception is the answer the shell prefetched
-// for the screen being opened (app/homeprefetch.ts). It serves that mount for
-// as long as a slow load takes to reach it, or each read is sent a second time.
-// Home's day is the exception: it is read again only once HOME_DAY_FRESH_MS old.
-export const LIVE_ANSWER_CURRENT_MS = 10_000;
-
-const prefetchedAnswers = new Map<string, number>();
-
-/** Records the answer a prefetch fetched, by query hash and its stamp. */
-export function notePrefetched(queryHash: string, answeredAt: number): void {
-  prefetchedAnswers.set(queryHash, answeredAt);
-}
-
-export function liveOnMount(
-  query: {
-    queryKey: QueryKey;
-    queryHash: string;
-    state: { dataUpdatedAt: number };
-  },
-  now = Date.now(),
-): "always" | true {
-  if (!isLiveWorkRead(query.queryKey) || isHomeDayRead(query.queryKey)) {
-    return true;
-  }
-  const answeredAt = query.state.dataUpdatedAt;
-  const prefetched = prefetchedAnswers.get(query.queryHash) === answeredAt;
-  return prefetched && now - answeredAt < LIVE_ANSWER_CURRENT_MS
-    ? true
-    : "always";
+export function liveOnMount({
+  queryKey,
+}: {
+  queryKey: QueryKey;
+}): "always" | true {
+  return isLiveWorkRead(queryKey) && !isHomeDayRead(queryKey) ? "always" : true;
 }
 
 // Decisions and receipt controls can change in another tab or a worker.

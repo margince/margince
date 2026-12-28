@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -22,7 +22,7 @@ func TestImportApprovalPinsReviewedChoicesAcrossNativeDraftEdits(t *testing.T) {
 	e.GrantRole(t, e.AdminUser, "admin")
 	ctx := importAdmin(e)
 	handler, _ := leadSourceHandlers(t, e)
-	run := testedImportRun(t, e, handler, migration.ObjectLead, testedLeadFile, testedLeadMapping(), crmcontracts.ImportOnDuplicateCreate)
+	run := testedImportRun(t, e, handler, migration.ObjectLead, testedLeadFile, testedLeadMapping(), importapi.ImportOnDuplicateCreate)
 	runs := migration.NewRunStore(e.DB())
 	service, id, hash := stagedImportApproval(t, e, run)
 	if _, err := service.Decide(ctx, id, true, nil); err != nil {

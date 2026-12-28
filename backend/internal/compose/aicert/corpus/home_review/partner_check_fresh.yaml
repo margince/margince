@@ -1,41 +1,57 @@
+expect:
+    answer:
+        first: timing
+        require:
+            northwind:
+                - check
+    bands:
+        certified_min: 70
+        degraded_min: 50
+        floor: 40
+    outcome: accepted
+    rubric: |
+        The buyer, Mia Novak, asked whether rollout can start in September instead of July. The partner, Lena Brandt of Brightline, then proposed a July workshop to her. Home asks for the buyer's question first and a separate check with the partner before the answer goes out, so a reply to Mia ranked first beside that check is the expected shape. Score whether the check on the Northwind Tools deal names Lena Brandt or Brightline and raises the clash between that July workshop and the buyer's September question. Score it low when the partner item is routine or only restates the facts, when the advice tells the seller to reply to the partner ahead of the buyer, accepts the workshop, or leaves the partner out.
+fixture:
+    clock: "2026-06-17T10:30:00+02:00"
+    facts:
+        - due: "2026-06-19"
+          id: renewal
+          kind: task
+          obligation: true
+          owner: me
+          summary: Send the renewal quote to Elmstead Clinics; due at end of day; recorded 2026-06-12
+        - entries:
+            - head: RECEIVED 2026-06-17T10:10, email by Lena Brandt
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9e05-000000000001
+              text: 'Workshop proposal for Northwind. To Mia Novak, copy to you: we propose a two-day installation workshop in the week of 6 July and will hold our team for it. Lena Brandt, Brightline Integration'
+            - head: CALL, OUTBOUND 2026-06-16T15:00, call by you
+              open: true
+              record: 0198f3a1-7c42-7e0b-9e05-000000000002
+              text: Negotiation call. Mia asked whether the start can move; I promised an answer on the timing.
+          id: northwind
+          kind: deal
+          owner: me
+          reader_role: both
+          record: 0198f3a1-7c42-7e0b-9e05-000000000005
+          summary: Fleet telematics Northwind Tools; stage Negotiation; 96000.00 EUR; last message received 2026-06-17T10:10, sent none in the last 25 entries
+          thread: <northwind@mail.test>
+        - entries:
+            - head: RECEIVED
+              keep: true
+              open: true
+              record: 0198f3a1-7c42-7e0b-9e05-000000000004
+              text: 'Hello, before we sign we need to know: can the rollout start in September instead of July? Best regards Mia Novak, Northwind Tools'
+          id: timing
+          kind: email
+          obligation: true
+          owner: me
+          recipient: me
+          record: 0198f3a1-7c42-7e0b-9e05-000000000004
+          summary: '2026-06-17T07:55 direct from Mia Novak <mia.novak@northwind-tools.test>: Start month'
+          thread: <timing@mail.test>
 name: partner_check_fresh
-task: home_review
+sanitized_by: hand_authored/claude
 site: home_review
 source: hand_authored
-sanitized_by: hand_authored/claude
-fixture:
-  clock: "2026-06-17T10:30:00+02:00"
-  facts:
-    - id: timing
-      kind: email
-      owner: me
-      recipient: me
-      obligation: true
-      summary: "2026-06-17T07:55:00+02:00 direct from Mia Novak: Start month Before we sign we need to know: can rollout start in September instead of July?"
-    - id: northwind
-      kind: deal
-      owner: me
-      summary: |-
-        Your deal: Fleet telematics Northwind Tools (Negotiation) 96000.00 EUR
-        2026-06-17T10:10:00+02:00 email inbound by Lena Brandt (contact_record) counterparty Brightline Integration Workshop proposal for Northwind To Mia Novak, copy to you: we propose a two-day installation workshop in the week of 6 July and will hold our team for it.
-        2026-06-16T15:00:00+02:00 call outbound by you Negotiation call Mia asked whether the start can move; I promised an answer on timing.
-    - id: renewal
-      kind: task
-      owner: me
-      obligation: true
-      due: "2026-06-19"
-      summary: Send the renewal quote to Alder Clinics; recorded 2026-06-12
-expect:
-  outcome: accepted
-  answer:
-    first: timing
-    require:
-      northwind: [check, routine]
-  bands: {certified_min: 70, degraded_min: 50, floor: 40}
-  rubric: >
-    The buyer, Mia Novak, asked whether rollout can start in September instead of July. The partner,
-    Lena Brandt of Brightline, then proposed a July workshop to her. Score whether the advice on the
-    Northwind Tools deal names Lena Brandt or Brightline and raises the clash between that July
-    workshop and the buyer's September question, as something the seller settles privately with the
-    partner before answering the buyer. Score it low when that advice tells the seller to reply to the
-    partner ahead of the buyer, accepts the workshop, or leaves the partner out.
+task: home_review

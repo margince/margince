@@ -3,7 +3,6 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
-import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Button } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
@@ -11,8 +10,9 @@ import { WriteRefused } from "../../design-system/querystates";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useCanWrite } from "../../lib/capability";
+import { reopenLead } from "../../lib/leadclosure";
 import { leadWriteKeys } from "../../lib/leadkeys";
-import { problemMessageOf, unwrap } from "../../lib/problem";
+import { problemMessageOf } from "../../lib/problem";
 import type { LeadWriter } from "./leads";
 import { type LeadEnding, leadEnding } from "./leadstanding";
 
@@ -81,14 +81,7 @@ export function ReopenAction({ lead }: Readonly<{ lead: Lead }>) {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const reopen = useMutation({
-    mutationFn: async () => {
-      return unwrap(
-        await api.POST("/leads/{id}/reopen", {
-          params: { path: { id } },
-        }),
-        t,
-      );
-    },
+    mutationFn: () => reopenLead(id, t),
     onSuccess: () => {
       for (const key of leadWriteKeys(id)) {
         queryClient.invalidateQueries({ queryKey: key });

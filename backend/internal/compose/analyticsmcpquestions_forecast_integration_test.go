@@ -23,7 +23,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/forecasting"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -242,7 +242,7 @@ func proveF06QuarterAgainstItsTarget(t *testing.T) {
 	var got struct {
 		Evaluation struct {
 			Metrics []struct {
-				TargetComparison *crmcontracts.ReportingTargetComparison `json:"target_comparison"`
+				TargetComparison *commonapi.ReportingTargetComparison `json:"target_comparison"`
 			} `json:"metrics"`
 		} `json:"evaluation"`
 	}

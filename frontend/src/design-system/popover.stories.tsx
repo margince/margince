@@ -68,6 +68,24 @@ export const DisabledRefusesToOpen: Story = {
   ),
 };
 
+// `pending`: the write this trigger's panel started is running. It refuses to
+// open and keeps focus. `waiting` is the same refusal with no mark.
+export const Pending: Story = {
+  render: () => (
+    <Popover label="Evidence" variant="ghost" pending>
+      <p>Three emails and one call reference the March renewal date.</p>
+    </Popover>
+  ),
+};
+
+export const Waiting: Story = {
+  render: () => (
+    <Popover label="Evidence" variant="ghost" waiting>
+      <p>Three emails and one call reference the March renewal date.</p>
+    </Popover>
+  ),
+};
+
 // `onHover`: opens once the pointer has SETTLED on the trigger rather than on
 // contact, so this waits for the panel rather than asserting it is open the
 // instant the pointer arrives.

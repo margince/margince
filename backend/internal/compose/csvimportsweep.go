@@ -111,12 +111,3 @@ func (w *importRunSweepWorker) Work(ctx context.Context, _ *river.Job[ImportRunS
 	}
 	return jobs.FaultContext(ctx, errors.Join(failures...))
 }
-
-// addImportRunSweepJob registers the pass and its cadence. Only the worker
-// role works jobs, so only it runs the pass.
-func addImportRunSweepJob(reg *jobRegistry, pool *pgxpool.Pool, cfg JobRunnerConfig, log *slog.Logger) []*river.PeriodicJob {
-	addDeclaredWorker[ImportRunSweepArgs](reg, &importRunSweepWorker{
-		identity: IdentityService(pool), pool: pool, log: log,
-	})
-	return periodicFor(cfg, ImportRunSweepArgs{})
-}

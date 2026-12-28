@@ -30,7 +30,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/gatekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -275,7 +275,7 @@ func TestEveryPublishedAuditFilterReachesTheStore(t *testing.T) {
 	// takes it where the two are not spelled identically.
 	generatorSpellings := map[string]string{"EntityId": "EntityID", "BatchId": "BatchID"}
 
-	published := reflect.TypeFor[crmcontracts.ListAuditLogParams]()
+	published := reflect.TypeFor[complianceapi.ListAuditLogParams]()
 	stored := reflect.TypeFor[AuditFilter]()
 	for field := range published.Fields() {
 		name := field.Name

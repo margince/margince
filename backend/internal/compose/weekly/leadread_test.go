@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/weekly/learnings"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -32,7 +32,7 @@ func TestLeadReadsRefuseBeforeReachingTheDatabase(t *testing.T) {
 
 func TestWithheldLeadFiguresLeaveTheRestOfTheWeekReadable(t *testing.T) {
 	at := time.Date(2026, 6, 2, 0, 0, 0, 0, time.UTC)
-	source := &crmcontracts.WeeklyNumericSummary{FigureCoverage: &crmcontracts.WeeklyFigureCoverageSet{Leads: &crmcontracts.WeeklyFigureCoverage{Status: crmcontracts.WeeklyFigureCoverageStatusRecorded, RecordedSince: &at}}}
+	source := &briefapi.WeeklyNumericSummary{FigureCoverage: &briefapi.WeeklyFigureCoverageSet{Leads: &briefapi.WeeklyFigureCoverage{Status: briefapi.WeeklyFigureCoverageStatusRecorded, RecordedSince: &at}}}
 	review := Review{
 		Counts:         Counts{LeadsRouted: 19, LeadsAnsweredInTarget: 13, LeadsBreached: 6, DealsWon: 2, TasksDone: 3},
 		NumericSummary: source,
@@ -101,8 +101,8 @@ func TestTeamLeadRedactionKeepsOtherPatternsInTheFrozenLanguage(t *testing.T) {
 }
 
 func TestWithheldLeadsPrintUnavailableInMailAndNeverReachNarration(t *testing.T) {
-	covered := coverageOf(crmcontracts.WeeklyFigureCoverageStatusRecorded, nil)
-	review := coveredFixture(crmcontracts.WeeklyFigureCoverageSet{Deals: covered, Tasks: covered, Meetings: covered, Leads: covered, Commitments: covered})
+	covered := coverageOf(briefapi.WeeklyFigureCoverageStatusRecorded, nil)
+	review := coveredFixture(briefapi.WeeklyFigureCoverageSet{Deals: covered, Tasks: covered, Meetings: covered, Leads: covered, Commitments: covered})
 	if !NarrativeCovered(review) {
 		t.Fatal("fixture does not support narration")
 	}

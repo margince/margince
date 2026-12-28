@@ -61,7 +61,9 @@ type Block struct {
 	Note bool
 	// ItemLink makes the action the link of the item before it.
 	ItemLink bool
-	Tone     Tone
+	// Secondary keeps the action from being the message's primary button.
+	Secondary bool
+	Tone      Tone
 }
 
 // Content builds matching text and markup from the same semantic blocks.
@@ -99,6 +101,13 @@ func (c *Content) add(block Block) {
 func (c *Content) Action(label, target string) {
 	if label != "" && target != "" {
 		c.Blocks = append(c.Blocks, Block{ActionLabel: label, ActionURL: target})
+	}
+}
+
+// SecondaryAction adds a second choice beside the message's primary one.
+func (c *Content) SecondaryAction(label, target string) {
+	if label != "" && target != "" {
+		c.Blocks = append(c.Blocks, Block{ActionLabel: label, ActionURL: target, Secondary: true})
 	}
 }
 

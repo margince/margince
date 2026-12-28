@@ -197,12 +197,16 @@ func recordedCriteria() []string {
 // point: a waiver nobody had to justify is how a second spelling survives
 // review for a year.
 var retired = gatekit.Waive(map[string]string{
+	"backend/internal/compose/ownerprompts.go":                              "the mail prompt distinguishes first-person commitments from quoted words",
+	"docs/reference/ai-prompts.json":                                        "the prompt catalog quotes the language of a mail decision",
+	"docs/reference/ai-prompts.md":                                          "the prompt catalog quotes the language of a mail decision",
 	"backend/gates/productiongrant_test.go":                                 "people and persons describe licensed seats in deliberately withdrawn grant wording, never contact records",
 	"backend/internal/compose/meetingbrief/coachingcopy.go":                 "German human-role wording names the sales colleague and accountable actor, not the contact record type",
 	"backend/internal/compose/meetingbrief/objectivecopy.go":                "German human-role wording names the responsible colleague or buying role, not the contact record type",
 	"backend/internal/compose/metriccopy/metriccopy.go":                     "German human-role wording names the responsible colleague or buying role, not the contact record type",
 	"backend/internal/compose/metriccopy/labels.go":                         "German human-role wording names the responsible colleague or buying role, not the contact record type",
 	"frontend/src/components/messenger":                                     "People names provider participants and internal colleagues in a private conversation, never the CRM Contact type",
+	"backend/internal/modules/contacts/leadtitle.go":                        "chairperson is a job title a lead can hold, never a contact record",
 	"backend/internal/modules/chatlinks":                                    "people and person name provider conversation participants and internal member rosters, never the CRM contact record type",
 	"backend/internal/compose/messengeraccounts/roster.go":                  "RecordPerson is an internal assignee or owner resolved to a provider participant, never a CRM contact",
 	"backend/internal/compose/messengeraccounts/roster_integration_test.go": "fixture directory participants and internal assignees exercise the provider roster, never the CRM contact type",
@@ -238,6 +242,8 @@ var retired = gatekit.Waive(map[string]string{
 		"shipped beside the zone list this package reads",
 	"backend/internal/modules/deals/fonts/LICENSE": "the SIL Open Font License of the embedded " +
 		"offer PDF faces names any person who contributed, a legal term that ships verbatim with the fonts",
+	"frontend/src/design-system/icons/pixilui/LICENSE": "the MIT licence of the copied icons grants " +
+		"rights to any person, a legal term that ships verbatim with them",
 	"CODE_OF_CONDUCT.md": "the adopted Contributor Covenant, held verbatim by " +
 		"docscodeofconduct_test.go; its people are human beings, never this record",
 	"LICENSING.md": "counsel's explanation of the CLA, kept verbatim beside it",
@@ -262,7 +268,7 @@ var retired = gatekit.Waive(map[string]string{
 	"frontend/src/lib/settingscatalog.ts":                            "the seats settings group",
 	"frontend/src/lib/settingscatalog.business.ts":                   "the seats settings group",
 	"frontend/src/app/shell.stories.tsx":                             "the seats settings group",
-	"frontend/src/features/settings/settings-chrome.test.tsx":        "the seats settings group",
+	"frontend/src/app/settings/settings-chrome.test.tsx":             "the seats settings group",
 	"frontend/src/features/settings/license.stories.tsx":             "a page under the seats settings group",
 	"frontend/src/features/settings/licenseholder.stories.tsx":       "a page under the seats settings group",
 	"frontend/src/features/settings/roles-detail.stories.tsx":        "a page under the seats settings group",

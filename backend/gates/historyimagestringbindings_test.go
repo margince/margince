@@ -7,13 +7,12 @@ import (
 	"go/ast"
 	"go/constant"
 	"go/types"
-	"strings"
 )
 
 // Contract enums are decoded against their published closed vocabulary.
 func (r historyImageReader) enumStrings(in historyImageArg, expr ast.Expr) ([]string, bool) {
 	named, ok := in.pkg.info.TypeOf(expr).(*types.Named)
-	if !ok || named.Obj().Pkg() == nil || !strings.HasSuffix(named.Obj().Pkg().Path(), "/internal/contracts") {
+	if !ok || named.Obj().Pkg() == nil || !isContractPackage(named.Obj().Pkg().Path()) {
 		return nil, false
 	}
 	scope := named.Obj().Pkg().Scope()

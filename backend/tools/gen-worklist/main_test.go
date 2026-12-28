@@ -15,6 +15,7 @@ const (
 	repoLocales  = "../../../frontend/src/i18n"
 	repoGoTable  = "../../internal/compose/attention/kinds_gen.go"
 	repoFrontend = "../../../frontend/src/lib/worklistkinds.gen.ts"
+	repoContract = "../../internal/contracts"
 )
 
 func TestTheCommittedTablesAreCurrent(t *testing.T) {
@@ -22,12 +23,16 @@ func TestTheCommittedTablesAreCurrent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	goTable, err := emitGo(c)
+	source, err := sourcePackage(repoContract)
+	if err != nil {
+		t.Fatal(err)
+	}
+	goTable, err := emitGo(c, source)
 	if err != nil {
 		t.Fatal(err)
 	}
 	for path, want := range map[string][]byte{repoGoTable: goTable, repoFrontend: emitFrontend(c)} {
-		onDisk, err := os.ReadFile(path) //nolint:gosec // a committed file of this tree
+		onDisk, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatal(err)
 		}

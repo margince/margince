@@ -60,7 +60,7 @@ async function openAndSearch(
     </QueryClientProvider>,
   );
   await user.click(screen.getByTestId("merge-record"));
-  await user.type(screen.getByRole("searchbox"), "ann");
+  await user.type(screen.getByRole("combobox"), "ann");
   return user;
 }
 
@@ -73,12 +73,12 @@ describe("the merge target search", () => {
     ]);
     const user = await openAndSearch(searchContactsTargets);
 
-    const own = await screen.findByRole("button", { name: /Own Ann/ });
-    const team = screen.getByRole("button", { name: /Team Ann/ });
-    const readOnly = screen.getByRole("button", { name: /Readonly Ann/ });
-    expect(own.hasAttribute("disabled")).toBe(false);
-    expect(team.hasAttribute("disabled")).toBe(false);
-    expect(readOnly.hasAttribute("disabled")).toBe(true);
+    const own = await screen.findByRole("option", { name: /Own Ann/ });
+    const team = screen.getByRole("option", { name: /Team Ann/ });
+    const readOnly = screen.getByRole("option", { name: /Readonly Ann/ });
+    expect(own.getAttribute("aria-disabled")).toBeNull();
+    expect(team.getAttribute("aria-disabled")).toBeNull();
+    expect(readOnly.getAttribute("aria-disabled")).toBe("true");
     expect(readOnly.textContent).toContain(READ_ONLY);
     expect(own.textContent).not.toContain(READ_ONLY);
 
@@ -92,10 +92,10 @@ describe("the merge target search", () => {
     stubList([row("c1", "Unflagged Ann")]);
     await openAndSearch(searchContactsTargets);
 
-    const unflagged = await screen.findByRole("button", {
+    const unflagged = await screen.findByRole("option", {
       name: /Unflagged Ann/,
     });
-    expect(unflagged.hasAttribute("disabled")).toBe(true);
+    expect(unflagged.getAttribute("aria-disabled")).toBe("true");
     expect(unflagged.textContent).toContain(READ_ONLY);
   });
 
@@ -103,11 +103,13 @@ describe("the merge target search", () => {
     stubList([row("c1", "Open Co", true), row("c2", "Locked Co", false)]);
     await openAndSearch(searchCompanyTargets);
 
-    const locked = await screen.findByRole("button", { name: /Locked Co/ });
-    expect(locked.hasAttribute("disabled")).toBe(true);
+    const locked = await screen.findByRole("option", { name: /Locked Co/ });
+    expect(locked.getAttribute("aria-disabled")).toBe("true");
     expect(locked.textContent).toContain(READ_ONLY);
     expect(
-      screen.getByRole("button", { name: /Open Co/ }).hasAttribute("disabled"),
-    ).toBe(false);
+      screen
+        .getByRole("option", { name: /Open Co/ })
+        .getAttribute("aria-disabled"),
+    ).toBeNull();
   });
 });

@@ -13,7 +13,9 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
+	webformsapi "github.com/margince/margince/backend/internal/contracts/webforms"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 )
 
@@ -32,7 +34,7 @@ func TestSavingInquiryHandlingPinsBothReviewedVersions(t *testing.T) {
 	form := createForm(t, e, integration.AnyMap{"name": "Inquiries", "sender": "browser", "allowed_origins": []string{siteOrigin}})
 	body := inquirySettingsBody(t, e, form)
 	path := "/v1/web-forms/" + form.ID + "/handling"
-	var saved crmcontracts.WebsiteInquiryHandling
+	var saved webformsapi.WebsiteInquiryHandling
 	if status := e.Call(t, "PUT", path, body, map[string]string{"If-Match": strconv.FormatInt(form.Version, 10)}, &saved); status != http.StatusOK {
 		t.Fatalf("save reviewed policy: %d", status)
 	}
@@ -147,12 +149,12 @@ func TestHandingAnEnabledInquiryRuleToARepWhoCannotCreateTasksIsRefused(t *testi
 	e := setupFormsApp(t)
 	e.DescribeCompany(t)
 	form := createForm(t, e, integration.AnyMap{"name": "Inquiries", "sender": "browser", "allowed_origins": []string{siteOrigin}})
-	var saved crmcontracts.WebsiteInquiryHandling
+	var saved webformsapi.WebsiteInquiryHandling
 	if status := e.Call(t, "PUT", "/v1/web-forms/"+form.ID+"/handling", inquirySettingsBody(t, e, form),
 		map[string]string{"If-Match": strconv.FormatInt(form.Version, 10)}, &saved); status != http.StatusOK {
 		t.Fatalf("save inquiry handling: %d", status)
 	}
-	var rep crmcontracts.User
+	var rep identityapi.User
 	if status := e.Call(t, "POST", "/v1/users", integration.AnyMap{"email": "no-tasks@inquiry.example", "display_name": "Rep without tasks", "role": "rep"}, nil, &rep); status != http.StatusCreated {
 		t.Fatalf("invite rep: %d", status)
 	}
@@ -168,7 +170,7 @@ func TestHandingAnEnabledInquiryRuleToARepWhoCannotCreateTasksIsRefused(t *testi
 
 	path := "/v1/automations/" + saved.Automation.Id.String()
 	handOn := func() int {
-		var current crmcontracts.Automation
+		var current commonapi.Automation
 		if status := e.Call(t, "GET", path, nil, nil, &current); status != http.StatusOK || current.Version == nil {
 			t.Fatalf("read the rule: %d", status)
 		}
@@ -178,7 +180,7 @@ func TestHandingAnEnabledInquiryRuleToARepWhoCannotCreateTasksIsRefused(t *testi
 	if status := handOn(); status != http.StatusForbidden {
 		t.Fatalf("hand on to a rep without activity:create: %d, want 403", status)
 	}
-	var kept crmcontracts.Automation
+	var kept commonapi.Automation
 	if status := e.Call(t, "GET", path, nil, nil, &kept); status != http.StatusOK || kept.OwnerId == nil || saved.Automation.OwnerId == nil || *kept.OwnerId != *saved.Automation.OwnerId {
 		t.Fatalf("refused hand-on moved the rule: %d owner %v, want %v", status, kept.OwnerId, saved.Automation.OwnerId)
 	}
@@ -195,7 +197,7 @@ func TestArchivingAFormSwitchesOffItsHandlingPlanAndKeepsIt(t *testing.T) {
 	t.Parallel()
 	e := setupFormsApp(t)
 	form := createForm(t, e, integration.AnyMap{"name": "Inquiries", "sender": "browser", "allowed_origins": []string{siteOrigin}})
-	var saved crmcontracts.WebsiteInquiryHandling
+	var saved webformsapi.WebsiteInquiryHandling
 	if status := e.Call(t, "PUT", "/v1/web-forms/"+form.ID+"/handling", inquirySettingsBody(t, e, form),
 		map[string]string{"If-Match": strconv.FormatInt(form.Version, 10)}, &saved); status != http.StatusOK {
 		t.Fatalf("save inquiry handling: %d", status)
@@ -203,7 +205,7 @@ func TestArchivingAFormSwitchesOffItsHandlingPlanAndKeepsIt(t *testing.T) {
 	if status := e.Call(t, "DELETE", "/v1/web-forms/"+form.ID, nil, nil, nil); status != http.StatusOK {
 		t.Fatalf("archive form: %d", status)
 	}
-	var plan crmcontracts.Automation
+	var plan commonapi.Automation
 	if status := e.Call(t, "GET", "/v1/automations/"+saved.Automation.Id.String(), nil, nil, &plan); status != http.StatusOK || plan.Status == "enabled" {
 		t.Fatalf("archived form's plan: %d %+v", status, plan)
 	}
@@ -230,7 +232,7 @@ func TestArchivingAFormWithAPlanNeedsTheRightToChangeAutomations(t *testing.T) {
 	e := setupFormsApp(t)
 	e.DescribeCompany(t)
 	form := createForm(t, e, integration.AnyMap{"name": "Inquiries", "sender": "browser", "allowed_origins": []string{siteOrigin}})
-	var saved crmcontracts.WebsiteInquiryHandling
+	var saved webformsapi.WebsiteInquiryHandling
 	if status := e.Call(t, "PUT", "/v1/web-forms/"+form.ID+"/handling", inquirySettingsBody(t, e, form),
 		map[string]string{"If-Match": strconv.FormatInt(form.Version, 10)}, &saved); status != http.StatusOK {
 		t.Fatalf("save inquiry handling: %d", status)
@@ -245,7 +247,7 @@ func TestArchivingAFormWithAPlanNeedsTheRightToChangeAutomations(t *testing.T) {
 		integration.AnyMap{"create": false, "read": true, "update": false, "delete": false}, nil, nil); status != http.StatusOK {
 		t.Fatalf("take automation update from the role: %d", status)
 	}
-	var seat crmcontracts.User
+	var seat identityapi.User
 	if status := e.Call(t, "POST", "/v1/users", integration.AnyMap{"email": "forms@no-automations.example", "display_name": "Forms only", "role": role.Key}, nil, &seat); status != http.StatusCreated {
 		t.Fatalf("invite the seat: %d", status)
 	}

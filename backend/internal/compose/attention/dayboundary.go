@@ -16,7 +16,7 @@ import (
 	"sync"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 )
@@ -60,15 +60,6 @@ func dayZoneOf(scope TaskScope, loc *time.Location) string {
 		return ""
 	}
 	return loc.String()
-}
-
-// WithMeetingsAwaitingOutcome binds the lane of meetings that already happened.
-//
-// An Option rather than a twentieth constructor argument, for the reason above:
-// unbound means the feed does not carry the lane, which the response reports as
-// absent rather than as a day with nothing left to close off.
-func WithMeetingsAwaitingOutcome(m MeetingsAwaitingOutcome) Option {
-	return func(s *Service) { s.meetingsAwaitingOutcome = m }
 }
 
 // WithNoticeCases binds the lane of disclosure duties nobody has discharged.
@@ -119,20 +110,6 @@ func (s *Service) startOfDay(ctx context.Context, asOf time.Time) (time.Time, er
 		return time.Time{}, err
 	}
 	return storekit.StartOfDay(asOf, loc), nil
-}
-
-func (s *Service) unansweredSince(ctx context.Context, asOf time.Time) (time.Time, error) {
-	loc, err := s.location(ctx)
-	if err != nil {
-		return time.Time{}, err
-	}
-	return OutcomeWindowStart(asOf, loc), nil
-}
-
-// OutcomeWindowStart anchors both views at local midnight so unresolved meetings
-// age out on the same day, including weeks with a clock change.
-func OutcomeWindowStart(asOf time.Time, loc *time.Location) time.Time {
-	return storekit.StartOfDay(asOf, loc).In(loc).AddDate(0, 0, -unansweredLookbackDays)
 }
 
 // location resolves the installation's zone, or UTC when none is bound.
@@ -234,7 +211,7 @@ func dueGroup(deadlineAt, asOf, until time.Time, loc *time.Location) string {
 
 // pickedDay is how many calendar days the chosen date of a task lies from today
 // in loc. Only a task with a date and no time has one.
-func pickedDay(due *time.Time, hasTime bool, intent *crmcontracts.IntentTime, asOf time.Time, loc *time.Location) (int, bool) {
+func pickedDay(due *time.Time, hasTime bool, intent *commonapi.IntentTime, asOf time.Time, loc *time.Location) (int, bool) {
 	if due == nil || hasTime || intent == nil {
 		return 0, false
 	}

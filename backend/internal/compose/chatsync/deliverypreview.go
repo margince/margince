@@ -7,7 +7,8 @@ import (
 	"context"
 	"slices"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/chatwire"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
@@ -17,25 +18,25 @@ import (
 )
 
 // PreviewDelivery shows eligible content and audience before recurring posting is enabled.
-func (f *Filer) PreviewDelivery(ctx context.Context, kind string, recordID ids.UUID) (crmcontracts.ChannelDeliveryPreview, error) {
+func (f *Filer) PreviewDelivery(ctx context.Context, kind string, recordID ids.UUID) (connectorsapi.ChannelDeliveryPreview, error) {
 	link, err := f.Store.ManagedLink(ctx, kind, recordID)
 	if err != nil {
-		return crmcontracts.ChannelDeliveryPreview{}, err
+		return connectorsapi.ChannelDeliveryPreview{}, err
 	}
 	grant, _, err := f.Store.OpenMember(ctx, link.Provider)
 	if err != nil {
-		return crmcontracts.ChannelDeliveryPreview{}, err
+		return connectorsapi.ChannelDeliveryPreview{}, err
 	}
 	system := principal.WithActor(ctx, chatLinksPrincipal)
 	session, err := chatlinks.OpenProvider(system, f.Chats, link.Provider)
 	if err != nil {
-		return crmcontracts.ChannelDeliveryPreview{}, err
+		return connectorsapi.ChannelDeliveryPreview{}, err
 	}
 	if session.ConnectionID != link.ConnectionID || grant.Workspace != session.TeamID {
-		return crmcontracts.ChannelDeliveryPreview{}, messaging.ErrUnauthorized
+		return connectorsapi.ChannelDeliveryPreview{}, messaging.ErrUnauthorized
 	}
 	if _, native := session.Chat.(chatwire.RootReader); !native {
-		return crmcontracts.ChannelDeliveryPreview{}, messaging.ErrUnsupported
+		return connectorsapi.ChannelDeliveryPreview{}, messaging.ErrUnsupported
 	}
 	origin := ""
 	if f.PreviewOrigin != nil {
@@ -44,28 +45,28 @@ func (f *Filer) PreviewDelivery(ctx context.Context, kind string, recordID ids.U
 	engine := Flusher{Pool: f.Pool, Rbac: f.Rbac, Store: f.Store, Chats: f.Chats, Lane: f.Lane, Origin: origin, previewOnly: true}
 	record, err := readRecord(system, f.Pool, link)
 	if err != nil {
-		return crmcontracts.ChannelDeliveryPreview{}, err
+		return connectorsapi.ChannelDeliveryPreview{}, err
 	}
 	pending, err := f.Store.PendingFor(system, link.ID)
 	if err != nil {
-		return crmcontracts.ChannelDeliveryPreview{}, err
+		return connectorsapi.ChannelDeliveryPreview{}, err
 	}
 	// Resolve participant access before any source text reaches the model.
 	audience, err := engine.outboundAudience(system, session.Chat, link)
 	if err != nil {
-		return crmcontracts.ChannelDeliveryPreview{}, err
+		return connectorsapi.ChannelDeliveryPreview{}, err
 	}
 	if err := f.confirmDeliveryPreview(ctx, kind, recordID, link, grant, audience); err != nil {
-		return crmcontracts.ChannelDeliveryPreview{}, err
+		return connectorsapi.ChannelDeliveryPreview{}, err
 	}
 	prepared, err := engine.nativeLines(system, session.Chat, link, record, pending.Items, 25000)
 	if err != nil {
-		return crmcontracts.ChannelDeliveryPreview{}, err
+		return connectorsapi.ChannelDeliveryPreview{}, err
 	}
 	if err := f.confirmDeliveryPreview(ctx, kind, recordID, link, grant, prepared.audience); err != nil {
-		return crmcontracts.ChannelDeliveryPreview{}, err
+		return connectorsapi.ChannelDeliveryPreview{}, err
 	}
-	out := crmcontracts.ChannelDeliveryPreview{LinkId: crmcontracts.Id(link.ID), Version: link.Version, Provider: crmcontracts.MessengerProvider(link.Provider), Workspace: link.WorkspaceName, ChannelName: link.ChannelName, RootId: optionalPreviewRoot(link.RootID), OverviewText: chatCardText(record, origin, link.Provider).String(), PendingUpdates: len(prepared.text), ExcludedUpdates: len(pending.Items) - len(prepared.text), Verbosity: crmcontracts.ChannelVerbosity(link.Verbosity), Audience: []crmcontracts.ChannelPreviewMember{}}
+	out := connectorsapi.ChannelDeliveryPreview{LinkId: commonapi.Id(link.ID), Version: link.Version, Provider: commonapi.MessengerProvider(link.Provider), Workspace: link.WorkspaceName, ChannelName: link.ChannelName, RootId: optionalPreviewRoot(link.RootID), OverviewText: chatCardText(record, origin, link.Provider).String(), PendingUpdates: len(prepared.text), ExcludedUpdates: len(pending.Items) - len(prepared.text), Verbosity: connectorsapi.ChannelVerbosity(link.Verbosity), Audience: []connectorsapi.ChannelPreviewMember{}}
 	if len(prepared.text) > 0 {
 		out.UpdateText = chatPostText(record, prepared.text, origin).String()
 	}
@@ -125,11 +126,11 @@ func previewMemberName(member messaging.Member) string {
 	return member.Email
 }
 
-func previewAudienceMembers(audience outboundAudience) []crmcontracts.ChannelPreviewMember {
-	members := []crmcontracts.ChannelPreviewMember{}
+func previewAudienceMembers(audience outboundAudience) []connectorsapi.ChannelPreviewMember {
+	members := []connectorsapi.ChannelPreviewMember{}
 	for _, member := range audience.conversation.Members {
 		if member.Active && member.ID != audience.bot {
-			members = append(members, crmcontracts.ChannelPreviewMember{Id: member.ID, Name: previewMemberName(member)})
+			members = append(members, connectorsapi.ChannelPreviewMember{Id: member.ID, Name: previewMemberName(member)})
 		}
 	}
 	return members

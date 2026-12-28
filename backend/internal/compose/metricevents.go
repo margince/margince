@@ -9,13 +9,13 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func readReportingQualified(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, framework crmcontracts.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, crmcontracts.ReportingCoverage, error) {
+func readReportingQualified(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, framework commonapi.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, commonapi.ReportingCoverage, error) {
 	if !reportingHasQualification(frame, framework) {
 		return nil, reportingGap("not_configured", reporting.ExplanationCopy(frame).Say(reportingCoverageWords.Qualification)), nil
 	}
@@ -24,7 +24,7 @@ func readReportingQualified(ctx context.Context, tx pgx.Tx, frame crmcontracts.R
 
 // qualifiedMetricQuery reads each deal's first qualifying stage entry under
 // the framework revision in force when it happened.
-func qualifiedMetricQuery(framework crmcontracts.ReportingFramework) metricFactQuery {
+func qualifiedMetricQuery(framework commonapi.ReportingFramework) metricFactQuery {
 	// Revisions apply prospectively; an explicit reversal voids its event,
 	// whereas an ordinary regression leaves the first qualifying entry intact.
 	from := `JOIN LATERAL (SELECT h.* FROM deal_stage_history h
@@ -37,18 +37,18 @@ func qualifiedMetricQuery(framework crmcontracts.ReportingFramework) metricFactQ
 	return metricFactQuery{pipeline: "qualified.pipeline_id_at_change", revision: framework.Revision, from: from, where: "t.archived_at IS NULL", owner: "qualified.owner_id_at_change", at: "qualified.changed_at", key: "qualified.id::text", stage: "qualified.to_stage_id::text", stageLabel: "''", outcome: "'qualified'", provenance: "COALESCE(qualified.valuation_provenance,'legacy_unavailable')", value: "qualified.base_minor_at_change", money: true}
 }
 
-func reportingGap(status crmcontracts.ReportingStatus, reason string) crmcontracts.ReportingCoverage {
-	return crmcontracts.ReportingCoverage{Status: status, Reason: &reason}
+func reportingGap(status commonapi.ReportingStatus, reason string) commonapi.ReportingCoverage {
+	return commonapi.ReportingCoverage{Status: status, Reason: &reason}
 }
 
-func readReportingAccepted(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, _ crmcontracts.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, crmcontracts.ReportingCoverage, error) {
+func readReportingAccepted(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, _ commonapi.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, commonapi.ReportingCoverage, error) {
 	if frame.PipelineId != nil {
 		return nil, reportingGap("unsupported", reporting.ExplanationCopy(frame).Say(reportingCoverageWords.AcceptancePipeline)), nil
 	}
 	var b reportingBindings
 	_, population, err := analyticsPopulationExpression(ctx, tx, reportingRequested(frame.Scope), "credit.submitter_id_at_change", b.arg, unownedIsExcluded)
 	if err != nil {
-		return nil, crmcontracts.ReportingCoverage{}, err
+		return nil, commonapi.ReportingCoverage{}, err
 	}
 	if population == "" {
 		population = sqlUnnarrowed
@@ -70,17 +70,17 @@ func readReportingAccepted(ctx context.Context, tx pgx.Tx, frame crmcontracts.Re
 const acceptedCreditSQL = `(SELECT DISTINCT ON (e.deal_id_at_change) e.* FROM sdr_handoff_event e JOIN sdr_handoff h ON h.id=e.handoff_id
  WHERE e.to_status='accepted' AND e.deal_id_at_change IS NOT NULL ORDER BY e.deal_id_at_change,e.occurred_at,e.id) credit`
 
-func readOutcomeFacts(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, metric crmcontracts.ReportingMetricID, source, query string, b reportingBindings) ([]reporting.Fact, crmcontracts.ReportingCoverage, error) {
+func readOutcomeFacts(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, metric commonapi.ReportingMetricID, source, query string, b reportingBindings) ([]reporting.Fact, commonapi.ReportingCoverage, error) {
 	facts, err := scanOutcomeFacts(ctx, tx, metric, source, query, b)
 	if err != nil {
-		return nil, crmcontracts.ReportingCoverage{}, err
+		return nil, commonapi.ReportingCoverage{}, err
 	}
-	return reportingCohorts(frame, facts), crmcontracts.ReportingCoverage{Status: "ok"}, nil
+	return reportingCohorts(frame, facts), commonapi.ReportingCoverage{Status: "ok"}, nil
 }
 
 // scanOutcomeFacts reads one outcome row per fact, before any period is
 // applied, so a caller can judge rows that fall in no period.
-func scanOutcomeFacts(ctx context.Context, tx pgx.Tx, metric crmcontracts.ReportingMetricID, source, query string, b reportingBindings) ([]reporting.Fact, error) {
+func scanOutcomeFacts(ctx context.Context, tx pgx.Tx, metric commonapi.ReportingMetricID, source, query string, b reportingBindings) ([]reporting.Fact, error) {
 	rows, err := tx.Query(ctx, query, b.values...)
 	if err != nil {
 		return nil, err

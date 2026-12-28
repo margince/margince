@@ -15,7 +15,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -116,7 +116,7 @@ func TestJustInShowsOnlyTheReadersOwnUnansweredMail(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		onWorklist := slices.ContainsFunc(page.Queue, func(row crmcontracts.WorklistItem) bool { return row.Id == repsMail.String() })
+		onWorklist := slices.ContainsFunc(page.Queue, func(row briefapi.WorklistItem) bool { return row.Id == repsMail.String() })
 		if slices.Contains(shown, repsMail) != own || onWorklist != own {
 			t.Fatalf("reader %s: Rep1's mail on Just in %v, on the Worklist %v, want both %v", reader, slices.Contains(shown, repsMail), onWorklist, own)
 		}

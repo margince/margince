@@ -18,7 +18,7 @@ import (
 	"errors"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/gcal"
 	"github.com/margince/margince/backend/internal/modules/capture/gdocs"
@@ -233,12 +233,12 @@ func (h connectorHandlers) connectability(ctx context.Context, provider string) 
 // field is optional so that an older server can stay silent, and this one
 // never is, so the pointer is always the answer and never a decision the
 // caller has to make.
-func (h connectorHandlers) providerAvailability(ctx context.Context) *[]crmcontracts.CaptureProviderAvailability {
-	out := make([]crmcontracts.CaptureProviderAvailability, 0, len(listedProviders))
+func (h connectorHandlers) providerAvailability(ctx context.Context) *[]connectorsapi.CaptureProviderAvailability {
+	out := make([]connectorsapi.CaptureProviderAvailability, 0, len(listedProviders))
 	for _, p := range listedProviders {
-		out = append(out, crmcontracts.CaptureProviderAvailability{
-			Provider: crmcontracts.CaptureProviderAvailabilityProvider(p),
-			Reason:   crmcontracts.CaptureProviderAvailabilityReason(h.connectability(ctx, p).reason),
+		out = append(out, connectorsapi.CaptureProviderAvailability{
+			Provider: connectorsapi.CaptureProviderAvailabilityProvider(p),
+			Reason:   connectorsapi.CaptureProviderAvailabilityReason(h.connectability(ctx, p).reason),
 		})
 	}
 	return &out
@@ -431,4 +431,26 @@ func (h connectorHandlers) graphCalApp(ctx context.Context) (oauthApp, bool, err
 			return graphcal.New(oauth, h.graphCalAPI).Authenticate(ctx, req)
 		},
 	}, true, nil
+}
+
+// exchangeConsentCode spends the callback's code at the provider's app. A failure
+// answers the outcome its landing page explains, with the cause logged only.
+func (h connectorHandlers) exchangeConsentCode(ctx, runCtx context.Context, provider, code string, st connectState) (*consentCode, connector.Auth, string) {
+	app, ok, err := h.oauthApp(runCtx, provider)
+	if err != nil || !ok {
+		if err != nil {
+			logConnectFailure(ctx, provider, err)
+		}
+		return nil, nil, outcomeError
+	}
+	consent := newConsentCode(code, h.callbackURL(provider))
+	if st.SharedConsent {
+		consent.alsoAsked = sharedConsentCalendars[st.Then].scopes()
+	}
+	auth, err := app.authenticate(runCtx, consent)
+	if err != nil {
+		logConnectFailure(ctx, provider, err)
+		return nil, nil, connectFailureOutcome(provider, err)
+	}
+	return consent, auth, ""
 }

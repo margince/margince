@@ -6,7 +6,7 @@ package ai
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 )
 
 var (
@@ -35,7 +35,7 @@ func TestTheDecisionLaneServesBoundTasks(t *testing.T) {
 	}
 }
 
-func triageRoute(t *testing.T, cfg RoutingConfig, band string) crmcontracts.AiFeatureRoute {
+func triageRoute(t *testing.T, cfg RoutingConfig, band string) aiapi.AiFeatureRoute {
 	t.Helper()
 	for _, row := range FeatureRoutes(cfg, cfg, band) {
 		if row.Task == string(TaskSiteTriage) {
@@ -43,14 +43,14 @@ func triageRoute(t *testing.T, cfg RoutingConfig, band string) crmcontracts.AiFe
 		}
 	}
 	t.Fatal("the preview has no site_triage row")
-	return crmcontracts.AiFeatureRoute{}
+	return aiapi.AiFeatureRoute{}
 }
 
 func TestTheRoutingPreviewSaysWhyTheDecisionLaneIsSkipped(t *testing.T) {
 	cfg := RoutingConfig{Profile: ProfileCloudFrontier, Tiers: map[Tier]ProviderConfig{
 		TierCheapCloud: {Provider: ProviderFake, Model: "cheap"}, TierPremium: {Provider: ProviderFake, Model: "premium"},
 	}}
-	reason := func(row crmcontracts.AiFeatureRoute) string {
+	reason := func(row aiapi.AiFeatureRoute) string {
 		if row.DecisionSkipReason == nil {
 			return ""
 		}
@@ -67,7 +67,7 @@ func TestTheRoutingPreviewSaysWhyTheDecisionLaneIsSkipped(t *testing.T) {
 	if !bound.DecisionFirst || reason(bound) != "" {
 		t.Errorf("bound lane: first=%v reason=%q", bound.DecisionFirst, reason(bound))
 	}
-	want := crmcontracts.AiRouteCandidate{Tier: "decide", Provider: jevLane.Provider, Model: jevLane.Model, Processing: "cloud_provider"}
+	want := aiapi.AiRouteCandidate{Tier: "decide", Provider: jevLane.Provider, Model: jevLane.Model, Processing: "cloud_provider"}
 	if bound.DecisionCandidate == nil || *bound.DecisionCandidate != want {
 		t.Errorf("candidate = %v, want %v", bound.DecisionCandidate, want)
 	}
@@ -148,5 +148,38 @@ func TestThePreviewReadsTheDecisionHostFromItsProvider(t *testing.T) {
 	}
 	if row := triageRoute(t, cfg, BandNormal); row.DecisionCandidate == nil || row.DecisionCandidate.Processing != "configured_endpoint" {
 		t.Errorf("candidate = %v, want configured_endpoint: the provider's host is on this machine", row.DecisionCandidate)
+	}
+}
+
+// Mail's row names the Premium lane it asks. When mail does not run, the row
+// says why: a review tier on another host, or a vendor outside the EU.
+func TestTheMailRowSaysWhyItsPairDoesNotBind(t *testing.T) {
+	mailRow := func(cfg RoutingConfig) aiapi.AiFeatureRoute {
+		for _, row := range FeatureRoutes(cfg, cfg, BandNormal) {
+			if row.Task == string(TaskMailAssessment) {
+				return row
+			}
+		}
+		t.Fatal("the preview has no mail_assessment row")
+		return aiapi.AiFeatureRoute{}
+	}
+	cfg := RoutingConfig{Profile: ProfileCloudFrontier, Tiers: map[Tier]ProviderConfig{
+		TierCheapCloud: {Provider: providerGemini, Model: gemini38Flash}, TierPremium: {Provider: providerGemini, Model: gemini38Flash},
+	}}
+	cfg.PremiumDecisions = &DecisionsConfig{Provider: providerGeminiDecision, Model: geminiDecisionTwo}
+	bound := mailRow(cfg)
+	if !bound.DecisionFirst || bound.DecisionSkipReason != nil || bound.DecisionCandidate == nil || bound.DecisionCandidate.Tier != string(TierDecidePremiumLane) {
+		t.Errorf("a pair on one host: first=%v reason=%v candidate=%v", bound.DecisionFirst, bound.DecisionSkipReason, bound.DecisionCandidate)
+	}
+	for want, edit := range map[string]func(*RoutingConfig){
+		DecisionSkipSplitMailHosts: func(c *RoutingConfig) { c.PremiumDecisions = jevLane },
+		DecisionSkipMailOutsideEU:  func(c *RoutingConfig) { c.Profile = ProfileEUHosted },
+	} {
+		changed := cfg
+		edit(&changed)
+		row := mailRow(changed)
+		if row.DecisionFirst || row.DecisionSkipReason == nil || *row.DecisionSkipReason != want {
+			t.Errorf("want %s: first=%v reason=%v", want, row.DecisionFirst, row.DecisionSkipReason)
+		}
 	}
 }

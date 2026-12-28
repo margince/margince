@@ -48,7 +48,7 @@
   border-radius: inherit;
 }
 
-.image-slot-tile > .fdz:not(.dragover) {
+.image-slot .image-slot-tile > .fdz:not(.dragover) {
   border-color: transparent;
   background: none;
   outline: none;

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Mail } from "lucide-react";
+import { Mail } from "./icons";
 import { SourceLink } from "./sourcelink";
 
 const meta: Meta<typeof SourceLink> = {

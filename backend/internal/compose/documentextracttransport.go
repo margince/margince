@@ -22,7 +22,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	attachmentsapi "github.com/margince/margince/backend/internal/contracts/attachments"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/jobs"
@@ -57,11 +57,11 @@ func (e *documentReadEngine) start(w http.ResponseWriter, r *http.Request, id op
 		httperr.Write(w, r, err)
 		return
 	}
-	status := crmcontracts.AttachmentReadStartedStatusQueued
+	status := attachmentsapi.AttachmentReadStartedStatusQueued
 	if joined && read.Status == activities.ExtractionReadRunning {
-		status = crmcontracts.AttachmentReadStartedStatusRunning
+		status = attachmentsapi.AttachmentReadStartedStatusRunning
 	}
-	httperr.WriteJSON(w, http.StatusAccepted, crmcontracts.AttachmentReadStarted{
+	httperr.WriteJSON(w, http.StatusAccepted, attachmentsapi.AttachmentReadStarted{
 		Id:     openapi_types.UUID(read.ID),
 		Status: status,
 		Joined: joined,
@@ -71,7 +71,7 @@ func (e *documentReadEngine) start(w http.ResponseWriter, r *http.Request, id op
 // readQuestionOf is the question the optional body names. No body reads for
 // the deal facts, which is what every caller before the body asked.
 func readQuestionOf(w http.ResponseWriter, r *http.Request) (string, error) {
-	var body crmcontracts.AttachmentReadRequest
+	var body attachmentsapi.AttachmentReadRequest
 	err := httperr.DecodeOrRefusal(w, r, &body)
 	if errors.Is(err, io.EOF) || (err == nil && body.Question == nil) {
 		return activities.ExtractionQuestionDealFacts, nil

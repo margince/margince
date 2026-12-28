@@ -20,6 +20,7 @@ import {
   type TranslatePress,
   TranslateToggle,
 } from "./readerrendering";
+import { VoiceWords } from "./voiceend";
 
 type Display = components["schemas"]["SystemDisplay"];
 
@@ -44,7 +45,7 @@ export function GeneratedText({
     !display?.source_version ||
     !display.generated_parts?.includes(part)
   )
-    return <>{children}</>;
+    return <VoiceWords>{children}</VoiceWords>;
   return (
     <GeneratedPart
       key={`${activityId}:${display.source_version}:${part}`}
@@ -117,7 +118,11 @@ function GeneratedPart({
       className={press && Block === "div" ? "readerrendering__flow" : undefined}
       title={inline && typeof children === "string" ? children : undefined}
     >
-      {showing ? generatedContent(translated, renderText) : children}
+      {showing ? (
+        generatedContent(translated, renderText)
+      ) : (
+        <VoiceWords>{children}</VoiceWords>
+      )}
       {inline && showing && !rendering?.unchanged && (
         <>
           {" "}
@@ -170,5 +175,5 @@ function generatedContent(
   text: string,
   renderText?: (text: string) => ReactNode,
 ): ReactNode {
-  return renderText ? renderText(text) : text;
+  return renderText ? renderText(text) : <VoiceWords>{text}</VoiceWords>;
 }

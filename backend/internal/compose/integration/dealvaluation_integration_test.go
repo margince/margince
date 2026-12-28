@@ -16,7 +16,9 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
+	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -83,7 +85,7 @@ func (f valuationFixture) totals(ctx context.Context, t *testing.T) deals.Projec
 	return totals
 }
 
-func (f valuationFixture) header(ctx context.Context, t *testing.T) crmcontracts.Project360Rollups {
+func (f valuationFixture) header(ctx context.Context, t *testing.T) projectsapi.Project360Rollups {
 	t.Helper()
 	page, err := project360Service(f.e, valuationDate).Assemble(ctx, f.project)
 	if err != nil || page.Rollups == nil {
@@ -212,7 +214,7 @@ func TestWonProjectAndCompanyValuesKeepTheActualCloseTimeFreeze(t *testing.T) {
 	if len(rows) != 1 || cell(rows[0], "won_deal_value_minor") != "10001" || cell(rows[0], "won_deal_unpriced") != "0" {
 		t.Fatalf("won project report = %v", rows)
 	}
-	page, err := companySurfaceService(f.e).Assemble(f.e.Admin(), f.company)
+	page, err := viewfixture.Company(&f.e.Env, approvals.NewService(f.e.DB())).Assemble(f.e.Admin(), f.company)
 	if err != nil || page.Deals == nil || page.Deals.WonLifetime.AmountMinor == nil || *page.Deals.WonLifetime.AmountMinor != 10001 {
 		t.Fatalf("company won lifetime disagrees with project: %+v, %v", page.Deals, err)
 	}
@@ -277,7 +279,7 @@ func TestLegacyUnpriceableWinsStayUnknownAcrossProjectAndCompanyTotals(t *testin
 	if got := f.totals(f.e.Admin(), t); got.WonMinor != nil || got.WonUnpriced != 1 {
 		t.Fatalf("unpriced project = %+v", got)
 	}
-	page, err := companySurfaceService(f.e).Assemble(f.e.Admin(), f.company)
+	page, err := viewfixture.Company(&f.e.Env, approvals.NewService(f.e.DB())).Assemble(f.e.Admin(), f.company)
 	if err != nil || page.Deals == nil || page.Deals.WonLifetime.AmountMinor != nil {
 		t.Fatalf("unpriced company = %+v, %v", page.Deals, err)
 	}

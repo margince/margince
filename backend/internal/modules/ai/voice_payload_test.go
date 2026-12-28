@@ -29,7 +29,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -66,7 +66,7 @@ func TestVoiceProfileCreatedPayload(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	var decoded crmcontracts.PublicEventVoiceProfileCreated
+	var decoded eventsapi.PublicEventVoiceProfileCreated
 	if json.Unmarshal(raw, &decoded) != nil {
 		t.Fatalf("unexpected error: %v", json.Unmarshal(raw, &decoded))
 	}
@@ -101,7 +101,7 @@ func TestVoiceProfileUpdatedPayload(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	var decoded crmcontracts.PublicEventVoiceProfileUpdated
+	var decoded eventsapi.PublicEventVoiceProfileUpdated
 	if json.Unmarshal(raw, &decoded) != nil {
 		t.Fatalf("unexpected error: %v", json.Unmarshal(raw, &decoded))
 	}
@@ -133,7 +133,7 @@ func TestVoiceProfileArchivedPayload(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	var decoded crmcontracts.PublicEventVoiceProfileArchived
+	var decoded eventsapi.PublicEventVoiceProfileArchived
 	if json.Unmarshal(raw, &decoded) != nil {
 		t.Fatalf("unexpected error: %v", json.Unmarshal(raw, &decoded))
 	}
@@ -193,7 +193,7 @@ func TestVoiceCorpusChangedPayload_WithSource(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	var decoded crmcontracts.PublicEventVoiceCorpusChanged
+	var decoded eventsapi.PublicEventVoiceCorpusChanged
 	if json.Unmarshal(raw, &decoded) != nil {
 		t.Fatalf("unexpected error: %v", json.Unmarshal(raw, &decoded))
 	}
@@ -232,7 +232,7 @@ func TestVoiceCorpusChangedPayload_Clear(t *testing.T) {
 	if strings.Contains(string(raw), "register") {
 		t.Errorf("%q should not contain %q", string(raw), "register")
 	}
-	var decoded crmcontracts.PublicEventVoiceCorpusChanged
+	var decoded eventsapi.PublicEventVoiceCorpusChanged
 	if json.Unmarshal(raw, &decoded) != nil {
 		t.Fatalf("unexpected error: %v", json.Unmarshal(raw, &decoded))
 	}
@@ -299,7 +299,7 @@ func TestVoiceBuildChangedPayload_Queued(t *testing.T) {
 	if strings.Contains(string(raw), "stage") {
 		t.Errorf("a freshly-queued build has no stage yet — it must be omitted, not null: should not contain %v", "stage")
 	}
-	var decoded crmcontracts.PublicEventVoiceBuildChanged
+	var decoded eventsapi.PublicEventVoiceBuildChanged
 	if json.Unmarshal(raw, &decoded) != nil {
 		t.Fatalf("unexpected error: %v", json.Unmarshal(raw, &decoded))
 	}
@@ -352,7 +352,7 @@ func TestVoiceBuildChangedPayload_Deferred(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	var decoded crmcontracts.PublicEventVoiceBuildChanged
+	var decoded eventsapi.PublicEventVoiceBuildChanged
 	if json.Unmarshal(raw, &decoded) != nil {
 		t.Fatalf("unexpected error: %v", json.Unmarshal(raw, &decoded))
 	}
@@ -402,7 +402,7 @@ func TestVoiceVersionChangedPayload_FirstVersion(t *testing.T) {
 	if strings.Contains(string(raw), "predecessor_version") {
 		t.Errorf("a profile's first version has no predecessor — it must be omitted, not null: should not contain %v", "predecessor_version")
 	}
-	var decoded crmcontracts.PublicEventVoiceVersionChanged
+	var decoded eventsapi.PublicEventVoiceVersionChanged
 	if json.Unmarshal(raw, &decoded) != nil {
 		t.Fatalf("unexpected error: %v", json.Unmarshal(raw, &decoded))
 	}
@@ -432,7 +432,7 @@ func TestVoiceVersionChangedPayload_Rollback(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	var decoded crmcontracts.PublicEventVoiceVersionChanged
+	var decoded eventsapi.PublicEventVoiceVersionChanged
 	if json.Unmarshal(raw, &decoded) != nil {
 		t.Fatalf("unexpected error: %v", json.Unmarshal(raw, &decoded))
 	}
@@ -467,7 +467,7 @@ func TestVoiceDraftOutcomeRecordedPayload(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	var decoded crmcontracts.PublicEventVoiceDraftOutcomeRecorded
+	var decoded eventsapi.PublicEventVoiceDraftOutcomeRecorded
 	if json.Unmarshal(raw, &decoded) != nil {
 		t.Fatalf("unexpected error: %v", json.Unmarshal(raw, &decoded))
 	}

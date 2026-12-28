@@ -24,7 +24,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/dealscout"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -446,7 +446,7 @@ func obsoleteOr(reason string, err error) error {
 // own event payload is the proof a proposal went out. An unreadable payload is
 // skipped, because redelivering it would never make it readable.
 func (s *Suggester) OnOfferSent(ctx context.Context, offer ids.UUID, eventPayload json.RawMessage) error {
-	var payload crmcontracts.PublicEventOfferSent
+	var payload eventsapi.PublicEventOfferSent
 	if err := json.Unmarshal(eventPayload, &payload); err != nil {
 		slog.WarnContext(ctx, "an offer.sent payload could not be read; no proposal-stage question was raised",
 			"offer_id", offer, "error", err)

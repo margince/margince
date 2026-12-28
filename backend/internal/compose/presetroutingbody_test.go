@@ -9,7 +9,7 @@ import (
 	"os"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 )
 
 // The body is what PUT /v1/ai/routing takes, so it must decode as the
@@ -25,7 +25,7 @@ func TestAPresetBecomesTheBodyTheRoutingEndpointTakes(t *testing.T) {
 	}
 	decoder := json.NewDecoder(bytes.NewReader(got))
 	decoder.DisallowUnknownFields()
-	var routing crmcontracts.AiRouting
+	var routing aiapi.AiRouting
 	if err := decoder.Decode(&routing); err != nil {
 		t.Fatalf("the body is not an AiRouting: %v\n%s", err, got)
 	}

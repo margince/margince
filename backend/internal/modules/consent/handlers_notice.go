@@ -18,7 +18,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -26,7 +27,7 @@ import (
 )
 
 // ListNoticeCases answers the privacy officer's queue of disclosure duties.
-func (h Handlers) ListNoticeCases(w http.ResponseWriter, r *http.Request, params crmcontracts.ListNoticeCasesParams) {
+func (h Handlers) ListNoticeCases(w http.ResponseWriter, r *http.Request, params complianceapi.ListNoticeCasesParams) {
 	var states []NoticeState
 	if params.State != nil {
 		for _, st := range *params.State {
@@ -57,8 +58,8 @@ func (h Handlers) ListNoticeCases(w http.ResponseWriter, r *http.Request, params
 }
 
 // AssignNoticeCase records who is working a disclosure duty.
-func (h Handlers) AssignNoticeCase(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.AssignNoticeCase
+func (h Handlers) AssignNoticeCase(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req complianceapi.AssignNoticeCase
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -72,8 +73,8 @@ func (h Handlers) AssignNoticeCase(w http.ResponseWriter, r *http.Request, id cr
 
 // ExcuseNoticeCase ends a disclosure duty on a stated ground, or records that
 // it was met somewhere this installation did not send from.
-func (h Handlers) ExcuseNoticeCase(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.ExcuseNoticeCase
+func (h Handlers) ExcuseNoticeCase(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req complianceapi.ExcuseNoticeCase
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -107,22 +108,22 @@ func (h Handlers) writeNoticeCase(w http.ResponseWriter, r *http.Request, c Noti
 
 // wireNoticeCase is the one place a case crosses into the contract shape, so a
 // column added to the row cannot reach two readers in two different spellings.
-func wireNoticeCase(c NoticeCase, names map[ids.UUID]string) crmcontracts.NoticeCaseReview {
+func wireNoticeCase(c NoticeCase, names map[ids.UUID]string) complianceapi.NoticeCaseReview {
 	if c.needsSourceReview() {
 		c.State, c.Rule, c.DueAt = NoticeSourceReview, RuleUnassessed, nil
 		c.AllowedRoutes, c.BlockedReason = []string{}, nil
 	}
-	out := crmcontracts.NoticeCaseReview{
+	out := complianceapi.NoticeCaseReview{
 		Id:               openapi_types.UUID(c.ID),
 		ContactId:        openapi_types.UUID(c.ContactID.UUID),
 		ContactName:      labelOf(names, c.ContactID.UUID),
 		Acquisition:      c.Acquisition.WireDeadline(c.deadlineIsUpperBound()),
-		Rule:             crmcontracts.NoticeCaseReviewRule(c.Rule),
+		Rule:             complianceapi.NoticeCaseReviewRule(c.Rule),
 		DueAt:            c.DueAt,
 		SourceKind:       c.SourceKind,
 		SourceObtainedAt: c.SourceObtainedAt,
 		SourceReviewNote: c.SourceReviewNote,
-		State:            crmcontracts.NoticeCaseReviewState(c.State),
+		State:            complianceapi.NoticeCaseReviewState(c.State),
 		Attempts:         c.Attempts,
 		CreatedAt:        c.CreatedAt,
 
@@ -149,7 +150,7 @@ func wireNoticeCase(c NoticeCase, names map[ids.UUID]string) crmcontracts.Notice
 
 // GetNoticeCase answers one disclosure duty, for a surface that opens a single
 // case rather than working the queue.
-func (h Handlers) GetNoticeCase(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetNoticeCase(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	found, err := h.store.GetNoticeCase(r.Context(), ids.UUID(id))
 	if err != nil {
 		writeConsentErr(w, r, err)
@@ -189,9 +190,9 @@ func (h Handlers) writeParticulars(w http.ResponseWriter, r *http.Request, p Con
 	}
 	out := wireParticulars(p)
 	out.Locks = h.settingLocks(r.Context(), ControllerIdentity)
-	wireMeans := make([]crmcontracts.ContactMeans, 0, len(means))
+	wireMeans := make([]complianceapi.ContactMeans, 0, len(means))
 	for _, m := range means {
-		wireMeans = append(wireMeans, crmcontracts.ContactMeans(m))
+		wireMeans = append(wireMeans, complianceapi.ContactMeans(m))
 	}
 	out.DisclosureLanguages, out.ObjectionRouteMeans = &languages, &wireMeans
 	httperr.WriteJSON(w, http.StatusOK, out)
@@ -199,7 +200,7 @@ func (h Handlers) writeParticulars(w http.ResponseWriter, r *http.Request, p Con
 
 // SetControllerParticulars records who this installation is.
 func (h Handlers) SetControllerParticulars(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.ControllerParticulars
+	var req complianceapi.ControllerParticulars
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -266,8 +267,8 @@ func valueOr(p *string) string {
 // An omitted field and an empty one would read the same to a form, so sending
 // them all keeps the round trip lossless: what a GET returns is exactly what a
 // PUT of the same body would store.
-func wireParticulars(p ControllerParticulars) crmcontracts.ControllerParticulars {
-	return crmcontracts.ControllerParticulars{
+func wireParticulars(p ControllerParticulars) complianceapi.ControllerParticulars {
+	return complianceapi.ControllerParticulars{
 		LegalName:         &p.LegalName,
 		PostalAddress:     &p.PostalAddress,
 		PrivacyContact:    &p.PrivacyContact,
@@ -280,7 +281,7 @@ func wireParticulars(p ControllerParticulars) crmcontracts.ControllerParticulars
 }
 
 // particularsTranslationsFrom reads the wire translations. Absent is none.
-func particularsTranslationsFrom(wire *[]crmcontracts.ControllerParticularsTranslation) []ParticularsTranslation {
+func particularsTranslationsFrom(wire *[]complianceapi.ControllerParticularsTranslation) []ParticularsTranslation {
 	if wire == nil {
 		return nil
 	}
@@ -301,10 +302,10 @@ func particularsTranslationsFrom(wire *[]crmcontracts.ControllerParticularsTrans
 
 // wireTranslations renders every field present, for the reason
 // wireParticulars does.
-func wireTranslations(translations []ParticularsTranslation) *[]crmcontracts.ControllerParticularsTranslation {
-	out := make([]crmcontracts.ControllerParticularsTranslation, 0, len(translations))
+func wireTranslations(translations []ParticularsTranslation) *[]complianceapi.ControllerParticularsTranslation {
+	out := make([]complianceapi.ControllerParticularsTranslation, 0, len(translations))
 	for _, t := range translations {
-		out = append(out, crmcontracts.ControllerParticularsTranslation{
+		out = append(out, complianceapi.ControllerParticularsTranslation{
 			Language:          t.Language,
 			LegalName:         &t.LegalName,
 			PostalAddress:     &t.PostalAddress,
@@ -318,13 +319,13 @@ func wireTranslations(translations []ParticularsTranslation) *[]crmcontracts.Con
 }
 
 // WithLocks binds what reports the settings a boot source sets.
-func (h Handlers) WithLocks(locks func(ctx context.Context, surface []config.Any) *[]crmcontracts.SettingLock) Handlers {
+func (h Handlers) WithLocks(locks func(ctx context.Context, surface []config.Any) *[]commonapi.SettingLock) Handlers {
 	h.locks = locks
 	return h
 }
 
 // settingLocks are the locks among surface, the settings one response carries.
-func (h Handlers) settingLocks(ctx context.Context, surface ...config.Any) *[]crmcontracts.SettingLock {
+func (h Handlers) settingLocks(ctx context.Context, surface ...config.Any) *[]commonapi.SettingLock {
 	if h.locks == nil {
 		return nil
 	}
@@ -333,11 +334,11 @@ func (h Handlers) settingLocks(ctx context.Context, surface ...config.Any) *[]cr
 
 func (h Handlers) writeNoticeCasePage(w http.ResponseWriter, r *http.Request, cases []NoticeCase, page storekit.Page) {
 	names := h.noticeContactNames(r.Context(), cases...)
-	data := make([]crmcontracts.NoticeCaseReview, 0, len(cases))
+	data := make([]complianceapi.NoticeCaseReview, 0, len(cases))
 	for _, c := range cases {
 		data = append(data, wireNoticeCase(c, names))
 	}
-	info := crmcontracts.PageInfo{HasMore: page.HasMore}
+	info := commonapi.PageInfo{HasMore: page.HasMore}
 	if page.NextCursor != "" {
 		info.NextCursor = &page.NextCursor
 	}

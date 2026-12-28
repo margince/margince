@@ -40,7 +40,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
@@ -194,8 +194,8 @@ func auditAndEmitCarriedOverrides(ctx context.Context, tx pgx.Tx, to commsauthz.
 // a lifted event names the same id so the two pair without a lookup.
 func overrideRecordedPayload(
 	id ids.UUID, category string, level commsauthz.AuthorityLevel,
-) crmcontracts.PublicEventConsentOverrideRecorded {
-	return crmcontracts.PublicEventConsentOverrideRecorded{
+) eventsapi.PublicEventConsentOverrideRecorded {
+	return eventsapi.PublicEventConsentOverrideRecorded{
 		OverrideId:     openapi_types.UUID(id),
 		Category:       category,
 		DecidedByLevel: string(level),

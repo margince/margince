@@ -10,6 +10,7 @@ import {
   formatMoneyOrAbsent,
 } from "../format/format";
 import { INDUSTRY_FIELD, industryWords } from "../format/industry";
+import { sizeBandRange } from "../format/sizeband";
 import { type Locale, translate } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { historyValueLabel } from "./historyvaluelabels";
@@ -224,8 +225,9 @@ export function historyValue(
     }
     return formatMoneyOrAbsent(minor, ctx.currency, ctx.locale);
   }
-  if (field === INDUSTRY_FIELD) {
-    return industryWords((key) => translate(ctx.locale, key), value);
+  const asOnRecord = recordWords(field, value, ctx.locale);
+  if (asOnRecord !== undefined) {
+    return asOnRecord;
   }
   const dated = historyDate(field, value, ctx, precision);
   if (dated !== undefined) {
@@ -248,6 +250,18 @@ export function historyValue(
     return value.split("/").at(-1) ?? value;
   }
   return value;
+}
+
+// A value the record page words through its own formatter, so History agrees.
+function recordWords(
+  field: string,
+  value: string,
+  locale: Locale,
+): string | undefined {
+  if (field === INDUSTRY_FIELD) {
+    return industryWords((key) => translate(locale, key), value);
+  }
+  return field === "size_band" ? sizeBandRange(value, locale) : undefined;
 }
 
 // The columns a record update writes as a calendar day: the contract's

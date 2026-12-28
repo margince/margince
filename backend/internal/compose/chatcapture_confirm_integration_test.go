@@ -13,7 +13,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	attachmentsapi "github.com/margince/margince/backend/internal/contracts/attachments"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -29,7 +29,7 @@ func strangerChatReply() string {
 func (f chatFixture) fileConfirmed(t *testing.T, confirm bool) (ids.UUID, error) {
 	t.Helper()
 	body := chatScreenshotText
-	out, err := NewChatCaptureFile(f.env.Pool, nil).File(f.env.Admin(), f.attachment, crmcontracts.FileChatCaptureRequest{
+	out, err := NewChatCaptureFile(f.env.Pool, nil).File(f.env.Admin(), f.attachment, attachmentsapi.FileChatCaptureRequest{
 		ExtractionId: openapi_types.UUID(f.reading), ChannelProvider: "whatsapp", Body: &body,
 		ConfirmOtherCounterparty: &confirm,
 	})

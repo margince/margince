@@ -15,7 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -95,7 +95,7 @@ func (s *Store) CreateLegalEntity(ctx context.Context, in LegalEntityInput) (Leg
 		if err != nil {
 			return err
 		}
-		if err := storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.InternalEventLegalEntityCreated{
+		if err := storekit.EmitEvent(ctx, tx, auditID, id, eventsapi.InternalEventLegalEntityCreated{
 			DisplayName: strings.TrimSpace(*in.DisplayName),
 		}); err != nil {
 			return fmt.Errorf("emit legal_entity.created: %w", err)
@@ -159,7 +159,7 @@ func (s *Store) UpdateLegalEntity(ctx context.Context, id ids.LegalEntityID, in 
 			return err
 		}
 		if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID,
-			crmcontracts.InternalEventLegalEntityUpdated{ChangedFields: changed}); err != nil {
+			eventsapi.InternalEventLegalEntityUpdated{ChangedFields: changed}); err != nil {
 			return fmt.Errorf("emit legal_entity.updated: %w", err)
 		}
 		return nil
@@ -263,7 +263,7 @@ func (s *Store) ArchiveLegalEntity(ctx context.Context, id ids.LegalEntityID, if
 		if err != nil {
 			return err
 		}
-		if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.InternalEventLegalEntityArchived{}); err != nil {
+		if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.InternalEventLegalEntityArchived{}); err != nil {
 			return fmt.Errorf("emit legal_entity.archived: %w", err)
 		}
 		out, err = readLegalEntity(ctx, tx, id)
@@ -322,7 +322,7 @@ func (s *Store) RestoreLegalEntity(ctx context.Context, id ids.LegalEntityID, if
 		if err != nil {
 			return err
 		}
-		if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.InternalEventLegalEntityRestored{}); err != nil {
+		if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.InternalEventLegalEntityRestored{}); err != nil {
 			return fmt.Errorf("emit legal_entity.restored: %w", err)
 		}
 		out, err = readLegalEntity(ctx, tx, id)

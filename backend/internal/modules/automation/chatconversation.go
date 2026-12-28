@@ -15,7 +15,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	automationsapi "github.com/margince/margince/backend/internal/contracts/automations"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -44,13 +46,13 @@ type ChatConversations interface {
 	// HandOut gives the open reply task its holder and due date under policy.
 	// A zero holder says nobody could take it, and Reason says why. Without
 	// mayOwnCustomer an unowned customer stays unowned.
-	HandOut(ctx context.Context, task ids.UUID, policy crmcontracts.ChatConversationPolicy, mayOwnCustomer bool) (ChatHandOut, error)
+	HandOut(ctx context.Context, task ids.UUID, policy connectorsapi.ChatConversationPolicy, mayOwnCustomer bool) (ChatHandOut, error)
 	// Readers are the live colleagues of the account's reader team who can
 	// hold work. The plan reads as them.
 	Readers(ctx context.Context, account ids.UUID) ([]ids.UUID, error)
 	// Validate refuses a plan for an account the caller may not manage, or one
 	// that names a colleague outside the account's reader team.
-	Validate(ctx context.Context, policy crmcontracts.ChatConversationPolicy) error
+	Validate(ctx context.Context, policy connectorsapi.ChatConversationPolicy) error
 }
 
 // ChatHandOut is who took a conversation's reply task, and why.
@@ -60,8 +62,8 @@ type ChatHandOut struct {
 }
 
 // ParseChatConversationPolicy reads a conversation plan's params strictly.
-func ParseChatConversationPolicy(raw json.RawMessage) (crmcontracts.ChatConversationPolicy, error) {
-	var policy crmcontracts.ChatConversationPolicy
+func ParseChatConversationPolicy(raw json.RawMessage) (connectorsapi.ChatConversationPolicy, error) {
+	var policy connectorsapi.ChatConversationPolicy
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &fields); err != nil {
 		return policy, inquiryParamError("", "must match the chat conversation policy")
@@ -87,7 +89,7 @@ func ParseChatConversationPolicy(raw json.RawMessage) (crmcontracts.ChatConversa
 // due: the end of the plan's day, as for a website inquiry. It comes no later
 // than provider still takes a reply, since a later answer goes only by app.
 // Timed says the reply window set it, so the task shows its time of day.
-func ChatConversationDueAt(policy crmcontracts.ChatConversationPolicy, received time.Time, provider string) (at time.Time, timed bool, err error) {
+func ChatConversationDueAt(policy connectorsapi.ChatConversationPolicy, received time.Time, provider string) (at time.Time, timed bool, err error) {
 	raw, err := json.Marshal(policy)
 	if err != nil {
 		return time.Time{}, false, err
@@ -101,7 +103,7 @@ func ChatConversationDueAt(policy crmcontracts.ChatConversationPolicy, received 
 
 func chatConversationCatalogEntry() CatalogEntry {
 	return CatalogEntry{
-		Group: crmcontracts.AutomationCatalogEntryGroupInquiries,
+		Group: automationsapi.AutomationCatalogEntryGroupInquiries,
 		Key:   ChatConversationRecipe, Name: "Hand out new chat conversations",
 		Description: "Give each new conversation of a business messaging account to a reader of the account who can take it, with a due date. The customer's owner keeps it when they can take it; a conversation nobody can take waits unassigned until the customer writes again.",
 		Trigger:     eventActivityCaptured, Action: string(ActionTypeAssignOwner),
@@ -127,7 +129,7 @@ func chatConversationSchema() map[string]any {
 		schemaKeyRequired: []string{"chat_account_id", paramMode, paramRouting, paramCoordinatorID, paramDueInDays, paramTaskTimezone},
 		schemaKeyProperties: map[string]any{
 			"chat_account_id": uuid(), paramCoordinatorID: uuid(),
-			paramMode:         map[string]any{schemaKeyType: schemaTypeString, schemaKeyEnum: []string{string(crmcontracts.WebsiteInquiryModeOneColleague), string(crmcontracts.WebsiteInquiryModeRotate), string(crmcontracts.WebsiteInquiryModeCoordinator)}},
+			paramMode:         map[string]any{schemaKeyType: schemaTypeString, schemaKeyEnum: []string{string(commonapi.WebsiteInquiryModeOneColleague), string(commonapi.WebsiteInquiryModeRotate), string(commonapi.WebsiteInquiryModeCoordinator)}},
 			paramRouting:      leadRoutingSchema(),
 			paramDueInDays:    intParamProperty(1, 30, "Calendar days after the message before the reply task is due."),
 			paramTaskTimezone: taskTimezoneSchema(),

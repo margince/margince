@@ -19,7 +19,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/briefevidence"
 	"github.com/margince/margince/backend/internal/compose/momentaction"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -28,16 +29,16 @@ import (
 // stands.
 func (s *Service) wire(
 	ctx context.Context, companyID ids.CompanyID, stored *row, stale bool,
-) (crmcontracts.CompanyScan, error) {
+) (companiesapi.CompanyScan, error) {
 	rules, err := s.advice.UndismissedAdvice(ctx, companyID)
 	if err != nil {
-		return crmcontracts.CompanyScan{}, err
+		return companiesapi.CompanyScan{}, err
 	}
-	var read []crmcontracts.Company360Suggestion
+	var read []companiesapi.Company360Suggestion
 	if stored != nil && len(stored.Findings) > 0 {
 		read, err = s.advice.KeepUndismissed(ctx, companyID, stored.Findings)
 		if err != nil {
-			return crmcontracts.CompanyScan{}, err
+			return companiesapi.CompanyScan{}, err
 		}
 	}
 	merged := merge(rules, read)
@@ -48,13 +49,13 @@ func (s *Service) wire(
 	// by the cap" and show the retracted one in its place.
 	standing, err := s.standingCitations(ctx, merged)
 	if err != nil {
-		return crmcontracts.CompanyScan{}, err
+		return companiesapi.CompanyScan{}, err
 	}
 	// Before the cap too: a finding whose ask its thread has since settled
 	// must not hold a slot.
 	current, err := s.dropSettled(ctx, companyID, keepCited(merged, standing))
 	if err != nil {
-		return crmcontracts.CompanyScan{}, err
+		return companiesapi.CompanyScan{}, err
 	}
 	stripModelTaskActions(current)
 	findings, dropped := applyCap(current)
@@ -64,19 +65,19 @@ func (s *Service) wire(
 	// words on the card — while the summary read below correctly refuses the
 	// reader the live row they came from.
 	if err := s.withholdQuotedWords(ctx, findings); err != nil {
-		return crmcontracts.CompanyScan{}, err
+		return companiesapi.CompanyScan{}, err
 	}
 	// Once, over the merged list rather than in either writer: the rules' rows
 	// and the stored ones cite the same account's conversations, and enriching
 	// each side would read the same message twice and let one copy carry a
 	// summary the other lacks.
 	if err := briefevidence.Attach(ctx, s.emailRows, briefevidence.FromSuggestions(findings)); err != nil {
-		return crmcontracts.CompanyScan{}, err
+		return companiesapi.CompanyScan{}, err
 	}
 	momentaction.MarkRefusedSuggestions(ctx, findings)
-	out := crmcontracts.CompanyScan{
+	out := companiesapi.CompanyScan{
 		CompanyId:       openapi_types.UUID(companyID.UUID),
-		State:           crmcontracts.CompanyScanStateNever,
+		State:           companiesapi.CompanyScanStateNever,
 		Findings:        findings,
 		FindingsDropped: dropped,
 	}
@@ -84,12 +85,12 @@ func (s *Service) wire(
 		return out, nil
 	}
 	r := *stored
-	out.State = crmcontracts.CompanyScanState(r.Status)
+	out.State = companiesapi.CompanyScanState(r.Status)
 	out.GeneratedAt = r.GeneratedAt
 	out.DegradeReason = r.DegradeReason
 	out.ResumesAt = r.NextAttemptAt
 	if r.GeneratedBy != nil {
-		by := crmcontracts.WrittenBy(*r.GeneratedBy)
+		by := commonapi.WrittenBy(*r.GeneratedBy)
 		out.GeneratedBy = &by
 	}
 	if stale {
@@ -108,10 +109,10 @@ func (s *Service) wire(
 // merge folds both writers' advice into the list the page draws: the rules'
 // rows first in their own order, then the model's in the order it gave them,
 // one row per fingerprint. The cap is applied separately, after retraction.
-func merge(rules, read []crmcontracts.Company360Suggestion) []crmcontracts.Company360Suggestion {
+func merge(rules, read []companiesapi.Company360Suggestion) []companiesapi.Company360Suggestion {
 	seen := map[string]bool{}
-	merged := make([]crmcontracts.Company360Suggestion, 0, len(rules)+len(read))
-	for _, suggestion := range append(append([]crmcontracts.Company360Suggestion{}, rules...), read...) {
+	merged := make([]companiesapi.Company360Suggestion, 0, len(rules)+len(read))
+	for _, suggestion := range append(append([]companiesapi.Company360Suggestion{}, rules...), read...) {
 		if seen[suggestion.Fingerprint] {
 			continue
 		}
@@ -121,10 +122,10 @@ func merge(rules, read []crmcontracts.Company360Suggestion) []crmcontracts.Compa
 	return merged
 }
 
-func stripModelTaskActions(findings []crmcontracts.Company360Suggestion) {
+func stripModelTaskActions(findings []companiesapi.Company360Suggestion) {
 	for i := range findings {
 		finding := &findings[i]
-		if finding.WrittenBy != nil && *finding.WrittenBy == crmcontracts.WrittenByModel && finding.Action != nil && finding.Action.Kind == crmcontracts.Company360SuggestionActionKindAddTask {
+		if finding.WrittenBy != nil && *finding.WrittenBy == commonapi.WrittenByModel && finding.Action != nil && finding.Action.Kind == companiesapi.Company360SuggestionActionKindAddTask {
 			finding.Action = nil
 		}
 	}

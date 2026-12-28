@@ -24,7 +24,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/analyticsquery"
 	"github.com/margince/margince/backend/internal/compose/reportdoc"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -36,10 +36,10 @@ import (
 // disagreeing about one document, which is the drift the seam exists to
 // prevent.
 type RenderedValue struct {
-	Coverage          *crmcontracts.ReportingCoverage `json:"coverage,omitempty"`
-	Context           *crmcontracts.ReportingContext  `json:"context,omitempty"`
-	Unit              *string                         `json:"unit,omitempty"`
-	DefinitionVersion *string                         `json:"definition_version,omitempty"`
+	Coverage          *commonapi.ReportingCoverage `json:"coverage,omitempty"`
+	Context           *commonapi.ReportingContext  `json:"context,omitempty"`
+	Unit              *string                      `json:"unit,omitempty"`
+	DefinitionVersion *string                      `json:"definition_version,omitempty"`
 	// Value is nil for a withheld figure AND for a cell that resolved to
 	// nothing. Withheld tells the two apart, which matters: one is a number
 	// somebody may not see, the other is a number that does not exist.
@@ -83,7 +83,7 @@ func RenderReport(
 		answers[id] = run.Answer
 	}
 
-	metricReader := reportMetricReader{service: metrics, cache: map[string]crmcontracts.ReportingEvaluation{}}
+	metricReader := reportMetricReader{service: metrics, cache: map[string]commonapi.ReportingEvaluation{}}
 	out := make([]RenderedBlock, 0, len(doc.Blocks))
 	for _, b := range doc.Blocks {
 		rendered := RenderedBlock{
@@ -135,7 +135,7 @@ func valueFromAnswer(answer AnalyticsAnswer, c reportdoc.Cell) RenderedValue {
 		}
 		value := RenderedValue{Value: row[c.Column]}
 		if analyticsquery.LeavesOut(row, c.Column) {
-			value.Coverage = &crmcontracts.ReportingCoverage{Status: reportingPartial}
+			value.Coverage = &commonapi.ReportingCoverage{Status: reportingPartial}
 		}
 		return value
 	}

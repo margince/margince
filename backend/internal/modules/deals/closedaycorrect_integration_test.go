@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -40,7 +40,7 @@ func setupClosedDealEnv(t *testing.T) closeDayEnv {
 	// Winning stamps correspondence and starts delivery through seams the
 	// composition injects; neither is under test here.
 	installation := eurInstallation()
-	installation.StartDeliveryForWonDeal = func(context.Context, pgx.Tx, ids.DealID, string) error { return nil }
+	installation.StartDeliveryForWonDeal = func(context.Context, pgx.Tx, ids.DealID) error { return nil }
 	e.store = NewStore(database.BindTo(e.pool, ids.From[ids.WorkspaceKind](e.ws)), installation).SetClock(func() time.Time { return now })
 
 	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
@@ -200,7 +200,7 @@ func TestAClosedForeignDealCarriesTheRateItFroze(t *testing.T) {
 	if err != nil || len(listed) != 1 {
 		t.Fatalf("listing the deal: %d rows, %v", len(listed), err)
 	}
-	for surface, d := range map[string]crmcontracts.Deal{"read": read, "list": listed[0]} {
+	for surface, d := range map[string]commonapi.Deal{"read": read, "list": listed[0]} {
 		if d.FxRateToBase == nil || *d.FxRateToBase != "0.0060000000" {
 			t.Errorf("%s: fx_rate_to_base = %v, want the frozen 0.0060000000", surface, d.FxRateToBase)
 		}

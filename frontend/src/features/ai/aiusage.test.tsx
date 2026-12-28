@@ -701,3 +701,61 @@ it("opens a decision task's summary and key from its name", async () => {
   expect(screen.getByText("site_triage").tagName).toBe("CODE");
   expect(within(table).queryByText("site_triage")).toBeNull();
 });
+
+it("separates private mail reviews, cache hits and answered decisions from automatic fallbacks even with only Premium bound", async () => {
+  const task = "mail_assessment";
+  const line = (tier: string, calls: number, cached_hits = 0) => ({
+    task,
+    tier,
+    calls,
+    cached_hits,
+    tokens_in: 12,
+    tokens_out: 0,
+  });
+  mount(
+    {
+      budget,
+      days: [
+        {
+          date: "2026-07-20",
+          tasks: [line("decide", 7), line("premium", 3, 1)],
+        },
+        {
+          date: "2026-07-21",
+          tasks: [line("decide_premium", 8), line("frontier", 2, 1)],
+        },
+      ],
+      decisions: [{ task, asked: 15, decided: 12, fallbacks: {} }],
+    },
+    200,
+    DECIDING_OPERATOR,
+    { ...unboundRouting, premium_decisions: boundRouting.decisions },
+  );
+  const label = en["aiTask.name.mail_assessment"];
+  const strip = await screen.findByRole("region", { name: label });
+  for (const expected of ["15", "5", "2", "80%"])
+    expect(within(strip).getByText(expected)).toBeTruthy();
+  expect(screen.queryByRole("columnheader", { name: "Asked" })).toBeNull();
+  expect(screen.queryByText(en["aiusage.decisions.empty"])).toBeNull();
+});
+
+it("keeps review-only usage visible without routing access", async () => {
+  const task = "mail_assessment";
+  mount({
+    budget,
+    days: [
+      {
+        date: "2026-07-21",
+        tasks: [
+          { task, tier: "frontier", calls: 4, tokens_in: 24, tokens_out: 8 },
+        ],
+      },
+    ],
+  });
+  const strip = await screen.findByRole("region", {
+    name: en["aiTask.name.mail_assessment"],
+  });
+  expect(within(strip).getByText("4")).toBeTruthy();
+  expect(within(strip).getAllByText("0")).toHaveLength(2);
+  expect(screen.queryByText(en["aiTier.decide"])).toBeNull();
+});

@@ -328,12 +328,16 @@ func (s *Store) waitingStatement(
 		return "", err
 	}
 	responsibility := personalMailResponsibilitySQL(&relax.reader, identities, arg, fmt.Sprintf("$%d", instant), fmt.Sprint(horizon))
+	reader := arg(relax.reader)
+	if !relax.keepSetAside && relax.reader == readerOrNobody(ctx) {
+		responsibility = mailAttentionScope(ctx, responsibility, reader)
+	}
 	return fmt.Sprintf(waitingRepliesSQL, instant, content, linkVisible, waitingLimitSQL(arg, WaitingScanCap),
 		horizon,
 		liveRecord(openDealPredicate, "d"),
 		liveRecord(workingLeadPredicate, "ld"),
 		liveRecord(openDealPredicate, "openDeal"),
-		arg(relax.reader),
+		reader,
 		responsibility,
 		notSales, unlinked,
 		colleague, fmt.Sprintf("$%d", arg(ownDomains)),
@@ -341,7 +345,7 @@ func (s *Store) waitingStatement(
 		mailSeatAddressesSQL(identities, fmt.Sprintf("$%d::uuid", arg(relax.reader))),
 		informsUs,
 		noKeyset, bookedDiscover,
-		setAside, neverRelaxed, requestTaskDiscover, withheld), nil
+		setAside, reviewDeclines, requestTaskDiscover, withheld), nil
 }
 
 // countWaiting is the statement above asked for how many, and how many of

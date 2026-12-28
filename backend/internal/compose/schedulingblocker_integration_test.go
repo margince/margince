@@ -8,8 +8,9 @@ package compose
 import (
 	"testing"
 
+	"github.com/margince/margince/backend/internal/compose/capturehealth"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -20,9 +21,9 @@ func TestABookingCalendarsBlockerComesFromItsConnection(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	e.GrantRole(t, e.Rep1, "rep")
-	calendar := newSchedulingCalendar(e.Pool, captureHealthRegistry(e.DB()))
+	calendar := newSchedulingCalendar(e.Pool, capturehealth.Registry(e.DB()))
 	host := ids.From[ids.UserKind](e.Rep1)
-	blocker := func() crmcontracts.SchedulingProfileBlocker {
+	blocker := func() activitiesapi.SchedulingProfileBlocker {
 		t.Helper()
 		got, err := calendar.Blocker(e.Admin(), host, "gcal")
 		if err != nil {
@@ -30,12 +31,12 @@ func TestABookingCalendarsBlockerComesFromItsConnection(t *testing.T) {
 		}
 		return got
 	}
-	if got := blocker(); got != crmcontracts.SchedulingProfileBlockerCalendarUnavailable {
+	if got := blocker(); got != activitiesapi.SchedulingProfileBlockerCalendarUnavailable {
 		t.Errorf("no connection reads %q, want calendar_unavailable", got)
 	}
 	e.WsExec(t, `INSERT INTO capture_connection (provider, user_id, status, provider_scopes)
 		VALUES ('gcal', $1, 'connected', ARRAY['https://www.googleapis.com/auth/calendar.readonly'])`, e.Rep1)
-	if got := blocker(); got != crmcontracts.SchedulingProfileBlockerCalendarReadOnly {
+	if got := blocker(); got != activitiesapi.SchedulingProfileBlockerCalendarReadOnly {
 		t.Errorf("a read-only grant reads %q, want calendar_read_only", got)
 	}
 }
@@ -48,9 +49,9 @@ func TestHomePausesABookingPageWhoseHostMayNotBook(t *testing.T) {
 	e.GrantRole(t, e.Rep1, "read_only")
 	e.WsExec(t, `INSERT INTO capture_connection (provider, user_id, status, provider_scopes)
 		VALUES ('gcal', $1, 'connected', ARRAY['https://www.googleapis.com/auth/calendar'])`, e.Rep1)
-	lane := bookingGrantCalendar{newSchedulingCalendar(e.Pool, captureHealthRegistry(e.DB()))}
+	lane := bookingGrantCalendar{newSchedulingCalendar(e.Pool, capturehealth.Registry(e.DB()))}
 	host := ids.From[ids.UserKind](e.Rep1)
-	blocker := func() crmcontracts.SchedulingProfileBlocker {
+	blocker := func() activitiesapi.SchedulingProfileBlocker {
 		t.Helper()
 		got, err := lane.Blocker(e.Admin(), host, "gcal")
 		if err != nil {
@@ -58,11 +59,11 @@ func TestHomePausesABookingPageWhoseHostMayNotBook(t *testing.T) {
 		}
 		return got
 	}
-	if got := blocker(); got != crmcontracts.SchedulingProfileBlockerCalendarUnavailable {
+	if got := blocker(); got != activitiesapi.SchedulingProfileBlockerCalendarUnavailable {
 		t.Errorf("a host who may not book reads %q, want calendar_unavailable", got)
 	}
 	e.GrantRole(t, e.Rep1, "rep")
-	if got := blocker(); got != crmcontracts.SchedulingProfileBlockerNone {
+	if got := blocker(); got != activitiesapi.SchedulingProfileBlockerNone {
 		t.Errorf("a host who may book reads %q, want none", got)
 	}
 }

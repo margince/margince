@@ -10,7 +10,8 @@ import (
 	"strings"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -87,7 +88,7 @@ func (t setUpPartner) Spec() mcp.ToolSpec {
 			"next_step_due_at":{"type":"string","format":"date","description":"The day the next step is due. Needs next_step"},
 			"approval_id":{"type":"string","format":"uuid","description":"Set on approved retry"}},
 			"additionalProperties":false}`),
-		OutputSchema: schemaFor[crmcontracts.Partner](),
+		OutputSchema: schemaFor[commonapi.Partner](),
 	}
 }
 
@@ -108,7 +109,7 @@ func decodeSetUpPartner(in json.RawMessage) (setUpPartnerArgs, error) {
 	// refusal here, not a database CHECK failure after the approval is spent.
 	// The stage list is the installation's, so Check asks the store about it.
 	if args.PartnerKinds == nil && args.PartnerRole != nil {
-		if !crmcontracts.SetUpPartnerRequestPartnerRole(*args.PartnerRole).Valid() {
+		if !companiesapi.SetUpPartnerRequestPartnerRole(*args.PartnerRole).Valid() {
 			return args, &BadArgsError{Field: "partner_role", Cause: errors.New("partner_role must be hosting, consulting or strategic")}
 		}
 		args.PartnerKinds = []string{*args.PartnerRole}
@@ -117,7 +118,7 @@ func decodeSetUpPartner(in json.RawMessage) (setUpPartnerArgs, error) {
 		return args, &BadArgsError{Field: "partner_kinds", Cause: errors.New("partner_kinds needs at least one of hosting, consulting, strategic or referral")}
 	}
 	for _, kind := range args.PartnerKinds {
-		if !crmcontracts.PartnerKind(kind).Valid() {
+		if !commonapi.PartnerKind(kind).Valid() {
 			return args, &BadArgsError{Field: "partner_kinds", Cause: errors.New("partner_kinds holds only hosting, consulting, strategic or referral")}
 		}
 	}

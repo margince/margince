@@ -13,7 +13,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/draftvoice"
 	"github.com/margince/margince/backend/internal/compose/modelfailure"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -59,8 +60,8 @@ func (h Handlers) WithIntroLane(lane Completer, rules draftvoice.RulesReader) Ha
 }
 
 // DraftIntroRequest implements POST /companies/{id}/intro-request-draft.
-func (h Handlers) DraftIntroRequest(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var body crmcontracts.DraftIntroRequestJSONRequestBody
+func (h Handlers) DraftIntroRequest(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var body companiesapi.DraftIntroRequestJSONRequestBody
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -86,7 +87,7 @@ func (h Handlers) DraftIntroRequest(w http.ResponseWriter, r *http.Request, id c
 // nothing, and comes back as "that contact is not on this account" — a refusal
 // about a record the caller never named and cannot connect to anything they
 // did send.
-func introRequestFrom(body crmcontracts.DraftIntroRequestJSONRequestBody) (IntroRequest, error) {
+func introRequestFrom(body companiesapi.DraftIntroRequestJSONRequestBody) (IntroRequest, error) {
 	if err := httperr.RequireBodyID("via_user_id", ids.UUID(body.ViaUserId)); err != nil {
 		return IntroRequest{}, err
 	}
@@ -123,7 +124,7 @@ func introRequestFrom(body crmcontracts.DraftIntroRequestJSONRequestBody) (Intro
 }
 
 // ProposeDealRoles implements POST /deals/{id}/role-proposals.
-func (h Handlers) ProposeDealRoles(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) ProposeDealRoles(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if h.roleLane == nil {
 		httperr.NotImplemented(w, r, "ProposeDealRoles (no model path configured)")
 		return
@@ -137,7 +138,7 @@ func (h Handlers) ProposeDealRoles(w http.ResponseWriter, r *http.Request, id cr
 }
 
 // GetCompany360 implements GET /companies/{id}/360.
-func (h Handlers) GetCompany360(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, params crmcontracts.GetCompany360Params) {
+func (h Handlers) GetCompany360(w http.ResponseWriter, r *http.Request, id commonapi.Id, params companiesapi.GetCompany360Params) {
 	var opts AssembleOptions
 	if params.ProjectId != nil {
 		projectID := ids.From[ids.ProjectKind](ids.UUID(*params.ProjectId))
@@ -152,7 +153,7 @@ func (h Handlers) GetCompany360(w http.ResponseWriter, r *http.Request, id crmco
 }
 
 // GetCompanyGraph implements GET /companies/{id}/graph.
-func (h Handlers) GetCompanyGraph(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetCompanyGraph(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	graph, err := h.svc.Graph(r.Context(), ids.From[ids.CompanyKind](ids.UUID(id)))
 	if err != nil {
 		httperr.Write(w, r, err)
@@ -162,8 +163,8 @@ func (h Handlers) GetCompanyGraph(w http.ResponseWriter, r *http.Request, id crm
 }
 
 // GetCompanyCoverage implements GET /companies/{id}/coverage.
-func (h Handlers) GetCompanyCoverage(w http.ResponseWriter, r *http.Request, id crmcontracts.Id,
-	params crmcontracts.GetCompanyCoverageParams,
+func (h Handlers) GetCompanyCoverage(w http.ResponseWriter, r *http.Request, id commonapi.Id,
+	params companiesapi.GetCompanyCoverageParams,
 ) {
 	var deal *ids.DealID
 	if params.DealId != nil {
@@ -179,8 +180,8 @@ func (h Handlers) GetCompanyCoverage(w http.ResponseWriter, r *http.Request, id 
 }
 
 // ListCompanyContacts implements GET /companies/{id}/contacts.
-func (h Handlers) ListCompanyContacts(w http.ResponseWriter, r *http.Request, id crmcontracts.Id,
-	params crmcontracts.ListCompanyContactsParams,
+func (h Handlers) ListCompanyContacts(w http.ResponseWriter, r *http.Request, id commonapi.Id,
+	params companiesapi.ListCompanyContactsParams,
 ) {
 	// A value the enum never declared is refused rather than ignored. An
 	// unrecognised status silently matched nothing and answered 200 with an
@@ -190,7 +191,7 @@ func (h Handlers) ListCompanyContacts(w http.ResponseWriter, r *http.Request, id
 		Query:  params.Q,
 		Cursor: params.Cursor,
 		Limit:  params.Limit,
-		Sort:   string(crmcontracts.ListCompanyContactsParamsSortRecommended),
+		Sort:   string(companiesapi.ListCompanyContactsParamsSortRecommended),
 	}
 	if params.Status != nil {
 		status := contacts.Engagement(*params.Status)
@@ -208,7 +209,7 @@ func (h Handlers) ListCompanyContacts(w http.ResponseWriter, r *http.Request, id
 }
 
 // AcknowledgeCompanyView implements POST /companies/{id}/view-ack.
-func (h Handlers) AcknowledgeCompanyView(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) AcknowledgeCompanyView(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	ack, err := h.svc.Acknowledge(r.Context(), ids.From[ids.CompanyKind](ids.UUID(id)))
 	if err != nil {
 		httperr.Write(w, r, err)
@@ -219,8 +220,8 @@ func (h Handlers) AcknowledgeCompanyView(w http.ResponseWriter, r *http.Request,
 
 // DismissCompanySuggestion implements
 // POST /companies/{id}/suggestions/dismiss.
-func (h Handlers) DismissCompanySuggestion(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.DismissCompanySuggestionJSONRequestBody
+func (h Handlers) DismissCompanySuggestion(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req companiesapi.DismissCompanySuggestionJSONRequestBody
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -239,7 +240,7 @@ func (h Handlers) DismissCompanySuggestion(w http.ResponseWriter, r *http.Reques
 
 // RestoreCompanySuggestion implements
 // DELETE /companies/{id}/suggestions/dismiss.
-func (h Handlers) RestoreCompanySuggestion(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, params crmcontracts.RestoreCompanySuggestionParams) {
+func (h Handlers) RestoreCompanySuggestion(w http.ResponseWriter, r *http.Request, id commonapi.Id, params companiesapi.RestoreCompanySuggestionParams) {
 	if err := h.svc.RestoreSuggestion(r.Context(),
 		ids.From[ids.CompanyKind](ids.UUID(id)), params.Fingerprint); err != nil {
 		httperr.Write(w, r, err)

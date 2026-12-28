@@ -12,14 +12,14 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 )
 
 // deadAddressesSection derives which of the contact's addresses last refused a
 // delivery, from the send ledger the page's transaction already sees. Absent
 // addresses are simply not dead; the section reports the sorted survivors so
 // the page and the identity card agree on order.
-func (s *Service) deadAddressesSection(ctx context.Context, tx pgx.Tx, out *crmcontracts.Contact360) error {
+func (s *Service) deadAddressesSection(ctx context.Context, tx pgx.Tx, out *contactsapi.Contact360) error {
 	// The store is asked even for a contact with no addresses: its grant
 	// check is what makes the withheld arm true, and a fast path around it
 	// would show a grant-less caller an empty section instead of naming it.

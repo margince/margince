@@ -9,14 +9,15 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // importedFrom is the importer's create for one message, From the given sender.
-func importedFrom(messageID, from string) crmcontracts.CreateActivityRequest {
+func importedFrom(messageID, from string) activitiesapi.CreateActivityRequest {
 	req := importedFromAnotherCRM(messageID, "Shared with you", "A presentation was shared with you.")
 	req.Participants.From = &from
 	sourceID := "engagement-" + messageID
@@ -26,7 +27,7 @@ func importedFrom(messageID, from string) crmcontracts.CreateActivityRequest {
 
 // automaticKindOf reads the row through the activities module's own read, so
 // the wire field comes from the projection every reader shares.
-func automaticKindOf(t *testing.T, e *integration.Env, seat ids.UUID, messageID string) *crmcontracts.ActivityAutomaticKind {
+func automaticKindOf(t *testing.T, e *integration.Env, seat ids.UUID, messageID string) *commonapi.ActivityAutomaticKind {
 	t.Helper()
 	id := columnOfMessage[ids.UUID](t, e, "id", messageID)
 	got, err := activities.NewStore(e.DB()).GetActivity(seatCtx(t, e, seat), ids.ActivityID{UUID: id}, storekit.LiveOnly)
@@ -57,7 +58,7 @@ func TestEveryMailWriterMarksASendingSystemsMessage(t *testing.T) {
 				t.Fatalf("sender_is_machine=%v, want %v", got, tc.want)
 			}
 			kind := automaticKindOf(t, e, owner, tc.messageID)
-			if tc.want != (kind != nil && *kind == crmcontracts.ActivityAutomaticKindSendingSystem) {
+			if tc.want != (kind != nil && *kind == commonapi.ActivityAutomaticKindSendingSystem) {
 				t.Fatalf("automatic_kind=%v, want sending_system=%v", kind, tc.want)
 			}
 		})

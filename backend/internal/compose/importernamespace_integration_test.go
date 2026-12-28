@@ -32,7 +32,9 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -54,7 +56,7 @@ func importerPerms() principal.Permissions {
 
 // postActivity drives POST /activities as `as` and answers the status plus the
 // decoded body.
-func postActivity(as context.Context, t *testing.T, e *integration.Env, req crmcontracts.CreateActivityRequest) (int, crmcontracts.Activity) {
+func postActivity(as context.Context, t *testing.T, e *integration.Env, req activitiesapi.CreateActivityRequest) (int, commonapi.Activity) {
 	t.Helper()
 	raw, err := json.Marshal(req)
 	if err != nil {
@@ -64,9 +66,9 @@ func postActivity(as context.Context, t *testing.T, e *integration.Env, req crmc
 	activities.NewHandlers(InstallationDB(e.Pool)).LogActivity(
 		rec,
 		httptest.NewRequest(http.MethodPost, "/v1/activities", bytes.NewReader(raw)).WithContext(as),
-		crmcontracts.LogActivityParams{},
+		activitiesapi.LogActivityParams{},
 	)
-	var out crmcontracts.Activity
+	var out commonapi.Activity
 	if rec.Code == http.StatusCreated || rec.Code == http.StatusOK {
 		if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 			t.Fatalf("decoding the activity: %v", err)
@@ -76,7 +78,7 @@ func postActivity(as context.Context, t *testing.T, e *integration.Env, req crmc
 }
 
 // postLead is postActivity's twin on POST /leads.
-func postLead(as context.Context, t *testing.T, e *integration.Env, req crmcontracts.CreateLeadRequest) (int, crmcontracts.Lead) {
+func postLead(as context.Context, t *testing.T, e *integration.Env, req leadsapi.CreateLeadRequest) (int, commonapi.Lead) {
 	t.Helper()
 	raw, err := json.Marshal(req)
 	if err != nil {
@@ -86,9 +88,9 @@ func postLead(as context.Context, t *testing.T, e *integration.Env, req crmcontr
 	contacts.NewHandlers(InstallationDB(e.Pool)).CreateLead(
 		rec,
 		httptest.NewRequest(http.MethodPost, "/v1/leads", bytes.NewReader(raw)).WithContext(as),
-		crmcontracts.CreateLeadParams{},
+		leadsapi.CreateLeadParams{},
 	)
-	var out crmcontracts.Lead
+	var out commonapi.Lead
 	if rec.Code == http.StatusCreated || rec.Code == http.StatusOK {
 		if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 			t.Fatalf("decoding the lead: %v", err)
@@ -97,18 +99,18 @@ func postLead(as context.Context, t *testing.T, e *integration.Env, req crmcontr
 	return rec.Code, out
 }
 
-func namespacedActivity() crmcontracts.CreateActivityRequest {
+func namespacedActivity() activitiesapi.CreateActivityRequest {
 	system := "mirror:hubspot"
-	return crmcontracts.CreateActivityRequest{
+	return activitiesapi.CreateActivityRequest{
 		Source: "manual",
 		Kind:   "email", Subject: new("Betreff"), SourceSystem: &system,
 		SourceId: new("emails:900"),
 	}
 }
 
-func namespacedLead() crmcontracts.CreateLeadRequest {
+func namespacedLead() leadsapi.CreateLeadRequest {
 	system := "mirror:hubspot"
-	return crmcontracts.CreateLeadRequest{
+	return leadsapi.CreateLeadRequest{
 		FullName: new("Imported Lead"), SourceSystem: &system,
 		SourceId: new("leads:501"), Source: new("import"),
 	}

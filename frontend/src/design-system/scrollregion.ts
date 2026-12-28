@@ -146,7 +146,7 @@ function watchEdges(box: RefObject<HTMLElement | null>) {
  * `useTruncationTooltip` strikes for a string that fits its row.
  */
 export function useScrollRegion(
-  box: RefObject<HTMLElement | null>,
+  boxRef: RefObject<HTMLElement | null>,
   name: ScrollRegionName,
   axis: ScrollAxis = "inline",
 ): ScrollRegion {
@@ -160,8 +160,8 @@ export function useScrollRegion(
   // between a board and a table) is re-watched rather than leaving the observer
   // below holding a node that is no longer on the page.
   useLayoutEffect(() => {
-    setScrolls(overflows(box.current, axis));
-    setWatched(box.current);
+    setScrolls(overflows(boxRef.current, axis));
+    setWatched(boxRef.current);
   });
   // A window resize is only one of the ways the box changes size, and the least
   // interesting one: the sidebar collapsing, a rail opening beside the table,

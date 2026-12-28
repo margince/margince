@@ -20,7 +20,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -64,7 +64,7 @@ func (m *mergeEnv) used(handle string) ids.UserID {
 	return id
 }
 
-func (m *mergeEnv) preview(source, survivor ids.UserID) crmcontracts.MemberRetirementPreview {
+func (m *mergeEnv) preview(source, survivor ids.UserID) identityapi.MemberRetirementPreview {
 	m.t.Helper()
 	target := survivor.UUID
 	preview, err := m.svc.PreviewMemberRetirement(m.ctx, m.admin, source, &target, true)
@@ -118,7 +118,7 @@ func (m *mergeEnv) count(sql string, args ...any) int {
 }
 
 // states names each side's state in the preview, source first.
-func states(preview crmcontracts.MemberRetirementPreview) []string {
+func states(preview identityapi.MemberRetirementPreview) []string {
 	var out []string
 	if preview.Confirmations != nil {
 		for _, side := range *preview.Confirmations {
@@ -128,15 +128,15 @@ func states(preview crmcontracts.MemberRetirementPreview) []string {
 	return out
 }
 
-func wantStates(t *testing.T, preview crmcontracts.MemberRetirementPreview, want ...string) {
+func wantStates(t *testing.T, preview identityapi.MemberRetirementPreview, want ...string) {
 	t.Helper()
 	if got := states(preview); !slices.Equal(got, want) {
 		t.Fatalf("confirmation states = %v, want %v", got, want)
 	}
 }
 
-func holds(preview crmcontracts.MemberRetirementPreview, blocker string) bool {
-	return slices.Contains(preview.Blockers, crmcontracts.MemberRetirementBlocker(blocker))
+func holds(preview identityapi.MemberRetirementPreview, blocker string) bool {
+	return slices.Contains(preview.Blockers, identityapi.MemberRetirementBlocker(blocker))
 }
 
 func TestTwoUsedAccountsMergeOnlyAfterBothHoldersConfirm(t *testing.T) {

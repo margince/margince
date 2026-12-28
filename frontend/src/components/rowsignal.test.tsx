@@ -34,7 +34,7 @@ describe("a row's signal", () => {
       kind: "touched",
       age: { unit: "hour", count: 3 },
     });
-    expect(touched.text).toBe("Touched 3h ago");
+    expect(touched.text).toBe("Touched 3 hours ago");
     expect(touched.badge).toBeNull();
   });
 
@@ -47,13 +47,22 @@ describe("a row's signal", () => {
     ).toBe(en["list.signal.touchedToday"]);
   });
 
+  it("says a touch one date back is yesterday, and an older one in days", () => {
+    expect(
+      drawn({ kind: "touched", age: { unit: "day", count: 1 } }).text,
+    ).toBe(en["list.signal.touchedYesterday"]);
+    expect(
+      drawn({ kind: "touched", age: { unit: "day", count: 12 } }).text,
+    ).toBe("Touched 12 days ago");
+  });
+
   it("asks for action in a badge once a record has gone quiet", () => {
     const quiet = drawn({ kind: "quiet", days: 64 });
-    expect(quiet.text).toBe("Quiet 64d");
+    expect(quiet.text).toBe("Quiet 64 days");
     expect(quiet.badge).not.toBeNull();
-    expect(drawn({ kind: "neverTouched" }).text).toBe(
-      en["list.signal.neverTouched"],
-    );
+    const never = drawn({ kind: "neverTouched" });
+    expect(never.text).toBe(en["list.signal.neverTouched"]);
+    expect(never.badge).not.toBeNull();
   });
 
   it("badges a reply only once it is close or late", () => {
@@ -62,7 +71,7 @@ describe("a row's signal", () => {
       within: { unit: "hour", count: 6 },
       soon: false,
     });
-    expect(later.text).toBe("Reply due in 6h");
+    expect(later.text).toBe("Reply due in 6 hours");
     expect(later.badge).toBeNull();
     const soon = drawn({
       kind: "replyDue",
@@ -72,7 +81,7 @@ describe("a row's signal", () => {
     expect(soon.badge).not.toBeNull();
     expect(
       drawn({ kind: "replyOverdue", by: { unit: "day", count: 1 } }).text,
-    ).toBe("Reply overdue 1d");
+    ).toBe("Reply overdue 1 day");
   });
 
   it("puts a next step's day before its subject, and a missed one behind a badge", () => {
@@ -90,14 +99,13 @@ describe("a row's signal", () => {
       overdueDays: 3,
       subject: "Call back",
     });
-    expect(missed.text).toBe("Overdue 3dCall back");
+    expect(missed.text).toBe("Overdue 3 daysCall back");
     expect(missed.badge).not.toBeNull();
   });
 
-  it("states a stall as idle time, and a deal with nothing on it in words", () => {
-    expect(drawn({ kind: "stalled", days: 24 }).text).toBe(
-      "Stalled · 24d idle",
-    );
-    expect(drawn({ kind: "untouched" }).text).toBe(en["deals.lastSignalNone"]);
+  it("states a stall as idle time, in the grammar of every other signal", () => {
+    const stalled = drawn({ kind: "stalled", days: 24 });
+    expect(stalled.text).toBe("Stalled, idle 24 days");
+    expect(stalled.badge).not.toBeNull();
   });
 });

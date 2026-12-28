@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -110,5 +110,5 @@ func retireLink(ctx context.Context, tx pgx.Tx, link Link) error {
 	if err != nil {
 		return err
 	}
-	return storekit.EmitEvent(ctx, tx, audit, link.ID, crmcontracts.InternalEventChatLinkStatusChanged{})
+	return storekit.EmitEvent(ctx, tx, audit, link.ID, eventsapi.InternalEventChatLinkStatusChanged{})
 }

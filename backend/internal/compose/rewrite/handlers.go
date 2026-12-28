@@ -9,7 +9,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/margince/margince/backend/internal/compose/modelfailure"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -34,7 +34,7 @@ func NewHandlers(svc *Service) Handlers {
 
 // RewriteText implements POST /rewrites.
 func (h Handlers) RewriteText(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.RewriteRequest
+	var req aiapi.RewriteRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -68,9 +68,9 @@ func (h Handlers) RewriteText(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		modelfailure.Write(w, r, err)
 	default:
-		answer := crmcontracts.Rewrite{
+		answer := aiapi.Rewrite{
 			Subject: out.Subject, Body: out.Body,
-			Language:      crmcontracts.RewriteLanguage(out.Language),
+			Language:      aiapi.RewriteLanguage(out.Language),
 			AiDisclosure:  draftfloor.AIProvenanceNotice(out.Language),
 			VoiceDegraded: &out.Voice.Degraded,
 		}
@@ -82,7 +82,7 @@ func (h Handlers) RewriteText(w http.ResponseWriter, r *http.Request) {
 }
 
 // enumFault refuses a value outside the contract's lists, naming its field.
-func enumFault(req crmcontracts.RewriteRequest) error {
+func enumFault(req aiapi.RewriteRequest) error {
 	switch {
 	case !req.Envelope.Valid():
 		return httperr.Validation("envelope", "invalid_enum", "envelope must be email or note")

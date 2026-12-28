@@ -40,7 +40,7 @@ import (
 	"github.com/riverqueue/river"
 
 	"github.com/margince/margince/backend/internal/compose/proposalstage"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -244,7 +244,7 @@ func (t *StageEvidenceTrigger) queueReading(
 // does not un-sign the document it was: the signature happened, and the
 // evidence stays until a human refutes it.
 func (t *StageEvidenceTrigger) onContractStatus(ctx context.Context, env events.Envelope) error {
-	var payload crmcontracts.PublicEventContractStatusChanged
+	var payload eventsapi.PublicEventContractStatusChanged
 	if !t.readPayload(ctx, env, &payload) {
 		return nil
 	}
@@ -283,7 +283,7 @@ func (t *StageEvidenceTrigger) onContractStatus(ctx context.Context, env events.
 // the problem in their own words" is settled in ordinary prose and no record
 // column says so.
 func (t *StageEvidenceTrigger) onActivityCaptured(ctx context.Context, env events.Envelope) error {
-	var payload crmcontracts.PublicEventActivityCaptured
+	var payload eventsapi.PublicEventActivityCaptured
 	if !t.readPayload(ctx, env, &payload) {
 		return nil
 	}
@@ -310,7 +310,7 @@ func (t *StageEvidenceTrigger) onActivityCaptured(ctx context.Context, env event
 // which deal's criteria it speaks to, and re-judging on each would rewrite the
 // ledger's observed_at for a fact that did not change.
 func (t *StageEvidenceTrigger) onActivityUpdated(ctx context.Context, env events.Envelope) error {
-	var payload crmcontracts.PublicEventActivityUpdated
+	var payload eventsapi.PublicEventActivityUpdated
 	if !t.readPayload(ctx, env, &payload) {
 		return nil
 	}

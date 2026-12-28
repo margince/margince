@@ -53,6 +53,11 @@ func WithBrief(brain completer) Option {
 	}
 }
 
+// WithHomeRepairReplyClassifier judges reviewed reply verdicts on the capture-classification lane.
+func WithHomeRepairReplyClassifier(brain completer) Option {
+	return func(s *Server, _ *pgxpool.Pool) { s.replyBrain = brain }
+}
+
 // WithHomeRepairClassifier uses the ordinary verdict lane for reviewed corrections.
 func WithHomeRepairClassifier(brain completer) Option {
 	return func(s *Server, pool *pgxpool.Pool) {

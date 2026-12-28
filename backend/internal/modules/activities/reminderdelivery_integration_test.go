@@ -15,7 +15,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -28,7 +29,7 @@ func claimOverHTTP(ctx context.Context, t *testing.T, store *Store, task ids.Act
 		strings.NewReader(body)).WithContext(ctx)
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
-	Handlers{store: store}.ClaimTaskReminderDelivery(rec, req, crmcontracts.Id(task.UUID))
+	Handlers{store: store}.ClaimTaskReminderDelivery(rec, req, commonapi.Id(task.UUID))
 	return rec.Code, rec.Body.String()
 }
 
@@ -68,7 +69,7 @@ func TestADueReminderIsClaimedOncePerMemberAndAgainOnceMoved(t *testing.T) {
 		if code != http.StatusOK {
 			t.Fatalf("claim answered %d: %s", code, out)
 		}
-		var answer crmcontracts.TaskReminderClaim
+		var answer activitiesapi.TaskReminderClaim
 		if err := json.Unmarshal([]byte(out), &answer); err != nil {
 			t.Fatal(err)
 		}

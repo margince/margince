@@ -16,7 +16,6 @@
 // their props and nothing else, and folding this in as a `variant` would put
 // two unrelated layouts behind one name for the sake of one shared signature.
 
-import { ChevronDown } from "lucide-react";
 import { type ReactNode, useEffect, useRef } from "react";
 import { useT } from "../i18n";
 import { offsetShowingStrip, stripPlace } from "../lib/reveal";
@@ -26,6 +25,7 @@ import {
   seekScrollTop,
 } from "../lib/scrollmemory";
 import { Button, OptionCount } from "./atoms";
+import { ChevronDown } from "./icons";
 import { OverflowMenu } from "./overflowmenu";
 import { useFocusKeptOnFold, useFoldedTabs } from "./recordtabs.fold";
 import {
@@ -62,10 +62,8 @@ type RecordTabsCommon<Option extends string> = Readonly<{
   // What this strip chooses BETWEEN, for a reader who meets the tabs without
   // the record around them.
   label?: string;
-  // What sits at the row's far end, outside the strip: the control that opens
-  // the record's details column. It rides the tab row because it chooses what
-  // stands BESIDE the body the tabs choose, and a control for the page's
-  // columns belongs in the page, not among the record's verbs.
+  // A control at the row's far end, outside the strip. It applies to every body
+  // the tabs choose, such as whose work a list shows.
   trailing?: ReactNode;
   // Where the tabs stand in their row. A record's strip starts at the column
   // edge; a page that names its sections under a centred title centres them.
@@ -172,7 +170,9 @@ export function RecordTabs<Option extends string>({
     const count = counts?.[option];
     return (
       <>
-        {labels[option]}
+        <span className="recordtabs-label" data-label={labels[option]}>
+          {labels[option]}
+        </span>
         {count !== undefined && (
           <OptionCount
             count={count}

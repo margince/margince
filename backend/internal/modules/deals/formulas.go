@@ -3,8 +3,8 @@
 
 package deals
 
-// The stalled-deal rule: a deterministic boolean over last_activity_at, stable
-// under a fixed clock. "The customer asked us to wait" and "a meeting is booked
+// The stalled-deal rule: a deterministic boolean over the deal's idle base
+// (IdleSinceSQL), stable under a fixed clock. "The customer asked us to wait" and "a meeting is booked
 // ahead" suppress it. The Go predicate stamps the wire flag and the SQL clause
 // filters lists. TestDealsByStageStalledFilterAgreesWithIsStalled (compose
 // package, integration lane) keeps the two from drifting.
@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/shared/kernel/dealseat"
 	"github.com/margince/margince/backend/internal/shared/kernel/idlebase"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
@@ -35,15 +36,41 @@ const StalledThresholdDays = 60
 // "quiet 19 days" and "stalled" are different claims about the same deal.
 const QuietThresholdDays = 19
 
-// IsStalled evaluates the stalled rule at one instant. A deal is stalled when it
-// is open, has no meeting ahead, has been idle longer than the threshold and is
-// not paused. waitUntil is the instant the pause ends (PauseEndsSQL), never the
-// picked date. Idle is an absolute-duration comparison on UTC instants, never a
-// calendar-day count, so it is stable under a fixed test clock and identical
-// across zones. meetingAhead is MeetingAheadSQL's answer for the deal, read in
-// the same statement as lastActivityAt.
-func IsStalled(status string, createdAt time.Time, lastActivityAt, waitUntil *time.Time, meetingAhead bool, now time.Time) bool {
-	return IsQuietFor(StalledThresholdDays, status, createdAt, lastActivityAt, waitUntil, meetingAhead, now)
+// IsStalled is IsQuietFor at the stalled threshold. waitUntil is PauseEndsSQL,
+// meetingAhead MeetingAheadSQL and seatTouch SeatTouchSQL, all read with
+// lastActivityAt. Idle compares UTC instants, never calendar days.
+func IsStalled(status string, createdAt time.Time, lastActivityAt, seatTouch, waitUntil *time.Time, meetingAhead bool, now time.Time) bool {
+	return IsQuietFor(StalledThresholdDays, status, createdAt, lastActivityAt, seatTouch, waitUntil, meetingAhead, now)
+}
+
+// IdleSinceSQL is idlebase.SinceTouched with SeatTouchSQL at instant. greatest skips
+// the NULL of a deal no seat has touched.
+func IdleSinceSQL(alias, instant string) string {
+	return "greatest(" + idlebase.SQL(alias) + ", " + SeatTouchSQL(alias, instant) + ")"
+}
+
+// SeatTouchSQL is the newest exchange at instant with a contact seated on the
+// deal, wherever it was filed, or NULL: the seatTouch IsQuietFor takes.
+func SeatTouchSQL(alias, instant string) string {
+	return "(SELECT max(seat_touch.occurred_at) " + seatTouchesSQL(alias, instant) + ")"
+}
+
+// seatTouchesSQL is the `FROM` and `WHERE` of the exchanges with the deal's seats
+// that count at instant. An exchange judged unrelated or uncertain for this
+// deal, a personal one and one no human wrote do not count.
+func seatTouchesSQL(alias, instant string) string {
+	deal := dealTable
+	if alias != "" {
+		deal = alias
+	}
+	return `FROM relationship seat
+		JOIN activity_link seat_link ON seat_link.contact_id = seat.contact_id
+		JOIN activity seat_touch ON seat_touch.id = seat_link.activity_id
+		WHERE seat.deal_id = ` + deal + `.id AND ` + dealseat.CurrentAtSQL("seat", instant) + `
+		  AND seat_touch.archived_at IS NULL AND ` + auth.ActivityReadableClause("seat_touch") + `
+		  AND ` + auth.WorkspaceAudienceSQL("seat_touch") + `
+		  AND ` + relstrength.InteractionCountsAtSQL("seat_touch", instant) + `
+		  AND ` + relstrength.DealEvidenceSQL("seat_touch", deal+".id")
 }
 
 // IsQuietFor is IsStalled with the idle window named by the caller. Every rule
@@ -53,11 +80,11 @@ func IsStalled(status string, createdAt time.Time, lastActivityAt, waitUntil *ti
 // Held by: TestIsQuietForIsTheSameRuleAtADifferentWindow
 // (backend/internal/modules/deals/formulas_test.go), which asserts the two
 // answer identically across the idle range rather than trusting the delegation.
-func IsQuietFor(days int, status string, createdAt time.Time, lastActivityAt, waitUntil *time.Time, meetingAhead bool, now time.Time) bool {
+func IsQuietFor(days int, status string, createdAt time.Time, lastActivityAt, seatTouch, waitUntil *time.Time, meetingAhead bool, now time.Time) bool {
 	if DealStatus(status) != DealOpen {
 		return false // closed deals never stall
 	}
-	if now.Sub(idlebase.Since(createdAt, lastActivityAt)) <= time.Duration(days)*24*time.Hour {
+	if now.Sub(idlebase.SinceTouched(createdAt, lastActivityAt, seatTouch)) <= time.Duration(days)*24*time.Hour {
 		return false
 	}
 	return !QuietSuppressed(waitUntil, meetingAhead, now)
@@ -99,11 +126,16 @@ func QuietSQL(alias string, days int) string {
 }
 
 // quietAtSQL is QuietSQL judged at the instant the SQL expression instant names.
+// The seat arm is IdleSince's later seat touch, asked as an EXISTS so a list
+// stops at the first exchange inside the window.
 func quietAtSQL(alias string, days int, instant string) string {
+	bound := fmt.Sprintf("%s - interval '%d days'", instant, days)
 	return fmt.Sprintf(`(%[1]sstatus = 'open'
-		AND %[3]s < %[4]s - interval '%[2]d days'
+		AND %[2]s < %[3]s
+		AND NOT EXISTS (SELECT 1 %[4]s
+		  AND seat_touch.occurred_at >= %[3]s) -- occurred_at raw: IsQuietFor measures the same stored instant
 		AND NOT %[5]s)`,
-		columnPrefix(alias), days, idlebase.SQL(alias), instant, QuietSuppressedSQL(alias, instant))
+		columnPrefix(alias), idlebase.SQL(alias), bound, seatTouchesSQL(alias, instant), QuietSuppressedSQL(alias, instant))
 }
 
 // PauseEndsSQL is the instant a deal's pause ends. That is the start of the

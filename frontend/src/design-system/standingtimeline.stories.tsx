@@ -377,6 +377,69 @@ export const WithMarks: Story = {
   },
 };
 
+const meetingMark = (
+  key: string,
+  at: string,
+  when: string,
+  state?: TimelineMark["state"],
+): TimelineMark => ({
+  key,
+  at,
+  precision: "instant",
+  kind: "meeting",
+  what: "Meeting",
+  title: "Weekly call",
+  when,
+  state,
+});
+
+/** One kind of mark: the key names the axis "Meetings" and each state's
+ *  tone, a no-show amber and one called off hollow. The longest silence ended
+ *  at a later meeting, so its words stand between its two days. */
+export const MeetingsOnly: Story = {
+  args: {
+    label: "Meetings with Dana Reyes",
+    asOf: "2026-08-13T09:00:00Z",
+    axisName: "Meetings",
+    events: [
+      {
+        key: "n",
+        at: "2026-08-20T09:00:00Z",
+        precision: "instant",
+        title: "Walkthrough",
+        sub: "20 Aug",
+        kind: "ahead",
+      },
+    ],
+    gap: {
+      from: "2026-03-18T09:00:00Z",
+      to: "2026-06-03T09:00:00Z",
+      title: "77 days quiet",
+      sub: "18 Mar to 3 Jun",
+    },
+    marks: [
+      meetingMark("1", "2026-02-18T09:00:00Z", "18 Feb"),
+      meetingMark("2", "2026-03-04T09:00:00Z", "4 Mar", {
+        word: "No-show",
+        tone: "warning",
+      }),
+      meetingMark("3", "2026-03-18T09:00:00Z", "18 Mar"),
+      meetingMark("4", "2026-06-03T09:00:00Z", "3 Jun"),
+      meetingMark("5", "2026-06-24T09:00:00Z", "24 Jun", {
+        word: "Canceled",
+        tone: "muted",
+      }),
+      meetingMark("6", "2026-07-08T09:00:00Z", "8 Jul"),
+      meetingMark("7", "2026-07-29T09:00:00Z", "29 Jul"),
+    ],
+  },
+};
+
+export const MeetingsOnlyDark: Story = {
+  ...MeetingsOnly,
+  globals: { theme: "dark" },
+};
+
 /** The rows are still being read: the line holds its place with its bones,
  *  and builds once they land. */
 export const Pending: Story = {

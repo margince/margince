@@ -15,7 +15,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
 
@@ -220,25 +220,25 @@ func TestScopeOfInvertsCategoryPtr(t *testing.T) {
 func TestTheContractEnumAndTheSelectorTableAreTheSameSet(t *testing.T) {
 	authorable := AuthorableScopes()
 	for _, scope := range authorable {
-		if !crmcontracts.RetentionScope(scope).Valid() {
+		if !commonapi.RetentionScope(scope).Valid() {
 			t.Errorf("selector %q is not a member of the contract's RetentionScope enum — "+
 				"the refusal message advertises a scope no client can send", scope)
 		}
 	}
 	// And the other direction, which the loop above cannot see: an enum member
 	// with no selector would be accepted by a client and refused by the server.
-	enumMembers := []crmcontracts.RetentionScope{
-		crmcontracts.RetentionScopeLeadunconverted,
-		crmcontracts.RetentionScopeActivity,
-		crmcontracts.RetentionScopeActivitytranscript,
-		crmcontracts.RetentionScopeContactnoConsentNoDeal,
-		crmcontracts.RetentionScopeDeallost,
-		crmcontracts.RetentionScopeDealwon,
-		crmcontracts.RetentionScopeAiCallPayloadcontent,
-		crmcontracts.RetentionScopeRawCapture,
-		crmcontracts.RetentionScopeDealRiskDay,
-		crmcontracts.RetentionScopeReportEdition,
-		crmcontracts.RetentionScopeExtension,
+	enumMembers := []commonapi.RetentionScope{
+		commonapi.RetentionScopeLeadunconverted,
+		commonapi.RetentionScopeActivity,
+		commonapi.RetentionScopeActivitytranscript,
+		commonapi.RetentionScopeContactnoConsentNoDeal,
+		commonapi.RetentionScopeDeallost,
+		commonapi.RetentionScopeDealwon,
+		commonapi.RetentionScopeAiCallPayloadcontent,
+		commonapi.RetentionScopeRawCapture,
+		commonapi.RetentionScopeDealRiskDay,
+		commonapi.RetentionScopeReportEdition,
+		commonapi.RetentionScopeExtension,
 	}
 	if len(enumMembers) != len(authorable) {
 		t.Fatalf("the contract enum has %d members and the selector table %d — "+

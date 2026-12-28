@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/auditentity"
@@ -78,7 +78,7 @@ func transferMemberListTx(ctx context.Context, tx pgx.Tx, id ids.UUID, from, to 
 	if err != nil {
 		return err
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.PublicEventListUpdated{Version: after.Version, Changed: changedKeys(patch.After())})
+	return storekit.EmitEvent(ctx, tx, auditID, id, eventsapi.PublicEventListUpdated{Version: after.Version, Changed: changedKeys(patch.After())})
 }
 
 // ArchiveMemberSavedViewsTx removes personal settings when their member leaves.

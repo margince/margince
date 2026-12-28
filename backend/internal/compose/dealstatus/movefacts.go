@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -80,12 +80,8 @@ func (s *Service) moveActivities(ctx context.Context, tx pgx.Tx, dealIDs []ids.U
 		rows, _, err := s.activities.ListActivitiesIn(ctx, tx, in)
 		return map[ids.UUID]activities.DealActivityList{*card: {Activities: rows}}, err
 	}
-	followUps, err := s.activities.NextMeetingFollowUpsByDealTx(ctx, tx, now, dealIDs)
-	if err != nil {
-		return err
-	}
 	one := 1
-	mail := string(crmcontracts.ActivityKindEmail)
+	mail := string(commonapi.ActivityKindEmail)
 	current, err := read(activities.ListActivitiesInput{Kind: &mail, Limit: &limit, RequestCurrentAsOf: &now, ReadableOnly: true})
 	if err != nil {
 		return err
@@ -99,7 +95,7 @@ func (s *Service) moveActivities(ctx context.Context, tx pgx.Tx, dealIDs []ids.U
 		return err
 	}
 	open, err := activities.OpenTasksByDealTx(ctx, tx, dealIDs, activities.ListOpenTasksInput{
-		AsOf: now, Limit: limit, ExcludeSystemMinted: true, AssignedToDealOwner: true,
+		ExcludePastSuggestions: includesClosedDeal(out), AsOf: now, Limit: limit, ExcludeSystemMinted: true, AssignedToDealOwner: true,
 	})
 	if err != nil {
 		return err
@@ -115,13 +111,12 @@ func (s *Service) moveActivities(ctx context.Context, tx pgx.Tx, dealIDs []ids.U
 	if err != nil {
 		return err
 	}
-	meeting := string(crmcontracts.ActivityKindMeeting)
+	meeting := string(commonapi.ActivityKindMeeting)
 	held, err := read(activities.ListActivitiesInput{Kind: &meeting, Limit: &one, InteractionsAsOf: &now})
 	if err != nil {
 		return err
 	}
 	for id, f := range out {
-		f.followUps = followUps[id]
 		f.currentRequests, f.requests = current[id].Activities, review[id].Activities
 		f.openTasks, f.moreTasks = open[id].Tasks, open[id].Truncated
 		f.lastExchange = latestInteraction(exchanges[id].Activities)
@@ -135,7 +130,7 @@ func (s *Service) moveActivities(ctx context.Context, tx pgx.Tx, dealIDs []ids.U
 	return nil
 }
 
-func latestInteraction(rows []crmcontracts.Activity) *crmcontracts.Activity {
+func latestInteraction(rows []commonapi.Activity) *commonapi.Activity {
 	if len(rows) == 0 {
 		return nil
 	}
@@ -159,10 +154,20 @@ func configureFacts(ctx context.Context, tx pgx.Tx, current map[ids.UUID]facts) 
 	return nil
 }
 
-func dealOwner(deal crmcontracts.Deal) *ids.UUID {
+func dealOwner(deal commonapi.Deal) *ids.UUID {
 	if deal.OwnerId == nil {
 		return nil
 	}
 	owner := ids.UUID(*deal.OwnerId)
 	return &owner
+}
+
+// Open portfolios need no extra joins to check tasks against closed deals.
+func includesClosedDeal(rows map[ids.UUID]facts) bool {
+	for _, row := range rows {
+		if row.deal.Status != commonapi.DealStatusOpen {
+			return true
+		}
+	}
+	return false
 }

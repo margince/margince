@@ -9,15 +9,15 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/mcp"
 )
 
 type seamProbeMembers struct{}
 
-func (seamProbeMembers) Preview(context.Context, ids.UUID, *ids.UUID, bool) (crmcontracts.MemberRetirementPreview, error) {
-	return crmcontracts.MemberRetirementPreview{}, errSeamReached
+func (seamProbeMembers) Preview(context.Context, ids.UUID, *ids.UUID, bool) (identityapi.MemberRetirementPreview, error) {
+	return identityapi.MemberRetirementPreview{}, errSeamReached
 }
 
 func (seamProbeMembers) Merge(context.Context, ids.UUID, ids.UUID, string) error {

@@ -1,4 +1,3 @@
-import { Landmark } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import type { components } from "../../api/schema";
 import {
@@ -6,6 +5,7 @@ import {
   useFinanceSummary,
 } from "../../components/financesummary";
 import { Eyebrow } from "../../design-system/eyebrow";
+import { Landmark } from "../../design-system/icons";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { Sparkline } from "../../design-system/readings";
 import {
@@ -21,11 +21,7 @@ import { BillingContactsPanel } from "../projects/billingcontacts";
 import { RecentInvoices } from "./financeinvoices";
 import { FinanceMatchAction } from "./financematch";
 import { OverdueLead } from "./financeoverdue";
-// The row and card shapes this file draws — co-rowlink, co-row-meta, co-card —
-// are defined in company360.css. Imported HERE rather than left to the caller:
-// it works today only because the company record page pulls that stylesheet in
-// for its own sake, so this file renders unstyled anywhere else.
-import "./company360.css";
+import "../../components/company360.css";
 import { useViewerZone } from "../../lib/viewerzone";
 import "./companytabs.css";
 

@@ -11,7 +11,8 @@ import (
 	"slices"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -43,13 +44,13 @@ func TestAReaderWhoMayNotSeeTheCallGetsTheLandingWithoutIt(t *testing.T) {
 
 	// An edition is frozen under its publisher, and this seat may not publish
 	// over the company, so no edition it publishes can hold the call.
-	_, err := q.service.CreateReport(reader, crmcontracts.ReportingReportInput{Name: "Quarter review", Audience: "workspace", Selection: q.selection()})
+	_, err := q.service.CreateReport(reader, reportsapi.ReportingReportInput{Name: "Quarter review", Audience: "workspace", Selection: q.selection()})
 	if !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Fatalf("saving a company report as the team-lens seat: %v, want permission denied", err)
 	}
 }
 
-func assertNoCallInCSV(t *testing.T, evaluation crmcontracts.ReportingEvaluation) {
+func assertNoCallInCSV(t *testing.T, evaluation commonapi.ReportingEvaluation) {
 	t.Helper()
 	for _, row := range reportingCSVRows(evaluation, reporting.ExplanationCopy(evaluation.Context)) {
 		if slices.Contains(row, "manager_call") || slices.Contains(row, "76000000") {

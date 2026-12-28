@@ -10,7 +10,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -18,12 +19,12 @@ import (
 
 // teamAudit is the member list as the History tab shows it.
 type teamAudit struct {
-	TeamMembers []crmcontracts.SchedulingTeamMember `json:"team_members"`
+	TeamMembers []activitiesapi.SchedulingTeamMember `json:"team_members"`
 }
 
 // AnswerSchedulingTeamRequest records the acting colleague's answer on the
 // team link that names them. Confirming needs a calendar Margince can read.
-func (s *Store) AnswerSchedulingTeamRequest(ctx context.Context, page ids.UUID, answer crmcontracts.SchedulingTeamAnswerState) error {
+func (s *Store) AnswerSchedulingTeamRequest(ctx context.Context, page ids.UUID, answer activitiesapi.SchedulingTeamAnswerState) error {
 	me, err := s.admitTeamAnswer(ctx, answer)
 	if err != nil {
 		return err
@@ -36,7 +37,7 @@ func (s *Store) AnswerSchedulingTeamRequest(ctx context.Context, page ids.UUID, 
 // clients that answer a host rather than a link. A repeat succeeds, as on one
 // link. It is not found when no live link holds the caller in a state this
 // answer moves or repeats. So a confirm on a link they left is not found.
-func (s *Store) AnswerHostTeamRequests(ctx context.Context, host ids.UserID, answer crmcontracts.SchedulingTeamAnswerState) error {
+func (s *Store) AnswerHostTeamRequests(ctx context.Context, host ids.UserID, answer activitiesapi.SchedulingTeamAnswerState) error {
 	me, err := s.admitTeamAnswer(ctx, answer)
 	if err != nil {
 		return err
@@ -82,10 +83,10 @@ func (s *Store) AnswerHostTeamRequests(ctx context.Context, host ids.UserID, ans
 }
 
 // answerRepeats is whether member already stands where answer would put them.
-func answerRepeats(profile crmcontracts.SchedulingProfile, member ids.UserID, answer crmcontracts.SchedulingTeamAnswerState) bool {
+func answerRepeats(profile activitiesapi.SchedulingProfile, member ids.UserID, answer activitiesapi.SchedulingTeamAnswerState) bool {
 	for _, m := range teamMembers(profile) {
 		if memberUser(m) == member {
-			return memberState(m) == crmcontracts.SchedulingTeamMemberState(answer)
+			return memberState(m) == activitiesapi.SchedulingTeamMemberState(answer)
 		}
 	}
 	return false
@@ -93,22 +94,22 @@ func answerRepeats(profile crmcontracts.SchedulingProfile, member ids.UserID, an
 
 // answerChanges is whether answer moves member on a page: confirming a pending
 // request, or leaving one not yet left.
-func answerChanges(profile crmcontracts.SchedulingProfile, member ids.UserID, answer crmcontracts.SchedulingTeamAnswerState) bool {
+func answerChanges(profile activitiesapi.SchedulingProfile, member ids.UserID, answer activitiesapi.SchedulingTeamAnswerState) bool {
 	for _, m := range teamMembers(profile) {
 		if memberUser(m) != member {
 			continue
 		}
 		state := memberState(m)
-		if answer == crmcontracts.SchedulingTeamAnswerStateConfirmed {
-			return state == crmcontracts.SchedulingTeamMemberStatePending
+		if answer == activitiesapi.SchedulingTeamAnswerStateConfirmed {
+			return state == activitiesapi.SchedulingTeamMemberStatePending
 		}
-		return state != crmcontracts.SchedulingTeamMemberStateLeft
+		return state != activitiesapi.SchedulingTeamMemberStateLeft
 	}
 	return false
 }
 
 // admitTeamAnswer is the acting colleague, when they may give answer.
-func (s *Store) admitTeamAnswer(ctx context.Context, answer crmcontracts.SchedulingTeamAnswerState) (ids.UserID, error) {
+func (s *Store) admitTeamAnswer(ctx context.Context, answer activitiesapi.SchedulingTeamAnswerState) (ids.UserID, error) {
 	me, err := schedulingHost(ctx)
 	if err != nil {
 		return me, err
@@ -116,7 +117,7 @@ func (s *Store) admitTeamAnswer(ctx context.Context, answer crmcontracts.Schedul
 	if !answer.Valid() {
 		return me, &SchedulingArgumentError{Field: fieldTeamAnswer, Code: faultInvalid, Message: "Answer confirmed or left"}
 	}
-	if answer == crmcontracts.SchedulingTeamAnswerStateConfirmed {
+	if answer == activitiesapi.SchedulingTeamAnswerStateConfirmed {
 		if _, standing, err := s.memberCalendar(ctx, me); err != nil {
 			return me, err
 		} else if standing != memberReadable {
@@ -127,7 +128,7 @@ func (s *Store) admitTeamAnswer(ctx context.Context, answer crmcontracts.Schedul
 }
 
 // answerTeamLinkTx writes one answer on one live page under its host's lock.
-func (s *Store) answerTeamLinkTx(ctx context.Context, tx pgx.Tx, page ids.UUID, me ids.UserID, answer crmcontracts.SchedulingTeamAnswerState) error {
+func (s *Store) answerTeamLinkTx(ctx context.Context, tx pgx.Tx, page ids.UUID, me ids.UserID, answer activitiesapi.SchedulingTeamAnswerState) error {
 	stored, err := lockLivePageTx(ctx, tx, page)
 	if err != nil {
 		return err
@@ -140,8 +141,8 @@ func (s *Store) answerTeamLinkTx(ctx context.Context, tx pgx.Tx, page ids.UUID, 
 
 // writeTeamAnswerTx writes answer on a page the caller holds the lock of, and
 // settles the request it answers.
-func (s *Store) writeTeamAnswerTx(ctx context.Context, tx pgx.Tx, page ids.UUID, stored *storedSchedulingProfile, me ids.UserID, answer crmcontracts.SchedulingTeamAnswerState) error {
-	if err := writeMemberStateTx(ctx, tx, page, stored, me, crmcontracts.SchedulingTeamMemberState(answer)); err != nil || s.teamRequests == nil {
+func (s *Store) writeTeamAnswerTx(ctx context.Context, tx pgx.Tx, page ids.UUID, stored *storedSchedulingProfile, me ids.UserID, answer activitiesapi.SchedulingTeamAnswerState) error {
+	if err := writeMemberStateTx(ctx, tx, page, stored, me, activitiesapi.SchedulingTeamMemberState(answer)); err != nil || s.teamRequests == nil {
 		return err
 	}
 	return s.teamRequests.TeamRequestSettledTx(ctx, tx, page, me)
@@ -202,7 +203,7 @@ func RetireTeamMemberTx(ctx context.Context, tx pgx.Tx, member ids.UserID) error
 		if stored == nil {
 			continue
 		}
-		if err := writeMemberStateTx(ctx, tx, page.ID, stored, member, crmcontracts.SchedulingTeamMemberStateUnavailable); err != nil && !errors.Is(err, apperrors.ErrNotFound) {
+		if err := writeMemberStateTx(ctx, tx, page.ID, stored, member, activitiesapi.SchedulingTeamMemberStateUnavailable); err != nil && !errors.Is(err, apperrors.ErrNotFound) {
 			return err
 		}
 	}
@@ -211,9 +212,9 @@ func RetireTeamMemberTx(ctx context.Context, tx pgx.Tx, member ids.UserID) error
 
 // writeMemberStateTx writes a member's own state on a locked page. The
 // member's answer and their departure share it.
-func writeMemberStateTx(ctx context.Context, tx pgx.Tx, page ids.UUID, stored *storedSchedulingProfile, member ids.UserID, state crmcontracts.SchedulingTeamMemberState) error {
+func writeMemberStateTx(ctx context.Context, tx pgx.Tx, page ids.UUID, stored *storedSchedulingProfile, member ids.UserID, state activitiesapi.SchedulingTeamMemberState) error {
 	before := slices.Clone(teamMembers(stored.SchedulingProfile))
-	i := slices.IndexFunc(before, func(m crmcontracts.SchedulingTeamMember) bool { return memberUser(m) == member })
+	i := slices.IndexFunc(before, func(m activitiesapi.SchedulingTeamMember) bool { return memberUser(m) == member })
 	if i < 0 {
 		return apperrors.ErrNotFound
 	}
@@ -231,5 +232,5 @@ func writeMemberStateTx(ctx context.Context, tx pgx.Tx, page ids.UUID, stored *s
 	if err != nil {
 		return err
 	}
-	return storekit.EmitEvent(ctx, tx, audit, page, crmcontracts.InternalEventBookingPageUpdated{Enabled: stored.Enabled})
+	return storekit.EmitEvent(ctx, tx, audit, page, eventsapi.InternalEventBookingPageUpdated{Enabled: stored.Enabled})
 }

@@ -3,8 +3,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { Mail } from "lucide-react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { Mail } from "./icons";
 import { SourceLink } from "./sourcelink";
 
 afterEach(cleanup);

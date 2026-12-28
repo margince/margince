@@ -11,7 +11,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 )
 
 func briefLines(sentences []Sentence) string {
@@ -150,9 +151,9 @@ func TestDeterministicLastTouchSurvivesAMissingSubject(t *testing.T) {
 // and never as the noon it is stored at.
 func TestALastContactOnADayIsToldByItsDate(t *testing.T) {
 	var in Input
-	foldLastContact(crmcontracts.Company360{LastContact: &crmcontracts.Company360LastContact{
-		Kind: crmcontracts.Company360LastContactKindCall, At: time.Date(2026, 7, 10, 12, 0, 0, 0, time.UTC),
-		OccurredPrecision: crmcontracts.OccurredPrecisionOccurredPrecisionDay,
+	foldLastContact(companiesapi.Company360{LastContact: &companiesapi.Company360LastContact{
+		Kind: companiesapi.Company360LastContactKindCall, At: time.Date(2026, 7, 10, 12, 0, 0, 0, time.UTC),
+		OccurredPrecision: commonapi.OccurredPrecisionOccurredPrecisionDay,
 	}}, &in)
 	if in.LastContact == nil || in.LastContact.At != "2026-07-10" {
 		t.Fatalf("the last contact folds as %+v, want 2026-07-10", in.LastContact)

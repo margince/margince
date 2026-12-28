@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -67,7 +67,7 @@ func (e *privacyEnv) ownersNote(t *testing.T) ids.UUID {
 	return id
 }
 
-func (e *privacyEnv) createFrom(ctx context.Context, source ids.UUID, email string) (crmcontracts.Contact, error) {
+func (e *privacyEnv) createFrom(ctx context.Context, source ids.UUID, email string) (commonapi.Contact, error) {
 	return e.store.CreateContact(ctx, CreateContactInput{
 		FullName:              "Lucy Vo",
 		Emails:                []ContactEmailInput{{Email: email, EmailType: "work", IsPrimary: true}},

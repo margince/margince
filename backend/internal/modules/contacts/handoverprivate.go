@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -138,7 +138,7 @@ func handOverPrivateRow(ctx context.Context, tx pgx.Tx, table string, id ids.UUI
 		return fmt.Errorf("audit %s handover: %w", table, err)
 	}
 	if table == contactEntity {
-		return storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.PublicEventContactUpdated{ChangedFields: p.After()})
+		return storekit.EmitEvent(ctx, tx, auditID, id, eventsapi.PublicEventContactUpdated{ChangedFields: p.After()})
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.PublicEventCompanyUpdated{ChangedFields: p.After()})
+	return storekit.EmitEvent(ctx, tx, auditID, id, eventsapi.PublicEventCompanyUpdated{ChangedFields: p.After()})
 }

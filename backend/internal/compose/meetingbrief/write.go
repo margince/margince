@@ -15,16 +15,16 @@ import (
 	"log/slog"
 	"sync"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/ai"
 )
 
 // writtenBrief is what the two writers produced, and which writer produced it.
 type writtenBrief struct {
 	sections   []Section
-	sectionsBy crmcontracts.WrittenBy
+	sectionsBy commonapi.WrittenBy
 	plan       Plan
-	planBy     crmcontracts.WrittenBy
+	planBy     commonapi.WrittenBy
 }
 
 // write produces both halves of the brief.
@@ -61,7 +61,7 @@ func (s *Service) write(ctx context.Context, in Input) writtenBrief {
 		defer func() {
 			if recovered := recover(); recovered != nil {
 				slog.ErrorContext(ctx, "meeting brief: the sections writer panicked; serving the deterministic floor", "panic", recovered)
-				out.sections, out.sectionsBy = Deterministic(in), crmcontracts.WrittenByDeterministic
+				out.sections, out.sectionsBy = Deterministic(in), commonapi.WrittenByDeterministic
 			}
 		}()
 		out.sections, out.sectionsBy = Write(ctx, lane, in, lang)
@@ -71,7 +71,7 @@ func (s *Service) write(ctx context.Context, in Input) writtenBrief {
 		defer func() {
 			if recovered := recover(); recovered != nil {
 				slog.ErrorContext(ctx, "meeting brief: the plan writer panicked; serving the deterministic floor", "panic", recovered)
-				out.plan, out.planBy = floor, crmcontracts.WrittenByDeterministic
+				out.plan, out.planBy = floor, commonapi.WrittenByDeterministic
 			}
 		}()
 		out.plan, out.planBy = WritePlan(ctx, lane, in, floor, lang)

@@ -13,28 +13,27 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/attention"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
-	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
 func leadConversation(l contacts.HomeLead, now time.Time) bool {
-	if l.OwnerID != nil && l.UpcomingMeeting != nil && l.AssessmentStatus == string(crmcontracts.LeadAssessmentStatusReview) {
+	if l.OwnerID != nil && (l.UpcomingMeeting != nil || len(l.ActivityIDs) > 0) && l.AssessmentStatus == string(commonapi.LeadAssessmentStatusReview) {
 		return true
 	}
-	if l.OwnerID == nil || l.LastActivityAt == nil || l.LastActivityAt.Before(now.AddDate(0, 0, -60)) {
+	if l.OwnerID == nil || l.LastActivityAt == nil || l.Historical(now) {
 		return false
 	}
-	switch crmcontracts.LeadAssessmentStatus(l.AssessmentStatus) {
-	case crmcontracts.LeadAssessmentStatusWaiting:
+	switch commonapi.LeadAssessmentStatus(l.AssessmentStatus) {
+	case commonapi.LeadAssessmentStatusWaiting:
 		return true
-	case crmcontracts.LeadAssessmentStatusReview:
-		return l.LastInboundAt != nil || l.Source != string(provenance.RecordSourceImport)
+	case commonapi.LeadAssessmentStatusReview:
+		return l.LastInboundAt != nil
 	}
 	return false
 }
@@ -86,8 +85,8 @@ func leadHistory(ctx context.Context, tx pgx.Tx, in *homereview.Input, leads []c
 }
 
 // readTouches reads the cited touches in pages and names each as a subject.
-func readTouches(ctx context.Context, tx pgx.Tx, in *homereview.Input, keys []ids.ActivityID, now time.Time) (map[ids.UUID]crmcontracts.Activity, error) {
-	touches := make(map[ids.UUID]crmcontracts.Activity)
+func readTouches(ctx context.Context, tx pgx.Tx, in *homereview.Input, keys []ids.ActivityID, now time.Time) (map[ids.UUID]commonapi.Activity, error) {
+	touches := make(map[ids.UUID]commonapi.Activity)
 	for len(keys) > 0 {
 		count := min(200, len(keys))
 		rows, _, err := activities.ListActivitiesTx(ctx, tx, activities.ListActivitiesInput{IDs: keys[:count], Limit: &count, AsOf: &now, FactsOnly: true})
@@ -105,14 +104,16 @@ func readTouches(ctx context.Context, tx pgx.Tx, in *homereview.Input, keys []id
 }
 
 // addLeadEntries gives a lead fact its touches, the buyer's own words as evidence.
-func addLeadEntries(f *homereview.Fact, lead contacts.HomeLead, touches map[ids.UUID]crmcontracts.Activity, now time.Time, openTasks map[string]bool) {
+func addLeadEntries(f *homereview.Fact, lead contacts.HomeLead, touches map[ids.UUID]commonapi.Activity, now time.Time, openTasks map[string]bool) {
 	for _, id := range lead.ActivityIDs {
 		a, ok := touches[id]
 		if !ok {
 			continue
 		}
 		role := touchText
-		if slices.Contains(lead.InboundIDs, id) {
+		// The first buyer excerpt must be current. Older mail cannot
+		// establish a refusal if the latest arrived without readable text.
+		if slices.Contains(lead.InboundIDs, id) && (id == lead.InboundIDs[0] || len(f.BuyerEvidence) > 0) {
 			role = touchBuyer
 		}
 		booking := lead.UpcomingMeeting != nil && id == *lead.UpcomingMeeting
@@ -140,10 +141,39 @@ func bookingDescription(body *string) *string {
 	return &description
 }
 
+// LeadOrderTx evaluates the same owned portfolio before the list cuts a page.
+// Unassigned leads are outside the personal filter.
+func LeadOrderTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time) ([]ids.UUID, error) {
+	day, err := reviewDayTx(ctx, tx, ids.From[ids.UserKind](reader), now)
+	if err != nil {
+		return nil, err
+	}
+	leads, err := contacts.PersonalLeadsTx(ctx, tx, reader, now)
+	if err != nil {
+		return nil, err
+	}
+	review, err := HomeReviewTx(ctx, tx, now)
+	if err != nil {
+		return nil, err
+	}
+	priorities, err := review.Priorities(ctx, tx)
+	if err != nil {
+		return nil, err
+	}
+	return attention.LeadOrder(leads, day.local, &priorities.Review), nil
+}
+
+type leadEvidenceKey struct{}
+
+// WithoutLeadAdvice keeps a review's own output out of the records it reads and replays.
+func WithoutLeadAdvice(ctx context.Context) context.Context {
+	return context.WithValue(ctx, leadEvidenceKey{}, true)
+}
+
 // LeadReviewTx uses the same reader, grant and access checks as Home.
-func LeadReviewTx(ctx context.Context, tx pgx.Tx, leads []crmcontracts.Lead) error {
+func LeadReviewTx(ctx context.Context, tx pgx.Tx, leads []commonapi.Lead) error {
 	actor, ok := principal.Actor(ctx)
-	if !ok || !slices.ContainsFunc(leads, func(l crmcontracts.Lead) bool {
+	if !ok || ctx.Value(leadEvidenceKey{}) != nil || !slices.ContainsFunc(leads, func(l commonapi.Lead) bool {
 		return canShowLeadAdvice(&l, actor.UserID.String())
 	}) {
 		return nil
@@ -157,11 +187,11 @@ func LeadReviewTx(ctx context.Context, tx pgx.Tx, leads []crmcontracts.Lead) err
 	return ctx.Err()
 }
 
-func canShowLeadAdvice(l *crmcontracts.Lead, reader string) bool {
-	return l.ArchivedAt == nil && l.OwnerId != nil && l.OwnerId.String() == reader && l.AssessmentStatus != nil && *l.AssessmentStatus != crmcontracts.LeadAssessmentStatusDormant && !contacts.LeadNotice(*l.AssessmentStatus)
+func canShowLeadAdvice(l *commonapi.Lead, reader string) bool {
+	return l.ArchivedAt == nil && l.OwnerId != nil && l.OwnerId.String() == reader && l.AssessmentStatus != nil && *l.AssessmentStatus != commonapi.LeadAssessmentStatusDormant && !contacts.LeadNotice(*l.AssessmentStatus)
 }
 
-func applyLeadReview(ctx context.Context, tx pgx.Tx, leads []crmcontracts.Lead) error {
+func applyLeadReview(ctx context.Context, tx pgx.Tx, leads []commonapi.Lead) error {
 	read, err := HomeReviewTx(ctx, tx, time.Now())
 	if err != nil {
 		return err
@@ -192,13 +222,7 @@ func applyLeadReview(ctx context.Context, tx pgx.Tx, leads []crmcontracts.Lead) 
 			continue
 		}
 		if d, found := reasons[l.Id.String()]; found && !changed[ids.UUID(l.Id)] {
-			if d.Why != "" {
-				l.AssessmentReason = &d.Why
-			}
-			l.LeadIntent, l.SuggestDeal = attention.LeadAdvice(d)
-			if l.Email == nil || l.QualifiedDealId != nil || !contacts.LeadStatus(l.Status).Open() {
-				l.SuggestDeal = nil
-			}
+			attention.ApplyLeadAdvice(l, d)
 		}
 	}
 	return nil

@@ -15,7 +15,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -49,7 +50,7 @@ func TestADealRowCarriesTheCachedVerdictBesideItsMove(t *testing.T) {
 			dealID: standingOf("blocked", "Legal has not returned the DPA."),
 		},
 	})
-	queue := []crmcontracts.WorklistItem{riskRow(dealID)}
+	queue := []briefapi.WorklistItem{riskRow(dealID)}
 
 	if err := svc.nameTheStanding(context.Background(), queue, nil); err != nil {
 		t.Fatalf("naming the standing: %v", err)
@@ -59,13 +60,13 @@ func TestADealRowCarriesTheCachedVerdictBesideItsMove(t *testing.T) {
 	if verdict == nil {
 		t.Fatal("the row carries no verdict")
 	}
-	if verdict.Standing == nil || *verdict.Standing != crmcontracts.WorklistDealVerdictStandingWorklistStandingBlocked {
+	if verdict.Standing == nil || *verdict.Standing != briefapi.WorklistDealVerdictStandingWorklistStandingBlocked {
 		t.Errorf("standing = %v, want blocked", verdict.Standing)
 	}
 	if verdict.Line != "Legal has not returned the DPA." {
 		t.Errorf("line = %q", verdict.Line)
 	}
-	if verdict.Source != crmcontracts.WorklistDealVerdictSourceWorklistInsightSourceDealStatus {
+	if verdict.Source != briefapi.WorklistDealVerdictSourceWorklistInsightSourceDealStatus {
 		t.Errorf("source = %q, want deal_status", verdict.Source)
 	}
 	if verdict.AsOf == nil {
@@ -81,7 +82,7 @@ func TestAnUncachedDealUsesTheGroundedBriefFinding(t *testing.T) {
 	svc := (&Service{briefCutoff: rankInstant}).WithDealStandings(&stubDealStandings{
 		standings: map[ids.UUID]DealStanding{},
 	})
-	queue := []crmcontracts.WorklistItem{riskRow(dealID)}
+	queue := []briefapi.WorklistItem{riskRow(dealID)}
 	findings := map[ids.UUID]string{dealID: "The buyer asked for pricing and nobody answered."}
 
 	if err := svc.nameTheStanding(context.Background(), queue, findings); err != nil {
@@ -92,7 +93,7 @@ func TestAnUncachedDealUsesTheGroundedBriefFinding(t *testing.T) {
 	if verdict == nil {
 		t.Fatal("the row carries no verdict, so the night's finding was thrown away")
 	}
-	if verdict.Source != crmcontracts.WorklistDealVerdictSourceWorklistInsightSourceBriefFinding {
+	if verdict.Source != briefapi.WorklistDealVerdictSourceWorklistInsightSourceBriefFinding {
 		t.Errorf("source = %q, want brief_finding", verdict.Source)
 	}
 	if verdict.Line != "The buyer asked for pricing and nobody answered." {
@@ -122,10 +123,10 @@ func TestADealWithNeitherAIReadingKeepsItsDeterministicExplanationAndMove(t *tes
 		standings: map[ids.UUID]DealStanding{},
 	})
 	row := riskRow(dealID)
-	row.Because = []crmcontracts.WorklistReason{{Kind: "quiet_days"}}
+	row.Because = []briefapi.WorklistReason{{Kind: "quiet_days"}}
 	row.Consequence = "deal_drifts"
-	row.Move = &crmcontracts.WorklistMove{Action: crmcontracts.WorklistMoveActionDraftEmail}
-	queue := []crmcontracts.WorklistItem{row}
+	row.Move = &commonapi.WorklistMove{Action: commonapi.WorklistMoveActionDraftEmail}
+	queue := []briefapi.WorklistItem{row}
 
 	if err := svc.nameTheStanding(context.Background(), queue, nil); err != nil {
 		t.Fatalf("naming the standing: %v", err)
@@ -155,7 +156,7 @@ func TestAVerdictWhoseStandingThisBuildCannotDrawIsDroppedWhole(t *testing.T) {
 			dealID: standingOf("smouldering", "Something the next release added."),
 		},
 	})
-	queue := []crmcontracts.WorklistItem{riskRow(dealID)}
+	queue := []briefapi.WorklistItem{riskRow(dealID)}
 
 	if err := svc.nameTheStanding(context.Background(), queue, nil); err != nil {
 		t.Fatalf("naming the standing: %v", err)
@@ -174,7 +175,7 @@ func TestAStandingWithNothingBehindItIsNotServed(t *testing.T) {
 	svc := (&Service{}).WithDealStandings(&stubDealStandings{
 		standings: map[ids.UUID]DealStanding{dealID: standingOf("cold", "")},
 	})
-	queue := []crmcontracts.WorklistItem{riskRow(dealID)}
+	queue := []briefapi.WorklistItem{riskRow(dealID)}
 
 	if err := svc.nameTheStanding(context.Background(), queue, nil); err != nil {
 		t.Fatalf("naming the standing: %v", err)
@@ -193,7 +194,7 @@ func TestTheCachedCardOutranksTheNightsFinding(t *testing.T) {
 	svc := (&Service{}).WithDealStandings(&stubDealStandings{
 		standings: map[ids.UUID]DealStanding{dealID: standingOf("live", "They booked the security review.")},
 	})
-	queue := []crmcontracts.WorklistItem{riskRow(dealID)}
+	queue := []briefapi.WorklistItem{riskRow(dealID)}
 	findings := map[ids.UUID]string{dealID: "Quiet since June."}
 
 	if err := svc.nameTheStanding(context.Background(), queue, findings); err != nil {
@@ -210,7 +211,7 @@ func TestTheCachedCardOutranksTheNightsFinding(t *testing.T) {
 func TestOneDealIsAskedAboutOnceHoweverManyRowsNameIt(t *testing.T) {
 	dealID := ids.NewV7()
 	stub := &stubDealStandings{standings: map[ids.UUID]DealStanding{}}
-	queue := []crmcontracts.WorklistItem{riskRow(dealID), riskRow(dealID), riskRow(dealID)}
+	queue := []briefapi.WorklistItem{riskRow(dealID), riskRow(dealID), riskRow(dealID)}
 
 	if err := (&Service{}).WithDealStandings(stub).
 		nameTheStanding(context.Background(), queue, nil); err != nil {
@@ -228,9 +229,9 @@ func TestOneDealIsAskedAboutOnceHoweverManyRowsNameIt(t *testing.T) {
 // A page with no deal row asks nothing at all.
 func TestAPageWithoutADealAsksForNoStandings(t *testing.T) {
 	stub := &stubDealStandings{}
-	queue := []crmcontracts.WorklistItem{{
+	queue := []briefapi.WorklistItem{{
 		Id: ids.NewV7().String(), Source: "task", Category: "tasks",
-		Actions: []crmcontracts.WorklistItemActions{},
+		Actions: []briefapi.WorklistItemActions{},
 	}}
 
 	if err := (&Service{}).WithDealStandings(stub).
@@ -247,14 +248,14 @@ func TestAPageWithoutADealAsksForNoStandings(t *testing.T) {
 // reaching the row — the degradation WithDealStandings documents.
 func TestAnUnboundStandingSeamStillCarriesTheNightsFinding(t *testing.T) {
 	dealID := ids.NewV7()
-	queue := []crmcontracts.WorklistItem{riskRow(dealID)}
+	queue := []briefapi.WorklistItem{riskRow(dealID)}
 	findings := map[ids.UUID]string{dealID: "Quiet since June."}
 
 	if err := (&Service{}).nameTheStanding(context.Background(), queue, findings); err != nil {
 		t.Fatalf("naming the standing: %v", err)
 	}
 
-	if queue[0].Verdict == nil || queue[0].Verdict.Source != crmcontracts.WorklistDealVerdictSourceWorklistInsightSourceBriefFinding {
+	if queue[0].Verdict == nil || queue[0].Verdict.Source != briefapi.WorklistDealVerdictSourceWorklistInsightSourceBriefFinding {
 		t.Error("an unbound card seam took the night's finding away with it")
 	}
 }
@@ -265,7 +266,7 @@ func TestARefusedStandingReadFailsThePage(t *testing.T) {
 	dealID := ids.NewV7()
 	wanted := errors.New("the cache is unreachable")
 	svc := (&Service{}).WithDealStandings(&stubDealStandings{err: wanted})
-	queue := []crmcontracts.WorklistItem{riskRow(dealID)}
+	queue := []briefapi.WorklistItem{riskRow(dealID)}
 
 	err := svc.nameTheStanding(context.Background(), queue, nil)
 
@@ -325,8 +326,8 @@ func TestATaskDoesNotInheritTheLinkedDealsVerdict(t *testing.T) {
 	dealID := ids.NewV7()
 	svc := (&Service{}).WithDealStandings(&stubDealStandings{standings: map[ids.UUID]DealStanding{dealID: standingOf("blocked", "Legal has not returned the DPA.")}})
 	task := riskRow(dealID)
-	task.Source = crmcontracts.WorklistItemSourceTask
-	queue := []crmcontracts.WorklistItem{task, riskRow(dealID)}
+	task.Source = briefapi.WorklistItemSourceTask
+	queue := []briefapi.WorklistItem{task, riskRow(dealID)}
 	if err := svc.nameTheStanding(context.Background(), queue, nil); err != nil {
 		t.Fatal(err)
 	}

@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -24,7 +24,7 @@ import (
 // profileFieldsSection is the enrichment evidence sidecar. Evidence-or-omit
 // is enforced at write time (the snippet column is NOT NULL), so every row
 // here can show the reader the text its value was read from.
-func (s *Service) profileFieldsSection(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, out *crmcontracts.Contact360) error {
+func (s *Service) profileFieldsSection(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, out *contactsapi.Contact360) error {
 	fields, err := s.readProfileFields(ctx, tx, contactID)
 	if err != nil {
 		return err
@@ -63,7 +63,7 @@ func (s *Service) profileFieldsSection(ctx context.Context, tx pgx.Tx, contactID
 // TestEveryReaderServingProfileFieldValuesConsultsTheVerdictLedger holds this
 // paragraph, so a third reader that serves values without the overlay fails
 // rather than quietly making the sentence above false.
-func (s *Service) readProfileFields(ctx context.Context, tx pgx.Tx, contactID ids.ContactID) ([]crmcontracts.ContactProfileField, error) {
+func (s *Service) readProfileFields(ctx context.Context, tx pgx.Tx, contactID ids.ContactID) ([]contactsapi.ContactProfileField, error) {
 	rows, err := tx.Query(ctx, `
 		-- updated_at, not created_at: this is when the value took its CURRENT
 		-- form, which is the date the receipt should show after a human edit.
@@ -76,16 +76,16 @@ func (s *Service) readProfileFields(ctx context.Context, tx pgx.Tx, contactID id
 		return nil, err
 	}
 	defer rows.Close()
-	out := make([]crmcontracts.ContactProfileField, 0, 5)
+	out := make([]contactsapi.ContactProfileField, 0, 5)
 	for rows.Next() {
-		var f crmcontracts.ContactProfileField
+		var f contactsapi.ContactProfileField
 		var field, valueKey string
 		if err := rows.Scan(&field, &f.Value, &valueKey, &f.EvidenceSnippet, &f.SourceRef,
 			&f.Confidence, &f.Source, &f.CapturedBy, &f.CapturedAt,
 			&f.ObservedAt, &f.SupersededValue, &f.SupersededObservedAt); err != nil {
 			return nil, err
 		}
-		f.Field = crmcontracts.ContactProfileFieldField(field)
+		f.Field = contactsapi.ContactProfileFieldField(field)
 		f.ValueKey = &valueKey
 		out = append(out, f)
 	}
@@ -100,8 +100,8 @@ func (s *Service) applyFieldVerdicts(
 	ctx context.Context,
 	tx pgx.Tx,
 	contactID ids.ContactID,
-	fields []crmcontracts.ContactProfileField,
-) ([]crmcontracts.ContactProfileField, error) {
+	fields []contactsapi.ContactProfileField,
+) ([]contactsapi.ContactProfileField, error) {
 	verdicts, err := s.feedback.VerdictsForTx(ctx, tx, "contact", contactID.UUID)
 	if err != nil {
 		return nil, err
@@ -129,7 +129,7 @@ func (s *Service) applyFieldVerdicts(
 		if !applies {
 			continue
 		}
-		verdict := crmcontracts.ContactProfileFieldVerdict(decision.Verdict)
+		verdict := contactsapi.ContactProfileFieldVerdict(decision.Verdict)
 		f.Verdict = &verdict
 		f.VerdictNote = decision.Note
 		if decision.Verdict == ai.VerdictCorrected && decision.CorrectedValue != nil {

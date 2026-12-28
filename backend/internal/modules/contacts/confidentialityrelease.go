@@ -18,7 +18,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -278,7 +278,7 @@ func renarrowTx(ctx context.Context, tx pgx.Tx, id ids.ContactID, from, to Narro
 	if err != nil {
 		return false, fmt.Errorf("contacts: auditing why a contact stays its owner's: %w", err)
 	}
-	return true, storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventContactUpdated{
+	return true, storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventContactUpdated{
 		ChangedFields: map[string]any{fieldNarrowingReason: to},
 	})
 }

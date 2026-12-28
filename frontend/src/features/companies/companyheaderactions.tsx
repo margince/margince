@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useCallback, useId, useMemo, useRef } from "react";
+import { useCallback, useId, useMemo, useState } from "react";
 import type { components } from "../../api/schema";
 import type { ActivityGate } from "../../components/activitygate";
 import { ExtensionEntries } from "../../components/extensionentries";
@@ -276,9 +276,9 @@ function CompanyWriteEmail({
 }>) {
   // Whether the verb has ever been pressed. `open` belongs to the page, so
   // this is the composer's own memory of having been asked for.
-  const everOpened = useRef(false);
-  if (open) {
-    everOpened.current = true;
+  const [everOpened, setEverOpened] = useState(open);
+  if (open && !everOpened) {
+    setEverOpened(true);
   }
   return (
     <>
@@ -295,7 +295,7 @@ function CompanyWriteEmail({
           then on. A composer mounted with the record would read on every
           render of a page nobody is writing from; one unmounted the moment it
           closes has no frame left to animate out on. */}
-      {everOpened.current && (
+      {everOpened && (
         // Keyed by the record, so navigating to another company while the
         // composer is open remounts it rather than re-pointing it. Without
         // the key the form keeps the text written for the previous account

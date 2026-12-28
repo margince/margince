@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { de } from "../src/i18n/de";
 import { mockApi } from "./seed";
 
 // jsdom lays nothing out, so only a browser shows the page pane holding the
@@ -60,6 +61,18 @@ function stripBelowVisibleTop(
   }, sample);
 }
 
+// How far down the record its tab strip starts, whatever stands above the record.
+function headRoom(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const record = document.querySelector(".record-split");
+    const row = record?.querySelector(".recordtabs-row");
+    if (!record || !row) throw new Error("the record drew no tab strip");
+    return (
+      row.getBoundingClientRect().top - record.getBoundingClientRect().top
+    );
+  });
+}
+
 // Puts the strip `below` px under the pane's visible top, once the body has
 // stopped growing. A negative `below` leaves it above the screen.
 async function placeStrip(pane: Locator, below: number): Promise<number> {
@@ -110,6 +123,32 @@ function onNextPress(page: Page, { above }: Readonly<{ above: number }>) {
   }, above);
 }
 
+// The distinct heights a hidden element is drawn at once `show` brings it back,
+// over 60 frames, which outlast a fold's move.
+async function heightsOnceShown(element: Locator, show: () => Promise<void>) {
+  // In an object, since `evaluateHandle` would wait for a bare promise.
+  const armed = await element.evaluateHandle((box) => ({
+    drawn: new Promise<number[]>((resolve) => {
+      const heights: number[] = [];
+      let shownFor = 0;
+      const frame = () => {
+        if (box.getClientRects().length > 0) {
+          shownFor += 1;
+          heights.push(Math.round(box.getBoundingClientRect().height));
+        }
+        if (shownFor < 60) {
+          requestAnimationFrame(frame);
+        } else {
+          resolve([...new Set(heights)]);
+        }
+      };
+      requestAnimationFrame(frame);
+    }),
+  }));
+  await show();
+  return armed.evaluate(({ drawn }) => drawn);
+}
+
 test.describe("a tab switch on a phone", () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -132,6 +171,7 @@ test.describe("a tab switch on a phone", () => {
 
     // Capture the same geometry as the tab handler, after any layout motion.
     await stripBelowVisibleTop(pane, "before-press");
+    const wholeHead = await headRoom(page);
 
     // The next tab draws a line above the strip, as a record's newest message
     // does off its overview.
@@ -140,19 +180,34 @@ test.describe("a tab switch on a phone", () => {
     await expect(page).toHaveURL(/#\/companies\/o-brandt\/contacts$/);
     await expect(contacts).toHaveAttribute("aria-pressed", "true");
 
+    // Past Overview a phone folds the record's head, which stands above the strip.
+    const foldedAway = wholeHead - (await headRoom(page));
+    expect(foldedAway, "the head did not fold").toBeGreaterThan(100);
+
     // Within a pixel: an offset is fractional on this display.
     await expect
       .poll(
         async () =>
           Math.abs(
             (await pane.evaluate((element) => element.scrollTop)) -
-              (offset + ABOVE),
+              (offset + ABOVE - foldedAway),
           ),
         { message: "the pane did not keep the strip where the reader left it" },
       )
       .toBeLessThanOrEqual(1);
     const below = await stripBelowVisibleTop(pane, "at-press");
     expect(await stripBelowVisibleTop(pane)).toBeCloseTo(below, 0);
+
+    // Back on Overview the whole head returns above the strip, which stays put.
+    const overview = page.locator('.recordtabs-tab[data-tab="overview"]');
+    await pressInPlace(page, overview);
+    await expect(overview).toHaveAttribute("aria-pressed", "true");
+    await expect
+      .poll(async () => Math.abs((await headRoom(page)) - wholeHead))
+      .toBeLessThanOrEqual(1);
+    await expect
+      .poll(async () => Math.abs((await stripBelowVisibleTop(pane)) - below))
+      .toBeLessThanOrEqual(1);
   });
 
   test("raises the pane just enough to show a strip left above the screen", async ({
@@ -170,6 +225,7 @@ test.describe("a tab switch on a phone", () => {
     });
     const offset = await placeStrip(pane, -300);
     expect(await stripBelowVisibleTop(pane)).toBeLessThan(-250);
+    const wholeHead = await headRoom(page);
 
     // A keyboard reader can press a tab the screen no longer shows.
     await onNextPress(page, { above: 0 });
@@ -182,8 +238,44 @@ test.describe("a tab switch on a phone", () => {
         message: "the strip is not at the top of the visible pane",
       })
       .toBe(0);
+    // The fold alone takes `foldedAway` off the offset; the pane goes further.
+    const foldedAway = wholeHead - (await headRoom(page));
+    expect(foldedAway, "the head did not fold").toBeGreaterThan(100);
     expect(
-      await pane.evaluate((element) => Math.round(element.scrollTop)),
-    ).toBeLessThan(offset);
+      await pane.evaluate((element) => element.scrollTop),
+    ).toBeLessThan(offset - foldedAway - 250);
+  });
+
+  test("shows an open Details panel at its height from the first frame the head is back", async ({
+    page,
+  }) => {
+    const details = page.locator(".recorddetails-disclosure");
+    const chevron = page.getByRole("button", {
+      name: de["record.head.details"],
+    });
+    const shut = await details.evaluate((element) => element.clientHeight);
+    await details.locator("summary").click();
+    await expect(details).not.toHaveAttribute("data-folding");
+    expect(
+      await details.evaluate((element) => element.clientHeight),
+    ).toBeGreaterThan(shut + 20);
+    await page.locator('.recordtabs-tab[data-tab="contacts"]').click();
+    await expect(details).toBeHidden();
+
+    const unfolded = await heightsOnceShown(details, () => chevron.click());
+    expect(unfolded).toEqual([unfolded.at(-1)]);
+
+    // A late read can change the panel while it is hidden.
+    await chevron.click();
+    await expect(details).toBeHidden();
+    await details.locator(".disclosure-body").evaluate((body) => {
+      const late = document.createElement("div");
+      late.style.blockSize = "90px";
+      late.style.flex = "none";
+      body.append(late);
+    });
+    const grown = await heightsOnceShown(details, () => chevron.click());
+    expect(grown).toEqual([grown.at(-1)]);
+    expect(grown[0]).toBeGreaterThan((unfolded[0] ?? 0) + 80);
   });
 });

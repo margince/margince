@@ -7,11 +7,10 @@ import { Button } from "../../design-system/atoms";
 import { WriteRefused } from "../../design-system/querystates";
 import { useToast } from "../../design-system/toast";
 import { formatNumber } from "../../format/format";
-import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { dealHref, whenText } from "../../lib/homedealrow";
 import { labelFor } from "../../lib/labelfor";
-import { useViewerZone } from "../../lib/viewerzone";
+import { useRowWords } from "../../lib/rowwords";
 import { useUndoCallOutcome } from "./home.outcome.hooks";
 import { OUTCOME_WORD } from "./home.outcome.words";
 import { type LoggedOutcome, useLoggedOutcomes } from "./home.outcomelog";
@@ -140,16 +139,10 @@ function Extras({ entry }: Readonly<{ entry: LoggedOutcome }>) {
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
-  const zone = useViewerZone();
-  const now = useNow(60_000);
+  const words = useRowWords();
   if (entry.attempts === undefined) return null;
   const when = entry.next_at
-    ? whenText(entry.next_at, entry.next_has_time ?? true, {
-        t,
-        locale,
-        zone,
-        now,
-      })
+    ? whenText(entry.next_at, entry.next_has_time ?? true, words)
     : undefined;
   return (
     <>

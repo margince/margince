@@ -68,7 +68,7 @@ func TestEveryNumberBoundIsTaggedForTheDecoders(t *testing.T) {
 	}
 	census := newBoundCensus(t, doc.Content[0])
 	census.walkContract()
-	tagged := boundTaggedFields(t, "internal/contracts/api_gen.go")
+	tagged := boundTaggedFields(t, contractDir)
 	for _, field := range sortedKeys(census.expected) {
 		if got := tagged[field]; got != census.expected[field] {
 			t.Errorf("the contract bounds %s to %q but the generated field carries %q; the decoders hold the field's",
@@ -305,10 +305,7 @@ func mappingChild(node *yaml.Node, key string) *yaml.Node {
 // Type.json[.json…] through inline structs and lists of them, to "min,max".
 func boundTaggedFields(t *testing.T, path string) map[string]string {
 	t.Helper()
-	file, err := gatekit.ParseFile(path, parser.SkipObjectResolution)
-	if err != nil {
-		t.Fatal(err)
-	}
+	file := parsedSource(t, path, parser.SkipObjectResolution)
 	tagged := map[string]string{}
 	for _, decl := range file.Decls {
 		gen, ok := decl.(*ast.GenDecl)

@@ -9,7 +9,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -28,7 +29,7 @@ type onboardingStateHandlers struct {
 	proposal *onboardingProposalEngine
 }
 
-func (h onboardingStateHandlers) GetOnboardingState(w http.ResponseWriter, r *http.Request, _ crmcontracts.GetOnboardingStateParams) {
+func (h onboardingStateHandlers) GetOnboardingState(w http.ResponseWriter, r *http.Request, _ identityapi.GetOnboardingStateParams) {
 	state, err := h.state.Get(r.Context())
 	if err != nil {
 		httperr.Write(w, r, err)
@@ -40,9 +41,9 @@ func (h onboardingStateHandlers) GetOnboardingState(w http.ResponseWriter, r *ht
 func (h onboardingStateHandlers) PutOnboardingState(
 	w http.ResponseWriter,
 	r *http.Request,
-	_ crmcontracts.PutOnboardingStateParams,
+	_ identityapi.PutOnboardingStateParams,
 ) {
-	var req crmcontracts.PutOnboardingStateRequest
+	var req identityapi.PutOnboardingStateRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -91,7 +92,7 @@ func copyOnboardingFactKeys(keys []string) []string {
 	return copied
 }
 
-func onboardingDraftInput(in crmcontracts.OnboardingCompanyDraft) identity.OnboardingCompanyDraft {
+func onboardingDraftInput(in commonapi.OnboardingCompanyDraft) identity.OnboardingCompanyDraft {
 	return identity.OnboardingCompanyDraft{
 		DisplayName: in.DisplayName, OfferSummary: in.OfferSummary, ICP: in.Icp,
 		ValueProposition: in.ValueProposition, USP: in.Usp, CustomerPains: in.CustomerPains,
@@ -104,19 +105,19 @@ func onboardingDraftInput(in crmcontracts.OnboardingCompanyDraft) identity.Onboa
 	}
 }
 
-func onboardingStateResponse(state identity.OnboardingState) crmcontracts.OnboardingState {
-	path := crmcontracts.OnboardingStatePath(state.Path)
+func onboardingStateResponse(state identity.OnboardingState) identityapi.OnboardingState {
+	path := identityapi.OnboardingStatePath(state.Path)
 	version := int(state.Version)
 	createdAt, updatedAt := state.CreatedAt, state.UpdatedAt
-	out := crmcontracts.OnboardingState{
-		Path: &path, Step: crmcontracts.OnboardingStateStep(state.Step),
+	out := identityapi.OnboardingState{
+		Path: &path, Step: identityapi.OnboardingStateStep(state.Step),
 		CompanyDraft:     onboardingDraftResponse(state.CompanyDraft),
 		SelectedFactKeys: copyOnboardingFactKeys(state.SelectedFactKeys),
 		VoiceSkipped:     state.VoiceSkipped, ConnectSkipped: state.ConnectSkipped,
 		Version: &version, CompletedAt: state.CompletedAt, CreatedAt: &createdAt, UpdatedAt: &updatedAt,
 	}
 	if state.SourceMode != nil {
-		mode := crmcontracts.OnboardingStateSourceMode(*state.SourceMode)
+		mode := identityapi.OnboardingStateSourceMode(*state.SourceMode)
 		out.SourceMode = &mode
 	}
 	if state.WebsiteURL != nil {
@@ -130,8 +131,8 @@ func onboardingStateResponse(state identity.OnboardingState) crmcontracts.Onboar
 	return out
 }
 
-func onboardingDraftResponse(in identity.OnboardingCompanyDraft) crmcontracts.OnboardingCompanyDraft {
-	return crmcontracts.OnboardingCompanyDraft{
+func onboardingDraftResponse(in identity.OnboardingCompanyDraft) commonapi.OnboardingCompanyDraft {
+	return commonapi.OnboardingCompanyDraft{
 		DisplayName: in.DisplayName, OfferSummary: in.OfferSummary, Icp: in.ICP,
 		ValueProposition: in.ValueProposition, Usp: in.USP, CustomerPains: in.CustomerPains,
 		DesiredOutcomes: in.DesiredOutcomes, BuyingCenter: in.BuyingCenter,

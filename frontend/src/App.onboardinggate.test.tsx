@@ -19,7 +19,7 @@ import "./features/onboarding/onboarding";
 import "./features/automations/oauthconsent";
 import "./features/contacts/contacts";
 import "./App.settings";
-import "./features/settings/settings";
+import "./app/settings/settings";
 import { en as englishCopy } from "./i18n/en";
 
 // Two places decide, on their own, where a session belongs when the

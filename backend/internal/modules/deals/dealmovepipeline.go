@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -77,7 +77,7 @@ func (in *AdvanceDealInput) movesPipeline() bool {
 // resolveMoveTarget answers the semantic and win probability of the stage a
 // move lands on. A move between pipelines first checks the version, the deal
 // and the target pipeline, and settles the landing stage into in.
-func resolveMoveTarget(ctx context.Context, tx pgx.Tx, in *AdvanceDealInput, current crmcontracts.Deal) (string, int, error) {
+func resolveMoveTarget(ctx context.Context, tx pgx.Tx, in *AdvanceDealInput, current commonapi.Deal) (string, int, error) {
 	pipeline := ids.PipelineID{UUID: ids.UUID(*current.PipelineId)}
 	field := ""
 	if in.movesPipeline() {
@@ -104,7 +104,7 @@ func resolveMoveTarget(ctx context.Context, tx pgx.Tx, in *AdvanceDealInput, cur
 // chooseLandingStage refuses a deal or pipeline that cannot take the move.
 // It settles the landing stage: the target's first open stage, or for an undo
 // the stage the latest move left.
-func chooseLandingStage(ctx context.Context, tx pgx.Tx, in *AdvanceDealInput, current crmcontracts.Deal) error {
+func chooseLandingStage(ctx context.Context, tx pgx.Tx, in *AdvanceDealInput, current commonapi.Deal) error {
 	if DealStatus(current.Status) != DealOpen {
 		return errMoveClosedDeal
 	}
@@ -151,7 +151,7 @@ func requireLivePipeline(ctx context.Context, tx pgx.Tx, pipeline ids.PipelineID
 // deriveUndoTarget reads the deal's latest stage move. It is undoable only when
 // it left another pipeline, is not itself an undo, and the deal still stands
 // where it landed. The source pipeline and stage come from that history row.
-func deriveUndoTarget(ctx context.Context, tx pgx.Tx, in *AdvanceDealInput, current crmcontracts.Deal) error {
+func deriveUndoTarget(ctx context.Context, tx pgx.Tx, in *AdvanceDealInput, current commonapi.Deal) error {
 	var row ids.UUID
 	var to, from *ids.UUID
 	var reversal *ids.UUID

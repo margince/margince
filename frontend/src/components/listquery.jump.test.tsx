@@ -3,10 +3,17 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import "@testing-library/jest-dom/vitest";
-import { act, cleanup, fireEvent, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useRowSelection } from "../design-system/listselection";
+import { en } from "../i18n/en";
 import { render } from "../testing/listquery.testkit";
 import {
   type ListPage,
@@ -35,6 +42,8 @@ function serverOf(
   answers: Readonly<{
     /** A read that fails, the first time it is asked. */
     failsOnce?: string;
+    /** A cursor whose read answers only once `until` settles. */
+    waits?: Readonly<{ cursor: string; until: Promise<void> }>;
     /** A query whose reads never answer. */
     holds?: (query: ListQuery) => boolean;
   }> = {},
@@ -67,7 +76,11 @@ function serverOf(
         start + listFetchLimit(query.perPage, reach),
       );
       const counts = cursor === null;
-      return Promise.resolve({
+      const answered =
+        answers.waits?.cursor === cursor
+          ? answers.waits.until
+          : Promise.resolve();
+      return answered.then(() => ({
         data: Array.from({ length: Math.max(0, end - start) }, (_, index) =>
           rowAt(start + index),
         ),
@@ -76,7 +89,7 @@ function serverOf(
           has_more: end < matching,
           total: counts ? matching : undefined,
         },
-      });
+      }));
     },
   );
   return { reads, fetchPage };
@@ -281,6 +294,68 @@ describe("a row on a page read at an offset", () => {
     expect(screen.getByText("1 picked")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Act" }));
     expect(acted).toEqual([rowAt(3400)]);
+  });
+});
+
+describe("Select all pressed on a page read at an offset", () => {
+  const pageBox = () =>
+    screen.getByRole("checkbox", { name: en["bulk.selectPage"] });
+
+  // Page 10 of 400 rows, all 25 ticked, with Select all waiting for a read.
+  async function readingAll() {
+    const user = userEvent.setup();
+    let land: () => void = () => undefined;
+    const until = new Promise<void>((resolve) => {
+      land = resolve;
+    });
+    const server = renderListAt("#/contacts?page=10", 400, {
+      waits: { cursor: "50", until },
+    });
+    await screen.findByText("Contact 226");
+    await user.click(pageBox());
+    expect(screen.getByText("25 picked")).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: en["bulk.selectAll"] }),
+    );
+    await waitFor(() => expect(server.reads.at(-1)?.cursor).toBe("50"));
+    return { user, land };
+  }
+
+  // Page 3 stands in the read that was waiting, so its rows prove it landed.
+  async function expectNothingTicked(user: UserEvent) {
+    await user.click(pageButton(1));
+    await screen.findByText("Contact 1");
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByText("Contact 51");
+    expect(screen.queryByText(/picked$/)).not.toBeInTheDocument();
+    expect(screen.queryAllByRole("checkbox", { checked: true })).toEqual([]);
+  }
+
+  it("ends on ✕, which unticks the page in view as well", async () => {
+    const { user, land } = await readingAll();
+    await user.click(
+      screen.getByRole("button", { name: en["bulk.clearSelection"] }),
+    );
+    expect(screen.queryByText(/picked$/)).not.toBeInTheDocument();
+    land();
+    await expectNothingTicked(user);
+  });
+
+  it("ends when the page box is unticked", async () => {
+    const { user, land } = await readingAll();
+    await user.click(pageBox());
+    expect(screen.queryByText(/picked$/)).not.toBeInTheDocument();
+    land();
+    await expectNothingTicked(user);
+  });
+
+  it("ticks every row after the reader moves to page one", async () => {
+    const { user, land } = await readingAll();
+    await user.click(pageButton(1));
+    await screen.findByText("Contact 1");
+    land();
+    expect(await screen.findByText("400 picked")).toBeInTheDocument();
   });
 });
 

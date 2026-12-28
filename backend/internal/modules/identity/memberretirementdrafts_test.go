@@ -7,7 +7,7 @@ import (
 	"slices"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -18,11 +18,11 @@ func TestAnUnmovableDraftBlocksTheRemovalInItsPreview(t *testing.T) {
 	left := retirementMember{Status: userStatusDeactivated}
 	for name, transferable := range map[string]int{"movable": 1, "unmovable": 0} {
 		work := MemberWorkInspection{
-			Owned:        crmcontracts.HandoverCounts{MailDraft: 1},
-			VisibleOwned: crmcontracts.HandoverCounts{MailDraft: 1},
-			Transferable: crmcontracts.HandoverCounts{MailDraft: transferable},
+			Owned:        identityapi.HandoverCounts{MailDraft: 1},
+			VisibleOwned: identityapi.HandoverCounts{MailDraft: 1},
+			Transferable: identityapi.HandoverCounts{MailDraft: transferable},
 		}
-		var out crmcontracts.MemberRetirementPreview
+		var out identityapi.MemberRetirementPreview
 		applyRetirementWork(&out, work, left, Identity{}, &receiver, false)
 		if blocked := slices.Contains(out.Blockers, "work_not_transferable"); blocked != (transferable == 0) {
 			t.Errorf("%s draft: blockers %v", name, out.Blockers)

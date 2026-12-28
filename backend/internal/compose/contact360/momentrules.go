@@ -18,7 +18,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/dealrole"
 	"github.com/margince/margince/backend/internal/shared/kernel/nextstep"
 	"github.com/margince/margince/backend/internal/shared/kernel/owedwork"
@@ -37,7 +38,7 @@ import (
 // So every rule whose FINDING IS AN ABSENCE asks this first. A rule that fires
 // on something present (a meeting exists, a promise is overdue) does not need
 // it: what it saw, it saw.
-func withheld(page *crmcontracts.Contact360, sections ...crmcontracts.Contact360SectionsOmitted) bool {
+func withheld(page *contactsapi.Contact360, sections ...contactsapi.Contact360SectionsOmitted) bool {
 	for _, omitted := range page.SectionsOmitted {
 		if slices.Contains(sections, omitted) {
 			return true
@@ -48,12 +49,12 @@ func withheld(page *crmcontracts.Contact360, sections ...crmcontracts.Contact360
 
 // missingNextStepMoment: there is an open deal and nothing scheduled with the
 // contact who sits on it. The gap is the finding.
-func (said momentCopy) missingNextStepMoment(_ context.Context, _ time.Time, page *crmcontracts.Contact360) (crmcontracts.ContactMoment, bool) {
+func (said momentCopy) missingNextStepMoment(_ context.Context, _ time.Time, page *contactsapi.Contact360) (commonapi.ContactMoment, bool) {
 	// "Nothing is scheduled" is only true if this reader could see the schedule.
-	if withheld(page, crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedNextMeeting,
-		crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedNextSteps,
-		crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedCommercial) {
-		return crmcontracts.ContactMoment{}, false
+	if withheld(page, contactsapi.Contact360SectionsOmittedContact360SectionsOmittedNextMeeting,
+		contactsapi.Contact360SectionsOmittedContact360SectionsOmittedNextSteps,
+		contactsapi.Contact360SectionsOmittedContact360SectionsOmittedCommercial) {
+		return commonapi.ContactMoment{}, false
 	}
 	// kernel/nextstep is the one predicate, asked here and by the deal card's
 	// own rules. The two surfaces gather different facts on purpose — this page
@@ -66,16 +67,16 @@ func (said momentCopy) missingNextStepMoment(_ context.Context, _ time.Time, pag
 		MeetingBooked:  page.NextMeeting != nil,
 		OpenHumanTasks: humanFiledTasks(page),
 	}) {
-		return crmcontracts.ContactMoment{}, false
+		return commonapi.ContactMoment{}, false
 	}
 	deal := *page.Commercial.Deal
-	evidence := []crmcontracts.ContactMomentEvidence{{
-		Type:  crmcontracts.ContactMomentEvidenceTypeRelationshipChange,
+	evidence := []commonapi.ContactMomentEvidence{{
+		Type:  commonapi.ContactMomentEvidenceTypeRelationshipChange,
 		Label: fmt.Sprintf(said.Say(momentWords.MissingEvidence), deal.Title),
 	}}
-	return crmcontracts.ContactMoment{
+	return commonapi.ContactMoment{
 		ClaimKey:            "moment:missing_next_step",
-		Rule:                crmcontracts.ContactMomentRuleMissingNextStep,
+		Rule:                commonapi.ContactMomentRuleMissingNextStep,
 		RuleVersion:         new(ruleVersion),
 		EvidenceFingerprint: fingerprintOf(evidence),
 		Headline:            said.Say(momentWords.MissingHeadline),
@@ -91,13 +92,13 @@ func (said momentCopy) missingNextStepMoment(_ context.Context, _ time.Time, pag
 		// what was wrong was the sentence, not the trigger.
 		WhyNow: fmt.Sprintf(said.Say(momentWords.MissingWhy),
 			said.recordedSeat(page.Commercial.Role)),
-		Confidence:        crmcontracts.ContactMomentConfidenceObservedFact,
+		Confidence:        commonapi.ContactMomentConfidenceObservedFact,
 		Evidence:          evidence,
 		RecommendedAction: said.bookMeeting(),
-		SecondaryActions: &[]crmcontracts.ContactMomentAction{{
-			Kind:        crmcontracts.ContactMomentActionKindOpenRecord,
+		SecondaryActions: &[]commonapi.ContactMomentAction{{
+			Kind:        commonapi.ContactMomentActionKindOpenRecord,
 			Label:       said.Say(momentWords.OpenDeal),
-			State:       crmcontracts.ContactMomentActionStateAvailable,
+			State:       commonapi.ContactMomentActionStateAvailable,
 			Destination: dealRecord(deal.DealId),
 		}},
 	}, true
@@ -115,7 +116,7 @@ func (said momentCopy) missingNextStepMoment(_ context.Context, _ time.Time, pag
 // page this reads, whatever else is open. Under plain urgency it would not be,
 // and a contact buried under check-in reminders would be reported as having no
 // next step while their one real promise sat on page two.
-func humanFiledTasks(page *crmcontracts.Contact360) int {
+func humanFiledTasks(page *contactsapi.Contact360) int {
 	if page.NextSteps == nil {
 		return 0
 	}
@@ -135,25 +136,25 @@ func humanFiledTasks(page *crmcontracts.Contact360) int {
 // and because saying it too eagerly on a record whose activity section was
 // simply withheld would be a lie. Both inputs must be READ and empty, not
 // absent.
-func (said momentCopy) thinRelationshipMoment(_ context.Context, _ time.Time, page *crmcontracts.Contact360) (crmcontracts.ContactMoment, bool) {
+func (said momentCopy) thinRelationshipMoment(_ context.Context, _ time.Time, page *contactsapi.Contact360) (commonapi.ContactMoment, bool) {
 	if page.Activities == nil || page.Network == nil {
 		// A section the caller may not read contributes no moment. Absent is
 		// not the same as empty, and only one of them is a fact about the
 		// relationship.
-		return crmcontracts.ContactMoment{}, false
+		return commonapi.ContactMoment{}, false
 	}
 	if len(page.Activities.Data) > 0 || len(page.Network.Colleagues) > 0 {
-		return crmcontracts.ContactMoment{}, false
+		return commonapi.ContactMoment{}, false
 	}
-	evidence := []crmcontracts.ContactMomentEvidence{}
-	return crmcontracts.ContactMoment{
+	evidence := []commonapi.ContactMomentEvidence{}
+	return commonapi.ContactMoment{
 		ClaimKey:            "moment:thin_relationship",
-		Rule:                crmcontracts.ContactMomentRuleThinRelationship,
+		Rule:                commonapi.ContactMomentRuleThinRelationship,
 		RuleVersion:         new(ruleVersion),
 		EvidenceFingerprint: fingerprintOf(evidence),
 		Headline:            said.Say(momentWords.Thin),
 		WhyNow:              said.Say(momentWords.ThinWhy),
-		Confidence:          crmcontracts.ContactMomentConfidenceObservedFact,
+		Confidence:          commonapi.ContactMomentConfidenceObservedFact,
 		Evidence:            evidence,
 		RecommendedAction:   said.logInteraction(),
 	}, true
@@ -165,40 +166,40 @@ func (said momentCopy) thinRelationshipMoment(_ context.Context, _ time.Time, pa
 // dispatcher navigates only when it has one, so a record surface without an id
 // is a button that looks live and goes nowhere - which is the same defect as an
 // action with no destination at all, wearing a destination.
-func dealRecord(dealID openapi_types.UUID) *crmcontracts.ContactMomentDestination {
-	entity := crmcontracts.ContactMomentDestinationEntityTypeDeal
-	return &crmcontracts.ContactMomentDestination{
-		Surface:    crmcontracts.ContactMomentDestinationSurfaceRecord,
+func dealRecord(dealID openapi_types.UUID) *commonapi.ContactMomentDestination {
+	entity := commonapi.ContactMomentDestinationEntityTypeDeal
+	return &commonapi.ContactMomentDestination{
+		Surface:    commonapi.ContactMomentDestinationSurfaceRecord,
 		EntityType: &entity,
 		EntityId:   &dealID,
 	}
 }
 
-func (said momentCopy) bookMeeting() crmcontracts.ContactMomentAction {
-	return crmcontracts.ContactMomentAction{
-		Kind:  crmcontracts.ContactMomentActionKindScheduleMeeting,
-		Label: said.Say(momentWords.Book), State: crmcontracts.ContactMomentActionStateAvailable, Destination: &crmcontracts.ContactMomentDestination{Surface: "booking"},
+func (said momentCopy) bookMeeting() commonapi.ContactMomentAction {
+	return commonapi.ContactMomentAction{
+		Kind:  commonapi.ContactMomentActionKindScheduleMeeting,
+		Label: said.Say(momentWords.Book), State: commonapi.ContactMomentActionStateAvailable, Destination: &commonapi.ContactMomentDestination{Surface: "booking"},
 	}
 }
 
 // inboundEvidence cites the row the last-touch query picked, by id. A time
 // match against the capped timeline could pick a twin or miss the row.
-func (said momentCopy) inboundEvidence(page *crmcontracts.Contact360, inbound time.Time, precision *crmcontracts.OccurredPrecision) crmcontracts.ContactMomentEvidence {
+func (said momentCopy) inboundEvidence(page *contactsapi.Contact360, inbound time.Time, precision *commonapi.OccurredPrecision) commonapi.ContactMomentEvidence {
 	return directionEvidence(page, inbound, precision, page.LastLiveInboundActivityId, said.Say(momentWords.TheirMessage))
 }
 
 // outboundEvidence is the same citation for the message WE sent.
-func (said momentCopy) outboundEvidence(page *crmcontracts.Contact360, outbound time.Time, precision *crmcontracts.OccurredPrecision) []crmcontracts.ContactMomentEvidence {
-	return []crmcontracts.ContactMomentEvidence{
+func (said momentCopy) outboundEvidence(page *contactsapi.Contact360, outbound time.Time, precision *commonapi.OccurredPrecision) []commonapi.ContactMomentEvidence {
+	return []commonapi.ContactMomentEvidence{
 		directionEvidence(page, outbound, precision, page.LastOutboundActivityId, said.Say(momentWords.LastSentMessage)),
 	}
 }
 
 // directionEvidence names the cited row. Its subject comes from the timeline
 // page when the row is there; the id opens it either way.
-func directionEvidence(page *crmcontracts.Contact360, at time.Time, precision *crmcontracts.OccurredPrecision, id *openapi_types.UUID, fallback string) crmcontracts.ContactMomentEvidence {
-	evidence := crmcontracts.ContactMomentEvidence{
-		Type:              crmcontracts.ContactMomentEvidenceTypeActivity,
+func directionEvidence(page *contactsapi.Contact360, at time.Time, precision *commonapi.OccurredPrecision, id *openapi_types.UUID, fallback string) commonapi.ContactMomentEvidence {
+	evidence := commonapi.ContactMomentEvidence{
+		Type:              commonapi.ContactMomentEvidenceTypeActivity,
 		Label:             fallback,
 		ObservedAt:        &at,
 		ObservedPrecision: precision,
@@ -215,16 +216,16 @@ func directionEvidence(page *crmcontracts.Contact360, at time.Time, precision *c
 }
 
 // activityOnPage finds a cited row on the timeline page, by id.
-func activityOnPage(page *crmcontracts.Contact360, id openapi_types.UUID) (crmcontracts.Activity, bool) {
+func activityOnPage(page *contactsapi.Contact360, id openapi_types.UUID) (commonapi.Activity, bool) {
 	if page.Activities == nil {
-		return crmcontracts.Activity{}, false
+		return commonapi.Activity{}, false
 	}
 	for _, a := range page.Activities.Data {
 		if a.Id == id {
 			return a, true
 		}
 	}
-	return crmcontracts.Activity{}, false
+	return commonapi.Activity{}, false
 }
 
 // fingerprintOf digests what a moment fired on, so a dismissal can be held
@@ -234,7 +235,7 @@ func activityOnPage(page *crmcontracts.Contact360, id openapi_types.UUID) (crmco
 // two spellings of one hash do not fail loudly when they drift, they silently
 // stop matching, and every dismissal a reader ever made stops working at once.
 // This maps the contract's evidence into the marks that hash reads.
-func fingerprintOf(evidence []crmcontracts.ContactMomentEvidence) string {
+func fingerprintOf(evidence []commonapi.ContactMomentEvidence) string {
 	marks := make([]owedwork.Mark, 0, len(evidence))
 	for _, e := range evidence {
 		mark := owedwork.Mark{Kind: string(e.Type), At: e.ObservedAt}
@@ -262,20 +263,20 @@ func (said momentCopy) recordedSeat(role *string) string {
 	return fmt.Sprintf(said.Say(momentWords.RecordedRole), label)
 }
 
-func (said momentCopy) replyAction(label, intent string, activityID *openapi_types.UUID) crmcontracts.ContactMomentAction {
-	action := crmcontracts.ContactMomentAction{
-		Kind:  crmcontracts.ContactMomentActionKindDraftReply,
+func (said momentCopy) replyAction(label, intent string, activityID *openapi_types.UUID) commonapi.ContactMomentAction {
+	action := commonapi.ContactMomentAction{
+		Kind:  commonapi.ContactMomentActionKindDraftReply,
 		Label: label,
-		State: crmcontracts.ContactMomentActionStateWillConfirm,
-		Destination: &crmcontracts.ContactMomentDestination{
-			Surface:    crmcontracts.ContactMomentDestinationSurfaceComposer,
-			EntityType: new(crmcontracts.ContactMomentDestinationEntityTypeActivity),
+		State: commonapi.ContactMomentActionStateWillConfirm,
+		Destination: &commonapi.ContactMomentDestination{
+			Surface:    commonapi.ContactMomentDestinationSurfaceComposer,
+			EntityType: new(commonapi.ContactMomentDestinationEntityTypeActivity),
 			EntityId:   activityID,
 			Prefill:    new(map[string]string{prefillIntent: intent}),
 		},
 	}
 	if activityID == nil {
-		action.State = crmcontracts.ContactMomentActionStateBlocked
+		action.State = commonapi.ContactMomentActionStateBlocked
 		action.BlockedReason = new(said.Say(momentWords.ReplyUnavailable))
 	}
 	return action

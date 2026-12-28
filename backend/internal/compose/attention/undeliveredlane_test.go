@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -52,7 +52,7 @@ func TestAGivenUpSendNamesItselfAndOpensTheContact(t *testing.T) {
 		t.Errorf("window opens at %v, want %v", stub.since, want)
 	}
 	filed := (*out.Undelivered)[0]
-	if filed.Source != crmcontracts.AttentionItemSource("undelivered") {
+	if filed.Source != briefapi.AttentionItemSource("undelivered") {
 		t.Errorf("source = %q, want undelivered — a send that never left is not a bounce", filed.Source)
 	}
 	if filed.Title == nil || *filed.Title != "Proposal for Weber GmbH" {
@@ -64,7 +64,7 @@ func TestAGivenUpSendNamesItselfAndOpensTheContact(t *testing.T) {
 	if filed.Subject == nil || ids.UUID(filed.Subject.Id) != contact {
 		t.Fatalf("subject = %v, want the contact the send is filed under", filed.Subject)
 	}
-	if !slices.Contains(filed.Actions, crmcontracts.AttentionItemActions("open")) {
+	if !slices.Contains(filed.Actions, briefapi.AttentionItemActions("open")) {
 		t.Error("a send filed under a contact offers no open — the page where sending it again lives")
 	}
 	unfiled := (*out.Undelivered)[1]
@@ -81,7 +81,7 @@ func TestARefusedUndeliveredReadIsNamedAsWithheld(t *testing.T) {
 	if out.Undelivered != nil {
 		t.Fatalf("undelivered = %v, want the lane withheld", out.Undelivered)
 	}
-	if out.LanesOmitted == nil || !slices.Contains(*out.LanesOmitted, crmcontracts.AttentionLanesOmitted("undelivered")) {
+	if out.LanesOmitted == nil || !slices.Contains(*out.LanesOmitted, briefapi.AttentionLanesOmitted("undelivered")) {
 		t.Fatal("a refused undelivered read was not named in lanes_omitted")
 	}
 }

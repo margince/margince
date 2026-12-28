@@ -23,6 +23,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/shared/kernel/calendarmethod"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -70,8 +71,6 @@ const everyMessage = ""
 // its question is the opposite end: the point past which this installation
 // essentially does not answer at all (waitinghorizon.go).
 var firstResponseSQL = `
-	-- The candidate sample (%[6]s) bounds the answer walk; invitation eligibility
-	-- is then judged at the answer's instant.
 	WITH judged AS MATERIALIZED (
 	  SELECT inbound.id FROM activity inbound
 	   WHERE inbound.kind IN ('email', 'message')
@@ -84,9 +83,7 @@ var firstResponseSQL = `
 	     -- the queue applies, an internal thread nobody replies to would drag the
 	     -- rate down over work the queue never showed anybody.
 	     AND NOT ` + ownDomainSenderAtSQL("inbound", "%[4]s") + `
-	     AND NOT EXISTS (SELECT 1 FROM activity a WHERE a.id = inbound.id
-	                       AND ` + calendarInvitationSQL + ` AND ` + invitationColleagueSenderSQL("%[4]s") + `
-	                       AND NOT ` + acceptedRequestSQL + `)
+	     AND (NOT ` + calendarmethod.NoticeSQL("inbound") + ` OR ` + acceptedRequestFor("inbound") + `)
 	     -- A SALES thread, by the same four arms waitingRepliesSQL qualifies on.
 	     AND ` + salesLinkSQL("inbound", `(sales.contact_id IS NOT NULL
 	                OR sales.company_id IS NOT NULL
@@ -114,12 +111,7 @@ var firstResponseSQL = `
 	         SELECT ` + firstAnswerAtSQL("inbound", "'infinity'::timestamptz") + ` AS occurred_at
 	         OFFSET 0
 	       ) reply
-	 WHERE reply.occurred_at IS NOT NULL
-	   AND NOT EXISTS (SELECT 1 FROM activity a WHERE a.id = inbound.id
-	                     AND ` + invitationNeverOwedSQL(
-	// occurred_at raw: the first answer's instant bounds whether the meeting has begun.
-	"reply.occurred_at", "%[4]s") + `
-	                     AND NOT ` + acceptedRequestSQL + `)`
+	 WHERE reply.occurred_at IS NOT NULL`
 
 // dispositionsSQL counts what readers put down in the window.
 //

@@ -19,7 +19,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	searchapi "github.com/margince/margince/backend/internal/contracts/search"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 )
 
@@ -63,16 +64,16 @@ func TestAVietnameseDataQuestionAnswersWithTheWorkspaceAnalyticsNumbers(t *testi
 				t.Fatal(err)
 			}
 			lane.answer(string(plan))
-			var got crmcontracts.SearchDataAnswer
+			var got searchapi.SearchDataAnswer
 			mustCall(t, e, http.MethodPost, "/v1/search/data-answer", AnyMap{"question": test.question}, http.StatusOK, &got)
 			if !strings.Contains(lane.asked[len(lane.asked)-1], test.question) {
 				t.Errorf("the planner was not asked %q as typed", test.question)
 			}
-			if got.Outcome != crmcontracts.SearchDataAnswerOutcomeAnswered || got.Evaluation == nil || len(got.Evaluation.Metrics) != 1 {
+			if got.Outcome != searchapi.SearchDataAnswerOutcomeAnswered || got.Evaluation == nil || len(got.Evaluation.Metrics) != 1 {
 				t.Fatalf("the answer = %+v, want one metric from the data reader", got)
 			}
 
-			var page crmcontracts.ReportingEvaluation
+			var page commonapi.ReportingEvaluation
 			query := "period=this_month&target_basis=month&close_window=all_open&scope_kind=workspace&metrics=" + test.metric
 			mustCall(t, e, http.MethodGet, "/v1/analytics/evaluate?"+query, nil, http.StatusOK, &page)
 			answered, shown := got.Evaluation.Metrics[0], page.Metrics[0]

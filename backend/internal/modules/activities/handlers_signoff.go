@@ -6,7 +6,7 @@ package activities
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/signature"
 )
@@ -23,7 +23,7 @@ func (h Handlers) WithSignatureImages(images signature.PreviewImages) Handlers {
 // It answers through Store.signOff, which runs signOffAs as PrepareSend does,
 // so the block a composer draws under the body is the block the send appends.
 func (h Handlers) PreviewEmailSignOff(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.EmailSignOffRequest
+	var req activitiesapi.EmailSignOffRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -45,9 +45,9 @@ func (h Handlers) PreviewEmailSignOff(w http.ResponseWriter, r *http.Request) {
 		writeStoreErr(w, r, err)
 		return
 	}
-	out := crmcontracts.EmailSignOff{
+	out := activitiesapi.EmailSignOff{
 		Text: sign.Text,
-		Kind: crmcontracts.EmailSignOffKind(sign.Kind),
+		Kind: activitiesapi.EmailSignOffKind(sign.Kind),
 	}
 	if sign.HTML != "" {
 		if h.signatureImages != nil {

@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -37,7 +37,7 @@ func TestReportingFailureKeepsItsWrittenLanguageAndRetryIntent(t *testing.T) {
 			if len(catalog.Metrics) == 0 || catalog.Metrics[0].Definition != expected {
 				t.Fatalf("%s catalog not localized: %+v", tc.language, catalog)
 			}
-			report, err := f.service.CreateReport(f.human, crmcontracts.ReportingReportInput{Name: "Failure language", Audience: "workspace", Selection: f.selection()})
+			report, err := f.service.CreateReport(f.human, reportsapi.ReportingReportInput{Name: "Failure language", Audience: "workspace", Selection: f.selection()})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -96,11 +96,11 @@ func TestReportingCatchUpKeepsItsWrittenLanguage(t *testing.T) {
 			if _, err := f.env.owner.Exec(t.Context(), `INSERT INTO retention_policy(object_type,retain_days,action,enabled) VALUES('report_edition',730,'erase',true)`); err != nil {
 				t.Fatal(err)
 			}
-			report, err := f.service.CreateReport(f.human, crmcontracts.ReportingReportInput{Name: "Catch up", Audience: "workspace", Selection: f.selection()})
+			report, err := f.service.CreateReport(f.human, reportsapi.ReportingReportInput{Name: "Catch up", Audience: "workspace", Selection: f.selection()})
 			if err != nil {
 				t.Fatal(err)
 			}
-			schedule, err := f.service.CreateSchedule(f.human, ids.UUID(report.Id), crmcontracts.ReportingScheduleInput{Frequency: "weekly", Day: 1, LocalTime: "09:00", Enabled: true, ReportRevision: report.Revision})
+			schedule, err := f.service.CreateSchedule(f.human, ids.UUID(report.Id), reportsapi.ReportingScheduleInput{Frequency: "weekly", Day: 1, LocalTime: "09:00", Enabled: true, ReportRevision: report.Revision})
 			if err != nil {
 				t.Fatal(err)
 			}

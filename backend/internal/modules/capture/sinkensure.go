@@ -382,18 +382,12 @@ func (s *Sink) alreadyDecided(
 const priorKnownNonContact = "known_noncontact"
 
 // priorDispositionTx reports what this workspace already concluded about an
-// address, or "" if it has never decided. A contact that exists by any route —
-// an earlier verdict, a human typing them in, an import — counts as `real`:
-// what matters is that the address is already a known counterparty, not which
-// path made it one.
+// address, or "" if it has never decided. A live contact counts as `real`
+// through a live address with from_correspondence set.
 //
-// With ONE exception, and it is the reason contact_email.from_correspondence
-// exists: an address a channel connector's directory vouched for, on a human
-// reached on another medium, is not a verdict about mail. Reading it as one
-// would let a single direct message from a stranger settle their address as
-// known correspondence — auto-creating every later bulk mail from it and
-// switching off the noise sweep for it for good. It still identifies the
-// contact; it just does not speak here.
+// An address with from_correspondence false identifies a contact but is no
+// verdict about mail. Reading it as one would create a contact from every later
+// bulk mail and switch off the noise sweep for that sender.
 func priorDispositionTx(ctx context.Context, tx pgx.Tx, email string, seat ids.UUID) (status string, private, contested bool, err error) {
 	normalized := normalizeEmail(email)
 	if normalized == "" {

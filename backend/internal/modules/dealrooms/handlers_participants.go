@@ -10,7 +10,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -21,22 +22,22 @@ func participantPathID(id openapi_types.UUID) ids.DealRoomParticipantID {
 }
 
 // ListDealRoomParticipants returns the room's roster.
-func (h Handlers) ListDealRoomParticipants(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, params crmcontracts.ListDealRoomParticipantsParams) {
+func (h Handlers) ListDealRoomParticipants(w http.ResponseWriter, r *http.Request, id commonapi.Id, params dealsapi.ListDealRoomParticipantsParams) {
 	activeOnly := params.ActiveOnly != nil && *params.ActiveOnly
 	contacts, page, err := h.store.ListParticipants(r.Context(), pathID(id), activeOnly)
 	if err != nil {
 		httperr.Write(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.DealRoomParticipantListResponse{
+	httperr.WriteJSON(w, http.StatusOK, dealsapi.DealRoomParticipantListResponse{
 		Data: contacts,
 		Page: pageInfo(page),
 	})
 }
 
 // InviteDealRoomParticipant admits a named contact and returns their credential.
-func (h Handlers) InviteDealRoomParticipant(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.InviteDealRoomParticipantRequest
+func (h Handlers) InviteDealRoomParticipant(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req dealsapi.InviteDealRoomParticipantRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -54,7 +55,7 @@ func (h Handlers) InviteDealRoomParticipant(w http.ResponseWriter, r *http.Reque
 }
 
 // ResendDealRoomInvitation issues a fresh credential, retiring the previous one.
-func (h Handlers) ResendDealRoomInvitation(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, participantID openapi_types.UUID) {
+func (h Handlers) ResendDealRoomInvitation(w http.ResponseWriter, r *http.Request, id commonapi.Id, participantID openapi_types.UUID) {
 	issued, err := h.store.ResendInvitation(r.Context(), pathID(id), participantPathID(participantID))
 	if err != nil {
 		httperr.Write(w, r, err)
@@ -64,7 +65,7 @@ func (h Handlers) ResendDealRoomInvitation(w http.ResponseWriter, r *http.Reques
 }
 
 // RevokeDealRoomParticipant takes a contact's access away.
-func (h Handlers) RevokeDealRoomParticipant(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, participantID openapi_types.UUID) {
+func (h Handlers) RevokeDealRoomParticipant(w http.ResponseWriter, r *http.Request, id commonapi.Id, participantID openapi_types.UUID) {
 	participant, err := h.store.RevokeParticipant(r.Context(), pathID(id), participantPathID(participantID))
 	if err != nil {
 		httperr.Write(w, r, err)
@@ -74,8 +75,8 @@ func (h Handlers) RevokeDealRoomParticipant(w http.ResponseWriter, r *http.Reque
 }
 
 // UpdateDealRoomParticipant corrects a participant's details.
-func (h Handlers) UpdateDealRoomParticipant(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, participantID openapi_types.UUID) {
-	var req crmcontracts.UpdateDealRoomParticipantRequest
+func (h Handlers) UpdateDealRoomParticipant(w http.ResponseWriter, r *http.Request, id commonapi.Id, participantID openapi_types.UUID) {
+	var req dealsapi.UpdateDealRoomParticipantRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -98,8 +99,8 @@ func (h Handlers) UpdateDealRoomParticipant(w http.ResponseWriter, r *http.Reque
 // Sending never fails the write. A relay outage leaves the seller a link to
 // pass on by hand. `queued` says whether the relay took the mail within
 // inviteRelayWait; its answer also lands on the roster, as sent or failed.
-func (h Handlers) issuedBody(r *http.Request, issued IssuedInvitation) crmcontracts.DealRoomInvitationIssued {
-	return crmcontracts.DealRoomInvitationIssued{
+func (h Handlers) issuedBody(r *http.Request, issued IssuedInvitation) dealsapi.DealRoomInvitationIssued {
+	return dealsapi.DealRoomInvitationIssued{
 		Participant:         issued.Participant,
 		Credential:          credentialFor(r, issued.Credential),
 		CredentialExpiresAt: issued.ExpiresAt,
@@ -136,13 +137,13 @@ func (h Handlers) recordSendOutcome(ctx context.Context, issued IssuedInvitation
 
 // PreviewDealRoom hands the seller a one-time credential for their own
 // preview seat. The credential is in the body exactly once and nowhere else.
-func (h Handlers) PreviewDealRoom(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) PreviewDealRoom(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	issued, err := h.store.PreviewRoom(r.Context(), pathID(id))
 	if err != nil {
 		httperr.Write(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusCreated, crmcontracts.DealRoomPreviewIssued{
+	httperr.WriteJSON(w, http.StatusCreated, dealsapi.DealRoomPreviewIssued{
 		Credential:          issued.Credential,
 		CredentialExpiresAt: issued.ExpiresAt,
 	})

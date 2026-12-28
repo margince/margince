@@ -6,7 +6,7 @@ package contacts
 import (
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/textbounds"
 )
 
@@ -16,7 +16,7 @@ import (
 // Email is absent. It is the lead's dedupe key and the reason this collision
 // was found, so the incumbent always has one. A captured address could only be
 // a second address, which is an employment question and not a blank to fill.
-func emptyFieldPatch(current crmcontracts.Lead, in CapturedLeadFields) UpdateLeadInput {
+func emptyFieldPatch(current commonapi.Lead, in CapturedLeadFields) UpdateLeadInput {
 	var patch UpdateLeadInput
 	if name := textbounds.Fit("public.lead.full_name", strings.TrimSpace(in.FullName)); name != "" && blank(current.FullName) {
 		patch.FullName = &name

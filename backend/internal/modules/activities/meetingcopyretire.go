@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -43,9 +43,9 @@ func (s *Store) RetireMeetingCopyTx(ctx context.Context, tx pgx.Tx, duplicate, s
 	if err := requireFoldActor(ctx, "retires a meeting copy"); err != nil {
 		return err
 	}
-	if notes, err := MeetingCopyHasInternalNotesTx(ctx, tx, duplicate); err != nil {
+	if lost, err := meetingCopyNotesWouldBeLost(ctx, tx, duplicate, survivor); err != nil {
 		return err
-	} else if notes {
+	} else if lost {
 		return fmt.Errorf("meeting copy has internal notes: %w", apperrors.ErrConflict)
 	}
 	if err := TransferIdentities(ctx, tx, duplicate, survivor); err != nil {
@@ -77,7 +77,7 @@ func (s *Store) RetireMeetingCopyTx(ctx context.Context, tx pgx.Tx, duplicate, s
 	if err != nil {
 		return err
 	}
-	archived := crmcontracts.PublicEventActivityArchived{}
+	archived := eventsapi.PublicEventActivityArchived{}
 	archived.Imported, archived.ImportRunId = storekit.ImportMark(ctx)
 	return storekit.EmitEvent(ctx, tx, auditID, duplicate.UUID, archived)
 }
@@ -98,6 +98,25 @@ func MeetingCopyHasInternalNotesTx(ctx context.Context, tx pgx.Tx, id ids.Activi
 		return false, apperrors.ErrNotFound
 	}
 	return notes, err
+}
+
+// meetingCopyNotesWouldBeLost is MeetingCopyHasInternalNotesTx for a retirement
+// that has a survivor: notes the survivor holds in the same words are kept.
+func meetingCopyNotesWouldBeLost(ctx context.Context, tx pgx.Tx, duplicate, survivor ids.ActivityID) (bool, error) {
+	if err := requireFoldActor(ctx, "checks a meeting copy"); err != nil {
+		return false, err
+	}
+	if _, err := storekit.LockRow(ctx, tx, "activity", duplicate.UUID, storekit.IncludeArchived); err != nil {
+		return false, err
+	}
+	var lost bool
+	err := tx.QueryRow(ctx, `SELECT (`+meetingoutcome.RecordBodySQL("d")+`) IS NOT NULL
+		   AND (`+meetingoutcome.RecordBodySQL("d")+`) IS DISTINCT FROM (`+meetingoutcome.RecordBodySQL("s")+`)
+		  FROM activity d, activity s WHERE d.id = $1 AND s.id = $2`, duplicate.UUID, survivor.UUID).Scan(&lost)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, apperrors.ErrNotFound
+	}
+	return lost, err
 }
 
 // requireFoldActor admits a system job or any connector sync to a write on a
@@ -154,7 +173,7 @@ func carryMeetingDocumentLinksTx(ctx context.Context, tx pgx.Tx, duplicate, surv
 	if err != nil {
 		return fmt.Errorf("activities: auditing the documents a meeting copy handed on: %w", err)
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, survivor.UUID, crmcontracts.PublicEventActivityUpdated{})
+	return storekit.EmitEvent(ctx, tx, auditID, survivor.UUID, eventsapi.PublicEventActivityUpdated{})
 }
 
 // carryRostersTx adds the copy's calendars to the survivor's roster rows that

@@ -20,13 +20,13 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 )
 
 // laneOf builds n rows of one source, staggered so their order is decided
 // rather than incidental.
-func laneOf(source crmcontracts.AttentionItemSource, n int) []crmcontracts.AttentionItem {
-	out := make([]crmcontracts.AttentionItem, 0, n)
+func laneOf(source briefapi.AttentionItemSource, n int) []briefapi.AttentionItem {
+	out := make([]briefapi.AttentionItem, 0, n)
 	for i := range n {
 		out = append(out, item(fmt.Sprintf("%s-%02d", source, i), source,
 			withDue(rankInstant.Add(-time.Duration(n-i)*time.Hour))))
@@ -35,13 +35,13 @@ func laneOf(source crmcontracts.AttentionItemSource, n int) []crmcontracts.Atten
 }
 
 // pageOfDay projects a day the way a reader receives it.
-func pageOfDay(day crmcontracts.Attention) crmcontracts.Worklist {
+func pageOfDay(day briefapi.Attention) briefapi.Worklist {
 	return (&Service{}).worklistFrom(
 		context.Background(), day, scopeAll, "", 100, waitingRead{}, worklistCursor{}, nil)
 }
 
 // bandsBySource counts how many rows of one source landed under each heading.
-func bandsBySource(t *testing.T, out crmcontracts.Worklist, source crmcontracts.WorklistItemSource) map[string]int {
+func bandsBySource(t *testing.T, out briefapi.Worklist, source briefapi.WorklistItemSource) map[string]int {
 	t.Helper()
 	counts := map[string]int{}
 	for _, row := range out.Queue {
@@ -62,7 +62,7 @@ func TestALaneThatNeverHadACapNowKeepsALead(t *testing.T) {
 	const commitments = crowdLead + 4
 	lane := laneOf("conversation_claim", commitments)
 
-	out := pageOfDay(crmcontracts.Attention{AsOf: rankInstant, Commitments: &lane})
+	out := pageOfDay(briefapi.Attention{AsOf: rankInstant, Commitments: &lane})
 
 	if got := len(out.Queue); got != commitments {
 		t.Fatalf("the page carried %d rows, want all %d — the rule reorders, it never drops",
@@ -83,7 +83,7 @@ func TestALaneThatNeverHadACapNowKeepsALead(t *testing.T) {
 func TestALaneInsideItsLeadIsNotCrowdedAtAll(t *testing.T) {
 	lane := laneOf("conversation_claim", crowdLead)
 
-	out := pageOfDay(crmcontracts.Attention{AsOf: rankInstant, Commitments: &lane})
+	out := pageOfDay(briefapi.Attention{AsOf: rankInstant, Commitments: &lane})
 
 	bands := bandsBySource(t, out, "conversation_claim")
 	if bands[bandKeepMomentum] != 0 {
@@ -99,11 +99,11 @@ func TestEachSourceKeepsItsOwnLead(t *testing.T) {
 	claims := laneOf("conversation_claim", crowdLead+3)
 	bounces := laneOf("bounce", crowdLead+3)
 
-	out := pageOfDay(crmcontracts.Attention{
+	out := pageOfDay(briefapi.Attention{
 		AsOf: rankInstant, Commitments: &claims, Bounces: lane(bounces...),
 	})
 
-	for _, source := range []crmcontracts.WorklistItemSource{"conversation_claim", "bounce"} {
+	for _, source := range []briefapi.WorklistItemSource{"conversation_claim", "bounce"} {
 		bands := bandsBySource(t, out, source)
 		if bands[bandNow] != crowdLead {
 			t.Errorf("%s: %d led, want %d — each source leads with its own: %v",
@@ -121,7 +121,7 @@ func TestASecondKindOfWorkIsNotBuriedUnderALaneMonopoly(t *testing.T) {
 	claims := laneOf("conversation_claim", crowdLead+6)
 	dsr := laneOf("dsr", 1)
 
-	out := pageOfDay(crmcontracts.Attention{AsOf: rankInstant, Commitments: &claims, Dsr: lane(dsr...)})
+	out := pageOfDay(briefapi.Attention{AsOf: rankInstant, Commitments: &claims, Dsr: lane(dsr...)})
 
 	position := -1
 	for i, row := range out.Queue {
@@ -154,7 +154,7 @@ func TestCrowdingNeverPromotesASourceThatBandsBelowTheDemotion(t *testing.T) {
 	const staged = crowdLead + 4
 	decisions := laneOf("approval", staged)
 
-	out := pageOfDay(crmcontracts.Attention{AsOf: rankInstant, NeedsYou: decisions})
+	out := pageOfDay(briefapi.Attention{AsOf: rankInstant, NeedsYou: decisions})
 
 	bands := bandsBySource(t, out, "approval")
 	if bands[bandReview] != staged {
@@ -173,7 +173,7 @@ func TestTheDecisionsThatHaveWaitedLongestStillLeadTheQueue(t *testing.T) {
 	const staged = crowdLead + 4
 	decisions := laneOf("approval", staged)
 
-	out := pageOfDay(crmcontracts.Attention{AsOf: rankInstant, NeedsYou: decisions})
+	out := pageOfDay(briefapi.Attention{AsOf: rankInstant, NeedsYou: decisions})
 
 	order := make([]string, 0, staged)
 	for _, row := range out.Queue {
@@ -228,7 +228,7 @@ func TestTheFocusCardIsNotAllOneKindWhileAnotherKindWaits(t *testing.T) {
 	claims := laneOf("conversation_claim", focusLimit+4)
 	bounces := laneOf("bounce", 3)
 
-	out := pageOfDay(crmcontracts.Attention{
+	out := pageOfDay(briefapi.Attention{
 		AsOf: rankInstant, Commitments: &claims, Bounces: lane(bounces...),
 	})
 
@@ -239,7 +239,7 @@ func TestTheFocusCardIsNotAllOneKindWhileAnotherKindWaits(t *testing.T) {
 		t.Fatalf("the card drew %d rows, want %d — this test says nothing about a short card",
 			len(out.Focus.Items), focusLimit)
 	}
-	kinds := map[crmcontracts.WorklistItemSource]int{}
+	kinds := map[briefapi.WorklistItemSource]int{}
 	for _, row := range out.Focus.Items {
 		kinds[row.Source]++
 	}

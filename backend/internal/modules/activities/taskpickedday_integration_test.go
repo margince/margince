@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -37,7 +37,7 @@ func (p pickedDayEnv) dated(t *testing.T, subject, day, pickerZone string) ids.U
 	assignee := ids.From[ids.UserKind](p.e.rep)
 	task, _, err := p.store.LogActivity(p.ctx, LogActivityInput{
 		Kind: "task", Subject: new(subject), AssigneeID: &assignee,
-		DueIntent: &crmcontracts.IntentTime{WallClock: day + "T23:59:59", Timezone: pickerZone},
+		DueIntent: &commonapi.IntentTime{WallClock: day + "T23:59:59", Timezone: pickerZone},
 	})
 	if err != nil {
 		t.Fatal(err)

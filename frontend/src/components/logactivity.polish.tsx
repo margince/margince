@@ -4,7 +4,8 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { ActionRow } from "../design-system/actionrow";
-import { Badge, Button } from "../design-system/atoms";
+import { AiTag } from "../design-system/aitag";
+import { Button } from "../design-system/atoms";
 import { ErrorLine } from "../design-system/errorline";
 import { useLocale, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
@@ -118,7 +119,7 @@ export function PolishWording({
             {t("common.undo")}
           </Button>
         )}
-        {words.aiAssisted && <Badge tone="ai">{t("co.assistant.aiTag")}</Badge>}
+        {words.aiAssisted && <AiTag />}
       </ActionRow>
       {polish.isError && !refusal && <ErrorLine error={polish.error} />}
     </>

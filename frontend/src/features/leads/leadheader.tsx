@@ -10,7 +10,10 @@ import { type ReactNode, useState } from "react";
 import type { components } from "../../api/schema";
 import { CompanyPeekLink } from "../../components/companypeek";
 import { EntityRef } from "../../components/entityref";
-import { LeadStatusBadge } from "../../components/leadstatusbadge";
+import {
+  LeadStatusBadge,
+  LeadTestBadge,
+} from "../../components/leadstatusbadge";
 import { OwnerPick } from "../../components/ownerpick";
 import type { SectionFlow } from "../../components/sectionedit";
 import { fetchGrants } from "../../components/share.parts";
@@ -99,10 +102,16 @@ export function LeadPulse({
       {/* A kind, not a reading: a tag with no state colour, unlike the
           pills beside it that open. */}
       <Badge job="category">{t("lead.marker")}</Badge>
-      {stage ?? (
+      {stage ? (
+        <>
+          {stage}
+          {lead.colleague_test_at && <LeadTestBadge />}
+        </>
+      ) : (
         <LeadStatusBadge
           status={lead.status}
           archived={Boolean(lead.archived_at)}
+          colleagueTest={Boolean(lead.colleague_test_at)}
         />
       )}
       <LeadSharePill lead={lead} />
@@ -130,6 +139,12 @@ function useOwnerRefused(lead: Lead): boolean {
   const mayAssign = useCanWrite("lead", "update");
   const held = Boolean(lead.owner_id) && lead.writable === false;
   return Boolean(lead.archived_at) || !mayAssign || held;
+}
+
+/** Whether this reader may take the lead: it is open, and nobody owns it. */
+export function useMayClaimLead(lead: Lead): boolean {
+  const refused = useOwnerRefused(lead);
+  return !refused && !lead.owner_id;
 }
 
 /** The owner handover as a flow of the team section, with the claim of an unowned lead. */

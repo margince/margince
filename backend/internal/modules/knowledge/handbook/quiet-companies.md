@@ -26,7 +26,7 @@ marked as not about that deal. It still counts when it is also filed on the comp
 its contacts.
 
 On **Companies**, the **Activity** filter lists the companies on one of these steps. The
-**Signal** column there says "Quiet 64d" for a company that is **Dormant** or **Inactive**, by the
+**Signal** column there says "Quiet 64 days" for a company that is **Dormant** or **Inactive**, by the
 same rule.
 
 An administrator can change the three days in the configuration, as

@@ -18,7 +18,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
@@ -27,7 +28,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-const sectionCommitments = crmcontracts.Company360SectionsOmitted("commitments")
+const sectionCommitments = companiesapi.Company360SectionsOmitted("commitments")
 
 // ourCommitments is the read of what we promised, taken once per assembly.
 // A refusal is remembered with the rows, so the moment card and the section
@@ -63,8 +64,8 @@ func (a *assembly) readOpenCommitments() error {
 	}
 	data, page := commitmentRows(ours, theirs, a.now)
 	a.out.OpenCommitments = &struct {
-		Data []crmcontracts.Company360Commitment `json:"data"`
-		Page crmcontracts.PageInfo               `json:"page"`
+		Data []companiesapi.Company360Commitment `json:"data"`
+		Page commonapi.PageInfo                  `json:"page"`
 	}{Data: data, Page: page}
 	return nil
 }
@@ -72,14 +73,14 @@ func (a *assembly) readOpenCommitments() error {
 // commitmentRows ranks both sides by the one rule every owed-work list uses
 // (owedwork.Sorted) and cuts the page. A promise they made to us ranks beside
 // ours: the reader asks what is open, not whose it is.
-func commitmentRows(ours, theirs []contacts.CompanyCommitment, now time.Time) ([]crmcontracts.Company360Commitment, crmcontracts.PageInfo) {
+func commitmentRows(ours, theirs []contacts.CompanyCommitment, now time.Time) ([]companiesapi.Company360Commitment, commonapi.PageInfo) {
 	items := make([]owedwork.Item, 0, len(ours)+len(theirs))
 	for _, side := range []struct {
-		kind   crmcontracts.Company360CommitmentKind
+		kind   companiesapi.Company360CommitmentKind
 		claims []contacts.CompanyCommitment
 	}{
-		{crmcontracts.Company360CommitmentKindOurs, ours},
-		{crmcontracts.Company360CommitmentKindTheirs, theirs},
+		{companiesapi.Company360CommitmentKindOurs, ours},
+		{companiesapi.Company360CommitmentKindTheirs, theirs},
 	} {
 		for _, claim := range side.claims {
 			items = append(items, owedwork.Item{
@@ -88,17 +89,17 @@ func commitmentRows(ours, theirs []contacts.CompanyCommitment, now time.Time) ([
 			})
 		}
 	}
-	rows := make([]crmcontracts.Company360Commitment, 0, len(items))
+	rows := make([]companiesapi.Company360Commitment, 0, len(items))
 	for _, item := range owedwork.Sorted(items, now) {
-		if row, ok := item.Ref.(crmcontracts.Company360Commitment); ok {
+		if row, ok := item.Ref.(companiesapi.Company360Commitment); ok {
 			rows = append(rows, row)
 		}
 	}
 	return truncate(rows)
 }
 
-func commitmentRow(claim contacts.CompanyCommitment, kind crmcontracts.Company360CommitmentKind, now time.Time) crmcontracts.Company360Commitment {
-	return crmcontracts.Company360Commitment{
+func commitmentRow(claim contacts.CompanyCommitment, kind companiesapi.Company360CommitmentKind, now time.Time) companiesapi.Company360Commitment {
+	return companiesapi.Company360Commitment{
 		ClaimId:     openapi_types.UUID(claim.ID),
 		ActivityId:  openapi_types.UUID(claim.ActivityID),
 		Kind:        kind,

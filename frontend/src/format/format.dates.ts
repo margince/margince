@@ -102,17 +102,19 @@ export function formatDate(
  * month written out, as in "Thursday, 4 September". Intl's own names in the
  * reader's locale, so de and vi read correctly with no lookup table of ours.
  * Zone-by-purpose as everywhere here: the day a reader is in, so it takes
- * the viewer's zone, never the workspace's.
+ * the viewer's zone, never the workspace's. A line too narrow for the whole
+ * name takes the `short` weekday.
  */
 export function formatDayLong(
   utcIso: string,
   locale: Locale,
   zone: string,
+  weekday: "long" | "short" = "long",
 ): string {
   assertIanaZone(zone);
   return dateTimeFormat(locale, {
     timeZone: zone,
-    weekday: "long",
+    weekday,
     day: "numeric",
     month: "long",
   }).format(displayDay(utcIso, zone));
@@ -233,12 +235,14 @@ export function formatDayMonth(
 
 // Not `formatDayMonth` on a card: a bare "4 Mar" is ambiguous once the date is
 // outside `now`'s year. `now` is the caller's, so the formatter stays pure.
+// `weekday` puts the short weekday first, in the order each locale writes it.
 // A fixed numeric date format has no short form, so it always writes the year.
 export function formatDayMonthNearYear(
   utcIso: string,
   locale: Locale,
   zone: string,
   now: Date,
+  weekday = false,
 ): string {
   if (dateTimePreferences().dateFormat !== "locale")
     return formatDate(utcIso, locale, zone);
@@ -247,6 +251,7 @@ export function formatDayMonthNearYear(
   const yearIn = (at: Date) => calendarDay(at, zone).slice(0, 4);
   return dateTimeFormat(locale, {
     timeZone: zone,
+    ...(weekday ? { weekday: "short" } : {}),
     day: "numeric",
     month: "short",
     ...(yearIn(day) === yearIn(now) ? {} : { year: "numeric" }),

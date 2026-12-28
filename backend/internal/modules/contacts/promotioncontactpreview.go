@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -17,7 +17,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-func promotionContactSpec(lead crmcontracts.Lead, employer EmployerChoice, name, by string) ContactSpec {
+func promotionContactSpec(lead commonapi.Lead, employer EmployerChoice, name, by string) ContactSpec {
 	leadID := ids.UUID(lead.Id)
 	var leadEmails []ContactEmailInput
 	if lead.Email != nil {
@@ -52,7 +52,7 @@ func promotionContactSpec(lead crmcontracts.Lead, employer EmployerChoice, name,
 // value stored before the profile rule is left on the lead, not refused.
 //
 //craft:ignore naked-any a social map is the contract's open object
-func leadLinkedInSocial(lead crmcontracts.Lead) map[string]any {
+func leadLinkedInSocial(lead commonapi.Lead) map[string]any {
 	if lead.LinkedinUrl == nil {
 		return nil
 	}
@@ -65,7 +65,7 @@ func leadLinkedInSocial(lead crmcontracts.Lead) map[string]any {
 
 // promotionAcquisition preserves what the lead's address proves about its
 // origin. The lead is still live while this evidence is read.
-func promotionAcquisition(ctx context.Context, tx pgx.Tx, lead crmcontracts.Lead) (Acquisition, error) {
+func promotionAcquisition(ctx context.Context, tx pgx.Tx, lead commonapi.Lead) (Acquisition, error) {
 	if lead.Origin != nil {
 		switch *lead.Origin {
 		case "referral", "partner":
@@ -86,24 +86,21 @@ func promotionAcquisition(ctx context.Context, tx pgx.Tx, lead crmcontracts.Lead
 	return acquisitionFromCapture(ctx, tx, kind, email, ids.ActivityID{}), nil
 }
 
-func promotionContactChange(lead crmcontracts.Lead, current crmcontracts.Contact) (crmcontracts.Contact, *storekit.Patch) {
+func promotionContactChange(lead commonapi.Lead, current commonapi.Contact) *storekit.Patch {
 	p := storekit.NewPatch()
 	if current.ConvertedFromLeadId == nil {
 		p.Set("converted_from_lead_id", nil, ids.UUID(lead.Id))
-		current.ConvertedFromLeadId = new(lead.Id)
 	}
 	if current.Salutation == nil && lead.Salutation != nil {
 		p.Set("salutation", nil, string(*lead.Salutation))
-		current.Salutation = lead.Salutation
 	}
 	if current.Title == nil && lead.Title != nil {
 		p.Set(fieldTitle, nil, *lead.Title)
-		current.Title = lead.Title
 	}
-	return current, p
+	return p
 }
 
-func leadPhonesToCarry(ctx context.Context, tx pgx.Tx, lead crmcontracts.Lead, contactID ids.ContactID) ([]ContactPhoneInput, error) {
+func leadPhonesToCarry(ctx context.Context, tx pgx.Tx, lead commonapi.Lead, contactID ids.ContactID) ([]ContactPhoneInput, error) {
 	if lead.Phone == nil || *lead.Phone == "" {
 		return []ContactPhoneInput{}, nil
 	}
@@ -114,7 +111,7 @@ func leadPhonesToCarry(ctx context.Context, tx pgx.Tx, lead crmcontracts.Lead, c
 	return promotionPhones(lead, held), nil
 }
 
-func promotionPhones(lead crmcontracts.Lead, held map[string][]heldPhone) []ContactPhoneInput {
+func promotionPhones(lead commonapi.Lead, held map[string][]heldPhone) []ContactPhoneInput {
 	if lead.Phone == nil || *lead.Phone == "" {
 		return []ContactPhoneInput{}
 	}
@@ -194,7 +191,7 @@ func promotionFieldsVisible(ctx context.Context, object string) error {
 	return nil
 }
 
-func previewPromotionContact(ctx context.Context, tx pgx.Tx, lead crmcontracts.Lead, employer EmployerChoice, candidate ids.ContactID) (LeadContactChange, error) {
+func previewPromotionContact(ctx context.Context, tx pgx.Tx, lead commonapi.Lead, employer EmployerChoice, candidate ids.ContactID) (LeadContactChange, error) {
 	if lead.Version == nil {
 		return LeadContactChange{}, apperrors.ErrPermissionDenied
 	}
@@ -215,7 +212,7 @@ func previewPromotionContact(ctx context.Context, tx pgx.Tx, lead crmcontracts.L
 		return LeadContactChange{}, apperrors.ErrPermissionDenied
 	}
 	out.ContactVersion = int64(*current.Version)
-	_, out.Patch = promotionContactChange(lead, current)
+	out.Patch = promotionContactChange(lead, current)
 	out.Phones, err = leadPhonesToCarry(ctx, tx, lead, candidate)
 	return out, err
 }

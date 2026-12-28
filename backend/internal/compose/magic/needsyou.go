@@ -10,7 +10,8 @@ import (
 	"errors"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/platform/approvalsubject"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -21,7 +22,7 @@ import (
 // A seam for the reason TroubledRuns is one, and OPTIONAL for the same reason:
 // unbound is an empty lane, never a refusal of the page.
 type PendingDecisions interface {
-	PendingApprovals(ctx context.Context, limit int) ([]crmcontracts.Approval, error)
+	PendingApprovals(ctx context.Context, limit int) ([]commonapi.Approval, error)
 }
 
 // WithPendingDecisions binds the needs-you lane.
@@ -38,21 +39,21 @@ func (s *Service) WithPendingDecisions(p PendingDecisions) *Service {
 // they were done.
 func (s *Service) needsYou(
 	ctx context.Context, limit int,
-) ([]crmcontracts.MagicLine, *crmcontracts.WorklistSourceUnavailable, error) {
+) ([]commonapi.MagicLine, *briefapi.WorklistSourceUnavailable, error) {
 	if s.pending == nil {
-		return []crmcontracts.MagicLine{}, nil, nil
+		return []commonapi.MagicLine{}, nil, nil
 	}
 	approvals, err := s.pending.PendingApprovals(ctx, limit)
 	if err != nil {
 		if errors.Is(err, apperrors.ErrPermissionDenied) {
-			return []crmcontracts.MagicLine{}, &crmcontracts.WorklistSourceUnavailable{
+			return []commonapi.MagicLine{}, &briefapi.WorklistSourceUnavailable{
 				Source: sourceStagedApproval,
-				Reason: crmcontracts.WorklistSourceUnavailableReasonWithheld,
+				Reason: briefapi.WorklistSourceUnavailableReasonWithheld,
 			}, nil
 		}
 		return nil, nil, err
 	}
-	lines := make([]crmcontracts.MagicLine, 0, len(approvals))
+	lines := make([]commonapi.MagicLine, 0, len(approvals))
 	for _, approval := range approvals {
 		line, ok := pendingLine(approval)
 		if !ok {
@@ -117,22 +118,22 @@ const kindCaptureCounterparty = approvalsubject.KindCounterparty
 // surface reports what ran WITHOUT being asked, which is why its actor
 // vocabulary has no human member. Reporting a colleague's request back as
 // machinery is the spookiness this package exists to remove, inverted.
-func pendingLine(a crmcontracts.Approval) (crmcontracts.MagicLine, bool) {
-	if a.Status != crmcontracts.ApprovalStatusPending {
-		return crmcontracts.MagicLine{}, false
+func pendingLine(a commonapi.Approval) (commonapi.MagicLine, bool) {
+	if a.Status != commonapi.ApprovalStatusPending {
+		return commonapi.MagicLine{}, false
 	}
 	actor, machine := machineProposer(a.ProposedBy)
 	if !machine {
-		return crmcontracts.MagicLine{}, false
+		return commonapi.MagicLine{}, false
 	}
 	sentence, values := pendingCaption(a)
-	line := crmcontracts.MagicLine{
+	line := commonapi.MagicLine{
 		Id:              a.Id,
 		ApprovalKind:    &a.Kind,
 		ApprovalPreview: a.Preview,
 		OccurredAt:      a.CreatedAt,
-		Lane:            crmcontracts.MagicLineLaneMagicLaneNeedsYou,
-		Summary: crmcontracts.MagicSentence{
+		Lane:            commonapi.MagicLineLaneMagicLaneNeedsYou,
+		Summary: commonapi.MagicSentence{
 			Key:    sentence,
 			Values: &values,
 		},
@@ -144,7 +145,7 @@ func pendingLine(a crmcontracts.Approval) (crmcontracts.MagicLine, bool) {
 	// Both halves or neither: an entity reference carrying a type with no id
 	// points a reader at nothing.
 	if a.TargetEntityType != nil && a.TargetEntityId != nil {
-		line.Entity = &crmcontracts.MagicEntityRef{
+		line.Entity = &commonapi.MagicEntityRef{
 			Type: *a.TargetEntityType,
 			Id:   *a.TargetEntityId,
 			// What the target was CALLED when the proposal was staged, which is
@@ -173,30 +174,30 @@ const systemProposer = "system"
 // exactly the case the contract forbids. An unplaceable proposer is also the
 // shape a NEW principal kind arrives in, and guessing it is the product would
 // be a claim this package cannot support.
-func machineProposer(proposedBy string) (crmcontracts.MagicActor, bool) {
+func machineProposer(proposedBy string) (commonapi.MagicActor, bool) {
 	if proposedBy == systemProposer {
-		return crmcontracts.MagicActor{
-			Type: crmcontracts.MagicActorTypeMagicActorSystem,
+		return commonapi.MagicActor{
+			Type: commonapi.MagicActorTypeMagicActorSystem,
 			Id:   proposedBy,
 		}, true
 	}
 	prefix, id, found := strings.Cut(proposedBy, ":")
 	if !found || id == "" {
-		return crmcontracts.MagicActor{}, false
+		return commonapi.MagicActor{}, false
 	}
-	switch crmcontracts.MagicActorType(prefix) {
-	case crmcontracts.MagicActorTypeMagicActorAgent,
-		crmcontracts.MagicActorTypeMagicActorSystem,
-		crmcontracts.MagicActorTypeMagicActorConnector:
-		return crmcontracts.MagicActor{
-			Type: crmcontracts.MagicActorType(prefix),
+	switch commonapi.MagicActorType(prefix) {
+	case commonapi.MagicActorTypeMagicActorAgent,
+		commonapi.MagicActorTypeMagicActorSystem,
+		commonapi.MagicActorTypeMagicActorConnector:
+		return commonapi.MagicActor{
+			Type: commonapi.MagicActorType(prefix),
 			Id:   id,
 		}, true
 	}
-	return crmcontracts.MagicActor{}, false
+	return commonapi.MagicActor{}, false
 }
 
-func commitmentCaption(a crmcontracts.Approval) (string, string) {
+func commitmentCaption(a commonapi.Approval) (string, string) {
 	if a.Kind != "commitment_task" || a.Summary == nil {
 		return "", ""
 	}
@@ -208,7 +209,7 @@ func commitmentCaption(a crmcontracts.Approval) (string, string) {
 	return summary, approvals.SanitizeSummary(party)
 }
 
-func pendingCaption(a crmcontracts.Approval) (string, map[string]string) {
+func pendingCaption(a commonapi.Approval) (string, map[string]string) {
 	values := map[string]string{"kind": a.Kind}
 	sentence := sentenceForKind(a.Kind)
 	if summary, party := commitmentCaption(a); summary != "" {

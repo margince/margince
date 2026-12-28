@@ -27,7 +27,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -107,6 +107,18 @@ func (e *DefaultConflictError) Error() string {
 // Is reports the sentinel this typed error maps onto, so a generic
 // errors.Is(err, apperrors.ErrConflict) check still matches it.
 func (e *DefaultConflictError) Is(target error) bool { return target == apperrors.ErrConflict }
+
+// checkTemplateConflicts pre-checks the name, and the default flag when it is
+// set, against the other live templates.
+func (s *Store) checkTemplateConflicts(ctx context.Context, tx pgx.Tx, excludeID ids.OfferTemplateID, name string, isDefault bool, locale string) error {
+	if err := s.checkTemplateNameConflict(ctx, tx, excludeID, name); err != nil {
+		return err
+	}
+	if isDefault {
+		return s.checkTemplateDefaultConflict(ctx, tx, excludeID, locale)
+	}
+	return nil
+}
 
 // checkTemplateNameConflict pre-checks a name collision within the
 // workspace, excluding the row being written itself (a zero-value
@@ -188,14 +200,14 @@ type CreateOfferTemplateInput struct {
 // events.md §5 defines no offer_template.* type, so this write is
 // audit-only (writeshape_test.go's ratified exception, the
 // Product/Quota config precedent).
-func (s *Store) CreateOfferTemplate(ctx context.Context, in CreateOfferTemplateInput) (crmcontracts.OfferTemplate, error) {
+func (s *Store) CreateOfferTemplate(ctx context.Context, in CreateOfferTemplateInput) (offersapi.OfferTemplate, error) {
 	if err := auth.Require(ctx, "offer_template", principal.ActionCreate); err != nil {
-		return crmcontracts.OfferTemplate{}, err
+		return offersapi.OfferTemplate{}, err
 	}
 	in = readyTemplateCreation(in)
 	locale, layout := in.Locale, in.Layout
 
-	var out crmcontracts.OfferTemplate
+	var out offersapi.OfferTemplate
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		id := ids.New[ids.OfferTemplateKind]()
 		if err := s.admitTemplateCreation(ctx, tx, in); err != nil {
@@ -231,11 +243,11 @@ func (s *Store) CreateOfferTemplate(ctx context.Context, in CreateOfferTemplateI
 // GetOfferTemplate resolves one live-or-archived template by id, gated
 // on the offer_template object grant alone (workspace-shared config, no
 // row-scope probe).
-func (s *Store) GetOfferTemplate(ctx context.Context, id ids.OfferTemplateID, archived storekit.ArchivedFilter) (crmcontracts.OfferTemplate, error) {
+func (s *Store) GetOfferTemplate(ctx context.Context, id ids.OfferTemplateID, archived storekit.ArchivedFilter) (offersapi.OfferTemplate, error) {
 	if err := auth.Require(ctx, "offer_template", principal.ActionRead); err != nil {
-		return crmcontracts.OfferTemplate{}, err
+		return offersapi.OfferTemplate{}, err
 	}
-	var out crmcontracts.OfferTemplate
+	var out offersapi.OfferTemplate
 	err := s.Tx(ctx, func(tx pgx.Tx) (err error) {
 		out, err = readOfferTemplate(ctx, tx, id, archived)
 		return err
@@ -275,7 +287,7 @@ var offerTemplateListFields = map[string]storekit.SortField{
 // (-created_at,id, the house default — like product's list, no sort
 // vocabulary is exposed for this config object), optionally narrowed to
 // one locale.
-func (s *Store) ListOfferTemplates(ctx context.Context, in ListOfferTemplatesInput) ([]crmcontracts.OfferTemplate, storekit.Page, error) {
+func (s *Store) ListOfferTemplates(ctx context.Context, in ListOfferTemplatesInput) ([]offersapi.OfferTemplate, storekit.Page, error) {
 	if err := auth.Require(ctx, "offer_template", principal.ActionRead); err != nil {
 		return nil, storekit.Page{}, err
 	}
@@ -295,13 +307,13 @@ func (s *Store) ListOfferTemplates(ctx context.Context, in ListOfferTemplatesInp
 	}
 
 	return storekit.RunListPage(ctx, s, pre, "offer_template", offerTemplateColumns, nil, where, scanOfferTemplatePage,
-		func(t crmcontracts.OfferTemplate) (time.Time, ids.UUID) { return t.CreatedAt, ids.UUID(t.Id) })
+		func(t offersapi.OfferTemplate) (time.Time, ids.UUID) { return t.CreatedAt, ids.UUID(t.Id) })
 }
 
 // scanOfferTemplatePage drains one list query's rows: each template plus,
 // under a non-default sort, the row's trailing __cursor_key.
-func scanOfferTemplatePage(rows pgx.Rows, _ []fieldcatalog.Column, sorted *storekit.ListSort) ([]crmcontracts.OfferTemplate, []*string, error) {
-	var templates []crmcontracts.OfferTemplate
+func scanOfferTemplatePage(rows pgx.Rows, _ []fieldcatalog.Column, sorted *storekit.ListSort) ([]offersapi.OfferTemplate, []*string, error) {
+	var templates []offersapi.OfferTemplate
 	var cursorKeys []*string
 	for rows.Next() {
 		var key *string
@@ -337,9 +349,9 @@ type UpdateOfferTemplateInput struct {
 // the stored state changes nothing: no version, no audit row. Re-validates the
 // two live-row conflicts against the state the row would carry after the
 // replace, before anything is written.
-func (s *Store) UpdateOfferTemplate(ctx context.Context, id ids.OfferTemplateID, in UpdateOfferTemplateInput) (crmcontracts.OfferTemplate, error) {
+func (s *Store) UpdateOfferTemplate(ctx context.Context, id ids.OfferTemplateID, in UpdateOfferTemplateInput) (offersapi.OfferTemplate, error) {
 	if err := auth.Require(ctx, "offer_template", principal.ActionUpdate); err != nil {
-		return crmcontracts.OfferTemplate{}, err
+		return offersapi.OfferTemplate{}, err
 	}
 	locale := in.Locale
 	if locale == "" {
@@ -351,9 +363,9 @@ func (s *Store) UpdateOfferTemplate(ctx context.Context, id ids.OfferTemplateID,
 	}
 
 	if err := checkTemplateLocale(locale); err != nil {
-		return crmcontracts.OfferTemplate{}, err
+		return offersapi.OfferTemplate{}, err
 	}
-	var out crmcontracts.OfferTemplate
+	var out offersapi.OfferTemplate
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		if err := auth.RefuseArchived(ctx, tx, "offer_template", id.UUID); err != nil {
 			return err
@@ -367,13 +379,8 @@ func (s *Store) UpdateOfferTemplate(ctx context.Context, id ids.OfferTemplateID,
 		if err != nil {
 			return err
 		}
-		if err := s.checkTemplateNameConflict(ctx, tx, id, in.Name); err != nil {
+		if err := s.checkTemplateConflicts(ctx, tx, id, in.Name, in.IsDefault, locale); err != nil {
 			return err
-		}
-		if in.IsDefault {
-			if err := s.checkTemplateDefaultConflict(ctx, tx, id, locale); err != nil {
-				return err
-			}
 		}
 		p := storekit.NewPatch()
 		p.Set("name", current.Name, in.Name)
@@ -388,13 +395,7 @@ func (s *Store) UpdateOfferTemplate(ctx context.Context, id ids.OfferTemplateID,
 			return nil
 		}
 		if err := p.ApplyGuarded(ctx, tx, "offer_template", id.UUID, in.IfVersion); err != nil {
-			if conflict := offerTemplateUniqueViolation(err, locale); conflict != nil {
-				return conflict
-			}
-			if fault := templateLocaleViolation(err); fault != nil {
-				return fault
-			}
-			return fmt.Errorf("apply offer_template patch: %w", err)
+			return offerTemplatePatchError(err, locale)
 		}
 		if _, err := storekit.Audit(ctx, tx, "update", "offer_template", id.UUID, p.Before(), p.After()); err != nil {
 			return fmt.Errorf("audit offer_template update: %w", err)
@@ -407,19 +408,31 @@ func (s *Store) UpdateOfferTemplate(ctx context.Context, id ids.OfferTemplateID,
 	return out, err
 }
 
+// offerTemplatePatchError names the constraint a refused template patch broke,
+// or wraps an error no constraint explains.
+func offerTemplatePatchError(err error, locale string) error {
+	if conflict := offerTemplateUniqueViolation(err, locale); conflict != nil {
+		return conflict
+	}
+	if fault := templateLocaleViolation(err); fault != nil {
+		return fault
+	}
+	return fmt.Errorf("apply offer_template patch: %w", err)
+}
+
 // ArchiveOfferTemplate soft-deletes the template; a repeat archive is a
 // no-op returning the same entity, writing no second audit row (the
 // Quota precedent).
-func (s *Store) ArchiveOfferTemplate(ctx context.Context, id ids.OfferTemplateID) (crmcontracts.OfferTemplate, error) {
+func (s *Store) ArchiveOfferTemplate(ctx context.Context, id ids.OfferTemplateID) (offersapi.OfferTemplate, error) {
 	return s.ArchiveOfferTemplateAt(ctx, id, nil)
 }
 
 // ArchiveOfferTemplateAt checks the reviewed version before retiring a template.
-func (s *Store) ArchiveOfferTemplateAt(ctx context.Context, id ids.OfferTemplateID, ifVersion *int64) (crmcontracts.OfferTemplate, error) {
+func (s *Store) ArchiveOfferTemplateAt(ctx context.Context, id ids.OfferTemplateID, ifVersion *int64) (offersapi.OfferTemplate, error) {
 	if err := auth.Require(ctx, "offer_template", principal.ActionDelete); err != nil {
-		return crmcontracts.OfferTemplate{}, err
+		return offersapi.OfferTemplate{}, err
 	}
-	var out crmcontracts.OfferTemplate
+	var out offersapi.OfferTemplate
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		if _, err := storekit.LockRow(ctx, tx, "offer_template", id.UUID, storekit.IncludeArchived); err != nil {
 			return err
@@ -450,20 +463,20 @@ func (s *Store) ArchiveOfferTemplateAt(ctx context.Context, id ids.OfferTemplate
 
 const offerTemplateColumns = `id, name, locale, is_default, layout, version, created_at, updated_at, archived_at`
 
-func readOfferTemplate(ctx context.Context, tx pgx.Tx, id ids.OfferTemplateID, archived storekit.ArchivedFilter) (crmcontracts.OfferTemplate, error) {
+func readOfferTemplate(ctx context.Context, tx pgx.Tx, id ids.OfferTemplateID, archived storekit.ArchivedFilter) (offersapi.OfferTemplate, error) {
 	q := `SELECT ` + offerTemplateColumns + ` FROM offer_template WHERE id = $1`
 	if archived == storekit.LiveOnly {
 		q += liveRowsClause
 	}
 	t, err := scanOfferTemplate(tx.QueryRow(ctx, q, id))
 	if errors.Is(err, pgx.ErrNoRows) {
-		return crmcontracts.OfferTemplate{}, apperrors.ErrNotFound
+		return offersapi.OfferTemplate{}, apperrors.ErrNotFound
 	}
 	return t, err
 }
 
-func scanOfferTemplate(row pgx.Row, extra ...any) (crmcontracts.OfferTemplate, error) {
-	var t crmcontracts.OfferTemplate
+func scanOfferTemplate(row pgx.Row, extra ...any) (offersapi.OfferTemplate, error) {
+	var t offersapi.OfferTemplate
 	var id ids.UUID
 	var version int64
 

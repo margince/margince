@@ -43,7 +43,7 @@ func TestAWaitingListCarriesOnlyTheGatesOfItsWaitingSet(t *testing.T) {
 	if got, want := gateCopies([]string{page.sql}), gateCopies(set); got != want {
 		t.Fatalf("the waiting list carries %d content gates, want %d: the waiting set's", got, want)
 	}
-	if !strings.Contains(page.sql, "waiting_thread") {
-		t.Fatal("the list holds no waiting set, so this test reads the wrong statement")
+	if !strings.Contains(page.sql, "SELECT capped.id FROM") || strings.Contains(page.sql, "waiting_thread") {
+		t.Fatal("the list must select capped IDs without building Worklist cards")
 	}
 }

@@ -6,14 +6,14 @@ package agents
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
 func TestPreviewReadingUsesTheCardLabelsAndValues(t *testing.T) {
-	preview := crmcontracts.ApprovalPreview{Version: 2, State: "ready", Details: new([]crmcontracts.ApprovalPreviewDetail{
-		{Field: "promotion_contact_name", Value: crmcontracts.ApprovalPreviewValue{Kind: "text", Text: "Demo Contact"}},
-		{Field: "promotion_trigger", Value: crmcontracts.ApprovalPreviewValue{Kind: "text", Text: "human_qualify"}},
+	preview := commonapi.ApprovalPreview{Version: 2, State: "ready", Details: new([]commonapi.ApprovalPreviewDetail{
+		{Field: "promotion_contact_name", Value: commonapi.ApprovalPreviewValue{Kind: "text", Text: "Demo Contact"}},
+		{Field: "promotion_trigger", Value: commonapi.ApprovalPreviewValue{Kind: "text", Text: "human_qualify"}},
 	})}
 	for _, lang := range textlang.Shipped {
 		got := ReadPreview(lang, &preview)
@@ -27,11 +27,11 @@ func TestPreviewReadingUsesTheCardLabelsAndValues(t *testing.T) {
 }
 
 func TestPreviewReadingCarriesAllAuthorizedSections(t *testing.T) {
-	preview := crmcontracts.ApprovalPreview{
+	preview := commonapi.ApprovalPreview{
 		Version: 2, State: "ready",
-		Conflicts:  new([]crmcontracts.ApprovalPreviewConflict{{Kind: "pending", Summary: "Another proposal remains separate"}}),
-		Files:      new([]crmcontracts.ApprovalPreviewFile{{Filename: "Offer.pdf", ByteSize: 120, ContentType: "application/pdf"}}),
-		ImportRows: new([]crmcontracts.ApprovalPreviewImportRow{{Line: 2, Object: "company", Outcome: "create", SourceKey: "company-1", Details: []crmcontracts.ApprovalPreviewDetail{{Field: "name", Value: crmcontracts.ApprovalPreviewValue{Kind: "text", Text: "Demo Company"}}}}}),
+		Conflicts:  new([]commonapi.ApprovalPreviewConflict{{Kind: "pending", Summary: "Another proposal remains separate"}}),
+		Files:      new([]commonapi.ApprovalPreviewFile{{Filename: "Offer.pdf", ByteSize: 120, ContentType: "application/pdf"}}),
+		ImportRows: new([]commonapi.ApprovalPreviewImportRow{{Line: 2, Object: "company", Outcome: "create", SourceKey: "company-1", Details: []commonapi.ApprovalPreviewDetail{{Field: "name", Value: commonapi.ApprovalPreviewValue{Kind: "text", Text: "Demo Company"}}}}}),
 	}
 	got := ReadPreview(textlang.English, &preview)
 	if len(got.Conflicts) != 1 || len(got.Files) != 1 || len(got.ImportRows) != 1 || len(got.ImportRows[0].Details) != 1 {
@@ -47,7 +47,7 @@ func TestPreviewReadingCarriesAllAuthorizedSections(t *testing.T) {
 func TestPreviewReadingTranslatesLocaleCodesWithRegionNames(t *testing.T) {
 	for _, code := range []string{"de-DE", "en-US"} {
 		for _, lang := range textlang.Shipped {
-			preview := crmcontracts.ApprovalPreview{Version: 2, State: "ready", Details: new([]crmcontracts.ApprovalPreviewDetail{{Field: "locale", Value: crmcontracts.ApprovalPreviewValue{Kind: "text", Text: code}}})}
+			preview := commonapi.ApprovalPreview{Version: 2, State: "ready", Details: new([]commonapi.ApprovalPreviewDetail{{Field: "locale", Value: commonapi.ApprovalPreviewValue{Kind: "text", Text: code}}})}
 			got := ReadPreview(lang, &preview)
 			if got.Details[0].Value.Text == code {
 				t.Fatalf("%s: locale %s was not translated", lang, code)
@@ -59,16 +59,16 @@ func TestPreviewReadingTranslatesLocaleCodesWithRegionNames(t *testing.T) {
 // A company's status and a deal's share the field name `status`; the value's
 // kind tells the two vocabularies apart.
 func TestACompanyStatusChangeReadsInWordsBesideADealStatus(t *testing.T) {
-	preview := crmcontracts.ApprovalPreview{Version: 2, State: "ready", Changes: []crmcontracts.ApprovalPreviewChange{
+	preview := commonapi.ApprovalPreview{Version: 2, State: "ready", Changes: []commonapi.ApprovalPreviewChange{
 		{
 			Field:  "status",
-			Before: crmcontracts.ApprovalPreviewValue{Kind: "lifecycle", Text: "customer"},
-			After:  crmcontracts.ApprovalPreviewValue{Kind: "lifecycle", Text: "former_customer"},
+			Before: commonapi.ApprovalPreviewValue{Kind: "lifecycle", Text: "customer"},
+			After:  commonapi.ApprovalPreviewValue{Kind: "lifecycle", Text: "former_customer"},
 		},
 		{
 			Field:  "status",
-			Before: crmcontracts.ApprovalPreviewValue{Kind: "text", Text: "open"},
-			After:  crmcontracts.ApprovalPreviewValue{Kind: "text", Text: "won"},
+			Before: commonapi.ApprovalPreviewValue{Kind: "text", Text: "open"},
+			After:  commonapi.ApprovalPreviewValue{Kind: "text", Text: "won"},
 		},
 	}}
 	english := ReadPreview(textlang.English, &preview)

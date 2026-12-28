@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -25,7 +25,7 @@ func TestInvitationApprovalShowsDeliveryAndHostDefaults(t *testing.T) {
 		t.Run(fmt.Sprintf("rest=%t", rest), func(t *testing.T) {
 			e := integration.Setup(t)
 			contact := e.SeedContact(t, "Dana Buyer", &e.AdminUser)
-			_, err := e.Activities.SaveSchedulingProfile(e.Admin(), crmcontracts.SchedulingProfile{Provider: "gcal", CalendarId: "primary", DurationMinutes: 30, NoticeMinutes: 120, HorizonDays: 30, Title: "Discovery", VideoCall: new(false), EmailReminder: new(true)})
+			_, err := e.Activities.SaveSchedulingProfile(e.Admin(), activitiesapi.SchedulingProfile{Provider: "gcal", CalendarId: "primary", DurationMinutes: 30, NoticeMinutes: 120, HorizonDays: 30, Title: "Discovery", VideoCall: new(false), EmailReminder: new(true)})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -81,7 +81,7 @@ func TestInvitationApprovalUsesTheAgentsHostAndShowsEveryAttendee(t *testing.T) 
 	}
 	ctx := principal.WithActor(sightContext(e), live.Principal())
 	contact := e.SeedContact(t, "Guest", &e.Rep1)
-	if _, err := e.Activities.SaveSchedulingProfile(ctx, crmcontracts.SchedulingProfile{Provider: "gcal", CalendarId: "primary", DurationMinutes: 30, NoticeMinutes: 120, HorizonDays: 30, Title: "Discovery"}); err != nil {
+	if _, err := e.Activities.SaveSchedulingProfile(ctx, activitiesapi.SchedulingProfile{Provider: "gcal", CalendarId: "primary", DurationMinutes: 30, NoticeMinutes: 120, HorizonDays: 30, Title: "Discovery"}); err != nil {
 		t.Fatal(err)
 	}
 	raw, hash, err := diffhash.Canonical([]byte(fmt.Sprintf(`{"contact_id":%q,"attendee_email":"guest@example.test","attendee_emails":["another-guest@external.test"],"subject":"Discovery","start":"2027-01-12T09:00:00Z","end":"2027-01-12T09:30:00Z"}`, contact)))

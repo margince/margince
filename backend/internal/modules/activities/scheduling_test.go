@@ -19,7 +19,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -213,7 +213,7 @@ func bookingActorCtx(userID ids.UUID) context.Context {
 // refusal comes before any availability read, so no store is needed to reach it.
 func TestProposedTimesThatShareMinutesAreRefused(t *testing.T) {
 	at := func(hour, minute int) time.Time { return time.Date(2026, 11, 9, hour, minute, 0, 0, time.UTC) }
-	var in crmcontracts.MeetingProposalRequest
+	var in activitiesapi.MeetingProposalRequest
 	in.DurationMinutes = 30
 	in.Options = make([]struct {
 		End   time.Time `json:"end"`

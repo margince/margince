@@ -7,19 +7,26 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { FileText, ListChecks, Mail, MessageCircle } from "lucide-react";
 import { createContext, type ReactNode, useContext, useState } from "react";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { Button } from "../design-system/atoms";
 import { ErrorLine } from "../design-system/errorline";
 import type { FocusEvidence, FocusStep } from "../design-system/focuscard";
+import {
+  FileText,
+  ListChecks,
+  Mail,
+  MessageCircle,
+} from "../design-system/icons";
+import { ReadTimeout } from "../design-system/querystates";
 import { type Translator, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { taskWriteKeys } from "../lib/activitykeys";
 import type { EntityKind } from "../lib/entity";
 import { UNKNOWN_VALUE_LABEL } from "../lib/labelfor";
 import { latestInboundQuery } from "../lib/latestinbound.queries";
+import { momentSays } from "../lib/momentsays";
 import { useSourceOpener } from "../lib/opensource";
 import { unwrap } from "../lib/problem";
 import { readStored, STORAGE_KEYS, writeStored } from "../lib/storage";
@@ -94,8 +101,15 @@ export function JustInScope({
   children,
   ...value
 }: JustInScopeValue & Readonly<{ children: ReactNode }>) {
+  const query = useQuery({
+    ...latestInboundQuery(value.entityType, value.entityId),
+    enabled: false,
+  });
   return (
-    <JustInContext.Provider value={value}>{children}</JustInContext.Provider>
+    <JustInContext.Provider value={value}>
+      <ReadTimeout query={query} />
+      {children}
+    </JustInContext.Provider>
   );
 }
 
@@ -175,7 +189,8 @@ export function colleagueWorkStep(
     key: `moment-${moment.rule}-colleagues`,
     kind: "task",
     title: moment.headline,
-    sub: moment.why_now,
+    says: momentSays(moment),
+    why: moment.why_now,
     open: onOpen && (
       <Button variant="ghost" onClick={onOpen}>
         {moment.recommended_action.label}
@@ -390,6 +405,7 @@ export function LatestInboundLine({
     <button
       type="button"
       className="latest-line latest-line-button"
+      data-icons-still
       onClick={onOpen}
       aria-label={pressLabel ?? t("latest.line.open", { kind: label })}
     >

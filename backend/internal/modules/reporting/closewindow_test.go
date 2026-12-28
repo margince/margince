@@ -8,21 +8,21 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
 
 func TestACustomCloseWindowNamesUpToTwelveMonthsThatEndAfterTheyStart(t *testing.T) {
 	start := time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC)
 	cases := map[string]struct {
-		window *crmcontracts.ReportingWindow
+		window *commonapi.ReportingWindow
 		valid  bool
 	}{
 		"missing":       {nil, false},
-		"ends at start": {&crmcontracts.ReportingWindow{StartAt: start, EndAt: start}, false},
-		"one quarter":   {&crmcontracts.ReportingWindow{StartAt: start, EndAt: start.AddDate(0, 3, 0)}, true},
-		"twelve months": {&crmcontracts.ReportingWindow{StartAt: start, EndAt: start.AddDate(1, 0, 0)}, true},
-		"past a year":   {&crmcontracts.ReportingWindow{StartAt: start, EndAt: start.AddDate(1, 0, 1)}, false},
+		"ends at start": {&commonapi.ReportingWindow{StartAt: start, EndAt: start}, false},
+		"one quarter":   {&commonapi.ReportingWindow{StartAt: start, EndAt: start.AddDate(0, 3, 0)}, true},
+		"twelve months": {&commonapi.ReportingWindow{StartAt: start, EndAt: start.AddDate(1, 0, 0)}, true},
+		"past a year":   {&commonapi.ReportingWindow{StartAt: start, EndAt: start.AddDate(1, 0, 1)}, false},
 	}
 	for name, tc := range cases {
 		_, err := CustomCloseWindow(tc.window)

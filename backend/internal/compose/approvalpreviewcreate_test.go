@@ -8,7 +8,7 @@ import (
 	"errors"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -16,19 +16,19 @@ import (
 )
 
 func TestCreationActorRequiresAnIdentifiableOwner(t *testing.T) {
-	for _, approval := range []crmcontracts.Approval{
+	for _, approval := range []commonapi.Approval{
 		{ProposedBy: "human:00000000-0000-0000-0000-000000000000"},
 		{ProposedBy: "agent:assistant"},
-		{ProposedBy: "agent:assistant", OnBehalfOf: new(crmcontracts.Id{})},
+		{ProposedBy: "agent:assistant", OnBehalfOf: new(commonapi.Id{})},
 	} {
 		if _, err := creationActor(approval); !errors.Is(err, apperrors.ErrInvalidArgument) {
 			t.Errorf("unidentifiable creator %s: %v", approval.ProposedBy, err)
 		}
 	}
 	user := ids.NewV7()
-	for _, approval := range []crmcontracts.Approval{
+	for _, approval := range []commonapi.Approval{
 		{ProposedBy: "human:" + user.String()},
-		{ProposedBy: "agent:assistant", OnBehalfOf: new(crmcontracts.Id(user))},
+		{ProposedBy: "agent:assistant", OnBehalfOf: new(commonapi.Id(user))},
 	} {
 		actor, err := creationActor(approval)
 		if err != nil || actor.UserID != user {
@@ -41,8 +41,8 @@ func TestCreationActorPreservesTheAuthenticatedAgentsOwner(t *testing.T) {
 	authenticated := (identity.AgentIdentity{
 		PassportID: ids.New[ids.PassportKind](), OnBehalfOf: ids.New[ids.UserKind](),
 	}).Principal()
-	restored, err := creationActor(crmcontracts.Approval{
-		ProposedBy: authenticated.ID, OnBehalfOf: new(crmcontracts.Id(authenticated.OnBehalfOf)),
+	restored, err := creationActor(commonapi.Approval{
+		ProposedBy: authenticated.ID, OnBehalfOf: new(commonapi.Id(authenticated.OnBehalfOf)),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -53,7 +53,7 @@ func TestCreationActorPreservesTheAuthenticatedAgentsOwner(t *testing.T) {
 }
 
 func TestSystemCreationHasNoBorrowedHumanAuthority(t *testing.T) {
-	actor, err := (approvalPreviewReader{}).creationAuthority(context.Background(), crmcontracts.Approval{ProposedBy: "system:workflow", TargetEntityType: new("company")})
+	actor, err := (approvalPreviewReader{}).creationAuthority(context.Background(), commonapi.Approval{ProposedBy: "system:workflow", TargetEntityType: new("company")})
 	if err != nil || actor.Type != principal.PrincipalSystem || !actor.UserID.IsZero() || !actor.OnBehalfOf.IsZero() {
 		t.Fatalf("system creator: %+v,%v", actor, err)
 	}

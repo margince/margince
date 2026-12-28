@@ -10,7 +10,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -81,7 +82,7 @@ func repairLeadTouchesTx(ctx context.Context, tx pgx.Tx, leadID ids.LeadID, now 
 	if err != nil {
 		return err
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, leadID.UUID, crmcontracts.PublicEventLeadUpdated{
+	return storekit.EmitEvent(ctx, tx, auditID, leadID.UUID, eventsapi.PublicEventLeadUpdated{
 		ChangedFields: map[string]any{eventKeyDelta: p.Moved()},
 	})
 }
@@ -99,7 +100,7 @@ func lastHumanPlacedStatus(ctx context.Context, tx pgx.Tx, leadID ids.LeadID) (L
    AND after->>'status_set_by' = $2 AND after ? 'status'
    AND (actor_type = 'human' OR (actor_type = 'agent' AND on_behalf_of IS NOT NULL))
  ORDER BY occurred_at DESC, id DESC LIMIT 1`,
-		leadID, string(crmcontracts.LeadStatusSetByLeadStatusSetByHuman)).Scan(&status)
+		leadID, string(commonapi.LeadStatusSetByLeadStatusSetByHuman)).Scan(&status)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", nil
 	}
@@ -113,7 +114,7 @@ func lastHumanPlacedStatus(ctx context.Context, tx pgx.Tx, leadID ids.LeadID) (L
 // the current one and the system placed the current one. The earned status
 // never falls under floor, the last status a human placed.
 func stepDownFor(current LeadStatus, setBy *string, touches []leadResponseTouch, floor LeadStatus) (LeadStatus, bool) {
-	if !current.Open() || setBy == nil || *setBy != string(crmcontracts.LeadStatusSetByLeadStatusSetBySystem) {
+	if !current.Open() || setBy == nil || *setBy != string(commonapi.LeadStatusSetByLeadStatusSetBySystem) {
 		return "", false
 	}
 	earned := LeadStatusNew

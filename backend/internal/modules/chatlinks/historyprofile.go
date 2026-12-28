@@ -6,7 +6,7 @@ package chatlinks
 import (
 	"context"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/chatwire"
 )
 
@@ -20,9 +20,9 @@ func (s *Store) WithHistoryProfiles(read HistoryProfileReader) *Store {
 }
 
 // WireHistoryProfile exposes reviewed limits without returning sealed installation credentials.
-func WireHistoryProfile(profile *chatwire.HistoryProfile) *crmcontracts.SlackHistoryProfile {
+func WireHistoryProfile(profile *chatwire.HistoryProfile) *connectorsapi.SlackHistoryProfile {
 	if profile == nil {
 		return nil
 	}
-	return &crmcontracts.SlackHistoryProfile{Distribution: crmcontracts.SlackHistoryProfileDistribution(profile.Distribution), HistoryPerMinute: profile.HistoryPerMinute, RepliesPerMinute: profile.RepliesPerMinute, HistoryPageSize: profile.HistoryPageSize, RepliesPageSize: profile.RepliesPageSize, Source: crmcontracts.SlackHistoryProfileSource(profile.Source), RecordedAt: profile.RecordedAt, CanonicalSupported: profile.CanonicalSupported()}
+	return &connectorsapi.SlackHistoryProfile{Distribution: connectorsapi.SlackHistoryProfileDistribution(profile.Distribution), HistoryPerMinute: profile.HistoryPerMinute, RepliesPerMinute: profile.RepliesPerMinute, HistoryPageSize: profile.HistoryPageSize, RepliesPageSize: profile.RepliesPageSize, Source: connectorsapi.SlackHistoryProfileSource(profile.Source), RecordedAt: profile.RecordedAt, CanonicalSupported: profile.CanonicalSupported()}
 }

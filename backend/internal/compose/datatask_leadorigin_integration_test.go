@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/qualifytasks"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -34,9 +35,6 @@ func leadOriginState(t *testing.T, e *integration.Env) string {
 	return e.WsScalar(t, `SELECT string_agg(full_name || ':' || coalesce(origin, '-') || ':' || score || ':' || coalesce(score_computed::text, '-') || ':' || version, ',' ORDER BY full_name) FROM lead`)
 }
 
-// The task lifts stored scores that an old source weight lowered. It fills an
-// origin only where a retained capture names one that resolves. A second run
-// finds nothing left to change, and a human's override and origin stay as set.
 func TestTheOriginTaskRescoresAndFillsOriginsAndReplaysSafely(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
@@ -71,12 +69,9 @@ func TestTheOriginTaskRescoresAndFillsOriginsAndReplaysSafely(t *testing.T) {
 	e.WsExec(t, `INSERT INTO raw_capture (source_system, source_id, payload) VALUES ('crm_sync', 'cap-F', '{"LeadSource":"Referral"}'::jsonb)`)
 
 	now := clocktest.Now(t)
-	task := leadScoresFollowOriginDataTask(func() time.Time { return now })
-	for i := range task.Steps {
-		task.Steps[i].Limit, task.Steps[i].MinLimit = 2, 1
-	}
-	runMachineAddressTask(ctx, t, e, task)
-
+	clock := func() time.Time { return now }
+	potential := qualifytasks.LeadPotentialDataTask(clock)
+	runMachineAddressTask(ctx, t, e, potential)
 	if got := e.WsCount(t, `SELECT score FROM lead WHERE id = $1`, lifted); got != highScore {
 		t.Errorf("a lead the old weight lowered scores %d, want %d", got, highScore)
 	}
@@ -89,6 +84,12 @@ func TestTheOriginTaskRescoresAndFillsOriginsAndReplaysSafely(t *testing.T) {
 	if got := e.WsCount(t, `SELECT score FROM lead WHERE id = $1`, neutral); got != 0 {
 		t.Errorf("a lead with no origin scores %d, want the neutral 0", got)
 	}
+	task := leadScoresFollowOriginDataTask(clock)
+	for i := range task.Steps {
+		task.Steps[i].Limit, task.Steps[i].MinLimit = 2, 1
+	}
+	runMachineAddressTask(ctx, t, e, task)
+
 	for name, want := range map[string]string{"D resolves": "referral", "E unresolved": "", "G not a shape": "", "F human origin": "event"} {
 		if got := e.WsScalar(t, `SELECT coalesce(origin, '') FROM lead WHERE full_name = $1`, name); got != want {
 			t.Errorf("%s ends with origin %q, want %q", name, got, want)
@@ -105,6 +106,7 @@ func TestTheOriginTaskRescoresAndFillsOriginsAndReplaysSafely(t *testing.T) {
 	audits := e.WsCount(t, `SELECT count(*) FROM audit_log WHERE entity_type = 'lead'`)
 	events := e.WsCount(t, `SELECT count(*) FROM event_outbox`)
 	runMachineAddressTask(ctx, t, e, task)
+	runMachineAddressTask(ctx, t, e, potential)
 	if again := leadOriginState(t, e); again != settled {
 		t.Errorf("a second run changed the leads:\n%s\nbecame\n%s", settled, again)
 	}
@@ -116,14 +118,10 @@ func TestTheOriginTaskRescoresAndFillsOriginsAndReplaysSafely(t *testing.T) {
 	}
 }
 
-// originScoreOf is the formula's own number for a lead with no signals.
 func originScoreOf(intent contacts.SourceIntent) int {
 	return contacts.ScoreLeadDetail("", intent, nil, time.Time{}).Score
 }
 
-// Leads stored before the arrival origin was kept get the origin their first
-// audited origin change replaced, or the one they have now. A lead that arrived
-// with no origin is recorded as such, so a later origin is never credited.
 func TestTheArrivalOriginTaskReadsTheOriginALeadArrivedWith(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)

@@ -18,7 +18,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -32,21 +33,21 @@ func (h Handlers) ListRetentionPolicies(w http.ResponseWriter, r *http.Request) 
 		httperr.Write(w, r, err)
 		return
 	}
-	data := make([]crmcontracts.RetentionPolicy, 0, len(policies))
+	data := make([]complianceapi.RetentionPolicy, 0, len(policies))
 	for _, policy := range policies {
 		data = append(data, policyToWire(policy))
 	}
 	// One page, always: the ladder is bounded by the authorable scope count, so
 	// the collection shape keeps its `page` envelope and never fills a second one.
 	httperr.WriteJSON(w, http.StatusOK, struct {
-		Data []crmcontracts.RetentionPolicy `json:"data"`
-		Page crmcontracts.PageInfo          `json:"page"`
-	}{Data: data, Page: crmcontracts.PageInfo{HasMore: false}})
+		Data []complianceapi.RetentionPolicy `json:"data"`
+		Page commonapi.PageInfo              `json:"page"`
+	}{Data: data, Page: commonapi.PageInfo{HasMore: false}})
 }
 
 // CreateRetentionPolicy implements (POST /retention-policies).
 func (h Handlers) CreateRetentionPolicy(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.CreateRetentionPolicyRequest
+	var req complianceapi.CreateRetentionPolicyRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -73,8 +74,8 @@ func (h Handlers) CreateRetentionPolicy(w http.ResponseWriter, r *http.Request) 
 }
 
 // UpdateRetentionPolicy implements (PATCH /retention-policies/{id}).
-func (h Handlers) UpdateRetentionPolicy(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.UpdateRetentionPolicyRequest
+func (h Handlers) UpdateRetentionPolicy(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req complianceapi.UpdateRetentionPolicyRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -108,7 +109,7 @@ func (h Handlers) UpdateRetentionPolicy(w http.ResponseWriter, r *http.Request, 
 }
 
 // DeleteRetentionPolicy implements (DELETE /retention-policies/{id}).
-func (h Handlers) DeleteRetentionPolicy(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) DeleteRetentionPolicy(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if err := h.policies.Delete(r.Context(), ids.UUID(id)); err != nil {
 		httperr.Write(w, r, err)
 		return
@@ -123,14 +124,14 @@ func (h Handlers) GetRetentionSettings(w http.ResponseWriter, r *http.Request) {
 		httperr.Write(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.RetentionSettings{
+	httperr.WriteJSON(w, http.StatusOK, complianceapi.RetentionSettings{
 		RetainOnly: retainOnly, Locks: h.settingLocks(r.Context(), ConfigSettings()...),
 	})
 }
 
 // UpdateRetentionSettings implements (PATCH /retention/settings).
 func (h Handlers) UpdateRetentionSettings(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.UpdateRetentionSettingsRequest
+	var req complianceapi.UpdateRetentionSettingsRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -143,7 +144,7 @@ func (h Handlers) UpdateRetentionSettings(w http.ResponseWriter, r *http.Request
 		httperr.Write(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.RetentionSettings{
+	httperr.WriteJSON(w, http.StatusOK, complianceapi.RetentionSettings{
 		RetainOnly: retainOnly, Locks: h.settingLocks(r.Context(), ConfigSettings()...),
 	})
 }
@@ -151,13 +152,13 @@ func (h Handlers) UpdateRetentionSettings(w http.ResponseWriter, r *http.Request
 // policyToWire renders a stored policy. `scope` is the authoritative pair;
 // object_type and category are split out beside it so a client can group and
 // label rows without parsing the enum.
-func policyToWire(p Policy) crmcontracts.RetentionPolicy {
-	out := crmcontracts.RetentionPolicy{
+func policyToWire(p Policy) complianceapi.RetentionPolicy {
+	out := complianceapi.RetentionPolicy{
 		Id:                  openapi_types.UUID(p.ID),
-		Scope:               crmcontracts.RetentionScope(p.Scope.String()),
+		Scope:               commonapi.RetentionScope(p.Scope.String()),
 		ObjectType:          p.Scope.ObjectType,
 		RetainDays:          p.RetainDays,
-		Action:              crmcontracts.RetentionAction(p.Action),
+		Action:              commonapi.RetentionAction(p.Action),
 		LawfulBasis:         p.LawfulBasis,
 		Enabled:             p.Enabled,
 		SuppressedByPosture: p.SuppressedByPosture,
@@ -167,13 +168,13 @@ func policyToWire(p Policy) crmcontracts.RetentionPolicy {
 }
 
 // WithLocks binds what reports the settings a boot source sets.
-func (h Handlers) WithLocks(locks func(ctx context.Context, surface []config.Any) *[]crmcontracts.SettingLock) Handlers {
+func (h Handlers) WithLocks(locks func(ctx context.Context, surface []config.Any) *[]commonapi.SettingLock) Handlers {
 	h.locks = locks
 	return h
 }
 
 // settingLocks are the locks among surface, the settings one response carries.
-func (h Handlers) settingLocks(ctx context.Context, surface ...config.Any) *[]crmcontracts.SettingLock {
+func (h Handlers) settingLocks(ctx context.Context, surface ...config.Any) *[]commonapi.SettingLock {
 	if h.locks == nil {
 		return nil
 	}

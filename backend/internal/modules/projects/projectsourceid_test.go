@@ -8,17 +8,17 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
 func TestTheProjectDoorsCarryTheOutsideIDAndRefuseOneWithNoSystem(t *testing.T) {
 	system, id := "acme-erp", "J-1"
-	request := func() crmcontracts.CreateProjectRequest {
-		return crmcontracts.CreateProjectRequest{Name: "Rollout", Source: "manual", CompanyId: openapi_types.UUID(ids.NewV7())}
+	request := func() projectsapi.CreateProjectRequest {
+		return projectsapi.CreateProjectRequest{Name: "Rollout", Source: "manual", CompanyId: openapi_types.UUID(ids.NewV7())}
 	}
-	for name, door := range map[string]func(crmcontracts.CreateProjectRequest) (CreateProjectInput, error){
+	for name, door := range map[string]func(projectsapi.CreateProjectRequest) (CreateProjectInput, error){
 		"client":   ProjectCreationInput,
 		"importer": projectCreateInputFromImporter,
 	} {

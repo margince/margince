@@ -176,7 +176,7 @@ it("requires and submits an explicit company match for forwarded identity", asyn
       name: englishCopy["worklist.domainReview.title"],
     }),
   );
-  const search = await screen.findByRole("searchbox", {
+  const search = await screen.findByRole("combobox", {
     name: englishCopy["worklist.domainQuestion.choose"],
   });
   await waitFor(() => expect(search.hasAttribute("disabled")).toBe(false));
@@ -192,7 +192,7 @@ it("requires and submits an explicit company match for forwarded identity", asyn
   });
   vi.useRealTimers();
   await user.click(
-    await screen.findByRole("button", { name: /Known company/ }),
+    await screen.findByRole("option", { name: /Known company/ }),
   );
   await user.click(
     screen.getByRole("button", {

@@ -6,13 +6,14 @@ package compose
 import (
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func mergeContentDetails(scope contacts.MergeSurvivorship) []crmcontracts.ApprovalPreviewDetail {
-	details := []crmcontracts.ApprovalPreviewDetail{}
+func mergeContentDetails(scope contacts.MergeSurvivorship) []commonapi.ApprovalPreviewDetail {
+	details := []commonapi.ApprovalPreviewDetail{}
 	for _, file := range scope.Files {
 		details = append(details, mergeIdentityDetail("merge_file", file.Filename, file.ID), previewMoment("merge_file_archived", file.ArchivedAt))
 	}
@@ -61,6 +62,6 @@ func mergeContentDetails(scope contacts.MergeSurvivorship) []crmcontracts.Approv
 	return details
 }
 
-func mergeDraftDetails(field string, draft crmcontracts.MailDraft) []crmcontracts.ApprovalPreviewDetail {
-	return []crmcontracts.ApprovalPreviewDetail{mergeIdentityDetail(field, draft.Subject, ids.UUID(draft.Id)), previewDetail("merge_draft_to", strings.Join(draft.To, ", ")), previewDetail("merge_draft_cc", strings.Join(draft.Cc, ", ")), previewDetail("merge_draft_bcc", strings.Join(draft.Bcc, ", ")), previewDetail("merge_draft_body", draft.Body)}
+func mergeDraftDetails(field string, draft activitiesapi.MailDraft) []commonapi.ApprovalPreviewDetail {
+	return []commonapi.ApprovalPreviewDetail{mergeIdentityDetail(field, draft.Subject, ids.UUID(draft.Id)), previewDetail("merge_draft_to", strings.Join(draft.To, ", ")), previewDetail("merge_draft_cc", strings.Join(draft.Cc, ", ")), previewDetail("merge_draft_bcc", strings.Join(draft.Bcc, ", ")), previewDetail("merge_draft_body", draft.Body)}
 }

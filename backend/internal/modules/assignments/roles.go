@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	assignmentsapi "github.com/margince/margince/backend/internal/contracts/assignments"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -49,8 +49,8 @@ const roleColumns = `id, key, label, label_key, record_types, assignee_kinds, so
 type CreateRecordRoleInput struct {
 	Key           string
 	Label         string
-	RecordTypes   []crmcontracts.AssignmentRecordType
-	AssigneeKinds []crmcontracts.AssignmentSubjectKind
+	RecordTypes   []assignmentsapi.AssignmentRecordType
+	AssigneeKinds []assignmentsapi.AssignmentSubjectKind
 	SortOrder     int
 }
 
@@ -58,8 +58,8 @@ type CreateRecordRoleInput struct {
 // request did not mention and this write leaves alone.
 type UpdateRecordRoleInput struct {
 	Label         *string
-	RecordTypes   *[]crmcontracts.AssignmentRecordType
-	AssigneeKinds *[]crmcontracts.AssignmentSubjectKind
+	RecordTypes   *[]assignmentsapi.AssignmentRecordType
+	AssigneeKinds *[]assignmentsapi.AssignmentSubjectKind
 	SortOrder     *int
 	Active        *bool
 }
@@ -67,11 +67,11 @@ type UpdateRecordRoleInput struct {
 // ListRecordRoles answers with every role, retired ones included. Retired rows
 // stay in the answer because an assignment made under one still has to render
 // its label; the UI filters them out of the picker, which is a different job.
-func (s *Store) ListRecordRoles(ctx context.Context) ([]crmcontracts.RecordRole, error) {
+func (s *Store) ListRecordRoles(ctx context.Context) ([]assignmentsapi.RecordRole, error) {
 	if err := auth.Require(ctx, assignmentVocabularyObject, principal.ActionRead); err != nil {
 		return nil, err
 	}
-	var out []crmcontracts.RecordRole
+	var out []assignmentsapi.RecordRole
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx,
 			`SELECT `+roleColumns+` FROM record_role ORDER BY sort_order, label`)
@@ -94,25 +94,25 @@ func (s *Store) ListRecordRoles(ctx context.Context) ([]crmcontracts.RecordRole,
 // CreateRecordRole adds a responsibility to the vocabulary.
 func (s *Store) CreateRecordRole(
 	ctx context.Context, in CreateRecordRoleInput,
-) (crmcontracts.RecordRole, error) {
+) (assignmentsapi.RecordRole, error) {
 	if err := auth.Require(ctx, assignmentVocabularyObject, principal.ActionCreate); err != nil {
-		return crmcontracts.RecordRole{}, err
+		return assignmentsapi.RecordRole{}, err
 	}
 	label := strings.TrimSpace(in.Label)
 	if label == "" {
-		return crmcontracts.RecordRole{}, &values.ParseError{
+		return assignmentsapi.RecordRole{}, &values.ParseError{
 			Field: roleLabelColumn, Code: codeRequired, Message: "label is required",
 		}
 	}
 	if err := httperr.RequireWithin(roleLabelColumn, label, values.TextLabelCharacters); err != nil {
-		return crmcontracts.RecordRole{}, err
+		return assignmentsapi.RecordRole{}, err
 	}
 	key := strings.TrimSpace(in.Key)
 	if key == "" {
 		key = values.CatalogKey(label)
 	}
 	if key == "" || key != strings.ToLower(key) {
-		return crmcontracts.RecordRole{}, &values.ParseError{
+		return assignmentsapi.RecordRole{}, &values.ParseError{
 			Field:   roleKeyColumn,
 			Code:    "invalid_key",
 			Message: "key must be a non-empty lowercase value",
@@ -120,13 +120,13 @@ func (s *Store) CreateRecordRole(
 	}
 	recordTypes, err := validRecordTypes(in.RecordTypes)
 	if err != nil {
-		return crmcontracts.RecordRole{}, err
+		return assignmentsapi.RecordRole{}, err
 	}
 	assigneeKinds, err := validAssigneeKinds(in.AssigneeKinds)
 	if err != nil {
-		return crmcontracts.RecordRole{}, err
+		return assignmentsapi.RecordRole{}, err
 	}
-	var out crmcontracts.RecordRole
+	var out assignmentsapi.RecordRole
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		id := ids.NewV7()
 		_, err := tx.Exec(ctx,
@@ -155,15 +155,15 @@ func (s *Store) CreateRecordRole(
 // the supported way to change what a role means.
 func (s *Store) UpdateRecordRole(
 	ctx context.Context, id ids.UUID, in UpdateRecordRoleInput,
-) (crmcontracts.RecordRole, error) {
+) (assignmentsapi.RecordRole, error) {
 	if err := auth.Require(ctx, assignmentVocabularyObject, principal.ActionUpdate); err != nil {
-		return crmcontracts.RecordRole{}, err
+		return assignmentsapi.RecordRole{}, err
 	}
 	recordTypes, assigneeKinds, err := checkRoleUpdate(in)
 	if err != nil {
-		return crmcontracts.RecordRole{}, err
+		return assignmentsapi.RecordRole{}, err
 	}
-	var out crmcontracts.RecordRole
+	var out assignmentsapi.RecordRole
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		before, err := readRoleForUpdate(ctx, tx, id)
 		if err != nil {

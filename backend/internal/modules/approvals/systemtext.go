@@ -9,12 +9,12 @@ import (
 	"errors"
 	"log/slog"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 )
 
 type storedSummary struct {
-	crmcontracts.ApprovalSummaryParts
+	commonapi.ApprovalSummaryParts
 	SystemText *systemtext.Message `json:"_system_text,omitempty"` //nolint:tagliatelle // The private envelope key cannot collide with a public contract field.
 	EffectText *systemtext.Message `json:"_effect_text,omitempty"` //nolint:tagliatelle // The private envelope key cannot collide with a public contract field.
 	Why        *storedWhy          `json:"_why,omitempty"`         //nolint:tagliatelle // The private envelope key cannot collide with a public contract field.
@@ -27,7 +27,7 @@ func marshalSystemSummary(ctx context.Context, in StageInput) (json.RawMessage, 
 	}
 	parts := in.SummaryParts
 	if parts == nil {
-		parts = &crmcontracts.ApprovalSummaryParts{Sentence: in.Summary, Fields: []crmcontracts.ApprovalSummaryField{}}
+		parts = &commonapi.ApprovalSummaryParts{Sentence: in.Summary, Fields: []commonapi.ApprovalSummaryField{}}
 	}
 	var metadata *systemtext.Message
 	if in.SystemText != nil {
@@ -62,7 +62,7 @@ func prepareSystemSummary(ctx context.Context, in StageInput) StageInput {
 		metadata = &systemtext.Message{Subject: systemtext.Sentence("approval.unsummarized")}
 		fitted = systemtext.Literal("approval.unsummarized")
 		if in.SummaryParts == nil {
-			in.SummaryParts = &crmcontracts.ApprovalSummaryParts{Sentence: fitted, Fields: []crmcontracts.ApprovalSummaryField{}}
+			in.SummaryParts = &commonapi.ApprovalSummaryParts{Sentence: fitted, Fields: []commonapi.ApprovalSummaryField{}}
 		}
 	} else if err != nil {
 		slog.ErrorContext(ctx, "approval display metadata rejected", "err", err)

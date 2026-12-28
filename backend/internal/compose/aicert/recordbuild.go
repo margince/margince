@@ -64,6 +64,7 @@ func buildRecord(task ai.Task, taskVerdict string, acc *taskAccumulation, profil
 	tally := tallyOutcomes(results)
 	return Record{
 		Recovery:             summarizeRecovery(results),
+		Corrections:          summarizeCorrections(results),
 		Task:                 string(task),
 		Provider:             acc.provider,
 		ServedModel:          acc.servedModel,

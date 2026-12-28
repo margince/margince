@@ -17,7 +17,7 @@ package compose
 import (
 	"context"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/migration"
 )
 
@@ -224,9 +224,9 @@ func (p *prediction) countClosedDeal(stages dealStages, object string, row migra
 	choice, named, _ := stages.stageOf(textFields(row.Fields))
 	switch {
 	case !named:
-	case choice.semantic == crmcontracts.StageSemanticWon:
+	case choice.semantic == commonapi.StageSemanticWon:
 		p.closedWon++
-	case choice.semantic == crmcontracts.StageSemanticLost:
+	case choice.semantic == commonapi.StageSemanticLost:
 		p.closedLost++
 	}
 }

@@ -13,7 +13,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/modelfailure"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -32,24 +32,24 @@ func NewHandlers(svc *Service, growthFit *GrowthFitService) Handlers {
 }
 
 // GetCompanyDossier implements GET /companies/{id}/dossier.
-func (h Handlers) GetCompanyDossier(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetCompanyDossier(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	h.serve(w, r, id, false)
 }
 
 // RefreshCompanyDossier implements POST /companies/{id}/dossier — the
 // explicit rebuild, past a fingerprint that still matches.
-func (h Handlers) RefreshCompanyDossier(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) RefreshCompanyDossier(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	h.serve(w, r, id, true)
 }
 
 // GetCompanyGrowthFit implements GET /companies/{id}/growth-fit.
-func (h Handlers) GetCompanyGrowthFit(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetCompanyGrowthFit(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	h.serveGrowthFit(w, r, id, false)
 }
 
 // RefreshCompanyGrowthFit implements POST /companies/{id}/growth-fit —
 // the caller's own re-assessment, past a fingerprint that still matches.
-func (h Handlers) RefreshCompanyGrowthFit(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) RefreshCompanyGrowthFit(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	h.serveGrowthFit(w, r, id, true)
 }
 
@@ -60,7 +60,7 @@ func (h Handlers) RefreshCompanyGrowthFit(w http.ResponseWriter, r *http.Request
 // It is the affordance that makes the prose above it worth reading: a claim the
 // reader can open is one they can disagree with.
 func (h Handlers) GetClaimEvidence(w http.ResponseWriter, r *http.Request,
-	id crmcontracts.Id, entityType string, entityID openapi_types.UUID,
+	id commonapi.Id, entityType string, entityID openapi_types.UUID,
 ) {
 	// A growth fit or dossier is for a contact; an agent holding a passport has
 	// the records themselves and needs no receipt for them.
@@ -80,7 +80,7 @@ func (h Handlers) GetClaimEvidence(w http.ResponseWriter, r *http.Request,
 	httperr.WriteJSON(w, http.StatusOK, receipt)
 }
 
-func (h Handlers) serve(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, force bool) {
+func (h Handlers) serve(w http.ResponseWriter, r *http.Request, id commonapi.Id, force bool) {
 	dossier, err := h.svc.Get(r.Context(), ids.From[ids.CompanyKind](ids.UUID(id)), force)
 	if err != nil {
 		modelfailure.Write(w, r, err)
@@ -89,7 +89,7 @@ func (h Handlers) serve(w http.ResponseWriter, r *http.Request, id crmcontracts.
 	httperr.WriteJSON(w, http.StatusOK, dossier)
 }
 
-func (h Handlers) serveGrowthFit(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, force bool) {
+func (h Handlers) serveGrowthFit(w http.ResponseWriter, r *http.Request, id commonapi.Id, force bool) {
 	fit, err := h.growthFit.Get(r.Context(), ids.From[ids.CompanyKind](ids.UUID(id)), force)
 	if err != nil {
 		modelfailure.Write(w, r, err)

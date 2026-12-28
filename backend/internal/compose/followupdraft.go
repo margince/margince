@@ -35,7 +35,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/automation"
@@ -215,21 +215,21 @@ func stageFollowUpDraft(
 // when that is known, else the thread's subject, with the reason listed below.
 type draftedReplyHead struct {
 	summary  string
-	parts    crmcontracts.ApprovalSummaryParts
+	parts    commonapi.ApprovalSummaryParts
 	sentence *systemtext.Component
 }
 
 // draftedReplyHeadline puts the recipient first, so several waiting replies
 // differ in their first words. The fields follow the contract's name order.
 func draftedReplyHeadline(said approvalSummaryCopy, recipient, subject string) draftedReplyHead {
-	reason := crmcontracts.ApprovalSummaryField{Field: "intent", Value: said.replyNoNextStep}
+	reason := commonapi.ApprovalSummaryField{Field: "intent", Value: said.replyNoNextStep}
 	head := draftedReplyHead{
-		parts:    crmcontracts.ApprovalSummaryParts{Sentence: fmt.Sprintf(said.draftedReplyWaiting, subject), Fields: []crmcontracts.ApprovalSummaryField{reason}},
+		parts:    commonapi.ApprovalSummaryParts{Sentence: fmt.Sprintf(said.draftedReplyWaiting, subject), Fields: []commonapi.ApprovalSummaryField{reason}},
 		sentence: systemtext.Sentence("approval.draftedReplyWaiting", systemtext.Text(subject)),
 	}
 	if recipient != "" {
 		head.parts.Sentence = fmt.Sprintf(said.replyReadyTo, recipient)
-		head.parts.Fields = append(head.parts.Fields, crmcontracts.ApprovalSummaryField{Field: "subject", Value: subject})
+		head.parts.Fields = append(head.parts.Fields, commonapi.ApprovalSummaryField{Field: "subject", Value: subject})
 		head.sentence = systemtext.Sentence("approval.replyReadyTo", systemtext.Text(recipient))
 	}
 	head.summary = summaryLine(said, head.parts)

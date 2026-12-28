@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/forecasting"
 	"github.com/margince/margince/backend/internal/modules/initiatives"
@@ -22,9 +22,9 @@ import (
 )
 
 type (
-	metricReader func(context.Context, pgx.Tx, crmcontracts.ReportingContext, crmcontracts.ReportingFramework, metricEvaluator) ([]reporting.Fact, crmcontracts.ReportingCoverage, error)
+	metricReader func(context.Context, pgx.Tx, commonapi.ReportingContext, commonapi.ReportingFramework, metricEvaluator) ([]reporting.Fact, commonapi.ReportingCoverage, error)
 	metricSpec   struct {
-		definition crmcontracts.ReportingMetricDefinition
+		definition commonapi.ReportingMetricDefinition
 		object     string
 		read       metricReader
 	}
@@ -32,47 +32,48 @@ type (
 
 const reportingCountUnit = "count"
 const reportingPercentUnit = "percent"
+const reportingDaysUnit = "days"
 
 var reportingMetrics = []metricSpec{
-	{crmcontracts.ReportingMetricDefinition{Id: reportingBookingsWon, Version: "2", Unit: reportingMoney, TemporalBasis: reportingEventPeriod, SupportsTarget: true, Blocks: []crmcontracts.ReportingBlockKind{crmcontracts.ReportingBlockKindBookingsTrend, reportingOwnerAttainment, reportingTargetProgress, reportingMetricReading}, Definition: reportingDefinitionWords[reportingBookingsWon].En}, string(recordTypeDeal), readReportingBookings},
-	{crmcontracts.ReportingMetricDefinition{Id: reportingClosedWinRate, Version: "2", Unit: reportingPercentUnit, TemporalBasis: reportingEventPeriod, Blocks: []crmcontracts.ReportingBlockKind{reportingMetricReading}, Definition: reportingDefinitionWords[reportingClosedWinRate].En}, string(recordTypeDeal), readReportingOutcomes},
-	{crmcontracts.ReportingMetricDefinition{Id: reportingOpenPipeline, Version: "1", Unit: reportingMoney, TemporalBasis: reportingStateAt, Blocks: []crmcontracts.ReportingBlockKind{crmcontracts.ReportingBlockKindStageDistribution, reportingPipelineMovement, reportingMetricReading}, Definition: reportingDefinitionWords[reportingOpenPipeline].En}, string(recordTypeDeal), readReportingOpen},
-	{crmcontracts.ReportingMetricDefinition{Id: reportingStageAge, Version: "1", Unit: "days", TemporalBasis: reportingStateAt, Blocks: []crmcontracts.ReportingBlockKind{reportingStageAge, reportingMetricReading}, Definition: reportingDefinitionWords[reportingStageAge].En}, string(recordTypeDeal), readReportingAge},
-	{crmcontracts.ReportingMetricDefinition{Id: reportingQualifiedPipelineCreated, Version: "1", Unit: reportingMoney, TemporalBasis: reportingEventPeriod, SupportsTarget: true, Blocks: []crmcontracts.ReportingBlockKind{reportingOwnerAttainment, reportingTargetProgress, reportingMetricReading}, Definition: reportingDefinitionWords[reportingQualifiedPipelineCreated].En}, string(recordTypeDeal), readReportingQualified},
-	{crmcontracts.ReportingMetricDefinition{Id: reportingMeetingsHeld, Version: "2", Unit: reportingCountUnit, TemporalBasis: reportingEventPeriod, SupportsTarget: true, Blocks: []crmcontracts.ReportingBlockKind{reportingSdrOutcomes, reportingTargetProgress, reportingMetricReading}, Definition: reportingDefinitionWords[reportingMeetingsHeld].En}, string(recordTypeActivity), readReportingMeetings},
-	{crmcontracts.ReportingMetricDefinition{Id: reportingAcceptedOpportunities, Version: "1", Unit: reportingCountUnit, TemporalBasis: reportingEventPeriod, SupportsTarget: true, Blocks: []crmcontracts.ReportingBlockKind{reportingSdrOutcomes, reportingTargetProgress, reportingMetricReading}, Definition: reportingDefinitionWords[reportingAcceptedOpportunities].En}, reportingCreditObject, readReportingAccepted},
-	{crmcontracts.ReportingMetricDefinition{Id: reportingForecastLanding, Version: "1", Unit: reportingMoney, TemporalBasis: reportingStateAt, Blocks: []crmcontracts.ReportingBlockKind{crmcontracts.ReportingBlockKindForecastSupport, reportingMetricReading}, Definition: reportingDefinitionWords[reportingForecastLanding].En}, objectForecast, readReportingForecast},
-	{crmcontracts.ReportingMetricDefinition{Id: reportingLeadsCreated, Version: "1", Unit: reportingCountUnit, TemporalBasis: reportingEventPeriod, Blocks: []crmcontracts.ReportingBlockKind{reportingBreakdown, reportingMetricReading}, Definition: reportingDefinitionWords[reportingLeadsCreated].En}, string(recordTypeLead), readReportingLeadsCreated},
-	{crmcontracts.ReportingMetricDefinition{Id: reportingLeadStatusMoves, Version: "1", Unit: reportingCountUnit, TemporalBasis: reportingEventPeriod, Blocks: []crmcontracts.ReportingBlockKind{reportingBreakdown, reportingMetricReading}, Definition: reportingDefinitionWords[reportingLeadStatusMoves].En}, string(recordTypeLead), readReportingLeadStatusMoves},
-	{crmcontracts.ReportingMetricDefinition{Id: reportingLeadsPromoted, Version: "1", Unit: reportingCountUnit, TemporalBasis: reportingEventPeriod, SupportsTarget: true, Blocks: []crmcontracts.ReportingBlockKind{reportingSdrOutcomes, reportingTargetProgress, reportingMetricReading}, Definition: reportingDefinitionWords[reportingLeadsPromoted].En}, string(recordTypeLead), readReportingLeadsPromoted},
-	{crmcontracts.ReportingMetricDefinition{Id: reportingLeadsQualified, Version: "1", Unit: reportingCountUnit, TemporalBasis: reportingEventPeriod, SupportsTarget: true, Blocks: []crmcontracts.ReportingBlockKind{reportingSdrOutcomes, reportingTargetProgress, reportingMetricReading}, Definition: reportingDefinitionWords[reportingLeadsQualified].En}, string(recordTypeLead), readReportingLeadsQualified},
-	{crmcontracts.ReportingMetricDefinition{Id: reportingLeadFirstResponse, Version: "1", Unit: "hours", TemporalBasis: reportingEventPeriod, Blocks: []crmcontracts.ReportingBlockKind{reportingMetricReading}, Definition: reportingDefinitionWords[reportingLeadFirstResponse].En}, string(recordTypeLead), readReportingLeadFirstResponse},
-	{crmcontracts.ReportingMetricDefinition{Id: reportingLeadsAwaitingResponse, Version: "1", Unit: reportingCountUnit, TemporalBasis: reportingEventPeriod, Blocks: []crmcontracts.ReportingBlockKind{reportingMetricReading}, Definition: reportingDefinitionWords[reportingLeadsAwaitingResponse].En}, string(recordTypeLead), readReportingLeadsAwaitingResponse},
-	{crmcontracts.ReportingMetricDefinition{Id: reportingLeadsAwaitingResponseNow, Version: "1", Unit: reportingCountUnit, TemporalBasis: reportingStateAt, Blocks: []crmcontracts.ReportingBlockKind{reportingMetricReading}, Definition: reportingDefinitionWords[reportingLeadsAwaitingResponseNow].En}, string(recordTypeLead), readReportingCurrentUnanswered},
-	{crmcontracts.ReportingMetricDefinition{Id: reportingPartnerPipeline, Version: "1", Unit: reportingMoney, TemporalBasis: reportingEventPeriod, SupportsTarget: true, Blocks: []crmcontracts.ReportingBlockKind{reportingBreakdown, reportingTargetProgress, reportingMetricReading}, Definition: reportingDefinitionWords[reportingPartnerPipeline].En}, string(recordTypeDeal), readReportingPartnerPipeline},
-	{crmcontracts.ReportingMetricDefinition{Id: reportingPartnerWon, Version: "1", Unit: reportingMoney, TemporalBasis: reportingEventPeriod, Blocks: []crmcontracts.ReportingBlockKind{reportingBreakdown, reportingMetricReading}, Definition: reportingDefinitionWords[reportingPartnerWon].En}, string(recordTypeDeal), readReportingPartnerWon},
-	{crmcontracts.ReportingMetricDefinition{Id: reportingPartnerCommission, Version: "1", Unit: reportingMoney, TemporalBasis: reportingEventPeriod, Blocks: []crmcontracts.ReportingBlockKind{reportingBreakdown, reportingMetricReading}, Definition: reportingDefinitionWords[reportingPartnerCommission].En}, objectCommission, readReportingPartnerCommission},
-	{crmcontracts.ReportingMetricDefinition{Id: reportingPartnerActivity, Version: "1", Unit: reportingCountUnit, TemporalBasis: reportingStateAt, Blocks: []crmcontracts.ReportingBlockKind{reportingBreakdown, reportingMetricReading}, Definition: reportingDefinitionWords[reportingPartnerActivity].En}, objectPartner, readReportingPartnerActivity},
-	{crmcontracts.ReportingMetricDefinition{Id: reportingStageConversion, Version: "1", Unit: reportingPercentUnit, TemporalBasis: reportingEventPeriod, Blocks: []crmcontracts.ReportingBlockKind{reportingStageCohort, reportingMetricReading}, Definition: reportingDefinitionWords[reportingStageConversion].En}, string(recordTypeDeal), readReportingStageConversion},
-	{crmcontracts.ReportingMetricDefinition{Id: reportingLeadCohortOutcomes, Version: "1", Unit: reportingPercentUnit, TemporalBasis: reportingEventPeriod, Blocks: []crmcontracts.ReportingBlockKind{reportingLeadCohort, reportingMetricReading}, Definition: reportingDefinitionWords[reportingLeadCohortOutcomes].En}, string(recordTypeLead), readReportingLeadCohort},
-	{crmcontracts.ReportingMetricDefinition{Id: reportingAccountProgression, Version: "1", Unit: reportingPercentUnit, TemporalBasis: reportingEventPeriod, Blocks: []crmcontracts.ReportingBlockKind{reportingAccountCohort, reportingMetricReading}, Definition: reportingDefinitionWords[reportingAccountProgression].En}, string(recordTypeLead), readReportingAccountProgression},
-	{crmcontracts.ReportingMetricDefinition{Id: reportingSourceQuality, Version: "1", Unit: reportingCountUnit, TemporalBasis: reportingEventPeriod, Blocks: []crmcontracts.ReportingBlockKind{reportingSourceQualityBlock, reportingMetricReading}, Definition: reportingDefinitionWords[reportingSourceQuality].En}, string(recordTypeLead), readReportingSourceQuality},
-	{crmcontracts.ReportingMetricDefinition{Id: reportingBookingsMix, Version: "1", Unit: reportingMoney, TemporalBasis: reportingEventPeriod, Blocks: []crmcontracts.ReportingBlockKind{reportingBreakdown, reportingMetricReading}, Definition: reportingDefinitionWords[reportingBookingsMix].En}, string(recordTypeDeal), readReportingBookingsMix},
-	{crmcontracts.ReportingMetricDefinition{Id: reportingQualifiedOpportunitiesCreated, Version: "1", Unit: reportingCountUnit, TemporalBasis: reportingEventPeriod, SupportsTarget: true, Blocks: []crmcontracts.ReportingBlockKind{reportingTargetProgress, reportingMetricReading}, Definition: reportingDefinitionWords[reportingQualifiedOpportunitiesCreated].En}, string(recordTypeDeal), readReportingQualifiedCount},
-	{crmcontracts.ReportingMetricDefinition{Id: reportingInitiativePipeline, Version: "1", Unit: reportingMoney, TemporalBasis: reportingStateAt, Blocks: []crmcontracts.ReportingBlockKind{reportingBreakdown, reportingMetricReading}, Definition: reportingDefinitionWords[reportingInitiativePipeline].En}, string(recordTypeDeal), readReportingInitiativePipeline},
-	{crmcontracts.ReportingMetricDefinition{Id: reportingIntroductionsMade, Version: "1", Unit: reportingCountUnit, TemporalBasis: reportingEventPeriod, SupportsTarget: true, Blocks: []crmcontracts.ReportingBlockKind{reportingTargetProgress, reportingMetricReading}, Definition: reportingDefinitionWords[reportingIntroductionsMade].En}, introductions.Object, readReportingIntroductionsMade},
-	{crmcontracts.ReportingMetricDefinition{Id: reportingMeetingsBookedForColleagues, Version: "1", Unit: reportingCountUnit, TemporalBasis: reportingEventPeriod, SupportsTarget: true, Blocks: []crmcontracts.ReportingBlockKind{reportingTargetProgress, reportingMetricReading}, Definition: reportingDefinitionWords[reportingMeetingsBookedForColleagues].En}, string(recordTypeActivity), readReportingMeetingsBooked},
+	{commonapi.ReportingMetricDefinition{Id: reportingBookingsWon, Version: "2", Unit: reportingMoney, TemporalBasis: reportingEventPeriod, SupportsTarget: true, Blocks: []commonapi.ReportingBlockKind{commonapi.ReportingBlockKindBookingsTrend, reportingOwnerAttainment, reportingTargetProgress, reportingMetricReading}, Definition: reportingDefinitionWords[reportingBookingsWon].En}, string(recordTypeDeal), readReportingBookings},
+	{commonapi.ReportingMetricDefinition{Id: reportingClosedWinRate, Version: "2", Unit: reportingPercentUnit, TemporalBasis: reportingEventPeriod, Blocks: []commonapi.ReportingBlockKind{reportingMetricReading}, Definition: reportingDefinitionWords[reportingClosedWinRate].En}, string(recordTypeDeal), readReportingOutcomes},
+	{commonapi.ReportingMetricDefinition{Id: reportingOpenPipeline, Version: "1", Unit: reportingMoney, TemporalBasis: reportingStateAt, Blocks: []commonapi.ReportingBlockKind{commonapi.ReportingBlockKindStageDistribution, reportingPipelineMovement, reportingMetricReading}, Definition: reportingDefinitionWords[reportingOpenPipeline].En}, string(recordTypeDeal), readReportingOpen},
+	{commonapi.ReportingMetricDefinition{Id: reportingStageAge, Version: "1", Unit: reportingDaysUnit, TemporalBasis: reportingStateAt, Blocks: []commonapi.ReportingBlockKind{reportingStageAge, reportingMetricReading}, Definition: reportingDefinitionWords[reportingStageAge].En}, string(recordTypeDeal), readReportingAge},
+	{commonapi.ReportingMetricDefinition{Id: reportingQualifiedPipelineCreated, Version: "1", Unit: reportingMoney, TemporalBasis: reportingEventPeriod, SupportsTarget: true, Blocks: []commonapi.ReportingBlockKind{reportingOwnerAttainment, reportingTargetProgress, reportingMetricReading}, Definition: reportingDefinitionWords[reportingQualifiedPipelineCreated].En}, string(recordTypeDeal), readReportingQualified},
+	{commonapi.ReportingMetricDefinition{Id: reportingMeetingsHeld, Version: "2", Unit: reportingCountUnit, TemporalBasis: reportingEventPeriod, SupportsTarget: true, Blocks: []commonapi.ReportingBlockKind{reportingSdrOutcomes, reportingTargetProgress, reportingMetricReading}, Definition: reportingDefinitionWords[reportingMeetingsHeld].En}, string(recordTypeActivity), readReportingMeetings},
+	{commonapi.ReportingMetricDefinition{Id: reportingAcceptedOpportunities, Version: "1", Unit: reportingCountUnit, TemporalBasis: reportingEventPeriod, SupportsTarget: true, Blocks: []commonapi.ReportingBlockKind{reportingSdrOutcomes, reportingTargetProgress, reportingMetricReading}, Definition: reportingDefinitionWords[reportingAcceptedOpportunities].En}, reportingCreditObject, readReportingAccepted},
+	{commonapi.ReportingMetricDefinition{Id: reportingForecastLanding, Version: "1", Unit: reportingMoney, TemporalBasis: reportingStateAt, Blocks: []commonapi.ReportingBlockKind{commonapi.ReportingBlockKindForecastSupport, reportingMetricReading}, Definition: reportingDefinitionWords[reportingForecastLanding].En}, objectForecast, readReportingForecast},
+	{commonapi.ReportingMetricDefinition{Id: reportingLeadsCreated, Version: "1", Unit: reportingCountUnit, TemporalBasis: reportingEventPeriod, Blocks: []commonapi.ReportingBlockKind{reportingBreakdown, reportingMetricReading}, Definition: reportingDefinitionWords[reportingLeadsCreated].En}, string(recordTypeLead), readReportingLeadsCreated},
+	{commonapi.ReportingMetricDefinition{Id: reportingLeadStatusMoves, Version: "1", Unit: reportingCountUnit, TemporalBasis: reportingEventPeriod, Blocks: []commonapi.ReportingBlockKind{reportingBreakdown, reportingMetricReading}, Definition: reportingDefinitionWords[reportingLeadStatusMoves].En}, string(recordTypeLead), readReportingLeadStatusMoves},
+	{commonapi.ReportingMetricDefinition{Id: reportingLeadsPromoted, Version: "1", Unit: reportingCountUnit, TemporalBasis: reportingEventPeriod, SupportsTarget: true, Blocks: []commonapi.ReportingBlockKind{reportingSdrOutcomes, reportingTargetProgress, reportingMetricReading}, Definition: reportingDefinitionWords[reportingLeadsPromoted].En}, string(recordTypeLead), readReportingLeadsPromoted},
+	{commonapi.ReportingMetricDefinition{Id: reportingLeadsQualified, Version: "1", Unit: reportingCountUnit, TemporalBasis: reportingEventPeriod, SupportsTarget: true, Blocks: []commonapi.ReportingBlockKind{reportingSdrOutcomes, reportingTargetProgress, reportingMetricReading}, Definition: reportingDefinitionWords[reportingLeadsQualified].En}, string(recordTypeLead), readReportingLeadsQualified},
+	{commonapi.ReportingMetricDefinition{Id: reportingLeadFirstResponse, Version: "2", Unit: "hours", TemporalBasis: reportingEventPeriod, Blocks: []commonapi.ReportingBlockKind{reportingMetricReading}, Definition: reportingDefinitionWords[reportingLeadFirstResponse].En}, string(recordTypeLead), readReportingLeadFirstResponse},
+	{commonapi.ReportingMetricDefinition{Id: reportingLeadsAwaitingResponse, Version: "1", Unit: reportingCountUnit, TemporalBasis: reportingEventPeriod, Blocks: []commonapi.ReportingBlockKind{reportingMetricReading}, Definition: reportingDefinitionWords[reportingLeadsAwaitingResponse].En}, string(recordTypeLead), readReportingLeadsAwaitingResponse},
+	{commonapi.ReportingMetricDefinition{Id: reportingLeadsAwaitingResponseNow, Version: "1", Unit: reportingCountUnit, TemporalBasis: reportingStateAt, Blocks: []commonapi.ReportingBlockKind{reportingMetricReading}, Definition: reportingDefinitionWords[reportingLeadsAwaitingResponseNow].En}, string(recordTypeLead), readReportingCurrentUnanswered},
+	{commonapi.ReportingMetricDefinition{Id: reportingPartnerPipeline, Version: "1", Unit: reportingMoney, TemporalBasis: reportingEventPeriod, SupportsTarget: true, Blocks: []commonapi.ReportingBlockKind{reportingBreakdown, reportingTargetProgress, reportingMetricReading}, Definition: reportingDefinitionWords[reportingPartnerPipeline].En}, string(recordTypeDeal), readReportingPartnerPipeline},
+	{commonapi.ReportingMetricDefinition{Id: reportingPartnerWon, Version: "1", Unit: reportingMoney, TemporalBasis: reportingEventPeriod, Blocks: []commonapi.ReportingBlockKind{reportingBreakdown, reportingMetricReading}, Definition: reportingDefinitionWords[reportingPartnerWon].En}, string(recordTypeDeal), readReportingPartnerWon},
+	{commonapi.ReportingMetricDefinition{Id: reportingPartnerCommission, Version: "1", Unit: reportingMoney, TemporalBasis: reportingEventPeriod, Blocks: []commonapi.ReportingBlockKind{reportingBreakdown, reportingMetricReading}, Definition: reportingDefinitionWords[reportingPartnerCommission].En}, objectCommission, readReportingPartnerCommission},
+	{commonapi.ReportingMetricDefinition{Id: reportingPartnerActivity, Version: "1", Unit: reportingCountUnit, TemporalBasis: reportingStateAt, Blocks: []commonapi.ReportingBlockKind{reportingBreakdown, reportingMetricReading}, Definition: reportingDefinitionWords[reportingPartnerActivity].En}, objectPartner, readReportingPartnerActivity},
+	{commonapi.ReportingMetricDefinition{Id: reportingStageConversion, Version: "1", Unit: reportingPercentUnit, TemporalBasis: reportingEventPeriod, Blocks: []commonapi.ReportingBlockKind{reportingStageCohort, reportingMetricReading}, Definition: reportingDefinitionWords[reportingStageConversion].En}, string(recordTypeDeal), readReportingStageConversion},
+	{commonapi.ReportingMetricDefinition{Id: reportingLeadCohortOutcomes, Version: "1", Unit: reportingPercentUnit, TemporalBasis: reportingEventPeriod, Blocks: []commonapi.ReportingBlockKind{reportingLeadCohort, reportingMetricReading}, Definition: reportingDefinitionWords[reportingLeadCohortOutcomes].En}, string(recordTypeLead), readReportingLeadCohort},
+	{commonapi.ReportingMetricDefinition{Id: reportingAccountProgression, Version: "1", Unit: reportingPercentUnit, TemporalBasis: reportingEventPeriod, Blocks: []commonapi.ReportingBlockKind{reportingAccountCohort, reportingMetricReading}, Definition: reportingDefinitionWords[reportingAccountProgression].En}, string(recordTypeLead), readReportingAccountProgression},
+	{commonapi.ReportingMetricDefinition{Id: reportingSourceQuality, Version: "1", Unit: reportingCountUnit, TemporalBasis: reportingEventPeriod, Blocks: []commonapi.ReportingBlockKind{reportingSourceQualityBlock, reportingMetricReading}, Definition: reportingDefinitionWords[reportingSourceQuality].En}, string(recordTypeLead), readReportingSourceQuality},
+	{commonapi.ReportingMetricDefinition{Id: reportingBookingsMix, Version: "1", Unit: reportingMoney, TemporalBasis: reportingEventPeriod, Blocks: []commonapi.ReportingBlockKind{reportingBreakdown, reportingMetricReading}, Definition: reportingDefinitionWords[reportingBookingsMix].En}, string(recordTypeDeal), readReportingBookingsMix},
+	{commonapi.ReportingMetricDefinition{Id: reportingQualifiedOpportunitiesCreated, Version: "1", Unit: reportingCountUnit, TemporalBasis: reportingEventPeriod, SupportsTarget: true, Blocks: []commonapi.ReportingBlockKind{reportingTargetProgress, reportingMetricReading}, Definition: reportingDefinitionWords[reportingQualifiedOpportunitiesCreated].En}, string(recordTypeDeal), readReportingQualifiedCount},
+	{commonapi.ReportingMetricDefinition{Id: reportingInitiativePipeline, Version: "1", Unit: reportingMoney, TemporalBasis: reportingStateAt, Blocks: []commonapi.ReportingBlockKind{reportingBreakdown, reportingMetricReading}, Definition: reportingDefinitionWords[reportingInitiativePipeline].En}, string(recordTypeDeal), readReportingInitiativePipeline},
+	{commonapi.ReportingMetricDefinition{Id: reportingIntroductionsMade, Version: "1", Unit: reportingCountUnit, TemporalBasis: reportingEventPeriod, SupportsTarget: true, Blocks: []commonapi.ReportingBlockKind{reportingTargetProgress, reportingMetricReading}, Definition: reportingDefinitionWords[reportingIntroductionsMade].En}, introductions.Object, readReportingIntroductionsMade},
+	{commonapi.ReportingMetricDefinition{Id: reportingMeetingsBookedForColleagues, Version: "1", Unit: reportingCountUnit, TemporalBasis: reportingEventPeriod, SupportsTarget: true, Blocks: []commonapi.ReportingBlockKind{reportingTargetProgress, reportingMetricReading}, Definition: reportingDefinitionWords[reportingMeetingsBookedForColleagues].En}, string(recordTypeActivity), readReportingMeetingsBooked},
 }
 
 // reportingPresets are the selections the Analytics screen opens on. A preset
 // names metrics and charts only: each metric's meaning and read grant stay in
 // reportingMetrics.
-var reportingPresets = []crmcontracts.ReportingPreset{
-	{Id: crmcontracts.ReportingPresetIdSales, Metrics: []crmcontracts.ReportingMetricID{reportingBookingsWon, reportingClosedWinRate, reportingOpenPipeline, reportingStageAge, reportingQualifiedPipelineCreated, reportingBookingsMix}, Blocks: []crmcontracts.ReportingBlockKind{crmcontracts.ReportingBlockKindBookingsTrend, crmcontracts.ReportingBlockKindStageDistribution, reportingOwnerAttainment, reportingStageAge, reportingBreakdown}},
-	{Id: crmcontracts.ReportingPresetIdSdr, Metrics: []crmcontracts.ReportingMetricID{reportingMeetingsHeld, reportingAcceptedOpportunities, reportingLeadsPromoted, reportingLeadsQualified, reportingLeadFirstResponse, reportingLeadsAwaitingResponse, reportingLeadsAwaitingResponseNow}, Blocks: []crmcontracts.ReportingBlockKind{reportingSdrOutcomes, reportingTargetProgress}},
+var reportingPresets = []commonapi.ReportingPreset{
+	{Id: commonapi.ReportingPresetIdSales, Metrics: []commonapi.ReportingMetricID{reportingBookingsWon, reportingClosedWinRate, reportingOpenPipeline, reportingStageAge, reportingQualifiedPipelineCreated, reportingBookingsMix}, Blocks: []commonapi.ReportingBlockKind{commonapi.ReportingBlockKindBookingsTrend, commonapi.ReportingBlockKindStageDistribution, reportingOwnerAttainment, reportingStageAge, reportingBreakdown}},
+	{Id: commonapi.ReportingPresetIdSdr, Metrics: []commonapi.ReportingMetricID{reportingMeetingsHeld, reportingAcceptedOpportunities, reportingLeadsPromoted, reportingLeadsQualified, reportingLeadFirstResponse, reportingLeadsAwaitingResponse, reportingLeadsAwaitingResponseNow}, Blocks: []commonapi.ReportingBlockKind{reportingSdrOutcomes, reportingTargetProgress}},
 	// A team's prospecting, counted once for the team: the handoff feedback
 	// beside it comes from GET /analytics/sdr-team.
-	{Id: crmcontracts.ReportingPresetIdTeam, Metrics: []crmcontracts.ReportingMetricID{reportingMeetingsHeld, reportingAcceptedOpportunities, reportingLeadsPromoted, reportingLeadsQualified, reportingLeadsAwaitingResponse, reportingLeadsAwaitingResponseNow}, Blocks: []crmcontracts.ReportingBlockKind{reportingSdrOutcomes, reportingTargetProgress}},
+	{Id: commonapi.ReportingPresetIdTeam, Metrics: []commonapi.ReportingMetricID{reportingMeetingsHeld, reportingAcceptedOpportunities, reportingLeadsPromoted, reportingLeadsQualified, reportingLeadsAwaitingResponse, reportingLeadsAwaitingResponseNow}, Blocks: []commonapi.ReportingBlockKind{reportingSdrOutcomes, reportingTargetProgress}},
 }
 
 // openingSelection answers a request that names no metrics: the sales preset,
@@ -84,7 +85,7 @@ var reportingPresets = []crmcontracts.ReportingPreset{
 // TestTheOpeningSelectionIsTheSalesPreset holds that the preset is there.
 func openingSelection() reporting.OpeningSelection {
 	for _, preset := range reportingPresets {
-		if preset.Id == crmcontracts.ReportingPresetIdSales {
+		if preset.Id == commonapi.ReportingPresetIdSales {
 			return reporting.OpeningSelection{Metrics: preset.Metrics, Blocks: preset.Blocks}
 		}
 	}
@@ -93,11 +94,11 @@ func openingSelection() reporting.OpeningSelection {
 
 // readablePresets narrows each preset to the offered metrics and the charts
 // they draw, so the screen's opening request is one the reader may ask.
-func readablePresets(offered []crmcontracts.ReportingMetricDefinition) []crmcontracts.ReportingPreset {
-	out := []crmcontracts.ReportingPreset{}
+func readablePresets(offered []commonapi.ReportingMetricDefinition) []commonapi.ReportingPreset {
+	out := []commonapi.ReportingPreset{}
 	for _, preset := range reportingPresets {
-		readable := crmcontracts.ReportingPreset{Id: preset.Id, Metrics: []crmcontracts.ReportingMetricID{}, Blocks: []crmcontracts.ReportingBlockKind{}}
-		var drawn []crmcontracts.ReportingBlockKind
+		readable := commonapi.ReportingPreset{Id: preset.Id, Metrics: []commonapi.ReportingMetricID{}, Blocks: []commonapi.ReportingBlockKind{}}
+		var drawn []commonapi.ReportingBlockKind
 		for _, metric := range offered {
 			if slices.Contains(preset.Metrics, metric.Id) {
 				readable.Metrics = append(readable.Metrics, metric.Id)
@@ -129,10 +130,10 @@ type metricEvaluator struct {
 // forecastCapture holds the forecast reading of one evaluation.
 type forecastCapture struct {
 	operands *reporting.ForecastOperands
-	basis    *crmcontracts.ReportingForecastBasis
+	basis    *commonapi.ReportingForecastBasis
 }
 
-func (metricEvaluator) MetricVersions(metrics []crmcontracts.ReportingMetricID) reporting.MetricVersions {
+func (metricEvaluator) MetricVersions(metrics []commonapi.ReportingMetricID) reporting.MetricVersions {
 	out := reporting.MetricVersions{}
 	for _, spec := range reportingMetrics {
 		if slices.Contains(metrics, spec.definition.Id) {
@@ -142,25 +143,25 @@ func (metricEvaluator) MetricVersions(metrics []crmcontracts.ReportingMetricID) 
 	return out
 }
 
-func (metricEvaluator) Catalog(ctx context.Context, language textlang.Lang) (crmcontracts.ReportingCatalog, error) {
-	out := crmcontracts.ReportingCatalog{Metrics: []crmcontracts.ReportingMetricDefinition{}}
+func (metricEvaluator) Catalog(ctx context.Context, language textlang.Lang) (commonapi.ReportingCatalog, error) {
+	out := commonapi.ReportingCatalog{Metrics: []commonapi.ReportingMetricDefinition{}}
 	for _, spec := range reportingMetrics {
-		if (metricEvaluator{}).FeaturesAvailable(ctx, crmcontracts.ReportingSelection{Metrics: []crmcontracts.ReportingMetricID{spec.definition.Id}}) && auth.Allows(ctx, spec.object, principal.ActionRead) {
+		if (metricEvaluator{}).FeaturesAvailable(ctx, commonapi.ReportingSelection{Metrics: []commonapi.ReportingMetricID{spec.definition.Id}}) && auth.Allows(ctx, spec.object, principal.ActionRead) {
 			out.Metrics = append(out.Metrics, reportingMetricMetadata(spec, language))
 		}
 	}
 	out.Presets = readablePresets(out.Metrics)
-	views := []crmcontracts.SalesAssessmentView{crmcontracts.SalesAssessmentViewSales, crmcontracts.SalesAssessmentViewProspecting, crmcontracts.SalesAssessmentViewTeam}
+	views := []commonapi.SalesAssessmentView{commonapi.SalesAssessmentViewSales, commonapi.SalesAssessmentViewProspecting, commonapi.SalesAssessmentViewTeam}
 	out.AssessmentViews = &views
 	// Team prospecting reads handoffs beside its figures, so a seat that may
 	// not read them is not offered the view.
 	if !auth.Allows(ctx, contacts.HandoffObject, principal.ActionRead) {
-		out.Presets = slices.DeleteFunc(out.Presets, func(preset crmcontracts.ReportingPreset) bool { return preset.Id == crmcontracts.ReportingPresetIdTeam })
+		out.Presets = slices.DeleteFunc(out.Presets, func(preset commonapi.ReportingPreset) bool { return preset.Id == commonapi.ReportingPresetIdTeam })
 	}
 	return out, nil
 }
 
-func (e metricEvaluator) Evaluate(ctx context.Context, tx pgx.Tx, selection crmcontracts.ReportingSelection, framework crmcontracts.ReportingFramework, at time.Time) (reporting.Evaluation, error) {
+func (e metricEvaluator) Evaluate(ctx context.Context, tx pgx.Tx, selection commonapi.ReportingSelection, framework commonapi.ReportingFramework, at time.Time) (reporting.Evaluation, error) {
 	owners, err := readerMeasurableOwners(ctx, tx)
 	if err != nil {
 		return reporting.Evaluation{}, err
@@ -180,7 +181,7 @@ func (e metricEvaluator) Evaluate(ctx context.Context, tx pgx.Tx, selection crmc
 		return reporting.Evaluation{}, err
 	}
 	e.compared = &forecastCapture{}
-	out := reporting.Evaluation{Result: crmcontracts.ReportingEvaluation{Context: frame, Selection: selection, Metrics: []crmcontracts.ReportingMetric{}, Charts: []crmcontracts.ReportingChart{}}, Facts: []reporting.Fact{}}
+	out := reporting.Evaluation{Result: commonapi.ReportingEvaluation{Context: frame, Selection: selection, Metrics: []commonapi.ReportingMetric{}, Charts: []commonapi.ReportingChart{}}, Facts: []reporting.Fact{}}
 	for _, spec := range reportingMetrics {
 		if !slices.Contains(selection.Metrics, spec.definition.Id) {
 			continue
@@ -206,16 +207,7 @@ func (e metricEvaluator) Evaluate(ctx context.Context, tx pgx.Tx, selection crmc
 		out.Result.Metrics = append(out.Result.Metrics, projectReportingMetric(spec.definition, frame, facts, coverage))
 		// A failed reading's savepoint rolled its figures back.
 		if spec.definition.Id == reportingForecastLanding && coverage.Status != reportingFailed {
-			out.Forecast = e.compared.operands
-			if out.Forecast != nil && read > len(facts) {
-				out.Forecast.ColleagueWithheld = true
-			}
-			landing := &out.Result.Metrics[len(out.Result.Metrics)-1]
-			// The split into won and still to come is one colleague's figure
-			// whenever the comparison is withheld for that reason.
-			if landing.Value != nil && out.Forecast != nil && !out.Forecast.ColleagueWithheld {
-				landing.ForecastBasis = e.compared.basis
-			}
+			e.attachForecastLanding(&out, read > len(facts))
 		}
 	}
 	projectReportingCharts(&out)
@@ -227,16 +219,31 @@ func (e metricEvaluator) Evaluate(ctx context.Context, tx pgx.Tx, selection crmc
 	return out, e.projectMovementCharts(ctx, tx, frame, &out)
 }
 
+// attachForecastLanding puts the forecast comparison behind the landing metric
+// just projected, marking it when a colleague's figures were withheld from it.
+func (e metricEvaluator) attachForecastLanding(out *reporting.Evaluation, colleagueWithheld bool) {
+	out.Forecast = e.compared.operands
+	if out.Forecast != nil && colleagueWithheld {
+		out.Forecast.ColleagueWithheld = true
+	}
+	landing := &out.Result.Metrics[len(out.Result.Metrics)-1]
+	// The split into won and still to come is one colleague's figure
+	// whenever the comparison is withheld for that reason.
+	if landing.Value != nil && out.Forecast != nil && !out.Forecast.ColleagueWithheld {
+		landing.ForecastBasis = e.compared.basis
+	}
+}
+
 // projectMovementCharts reads the pipeline movement behind each chart that
 // asks for it, each under its own savepoint.
-func (e metricEvaluator) projectMovementCharts(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, out *reporting.Evaluation) error {
+func (e metricEvaluator) projectMovementCharts(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, out *reporting.Evaluation) error {
 	for index, chart := range out.Result.Charts {
 		// A chart whose metric is withheld whole keeps that coverage, and its
 		// movement and the facts behind it are never read.
 		if chart.Kind != reportingPipelineMovement || chart.Coverage.Status == reportingFailed || chart.Coverage.Withheld {
 			continue
 		}
-		var projected crmcontracts.ReportingChart
+		var projected commonapi.ReportingChart
 		var facts []reporting.Fact
 		failed, err := underSavepoint(ctx, tx, string(chart.Kind), func(savepoint pgx.Tx) error {
 			var err error
@@ -248,7 +255,7 @@ func (e metricEvaluator) projectMovementCharts(ctx context.Context, tx pgx.Tx, f
 		}
 		if failed {
 			chart.Coverage = calculationFailed(frame)
-			chart.Points = []crmcontracts.ReportingPoint{}
+			chart.Points = []commonapi.ReportingPoint{}
 			out.Result.Charts[index] = chart
 			continue
 		}
@@ -260,7 +267,7 @@ func (e metricEvaluator) projectMovementCharts(ctx context.Context, tx pgx.Tx, f
 
 // unreadMetric is the coverage of a metric the evaluation does not read: a
 // thin team's, or one that cannot follow the selection's dimensions.
-func unreadMetric(frame crmcontracts.ReportingContext, metric crmcontracts.ReportingMetricID, thinTeam bool) (crmcontracts.ReportingCoverage, bool) {
+func unreadMetric(frame commonapi.ReportingContext, metric commonapi.ReportingMetricID, thinTeam bool) (commonapi.ReportingCoverage, bool) {
 	if thinTeam {
 		return belowFloorCoverage(frame), true
 	}

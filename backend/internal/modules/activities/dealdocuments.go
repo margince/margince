@@ -27,7 +27,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	attachmentsapi "github.com/margince/margince/backend/internal/contracts/attachments"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -66,13 +67,13 @@ func hiddenFromDeal(pos int) string {
 // a shorter list than the mailbox owner.
 func (s *Store) ListDealDocuments(
 	ctx context.Context, dealID ids.UUID, in DealDocumentFilters,
-) ([]crmcontracts.DealDocument, storekit.Page, error) {
+) ([]attachmentsapi.DealDocument, storekit.Page, error) {
 	if err := auth.Require(ctx, linkEntityDeal, principal.ActionRead); err != nil {
 		return nil, storekit.Page{}, err
 	}
 	lim := storekit.ClampLimit(in.Limit)
 	var (
-		out  []crmcontracts.DealDocument
+		out  []attachmentsapi.DealDocument
 		page storekit.Page
 	)
 	err := s.tx(ctx, func(tx pgx.Tx) error {
@@ -142,7 +143,7 @@ func (s *Store) ListDealDocuments(
 		return withDealMailOrigins(ctx, tx, out)
 	})
 	if out == nil {
-		out = []crmcontracts.DealDocument{}
+		out = []attachmentsapi.DealDocument{}
 	}
 	return out, page, err
 }
@@ -152,8 +153,8 @@ func (s *Store) ListDealDocuments(
 // by hand wins over the name. WriterSideSQL is the stored form of WroteItOurSide;
 // writerside_integration_test.go holds the two to one answer.
 func offerListingClause(offerName OfferNameCondition, arg func(any) int) string {
-	marked := arg(string(crmcontracts.AttachmentCategoryOffer))
-	captured := arg(string(crmcontracts.AttachmentCategoryEmailAttachment))
+	marked := arg(string(commonapi.AttachmentCategoryOffer))
+	captured := arg(string(commonapi.AttachmentCategoryEmailAttachment))
 	named := offerName("at.filename", "at.content_type", arg)
 	return "(a.kind = 'email' AND " + WriterSideSQL("a", "true") + " = 'outbound' AND (at.category = $" +
 		strconv.Itoa(marked) + " OR (at.category = $" + strconv.Itoa(captured) + " AND " + named + ")))"
@@ -164,7 +165,7 @@ func offerListingClause(offerName OfferNameCondition, arg func(any) int) string 
 // a held row is archived by CHECK — and the file itself already passed the
 // activity content clause through visibleParentClause, so a restricted
 // message contributes neither a file nor an origin line.
-func scanDealDocument(rows pgx.Rows) (crmcontracts.DealDocument, error) {
+func scanDealDocument(rows pgx.Rows) (attachmentsapi.DealDocument, error) {
 	var (
 		cols         attachmentScan
 		hidden       bool
@@ -177,15 +178,15 @@ func scanDealDocument(rows pgx.Rows) (crmcontracts.DealDocument, error) {
 	)
 	dest := append(cols.targets(), &hidden, &activityID, &kind, &subject, &occurredAt, &precision, &counterparty)
 	if err := rows.Scan(dest...); err != nil {
-		return crmcontracts.DealDocument{}, fmt.Errorf("activities: scanning a deal document: %w", err)
+		return attachmentsapi.DealDocument{}, fmt.Errorf("activities: scanning a deal document: %w", err)
 	}
-	doc := crmcontracts.DealDocument{Attachment: cols.attachment(), Hidden: hidden}
+	doc := attachmentsapi.DealDocument{Attachment: cols.attachment(), Hidden: hidden}
 	if activityID != nil && kind != nil && occurredAt != nil && precision != nil {
-		doc.Origin = &crmcontracts.DealDocumentOrigin{
+		doc.Origin = &attachmentsapi.DealDocumentOrigin{
 			ActivityId:        openapi_types.UUID(*activityID),
 			Kind:              *kind,
 			OccurredAt:        *occurredAt,
-			OccurredPrecision: crmcontracts.OccurredPrecision(*precision),
+			OccurredPrecision: commonapi.OccurredPrecision(*precision),
 			Subject:           subject,
 		}
 		if counterparty != nil {
@@ -198,8 +199,8 @@ func scanDealDocument(rows pgx.Rows) (crmcontracts.DealDocument, error) {
 
 // withDealMailOrigins names the mail on each deal file's own row, as the
 // contact and company lists do.
-func withDealMailOrigins(ctx context.Context, tx pgx.Tx, docs []crmcontracts.DealDocument) error {
-	files := make([]crmcontracts.Attachment, len(docs))
+func withDealMailOrigins(ctx context.Context, tx pgx.Tx, docs []attachmentsapi.DealDocument) error {
+	files := make([]commonapi.Attachment, len(docs))
 	for i, doc := range docs {
 		files[i] = doc.Attachment
 	}

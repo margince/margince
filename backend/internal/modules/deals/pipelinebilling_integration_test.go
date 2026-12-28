@@ -107,7 +107,7 @@ func TestAWinCanSkipBillingAndTheEditCanFillItLater(t *testing.T) {
 	e := setupReviewEnv(t)
 	ctx := e.productCtx()
 	id, _, _ := twoStagePipeline(t, e.configEnv)
-	e.store.startDeliveryForWonDeal = func(context.Context, pgx.Tx, ids.DealID, string) error { return nil }
+	e.store.startDeliveryForWonDeal = func(context.Context, pgx.Tx, ids.DealID) error { return nil }
 	if _, err := e.store.UpdateDeal(ctx, id, UpdateDealInput{AmountMinor: new(int64(360000)), Currency: new("EUR")}); err != nil {
 		t.Fatal(err)
 	}

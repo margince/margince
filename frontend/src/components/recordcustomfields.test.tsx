@@ -392,8 +392,8 @@ it("names the record a Pick a record field holds, and picks another by search", 
   });
 
   await user.click(screen.getByRole("button", { name: /Change Ledger ref/ }));
-  await user.type(screen.getByRole("searchbox"), "pay");
-  await user.click(await screen.findByRole("button", { name: /Payables/ }));
+  await user.type(screen.getByRole("combobox"), "pay");
+  await user.click(await screen.findByRole("option", { name: /Payables/ }));
   expect(previews).toContainEqual({
     resource: LEDGER,
     filter: { field: "name", op: "contains", value: "pay" },

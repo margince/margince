@@ -14,6 +14,7 @@ package compose
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"slices"
@@ -118,6 +119,75 @@ func (s *ThreadAudienceSetter) DecideFor(ctx context.Context, threadKey string, 
 	return outcome, nil
 }
 
+// ThreadDecisionTarget names one thread of a batch and the seat whose hold
+// the decision changes: ids.Nil for the caller's own.
+type ThreadDecisionTarget struct {
+	ThreadKey string
+	Seat      ids.UUID
+}
+
+// ThreadBatchOutcome is what a batch reached. Decided holds an outcome per key
+// in request order; Skipped holds the keys the caller may not decide.
+// Unfinished holds the keys a failure kept the batch from reaching.
+type ThreadBatchOutcome struct {
+	Decided    []DecidedThread
+	Skipped    []string
+	Unfinished []string
+}
+
+// DecidedThread pairs a key as the caller named it with what deciding it did.
+type DecidedThread struct {
+	ThreadKey string
+	Outcome   ThreadAudienceOutcome
+}
+
+// MaxThreadBatch bounds one batch, so a request holds the API for seconds at most.
+const MaxThreadBatch = 200
+
+// DecideMany is DecideFor over each target in turn, one transaction each, so a
+// thread that cannot be decided never undoes the others. A not-found thread is
+// skipped where the single decision would refuse it. Any other error stops
+// the batch and comes back with the outcome so far. The threads decided before
+// it stay decided, and the rest are listed as unfinished.
+func (s *ThreadAudienceSetter) DecideMany(ctx context.Context, targets []ThreadDecisionTarget, share bool) (ThreadBatchOutcome, error) {
+	if len(targets) == 0 || len(targets) > MaxThreadBatch {
+		return ThreadBatchOutcome{}, fmt.Errorf("name between 1 and %d threads: %w", MaxThreadBatch, apperrors.ErrInvalidArgument)
+	}
+	out := ThreadBatchOutcome{Decided: []DecidedThread{}, Skipped: []string{}, Unfinished: []string{}}
+	seen := make(map[ThreadDecisionTarget]bool, len(targets))
+	for i, target := range targets {
+		if seen[target] {
+			continue
+		}
+		seen[target] = true
+		outcome, err := s.DecideFor(ctx, target.ThreadKey, share, target.Seat)
+		switch {
+		case errors.Is(err, apperrors.ErrNotFound):
+			out.Skipped = append(out.Skipped, target.ThreadKey)
+		case err != nil:
+			out.Unfinished = unreachedKeys(targets[i:], seen, target)
+			return out, err
+		default:
+			out.Decided = append(out.Decided, DecidedThread{ThreadKey: target.ThreadKey, Outcome: outcome})
+		}
+	}
+	return out, nil
+}
+
+// unreachedKeys lists the failed target and every later one not already
+// decided, each once, in request order.
+func unreachedKeys(rest []ThreadDecisionTarget, seen map[ThreadDecisionTarget]bool, failed ThreadDecisionTarget) []string {
+	keys := []string{failed.ThreadKey}
+	for _, target := range rest[1:] {
+		if seen[target] {
+			continue
+		}
+		seen[target] = true
+		keys = append(keys, target.ThreadKey)
+	}
+	return keys
+}
+
 // DecideForInTx is DecideFor inside the caller's transaction, so a decision
 // commits or rolls back with the approval that asked for it. It answers the
 // thread key as it stands now. The caller runs ReleaseThread after its commit.
@@ -200,6 +270,8 @@ func (s *ThreadAudienceSetter) decideTx(ctx context.Context, tx pgx.Tx, actor pr
 		if err := auditStandInDecision(ctx, tx, messages[0], seat, share); err != nil {
 			return outcome, "", err
 		}
+	} else if err := activities.CompleteHolderReviewsTx(ctx, tx, *anchor, seat, nil); err != nil {
+		return outcome, "", err
 	}
 	// Import ownership does not grant access to every linked record.
 	readable, err := readableActivityIDsTx(ctx, tx, messages)

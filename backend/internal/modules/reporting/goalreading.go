@@ -10,7 +10,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -29,7 +30,7 @@ type GoalSellers struct {
 }
 
 // GoalSellers resolves the sellers whose goals make up the goal of scope.
-func (s *Service) GoalSellers(ctx context.Context, tx pgx.Tx, scope crmcontracts.ReportingScope) (GoalSellers, error) {
+func (s *Service) GoalSellers(ctx context.Context, tx pgx.Tx, scope commonapi.ReportingScope) (GoalSellers, error) {
 	if err := auth.Require(ctx, "report_definition", principal.ActionRead); err != nil {
 		return GoalSellers{}, err
 	}
@@ -43,7 +44,7 @@ func (s *Service) GoalSellers(ctx context.Context, tx pgx.Tx, scope crmcontracts
 	return s.goalSellersAmong(ctx, tx, scope, measured)
 }
 
-func (s *Service) goalSellersAmong(ctx context.Context, tx pgx.Tx, scope crmcontracts.ReportingScope, measured MeasurableOwners) (GoalSellers, error) {
+func (s *Service) goalSellersAmong(ctx context.Context, tx pgx.Tx, scope commonapi.ReportingScope, measured MeasurableOwners) (GoalSellers, error) {
 	members, err := s.authority.MembersFor(ctx, tx, scope)
 	if err != nil {
 		return GoalSellers{}, err
@@ -62,9 +63,9 @@ func (s *Service) goalSellersAmong(ctx context.Context, tx pgx.Tx, scope crmcont
 // GoalScope resolves the scope a goal reading names under the strict tier
 // rule. The goal of a team is its members' goals, so reading it takes the
 // team inside the reader's own lens. A read of its totals does not.
-func (s *Service) GoalScope(ctx context.Context, tx pgx.Tx, scope crmcontracts.ReportingScope) (crmcontracts.ReportingScope, error) {
+func (s *Service) GoalScope(ctx context.Context, tx pgx.Tx, scope commonapi.ReportingScope) (commonapi.ReportingScope, error) {
 	if err := auth.Require(ctx, "report_definition", principal.ActionRead); err != nil {
-		return crmcontracts.ReportingScope{}, err
+		return commonapi.ReportingScope{}, err
 	}
 	return s.authority.AssertedScope(ctx, tx, scope)
 }
@@ -94,20 +95,20 @@ func (s *Service) ReadOwnerGoals(ctx context.Context, tx pgx.Tx, sellers GoalSel
 
 // Over is the goal of owners across months. yearly withholds the comparison
 // from a plan another route changed, until a manager reviews it.
-func (g OwnerGoals) Over(owners []ids.UUID, months []int, yearly bool) crmcontracts.SalesProgressGoal {
-	out := crmcontracts.SalesProgressGoal{Status: crmcontracts.SalesProgressGoalStatusMissing, MonthsNeeded: len(months)}
+func (g OwnerGoals) Over(owners []ids.UUID, months []int, yearly bool) reportsapi.SalesProgressGoal {
+	out := reportsapi.SalesProgressGoal{Status: reportsapi.SalesProgressGoalStatusMissing, MonthsNeeded: len(months)}
 	if !g.Readable || g.Withheld {
-		out.Status = crmcontracts.SalesProgressGoalStatusWithheld
+		out.Status = reportsapi.SalesProgressGoalStatusWithheld
 		return out
 	}
 	sum := g.sum(owners, months)
 	out.MonthsSet = sum.monthsSet
 	switch {
 	case sum.overflow:
-		out.Status = crmcontracts.SalesProgressGoalStatusWithheld
+		out.Status = reportsapi.SalesProgressGoalStatusWithheld
 		return out
 	case sum.foreign:
-		out.Status = crmcontracts.SalesProgressGoalStatusOtherCurrency
+		out.Status = reportsapi.SalesProgressGoalStatusOtherCurrency
 		return out
 	case !sum.known:
 		return out
@@ -115,13 +116,13 @@ func (g OwnerGoals) Over(owners []ids.UUID, months []int, yearly bool) crmcontra
 	out.AmountMinor = &sum.total
 	switch {
 	case out.MonthsSet < len(months):
-		out.Status = crmcontracts.SalesProgressGoalStatusIncomplete
+		out.Status = reportsapi.SalesProgressGoalStatusIncomplete
 	case yearly && slices.ContainsFunc(owners, func(owner ids.UUID) bool { return g.Drift[owner] }):
-		out.Status = crmcontracts.SalesProgressGoalStatusChangedOutsidePlan
+		out.Status = reportsapi.SalesProgressGoalStatusChangedOutsidePlan
 	case sum.total == 0:
-		out.Status = crmcontracts.SalesProgressGoalStatusZero
+		out.Status = reportsapi.SalesProgressGoalStatusZero
 	default:
-		out.Status = crmcontracts.SalesProgressGoalStatusSet
+		out.Status = reportsapi.SalesProgressGoalStatusSet
 	}
 	return out
 }
@@ -163,7 +164,7 @@ func (g OwnerGoals) sum(owners []ids.UUID, months []int) goalSum {
 // GoalReadable answers whether the reader may read the goal of scope. That
 // needs the sales target grant and no seller withheld, as GoalSellers decides
 // for Progress. A refused read is an answer, not an error.
-func (s *Service) GoalReadable(ctx context.Context, tx pgx.Tx, scope crmcontracts.ReportingScope) (bool, error) {
+func (s *Service) GoalReadable(ctx context.Context, tx pgx.Tx, scope commonapi.ReportingScope) (bool, error) {
 	if !auth.Allows(ctx, "sales_target", principal.ActionRead) {
 		return false, nil
 	}

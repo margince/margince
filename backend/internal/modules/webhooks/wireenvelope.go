@@ -9,7 +9,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	kevents "github.com/margince/margince/backend/internal/shared/kernel/events"
 )
 
@@ -29,7 +29,7 @@ import (
 // every retry/replay re-sends that stored body verbatim — so a delivery
 // enqueued before this mapping existed keeps its pre-migration (internal-
 // shape) body forever; toWireEnvelope is never applied retroactively.
-func toWireEnvelope(env kevents.Envelope) (crmcontracts.PublicEventEnvelope, error) {
+func toWireEnvelope(env kevents.Envelope) (eventsapi.PublicEventEnvelope, error) {
 	// data is carried through as RAW JSON (json.RawMessage), byte-for-byte
 	// from the outbox payload — NOT decoded into map[string]interface{} and
 	// re-encoded, which would round-trip every JSON number through float64 and
@@ -46,17 +46,17 @@ func toWireEnvelope(env kevents.Envelope) (crmcontracts.PublicEventEnvelope, err
 		// a typed PublicEvent* struct (the module stores' emit sites); invalid
 		// bytes here mean that contract broke upstream, not a wire input to
 		// tolerate — surface it rather than deliver a corrupt envelope.
-		return crmcontracts.PublicEventEnvelope{}, fmt.Errorf("webhooks: payload for event %s is not valid JSON for the public data field", env.EventID)
+		return eventsapi.PublicEventEnvelope{}, fmt.Errorf("webhooks: payload for event %s is not valid JSON for the public data field", env.EventID)
 	}
-	return crmcontracts.PublicEventEnvelope{
+	return eventsapi.PublicEventEnvelope{
 		EventId:    openapi_types.UUID(env.EventID),
 		Type:       env.Type,
 		Version:    env.Version,
 		OccurredAt: env.OccurredAt,
 		// Actor is reduced to its public Type — the internal ID (which
 		// embeds a UUID), PassportID and OnBehalfOf never leave the process.
-		Actor: crmcontracts.PublicEventActor{Type: env.Actor.Type},
-		Entity: crmcontracts.PublicEventEntityRef{
+		Actor: eventsapi.PublicEventActor{Type: env.Actor.Type},
+		Entity: eventsapi.PublicEventEntityRef{
 			Type: env.Entity.Type,
 			Id:   openapi_types.UUID(env.Entity.ID),
 		},

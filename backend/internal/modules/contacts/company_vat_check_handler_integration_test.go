@@ -15,7 +15,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -38,7 +39,7 @@ func TestGetCompanyVatCheckHandler(t *testing.T) {
 	// draws "we have not asked" from the absence, and an empty 200 would let it
 	// draw "we asked and learned nothing" instead.
 	rec := httptest.NewRecorder()
-	h.GetCompanyVatCheck(rec, req, company.Id, crmcontracts.GetCompanyVatCheckParams{})
+	h.GetCompanyVatCheck(rec, req, company.Id, companiesapi.GetCompanyVatCheckParams{})
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("unconsulted company status = %d, want 404 (body: %s)", rec.Code, rec.Body.String())
 	}
@@ -58,15 +59,15 @@ func TestGetCompanyVatCheckHandler(t *testing.T) {
 	}
 
 	rec = httptest.NewRecorder()
-	h.GetCompanyVatCheck(rec, req, company.Id, crmcontracts.GetCompanyVatCheckParams{})
+	h.GetCompanyVatCheck(rec, req, company.Id, companiesapi.GetCompanyVatCheckParams{})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("consulted company status = %d, want 200 (body: %s)", rec.Code, rec.Body.String())
 	}
-	var got crmcontracts.CompanyVatCheck
+	var got companiesapi.CompanyVatCheck
 	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
 		t.Fatalf("decode the VAT check response: %v", err)
 	}
-	if got.Status != crmcontracts.CompanyVatCheckStatusCompanyVatCheckStatusValid {
+	if got.Status != companiesapi.CompanyVatCheckStatusCompanyVatCheckStatusValid {
 		t.Fatalf("status = %q, want valid", got.Status)
 	}
 	if got.VatNumber != "DE123456789" {
@@ -87,7 +88,7 @@ func TestGetCompanyVatCheckHandler(t *testing.T) {
 	// A foreign or absent company is existence-hidden as 404, same as every other
 	// row-scoped read.
 	rec = httptest.NewRecorder()
-	h.GetCompanyVatCheck(rec, req, crmcontracts.Id(ids.NewV7()), crmcontracts.GetCompanyVatCheckParams{})
+	h.GetCompanyVatCheck(rec, req, commonapi.Id(ids.NewV7()), companiesapi.GetCompanyVatCheckParams{})
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("foreign company status = %d, want 404", rec.Code)
 	}
@@ -120,7 +121,7 @@ func TestAVatCheckWithNoReceiptOmitsItRatherThanSendingEmpty(t *testing.T) {
 	}
 
 	rec := httptest.NewRecorder()
-	h.GetCompanyVatCheck(rec, req, company.Id, crmcontracts.GetCompanyVatCheckParams{})
+	h.GetCompanyVatCheck(rec, req, company.Id, companiesapi.GetCompanyVatCheckParams{})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200 (body: %s)", rec.Code, rec.Body.String())
 	}

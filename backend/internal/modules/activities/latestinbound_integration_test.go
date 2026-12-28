@@ -10,7 +10,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -20,7 +21,7 @@ import (
 // justInLater is an hour after the fixtures' mail, well inside the window.
 var justInLater = requestInstant.Add(time.Hour)
 
-func latestOn(t *testing.T, e *loadEnv, store *Store, contact ids.UUID) []crmcontracts.LatestInbound {
+func latestOn(t *testing.T, e *loadEnv, store *Store, contact ids.UUID) []activitiesapi.LatestInbound {
 	t.Helper()
 	list, err := store.LatestInbound(e.asSeat(e.rep), "contact", contact)
 	if err != nil {
@@ -41,7 +42,7 @@ func TestLatestInboundOffersAcceptingARequestUntilItsTaskStands(t *testing.T) {
 	if len(items) != 1 || ids.UUID(items[0].Activity.Id) != source {
 		t.Fatalf("items = %+v, want the waiting request", items)
 	}
-	if items[0].Kind != crmcontracts.LatestInboundKindEmail || !items[0].AcceptsRequest {
+	if items[0].Kind != activitiesapi.LatestInboundKindEmail || !items[0].AcceptsRequest {
 		t.Fatalf("item = kind %s accepts %v, want an email whose request a task accepts", items[0].Kind, items[0].AcceptsRequest)
 	}
 	if _, _, err := store.LogActivity(e.asSeat(e.rep), LogActivityInput{Kind: "task", Source: "manual", RequestActivityID: &source}); err != nil {
@@ -67,7 +68,7 @@ func TestLatestInboundShowsAWebsiteFormUntilACallAnswersIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	items := latestOn(t, e, store, contact)
-	if len(items) != 1 || items[0].Activity.Id != form.Id || items[0].Kind != crmcontracts.LatestInboundKindWebForm {
+	if len(items) != 1 || items[0].Activity.Id != form.Id || items[0].Kind != activitiesapi.LatestInboundKindWebForm {
 		t.Fatalf("items = %+v, want the open form", items)
 	}
 	if items[0].AcceptsRequest {
@@ -123,7 +124,7 @@ func TestLatestInboundSaysWhoseMoveTheLastExchangeLeaves(t *testing.T) {
 	contact := e.buyer(t)
 	links := []ActivityLinkInput{{EntityType: "contact", EntityID: contact}}
 	store := storeKnowing(e).WithClock(func() time.Time { return requestInstant.AddDate(0, 0, JustInDays+1) })
-	exchange := func() *crmcontracts.LastExchange {
+	exchange := func() *activitiesapi.LastExchange {
 		t.Helper()
 		list, err := store.LatestInbound(e.asSeat(e.rep), "contact", contact)
 		if err != nil {
@@ -136,22 +137,22 @@ func TestLatestInboundSaysWhoseMoveTheLastExchangeLeaves(t *testing.T) {
 	}
 	source := seedEmailRequestFiledUnder(t, e, "Send the offer", "commitment", OwedVerdictAsksUs, requestCounterparty, links, mailParticipants{})
 	got := exchange()
-	if got == nil || ids.UUID(got.Activity.Id) != source || got.WhoseMove != crmcontracts.LastExchangeWhoseMoveUs {
+	if got == nil || ids.UUID(got.Activity.Id) != source || got.WhoseMove != activitiesapi.LastExchangeWhoseMoveUs {
 		t.Fatalf("last exchange = %+v, want their ask, older than Just in, owed by us", got)
 	}
-	called, note, out := requestInstant.Add(time.Hour), "Left a voicemail", string(crmcontracts.ActivityDirectionOutbound)
+	called, note, out := requestInstant.Add(time.Hour), "Left a voicemail", string(commonapi.ActivityDirectionOutbound)
 	if _, _, err := store.LogActivity(e.asSeat(e.rep), LogActivityInput{Kind: "call", Source: "manual", Subject: &note, OccurredAt: &called, Direction: &out, Links: links}); err != nil {
 		t.Fatal(err)
 	}
-	if got := exchange(); got == nil || got.WhoseMove != crmcontracts.LastExchangeWhoseMoveThem {
+	if got := exchange(); got == nil || got.WhoseMove != activitiesapi.LastExchangeWhoseMoveThem {
 		t.Fatalf("last exchange = %+v, want our call waiting on them", got)
 	}
 }
 
 func TestLatestInboundKeepsAFormUntilARowThatAnswersIt(t *testing.T) {
 	t.Parallel()
-	out, in := string(crmcontracts.ActivityDirectionOutbound), string(crmcontracts.ActivityDirectionInbound)
-	status := func(s crmcontracts.ActivityMeetingStatus) *string { v := string(s); return &v }
+	out, in := string(commonapi.ActivityDirectionOutbound), string(commonapi.ActivityDirectionInbound)
+	status := func(s commonapi.ActivityMeetingStatus) *string { v := string(s); return &v }
 	cases := []struct {
 		name    string
 		kind    string
@@ -162,13 +163,13 @@ func TestLatestInboundKeepsAFormUntilARowThatAnswersIt(t *testing.T) {
 	}{
 		{"a sent mail", "email", &out, nil, 30 * time.Minute, true},
 		{"a call", "call", nil, nil, 30 * time.Minute, true},
-		{"a held meeting", "meeting", nil, status(crmcontracts.ActivityMeetingStatusHeld), 30 * time.Minute, true},
+		{"a held meeting", "meeting", nil, status(commonapi.ActivityMeetingStatusHeld), 30 * time.Minute, true},
 		{"a past meeting nobody reported", "meeting", nil, nil, 30 * time.Minute, true},
-		{"a booked meeting still to come", "meeting", nil, status(crmcontracts.ActivityMeetingStatusBooked), 2 * time.Hour, false},
+		{"a booked meeting still to come", "meeting", nil, status(commonapi.ActivityMeetingStatusBooked), 2 * time.Hour, false},
 		{"their reply", "email", &in, nil, 30 * time.Minute, false},
 		{"our own note", "note", nil, nil, 30 * time.Minute, false},
-		{"a canceled meeting", "meeting", nil, status(crmcontracts.ActivityMeetingStatusCanceled), 30 * time.Minute, false},
-		{"a no-show", "meeting", nil, status(crmcontracts.ActivityMeetingStatusNoShow), 30 * time.Minute, false},
+		{"a canceled meeting", "meeting", nil, status(commonapi.ActivityMeetingStatusCanceled), 30 * time.Minute, false},
+		{"a no-show", "meeting", nil, status(commonapi.ActivityMeetingStatusNoShow), 30 * time.Minute, false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -194,7 +195,7 @@ func TestLatestInboundKeepsAFormUntilARowThatAnswersIt(t *testing.T) {
 			}
 			open := false
 			for _, item := range latestOn(t, e, store, contact) {
-				open = open || item.Kind == crmcontracts.LatestInboundKindWebForm
+				open = open || item.Kind == activitiesapi.LatestInboundKindWebForm
 			}
 			if open == c.answers {
 				t.Fatalf("form open = %v after %s, want answered = %v", open, c.name, c.answers)
@@ -207,7 +208,7 @@ func TestLatestInboundKeepsAFormUntilARowThatAnswersIt(t *testing.T) {
 // two answers of ours at that instant, the day one answers whichever was logged last.
 func TestLatestInboundReadsAFormTieByTheAnswerRule(t *testing.T) {
 	t.Parallel()
-	out := string(crmcontracts.ActivityDirectionOutbound)
+	out := string(commonapi.ActivityDirectionOutbound)
 	for _, c := range []struct {
 		name    string
 		replies []string
@@ -241,7 +242,7 @@ func TestLatestInboundReadsAFormTieByTheAnswerRule(t *testing.T) {
 			}
 			open := false
 			for _, item := range latestOn(t, e, store, contact) {
-				open = open || item.Kind == crmcontracts.LatestInboundKindWebForm
+				open = open || item.Kind == activitiesapi.LatestInboundKindWebForm
 			}
 			if open != c.open {
 				t.Fatalf("form open = %v, want %v", open, c.open)

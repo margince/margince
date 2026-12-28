@@ -23,7 +23,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
@@ -50,7 +51,7 @@ import (
 // rather than widening the kernel predicate until it knows about accounts.
 func noNextStepSuggestion(
 	companyID ids.CompanyID, in suggestionInputs,
-) *crmcontracts.Company360Suggestion {
+) *companiesapi.Company360Suggestion {
 	if in.scheduled || in.open.OpenCount == 0 {
 		return nil
 	}
@@ -62,7 +63,7 @@ func noNextStepSuggestion(
 	// opening another re-raises this rather than leaving a dismissal in force
 	// over a pipeline the account no longer has — including a change to a deal
 	// no card listed, which a fingerprint built from a fetched page would miss.
-	out := &crmcontracts.Company360Suggestion{
+	out := &companiesapi.Company360Suggestion{
 		Kind:        suggestNoNextStep,
 		Reason:      said.noNextStepReason(open),
 		Fingerprint: fingerprint(string(suggestNoNextStep), open.OpenDigest, evidence),
@@ -83,7 +84,7 @@ func noNextStepSuggestion(
 // nextStep is the step this advice asks for: the body that writes it, and the
 // deal it hangs on where there is exactly one to hang it on.
 type nextStep struct {
-	body   crmcontracts.CreateTaskRequest
+	body   commonapi.CreateTaskRequest
 	dealID *ids.UUID
 }
 
@@ -125,13 +126,13 @@ func recommendedNextStep(companyID ids.CompanyID, in suggestionInputs) nextStep 
 //
 //nolint:staticcheck // ST1003: the field names mirror the oapi-codegen type this must assign to
 func TaskBody(
-	subject string, entityType crmcontracts.CreateTaskRequestLinksEntityType, entityID ids.UUID,
-) crmcontracts.CreateTaskRequest {
+	subject string, entityType commonapi.CreateTaskRequestLinksEntityType, entityID ids.UUID,
+) commonapi.CreateTaskRequest {
 	links := []struct {
-		EntityId   openapi_types.UUID                            `json:"entity_id"`
-		EntityType crmcontracts.CreateTaskRequestLinksEntityType `json:"entity_type"`
+		EntityId   openapi_types.UUID                         `json:"entity_id"`
+		EntityType commonapi.CreateTaskRequestLinksEntityType `json:"entity_type"`
 	}{{EntityId: openapi_types.UUID(entityID), EntityType: entityType}}
-	return crmcontracts.CreateTaskRequest{Subject: subject, Source: provenance.RecordSourceManual, Links: &links}
+	return commonapi.CreateTaskRequest{Subject: subject, Source: provenance.RecordSourceManual, Links: &links}
 }
 
 // How many deals the advice names before it stops naming them. Past three the
@@ -182,20 +183,20 @@ func (said suggestionCopy) noNextStepReason(open pipeline) string {
 // empty one would key every account's dismissal alike.
 func (said suggestionCopy) openDealEvidence(
 	companyID ids.CompanyID, deals []openDeal,
-) []crmcontracts.CompanyBriefEvidence {
+) []commonapi.CompanyBriefEvidence {
 	if len(deals) == 0 {
-		return []crmcontracts.CompanyBriefEvidence{{
-			EntityType: crmcontracts.CompanyBriefEvidenceEntityTypeCompany,
+		return []commonapi.CompanyBriefEvidence{{
+			EntityType: commonapi.CompanyBriefEvidenceEntityTypeCompany,
 			EntityId:   openapi_types.UUID(companyID.UUID),
 		}}
 	}
-	out := make([]crmcontracts.CompanyBriefEvidence, 0, min(len(deals), namedDeals))
+	out := make([]commonapi.CompanyBriefEvidence, 0, min(len(deals), namedDeals))
 	for _, deal := range deals {
 		if len(out) == namedDeals {
 			break
 		}
-		out = append(out, crmcontracts.CompanyBriefEvidence{
-			EntityType: crmcontracts.CompanyBriefEvidenceEntityTypeDeal,
+		out = append(out, commonapi.CompanyBriefEvidence{
+			EntityType: commonapi.CompanyBriefEvidenceEntityTypeDeal,
 			EntityId:   openapi_types.UUID(deal.ID),
 			Name:       new(deal.Name),
 			Origin:     new(said.Say(suggestionWords.OriginOpenDeal)),

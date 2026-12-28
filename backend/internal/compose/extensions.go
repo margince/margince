@@ -45,6 +45,9 @@ func RegisterExtensions(exts []extension.Extension, verbs []extension.Verb, jobD
 	if err := preflightEntryObjects(exts, verbs); err != nil {
 		return nil, err
 	}
+	if err := preflightHomes(exts, verbs); err != nil {
+		return nil, err
+	}
 	// Do every fallible step before applying anything, so the whole
 	// reconciliation stays validate-then-apply: adapting the handler-bearing
 	// tools to the core seam can (in principle — preflightTools already

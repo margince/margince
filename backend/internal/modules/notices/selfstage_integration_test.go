@@ -12,7 +12,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -32,7 +32,7 @@ func TestSelfMadeStageUpdatesDoNotConsumeTheUnreadPage(t *testing.T) {
 		{"unknown actor", "", "", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			origin := &crmcontracts.NoticeOrigin{EventId: openapi_types.UUID(ids.NewV7()), ActorType: tc.actorType, ActorId: tc.actorID, OccurredAt: time.Date(2026, 9, 1, 9, 0, 0, 0, time.UTC)}
+			origin := &commonapi.NoticeOrigin{EventId: openapi_types.UUID(ids.NewV7()), ActorType: tc.actorType, ActorId: tc.actorID, OccurredAt: time.Date(2026, 9, 1, 9, 0, 0, 0, time.UTC)}
 			behalf := openapi_types.UUID(e.recipient.UUID)
 			origin.OnBehalfOf = &behalf
 			origin.StageChange = &struct {
@@ -77,7 +77,7 @@ func TestSelfMadeStageUpdatesDoNotConsumeTheUnreadPage(t *testing.T) {
 		t.Fatal(err)
 	}
 	for range 3 {
-		origin := &crmcontracts.NoticeOrigin{EventId: openapi_types.UUID(ids.NewV7()), ActorType: "human", ActorId: "human:" + e.recipient.String(), OccurredAt: time.Date(2026, 9, 1, 9, 0, 0, 0, time.UTC)}
+		origin := &commonapi.NoticeOrigin{EventId: openapi_types.UUID(ids.NewV7()), ActorType: "human", ActorId: "human:" + e.recipient.String(), OccurredAt: time.Date(2026, 9, 1, 9, 0, 0, 0, time.UTC)}
 		_, err := e.store.Create(e.engineCtx(), NewNotice{Recipient: e.recipient, Kind: "automation", Subject: "Self-made stage change", Origin: origin, Target: Target{Type: "deal", ID: ids.NewV7()}, DedupeKey: "stage_change_notify:" + ids.NewV7().String()})
 		if err != nil {
 			t.Fatal(err)
@@ -102,7 +102,7 @@ func TestSelfMadeStageUpdatesDoNotConsumeTheUnreadPage(t *testing.T) {
 func TestOtherSelfAttributedNoticesRemainVisible(t *testing.T) {
 	t.Parallel()
 	e := setupNotices(t)
-	origin := &crmcontracts.NoticeOrigin{EventId: openapi_types.UUID(ids.NewV7()), ActorType: "human", ActorId: "human:" + e.recipient.String(), OccurredAt: time.Date(2026, 9, 1, 9, 0, 0, 0, time.UTC)}
+	origin := &commonapi.NoticeOrigin{EventId: openapi_types.UUID(ids.NewV7()), ActorType: "human", ActorId: "human:" + e.recipient.String(), OccurredAt: time.Date(2026, 9, 1, 9, 0, 0, 0, time.UTC)}
 	for _, tc := range []struct{ name, kind, target, dedupe string }{
 		{"different event", "automation", "deal", "other-event:"},
 		{"different record", "automation", "contact", "stage_change_notify:"},

@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/httperr/faulttest"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -40,6 +40,22 @@ func doneNow(ctx context.Context, t *testing.T, e *loadEnv, among ...WorklistRow
 	return out
 }
 
+// doneAmong counts the rows this reader has put down, wherever each keeps it.
+func doneAmong(t *testing.T, s *Store, e *loadEnv, rows []WorklistRowRef) int {
+	t.Helper()
+	got, err := s.WorklistRowsAlreadyDone(e.followUpReader(), rows)
+	if err != nil {
+		t.Fatalf("reading rows marked done: %v", err)
+	}
+	n := 0
+	for _, done := range got {
+		if done {
+			n++
+		}
+	}
+	return n
+}
+
 func doneTrail(t *testing.T, e *loadEnv, row WorklistRowRef) int {
 	t.Helper()
 	var n int
@@ -51,16 +67,14 @@ func doneTrail(t *testing.T, e *loadEnv, row WorklistRowRef) int {
 	return n
 }
 
-// The two follow-up rows keep their Done on the activity, so their own lanes
-// leave them out. One Undo for the batch puts both back.
 func TestDoneTakesFollowUpsOffTheListAndUndoPutsThemBack(t *testing.T) {
 	t.Parallel()
 	e := setupLoad(t)
 	s := storeAddressing(e, readerAddress)
 	sent, _ := e.sentTo(t, e.customerAt(t, "customer"), "", 3*24*time.Hour)
 	met := e.metWith(t, e.customerAt(t, "customer"), e.rep, "held", 3*24*time.Hour)
-	if !awaited(t, s, e, sent) || !owesMeetingFollowUp(t, s, e, met) {
-		t.Fatal("the message and the meeting are not follow-ups before Done, so this proves nothing")
+	if !awaited(t, s, e, sent) {
+		t.Fatal("the message was not awaiting a reply before Done")
 	}
 	batch := []WorklistRowRef{
 		{Source: "awaiting_reply", RowID: sent.String()},
@@ -73,14 +87,16 @@ func TestDoneTakesFollowUpsOffTheListAndUndoPutsThemBack(t *testing.T) {
 	if awaited(t, s, e, sent) {
 		t.Error("a message marked done is still a follow-up")
 	}
-	if owesMeetingFollowUp(t, s, e, met) {
-		t.Error("a meeting marked done still owes a follow-up")
+	// Both rows keep their Done on the activity, so the reader's own state
+	// answers for them and worklist_done does not.
+	if doneAmong(t, s, e, batch) != len(batch) {
+		t.Error("the batch did not record both completions")
 	}
 
 	if err := s.ReopenWorklistRows(e.followUpReader(), batch); err != nil {
 		t.Fatalf("undoing the batch: %v", err)
 	}
-	if !awaited(t, s, e, sent) || !owesMeetingFollowUp(t, s, e, met) {
+	if !awaited(t, s, e, sent) || doneAmong(t, s, e, batch) != 0 {
 		t.Error("one Undo for the batch did not put both follow-ups back")
 	}
 }
@@ -189,7 +205,7 @@ func TestDoneRefusesARowIdNoRowCouldCarry(t *testing.T) {
 	s := handledStore(e)
 	for name, row := range map[string]WorklistRowRef{
 		"an empty id":           {Source: "deal_at_risk", RowID: ""},
-		"a follow-up not by id": {Source: string(crmcontracts.WorklistItemSourceAwaitingReply), RowID: "not-an-id"},
+		"a follow-up not by id": {Source: string(briefapi.WorklistItemSourceAwaitingReply), RowID: "not-an-id"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			faulttest.AssertNamesField(t, s.MarkWorklistRowsDone(e.followUpReader(), []WorklistRowRef{row}), "rows[0].row_id")

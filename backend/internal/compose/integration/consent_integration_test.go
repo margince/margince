@@ -22,7 +22,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	publicapi "github.com/margince/margince/backend/internal/contracts/public"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -442,7 +442,7 @@ func (c *consentEnv) grantMarketingByConfirmLink(t *testing.T) string {
 	// case — and an empty list is the assertion that says so: a helper every
 	// consent test leans on is where a marketing tick quietly filing Art. 16
 	// cases into the admin queue would first be visible.
-	var receipt crmcontracts.ConfirmSubmissionReceipt
+	var receipt publicapi.ConfirmSubmissionReceipt
 	if s := publicCall(t, c.AppEnv, "POST", "/v1/public/confirm/"+token, AnyMap{
 		"marketing_choice":  "granted",
 		"marketing_wording": servedQuestion(t, c.AppEnv, token).Text,

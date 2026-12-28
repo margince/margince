@@ -14,7 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
 )
@@ -38,7 +38,7 @@ func TestASharedMailboxShowsItsUnreadSpanToItsAdmins(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("the list answered %d: %s", rec.Code, rec.Body)
 	}
-	var list crmcontracts.SharedMailboxList
+	var list connectorsapi.SharedMailboxList
 	if err := json.Unmarshal(rec.Body.Bytes(), &list); err != nil {
 		t.Fatal(err)
 	}

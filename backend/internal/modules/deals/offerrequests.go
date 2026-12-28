@@ -7,7 +7,7 @@ import (
 	"context"
 	"slices"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
@@ -52,7 +52,7 @@ func (c clientSuppliedTotals) refuse() error {
 // UnmarshalJSON owns the extension map. A probe then reads the nested lines,
 // whose decode target has none and would drop a smuggled total.
 func OfferCreationInput(ctx context.Context, raw []byte) (CreateOfferInput, error) {
-	var req crmcontracts.CreateOfferRequest
+	var req offersapi.CreateOfferRequest
 	if err := httperr.UnmarshalOrRefusal(ctx, "body", raw, &req); err != nil {
 		return CreateOfferInput{}, err
 	}
@@ -104,7 +104,7 @@ func OfferCreationInput(ctx context.Context, raw []byte) (CreateOfferInput, erro
 }
 
 // offerUpdateInput maps a patch; cleared names the fields sent as null.
-func offerUpdateInput(req crmcontracts.UpdateOfferRequest, cleared []string, ifVersion *int64) UpdateOfferInput {
+func offerUpdateInput(req offersapi.UpdateOfferRequest, cleared []string, ifVersion *int64) UpdateOfferInput {
 	in := UpdateOfferInput{
 		Currency:       req.Currency,
 		BuyerCompanyID: idArg[ids.CompanyKind](req.BuyerCompanyId),
@@ -126,7 +126,7 @@ func offerUpdateInput(req crmcontracts.UpdateOfferRequest, cleared []string, ifV
 // addLineInput maps one line item to add.
 func addLineInput(raw []byte) (OfferLineInputRow, error) {
 	var req struct {
-		crmcontracts.OfferLineItemInput
+		offersapi.OfferLineItemInput
 		clientSuppliedTotals
 	}
 	if err := datasource.StrictDecode(raw, &req); err != nil {
@@ -143,7 +143,7 @@ func addLineInput(raw []byte) (OfferLineInputRow, error) {
 // A null names a field as much as a value does, and clears it.
 func updateLineInput(raw []byte) (UpdateOfferLineInput, error) {
 	var req struct {
-		crmcontracts.UpdateOfferLineItemRequest
+		offersapi.UpdateOfferLineItemRequest
 		clientSuppliedTotals
 	}
 	if err := datasource.StrictDecode(raw, &req); err != nil {

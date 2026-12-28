@@ -26,7 +26,9 @@ import type { CensusFile, CensusRule } from "../tree";
 // it against the design system, so a rename fails instead of emptying the
 // census.
 export const MENU = "OverflowMenu";
-const GLYPH_PACKAGE = "lucide-react";
+const GLYPH_FOLDER = "design-system/icons";
+// The design system itself imports its icons from the folder beside it.
+const isGlyphFolder = (from: string) => /(?:^|\/)icons$/.test(from);
 
 /** Every local name in this file that resolves to a glyph from the icon set. */
 function glyphImports(source: ts.SourceFile): Set<string> {
@@ -35,7 +37,7 @@ function glyphImports(source: ts.SourceFile): Set<string> {
     if (
       !ts.isImportDeclaration(statement) ||
       !ts.isStringLiteral(statement.moduleSpecifier) ||
-      statement.moduleSpecifier.text !== GLYPH_PACKAGE
+      !isGlyphFolder(statement.moduleSpecifier.text)
     ) {
       continue;
     }
@@ -89,7 +91,7 @@ function glyphReason(tag: string, glyphs: ReadonlySet<string>): string {
   const root = tag.split(".")[0];
   const leaf = tag.split(".").at(-1) ?? tag;
   if (glyphs.has(root)) {
-    return `\`${tag}\` is a glyph from ${GLYPH_PACKAGE}`;
+    return `\`${tag}\` is a glyph from ${GLYPH_FOLDER}`;
   }
   if (tag === "svg") {
     return "an `<svg>` is drawn here";

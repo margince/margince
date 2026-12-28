@@ -12,7 +12,15 @@ import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { components } from "../../api/schema";
 import { ChatCapture } from "../../components/chatcapture";
+import { RecordHistoryTab, useFieldHistory } from "../../components/history";
 import { type JustIn, JustInScope } from "../../components/latestinbound";
+import {
+  ChronologyFooter,
+  chronologyNotice,
+  hasChronologyFooter,
+  useChronologyFilter,
+  useRecordChronology,
+} from "../../components/recordchronology";
 import { Button } from "../../design-system/atoms";
 import { Panel, PanelBody } from "../../design-system/panel";
 import {
@@ -24,16 +32,9 @@ import { groupChronology } from "../../design-system/timelinegroups";
 import { useLocale, useT } from "../../i18n";
 import { useCanWriteRecord } from "../../lib/capability";
 import { leadKey } from "../../lib/leadkeys";
+import type { OpenEmail } from "../../lib/openemail";
 import { invalidateRecord } from "../../lib/recordwritekeys";
 import { useViewerZone } from "../../lib/viewerzone";
-import { RecordHistoryTab, useFieldHistory } from "../records/history";
-import {
-  ChronologyFooter,
-  chronologyNotice,
-  hasChronologyFooter,
-  useChronologyFilter,
-  useRecordChronology,
-} from "../records/recordchronology";
 import { RowAnswerActions, TimelineActions } from "../records/timelineactions";
 import { useLeadHistoryDials } from "./leadhistorydials";
 
@@ -72,7 +73,7 @@ export function LeadHistoryTab({
   // Opens one message in the record's drawer, which the page owns — the
   // page-level drawer stays mounted whichever tab is open, so a message
   // opened from here reads the same as one opened from the Overview call.
-  onOpenEmail: (activityId: string) => void;
+  onOpenEmail: OpenEmail;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -131,7 +132,7 @@ export function LeadHistoryTab({
             {dials.cuts}
             {mayWrite && (
               <Button
-                variant="ai"
+                variant="aiQuiet"
                 disabled={capturing}
                 onClick={() => setCapturing(true)}
               >

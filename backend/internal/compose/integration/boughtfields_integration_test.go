@@ -17,7 +17,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
+	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/modules/search"
@@ -88,7 +89,7 @@ func applyRun(t *testing.T, e *Env, subject ids.UUID, vendor, trigger string, cr
 			time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)); err != nil {
 			return err
 		}
-		return contacts.ApplyProviderClaims(e.Admin(), tx, run, subject.String(), vendor, claims)
+		return contacts.ApplyProviderClaims(e.Admin(), tx, run, subject.String(), vendor, claims, capture.MatcherTx)
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -191,7 +192,7 @@ func TestTheMarksAndTheRevertAgree(t *testing.T) {
 	for _, vendor := range []string{"surfe", "second_provider"} {
 		applyPurchase(t, e, subject, vendor, history)
 		if _, err := store.ApplyEmploymentImport(e.Admin(), ids.From[ids.ContactKind](subject),
-			crmcontracts.EmploymentImportRequest{}); err != nil {
+			contactsapi.EmploymentImportRequest{}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -201,7 +202,7 @@ func TestTheMarksAndTheRevertAgree(t *testing.T) {
 
 	var reverted contacts.RevertedSubject
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) (err error) {
-		reverted, err = contacts.RevertProviderFills(e.Admin(), tx, "surfe", subject)
+		reverted, err = contacts.RevertProviderFills(e.Admin(), tx, "surfe", subject, capture.MatcherTx)
 		return err
 	}); err != nil {
 		t.Fatal(err)
@@ -325,7 +326,7 @@ func TestRevertingABoughtCurrentEmployerPromotesTheOtherAndRecordsBoth(t *testin
 	queryAsOwner(t, e, eventsNaming, &eventsBefore, bought)
 
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
-		_, err := contacts.RevertProviderFills(e.Admin(), tx, "surfe", subject)
+		_, err := contacts.RevertProviderFills(e.Admin(), tx, "surfe", subject, capture.MatcherTx)
 		return err
 	}); err != nil {
 		t.Fatal(err)
@@ -369,7 +370,7 @@ func TestRevertingTwoBoughtCurrentEmployersPromotesTheOneTypedIn(t *testing.T) {
 	applyPurchase(t, e, subject, "surfe", []provider.Claim{{Key: provider.ClaimJobHistory, Value: []byte(
 		`[{"company_name":"Side Employer","company_domain":"side-employer.example","job_title":"Advisor","employment_status":"current"}]`)}})
 	if _, err := store.ApplyEmploymentImport(e.Admin(), ids.From[ids.ContactKind](subject),
-		crmcontracts.EmploymentImportRequest{}); err != nil {
+		contactsapi.EmploymentImportRequest{}); err != nil {
 		t.Fatal(err)
 	}
 	var boughtCurrent int
@@ -391,7 +392,7 @@ func TestRevertingTwoBoughtCurrentEmployersPromotesTheOneTypedIn(t *testing.T) {
 	}
 
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
-		_, err := contacts.RevertProviderFills(e.Admin(), tx, "surfe", subject)
+		_, err := contacts.RevertProviderFills(e.Admin(), tx, "surfe", subject, capture.MatcherTx)
 		return err
 	}); err != nil {
 		t.Fatal(err)

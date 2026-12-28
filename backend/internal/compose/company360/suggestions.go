@@ -33,7 +33,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/activitywhen"
 	"github.com/margince/margince/backend/internal/compose/momentaction"
 	"github.com/margince/margince/backend/internal/compose/receiptcopy"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
@@ -66,10 +67,10 @@ const maxSuggestions = 3
 // outcome: a renamed kind is a different kind, and a rep's judgment of the old
 // one is not a judgment of the new.
 var (
-	suggestNoReply     = crmcontracts.Company360SuggestionKindNoReply
-	suggestStalledDeal = crmcontracts.Company360SuggestionKindStalledDeal
-	suggestNoNextStep  = crmcontracts.Company360SuggestionKindNoNextStep
-	suggestConflict    = crmcontracts.Company360SuggestionKindLifecycleConflict
+	suggestNoReply     = companiesapi.Company360SuggestionKindNoReply
+	suggestStalledDeal = companiesapi.Company360SuggestionKindStalledDeal
+	suggestNoNextStep  = companiesapi.Company360SuggestionKindNoNextStep
+	suggestConflict    = companiesapi.Company360SuggestionKindLifecycleConflict
 )
 
 // readSuggestions is the section.
@@ -129,7 +130,7 @@ func (a *assembly) readSuggestions() error {
 // the card still sees the most urgent thing on it.
 func (s *Service) suggestionsFor(
 	ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, now time.Time, in suggestionInputs,
-) ([]crmcontracts.Company360Suggestion, int, error) {
+) ([]companiesapi.Company360Suggestion, int, error) {
 	found := candidateSuggestions(companyID, now, in)
 	// Dismissals are applied BEFORE the cap, so judging one row reveals the next
 	// instead of shrinking the card. Capping first would spend a slot on a
@@ -152,9 +153,9 @@ func (s *Service) suggestionsFor(
 // recognize the one it was handed.
 func candidateSuggestions(
 	companyID ids.CompanyID, now time.Time, in suggestionInputs,
-) []crmcontracts.Company360Suggestion {
+) []companiesapi.Company360Suggestion {
 	said := suggestionCopyFor(in.language)
-	found := make([]crmcontracts.Company360Suggestion, 0, maxSuggestions)
+	found := make([]companiesapi.Company360Suggestion, 0, maxSuggestions)
 	// First, because a record that contradicts itself outranks any advice about
 	// what to do next: acting on a stage that is wrong is worse than not acting.
 	found = appendIf(found, lifecycleConflict(companyID, in))
@@ -180,8 +181,8 @@ func candidateSuggestions(
 // dismissal history — so the read is bounded by the suggestions in hand.
 func (s *Service) withoutDismissed(
 	ctx context.Context, tx pgx.Tx, companyID ids.CompanyID,
-	found []crmcontracts.Company360Suggestion,
-) ([]crmcontracts.Company360Suggestion, error) {
+	found []companiesapi.Company360Suggestion,
+) ([]companiesapi.Company360Suggestion, error) {
 	if len(found) == 0 {
 		return found, nil
 	}
@@ -193,7 +194,7 @@ func (s *Service) withoutDismissed(
 	if err != nil {
 		return nil, err
 	}
-	kept := make([]crmcontracts.Company360Suggestion, 0, len(found))
+	kept := make([]companiesapi.Company360Suggestion, 0, len(found))
 	for _, suggestion := range found {
 		if dismissed[suggestion.Fingerprint] {
 			continue
@@ -204,8 +205,8 @@ func (s *Service) withoutDismissed(
 }
 
 func appendIf(
-	into []crmcontracts.Company360Suggestion, one *crmcontracts.Company360Suggestion,
-) []crmcontracts.Company360Suggestion {
+	into []companiesapi.Company360Suggestion, one *companiesapi.Company360Suggestion,
+) []companiesapi.Company360Suggestion {
 	if one == nil {
 		return into
 	}
@@ -215,24 +216,24 @@ func appendIf(
 // setDraftReply anchors the composer on the message that went unanswered. The
 // rule already holds that activity, so the client is told which one rather than
 // left to infer it from the evidence order — an ordering nobody promised.
-func setDraftReply(out *crmcontracts.Company360Suggestion, activityID ids.UUID) {
+func setDraftReply(out *companiesapi.Company360Suggestion, activityID ids.UUID) {
 	id := openapi_types.UUID(activityID)
-	out.Action = NewSuggestionAction(crmcontracts.Company360SuggestionActionKindDraftReply)
+	out.Action = NewSuggestionAction(companiesapi.Company360SuggestionActionKindDraftReply)
 	out.Action.ActivityId = &id
 }
 
 // setOpenDeal points at the deal that stalled.
-func setOpenDeal(out *crmcontracts.Company360Suggestion, dealID ids.UUID) {
+func setOpenDeal(out *companiesapi.Company360Suggestion, dealID ids.UUID) {
 	id := openapi_types.UUID(dealID)
-	out.Action = NewSuggestionAction(crmcontracts.Company360SuggestionActionKindOpenDeal)
+	out.Action = NewSuggestionAction(companiesapi.Company360SuggestionActionKindOpenDeal)
 	out.Action.DealId = &id
 }
 
 // setAddTask names the step to write and hands over the body that writes it.
 // The client posts that body unchanged, so the sentence the reader accepted and
 // the task they get are the same sentence.
-func setAddTask(out *crmcontracts.Company360Suggestion, step nextStep) {
-	out.Action = NewSuggestionAction(crmcontracts.Company360SuggestionActionKindAddTask)
+func setAddTask(out *companiesapi.Company360Suggestion, step nextStep) {
+	out.Action = NewSuggestionAction(companiesapi.Company360SuggestionActionKindAddTask)
 	body := step.body
 	out.Action.Task = &body
 	if step.dealID != nil {
@@ -246,19 +247,19 @@ func setAddTask(out *crmcontracts.Company360Suggestion, step nextStep) {
 // contract gains a field.
 //
 //nolint:staticcheck // ST1003: the field names mirror the oapi-codegen type this must assign to
-func NewSuggestionAction(kind crmcontracts.Company360SuggestionActionKind) *struct {
+func NewSuggestionAction(kind companiesapi.Company360SuggestionActionKind) *struct {
 	ActivityId    *openapi_types.UUID                         `json:"activity_id,omitempty"`
 	BlockedReason *string                                     `json:"blocked_reason,omitempty"`
 	DealId        *openapi_types.UUID                         `json:"deal_id,omitempty"`
-	Kind          crmcontracts.Company360SuggestionActionKind `json:"kind"`
-	Task          *crmcontracts.CreateTaskRequest             `json:"task,omitempty"`
+	Kind          companiesapi.Company360SuggestionActionKind `json:"kind"`
+	Task          *commonapi.CreateTaskRequest                `json:"task,omitempty"`
 } {
 	action := new(struct {
 		ActivityId    *openapi_types.UUID                         `json:"activity_id,omitempty"`
 		BlockedReason *string                                     `json:"blocked_reason,omitempty"`
 		DealId        *openapi_types.UUID                         `json:"deal_id,omitempty"`
-		Kind          crmcontracts.Company360SuggestionActionKind `json:"kind"`
-		Task          *crmcontracts.CreateTaskRequest             `json:"task,omitempty"`
+		Kind          companiesapi.Company360SuggestionActionKind `json:"kind"`
+		Task          *commonapi.CreateTaskRequest                `json:"task,omitempty"`
 	})
 	action.Kind = kind
 	return action
@@ -273,7 +274,7 @@ func NewSuggestionAction(kind crmcontracts.Company360SuggestionActionKind) *stru
 // chase someone who is waiting for their reply.
 func (said suggestionCopy) staleThread(
 	companyID ids.CompanyID, now time.Time, loc *time.Location, newest lastMessage,
-) *crmcontracts.Company360Suggestion {
+) *companiesapi.Company360Suggestion {
 	// A mail waits on them only as its History badge says. Another kind needs
 	// a recorded outbound direction: a capture that never said who spoke is
 	// not evidence that we did.
@@ -289,8 +290,8 @@ func (said suggestionCopy) staleThread(
 	if waited < noReplyDays*24*time.Hour {
 		return nil
 	}
-	evidence := []crmcontracts.CompanyBriefEvidence{{
-		EntityType: crmcontracts.CompanyBriefEvidenceEntityTypeActivity,
+	evidence := []commonapi.CompanyBriefEvidence{{
+		EntityType: commonapi.CompanyBriefEvidenceEntityTypeActivity,
 		EntityId:   openapi_types.UUID(newest.ID),
 		// The message's own subject names the chip and its opening words are
 		// the quote — each only where the reader may read them, which is
@@ -301,7 +302,7 @@ func (said suggestionCopy) staleThread(
 		At:     new(newest.At),
 		Origin: new(receiptcopy.Origin(said.Spoken, newest.Kind, newest.Direction)),
 	}}
-	out := &crmcontracts.Company360Suggestion{
+	out := &companiesapi.Company360Suggestion{
 		Kind: suggestNoReply,
 		// Channel-neutral wording: the newest exchange may have been a call or a
 		// meeting, and "you wrote" would be a small false statement about it.
@@ -322,11 +323,11 @@ func (said suggestionCopy) staleThread(
 // deals module's own — deals.IsStalled, against its fixed 60-day window
 // (StalledThresholdDays); there is no per-pipeline setting — never re-derived
 // here from a date.
-func (said suggestionCopy) stalledDealSuggestions(stalled []stalledDeal) []crmcontracts.Company360Suggestion {
-	out := make([]crmcontracts.Company360Suggestion, 0, len(stalled))
+func (said suggestionCopy) stalledDealSuggestions(stalled []stalledDeal) []companiesapi.Company360Suggestion {
+	out := make([]companiesapi.Company360Suggestion, 0, len(stalled))
 	for _, deal := range stalled {
-		evidence := []crmcontracts.CompanyBriefEvidence{{
-			EntityType: crmcontracts.CompanyBriefEvidenceEntityTypeDeal,
+		evidence := []commonapi.CompanyBriefEvidence{{
+			EntityType: commonapi.CompanyBriefEvidenceEntityTypeDeal,
 			EntityId:   openapi_types.UUID(deal.ID),
 			Name:       new(deal.Name),
 			Origin:     new(said.Say(suggestionWords.OriginStalledDeal)),
@@ -334,9 +335,9 @@ func (said suggestionCopy) stalledDealSuggestions(stalled []stalledDeal) []crmco
 		if !deal.IdleSince.IsZero() {
 			evidence[0].At = new(deal.IdleSince)
 		}
-		subjectType := crmcontracts.Company360SuggestionSubjectTypeDeal
+		subjectType := companiesapi.Company360SuggestionSubjectTypeDeal
 		subjectID := openapi_types.UUID(deal.ID)
-		out = append(out, crmcontracts.Company360Suggestion{
+		out = append(out, companiesapi.Company360Suggestion{
 			Kind:   suggestStalledDeal,
 			Reason: fmt.Sprintf(said.Say(suggestionWords.StalledReason), deal.Name),
 			// The STALL is what the fingerprint identifies, not the deal — see
@@ -369,25 +370,25 @@ func (said suggestionCopy) stalledDealSuggestions(stalled []stalledDeal) []crmco
 // make, and a rule that picked one would be guessing on a record that matters.
 func lifecycleConflict(
 	companyID ids.CompanyID, in suggestionInputs,
-) *crmcontracts.Company360Suggestion {
+) *companiesapi.Company360Suggestion {
 	said := suggestionCopyFor(in.language)
 	if !in.contractEnded || !values.EngagedLifecycle(in.lifecycle) {
 		return nil
 	}
-	evidence := []crmcontracts.CompanyBriefEvidence{{
-		EntityType: crmcontracts.CompanyBriefEvidenceEntityTypeCompany,
+	evidence := []commonapi.CompanyBriefEvidence{{
+		EntityType: commonapi.CompanyBriefEvidenceEntityTypeCompany,
 		EntityId:   openapi_types.UUID(companyID.UUID),
 		Quote:      nonEmpty(in.contractEndedSaid),
 		Origin:     new(said.Say(suggestionWords.OriginContractEnded)),
 	}}
 	if !in.contractEndedSource.IsZero() {
-		evidence[0].EntityType = crmcontracts.CompanyBriefEvidenceEntityTypeActivity
+		evidence[0].EntityType = commonapi.CompanyBriefEvidenceEntityTypeActivity
 		evidence[0].EntityId = openapi_types.UUID(in.contractEndedSource)
 	}
 	if !in.contractEndedAt.IsZero() {
 		evidence[0].At = new(in.contractEndedAt)
 	}
-	return &crmcontracts.Company360Suggestion{
+	return &companiesapi.Company360Suggestion{
 		Kind: suggestConflict,
 		Reason: fmt.Sprintf(
 			said.Say(suggestionWords.ConflictReason),

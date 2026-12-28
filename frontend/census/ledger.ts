@@ -5,7 +5,7 @@
 // landed, and a count only falls. The rules that keep one differ in what they
 // count and how they say it, never in how the ledger is read or held.
 
-import { type BaseText, baseText, gitSaid } from "./rules/story-play-waivers";
+import { type BaseText, baseText, gitSaid } from "./base-text";
 import { git } from "./tree";
 
 export type Ledger = Readonly<{

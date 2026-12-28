@@ -1,4 +1,3 @@
-import { type LucideIcon, MoreHorizontal } from "lucide-react";
 import {
   type ComponentPropsWithRef,
   createContext,
@@ -25,6 +24,7 @@ import {
   useDialogLayer,
 } from "./dialogfocus";
 import { verbName } from "./iconaction";
+import { type LineIcon, MoreHorizontal } from "./icons";
 import { useTooltip } from "./tooltip";
 
 // Whether an item sets something rather than doing something (a toggle, or a
@@ -92,7 +92,7 @@ function walkItems(event: ReactKeyboardEvent<HTMLDivElement>) {
 // A row's lead: its verb's glyph, or the turning mark in its place. An AI
 // verb's variant draws ✦ in place of a glyph.
 const LEAD =
-  ":scope > .action-glyph, :scope > .busy-mark, :scope > .lucide-sparkles";
+  ":scope > .action-glyph, :scope > .busy-mark, :scope > .sparks-mark";
 
 /**
  * Where the rows as drawn break the menu's contract, one sentence each. Read
@@ -118,7 +118,7 @@ export function menuFaults(panel: HTMLElement, glyphs: MenuGlyphs): string[] {
   for (const row of rows.filter((each) => !each.querySelector(LEAD))) {
     faults.push(`${named(row)} has no action= glyph in a menu that draws them`);
   }
-  const byGlyph = new Map<LucideIcon | string, string>();
+  const byGlyph = new Map<LineIcon | string, string>();
   for (const mark of panel.querySelectorAll<SVGElement>(".action-glyph")) {
     const key = mark.getAttribute("data-action") ?? "";
     const glyph = isActionKey(key) ? ACTION_ICONS[key] : key;
@@ -292,9 +292,9 @@ export function OverflowMenu({
       if (!(event.target instanceof Node)) {
         return;
       }
-      // A dialog or a panel this menu opened is portalled out of it, so every
-      // click inside it looks like a click outside the menu. Closing on those
-      // would hide the item it has to give focus back to when it closes.
+      // A toast, a dialog or a panel this menu opened is portalled out of it. A
+      // click inside one looks like a click outside the menu. Closing on
+      // those would hide the item it has to give focus back to when it closes.
       if (pressedInLayerAbove(event.target, layer, panel.current)) {
         return;
       }
@@ -325,6 +325,7 @@ export function OverflowMenu({
   };
   const triggerProps = {
     ref: triggerRef,
+    "aria-haspopup": "menu" as const,
     "aria-expanded": open,
     "aria-controls": panelId,
     "aria-label": verbName(word, label),

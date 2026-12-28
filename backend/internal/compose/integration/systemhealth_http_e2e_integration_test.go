@@ -20,7 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/installseam"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/jobs"
@@ -61,7 +61,7 @@ func TestSystemHealthFindsRunnableWorkWithoutARecentFailure(t *testing.T) {
 	e := apptest.SetupApp(t)
 	e.BootstrapWorkspace(t)
 	enqueueHealthFixtures(t, e, 3)
-	var report crmcontracts.SystemHealth
+	var report identityapi.SystemHealth
 	if status := e.Call(t, "GET", "/v1/admin/system-health", nil, nil, &report); status != http.StatusOK {
 		t.Fatalf("status %d", status)
 	}
@@ -86,7 +86,7 @@ func TestJobHistoryPagesCompleteGroupsAndDisclosesRetentionChanges(t *testing.T)
 	enqueueHealthFixtures(t, e, 65)
 	// River's terminal transition is the database boundary; insertion uses the production writer.
 	finishHealthFixtures(t, e, "discarded")
-	var first crmcontracts.JobHealthHistory
+	var first identityapi.JobHealthHistory
 	if status := e.Call(t, "GET", "/v1/admin/job-health/history", nil, nil, &first); status != http.StatusOK {
 		t.Fatalf("status %d", status)
 	}
@@ -97,7 +97,7 @@ func TestJobHistoryPagesCompleteGroupsAndDisclosesRetentionChanges(t *testing.T)
 		t.Fatalf("groups are not complete: %+v", first.Groups)
 	}
 	path := "/v1/admin/job-health/history?cursor=" + url.QueryEscape(*first.NextCursor)
-	var second crmcontracts.JobHealthHistory
+	var second identityapi.JobHealthHistory
 	if status := e.Call(t, "GET", path, nil, nil, &second); status != http.StatusOK {
 		t.Fatalf("continuation status %d", status)
 	}
@@ -117,7 +117,7 @@ func TestJobHistoryPagesCompleteGroupsAndDisclosesRetentionChanges(t *testing.T)
 		}
 		seen[*row.JobId] = true
 	}
-	var before crmcontracts.SystemHealth
+	var before identityapi.SystemHealth
 	if status := e.Call(t, "GET", "/v1/admin/system-health", nil, nil, &before); status != http.StatusOK {
 		t.Fatalf("summary status %d", status)
 	}
@@ -136,7 +136,7 @@ func TestJobHistoryPagesCompleteGroupsAndDisclosesRetentionChanges(t *testing.T)
 	if _, err := e.Owner.Exec(t.Context(), `DELETE FROM river_job WHERE kind=$1`, (compose.CaptureClassifyArgs{}).Kind()); err != nil {
 		t.Fatal(err)
 	}
-	var summary crmcontracts.SystemHealth
+	var summary identityapi.SystemHealth
 	if status := e.Call(t, "GET", "/v1/admin/system-health", nil, nil, &summary); status != http.StatusOK {
 		t.Fatalf("summary status %d", status)
 	}
@@ -153,7 +153,7 @@ func TestHistoryCursorCannotChangeItsFilters(t *testing.T) {
 	e.BootstrapWorkspace(t)
 	enqueueHealthFixtures(t, e, 51)
 	finishHealthFixtures(t, e, "discarded")
-	var first crmcontracts.JobHealthHistory
+	var first identityapi.JobHealthHistory
 	if status := e.Call(t, "GET", "/v1/admin/job-health/history", nil, nil, &first); status != http.StatusOK || first.NextCursor == nil {
 		t.Fatalf("history: %d %+v", status, first)
 	}
@@ -168,7 +168,7 @@ func TestHealthQueueAssessmentAndDetailUseTheSameOwner(t *testing.T) {
 	e := apptest.SetupApp(t)
 	e.BootstrapWorkspace(t)
 	enqueueHealthFixtures(t, e, 1)
-	var detail crmcontracts.JobHealth
+	var detail identityapi.JobHealth
 	if status := e.Call(t, "GET", "/v1/admin/job-health", nil, nil, &detail); status != http.StatusOK {
 		t.Fatalf("status %d", status)
 	}
@@ -198,7 +198,7 @@ func TestSystemHealthReadsKeepDomainEvidenceUnchanged(t *testing.T) {
 		return n
 	}
 	before := counts()
-	var report crmcontracts.SystemHealth
+	var report identityapi.SystemHealth
 	if status := e.Call(t, "GET", "/v1/admin/system-health", nil, nil, &report); status != http.StatusOK {
 		t.Fatalf("summary status %d", status)
 	}
@@ -240,7 +240,7 @@ func TestSystemHealthProjectsRevokedSourcesAndKeepsSearchReadable(t *testing.T) 
 		}
 	}
 	assignSessionRole(t, e, role.Key)
-	var report crmcontracts.SystemHealth
+	var report identityapi.SystemHealth
 	if status := e.Call(t, "GET", "/v1/admin/system-health", nil, nil, &report); status != http.StatusOK {
 		t.Fatalf("summary: %d", status)
 	}
@@ -265,7 +265,7 @@ func TestSystemHealthDoesNotTreatAMatchingSearchModelAsCompleteIndexEvidence(t *
 	t.Parallel()
 	router := apptest.EmbedReindexRouter(t, "health-marker-model")
 	e := setupEmbedReindex(t, router)
-	var report crmcontracts.SystemHealth
+	var report identityapi.SystemHealth
 	if status := e.Call(t, "GET", "/v1/admin/system-health", nil, nil, &report); status != http.StatusOK {
 		t.Fatalf("summary: %d", status)
 	}
@@ -290,7 +290,7 @@ func TestHistoryKeepsCurrentRetriesBeyondTheFinishedRunWindow(t *testing.T) {
  finalized_at=CASE WHEN id%2=0 THEN NULL ELSE now()-interval '30 days' END WHERE kind=$1`, (compose.CaptureClassifyArgs{}).Kind()); err != nil {
 		t.Fatal(err)
 	}
-	var report crmcontracts.JobHealthHistory
+	var report identityapi.JobHealthHistory
 	if status := e.Call(t, "GET", "/v1/admin/job-health/history?days=1", nil, nil, &report); status != http.StatusOK {
 		t.Fatalf("history: %d", status)
 	}
@@ -309,7 +309,7 @@ func TestMissingRestoreEvidenceLeavesHealthIncomplete(t *testing.T) {
 		VALUES ('Restore Test GmbH', true, 'manual', 'human:x')`); err != nil {
 		t.Fatal(err)
 	}
-	var report crmcontracts.SystemHealth
+	var report identityapi.SystemHealth
 	if status := e.Call(t, "GET", "/v1/admin/system-health", nil, nil, &report); status != http.StatusOK {
 		t.Fatalf("summary: %d", status)
 	}
@@ -330,7 +330,7 @@ func TestHistoryReadsEveryRetainedRunWhateverWorkspaceIdItsArgsCarry(t *testing.
 	enqueueHealthFixtures(t, e, 1)
 	finishHealthFixtures(t, e, "discarded")
 	seedRiverRow(t, e, riverRow{kind: (compose.CaptureClassifyArgs{}).Kind(), workspace: ids.NewV7().String(), state: "discarded", attempt: 1})
-	var report crmcontracts.JobHealthHistory
+	var report identityapi.JobHealthHistory
 	if status := e.Call(t, "GET", "/v1/admin/job-health/history", nil, nil, &report); status != http.StatusOK {
 		t.Fatalf("history: %d", status)
 	}
@@ -349,7 +349,7 @@ func TestExpectedQueueWorkAndCancellationDoNotBecomeProblems(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	var report crmcontracts.SystemHealth
+	var report identityapi.SystemHealth
 	if status := e.Call(t, "GET", "/v1/admin/system-health", nil, nil, &report); status != http.StatusOK {
 		t.Fatalf("summary: %d", status)
 	}
@@ -376,7 +376,7 @@ func TestExpectedQueueWorkAndCancellationDoNotBecomeProblems(t *testing.T) {
 			t.Fatalf("intentional cancellation needs no intervention: %+v", finding)
 		}
 	}
-	var history crmcontracts.JobHealthHistory
+	var history identityapi.JobHealthHistory
 	if status := e.Call(t, "GET", "/v1/admin/job-health/history?state=cancelled", nil, nil, &history); status != http.StatusOK || len(history.Runs) != 1 {
 		t.Fatalf("cancelled run not inspectable: %d %+v", status, history)
 	}
@@ -389,14 +389,14 @@ func TestHistoryContinuationExcludesRunsFinishedAfterItsCutoff(t *testing.T) {
 	enqueueHealthFixtures(t, e, 51)
 	kind := (compose.CaptureClassifyArgs{}).Kind()
 	finishHealthFixtures(t, e, "discarded")
-	var first crmcontracts.JobHealthHistory
+	var first identityapi.JobHealthHistory
 	if status := e.Call(t, "GET", "/v1/admin/job-health/history", nil, nil, &first); status != http.StatusOK || first.NextCursor == nil {
 		t.Fatalf("first history page: %d %+v", status, first)
 	}
 	if _, err := e.Owner.Exec(t.Context(), `UPDATE river_job SET finalized_at=$1 WHERE id=(SELECT min(id) FROM river_job WHERE kind=$2)`, first.Cutoff.Add(time.Second), kind); err != nil {
 		t.Fatal(err)
 	}
-	var next crmcontracts.JobHealthHistory
+	var next identityapi.JobHealthHistory
 	path := "/v1/admin/job-health/history?cursor=" + url.QueryEscape(*first.NextCursor)
 	if status := e.Call(t, "GET", path, nil, nil, &next); status != http.StatusOK {
 		t.Fatalf("continuation: %d", status)
@@ -433,7 +433,7 @@ func TestSystemHealthBreaksDownTheChangesHomeCannotPlace(t *testing.T) {
 	}
 
 	source := unplacedSource(t, e)
-	want := []crmcontracts.HealthUnplacedChange{{EntityType: "pipeline", Action: "update", Count: 2}}
+	want := []identityapi.HealthUnplacedChange{{EntityType: "pipeline", Action: "update", Count: 2}}
 	if source.Availability != "available" || source.Condition != "information" || source.Code != "unplaced_counted" ||
 		source.Count == nil || *source.Count != 2 || source.UnplacedChanges == nil || !slices.Equal(*source.UnplacedChanges, want) {
 		t.Fatalf("unplaced changes misreported: %+v", source)
@@ -461,9 +461,9 @@ func TestSystemHealthBreaksDownTheChangesHomeCannotPlace(t *testing.T) {
 	}
 }
 
-func unplacedSource(t *testing.T, e *apptest.AppEnv) crmcontracts.HealthSource {
+func unplacedSource(t *testing.T, e *apptest.AppEnv) identityapi.HealthSource {
 	t.Helper()
-	var report crmcontracts.SystemHealth
+	var report identityapi.SystemHealth
 	if status := e.Call(t, "GET", "/v1/admin/system-health", nil, nil, &report); status != http.StatusOK {
 		t.Fatalf("summary status %d", status)
 	}
@@ -478,5 +478,5 @@ func unplacedSource(t *testing.T, e *apptest.AppEnv) crmcontracts.HealthSource {
 		}
 	}
 	t.Fatal("unplaced source missing")
-	return crmcontracts.HealthSource{}
+	return identityapi.HealthSource{}
 }

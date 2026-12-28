@@ -7,7 +7,7 @@ import (
 	"context"
 	"encoding/json"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/platform/database"
 )
@@ -17,7 +17,7 @@ import (
 // seat holder by name, an amount in its currency.
 func agentChangeWords(db *database.DB) agents.ChangeWords {
 	reader := newApprovalPreviewReader(db)
-	return func(ctx context.Context, recordType string, current, changes map[string]json.RawMessage) ([]crmcontracts.ApprovalPreviewChange, error) {
+	return func(ctx context.Context, recordType string, current, changes map[string]json.RawMessage) ([]commonapi.ApprovalPreviewChange, error) {
 		return reader.changedValues(ctx, toolUpdateRecord, recordType, current, changes)
 	}
 }

@@ -51,11 +51,11 @@ afterEach(cleanup);
 describe("a saved activity whose words a model polished", () => {
   it("is marked AI-assisted on the timeline", () => {
     renderRow(task({ ai_assisted: true }));
-    expect(screen.getByText(en["co.assistant.aiTag"])).toBeVisible();
+    expect(screen.getByText(en["aiBadge.assisted"])).toBeVisible();
   });
 
   it("carries no mark when the rep's own words were saved", () => {
     renderRow(task({}));
-    expect(screen.queryByText(en["co.assistant.aiTag"])).toBeNull();
+    expect(screen.queryByText(en["aiBadge.assisted"])).toBeNull();
   });
 });

@@ -8,13 +8,13 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
-func storedReason(t *testing.T, in StageInput, reader textlang.Lang) *crmcontracts.WorkGrounds {
+func storedReason(t *testing.T, in StageInput, reader textlang.Lang) *commonapi.WorkGrounds {
 	t.Helper()
 	stored, err := marshalSystemSummary(context.Background(), in)
 	if err != nil {

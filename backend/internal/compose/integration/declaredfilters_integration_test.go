@@ -22,7 +22,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/collections"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -246,12 +246,12 @@ func TestThePipelineListAnswersIncludeArchived(t *testing.T) {
 }
 
 // listsPipeline reports whether a page carries the pipeline named.
-func listsPipeline(page []crmcontracts.Pipeline, name string) bool {
+func listsPipeline(page []commonapi.Pipeline, name string) bool {
 	return slices.Contains(pipelineNames(page), name)
 }
 
 // pipelineNames renders a page for a failure message.
-func pipelineNames(page []crmcontracts.Pipeline) []string {
+func pipelineNames(page []commonapi.Pipeline) []string {
 	names := make([]string, 0, len(page))
 	for _, p := range page {
 		names = append(names, p.Name)

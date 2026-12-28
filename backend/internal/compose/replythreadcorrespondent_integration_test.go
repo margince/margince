@@ -16,7 +16,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -250,9 +250,9 @@ func TestASelectedColleagueInboundMessageIsDraftedAsOurFollowUp(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	reader := e.As(e.AdminUser, nil, importerPerms())
-	status, activity := postActivity(reader, t, e, crmcontracts.CreateActivityRequest{
+	status, activity := postActivity(reader, t, e, activitiesapi.CreateActivityRequest{
 		Source: "manual", Kind: "email", Subject: new("Pricing"), Body: new(ourAnswer),
-		Direction:    new(crmcontracts.CreateActivityRequestDirectionInbound),
+		Direction:    new(activitiesapi.CreateActivityRequestDirectionInbound),
 		SourceSystem: new("mail_import"), SourceId: new("colleague-inbound"), SourceAuthorId: new(openapi_types.UUID(e.Rep2)),
 	})
 	if status != http.StatusCreated {

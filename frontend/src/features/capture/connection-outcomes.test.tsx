@@ -118,7 +118,12 @@ it("says None yet on every row of a fresh seat, with no list to open", async () 
   renderCard();
 
   await waitFor(() => expect(screen.getAllByText("None yet")).toHaveLength(3));
-  expect(screen.queryByRole("button")).toBeNull();
+  // Hidden mail and Hide rules have no count to be empty by, so they open.
+  expect(
+    screen
+      .getAllByRole("button")
+      .map((verb) => verb.getAttribute("aria-label")),
+  ).toEqual(["View Hidden mail", "View Hide rules"]);
 });
 
 it("counts each list and opens a drawer from its row", async () => {
@@ -168,7 +173,7 @@ it("counts each list and opens a drawer from its row", async () => {
 
   expect(await screen.findByText("24 senders")).toBeVisible();
   await waitFor(() =>
-    expect(screen.getAllByRole("button", { name: /^View / })).toHaveLength(4),
+    expect(screen.getAllByRole("button", { name: /^View / })).toHaveLength(6),
   );
 
   await userEvent.click(
@@ -181,6 +186,24 @@ it("counts each list and opens a drawer from its row", async () => {
   expect(
     await screen.findByRole("dialog", { name: englishCopy["senders.title"] }),
   ).toBeVisible();
+});
+
+it("opens the hide rules from their row and gives focus back to it", async () => {
+  installFetchStub(
+    routes({ "GET /capture/hide-rules": () => jsonResponse({ data: [] }) }),
+  );
+  const user = userEvent.setup();
+  renderCard();
+
+  const view = await screen.findByRole("button", { name: "View Hide rules" });
+  await user.click(view);
+  expect(
+    await screen.findByRole("dialog", {
+      name: englishCopy["hideRules.title"],
+    }),
+  ).toBeVisible();
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(view).toHaveFocus());
 });
 
 it("keeps the held row on screen when its read fails, with a retry", async () => {

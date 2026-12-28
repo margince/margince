@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -64,7 +64,7 @@ func (o leadDealOpener) PreviewDealForLead(ctx context.Context, tx pgx.Tx, in co
 	}, nil
 }
 
-func (o leadDealOpener) QualificationDeals(ctx context.Context, tx pgx.Tx, company ids.CompanyID, cursor *string) ([]crmcontracts.Deal, storekit.Page, error) {
+func (o leadDealOpener) QualificationDeals(ctx context.Context, tx pgx.Tx, company ids.CompanyID, cursor *string) ([]commonapi.Deal, storekit.Page, error) {
 	return o.deals.ListDealsTx(ctx, tx, deals.ListDealsInput{CompanyID: &company, Status: new("open"), WritableOnly: true, Limit: new(25), Cursor: cursor}, deals.CustomColumns{})
 }
 

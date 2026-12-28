@@ -9,7 +9,7 @@ import (
 	"slices"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/shared/kernel/closerisk"
 	"github.com/margince/margince/backend/internal/shared/kernel/elapsed"
 	"github.com/margince/margince/backend/internal/shared/kernel/goalgap"
@@ -107,9 +107,9 @@ func closeRisks(reason FocusReason) int64 {
 	}
 	near := reason.ClosesInDays != nil && closerisk.Near(*reason.ClosesInDays)
 	for _, signal := range reason.Signals {
-		code := crmcontracts.ForecastRiskSignalCode(signal.Code)
-		if code == crmcontracts.ForecastRiskSignalCodeClosePushed ||
-			(code == crmcontracts.ForecastRiskSignalCodeNoNextStep && near) {
+		code := reportsapi.ForecastRiskSignalCode(signal.Code)
+		if code == reportsapi.ForecastRiskSignalCodeClosePushed ||
+			(code == reportsapi.ForecastRiskSignalCodeNoNextStep && near) {
 			risks++
 		}
 	}

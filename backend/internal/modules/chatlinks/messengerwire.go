@@ -8,12 +8,13 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
 )
 
-func wireMember(member messaging.Member) crmcontracts.MessengerMember {
-	out := crmcontracts.MessengerMember{Id: member.ID, Name: member.Name, Active: member.Active, External: member.External}
+func wireMember(member messaging.Member) connectorsapi.MessengerMember {
+	out := connectorsapi.MessengerMember{Id: member.ID, Name: member.Name, Active: member.Active, External: member.External}
 	if member.Bot {
 		out.Bot = &member.Bot
 	}
@@ -23,25 +24,25 @@ func wireMember(member messaging.Member) crmcontracts.MessengerMember {
 	return out
 }
 
-func wireMembers(members []messaging.Member) []crmcontracts.MessengerMember {
-	out := make([]crmcontracts.MessengerMember, 0, len(members))
+func wireMembers(members []messaging.Member) []connectorsapi.MessengerMember {
+	out := make([]connectorsapi.MessengerMember, 0, len(members))
 	for _, member := range members {
 		out = append(out, wireMember(member))
 	}
 	return out
 }
 
-func wireConversation(room messaging.Conversation) crmcontracts.MessengerConversation {
-	out := crmcontracts.MessengerConversation{SupportsOutcomeDraft: room.SupportsOutcomeDraft, SourceUrl: &room.SourceURL, Id: room.ID, Name: room.Name, Kind: crmcontracts.MessengerConversationKind(room.Kind), AudienceKnown: room.AudienceKnown, External: room.External, Members: wireMembers(room.Members), SupportsThreads: &room.SupportsThreads}
+func wireConversation(room messaging.Conversation) connectorsapi.MessengerConversation {
+	out := connectorsapi.MessengerConversation{SupportsOutcomeDraft: room.SupportsOutcomeDraft, SourceUrl: &room.SourceURL, Id: room.ID, Name: room.Name, Kind: connectorsapi.MessengerConversationKind(room.Kind), AudienceKnown: room.AudienceKnown, External: room.External, Members: wireMembers(room.Members), SupportsThreads: &room.SupportsThreads}
 	if room.Access != "" {
-		access := crmcontracts.MessengerConversationAccess(room.Access)
+		access := connectorsapi.MessengerConversationAccess(room.Access)
 		out.Access = &access
 	}
 	return out
 }
 
-func wireMessenger(ctx MessengerContext) crmcontracts.MessengerContext {
-	out := crmcontracts.MessengerContext{Provider: crmcontracts.MessengerProvider(ctx.Grant.Provider), Workspace: ctx.Grant.Workspace, GrantVersion: ctx.Grant.Version, Sender: wireMember(ctx.Sender), AudienceKey: ctx.AudienceKey, Conversation: wireConversation(ctx.Conversation)}
+func wireMessenger(ctx MessengerContext) connectorsapi.MessengerContext {
+	out := connectorsapi.MessengerContext{Provider: commonapi.MessengerProvider(ctx.Grant.Provider), Workspace: ctx.Grant.Workspace, GrantVersion: ctx.Grant.Version, Sender: wireMember(ctx.Sender), AudienceKey: ctx.AudienceKey, Conversation: wireConversation(ctx.Conversation)}
 	if ctx.Unresolved != nil {
 		attempt := wireAttempt(*ctx.Unresolved)
 		out.UnresolvedAttempt = &attempt
@@ -49,21 +50,21 @@ func wireMessenger(ctx MessengerContext) crmcontracts.MessengerContext {
 	return out
 }
 
-func wireAttempt(attempt MessengerAttempt) crmcontracts.MessengerAttempt {
-	return crmcontracts.MessengerAttempt{Id: openapi_types.UUID(attempt.ID), RequestId: openapi_types.UUID(attempt.RequestID), ConversationId: attempt.Conversation, ProviderMessageId: attempt.Message, State: crmcontracts.MessengerAttemptState(attempt.State), UpdatedAt: attempt.UpdatedAt, FailureCode: &attempt.FailureCode, RetryAt: attempt.RetryAt}
+func wireAttempt(attempt MessengerAttempt) connectorsapi.MessengerAttempt {
+	return connectorsapi.MessengerAttempt{Id: openapi_types.UUID(attempt.ID), RequestId: openapi_types.UUID(attempt.RequestID), ConversationId: attempt.Conversation, ProviderMessageId: attempt.Message, State: connectorsapi.MessengerAttemptState(attempt.State), UpdatedAt: attempt.UpdatedAt, FailureCode: &attempt.FailureCode, RetryAt: attempt.RetryAt}
 }
 
-func wireMessengerPage(page messaging.Page) crmcontracts.MessengerPage {
-	out := crmcontracts.MessengerPage{NextCursor: page.Next, Messages: make([]crmcontracts.MessengerMessage, 0, len(page.Messages))}
+func wireMessengerPage(page messaging.Page) connectorsapi.MessengerPage {
+	out := connectorsapi.MessengerPage{NextCursor: page.Next, Messages: make([]connectorsapi.MessengerMessage, 0, len(page.Messages))}
 	if page.Next != "" {
-		direction := crmcontracts.MessengerPageCursorDirectionOlder
+		direction := connectorsapi.MessengerPageCursorDirectionOlder
 		if page.NextDirection == "newer" {
-			direction = crmcontracts.MessengerPageCursorDirectionNewer
+			direction = connectorsapi.MessengerPageCursorDirectionNewer
 		}
 		out.CursorDirection = &direction
 	}
 	for _, m := range page.Messages {
-		out.Messages = append(out.Messages, crmcontracts.MessengerMessage{ReplyCount: &m.ReplyCount, ContentIncomplete: &m.ContentIncomplete, SourceUrl: &m.SourceURL, Id: m.ID, RootId: m.Root, Author: m.Author, Text: m.Text, At: m.At, Edited: m.Edited, Deleted: m.Deleted})
+		out.Messages = append(out.Messages, connectorsapi.MessengerMessage{ReplyCount: &m.ReplyCount, ContentIncomplete: &m.ContentIncomplete, SourceUrl: &m.SourceURL, Id: m.ID, RootId: m.Root, Author: m.Author, Text: m.Text, At: m.At, Edited: m.Edited, Deleted: m.Deleted})
 	}
 	return out
 }

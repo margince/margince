@@ -170,7 +170,7 @@ not guess a missing value.
 ### How do I save a chat from WhatsApp on a contact, lead or deal?
 To save a chat from a messaging app in Margince, click **Capture a chat**. It is on a contact's **Documents** tab, on a lead's **History** tab, and in a deal's **Files** panel.
 1. Take a screenshot of the chat and paste it, drop it on **Screenshot**, or click to choose it.
-2. AI reads the messages into **What was said**, marked "Copied from the screenshot by AI". Check the text and change it if needed.
+2. AI reads the messages into **What was said**, marked **From screenshot**. Check the text and change it if needed.
 3. Pick the **Chat app** and click **File on this contact**, **File on this lead** or **File on this deal**.
 Nothing is saved on the record's history until you click the file button. **Discard** removes the screenshot again.
 Also called: save a WhatsApp chat, log a Telegram message, add a chat screenshot.
@@ -273,7 +273,7 @@ set"**. It reads "{name} was searched in full and has nothing close enough to an
 this. It covers:" and then what the set says it covers.
 
 Every sentence in an answer carries the passage it rests on. An answer written
-from the passages says "Written by Margince from your documents". When only the
+from the passages is marked **Answer**, with an AI mark. When only the
 passages are shown, it says "Source passages only. No answer was written." So
 you always know whether an AI model was used.
 

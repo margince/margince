@@ -23,7 +23,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/providerwire"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/provider"
 )
@@ -40,7 +41,7 @@ import (
 // about them, so seeing it requires seeing them. No separate grant exists and
 // none should — a rep who may open the record may see what the installation
 // paid to learn about it.
-func (s *Service) providerProfileSection(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, out *crmcontracts.Contact360) error {
+func (s *Service) providerProfileSection(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, out *contactsapi.Contact360) error {
 	if err := requireRead(ctx, "contact"); err != nil {
 		return err
 	}
@@ -156,8 +157,8 @@ func namesToShow(statuses map[string]string, runs []providerRunRow, claims []sto
 // profilesFor builds one snapshot per named provider, each seeing only its own
 // runs and its own claims. The partition is the whole point: a value bought
 // from one vendor must never appear under another's name.
-func (s *Service) profilesFor(names []string, statuses map[string]string, runs []providerRunRow, claims []storedClaim, idents provider.ContactIdentifiers) ([]crmcontracts.ContactProviderProfile, error) {
-	profiles := make([]crmcontracts.ContactProviderProfile, 0, len(names))
+func (s *Service) profilesFor(names []string, statuses map[string]string, runs []providerRunRow, claims []storedClaim, idents provider.ContactIdentifiers) ([]contactsapi.ContactProviderProfile, error) {
+	profiles := make([]contactsapi.ContactProviderProfile, 0, len(names))
 	for _, name := range names {
 		profile, err := s.profileFor(name, statuses[name], runsOf(name, runs), claimsOf(name, claims), idents)
 		if err != nil {
@@ -170,18 +171,18 @@ func (s *Service) profilesFor(names []string, statuses map[string]string, runs [
 
 // profileFor is one provider's section: what it was asked, what it answered,
 // and what it sold us.
-func (s *Service) profileFor(name string, status string, runs []providerRunRow, claims []storedClaim, idents provider.ContactIdentifiers) (crmcontracts.ContactProviderProfile, error) {
+func (s *Service) profileFor(name string, status string, runs []providerRunRow, claims []storedClaim, idents provider.ContactIdentifiers) (contactsapi.ContactProviderProfile, error) {
 	runs = withoutDeferrals(runs)
-	profile := crmcontracts.ContactProviderProfile{
-		Provider:               crmcontracts.Provider(name),
+	profile := contactsapi.ContactProviderProfile{
+		Provider:               commonapi.Provider(name),
 		State:                  resolveProviderState(runs, status, s.lookupable(name, idents)),
 		CategoriesNotRequested: []string{},
-		Emails:                 []crmcontracts.ContactProviderEmail{},
-		MobilePhones:           []crmcontracts.ContactProviderPhone{},
-		JobHistory:             []crmcontracts.ContactProviderJobHistory{},
+		Emails:                 []contactsapi.ContactProviderEmail{},
+		MobilePhones:           []contactsapi.ContactProviderPhone{},
+		JobHistory:             []contactsapi.ContactProviderJobHistory{},
 		Departments:            []string{},
 		Seniorities:            []string{},
-		Attributes:             &[]crmcontracts.ContactProviderAttribute{},
+		Attributes:             &[]contactsapi.ContactProviderAttribute{},
 	}
 	if len(runs) > 0 {
 		latest := runs[0]
@@ -204,7 +205,7 @@ func (s *Service) profileFor(name string, status string, runs []providerRunRow, 
 		}
 	}
 	if err := foldClaims(claims, &profile); err != nil {
-		return crmcontracts.ContactProviderProfile{}, err
+		return contactsapi.ContactProviderProfile{}, err
 	}
 	return profile, nil
 }
@@ -295,8 +296,8 @@ func (s *Service) providerRuns(ctx context.Context, tx pgx.Tx, contactID ids.Con
 // completed ones that delivered values. Normally the single latest run; after
 // a merge it spans BOTH sides, because both were paid for and the section
 // shows both (PI-AC-11).
-func contributingRuns(runs []providerRunRow) []crmcontracts.ProviderRun {
-	out := []crmcontracts.ProviderRun{}
+func contributingRuns(runs []providerRunRow) []commonapi.ProviderRun {
+	out := []commonapi.ProviderRun{}
 	for _, r := range runs {
 		if r.State == provider.RunCompleted && !r.ClaimsUnwritten {
 			out = append(out, providerwire.Run(r))

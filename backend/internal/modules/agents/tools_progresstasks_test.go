@@ -12,17 +12,17 @@ import (
 	"errors"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 type scriptedSettler struct {
-	open    []crmcontracts.DealOpenTask
+	open    []dealsapi.DealOpenTask
 	settled []ids.UUID
 	err     error
 }
 
-func (s scriptedSettler) OpenTasksOnDeal(context.Context, ids.UUID) ([]crmcontracts.DealOpenTask, error) {
+func (s scriptedSettler) OpenTasksOnDeal(context.Context, ids.UUID) ([]dealsapi.DealOpenTask, error) {
 	return s.open, s.err
 }
 
@@ -39,7 +39,7 @@ func (f failingStages) StageSemantic(context.Context, ids.UUID) (string, ids.UUI
 func TestAnOrdinaryStageMoveAsksNothingAboutTasks(t *testing.T) {
 	tool := progressDeal{
 		stages:     fixedStages{semantic: stageSemanticOpen},
-		closeTasks: scriptedSettler{open: []crmcontracts.DealOpenTask{{Subject: "Send the contract"}}},
+		closeTasks: scriptedSettler{open: []dealsapi.DealOpenTask{{Subject: "Send the contract"}}},
 	}
 	var result ProgressDealResult
 	if err := tool.answerForOpenTasks(context.Background(), progressDealArgs{}, &result); err != nil {
@@ -51,7 +51,7 @@ func TestAnOrdinaryStageMoveAsksNothingAboutTasks(t *testing.T) {
 }
 
 func TestAClosingMoveReportsItsOpenTasksUnlessToldToSettle(t *testing.T) {
-	open := []crmcontracts.DealOpenTask{{Subject: "Send the contract"}}
+	open := []dealsapi.DealOpenTask{{Subject: "Send the contract"}}
 	settled := []ids.UUID{ids.NewV7()}
 	tool := progressDeal{
 		stages:     fixedStages{semantic: "won"},

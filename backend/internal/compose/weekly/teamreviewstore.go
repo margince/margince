@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -44,7 +44,7 @@ type memberFrozenWeek struct {
 	help          int
 	// plans is the member review's commitments statement; nil where that week
 	// settled no plan or was frozen before figures carried coverage.
-	plans *crmcontracts.WeeklyFigureCoverage
+	plans *briefapi.WeeklyFigureCoverage
 }
 
 // memberWeek reads one member's frozen week, and how many commitments they
@@ -58,7 +58,7 @@ func memberWeek(
 	var c Counts
 	var created, won, lost *int64
 	var currency *string
-	var numeric *crmcontracts.WeeklyNumericSummary
+	var numeric *briefapi.WeeklyNumericSummary
 	var leadsWithheld bool
 	var gaps []byte
 	err := tx.QueryRow(ctx, `

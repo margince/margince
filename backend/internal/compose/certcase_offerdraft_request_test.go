@@ -18,7 +18,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -118,7 +118,7 @@ func groundOn(t *testing.T, c *offerDraftCase, want []deals.StagedOfferLineInput
 	t.Helper()
 	want = slices.Clone(want)
 	for position, name := range names {
-		index := slices.IndexFunc(c.catalog, func(p crmcontracts.Product) bool { return p.Name == name })
+		index := slices.IndexFunc(c.catalog, func(p offersapi.Product) bool { return p.Name == name })
 		if index < 0 {
 			t.Fatalf("the case's catalogue carries no %q", name)
 		}
@@ -168,8 +168,8 @@ type faultingRateCard struct{ err error }
 
 func (f faultingRateCard) GetProduct(
 	context.Context, ids.ProductID, storekit.ArchivedFilter,
-) (crmcontracts.Product, error) {
-	return crmcontracts.Product{}, f.err
+) (offersapi.Product, error) {
+	return offersapi.Product{}, f.err
 }
 
 func (f faultingRateCard) ProductNamesIn(context.Context, string, []ids.UUID) (map[ids.UUID]string, error) {

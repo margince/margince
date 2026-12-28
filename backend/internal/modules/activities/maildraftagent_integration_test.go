@@ -14,7 +14,7 @@ import (
 	"errors"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -44,7 +44,7 @@ func agentDraft(body string) MailDraftContent {
 func TestAnAgentsDraftWaitsForItsHumanMarkedAsAnAgents(t *testing.T) {
 	t.Parallel()
 	e := setupSend(t)
-	anchor := MailDraftAnchor{Type: crmcontracts.MailDraftAnchorTypeContact, ID: e.seedContact(t, "Buyer")}
+	anchor := MailDraftAnchor{Type: activitiesapi.MailDraftAnchorTypeContact, ID: e.seedContact(t, "Buyer")}
 	store := draftStore(e)
 
 	saved, err := store.SaveAgentMailDraft(e.asAgentFor(t, principal.RowScopeAll), anchor, agentDraft("First go"), nil)
@@ -75,7 +75,7 @@ func TestAnAgentsDraftWaitsForItsHumanMarkedAsAnAgents(t *testing.T) {
 func TestTheHumansSaveClearsTheMarkAndAnAgentCannotWriteOverIt(t *testing.T) {
 	t.Parallel()
 	e := setupSend(t)
-	anchor := MailDraftAnchor{Type: crmcontracts.MailDraftAnchorTypeContact, ID: e.seedContact(t, "Buyer")}
+	anchor := MailDraftAnchor{Type: activitiesapi.MailDraftAnchorTypeContact, ID: e.seedContact(t, "Buyer")}
 	store := draftStore(e)
 	human := e.as(principal.RowScopeAll)
 
@@ -102,7 +102,7 @@ func TestTheHumansSaveClearsTheMarkAndAnAgentCannotWriteOverIt(t *testing.T) {
 func TestAnAgentReachesOnlyItsOwnDraftThroughTheRouteWrites(t *testing.T) {
 	t.Parallel()
 	e := setupSend(t)
-	anchor := MailDraftAnchor{Type: crmcontracts.MailDraftAnchorTypeContact, ID: e.seedContact(t, "Buyer")}
+	anchor := MailDraftAnchor{Type: activitiesapi.MailDraftAnchorTypeContact, ID: e.seedContact(t, "Buyer")}
 	store := draftStore(e)
 	human, agent := e.as(principal.RowScopeAll), e.asAgentFor(t, principal.RowScopeAll)
 
@@ -144,7 +144,7 @@ func TestAnAgentsDraftAnswersToItsHumansRowScopeAndOnlyAnAgentMarksOne(t *testin
 	if _, err := store.SaveAgentMailDraft(e.asAgentFor(t, principal.RowScopeOwn), hidden, agentDraft("x"), nil); !errors.Is(err, apperrors.ErrNotFound) {
 		t.Errorf("an agent drafting on a record its human cannot see → %v, want ErrNotFound", err)
 	}
-	visible := MailDraftAnchor{Type: crmcontracts.MailDraftAnchorTypeContact, ID: e.seedContact(t, "Buyer")}
+	visible := MailDraftAnchor{Type: activitiesapi.MailDraftAnchorTypeContact, ID: e.seedContact(t, "Buyer")}
 	if _, err := store.SaveAgentMailDraft(e.as(principal.RowScopeAll), visible, agentDraft("x"), nil); !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Errorf("a human writing an agent-marked draft → %v, want ErrPermissionDenied", err)
 	}

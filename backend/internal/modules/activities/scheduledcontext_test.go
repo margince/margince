@@ -7,22 +7,22 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 func TestOnlyChangedFollowupEvidenceHoldsAScheduledMessage(t *testing.T) {
 	created := time.Date(2026, 11, 2, 9, 0, 0, 0, time.UTC)
 	done := true
-	canceled := crmcontracts.ActivityMeetingStatusCanceled
+	canceled := commonapi.ActivityMeetingStatusCanceled
 	for _, scenario := range []struct {
-		source crmcontracts.Activity
+		source commonapi.Activity
 		want   string
 	}{
-		{crmcontracts.Activity{Kind: crmcontracts.ActivityKindTask, UpdatedAt: created.Add(-time.Hour), IsDone: &done}, ""},
-		{crmcontracts.Activity{Kind: crmcontracts.ActivityKindTask, UpdatedAt: created.Add(time.Hour), IsDone: &done}, HeldFollowupSettled},
-		{crmcontracts.Activity{Kind: crmcontracts.ActivityKindMeeting, UpdatedAt: created.Add(time.Hour), MeetingStatus: &canceled}, HeldMeetingCanceled},
-		{crmcontracts.Activity{Kind: crmcontracts.ActivityKindTask, UpdatedAt: created.Add(time.Hour)}, ""},
-		{crmcontracts.Activity{Kind: crmcontracts.ActivityKindMeeting, UpdatedAt: created.Add(time.Hour), IsDone: &done}, ""},
+		{commonapi.Activity{Kind: commonapi.ActivityKindTask, UpdatedAt: created.Add(-time.Hour), IsDone: &done}, ""},
+		{commonapi.Activity{Kind: commonapi.ActivityKindTask, UpdatedAt: created.Add(time.Hour), IsDone: &done}, HeldFollowupSettled},
+		{commonapi.Activity{Kind: commonapi.ActivityKindMeeting, UpdatedAt: created.Add(time.Hour), MeetingStatus: &canceled}, HeldMeetingCanceled},
+		{commonapi.Activity{Kind: commonapi.ActivityKindTask, UpdatedAt: created.Add(time.Hour)}, ""},
+		{commonapi.Activity{Kind: commonapi.ActivityKindMeeting, UpdatedAt: created.Add(time.Hour), IsDone: &done}, ""},
 	} {
 		if got := changedFollowup(scenario.source, created); got != scenario.want {
 			t.Errorf("context hold = %s, want %s", got, scenario.want)

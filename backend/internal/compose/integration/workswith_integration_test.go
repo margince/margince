@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -37,7 +37,7 @@ var worksWithPerms = principal.Permissions{
 	RowScope: principal.RowScopeTeam,
 }
 
-func peerSuggested(nodes []crmcontracts.ContactGraphNode, contact ids.UUID) bool {
+func peerSuggested(nodes []contactsapi.ContactGraphNode, contact ids.UUID) bool {
 	for _, n := range nodes {
 		if n.ContactId != nil && ids.UUID(*n.ContactId) == contact && string(n.Group) == "peer" {
 			return n.SuggestEdge != nil && *n.SuggestEdge

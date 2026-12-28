@@ -9,7 +9,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -19,12 +19,12 @@ import (
 // looks like on the wire. The two would drift the first time a field was added.
 func ReadingsToWire(
 	period Period, scope Scope, in Readings, baseCurrency string, asOf time.Time,
-) crmcontracts.ForecastReadings {
-	out := crmcontracts.ForecastReadings{
-		QualificationMode:  crmcontracts.ForecastReadingsQualificationModeOff,
+) reportsapi.ForecastReadings {
+	out := reportsapi.ForecastReadings{
+		QualificationMode:  reportsapi.ForecastReadingsQualificationModeOff,
 		PeriodStart:        openapi_types.Date{Time: period.StartDate},
 		PeriodEnd:          openapi_types.Date{Time: period.EndDate},
-		ScopeKind:          crmcontracts.ForecastReadingsScopeKind(scope.Kind),
+		ScopeKind:          reportsapi.ForecastReadingsScopeKind(scope.Kind),
 		WonMinor:           in.WonMinor,
 		EvidenceMinor:      in.EvidenceMinor,
 		LikelyThreshold:    in.LikelyThreshold,
@@ -50,20 +50,20 @@ func ReadingsToWire(
 }
 
 // bySourceToWire renders the per-source totals; a source with no deal reads 0.
-func bySourceToWire(in map[ProbabilitySource]SourceTotal) crmcontracts.ForecastBySource {
-	total := func(source ProbabilitySource) crmcontracts.ForecastSourceTotal {
+func bySourceToWire(in map[ProbabilitySource]SourceTotal) reportsapi.ForecastBySource {
+	total := func(source ProbabilitySource) reportsapi.ForecastSourceTotal {
 		t := in[source]
-		return crmcontracts.ForecastSourceTotal{OpenMinor: t.OpenMinor, WeightedMinor: t.WeightedMinor}
+		return reportsapi.ForecastSourceTotal{OpenMinor: t.OpenMinor, WeightedMinor: t.WeightedMinor}
 	}
-	return crmcontracts.ForecastBySource{Stage: total(SourceStage), Human: total(SourceHuman), Margince: total(SourceMargince)}
+	return reportsapi.ForecastBySource{Stage: total(SourceStage), Human: total(SourceHuman), Margince: total(SourceMargince)}
 }
 
-func callToWire(in Call) crmcontracts.ForecastCall {
-	out := crmcontracts.ForecastCall{
+func callToWire(in Call) reportsapi.ForecastCall {
+	out := reportsapi.ForecastCall{
 		Id:          openapi_types.UUID(in.ID),
 		PeriodStart: openapi_types.Date{Time: in.PeriodStart},
 		PeriodEnd:   openapi_types.Date{Time: in.PeriodEnd},
-		ScopeKind:   crmcontracts.ForecastCallScopeKind(in.Scope.Kind),
+		ScopeKind:   reportsapi.ForecastCallScopeKind(in.Scope.Kind),
 		AmountMinor: in.AmountMinor,
 		Currency:    in.Currency,
 		AuthorId:    openapi_types.UUID(in.AuthorID),
@@ -80,9 +80,9 @@ func callToWire(in Call) crmcontracts.ForecastCall {
 		id := openapi_types.UUID(*in.SupersedesID)
 		out.SupersedesId = &id
 	}
-	baseline := crmcontracts.ForecastCallBaselineUnavailable
+	baseline := reportsapi.ForecastCallBaselineUnavailable
 	if in.HasBaseline {
-		baseline = crmcontracts.ForecastCallBaselineCaptured
+		baseline = reportsapi.ForecastCallBaselineCaptured
 	}
 	out.Baseline = &baseline
 	return out
@@ -97,7 +97,7 @@ func derefString(s *string) string {
 
 // GetForecastMovement answers what moved between two snapshots.
 func (h Handlers) GetForecastMovement(
-	w http.ResponseWriter, r *http.Request, params crmcontracts.GetForecastMovementParams,
+	w http.ResponseWriter, r *http.Request, params reportsapi.GetForecastMovementParams,
 ) {
 	reading := movementReading(params.Reading)
 	out, err := h.store.Movement(r.Context(), reading,
@@ -112,41 +112,41 @@ func (h Handlers) GetForecastMovement(
 // movementReading is the reading a request asks for. Each deprecated qualified
 // reading answers as the reading it was built on, and any other value goes to
 // the store as sent.
-func movementReading(sent *crmcontracts.GetForecastMovementParamsReading) Reading {
+func movementReading(sent *reportsapi.GetForecastMovementParamsReading) Reading {
 	if sent == nil {
 		return ReadingOpen
 	}
 	switch *sent {
-	case crmcontracts.GetForecastMovementParamsReadingQualifiedEvidence:
+	case reportsapi.GetForecastMovementParamsReadingQualifiedEvidence:
 		return ReadingEvidence
-	case crmcontracts.GetForecastMovementParamsReadingQualifiedWeighted:
+	case reportsapi.GetForecastMovementParamsReadingQualifiedWeighted:
 		return ReadingWeighted
 	default:
 		return Reading(*sent)
 	}
 }
 
-func movementToWire(reading Reading, in Movement) crmcontracts.ForecastMovement {
-	out := crmcontracts.ForecastMovement{
-		Reading:      crmcontracts.ForecastMovementReading(reading),
+func movementToWire(reading Reading, in Movement) reportsapi.ForecastMovement {
+	out := reportsapi.ForecastMovement{
+		Reading:      reportsapi.ForecastMovementReading(reading),
 		BaseCurrency: in.BaseCurrency,
 		OpeningMinor: in.OpeningMinor,
 		ClosingMinor: in.ClosingMinor,
 		// Empty, never nil. "Nothing moved" is a real answer and arrives shaped
 		// like the array it is; nil marshals to null, which a reader takes for
 		// "unknown".
-		Buckets: []crmcontracts.ForecastMovementBucket{},
-		Deals:   []crmcontracts.ForecastMovementDeal{},
+		Buckets: []reportsapi.ForecastMovementBucket{},
+		Deals:   []reportsapi.ForecastMovementDeal{},
 	}
 	for _, b := range in.Buckets {
-		out.Buckets = append(out.Buckets, crmcontracts.ForecastMovementBucket{
-			Name:        crmcontracts.ForecastMovementBucketName(b.Name),
+		out.Buckets = append(out.Buckets, reportsapi.ForecastMovementBucket{
+			Name:        reportsapi.ForecastMovementBucketName(b.Name),
 			AmountMinor: b.AmountMinor,
 			DealCount:   b.DealCount,
 		})
 	}
 	for _, d := range in.Deals {
-		wire := crmcontracts.ForecastMovementDeal{
+		wire := reportsapi.ForecastMovementDeal{
 			Bucket:      d.Bucket,
 			AmountMinor: d.AmountMinor,
 			FromMinor:   d.FromMinor,
@@ -163,9 +163,9 @@ func movementToWire(reading Reading, in Movement) crmcontracts.ForecastMovement 
 			id := openapi_types.UUID(*d.ApprovalID)
 			wire.ApprovalId = &id
 		}
-		causes := make([]crmcontracts.ForecastMovementDealCauses, 0, len(d.Causes))
+		causes := make([]reportsapi.ForecastMovementDealCauses, 0, len(d.Causes))
 		for _, cause := range d.Causes {
-			causes = append(causes, crmcontracts.ForecastMovementDealCauses(cause))
+			causes = append(causes, reportsapi.ForecastMovementDealCauses(cause))
 		}
 		wire.Causes = &causes
 		out.Deals = append(out.Deals, wire)
@@ -175,26 +175,26 @@ func movementToWire(reading Reading, in Movement) crmcontracts.ForecastMovement 
 }
 
 // focusActionsToWire renders the attribution; nil stays absent.
-func focusActionsToWire(in *FocusAttribution) *crmcontracts.ForecastMovementFocusActions {
+func focusActionsToWire(in *FocusAttribution) *reportsapi.ForecastMovementFocusActions {
 	if in == nil {
 		return nil
 	}
-	out := &crmcontracts.ForecastMovementFocusActions{
+	out := &reportsapi.ForecastMovementFocusActions{
 		AmountMinor: in.AmountMinor, ShareBps: in.ShareBps,
-		Deals: make([]crmcontracts.ForecastMovementFocusDeal, 0, len(in.Deals)),
+		Deals: make([]reportsapi.ForecastMovementFocusDeal, 0, len(in.Deals)),
 	}
 	for _, deal := range in.Deals {
-		wire := crmcontracts.ForecastMovementFocusDeal{
+		wire := reportsapi.ForecastMovementFocusDeal{
 			AmountMinor: deal.AmountMinor,
-			Actions:     make([]crmcontracts.ForecastMovementFocusAction, 0, len(deal.Actions)),
+			Actions:     make([]reportsapi.ForecastMovementFocusAction, 0, len(deal.Actions)),
 		}
 		if parsed, err := ids.Parse(deal.DealID); err == nil {
 			wire.DealId = openapi_types.UUID(parsed)
 		}
 		for _, action := range deal.Actions {
-			row := crmcontracts.ForecastMovementFocusAction{
+			row := reportsapi.ForecastMovementFocusAction{
 				ActivityId: openapi_types.UUID(action.ActivityID),
-				Kind:       crmcontracts.ForecastMovementFocusActionKind(action.Kind), At: action.At,
+				Kind:       reportsapi.ForecastMovementFocusActionKind(action.Kind), At: action.At,
 			}
 			if action.Subject != "" {
 				row.Subject = &action.Subject
@@ -209,8 +209,8 @@ func focusActionsToWire(in *FocusAttribution) *crmcontracts.ForecastMovementFocu
 // ContributionsToWire renders the deals behind the won and open readings, in
 // the order the readings hold them. The HTTP door and the forecast tool both
 // render through it.
-func ContributionsToWire(in []Contribution) []crmcontracts.ForecastContribution {
-	out := make([]crmcontracts.ForecastContribution, 0, len(in))
+func ContributionsToWire(in []Contribution) []reportsapi.ForecastContribution {
+	out := make([]reportsapi.ForecastContribution, 0, len(in))
 	for _, c := range in {
 		if !c.InOpen && !c.InWon {
 			continue
@@ -219,7 +219,7 @@ func ContributionsToWire(in []Contribution) []crmcontracts.ForecastContribution 
 		if err != nil {
 			continue
 		}
-		row := crmcontracts.ForecastContribution{
+		row := reportsapi.ForecastContribution{
 			DealId: openapi_types.UUID(dealID), DealName: c.Name, BaseMinor: c.BaseMinor,
 			WeightedMinor: c.WeightedMinor, InWon: c.InWon, InOpen: c.InOpen,
 			InEvidence:       c.InEvidence,
@@ -230,11 +230,11 @@ func ContributionsToWire(in []Contribution) []crmcontracts.ForecastContribution 
 		row.OwnerId = optionalWireID(c.Owner)
 		row.StageId = optionalWireID(c.StageID)
 		if c.Source != "" {
-			source := crmcontracts.ForecastContributionProbabilitySource(c.Source)
+			source := reportsapi.ForecastContributionProbabilitySource(c.Source)
 			row.ProbabilitySource = &source
 		}
 		if c.ExclusionReason != "" {
-			reason := crmcontracts.ForecastContributionExclusionReason(c.ExclusionReason)
+			reason := reportsapi.ForecastContributionExclusionReason(c.ExclusionReason)
 			row.ExclusionReason = &reason
 		}
 		out = append(out, row)
@@ -242,11 +242,11 @@ func ContributionsToWire(in []Contribution) []crmcontracts.ForecastContribution 
 	return out
 }
 
-func wireSignals(in []Signal) []crmcontracts.ForecastRiskSignal {
-	out := make([]crmcontracts.ForecastRiskSignal, len(in))
+func wireSignals(in []Signal) []reportsapi.ForecastRiskSignal {
+	out := make([]reportsapi.ForecastRiskSignal, len(in))
 	for i, signal := range in {
-		out[i] = crmcontracts.ForecastRiskSignal{
-			Code: crmcontracts.ForecastRiskSignalCode(signal.Code), Days: signal.Days, Count: signal.Count,
+		out[i] = reportsapi.ForecastRiskSignal{
+			Code: reportsapi.ForecastRiskSignalCode(signal.Code), Days: signal.Days, Count: signal.Count,
 			StageId: optionalWireID(signal.StageID), ClosesInDays: signal.ClosesInDays,
 		}
 		if signal.ClosePassed {

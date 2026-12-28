@@ -9,39 +9,52 @@ import (
 	"fmt"
 )
 
-// AdmitHomeReview checks the whole loop against both token and cost limits.
-// It returns the output the run may write: want, lowered until the worst case
-// fits the cost ceiling on every bound route. Less than least is refused.
-func (r *Router) AdmitHomeReview(ctx context.Context, rates *RateStore, running int64, input, least, want int) (int, error) {
-	room := want
+// AdmitHomeReview trades the optional second read for enough room to retry
+// on costly routes. Admission and execution use the same reduced step count.
+func (r *Router) AdmitHomeReview(ctx context.Context, rates *RateStore, running int64, perStep, steps, least, want int) (int, int, error) {
+	var prices []ModelRate
 	if !r.ServesOnlyFake() {
 		ladder := r.BoundLadder(TaskHomeReview)
 		if len(ladder) == 0 {
-			return 0, errors.New("no priced Home reviewer configured")
+			return 0, 0, errors.New("no priced Home reviewer configured")
 		}
 		for _, route := range ladder {
 			rate, err := rates.RateFor(ctx, route.Provider, route.Model, r.now())
 			if err != nil {
-				return 0, err
+				return 0, 0, err
 			}
 			if rate == nil {
-				return 0, fmt.Errorf("missing Home review rate for %s", route.Model)
+				return 0, 0, fmt.Errorf("missing Home review rate for %s", route.Model)
 			}
-			room = min(room, ReviewOutputRoom(*rate, input, want))
+			prices = append(prices, *rate)
 		}
-		if room < least {
-			return 0, errors.New("the review exceeds its cost ceiling")
-		}
+	}
+	steps, room := reviewRoom(prices, perStep, steps, least, want)
+	if room < least {
+		return 0, 0, errors.New("the review exceeds its cost ceiling")
 	}
 	limit, err := r.budget.MonthlyTokenBudget(ctx)
 	if err != nil {
-		return 0, err
+		return 0, 0, err
 	}
 	spent, err := r.meter.MonthTokens(ctx)
 	if err != nil {
-		return 0, err
+		return 0, 0, err
 	}
-	return room, admitReviewTokens(limit-spent, running, int64(input+room))
+	return steps, room, admitReviewTokens(limit-spent, running, int64(perStep*steps+room))
+}
+
+func reviewRoom(prices []ModelRate, perStep, steps, least, want int) (int, int) {
+	for {
+		room := want
+		for _, price := range prices {
+			room = min(room, ReviewOutputRoom(price, perStep*steps, want))
+		}
+		if steps <= 2 || room >= 2*least {
+			return steps, room
+		}
+		steps--
+	}
 }
 
 func admitReviewTokens(available, running, tokens int64) error {

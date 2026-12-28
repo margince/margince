@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -126,7 +126,7 @@ func applyHandoffReassignment(ctx context.Context, tx pgx.Tx, change handoffReas
 	if err != nil {
 		return err
 	}
-	return storekit.EmitEvent(ctx, tx, audit, change.id, crmcontracts.InternalEventSdrHandoffUpdated{})
+	return storekit.EmitEvent(ctx, tx, audit, change.id, eventsapi.InternalEventSdrHandoffUpdated{})
 }
 
 // OwnedPendingHandoffsTx exposes member-work counts without disclosing prospects.

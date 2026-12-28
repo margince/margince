@@ -4,7 +4,7 @@
 package activities
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // ControllerSendSQL reads, off the delivery under alias `delivery`, whether the
@@ -13,9 +13,9 @@ const ControllerSendSQL = `coalesce(delivery.sender_kind = 'controller', false),
 
 // ControllerSendOf is the wire mark of a mail sent through the installation's
 // own relay, and nil for every other row.
-func ControllerSendOf(controller bool, from *string) *crmcontracts.ControllerSend {
+func ControllerSendOf(controller bool, from *string) *commonapi.ControllerSend {
 	if !controller {
 		return nil
 	}
-	return &crmcontracts.ControllerSend{FromAddress: from}
+	return &commonapi.ControllerSend{FromAddress: from}
 }

@@ -13,7 +13,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -40,30 +41,30 @@ const (
 // CreateReviewTemplate adds the template an outcome asks from now on. A
 // closing asks one review, so the template asked before for that outcome is
 // retired in the same transaction.
-func (s *Store) CreateReviewTemplate(ctx context.Context, req crmcontracts.CreateActivityReviewTemplateRequest) (crmcontracts.ActivityReviewTemplate, error) {
+func (s *Store) CreateReviewTemplate(ctx context.Context, req activitiesapi.CreateActivityReviewTemplateRequest) (activitiesapi.ActivityReviewTemplate, error) {
 	if err := auth.Require(ctx, "custom_field", principal.ActionCreate); err != nil {
-		return crmcontracts.ActivityReviewTemplate{}, err
+		return activitiesapi.ActivityReviewTemplate{}, err
 	}
 	label := strings.TrimSpace(req.Label)
 	if label == "" {
-		return crmcontracts.ActivityReviewTemplate{}, &ReviewDefinitionError{Field: "label", Detail: "A template needs a name"}
+		return activitiesapi.ActivityReviewTemplate{}, &ReviewDefinitionError{Field: "label", Detail: "A template needs a name"}
 	}
 	outcome := string(req.Outcome)
 	if outcome != OutcomeWon && outcome != OutcomeLost {
-		return crmcontracts.ActivityReviewTemplate{}, &ReviewDefinitionError{Field: reviewOutcomeField, Detail: "A template is for a won or a lost deal"}
+		return activitiesapi.ActivityReviewTemplate{}, &ReviewDefinitionError{Field: reviewOutcomeField, Detail: "A template is for a won or a lost deal"}
 	}
 	questions := reviewQuestionsFromWire(req.Questions)
 	if err := validateReviewQuestions(questions); err != nil {
-		return crmcontracts.ActivityReviewTemplate{}, err
+		return activitiesapi.ActivityReviewTemplate{}, err
 	}
 	if req.Key != nil && !reviewTemplateKeyShape.MatchString(*req.Key) {
-		return crmcontracts.ActivityReviewTemplate{}, &ReviewDefinitionError{Field: reviewKeyField, Detail: "A key starts with a letter and holds only lowercase letters, digits and underscores"}
+		return activitiesapi.ActivityReviewTemplate{}, &ReviewDefinitionError{Field: reviewKeyField, Detail: "A key starts with a letter and holds only lowercase letters, digits and underscores"}
 	}
 	raw, err := json.Marshal(questions)
 	if err != nil {
-		return crmcontracts.ActivityReviewTemplate{}, fmt.Errorf("encode template: %w", err)
+		return activitiesapi.ActivityReviewTemplate{}, fmt.Errorf("encode template: %w", err)
 	}
-	var result crmcontracts.ActivityReviewTemplate
+	var result activitiesapi.ActivityReviewTemplate
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		key := ""
 		if req.Key != nil {
@@ -135,7 +136,7 @@ func recordReviewTemplateUpdate(ctx context.Context, tx pgx.Tx, id ids.UUID, bef
 
 func announceReviewTemplateChange(ctx context.Context, tx pgx.Tx, auditID ids.UUID, action string, id ids.UUID) error {
 	return storekit.Emit(ctx, tx, auditID, "reporting.changed", reviewTemplateObject, id,
-		crmcontracts.InternalEventReportingChanged{Object: reviewTemplateObject, Action: action})
+		eventsapi.InternalEventReportingChanged{Object: reviewTemplateObject, Action: action})
 }
 
 // derivedReviewTemplateKey turns the label into a key the table's CHECK

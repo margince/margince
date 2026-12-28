@@ -9,7 +9,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -101,7 +101,7 @@ func (e *RequiredFieldError) FieldFault() (field, code, message string) {
 // pathID asserts a contract path id as entity K's id — the widening point
 // between the wire and the typed store surface (the route already names the
 // entity, so the assertion lives here, not in the store).
-func pathID[K ids.EntityKind](id crmcontracts.Id) ids.ID[K] {
+func pathID[K ids.EntityKind](id commonapi.Id) ids.ID[K] {
 	return ids.From[K](ids.UUID(id))
 }
 
@@ -119,8 +119,8 @@ func idArg[K ids.EntityKind](u *openapi_types.UUID) *ids.ID[K] {
 	return &v
 }
 
-func pageInfo(p storekit.Page) crmcontracts.PageInfo {
-	info := crmcontracts.PageInfo{HasMore: p.HasMore, Total: p.Total}
+func pageInfo(p storekit.Page) commonapi.PageInfo {
+	info := commonapi.PageInfo{HasMore: p.HasMore, Total: p.Total}
 	if p.NextCursor != "" {
 		info.NextCursor = &p.NextCursor
 	}

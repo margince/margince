@@ -190,7 +190,7 @@ install(A);
       const tree = plantedTree({ "card.stories.tsx": text });
       const census = playCensus(rule.corpus(tree), tree);
       expect(census.stories.map(({ play }) => play.kind)).toEqual(["none"]);
-      expect(playFindings(census, "", 0)).toEqual([]);
+      expect(playFindings(census)).toEqual([]);
     });
 
     it("exempts a target cast to a DOM type", () => {

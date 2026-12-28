@@ -38,14 +38,24 @@ type bookedHostRow struct {
 // gets them from stampInvitationAttendees. It returns the rows it inspected and
 // how many it changed.
 func AddressBookedOrganizersTx(ctx context.Context, tx pgx.Tx, after ids.UUID, limit int) ([]ids.UUID, int, error) {
-	rows, err := tx.Query(ctx, `SELECT p.id, p.activity_id, u.email `+unaddressedBookedOrganizers+`
+	return addressBookedRows(ctx, tx, after, limit, bookedAddressing{unaddressed: unaddressedBookedOrganizers, address: "u.email", who: "host"})
+}
+
+// bookedAddressing names one kind of attendee row a data task addresses. It holds
+// the selection of unaddressed rows, the address SQL, and the row's name in errors.
+type bookedAddressing struct{ unaddressed, address, who string }
+
+// addressBookedRows writes the address and folded domain on up to limit selected rows
+// after the cursor. It answers the rows it inspected and the count it changed.
+func addressBookedRows(ctx context.Context, tx pgx.Tx, after ids.UUID, limit int, kind bookedAddressing) ([]ids.UUID, int, error) {
+	rows, err := tx.Query(ctx, `SELECT p.id, p.activity_id, `+kind.address+` `+kind.unaddressed+`
 		   AND p.id > $1 ORDER BY p.id LIMIT $2`, after, limit)
 	if err != nil {
-		return nil, 0, fmt.Errorf("activities: reading booked organizers without an address: %w", err)
+		return nil, 0, fmt.Errorf("activities: reading booked %ss without an address: %w", kind.who, err)
 	}
 	found, err := pgx.CollectRows(rows, pgx.RowToStructByPos[bookedHostRow])
 	if err != nil {
-		return nil, 0, fmt.Errorf("activities: reading booked organizers without an address: %w", err)
+		return nil, 0, fmt.Errorf("activities: reading booked %ss without an address: %w", kind.who, err)
 	}
 	inspected := make([]ids.UUID, 0, len(found))
 	meetings := make([]ids.UUID, 0, len(found))
@@ -63,9 +73,9 @@ func AddressBookedOrganizersTx(ctx context.Context, tx pgx.Tx, after ids.UUID, l
 	for _, row := range found {
 		address, domain := storedParticipantAddress(row.Address)
 		tag, err := tx.Exec(ctx, `UPDATE activity_participant SET address = $2, address_domain_folded = $3
-			 WHERE id IN (SELECT p.id `+unaddressedBookedOrganizers+` AND p.id = $1)`, row.ID, address, domain)
+			 WHERE id IN (SELECT p.id `+kind.unaddressed+` AND p.id = $1)`, row.ID, address, domain)
 		if err != nil {
-			return nil, 0, fmt.Errorf("activities: writing a booked organizer's address: %w", err)
+			return nil, 0, fmt.Errorf("activities: writing a booked %s's address: %w", kind.who, err)
 		}
 		changed += int(tag.RowsAffected())
 	}

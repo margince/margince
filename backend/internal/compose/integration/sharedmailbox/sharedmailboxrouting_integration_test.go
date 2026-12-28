@@ -17,7 +17,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -151,7 +151,7 @@ func TestTwoSharedMailboxesWithDifferentBackupOwnersNameNobody(t *testing.T) {
 			body := connectBody(s.e.Team1, "app-secret")
 			body["address"], body["imap"].(map[string]any)["username"] = supportMailbox, supportMailbox
 			rec := s.call(s.admin(), t, http.MethodPost, "/shared-mailboxes", body)
-			var support crmcontracts.SharedMailbox
+			var support connectorsapi.SharedMailbox
 			if rec.Code != http.StatusOK || json.Unmarshal(rec.Body.Bytes(), &support) != nil {
 				t.Fatalf("connecting support@ answered %d: %s", rec.Code, rec.Body)
 			}
@@ -205,7 +205,7 @@ func TestATeamChangeClearsABackupOwnerTheNewTeamDoesNotHold(t *testing.T) {
 		t.Fatalf("naming the backup owner answered %d", code)
 	}
 	rec := s.call(s.admin(), t, http.MethodPatch, "/shared-mailboxes/"+box.String(), map[string]any{"reader_team_id": s.e.Team2, "confirm": true})
-	var moved crmcontracts.SharedMailbox
+	var moved connectorsapi.SharedMailbox
 	if rec.Code != http.StatusOK || json.Unmarshal(rec.Body.Bytes(), &moved) != nil {
 		t.Fatalf("moving the mailbox to Team2 answered %d: %s", rec.Code, rec.Body)
 	}

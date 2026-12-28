@@ -299,7 +299,11 @@ func runPreflights(ctx context.Context, cfg RunnerConfig, journal *runJournal, b
 // certifyTask runs every scenario for one task over a fresh
 // candidate/judge router pair and folds the outcome into one Record.
 func certifyTask(ctx context.Context, task ai.Task, scenarios []Scenario, census *aitasks.Registry, binding, judgeBinding ai.ProviderConfig, profile ai.Profile, repeats int, log *slog.Logger, hooks *certifyHooks) (Record, error) {
-	candidateCfg, err := ladderForTask("candidate (MARGINCE_AICERT_MODEL, or the rung MARGINCE_AICERT_ROUTING resolved)", binding, candidateRole.profileFor(profile), task)
+	var lane *ai.DecisionsConfig
+	if hooks != nil {
+		lane = hooks.mailLane
+	}
+	candidateCfg, err := candidateRole.ladder(binding, profile, task, lane)
 	if err != nil {
 		return Record{}, err
 	}

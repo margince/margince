@@ -200,7 +200,7 @@ describe("the form on the records a task is filed on", () => {
     );
 
     expect(
-      screen.getByRole("searchbox", { name: englishCopy["tasks.log.record"] }),
+      screen.getByRole("combobox", { name: englishCopy["tasks.log.record"] }),
     ).toBeVisible();
   });
 

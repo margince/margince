@@ -26,7 +26,7 @@ import (
 func quietReminderScope(sourcesPos int) string {
 	return storekit.SQLf(`FROM activity a
 		 WHERE a.source_system = ANY($%d) AND a.source_id IS NOT NULL AND a.kind = 'task'
-		   AND `+auth.ActivityAvailableClause("a"), sourcesPos)
+		   AND `+auth.ActivityReadableClause("a"), sourcesPos)
 }
 
 // CountQuietReminders counts the quiet reminders the repair inspects, reading

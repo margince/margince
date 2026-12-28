@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/accountdraft"
+	"github.com/margince/margince/backend/internal/compose/capturehealth"
 	"github.com/margince/margince/backend/internal/compose/company360"
 	"github.com/margince/margince/backend/internal/compose/companybrief"
 	"github.com/margince/margince/backend/internal/compose/companydossier"
@@ -17,6 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/contactbrief"
 	"github.com/margince/margince/backend/internal/compose/contactdraft"
 	"github.com/margince/margince/backend/internal/compose/contactresearch"
+	"github.com/margince/margince/backend/internal/compose/correspondence"
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	"github.com/margince/margince/backend/internal/compose/erasurereturn"
 	"github.com/margince/margince/backend/internal/compose/leaddraft"
@@ -127,7 +129,7 @@ type (
 // Its own function so the composition root reads as a list of what is wired
 // rather than how each piece is built.
 func (s *Server) wireContact360(pool *pgxpool.Pool) {
-	s.contact360Svc = contact360.NewService(pool, s.contactsStore, s.dealsStore, ProjectsStore(pool), consent.NewStore(InstallationDB(pool)), comms.NewStore(InstallationDB(pool), time.Now, activities.NewStore(InstallationDB(pool))), ai.NewFeedbackStore(InstallationDB(pool)), time.Now).WithMailCoverage(mailCaptureCoverageReader(InstallationDB(pool))).
+	s.contact360Svc = contact360.NewService(pool, s.contactsStore, s.dealsStore, ProjectsStore(pool), consent.NewStore(InstallationDB(pool)), comms.NewStore(InstallationDB(pool), time.Now, activities.NewStore(InstallationDB(pool))), ai.NewFeedbackStore(InstallationDB(pool)), time.Now).WithMailCoverage(capturehealth.MailCoverage(InstallationDB(pool))).
 		WithActivityFields(activities.NewStore(InstallationDB(pool)).WithFieldCatalog(customfields.NewService(pool, nil))).
 		WithMessageDone(activities.NewStore(InstallationDB(pool)).WithOwnDomains(ownDomainReader{store: capture.NewOwnDomainStore(InstallationDB(pool))}))
 	s.contact360Handlers = contact360.NewHandlers(s.contact360Svc)
@@ -217,7 +219,7 @@ func (s *Server) contactDraft(pool *pgxpool.Pool, brain completer) *contactdraft
 }
 
 func (s *Server) leadDraft(pool *pgxpool.Pool, brain completer) *leaddraft.Service {
-	return leaddraft.NewService(s.contactsStore, leadCorrespondence{activities.NewStore(InstallationDB(pool))}, brain).
+	return leaddraft.NewService(s.contactsStore, correspondence.Lead{Activities: activities.NewStore(InstallationDB(pool))}, brain).
 		WithLoggedTouches(loggedtouch.Reader{Store: activities.NewStore(InstallationDB(pool))}).
 		WithEnvelope(draftEnvelope(pool, s.log).WithBookingLink(s.draftBookingLink(pool)))
 }

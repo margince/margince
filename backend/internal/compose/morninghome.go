@@ -13,7 +13,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/briefs"
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/emailview"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
@@ -36,8 +37,8 @@ const morningHomeLead = "home_lead"
 
 // homeMailPlan sorts Home's deal rows into what the email names.
 type homeMailPlan struct {
-	obligations []crmcontracts.HomeDealRow
-	suggestion  *crmcontracts.HomeDealRow
+	obligations []commonapi.HomeDealRow
+	suggestion  *commonapi.HomeDealRow
 	// rest is how many counted deals the email does not name.
 	rest int
 }
@@ -45,17 +46,17 @@ type homeMailPlan struct {
 // planHomeMail picks the deals in Act now and Review, in Home's order, and the
 // top Suggested deal. A deal with no permitted channel does not count for the
 // day and is left out, as Home leaves it out of its counts.
-func planHomeMail(rows []crmcontracts.HomeDealRow) homeMailPlan {
+func planHomeMail(rows []commonapi.HomeDealRow) homeMailPlan {
 	var plan homeMailPlan
-	var suggested []crmcontracts.HomeDealRow
+	var suggested []commonapi.HomeDealRow
 	for _, row := range rows {
 		if !row.CountsForToday || !ownsDeal(row) {
 			continue
 		}
 		switch row.State {
-		case crmcontracts.HomeDealRowStateActNow, crmcontracts.HomeDealRowStateReview:
+		case commonapi.HomeDealRowStateActNow, commonapi.HomeDealRowStateReview:
 			plan.obligations = append(plan.obligations, row)
-		case crmcontracts.HomeDealRowStateSuggested:
+		case commonapi.HomeDealRowStateSuggested:
 			suggested = append(suggested, row)
 		}
 	}
@@ -73,14 +74,14 @@ func planHomeMail(rows []crmcontracts.HomeDealRow) homeMailPlan {
 // ownsDeal says the reader owns the deal. The personal email answers the
 // deals the reader answers. A deal that only sits on an account the reader
 // owns belongs to its owner's email and stays on Home.
-func ownsDeal(row crmcontracts.HomeDealRow) bool {
-	return row.ReaderRole == crmcontracts.HomeDealRowReaderRoleDealOwner || row.ReaderRole == crmcontracts.HomeDealRowReaderRoleBoth
+func ownsDeal(row commonapi.HomeDealRow) bool {
+	return row.ReaderRole == commonapi.HomeDealRowReaderRoleDealOwner || row.ReaderRole == commonapi.HomeDealRowReaderRoleBoth
 }
 
 // homeDealItem is one deal as a line of the email. It holds the deal, the
 // buyer, the sentence Home shows and the due time. It also holds a mark when
 // the last email carried the same advice. The sentence is Home's own text.
-func homeDealItem(row crmcontracts.HomeDealRow, last *briefs.SubmittedMail, words mailcopy.Copy, zone *time.Location) emailview.Item {
+func homeDealItem(row commonapi.HomeDealRow, last *briefs.SubmittedMail, words mailcopy.Copy, zone *time.Location) emailview.Item {
 	item := emailview.Item{Title: mailcopy.OneLine(row.Name), Verb: words.MailReview}
 	if buyer := homeBuyerName(row); buyer != "" {
 		item.Lines = append(item.Lines, emailview.Line{Text: words.MorningBuyer + ": " + mailcopy.OneLine(buyer)})
@@ -97,7 +98,7 @@ func homeDealItem(row crmcontracts.HomeDealRow, last *briefs.SubmittedMail, word
 
 // homeBuyerName is the contact the row's action is about, else the contact its
 // source names.
-func homeBuyerName(row crmcontracts.HomeDealRow) string {
+func homeBuyerName(row commonapi.HomeDealRow) string {
 	if row.Contact != nil && row.Contact.Name != "" {
 		return row.Contact.Name
 	}
@@ -108,7 +109,7 @@ func homeBuyerName(row crmcontracts.HomeDealRow) string {
 }
 
 // homeDueText names the due day, with the clock only when the due time has one.
-func homeDueText(due crmcontracts.HomeDealDue, words mailcopy.Copy, zone *time.Location) string {
+func homeDueText(due commonapi.HomeDealDue, words mailcopy.Copy, zone *time.Location) string {
 	at := due.At
 	if zone != nil {
 		at = at.In(zone)
@@ -121,12 +122,12 @@ func homeDueText(due crmcontracts.HomeDealDue, words mailcopy.Copy, zone *time.L
 
 // homeAdviceUnchanged says the last email the relay accepted carried this very
 // decision for the deal.
-func homeAdviceUnchanged(row crmcontracts.HomeDealRow, last *briefs.SubmittedMail) bool {
+func homeAdviceUnchanged(row commonapi.HomeDealRow, last *briefs.SubmittedMail) bool {
 	return last != nil && last.Decisions[row.Id.String()] == dealstatus.AdviceDecision(row)
 }
 
 // appendHomeObligations adds the deals that owe the reader a move today.
-func (s *morningSelection) appendHomeObligations(rows []crmcontracts.HomeDealRow, base string, words mailcopy.Copy) {
+func (s *morningSelection) appendHomeObligations(rows []commonapi.HomeDealRow, base string, words mailcopy.Copy) {
 	named := 0
 	for _, row := range rows {
 		if s.leaves(row) {
@@ -142,8 +143,8 @@ func (s *morningSelection) appendHomeObligations(rows []crmcontracts.HomeDealRow
 
 // appendHomeLeads names the leads Home counts for the day, up to the same
 // number of lines as the deals, and counts the rest.
-func (s *morningSelection) appendHomeLeads(rows []crmcontracts.HomeLeadRow, base string, words mailcopy.Copy) {
-	rows = slices.DeleteFunc(slices.Clone(rows), func(row crmcontracts.HomeLeadRow) bool { return s.excluded[ids.UUID(row.Id)] })
+func (s *morningSelection) appendHomeLeads(rows []briefapi.HomeLeadRow, base string, words mailcopy.Copy) {
+	rows = slices.DeleteFunc(slices.Clone(rows), func(row briefapi.HomeLeadRow) bool { return s.excluded[ids.UUID(row.Id)] })
 	if len(rows) == 0 {
 		return
 	}
@@ -166,7 +167,7 @@ func (s *morningSelection) appendHomeLeads(rows []crmcontracts.HomeLeadRow, base
 
 // appendHomeSuggestion adds the one call Margince suggests, apart from the
 // obligations.
-func (s *morningSelection) appendHomeSuggestion(row *crmcontracts.HomeDealRow, base string, words mailcopy.Copy) {
+func (s *morningSelection) appendHomeSuggestion(row *commonapi.HomeDealRow, base string, words mailcopy.Copy) {
 	if row == nil || s.leaves(*row) {
 		return
 	}
@@ -175,11 +176,11 @@ func (s *morningSelection) appendHomeSuggestion(row *crmcontracts.HomeDealRow, b
 }
 
 // leaves says the send basis excluded the deal, or the task its action rests on.
-func (s *morningSelection) leaves(row crmcontracts.HomeDealRow) bool {
+func (s *morningSelection) leaves(row commonapi.HomeDealRow) bool {
 	return s.excluded[ids.UUID(row.Id)] || row.Action != nil && row.Action.TaskId != nil && s.excluded[ids.UUID(*row.Action.TaskId)]
 }
 
-func (s *morningSelection) appendHomeDeal(row crmcontracts.HomeDealRow, base string, words mailcopy.Copy) {
+func (s *morningSelection) appendHomeDeal(row commonapi.HomeDealRow, base string, words mailcopy.Copy) {
 	s.body.Item(homeDealItem(row, s.last, words, s.zone))
 	s.body.ItemAction(words.MailReview, mailcopy.Destination(base, mailcopy.HomeDealFragment(row.Id.String())))
 	s.included = append(s.included, morningItem{source: morningHomeDeal, id: row.Id.String(), fingerprint: dealstatus.AdviceDecision(row)})
@@ -198,10 +199,10 @@ func (s *morningSelection) appendHomeRest(rest int, words mailcopy.Copy) {
 
 // nextPlannedReview is the soonest day Margince set to check a waiting or
 // scheduled deal again, after now.
-func nextPlannedReview(rows []crmcontracts.HomeDealRow, now time.Time) *time.Time {
+func nextPlannedReview(rows []commonapi.HomeDealRow, now time.Time) *time.Time {
 	var next *time.Time
 	for _, row := range rows {
-		if row.Due == nil || row.Due.Owner != crmcontracts.HomeDealDueOwnerMargince {
+		if row.Due == nil || row.Due.Owner != commonapi.HomeDealDueOwnerMargince {
 			continue
 		}
 		at := row.Due.At

@@ -13,13 +13,13 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func readNudgeState(t *testing.T, e *apptest.AppEnv, contactID string) crmcontracts.RelationshipNudgeState {
+func readNudgeState(t *testing.T, e *apptest.AppEnv, contactID string) contactsapi.RelationshipNudgeState {
 	t.Helper()
-	var got crmcontracts.RelationshipNudgeState
+	var got contactsapi.RelationshipNudgeState
 	mustCall(t, e, "GET", "/v1/contacts/"+contactID+"/nudge-dismissal", nil, http.StatusOK, &got)
 	return got
 }
@@ -56,7 +56,7 @@ func TestANudgeDismissalGoesFromSetAsideToStoppedAndBackToFollowing(t *testing.T
 		t.Helper()
 		mustCall(t, e, "PUT", path, AnyMap{"days": days}, http.StatusNoContent, nil)
 		got := readNudgeState(t, e, contact.ID)
-		if got.State != crmcontracts.RelationshipNudgeStateStateSetAside || got.DismissedUntil == nil {
+		if got.State != contactsapi.RelationshipNudgeStateStateSetAside || got.DismissedUntil == nil {
 			t.Fatalf("after %d days aside the state = %+v, want set_aside with a date", days, got)
 		}
 		var setAt time.Time
@@ -72,12 +72,12 @@ func TestANudgeDismissalGoesFromSetAsideToStoppedAndBackToFollowing(t *testing.T
 	setAside(60)
 
 	mustCall(t, e, "PUT", path, AnyMap{"permanent": true}, http.StatusNoContent, nil)
-	if got := readNudgeState(t, e, contact.ID); got.State != crmcontracts.RelationshipNudgeStateStateStopped || got.DismissedUntil != nil {
+	if got := readNudgeState(t, e, contact.ID); got.State != contactsapi.RelationshipNudgeStateStateStopped || got.DismissedUntil != nil {
 		t.Fatalf("after a permanent stop the state = %+v, want stopped with no date", got)
 	}
 
 	mustCall(t, e, "DELETE", path, nil, http.StatusNoContent, nil)
-	if got := readNudgeState(t, e, contact.ID); got.State != crmcontracts.RelationshipNudgeStateStateFollowing || got.DismissedUntil != nil {
+	if got := readNudgeState(t, e, contact.ID); got.State != contactsapi.RelationshipNudgeStateStateFollowing || got.DismissedUntil != nil {
 		t.Fatalf("after resuming the state = %+v, want following", got)
 	}
 	mustCall(t, e, "DELETE", path, nil, http.StatusNoContent, nil)

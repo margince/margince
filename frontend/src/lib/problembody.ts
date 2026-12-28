@@ -105,3 +105,45 @@ function stringParams(value: unknown): Readonly<Record<string, string>> | null {
   );
   return entries.length > 0 ? Object.fromEntries(entries) : null;
 }
+
+// A field with words in it, or null: one present but blank says nothing.
+export function readableField(value: unknown): string | null {
+  return typeof value === "string" && value.trim() !== "" ? value : null;
+}
+
+// Whether a body says why, in words or a code, as every problem of the server's
+// does. A proxy's own answer says neither.
+export function saysWhy(problem: unknown): boolean {
+  if (!isRecord(problem)) return false;
+  const why =
+    readableField(problemCode(problem)) ??
+    readableField(problem.title) ??
+    readableField(problem.detail);
+  return why !== null;
+}
+
+/**
+ * What the status of a failure with no body still says. After a 5xx the request
+ * may have run. A 4xx came from a proxy, since the server words its own, and
+ * says nothing about the reader's rights or the record.
+ */
+export function statusWithoutBody(status: number): number | undefined {
+  return status >= 500 ? status : undefined;
+}
+
+/**
+ * Whether a failed answer came with no body. Read from the mark that
+ * `problemWithoutBody` leaves: a gateway's own JSON may have any other shape.
+ */
+export function hadNoBody(problem: unknown): boolean {
+  return !problem || (isRecord(problem) && problem.noBody === true);
+}
+
+/** The problem body for a failed answer that came with none. */
+export function problemWithoutBody(status: number): Record<string, unknown> {
+  return {
+    type: "about:blank",
+    status: statusWithoutBody(status),
+    noBody: true,
+  };
+}

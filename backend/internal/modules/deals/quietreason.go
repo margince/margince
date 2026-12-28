@@ -10,7 +10,7 @@ import (
 	"fmt"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 )
@@ -31,20 +31,20 @@ func (said quietCopy) quietReason(facts QuietFacts, names QuietNames, today time
 	inbound, outbound := facts.LastInbound, facts.LastOutbound
 	if inbound != nil && (outbound == nil || !occurredday.Answers(outbound.moment(), inbound.moment())) {
 		phrase := quietWords.InMessage
-		switch crmcontracts.ActivityKind(inbound.Kind) {
-		case crmcontracts.ActivityKindCall:
+		switch commonapi.ActivityKind(inbound.Kind) {
+		case commonapi.ActivityKindCall:
 			phrase = quietWords.InCall
-		case crmcontracts.ActivityKindMeeting:
+		case commonapi.ActivityKindMeeting:
 			phrase = quietWords.InMeeting
 		}
 		return fmt.Sprintf(said.Say(phrase), quietWho(inbound, names, said.Say(quietWords.Contact)), quietDay(inbound.moment(), loc), said.quietFor(inbound.moment(), today, loc))
 	}
 	if outbound != nil {
 		phrase, unknown := quietWords.OutMessage, quietWords.ContactRecipient
-		switch crmcontracts.ActivityKind(outbound.Kind) {
-		case crmcontracts.ActivityKindCall:
+		switch commonapi.ActivityKind(outbound.Kind) {
+		case commonapi.ActivityKindCall:
 			phrase, unknown = quietWords.OutCall, quietWords.ContactObject
-		case crmcontracts.ActivityKindMeeting:
+		case commonapi.ActivityKindMeeting:
 			phrase, unknown = quietWords.OutMeeting, quietWords.ContactObject
 		}
 		return fmt.Sprintf(said.Say(phrase), quietWho(outbound, names, said.Say(unknown)), quietDay(outbound.moment(), loc), said.quietFor(outbound.moment(), today, loc))

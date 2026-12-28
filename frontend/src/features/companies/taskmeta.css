@@ -1,0 +1,9 @@
+/* The chip line under a task of a company. */
+.task-meta {
+  align-self: stretch;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+}

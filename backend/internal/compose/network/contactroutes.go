@@ -22,7 +22,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 )
 
@@ -41,13 +41,13 @@ const routeCandidateCap = 5
 // so the card's recommendation and the list's first row cannot disagree.
 // Held by: TestTheRecommendationIsTheHeadOfTheList
 // (backend/internal/compose/network/contactroutes_test.go)
-func chooseRoutes(out *crmcontracts.ContactGraph, now time.Time, loc *time.Location) []crmcontracts.ContactGraphRouteCandidate {
+func chooseRoutes(out *contactsapi.ContactGraph, now time.Time, loc *time.Location) []contactsapi.ContactGraphRouteCandidate {
 	idx := indexNodes(out)
 	if idx.anchor == "" {
 		return nil
 	}
 
-	candidates := []crmcontracts.ContactGraphRouteCandidate{}
+	candidates := []contactsapi.ContactGraphRouteCandidate{}
 	for i := range out.Edges {
 		candidate, ok := candidateFor(&out.Edges[i], idx, now, loc)
 		if !ok {
@@ -71,7 +71,7 @@ type nodeIndex struct {
 	contacts map[string]*openapi_types.UUID
 }
 
-func indexNodes(out *crmcontracts.ContactGraph) nodeIndex {
+func indexNodes(out *contactsapi.ContactGraph) nodeIndex {
 	idx := nodeIndex{
 		labels:   map[string]string{},
 		users:    map[string]*openapi_types.UUID{},
@@ -82,7 +82,7 @@ func indexNodes(out *crmcontracts.ContactGraph) nodeIndex {
 		idx.labels[n.Id] = n.Label
 		idx.users[n.Id] = n.UserId
 		idx.contacts[n.Id] = n.ContactId
-		if n.Group == crmcontracts.ContactGraphNodeGroupAnchor {
+		if n.Group == contactsapi.ContactGraphNodeGroupAnchor {
 			idx.anchor = n.Id
 		}
 	}
@@ -96,21 +96,21 @@ func indexNodes(out *crmcontracts.ContactGraph) nodeIndex {
 // the picture and never in this list, because the list's only verb is "ask
 // this contact", and there is nobody here to ask.
 func candidateFor(
-	e *crmcontracts.ContactGraphEdge, idx nodeIndex, now time.Time, loc *time.Location,
-) (crmcontracts.ContactGraphRouteCandidate, bool) {
+	e *contactsapi.ContactGraphEdge, idx nodeIndex, now time.Time, loc *time.Location,
+) (contactsapi.ContactGraphRouteCandidate, bool) {
 	via := idx.users[e.From]
 	if via == nil {
-		return crmcontracts.ContactGraphRouteCandidate{}, false
+		return contactsapi.ContactGraphRouteCandidate{}, false
 	}
-	candidate := crmcontracts.ContactGraphRouteCandidate{
-		RouteType:      crmcontracts.ContactGraphRouteTypeContactGraphRouteTypeDirect,
+	candidate := contactsapi.ContactGraphRouteCandidate{
+		RouteType:      contactsapi.ContactGraphRouteTypeContactGraphRouteTypeDirect,
 		ViaUserId:      *via,
 		ViaDisplayName: idx.labels[e.From],
 		StrengthBucket: bucketOf(e.StrengthBucket),
 		Evidence:       evidenceOf(e, now, loc),
 		// Nothing has been asked for until the introductions module says
 		// otherwise; a nil availability seam means every route is offerable.
-		Availability: crmcontracts.ContactGraphRouteAvailabilityAvailable,
+		Availability: contactsapi.ContactGraphRouteAvailabilityAvailable,
 	}
 	if e.To == idx.anchor {
 		candidate.RouteId = fmt.Sprintf("direct:%s", *via)
@@ -122,10 +122,10 @@ func candidateFor(
 	if through == nil {
 		// An edge that ends on neither the anchor nor a contact is not a way
 		// in. Today nothing builds one; refusing is what keeps that true.
-		return crmcontracts.ContactGraphRouteCandidate{}, false
+		return contactsapi.ContactGraphRouteCandidate{}, false
 	}
 	name := idx.labels[e.To]
-	candidate.RouteType = crmcontracts.ContactGraphRouteTypeContactGraphRouteTypeThroughContact
+	candidate.RouteType = contactsapi.ContactGraphRouteTypeContactGraphRouteTypeThroughContact
 	candidate.RouteId = fmt.Sprintf("through:%s:%s", *via, *through)
 	candidate.ThroughContactId = through
 	candidate.ThroughDisplayName = &name
@@ -139,7 +139,7 @@ func candidateFor(
 // Insertion sort rather than sort.Slice: the list is capped at a handful of
 // routes, and a hand-written comparison that a reader can follow line by line
 // is worth more here than an asymptotic gain nobody can measure.
-func sortCandidates(candidates []crmcontracts.ContactGraphRouteCandidate) {
+func sortCandidates(candidates []contactsapi.ContactGraphRouteCandidate) {
 	for i := 1; i < len(candidates); i++ {
 		for j := i; j > 0 && beatsCandidate(candidates[j], candidates[j-1]); j-- {
 			candidates[j], candidates[j-1] = candidates[j-1], candidates[j]
@@ -148,9 +148,9 @@ func sortCandidates(candidates []crmcontracts.ContactGraphRouteCandidate) {
 }
 
 // beatsCandidate is the whole preference order, in one place.
-func beatsCandidate(a, b crmcontracts.ContactGraphRouteCandidate) bool {
-	aDirect := a.RouteType == crmcontracts.ContactGraphRouteTypeContactGraphRouteTypeDirect
-	bDirect := b.RouteType == crmcontracts.ContactGraphRouteTypeContactGraphRouteTypeDirect
+func beatsCandidate(a, b contactsapi.ContactGraphRouteCandidate) bool {
+	aDirect := a.RouteType == contactsapi.ContactGraphRouteTypeContactGraphRouteTypeDirect
+	bDirect := b.RouteType == contactsapi.ContactGraphRouteTypeContactGraphRouteTypeDirect
 	if aDirect != bDirect {
 		return aDirect
 	}
@@ -168,8 +168,8 @@ func beatsCandidate(a, b crmcontracts.ContactGraphRouteCandidate) bool {
 
 // evidenceOf states the counts as facts. The sentence is the client's to
 // write: this server speaks English and the product speaks three languages.
-func evidenceOf(e *crmcontracts.ContactGraphEdge, now time.Time, loc *time.Location) crmcontracts.ContactGraphRouteEvidence {
-	ev := crmcontracts.ContactGraphRouteEvidence{
+func evidenceOf(e *contactsapi.ContactGraphEdge, now time.Time, loc *time.Location) contactsapi.ContactGraphRouteEvidence {
+	ev := contactsapi.ContactGraphRouteEvidence{
 		Interactions90d: e.Interactions90d,
 		Inbound90d:      e.Inbound90d,
 		Outbound90d:     e.Outbound90d,
@@ -194,12 +194,12 @@ func countOf(n *int) int {
 	return *n
 }
 
-func bucketOf(b crmcontracts.ContactGraphEdgeStrengthBucket) *crmcontracts.ContactGraphRouteCandidateStrengthBucket {
-	bucket := crmcontracts.ContactGraphRouteCandidateStrengthBucket(b)
+func bucketOf(b contactsapi.ContactGraphEdgeStrengthBucket) *contactsapi.ContactGraphRouteCandidateStrengthBucket {
+	bucket := contactsapi.ContactGraphRouteCandidateStrengthBucket(b)
 	return &bucket
 }
 
-func receiptsOf(e *crmcontracts.ContactGraphEdge) *[]crmcontracts.ContactGraphReceipt {
+func receiptsOf(e *contactsapi.ContactGraphEdge) *[]contactsapi.ContactGraphReceipt {
 	if e.Receipts == nil {
 		return nil
 	}

@@ -9,7 +9,7 @@ import (
 	"errors"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 	"github.com/margince/margince/backend/internal/shared/ports/workflow"
@@ -18,7 +18,7 @@ import (
 // InquiryPreview is what a policy would do with one submission. ExistingTask is
 // set when a task is already filed for it.
 type InquiryPreview struct {
-	ExistingTask  *crmcontracts.Activity
+	ExistingTask  *commonapi.Activity
 	SourceID      ids.UUID
 	SourceVersion int64
 	Target        datasource.EntityRef
@@ -30,7 +30,7 @@ type InquiryPreview struct {
 
 // InquiryDueAt is when the policy's task falls due for a submission received
 // at received.
-func InquiryDueAt(policy crmcontracts.WebsiteInquiryPolicy, received time.Time) (time.Time, error) {
+func InquiryDueAt(policy commonapi.WebsiteInquiryPolicy, received time.Time) (time.Time, error) {
 	raw, err := json.Marshal(policy)
 	if err != nil {
 		return time.Time{}, err
@@ -74,7 +74,7 @@ func (s *InquiryService) Preview(ctx context.Context, ex Executors, ev workflow.
 }
 
 // freshPreview plans a submission no earlier run froze a choice for.
-func (s *InquiryService) freshPreview(ctx, admit context.Context, ev workflow.Event, policy crmcontracts.WebsiteInquiryPolicy, receipt inquiryReceipt) (InquiryPreview, error) {
+func (s *InquiryService) freshPreview(ctx, admit context.Context, ev workflow.Event, policy commonapi.WebsiteInquiryPolicy, receipt inquiryReceipt) (InquiryPreview, error) {
 	recipient, reason, err := s.routing.Preview(ctx, admit, policy, receipt.Target, ev.Entity.ID)
 	if err != nil {
 		return InquiryPreview{}, err

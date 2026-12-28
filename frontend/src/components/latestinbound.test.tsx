@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../api/schema";
 import { FocusCard, type FocusStep } from "../design-system/focuscard";
+import { wholeEnd } from "../design-system/voiceend";
 import { LocaleProvider } from "../i18n";
 import { en as englishCopy } from "../i18n/en";
 import type { EntityKind } from "../lib/entity";
@@ -106,7 +107,10 @@ function scoped(
   );
 }
 
-const ACTIVE = { word: "Active", tone: "neutral" } as const;
+const ACTIVE = {
+  word: "Active",
+  tone: "neutral",
+} as const;
 
 const PILOT: FocusStep = {
   key: "pilot",
@@ -146,7 +150,7 @@ describe("what just came in, as a step on the Focus card", () => {
 
   it("adds no step when nothing came in", () => {
     withProviders(scoped(undefined, <Card steps={[PILOT]} />));
-    expect(slot()?.textContent).toContain("Send the pilot results");
+    expect(slot()?.textContent).toContain(wholeEnd("Send the pilot results"));
     expect(screen.queryByText("New email")).toBeNull();
   });
 
@@ -168,13 +172,13 @@ describe("what just came in, as a step on the Focus card", () => {
     withProviders(
       scoped(MAIL_IN, <Card steps={[{ ...PILOT, kind: "urgent" }]} />),
     );
-    expect(slot()?.textContent).toContain("Send the pilot results");
+    expect(slot()?.textContent).toContain(wholeEnd("Send the pilot results"));
     expect(screen.getByText("+1 more")).toBeTruthy();
   });
 
   it("stays out where the step in hand already cites it", () => {
     withProviders(scoped(MAIL_IN, <Card steps={[PILOT]} about={["mail"]} />));
-    expect(slot()?.textContent).toContain("Send the pilot results");
+    expect(slot()?.textContent).toContain(wholeEnd("Send the pilot results"));
     expect(screen.queryByText("Re: Pricing for 40 seats")).toBeNull();
   });
 
@@ -418,6 +422,25 @@ describe("reading the latest inbound item", () => {
     kind: "message",
     accepts_request: false,
   };
+
+  it("retries the shared latest item after a capacity timeout", async () => {
+    const get = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json(
+          { code: "request_timed_out", status: 503 },
+          { status: 503 },
+        ),
+      )
+      .mockResolvedValueOnce(Response.json({ data: [MAIL_IN] }));
+    vi.stubGlobal("fetch", get);
+    withProviders(scoped(undefined, <Probe kind="contact" id="contact-1" />));
+    await userEvent.click(
+      await screen.findByRole("button", { name: englishCopy["common.retry"] }),
+    );
+    expect(await screen.findByText("email:mail")).toBeTruthy();
+    expect(get).toHaveBeenCalledTimes(2);
+  });
 
   it("asks the server once for the record, and leads with its newest item", async () => {
     const asked = serveLatest([MAIL_IN, chat]);

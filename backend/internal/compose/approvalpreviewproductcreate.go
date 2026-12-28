@@ -8,13 +8,13 @@ import (
 	"encoding/json"
 	"errors"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
 
-func productCreationRequest(approval crmcontracts.Approval) (deals.CreateProductInput, error) {
+func productCreationRequest(approval commonapi.Approval) (deals.CreateProductInput, error) {
 	raw, tool, err := creationRequest[json.RawMessage](approval, "product")
 	if err != nil {
 		return deals.CreateProductInput{}, err
@@ -26,7 +26,7 @@ func productCreationRequest(approval crmcontracts.Approval) (deals.CreateProduct
 	return deals.ProductCreationFromJSON(raw, source)
 }
 
-func (r approvalPreviewReader) productCreationPreview(ctx context.Context, approval crmcontracts.Approval, out *crmcontracts.ApprovalPreview) (*crmcontracts.ApprovalPreview, error) {
+func (r approvalPreviewReader) productCreationPreview(ctx context.Context, approval commonapi.Approval, out *commonapi.ApprovalPreview) (*commonapi.ApprovalPreview, error) {
 	in, err := productCreationRequest(approval)
 	if previewUnavailable(err) {
 		return out, nil
@@ -58,7 +58,7 @@ func (r approvalPreviewReader) productCreationPreview(ctx context.Context, appro
 	return out, r.currentEvidence(ctx, approval, out)
 }
 
-func (r approvalPreviewReader) productCreationDetails(ctx context.Context, plan deals.ProductCreationPreview) ([]crmcontracts.ApprovalPreviewDetail, error) {
+func (r approvalPreviewReader) productCreationDetails(ctx context.Context, plan deals.ProductCreationPreview) ([]commonapi.ApprovalPreviewDetail, error) {
 	in := plan.Input
 	fields := map[string]any{
 		previewFieldName: in.Name, "sku": in.SKU, descriptionField: in.Description, previewFieldUnit: in.Unit,

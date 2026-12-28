@@ -12,7 +12,7 @@ import (
 	"errors"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
@@ -37,7 +37,7 @@ func (h Handlers) SetGoogleDirectory(w http.ResponseWriter, r *http.Request) {
 		httperr.Write(w, r, err)
 		return
 	}
-	var body crmcontracts.GoogleDirectoryInput
+	var body identityapi.GoogleDirectoryInput
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -80,14 +80,14 @@ func (h Handlers) writeDirectoryError(w http.ResponseWriter, r *http.Request, er
 	httperr.Write(w, r, err)
 }
 
-func toContractDirectoryStatus(s DirectoryStatus) crmcontracts.GoogleDirectoryStatus {
-	out := crmcontracts.GoogleDirectoryStatus{Configured: s.Configured, LastCheckedAt: s.LastCheckedAt}
+func toContractDirectoryStatus(s DirectoryStatus) identityapi.GoogleDirectoryStatus {
+	out := identityapi.GoogleDirectoryStatus{Configured: s.Configured, LastCheckedAt: s.LastCheckedAt}
 	if s.LastResult != "" {
-		result := crmcontracts.GoogleDirectoryStatusLastResult(s.LastResult)
+		result := identityapi.GoogleDirectoryStatusLastResult(s.LastResult)
 		out.LastResult = &result
 	}
 	if s.LastReason != "" {
-		reason := crmcontracts.GoogleDirectoryStatusLastReason(s.LastReason)
+		reason := identityapi.GoogleDirectoryStatusLastReason(s.LastReason)
 		out.LastReason = &reason
 	}
 	return out

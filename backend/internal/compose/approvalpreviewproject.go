@@ -7,13 +7,13 @@ import (
 	"context"
 	"encoding/json"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/projects"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func (r approvalPreviewReader) projectPhaseChanges(ctx context.Context, approval crmcontracts.Approval, current, changes map[string]json.RawMessage) error {
+func (r approvalPreviewReader) projectPhaseChanges(ctx context.Context, approval commonapi.Approval, current, changes map[string]json.RawMessage) error {
 	args, err := commercialArguments(approval)
 	if err != nil {
 		return err

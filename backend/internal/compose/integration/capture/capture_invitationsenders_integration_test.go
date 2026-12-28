@@ -19,7 +19,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/compose/invitationsenders"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/datatask"
@@ -136,8 +136,9 @@ func olderInvitations(t *testing.T, env captureEnv) {
 	held := activityIDOf(t, e, "old-held@search.test")
 	wsExec(t, e, `INSERT INTO activity_retention_evidence (activity_id, basis, qualified_at, decided_by_name, reason)
 		VALUES ($1, 'controller_pin', now(), 'Datenschutz', 'litigation hold')`, held)
-	wsExec(t, e, `UPDATE activity SET restricted_at = now(), archived_at = coalesce(archived_at, now()), restricted_reason = 'litigation hold',
-		restricted_until = now() + interval '1 year', retention_class = 'commercial_correspondence', retention_class_at = now() WHERE id = $1`, held)
+	wsExec(t, e, `UPDATE activity SET restricted_at = @heldAt, archived_at = coalesce(archived_at, @heldAt), restricted_reason = 'litigation hold',
+  restricted_until = @heldAt::timestamptz + interval '1 year', retention_class = 'commercial_correspondence', retention_class_at = @heldAt WHERE id = @id`,
+		pgx.StrictNamedArgs{"heldAt": captureNow, "id": held})
 	ownerExec(t, e, `UPDATE app_user SET status = 'deactivated', removed_at = now() WHERE id = $1`, gone)
 	ownerExec(t, e, `INSERT INTO audit_log (actor_type, actor_id, action, entity_type, entity_id, before, after, occurred_at)
 		VALUES ('human', 'human:test', 'update', 'user', $1, '{"email":"earlier@search.test"}', '{"email":"renamed@search.test"}', $2)`,
@@ -154,14 +155,14 @@ func TestAnOlderInvitationNamesItsColleagueFromItsOriginal(t *testing.T) {
 	claimOwnDomain(t, e)
 	olderInvitations(t, env)
 	if author := listedAuthor(t, e, e.Rep1, "old-invite@search.test"); author != nil &&
-		author.Kind == crmcontracts.ActivityAuthorKindColleague {
+		author.Kind == commonapi.ActivityAuthorKindColleague {
 		t.Fatalf("with no stored sender the invitation still names colleague %+v, so the check below proves nothing", author)
 	}
 
 	runInvitationSenders(t, e)
 
 	author := listedAuthor(t, e, e.Rep1, "old-invite@search.test")
-	if author == nil || author.Kind != crmcontracts.ActivityAuthorKindColleague ||
+	if author == nil || author.Kind != commonapi.ActivityAuthorKindColleague ||
 		author.UserId == nil || ids.UUID(*author.UserId) != e.Rep3 {
 		t.Errorf("after the repair the invitation names author %+v, want the colleague who organised it", author)
 	}

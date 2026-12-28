@@ -11,7 +11,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/importwire"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -31,7 +31,7 @@ func (h importHandlers) ValidateImportRun(w http.ResponseWriter, r *http.Request
 		httperr.Write(w, r, errNoObjectStore)
 		return
 	}
-	var req crmcontracts.ImportRunVersion
+	var req importapi.ImportRunVersion
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -70,15 +70,15 @@ func (h importHandlers) ValidateImportRun(w http.ResponseWriter, r *http.Request
 // the run keeps for its commit. The worker reads the rows; the request checks
 // only what the choices must satisfy.
 func (h importHandlers) testRun(
-	ctx context.Context, run migration.Run, req crmcontracts.CreateImportRunRequest,
-) (crmcontracts.ImportRun, error) {
+	ctx context.Context, run migration.Run, req importapi.CreateImportRunRequest,
+) (importapi.ImportRun, error) {
 	enqueue, mapping, err := h.checkedTest(ctx, run, req)
 	if err != nil {
-		return crmcontracts.ImportRun{}, err
+		return importapi.ImportRun{}, err
 	}
 	saved, err := migration.NewRunStore(h.db).UpdateDraft(ctx, run.ID, run.Version, draftPatchOf(mapping))
 	if err != nil {
-		return crmcontracts.ImportRun{}, err
+		return importapi.ImportRun{}, err
 	}
 	queued, _, err := h.queueTest(ctx, saved.ID, saved.Version, mapping, enqueue)
 	return queued, err
@@ -87,7 +87,7 @@ func (h importHandlers) testRun(
 // checkedTest checks req's choices against run's file, and answers the
 // mapping they test and the queue that test goes on.
 func (h importHandlers) checkedTest(
-	ctx context.Context, run migration.Run, req crmcontracts.CreateImportRunRequest,
+	ctx context.Context, run migration.Run, req importapi.CreateImportRunRequest,
 ) (migration.Enqueue, migration.RunMapping, error) {
 	queue, err := h.jobQueue()
 	if err != nil {
@@ -114,10 +114,10 @@ func (h importHandlers) checkedTest(
 // at that version is answered unmoved, which makes a double click start one test.
 func (h importHandlers) queueTest(
 	ctx context.Context, id migration.RunID, version int, mapping migration.RunMapping, enqueue migration.Enqueue,
-) (crmcontracts.ImportRun, bool, error) {
+) (importapi.ImportRun, bool, error) {
 	queued, moved, err := migration.NewRunStore(h.db).QueueValidation(ctx, id, version, mapping, enqueue)
 	if err != nil {
-		return crmcontracts.ImportRun{}, false, h.sessionRefusal(ctx, err)
+		return importapi.ImportRun{}, false, h.sessionRefusal(ctx, err)
 	}
 	return toContractImportRun(queued), moved, nil
 }
@@ -125,7 +125,7 @@ func (h importHandlers) queueTest(
 // checkedMapping holds a request to what a run's choices must satisfy before
 // a test reads a row. That is the object's fields, the grants and the tag.
 func (h importHandlers) checkedMapping(
-	ctx context.Context, req crmcontracts.CreateImportRunRequest,
+	ctx context.Context, req importapi.CreateImportRunRequest,
 ) (migration.RunMapping, error) {
 	catalogs, err := readImportCatalogs(ctx, h.db, requestedObjects(req))
 	if err != nil {
@@ -162,33 +162,33 @@ func draftPatchOf(m migration.RunMapping) migration.DraftPatch {
 
 // requestOfRun spells a run's saved choices as a create request. A saved
 // draft is then checked as a new one is.
-func requestOfRun(run migration.Run) crmcontracts.CreateImportRunRequest {
-	req := crmcontracts.CreateImportRunRequest{
-		Connector: crmcontracts.CreateImportRunRequestConnectorCsv, SourceRef: run.SourceRef,
+func requestOfRun(run migration.Run) importapi.CreateImportRunRequest {
+	req := importapi.CreateImportRunRequest{
+		Connector: importapi.CreateImportRunRequestConnectorCsv, SourceRef: run.SourceRef,
 	}
 	m := run.Mapping
 	if m == nil {
 		return req
 	}
 	if len(m.Parts) > 0 {
-		parts := make([]crmcontracts.ImportPartRequest, 0, len(m.Parts))
+		parts := make([]importapi.ImportPartRequest, 0, len(m.Parts))
 		for _, p := range m.Parts {
-			parts = append(parts, crmcontracts.ImportPartRequest{
-				File: p.File, Object: crmcontracts.ImportObject(p.Object), Mapping: p.Fields, SourceKey: sentText(p.SourceKey),
+			parts = append(parts, importapi.ImportPartRequest{
+				File: p.File, Object: importapi.ImportObject(p.Object), Mapping: p.Fields, SourceKey: sentText(p.SourceKey),
 			})
 		}
 		req.Parts = &parts
 	} else {
-		req.Object = new(crmcontracts.ImportObject(m.Object))
+		req.Object = new(importapi.ImportObject(m.Object))
 		req.Mapping = &m.Fields
 		req.SourceKey = sentText(m.SourceKey)
 	}
 	req.SourceName, req.FileName = sentText(m.SourceName), sentText(m.FileName)
 	if m.OnDuplicate != "" {
-		req.OnDuplicate = new(crmcontracts.ImportOnDuplicate(m.OnDuplicate))
+		req.OnDuplicate = new(importapi.ImportOnDuplicate(m.OnDuplicate))
 	}
 	if m.OnBrokenLink != "" {
-		req.OnBrokenLink = new(crmcontracts.ImportOnBrokenLink(m.OnBrokenLink))
+		req.OnBrokenLink = new(importapi.ImportOnBrokenLink(m.OnBrokenLink))
 	}
 	if tag := parseContextTag(m.ContextTag); !tag.IsZero() {
 		req.ContextTagId = new(openapi_types.UUID(tag.UUID))

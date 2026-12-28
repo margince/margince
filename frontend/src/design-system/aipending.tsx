@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Sparkles } from "lucide-react";
 import { PendingBody } from "./atoms";
+import { SparksGlyph } from "./sparksmark";
 import "./aipending.css";
 
 /**
@@ -24,7 +24,7 @@ export function AiPending({
   return (
     <div className="aipending">
       <span className="aipending-tile" aria-hidden="true">
-        <Sparkles />
+        <SparksGlyph />
       </span>
       <div className="aipending-body">
         <PendingBody label={label} lines={lines} visible />

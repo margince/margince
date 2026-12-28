@@ -33,12 +33,16 @@ describe("an empty pipeline's create link", () => {
     render(<DealsScreen />);
 
     await screen.findByText(/No deals in Renewals yet\./);
-    const link = screen.getByRole("link", { name: "New deal" });
-    expect(
-      new URLSearchParams(link.getAttribute("href")?.split("?")[1]).get(
-        "pipeline_id",
-      ),
-    ).toBe("pl2");
-    expect(link.getAttribute("href")).toMatch(/^\/#\/deals\/new\?/);
+    // The empty line's link and the empty stage's both open it.
+    const links = screen.getAllByRole("link", { name: "New deal" });
+    expect(links).toHaveLength(2);
+    for (const link of links) {
+      expect(
+        new URLSearchParams(link.getAttribute("href")?.split("?")[1]).get(
+          "pipeline_id",
+        ),
+      ).toBe("pl2");
+      expect(link.getAttribute("href")).toMatch(/^\/#\/deals\/new\?/);
+    }
   });
 });

@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -112,7 +112,7 @@ func (c InstructionWordingCorrector) RecordWordingCorrectionTx(
 	if err != nil {
 		return out, err
 	}
-	if err := storekit.EmitEvent(ctx, tx, audit, inst.ID, crmcontracts.InternalEventInstructionWordingCorrected{}); err != nil {
+	if err := storekit.EmitEvent(ctx, tx, audit, inst.ID, eventsapi.InternalEventInstructionWordingCorrected{}); err != nil {
 		return out, err
 	}
 	return commsauthz.WordingCorrectionReceipt{InstructionID: inst.ID, BeforeDigest: beforeText, AfterDigest: afterText}, nil

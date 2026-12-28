@@ -284,8 +284,9 @@ describe("CompanyScreen — Ask Margince", () => {
         screen.getByText("Two open deals, worth about 57000 EUR."),
       ).toBeTruthy(),
     );
-    // Which writer produced it is never implied.
-    expect(screen.getByText(en["co.brief.by.model"])).toBeTruthy();
+    // The panel's head has the AI mark, so the answer adds none.
+    expect(document.querySelectorAll(".badge-ai")).toHaveLength(1);
+    expect(document.querySelector(".co-ask-answer .badge-ai")).toBeNull();
     // The question is repeated over its answer, so a reader who has scrolled
     // cannot pair the wrong one with it.
     expect(

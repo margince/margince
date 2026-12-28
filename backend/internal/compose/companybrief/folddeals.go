@@ -3,9 +3,11 @@
 
 package companybrief
 
-import crmcontracts "github.com/margince/margince/backend/internal/contracts"
+import (
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
+)
 
-func foldDeals(view crmcontracts.Company360, in *Input) {
+func foldDeals(view companiesapi.Company360, in *Input) {
 	if view.Deals == nil {
 		return
 	}
@@ -33,7 +35,7 @@ func foldDeals(view crmcontracts.Company360, in *Input) {
 // shows, so the check reads the card's figure and not a second sum.
 //
 // Held by: TestTheOpenTotalIsTheCardsOwnFigureNotASumOfThePage (backend/internal/compose/companybrief/amountlanguage_test.go)
-func foldOpenPipeline(view crmcontracts.Company360, in *Input) {
+func foldOpenPipeline(view companiesapi.Company360, in *Input) {
 	if view.StateStrip == nil || view.StateStrip.Commercial == nil {
 		return
 	}

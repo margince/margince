@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	noticesapi "github.com/margince/margince/backend/internal/contracts/notices"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
@@ -41,7 +41,7 @@ func depotRollout(planned bool) dealsHolding {
 }
 
 func nextStepAsk() CoachAsk {
-	return CoachAsk{Recipient: coachedRep, Kind: crmcontracts.NoticeKindCoachDealNeedsNextStep, Deal: coachedDeal}
+	return CoachAsk{Recipient: coachedRep, Kind: noticesapi.NoticeKindCoachDealNeedsNextStep, Deal: coachedDeal}
 }
 
 func TestANextStepNoticeNamesItsDealAndWhatIsTrueOfIt(t *testing.T) {
@@ -68,7 +68,7 @@ func TestANextStepNoticeNeedsItsDealAndNoOtherKindTakesOne(t *testing.T) {
 	noDeal := nextStepAsk()
 	noDeal.Deal = ids.Nil
 	general := nextStepAsk()
-	general.Kind = crmcontracts.NoticeKindCoachGeneral
+	general.Kind = noticesapi.NoticeKindCoachGeneral
 	for code, ask := range map[string]CoachAsk{"missing_deal": noDeal, "deal_not_for_kind": general} {
 		var parse *values.ParseError
 		if err := checkCoachDeal(ask); !errors.As(err, &parse) || parse.Code != code || parse.Field != fieldDeal {
@@ -102,7 +102,7 @@ func TestANextStepNoticeRefusesADealItCannotBeAbout(t *testing.T) {
 func TestAKindWithNoRecordKeepsItsFixedHeadline(t *testing.T) {
 	t.Parallel()
 	line, err := coachHeadline(context.Background(), nil,
-		CoachAsk{Recipient: coachedRep, Kind: crmcontracts.NoticeKindCoachGeneral})
+		CoachAsk{Recipient: coachedRep, Kind: noticesapi.NoticeKindCoachGeneral})
 	if err != nil || line.text != "Your lead left you a note" || line.target.Named() {
 		t.Fatalf("a general note came back as %+v, %v", line, err)
 	}

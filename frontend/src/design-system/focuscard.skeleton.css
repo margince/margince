@@ -18,9 +18,6 @@
 .focus-bone[data-type="small"] {
   font: var(--fontBodySmall);
 }
-.focus-bone[data-type="step"] {
-  font: var(--fontHeadingMedium);
-}
 .focus-bone[data-type="figure"] {
   font: var(--fontPlateFigure);
 }
@@ -43,13 +40,6 @@
   .focus-bone[data-narrow] {
     display: block;
   }
-}
-/* Two headline bones are one title: no gap of the title row between them,
-   and a column, so their margins never collapse into one. */
-.focus-bones-lines {
-  display: flex;
-  flex: 1 1 100%;
-  flex-direction: column;
 }
 /* Bones have no baseline to share, so the head centres them in its row. */
 .focus-card-skeleton .focus-card-head {

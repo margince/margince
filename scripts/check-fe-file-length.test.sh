@@ -1,13 +1,7 @@
 #!/usr/bin/env bash
-# The frontend length gate's own test — and above all the RATCHET's, which is
-# the half that fails silently.
-#
-# A ratchet has three refusals beyond the plain cap, and every one of them is a
-# rule nobody meets until it fires: a waived file that GREW, a waived file that
-# has come back under the cap and left a stale entry standing, and an entry for
-# a file that no longer exists. None of those can be exercised against the real
-# tree, where each would be a real failure — so the tree here is fake, and the
-# gate reads it through FE_FILE_LENGTH_ROOT and FE_FILE_LENGTH_WAIVERS.
+# The frontend length gate's own test. Its refusals cannot be exercised against
+# the real tree, where each would be a real failure, so the tree here is fake
+# and the gate reads it through FE_FILE_LENGTH_ROOT and its siblings.
 #
 # The caps are lowered for the fixtures rather than writing thousand-line files:
 # the gate takes them from the environment already, and a 12-line ceiling
@@ -21,10 +15,6 @@
 #   3. A .test.tsx file over the PRODUCT cap passes — it has the wider one.
 #   4. …and over the wider one fails, so 3 is not simply "tests are exempt".
 #   5. All four fixture spellings take the wider ceiling.
-#   6. A waived file at its frozen count passes.
-#   7. A waived file one line past it FAILS.       (the ratchet)
-#   8. A waived file back under the cap FAILS.     (the stale entry)
-#   9. A waiver naming a file that is gone FAILS.
 #
 # Usage: bash scripts/check-fe-file-length.test.sh
 set -uo pipefail
@@ -55,27 +45,16 @@ scriptlines() {
   for ((i = 0; i < count; i++)); do echo "const line$i = $i;" >>"$path"; done
 }
 
-# run answers the gate's exit status over the fake tree and a waiver ledger
-# built from the arguments ("<count> <path>" each, paths relative to the root).
-run() {
-  local waivers="$TMP/waivers.txt"
-  : >"$waivers"
-  local entry
-  for entry in "$@"; do
-    # The gate records paths as `find` prints them, which is root-prefixed. An
-    # entry naming `scripts/…` is frozen under the build-script root, which is
-    # how the ratchet is reached in the tree the gate learned second.
-    local path="${entry#* }"
-    case "$path" in
-      scripts/*) echo "${entry% *} $TMP/${path}" >>"$waivers" ;;
-      *) echo "${entry% *} $TMP/src/${path}" >>"$waivers" ;;
-    esac
-  done
+# report answers what the gate says over the fake tree, with its exit status.
+report() {
   FE_FILE_LINE_CAP=10 FE_TEST_FILE_LINE_CAP=20 \
     FE_FILE_LENGTH_ROOT="$TMP/src" FE_FILE_LENGTH_SCRIPTS_ROOT="$TMP/scripts" \
-    FE_FILE_LENGTH_E2E_ROOT="$TMP/e2e" FE_FILE_LENGTH_WAIVERS="$waivers" \
-    bash "$GATE" >/dev/null 2>&1
+    FE_FILE_LENGTH_E2E_ROOT="$TMP/e2e" \
+    bash "$GATE" 2>&1
 }
+
+# run answers the exit status alone.
+run() { report >/dev/null; }
 
 # e2elines writes one under the fake browser-spec root, the third tree.
 e2elines() {
@@ -86,17 +65,6 @@ e2elines() {
 }
 
 reset() { rm -rf "$TMP/src" "$TMP/scripts" "$TMP/e2e"; mkdir -p "$TMP/src" "$TMP/scripts" "$TMP/e2e"; }
-
-# report answers what the gate SAID, for the cases where the refusal and the
-# reason are different claims.
-report() {
-  local waivers="$TMP/waivers.txt"
-  : >"$waivers"
-  FE_FILE_LINE_CAP=10 FE_TEST_FILE_LINE_CAP=20 \
-    FE_FILE_LENGTH_ROOT="$TMP/src" FE_FILE_LENGTH_SCRIPTS_ROOT="$TMP/scripts" \
-    FE_FILE_LENGTH_E2E_ROOT="$TMP/e2e" FE_FILE_LENGTH_WAIVERS="$waivers" \
-    bash "$GATE" 2>&1
-}
 
 # 1. The control. Without it every refusal below could be the fixture failing
 # to build a tree at all.
@@ -140,71 +108,23 @@ reset
 lines "lib/table.gen.ts" 600
 if ! run; then fail "a generated .gen.ts over the cap failed, though the generator owns its length"; fi
 
-# 6. A waived file AT its frozen count is the ordinary state of the debt list.
-reset
-lines "screens/waived.tsx" 30
-if ! run "30 screens/waived.tsx"; then
-  fail "a waived file at exactly its frozen count was refused"
-fi
-
-# 7. THE RATCHET. One line more than the ledger records.
-reset
-lines "screens/waived.tsx" 31
-if run "30 screens/waived.tsx"; then
-  fail "a waived file that GREW passed — the ratchet is the whole point of the ledger"
-fi
-
-# 8. The other direction: a file that has come back under the cap must lose its
-# entry, or the cap stays disarmed for it forever.
-reset
-lines "screens/waived.tsx" 9
-if run "30 screens/waived.tsx"; then
-  fail "a waived file back under the cap passed with its entry still standing"
-fi
-
-# 9. An entry for a file that is gone certifies nothing while reading as though
-# it does, and is a hole the next file can arrive through under that name.
-reset
-lines "screens/small.tsx" 5
-if run "30 screens/deleted.tsx"; then
-  fail "a waiver naming a file that no longer exists passed"
-fi
-
-# 10. The build-script tree is counted at all. The gate read frontend/src and
+# 6. The build-script tree is counted at all. The gate read frontend/src and
 # nothing else, so a file here grew to a thousand lines with no gate to say so.
 reset
 scriptlines "lib/layout.ts" 15
 if run; then fail "a build script over the cap passed — the second tree is not being counted"; fi
 
-# 11. Plain ESM, which is half of what the build scripts are written in.
+# 7. Plain ESM, which is half of what the build scripts are written in.
 reset
 scriptlines "build-apps.mjs" 15
 if run; then fail "an .mjs build script over the cap passed — the extension list missed it"; fi
 
-# 12. A test spelled .mjs takes the wider ceiling, as its .ts twin does.
+# 8. A test spelled .mjs takes the wider ceiling, as its .ts twin does.
 reset
 scriptlines "fe-uat.test.mjs" 15
 if ! run; then fail "a .mjs test between the two caps was refused the wider ceiling"; fi
 
-# 13. A waived build script AT its frozen count passes. This is the pair's
-# load-bearing half: a ledger entry whose file the gate never walks reads as an
-# entry for a deleted file, which fails for its own reason and would let the
-# growth case below pass over a tree nobody counted.
-reset
-scriptlines "lib/layout.ts" 30
-if ! run "30 scripts/lib/layout.ts"; then
-  fail "a waived build script at its frozen count was refused — the ledger does not reach this tree"
-fi
-
-# 14. The ratchet reaches the second tree. One line more than the ledger
-# records, which is what freezing a current size is worth.
-reset
-scriptlines "lib/layout.ts" 31
-if run "30 scripts/lib/layout.ts"; then
-  fail "a waived build script grew past its frozen count and passed"
-fi
-
-# 15. A root that is not there is NAMED. `find` already refuses it, by erroring
+# 9. A root that is not there is NAMED. `find` already refuses it, by erroring
 # on the missing path and failing the pipeline, so the refusal is not what this
 # asks about: an operator reading `find: no such file` has to work out that a
 # census just went uncounted. The gate says which root it could not read.
@@ -218,32 +138,13 @@ if ! grep -q "is not a directory, so this census would read short" <<<"$said"; t
   fail "a missing root is refused without being named, leaving the reader to infer that a tree went uncounted"
 fi
 
-# 16. The seeder refuses a report it cannot read a count off. It calls the gate
-# to learn the population, and the gate's refusal for a missing root carries the
-# same prefix as its over-cap summary, so a guard that looked only for that
-# prefix would freeze an empty ledger and call it the baseline.
-reset
-lines "screens/big.tsx" 30
-rm -rf "$TMP/scripts"
-ledger="$TMP/seeded.txt"
-: >"$ledger"
-if FE_FILE_LINE_CAP=10 FE_TEST_FILE_LINE_CAP=20 \
-  FE_FILE_LENGTH_ROOT="$TMP/src" FE_FILE_LENGTH_SCRIPTS_ROOT="$TMP/scripts" \
-  FE_FILE_LENGTH_E2E_ROOT="$TMP/e2e" FE_FILE_LENGTH_WAIVERS="$ledger" \
-  bash "$SCRIPT_DIR/seed-fe-file-length-waivers.sh" >/dev/null 2>&1; then
-  fail "the seeder froze a baseline from a census that never ran"
-fi
-if grep -qE "^[0-9]+ " "$ledger"; then
-  fail "the seeder wrote entries from a report it could not read a count off"
-fi
-
-# 17. The browser-spec tree is counted at all: a spec there grew past four
+# 10. The browser-spec tree is counted at all: a spec there grew past four
 # thousand lines with no gate to say so.
 reset
 e2elines "ac.spec.ts" 21
 if run; then fail "a browser spec over the test cap passed: the third tree is not counted"; fi
 
-# 18. A helper the specs share is test code too, so it takes the wider ceiling.
+# 11. A helper the specs share is test code too, so it takes the wider ceiling.
 reset
 e2elines "mockapi/routes.ts" 15
 if ! run; then fail "a browser-spec helper between the two caps was refused the wider ceiling"; fi

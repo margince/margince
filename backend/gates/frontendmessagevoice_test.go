@@ -13,7 +13,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
@@ -21,10 +21,10 @@ import (
 var updateMessageVoice = flag.Bool("update-messagevoice", false, "rewrite the frontend's author-side cases from the activity engine")
 
 type messageVoiceCase struct {
-	Kind      crmcontracts.ActivityKind        `json:"kind"`
-	Direction *crmcontracts.ActivityDirection  `json:"direction"`
-	Author    *crmcontracts.ActivityAuthorKind `json:"author"`
-	Side      *string                          `json:"side"`
+	Kind      commonapi.ActivityKind        `json:"kind"`
+	Direction *commonapi.ActivityDirection  `json:"direction"`
+	Author    *commonapi.ActivityAuthorKind `json:"author"`
+	Side      *string                       `json:"side"`
 }
 
 func TestTheFrontendReadsTheSameAuthorSideAsTheActivityEngine(t *testing.T) {
@@ -38,7 +38,7 @@ func TestTheFrontendReadsTheSameAuthorSideAsTheActivityEngine(t *testing.T) {
 	}
 	var rows []messageVoiceCase
 	for _, kind := range kinds {
-		rows = append(rows, messageVoiceCases(crmcontracts.ActivityKind(kind), directions, authors)...)
+		rows = append(rows, messageVoiceCases(commonapi.ActivityKind(kind), directions, authors)...)
 	}
 	rendered, err := json.MarshalIndent(rows, "", "  ")
 	if err != nil {
@@ -62,22 +62,22 @@ func TestTheFrontendReadsTheSameAuthorSideAsTheActivityEngine(t *testing.T) {
 
 // messageVoiceCases lists the contract's directions and authors for one kind,
 // with the side the activity engine reads. A row with no direction appears once.
-func messageVoiceCases(kind crmcontracts.ActivityKind, directions, authors []string) []messageVoiceCase {
+func messageVoiceCases(kind commonapi.ActivityKind, directions, authors []string) []messageVoiceCase {
 	var rows []messageVoiceCase
 	for _, direction := range append([]string{""}, directions...) {
 		if direction == "" && len(rows) > 0 {
 			continue
 		}
 		for _, author := range append([]string{""}, authors...) {
-			row := crmcontracts.Activity{Kind: kind}
+			row := commonapi.Activity{Kind: kind}
 			test := messageVoiceCase{Kind: kind}
 			if direction != "" {
-				value := crmcontracts.ActivityDirection(direction)
+				value := commonapi.ActivityDirection(direction)
 				row.Direction, test.Direction = &value, &value
 			}
 			if author != "" {
-				value := crmcontracts.ActivityAuthorKind(author)
-				row.Voice = &crmcontracts.ActivityVoice{Author: &crmcontracts.ActivityAuthor{Kind: value}}
+				value := commonapi.ActivityAuthorKind(author)
+				row.Voice = &commonapi.ActivityVoice{Author: &commonapi.ActivityAuthor{Kind: value}}
 				test.Author = &value
 			}
 			if ours, known := activities.WroteItOurSide(row); known {

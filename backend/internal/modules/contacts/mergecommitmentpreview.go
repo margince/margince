@@ -8,12 +8,12 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // MergeCommitmentReader keeps preview reads under the owning module’s authorization policy.
-type MergeCommitmentReader func(context.Context, pgx.Tx, string, ids.UUID) ([]crmcontracts.WeeklyPlanCommitment, error)
+type MergeCommitmentReader func(context.Context, pgx.Tx, string, ids.UUID) ([]briefapi.WeeklyPlanCommitment, error)
 
 // WithMergeCommitmentReader uses the owning module’s authorized reader so preview and execution share its policy.
 func (s *Store) WithMergeCommitmentReader(read MergeCommitmentReader) *Store {
@@ -27,6 +27,6 @@ func (h Handlers) WithMergeCommitmentReader(read MergeCommitmentReader) Handlers
 	return h
 }
 
-func (s *Store) previewMergeCommitments(ctx context.Context, tx pgx.Tx, kind string, source ids.UUID) ([]crmcontracts.WeeklyPlanCommitment, error) {
+func (s *Store) previewMergeCommitments(ctx context.Context, tx pgx.Tx, kind string, source ids.UUID) ([]briefapi.WeeklyPlanCommitment, error) {
 	return readMergeDependencies(ctx, tx, kind, source, s.mergeCommitmentReader, `SELECT EXISTS (SELECT 1 FROM weekly_plan_commitment WHERE linked_record_type=@kind AND linked_record_id=@source)`)
 }

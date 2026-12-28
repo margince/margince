@@ -121,9 +121,7 @@ describe("the deals a partner brought", () => {
     render(<PartnerDeals companyId="o-1" />);
     const panel = await screen.findByTestId("partner-deals");
 
-    expect(
-      within(panel).getByLabelText(englishCopy["rbac.masked"]),
-    ).toBeTruthy();
+    expect(within(panel).getByText(englishCopy["state.withheld"])).toBeTruthy();
     expect(within(panel).queryByText("—")).toBeNull();
   });
 

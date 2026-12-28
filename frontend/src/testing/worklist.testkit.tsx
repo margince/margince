@@ -15,7 +15,12 @@
  */
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { type RenderResult, render, screen } from "@testing-library/react";
+import {
+  type RenderResult,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { vi } from "vitest";
 import type { components } from "../api/schema";
 import { ChannelReplyHost } from "../app/channelreplyhost";
@@ -23,6 +28,7 @@ import { WorklistScreen } from "../features/worklist/worklist";
 import { type Locale, LocaleProvider } from "../i18n";
 import { en } from "../i18n/en";
 import { WORKLIST_VIEWS } from "../lib/worklistviews";
+import "./composewindow.preload";
 
 export { row } from "../features/worklist/worklist.fixtures";
 
@@ -199,6 +205,24 @@ export function findRowMenu(): Promise<HTMLElement> {
   const lead = menu.slice(0, menu.indexOf("{title}"));
   return screen.findByRole("button", {
     name: (name) => name.startsWith(lead),
+  });
+}
+
+/**
+ * A composer verb once it takes a press. Until the host's lazy composer has
+ * resolved, it draws a waiting stand-in under the same name, and the stand-in
+ * refuses the press. The first composer test in a process meets the stand-in.
+ */
+export function findPressableVerb(
+  name: string,
+  scope: Pick<typeof screen, "getByRole"> = screen,
+): Promise<HTMLElement> {
+  return waitFor(() => {
+    const verb = scope.getByRole("button", { name });
+    if (verb.getAttribute("aria-disabled") === "true") {
+      throw new Error(`"${name}" is still the composer's waiting stand-in`);
+    }
+    return verb;
   });
 }
 

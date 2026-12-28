@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/ports/fieldcatalog"
@@ -19,6 +19,6 @@ import (
 // of the field does.
 func RemoveCustomChoices(ctx context.Context, tx pgx.Tx, column fieldcatalog.Column, removed []string) (int, error) {
 	return storekit.ClearRemovedChoices(ctx, tx, dealTable, column, removed, func(changed map[string]any) events.Payload {
-		return crmcontracts.PublicEventDealUpdated{ChangedFields: changed}
+		return eventsapi.PublicEventDealUpdated{ChangedFields: changed}
 	})
 }

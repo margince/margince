@@ -24,7 +24,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -205,10 +205,10 @@ func withoutRightsSentence(text string) string {
 
 // frequencyName is a purpose's frequency as the question's language says it.
 func frequencyName(frequency string, words mailcopy.Copy) string {
-	switch crmcontracts.ConsentPurposeFrequency(frequency) {
-	case crmcontracts.ConsentPurposeFrequencyWeekly:
+	switch commonapi.ConsentPurposeFrequency(frequency) {
+	case commonapi.ConsentPurposeFrequencyWeekly:
 		return words.FrequencyWeekly
-	case crmcontracts.ConsentPurposeFrequencyQuarterly:
+	case commonapi.ConsentPurposeFrequencyQuarterly:
 		return words.FrequencyQuarterly
 	}
 	return words.FrequencyMonthly

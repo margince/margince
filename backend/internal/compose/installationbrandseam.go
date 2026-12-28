@@ -9,18 +9,18 @@ package compose
 import (
 	"context"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
 )
 
 func installationBrand(store *contacts.Store) identity.InstallationBrand {
-	return func(ctx context.Context) (*crmcontracts.InstallationBrand, error) {
+	return func(ctx context.Context) (*identityapi.InstallationBrand, error) {
 		brand, found, err := store.InstallationBrand(ctx)
 		if err != nil || !found {
 			return nil, err
 		}
-		return &crmcontracts.InstallationBrand{
+		return &identityapi.InstallationBrand{
 			DisplayName: brand.DisplayName,
 			LogoUrl:     brand.LogoURL,
 			LogoIconUrl: brand.LogoIconURL,

@@ -15,21 +15,21 @@ import (
 	"fmt"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 )
 
 func (said briefCopy) caveatFor(typ MeetingType) string {
 	switch typ.Value {
-	case crmcontracts.MeetingPlanTypeValueMeetingPlanTypeRelationship:
+	case activitiesapi.MeetingPlanTypeValueMeetingPlanTypeRelationship:
 		return said.Say(objectiveWords.CaveatRelationship)
-	case crmcontracts.MeetingPlanTypeValueMeetingPlanTypeFirstDiscovery, crmcontracts.MeetingPlanTypeValueMeetingPlanTypeFollowupDiscovery:
+	case activitiesapi.MeetingPlanTypeValueMeetingPlanTypeFirstDiscovery, activitiesapi.MeetingPlanTypeValueMeetingPlanTypeFollowupDiscovery:
 		return said.Say(objectiveWords.CaveatDiscovery)
-	case crmcontracts.MeetingPlanTypeValueMeetingPlanTypeCommercial, crmcontracts.MeetingPlanTypeValueMeetingPlanTypeDecision:
+	case activitiesapi.MeetingPlanTypeValueMeetingPlanTypeCommercial, activitiesapi.MeetingPlanTypeValueMeetingPlanTypeDecision:
 		return said.Say(objectiveWords.CaveatCommercial)
-	case crmcontracts.MeetingPlanTypeValueMeetingPlanTypeDelivery, crmcontracts.MeetingPlanTypeValueMeetingPlanTypeRenewalRisk:
+	case activitiesapi.MeetingPlanTypeValueMeetingPlanTypeDelivery, activitiesapi.MeetingPlanTypeValueMeetingPlanTypeRenewalRisk:
 		return said.Say(objectiveWords.CaveatDelivery)
-	case crmcontracts.MeetingPlanTypeValueMeetingPlanTypeDemo:
+	case activitiesapi.MeetingPlanTypeValueMeetingPlanTypeDemo:
 		return said.Say(objectiveWords.CaveatDemo)
 	default:
 		return said.Say(objectiveWords.CaveatUnknown)
@@ -95,24 +95,24 @@ func (said briefCopy) objectiveLine(ask ClaimIn, typ MeetingType, now time.Time)
 func objectiveByType(typ MeetingType, in Input) string {
 	said := in.words()
 	switch typ.Value {
-	case crmcontracts.MeetingPlanTypeValueMeetingPlanTypeUnknown:
+	case activitiesapi.MeetingPlanTypeValueMeetingPlanTypeUnknown:
 		return said.Say(objectiveWords.Unknown)
-	case crmcontracts.MeetingPlanTypeValueMeetingPlanTypeFirstDiscovery:
+	case activitiesapi.MeetingPlanTypeValueMeetingPlanTypeFirstDiscovery:
 		return said.Say(objectiveWords.Discovery)
-	case crmcontracts.MeetingPlanTypeValueMeetingPlanTypeRelationship:
+	case activitiesapi.MeetingPlanTypeValueMeetingPlanTypeRelationship:
 		return said.Say(objectiveWords.Relationship)
-	case crmcontracts.MeetingPlanTypeValueMeetingPlanTypeDelivery:
+	case activitiesapi.MeetingPlanTypeValueMeetingPlanTypeDelivery:
 		if in.Project != nil {
 			return said.projectGoalLine(*in.Project)
 		}
 		return said.Say(objectiveWords.Delivery)
-	case crmcontracts.MeetingPlanTypeValueMeetingPlanTypeCommercial:
+	case activitiesapi.MeetingPlanTypeValueMeetingPlanTypeCommercial:
 		return said.Say(objectiveWords.Commercial)
-	case crmcontracts.MeetingPlanTypeValueMeetingPlanTypeDecision:
+	case activitiesapi.MeetingPlanTypeValueMeetingPlanTypeDecision:
 		return said.Say(objectiveWords.Decision)
-	case crmcontracts.MeetingPlanTypeValueMeetingPlanTypeRenewalRisk:
+	case activitiesapi.MeetingPlanTypeValueMeetingPlanTypeRenewalRisk:
 		return said.Say(objectiveWords.Renewal)
-	case crmcontracts.MeetingPlanTypeValueMeetingPlanTypeDemo:
+	case activitiesapi.MeetingPlanTypeValueMeetingPlanTypeDemo:
 		return said.Say(objectiveWords.Demo)
 	default:
 		return said.Say(objectiveWords.Next)
@@ -143,7 +143,7 @@ func openingFor(in Input, typ MeetingType, intent *Intent) *Sentence {
 		}
 	}
 	text := said.Say(objectiveWords.Opening)
-	if typ.Value != crmcontracts.MeetingPlanTypeValueMeetingPlanTypeUnknown && in.LastTouchAt != nil {
+	if typ.Value != activitiesapi.MeetingPlanTypeValueMeetingPlanTypeUnknown && in.LastTouchAt != nil {
 		text = said.Say(objectiveWords.Changed)
 	}
 	return &Sentence{
@@ -210,7 +210,7 @@ func scopesRequest(intent *Intent, typ MeetingType) bool {
 // relationshipRoom is a meeting that keeps a relationship warm, where turning
 // a request into scoped work is the wrong move to press.
 func relationshipRoom(typ MeetingType) bool {
-	return typ.Value == crmcontracts.MeetingPlanTypeValueMeetingPlanTypeRelationship
+	return typ.Value == activitiesapi.MeetingPlanTypeValueMeetingPlanTypeRelationship
 }
 
 // asker names who made the request, or "the buyer" when the sender matched

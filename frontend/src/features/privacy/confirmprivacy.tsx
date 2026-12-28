@@ -13,7 +13,6 @@ import {
   isAcquisitionKind,
 } from "../../lib/acquisitionkinds";
 import { labelFor } from "../../lib/labelfor";
-import { labelOf } from "../../lib/preferences.logic";
 import {
   BASIS_LABEL,
   ControllerCard,
@@ -21,6 +20,7 @@ import {
   ObjectionCard,
   RetentionCard,
 } from "./confirmprivacyparts";
+import { labelOf } from "./preferences.logic";
 import { PublicPage } from "./publicpage";
 
 type PrivacyInformationPage = components["schemas"]["PrivacyInformationPage"];

@@ -7,10 +7,11 @@ import { formatNumber } from "../format/format";
 import { useLocale, usePlural, useT } from "../i18n";
 import { useFoldedViewport } from "../lib/viewport";
 import { OverflowMenu } from "./atoms";
+import type { ListOrder } from "./listtable.query";
 
 /** Whether a count has words: rows to count, or an order to name. */
-export function countSays(total: number, sortedBy?: string): boolean {
-  return total > 0 || Boolean(sortedBy);
+export function countSays(total: number, ordered = false): boolean {
+  return total > 0 || ordered;
 }
 
 /** The rows on screen out of the set, and whether the set is only the rows loaded. */
@@ -69,14 +70,15 @@ export function HeadActions({
 
 /**
  * A head's tally: how many rows the set holds and its order, as "153 contacts ·
- * sorted by Name". Which rows are on screen is the pager's to say, in the foot.
+ * sorted by Name" or "18 leads · most urgent first". Which rows are on screen
+ * is the pager's to say, in the foot.
  */
 export function TallyLine({
   total,
   unit,
   more = false,
   scope,
-  sortedBy,
+  order,
 }: Readonly<{
   total: number;
   /** The rows' noun in the plural, as the list's `unit`. */
@@ -85,7 +87,7 @@ export function TallyLine({
   more?: boolean;
   /** What the counted rows belong to, when the list reads one part of a set (a pipeline). */
   scope?: string;
-  sortedBy?: string;
+  order?: ListOrder;
 }>) {
   const t = useT();
   const plural = usePlural();
@@ -97,13 +99,14 @@ export function TallyLine({
   const scoped = scope ? t("table.rangeIn", { range: tally, scope }) : tally;
   // An empty list says why in its body, so a zero here would only repeat it.
   const counted = total === 0 ? "" : scoped;
-  const order = sortedBy
-    ? t("table.sortedBy", { column: sortedBy })
-    : undefined;
   if (!order) {
     return counted || null;
   }
-  return counted ? `${counted} · ${order}` : openingCase(order, locale);
+  const said =
+    "words" in order
+      ? order.words
+      : t("table.sortedBy", { column: order.column });
+  return counted ? `${counted} · ${said}` : openingCase(said, locale);
 }
 
 // No pager and no count over a list with nothing in it: the body says why.
@@ -131,16 +134,16 @@ export function tallyOf(
   range: PageRange,
   unit: string,
   scope: string | undefined,
-  sorted: Readonly<{ header: string }> | undefined,
+  order: ListOrder | undefined,
   pending: boolean,
 ): ReactNode {
-  return !pending && countSays(range.total, sorted?.header) ? (
+  return !pending && countSays(range.total, order !== undefined) ? (
     <TallyLine
       total={range.total}
       more={range.more}
       unit={unit}
       scope={scope}
-      sortedBy={sorted?.header}
+      order={order}
     />
   ) : undefined;
 }

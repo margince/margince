@@ -14,7 +14,7 @@ package attention
 import (
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 )
 
 // stampDeadline marks an item whose date the READER owes.
@@ -23,7 +23,7 @@ import (
 // producers whose date is a deadline resolve it here, and the ones whose date
 // is a lapse moment leave it unset, so the header can count work due without
 // counting proposals that merely go stale.
-func stampDeadline(row *crmcontracts.WorklistItem, due *time.Time, asOf time.Time) {
+func stampDeadline(row *briefapi.WorklistItem, due *time.Time, asOf time.Time) {
 	if due == nil {
 		return
 	}
@@ -31,8 +31,8 @@ func stampDeadline(row *crmcontracts.WorklistItem, due *time.Time, asOf time.Tim
 	row.Overdue = &past
 }
 
-func reason(kind crmcontracts.WorklistReasonKind, value *crmcontracts.WorklistValue) crmcontracts.WorklistReason {
-	return crmcontracts.WorklistReason{Kind: kind, Value: value}
+func reason(kind briefapi.WorklistReasonKind, value *briefapi.WorklistValue) briefapi.WorklistReason {
+	return briefapi.WorklistReason{Kind: kind, Value: value}
 }
 
 func deadlineOf(due *time.Time) time.Time {
@@ -45,7 +45,7 @@ func deadlineOf(due *time.Time) time.Time {
 // occurredOf answers when the reported thing happened, falling back to the read
 // instant so a row with no timestamp sorts as "now" rather than as 1 January
 // year one — which would put every undated row at the head of its level.
-func occurredOf(item crmcontracts.AttentionItem, asOf time.Time) time.Time {
+func occurredOf(item briefapi.AttentionItem, asOf time.Time) time.Time {
 	if item.OccurredAt != nil {
 		return *item.OccurredAt
 	}
@@ -61,7 +61,7 @@ func occurredOf(item crmcontracts.AttentionItem, asOf time.Time) time.Time {
 // such row to the bottom of the queue, and nothing would have failed.
 //
 // A lane that measures no idle time sends none, and zero is what that means.
-func quietDaysOf(item crmcontracts.AttentionItem) int {
+func quietDaysOf(item briefapi.AttentionItem) int {
 	if item.QuietDays == nil {
 		return 0
 	}

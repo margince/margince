@@ -17,7 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -27,9 +27,9 @@ import (
 
 // surfaces is what each reader says about the mail we sent and the contact it went to.
 type surfaces struct {
-	chip     crmcontracts.EmailSummaryMove
+	chip     commonapi.EmailSummaryMove
 	worklist bool
-	nextBar  crmcontracts.ContactMomentRule
+	nextBar  commonapi.ContactMomentRule
 }
 
 func readSurfaces(t *testing.T, e *recordfixture.Env, mail ids.UUID, contact ids.ContactID, now time.Time) surfaces {
@@ -52,11 +52,11 @@ func readSurfaces(t *testing.T, e *recordfixture.Env, mail ids.UUID, contact ids
 }
 
 func (s surfaces) waiting() bool {
-	return s.chip == crmcontracts.EmailSummaryMoveWaitingForThem && s.worklist && s.nextBar == crmcontracts.ContactMomentRuleAwaitingReply
+	return s.chip == commonapi.EmailSummaryMoveWaitingForThem && s.worklist && s.nextBar == commonapi.ContactMomentRuleAwaitingReply
 }
 
 func (s surfaces) cleared() bool {
-	return s.chip != crmcontracts.EmailSummaryMoveWaitingForThem && !s.worklist && s.nextBar != crmcontracts.ContactMomentRuleAwaitingReply
+	return s.chip != commonapi.EmailSummaryMoveWaitingForThem && !s.worklist && s.nextBar != commonapi.ContactMomentRuleAwaitingReply
 }
 
 // plainThread is a customer contact we wrote to once, with no promise in the
@@ -183,13 +183,13 @@ func TestAcceptingClearsTheWaitForThatAddresseeOnlyWhileTheOtherStillWaits(t *te
 		Parties: []connector.MessageParticipant{{Email: p.Address, Role: connector.ParticipantRoleAttendee, Response: connector.ResponseAccepted}},
 	}.Capture(t, e)
 	alice, other := readSurfaces(t, e, mail, p.Contact, now), readSurfaces(t, e, mail, bob, now)
-	if alice.nextBar == crmcontracts.ContactMomentRuleAwaitingReply {
+	if alice.nextBar == commonapi.ContactMomentRuleAwaitingReply {
 		t.Errorf("the contact who accepted still reads as awaited: %+v", alice)
 	}
-	if other.nextBar != crmcontracts.ContactMomentRuleAwaitingReply {
+	if other.nextBar != commonapi.ContactMomentRuleAwaitingReply {
 		t.Errorf("the other addressee's page stopped waiting: %+v", other)
 	}
-	if other.chip != crmcontracts.EmailSummaryMoveWaitingForThem || !other.worklist {
+	if other.chip != commonapi.EmailSummaryMoveWaitingForThem || !other.worklist {
 		t.Errorf("the mail stopped waiting while an addressee has not answered: %+v", other)
 	}
 	recordfixture.CalendarMeeting{

@@ -135,6 +135,7 @@ func TestTheAddressVariantLaneReadsTheMailboxBaseIndex(t *testing.T) {
 //
 //nolint:tagliatelle // PostgreSQL owns the EXPLAIN field names.
 type mailboxPlanNode struct {
+	Alias         string            `json:"Alias"`
 	IndexName     string            `json:"Index Name"`
 	Plans         []mailboxPlanNode `json:"Plans"`
 	RelationName  string            `json:"Relation Name"`

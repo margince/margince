@@ -10,7 +10,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/contactdraft"
 	"github.com/margince/margince/backend/internal/compose/draftcore"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
@@ -33,9 +33,9 @@ func (t replyThread) addresseeEvidence(addressee string) []string {
 }
 
 // The selected message remains separate so a newer turn cannot become the reply target.
-func (d replyDrafter) replyConversation(ctx context.Context, anchor crmcontracts.Activity, delivery activities.ReplyAddressee) (replyThread, error) {
+func (d replyDrafter) replyConversation(ctx context.Context, anchor commonapi.Activity, delivery activities.ReplyAddressee) (replyThread, error) {
 	now, zone := d.envelope.Now(), d.envelope.Zone(ctx)
-	thread := replyThread{anchor: draftcore.Conversation([]crmcontracts.Activity{anchor}, nil, now, zone, 1)}
+	thread := replyThread{anchor: draftcore.Conversation([]commonapi.Activity{anchor}, nil, now, zone, 1)}
 	if anchor.ThreadKey != nil && strings.TrimSpace(*anchor.ThreadKey) != "" {
 		rows, err := draftcore.ThreadRows(ctx, d.store, anchor, delivery, now, replyEvidenceRows)
 		if err != nil {

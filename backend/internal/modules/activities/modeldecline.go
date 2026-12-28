@@ -3,33 +3,8 @@
 
 package activities
 
-// A message every rung of a sweep's ladder declined — a safety filter
-// withholding the answer, a validator refusing every reply — is recorded as
-// declined, one stamp per question, and that sweep's backlog leaves it out. Left
-// unstamped it would be the oldest row in the backlog forever, so every tick
-// would re-send it and split the batch it rode in into single calls.
-//
-// A DECLINE IS FINAL ONLY FOR THE PROMPT THAT WAS DECLINED. The stamp names the
-// digest of that prompt, and a sweep asking under any other digest offers the
-// row again: a reworded prompt may get an answer from the same models, and a
-// decline recorded against wording that no longer ships says nothing about the
-// wording that does. The price is one more call per declined row each time the
-// prompt moves, which is the same price a stale verdict pays in OwedRestale.
-// The digest names the prompt alone: a loosened validator or response schema
-// does not re-offer what the old one refused (see capturelabel.Ruleset).
-// While two builds with different prompts serve side by side in a rolling
-// deploy, each reads the other's stamp as stale: the row costs one call per tick
-// of each build, never more within one, and settles the first tick after one
-// prompt is left. Held by: TestTwoPromptsServedSideBySideOfferADeclinedRowOncePerTickEach
-// (backend/internal/modules/activities/declineruleset_integration_test.go).
-//
-// A solo answer below the confidence floor takes the same stamp. It is kept
-// as neither a label nor a verdict. The same prompt would be unsure again, so
-// the row waits for a new prompt as a decline does.
-//
-// The stamp is bookkeeping about the sweep, not a judgement of the message: it
-// states no verdict, so it mints no audit entry and no event, the posture
-// SetCaptureLabel takes for the label beside it.
+// Declines are sweep bookkeeping. The Worklist can expose uncertainty
+// without turning a rejected answer into a verdict or an automatic task.
 
 import (
 	"context"
@@ -65,7 +40,7 @@ const captureLabelRetryAt = "capture_label_retry_at"
 // again when changed holds. Every write that changes text a model reads uses
 // it. A stamp or a wait answered for the old text says nothing about the new.
 func declineStampsClearedWhen(changed string) string {
-	columns := []string{captureLabelRetryAt}
+	columns := []string{captureLabelRetryAt, "owed_verdict_retried_at"}
 	for _, stamp := range []declineStamp{captureLabelDecline, owedVerdictDecline} {
 		columns = append(columns, stamp.at, stamp.ruleset)
 	}
@@ -92,14 +67,14 @@ const patchChangesTextSQL = `(($%[2]d::text IS NOT NULL AND $%[2]d::text IS DIST
 // re-offered on the very next tick.
 var errRulesetUnnamed = errors.New("no prompt digest was named")
 
-// offeredSQL is "this question is still to be asked of the row under the prompt
-// named by param": never declined, or declined under another prompt. Shared by
-// every backlog that leaves declined rows out and by the write that stamps
-// them, because the two must agree on what "declined" means — a backlog wider
-// than the write's CAS re-sends a row the write then refuses to stamp, which
-// is the per-tick loop the stamp exists to end.
+// Both backlog and writer use this condition so concurrent passes cannot
+// spend the same retry twice. New wording gets its own retry.
 func (d declineStamp) offeredSQL(qualifier, param string) string {
-	return "(" + qualifier + d.at + " IS NULL OR " + rulesetStaleSQL(qualifier+d.ruleset, param) + ")"
+	offer := qualifier + d.at + " IS NULL OR " + rulesetStaleSQL(qualifier+d.ruleset, param)
+	if d == owedVerdictDecline {
+		offer += " OR (" + qualifier + "owed_verdict_retried_at IS NULL AND " + qualifier + d.at + " <= now() - interval '3 days')"
+	}
+	return "(" + offer + ")"
 }
 
 // MarkCaptureLabelDeclined takes one message out of the classify backlog because
@@ -126,7 +101,7 @@ func (s *Store) DelayCaptureLabel(ctx context.Context, id ids.UUID, readVersion 
 		tag, err := tx.Exec(ctx, `
 			UPDATE activity SET capture_label_retry_at = now() + make_interval(secs => $3)
 			WHERE id = $1 AND version = $2 AND capture_label IS NULL
-			  AND restricted_at IS NULL AND archived_at IS NULL`, id, readVersion, backoff.Seconds())
+			  AND restricted_at IS NULL AND hidden_at IS NULL AND archived_at IS NULL`, id, readVersion, backoff.Seconds())
 		if err != nil {
 			return fmt.Errorf("activities: delaying a message whose labelling call failed: %w", err)
 		}
@@ -159,6 +134,10 @@ func (s *Store) markDeclined(ctx context.Context, id ids.UUID, stamp declineStam
 		return false, fmt.Errorf("activities: recording a declined %s needs the prompt that was declined: %w", stamp.question, errRulesetUnnamed)
 	}
 	args := []any{id, ruleset}
+	retry := ""
+	if stamp == owedVerdictDecline {
+		retry = ", owed_verdict_retried_at = CASE WHEN owed_verdict_declined_ruleset = $2 AND owed_verdict_declined_at IS NOT NULL THEN now() END"
+	}
 	versionClause := ""
 	if readVersion != nil {
 		args = append(args, *readVersion)
@@ -167,9 +146,9 @@ func (s *Store) markDeclined(ctx context.Context, id ids.UUID, stamp declineStam
 	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
 		at, rulesetCol := pgx.Identifier{stamp.at}.Sanitize(), pgx.Identifier{stamp.ruleset}.Sanitize()
 		tag, err := tx.Exec(ctx, `
-			UPDATE activity SET `+at+` = now(), `+rulesetCol+` = $2
+			UPDATE activity SET `+at+` = now(), `+rulesetCol+` = $2`+retry+`
 			WHERE id = $1 AND `+stamp.offeredSQL("", "$2")+versionClause+`
-			  AND restricted_at IS NULL AND archived_at IS NULL`, args...)
+			  AND restricted_at IS NULL AND hidden_at IS NULL AND archived_at IS NULL`, args...)
 		if err != nil {
 			return fmt.Errorf("activities: recording that the models declined the %s: %w", stamp.question, err)
 		}

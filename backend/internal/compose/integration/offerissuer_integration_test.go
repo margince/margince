@@ -22,7 +22,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/installseam"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
@@ -60,7 +61,7 @@ func defaultEntityID(t *testing.T, e *Env) ids.UUID {
 	return id
 }
 
-func entityOf(offer crmcontracts.Offer) ids.UUID {
+func entityOf(offer offersapi.Offer) ids.UUID {
 	if offer.LegalEntityId == nil {
 		return ids.UUID{}
 	}
@@ -179,11 +180,11 @@ func TestADefaultEntityDraftIssuesUnderTheInstallationName(t *testing.T) {
 
 // renderThrough renders the offer through the real handler and answers the
 // stored PDF's bytes.
-func renderThrough(ctx context.Context, t *testing.T, e *Env, h deals.Handlers, blob blobstore.Store, id crmcontracts.Id) []byte {
+func renderThrough(ctx context.Context, t *testing.T, e *Env, h deals.Handlers, blob blobstore.Store, id commonapi.Id) []byte {
 	t.Helper()
 	req := httptest.NewRequest(http.MethodPost, "/v1/offers/"+id.String()+"/render", nil).WithContext(ctx)
 	rec := httptest.NewRecorder()
-	h.RenderOffer(rec, req, id, crmcontracts.RenderOfferParams{})
+	h.RenderOffer(rec, req, id, offersapi.RenderOfferParams{})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("render = %d %s", rec.Code, rec.Body.String())
 	}

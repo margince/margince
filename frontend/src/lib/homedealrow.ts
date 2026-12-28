@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { calendarDay } from "../format/calendarday";
+import { instantAgo } from "../format/activitywhen";
+import { calendarDay, taskDueZone } from "../format/calendarday";
 import { calendarDaysUntil } from "../format/daysuntil";
 import {
   formatDueCompact,
@@ -9,15 +10,15 @@ import {
   formatTimeOfDay,
 } from "../format/format";
 import { relativeTimeFormat } from "../format/formatters";
-import { formatRelativeTime } from "../format/relativetime";
+import { shortNameOf } from "../format/nametitle";
 import type { Locale, Translator } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { looksLikeEmail } from "./emailshape";
 import { recordRoute } from "./entity";
 import type { HomeDealRow, HomeDealState } from "./homedeals";
+import { dealReviewWords } from "./reviewcopy";
 import { routeHash } from "./router";
 
-/** What colours the row's mark: a deal's state, or Other work. */
 export type HomeMark =
   | "act_now"
   | "suggested"
@@ -33,15 +34,15 @@ export type HomeRowAmount =
 /** A line under the sentence: a colleague's part, or why the action is held. */
 export type HomeRowNote = Readonly<{ tone: "info" | "warning"; text: string }>;
 
-/** The reader's words, clock and zone: what a row's text is made from. */
 export type RowWords = Readonly<{
   t: Translator;
   locale: Locale;
   zone: string;
+  /** Whose calendar a deadline with no time keeps. */
+  companyZone: string;
   now: number;
 }>;
 
-/** The five states, in the order Home lists and filters them. */
 export const DEAL_STATES = [
   "act_now",
   "suggested",
@@ -67,10 +68,10 @@ function labelName(label?: string | null) {
   return label && !looksLikeEmail(label) ? label.trim() : undefined;
 }
 
-const firstName = (name: string | undefined) =>
-  labelName(name)?.split(" ")[0] ?? "";
+const shortName = (name: string | undefined) =>
+  labelName(shortNameOf(labelName(name) ?? "")) ?? "";
 
-function sourceName(row: HomeDealRow) {
+export function sourceName(row: HomeDealRow) {
   const party = row.source.party;
   return (
     labelName(party?.name) ||
@@ -80,18 +81,17 @@ function sourceName(row: HomeDealRow) {
   );
 }
 
-/** The day or the clock a due time reads as: "11:00", "today", "15 Dec". */
 export function whenText(
   at: string,
   hasTime: boolean,
-  { t, locale, zone, now }: RowWords,
+  { t, locale, zone: reader, companyZone, now }: RowWords,
 ): string {
+  const zone = taskDueZone(hasTime, reader, companyZone);
   const sameDay =
     calendarDay(new Date(at), zone) === calendarDay(new Date(now), zone);
   if (sameDay) {
     return hasTime ? formatTimeOfDay(at, locale, zone) : t("home.due.today");
   }
-  // Date and time stay on one line.
   return formatDueCompact(
     at,
     hasTime,
@@ -109,7 +109,7 @@ export function dueText(row: HomeDealRow, words: RowWords): string | undefined {
   const when = whenText(due.at, due.has_time, words);
   const { t } = words;
   if (due.owner === "buyer") {
-    const who = firstName(sourceName(row));
+    const who = shortName(sourceName(row));
     if (due.window_passed) {
       return who
         ? t("home.due.windowPassed", { name: who, when })
@@ -125,6 +125,10 @@ export function dueText(row: HomeDealRow, words: RowWords): string | undefined {
   if (due.owner === "margince") return t("home.due.margince", { when });
   return when;
 }
+
+/** Whether a deal's deadline has passed. */
+export const dealOverdue = ({ due }: HomeDealRow, now: number) =>
+  !!due && due.owner !== "margince" && Date.parse(due.at) < now;
 
 export function isUrgent(row: HomeDealRow, now: number): boolean {
   return (
@@ -149,7 +153,6 @@ const SOURCE_KIND: Record<string, MessageKey> = {
   readiness: "home.source.readiness",
 };
 
-/** Today and yesterday are said as the day word and the time, the rest as a date. */
 function sourceWhen(at: string, { locale, zone, now }: RowWords): string {
   const days = calendarDaysUntil(at, zone, new Date(now));
   if (days === 0 || days === -1) {
@@ -162,8 +165,6 @@ function sourceWhen(at: string, { locale, zone, now }: RowWords): string {
   return formatDueCompact(at, true, locale, zone, undefined, new Date(now));
 }
 
-// The source line names the mail, call or meeting a request or exchange rests
-// on. Each has a form with the buyer's name and one without.
 const ACTIVITY_SOURCE: Record<string, readonly [MessageKey, MessageKey]> = {
   email: ["home.source.mailFrom", "home.source.mailFromAnon"],
   message: ["home.source.mailFrom", "home.source.mailFromAnon"],
@@ -171,38 +172,34 @@ const ACTIVITY_SOURCE: Record<string, readonly [MessageKey, MessageKey]> = {
   meeting: ["home.source.meetingWith", "home.source.meetingWithAnon"],
 };
 
-function taskSource(source: HomeDealRow["source"], words: RowWords): string {
+function taskSource(source: HomeDealRow["source"], words: RowWords): string[] {
   const { t } = words;
   const name = labelName(source.task_assignee);
   const assigned = name ? t("home.source.assigned", { name }) : undefined;
   const created = source.at
     ? t("home.source.created", { when: sourceWhen(source.at, words) })
     : undefined;
-  return (
-    [assigned, created].filter(Boolean).join(" · ") || t("home.source.task")
-  );
+  const facts = present([assigned, created]);
+  return facts.length > 0 ? facts : [t("home.source.task")];
 }
 
-/** The one source line: what it is, who, and when. */
-export function sourceText(
-  row: HomeDealRow,
-  words: RowWords,
-): string | undefined {
+const present = (facts: readonly (string | undefined)[]): string[] =>
+  facts.filter((fact): fact is string => !!fact);
+
+export function sourceFacts(row: HomeDealRow, words: RowWords): string[] {
   const { source } = row;
   const { t } = words;
   if (source.delivery_issue) {
-    return [
+    return present([
       t("home.source.mailFromAnon"),
-      source.at && sourceWhen(source.at, words),
-    ]
-      .filter(Boolean)
-      .join(" · ");
+      source.at ? sourceWhen(source.at, words) : undefined,
+    ]);
   }
   if (source.booked_at) {
     return [
       t("home.source.bookedByBuyer"),
       sourceWhen(source.booked_at, words),
-    ].join(" · ");
+    ];
   }
   if (source.activity_kind === "task" || source.kind === "task") {
     return taskSource(source, words);
@@ -212,10 +209,9 @@ export function sourceText(
   const pair = kinds ?? named;
   const name = sourceName(row);
   const key = pair ? pair[name ? 0 : 1] : SOURCE_KIND[source.kind];
-  if (!key) return undefined;
+  if (!key) return [];
   const what = t(key, { name: name ?? "" });
-  const when = source.at ? sourceWhen(source.at, words) : "";
-  return [what, when].filter(Boolean).join(" · ");
+  return present([what, source.at ? sourceWhen(source.at, words) : undefined]);
 }
 
 export function amountOf(
@@ -258,41 +254,83 @@ export function dealStateWord(row: HomeDealRow, t: Translator): string {
   return stateWord(displayState(row), t);
 }
 
+/** What a row says, by whose words they are. */
+export type DealWords = Readonly<{
+  /** Margince's words. */
+  said?: string;
+  /** They put a step forward, where they otherwise read how things stand. */
+  step?: boolean;
+  /** An absence, a limit, a fault or a bare source: nobody is speaking. */
+  plain?: string;
+  /** The buyer's own words, quoted from `email_excerpt`. */
+  quote?: string;
+}>;
+
 export function dealSentence(
   row: HomeDealRow,
   t: Translator,
+  locale: Locale = "en",
 ): string | undefined {
-  if (!row.sentence.text) return row.source.task_title;
-  // The live due time outlasts the relative date written in the brief.
-  if (
-    row.state === "scheduled" &&
-    row.due &&
-    row.source.kind === "meeting" &&
-    row.sentence.made_by === "rule" &&
-    !row.pause_ends_at &&
-    !row.source.email_excerpt
-  )
-    return undefined;
-  if (row.source.email_excerpt && row.sentence.made_by === "rule") {
-    const excerpt = t("commitment.quote", { quote: row.source.email_excerpt });
-    return row.pause_ends_at ? `${row.sentence.text} · ${excerpt}` : excerpt;
+  const { said, plain, quote } = dealWords(row, t, locale);
+  return [said, plain, quote].filter(Boolean).join(" · ") || undefined;
+}
+
+export function dealTaskInstructions(row: HomeDealRow) {
+  if (row.private_check || row.action?.kind !== "open_task") return;
+  if (row.pause_ends_at || row.source.delivery_issue) return;
+  return row.source.task_instructions?.trim();
+}
+
+export function dealWords(
+  row: HomeDealRow,
+  t: Translator,
+  locale: Locale = "en",
+): DealWords {
+  const instructions = dealTaskInstructions(row);
+  if (instructions) return { said: instructions, step: true };
+  const { text, made_by } = row.sentence;
+  const excerpt = row.source.email_excerpt;
+  if (text && excerpt && made_by === "rule") {
+    const quote = t("commitment.quote", { quote: excerpt });
+    return row.pause_ends_at ? { said: text, quote } : { quote };
   }
-  // The dated source already explains a review. The rule cannot tell whether
-  // the reader saw it, and the Review chip already names the action.
-  if (
-    row.state === "review" &&
-    row.source.kind === "review" &&
-    row.source.at &&
-    row.source.activity_kind &&
-    !row.pause_ends_at &&
-    row.sentence.made_by === "rule"
-  )
-    return undefined;
+  const words = dealReviewWords(row, locale);
+  if (words === text && isPlainFact(row)) return { plain: words };
+  return { said: words, step: asksForAStep(row, words) };
+}
+
+function isPlainFact({ source, sentence }: HomeDealRow): boolean {
+  return (
+    sentence.states_absence === true ||
+    (sentence.made_by === "rule" && !!source.delivery_issue)
+  );
+}
+
+function asksForAStep(row: HomeDealRow, words: string | undefined): boolean {
   const task = row.source.task_title;
-  if (!task || task === row.sentence.text) return row.sentence.text;
-  return row.pause_ends_at || row.sentence.made_by === "model"
-    ? `${task} · ${row.sentence.text}`
-    : task;
+  if (task && words?.startsWith(task)) return true;
+  return (
+    row.sentence.made_by === "rule" &&
+    !row.expected_close_past &&
+    (row.state === "suggested" ||
+      row.state === "review" ||
+      row.due?.window_passed === true)
+  );
+}
+
+// The task already gives the due date. Keep only additional context.
+export function besideTheTask(row: HomeDealRow): HomeDealRow | undefined {
+  const { task_title: task, email_excerpt: excerpt } = row.source;
+  if (!task?.trim()) return row;
+  const { made_by, text } = row.sentence;
+  const own = made_by === "model" || row.pause_ends_at || excerpt;
+  if (!own || !text || text === task) return;
+  const source = {
+    ...row.source,
+    task_title: undefined,
+    task_instructions: undefined,
+  };
+  return { ...row, source };
 }
 
 function colleagueName(row: HomeDealRow, party: { id: string; name: string }) {
@@ -329,16 +367,17 @@ export function colleagueNotes(
 /** What a colleague has done on the deal, said without their content. */
 export function exchangeNotes(
   row: HomeDealRow,
-  { t, locale, now }: RowWords,
+  words: RowWords,
 ): HomeRowNote[] {
   const notes: HomeRowNote[] = [];
+  const { t } = words;
   const last = row.colleague?.last_contact;
   if (last) {
     notes.push({
       tone: "info",
       text: t(CONTACT_KIND[last.kind] ?? "home.colleague.contacted", {
         name: colleagueName(row, last.by) ?? t("deal.facts.colleague"),
-        when: formatRelativeTime(last.at, locale, new Date(now)),
+        when: instantAgo(last.at, words),
       }),
     });
   }
@@ -348,7 +387,7 @@ export function exchangeNotes(
       tone: "info",
       text: t("home.colleague.holder", {
         name: colleagueName(row, holder.by) ?? t("magic.by.colleague"),
-        when: formatRelativeTime(holder.at, locale, new Date(now)),
+        when: instantAgo(holder.at, words),
       }),
     });
   }
@@ -361,10 +400,7 @@ export function softNotes(row: HomeDealRow, t: Translator): HomeRowNote[] {
   return soft ? [{ tone: "info", text: t(`home.soft.${soft.kind}`) }] : [];
 }
 
-// `consent_unread` in the contact's `missing` list: the permission could not be
-// checked. It is not the same as `consent_recorded: false`, which keeps the
-// button. The code reads the list as plain strings, so a value the contract
-// adds later does not need a new type here.
+// An unread permission differs from recorded refusal, which keeps the button.
 export function consentUnread(row: HomeDealRow): boolean {
   const missing: readonly string[] = row.contact?.missing ?? [];
   return missing.includes("consent_unread");
@@ -379,18 +415,9 @@ export function heldText(
   { t }: RowWords,
 ): string | undefined {
   if (!readersOwn(row)) return undefined;
-  if (row.pause_ends_at) return undefined;
+  if (row.pause_ends_at || row.private_check) return undefined;
   if (consentUnread(row)) return t("home.held.consentUnread");
-  if (!row.action) {
-    const contact = row.contact;
-    if (!contact || (!contact.call.permitted && !contact.email.permitted)) {
-      const name = firstName(contact?.name);
-      return name
-        ? t("home.held.noChannel", { name })
-        : t("home.held.noChannelAnon");
-    }
-    return undefined;
-  }
+  if (!row.action) return undefined;
   const kind = row.action.kind;
   const channel =
     kind === "call" || kind === "email" ? row.contact?.[kind] : undefined;
@@ -422,7 +449,7 @@ export function actionText(
   }
   const key = ACTION_WORD[action.kind];
   if (!key) return action.label.verb;
-  const name = firstName(action.label.object?.trim() || row.contact?.name);
+  const name = shortName(action.label.object?.trim() || row.contact?.name);
   if (row.due?.window_passed && action.kind === "email") {
     return name
       ? t("home.action.newTime", { name })

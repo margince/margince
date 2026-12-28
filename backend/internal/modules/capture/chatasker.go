@@ -6,7 +6,7 @@ package capture
 // The question a company chat account asks a colleague who forwarded messages
 // that name no author, and the follow-up when an answer names no batch. One
 // sweep per workspace forms the batches, asks about each once and sends the
-// follow-ups. Nothing is sent from the webhook.
+// follow-ups, hints and answers. Nothing is sent from the webhook.
 //
 // A send is claimed before the provider is called. A refused send releases its
 // claim and is tried again after a pause. A send that ended in doubt keeps its
@@ -45,10 +45,18 @@ type MemberAccounts interface {
 	AccountOf(ctx context.Context, tx pgx.Tx, provider string, member ids.UUID) (MemberAccount, bool, error)
 }
 
-// ChatAsker asks colleagues who wrote the messages they forwarded.
+// ContactNames answers the name of a contact as one member may read it now, empty
+// when that member may not.
+type ContactNames interface {
+	NameFor(ctx context.Context, member, contact ids.UUID) (string, error)
+}
+
+// ChatAsker asks colleagues who wrote the messages they forwarded, and tells them
+// what became of each message they sent.
 type ChatAsker struct {
 	DB      *database.DB
 	Members MemberAccounts
+	Names   ContactNames
 	Senders ChatSenders
 	Now     func() time.Time
 	Log     *slog.Logger
@@ -82,8 +90,7 @@ func replyWindowOf(provider string) time.Duration {
 	return 0
 }
 
-// Sweep forms the settled batches, asks about each one not yet asked, and sends
-// the follow-ups owed. One batch that cannot be asked does not stop the rest.
+// Sweep sends everything members are owed. One failure stops no other send.
 func (a *ChatAsker) Sweep(ctx context.Context) error {
 	var due []ClarifyBatch
 	err := a.DB.Tx(ctx, func(tx pgx.Tx) error {
@@ -95,9 +102,11 @@ func (a *ChatAsker) Sweep(ctx context.Context) error {
 		return err
 	})
 	if err != nil {
-		return err
+		return errors.Join(err, a.sendNotices(ctx))
 	}
-	var failed error
+	// Batches form first, so no set is told that a question comes after it was
+	// asked. Acknowledgements go before an early answer's note about the same set.
+	failed := errors.Join(a.sendAcks(ctx), a.sendNotices(ctx))
 	for _, batch := range due {
 		if err := a.ask(ctx, batch); err != nil {
 			failed = errors.Join(failed, err)
@@ -130,15 +139,15 @@ func (a *ChatAsker) ask(ctx context.Context, batch ClarifyBatch) error {
 	if err := connector.AllowChannelSend(connector.PurposeClarification, batch.Provider, batch.ThreadKey, connector.SendStanding{RecipientIsVerifiedMember: verified}); err != nil {
 		return nil //nolint:nilerr // a refused conversation is left unasked, not retried
 	}
-	var claimed bool
+	var claimed ClaimedBatch
 	if err := a.DB.Tx(ctx, func(tx pgx.Tx) (err error) {
 		claimed, err = ClaimClarifyBatchTx(ctx, tx, batch.ID)
 		return err
-	}); err != nil || !claimed {
+	}); err != nil || claimed.Count == 0 {
 		return err
 	}
 	attempt := batch.Attempts
-	receipt, sendErr := a.send(ctx, batch.Provider, batch.Connection, account, clarifyQuestion(account.Locale, batch.Provider), "ask:"+batch.ID.String(), attempt)
+	receipt, sendErr := a.send(ctx, batch.Provider, batch.Connection, account, clarifyQuestion(account.Locale, batch.Provider, claimed.Count, claimed.First), "ask:"+batch.ID.String(), attempt)
 	messageID := receipt.ProviderMessageID
 	if messageID != "" {
 		messageID = clarifyMessageKey(batch.Provider, batch.ThreadKey, messageID)
@@ -259,14 +268,23 @@ func (a *ChatAsker) sendFollowUp(ctx context.Context, f *followUp) error {
 		a.Log.WarnContext(ctx, "capture: the follow-up question about forwards was not delivered", "err", err)
 		return nil
 	}
+	return a.rememberSent(ctx, f.raws, f.provider, f.thread, receipt)
+}
+
+// rememberSent keeps the id of a message about forwards, so its echo is never
+// filed and an answer that quotes it finds the set. Not every network names one.
+func (a *ChatAsker) rememberSent(ctx context.Context, raws []ids.UUID, provider, thread string, receipt connector.SendReceipt) error {
 	if receipt.ProviderMessageID == "" {
 		return nil
 	}
-	return a.DB.Tx(ctx, func(tx pgx.Tx) error {
+	if err := a.DB.Tx(ctx, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `UPDATE raw_capture SET ask_message_ids = array_append(ask_message_ids, $2) WHERE id = ANY($1)`,
-			f.raws, clarifyMessageKey(f.provider, f.thread, receipt.ProviderMessageID))
+			raws, clarifyMessageKey(provider, thread, receipt.ProviderMessageID))
 		return err
-	})
+	}); err != nil {
+		return fmt.Errorf("capture: keeping the id of a message about forwards: %w", err)
+	}
+	return nil
 }
 
 // followUpsOwedTx reads the held forwards flagged for a follow-up, grouped by

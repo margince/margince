@@ -18,7 +18,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -91,7 +91,7 @@ type RelationshipStrength struct {
 	// LastInboundMove is the History badge's move on LastInboundActivity when
 	// that is a mail, filled by compose from activities. Nil leaves the
 	// direction dates to decide, as they do for a call or a meeting.
-	LastInboundMove *crmcontracts.EmailSummaryMove
+	LastInboundMove *commonapi.EmailSummaryMove
 }
 
 // strengthInteractionUnit is what one interaction is, from relstrength's shared

@@ -16,7 +16,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 )
 
@@ -26,7 +26,7 @@ func TestProgressScenariosAreTheMonthsForecastAndClosedIsItsWonMoney(t *testing.
 	now := clocktest.Now(t)
 
 	progress := readProgress(t, e, month)
-	var forecast crmcontracts.ForecastReadings
+	var forecast reportsapi.ForecastReadings
 	mustCall(t, e, "GET", "/v1/forecast?period=month&scope_kind=owner&scope_id="+owner, nil, http.StatusOK, &forecast)
 	if forecast.Landing == nil || forecast.WonMinor < 300_000 || forecast.OpenMinor < 120_000 {
 		t.Fatalf("the month's forecast = won %d, open %d, landing %+v; want the two deals in it",
@@ -63,12 +63,12 @@ func publishEvenGoals(t *testing.T, e *apptest.AppEnv, owner string, year int) {
 	plan := fmt.Sprintf("/v1/analytics/sales-goals/%s/%d", owner, year)
 	total := yearlyGoal
 	status, saved := planWrite(t, e, "PUT", plan+"/draft", 0,
-		crmcontracts.SalesGoalDraftInput{Months: evenMonths(), DeclaredTotalMinor: &total, Reason: "Agreed in the yearly review"})
+		reportsapi.SalesGoalDraftInput{Months: evenMonths(), DeclaredTotalMinor: &total, Reason: "Agreed in the yearly review"})
 	if status != http.StatusOK {
 		t.Fatalf("saving the draft → %d", status)
 	}
 	if status, _ := planWrite(t, e, "POST", plan+"/publish", saved.Version,
-		crmcontracts.SalesGoalPublishInput{Reason: "Agreed", ConfirmAgreed: true}); status != http.StatusOK {
+		reportsapi.SalesGoalPublishInput{Reason: "Agreed", ConfirmAgreed: true}); status != http.StatusOK {
 		t.Fatalf("publishing → %d", status)
 	}
 }

@@ -1,6 +1,7 @@
 import { memo } from "react";
 import type { components } from "../../api/schema";
-import { Button, Field, TextInput } from "../../design-system/atoms";
+import { Citations } from "../../components/citations";
+import { Button, Card, Field, TextInput } from "../../design-system/atoms";
 import { Disclosure } from "../../design-system/disclosure";
 import { ErrorLine } from "../../design-system/errorline";
 import {
@@ -10,7 +11,6 @@ import {
 import { Select } from "../../design-system/select";
 import { useT } from "../../i18n";
 import { useCompany360 } from "../companies/company360";
-import { Citations } from "../records/record360";
 import type { DraftUnavailable } from "./composedraftcall";
 
 // The account-started draft: choosing what a message is about before a model
@@ -104,7 +104,7 @@ export function DraftReasons({
   }
   return (
     <Disclosure className="compose-reasons" summary={t("compose.whyThisDraft")}>
-      <div className="compose-reasons-card">
+      <Card as="div" inset className="compose-reasons-card">
         <p className="t-caption">
           {t("compose.basedOn", {
             inputs: reasons.map((reason) => reason.label).join(" · "),
@@ -131,7 +131,7 @@ export function DraftReasons({
             </li>
           ))}
         </ul>
-      </div>
+      </Card>
     </Disclosure>
   );
 }

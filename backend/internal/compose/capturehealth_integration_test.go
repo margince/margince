@@ -27,8 +27,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/compose/capturehealth"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -63,7 +64,7 @@ func TestCaptureHealthCountsABacklogAnAdminCannotSee(t *testing.T) {
 	e.WsExec(t, `INSERT INTO capture_pending_counterparty (email, owner_id, activity_id, status)
 		VALUES ('cannottell@example.test', $1, $2, 'unsure')`, e.Rep1, activity)
 
-	var health crmcontracts.CaptureHealth
+	var health identityapi.CaptureHealth
 	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		var err error
 		health, err = readCaptureHealth(e.Admin(), tx, time.Now().UTC())
@@ -313,7 +314,7 @@ func TestTheCaptureHealthSeamTellsACalendarFromAMailbox(t *testing.T) {
 		e.WsExec(t, `INSERT INTO capture_connection (provider, user_id, status)
 			VALUES ($1, $2, 'reauth_required')`, provider, e.Rep1)
 	}
-	seam := attentionCaptureHealth{registry: captureHealthRegistry(InstallationDB(e.Pool))}
+	seam := attentionCaptureHealth{registry: capturehealth.Registry(InstallationDB(e.Pool))}
 	concerns, err := seam.CaptureConcerns(e.As(e.Rep1, nil, principal.Permissions{}))
 	if err != nil {
 		t.Fatalf("reading capture concerns: %v", err)

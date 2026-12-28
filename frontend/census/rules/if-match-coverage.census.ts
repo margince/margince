@@ -32,7 +32,6 @@ export const UNPINNED_WRITES: readonly string[] = [
   // Relationship archives still need their record version threaded through.
   "features/contacts/contactemployers.tsx DELETE /relationships/{id}",
   "components/relationshipverbs.tsx DELETE /relationships/{id}",
-  "features/projects/contractwrites.ts PATCH /contracts/{id}",
   "features/records/customfields.tsx PATCH /custom-fields/{id}",
   "features/voice-knowledge/voice-dna.parts.tsx PATCH /voice-profiles/{id}",
 ];

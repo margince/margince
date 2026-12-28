@@ -3,13 +3,15 @@
 
 package finance
 
-import crmcontracts "github.com/margince/margince/backend/internal/contracts"
+import (
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
+)
 
 // fillOverdue carries the account warning's figures: what is past due, how
 // many invoices, the oldest one's age and the highest reminder sent. The age
 // and the level are absent when nothing is overdue, since neither has a value
 // then.
-func fillOverdue(open OpenBalance, currency string, out *crmcontracts.CompanyFinanceSummary) {
+func fillOverdue(open OpenBalance, currency string, out *companiesapi.CompanyFinanceSummary) {
 	out.Overdue = money(open.OverdueMinorBase, currency)
 	count := open.OverdueCount
 	out.OverdueCount = &count

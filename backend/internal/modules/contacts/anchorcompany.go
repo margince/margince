@@ -25,7 +25,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -350,14 +350,14 @@ func (s *Store) SaveCompany(ctx context.Context, in SaveCompanyInput) (Company, 
 func companySaveEventPayload(created bool, applied map[string]any, by, source string) events.Payload {
 	if created {
 		anchor := true
-		return crmcontracts.PublicEventCompanyCreated{
+		return eventsapi.PublicEventCompanyCreated{
 			Delta:      &applied,
 			Source:     &source,
 			Anchor:     &anchor,
 			CapturedBy: &by,
 		}
 	}
-	return crmcontracts.PublicEventCompanyUpdated{
+	return eventsapi.PublicEventCompanyUpdated{
 		ChangedFields: map[string]any{
 			eventKeyDelta: applied, auditKeySource: source, "anchor": true, "captured_by": by,
 		},

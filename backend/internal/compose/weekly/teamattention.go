@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -39,7 +39,7 @@ type StaleDeal struct {
 // seam was bound and asked, so an empty list is "nothing" and not "not asked".
 type TeamAttentionItems struct {
 	Read       bool
-	Exceptions []crmcontracts.InputCheck
+	Exceptions []commonapi.InputCheck
 	StaleDeals []StaleDeal
 }
 
@@ -48,7 +48,7 @@ type TeamAttentionItems struct {
 type TeamAttention interface {
 	TeamExceptions(
 		ctx context.Context, tx pgx.Tx, teamID ids.UUID, members []ids.UUID, limit int,
-	) ([]crmcontracts.InputCheck, error)
+	) ([]commonapi.InputCheck, error)
 	StalledDealsOf(ctx context.Context, tx pgx.Tx, members []ids.UUID, limit int) ([]StaleDeal, error)
 }
 

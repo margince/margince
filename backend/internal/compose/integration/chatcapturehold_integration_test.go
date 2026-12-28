@@ -28,7 +28,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/jobtest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	attachmentsapi "github.com/margince/margince/backend/internal/contracts/attachments"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -96,7 +97,7 @@ func (h heldChat) uploadOn(ctx context.Context, t *testing.T, kind string, paren
 	req.Header.Set("Content-Type", form.FormDataContentType())
 	rec := httptest.NewRecorder()
 	activities.NewHandlers(h.e.DB()).WithUploadLimit(uploadCeiling).WithBlobstore(h.blob).UploadAttachment(rec, req)
-	var att crmcontracts.Attachment
+	var att commonapi.Attachment
 	if rec.Code != http.StatusCreated || json.Unmarshal(rec.Body.Bytes(), &att) != nil {
 		t.Fatalf("upload answered %d: %s", rec.Code, rec.Body)
 	}
@@ -109,7 +110,7 @@ func (h heldChat) listed(ctx context.Context, t *testing.T, attachment ids.UUID)
 	if err != nil {
 		t.Fatalf("listing the contact's documents: %v", err)
 	}
-	return slices.ContainsFunc(files, func(f crmcontracts.Attachment) bool { return ids.UUID(f.Id) == attachment })
+	return slices.ContainsFunc(files, func(f commonapi.Attachment) bool { return ids.UUID(f.Id) == attachment })
 }
 
 func (h heldChat) rows(t *testing.T, attachment ids.UUID) int {
@@ -158,7 +159,7 @@ func TestAHeldChatScreenshotReachesNobodyButItsUploader(t *testing.T) {
 		t.Errorf("a colleague discarded the held screenshot: %v", err)
 	}
 	body := "Lena: see you Thursday"
-	if _, err := compose.NewChatCaptureFile(h.e.Pool, nil).File(colleague, held, crmcontracts.FileChatCaptureRequest{
+	if _, err := compose.NewChatCaptureFile(h.e.Pool, nil).File(colleague, held, attachmentsapi.FileChatCaptureRequest{
 		ExtractionId: openapi_types.UUID(reading.ID), ChannelProvider: "whatsapp", Body: &body,
 	}); !errors.Is(err, apperrors.ErrNotFound) {
 		t.Errorf("a colleague filed the held screenshot: %v", err)

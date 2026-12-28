@@ -10,20 +10,20 @@ import (
 	"strconv"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 )
 
 // sizeBands is the closed size_band vocabulary, read off the generated
 // contract so a band added to crm.yaml leaves no second list behind.
 // Held by: TestEveryClosedVocabularyOverAContractEnumHoldsAllOfIt (backend/gates/contractvocabulary_test.go)
 var sizeBands = map[string]bool{
-	string(crmcontracts.CompanySizeBandN110):      true,
-	string(crmcontracts.CompanySizeBandN1150):     true,
-	string(crmcontracts.CompanySizeBandN51200):    true,
-	string(crmcontracts.CompanySizeBandN201500):   true,
-	string(crmcontracts.CompanySizeBandN5011000):  true,
-	string(crmcontracts.CompanySizeBandN10015000): true,
-	string(crmcontracts.CompanySizeBandN5000):     true,
+	string(companiesapi.CompanySizeBandN110):      true,
+	string(companiesapi.CompanySizeBandN1150):     true,
+	string(companiesapi.CompanySizeBandN51200):    true,
+	string(companiesapi.CompanySizeBandN201500):   true,
+	string(companiesapi.CompanySizeBandN5011000):  true,
+	string(companiesapi.CompanySizeBandN10015000): true,
+	string(companiesapi.CompanySizeBandN5000):     true,
 }
 
 // IsSizeBand is whether a company import takes band as its size_band.

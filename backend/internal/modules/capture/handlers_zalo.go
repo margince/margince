@@ -17,7 +17,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture/zalo"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/ratelimit"
@@ -32,7 +33,7 @@ const zaloWebhookPath = "/v1/channel-events/zalo-oa"
 type ZaloEventReceiver interface {
 	// Receive checks signature (the X-ZEvent-Signature header) of body against
 	// the connected accounts' secret keys and stores the message that verifies.
-	Receive(ctx context.Context, body []byte, signature string) (crmcontracts.ZaloWebhookReceipt, error)
+	Receive(ctx context.Context, body []byte, signature string) (connectorsapi.ZaloWebhookReceipt, error)
 }
 
 // ZaloEventHandlers is Zalo's webhook transport. A role that composes no
@@ -80,7 +81,7 @@ func (h ZaloEventHandlers) ReceiveZaloOAWebhook(w http.ResponseWriter, r *http.R
 	unsigned := len(r.Header.Values(zalo.SignatureHeader)) == 0
 	if unsigned && isEmptyZaloProbe(body) {
 		h.checks.mark(r.Context(), zaloReachedKey)
-		httperr.WriteJSON(w, http.StatusOK, crmcontracts.ZaloWebhookReceipt{})
+		httperr.WriteJSON(w, http.StatusOK, connectorsapi.ZaloWebhookReceipt{})
 		return
 	}
 	receipt, err := h.receiver.Receive(r.Context(), body, signature)
@@ -112,7 +113,7 @@ func (h ChannelHandlers) CreateZaloOAConnection(w http.ResponseWriter, r *http.R
 	if !h.composed(w, r) {
 		return
 	}
-	var req crmcontracts.CreateZaloOAConnectionRequest
+	var req connectorsapi.CreateZaloOAConnectionRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -138,12 +139,12 @@ func (h ChannelHandlers) ListZaloOAConnections(w http.ResponseWriter, r *http.Re
 		writeChannelErr(w, r, err)
 		return
 	}
-	data := make([]crmcontracts.ZaloOAConnection, 0, len(conns))
+	data := make([]connectorsapi.ZaloOAConnection, 0, len(conns))
 	for _, c := range conns {
 		data = append(data, h.wireZaloOAConnection(c))
 	}
 	reached, read := h.setup.zaloReached(r.Context())
-	list := crmcontracts.ZaloOAConnectionListResponse{Data: data, WebhookUrl: h.webhookURL(zaloWebhookPath), WebhookReachedAt: reached}
+	list := connectorsapi.ZaloOAConnectionListResponse{Data: data, WebhookUrl: h.webhookURL(zaloWebhookPath), WebhookReachedAt: reached}
 	if unread := !read; unread {
 		list.WebhookReachedUnread = &unread
 	}
@@ -151,11 +152,11 @@ func (h ChannelHandlers) ListZaloOAConnections(w http.ResponseWriter, r *http.Re
 }
 
 // UpdateZaloOAConnectionVisibility sets who may read the Official Account's messages.
-func (h ChannelHandlers) UpdateZaloOAConnectionVisibility(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h ChannelHandlers) UpdateZaloOAConnectionVisibility(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if !h.composed(w, r) {
 		return
 	}
-	var req crmcontracts.UpdateTelegramBusinessConnectionVisibilityRequest
+	var req connectorsapi.UpdateTelegramBusinessConnectionVisibilityRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -168,7 +169,7 @@ func (h ChannelHandlers) UpdateZaloOAConnectionVisibility(w http.ResponseWriter,
 }
 
 // DisconnectZaloOAConnection withdraws an Official Account and destroys its secrets.
-func (h ChannelHandlers) DisconnectZaloOAConnection(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h ChannelHandlers) DisconnectZaloOAConnection(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if !h.composed(w, r) {
 		return
 	}
@@ -181,7 +182,7 @@ func (h ChannelHandlers) DisconnectZaloOAConnection(w http.ResponseWriter, r *ht
 
 // CheckZaloOAConnectionSetup renews a connected Official Account's tokens now
 // and confirms the OA they open.
-func (h ChannelHandlers) CheckZaloOAConnectionSetup(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h ChannelHandlers) CheckZaloOAConnectionSetup(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if !h.composed(w, r) {
 		return
 	}
@@ -190,13 +191,13 @@ func (h ChannelHandlers) CheckZaloOAConnectionSetup(w http.ResponseWriter, r *ht
 		writeChannelErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ZaloOASetupResult{
+	httperr.WriteJSON(w, http.StatusOK, connectorsapi.ZaloOASetupResult{
 		OaId: setup.OA.ID, OaName: optionalString(setup.OA.Name), TokenExpiresAt: setup.ExpiresAt, Renewed: setup.Renewed,
 	})
 }
 
-func (h ChannelHandlers) wireZaloOAConnection(c ZaloOAConnection) crmcontracts.ZaloOAConnection {
-	out := crmcontracts.ZaloOAConnection{
+func (h ChannelHandlers) wireZaloOAConnection(c ZaloOAConnection) connectorsapi.ZaloOAConnection {
+	out := connectorsapi.ZaloOAConnection{
 		Id:             openapi_types.UUID(c.ID),
 		CaptureEnabled: &c.CaptureEnabled, LastReceivedAt: c.LastReceivedAt, LastProcessedAt: c.LastProcessedAt, LastErrorClass: c.LastErrorClass, FailedEvents: &c.FailedEvents,
 		RefusedDeliveries: &c.RefusedDeliveries, RefusedSince: c.RefusedSince, LastRefusedAt: c.LastRefusedAt, LastEchoAt: c.LastEchoAt,
@@ -205,7 +206,7 @@ func (h ChannelHandlers) wireZaloOAConnection(c ZaloOAConnection) crmcontracts.Z
 		AppId:          c.AppID,
 		DisplayName:    c.DisplayName,
 		OaName:         optionalString(c.OAName),
-		Status:         crmcontracts.ZaloOAConnectionStatus(c.Status),
+		Status:         connectorsapi.ZaloOAConnectionStatus(c.Status),
 		ConnectedAt:    c.ConnectedAt,
 		WebhookUrl:     h.webhookURL(zaloWebhookPath),
 		SeatId:         optionalUUID(c.SeatID),
@@ -218,11 +219,11 @@ func (h ChannelHandlers) wireZaloOAConnection(c ZaloOAConnection) crmcontracts.Z
 		out.TokenRenewsAt = &due
 	}
 	if c.TokenRenewalRefusal != nil {
-		refusal := crmcontracts.ZaloOAConnectionTokenRenewalRefusal(*c.TokenRenewalRefusal)
+		refusal := connectorsapi.ZaloOAConnectionTokenRenewalRefusal(*c.TokenRenewalRefusal)
 		out.TokenRenewalRefusal = &refusal
 	}
 	if c.Visibility != nil {
-		v := crmcontracts.ZaloOAConnectionMailVisibility(*c.Visibility)
+		v := connectorsapi.ZaloOAConnectionMailVisibility(*c.Visibility)
 		out.MailVisibility = &v
 	}
 	return out

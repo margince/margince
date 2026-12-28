@@ -17,7 +17,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/installseam"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contractsapi "github.com/margince/margince/backend/internal/contracts/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contracts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -89,8 +90,8 @@ func contractCompanyRace(t *testing.T, update bool) {
 	go func() {
 		defer close(returned)
 		if update {
-			dealID := crmcontracts.Id(deal)
-			_, err := e.Contracts.UpdateContract(ctx, existing, crmcontracts.UpdateContractRequest{DealId: &dealID}, nil, nil)
+			dealID := commonapi.Id(deal)
+			_, err := e.Contracts.UpdateContract(ctx, existing, contractsapi.UpdateContractRequest{DealId: &dealID}, nil, nil)
 			created <- err
 			return
 		}
@@ -120,7 +121,7 @@ func TestALegacyContractWithADifferentCompanyCanBeRepairedByItsAdministrator(t *
 	if _, err := e.Contracts.GetContract(e.Admin(), agreement); err != nil {
 		t.Fatalf("administrator cannot read legacy agreement: %v", err)
 	}
-	if _, err := e.Contracts.UpdateContract(e.Admin(), agreement, crmcontracts.UpdateContractRequest{}, []string{"deal_id"}, nil); err != nil {
+	if _, err := e.Contracts.UpdateContract(e.Admin(), agreement, contractsapi.UpdateContractRequest{}, []string{"deal_id"}, nil); err != nil {
 		t.Fatalf("administrator cannot detach inconsistent deal: %v", err)
 	}
 	repaired, err := e.Contracts.GetContract(e.Admin(), agreement)
@@ -178,7 +179,7 @@ func TestACompanyOwnerCanRepairALegacyAgreementOnAnotherOwnersDeal(t *testing.T)
 	grant.Update = true
 	perms.Objects["contract"] = grant
 	owner := e.As(e.Rep1, []ids.UUID{e.Team1}, perms)
-	if _, err := e.Contracts.UpdateContract(owner, agreement, crmcontracts.UpdateContractRequest{}, []string{"deal_id"}, nil); err != nil {
+	if _, err := e.Contracts.UpdateContract(owner, agreement, contractsapi.UpdateContractRequest{}, []string{"deal_id"}, nil); err != nil {
 		t.Fatalf("the agreement company owner cannot detach an inconsistent deal they do not own: %v", err)
 	}
 	repaired, err := e.Contracts.GetContract(e.Admin(), agreement)

@@ -30,7 +30,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/installseam"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
@@ -129,7 +129,7 @@ func (s *spyBlobStore) Delete(ctx context.Context, key string) error {
 // renderOneLineOffer creates a one-line draft EUR offer on dealID (EUR
 // matches the harness workspace's base_currency, so Send never needs a
 // seeded FX rate).
-func renderOneLineOffer(ctx context.Context, t *testing.T, e *Env, dealID ids.UUID, in deals.CreateOfferInput) crmcontracts.Offer {
+func renderOneLineOffer(ctx context.Context, t *testing.T, e *Env, dealID ids.UUID, in deals.CreateOfferInput) offersapi.Offer {
 	t.Helper()
 	return renderOneLineOfferOn(ctx, t, e.Deals, dealID, in)
 }
@@ -137,7 +137,7 @@ func renderOneLineOffer(ctx context.Context, t *testing.T, e *Env, dealID ids.UU
 // renderOneLineOfferOn is renderOneLineOffer through a store the caller bound.
 // A second tenant's offer has to be written by that tenant's own store, since
 // the workspace a write lands in comes from the handle rather than the ctx.
-func renderOneLineOfferOn(ctx context.Context, t *testing.T, store *deals.Store, dealID ids.UUID, in deals.CreateOfferInput) crmcontracts.Offer {
+func renderOneLineOfferOn(ctx context.Context, t *testing.T, store *deals.Store, dealID ids.UUID, in deals.CreateOfferInput) offersapi.Offer {
 	t.Helper()
 	if in.Currency == "" {
 		in.Currency = "EUR"
@@ -563,7 +563,7 @@ func TestOfferRenderHandler_ReadOnlyOfferGrantDeniedBeforeAnyBlobWrite(t *testin
 	readOnly := e.As(e.Rep2, []ids.UUID{e.Team1}, offerRenderReadOnlyPerms)
 	req := httptest.NewRequest(http.MethodPost, "/v1/offers/"+created.Id.String()+"/render", nil).WithContext(readOnly)
 	rec := httptest.NewRecorder()
-	h.RenderOffer(rec, req, created.Id, crmcontracts.RenderOfferParams{})
+	h.RenderOffer(rec, req, created.Id, offersapi.RenderOfferParams{})
 
 	if rec.Code != http.StatusForbidden {
 		t.Fatalf("render as a read-only offer grant = %d %s, want 403", rec.Code, rec.Body.String())
@@ -582,7 +582,7 @@ func TestOfferRenderHandler_ReadOnlyOfferGrantDeniedBeforeAnyBlobWrite(t *testin
 // offer. Both seats hold the SAME default rep grant, so the only thing that
 // differs between them is whose rows they are — a refusal can then only come
 // from the row gate under test, never from a missing object grant.
-func ownedOfferOnAnotherTeamsDeal(t *testing.T, e *Env) (owner, other context.Context, offer crmcontracts.Offer) {
+func ownedOfferOnAnotherTeamsDeal(t *testing.T, e *Env) (owner, other context.Context, offer offersapi.Offer) {
 	t.Helper()
 	pipeline, open, _ := DealFixture(t, e)
 	dealID := e.SeedDeal(t, "Render row-scope deal", pipeline, open, &e.Rep3)
@@ -669,7 +669,7 @@ func TestOfferRenderHandler_AnotherSeatsDealDeniedBeforeAnyBlobWrite(t *testing.
 
 	req := httptest.NewRequest(http.MethodPost, "/v1/offers/"+created.Id.String()+"/render", nil).WithContext(other)
 	rec := httptest.NewRecorder()
-	h.RenderOffer(rec, req, created.Id, crmcontracts.RenderOfferParams{})
+	h.RenderOffer(rec, req, created.Id, offersapi.RenderOfferParams{})
 
 	if rec.Code != http.StatusForbidden {
 		t.Fatalf("render against another seat's deal = %d %s, want 403", rec.Code, rec.Body.String())

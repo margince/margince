@@ -9,7 +9,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -24,15 +25,15 @@ func withheldOwnerLeaks(project func(*reporting.Evaluation)) []string {
 	var leaks []string
 	for _, spec := range reportingMetrics {
 		for _, block := range spec.definition.Blocks {
-			out := reporting.Evaluation{Result: crmcontracts.ReportingEvaluation{
-				Context: crmcontracts.ReportingContext{
+			out := reporting.Evaluation{Result: commonapi.ReportingEvaluation{
+				Context: commonapi.ReportingContext{
 					Timezone: "UTC", StateAt: at, EvaluatedAt: at.AddDate(0, 0, 30),
-					Interval: crmcontracts.ReportingWindow{StartAt: at.AddDate(0, 0, -7), EndAt: at.AddDate(0, 0, 21)},
+					Interval: commonapi.ReportingWindow{StartAt: at.AddDate(0, 0, -7), EndAt: at.AddDate(0, 0, 21)},
 				},
-				Selection: crmcontracts.ReportingSelection{Metrics: []crmcontracts.ReportingMetricID{spec.definition.Id}, Blocks: []crmcontracts.ReportingBlockKind{block}},
-				Metrics: []crmcontracts.ReportingMetric{{
-					Id: spec.definition.Id, Unit: spec.definition.Unit, Coverage: crmcontracts.ReportingCoverage{Status: "ok"},
-					Evidence: crmcontracts.ReportingEvidenceRef{Metric: spec.definition.Id, ContextId: reportingInterval},
+				Selection: commonapi.ReportingSelection{Metrics: []commonapi.ReportingMetricID{spec.definition.Id}, Blocks: []commonapi.ReportingBlockKind{block}},
+				Metrics: []commonapi.ReportingMetric{{
+					Id: spec.definition.Id, Unit: spec.definition.Unit, Coverage: commonapi.ReportingCoverage{Status: "ok"},
+					Evidence: commonapi.ReportingEvidenceRef{Metric: spec.definition.Id, ContextId: reportingInterval},
 				}},
 			}}
 			for _, contextID := range []string{reportingInterval, reportingState} {
@@ -40,13 +41,13 @@ func withheldOwnerLeaks(project func(*reporting.Evaluation)) []string {
 					out.Facts = append(out.Facts, reporting.Fact{
 						Metric: spec.definition.Id, ContextID: contextID, OwnerID: owner, OwnerLabel: "seat " + owner.String(),
 						OwnerWithheld: owner == colleague, SourceID: ids.NewV7(), PlacedAt: &at,
-						Row: crmcontracts.ReportingEvidenceRow{Key: owner.String(), Value: &value, OccurredAt: &at},
+						Row: reportsapi.ReportingEvidenceRow{Key: owner.String(), Value: &value, OccurredAt: &at},
 					})
 				}
 			}
 			project(&out)
 			for _, chart := range out.Result.Charts {
-				if slices.ContainsFunc(chart.Points, func(point crmcontracts.ReportingPoint) bool {
+				if slices.ContainsFunc(chart.Points, func(point commonapi.ReportingPoint) bool {
 					return strings.Contains(point.Key+point.Label, colleague.String())
 				}) {
 					leaks = append(leaks, string(spec.definition.Id)+" in "+string(block))
@@ -70,9 +71,9 @@ func TestNoReportingChartDrawsAWithheldOwner(t *testing.T) {
 // caught, or the test above proves nothing.
 func TestTheChartCensusCatchesAProjectionIgnoringTheMark(t *testing.T) {
 	byEveryOwner := func(out *reporting.Evaluation) {
-		chart := crmcontracts.ReportingChart{Kind: reportingOwnerAttainment}
+		chart := commonapi.ReportingChart{Kind: reportingOwnerAttainment}
 		for _, fact := range out.Facts {
-			chart.Points = append(chart.Points, crmcontracts.ReportingPoint{Key: fact.OwnerID.String(), Label: fact.OwnerLabel})
+			chart.Points = append(chart.Points, commonapi.ReportingPoint{Key: fact.OwnerID.String(), Label: fact.OwnerLabel})
 		}
 		out.Result.Charts = append(out.Result.Charts, chart)
 	}

@@ -17,6 +17,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/company360"
 	"github.com/margince/margince/backend/internal/compose/contact360"
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/workmeetings"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -135,93 +136,13 @@ func TestTheNextMeetingFollowsTheDatesInTheZone(t *testing.T) {
 	}
 }
 
-// dayMeetingOwingAFollowUp is a held day meeting four dates back in zone that
-// owes a follow-up, its date, its attendee and whether it still owes one.
-func dayMeetingOwingAFollowUp(t *testing.T, e *integration.Env, zone *time.Location) (time.Time, ids.UUID, func() bool) {
-	t.Helper()
-	sent, met := seedFollowUps(t, e)
-	if _, err := e.Activities.ArchiveActivity(e.Admin(), ids.From[ids.ActivityKind](sent), nil); err != nil {
-		t.Fatalf("archiving the sent mail: %v", err)
-	}
-	now := databaseNow(t, e)
-	dated, dayPrecision := occurredday.AnchorIn(now.AddDate(0, 0, -4), zone), activities.PrecisionDay
-	if _, err := e.Activities.UpdateActivity(e.Admin(), ids.From[ids.ActivityKind](met), activities.UpdateActivityInput{
-		OccurredAt: &dated, OccurredPrecision: &dayPrecision,
-	}); err != nil {
-		t.Fatalf("making the meeting a day meeting: %v", err)
-	}
-	seam := attentionAwaiting{store: activities.NewStore(e.DB())}
-	owed := func() bool {
-		t.Helper()
-		rows, _, err := seam.MeetingFollowUps(e.Admin(), now)
-		if err != nil {
-			t.Fatalf("reading meeting follow-ups: %v", err)
-		}
-		return awaited(rows, met) != nil
-	}
-	if !owed() {
-		t.Fatal("the day meeting owes no follow-up before anything was sent, so this test proves nothing")
-	}
-	var attendee ids.UUID
-	if err := e.Pool.QueryRow(context.Background(), `SELECT contact_id FROM activity_link WHERE activity_id = $1`, met).Scan(&attendee); err != nil {
-		t.Fatalf("reading the meeting's contact: %v", err)
-	}
-	return dated, attendee, owed
-}
-
-// A follow-up sent on the morning of a day meeting's date answers it. The
-// date ends at midnight, so measuring from the end missed that morning.
-func TestAFollowUpOnADayMeetingsDateAnswersIt(t *testing.T) {
-	t.Parallel()
-	e := integration.Setup(t)
-	auckland := setInstallationZone(t, e, "Pacific/Auckland")
-	dated, attendee, owed := dayMeetingOwingAFollowUp(t, e, auckland)
-
-	year, month, day := dated.Date()
-	morning := time.Date(year, month, day, 8, 0, 0, 0, auckland)
-	logMail(t, e, attendee, "outbound", morning)
-	if owed() {
-		t.Errorf("a follow-up at %v on the meeting's date did not answer it", morning)
-	}
-}
-
-// A day call is placed by its own date. Dated the day before a day meeting, it
-// is not a follow-up, though in Auckland its stored noon falls after the
-// meeting's date begins. Dated the meeting's own date, it is one.
-func TestADayCallDatedBeforeADayMeetingIsNotItsFollowUp(t *testing.T) {
-	t.Parallel()
-	e := integration.Setup(t)
-	auckland := setInstallationZone(t, e, "Pacific/Auckland")
-	dated, attendee, owed := dayMeetingOwingAFollowUp(t, e, auckland)
-	call := func(date time.Time) {
-		t.Helper()
-		subject, outbound := "Rang them", "outbound"
-		if _, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{
-			Kind: "call", Subject: &subject, Direction: &outbound, OccurredAt: &date, Source: "manual",
-			OccurredPrecision: activities.PrecisionDay,
-			Links:             []activities.ActivityLinkInput{{EntityType: "contact", EntityID: attendee}},
-		}); err != nil {
-			t.Fatalf("logging the day call: %v", err)
-		}
-	}
-
-	call(dated.AddDate(0, 0, -1))
-	if !owed() {
-		t.Error("a day call dated the day before the meeting answered it")
-	}
-	call(dated)
-	if owed() {
-		t.Error("a day call dated the meeting's own date did not answer it")
-	}
-}
-
 // On a busy day the meetings lane still opens with the day meeting. The day
 // meeting takes no timed meeting's place, because each is read to its own limit.
 func TestABusyDayKeepsTheDayMeetingOnTheLane(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	for i := range 13 {
-		bookMeeting(t, e, fmt.Sprintf("Slot %02d", i), laneDay.Add(time.Duration(10+i*20)*time.Minute), "")
+		integration.BookMeeting(t, e, fmt.Sprintf("Slot %02d", i), integration.LaneDay.Add(time.Duration(10+i*20)*time.Minute), "")
 	}
 	subject, date := "Trade fair", time.Date(2026, 3, 10, 0, 0, 0, 0, time.UTC)
 	if _, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{
@@ -229,10 +150,10 @@ func TestABusyDayKeepsTheDayMeetingOnTheLane(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("logging the day meeting: %v", err)
 	}
-	lane := attentionMeetings{store: activities.NewStore(InstallationDB(e.Pool))}
+	lane := workmeetings.Meetings{Store: activities.NewStore(InstallationDB(e.Pool))}
 	window := attention.MeetingWindow{
-		From: laneDay, Until: laneDay.Truncate(24 * time.Hour).Add(24 * time.Hour),
-		DaysFrom: occurredday.Anchor(laneDay), DaysUntil: occurredday.Anchor(laneDay).AddDate(0, 0, 1),
+		From: integration.LaneDay, Until: integration.LaneDay.Truncate(24 * time.Hour).Add(24 * time.Hour),
+		DaysFrom: occurredday.Anchor(integration.LaneDay), DaysUntil: occurredday.Anchor(integration.LaneDay).AddDate(0, 0, 1),
 	}
 	rows, _, err := lane.Today(e.Admin(), window, 12, attention.TasksVisible, ids.UUID{})
 	if err != nil {

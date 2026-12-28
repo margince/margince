@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -29,7 +29,7 @@ import (
 type Handlers struct {
 	// locks reports the settings a boot source sets on each settings response;
 	// nil leaves the field out.
-	locks func(ctx context.Context, surface []config.Any) *[]crmcontracts.SettingLock
+	locks func(ctx context.Context, surface []config.Any) *[]commonapi.SettingLock
 	store *Store
 	// listMembers resolves the deal list's list_id; nil while lists are off.
 	listMembers storekit.ListMemberFilterResolver
@@ -89,8 +89,8 @@ func (h Handlers) SeedWorkspacePipelineTx(ctx context.Context, tx pgx.Tx, name s
 	return h.store.SeedPipelineTx(ctx, tx, name, open)
 }
 
-func pageInfo(p storekit.Page) crmcontracts.PageInfo {
-	info := crmcontracts.PageInfo{HasMore: p.HasMore, Total: p.Total}
+func pageInfo(p storekit.Page) commonapi.PageInfo {
+	info := commonapi.PageInfo{HasMore: p.HasMore, Total: p.Total}
 	if p.NextCursor != "" {
 		info.NextCursor = &p.NextCursor
 	}

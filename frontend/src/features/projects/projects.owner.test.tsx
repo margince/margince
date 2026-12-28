@@ -88,7 +88,7 @@ describe("the New project dialog's owner", () => {
     await user.type(screen.getByLabelText("Project name *"), "CRM rollout");
     await user.type(screen.getByLabelText("Company *"), "Brandt");
     await user.click(
-      await screen.findByRole("button", { name: /Brandt Automotive/ }),
+      await screen.findByRole("option", { name: /Brandt Automotive/ }),
     );
     // The server refuses an agent seat as an owner, so none is offered.
     await user.click(screen.getByLabelText("Owner"));

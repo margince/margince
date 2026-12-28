@@ -18,6 +18,10 @@ func TestASubjectMarkerIsRecognisedInTheFormsSendersActuallyWrite(t *testing.T) 
 		marked  bool
 		why     string
 	}{
+		{"WG: Re: Private security report: client library", true, "forwarding preserves the sender's label"},
+		{"Private vulnerability disclosure", true, "the sender marks a report private"},
+		{"Private security report templates", false, "a template title has no label delimiter"},
+		{"Webinar on private security reports", false, "a topic is not a label"},
 		{"[Vertraulich] Aufhebungsvertrag", true, "the bracketed form, which needs no arm of its own — a bracket is a word boundary"},
 		{"Streng vertraulich", true, "the intensified form, likewise"},
 		{"Vertrauliche Unterlagen", true, "nominative"},

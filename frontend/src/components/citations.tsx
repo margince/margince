@@ -17,6 +17,7 @@ export {
   type OpenReceipt,
 } from "./citations.chips";
 export {
+  type CitationMode,
   Citations,
   firstCitations,
   SentenceList,
@@ -38,9 +39,6 @@ export type Cited = BriefSentence["evidence"][number];
 
 /** Which kind of record a citation points at. */
 export type CitedKind = Cited["entity_type"];
-
-/** How prose says which writer produced it. */
-export type WrittenByWriter = components["schemas"]["WrittenBy"];
 
 /**
  * The receipt behind one chip: the record's own words, when they are dated,

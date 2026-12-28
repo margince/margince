@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -16,7 +16,7 @@ import (
 func TestAcceptedObservationIdentityUsesTheInstantAndTheActingUser(t *testing.T) {
 	user := ids.NewV7()
 	reader := principal.WithActor(context.Background(), principal.Principal{UserID: user})
-	receipt := crmcontracts.RecommendationReceipt{CheckedAt: time.Date(2026, 10, 12, 9, 0, 0, 0, time.UTC)}
+	receipt := commonapi.RecommendationReceipt{CheckedAt: time.Date(2026, 10, 12, 9, 0, 0, 0, time.UTC)}
 	before, err := acceptedRecommendationID(reader, receipt)
 	if err != nil {
 		t.Fatal(err)

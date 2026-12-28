@@ -199,7 +199,8 @@ when the tab or network comes back. A `2xx` or any API answer ends it. Writes ne
 
 A write the offline device never sent says it is not saved. A write cut off on the way may have
 reached the server, so it says so. It asks the reader to check before sending it again. A `5xx` from
-a proxy keeps the shared error line.
+a proxy keeps the shared error line. A move in **Scheduled messages** reads the list again instead, and
+says what that read shows.
 
 ## Install on this device
 

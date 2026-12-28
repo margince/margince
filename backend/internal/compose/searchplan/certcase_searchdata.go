@@ -14,7 +14,8 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	searchapi "github.com/margince/margince/backend/internal/contracts/search"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
@@ -29,12 +30,12 @@ func (Cases) Site() aitasks.Site {
 
 // Fixture holds a question and its permitted reader catalogs.
 type Fixture struct {
-	Question   string                        `json:"question"`
-	Vocabulary string                        `json:"vocabulary"`
-	Now        time.Time                     `json:"now"`
-	Context    crmcontracts.AnalyticsContext `json:"context"`
-	SelfUserID string                        `json:"self_user_id"`
-	Objects    []string                      `json:"objects"`
+	Question   string                     `json:"question"`
+	Vocabulary string                     `json:"vocabulary"`
+	Now        time.Time                  `json:"now"`
+	Context    commonapi.AnalyticsContext `json:"context"`
+	SelfUserID string                     `json:"self_user_id"`
+	Objects    []string                   `json:"objects"`
 	wants      []Plan
 }
 
@@ -119,9 +120,9 @@ func decodeExpected(expected json.RawMessage) ([]Plan, error) {
 func sameSearchPlanArguments(want, got Plan, vocabulary string) (bool, error) {
 	switch want.Engine {
 	case EngineReporting:
-		return sameSearchArguments[crmcontracts.ReportingSelection](want.Arguments, got.Arguments)
+		return sameSearchArguments[commonapi.ReportingSelection](want.Arguments, got.Arguments)
 	case EngineAnalytics:
-		return sameSearchArguments[crmcontracts.AnalyticsQuery](want.Arguments, got.Arguments)
+		return sameSearchArguments[commonapi.AnalyticsQuery](want.Arguments, got.Arguments)
 	case EngineRecords:
 		dates, err := dateFields(vocabulary)
 		if err != nil {
@@ -134,7 +135,7 @@ func sameSearchPlanArguments(want, got Plan, vocabulary string) (bool, error) {
 		actual, err := orderedSearchPredicates(json.RawMessage(got.Arguments), dates)
 		return bytes.Equal(expected, actual), err
 	default:
-		return sameSearchArguments[crmcontracts.WorkspaceQueryRequest](want.Arguments, got.Arguments)
+		return sameSearchArguments[searchapi.WorkspaceQueryRequest](want.Arguments, got.Arguments)
 	}
 }
 

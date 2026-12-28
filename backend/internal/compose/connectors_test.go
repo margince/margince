@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/gcal"
 	"github.com/margince/margince/backend/internal/modules/capture/gmail"
@@ -61,7 +61,7 @@ func gmailAuthCodeURLForTest(t *testing.T) string {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200 (body %s)", rec.Code, rec.Body)
 	}
-	var resp crmcontracts.ConnectConnectorResponse
+	var resp connectorsapi.ConnectConnectorResponse
 	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
@@ -98,7 +98,7 @@ func TestConnectConnectorReturnsSignedAuthorizeURL(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200 (body %s)", rec.Code, rec.Body)
 	}
-	var resp crmcontracts.ConnectConnectorResponse
+	var resp connectorsapi.ConnectConnectorResponse
 	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
@@ -146,7 +146,7 @@ func TestConnectConnectorReturnsSignedAuthorizeURLForGcal(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200 for gcal (body %s)", rec.Code, rec.Body)
 	}
-	var resp crmcontracts.ConnectConnectorResponse
+	var resp connectorsapi.ConnectConnectorResponse
 	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
@@ -218,7 +218,7 @@ func TestCallbackDeniedRedirectsHonestly(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/v1/connectors/gmail/callback", nil)
 	denied := "access_denied"
 
-	h.ConnectorOAuthCallback(rec, req, "gmail", crmcontracts.ConnectorOAuthCallbackParams{Error: &denied})
+	h.ConnectorOAuthCallback(rec, req, "gmail", connectorsapi.ConnectorOAuthCallbackParams{Error: &denied})
 
 	if rec.Code != http.StatusFound {
 		t.Fatalf("status = %d, want 302", rec.Code)
@@ -235,7 +235,7 @@ func TestCallbackBadStateRedirectsError(t *testing.T) {
 	code := "the-code"
 
 	// A forged/garbage state must not proceed to a token exchange.
-	h.ConnectorOAuthCallback(rec, req, "gmail", crmcontracts.ConnectorOAuthCallbackParams{
+	h.ConnectorOAuthCallback(rec, req, "gmail", connectorsapi.ConnectorOAuthCallbackParams{
 		Code:  &code,
 		State: "not-a-valid-signed-state",
 	})
@@ -352,7 +352,7 @@ func TestCallbackDenialReturnsToTheSurfaceItStartedFrom(t *testing.T) {
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v1/connectors/gmail/callback", nil)
-	h.ConnectorOAuthCallback(rec, req, "gmail", crmcontracts.ConnectorOAuthCallbackParams{
+	h.ConnectorOAuthCallback(rec, req, "gmail", connectorsapi.ConnectorOAuthCallbackParams{
 		Error: &denied,
 		State: state,
 	})
@@ -374,7 +374,7 @@ func TestCallbackDenialWithUntrustedStateKeepsTheDefaultSurface(t *testing.T) {
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v1/connectors/gmail/callback", nil)
-	h.ConnectorOAuthCallback(rec, req, "gmail", crmcontracts.ConnectorOAuthCallbackParams{
+	h.ConnectorOAuthCallback(rec, req, "gmail", connectorsapi.ConnectorOAuthCallbackParams{
 		Error: &denied,
 		State: "forged",
 	})

@@ -13,7 +13,8 @@ import (
 	"context"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/projects"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -55,7 +56,7 @@ func TestAWonDealNamesItselfAsTheCauseOfTheDeliveryMove(t *testing.T) {
 	if won.ToPhase != projects.PhaseDelivering || won.Cause == nil {
 		t.Fatalf("last row = %s with cause %+v, want delivering with a cause", won.ToPhase, won.Cause)
 	}
-	if won.Cause.Kind != crmcontracts.Project360PhaseCauseKindDealWon {
+	if won.Cause.Kind != projectsapi.Project360PhaseCauseKindDealWon {
 		t.Errorf("cause kind = %q, want deal_won", won.Cause.Kind)
 	}
 	if won.Cause.DealId == nil || ids.UUID(*won.Cause.DealId) != f.deal.UUID {
@@ -70,7 +71,7 @@ func TestAWonDealNamesItselfAsTheCauseOfTheDeliveryMove(t *testing.T) {
 }
 
 // wonCause is the cause on the project's last move, as this reader is served it.
-func wonCause(reader context.Context, t *testing.T, e *Env, project ids.ProjectID) *crmcontracts.Project360PhaseCause {
+func wonCause(reader context.Context, t *testing.T, e *Env, project ids.ProjectID) *projectsapi.Project360PhaseCause {
 	t.Helper()
 	page, err := project360Service(e, clocktest.Now(t).UTC()).Assemble(reader, project)
 	if err != nil {
@@ -80,7 +81,7 @@ func wonCause(reader context.Context, t *testing.T, e *Env, project ids.ProjectI
 		t.Fatal("phase_history omitted, want it kept")
 	}
 	won := page.PhaseHistory.Data[len(page.PhaseHistory.Data)-1]
-	if won.Cause == nil || won.Cause.Kind != crmcontracts.Project360PhaseCauseKindDealWon {
+	if won.Cause == nil || won.Cause.Kind != projectsapi.Project360PhaseCauseKindDealWon {
 		t.Fatalf("cause = %+v, want deal_won", won.Cause)
 	}
 	return won.Cause
@@ -93,7 +94,7 @@ func TestTheCauseLeavesTheDealUnnamedForAReaderWithoutTheDealGrant(t *testing.T)
 	e := Setup(t)
 	f := pursuedThenWon(t, e, "Hidden pursuit")
 
-	cause := wonCause(e.As(e.Rep1, []ids.UUID{e.Team1}, withoutGrant(project360RepPerms, "deal")), t, e, f.project)
+	cause := wonCause(e.As(e.Rep1, []ids.UUID{e.Team1}, viewfixture.WithoutGrant(project360RepPerms, "deal")), t, e, f.project)
 	if cause.DealId != nil || cause.DealName != nil {
 		t.Errorf("cause names deal %v %v, want both null for a reader without the deal grant", cause.DealId, cause.DealName)
 	}

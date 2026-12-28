@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -24,7 +24,7 @@ const liveQuery = "SELECT id FROM pipeline WHERE archived_at IS NULL ORDER BY id
 // Mark names the installation's only live pipeline on frame. It leaves it
 // unnamed when there are several, when an archived pipeline still holds deals,
 // or when the reader may not read pipelines or deals.
-func Mark(ctx context.Context, tx pgx.Tx, frame *crmcontracts.ReportingContext) error {
+func Mark(ctx context.Context, tx pgx.Tx, frame *commonapi.ReportingContext) error {
 	if !auth.Allows(ctx, "pipeline", principal.ActionRead) {
 		return nil
 	}
@@ -52,7 +52,7 @@ func Mark(ctx context.Context, tx pgx.Tx, frame *crmcontracts.ReportingContext) 
 // Names answers whether pipeline is the installation's only live pipeline, by
 // the rule Mark sets on a report's frame.
 func Names(ctx context.Context, tx pgx.Tx, pipeline *openapi_types.UUID) (bool, error) {
-	frame := crmcontracts.ReportingContext{PipelineId: pipeline}
+	frame := commonapi.ReportingContext{PipelineId: pipeline}
 	err := Mark(ctx, tx, &frame)
 	return reporting.NamesOnlyLivePipeline(frame), err
 }
@@ -73,7 +73,7 @@ func holdsStrandedDeals(ctx context.Context, tx pgx.Tx) (bool, error) {
 // Stages is the pipeline whose stages a stage chart compares: the chosen one,
 // or the only live one when the selection asks for every pipeline. Nil means
 // the reader must choose.
-func Stages(frame crmcontracts.ReportingContext) *openapi_types.UUID {
+func Stages(frame commonapi.ReportingContext) *openapi_types.UUID {
 	if frame.PipelineId != nil {
 		return frame.PipelineId
 	}

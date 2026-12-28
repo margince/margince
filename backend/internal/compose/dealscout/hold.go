@@ -177,7 +177,7 @@ func readCitedSignals(ctx context.Context, tx pgx.Tx, evidence []deals.Suggestio
 		var asked bool
 		var request Request
 		err := tx.QueryRow(ctx, `
-			SELECT s.summary, facts.cite IS NOT NULL, facts.cite->'fields'->>'`+DecisionDateKey+`',
+			SELECT s.summary, facts.cite IS NOT NULL, facts.cite->'fields'->>'`+verifiedDecisionDay+`',
 			       facts.cite->'fields'->>'`+BudgetQuoteKey+`', `+RequestShareableSQL("s", share)+`
 			  FROM signal s
 			  LEFT JOIN LATERAL (SELECT request_cite AS cite FROM jsonb_array_elements(s.evidence) request_cite

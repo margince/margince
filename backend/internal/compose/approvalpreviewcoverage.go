@@ -3,7 +3,9 @@
 
 package compose
 
-import crmcontracts "github.com/margince/margince/backend/internal/contracts"
+import (
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+)
 
 func hasTypedProposalDisplay(kind string) bool {
 	switch kind {
@@ -14,8 +16,8 @@ func hasTypedProposalDisplay(kind string) bool {
 	}
 }
 
-func unsupportedApprovalPreview(out *crmcontracts.ApprovalPreview) *crmcontracts.ApprovalPreview {
+func unsupportedApprovalPreview(out *commonapi.ApprovalPreview) *commonapi.ApprovalPreview {
 	out.State = previewUnavailableState
-	out.Conflicts = &[]crmcontracts.ApprovalPreviewConflict{{Kind: "unsupported_approval_kind", BlocksApproval: true, Summary: ""}}
+	out.Conflicts = &[]commonapi.ApprovalPreviewConflict{{Kind: "unsupported_approval_kind", BlocksApproval: true, Summary: ""}}
 	return out
 }

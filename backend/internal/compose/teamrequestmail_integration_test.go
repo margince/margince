@@ -20,7 +20,7 @@ import (
 	"github.com/riverqueue/river/rivertype"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -32,8 +32,8 @@ import (
 // readableCalendar answers every colleague's calendar as one a link may read.
 type readableCalendar struct{ activities.SchedulingCalendar }
 
-func (readableCalendar) Blocker(context.Context, ids.UserID, string) (crmcontracts.SchedulingProfileBlocker, error) {
-	return crmcontracts.SchedulingProfileBlockerNone, nil
+func (readableCalendar) Blocker(context.Context, ids.UserID, string) (activitiesapi.SchedulingProfileBlocker, error) {
+	return activitiesapi.SchedulingProfileBlockerNone, nil
 }
 
 func (readableCalendar) List(context.Context, ids.UserID, string) ([]connector.CalendarOption, error) {
@@ -61,7 +61,7 @@ func setupTeamRequestMail(t *testing.T) *teamRequestMailEnv {
 	}
 	env.worker = newNotificationMailWorker(e.Pool, NotificationMailConfig{Mailer: env.relay, PublicBaseURL: noticeMailOrigin}, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	for _, member := range []ids.UUID{env.e.Rep2, env.e.Rep3} {
-		if _, err := env.store.SaveSchedulingProfile(env.as(member), crmcontracts.SchedulingProfile{
+		if _, err := env.store.SaveSchedulingProfile(env.as(member), activitiesapi.SchedulingProfile{
 			Provider: "gcal", CalendarId: "primary", DurationMinutes: 30, NoticeMinutes: 120, HorizonDays: 30, Title: "Own link",
 		}); err != nil {
 			t.Fatalf("saving %s's own booking link: %v", member, err)
@@ -78,11 +78,11 @@ func (env *teamRequestMailEnv) as(user ids.UUID) context.Context {
 // The first save makes the link.
 func (env *teamRequestMailEnv) saveLink(t *testing.T, title string, team ...ids.UUID) {
 	t.Helper()
-	members := []crmcontracts.SchedulingTeamMember{{UserId: openapi_types.UUID(env.e.Rep3)}}
+	members := []activitiesapi.SchedulingTeamMember{{UserId: openapi_types.UUID(env.e.Rep3)}}
 	for _, member := range team {
-		members = append(members, crmcontracts.SchedulingTeamMember{UserId: openapi_types.UUID(member)})
+		members = append(members, activitiesapi.SchedulingTeamMember{UserId: openapi_types.UUID(member)})
 	}
-	request := crmcontracts.SchedulingTeamLinkRequest{Title: title, TeamMembers: members}
+	request := activitiesapi.SchedulingTeamLinkRequest{Title: title, TeamMembers: members}
 	if env.link == ids.Nil {
 		link, err := env.store.CreateSchedulingTeamLink(env.as(env.e.Rep1), request)
 		if err != nil {
@@ -237,8 +237,8 @@ func TestEachTeamRequestMailReadsItsOwnTeamLink(t *testing.T) {
 	env := setupTeamRequestMail(t)
 	env.saveLink(t, "Intro call", env.e.Rep2)
 	first := env.link
-	second, err := env.store.CreateSchedulingTeamLink(env.as(env.e.Rep1), crmcontracts.SchedulingTeamLinkRequest{
-		Title: "Renewal call", TeamMembers: []crmcontracts.SchedulingTeamMember{{UserId: openapi_types.UUID(env.e.Rep2)}},
+	second, err := env.store.CreateSchedulingTeamLink(env.as(env.e.Rep1), activitiesapi.SchedulingTeamLinkRequest{
+		Title: "Renewal call", TeamMembers: []activitiesapi.SchedulingTeamMember{{UserId: openapi_types.UUID(env.e.Rep2)}},
 	})
 	if err != nil {
 		t.Fatalf("making Rep1's second team link: %v", err)

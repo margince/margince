@@ -8,26 +8,27 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 func TestRequestCoverageKeepsInstantAndDateOnlyEvidenceApart(t *testing.T) {
-	for _, precision := range []crmcontracts.OccurredPrecision{
-		crmcontracts.OccurredPrecisionOccurredPrecisionDay,
-		crmcontracts.OccurredPrecisionOccurredPrecisionInstant,
+	for _, precision := range []commonapi.OccurredPrecision{
+		commonapi.OccurredPrecisionOccurredPrecisionDay,
+		commonapi.OccurredPrecisionOccurredPrecisionInstant,
 	} {
 		t.Run(string(precision), func(t *testing.T) {
-			source := act(crmcontracts.ActivityKindEmail, testNow.AddDate(0, 0, -10))
+			source := act(commonapi.ActivityKindEmail, testNow.AddDate(0, 0, -10))
 			source.OccurredPrecision = precision
-			f := facts{now: testNow, currentRequests: []crmcontracts.Activity{source}}
+			f := facts{now: testNow, currentRequests: []commonapi.Activity{source}}
 			s := &Service{}
 			s.gatherMailCoverage(context.Background(), &f)
-			if f.mailCoverage == nil || f.mailCoverage.State != crmcontracts.MailCaptureCoverageStateUnknown {
+			if f.mailCoverage == nil || f.mailCoverage.State != commonapi.MailCaptureCoverageStateUnknown {
 				t.Fatalf("unbound coverage = %+v", f.mailCoverage)
 			}
 			from := f.mailCoverage.IntervalFrom
-			if precision == crmcontracts.OccurredPrecisionOccurredPrecisionDay {
+			if precision == commonapi.OccurredPrecisionOccurredPrecisionDay {
 				if from != nil {
 					t.Fatal("date-only source invented a coverage instant")
 				}
@@ -39,9 +40,9 @@ func TestRequestCoverageKeepsInstantAndDateOnlyEvidenceApart(t *testing.T) {
 }
 
 func TestCoverageChangesPreserveQualifiedWordsAndHumanDismissals(t *testing.T) {
-	coverage := crmcontracts.MailCaptureCoverage{
-		Channel:    crmcontracts.MailCaptureCoverageChannelEmail,
-		State:      crmcontracts.MailCaptureCoverageStatePartial,
+	coverage := commonapi.MailCaptureCoverage{
+		Channel:    commonapi.MailCaptureCoverageChannelEmail,
+		State:      commonapi.MailCaptureCoverageStatePartial,
 		IntervalTo: testNow, EvaluatedAt: testNow,
 	}
 	f := facts{deal: openDeal(), now: testNow, loc: time.UTC, mailCoverage: &coverage}
@@ -61,7 +62,7 @@ func TestCoverageChangesPreserveQualifiedWordsAndHumanDismissals(t *testing.T) {
 	if got := key(); got != before {
 		t.Fatal("a new observation alone invalidated unchanged words")
 	}
-	coverage.State = crmcontracts.MailCaptureCoverageStateUnavailable
+	coverage.State = commonapi.MailCaptureCoverageStateUnavailable
 	if got := key(); got != before {
 		t.Fatal("capture state invalidated words that describe recorded evidence")
 	}
@@ -71,20 +72,20 @@ func TestCoverageChangesPreserveQualifiedWordsAndHumanDismissals(t *testing.T) {
 }
 
 func TestCachedMovesKeepWorkAndReplaceEveryReadersCoverage(t *testing.T) {
-	prior := crmcontracts.MailCaptureCoverage{State: crmcontracts.MailCaptureCoverageStatePartial, LastSuccessAt: &testNow}
-	withheld := crmcontracts.MailCaptureCoverage{
-		State:       crmcontracts.MailCaptureCoverageStateWithheld,
-		Channel:     crmcontracts.MailCaptureCoverageChannelEmail,
+	prior := commonapi.MailCaptureCoverage{State: commonapi.MailCaptureCoverageStatePartial, LastSuccessAt: &testNow}
+	withheld := commonapi.MailCaptureCoverage{
+		State:       commonapi.MailCaptureCoverageStateWithheld,
+		Channel:     commonapi.MailCaptureCoverageChannelEmail,
 		IntervalTo:  testNow,
 		EvaluatedAt: testNow,
 	}
 	oldID, legacyID := ids.NewV7(), ids.NewV7()
-	moves := map[ids.UUID]crmcontracts.DealStatusCardMove{
-		oldID:    {MailCoverage: &prior, Basis: &crmcontracts.WorkEvidenceBasis{MailCoverage: &prior}},
+	moves := map[ids.UUID]dealsapi.DealStatusCardMove{
+		oldID:    {MailCoverage: &prior, Basis: &commonapi.WorkEvidenceBasis{MailCoverage: &prior}},
 		legacyID: {},
 	}
 	s := NewService(nil, nil, nil, nil, func() time.Time { return testNow })
-	s.WithMailCoverage(func(context.Context, *time.Time, time.Time) (crmcontracts.MailCaptureCoverage, error) {
+	s.WithMailCoverage(func(context.Context, *time.Time, time.Time) (commonapi.MailCaptureCoverage, error) {
 		return withheld, nil
 	})
 	s.refreshMoveCoverage(context.Background(), moves)

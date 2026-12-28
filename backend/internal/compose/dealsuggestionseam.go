@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/dealscout"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/signals"
@@ -27,7 +27,7 @@ type dealSuggestionEffects struct{}
 // already is: the relink's own checks decide whether the rep may move it.
 func (dealSuggestionEffects) LinkActivityToDeal(ctx context.Context, tx pgx.Tx, activityID, dealID ids.UUID) error {
 	_, err := activities.RelinkActivityInTx(ctx, tx, ids.From[ids.ActivityKind](activityID),
-		activities.RelinkActivityInput{EntityType: string(crmcontracts.ActivityLinkEntityTypeDeal), EntityID: dealID})
+		activities.RelinkActivityInput{EntityType: string(commonapi.ActivityLinkEntityTypeDeal), EntityID: dealID})
 	return err
 }
 

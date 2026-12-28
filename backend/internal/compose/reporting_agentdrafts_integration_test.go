@@ -19,7 +19,8 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -90,7 +91,7 @@ func (f agentDrafts) agentFor(human context.Context, t *testing.T) context.Conte
 }
 
 // draft calls change_reports with action draft, the listed way to the verb.
-func (f agentDrafts) draft(ctx context.Context, t *testing.T, args map[string]any) (crmcontracts.ReportingReport, error) {
+func (f agentDrafts) draft(ctx context.Context, t *testing.T, args map[string]any) (reportsapi.ReportingReport, error) {
 	t.Helper()
 	routed := map[string]any{"action": "draft"}
 	maps.Copy(routed, args)
@@ -100,10 +101,10 @@ func (f agentDrafts) draft(ctx context.Context, t *testing.T, args map[string]an
 	}
 	out, err := f.registry.Invoke(ctx, "change_reports", raw)
 	if err != nil {
-		return crmcontracts.ReportingReport{}, err
+		return reportsapi.ReportingReport{}, err
 	}
 	var answer struct {
-		Data crmcontracts.ReportingReport `json:"data"`
+		Data reportsapi.ReportingReport `json:"data"`
 	}
 	if err := json.Unmarshal(out, &answer); err != nil {
 		t.Fatalf("the tool's answer does not decode: %v\n%s", err, out)
@@ -280,13 +281,13 @@ func TestAnAgentCannotPublishOrShareAReport(t *testing.T) {
 		"discard": func() error { _, err := f.service.DiscardReportDraft(agent, id, drafted.Version); return err },
 		"archive": func() error { _, err := f.service.ArchiveReport(agent, id); return err },
 		"share": func() error {
-			_, err := f.service.UpdateReport(agent, id, drafted.Version, crmcontracts.ReportingReportInput{
+			_, err := f.service.UpdateReport(agent, id, drafted.Version, reportsapi.ReportingReportInput{
 				Name: f.report.Name, Audience: "private", Selection: f.selection(),
 			})
 			return err
 		},
 		"create": func() error {
-			_, err := f.service.CreateReport(agent, crmcontracts.ReportingReportInput{
+			_, err := f.service.CreateReport(agent, reportsapi.ReportingReportInput{
 				Name: "Shared by the agent", Audience: "workspace", Selection: f.selection(),
 			})
 			return err
@@ -310,7 +311,7 @@ func TestAnAgentDoesNotReplaceAnOpenDraft(t *testing.T) {
 	f := agentDraftsFixture(t)
 	id := ids.UUID(f.report.Id)
 	saved, err := f.service.SaveReportDraft(f.human, id, f.report.Version,
-		crmcontracts.ReportingReportDraftInput{Selection: f.shorter()})
+		reportsapi.ReportingReportDraftInput{Selection: f.shorter()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -334,8 +335,8 @@ func TestAnAgentDraftsForAnEditorWhoDoesNotOwnTheReport(t *testing.T) {
 	t.Parallel()
 	f := agentDraftsFixture(t)
 	teamScope := f.selection()
-	teamScope.Scope = crmcontracts.ReportingScope{Kind: "team", Id: ptrUUID(f.env.Team1)}
-	report, err := f.service.CreateReport(f.human, crmcontracts.ReportingReportInput{
+	teamScope.Scope = commonapi.ReportingScope{Kind: "team", Id: ptrUUID(f.env.Team1)}
+	report, err := f.service.CreateReport(f.human, reportsapi.ReportingReportInput{
 		Name: "Team review", Audience: "team", AudienceTeamId: ptrUUID(f.env.Team1), Selection: teamScope,
 	})
 	if err != nil {

@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/migration"
@@ -98,7 +98,7 @@ func (w *csvWriters) staysOpenOnPastDate(fields map[string]string, patch dealPat
 		return stored.Status == string(deals.DealOpen)
 	}
 	choice, problem := w.dealStages.resolve(fields[dealTargetPipeline], fields[dealTargetStage])
-	return problem == nil && choice.semantic == crmcontracts.StageSemanticOpen
+	return problem == nil && choice.semantic == commonapi.StageSemanticOpen
 }
 
 // stakeholderToSeat is the contact the row names when the deal does not hold

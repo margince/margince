@@ -9,7 +9,8 @@ import (
 	"context"
 	"fmt"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -57,7 +58,7 @@ func (r *outcomeRun) createTask(ctx context.Context, chg outcomeTaskChange) erro
 	}
 	in := activities.LogActivityInput{
 		SystemText: &systemtext.Message{Subject: systemtext.Prose(systemtext.Quote, "")},
-		Kind:       string(crmcontracts.ActivityKindTask), Subject: &subject, OccurredAt: &r.now,
+		Kind:       string(commonapi.ActivityKindTask), Subject: &subject, OccurredAt: &r.now,
 		DueAt: &chg.due.At, DueHasTime: chg.due.HasTime, Source: "manual",
 		AssigneeID: new(ids.From[ids.UserKind](r.user)), Links: r.linksOf(),
 	}
@@ -80,7 +81,7 @@ func (r *outcomeRun) linksOf() []activities.ActivityLinkInput {
 		contact = r.taskContact
 	}
 	if contact != nil {
-		links = append(links, activities.ActivityLinkInput{EntityType: string(crmcontracts.ActivityLinkEntityTypeContact), EntityID: *contact})
+		links = append(links, activities.ActivityLinkInput{EntityType: string(commonapi.ActivityLinkEntityTypeContact), EntityID: *contact})
 	}
 	return links
 }
@@ -104,15 +105,15 @@ func (r *outcomeRun) logCall(ctx context.Context) error {
 	// SentRecord masks credentials in the text, as for every outbound row.
 	in := activities.SentRecord(activities.LogActivityInput{
 		SystemText: &systemtext.Message{Subject: systemtext.Prose(systemtext.Quote, ""), Body: systemtext.Prose(systemtext.Quote, "")},
-		Kind:       string(crmcontracts.ActivityKindCall), Subject: &subject, Body: body, OccurredAt: &r.now, Source: "manual",
-		Direction: new(string(crmcontracts.ActivityDirectionOutbound)), CallOutcome: &r.plan.callOutcome,
+		Kind:       string(commonapi.ActivityKindCall), Subject: &subject, Body: body, OccurredAt: &r.now, Source: "manual",
+		Direction: new(string(commonapi.ActivityDirectionOutbound)), CallOutcome: &r.plan.callOutcome,
 		Links: r.linksOf(), Raw: &raw, SourceActivityID: source,
 	}).WithProductRaw()
 	call, _, err := r.o.activities.LogActivity(ctx, in)
 	if err != nil {
 		return err
 	}
-	r.result.Receipt = &crmcontracts.CallOutcomeReceipt{CallId: call.Id, Item: r.in.item, Outcome: r.receipt.Outcome}
+	r.result.Receipt = &briefapi.CallOutcomeReceipt{CallId: call.Id, Item: r.in.item, Outcome: r.receipt.Outcome}
 	return nil
 }
 
@@ -148,7 +149,7 @@ func (r *outcomeRun) changeItem(ctx context.Context) error {
 	return nil
 }
 
-func leadVersion(l crmcontracts.Lead) int64 {
+func leadVersion(l commonapi.Lead) int64 {
 	if l.Version == nil {
 		return 0
 	}
@@ -165,7 +166,7 @@ func (r *outcomeRun) changeContact(ctx context.Context) error {
 		return nil
 	}
 	relinked, err := r.o.activities.RelinkActivity(ctx, ids.From[ids.ActivityKind](ids.UUID(r.task.Id)), activities.RelinkActivityInput{
-		EntityType: string(crmcontracts.ActivityLinkEntityTypeContact), EntityID: *r.plan.newContact, ReplaceExistingOfType: true,
+		EntityType: string(commonapi.ActivityLinkEntityTypeContact), EntityID: *r.plan.newContact, ReplaceExistingOfType: true,
 	})
 	if err != nil {
 		return err

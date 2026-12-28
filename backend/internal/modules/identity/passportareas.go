@@ -18,7 +18,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -47,13 +48,13 @@ func (h Handlers) WithReachableAreas(reach ReachableAreas) Handlers {
 	return h
 }
 
-func (h Handlers) reachable(ctx context.Context) []crmcontracts.WorkArea {
-	out := []crmcontracts.WorkArea{}
+func (h Handlers) reachable(ctx context.Context) []identityapi.WorkArea {
+	out := []identityapi.WorkArea{}
 	if h.reachableAreas == nil {
 		return out
 	}
 	for _, area := range h.reachableAreas(ctx) {
-		out = append(out, crmcontracts.WorkArea(area))
+		out = append(out, identityapi.WorkArea(area))
 	}
 	return out
 }
@@ -96,14 +97,14 @@ func areasFromColumn(column []string) principal.WorkAreas {
 
 // areasFromWire reads a request's areas. A list beside all areas is refused
 // rather than dropped, since the caller meant something by it.
-func areasFromWire(wire crmcontracts.PassportAreas) (principal.WorkAreas, error) {
+func areasFromWire(wire identityapi.PassportAreas) (principal.WorkAreas, error) {
 	switch wire.Mode {
-	case crmcontracts.PassportAreasModeAll:
+	case identityapi.PassportAreasModeAll:
 		if len(wire.Areas) > 0 {
 			return principal.WorkAreas{}, &InvalidPassportFieldError{Field: fieldAreas, Code: "areas_with_all", Message: "all areas takes no list; send custom to choose areas"}
 		}
 		return principal.WorkAreas{}, nil
-	case crmcontracts.PassportAreasModeCustom:
+	case identityapi.PassportAreasModeCustom:
 		chosen := make([]string, 0, len(wire.Areas))
 		for _, area := range wire.Areas {
 			chosen = append(chosen, string(area))
@@ -134,7 +135,7 @@ func (h Handlers) admitReachable(ctx context.Context, areas principal.WorkAreas)
 
 // requestedAreas is a request's areas once both the wire and the caller's role
 // admit them.
-func (h Handlers) requestedAreas(ctx context.Context, wire crmcontracts.PassportAreas) (principal.WorkAreas, error) {
+func (h Handlers) requestedAreas(ctx context.Context, wire identityapi.PassportAreas) (principal.WorkAreas, error) {
 	areas, err := areasFromWire(wire)
 	if err != nil {
 		return areas, err
@@ -145,14 +146,14 @@ func (h Handlers) requestedAreas(ctx context.Context, wire crmcontracts.Passport
 	return areas, h.admitReachable(ctx, areas)
 }
 
-func areasToWire(areas principal.WorkAreas) crmcontracts.PassportAreas {
-	wire := crmcontracts.PassportAreas{Mode: crmcontracts.PassportAreasModeAll, Areas: []crmcontracts.WorkArea{}}
+func areasToWire(areas principal.WorkAreas) identityapi.PassportAreas {
+	wire := identityapi.PassportAreas{Mode: identityapi.PassportAreasModeAll, Areas: []identityapi.WorkArea{}}
 	if !areas.Limited {
 		return wire
 	}
-	wire.Mode = crmcontracts.PassportAreasModeCustom
+	wire.Mode = identityapi.PassportAreasModeCustom
 	for _, area := range areas.Chosen {
-		wire.Areas = append(wire.Areas, crmcontracts.WorkArea(area))
+		wire.Areas = append(wire.Areas, identityapi.WorkArea(area))
 	}
 	return wire
 }
@@ -283,13 +284,13 @@ func setGrantAreasTx(ctx context.Context, tx pgx.Tx, grantID ids.UUID, column []
 }
 
 // SetPassportAreas implements (PUT /passports/{id}/areas).
-func (h Handlers) SetPassportAreas(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) SetPassportAreas(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	identity, ok := identityFrom(r.Context())
 	if !ok {
 		httperr.Unauthorized(w, r, "a passport's areas are chosen by its signed-in human")
 		return
 	}
-	var req crmcontracts.PassportAreas
+	var req identityapi.PassportAreas
 	if !httperr.Decode(w, r, &req) {
 		return
 	}

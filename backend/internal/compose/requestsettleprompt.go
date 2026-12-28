@@ -19,7 +19,7 @@ import (
 	"strings"
 
 	"github.com/margince/margince/backend/internal/compose/usableanswer"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -140,7 +140,7 @@ func settleRequest(batch []settleCandidate) model.Request {
 		for _, message := range candidate.Messages {
 			fmt.Fprintf(&conversation, "%s | %s\n%s\n\n",
 				settleSourceWord(message), message.Subject, settleMessageBody(message))
-			if message.Direction == string(crmcontracts.ActivityDirectionOutbound) {
+			if message.Direction == string(commonapi.ActivityDirectionOutbound) {
 				fmt.Fprintf(&conversation, "Attachments: %d", len(message.Attachments))
 				for _, name := range message.Attachments {
 					fmt.Fprintf(&conversation, " | %s", name)
@@ -182,7 +182,7 @@ func settleActivityIDs(batch []settleCandidate) []ids.UUID {
 // party reads as their ask. Ours keeps it, because an inline answer sits
 // beneath the line it answers.
 func settleMessageBody(message threadMessage) string {
-	if message.Direction == string(crmcontracts.ActivityDirectionInbound) {
+	if message.Direction == string(commonapi.ActivityDirectionInbound) {
 		return textlang.MessageOpening(message.Body, extractBodyLimit)
 	}
 	return message.Body
@@ -194,9 +194,9 @@ func settleSourceWord(message threadMessage) string {
 	switch message.OffThread {
 	case "":
 		return directionWord(message.Direction)
-	case string(crmcontracts.ActivityKindCall):
+	case string(commonapi.ActivityKindCall):
 		return "from us, call logged"
-	case string(crmcontracts.ActivityKindMeeting):
+	case string(commonapi.ActivityKindMeeting):
 		return "from us, meeting held"
 	default:
 		return "from us, separate email"

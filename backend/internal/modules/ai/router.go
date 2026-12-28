@@ -110,11 +110,12 @@ type Router struct {
 // honest "reduced quality" signal the UI surfaces in economy mode, plus
 // the provider/model identity the agent-run trace records (RUNNER-AC-4).
 type RouteInfo struct {
-	Tier     Tier
-	Provider string
-	ModelID  string
-	Degraded bool
-	Cached   bool
+	LogicalCallID ids.UUID `json:"-"`
+	Tier          Tier
+	Provider      string
+	ModelID       string
+	Degraded      bool
+	Cached        bool
 	// cacheKey is the result-cache key this answer was served or stored under,
 	// so Reject evicts that one entry without deriving the key a second time.
 	cacheKey string
@@ -128,7 +129,7 @@ func NewRouter(cfg RoutingConfig, meter *Meter, budget BudgetPolicy, calls callS
 	if err != nil {
 		return nil, err
 	}
-	decisions, err := cfg.buildDecisionLane()
+	decisions, err := cfg.buildDecisionLanes()
 	if err != nil {
 		return nil, err
 	}
@@ -178,14 +179,14 @@ func assembleRouter(clients map[Tier]model.Client, embedder model.Client, profil
 // call — mint, attempt, flush.
 func (r *Router) Complete(ctx context.Context, task Task, req model.Request) (model.Response, RouteInfo, error) {
 	if err := r.refuseUnbound(); err != nil {
-		return model.Response{}, RouteInfo{}, err
+		return model.Response{}, RouteInfo{}, beforeDispatchError(task, err)
 	}
-	ladder, ok := r.binding().ladder(task)
+	ladder, ok := r.bindingFor(task).ladder(task)
 	if !ok {
 		return model.Response{}, RouteInfo{}, fmt.Errorf("ai: unknown task %q", task)
 	}
 	if err := r.admitSubjects(ctx, task, req); err != nil {
-		return model.Response{}, RouteInfo{}, err
+		return model.Response{}, RouteInfo{}, beforeDispatchError(task, err)
 	}
 	if pin := tierPinOf(ctx); pin != "" {
 		if !slices.Contains(ladder, Tier(pin)) {
@@ -212,8 +213,18 @@ func (r *Router) serveCompletion(ctx context.Context, task Task, ladder []Tier, 
 	// The binding is read here, at the start, as CompleteStructured does. A
 	// rebind during the call then files the trace under the binding the call
 	// started on, not the one current at flush.
-	defer r.flushDetached(ctx, r.binding(), lc)
-	return r.serveAttempt(ctx, lc, task, ladder, req, "")
+	defer r.flushDetached(ctx, r.bindingFor(task), lc)
+	resp, info, err := r.serveAttempt(ctx, lc, task, ladder, req, "")
+	if task == TaskHomeReview && len(lc.attempts) > 0 {
+		if errors.Is(err, errMeteringFailed) || errors.Is(err, errBudgetUnavailable) {
+			r.log.ErrorContext(ctx, "Home accounting failed", "logical_call", lc.id)
+		}
+		info.LogicalCallID = lc.id
+	}
+	if err != nil && !lc.dispatched {
+		err = beforeDispatchError(task, err)
+	}
+	return resp, info, err
 }
 
 // serveAttempt serves ONE attempt over ladder and appends its trace to lc
@@ -225,7 +236,10 @@ func (r *Router) serveAttempt(ctx context.Context, lc *logicalCall, task Task, l
 	// One load per attempt. Every tier resolution, provider label and config hash
 	// below comes from THIS binding, so the call lands in the meter under the
 	// configuration that actually served it.
-	b := r.binding()
+	b := r.bindingFor(task)
+	if err := b.mailReviewRefusal(task, req); err != nil {
+		return model.Response{}, RouteInfo{}, err
+	}
 	wsID, err := r.meter.Workspace(ctx)
 	if err != nil {
 		// No live company ⇒ no trace row to write; fail before building the
@@ -240,10 +254,22 @@ func (r *Router) serveAttempt(ctx context.Context, lc *logicalCall, task Task, l
 		// return below.
 		return model.Response{}, RouteInfo{}, budgetErr
 	}
+	if task == TaskMailAssessment && budgetErr == nil {
+		ladder = b.mailReviewLadder(ladder)
+		if len(ladder) == 0 {
+			return model.Response{}, RouteInfo{}, ErrBudgetDeferred
+		}
+	}
 	if req.SecretStripper == nil {
 		req.SecretStripper = r.stripper
 	}
-	req = r.withTaskThinking(lc, task, req)
+	req = withSiteOverride(req, task, r.log)
+	req = r.withTaskThinking(lc, task, req, b, ladder)
+	// Keep the resolved override for retries and their shared trace. A
+	// decision cache probe alone must not change what the walk asks for.
+	if lc.settings.Thinking == effortMinimal {
+		lc.settings.Thinking = req.ThinkingLevel
+	}
 	key, keyErr := cacheKey(wsID, task, req)
 	if pin := tierPinOf(ctx); keyErr == nil && pin != "" {
 		// A pinned rung answers differently from the whole ladder.
@@ -267,7 +293,7 @@ func (r *Router) serveAttempt(ctx context.Context, lc *logicalCall, task Task, l
 	start := r.now()
 	trace := newAttemptTrace(ctx, task, reason, req)
 	defer func() {
-		if refusedUncalled(err) {
+		if refusedUncalled(err) || errors.Is(err, errHomeReservation) {
 			return
 		}
 		r.finalizeAttempt(ctx, b, lc, &trace, req, resp, err, start)
@@ -323,8 +349,7 @@ func (r *Router) serveAttempt(ctx context.Context, lc *logicalCall, task Task, l
 		return model.Response{}, RouteInfo{}, ladderErr
 	}
 	if served {
-		m := b.routeMeta[tier]
-		return out, RouteInfo{Tier: tier, Provider: m.provider, ModelID: m.model, Degraded: degraded, cacheKey: key}, nil
+		return b.servedRoute(task, tier, out, RouteInfo{Degraded: degraded, cacheKey: key})
 	}
 	// The honest degraded state (§4.3): no bound model can serve this.
 	//

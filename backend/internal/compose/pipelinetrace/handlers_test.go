@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	trace "github.com/margince/margince/backend/internal/shared/kernel/pipelinetrace"
 )
@@ -127,10 +127,10 @@ func TestAnUncomposedDeploymentSaysSoRatherThanPanicking(t *testing.T) {
 	// serve the surface.
 	for _, call := range []func(Handlers, http.ResponseWriter, *http.Request){
 		func(h Handlers, w http.ResponseWriter, r *http.Request) {
-			h.ReadActivityPipelineTrace(w, r, crmcontracts.Id(ids.NewV7()))
+			h.ReadActivityPipelineTrace(w, r, commonapi.Id(ids.NewV7()))
 		},
 		func(h Handlers, w http.ResponseWriter, r *http.Request) {
-			h.ReadCaptureTracePipeline(w, r, crmcontracts.Id(ids.NewV7()))
+			h.ReadCaptureTracePipeline(w, r, commonapi.Id(ids.NewV7()))
 		},
 	} {
 		w := httptest.NewRecorder()

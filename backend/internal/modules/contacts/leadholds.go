@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
@@ -292,7 +292,7 @@ func refuseLeadHeldLinkedIn(ctx context.Context, tx pgx.Tx, contactID ids.Contac
 // and records the leads the edit converts. Keys the contact already holds are
 // not asked about, so editing a contact that already shares an address with a
 // lead still saves. The contact row is locked before the identity locks.
-func admitEditLeadHolders(ctx context.Context, tx pgx.Tx, id ids.ContactID, current crmcontracts.Contact, in *UpdateContactInput) error {
+func admitEditLeadHolders(ctx context.Context, tx pgx.Tx, id ids.ContactID, current commonapi.Contact, in *UpdateContactInput) error {
 	if err := refuseAgentConvert(ctx, in.ConvertLeadIDs); err != nil {
 		return err
 	}
@@ -313,7 +313,7 @@ func admitEditLeadHolders(ctx context.Context, tx pgx.Tx, id ids.ContactID, curr
 
 // freshEditKeys are the addresses and the profile an edit gives the contact
 // that it does not hold yet.
-func freshEditKeys(current crmcontracts.Contact, in UpdateContactInput) storekit.IdentityKeys {
+func freshEditKeys(current commonapi.Contact, in UpdateContactInput) storekit.IdentityKeys {
 	held := map[string]bool{}
 	if current.Emails != nil {
 		for _, e := range *current.Emails {

@@ -13,7 +13,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	publicapi "github.com/margince/margince/backend/internal/contracts/public"
 	"github.com/margince/margince/backend/internal/modules/consent"
 )
 
@@ -39,11 +40,11 @@ func TestAHandCreatedContactsPrivacyPageNamesTheStatedSource(t *testing.T) {
 		t.Fatalf("sending the privacy notice → %d", status)
 	}
 
-	var page crmcontracts.PrivacyInformationPage
+	var page publicapi.PrivacyInformationPage
 	if status := publicCall(t, e, "GET", "/v1/public/confirm/"+confirmLinkToken(t, e), nil, nil, &page); status != http.StatusOK {
 		t.Fatalf("opening the privacy page → %d", status)
 	}
-	if page.StatedSource == nil || *page.StatedSource != crmcontracts.ContactStatedSourceBusinessCard ||
+	if page.StatedSource == nil || *page.StatedSource != commonapi.ContactStatedSourceBusinessCard ||
 		page.StatedSourceNote == nil || *page.StatedSourceNote != "Trade fair in Hanoi" {
 		t.Errorf("the page states source %v / %v, want business_card / the note", page.StatedSource, page.StatedSourceNote)
 	}
@@ -81,7 +82,7 @@ func TestAStatedSourceDecidesTheNoticeDuty(t *testing.T) {
 		if tc.note != "" {
 			body["acquisition_note"] = tc.note
 		}
-		var contact crmcontracts.Contact
+		var contact commonapi.Contact
 		if status := e.Call(t, "POST", "/v1/contacts", body, nil, &contact); status != http.StatusCreated {
 			t.Fatalf("%q: creating the contact → %d", tc.stated, status)
 		}
@@ -98,7 +99,7 @@ func TestAStatedSourceDecidesTheNoticeDuty(t *testing.T) {
 		if rule != string(tc.rule) || state != string(tc.state) {
 			t.Errorf("%q: notice case %q/%q, want %q/%q", tc.stated, rule, state, tc.rule, tc.state)
 		}
-		var read crmcontracts.Contact
+		var read commonapi.Contact
 		if status := e.Call(t, "GET", "/v1/contacts/"+contact.Id.String(), nil, nil, &read); status != http.StatusOK {
 			t.Fatalf("%q: reading the contact → %d", tc.stated, status)
 		}

@@ -58,6 +58,8 @@ type companyContextReader interface {
 type companyContextProvider struct {
 	reader  companyContextReader
 	enabled bool
+	// instructions holds the writer's own notes for tasks that take them, nil for none.
+	instructions ownLayerReader
 }
 
 func newCompanyContextProvider(reader companyContextReader) *companyContextProvider {
@@ -128,7 +130,7 @@ func (p *companyContextProvider) Prepare(ctx context.Context, task ai.Task, req 
 	// put two "these markers are the only boundary" sentences in one prompt and
 	// leave the model to choose. If it declares none, this block is the prompt's
 	// only untrusted region, so the fence minted here is free to declare itself.
-	fence, err := contextFence(&req)
+	fence, err := contextFence(&req, "confirmed company reference")
 	if err != nil {
 		return model.Request{}, fmt.Errorf("compose: company context for %s: %w", task, err)
 	}
@@ -152,7 +154,7 @@ func handsRecordIDsToTools(task ai.Task) bool {
 
 // contextFence resolves the boundary the injected block belongs in, declaring
 // one on the request when the prompt has none of its own.
-func contextFence(req *model.Request) (promptfence.Fence, error) {
+func contextFence(req *model.Request, what string) (promptfence.Fence, error) {
 	if marker, declared := promptfence.MarkerIn(req.System); declared {
 		fence, ok := promptfence.FromMarker(marker)
 		if !ok {
@@ -164,7 +166,7 @@ func contextFence(req *model.Request) (promptfence.Fence, error) {
 		return fence, nil
 	}
 	fence := promptfence.New()
-	req.System = strings.TrimSpace(req.System + "\n" + fence.Rule("confirmed company reference"))
+	req.System = strings.TrimSpace(req.System + "\n" + fence.Rule(what))
 	return fence, nil
 }
 

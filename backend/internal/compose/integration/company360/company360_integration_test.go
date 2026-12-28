@@ -36,7 +36,8 @@ import (
 	company360svc "github.com/margince/margince/backend/internal/compose/company360"
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -187,7 +188,7 @@ func TestCompany360ContactsCarryStrengthRolesAndConsent(t *testing.T) {
 	if card.Strength.Score == 0 {
 		t.Error("contact strength score = 0 after two qualifying interactions in the window")
 	}
-	if got := card.Consent["marketing_email"]; got != crmcontracts.Company360ContactConsentGranted {
+	if got := card.Consent["marketing_email"]; got != companiesapi.Company360ContactConsentGranted {
 		t.Errorf("consent[marketing_email] = %q, want granted", got)
 	}
 	// The account roll-up is the strongest contact's score, and it names
@@ -234,7 +235,7 @@ func TestCompany360ConsentReportsEveryPurposeEvenWithoutARow(t *testing.T) {
 	if !present {
 		t.Fatal("consent map omits a purpose the contact has no row for — absence must not read as permission")
 	}
-	if got != crmcontracts.Company360ContactConsentUnknown {
+	if got != companiesapi.Company360ContactConsentUnknown {
 		t.Errorf("consent[product_updates] = %q, want unknown", got)
 	}
 }
@@ -283,12 +284,12 @@ func TestCompany360TransportServesAWorkspace(t *testing.T) {
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v1/companies/"+company.String()+"/360", nil)
-	handlers.GetCompany360(rec, req.WithContext(rep), crmcontracts.Id(company.UUID), crmcontracts.GetCompany360Params{})
+	handlers.GetCompany360(rec, req.WithContext(rep), commonapi.Id(company.UUID), companiesapi.GetCompany360Params{})
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200; body %s", rec.Code, rec.Body.String())
 	}
-	var body crmcontracts.Company360
+	var body companiesapi.Company360
 	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 		t.Fatalf("decoding the 360 body: %v", err)
 	}
@@ -301,11 +302,11 @@ func TestCompany360TransportServesAWorkspace(t *testing.T) {
 
 	rec = httptest.NewRecorder()
 	ack := httptest.NewRequest(http.MethodPost, "/v1/companies/"+company.String()+"/view-ack", nil)
-	handlers.AcknowledgeCompanyView(rec, ack.WithContext(rep), crmcontracts.Id(company.UUID))
+	handlers.AcknowledgeCompanyView(rec, ack.WithContext(rep), commonapi.Id(company.UUID))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("view-ack status = %d, want 200; body %s", rec.Code, rec.Body.String())
 	}
-	var stored crmcontracts.RecordViewAck
+	var stored commonapi.RecordViewAck
 	if err := json.Unmarshal(rec.Body.Bytes(), &stored); err != nil {
 		t.Fatalf("decoding the ack body: %v", err)
 	}
@@ -578,7 +579,7 @@ func TestCompany360ContactRoutesSeparateUntriedFromCold(t *testing.T) {
 	if err != nil {
 		t.Fatalf("assemble: %v", err)
 	}
-	byContact := map[ids.UUID]*crmcontracts.Company360ContactRoutes{}
+	byContact := map[ids.UUID]*companiesapi.Company360ContactRoutes{}
 	for _, contact := range view.Contacts.Data {
 		byContact[ids.UUID(contact.ContactId)] = contact.Routes
 	}

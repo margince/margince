@@ -19,14 +19,15 @@ import (
 	"github.com/margince/margince/backend/internal/compose/analyticsquery"
 	"github.com/margince/margince/backend/internal/compose/reportdoc"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
 )
 
-func assertReportingEditionTransports(ctx context.Context, t *testing.T, e *forecastEnv, edition crmcontracts.ReportingEdition) {
+func assertReportingEditionTransports(ctx context.Context, t *testing.T, e *forecastEnv, edition reportsapi.ReportingEdition) {
 	t.Helper()
-	doc := reportdoc.Document{Blocks: []reportdoc.Block{{Kind: reportdoc.KindStatStrip, Cells: []reportdoc.Cell{{EditionRef: &crmcontracts.ReportEditionReference{EditionId: edition.Id, Metric: "bookings_won"}}}}}}
+	doc := reportdoc.Document{Blocks: []reportdoc.Block{{Kind: reportdoc.KindStatStrip, Cells: []reportdoc.Cell{{EditionRef: &reportsapi.ReportEditionReference{EditionId: edition.Id, Metric: "bookings_won"}}}}}}
 	encoded := reportingPayload(t, doc)
 	server := newServer(e.Pool, slog.New(slog.DiscardHandler), nil, identity.NewHandlers(identity.NewService(e.Pool)), deals.NewHandlers(InstallationDB(e.Pool), DealsInstallation()))
 	router := crmcontracts.HandlerFromMuxWithBaseURL(server, chi.NewRouter(), "/v1")

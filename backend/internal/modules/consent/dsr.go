@@ -21,7 +21,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -110,7 +110,7 @@ type dsrRow struct {
 	DisputeOpen bool
 	Channel     *string
 	UpdatedAt   time.Time
-	Proof       *crmcontracts.DataSubjectRequestProof
+	Proof       *complianceapi.DataSubjectRequestProof
 }
 
 func scanDSR(r pgx.Row) (dsrRow, error) {
@@ -250,7 +250,7 @@ func (s *Store) CreateDSR(ctx context.Context, in CreateDSRInput) (dsrRow, error
 	}
 	// The kind decides what fulfilling the request does, so an unknown one is
 	// refused here rather than stored as a request no path knows how to answer.
-	if !crmcontracts.CreateDataSubjectRequestKind(in.Kind).Valid() {
+	if !complianceapi.CreateDataSubjectRequestKind(in.Kind).Valid() {
 		return dsrRow{}, &ValidationError{Field: fieldKind, Reason: "not a request kind"}
 	}
 	if strings.TrimSpace(in.SubjectRef) == "" {
@@ -362,11 +362,11 @@ func closedDSRStatuses() []string { return []string{dsrStatusFulfilled, "rejecte
 
 func closedDSRStatus(status string) bool { return slices.Contains(closedDSRStatuses(), status) }
 
-func wireDSR(d dsrRow, subjects map[ids.UUID]dsrSubject) crmcontracts.DataSubjectRequest {
-	out := crmcontracts.DataSubjectRequest{
+func wireDSR(d dsrRow, subjects map[ids.UUID]dsrSubject) complianceapi.DataSubjectRequest {
+	out := complianceapi.DataSubjectRequest{
 		Id:         openapi_types.UUID(d.ID),
-		Kind:       crmcontracts.DataSubjectRequestKind(d.Kind),
-		Status:     crmcontracts.DataSubjectRequestStatus(d.Status),
+		Kind:       complianceapi.DataSubjectRequestKind(d.Kind),
+		Status:     complianceapi.DataSubjectRequestStatus(d.Status),
 		SubjectRef: d.SubjectRef,
 		DueAt:      d.DueAt,
 		Resolution: d.Resolution,

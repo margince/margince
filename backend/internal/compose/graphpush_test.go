@@ -158,7 +158,7 @@ func TestAGraphBatchRoutesOneMailboxOnceAndRefusesAnUnroutableOne(t *testing.T) 
 // A routing fault is Transient: the delta can always be walked again, so
 // redelivery is exactly the recovery path.
 func TestAGraphRoutingFaultAsksMicrosoftToRetry(t *testing.T) {
-	handle := graphBatchHandler(func(context.Context, []string) error { return errNoClientState })
+	handle := graphBatchHandler(func(context.Context, []string) error { return errors.New("graph push: routing fault") })
 	got, err := handle(context.Background(), httptest.NewRequest(http.MethodPost, "/", nil),
 		[]byte(`{"value":[{"clientState":"rep@myco.com"}]}`))
 	if got != Transient || err == nil {

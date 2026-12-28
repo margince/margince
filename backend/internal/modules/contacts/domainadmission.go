@@ -24,7 +24,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/freemail"
@@ -94,7 +94,7 @@ func (s *Store) SetDomainAdmission(ctx context.Context, domain, admission, reaso
 // KeepDomainAsCompany records the explicit decision to keep a domain question.
 func (s *Store) KeepDomainAsCompany(ctx context.Context, domain string) (BlockedDomain, error) {
 	return s.applyDomainAdmission(ctx, domain, DomainAdmitted, domainAdmissionReason{
-		Text: keptDomainReason, Code: crmcontracts.BlockedDomainReasonCodeKeptAsCompany,
+		Text: keptDomainReason, Code: commonapi.BlockedDomainReasonCodeKeptAsCompany,
 	})
 }
 
@@ -244,7 +244,7 @@ func (s *Store) SuppressBulkSenderDomainTx(ctx context.Context, tx pgx.Tx, domai
 	// The sticky rule may decline this write, which is the point of it: a
 	// human's decision stands. The verdict engine records its own conclusion
 	// either way, so which happened is not this caller's to report.
-	_, _, err = setDomainAdmissionTx(ctx, tx, base, DomainSuppressed, domainAdmissionReason{Text: bulkSenderReason(senderKind), Code: crmcontracts.BlockedDomainReasonCodeBulkSender, SenderKind: crmcontracts.BlockedDomainSenderKind(senderKind)}, AdmissionSourceVerdict)
+	_, _, err = setDomainAdmissionTx(ctx, tx, base, DomainSuppressed, domainAdmissionReason{Text: bulkSenderReason(senderKind), Code: commonapi.BlockedDomainReasonCodeBulkSender, SenderKind: commonapi.BlockedDomainSenderKind(senderKind)}, AdmissionSourceVerdict)
 	return err
 }
 
@@ -317,7 +317,7 @@ func admitClaimedDomainTx(ctx context.Context, tx pgx.Tx, domain string) error {
 		 WHERE domain = @domain AND admission = @suppressed`,
 		pgx.NamedArgs{
 			admissionDomainArg: base, "admitted": DomainAdmitted, admissionHumanArg: AdmissionSourceHuman,
-			DomainSuppressed: DomainSuppressed, admissionReasonArg: claimedDomainReason, "reason_code": string(crmcontracts.BlockedDomainReasonCodeCompanyCreated),
+			DomainSuppressed: DomainSuppressed, admissionReasonArg: claimedDomainReason, "reason_code": string(commonapi.BlockedDomainReasonCodeCompanyCreated),
 		}); err != nil {
 		return fmt.Errorf("contacts: admitting the claimed domain %s: %w", base, err)
 	}

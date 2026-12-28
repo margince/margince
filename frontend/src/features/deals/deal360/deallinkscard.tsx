@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Link2 } from "lucide-react";
 import { useState } from "react";
 import { AppLink } from "../../../design-system/applink";
 import { Button } from "../../../design-system/atoms";
 import { ErrorLine } from "../../../design-system/errorline";
+import { Link2 } from "../../../design-system/icons";
 import {
   OverviewCard,
   OverviewList,

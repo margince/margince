@@ -14,7 +14,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 )
 
@@ -201,9 +201,9 @@ func wrongCompanySignal(seedURL string, merged []evidencedField) string {
 	var legalName, displayName string
 	for _, f := range merged {
 		switch f.Field {
-		case string(crmcontracts.ColdStartFieldFieldLegalName):
+		case string(commonapi.ColdStartFieldFieldLegalName):
 			legalName = f.Value
-		case string(crmcontracts.ColdStartFieldFieldDisplayName):
+		case string(commonapi.ColdStartFieldFieldDisplayName):
 			displayName = f.Value
 		}
 	}

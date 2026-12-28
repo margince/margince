@@ -12,7 +12,8 @@ import (
 	"context"
 	"reflect"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -30,23 +31,23 @@ import (
 // covered once somebody remembers. Both shapes are read — a required lane is a
 // slice, an optional one a pointer to one, and a nil optional is skipped
 // exactly as the hand-written loop skipped it.
-func everyItemLane(out *crmcontracts.Attention) []*[]crmcontracts.AttentionItem {
-	var lanes []*[]crmcontracts.AttentionItem
+func everyItemLane(out *briefapi.Attention) []*[]briefapi.AttentionItem {
+	var lanes []*[]briefapi.AttentionItem
 	value := reflect.ValueOf(out).Elem()
-	sliceType := reflect.TypeFor[[]crmcontracts.AttentionItem]()
+	sliceType := reflect.TypeFor[[]briefapi.AttentionItem]()
 	for _, field := range value.Fields() {
 		// A required lane is addressable and gives its own pointer; an optional
 		// one already IS the pointer. Both assertions are guarded by the type
 		// test beside them rather than trusted — a panic inside a feed read
 		// would take down the whole day over a field somebody added.
 		if field.Type() == sliceType {
-			if lane, ok := reflect.TypeAssert[*[]crmcontracts.AttentionItem](field.Addr()); ok {
+			if lane, ok := reflect.TypeAssert[*[]briefapi.AttentionItem](field.Addr()); ok {
 				lanes = append(lanes, lane)
 			}
 			continue
 		}
 		if field.Type() == reflect.PointerTo(sliceType) && !field.IsNil() {
-			if lane, ok := reflect.TypeAssert[*[]crmcontracts.AttentionItem](field); ok {
+			if lane, ok := reflect.TypeAssert[*[]briefapi.AttentionItem](field); ok {
 				lanes = append(lanes, lane)
 			}
 		}
@@ -100,9 +101,9 @@ type Names interface {
 // rendering a database failure as absence would tell the reader a record
 // was hidden from their account when nothing of the kind is true — the
 // same lie face() (render.go) refuses for a merge card's sides.
-func (s *Service) fillSubjectLabels(ctx context.Context, out *crmcontracts.Attention) error {
+func (s *Service) fillSubjectLabels(ctx context.Context, out *briefapi.Attention) error {
 	defer timeStage(ctx, "subject_labels")()
-	var subjects []*crmcontracts.AttentionSubject
+	var subjects []*commonapi.AttentionSubject
 	for _, lane := range everyItemLane(out) {
 		for i := range *lane {
 			subjects = append(subjects, (*lane)[i].Subject, (*lane)[i].SourceRecord)
@@ -114,11 +115,11 @@ func (s *Service) fillSubjectLabels(ctx context.Context, out *crmcontracts.Atten
 // labelSubjects names each subject the reader may read, in place. It is the one
 // label pass behind the feed and the handled-for-you page; nil entries and
 // subjects already named are left alone.
-func (s *Service) labelSubjects(ctx context.Context, subjects []*crmcontracts.AttentionSubject) error {
+func (s *Service) labelSubjects(ctx context.Context, subjects []*commonapi.AttentionSubject) error {
 	return labelSubjectsWith(ctx, s.names, subjects)
 }
 
-func labelSubjectsWith(ctx context.Context, names Names, subjects []*crmcontracts.AttentionSubject) error {
+func labelSubjectsWith(ctx context.Context, names Names, subjects []*commonapi.AttentionSubject) error {
 	if names == nil {
 		return nil
 	}
@@ -127,8 +128,8 @@ func labelSubjectsWith(ctx context.Context, names Names, subjects []*crmcontract
 	// the query — and the order they were met in is kept, so a store that
 	// bounds its answer drops the same records for the same page rather than
 	// a different set each read.
-	wanted := map[crmcontracts.AttentionSubjectType][]ids.UUID{}
-	seen := map[crmcontracts.AttentionSubjectType]map[ids.UUID]bool{}
+	wanted := map[commonapi.AttentionSubjectType][]ids.UUID{}
+	seen := map[commonapi.AttentionSubjectType]map[ids.UUID]bool{}
 	for _, subject := range subjects {
 		if subject == nil || subject.Label != nil {
 			continue
@@ -144,7 +145,7 @@ func labelSubjectsWith(ctx context.Context, names Names, subjects []*crmcontract
 		wanted[subject.Type] = append(wanted[subject.Type], id)
 	}
 
-	resolved := map[crmcontracts.AttentionSubjectType]map[ids.UUID]string{}
+	resolved := map[commonapi.AttentionSubjectType]map[ids.UUID]string{}
 	for kind, batch := range wanted {
 		labels, err := names.Labels(ctx, string(kind), batch)
 		if err != nil {

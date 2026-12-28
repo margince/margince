@@ -7,7 +7,7 @@ import (
 	"errors"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -28,12 +28,12 @@ func (h connectorAppHandlers) CheckMetaApp(w http.ResponseWriter, r *http.Reques
 		httperr.Write(w, r, err)
 		return
 	}
-	lines := make([]crmcontracts.MetaAppCheckLine, 0, len(check.Lines))
+	lines := make([]identityapi.MetaAppCheckLine, 0, len(check.Lines))
 	for _, line := range check.Lines {
-		lines = append(lines, crmcontracts.MetaAppCheckLine{
-			Check:  crmcontracts.MetaAppCheckLineCheck(line.Check),
-			Result: crmcontracts.MetaAppCheckLineResult(line.Result),
+		lines = append(lines, identityapi.MetaAppCheckLine{
+			Check:  identityapi.MetaAppCheckLineCheck(line.Check),
+			Result: identityapi.MetaAppCheckLineResult(line.Result),
 		})
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.MetaAppCheckResult{AppName: optionalString(check.AppName), Lines: lines})
+	httperr.WriteJSON(w, http.StatusOK, identityapi.MetaAppCheckResult{AppName: optionalString(check.AppName), Lines: lines})
 }

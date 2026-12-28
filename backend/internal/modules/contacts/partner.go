@@ -16,7 +16,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -117,30 +118,19 @@ type UpsertPartnerInput struct {
 // UpsertPartner writes a company's partner terms, promoting the company to a
 // partner if it is not one yet. Promotion is a company mutation, so the write
 // takes the company grant; setting the margin tier also takes the partner one.
-func (s *Store) UpsertPartner(ctx context.Context, in UpsertPartnerInput) (crmcontracts.Partner, error) {
+func (s *Store) UpsertPartner(ctx context.Context, in UpsertPartnerInput) (commonapi.Partner, error) {
 	if err := requirePartnerWriteGrant(ctx); err != nil {
-		return crmcontracts.Partner{}, err
+		return commonapi.Partner{}, err
 	}
-	if err := refuseUnclearablePartnerFields(in.Cleared); err != nil {
-		return crmcontracts.Partner{}, err
-	}
-	if err := refuseBlankServedSegments(in.ServedSegments); err != nil {
-		return crmcontracts.Partner{}, err
-	}
-	kinds, err := partnerKindsOf(in)
+	kinds, nextStep, err := readPartnerRequest(&in)
 	if err != nil {
-		return crmcontracts.Partner{}, err
-	}
-	in.PartnerKinds = &kinds
-	nextStep, err := takePartnerNextStep(&in)
-	if err != nil {
-		return crmcontracts.Partner{}, err
+		return commonapi.Partner{}, err
 	}
 	capturedBy, err := storekit.CapturedBy(ctx)
 	if err != nil {
-		return crmcontracts.Partner{}, err
+		return commonapi.Partner{}, err
 	}
-	var out crmcontracts.Partner
+	var out commonapi.Partner
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		// The company reference comes from the client, so it is probed for write
 		// authority. A `read` share must not let its holder reclassify the company.
@@ -158,20 +148,8 @@ func (s *Store) UpsertPartner(ctx context.Context, in UpsertPartnerInput) (crmco
 			return err
 		}
 		in.Cleared = cleared
-		if err := requireMarginTierGrant(ctx, in); err != nil {
+		if in, err = admitPartnerWrite(ctx, tx, in); err != nil {
 			return err
-		}
-		if err := refuseAgentPromotion(ctx, tx, in); err != nil {
-			return err
-		}
-		if err := requirePartnerRestartGrant(ctx, tx, in); err != nil {
-			return err
-		}
-		if in.MustCreate {
-			if err := checkPartnerSetUp(ctx, tx, in.CompanyID); err != nil {
-				return err
-			}
-			in = asFreshProgram(in)
 		}
 		stage, err := resolvePartnerStage(ctx, tx, in)
 		if err != nil {
@@ -204,6 +182,48 @@ func (s *Store) UpsertPartner(ctx context.Context, in UpsertPartnerInput) (crmco
 	return out, err
 }
 
+// readPartnerRequest refuses fields the request may not clear or leave blank,
+// settles the partner kinds, and takes the next step off the input.
+func readPartnerRequest(in *UpsertPartnerInput) ([]string, *PartnerNextStep, error) {
+	if err := refuseUnclearablePartnerFields(in.Cleared); err != nil {
+		return nil, nil, err
+	}
+	if err := refuseBlankServedSegments(in.ServedSegments); err != nil {
+		return nil, nil, err
+	}
+	kinds, err := partnerKindsOf(*in)
+	if err != nil {
+		return nil, nil, err
+	}
+	in.PartnerKinds = &kinds
+	nextStep, err := takePartnerNextStep(in)
+	if err != nil {
+		return nil, nil, err
+	}
+	return kinds, nextStep, nil
+}
+
+// admitPartnerWrite holds the write to the grants its fields need. A set-up
+// also refuses a live program and starts from a fresh program's defaults.
+func admitPartnerWrite(ctx context.Context, tx pgx.Tx, in UpsertPartnerInput) (UpsertPartnerInput, error) {
+	if err := requireMarginTierGrant(ctx, in); err != nil {
+		return in, err
+	}
+	if err := refuseAgentPromotion(ctx, tx, in); err != nil {
+		return in, err
+	}
+	if err := requirePartnerRestartGrant(ctx, tx, in); err != nil {
+		return in, err
+	}
+	if !in.MustCreate {
+		return in, nil
+	}
+	if err := checkPartnerSetUp(ctx, tx, in.CompanyID); err != nil {
+		return in, err
+	}
+	return asFreshProgram(in), nil
+}
+
 // recordPartnerWrite writes the audit row and the company event for a partner
 // write that changed something, in the write's own transaction.
 func recordPartnerWrite(ctx context.Context, tx pgx.Tx, company ids.CompanyID, kinds []string, written partnerWrite) error {
@@ -214,7 +234,7 @@ func recordPartnerWrite(ctx context.Context, tx pgx.Tx, company ids.CompanyID, k
 	if err != nil {
 		return err
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, company.UUID, crmcontracts.PublicEventCompanyUpdated{
+	return storekit.EmitEvent(ctx, tx, auditID, company.UUID, eventsapi.PublicEventCompanyUpdated{
 		ChangedFields: map[string]any{
 			eventKeyDelta: map[string]any{eventKeyPartner: map[string]any{
 				"role": legacyPartnerRole(kinds), eventKeyPartnerKinds: kinds, "cert_status": written.row.CertStatus,
@@ -292,15 +312,15 @@ func upsertPartnerRow(ctx context.Context, tx pgx.Tx, up partnerUpsert) (partner
 }
 
 // GetPartner reads the partner row a company plays, if it plays one.
-func (s *Store) GetPartner(ctx context.Context, companyID ids.CompanyID) (crmcontracts.Partner, error) {
+func (s *Store) GetPartner(ctx context.Context, companyID ids.CompanyID) (commonapi.Partner, error) {
 	if err := auth.Require(ctx, "partner", principal.ActionRead); err != nil {
-		return crmcontracts.Partner{}, err
+		return commonapi.Partner{}, err
 	}
 	// Partner rows are company-derived data.
 	if err := auth.Require(ctx, "company", principal.ActionRead); err != nil {
-		return crmcontracts.Partner{}, err
+		return commonapi.Partner{}, err
 	}
-	var out crmcontracts.Partner
+	var out commonapi.Partner
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		if err := auth.EnsureVisible(ctx, tx, "company", companyID.UUID); err != nil {
 			return err

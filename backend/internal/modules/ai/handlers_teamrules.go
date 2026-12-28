@@ -6,7 +6,7 @@ package ai
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
@@ -34,7 +34,7 @@ func (h TeamRulesHandlers) ReplaceAiTeamRules(w http.ResponseWriter, r *http.Req
 		httperr.NotImplemented(w, r, "ReplaceAiTeamRules")
 		return
 	}
-	var change crmcontracts.AiTeamRulesChange
+	var change aiapi.AiTeamRulesChange
 	if !httperr.Decode(w, r, &change) {
 		return
 	}

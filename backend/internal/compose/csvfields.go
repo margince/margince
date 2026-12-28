@@ -12,7 +12,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/importrecords"
 	"github.com/margince/margince/backend/internal/compose/recordexport"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/platform/owndomain"
@@ -482,6 +482,6 @@ func canonicalIndustry(trimmed string) string {
 
 // importSalutation carries an explicit CSV value. The store validates the same
 // closed vocabulary as API writes; it never derives a choice from a name.
-func importSalutation(fields map[string]string) *crmcontracts.Salutation {
+func importSalutation(fields map[string]string) *commonapi.Salutation {
 	return contacts.SubmittedSalutation(fields[fieldSalutation])
 }

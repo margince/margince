@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/forecasting"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -75,14 +75,14 @@ func snapshotFrame(ctx context.Context, tx pgx.Tx, id ids.UUID) (shareFrame, err
 // frozenShareLanding is a snapshot's landing over the rows this reader may
 // read. It takes the frozen measure and the call FrozenCallSeen gives this
 // reader. The caller passes only a frame that kept its landing.
-func frozenShareLanding(call forecasting.SeenCall, shared SharedSnapshot, frame shareFrame) (crmcontracts.ForecastLanding, error) {
+func frozenShareLanding(call forecasting.SeenCall, shared SharedSnapshot, frame shareFrame) (commonapi.ForecastLanding, error) {
 	stored := frame.LandingMeasure
 	if frame.ForwardMeasure != nil {
 		stored = frame.ForwardMeasure
 	}
 	measure, err := values.ParseForwardMeasure(stored, "forward_measure")
 	if err != nil {
-		return crmcontracts.ForecastLanding{}, err
+		return commonapi.ForecastLanding{}, err
 	}
 	readings := shared.Readings
 	retired, qualified := frozenQualifiedMeasure(stored, frame)
@@ -92,11 +92,11 @@ func frozenShareLanding(call forecasting.SeenCall, shared SharedSnapshot, frame 
 	}
 	landing, err := forecasting.ProjectLanding(readings, measure, call)
 	if err != nil {
-		return crmcontracts.ForecastLanding{}, err
+		return commonapi.ForecastLanding{}, err
 	}
 	out := forecasting.LandingToWire(landing)
 	if qualified {
-		out.Measure = crmcontracts.ForecastLandingMeasure(retired)
+		out.Measure = commonapi.ForecastLandingMeasure(retired)
 	}
 	return out, nil
 }

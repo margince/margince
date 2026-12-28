@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
@@ -238,7 +238,7 @@ func checkActivityKinds(object string, kinds []string) []FieldError {
 		return []FieldError{{Field: fieldKinds, Code: codeKindsNotActivity}}
 	}
 	for _, kind := range kinds {
-		if !crmcontracts.ActivityKind(kind).Valid() {
+		if !commonapi.ActivityKind(kind).Valid() {
 			return []FieldError{{Field: fieldKinds, Code: codeUnsupportedActivityKind}}
 		}
 	}

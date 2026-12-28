@@ -20,9 +20,8 @@ no such limit. A `biome-ignore` for either rule in product
 code names the issue that splits the function, and `census/rules/complexity-waivers.census.ts` checks it.
 
 `make fe-compiler-lint` runs the rules of the React Compiler (`eslint-plugin-react-hooks`). Two
-examples: no read or write of `ref.current` during render, and no state set in an effect body. Findings from before the
-gate are counted per file and rule in `scripts/compiler-lint-waivers.txt`. When you fix a finding,
-lower its count there. Never raise a count to let a new one in.
+examples: no read or write of `ref.current` during render, and no state set in an effect body. Any
+finding fails it, and there is no list of allowed findings: fix the component.
 
 ## Read the design system before you build something a user can see
 
@@ -58,7 +57,7 @@ grep is still your job.
 
 **A short label is one `Badge`**: `soft` or `primary`, 7 tones, its icon first. `soft` has a fill
 with some of the tone, plus a line in the tone; `primary` has a fill with all of the tone. `ai` shows
-Sparkles. No `uppercase`, no click; `census/rules/badge-spelling.census.ts` fails a badge built by hand or a new
+the `SparksMark`. No `uppercase` but on `ai`, no click; `census/rules/badge-spelling.census.ts` fails a badge built by hand or a new
 look for one.
 
 **A settings `Panel` has no `tone`** and at most one primary. System health may tint its one leading action panel with its result tone. A page saves through one `PageSaveBar`
@@ -66,7 +65,8 @@ look for one.
 
 ### Indigo is a claim about the source
 
-Indigo (`--ai*`) means an agent is its source. Never use it for looks. `--orbAmber` / `--orbRed`
+Indigo (`--ai*`) means an agent is its source. Never use it for looks. The chip and mark of a `Voice`
+are apart: they mark what Margince says, whoever wrote it. `--orbAmber` / `--orbRed`
 mean a result, not a source. The tokens, the edge and text rules, and `ProvenanceTag` are
 in [the catalog](src/design-system/README.md#indigo-says-a-machine-did-it). `check-ds-purity.sh`
 holds that these values come from tokens; nothing can tell you that the token you use means the wrong
@@ -148,8 +148,7 @@ When you write or touch a screen test:
 - A test that passes only when it has the machine to itself is not ready. Run the file by itself and
   inside `make fe-unit`, and check the two against each other.
 - Test files split at 1000 lines, the same limit the Go test trees hold. `make fe-file-length` holds
-  it: a file already over the limit keeps its fixed count in `../scripts/fe-file-length-waivers.txt`,
-  and that count may only go down.
+  it, with no list of allowed files.
 
 ## Where a frontend test goes
 
@@ -174,9 +173,8 @@ A `play` that only opens a state says `// state: <why no prop reaches it>`. Each
 |---|---|---|---|---|---|---|
 | a box, scroll, overflow, wrap | focus through a portal or the top layer | what a key does | real positions or a `DataTransfer` | `contentEditable`, the selection | `:hover`, `:focus-within` | `var()`, `color-mix()` |
 
-`census/rules/story-play-tags.census.ts` fails a `play` with no tag or a wrong one. Older plays wait
-in `census/story-play-tags-waivers.txt`, which only shrinks. Tag one you touch, or move its check
-down a layer; remove its line and lower `WAIVED_PLAYS` by one.
+`census/rules/story-play-tags.census.ts` fails a `play` with no tag or a wrong one. Tag it, or move
+its check down a layer.
 
 ## Build for the browsers in `.browserslistrc`
 

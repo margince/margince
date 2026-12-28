@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Mail, Phone } from "lucide-react";
 import type { ReactNode } from "react";
+import { Mail, Phone } from "../../design-system/icons";
 import { ReachEmail } from "../../design-system/reachemail";
 import type { DetailRow } from "../../design-system/recorddetails";
 import type { useT } from "../../i18n";

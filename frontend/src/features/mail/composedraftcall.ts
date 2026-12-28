@@ -8,11 +8,12 @@ import type { ProjectScope } from "../../design-system/projectpicker";
 import type { useT } from "../../i18n";
 import type { Locale } from "../../i18n/locale";
 import { characterCount } from "../../lib/charactercount";
-import { throwProblem } from "../../lib/problem";
+import { throwProblemOr } from "../../lib/problem";
 import type { RewriteVerb } from "../../lib/rewrites";
 import type { DealRoute } from "./composedealrecipient";
 import type { RelinkKind } from "./composerelink";
 import { rewriteAsDraft } from "./composerewrite";
+import { useFollowUpGuard } from "./followupguard";
 import { stripEveryKeyTag } from "./subjecttag";
 
 type EmailDraft = components["schemas"]["EmailDraft"];
@@ -136,11 +137,13 @@ export function keptTag(subject: string): string {
 
 // The reply-side draft answers the message it is anchored to.
 async function draftFromActivity({
+  guard,
   activityId,
   steer,
   t,
 }: Readonly<{
   activityId: string;
+  guard?: ReturnType<typeof useFollowUpGuard>;
   steer: Steer;
   t: Translate;
 }>): Promise<DraftResult> {
@@ -148,7 +151,7 @@ async function draftFromActivity({
     "/activities/{id}/draft-email",
     {
       params: { path: { id: activityId } },
-      body: steering(steer),
+      body: { ...steering(steer), follow_up_guard: guard },
     },
   );
   return draftAnswer(response, error, data, t, steer.rewriteOf);
@@ -162,8 +165,7 @@ function isDrafted(data: DraftedPayload | undefined): data is DraftedPayload {
 }
 
 // What a draft route makes of its answer. A 501 says the stack has no model
-// lane. Success needs a 2xx with a body, because openapi-fetch reports a falsy
-// `error` for a bodiless gateway 5xx.
+// lane. Success needs a 2xx with a draft in it.
 function draftAnswer(
   response: Response,
   error: unknown,
@@ -175,7 +177,7 @@ function draftAnswer(
     return { available: false as const, reason: "no_model" as const };
   }
   if (!response.ok || !isDrafted(data)) {
-    throwProblem(error || { title: t("compose.actionFailed") });
+    throwProblemOr(error, t("compose.actionFailed"), response.status);
   }
   return {
     available: true as const,
@@ -431,6 +433,7 @@ export function useDraftMutation({
   onSkipped: (ask: DraftAsk) => void;
   t: Translate;
 }>) {
+  const guard = useFollowUpGuard();
   return useMutation({
     mutationKey: ["email-draft", entityId],
     mutationFn: async (ask: DraftAsk): Promise<DraftResult> => {
@@ -450,7 +453,7 @@ export function useDraftMutation({
         language: ask.language,
       };
       if (activityId) {
-        return draftFromActivity({ activityId, steer, t });
+        return draftFromActivity({ activityId, steer, t, guard });
       }
       return draftFromAccount({
         entityType,

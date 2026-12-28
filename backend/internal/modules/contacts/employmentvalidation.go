@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
@@ -55,7 +55,7 @@ func refuseFormerEndingAhead(ctx context.Context, tx pgx.Tx, status *string, end
 	return nil
 }
 
-func (e *employmentEvidence) correct(req crmcontracts.EmploymentImportRequest) error {
+func (e *employmentEvidence) correct(req contactsapi.EmploymentImportRequest) error {
 	if req.Started != nil {
 		e.Started = strings.TrimSpace(*req.Started)
 	}

@@ -69,7 +69,7 @@ func TestCatalogTypesObeyNamingConvention(t *testing.T) {
 		// and a project's phase, one noun further along.
 		"status_changed": true,
 		// An extension proposed a record for a message, or a reader decided one.
-		"link_suggestion_changed": true,
+		"link_suggestion_changed": true, "mail_attention_changed": true,
 		// A lead's first-response deadline passed unanswered (formulas §18.2).
 		"sla_breached": true,
 		// A reading of how a project is going was appended to its history.

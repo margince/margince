@@ -9,7 +9,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -32,7 +33,7 @@ func (h Reading) ClosedByMonth(ctx context.Context, tx pgx.Tx, owner ids.UUID, y
 	}
 	out := ClosedYear{Year: year, Currency: frame.currency}
 	id := openapi_types.UUID(owner)
-	scope, err := h.Reports.GoalScope(ctx, tx, crmcontracts.ReportingScope{Kind: crmcontracts.ReportingScopeKindOwner, Id: &id})
+	scope, err := h.Reports.GoalScope(ctx, tx, commonapi.ReportingScope{Kind: commonapi.ReportingScopeKindOwner, Id: &id})
 	if err != nil {
 		return out, err
 	}
@@ -40,10 +41,10 @@ func (h Reading) ClosedByMonth(ctx context.Context, tx pgx.Tx, owner ids.UUID, y
 	if err != nil {
 		return out, err
 	}
-	var table crmcontracts.SalesProgress
+	var table reportsapi.SalesProgress
 	fillMonths(frame, evaluation, reporting.OwnerGoals{}, reporting.GoalSellers{}, &table)
 	for index, month := range table.Months {
-		if month.State == crmcontracts.SalesProgressMonthStateEnded && month.Closed.Status == crmcontracts.SalesProgressAmountStatusOk {
+		if month.State == reportsapi.SalesProgressMonthStateEnded && month.Closed.Status == reportsapi.SalesProgressAmountStatusOk {
 			out.Months[index] = month.Closed.AmountMinor
 		}
 	}

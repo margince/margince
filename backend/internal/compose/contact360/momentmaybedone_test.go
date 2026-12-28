@@ -11,7 +11,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/momentaction"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -22,12 +23,12 @@ func TestATaskCardAsksOnlyOnThePageOfTheRecipientTheMailReached(t *testing.T) {
 	t.Parallel()
 	now := time.Date(2026, 9, 14, 9, 0, 0, 0, time.UTC)
 	task, source := ids.NewV7(), ids.NewV7()
-	page := &crmcontracts.Contact360{NextSteps: timelineOf(crmcontracts.Activity{
+	page := &contactsapi.Contact360{NextSteps: timelineOf(commonapi.Activity{
 		Id: openapi_types.UUID(task), Kind: "task", Subject: new("Send the listing details"), OccurredAt: now.AddDate(0, 0, -7),
 		DueAt: new(now.AddDate(0, 0, 2)), SourceSystem: new(activities.CommitmentTaskSource), SourceActivityId: new(openapi_types.UUID(source)),
 	})}
 	said := momentCopyFor("en")
-	var card crmcontracts.ContactMoment
+	var card commonapi.ContactMoment
 	var ok bool
 	for _, rung := range said.ladder() {
 		if card, ok = rung(context.Background(), now, page); ok && card.ClaimKey == openTaskKey {
@@ -46,7 +47,7 @@ func TestATaskCardAsksOnlyOnThePageOfTheRecipientTheMailReached(t *testing.T) {
 
 	question, ok := said.mayBeDone(card, page, doneAsks{contact: ids.From[ids.ContactKind](reached), tasks: tasks})
 	if !ok || question.MayBeDone == nil || question.ClaimKey != asked.Key || question.EvidenceFingerprint != asked.Fingerprint ||
-		ids.UUID(question.MayBeDone.EmailActivityId) != asked.Sent.EmailID || question.MayBeDone.PromiseType != crmcontracts.ContactMomentMayBeDonePromiseTypeTask {
+		ids.UUID(question.MayBeDone.EmailActivityId) != asked.Sent.EmailID || question.MayBeDone.PromiseType != commonapi.ContactMomentMayBeDonePromiseTypeTask {
 		t.Fatalf("the reached recipient's page did not ask the task's question: %+v", question)
 	}
 	if question, ok := said.mayBeDone(card, page, doneAsks{contact: ids.From[ids.ContactKind](other), tasks: tasks}); ok {

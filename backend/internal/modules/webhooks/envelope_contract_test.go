@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 )
 
 // The public delivery envelope is a trust-boundary contract: it must carry the
@@ -17,7 +17,7 @@ import (
 // generated shape honest — leaking an internal field would fail this test, not
 // merely a review.
 func TestPublicEnvelopeOmitsInternalFields(t *testing.T) {
-	var e crmcontracts.PublicEventEnvelope
+	var e eventsapi.PublicEventEnvelope
 	j, err := json.Marshal(e)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)

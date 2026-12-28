@@ -14,7 +14,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -22,7 +23,7 @@ import (
 func TestAnOmittedColleagueIsNamed(t *testing.T) {
 	t.Parallel()
 	present := openapi_types.UUID(ids.NewV7())
-	_, err := introRequestFrom(crmcontracts.DraftIntroRequestJSONRequestBody{ContactId: &present})
+	_, err := introRequestFrom(companiesapi.DraftIntroRequestJSONRequestBody{ContactId: &present})
 	if err == nil {
 		t.Fatal("an omitted via_user_id was accepted; the zero UUID would reach a lookup")
 	}
@@ -36,7 +37,7 @@ func TestAnAbsentContactAsksAtTheAccountAndAZeroOneIsRefused(t *testing.T) {
 	present := openapi_types.UUID(ids.NewV7())
 	zero := openapi_types.UUID(ids.UUID{})
 
-	req, err := introRequestFrom(crmcontracts.DraftIntroRequestJSONRequestBody{ViaUserId: present})
+	req, err := introRequestFrom(companiesapi.DraftIntroRequestJSONRequestBody{ViaUserId: present})
 	if err != nil {
 		t.Fatalf("an absent contact_id must be accepted as an ask at the account: %v", err)
 	}
@@ -44,7 +45,7 @@ func TestAnAbsentContactAsksAtTheAccountAndAZeroOneIsRefused(t *testing.T) {
 		t.Fatalf("an absent contact_id became %v, want none", req.ContactID)
 	}
 
-	_, err = introRequestFrom(crmcontracts.DraftIntroRequestJSONRequestBody{
+	_, err = introRequestFrom(companiesapi.DraftIntroRequestJSONRequestBody{
 		ContactId: &zero, ViaUserId: present,
 	})
 	if err == nil {
@@ -56,8 +57,8 @@ func TestAnAbsentContactAsksAtTheAccountAndAZeroOneIsRefused(t *testing.T) {
 func TestAnUnknownFunctionIsRefusedByName(t *testing.T) {
 	t.Parallel()
 	present := openapi_types.UUID(ids.NewV7())
-	unknown := crmcontracts.LinkedInReachFunction("astrology")
-	_, err := introRequestFrom(crmcontracts.DraftIntroRequestJSONRequestBody{
+	unknown := commonapi.LinkedInReachFunction("astrology")
+	_, err := introRequestFrom(companiesapi.DraftIntroRequestJSONRequestBody{
 		ViaUserId: present, Function: &unknown,
 	})
 	if err == nil {
@@ -74,7 +75,7 @@ func TestAPresentButZeroDealIDIsRefusedWhileAnAbsentOneIsFine(t *testing.T) {
 	present := openapi_types.UUID(ids.NewV7())
 	zero := openapi_types.UUID(ids.UUID{})
 
-	_, err := introRequestFrom(crmcontracts.DraftIntroRequestJSONRequestBody{
+	_, err := introRequestFrom(companiesapi.DraftIntroRequestJSONRequestBody{
 		ContactId: &present, ViaUserId: present, DealId: &zero,
 	})
 	if err == nil {
@@ -82,7 +83,7 @@ func TestAPresentButZeroDealIDIsRefusedWhileAnAbsentOneIsFine(t *testing.T) {
 	}
 	assertNamesIntroField(t, err, "deal_id")
 
-	req, err := introRequestFrom(crmcontracts.DraftIntroRequestJSONRequestBody{
+	req, err := introRequestFrom(companiesapi.DraftIntroRequestJSONRequestBody{
 		ContactId: &present, ViaUserId: present,
 	})
 	if err != nil {

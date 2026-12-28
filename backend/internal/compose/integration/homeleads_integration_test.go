@@ -19,11 +19,12 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -68,8 +69,7 @@ func (w *leadWorld) maskedSeller(user ids.UUID, fields ...string) context.Contex
 	return w.e.As(user, []ids.UUID{w.e.Team1}, perms)
 }
 
-// lead writes one open lead that arrived by mail minutesAgo minutes before now.
-func (w *leadWorld) lead(name string, owner *ids.UUID, minutesAgo, score int) ids.UUID {
+func (w *leadWorld) leadRecord(name string, owner *ids.UUID, minutesAgo, score int) ids.UUID {
 	w.t.Helper()
 	id := ids.NewV7()
 	created := w.now.Add(-time.Duration(minutesAgo) * time.Minute)
@@ -79,13 +79,20 @@ func (w *leadWorld) lead(name string, owner *ids.UUID, minutesAgo, score int) id
 		 VALUES ($1, $2, $3, 'new', 'inbound', 'human:x', $4, $5, $6)`, id, name, email, owner, created, score); err != nil {
 		w.t.Fatal(err)
 	}
-	w.mail(id, "inbound")
 	return id
 }
 
-func (w *leadWorld) mail(lead ids.UUID, direction string) {
+// The second inbound message makes the reply clock independent of recency.
+func (w *leadWorld) lead(name string, owner *ids.UUID, minutesAgo, score int) ids.UUID {
 	w.t.Helper()
-	w.mailWith(lead, direction, w.emailOf(lead), nil, nil)
+	id := w.leadRecord(name, owner, minutesAgo, score)
+	email := w.emailOf(id)
+	created := w.now.Add(-time.Duration(minutesAgo) * time.Minute)
+	w.mailWith(id, "inbound", email, &created, nil)
+	if latest := w.now.Add(-2 * time.Minute); created.Before(latest) {
+		w.mailWith(id, "inbound", email, &latest, nil)
+	}
+	return id
 }
 
 func (w *leadWorld) emailOf(lead ids.UUID) string {
@@ -124,7 +131,7 @@ func (w *leadWorld) answer(lead ids.UUID) {
 	}
 }
 
-func (w *leadWorld) home(ctx context.Context) crmcontracts.HomeDeals {
+func (w *leadWorld) home(ctx context.Context) briefapi.HomeDeals {
 	w.t.Helper()
 	svc := compose.NewAttentionService(w.e.Pool, approvals.NewService(w.e.DB()), func() time.Time { return w.now })
 	out, err := svc.HomeDeals(ctx)
@@ -134,7 +141,7 @@ func (w *leadWorld) home(ctx context.Context) crmcontracts.HomeDeals {
 	return out
 }
 
-func leadNames(rows []crmcontracts.HomeLeadRow) []string {
+func leadNames(rows []briefapi.HomeLeadRow) []string {
 	names := make([]string, 0, len(rows))
 	for _, row := range rows {
 		names = append(names, row.Name)
@@ -165,7 +172,7 @@ func TestHomeLeadsShowTheSellersOwnAndTheOverdueUnassigned(t *testing.T) {
 			sameNames(t, got, "Pool overdue")
 		}
 		for _, row := range out.Leads.Rows {
-			if row.Name == "Pool overdue" && (!row.Unassigned || row.Reply == nil || row.Reply.State != crmcontracts.HomeLeadReplyStateBreached) {
+			if row.Name == "Pool overdue" && (!row.Unassigned || row.Reply == nil || row.Reply.State != briefapi.HomeLeadReplyStateBreached) {
 				t.Errorf("the pool lead is %+v, want unassigned with a breached reply", row)
 			}
 		}
@@ -185,7 +192,7 @@ func TestHomeLeadsOrderWaitingFirstThenDueAttemptsThenScore(t *testing.T) {
 		id := w.lead(name, &w.e.Rep1, 600, score)
 		w.answer(id)
 		if _, _, err := w.e.Activities.LogActivity(w.e.Admin(), activities.LogActivityInput{
-			Kind: "task", Subject: new("Call " + name), DueAt: &due, AssigneeID: new(ids.From[ids.UserKind](w.e.Rep1)),
+			Kind: "task", Subject: new("Call " + name), Body: new("Ask about the budget for " + name), DueAt: &due, AssigneeID: new(ids.From[ids.UserKind](w.e.Rep1)),
 			Links: []activities.ActivityLinkInput{{EntityType: "lead", EntityID: id}},
 		}); err != nil {
 			t.Fatal(err)
@@ -193,6 +200,16 @@ func TestHomeLeadsOrderWaitingFirstThenDueAttemptsThenScore(t *testing.T) {
 	}
 	out := w.home(w.seller(w.e.Rep1))
 	sameNames(t, leadNames(out.Leads.Rows), "Overdue", "Cold with 5 minutes left", "Hot with 30 minutes left", "Attempt high", "Attempt low")
+	for _, row := range out.Leads.Rows[3:] {
+		if row.NextAttempt == nil || row.NextAttempt.Instructions == nil || *row.NextAttempt.Instructions != "Ask about the budget for "+row.Name {
+			t.Errorf("missing or mismatched instructions for %s: %+v", row.Name, row.NextAttempt)
+		}
+	}
+	for _, row := range w.home(w.maskedSeller(w.e.Rep1, "next_task_subject")).Leads.Rows {
+		if row.NextAttempt != nil && (row.NextAttempt.Instructions != nil || row.NextAttempt.Subject != nil) {
+			t.Error("masked task text reached the lead card")
+		}
+	}
 	if got := out.Counts.LeadsNeedYou; got != 5 {
 		t.Errorf("leads_need_you = %d, want 5", got)
 	}
@@ -274,6 +291,35 @@ func TestHomeLeadRowShowsTheLeadsNumberUnlessTheRolesMaskWithholdsIt(t *testing.
 	}
 }
 
+func TestHomeLeadsExcludeOnlyShownContactsBeforeCounting(t *testing.T) {
+	t.Parallel()
+	w := newLeadWorld(t)
+	reader := w.e.Rep1
+	shown := w.lead("On the deal", &reader, 10, 50)
+	other := w.lead("Other contact", &reader, 10, 40)
+	plain := w.lead("No contact", &reader, 10, 30)
+	// An imported lead can share an address with a contact created before the uniqueness check.
+	contact := w.e.SeedThreadContact(t, "Shown", "shown@example.test")
+	w.e.SeedThreadContact(t, "Not shown", "other@example.test")
+	w.e.WsExec(t, `UPDATE lead SET email=@email WHERE id=@id`, pgx.NamedArgs{"id": shown, "email": "shown@example.test"})
+	w.e.WsExec(t, `UPDATE lead SET email=@email WHERE id=@id`, pgx.NamedArgs{"id": other, "email": "other@example.test"})
+	for _, ctx := range []context.Context{w.seller(reader), w.maskedSeller(reader, "score")} {
+		page := contacts.LeadCardWindow{ShownContacts: []ids.UUID{contact.UUID}}
+		if err := w.e.DB().Tx(ctx, func(tx pgx.Tx) error {
+			rows, err := page.ReadTx(ctx, tx, reader, w.now, "FALSE")
+			if err != nil {
+				return err
+			}
+			if len(rows) != 2 || rows[0].ID != other || rows[1].ID != plain || page.Folded != 0 || page.Dormant != 0 {
+				t.Errorf("got %d leads, folded %d dormant %d, want the unrelated pair", len(rows), page.Folded, page.Dormant)
+			}
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
 func TestHomeLeadsKeepALeadWhoIsOnlyAStakeholderOfADeal(t *testing.T) {
 	t.Parallel()
 	w := newLeadWorld(t)
@@ -291,6 +337,7 @@ func TestHomeLeadsKeepALeadWhoIsOnlyAStakeholderOfADeal(t *testing.T) {
 	if _, err := w.owner.Exec(context.Background(), `UPDATE lead SET email = $2 WHERE id = $1`, lead, address); err != nil {
 		t.Fatal(err)
 	}
+	w.e.WsExec(t, `UPDATE activity SET counterparty_email=$2 WHERE id IN (SELECT activity_id FROM activity_link WHERE lead_id=$1)`, lead, address)
 	// The deal row shows no contact here, so the lead is not "under the deal".
 	sameNames(t, leadNames(w.home(w.seller(w.e.Rep1)).Leads.Rows), "Stakeholder lead")
 }
@@ -358,4 +405,110 @@ func TestHomeLeadsDoNotCountAMailTheLeadOnlyWasCopiedOnOrThatWentToSomeoneElse(t
 	w.mailWith(wrongSender, "outbound", w.emailOf(wrongSender), &sent, nil)
 
 	sameNames(t, w.waitingNames())
+}
+
+func TestHomeLeadHistoryRespectsTitleMask(t *testing.T) {
+	t.Parallel()
+	w := newLeadWorld(t)
+	id := ids.NewV7()
+	if _, err := w.owner.Exec(context.Background(), `INSERT INTO lead (id, full_name, title, email, status, source, captured_by, owner_id, created_at, score)
+ VALUES ($1, 'Ari Example', 'Director', 'ari@example.org', 'new', 'import', 'human:x', $2, $3, 15)`, id, w.e.Rep1, w.now.AddDate(0, 0, -2)); err != nil {
+		t.Fatal(err)
+	}
+	if err := contacts.NewStore(w.e.DB()).RecomputeLeadScore(w.seller(w.e.Rep1), ids.From[ids.LeadKind](id), w.now); err != nil {
+		t.Fatal(err)
+	}
+	section := w.home(w.seller(w.e.Rep1)).Leads
+	if section.Prospects != nil || section.Folded == nil {
+		t.Fatal("a title became a recommendation")
+	}
+	visible := section.Folded.Entries
+	if visible == nil || len(*visible) != 1 || (*visible)[0].Title == nil || *(*visible)[0].Title != "Director" {
+		t.Fatalf("visible = %+v", visible)
+	}
+	if row := (*visible)[0]; row.Score != 10 || row.ScoreReason == nil || *row.ScoreReason != "department_lead_title" {
+		t.Fatalf("missing title score and explanation: %+v", row)
+	}
+	detail, err := contacts.NewStore(w.e.DB()).GetLead(w.maskedSeller(w.e.Rep1, "title"), ids.From[ids.LeadKind](id), storekit.LiveOnly)
+	if err != nil || detail.Title != nil || detail.ScoreReason != nil || detail.Score != 10 {
+		t.Fatalf("title mask on the record: reason %v, score %d, err %v", detail.ScoreReason, detail.Score, err)
+	}
+	hidden := w.home(w.maskedSeller(w.e.Rep1, "score")).Leads.Folded.Entries
+	if hidden == nil || len(*hidden) != 1 || (*hidden)[0].ScoreHidden == nil || !*(*hidden)[0].ScoreHidden || (*hidden)[0].ScoreReason != nil {
+		t.Fatalf("score should be hidden: %+v", hidden)
+	}
+	masked := w.home(w.maskedSeller(w.e.Rep1, "title")).Leads.Folded.Entries
+	if masked == nil || len(*masked) != 1 || (*masked)[0].Title != nil || (*masked)[0].ScoreReason != nil {
+		t.Fatalf("masked = %+v", masked)
+	}
+}
+
+func TestHomeLeadsKeepEnquiriesAndRankQuietCardsBeforeTheCut(t *testing.T) {
+	t.Parallel()
+	w := newLeadWorld(t)
+	w.e.WsExec(t, `INSERT INTO lead(full_name,status,source,captured_by,owner_id,score,created_at)
+ SELECT 'Quiet '||i,'new','manual','human:test',$1,i%100,$2 FROM generate_series(1,300)i`, w.e.Rep1, w.now)
+	w.e.WsExec(t, `INSERT INTO lead(full_name,status,source,captured_by,owner_id,score,created_at)
+ SELECT 'Old '||i,'new','import','human:test',$1,100,$2::timestamptz-interval '5 years' FROM generate_series(1,120)i`, w.e.Rep1, w.now)
+	pool := w.lead("Needs an answer", nil, 90, 0)
+	ctx := w.seller(w.e.Rep1)
+	leads := w.home(ctx).Leads
+	sameNames(t, leadNames(leads.Rows), "Needs an answer")
+	if leads.DormantCount == nil || *leads.DormantCount != 120 {
+		t.Fatalf("dormant count %v", leads.DormantCount)
+	}
+	if leads.Folded == nil || leads.Folded.Count != 300 || leads.Folded.Entries == nil || len(*leads.Folded.Entries) != contacts.QuietCardLimit {
+		t.Fatalf("quiet leads: %+v", leads.Folded)
+	}
+	expected, err := w.owner.Query(ctx, `SELECT id FROM lead WHERE owner_id=$1 AND source='manual' ORDER BY score DESC, created_at DESC,id LIMIT $2`, w.e.Rep1, contacts.QuietCardLimit)
+	if err != nil {
+		t.Fatal(err)
+	}
+	idsInOrder, err := pgx.CollectRows(expected, pgx.RowTo[ids.UUID])
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, row := range *leads.Folded.Entries {
+		if ids.UUID(row.Id) != idsInOrder[i] {
+			t.Fatalf("unexpected lead at position %d", i)
+		}
+	}
+	versions := dayVersions{e: w.e, seats: map[string]ids.UUID{"seller": w.e.Rep1}}
+	before := versions.read(t)
+	w.e.WsExec(t, `UPDATE lead SET industry='Software' WHERE id=$1`, pool)
+	if len(moved(before, versions.read(t))) != 1 {
+		t.Fatal("cached claim would send a stale If-Match")
+	}
+}
+
+func TestHomeLeadsFutureTaskRespectsSubjectMask(t *testing.T) {
+	t.Parallel()
+	w := newLeadWorld(t)
+	id := w.leadRecord("Later", &w.e.Rep1, 600, 50)
+	due := w.now.Add(48 * time.Hour).Truncate(time.Microsecond)
+	if _, _, err := w.e.Activities.LogActivity(w.e.Admin(), activities.LogActivityInput{
+		Kind: "task", Subject: new("Confirm pilot volume"), Body: new("Ask for the number of sites"), DueAt: &due, AssigneeID: new(ids.From[ids.UserKind](w.e.Rep1)),
+		Links: []activities.ActivityLinkInput{{EntityType: "lead", EntityID: id}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	attempt := func(home briefapi.HomeDeals) *briefapi.HomeLeadAttempt {
+		t.Helper()
+		fold := home.Leads.Folded
+		if fold == nil || fold.Entries == nil || len(*fold.Entries) != 1 {
+			t.Fatal("expected one future lead")
+		}
+		return (*fold.Entries)[0].NextAttempt
+	}
+	row := attempt(w.home(w.seller(w.e.Rep1)))
+	if row == nil || row.Subject == nil || *row.Subject != "Confirm pilot volume" || row.At == nil || !row.At.Equal(due) {
+		t.Fatalf("missing future task: %+v", row)
+	}
+	if row.Instructions != nil {
+		t.Fatal("a future task outside today’s Worklist exposed its body")
+	}
+	masked := attempt(w.home(w.maskedSeller(w.e.Rep1, "next_task_subject")))
+	if masked != nil && (masked.Subject != nil || masked.Instructions != nil) {
+		t.Fatal("masked task text reached a future lead")
+	}
 }

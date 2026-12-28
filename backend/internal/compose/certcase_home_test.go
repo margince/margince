@@ -6,6 +6,7 @@ package compose
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -223,5 +224,82 @@ func TestHomeCaseGradesOneMatterAcrossItsFacts(t *testing.T) {
 		if got.Result != c.result || !strings.Contains(got.Detail, c.says) {
 			t.Errorf("%s: %s, %s", c.name, got.Result, got.Detail)
 		}
+	}
+}
+
+func TestHomeCorrectsTwoDecisionsInOneReply(t *testing.T) {
+	t.Parallel()
+	initial := homeReply(t, "f1", [2]string{"f1", "act"}, [2]string{"f2", "skip"}, [2]string{"f3", "skip"})
+	patch := homeReply(t, "f1", [2]string{"f3", "routine"}, [2]string{"f2", "check"})
+	result, script := runHomeScript(t, homeFixture(), homeWant, initial, patch)
+	if result.Result != aitasks.OutcomeAccepted || len(script.requests) != 2 {
+		t.Fatalf("correction: %+v, %d calls", result, len(script.requests))
+	}
+	second := script.requests[1]
+	feedback := second.Messages[len(second.Messages)-1].Content
+	if !strings.Contains(feedback, "f2:") || !strings.Contains(feedback, "f3:") || strings.Contains(feedback, "f1:") || strings.Contains(string(second.ResponseSchema), "read_record") {
+		t.Fatalf("unexpected correction: %s", feedback)
+	}
+}
+
+func TestHomeDoesNotSpendACorrectionOnAnAllowedGap(t *testing.T) {
+	t.Parallel()
+	reply := homeReply(t, "f1", [2]string{"f1", "act"}, [2]string{"f3", "routine"})
+	result, script := runHomeScript(t, homeFixture(), homeWant, reply)
+	if len(script.requests) != 1 || result.Result != aitasks.OutcomeInvalid || !strings.Contains(result.Detail, "northwind") {
+		t.Fatalf("the grader must still report the gap after one call: %d %+v", len(script.requests), result)
+	}
+}
+
+func TestHomeRecordsHowEachRunEndedItsCorrection(t *testing.T) {
+	t.Parallel()
+	right := homeReply(t, "f1", [2]string{"f1", "act"}, [2]string{"f2", "check"}, [2]string{"f3", "routine"})
+	refused := homeReply(t, "f1", [2]string{"f1", "act"}, [2]string{"f2", "skip"}, [2]string{"f3", "skip"})
+	patch := homeReply(t, "f1", [2]string{"f3", "routine"}, [2]string{"f2", "check"})
+	for name, tc := range map[string]struct {
+		replies   []string
+		want      string
+		result    string
+		requested map[string]int
+	}{
+		"accepted at once":        {[]string{right}, aitasks.CorrectionNone, aitasks.OutcomeAccepted, nil},
+		"patched in one reply":    {[]string{refused, patch}, aitasks.CorrectionCorrected, aitasks.OutcomeAccepted, map[string]int{"deal_brief": 1, "obligation": 1}},
+		"refused a second time":   {[]string{refused, refused}, aitasks.CorrectionGaveUp, aitasks.OutcomeInvalid, map[string]int{"deal_brief": 1, "obligation": 1}},
+		"retried a broken reply":  {[]string{"not a step", right}, aitasks.CorrectionNone, aitasks.OutcomeAccepted, map[string]int{"format": 1}},
+		"stopped before the fix":  {[]string{refused}, aitasks.CorrectionGaveUp, aitasks.OutcomeInvalid, map[string]int{"deal_brief": 1, "obligation": 1}},
+		"refused on its last try": {[]string{"not a step", refused}, aitasks.CorrectionGaveUp, aitasks.OutcomeInvalid, map[string]int{"format": 1}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			prepared, err := homeCases{}.Prepare(fixtureJSON(t, homeFixture()), fixtureJSON(t, homeWant))
+			if err != nil {
+				t.Fatalf("preparing the case: %v", err)
+			}
+			trace, err := prepared.Run(t.Context(), &agentLoopScript{replies: tc.replies})
+			if err != nil {
+				t.Fatalf("running the case: %v", err)
+			}
+			home, ok := prepared.(*homeLoopCase)
+			if !ok {
+				t.Fatalf("the Home case is %T", prepared)
+			}
+			got, outcome := home.CorrectionOutcome(trace), prepared.Evaluate(trace)
+			if got.Outcome != tc.want || outcome.Result != tc.result {
+				t.Fatalf("correction %q, outcome %q; want %q, %q (%s)", got.Outcome, outcome.Result, tc.want, tc.result, outcome.Detail)
+			}
+			if !maps.Equal(got.Requested, tc.requested) {
+				t.Fatalf("requested by rule %v, want %v", got.Requested, tc.requested)
+			}
+		})
+	}
+}
+
+func TestOnlyAHomeRunReportsACorrection(t *testing.T) {
+	t.Parallel()
+	var loop aitasks.PreparedCase = &agentLoopCase{}
+	if _, reports := loop.(interface {
+		CorrectionOutcome(aitasks.Trace) aitasks.Correction
+	}); reports {
+		t.Fatal("an agent loop run with no Home review reports a correction")
 	}
 }

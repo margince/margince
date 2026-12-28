@@ -10,16 +10,16 @@ package agents
 import (
 	"slices"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/approvalplan"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
 // PreviewDetail is one operand of a staged action, as the card lists it.
 type PreviewDetail struct {
-	Field string                            `json:"field"`
-	Label string                            `json:"label"`
-	Value crmcontracts.ApprovalPreviewValue `json:"value"`
+	Field string                         `json:"field"`
+	Label string                         `json:"label"`
+	Value commonapi.ApprovalPreviewValue `json:"value"`
 }
 
 // PreviewEffect is one further effect approving releases, in the card's words.
@@ -37,23 +37,23 @@ type PreviewReading struct {
 	Changes    []FieldChange
 	Details    []PreviewDetail
 	Effects    []PreviewEffect
-	Conflicts  []crmcontracts.ApprovalPreviewConflict
-	Files      []crmcontracts.ApprovalPreviewFile
+	Conflicts  []commonapi.ApprovalPreviewConflict
+	Files      []commonapi.ApprovalPreviewFile
 	ImportRows []PreviewImportRow
 }
 
 // PreviewImportRow carries the same import outcome and operands as the card.
 type PreviewImportRow struct {
-	ObjectLabel  string                             `json:"object_label"`
-	OutcomeLabel string                             `json:"outcome_label"`
-	Line         int                                `json:"line"`
-	Object       string                             `json:"object"`
-	Outcome      string                             `json:"outcome"`
-	SourceKey    string                             `json:"source_key"`
-	Target       *crmcontracts.ApprovalPreviewValue `json:"target,omitempty"`
-	Changes      []FieldChange                      `json:"changes"`
-	Details      []PreviewDetail                    `json:"details"`
-	Effects      []PreviewEffect                    `json:"effects"`
+	ObjectLabel  string                          `json:"object_label"`
+	OutcomeLabel string                          `json:"outcome_label"`
+	Line         int                             `json:"line"`
+	Object       string                          `json:"object"`
+	Outcome      string                          `json:"outcome"`
+	SourceKey    string                          `json:"source_key"`
+	Target       *commonapi.ApprovalPreviewValue `json:"target,omitempty"`
+	Changes      []FieldChange                   `json:"changes"`
+	Details      []PreviewDetail                 `json:"details"`
+	Effects      []PreviewEffect                 `json:"effects"`
 }
 
 const previewFieldBody = "body"
@@ -61,13 +61,13 @@ const previewFieldBody = "body"
 // previewBodyFields are details the card shows as a message body, not a line.
 var previewBodyFields = []string{previewFieldBody, "html_body", "signature_text", "signature_html"}
 
-func previewReadable(preview *crmcontracts.ApprovalPreview) bool {
+func previewReadable(preview *commonapi.ApprovalPreview) bool {
 	return preview.Version == 1 || preview.Version == 2
 }
 
 // ReadPreview labels a preview the way the card does. A nil preview belongs to
 // a kind with no preview, and reads as nothing.
-func ReadPreview(lang textlang.Lang, preview *crmcontracts.ApprovalPreview) PreviewReading {
+func ReadPreview(lang textlang.Lang, preview *commonapi.ApprovalPreview) PreviewReading {
 	if preview == nil {
 		return PreviewReading{}
 	}
@@ -103,7 +103,7 @@ func ReadPreview(lang textlang.Lang, preview *crmcontracts.ApprovalPreview) Prev
 	}
 	if preview.ImportRows != nil {
 		for _, row := range *preview.ImportRows {
-			nested := ReadPreview(lang, &crmcontracts.ApprovalPreview{Version: preview.Version, State: preview.State, Changes: row.Changes, Details: &row.Details, Effects: &row.Effects})
+			nested := ReadPreview(lang, &commonapi.ApprovalPreview{Version: preview.Version, State: preview.State, Changes: row.Changes, Details: &row.Details, Effects: &row.Effects})
 			out.ImportRows = append(out.ImportRows, PreviewImportRow{ObjectLabel: PreviewFieldLabel(lang, row.Object+"_id"), OutcomeLabel: previewImportOutcome(lang, string(row.Outcome)), Line: row.Line, Object: row.Object, Outcome: string(row.Outcome), SourceKey: row.SourceKey, Target: row.Target, Changes: nested.Changes, Details: nested.Details, Effects: nested.Effects})
 		}
 	}

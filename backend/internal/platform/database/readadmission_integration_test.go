@@ -103,6 +103,11 @@ func TestSnapshotsAndBoundedReadsShareCapacityBeforeBorrowing(t *testing.T) {
 	}
 	ordinary, stop := context.WithTimeout(ctx, time.Second)
 	defer stop()
+	if err := WithWriteTx(ordinary, pool, func(joined context.Context) error {
+		return WithReadAdmission(joined, pool, func(context.Context) error { return nil })
+	}); err != nil {
+		t.Fatalf("a joined writer waited while holding a connection: %v", err)
+	}
 	if err := WithSnapshot(ordinary, pool, func(context.Context) error { return nil }); err != nil {
 		t.Fatalf("ordinary snapshot took heavy-read capacity: %v", err)
 	}

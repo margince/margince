@@ -17,7 +17,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -54,7 +54,7 @@ func TestTeamsChannelSetupUsesVerifiedInstallationAndPinnedApp(t *testing.T) {
 	if response.Code != http.StatusOK {
 		t.Fatalf("setup: %d %s", response.Code, response.Body.String())
 	}
-	var setup crmcontracts.TeamsChannelSetup
+	var setup connectorsapi.TeamsChannelSetup
 	if err := json.Unmarshal(response.Body.Bytes(), &setup); err != nil {
 		t.Fatal(err)
 	}

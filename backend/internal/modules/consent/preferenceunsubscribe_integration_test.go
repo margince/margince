@@ -18,7 +18,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	publicapi "github.com/margince/margince/backend/internal/contracts/public"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -34,7 +34,7 @@ func pressUnsubscribe(t *testing.T, e *channelConsentEnv, token string, purpose 
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	}
 	rec := httptest.NewRecorder()
-	h.OneClickUnsubscribe(rec, req, token, crmcontracts.OneClickUnsubscribeParams{Purpose: purpose})
+	h.OneClickUnsubscribe(rec, req, token, publicapi.OneClickUnsubscribeParams{Purpose: purpose})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200: %s", rec.Code, rec.Body.String())
 	}

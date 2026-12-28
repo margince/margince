@@ -25,7 +25,7 @@ export function PinLine({ item }: Readonly<{ item: WorklistItem }>) {
   );
   return (
     // A verb rather than a switch, so the menu closes on it. The row shows
-    // the pin beside its name (`PinnedMark`).
+    // "Pinned by you" on its second line.
     <Button
       action={pinned ? "unpin" : "pin"}
       variant="ghost"

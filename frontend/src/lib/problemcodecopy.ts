@@ -216,6 +216,10 @@ export const PROBLEM_CODE_COPY = new Map<string, MessageKey>([
   // params.name names the chosen parent, which already sits below the company.
   ["parent_company_below", "create.parentCompanyBelow"],
   ["parent_company_self", "create.parentCompanySelf"],
+  // params.name names the colleague, since the field can hold several.
+  ["colleague_may_not_edit_leads", "webForms.refused.leadRights"],
+  ["colleague_not_active", "webForms.refused.notActive"],
+  ["too_many_colleagues", "webForms.refused.tooMany"],
   ["delivery_team_gone", "delivery.teamGone"],
   ["invalid_country_code", "legalEntities.invalidCountry"],
   // A Deal Room refusal: the detail is an English API sentence.
@@ -334,6 +338,8 @@ const CARD_PHOTO_REFUSAL_COPY: Readonly<Record<string, MessageKey>> = {
   too_large: "vcardImport.photoRefused.tooLarge",
   body_too_large: "vcardImport.photoRefused.tooLarge",
   not_readable: "vcardImport.photoRefused.notReadable",
+  format_not_carried: "vcardImport.photoRefused.formatNotCarried",
+  model_reads_no_photos: "vcardImport.photoRefused.noModel",
   too_many_cards: "vcardImport.photoRefused.tooManyCards",
   no_cards: "vcardImport.photoRefused.noCards",
   not_implemented: "vcardImport.photoRefused.noModel",

@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -238,9 +238,9 @@ func followMeetingReadersTx(ctx context.Context, tx pgx.Tx, transcript, meeting 
 	if err := tx.QueryRow(ctx, `SELECT audience FROM activity WHERE id = $1`, transcript).Scan(&audience); err != nil {
 		return fmt.Errorf("activities: reading a transcript's audience: %w", err)
 	}
-	changed := crmcontracts.PublicEventActivityChangedFieldsAudience(audience)
-	return storekit.EmitEvent(ctx, tx, auditID, transcript.UUID, crmcontracts.PublicEventActivityUpdated{
-		ChangedFields: crmcontracts.PublicEventActivityChangedFields{Audience: &changed},
+	changed := eventsapi.PublicEventActivityChangedFieldsAudience(audience)
+	return storekit.EmitEvent(ctx, tx, auditID, transcript.UUID, eventsapi.PublicEventActivityUpdated{
+		ChangedFields: eventsapi.PublicEventActivityChangedFields{Audience: &changed},
 	})
 }
 

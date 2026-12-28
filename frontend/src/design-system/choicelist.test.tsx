@@ -137,6 +137,30 @@ describe("ChoiceList", () => {
     }
   });
 
+  it("keeps card plates in the question, described by the detail", () => {
+    render(
+      <ChoiceList
+        legend="Which company is this?"
+        detail={<p>Your pick fills in the address</p>}
+        layout="cards"
+        value=""
+        choices={CHOICES}
+        onChange={() => {}}
+      />,
+    );
+
+    const question = screen.getByRole("group", {
+      name: "Which company is this?",
+    });
+    for (const radio of screen.getAllByRole("radio")) {
+      expect(question.contains(radio)).toBe(true);
+      const describedBy = radio.getAttribute("aria-describedby") ?? "";
+      expect(document.getElementById(describedBy)?.textContent).toBe(
+        "Your pick fills in the address",
+      );
+    }
+  });
+
   it("leaves the answers undescribed without a detail", () => {
     render(
       <ChoiceList

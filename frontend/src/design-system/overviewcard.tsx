@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { EmptyState } from "./atoms";
+import type { LineIcon } from "./icons";
 import { Panel, type PanelTone } from "./panel";
 import "./overviewcard.css";
 
@@ -31,7 +31,7 @@ export function OverviewCard({
 }: Readonly<{
   title: ReactNode;
   action?: ReactNode;
-  glyph?: LucideIcon;
+  glyph?: LineIcon;
   empty?: ReactNode;
   emptyAction?: ReactNode;
   foot?: ReactNode;
@@ -100,7 +100,8 @@ export function OverviewList({ children }: Readonly<{ children: ReactNode }>) {
  * One row: an optional `lead` (a tick box), the `title` over its `sub`, and
  * a `right` slot for a `Badge` or a short value, or a pill beside one verb.
  * `figure` draws the value in ink with tabular digits, for an amount;
- * otherwise it is quiet.
+ * otherwise it is quiet. `voiced` is for a title that is a `Voice`: the row
+ * then keeps a bubble's distances to its second line and to the rules.
  */
 export function OverviewRow({
   id,
@@ -109,6 +110,7 @@ export function OverviewRow({
   sub,
   right,
   figure,
+  voiced,
 }: Readonly<{
   // The row's address, for a reading elsewhere on the page that leads to it.
   // An addressed row takes focus when it is led to.
@@ -118,9 +120,15 @@ export function OverviewRow({
   sub?: ReactNode;
   right?: ReactNode;
   figure?: boolean;
+  voiced?: boolean;
 }>) {
   return (
-    <li className="overviewrow" id={id} tabIndex={id ? -1 : undefined}>
+    <li
+      className="overviewrow"
+      id={id}
+      tabIndex={id ? -1 : undefined}
+      data-voiced={voiced || undefined}
+    >
       {lead && <span className="overviewrow-lead">{lead}</span>}
       <span className="overviewrow-body">
         <span className="overviewrow-title">{title}</span>

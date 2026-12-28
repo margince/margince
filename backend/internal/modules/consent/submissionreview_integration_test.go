@@ -23,7 +23,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -465,20 +466,20 @@ func TestTheSubmissionQueuesWireCarriesItsPage(t *testing.T) {
 	h := Handlers{store: e.store}
 	ctx := reviewerCtx(e)
 
-	read := func(cursor *string) ([]crmcontracts.ConfirmSubmission, crmcontracts.PageInfo) {
+	read := func(cursor *string) ([]complianceapi.ConfirmSubmission, commonapi.PageInfo) {
 		t.Helper()
 		limit := 2
 		rec := httptest.NewRecorder()
 		req := httptest.NewRequest(http.MethodGet, "/v1/confirm-submissions", nil).WithContext(ctx)
-		h.ListConfirmSubmissions(rec, req, crmcontracts.ListConfirmSubmissionsParams{
+		h.ListConfirmSubmissions(rec, req, complianceapi.ListConfirmSubmissionsParams{
 			Limit: &limit, Cursor: cursor,
 		})
 		if rec.Code != http.StatusOK {
 			t.Fatalf("status = %d, want 200: %s", rec.Code, rec.Body.String())
 		}
 		var body struct {
-			Data []crmcontracts.ConfirmSubmission `json:"data"`
-			Page crmcontracts.PageInfo            `json:"page"`
+			Data []complianceapi.ConfirmSubmission `json:"data"`
+			Page commonapi.PageInfo                `json:"page"`
 		}
 		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 			t.Fatalf("decoding the queue's answer: %v", err)

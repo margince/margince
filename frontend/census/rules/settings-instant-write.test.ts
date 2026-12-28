@@ -84,8 +84,13 @@ describe("a settings pick waits for the page's save", () => {
           text,
         },
         { path: join(srcDir, "features", "deals", "p.tsx"), area: "src", text },
+        { path: join(srcDir, "app", "settings", "p.tsx"), area: "src", text },
+        { path: join(srcDir, "app", "p.tsx"), area: "src", text },
       ]),
-    ).toEqual(["src/features/settings/p.tsx:1: <Select> writes on change"]);
+    ).toEqual([
+      "src/features/settings/p.tsx:1: <Select> writes on change",
+      "src/app/settings/p.tsx:1: <Select> writes on change",
+    ]);
   });
 });
 

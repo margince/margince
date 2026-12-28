@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -78,7 +78,7 @@ func readableRecipientCountry(ctx context.Context, tx pgx.Tx, address string) (R
 
 // ResolveRecipientCountries serves POST /recipient-countries.
 func (h Handlers) ResolveRecipientCountries(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.RecipientCountriesRequest
+	var req activitiesapi.RecipientCountriesRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -87,12 +87,12 @@ func (h Handlers) ResolveRecipientCountries(w http.ResponseWriter, r *http.Reque
 		httperr.Write(w, r, err)
 		return
 	}
-	out := crmcontracts.RecipientCountries{Recipients: make([]crmcontracts.RecipientCountryReading, 0, len(readings))}
+	out := activitiesapi.RecipientCountries{Recipients: make([]activitiesapi.RecipientCountryReading, 0, len(readings))}
 	for _, reading := range readings {
-		entry := crmcontracts.RecipientCountryReading{Address: reading.Address}
+		entry := activitiesapi.RecipientCountryReading{Address: reading.Address}
 		if reading.Country.Known() {
 			code := string(reading.Country.Code)
-			source := crmcontracts.RecipientCountryReadingSource(reading.Country.Source)
+			source := activitiesapi.RecipientCountryReadingSource(reading.Country.Source)
 			entry.Country, entry.Source = &code, &source
 		}
 		out.Recipients = append(out.Recipients, entry)

@@ -71,6 +71,26 @@ A post that changed, or that you can no longer read, needs a new review. The res
 
 Also called: assign website leads, lead owner, route form leads, handle questions.
 
+### Can a few colleagues hand out new website leads?
+Yes. Edit the form and choose **Add colleagues** under **Owner of new leads**. Search for each one, tick them and choose **Done**. They need no team in common.
+
+A form with one colleague gives them each new lead right away. With two or more, up to 20, a new lead arrives with no owner. Every one of them gets a notice under **New website leads**, by email unless they choose another way. Their role must let them edit leads and read activities. It holds what the form sent: name, email, company, phone and message. A long message is cut in the notice under the bell; the lead has all of it.
+
+The mail and the notice under the bell offer two choices. **Open lead** shows the lead. **Assign to a colleague** opens the list of colleagues on its page. A link in the mail assigns nothing by itself.
+
+The lead also shows on the **Home** of each of them and in their **Worklist** right away, with the same two choices. On the lead, **Keep it myself** makes it yours. The page of a contact with no owner has the same button, unless your role may change such a contact without it. Then set its owner as on any other contact.
+
+The colleague who gets the lead is told at once, by the same kind of notice. The others see who has it: their notice changes to "{name} has this lead now", and the lead leaves their **Home** and **Worklist**. Somebody who may no longer open the lead reads only who has it. If two of you assign it at the same moment, the first one counts, and the second is told who has it.
+
+When the lead or contact already has an owner, that owner keeps it, and only the owner gets the notice. A lead nobody takes stays under **Unassigned** on **Leads**. Lead routing leaves these leads to your colleagues.
+
+You cannot add a colleague whose role may not edit leads. One who leaves later, or loses that right, gets no more leads and reads as **(left)** or **(may not edit leads)** on the form. The others carry on. When nobody is left who can take leads, lead routing assigns new ones, and without a rule they arrive unassigned.
+
+If you go from several colleagues to one, the leads that still wait stay on that colleague's **Home** and in their **Worklist**. A saved handling plan comes before the colleagues on the form.
+
+A form that was saved with a team keeps it until you pick colleagues instead. Teams can no longer be added there. A team that a form uses cannot be archived until then.
+Also called: notify the sales team, share out website leads, assign a website lead, shared lead queue.
+
 ### How do I connect WordPress?
 To connect a WordPress site, add a **Custom HTML** block to the page and paste the **Code to paste** into it. Choose **Your website** and list the site's address under **Websites**.
 
@@ -179,4 +199,4 @@ Turn on **Tell the owner about each new post** beside **Owner of new leads**. Th
 
 Inactive owners raise no notice.
 
-An existing contact still gets its usual task for the post. This switch adds a notice; it creates no second task. Without a handling plan, the notice goes to the owner the record has when the post lands. If lead routing assigns a lead with no owner later, it sends the notice for the post that created that lead. Later owner changes do not resend that notice.
+An existing contact still gets its usual task for the post. This switch adds a notice; it creates no second task. Without a handling plan, the notice goes to the owner the record has when the post lands. If lead routing assigns a lead with no owner later, it sends the notice for the post that created that lead. If a colleague gives the lead to someone else within 14 days of the post, the new owner is told too. Later owner changes send no notice.

@@ -11,7 +11,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	publicapi "github.com/margince/margince/backend/internal/contracts/public"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -104,14 +105,14 @@ func mailLetterheadOf(brand anchorBrand, err error) (string, string, error) {
 // GetPublicBookingCompanyLogo publishes the logo a booking page links to: a
 // live non-default entity's when one is named, and the anchor's otherwise.
 // It publishes no other company's.
-func (h Handlers) GetPublicBookingCompanyLogo(w http.ResponseWriter, r *http.Request, params crmcontracts.GetPublicBookingCompanyLogoParams) {
+func (h Handlers) GetPublicBookingCompanyLogo(w http.ResponseWriter, r *http.Request, params publicapi.GetPublicBookingCompanyLogoParams) {
 	if params.Entity != nil {
 		key, err := h.store.publicEntityLogoKey(r.Context(), ids.From[ids.LegalEntityKind](ids.UUID(*params.Entity)))
 		if err != nil {
 			writeStoreErr(w, r, err)
 			return
 		}
-		h.streamLogoKey(w, r, crmcontracts.Id(*params.Entity), LogoWide, key, "GetPublicBookingCompanyLogo", "no-cache", false)
+		h.streamLogoKey(w, r, commonapi.Id(*params.Entity), LogoWide, key, "GetPublicBookingCompanyLogo", "no-cache", false)
 		return
 	}
 	brand, err := h.store.readAnchorBrand(r.Context())
@@ -123,7 +124,7 @@ func (h Handlers) GetPublicBookingCompanyLogo(w http.ResponseWriter, r *http.Req
 		writeStoreErr(w, r, apperrors.ErrNotFound)
 		return
 	}
-	h.streamLogoKey(w, r, crmcontracts.Id(brand.id.UUID), LogoWide, *brand.logoKey, "GetPublicBookingCompanyLogo", "no-cache", false)
+	h.streamLogoKey(w, r, commonapi.Id(brand.id.UUID), LogoWide, *brand.logoKey, "GetPublicBookingCompanyLogo", "no-cache", false)
 }
 
 // publicEntityLogoKey is the logo key of a live, non-default entity. The

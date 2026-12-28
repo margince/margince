@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ChevronDown } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { ChipFace, chipClass } from "../design-system/chipface";
+import { ChevronDown } from "../design-system/icons";
 import { Popover } from "../design-system/popover";
 import "./stagechip.css";
 

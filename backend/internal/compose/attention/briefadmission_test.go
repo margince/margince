@@ -6,12 +6,12 @@ package attention
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func withCurrentIntervention() func(*crmcontracts.AttentionItem) {
-	return func(item *crmcontracts.AttentionItem) {
+func withCurrentIntervention() func(*briefapi.AttentionItem) {
+	return func(item *briefapi.AttentionItem) {
 		quiet := 20
 		item.QuietDays = &quiet
 		if item.Subject == nil {
@@ -26,7 +26,7 @@ func TestBriefAdmissionPrecedesCountsPagingAndFocus(t *testing.T) {
 	supported := item("supported", "brief_item", withKind("moved"), withCurrentIntervention())
 	task := item("task", "task", withDue(rankInstant))
 	decision := item("decision", "approval", withKind("send_email"), decidable())
-	day := crmcontracts.Attention{AsOf: rankInstant, ThisMorning: []crmcontracts.AttentionItem{unsupported, supported}, Planned: []crmcontracts.AttentionItem{task}, NeedsYou: []crmcontracts.AttentionItem{decision}}
+	day := briefapi.Attention{AsOf: rankInstant, ThisMorning: []briefapi.AttentionItem{unsupported, supported}, Planned: []briefapi.AttentionItem{task}, NeedsYou: []briefapi.AttentionItem{decision}}
 	page := (&Service{}).worklistFrom(t.Context(), day, scopeAll, "", 2, waitingRead{}, worklistCursor{}, nil)
 	total := 0
 	for _, count := range page.Counts {
@@ -50,12 +50,12 @@ func TestBriefAdmissionPrecedesCountsPagingAndFocus(t *testing.T) {
 func TestBriefAdmissionCarriesCurrentScopedObservation(t *testing.T) {
 	deal := ids.NewV7()
 	brief := item("brief", "brief_item", withKind("opportunity"), withDealSubject(deal))
-	brief.Deal = &crmcontracts.AttentionDealFacts{WinProbability: new(65)}
+	brief.Deal = &briefapi.AttentionDealFacts{WinProbability: new(65)}
 	risk := item(deal.String(), "deal_at_risk", withDealSubject(deal))
-	risk.Deal = &crmcontracts.AttentionDealFacts{NoNextStep: new(true)}
+	risk.Deal = &briefapi.AttentionDealFacts{NoNextStep: new(true)}
 	quiet := 18
 	risk.QuietDays = &quiet
-	day := crmcontracts.Attention{AsOf: rankInstant, ThisMorning: []crmcontracts.AttentionItem{brief}, AtRisk: lane(risk)}
+	day := briefapi.Attention{AsOf: rankInstant, ThisMorning: []briefapi.AttentionItem{brief}, AtRisk: lane(risk)}
 	admitted := admittedBriefItems(day, rankInstant)
 	if len(admitted) != 1 {
 		t.Fatal("current observation failed to admit the suggestion")

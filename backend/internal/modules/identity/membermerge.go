@@ -19,7 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -126,7 +126,7 @@ func mergeLinkArgs(rawToken string) pgx.StrictNamedArgs {
 // preview, and the confirmation_missing blocker while a side is still open. A
 // source nobody used asks for none.
 func applyMergeConfirmations(
-	ctx context.Context, tx pgx.Tx, out *crmcontracts.MemberRetirementPreview,
+	ctx context.Context, tx pgx.Tx, out *identityapi.MemberRetirementPreview,
 	source, survivor ids.UUID, member, other retirementMember, lock bool,
 ) error {
 	if member.Usage.unused() {
@@ -135,16 +135,16 @@ func applyMergeConfirmations(
 	sides := []struct {
 		id     ids.UUID
 		of     ids.UUID
-		side   crmcontracts.MemberMergeConfirmationSide
+		side   identityapi.MemberMergeConfirmationSide
 		member retirementMember
 	}{
-		{source, survivor, crmcontracts.MemberMergeConfirmationSideSource, member},
-		{survivor, source, crmcontracts.MemberMergeConfirmationSideSurvivor, other},
+		{source, survivor, identityapi.MemberMergeConfirmationSideSource, member},
+		{survivor, source, identityapi.MemberMergeConfirmationSideSurvivor, other},
 	}
-	confirmations := make([]crmcontracts.MemberMergeConfirmation, 0, len(sides))
+	confirmations := make([]identityapi.MemberMergeConfirmation, 0, len(sides))
 	open, suspended := false, false
 	for _, s := range sides {
-		token, found, err := readMergeToken(ctx, tx, s.id, s.of, mergeRole(s.side == crmcontracts.MemberMergeConfirmationSideSurvivor), lock)
+		token, found, err := readMergeToken(ctx, tx, s.id, s.of, mergeRole(s.side == identityapi.MemberMergeConfirmationSideSurvivor), lock)
 		if err != nil {
 			return err
 		}
@@ -155,9 +155,9 @@ func applyMergeConfirmations(
 		state := mergeSideState(true, s.member.Status, held)
 		open = open || stillOpen(state)
 		suspended = suspended || mergeSideSuspended(s.member.Status)
-		confirmations = append(confirmations, crmcontracts.MemberMergeConfirmation{
+		confirmations = append(confirmations, identityapi.MemberMergeConfirmation{
 			UserId: openapi_types.UUID(s.id), Side: s.side, DisplayName: s.member.Name,
-			State: crmcontracts.MemberMergeConfirmationState(state),
+			State: identityapi.MemberMergeConfirmationState(state),
 		})
 	}
 	out.Confirmations = &confirmations

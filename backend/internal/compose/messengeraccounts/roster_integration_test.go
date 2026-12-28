@@ -12,7 +12,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/compose/messengeraccounts"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	assignmentsapi "github.com/margince/margince/backend/internal/contracts/assignments"
 	"github.com/margince/margince/backend/internal/modules/assignments"
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
@@ -42,7 +42,7 @@ func TestMessengerRecordTeamUsesOwnerAndActualAssignmentsRatherThanEveryReader(t
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := assignments.NewStore(e.DB()).CreateAssignment(e.Admin(), assignments.CreateAssignmentInput{RecordType: crmcontracts.AssignmentRecordTypeCompany, RecordID: company, SubjectKind: crmcontracts.AssignmentSubjectKindUser, SubjectID: e.Rep2, RoleID: role}); err != nil {
+	if _, err := assignments.NewStore(e.DB()).CreateAssignment(e.Admin(), assignments.CreateAssignmentInput{RecordType: assignmentsapi.AssignmentRecordTypeCompany, RecordID: company, SubjectKind: assignmentsapi.AssignmentSubjectKindUser, SubjectID: e.Rep2, RoleID: role}); err != nil {
 		t.Fatal(err)
 	}
 	vault := keyvault.NewMemory()

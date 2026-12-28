@@ -45,33 +45,13 @@ func (d extensionChatThreads) List(ctx context.Context, q extension.ChatThreadQu
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
 		return none, portRefusal(err)
 	}
-	want := extension.MaxReadPage / 2
-	if limit != nil {
-		want = *limit
+	reads := extchatthreads.Reads{
+		Tx: d.core.tx, Open: d.core.deps.chats,
+		Spend: func() bool { return extensionReads.Allow(d.core.unit) },
 	}
-	// beginRead already spent the read that admits this call; it pays for the first page.
-	paid := false
-	spend := func() bool {
-		if !paid {
-			paid = true
-			return true
-		}
-		return extensionReads.Allow(d.core.unit)
-	}
-	reads := extchatthreads.Reads{Tx: d.core.tx, Open: d.core.deps.chats, Spend: spend}
-	page, err := extchatthreads.List(ctx, reads, q, want)
+	page, err := reads.Export(ctx, q, limit, d.core.auditBulkRead)
 	if err != nil {
 		return none, chatThreadRefusal(err)
-	}
-	filters := filterNames(nil, usedFilter{"channel", q.Channel})
-	if !q.Since.IsZero() {
-		filters = append(filters, "since")
-	}
-	if q.Unlinked {
-		filters = append(filters, "unlinked")
-	}
-	if err := d.core.auditBulkRead("chat_thread", len(page.Items), filters); err != nil {
-		return none, portRefusal(err)
 	}
 	return page, nil
 }

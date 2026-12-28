@@ -15,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -104,7 +104,7 @@ func TestManualMeetingNotesKeepLegacyClientsConsistent(t *testing.T) {
 
 func TestMeetingRecordBodyDoesNotFallBackAfterAnExplicitClear(t *testing.T) {
 	t.Parallel()
-	meeting := crmcontracts.Activity{Kind: crmcontracts.ActivityKindMeeting, Body: new("Provider description"), MeetingNotes: new("")}
+	meeting := commonapi.Activity{Kind: commonapi.ActivityKindMeeting, Body: new("Provider description"), MeetingNotes: new("")}
 	if got := MeetingRecordBody(meeting); got == nil || *got != "" {
 		t.Fatalf("record body = %v", got)
 	}

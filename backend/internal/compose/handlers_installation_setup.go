@@ -18,7 +18,7 @@ import (
 	"fmt"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -83,7 +83,7 @@ func (h installationSetupHandlers) GetInstallationSetup(w http.ResponseWriter, r
 		httperr.Write(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.InstallationSetup{
+	httperr.WriteJSON(w, http.StatusOK, identityapi.InstallationSetup{
 		Complete: stepsComplete(steps),
 		Steps:    steps,
 	})
@@ -113,7 +113,7 @@ func (h installationSetupHandlers) GetInstallationSetup(w http.ResponseWriter, r
 // optional is the answer. Dropping it would leave an installation that has no
 // app and one that has a working mail integration reporting the same thing to
 // a reader asking what is left to do.
-func (h installationSetupHandlers) steps(ctx context.Context) ([]crmcontracts.InstallationSetupStep, error) {
+func (h installationSetupHandlers) steps(ctx context.Context) ([]identityapi.InstallationSetupStep, error) {
 	aiReady, err := h.aiConfigured(ctx)
 	if err != nil {
 		return nil, err
@@ -122,16 +122,16 @@ func (h installationSetupHandlers) steps(ctx context.Context) ([]crmcontracts.In
 	if err != nil {
 		return nil, err
 	}
-	return []crmcontracts.InstallationSetupStep{
-		{Step: crmcontracts.InstallationSetupStepStepAiModels, Configured: aiReady, Blocking: true},
-		{Step: crmcontracts.InstallationSetupStepStepOauthApp, Configured: appReady, Blocking: false},
+	return []identityapi.InstallationSetupStep{
+		{Step: identityapi.InstallationSetupStepStepAiModels, Configured: aiReady, Blocking: true},
+		{Step: identityapi.InstallationSetupStepStepOauthApp, Configured: appReady, Blocking: false},
 	}, nil
 }
 
 // stepsComplete is exactly "no blocking step is unconfigured" — the contract's
 // own definition of InstallationSetup.complete, kept in one place so a client
 // and a second server-side reading of it can never drift apart.
-func stepsComplete(steps []crmcontracts.InstallationSetupStep) bool {
+func stepsComplete(steps []identityapi.InstallationSetupStep) bool {
 	for _, s := range steps {
 		if s.Blocking && !s.Configured {
 			return false

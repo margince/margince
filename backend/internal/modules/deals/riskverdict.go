@@ -19,7 +19,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -189,7 +189,7 @@ func (s *Store) SameDayNextSteps(ctx context.Context, firstDay, endDay time.Time
 func moneyMasked(ctx context.Context) (bool, error) {
 	for field, withhold := range dealWithholders {
 		minor, currency := int64(1), "EUR"
-		probe := crmcontracts.Deal{AmountMinor: &minor, Currency: &currency}
+		probe := commonapi.Deal{AmountMinor: &minor, Currency: &currency}
 		withhold(&probe)
 		if probe.AmountMinor != nil && probe.Currency != nil {
 			continue

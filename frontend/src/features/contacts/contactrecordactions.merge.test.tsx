@@ -77,8 +77,8 @@ function mountMerging(whileMerging: () => void = () => undefined) {
 async function mergeIntoDanaBuyer() {
   const user = steppedClock();
   await user.click(await screen.findByTestId("merge-record"));
-  await user.type(screen.getByRole("searchbox"), "Dana");
-  await user.click(await screen.findByRole("button", { name: /Dana Buyer/ }));
+  await user.type(screen.getByRole("combobox"), "Dana");
+  await user.click(await screen.findByRole("option", { name: /Dana Buyer/ }));
   await user.click(screen.getByTestId("merge-confirm"));
 }
 

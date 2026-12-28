@@ -9,12 +9,12 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
 
-func (r approvalPreviewReader) populateFrozenMessage(ctx context.Context, input activities.SendEmailInput, links []activities.ActivityLinkInput, out *crmcontracts.ApprovalPreview) error {
+func (r approvalPreviewReader) populateFrozenMessage(ctx context.Context, input activities.SendEmailInput, links []activities.ActivityLinkInput, out *commonapi.ApprovalPreview) error {
 	to := activities.ToRecipients(input.Recipients, input.Cc, input.Bcc)
 	if len(to) == 0 || strings.TrimSpace(input.Body) == "" {
 		return apperrors.ErrInvalidArgument

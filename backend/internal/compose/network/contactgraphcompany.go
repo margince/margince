@@ -25,7 +25,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -60,7 +60,7 @@ func (h Reads) addAccountGroup(
 	tx pgx.Tx,
 	contactID ids.ContactID,
 	now time.Time,
-	out *crmcontracts.ContactGraph,
+	out *contactsapi.ContactGraph,
 ) (int, error) {
 	if err := auth.Require(ctx, "contact", principal.ActionRead); err != nil {
 		return 0, err
@@ -213,7 +213,7 @@ func (h Reads) addAccountEdges(
 	tx pgx.Tx,
 	contacts []accountContact,
 	now time.Time,
-	out *crmcontracts.ContactGraph,
+	out *contactsapi.ContactGraph,
 ) error {
 	contactIDs := make([]ids.UUID, 0, len(contacts))
 	for _, c := range contacts {
@@ -229,10 +229,10 @@ func (h Reads) addAccountEdges(
 	}
 	for _, c := range contacts {
 		pid := openapi_types.UUID(c.id)
-		out.Nodes = append(out.Nodes, crmcontracts.ContactGraphNode{
+		out.Nodes = append(out.Nodes, contactsapi.ContactGraphNode{
 			Id:        contactNodeID(c.id),
-			Type:      crmcontracts.ContactGraphNodeTypeContact,
-			Group:     crmcontracts.ContactGraphNodeGroupAccount,
+			Type:      contactsapi.ContactGraphNodeTypeContact,
+			Group:     contactsapi.ContactGraphNodeGroupAccount,
 			Label:     c.name,
 			Sublabel:  c.title,
 			ContactId: &pid,
@@ -244,7 +244,7 @@ func (h Reads) addAccountEdges(
 		// edges hang off it.
 		if !hasNode(out, userNodeID(e.UserID)) {
 			out.Nodes = append(out.Nodes,
-				colleagueNode(e.UserID, names[e.UserID], crmcontracts.ContactGraphNodeGroupAccount))
+				colleagueNode(e.UserID, names[e.UserID], contactsapi.ContactGraphNodeGroupAccount))
 		}
 		// No receipts on this arm, and that is the disclosure rule rather than
 		// an omission: pooled interaction metadata may be shown where the
@@ -256,7 +256,7 @@ func (h Reads) addAccountEdges(
 }
 
 // hasNode reports whether a node id is already in the graph.
-func hasNode(out *crmcontracts.ContactGraph, id string) bool {
+func hasNode(out *contactsapi.ContactGraph, id string) bool {
 	for _, n := range out.Nodes {
 		if n.Id == id {
 			return true

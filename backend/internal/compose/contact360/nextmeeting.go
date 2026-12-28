@@ -24,27 +24,22 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 )
 
 // nextMeetingSection reads the soonest booked meeting and who is in it.
-//
-// ONE query, not two. Participants come back as JSON from a lateral sub-select
-// carrying its own row-scope predicate. A section that read the row and then
-// its children would cost per record. A day meeting is next for its whole date
-// (occurredday.AheadSQL), and sorts by when that date begins.
-func (s *Service) nextMeetingSection(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, now time.Time, opts AssembleOptions, out *crmcontracts.Contact360) error {
+func (s *Service) nextMeetingSection(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, now time.Time, opts AssembleOptions, out *contactsapi.Contact360) error {
 	if err := requireRead(ctx, "activity"); err != nil {
 		return err
 	}
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
-	linkPos := arg(contactID)
-	nowPos := arg(now)
-	scope, err := activityScope(ctx, arg)
+	reach := fmt.Sprintf(contactReachesActivity, bind(arg(contactID))) + projectScope(opts, arg)
+	where, err := activities.BookedMeetingFilter(ctx, tx, now, reach, &args)
 	if err != nil {
 		return err
 	}
@@ -55,7 +50,7 @@ func (s *Service) nextMeetingSection(ctx context.Context, tx pgx.Tx, contactID i
 		return err
 	}
 
-	var meeting crmcontracts.Contact360NextMeeting
+	var meeting commonapi.Contact360NextMeeting
 	var activityID ids.UUID
 	var subject *string
 	var dealID *ids.UUID
@@ -63,13 +58,7 @@ func (s *Service) nextMeetingSection(ctx context.Context, tx pgx.Tx, contactID i
 	query := fmt.Sprintf(`
 		SELECT a.id, a.occurred_at, a.occurred_precision, a.subject, %s
 		FROM activity a
-		WHERE a.kind = 'meeting' AND a.archived_at IS NULL
-		  AND (a.meeting_status IS NULL OR a.meeting_status = 'booked')
-		  AND %s
-		  AND `+fmt.Sprintf(contactReachesActivity, bind(linkPos))+`
-		  AND (%s)%s
-		ORDER BY %s, a.id
-		LIMIT 1`, room, occurredday.AheadSQL("a", bind(nowPos)), scope, projectScope(opts, arg), occurredday.StartSQL("a"))
+		WHERE %s ORDER BY %s, a.id LIMIT 1`, room, where, occurredday.StartSQL("a"))
 	err = tx.QueryRow(ctx, query, args...).
 		Scan(&activityID, &meeting.StartsAt, &meeting.OccurredPrecision, &subject, &dealID, &participants)
 	if errors.Is(err, pgx.ErrNoRows) {

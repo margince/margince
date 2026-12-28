@@ -41,6 +41,41 @@ func TestAReplyIntoARetainedForwardIsRefusedWhoeverSendsIt(t *testing.T) {
 	}
 }
 
+func TestAReplyIntoAColleaguesOwnChatIsRefusedAsReadOnlyWhoeverSendsIt(t *testing.T) {
+	t.Parallel()
+	colleague := SendStanding{CustomerIsMember: true, SenderIsHuman: true, SenderReadsAccount: true, AccountLive: true, AccountMayReply: true, WindowOpen: true}
+	for provider, thread := range map[string]string{
+		"telegram": "telegram:biz:8800:5001",
+		"whatsapp": "whatsapp:biz:109:4915112345678",
+		"zalo_oa":  "zalo_oa:biz:55:7001",
+	} {
+		for _, standing := range []SendStanding{colleague, {CustomerIsMember: true}} {
+			var refused *CaptureOnlyConversationError
+			if err := AllowChannelSend(PurposeReply, provider, thread, standing); !errors.As(err, &refused) {
+				t.Errorf("reply on %s with %+v = %v, want a capture-only refusal", thread, standing, err)
+			}
+		}
+	}
+}
+
+func TestAForwardsThreadIsItsOwnAndTakesNoReply(t *testing.T) {
+	t.Parallel()
+	const chat = "whatsapp:biz:109:4915112345678"
+	first, second := ForwardThreadKey("whatsapp", chat, "biz:109:4915112345678:m1"), ForwardThreadKey("whatsapp", chat, "biz:109:4915112345678:m2")
+	if first == second || first == chat {
+		t.Fatalf("two forwards from one chat are on %q and %q, want a thread each", first, second)
+	}
+	if again := ForwardThreadKey("whatsapp", first, "biz:109:4915112345678:m1"); again != first {
+		t.Errorf("a forward on its own thread %q moved to %q", first, again)
+	}
+	if !IsCaptureOnlyThread("whatsapp", first) || RepliesIntoBusinessChat("whatsapp", first) {
+		t.Errorf("thread %q is not a read-only business conversation", first)
+	}
+	if got := ForwardThreadKey("telegram", "telegram:42:5001", "42:5001:m1"); got != "42:5001:m1" {
+		t.Errorf("a forward to the workspace's own bot is on %q, want its source id", got)
+	}
+}
+
 func TestABusinessReplyGoesOnlyFromAReaderWhileTheLinkAndWindowTakeIt(t *testing.T) {
 	t.Parallel()
 	threads := map[string]string{

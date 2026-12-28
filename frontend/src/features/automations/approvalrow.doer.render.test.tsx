@@ -38,6 +38,21 @@ function stubNames() {
   );
 }
 
+function renderPending(approval: Approval) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <LocaleProvider initial="en">
+        <ToastProvider>
+          <ApprovalRow approval={approval} />
+        </ToastProvider>
+      </LocaleProvider>
+    </QueryClientProvider>,
+  );
+}
+
 function renderDecided(approval: Approval) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -120,4 +135,39 @@ it("shows no doer row on a follow-up that kept its own rule", async () => {
     (await screen.findAllByText("Follow up on Northwind")).length,
   ).toBeGreaterThan(0);
   expect(screen.queryByText(englishCopy["approval.field.doer"])).toBeNull();
+});
+
+const pendingPromise = {
+  id: "ap-pending",
+  kind: "commitment_task",
+  status: "pending",
+  proposed_by: "system:overnight",
+  created_at: "2026-11-10T09:00:00Z",
+  summary: "Send the slides",
+  proposed_change: { summary: "Send the slides", seat_id: "seat-tom" },
+} as const;
+
+it("explains each control of a proposed promise and states no unknown promiser", async () => {
+  stubNames();
+  renderPending(pendingPromise);
+  for (const key of [
+    "approval.commitment.help.create",
+    "approval.commitment.help.reject",
+    "approval.commitment.help.edit",
+    "approval.commitment.help.detail",
+  ] as const) {
+    expect(await screen.findByText(englishCopy[key])).toBeVisible();
+  }
+  expect(
+    screen.queryByText(englishCopy["approval.commitment.promiser"]),
+  ).toBeNull();
+});
+
+it("shows no control help on a decided promise", async () => {
+  stubNames();
+  renderDecided({ ...decided, ...pendingPromise, status: "approved" });
+  await screen.findAllByText("Send the slides");
+  expect(
+    screen.queryByText(englishCopy["approval.commitment.help.create"]),
+  ).toBeNull();
 });

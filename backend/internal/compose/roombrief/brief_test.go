@@ -13,7 +13,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy/langcopytest"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -167,12 +168,12 @@ func TestWriteFallsBackToTheFloorAndSaysSo(t *testing.T) {
 		"cites nothing": stubLane{reply: `{"sentences":[]}`},
 	} {
 		got, by := Write(context.Background(), lane, room(), "en")
-		if by != crmcontracts.WrittenByDeterministic || got[0].Text != floorText {
+		if by != commonapi.WrittenByDeterministic || got[0].Text != floorText {
 			t.Errorf("%s: wrote %q by %s, want the floor by deterministic", name, got[0].Text, by)
 		}
 	}
 	reply := `{"sentences":[{"text":"Tomas is blocked on the liability cap.","nature":"fact","evidence":[{"entity_type":"thread","entity_id":"` + capID + `"}]}]}`
-	if _, by := Write(context.Background(), stubLane{reply: cited(room(), reply)}, room(), "en"); by != crmcontracts.WrittenByModel {
+	if _, by := Write(context.Background(), stubLane{reply: cited(room(), reply)}, room(), "en"); by != commonapi.WrittenByModel {
 		t.Errorf("a grounded reply is written by %s, want model", by)
 	}
 }
@@ -183,18 +184,18 @@ func TestFromRoomFoldsTheReadsTheTabMakes(t *testing.T) {
 	revoked := at
 	buyer := "buyer"
 	in := FromRoom(
-		crmcontracts.DealRoom{Title: "Room", State: "live", ExpiresAt: &at},
-		[]crmcontracts.DealRoomParticipant{
+		dealsapi.DealRoom{Title: "Room", State: "live", ExpiresAt: &at},
+		[]dealsapi.DealRoomParticipant{
 			{Id: openapi_types.UUID(ids.NewV7()), FullName: "Lena Vogt", LinkRequestedAt: &at},
 			{Id: openapi_types.UUID(ids.NewV7()), FullName: "Gone", RevokedAt: &revoked},
 		},
-		[]crmcontracts.DealRoomDocument{{Id: doc, Title: "MSA redline", GroupKey: "legal"}},
-		[]crmcontracts.DealRoomThread{
-			{Id: openapi_types.UUID(ids.NewV7()), CreatedAt: at.Add(-time.Hour), Comments: []crmcontracts.DealRoomComment{
-				{Author: crmcontracts.DealRoomAuthor{Name: "Demo Admin", Side: "seller"}, Body: "Here it is.", CreatedAt: at.Add(-time.Hour)},
+		[]dealsapi.DealRoomDocument{{Id: doc, Title: "MSA redline", GroupKey: "legal"}},
+		[]commonapi.DealRoomThread{
+			{Id: openapi_types.UUID(ids.NewV7()), CreatedAt: at.Add(-time.Hour), Comments: []commonapi.DealRoomComment{
+				{Author: commonapi.DealRoomAuthor{Name: "Demo Admin", Side: "seller"}, Body: "Here it is.", CreatedAt: at.Add(-time.Hour)},
 			}},
-			{Id: openapi_types.UUID(ids.NewV7()), DocumentId: &doc, CreatedAt: at.Add(-2 * time.Hour), Comments: []crmcontracts.DealRoomComment{
-				{Author: crmcontracts.DealRoomAuthor{Name: "Lena Vogt", Side: buyer}, Body: "Cap?", CreatedAt: at.Add(-2 * time.Hour)},
+			{Id: openapi_types.UUID(ids.NewV7()), DocumentId: &doc, CreatedAt: at.Add(-2 * time.Hour), Comments: []commonapi.DealRoomComment{
+				{Author: commonapi.DealRoomAuthor{Name: "Lena Vogt", Side: buyer}, Body: "Cap?", CreatedAt: at.Add(-2 * time.Hour)},
 			}},
 		},
 	)
@@ -218,15 +219,15 @@ func TestFromRoomFoldsTheReadsTheTabMakes(t *testing.T) {
 // link to no seat.
 func TestABuyerCommentShowsItsAuthorsSeat(t *testing.T) {
 	at := time.Date(2026, 10, 22, 12, 0, 0, 0, time.UTC)
-	says := func(name, side string) crmcontracts.DealRoomComment {
-		return crmcontracts.DealRoomComment{Author: crmcontracts.DealRoomAuthor{Name: name, Side: side}, Body: "Noted.", CreatedAt: at}
+	says := func(name, side string) commonapi.DealRoomComment {
+		return commonapi.DealRoomComment{Author: commonapi.DealRoomAuthor{Name: name, Side: side}, Body: "Noted.", CreatedAt: at}
 	}
-	seat := func(name string) crmcontracts.DealRoomParticipant {
-		return crmcontracts.DealRoomParticipant{Id: openapi_types.UUID(ids.NewV7()), FullName: name}
+	seat := func(name string) dealsapi.DealRoomParticipant {
+		return dealsapi.DealRoomParticipant{Id: openapi_types.UUID(ids.NewV7()), FullName: name}
 	}
-	in := FromRoom(crmcontracts.DealRoom{Title: "Room", State: "live"},
-		[]crmcontracts.DealRoomParticipant{seat("Lena Vogt"), seat("Rasmus Berg"), seat("Alex Kim"), seat("Alex Kim")}, nil,
-		[]crmcontracts.DealRoomThread{{Id: openapi_types.UUID(ids.NewV7()), CreatedAt: at, Comments: []crmcontracts.DealRoomComment{
+	in := FromRoom(dealsapi.DealRoom{Title: "Room", State: "live"},
+		[]dealsapi.DealRoomParticipant{seat("Lena Vogt"), seat("Rasmus Berg"), seat("Alex Kim"), seat("Alex Kim")}, nil,
+		[]commonapi.DealRoomThread{{Id: openapi_types.UUID(ids.NewV7()), CreatedAt: at, Comments: []commonapi.DealRoomComment{
 			says("Rasmus Berg", "buyer"), says("Lena Vogt", "seller"), says("Alex Kim", "buyer"),
 		}}})
 	comments := in.Threads[0].Comments
@@ -251,7 +252,7 @@ func TestALinkRequestCountsOnlyUntilTheBuyerIsBackIn(t *testing.T) {
 		"seen before it": {&before, "2026-10-20"},
 		"back in after":  {&back, ""},
 	} {
-		in := FromRoom(crmcontracts.DealRoom{}, []crmcontracts.DealRoomParticipant{
+		in := FromRoom(dealsapi.DealRoom{}, []dealsapi.DealRoomParticipant{
 			{Id: openapi_types.UUID(ids.NewV7()), FullName: "Lena Vogt", LinkRequestedAt: &asked, LastSeenAt: tc.lastSeen},
 		}, nil, nil)
 		if got := in.Buyers[0].AskedForNewLinkOn; got != tc.want {
@@ -265,21 +266,21 @@ func TestALinkRequestCountsOnlyUntilTheBuyerIsBackIn(t *testing.T) {
 func TestAWaitingChangeRequestOutranksNewerWaitingAsks(t *testing.T) {
 	at := time.Date(2026, 10, 22, 12, 0, 0, 0, time.UTC)
 	doc := openapi_types.UUID(ids.NewV7())
-	buyerSays := func(name, body string, when time.Time) []crmcontracts.DealRoomComment {
-		return []crmcontracts.DealRoomComment{{Author: crmcontracts.DealRoomAuthor{Name: name, Side: "buyer"}, Body: body, CreatedAt: when}}
+	buyerSays := func(name, body string, when time.Time) []commonapi.DealRoomComment {
+		return []commonapi.DealRoomComment{{Author: commonapi.DealRoomAuthor{Name: name, Side: "buyer"}, Body: body, CreatedAt: when}}
 	}
-	threads := []crmcontracts.DealRoomThread{{
+	threads := []commonapi.DealRoomThread{{
 		Id: openapi_types.UUID(ids.NewV7()), DocumentId: &doc, RequiredChange: true, CreatedAt: at.AddDate(0, 0, -30),
 		Comments: buyerSays("Tomas Petrauskas", "We need clause 11.2 changed.", at.AddDate(0, 0, -30)),
 	}}
 	for i := range maxThreads {
-		threads = append(threads, crmcontracts.DealRoomThread{
+		threads = append(threads, commonapi.DealRoomThread{
 			Id: openapi_types.UUID(ids.NewV7()), CreatedAt: at.Add(time.Duration(i) * time.Minute),
 			Comments: buyerSays("Lena Vogt", "Who joins the call?", at.Add(time.Duration(i)*time.Minute)),
 		})
 	}
-	in := FromRoom(crmcontracts.DealRoom{Title: "Room", State: "live"}, nil,
-		[]crmcontracts.DealRoomDocument{{Id: doc, Title: "MSA redline", GroupKey: "legal"}}, threads)
+	in := FromRoom(dealsapi.DealRoom{Title: "Room", State: "live"}, nil,
+		[]dealsapi.DealRoomDocument{{Id: doc, Title: "MSA redline", GroupKey: "legal"}}, threads)
 	if len(in.Threads) != maxThreads || !in.Threads[0].RequiredChange {
 		t.Fatalf("the change request is not first among %d kept threads: %+v", len(in.Threads), in.Threads[0])
 	}

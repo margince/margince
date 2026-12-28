@@ -109,6 +109,7 @@ func mergeIntoCommitted(dir string, measured Record, corpus []Scenario) (Record,
 	merged := measured
 	merged.Scenarios = rows
 	regradeFromRows(&merged)
+	merged.Corrections = correctionsOver(rows)
 	merged.CertifiedScope = aitasks.NarrowerScope(prior.CertifiedScope, measured.CertifiedScope)
 	merged.ContextApplied = mergedContextClaim(prior, measured, rows)
 	merged.ContextOwed = owedOver(rows)

@@ -19,7 +19,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -30,10 +30,10 @@ import (
 
 // doneOnActivity names the rows whose id is an activity, with the kind of
 // activity each one stands for.
-var doneOnActivity = map[crmcontracts.WorklistItemSource]func(context.Context, pgx.Tx, ids.ActivityID) error{
-	crmcontracts.WorklistItemSourceCustomerWaiting: ensureInboundMessage,
-	crmcontracts.WorklistItemSourceAwaitingReply:   ensureOwnMessage,
-	crmcontracts.WorklistItemSourceMeetingFollowUp: ensureMeeting,
+var doneOnActivity = map[briefapi.WorklistItemSource]func(context.Context, pgx.Tx, ids.ActivityID) error{
+	briefapi.WorklistItemSourceCustomerWaiting: ensureInboundMessage,
+	briefapi.WorklistItemSourceAwaitingReply:   ensureOwnMessage,
+	briefapi.WorklistItemSourceMeetingFollowUp: ensureMeeting,
 }
 
 // maxDoneRows bounds one press. Bulk Mark done sends what the reader ticked on
@@ -50,7 +50,7 @@ const (
 // transaction. A batch lands whole or not at all, and one Undo reverses it.
 func (s *Store) MarkWorklistRowsDone(ctx context.Context, rows []WorklistRowRef) error {
 	return s.judgeRows(ctx, rows, func(ctx context.Context, tx pgx.Tx, reader ids.UUID, capturedBy string, row WorklistRowRef) error {
-		if shape, onActivity := doneOnActivity[crmcontracts.WorklistItemSource(row.Source)]; onActivity {
+		if shape, onActivity := doneOnActivity[briefapi.WorklistItemSource(row.Source)]; onActivity {
 			id, err := activityRow(row, "")
 			if err != nil {
 				return err
@@ -78,7 +78,7 @@ func (s *Store) MarkWorklistRowsDone(ctx context.Context, rows []WorklistRowRef)
 // Done. Idempotent: a row nobody marked done is the same success.
 func (s *Store) ReopenWorklistRows(ctx context.Context, rows []WorklistRowRef) error {
 	return s.judgeRows(ctx, rows, func(ctx context.Context, tx pgx.Tx, reader ids.UUID, capturedBy string, row WorklistRowRef) error {
-		if _, onActivity := doneOnActivity[crmcontracts.WorklistItemSource(row.Source)]; onActivity {
+		if _, onActivity := doneOnActivity[briefapi.WorklistItemSource(row.Source)]; onActivity {
 			id, err := activityRow(row, "")
 			if err != nil {
 				return err
@@ -128,7 +128,7 @@ func (s *Store) DoneRows(ctx context.Context, tx pgx.Tx, among []WorklistRowRef)
 		 WHERE reader_id = $%[1]d
 		   AND (source = $%[2]d
 		     OR (source, row_id) IN (SELECT * FROM unnest($%[3]d::text[], $%[4]d::text[])))`,
-		arg(reader), arg(string(crmcontracts.WorklistItemSourceBatch)), arg(sources), arg(rowIDs))
+		arg(reader), arg(string(briefapi.WorklistItemSourceBatch)), arg(sources), arg(rowIDs))
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("activities: reading worklist rows marked done: %w", err)
@@ -172,7 +172,7 @@ func (s *Store) alreadyDoneIn(ctx context.Context, tx pgx.Tx, reader ids.UUID, r
 	onActivity := map[ids.UUID][]WorklistRowRef{}
 	var elsewhere []WorklistRowRef
 	for _, row := range rows {
-		_, backed := doneOnActivity[crmcontracts.WorklistItemSource(row.Source)]
+		_, backed := doneOnActivity[briefapi.WorklistItemSource(row.Source)]
 		id, err := ids.Parse(row.RowID)
 		switch {
 		case !backed:
@@ -249,7 +249,7 @@ func (s *Store) judgeRows(
 	}
 	onActivity := false
 	for _, row := range rows {
-		_, backed := doneOnActivity[crmcontracts.WorklistItemSource(row.Source)]
+		_, backed := doneOnActivity[briefapi.WorklistItemSource(row.Source)]
 		onActivity = onActivity || backed
 	}
 	if onActivity {
@@ -290,7 +290,7 @@ func (row WorklistRowRef) Validate(at string) error {
 	switch {
 	case row.Source == "":
 		return &values.ParseError{Field: at + "source", Code: codeRequired, Message: "name the lane the row came from in source"}
-	case !crmcontracts.WorklistItemSource(row.Source).Valid():
+	case !briefapi.WorklistItemSource(row.Source).Valid():
 		return &values.ParseError{Field: at + "source", Code: "invalid_enum", Message: fmt.Sprintf("%q is not a lane this queue produces", row.Source)}
 	case row.RowID == "":
 		return &values.ParseError{Field: at + "row_id", Code: codeRequired, Message: "name the row in row_id"}
@@ -300,7 +300,7 @@ func (row WorklistRowRef) Validate(at string) error {
 			Message: fmt.Sprintf("a row's id is at most %d characters", maxPinnedRowIDLen),
 		}
 	}
-	if _, onActivity := doneOnActivity[crmcontracts.WorklistItemSource(row.Source)]; onActivity {
+	if _, onActivity := doneOnActivity[briefapi.WorklistItemSource(row.Source)]; onActivity {
 		_, err := activityRow(row, at)
 		return err
 	}

@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/agentvolume"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -22,7 +22,7 @@ import (
 )
 
 // roleRow is the answer's row for one role key.
-func roleRow(t *testing.T, saved crmcontracts.AgentAllowanceSettings, key string) crmcontracts.AgentRoleAllowance {
+func roleRow(t *testing.T, saved identityapi.AgentAllowanceSettings, key string) identityapi.AgentRoleAllowance {
 	t.Helper()
 	for _, role := range saved.Roles {
 		if role.RoleKey == key {
@@ -30,10 +30,10 @@ func roleRow(t *testing.T, saved crmcontracts.AgentAllowanceSettings, key string
 		}
 	}
 	t.Fatalf("the answer lists no role %q among %d", key, len(saved.Roles))
-	return crmcontracts.AgentRoleAllowance{}
+	return identityapi.AgentRoleAllowance{}
 }
 
-func wantValue(t *testing.T, what string, got crmcontracts.AgentRoleAllowanceValue, value int, source crmcontracts.AgentRoleAllowanceValueSource) {
+func wantValue(t *testing.T, what string, got identityapi.AgentRoleAllowanceValue, value int, source identityapi.AgentRoleAllowanceValueSource) {
 	t.Helper()
 	if got.Value != value || got.Source != source {
 		t.Errorf("%s is %d from %s, want %d from %s", what, got.Value, got.Source, value, source)
@@ -53,10 +53,10 @@ func TestTheAdminPresetYieldsToAnInstallationValueSomebodyChose(t *testing.T) {
 		t.Fatalf("reading the allowances → %d", code)
 	}
 	admin := roleRow(t, saved, "admin")
-	wantValue(t, "Admin calls", admin.AgentCallsPerWindow, 20000, crmcontracts.AgentRoleAllowanceValueSourceAdminPreset)
-	wantValue(t, "Admin changes", admin.AgentWritesPerWindow, 2000, crmcontracts.AgentRoleAllowanceValueSourceAdminPreset)
-	wantValue(t, "Admin sends", admin.AgentEgressPerWindow, agentvolume.DefaultEgress, crmcontracts.AgentRoleAllowanceValueSourceInstallation)
-	wantValue(t, "User calls", roleRow(t, saved, "rep").AgentCallsPerWindow, agentvolume.DefaultCalls, crmcontracts.AgentRoleAllowanceValueSourceInstallation)
+	wantValue(t, "Admin calls", admin.AgentCallsPerWindow, 20000, identityapi.AgentRoleAllowanceValueSourceAdminPreset)
+	wantValue(t, "Admin changes", admin.AgentWritesPerWindow, 2000, identityapi.AgentRoleAllowanceValueSourceAdminPreset)
+	wantValue(t, "Admin sends", admin.AgentEgressPerWindow, agentvolume.DefaultEgress, identityapi.AgentRoleAllowanceValueSourceInstallation)
+	wantValue(t, "User calls", roleRow(t, saved, "rep").AgentCallsPerWindow, agentvolume.DefaultCalls, identityapi.AgentRoleAllowanceValueSourceInstallation)
 	if admin.PacedPerMinute || !roleRow(t, saved, "rep").PacedPerMinute {
 		t.Error("the settings show Admin paced or User unpaced per minute, want Admin alone unpaced")
 	}
@@ -65,8 +65,8 @@ func TestTheAdminPresetYieldsToAnInstallationValueSomebodyChose(t *testing.T) {
 		t.Fatalf("choosing 5000 calls → %d", code)
 	}
 	admin = roleRow(t, saved, "admin")
-	wantValue(t, "Admin calls after the choice", admin.AgentCallsPerWindow, 5000, crmcontracts.AgentRoleAllowanceValueSourceInstallation)
-	wantValue(t, "Admin changes after the choice", admin.AgentWritesPerWindow, 2000, crmcontracts.AgentRoleAllowanceValueSourceAdminPreset)
+	wantValue(t, "Admin calls after the choice", admin.AgentCallsPerWindow, 5000, identityapi.AgentRoleAllowanceValueSourceInstallation)
+	wantValue(t, "Admin changes after the choice", admin.AgentWritesPerWindow, 2000, identityapi.AgentRoleAllowanceValueSourceAdminPreset)
 
 	policy, err := readAgentPolicyAsMachinery(e)
 	if err != nil {
@@ -95,9 +95,9 @@ func TestARoleValueAnAdminSavedBindsThatRolesAgents(t *testing.T) {
 	if code != http.StatusOK {
 		t.Fatalf("saving the role values → %d", code)
 	}
-	wantValue(t, "Team Lead calls", roleRow(t, saved, "manager").AgentCallsPerWindow, 3000, crmcontracts.AgentRoleAllowanceValueSourceRole)
-	wantValue(t, "Ops changes", roleRow(t, saved, "ops").AgentWritesPerWindow, 1000, crmcontracts.AgentRoleAllowanceValueSourceRole)
-	wantValue(t, "Admin calls", roleRow(t, saved, "admin").AgentCallsPerWindow, 20000, crmcontracts.AgentRoleAllowanceValueSourceAdminPreset)
+	wantValue(t, "Team Lead calls", roleRow(t, saved, "manager").AgentCallsPerWindow, 3000, identityapi.AgentRoleAllowanceValueSourceRole)
+	wantValue(t, "Ops changes", roleRow(t, saved, "ops").AgentWritesPerWindow, 1000, identityapi.AgentRoleAllowanceValueSourceRole)
+	wantValue(t, "Admin calls", roleRow(t, saved, "admin").AgentCallsPerWindow, 20000, identityapi.AgentRoleAllowanceValueSourceAdminPreset)
 
 	both := roledAgent(e, "manager", "ops")
 	if r := meter.Read(both, agentvolume.Calls); r.Limit != 3000 {
@@ -135,8 +135,8 @@ func TestAdminSentWithZeroUsesTheInstallationValue(t *testing.T) {
 		t.Fatalf("saving Admin at zero → %d", code)
 	}
 	calls := roleRow(t, saved, "admin").AgentCallsPerWindow
-	wantValue(t, "Admin calls", calls, agentvolume.DefaultCalls, crmcontracts.AgentRoleAllowanceValueSourceInstallationKept)
-	if calls.IfUnset.Value != 20000 || calls.IfUnset.Source != crmcontracts.AgentRoleAllowanceFallbackSourceAdminPreset {
+	wantValue(t, "Admin calls", calls, agentvolume.DefaultCalls, identityapi.AgentRoleAllowanceValueSourceInstallationKept)
+	if calls.IfUnset.Value != 20000 || calls.IfUnset.Source != identityapi.AgentRoleAllowanceFallbackSourceAdminPreset {
 		t.Errorf("Admin calls would fall back to %+v once unset, want the 20000 preset", calls.IfUnset)
 	}
 
@@ -144,8 +144,8 @@ func TestAdminSentWithZeroUsesTheInstallationValue(t *testing.T) {
 		`{"agent_role_allowances":[{"role_key":"admin","unset":["agent_calls_per_window"]}]}`); code != http.StatusOK {
 		t.Fatalf("unsetting Admin's calls → %d", code)
 	}
-	wantValue(t, "Admin calls once unset", roleRow(t, saved, "admin").AgentCallsPerWindow, 20000, crmcontracts.AgentRoleAllowanceValueSourceAdminPreset)
-	wantValue(t, "Admin changes, still saved at zero", roleRow(t, saved, "admin").AgentWritesPerWindow, agentvolume.DefaultWrites, crmcontracts.AgentRoleAllowanceValueSourceInstallationKept)
+	wantValue(t, "Admin calls once unset", roleRow(t, saved, "admin").AgentCallsPerWindow, 20000, identityapi.AgentRoleAllowanceValueSourceAdminPreset)
+	wantValue(t, "Admin changes, still saved at zero", roleRow(t, saved, "admin").AgentWritesPerWindow, agentvolume.DefaultWrites, identityapi.AgentRoleAllowanceValueSourceInstallationKept)
 }
 
 // The preset binds changes while an operator chose calls. Saving another role
@@ -165,8 +165,8 @@ func TestSavingAnotherRoleLeavesAPartlyAppliedPresetBinding(t *testing.T) {
 	}
 
 	admin := roleRow(t, saved, "admin")
-	wantValue(t, "Admin changes", admin.AgentWritesPerWindow, 2000, crmcontracts.AgentRoleAllowanceValueSourceAdminPreset)
-	wantValue(t, "Admin calls", admin.AgentCallsPerWindow, 5000, crmcontracts.AgentRoleAllowanceValueSourceInstallation)
+	wantValue(t, "Admin changes", admin.AgentWritesPerWindow, 2000, identityapi.AgentRoleAllowanceValueSourceAdminPreset)
+	wantValue(t, "Admin calls", admin.AgentCallsPerWindow, 5000, identityapi.AgentRoleAllowanceValueSourceInstallation)
 }
 
 // A default somebody saved is a choice: Admin keeps it rather than the preset.
@@ -182,7 +182,7 @@ func TestAnInstallationValueSavedAtTheDefaultKeepsThePresetOff(t *testing.T) {
 
 	_, saved := patchAllowances(installationAdminCtx(e), t, h, `{}`)
 
-	wantValue(t, "Admin calls", roleRow(t, saved, "admin").AgentCallsPerWindow, agentvolume.DefaultCalls, crmcontracts.AgentRoleAllowanceValueSourceInstallation)
+	wantValue(t, "Admin calls", roleRow(t, saved, "admin").AgentCallsPerWindow, agentvolume.DefaultCalls, identityapi.AgentRoleAllowanceValueSourceInstallation)
 }
 
 func TestARoleSaveRefusesWhatWouldBindNobody(t *testing.T) {
@@ -262,6 +262,6 @@ func TestBackToDefaultsRestoresTheAdminPreset(t *testing.T) {
 	if saved.AgentCallsPerWindow != agentvolume.DefaultCalls {
 		t.Errorf("the installation reads %d calls, want the shipped %d", saved.AgentCallsPerWindow, agentvolume.DefaultCalls)
 	}
-	wantValue(t, "Admin calls", roleRow(t, saved, "admin").AgentCallsPerWindow, 20000, crmcontracts.AgentRoleAllowanceValueSourceAdminPreset)
-	wantValue(t, "Team Lead calls", roleRow(t, saved, "manager").AgentCallsPerWindow, agentvolume.DefaultCalls, crmcontracts.AgentRoleAllowanceValueSourceInstallation)
+	wantValue(t, "Admin calls", roleRow(t, saved, "admin").AgentCallsPerWindow, 20000, identityapi.AgentRoleAllowanceValueSourceAdminPreset)
+	wantValue(t, "Team Lead calls", roleRow(t, saved, "manager").AgentCallsPerWindow, agentvolume.DefaultCalls, identityapi.AgentRoleAllowanceValueSourceInstallation)
 }

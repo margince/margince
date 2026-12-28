@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	captureapi "github.com/margince/margince/backend/internal/contracts/capture"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -108,7 +108,7 @@ func TestAnUncomposedTraceSurfaceAnswersUnavailable(t *testing.T) {
 	// have no capture activity".
 	w := httptest.NewRecorder()
 	r := httptest.NewRequest(http.MethodGet, "/v1/capture/activity", nil)
-	TraceHandlers{}.ListMyCaptureActivity(w, r, crmcontracts.ListMyCaptureActivityParams{})
+	TraceHandlers{}.ListMyCaptureActivity(w, r, captureapi.ListMyCaptureActivityParams{})
 
 	if w.Code != http.StatusServiceUnavailable {
 		t.Errorf("status = %d, want %d", w.Code, http.StatusServiceUnavailable)

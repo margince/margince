@@ -214,7 +214,8 @@ func (s *Store) similarEntitiesWithin(ctx context.Context, queryVec []float32, i
 	}
 	limit = clampLimit(limit)
 	var hits []VectorHit
-	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
+	// Take the slot only for ranking. The embedding provider can take seconds to answer.
+	err := s.db.WithReadAdmission().Read(ctx, func(ctx context.Context, tx pgx.Tx) error {
 		// Mail is grouped over a sample of the nearest candidates first. A pass
 		// whose sample may have cut a distinct mail runs again over all of them.
 		for _, sample := range connector.FoldBounds(limit) {

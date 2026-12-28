@@ -166,8 +166,7 @@ const ACCENT: readonly Entry[] = [
 const AI_TOKENS: readonly Entry[] = [
   {
     token: "--ai",
-    usage:
-      "The one hue that means a machine did this: the agent's filled verb.",
+    usage: "The one hue that means a machine did this: a fill, a line, a bar.",
   },
   { token: "--aiLight", usage: "The agent's tinted row." },
   {
@@ -175,7 +174,10 @@ const AI_TOKENS: readonly Entry[] = [
     usage: "The filled chip, and the hover of an indigo control.",
   },
   { token: "--aiMed", usage: "The edge of the agent's tint." },
-  { token: "--aiText", usage: "The agent's label." },
+  {
+    token: "--aiText",
+    usage: "The agent's label, and the mark on its verb.",
+  },
 ];
 
 const NOTICES: readonly Entry[] = CALLOUT_TONES.flatMap((tone) => {
@@ -719,7 +721,7 @@ export const AccentAndBrand: Story = {
 export const AI: Story = {
   render: () => (
     <Rows
-      intro="Indigo means a machine did this: wrote the draft, found the thing, or holds the evidence behind a claim. It marks authorship and never status, so nothing good, bad or urgent is indigo and nothing a human wrote is. Choose the step by its shape: the base for a filled verb, Light for a tinted row, Chip for a chip, Med for an edge, Text for a label."
+      intro="Indigo means a machine did this: wrote the draft, found the thing, or holds the evidence behind a claim. It marks authorship and never status, so nothing good, bad or urgent is indigo and nothing a human wrote is. Choose the step by its shape: the base for a fill or a line, Light for a tinted row, Chip for a chip, Med for an edge, Text for a label or a mark."
       entries={AI_TOKENS}
     />
   ),

@@ -86,7 +86,7 @@ func SpokenConversationTx(ctx context.Context, tx pgx.Tx, request ids.UUID, asOf
 	}
 	var out SpokenConversation
 	err := tx.QueryRow(ctx, `SELECT coalesce(a.owed_ask, ''), coalesce(a.subject, ''), a.occurred_at FROM activity a
-		WHERE a.id = $1 AND `+storekit.SpokenRequestSQL("a")+` AND a.restricted_at IS NULL`, request).Scan(&out.Ask, &out.Subject, &out.At)
+		WHERE a.id = $1 AND `+storekit.SpokenRequestSQL("a")+` AND a.restricted_at IS NULL AND a.hidden_at IS NULL`, request).Scan(&out.Ask, &out.Subject, &out.At)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return SpokenConversation{}, false, nil
 	}

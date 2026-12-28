@@ -20,7 +20,8 @@ package contacts
 import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	relationshipsapi "github.com/margince/margince/backend/internal/contracts/relationships"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -37,7 +38,7 @@ const (
 // Every endpoint the body declares travels, including project_id: which pair a
 // kind needs is the rel_*_shape CHECKs' rule, and dropping a field here turns
 // their refusal into a lie about what the caller sent.
-func relationshipCreateInput(req crmcontracts.CreateRelationshipRequest) (CreateRelationshipInput, error) {
+func relationshipCreateInput(req relationshipsapi.CreateRelationshipRequest) (CreateRelationshipInput, error) {
 	if err := refuseUnknownEmploymentStatus(req.EmploymentStatus); err != nil {
 		return CreateRelationshipInput{}, err
 	}
@@ -80,7 +81,7 @@ func relationshipCreateInput(req crmcontracts.CreateRelationshipRequest) (Create
 // patch carries no endpoints at all — an edge's ends are what it IS, so moving
 // one is a new edge and an archive, never an update — which is why this takes
 // the version pin the create mapper has no use for.
-func relationshipUpdateInput(req crmcontracts.UpdateRelationshipRequest, ifVersion *int64, cleared []string) (UpdateRelationshipInput, error) {
+func relationshipUpdateInput(req relationshipsapi.UpdateRelationshipRequest, ifVersion *int64, cleared []string) (UpdateRelationshipInput, error) {
 	if err := refuseUnknownEmploymentStatus(req.EmploymentStatus); err != nil {
 		return UpdateRelationshipInput{}, err
 	}
@@ -123,10 +124,10 @@ func relationshipUpdateInput(req crmcontracts.UpdateRelationshipRequest, ifVersi
 // holds is rendered, project_id included: an edge that read back without the
 // endpoint that defines it left both surfaces describing a
 // project_stakeholder seat that named no project.
-func wireRelationship(rel relationshipRow) crmcontracts.Relationship {
-	out := crmcontracts.Relationship{
+func wireRelationship(rel relationshipRow) commonapi.Relationship {
+	out := commonapi.Relationship{
 		Id:         openapi_types.UUID(rel.ID),
-		Kind:       crmcontracts.RelationshipKind(rel.Kind),
+		Kind:       commonapi.RelationshipKind(rel.Kind),
 		Source:     rel.Source,
 		CapturedBy: &rel.CapturedBy,
 		CreatedAt:  rel.CreatedAt,
@@ -135,12 +136,12 @@ func wireRelationship(rel relationshipRow) crmcontracts.Relationship {
 		Role:       rel.Role,
 		CanArchive: rel.CanArchive,
 	}
-	version := crmcontracts.RowVersion(rel.Version)
+	version := commonapi.RowVersion(rel.Version)
 	out.Version = &version
 	out.IsCurrentPrimary = &rel.IsCurrentPrimary
-	out.EmploymentStatus = wireEnum[crmcontracts.RelationshipEmploymentStatus](rel.EmploymentStatus)
-	out.StartedPrecision = wireEnum[crmcontracts.RelationshipStartedPrecision](rel.StartedPrecision)
-	out.EndedPrecision = wireEnum[crmcontracts.RelationshipEndedPrecision](rel.EndedPrecision)
+	out.EmploymentStatus = wireEnum[commonapi.RelationshipEmploymentStatus](rel.EmploymentStatus)
+	out.StartedPrecision = wireEnum[commonapi.RelationshipStartedPrecision](rel.StartedPrecision)
+	out.EndedPrecision = wireEnum[commonapi.RelationshipEndedPrecision](rel.EndedPrecision)
 	out.ContactId = uuidPtr(untypedPtr(rel.ContactID))
 	out.CompanyId = uuidPtr(untypedPtr(rel.CompanyID))
 	out.CounterpartyCompanyId = uuidPtr(untypedPtr(rel.CounterpartyCompanyID))

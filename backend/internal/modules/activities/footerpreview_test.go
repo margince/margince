@@ -45,7 +45,7 @@ func TestMailFooterPreviewMatchesDeliveryWithoutCreatingLinks(t *testing.T) {
 			linker := &previewUnsubscribeLinker{}
 			store := (&Store{}).WithDisclosures(&stubDisclosures{lines: []DisclosureLine{{Kind: "controller_identity", Text: "Example Company"}}}).WithUnsubscribe(linker).WithPublicBaseURL("https://crm.example.test")
 			input := SendEmailInput{Context: tc.category, ConsentPurpose: tc.purpose, Recipients: []string{"buyer@example.test"}}
-			preview, err := store.PreviewMailFooter(ctx, SendOrigin{}, nil, input, nil)
+			preview, err := store.PreviewMailFooter(ctx, SendOrigin{}, nil, input, SignOff{}, nil)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -55,7 +55,7 @@ func TestMailFooterPreviewMatchesDeliveryWithoutCreatingLinks(t *testing.T) {
 			if preview.OffersUnsubscribe != tc.unsubscribe || len(preview.Disclosures) != 1 {
 				t.Fatalf("footer preview: %+v", preview)
 			}
-			delivered, err := store.deliverability(ctx, "Message", "Subject", []string{"buyer@example.test"}, nil, surfaceFor(input.Context, input.MarketingPurpose, input.ConsentPurpose), ids.Nil, "")
+			delivered, err := store.deliverability(ctx, SignOff{}, "Message", "Subject", []string{"buyer@example.test"}, nil, surfaceFor(input.Context, input.MarketingPurpose, input.ConsentPurpose), ids.Nil, "")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -71,7 +71,7 @@ func TestMailFooterPreviewMatchesDeliveryWithoutCreatingLinks(t *testing.T) {
 
 func TestMailFooterPreviewRequiresSendAuthority(t *testing.T) {
 	ctx := principal.WithActor(context.Background(), principal.Principal{Type: principal.PrincipalHuman, ID: "human:fixture"})
-	if _, err := (&Store{}).PreviewMailFooter(ctx, SendOrigin{}, nil, SendEmailInput{}, nil); !errors.Is(err, apperrors.ErrPermissionDenied) {
+	if _, err := (&Store{}).PreviewMailFooter(ctx, SendOrigin{}, nil, SendEmailInput{}, SignOff{}, nil); !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Fatalf("unauthorized footer preview: %v", err)
 	}
 }
@@ -88,7 +88,7 @@ func TestTheFooterPreviewShowsTheCategoryTheSendUses(t *testing.T) {
 	entity := ids.NewV7()
 	preview, err := (&Store{}).WithDisclosures(disclosures).WithPublicBaseURL("https://crm.example.test").WithUnsubscribe(&previewUnsubscribeLinker{}).PreviewMailFooter(ctx, SendOrigin{}, nil, SendEmailInput{
 		Context: commsauthz.CategoryReplyToInbound, Recipients: []string{"b@example.test"}, SendingEntity: entity,
-	}, gate)
+	}, SignOff{}, gate)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -108,7 +108,7 @@ func TestMailFooterPreviewOffersNoUnsubscribeWithoutALinker(t *testing.T) {
 	ctx := principal.WithActor(context.Background(), principal.Principal{Type: principal.PrincipalHuman, ID: "human:fixture", Permissions: principal.Permissions{Objects: map[string]principal.ObjectGrant{"activity": {Create: true}}}})
 	store := (&Store{}).WithDisclosures(&stubDisclosures{}).WithPublicBaseURL("https://crm.example.test")
 	input := SendEmailInput{Context: commsauthz.CategoryMarketing, ConsentPurpose: "newsletter", Recipients: []string{"buyer@example.test"}}
-	preview, err := store.PreviewMailFooter(ctx, SendOrigin{}, nil, input, nil)
+	preview, err := store.PreviewMailFooter(ctx, SendOrigin{}, nil, input, SignOff{}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

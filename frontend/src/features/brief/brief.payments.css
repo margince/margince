@@ -4,10 +4,12 @@
   color: var(--warningText);
 }
 
+/* The card's body has no top padding, since its rows bring their own. The
+   counts line is no row, so it keeps the same distance from the title. */
 .brief-payments-sums {
   display: grid;
   gap: var(--space-1);
-  padding-block-end: var(--space-3);
+  padding-block: var(--space-3);
 }
 .brief-payments-sums > p {
   margin: 0;

@@ -5,7 +5,6 @@
 package homereview
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/json"
@@ -25,9 +24,11 @@ import (
 const (
 	dealKind      = "deal"
 	leadKind      = "lead"
+	taskKind      = "task"
 	sentKind      = "sent"
 	actNow        = "act"
 	checkFirst    = "check"
+	routineAction = "routine"
 	waitAction    = "wait"
 	unknownAction = "unknown"
 	skipAction    = "skip"
@@ -35,16 +36,22 @@ const (
 
 // Review holds the temporary aliases for one private assessment.
 type Review struct {
-	reused       []Decision
-	leadEvidence map[string]string
-	input        Input
-	now          time.Time
-	facts        map[string]Fact
-	ids          *dayLabels
-	records      *dayLabels
-	threads      *dayLabels
-	Evidence     string
-	Reads        []ReadProof
+	dependencies   map[string][]string
+	fillingHistory bool
+	leadOffset     int
+	dealEvidence   map[string]string
+	hasLeads       bool
+	reused         []Decision
+	inheritedReads []ReadProof
+	leadEvidence   map[string]string
+	input          Input
+	now            time.Time
+	facts          map[string]Fact
+	ids            *dayLabels
+	records        *dayLabels
+	threads        *dayLabels
+	Evidence       string
+	Reads          []ReadProof
 }
 
 // Prepare rejects ambiguous sources before sending anything to a model.
@@ -63,51 +70,31 @@ func Prepare(in Input, now time.Time) (*Review, error) {
 	}
 	kept := in.keptLabels()
 	r := &Review{
-		input: in, now: now, facts: make(map[string]Fact),
+		input: in, now: now, facts: make(map[string]Fact, len(in.Facts)),
 		ids: keepLabels("f", kept.Facts), records: keepLabels("r", kept.Records), threads: keepLabels("t", kept.Threads),
 	}
-	rows := make([]Fact, 0, len(in.Facts))
-	prior := in.leadAdvice(now)
-	r.input.Facts = make([]Fact, 0, len(in.Facts))
-	leadSlots := 24
-	for _, f := range in.Facts {
-		if _, ok := r.facts[f.ID]; ok || f.ID == "" {
-			return nil, errors.New("each source needs its own identifier")
-		}
-		if f.WaitingUntil != "" {
-			if _, err := time.Parse(time.DateOnly, f.WaitingUntil); err != nil {
-				return nil, errors.New("invalid pause date")
-			}
-		}
-		if f.Due != "" {
-			if _, err := time.Parse(time.RFC3339, f.Due); err != nil {
-				if _, dateErr := time.Parse(time.DateOnly, f.Due); dateErr != nil {
-					return nil, errors.New("invalid obligation deadline")
-				}
-			}
-		}
-		r.facts[f.ID] = f
-		if f.Kind == leadKind {
-			if r.reuseLead(f, prior) {
-				r.input.Facts = append(r.input.Facts, f)
-				continue
-			}
-			// Keep real obligations and dated leads visible even during a large
-			// import, as fit does.
-			if !f.Obligation && f.Due == "" {
-				if leadSlots == 0 {
-					r.input.Partial = true
-					delete(r.leadEvidence, f.ID)
-					continue
-				}
-				leadSlots--
-			}
-		}
-		r.input.Facts = append(r.input.Facts, f)
-		rows = append(rows, f)
+	rows, err := r.selectFacts(in)
+	if err != nil {
+		return nil, err
 	}
-	rows = r.fit(rows)
+	rows, err = r.fit(rows)
+	if err != nil {
+		return nil, err
+	}
+	if r.input.Partial && len(r.dealEvidence) > 0 && len(r.reused) > 0 {
+		if slices.ContainsFunc(r.reused, func(d Decision) bool { return r.dealEvidence[d.ID] != "" }) {
+			in.QuietDeals = nil
+			return Prepare(in, now)
+		}
+		r.dealEvidence = nil
+	}
+	r.checkDealEvidence(rows)
 	for i := range rows {
+		r.hasLeads = r.hasLeads || rows[i].Kind == leadKind
+		full := r.facts[rows[i].ID]
+		if full.Kind == leadKind && r.leadEvidence[full.ID] == "" {
+			r.leadEvidence[full.ID] = timelineOnly + r.leadDigest(full)
+		}
 		rows[i].ID = r.ids.For(rows[i].ID)
 		if rows[i].Thread != "" {
 			rows[i].Thread = r.threads.For(rows[i].Thread)
@@ -117,38 +104,15 @@ func Prepare(in Input, now time.Time) (*Review, error) {
 		Clock      string
 		Facts      []Fact
 		PriorOrder []string
+		LinkedWork map[string][]string
 		Partial    bool
-	}{now.Format(time.RFC3339), rows, r.previous(), r.input.Partial})
+	}{now.Format(time.RFC3339), rows, r.previous(), linkedWork(rows), r.input.Partial})
 	if err != nil {
 		return nil, err
 	}
 	r.records.mintIn(string(body))
 	r.Evidence = r.redact(string(body))
 	return r, nil
-}
-
-// keptLabels are the names this reader's earlier review gave today. Numbering
-// starts again each day, so a label stays short.
-func (in Input) keptLabels() Labels {
-	if p := in.Prior; p != nil && p.Reader == in.Reader && p.Day == in.Day {
-		return p.Labels
-	}
-	return Labels{}
-}
-
-// Retain ordering only. Prior prose can describe sources the reader lost.
-func (r *Review) previous() []string {
-	p := r.input.Prior
-	if p == nil || p.Reader != r.input.Reader || p.Day != r.input.Day || p.Partial {
-		return nil
-	}
-	var order []string
-	for _, d := range p.Decisions {
-		if ref, ok := r.ids.RefOf(d.ID); ok {
-			order = append(order, ref)
-		}
-	}
-	return order
 }
 
 func (r *Review) redact(text string) string {
@@ -166,23 +130,16 @@ func (r *Review) Record(ref string) (string, bool) {
 	return r.records.ID(ref)
 }
 
-// Unchanged also checks records that were opened outside the initial portfolio.
-func (in Input) Unchanged(now time.Time, verify func([]ReadProof) bool) bool {
-	p := in.Prior
-	if p == nil || p.Partial || in.Partial || p.Reader != in.Reader || p.Day != in.Day || p.Revision != in.Revision || p.At.After(now) || !p.Next.After(now) {
-		return false
-	}
-	if !p.UsedTools {
-		return len(p.Reads) == 0
-	}
-	return len(p.Reads) > 0 && verify != nil && verify(p.Reads)
-}
-
 // CanPublish tolerates one missing deal brief, and any mail that asks for
 // nothing, alongside useful work.
 // Advice can draw on the whole portfolio, so never splice in stale prose.
 func (in Input) CanPublish(result Result) bool {
-	if result.Reader != in.Reader || result.Revision != in.Revision || result.Day != in.Day {
+	if !result.replayable() || result.Reader != in.Reader || result.Revision != in.Revision || result.Day != in.Day {
+		return false
+	}
+	// A missing source cannot prove a quiet day or displace a prior plan.
+	if (in.Partial || result.Partial) && (len(result.Decisions) == 0 ||
+		in.losesPriority(result)) {
 		return false
 	}
 	if len(result.Decisions) == 0 {
@@ -205,19 +162,18 @@ func (in Input) leftOut(result Result) []string {
 	})
 }
 
-// asksNothing is a mail the reader owes nothing: our own sent mail, or one the
-// classifier judged to ask for nothing. An unjudged mail may still ask.
-func (f Fact) asksNothing() bool {
-	return !f.Obligation && (f.Kind == sentKind || f.AsksNothing)
-}
-
 // LeftOut names the work this review's result gives no decision for.
 func (r *Review) LeftOut(result Result) []string { return r.input.leftOut(result) }
 
-// Empty keeps all sources outstanding when a run fails.
-func (r *Review) Empty() Result {
+func (r *Review) result() Result {
 	out := Result{Reader: r.input.Reader, Revision: r.input.Revision, Day: r.input.Day, At: r.now, Partial: true}
 	out.Labels = Labels{Facts: r.ids.kept(), Records: r.records.kept(), Threads: r.threads.kept()}
+	return out
+}
+
+// Empty keeps all sources outstanding when a run fails.
+func (r *Review) Empty() Result {
+	out := r.result()
 	for _, f := range r.input.Facts {
 		out.Unassessed = append(out.Unassessed, f.ID)
 	}
@@ -226,17 +182,15 @@ func (r *Review) Empty() Result {
 
 // Accept reconciles model advice with the original commitments and pauses.
 func (r *Review) Accept(raw json.RawMessage) (Result, error) {
-	var answer struct {
-		First     *string         `json:"first"`
-		Decisions []modelDecision `json:"decisions"`
+	answer, err := decodeAnswer(raw)
+	if err != nil {
+		return r.Empty(), err
 	}
-	dec := json.NewDecoder(bytes.NewReader(raw))
-	dec.DisallowUnknownFields()
-	if !json.Valid(raw) || dec.Decode(&answer) != nil || answer.First == nil || answer.Decisions == nil {
-		return r.Empty(), errors.New("supply first and decisions in the Home format")
-	}
-	out := r.Empty()
-	out.Unassessed = nil
+	return r.acceptDecoded(answer)
+}
+
+func (r *Review) acceptDecoded(answer homeAnswer) (Result, error) {
+	out := r.result()
 	out.Partial = r.input.Partial
 	next := r.now.AddDate(0, 0, 1)
 	out.Next = time.Date(next.Year(), next.Month(), next.Day(), 0, 0, 0, 0, next.Location())
@@ -244,7 +198,11 @@ func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 	if err != nil {
 		return r.Empty(), err
 	}
+	r.consolidate(&out, answer.Decisions)
+	out.DealEvidence = r.dealEvidence
+	out.LeadOffset = r.leadOffset
 	out.LeadEvidence = r.leadEvidence
+	r.bindSources(&out)
 	for _, d := range r.reused {
 		seen[d.ID] = true
 		out.Decisions = append(out.Decisions, d)
@@ -252,14 +210,22 @@ func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 			out.First = d.ID
 		}
 	}
+	if r.fillingHistory {
+		out.First = r.input.Prior.First
+	}
 	for _, f := range r.input.Facts {
+		if f.WorkVersion != "" {
+			if out.WorkVersions == nil {
+				out.WorkVersions = map[string]string{}
+			}
+			out.WorkVersions[f.ID] = f.WorkVersion
+		}
 		if due, err := time.Parse(time.RFC3339, f.Due); err == nil && !deadline.Arrived(&due, r.now) && deadline.Passed(&due, out.Next) {
 			out.Next = due
 		}
 		if !seen[f.ID] {
 			out.Unassessed = append(out.Unassessed, f.ID)
-			// A mail that asks for nothing leaves the review whole, so a
-			// later trigger may still reuse it.
+			// Mail that asks for nothing still allows reuse of the review.
 			out.Partial = out.Partial || !f.asksNothing()
 			if f.Obligation {
 				ref, _ := r.ids.RefOf(f.ID)
@@ -270,50 +236,39 @@ func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 	return out, nil
 }
 
-func (d Decision) priority() bool { return d.Action == actNow || d.Action == checkFirst }
-
-func (d Decision) hasAdvice() bool { return d.Action != skipAction && d.Action != unknownAction }
-
-func (d Decision) missingDealBrief(f Fact, day string) bool {
-	return f.Kind == dealKind && !f.Obligation && f.WaitingUntil <= day &&
-		(!d.hasAdvice() || d.Action == "routine" && strings.TrimSpace(d.Why) == "")
-}
-
-// longestReason is the most runes one reason keeps. The goal asks for 240.
-// Refusing a reason a little over it would refuse the whole day, and a second
-// full answer does not fit the output budget.
+// Allow some leeway over the requested length. The budget covers one full answer.
 const longestReason = 400
 
 func (r *Review) resolveDecisions(out *Result, first string, decisions []modelDecision) (map[string]bool, error) {
-	seen := make(map[string]bool)
-	for i, answer := range decisions {
+	names := r.input.roster()
+	out.Decisions = slices.Grow(out.Decisions, len(decisions)+len(r.reused))
+	seen, leading := make(map[string]bool, len(decisions)+len(r.reused)), true
+	for _, answer := range decisions {
 		id, ok := r.ids.ID(answer.ID)
 		if _, duplicate := seen[id]; !ok || duplicate {
 			return nil, errors.New("use each visible fact label at most once")
 		}
 		f := r.facts[id]
-		d := answer.grounded(f)
+		d, err := r.evaluate(answer, f, names)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", answer.ID, err)
+		}
 		if d.missingDealBrief(f, r.input.Day) {
-			// Reserve the label against duplicates but report the gap.
 			seen[id] = false
 			continue
-		}
-		d.Why = textcut.RunesMarked(d.Why, longestReason, "…")
-		// A later task the reader waits on is calm work that stays in sight.
-		if d.Action == waitAction && f.Obligation && f.WaitingUntil <= r.input.Day {
-			d.Action = "routine"
-		}
-		if err := r.validateDecision(d, f); err != nil {
-			return nil, fmt.Errorf("%s: %w", answer.ID, err)
 		}
 		if first == "" && d.Action == actNow {
 			return nil, errors.New("place the urgent action first")
 		}
-		if i == 0 && d.ID == first && d.priority() {
-			out.First = id
+		// A valid pause can precede the ranked work but cannot be today's priority.
+		if leading && d.Action != waitAction {
+			leading = false
+			if d.ID == first && d.priority() {
+				out.First = id
+			}
 		}
-		d.ID = id
-		seen[id] = true
+		d.JudgedDay = r.input.Day
+		d.ID, seen[id] = id, true
 		out.Decisions = append(out.Decisions, d)
 	}
 	if first != "" && out.First == "" {
@@ -322,24 +277,79 @@ func (r *Review) resolveDecisions(out *Result, first string, decisions []modelDe
 	return seen, nil
 }
 
+func (r *Review) evaluate(answer modelDecision, f Fact, names roster) (Decision, error) {
+	d := answer.grounded(&f, r.input.Language)
+	// A record elsewhere in the portfolio cannot support this deal.
+	d.Evidence = ""
+	for ref := range strings.SplitSeq(answer.Evidence, ",") {
+		if record, known := r.Record(strings.TrimSpace(ref)); known && f.cites(record) {
+			d.Evidence = record
+			break
+		}
+	}
+	d.Why = r.supportingNote(d, f)
+	if f.Kind != leadKind {
+		d.Why = textcut.RunesMarked(d.Why, longestReason, "…")
+	}
+	// A reply may explain why a conditional reminder can wait. Only
+	// task completion can remove the obligation.
+	if f.WaitingUntil <= r.input.Day && r.keepRoutine(d, f) {
+		d.Action = routineAction
+	}
+	if d.missingDealBrief(f, r.input.Day) {
+		return d, nil
+	}
+	if err := r.validateDecision(d, f); err != nil {
+		return d, err
+	}
+	if names.otherMemberNamed(d.Why, f) {
+		d = r.recordedTask(d, f)
+	}
+	if f.Kind == leadKind {
+		d.fitLeadReason(r.input.Language)
+	}
+	return d, nil
+}
+
+func (r *Review) keepRoutine(d Decision, f Fact) bool {
+	// No action on a deal can still be a sourced brief worth showing.
+	if f.Kind == dealKind && !f.Obligation && d.Action == skipAction {
+		return d.Evidence != "" && d.Review == "" && strings.TrimSpace(d.Why) != ""
+	}
+	if d.Action == waitAction {
+		return f.Obligation || (d.LeadIntent == "prospect" && d.Review == "")
+	}
+	if !f.Obligation || d.Action != skipAction || f.Kind != taskKind || f.Record == "" || f.Owner != "me" || d.Review != "" {
+		return false
+	}
+	return slices.ContainsFunc(r.input.Facts, func(deal Fact) bool { return deal.Kind == dealKind && deal.Record == f.Record && len(deal.Entries) > 0 })
+}
+
 func (r *Review) validateDecision(d Decision, f Fact) error {
-	if (strings.TrimSpace(d.Why) == "" && d.Action != skipAction) || r.redact(d.Why) != d.Why {
-		return errors.New("give a reason without identifiers")
+	// Check every supplied part before shortening. Clipping cannot launder an identifier.
+	if f.Kind == leadKind {
+		d.Why = d.LeadReason()
+	}
+	if strings.TrimSpace(d.Why) == "" && (d.Action != skipAction || f.HistoryOnly) {
+		return violation{"missing_reason", "give a reason"}
+	}
+	if r.redact(d.Why) != d.Why {
+		return violation{"identifier", "give a reason without identifiers"}
 	}
 	if r.records != nil {
 		if _, ok := r.records.refs.NamedIn(d.Why); ok {
-			return errors.New("keep record labels out of the reason")
+			return violation{"record_label", "keep record labels out of the reason"}
 		}
 	}
 	if _, ok := r.ids.refs.NamedIn(d.Why); ok {
-		return errors.New("keep source labels out of the reason")
+		return violation{"fact_label", "keep source labels out of the reason"}
 	}
 	if _, ok := r.threads.refs.NamedIn(d.Why); ok {
-		return errors.New("keep thread labels out of the reason")
+		return violation{"thread_label", "keep thread labels out of the reason"}
 	}
 	if d.Review != "" {
 		if _, err := time.Parse(time.DateOnly, d.Review); err != nil || d.Review <= r.input.Day {
-			return errors.New("give a future review date")
+			return violation{"review_date", "give a future review date"}
 		}
 	}
 	if f.WaitingUntil > r.input.Day {
@@ -348,37 +358,40 @@ func (r *Review) validateDecision(d Decision, f Fact) error {
 	return checkAction(d, f)
 }
 
-func (r *Review) checkPause(d Decision, f Fact) error {
-	due := f.Due
-	if at, err := time.Parse(time.RFC3339, due); err == nil {
-		due = at.In(r.now.Location()).Format(time.DateOnly)
+func (r *Review) dueReached(f Fact) bool {
+	if due, err := time.Parse(time.RFC3339, f.Due); err == nil {
+		return deadline.Arrived(&due, r.now)
 	}
-	if f.Obligation && due != "" && due < f.WaitingUntil {
+	return f.Due != "" && f.Due <= r.input.Day
+}
+
+func (r *Review) checkPause(d Decision, f Fact) error {
+	if f.dueDuringPause(r.now.Location()) {
 		if d.Action == actNow || d.Action == checkFirst {
 			return nil
 		}
-		return errors.New("flag the commitment due during the pause")
+		return violation{"due_during_pause", "flag the commitment due during the pause"}
 	}
 	if d.Action != waitAction || d.Review != f.WaitingUntil {
-		return errors.New("respect the recorded pause until its return date")
+		return violation{"pause", "respect the recorded pause until its return date"}
 	}
 	return nil
 }
 
 func checkAction(d Decision, f Fact) error {
 	switch d.Action {
-	case actNow, checkFirst, "routine":
+	case actNow, checkFirst, routineAction:
 		return nil
 	case waitAction:
 		if d.Review == "" {
-			return errors.New("give the wait a future review date")
+			return violation{"wait_date", "give the wait a future review date"}
 		}
 	case skipAction, unknownAction:
 		if f.Obligation {
-			return errors.New("never suppress a personal obligation")
+			return violation{"obligation", "replace skip or unknown on every obligation with routine, act or check. For an opt-out with extra text use routine and unclear without suggesting outreach. Keep answered reminders routine"}
 		}
 	default:
-		return errors.New("choose a supported review action")
+		return violation{"action", "choose a supported review action"}
 	}
 	return nil
 }
@@ -391,6 +404,14 @@ func (r *Review) Check(ctx context.Context) error {
 	return r.input.Check(ctx)
 }
 
+// RecordUnavailable prevents reuse of advice based on a missing observation.
+// Retry transient errors on the next slot. The same size limit would still apply.
+func (r *Review) RecordUnavailable(transient bool) {
+	r.input.Partial = r.input.Partial || transient
+	clear(r.leadEvidence)
+	clear(r.dealEvidence)
+}
+
 // Observation extends the alias set without sending raw identifiers.
 func (r *Review) Observation(args, raw json.RawMessage) string {
 	var request struct {
@@ -400,12 +421,6 @@ func (r *Review) Observation(args, raw json.RawMessage) string {
 	if r.records != nil && json.Unmarshal(args, &request) == nil {
 		if ref, ok := r.records.RefOf(request.ID); ok {
 			digest := sha256.Sum256(fmt.Appendf(nil, "%s\x00%s", args, stableObservation(raw)))
-			// A tool can reveal evidence outside a lead's bounded timeline.
-			for id := range r.leadEvidence {
-				if r.facts[id].Names(request.ID) {
-					delete(r.leadEvidence, id)
-				}
-			}
 			r.Reads = append(r.Reads, ReadProof{Ref: ref, Kind: request.Kind, Digest: fmt.Sprintf("%x", digest)})
 		}
 	}

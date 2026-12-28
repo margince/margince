@@ -83,3 +83,21 @@ describe("notices about no record", () => {
     expect(noticeKindAction("capture_backlog_stalled")).toBeUndefined();
   });
 });
+
+describe("guest booking changes", () => {
+  it.each(["booking_made", "booking_moved", "booking_canceled"])(
+    "opens the private meeting for %s",
+    (kind) => {
+      expect(
+        noticeKindAction(kind, { type: "activity", id: "meeting-id" }),
+      ).toEqual({
+        href: "#/book/meeting-meeting-id",
+        label: "standing.exchange.view.meeting",
+      });
+      expect(noticeKindAction(kind)).toBeUndefined();
+      expect(
+        noticeKindAction(kind, { type: "lead", id: "lead-id" }),
+      ).toBeUndefined();
+    },
+  );
+});

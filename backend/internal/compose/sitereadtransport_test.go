@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -29,8 +29,8 @@ func TestDeferredSiteReadMetadataReachesBothWireShapes(t *testing.T) {
 	}
 
 	report := siteReadReport(read)
-	if report.Status != crmcontracts.SiteReadReportStatusDeferred ||
-		report.StatusCode == nil || *report.StatusCode != crmcontracts.SiteReadReportStatusCodeBudgetDeferred ||
+	if report.Status != companiesapi.SiteReadReportStatusDeferred ||
+		report.StatusCode == nil || *report.StatusCode != companiesapi.SiteReadReportStatusCodeBudgetDeferred ||
 		report.DeferralReason == nil || *report.DeferralReason != "budget" ||
 		report.StatusDetail == nil || *report.StatusDetail != statusDetail ||
 		report.NextAttemptAt == nil || !report.NextAttemptAt.Equal(nextAttempt) {
@@ -38,8 +38,8 @@ func TestDeferredSiteReadMetadataReachesBothWireShapes(t *testing.T) {
 	}
 
 	company := companySiteRead(read, nil, nil)
-	if company.Status != crmcontracts.CompanySiteReadStatusDeferred ||
-		company.StatusCode == nil || *company.StatusCode != crmcontracts.CompanySiteReadStatusCodeBudgetDeferred ||
+	if company.Status != companiesapi.CompanySiteReadStatusDeferred ||
+		company.StatusCode == nil || *company.StatusCode != companiesapi.CompanySiteReadStatusCodeBudgetDeferred ||
 		company.DeferralReason == nil || *company.DeferralReason != "budget" ||
 		company.StatusDetail == nil || *company.StatusDetail != statusDetail ||
 		company.NextAttemptAt == nil || !company.NextAttemptAt.Equal(nextAttempt) {

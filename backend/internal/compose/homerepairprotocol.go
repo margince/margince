@@ -4,11 +4,11 @@
 package compose
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
 
-func admitReviewedRepairActions(in crmcontracts.ActivateHomeRepairJSONBody) error {
+func admitReviewedRepairActions(in identityapi.ActivateHomeRepairJSONBody) error {
 	if in.ReviewedActions != nil && len(*in.ReviewedActions) != len(in.Review.Tasks) {
 		return apperrors.ErrVersionSkew
 	}

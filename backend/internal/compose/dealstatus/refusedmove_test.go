@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/momentaction"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -25,7 +25,7 @@ func seatWith(seat principal.SeatType, activity principal.ObjectGrant) context.C
 }
 
 func TestTheCardsMoveIsBlockedOnTheServedCopyOnly(t *testing.T) {
-	filed := crmcontracts.DealStatusCard{Next: &crmcontracts.DealStatusCardMove{Action: "create_task"}}
+	filed := dealsapi.DealStatusCard{Next: &dealsapi.DealStatusCardMove{Action: "create_task"}}
 	served := withRefusedMove(seatWith(principal.SeatFull, principal.ObjectGrant{Read: true}), filed)
 	if got := served.Next.BlockedReason; got == nil || *got != momentaction.RoleReadsOnly().En {
 		t.Fatalf("a reader without activity.create was served create_task with blocked_reason %v", got)
@@ -37,13 +37,13 @@ func TestTheCardsMoveIsBlockedOnTheServedCopyOnly(t *testing.T) {
 	if got := withRefusedMove(writer, filed).Next.BlockedReason; got != nil {
 		t.Fatalf("a writer was refused create_task: %q", *got)
 	}
-	if got := withRefusedMove(writer, crmcontracts.DealStatusCard{}).Next; got != nil {
+	if got := withRefusedMove(writer, dealsapi.DealStatusCard{}).Next; got != nil {
 		t.Fatalf("a card with no move was given one: %+v", got)
 	}
 }
 
 func TestTheCardOffersAReadingMoveToEveryReader(t *testing.T) {
-	card := crmcontracts.DealStatusCard{Next: &crmcontracts.DealStatusCardMove{Action: "open_task"}}
+	card := dealsapi.DealStatusCard{Next: &dealsapi.DealStatusCardMove{Action: "open_task"}}
 	if got := withRefusedMove(seatWith(principal.SeatRead, principal.ObjectGrant{Read: true}), card).Next.BlockedReason; got != nil {
 		t.Fatalf("open_task only reads, and was refused: %q", *got)
 	}

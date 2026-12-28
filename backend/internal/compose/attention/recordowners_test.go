@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -51,7 +51,7 @@ func TestRiskCandidatesReceiveOwnershipBeforeTheirRead(t *testing.T) {
 		t.Run(check.name, func(t *testing.T) {
 			boundary := &scopedRiskRead{}
 			check.service.atRisk = boundary
-			if _, err := check.service.readRisk(ctx, &crmcontracts.Attention{}); err != nil {
+			if _, err := check.service.readRisk(ctx, &briefapi.Attention{}); err != nil {
 				t.Fatal(err)
 			}
 			if boundary.calls != 1 || !reflect.DeepEqual(boundary.owners, check.want) {
@@ -73,7 +73,7 @@ func TestAnUnresolvedOwnerNeverRunsAnUnrestrictedRiskRead(t *testing.T) {
 		t.Run(check.name, func(t *testing.T) {
 			boundary := &scopedRiskRead{}
 			check.service.atRisk = boundary
-			_, err := check.service.readRisk(check.ctx, &crmcontracts.Attention{})
+			_, err := check.service.readRisk(check.ctx, &briefapi.Attention{})
 			if !errors.Is(err, check.want) || boundary.calls != 0 {
 				t.Fatalf("unresolved selection reached risk reader: calls=%d, err=%v", boundary.calls, err)
 			}
@@ -85,7 +85,7 @@ func TestTheTeamBoardScopesRiskCandidatesToItsMeasuredRoster(t *testing.T) {
 	member := ids.NewV7()
 	boundary := &scopedRiskRead{}
 	service := Service{atRisk: boundary}
-	load := teamCounts{counts: map[ids.UUID]crmcontracts.TeamBoardCounts{}}
+	load := teamCounts{counts: map[ids.UUID]briefapi.TeamBoardCounts{}}
 	if err := service.addAtRisk(pageReader(), &load, []TeamMember{{UserID: member}}, time.Time{}); err != nil {
 		t.Fatal(err)
 	}

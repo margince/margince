@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auditattribution"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/fieldmask"
@@ -42,19 +42,19 @@ const maskObject = fieldmask.Deal
 // there and forgotten here fails rather than going quietly unenforced.
 //
 //nolint:goconst // wire field names against column names, each its own vocabulary
-var dealWithholders = map[string]func(*crmcontracts.Deal){
-	"work_starts_on":     func(d *crmcontracts.Deal) { d.WorkStartsOn = nil },
-	"amount_minor":       func(d *crmcontracts.Deal) { d.AmountMinor = nil },
-	"expected_arr_minor": func(d *crmcontracts.Deal) { d.ExpectedArrMinor = nil },
-	"currency":           func(d *crmcontracts.Deal) { d.Currency = nil },
+var dealWithholders = map[string]func(*commonapi.Deal){
+	"work_starts_on":     func(d *commonapi.Deal) { d.WorkStartsOn = nil },
+	"amount_minor":       func(d *commonapi.Deal) { d.AmountMinor = nil },
+	"expected_arr_minor": func(d *commonapi.Deal) { d.ExpectedArrMinor = nil },
+	"currency":           func(d *commonapi.Deal) { d.Currency = nil },
 	// The three references. They are withheld by the same mechanism as a role
 	// mask because the reader needs the same thing from them: a null they can
 	// tell from an empty field. Which rows they are withheld ON is a different
 	// question, answered per row by unreadableReferences.
-	filterCompanyID:         func(d *crmcontracts.Deal) { d.CompanyId = nil },
-	filterProjectID:         func(d *crmcontracts.Deal) { d.ProjectId = nil },
-	filterPartnerCompanyID:  func(d *crmcontracts.Deal) { d.PartnerCompanyId = nil },
-	partnerAttributionField: func(d *crmcontracts.Deal) { d.PartnerAttribution = nil },
+	filterCompanyID:         func(d *commonapi.Deal) { d.CompanyId = nil },
+	filterProjectID:         func(d *commonapi.Deal) { d.ProjectId = nil },
+	filterPartnerCompanyID:  func(d *commonapi.Deal) { d.PartnerCompanyId = nil },
+	partnerAttributionField: func(d *commonapi.Deal) { d.PartnerAttribution = nil },
 }
 
 // finishDealPage is what every page of deals goes through before it leaves the
@@ -62,14 +62,14 @@ var dealWithholders = map[string]func(*crmcontracts.Deal){
 // and names who created each deal and who set its probability. It also names
 // the main contact and dates the newest email on each card. The lists and the
 // single read share it, so a pass added here reaches all three.
-func finishDealPage(ctx context.Context, tx pgx.Tx, page []crmcontracts.Deal) error {
+func finishDealPage(ctx context.Context, tx pgx.Tx, page []commonapi.Deal) error {
 	if err := maskDeals(ctx, tx, page); err != nil {
 		return err
 	}
 	if err := auditattribution.StampCreators(ctx, tx, "deal", page,
-		func(d crmcontracts.Deal) ids.UUID { return ids.UUID(d.Id) },
-		auditattribution.NoneWithheld[crmcontracts.Deal],
-		func(d *crmcontracts.Deal, who *crmcontracts.PrincipalAttribution) { d.CreatedBy = who }); err != nil {
+		func(d commonapi.Deal) ids.UUID { return ids.UUID(d.Id) },
+		auditattribution.NoneWithheld[commonapi.Deal],
+		func(d *commonapi.Deal, who *commonapi.PrincipalAttribution) { d.CreatedBy = who }); err != nil {
 		return err
 	}
 	if err := stampProbabilitySetters(ctx, tx, page); err != nil {
@@ -83,10 +83,10 @@ func finishDealPage(ctx context.Context, tx pgx.Tx, page []crmcontracts.Deal) er
 
 // finishDealForCaller is finishDealPage over ONE row about to leave the store
 // — a single read, or the echo of a write, which is a read too.
-func finishDealForCaller(ctx context.Context, tx pgx.Tx, d crmcontracts.Deal) (crmcontracts.Deal, error) {
-	one := []crmcontracts.Deal{d}
+func finishDealForCaller(ctx context.Context, tx pgx.Tx, d commonapi.Deal) (commonapi.Deal, error) {
+	one := []commonapi.Deal{d}
 	if err := finishDealPage(ctx, tx, one); err != nil {
-		return crmcontracts.Deal{}, err
+		return commonapi.Deal{}, err
 	}
 	return one[0], nil
 }
@@ -96,11 +96,11 @@ func finishDealForCaller(ctx context.Context, tx pgx.Tx, d crmcontracts.Deal) (c
 // auth.ApplyFieldMasks is the shared pass every masked record type goes
 // through; this spends its own round trips only on what is deal-specific —
 // write authority, and which references the page's rows point at.
-func maskDeals(ctx context.Context, tx pgx.Tx, deals []crmcontracts.Deal) error {
-	dealID := func(d crmcontracts.Deal) ids.UUID { return ids.UUID(d.Id) }
+func maskDeals(ctx context.Context, tx pgx.Tx, deals []commonapi.Deal) error {
+	dealID := func(d commonapi.Deal) ids.UUID { return ids.UUID(d.Id) }
 	writable, err := auth.StampRecordAffordances(ctx, tx, auth.DealArchive, deals, dealID,
-		func(d *crmcontracts.Deal, may bool) { d.Writable = &may },
-		func(d *crmcontracts.Deal, may bool) { d.Archivable = &may })
+		func(d *commonapi.Deal, may bool) { d.Writable = &may },
+		func(d *commonapi.Deal, may bool) { d.Archivable = &may })
 	if err != nil {
 		return err
 	}
@@ -109,7 +109,7 @@ func maskDeals(ctx context.Context, tx pgx.Tx, deals []crmcontracts.Deal) error 
 		return err
 	}
 	return auth.ApplyFieldMasks(ctx, tx, maskObject, deals, dealID, dealWithholders,
-		func(d *crmcontracts.Deal, names []string) { d.MaskedFields = &names },
+		func(d *commonapi.Deal, names []string) { d.MaskedFields = &names },
 		extra, writable)
 }
 
@@ -128,7 +128,7 @@ func maskDeals(ctx context.Context, tx pgx.Tx, deals []crmcontracts.Deal) error 
 // this is the half that never asked when handing one back.
 //
 // ONE statement per referenced table for the whole page, never a probe per row.
-func unreadableReferences(ctx context.Context, tx pgx.Tx, deals []crmcontracts.Deal) (func(int) []string, error) {
+func unreadableReferences(ctx context.Context, tx pgx.Tx, deals []commonapi.Deal) (func(int) []string, error) {
 	companyIDs := make([]ids.UUID, 0, 2*len(deals))
 	projectIDs := make([]ids.UUID, 0, len(deals))
 	for _, d := range deals {

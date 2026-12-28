@@ -239,7 +239,7 @@ export const EditingTheDecisionModel: Story = {
       routing: { ...ROUTING, decisions: DECISIONS },
       version: OPENED.version,
     },
-    initial: { kind: "decisions", binding: DECISIONS },
+    initial: { kind: "decisions", tier: "default", binding: DECISIONS },
     label: "decisions",
   },
 };

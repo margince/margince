@@ -137,6 +137,23 @@
   border-radius: var(--r-sm);
   animation: ds-pulse 1.4s var(--ease-in-out) infinite;
 }
+.skeleton-inline {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+/* `WithheldMark`: the one face of a value this reader's role may not see.
+   Quiet ink, so the refusal never reads as data. */
+.withheld-mark {
+  display: inline-flex;
+  vertical-align: middle;
+  color: var(--textSecondary);
+  cursor: help;
+}
+.withheld-mark > svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
 @keyframes ds-pulse {
   0%,
   100% {
@@ -999,6 +1016,16 @@
 .segmented button > .optioncount {
   margin-left: var(--controlGap);
 }
+/* An option's glyph, at the toolbar's icon size, before its word: an icon, or
+   a stage's chance ring. */
+.segmented button > svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+.segmented button > :is(svg, .probability-ring) {
+  flex: none;
+  margin-inline-end: var(--controlGap);
+}
 
 /* Something waits behind this option. An accent dot rather than an indigo one:
  * indigo claims an agent proposed something, and what this marks is only that
@@ -1065,7 +1092,7 @@
 .btn.btn-link:hover:where(:not(:disabled, [aria-disabled="true"])) {
   text-decoration: underline;
 }
-/* A glyph a caller drops in here arrives from lucide at its own default of
+/* A glyph a caller drops in here arrives at a line icon's own default of
    24px, twice the label beside it, and at that size it wrapped ABOVE the label
    instead of leading it. `.btn` and `.iconbtn` each size their own icon for
    exactly this reason; this class carried the same shape and none of the rule,
@@ -1184,6 +1211,10 @@
   gap: var(--fieldGap);
 }
 
+/* Contains the screen-reader status, so no scroller around it grows. */
+.recordpicker {
+  position: relative;
+}
 /* The picker's search field fills the picker: `.input-icon` is an inline-flex, so
  * left alone it sizes to the input's intrinsic width and clips its own
  * placeholder. Scoped to this control rather than declared on `.input-icon`,
@@ -1202,36 +1233,13 @@
   }
 }
 
-/* RecordPicker: a pick is never silent. The current selection shows as an
- * accent-tinted summary that outlives the search results, and the matching
- * option in the live list carries the same pressed treatment. */
+/* RecordPicker: a pick is never silent. The current selection shows on its own
+ * line, which outlives the search results. */
 .recordpicker-options {
-  list-style: none;
-  margin: var(--space-2) 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.recordpicker-option {
-  width: 100%;
-  text-align: start;
-  /* The name with its detail line beneath it, both from the start edge. */
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0;
-  padding-block: var(--space-1);
-}
-.recordpicker-option-detail {
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-/* The opaque inset ground, not the chip fill: the option's detail line is in
-   the secondary ink, which does not clear AA on the chip. */
-.recordpicker-option[aria-pressed="true"] {
-  border-color: var(--borderStrong);
-  color: var(--textPrimary);
-  background: var(--bgInset);
+  margin-block: var(--space-2);
+  padding: var(--controlGap);
+  border: 1px solid var(--borderStrong);
+  border-radius: var(--r-sm);
 }
 .recordpicker-selected {
   display: flex;
@@ -1248,6 +1256,7 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .recordpicker-selected-check {
   color: var(--accentText);
@@ -2151,6 +2160,10 @@ span.error-line {
 .overflow-menu-items .btn-danger > .action-glyph {
   color: inherit;
 }
+/* The spark is drawn smaller than a glyph and keeps a glyph's column. */
+.overflow-menu-items .btn > .sparks-mark {
+  margin-inline: calc((var(--controlIcon) - 12px) / 2);
+}
 /* One left x for every label while an item is in flight: a pending Button
    leads with its busy mark, so the other rows reserve that column, empty. */
 .overflow-menu-items:has(.btn > svg) .btn:not(:has(> svg))::before {
@@ -2185,13 +2198,8 @@ span.error-line {
   background: var(--dangerBg);
   color: var(--dangerText);
 }
-/* A row that is SET — an item holding a region open, a toggle that is on. It
-   arrives as `aria-expanded`, as `aria-pressed`, or as the primary variant a
-   caller reaches for to draw the same thing, and stripping the fill above took
-   the whole signal with it. It says so here the way the Select's chosen option
-   does: the pressed filter pill's neutral ground and the primary ink, not the
-   filled bar, which in a list claims to be the panel's one action rather than
-   one row's state. */
+/* A row that is set: open, pressed, or the primary variant drawn for it. A neutral
+   ground, as a filled bar in a list claims to be the panel's one action. */
 .overflow-menu-items .btn-primary,
 .overflow-menu-items .btn[aria-expanded="true"],
 .overflow-menu-items .btn[aria-pressed="true"],

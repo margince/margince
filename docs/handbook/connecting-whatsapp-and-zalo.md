@@ -195,7 +195,9 @@ Meta can take a WhatsApp reply and only later fail to deliver it. **History** th
 
 The WhatsApp test number from Meta may message only the phones on its recipient list. To reach another phone, add it in Meta under **API Setup**, then **Manage phone number list**, and send the reply again. Or reply from a real number.
 
-**Reply** stays visible but is off when the reply cannot go, and it says why:
+A message a colleague forwarded shows no **Reply**. Neither does a chat with a colleague's own confirmed account. Write to the customer in their own chat.
+
+In other chats, **Reply** stays visible but is off when the reply cannot go, and it says why:
 
 - you are not in the team that reads the account;
 - the owner did not give the bot the right to reply in their Telegram Business settings;
@@ -219,7 +221,7 @@ When the send check refuses your reply, the bar above **Send** names the reason,
 
 When your reason may lift the refusal, the bar asks for it. Write your reason and press **Send anyway**. Margince sends the exact words you were shown, to the customer of this conversation. When the refusal cannot be lifted with a reason, the bar says "Edit the message to send it."
 
-The kept reply waits in **Scheduled messages** under **Needs attention** as **Channel reply**. From there you open its review to send it, or delete it. You cannot edit or reschedule it there.
+The kept reply waits in **Scheduled messages** under **Needs you** as **Channel reply**. From there you open its review to send it, or delete it. You cannot edit or reschedule it there.
 Also called: bot reply refused, held channel reply, Telegram reply blocked.
 
 ### Which messages and files are kept?
@@ -247,6 +249,8 @@ When a new sender has the same name as an existing contact, review the proposed 
 
 ### Where do I pick up a customer reply?
 The account's reader team sees one open reply task on **Home** and **Worklist** for each conversation awaiting an answer. Open **History** to read the conversation and use **Take it** to show who is replying. New customer messages update the same task. Press **Reply** on the task, reply in the provider's app, or complete the task in Margince. The next customer message opens a new task.
+
+An email to the same customer leaves the chat task open. If WhatsApp reports that a reply failed, check the conversation again. Margince can reopen the task when that reply closed it and no other reply answered the customer.
 
 A reader of the account can reopen a task completed by mistake, as long as no newer task is open for that conversation. Whoever holds the task can pass it to another reader of the account by changing its assignee.
 

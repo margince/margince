@@ -12,6 +12,7 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { components } from "../../api/schema";
+import { RecordAccess } from "../../components/recordaccess";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
@@ -22,10 +23,8 @@ import {
 } from "../../testing/company.fixtures";
 import { stubFetch } from "../../testing/company.testkit";
 import { meFixture } from "../../testing/mefixture";
-import { RecordShell } from "../../testing/recordshell.testkit";
 import { CompanyScreen } from "../companies/companies";
 import { useContact360 } from "../contacts/contact360";
-import { RecordAccess } from "./recordaccess";
 
 type Contact = components["schemas"]["Contact"];
 type Company = components["schemas"]["Company"];
@@ -916,9 +915,7 @@ describe("RecordAccess — a company", () => {
     });
     draw(
       <LocaleProvider initial="en">
-        <RecordShell>
-          <CompanyScreen id="o-1" />
-        </RecordShell>
+        <CompanyScreen id="o-1" />
       </LocaleProvider>,
     );
     const panel = await open(user, "company");

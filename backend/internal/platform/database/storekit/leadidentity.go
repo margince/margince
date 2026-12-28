@@ -51,7 +51,7 @@ func LiveLeadClause(alias string) string {
 // LeadEmailMatchClause is an exact address match against a lead. The address
 // is folded the way lead_email_norm stores it and capture stamps a participant.
 func LeadEmailMatchClause(alias, address string) string {
-	return alias + ".email = lower(btrim(" + address + "))"
+	return correspondence.LeadEmailMatchClause(alias, address)
 }
 
 // LeadEmailHeldAtClause asks that address was already the lead's when the

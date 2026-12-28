@@ -15,7 +15,10 @@ import (
 	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
 
-type memberGuard struct{ live, column string }
+type memberGuard struct {
+	live, column string
+	list         bool
+}
 
 func TestEveryMemberForeignKeyHasARetirementPolicy(t *testing.T) {
 	t.Parallel()
@@ -53,6 +56,10 @@ func TestEveryMemberForeignKeyHasARetirementPolicy(t *testing.T) {
 			t.Errorf("%s has no retirement policy", key)
 		}
 		seen[key] = true
+	}
+	// A list of members has no foreign key, so its column stands for one.
+	for _, list := range regexp.MustCompile(`(?m)^public\.([^.\s]+\.[^.\s]+) uuid\[\]`).FindAllStringSubmatch(catalog, -1) {
+		seen[list[1]] = seen[list[1]] || policies[list[1]].list
 	}
 	for key := range policies {
 		if !seen[key] {
@@ -137,6 +144,8 @@ func readMemberGuard(t *testing.T, expr ast.Expr, constants map[string]string) m
 			retained = memberPolicyString(t, pair.Value, constants) == constants["referenceRetain"]
 		case "live":
 			guard.live = memberPolicyString(t, pair.Value, constants)
+		case "list":
+			guard.list = true
 		case "guardColumn":
 			guard.column = memberPolicyString(t, pair.Value, constants)
 		}
@@ -150,7 +159,7 @@ func readMemberGuard(t *testing.T, expr ast.Expr, constants map[string]string) m
 func assertMemberWorkGuards(t *testing.T, catalog string, policies map[string]memberGuard) {
 	t.Helper()
 	found := map[string]string{}
-	pattern := regexp.MustCompile(`(?m)^public\.([a-z_]+)\.[^\n]+ CREATE TRIGGER [^\n]+ FOR EACH ROW WHEN (.+) EXECUTE FUNCTION refuse_retired_member_work\('([a-z_]+)'\)$`)
+	pattern := regexp.MustCompile(`(?m)^public\.([a-z_]+)\.[^\n]+ CREATE TRIGGER [^\n]+ FOR EACH ROW WHEN (.+) EXECUTE FUNCTION refuse_retired_members?_work\('([a-z_]+)'\)$`)
 	for _, match := range pattern.FindAllStringSubmatch(catalog, -1) {
 		found[match[1]+"."+match[3]] = normalizeMemberPredicate(match[2])
 	}

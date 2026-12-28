@@ -7,7 +7,8 @@ import (
 	"context"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -31,7 +32,7 @@ type reportingReaderPreviewHandlers struct {
 // PreviewReportingReportAsRole implements
 // GET /analytics/reports/{id}/reader-preview.
 func (h reportingReaderPreviewHandlers) PreviewReportingReportAsRole(
-	w http.ResponseWriter, r *http.Request, id crmcontracts.Id, params crmcontracts.PreviewReportingReportAsRoleParams,
+	w http.ResponseWriter, r *http.Request, id commonapi.Id, params reportsapi.PreviewReportingReportAsRoleParams,
 ) {
 	ctx, err := asRole(r.Context(), h.roles, params.Role)
 	if err != nil {

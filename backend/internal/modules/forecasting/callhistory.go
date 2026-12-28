@@ -22,7 +22,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
@@ -94,7 +94,7 @@ func (s *Store) callHistoryTx(ctx context.Context, tx pgx.Tx, period Period, sco
 // — and the alternative is a second scope resolver whose answer could differ
 // from the readings' beside it, which is the drift worth paying to avoid.
 func (h Handlers) ListForecastCalls(
-	w http.ResponseWriter, r *http.Request, params crmcontracts.ListForecastCallsParams,
+	w http.ResponseWriter, r *http.Request, params reportsapi.ListForecastCallsParams,
 ) {
 	var spelled string
 	if params.ScopeKind != nil {
@@ -149,11 +149,11 @@ func (h Handlers) ListForecastCalls(
 		return
 	}
 
-	wire := make([]crmcontracts.ForecastCall, 0, len(calls))
+	wire := make([]reportsapi.ForecastCall, 0, len(calls))
 	for _, call := range calls {
 		wire = append(wire, callToWire(call))
 	}
 	httperr.WriteJSON(w, http.StatusOK, struct {
-		Calls []crmcontracts.ForecastCall `json:"calls"`
+		Calls []reportsapi.ForecastCall `json:"calls"`
 	}{Calls: wire})
 }

@@ -11,14 +11,14 @@ import (
 	"errors"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
 
 func TestCompanyUpdateInputMapsDomains(t *testing.T) {
 	primary := true
-	req := crmcontracts.UpdateCompanyRequest{
-		Domains: &[]crmcontracts.CompanyDomainInput{
+	req := companiesapi.UpdateCompanyRequest{
+		Domains: &[]companiesapi.CompanyDomainInput{
 			{Domain: "a.test", IsPrimary: &primary},
 			{Domain: "b.test"},
 		},
@@ -35,14 +35,14 @@ func TestCompanyUpdateInputMapsDomains(t *testing.T) {
 	}
 
 	// Absent domains stay nil — a scalar-only edit must not touch them.
-	if in2 := companyUpdateInput(crmcontracts.UpdateCompanyRequest{}, nil); in2.Domains != nil {
+	if in2 := companyUpdateInput(companiesapi.UpdateCompanyRequest{}, nil); in2.Domains != nil {
 		t.Fatalf("absent domains must stay nil (untouched), got %+v", in2.Domains)
 	}
 
 	// An explicitly-present empty array is the "clear all" replace-set — a
 	// non-nil empty slice, distinct from absent/nil.
-	empty := companyUpdateInput(crmcontracts.UpdateCompanyRequest{
-		Domains: &[]crmcontracts.CompanyDomainInput{},
+	empty := companyUpdateInput(companiesapi.UpdateCompanyRequest{
+		Domains: &[]companiesapi.CompanyDomainInput{},
 	}, nil)
 	if empty.Domains == nil || len(*empty.Domains) != 0 {
 		t.Fatalf("empty domains array must map to a non-nil empty slice (clear-all), got %+v", empty.Domains)

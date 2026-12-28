@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -22,7 +23,7 @@ import (
 func TestPolishedWordsReadAIAssistedAndThePatchNeverLiftsTheMark(t *testing.T) {
 	t.Parallel()
 	s := setupStanding(t)
-	ctx := s.As(s.Rep1, []ids.UUID{s.Team1}, activityLifecyclePerms)
+	ctx := s.As(s.Rep1, []ids.UUID{s.Team1}, testworkspace.ActivityLifecyclePerms)
 	link := s.contactAt(t, "Anna Berg", "anna@buyer.test")
 	log := func(subject string, assisted bool) ids.UUID {
 		t.Helper()

@@ -18,7 +18,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -60,19 +61,19 @@ func freezeFocus(t *testing.T) focusFixture {
 		"source": "manual", "amount_minor": 500_000, "currency": "EUR", "expected_close_date": today,
 	})
 
-	captures := []crmcontracts.ReportingCaptureContext{}
+	captures := []commonapi.ReportingCaptureContext{}
 	for _, team := range []string{out.goalTeam, out.noGoal} {
 		parsed, err := ids.Parse(team)
 		if err != nil {
 			t.Fatal(err)
 		}
 		id := openapi_types.UUID(parsed)
-		captures = append(captures, crmcontracts.ReportingCaptureContext{Scope: crmcontracts.ReportingScope{Kind: "team", Id: &id}})
+		captures = append(captures, commonapi.ReportingCaptureContext{Scope: commonapi.ReportingScope{Kind: "team", Id: &id}})
 	}
-	var framework crmcontracts.ReportingFramework
+	var framework commonapi.ReportingFramework
 	mustCall(t, e, http.MethodGet, "/v1/analytics/framework", nil, http.StatusOK, &framework)
-	input := crmcontracts.ReportingFrameworkInput{
-		Template: "sales", Reason: "Capture both teams", Qualification: []crmcontracts.ReportingQualification{}, CaptureContexts: captures,
+	input := commonapi.ReportingFrameworkInput{
+		Template: "sales", Reason: "Capture both teams", Qualification: []commonapi.ReportingQualification{}, CaptureContexts: captures,
 	}
 	if status := e.Call(t, http.MethodPut, "/v1/analytics/framework", input,
 		map[string]string{"If-Match": strconv.FormatInt(framework.Version, 10)}, nil); status != http.StatusOK {
@@ -84,11 +85,11 @@ func freezeFocus(t *testing.T) focusFixture {
 	return out
 }
 
-func readFocus(t *testing.T, e *apptest.AppEnv, query string) map[string]crmcontracts.ForecastFocusTeam {
+func readFocus(t *testing.T, e *apptest.AppEnv, query string) map[string]reportsapi.ForecastFocusTeam {
 	t.Helper()
-	var focus crmcontracts.ForecastFocus
+	var focus reportsapi.ForecastFocus
 	mustCall(t, e, http.MethodGet, "/v1/forecast/focus"+query, nil, http.StatusOK, &focus)
-	out := map[string]crmcontracts.ForecastFocusTeam{}
+	out := map[string]reportsapi.ForecastFocusTeam{}
 	for _, team := range focus.Teams {
 		out[team.TeamId.String()] = team
 	}
@@ -101,7 +102,7 @@ func TestTheDailyFreezeRanksATeamWithAGoalAndNoTeamWithout(t *testing.T) {
 	teams := readFocus(t, f.e, "")
 
 	ranked, ok := teams[f.goalTeam]
-	if !ok || ranked.Status != crmcontracts.ForecastFocusTeamStatusBehind {
+	if !ok || ranked.Status != reportsapi.ForecastFocusTeamStatusBehind {
 		t.Fatalf("the team with a goal reads %+v, want a list behind its goal", ranked)
 	}
 	if len(ranked.Deals) != 2 || ranked.Deals[0].DealId.String() != f.big || ranked.Deals[1].DealId.String() != f.small {
@@ -116,7 +117,7 @@ func TestTheDailyFreezeRanksATeamWithAGoalAndNoTeamWithout(t *testing.T) {
 	}
 
 	unranked, ok := teams[f.noGoal]
-	if !ok || unranked.Status != crmcontracts.ForecastFocusTeamStatusNoGoal || len(unranked.Deals) != 0 {
+	if !ok || unranked.Status != reportsapi.ForecastFocusTeamStatusNoGoal || len(unranked.Deals) != 0 {
 		t.Errorf("the team without a goal reads %+v, want no_goal and no deals", unranked)
 	}
 }
@@ -153,11 +154,11 @@ func TestAFocusListKeepsToTheReadersTeamAndItsAmountMask(t *testing.T) {
 func TestAFocusListNeedsTheGoalToBeReadable(t *testing.T) {
 	t.Parallel()
 	f := freezeFocus(t)
-	if own := readFocus(t, f.e, "")[f.goalTeam]; own.Status != crmcontracts.ForecastFocusTeamStatusBehind || len(own.Deals) != 2 {
+	if own := readFocus(t, f.e, "")[f.goalTeam]; own.Status != reportsapi.ForecastFocusTeamStatusBehind || len(own.Deals) != 2 {
 		t.Fatalf("before the role narrows the team reads %+v, want its list behind the goal", own)
 	}
 	narrowSignedInRole(t, f.e, "focus_no_targets", `{"sales_target": {"create": false, "read": false, "update": false, "delete": false}}`)
-	if own := readFocus(t, f.e, "")[f.goalTeam]; own.Status != crmcontracts.ForecastFocusTeamStatusNoGoal || len(own.Deals) != 0 {
+	if own := readFocus(t, f.e, "")[f.goalTeam]; own.Status != reportsapi.ForecastFocusTeamStatusNoGoal || len(own.Deals) != 0 {
 		t.Errorf("without the goal grant the team reads %s with %d deals, want no_goal and none", own.Status, len(own.Deals))
 	}
 }
@@ -174,12 +175,12 @@ func TestAFocusListUnderTheSwitchOffWithholdsTheGoal(t *testing.T) {
 	}
 	mustCall(t, f.e, http.MethodPatch, "/v1/installation/settings", AnyMap{individualPerformanceKey: false}, http.StatusOK, nil)
 
-	var focus crmcontracts.ForecastFocus
+	var focus reportsapi.ForecastFocus
 	mustCall(t, f.e, http.MethodGet, "/v1/forecast/focus", nil, http.StatusOK, &focus)
 	if !focus.Withheld || len(focus.Teams) != 1 || focus.Teams[0].TeamId.String() != f.goalTeam {
 		t.Fatalf("the unnamed read = withheld %v with %+v, want withheld and only the reader's own team", focus.Withheld, focus.Teams)
 	}
-	if own := focus.Teams[0]; own.Status != crmcontracts.ForecastFocusTeamStatusNoGoal || len(own.Deals) != 0 {
+	if own := focus.Teams[0]; own.Status != reportsapi.ForecastFocusTeamStatusNoGoal || len(own.Deals) != 0 {
 		t.Errorf("the reader's own team reads %s with %d deals, want no_goal and none", own.Status, len(own.Deals))
 	}
 	var problem struct {

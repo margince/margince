@@ -10,7 +10,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -19,21 +20,21 @@ import (
 
 const scheduleColumns = "id,report_id,owner_id,definition,timezone,version,next_due_at,last_status"
 
-func scanSchedule(row pgx.Row) (crmcontracts.ReportingSchedule, error) {
-	var out crmcontracts.ReportingSchedule
+func scanSchedule(row pgx.Row) (reportsapi.ReportingSchedule, error) {
+	var out reportsapi.ReportingSchedule
 	err := row.Scan(&out.Id, &out.ReportId, &out.OwnerId, &out.Definition, &out.Timezone, &out.Version, &out.NextDueAt, &out.LastStatus)
 	return out, storedError(err)
 }
 
 // ListSchedules checks the owning report before disclosing its schedules.
-func (s *Service) ListSchedules(ctx context.Context, reportID ids.UUID) (crmcontracts.ReportingScheduleList, error) {
+func (s *Service) ListSchedules(ctx context.Context, reportID ids.UUID) (reportsapi.ReportingScheduleList, error) {
 	if err := auth.Require(ctx, "report_schedule", principal.ActionRead); err != nil {
-		return crmcontracts.ReportingScheduleList{}, err
+		return reportsapi.ReportingScheduleList{}, err
 	}
 	if err := auth.Require(ctx, "report_definition", principal.ActionRead); err != nil {
-		return crmcontracts.ReportingScheduleList{}, err
+		return reportsapi.ReportingScheduleList{}, err
 	}
-	out := crmcontracts.ReportingScheduleList{Data: []crmcontracts.ReportingSchedule{}}
+	out := reportsapi.ReportingScheduleList{Data: []reportsapi.ReportingSchedule{}}
 	err := s.store.db.Tx(ctx, func(tx pgx.Tx) error {
 		if _, err := s.report(ctx, tx, reportID, false); err != nil {
 			return err
@@ -57,9 +58,9 @@ func (s *Service) ListSchedules(ctx context.Context, reportID ids.UUID) (crmcont
 	return out, err
 }
 
-func (s *Service) reportRevision(ctx context.Context, tx pgx.Tx, report crmcontracts.ReportingReport, revision int64) (crmcontracts.ReportingSelection, int64, error) {
+func (s *Service) reportRevision(ctx context.Context, tx pgx.Tx, report reportsapi.ReportingReport, revision int64) (commonapi.ReportingSelection, int64, error) {
 	if revision < 1 || revision > report.Revision {
-		return crmcontracts.ReportingSelection{}, 0, apperrors.ErrNotFound
+		return commonapi.ReportingSelection{}, 0, apperrors.ErrNotFound
 	}
 	selection, framework, err := s.revisionSelection(ctx, tx, ids.UUID(report.Id), revision)
 	// Only a drafted report's first revision holds no metric, and nothing is
@@ -70,7 +71,7 @@ func (s *Service) reportRevision(ctx context.Context, tx pgx.Tx, report crmcontr
 	return selection, framework, err
 }
 
-func (s *Service) validateSchedule(ctx context.Context, tx pgx.Tx, report crmcontracts.ReportingReport, in crmcontracts.ReportingScheduleInput) error {
+func (s *Service) validateSchedule(ctx context.Context, tx pgx.Tx, report reportsapi.ReportingReport, in reportsapi.ReportingScheduleInput) error {
 	if in.Enabled {
 		configured, err := scheduleReady(ctx, tx)
 		if err != nil {
@@ -104,18 +105,18 @@ func (s *Service) validateSchedule(ctx context.Context, tx pgx.Tx, report crmcon
 }
 
 // CreateSchedule pins the report revision and computes its first local run.
-func (s *Service) CreateSchedule(ctx context.Context, reportID ids.UUID, in crmcontracts.ReportingScheduleInput) (crmcontracts.ReportingSchedule, error) {
+func (s *Service) CreateSchedule(ctx context.Context, reportID ids.UUID, in reportsapi.ReportingScheduleInput) (reportsapi.ReportingSchedule, error) {
 	if err := requireReadWrite(ctx, "report_schedule", principal.ActionCreate); err != nil {
-		return crmcontracts.ReportingSchedule{}, err
+		return reportsapi.ReportingSchedule{}, err
 	}
 	if err := auth.Require(ctx, "report_definition", principal.ActionRead); err != nil {
-		return crmcontracts.ReportingSchedule{}, err
+		return reportsapi.ReportingSchedule{}, err
 	}
 	owner, err := actorID(ctx)
 	if err != nil {
-		return crmcontracts.ReportingSchedule{}, err
+		return reportsapi.ReportingSchedule{}, err
 	}
-	out := crmcontracts.ReportingSchedule{Id: openapi_types.UUID(ids.NewV7()), ReportId: openapi_types.UUID(reportID), OwnerId: openapi_types.UUID(owner), Definition: in, Version: 1}
+	out := reportsapi.ReportingSchedule{Id: openapi_types.UUID(ids.NewV7()), ReportId: openapi_types.UUID(reportID), OwnerId: openapi_types.UUID(owner), Definition: in, Version: 1}
 	err = s.store.db.Tx(ctx, func(tx pgx.Tx) error {
 		report, err := s.report(ctx, tx, reportID, true)
 		if err != nil {
@@ -157,14 +158,14 @@ func (s *Service) CreateSchedule(ctx context.Context, reportID ids.UUID, in crmc
 }
 
 // UpdateSchedule uses version checks to preserve concurrent scheduling intent.
-func (s *Service) UpdateSchedule(ctx context.Context, id ids.UUID, version int64, in crmcontracts.ReportingScheduleInput) (crmcontracts.ReportingSchedule, error) {
+func (s *Service) UpdateSchedule(ctx context.Context, id ids.UUID, version int64, in reportsapi.ReportingScheduleInput) (reportsapi.ReportingSchedule, error) {
 	if err := requireReadWrite(ctx, "report_schedule", principal.ActionUpdate); err != nil {
-		return crmcontracts.ReportingSchedule{}, err
+		return reportsapi.ReportingSchedule{}, err
 	}
 	if err := auth.Require(ctx, "report_definition", principal.ActionRead); err != nil {
-		return crmcontracts.ReportingSchedule{}, err
+		return reportsapi.ReportingSchedule{}, err
 	}
-	var out crmcontracts.ReportingSchedule
+	var out reportsapi.ReportingSchedule
 	err := s.store.db.Tx(ctx, func(tx pgx.Tx) error {
 		var b bindings
 		query := "SELECT " + scheduleColumns + " FROM report_schedule WHERE id=" + b.add(id)
@@ -208,7 +209,7 @@ func (s *Service) UpdateSchedule(ctx context.Context, id ids.UUID, version int64
 	return out, err
 }
 
-func (s *Service) writeSchedule(ctx context.Context, tx pgx.Tx, schedule crmcontracts.ReportingSchedule) error {
+func (s *Service) writeSchedule(ctx context.Context, tx pgx.Tx, schedule reportsapi.ReportingSchedule) error {
 	raw, err := encode(schedule.Definition)
 	if err != nil {
 		return err
@@ -226,7 +227,7 @@ func (s *Service) pauseReportSchedules(ctx context.Context, tx pgx.Tx, reportID 
 	if err != nil {
 		return err
 	}
-	schedules, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (crmcontracts.ReportingSchedule, error) { return scanSchedule(row) })
+	schedules, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (reportsapi.ReportingSchedule, error) { return scanSchedule(row) })
 	if err != nil {
 		return err
 	}

@@ -14,7 +14,7 @@ import (
 	"slices"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
@@ -27,17 +27,17 @@ type wordsSeen struct {
 	err              error
 }
 
-func (w *wordsSeen) words(_ context.Context, _ string, current, changes map[string]json.RawMessage) ([]crmcontracts.ApprovalPreviewChange, error) {
+func (w *wordsSeen) words(_ context.Context, _ string, current, changes map[string]json.RawMessage) ([]commonapi.ApprovalPreviewChange, error) {
 	w.current, w.changes = current, changes
 	if w.err != nil {
 		return nil, w.err
 	}
-	out := []crmcontracts.ApprovalPreviewChange{}
+	out := []commonapi.ApprovalPreviewChange{}
 	for _, field := range slices.Sorted(maps.Keys(changes)) {
-		out = append(out, crmcontracts.ApprovalPreviewChange{
+		out = append(out, commonapi.ApprovalPreviewChange{
 			Field:  field,
-			Before: crmcontracts.ApprovalPreviewValue{Kind: "text", Text: string(current[field])},
-			After:  crmcontracts.ApprovalPreviewValue{Kind: "text", Text: string(changes[field])},
+			Before: commonapi.ApprovalPreviewValue{Kind: "text", Text: string(current[field])},
+			After:  commonapi.ApprovalPreviewValue{Kind: "text", Text: string(changes[field])},
 		})
 	}
 	return out, nil
@@ -119,8 +119,8 @@ func TestAnUpdateNamesEachFieldFromWhatItReplaced(t *testing.T) {
 	got := decodeUpdate(t, out).Changes
 	want := []FieldChange{{
 		Field: "title", Label: "Job title",
-		Before: crmcontracts.ApprovalPreviewValue{Kind: "text", Text: `"Analyst"`},
-		After:  crmcontracts.ApprovalPreviewValue{Kind: "text", Text: `"CTO"`},
+		Before: commonapi.ApprovalPreviewValue{Kind: "text", Text: `"Analyst"`},
+		After:  commonapi.ApprovalPreviewValue{Kind: "text", Text: `"CTO"`},
 	}}
 	if !slices.Equal(got, want) {
 		t.Errorf("changes = %+v, want %+v", got, want)
@@ -149,8 +149,8 @@ func TestACreateNamesEveryFieldItSetFromNothing(t *testing.T) {
 	}
 	want := []FieldChange{{
 		Field: "full_name", Label: "Name",
-		Before: crmcontracts.ApprovalPreviewValue{Kind: "text", Text: "null"},
-		After:  crmcontracts.ApprovalPreviewValue{Kind: "text", Text: `"View Plain"`},
+		Before: commonapi.ApprovalPreviewValue{Kind: "text", Text: "null"},
+		After:  commonapi.ApprovalPreviewValue{Kind: "text", Text: `"View Plain"`},
 	}}
 	if !slices.Equal(got.Changes, want) {
 		t.Errorf("changes = %+v, want %+v", got.Changes, want)
@@ -204,8 +204,8 @@ func TestReadApprovalLabelsTheChangeAndNamesWhoItIsFor(t *testing.T) {
 	inbox := &fakeInbox{one: StagedApproval{
 		StagedActionID: ids.NewV7(), Kind: "update_record", Status: "pending",
 		OnBehalfOf: &RecordOwner{ID: seat},
-		Preview: &crmcontracts.ApprovalPreview{
-			Version: 1, State: "ready", Changes: []crmcontracts.ApprovalPreviewChange{{Field: "owner_id"}},
+		Preview: &commonapi.ApprovalPreview{
+			Version: 1, State: "ready", Changes: []commonapi.ApprovalPreviewChange{{Field: "owner_id"}},
 		},
 	}}
 	names := func(context.Context, []ids.UUID) (map[ids.UUID]string, error) {

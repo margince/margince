@@ -9,7 +9,8 @@ import (
 	"errors"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commissionsapi "github.com/margince/margince/backend/internal/contracts/commissions"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -30,12 +31,12 @@ func NewHandlers(db *database.DB) Handlers {
 func (h Handlers) Store() *Store { return h.store }
 
 // pathID converts a commission path parameter into its typed id.
-func pathID(id crmcontracts.Id) ids.CommissionEntryID {
+func pathID(id commonapi.Id) ids.CommissionEntryID {
 	return ids.CommissionEntryID{UUID: ids.UUID(id)}
 }
 
 // ListCommissionEntries serves the ledger page.
-func (h Handlers) ListCommissionEntries(w http.ResponseWriter, r *http.Request, params crmcontracts.ListCommissionEntriesParams) {
+func (h Handlers) ListCommissionEntries(w http.ResponseWriter, r *http.Request, params commissionsapi.ListCommissionEntriesParams) {
 	in := ListInput{Cursor: params.Cursor, Limit: params.Limit}
 	if params.PartnerCompanyId != nil {
 		partner := ids.From[ids.CompanyKind](ids.UUID(*params.PartnerCompanyId))
@@ -69,7 +70,7 @@ func (h Handlers) GetCommissionSummary(w http.ResponseWriter, r *http.Request) {
 }
 
 // GetCommissionEntry serves one ledger row.
-func (h Handlers) GetCommissionEntry(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetCommissionEntry(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	entry, err := h.store.GetCommissionEntry(r.Context(), pathID(id))
 	if err != nil {
 		httperr.Write(w, r, err)
@@ -79,8 +80,8 @@ func (h Handlers) GetCommissionEntry(w http.ResponseWriter, r *http.Request, id 
 }
 
 // DecideCommissionEntry approves, pays, or voids one entry.
-func (h Handlers) DecideCommissionEntry(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.DecideCommissionEntryParams) {
-	var body crmcontracts.DecideCommissionRequest
+func (h Handlers) DecideCommissionEntry(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ commissionsapi.DecideCommissionEntryParams) {
+	var body commissionsapi.DecideCommissionRequest
 	if !httperr.Decode(w, r, &body) {
 		return
 	}

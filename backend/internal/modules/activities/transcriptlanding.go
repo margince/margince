@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -44,7 +44,7 @@ import (
 // wired — and skips silently rather than failing the write. The activity is
 // what the caller asked for; the reading is what this installation can offer.
 func (s *Store) readTranscriptOnLanding(
-	ctx context.Context, tx pgx.Tx, activity crmcontracts.Activity, created bool,
+	ctx context.Context, tx pgx.Tx, activity commonapi.Activity, created bool,
 ) error {
 	if s.transcriptEnqueue == nil || !startsAReading(activity, created) {
 		return nil
@@ -125,7 +125,7 @@ func requestingHuman(ctx context.Context) string {
 
 // startsAReading is the three-part test, spelled where it can be read and
 // tested without a database behind it.
-func startsAReading(activity crmcontracts.Activity, created bool) bool {
+func startsAReading(activity commonapi.Activity, created bool) bool {
 	if !created {
 		return false
 	}

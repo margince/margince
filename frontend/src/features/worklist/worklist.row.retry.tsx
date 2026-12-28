@@ -19,6 +19,7 @@ export function AutomationRetry({ id }: Readonly<{ id: string }>) {
   const retry = useAutomationRetry([worklistKey]);
   return (
     <Button
+      action="retry"
       pending={retry.isPending}
       onClick={() =>
         retry.mutate(id, {

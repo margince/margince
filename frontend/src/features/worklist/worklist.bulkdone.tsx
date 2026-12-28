@@ -7,10 +7,12 @@ import {
   type BulkChangeRequest,
 } from "../../components/bulkchange";
 import { Button, Checkbox } from "../../design-system/atoms";
-import { SelectionBar } from "../../design-system/selectionbar";
+import { useClearOnEscape } from "../../design-system/listselection";
+import { SelectionBar, SelectionCount } from "../../design-system/selectionbar";
 import { useToast } from "../../design-system/toast";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
+import { useSeatUndo } from "../../lib/seatundo";
 import {
   doneFailure,
   useMarkRowsDone,
@@ -157,6 +159,7 @@ function usePutDownRows() {
   const plural = usePlural();
   const { locale } = useLocale();
   const toast = useToast();
+  const seatUndo = useSeatUndo();
   const done = useMarkRowsDone();
   return (rows: readonly WorklistRowRef[]) =>
     done.mutate(
@@ -168,20 +171,17 @@ function usePutDownRows() {
               count: formatNumber(rows.length, locale),
             }),
             {
-              action: {
-                kind: "undo",
-                label: t("worklist.disposition.undo"),
-                onAct: () =>
-                  done.mutate(
-                    { rows, reopen: true },
-                    {
-                      onError: () =>
-                        toast.show(t("worklist.disposition.undoFailed"), {
-                          tone: "danger",
-                        }),
-                    },
-                  ),
-              },
+              action: seatUndo(t("worklist.disposition.undo"), () =>
+                done.mutate(
+                  { rows, reopen: true },
+                  {
+                    onError: () =>
+                      toast.show(t("worklist.disposition.undoFailed"), {
+                        tone: "danger",
+                      }),
+                  },
+                ),
+              ),
             },
           ),
         onError: (error) => {
@@ -193,9 +193,7 @@ function usePutDownRows() {
 }
 
 /**
- * Select, while the queue holds a row that takes a box. It is an action of
- * the panel head the rows sit under, so the head lays it out beside its other
- * actions. Focus comes back to it when selection mode ends.
+ * Select, while the queue holds a row that takes a box. Focus comes back to it when selection mode ends.
  */
 export function WorklistSelect({
   selection,
@@ -206,11 +204,7 @@ export function WorklistSelect({
     return null;
   }
   return (
-    <Button
-      ref={trigger}
-      className="worklist-select"
-      onClick={selection.select}
-    >
+    <Button ref={trigger} onClick={selection.select}>
       {t("worklist.bulk.select")}
     </Button>
   );
@@ -229,6 +223,8 @@ export function WorklistBulkBar({
   const [request, setRequest] = useState<BulkChangeRequest | null>(null);
   const { eligible, rows, selecting, selectAll, untick, stop } = selection;
   const putDown = usePutDownRows();
+  const bar = useRef<HTMLDivElement>(null);
+  useClearOnEscape(bar, stop, '[role="dialog"]');
   if (!selecting && request === null) {
     return null;
   }
@@ -236,12 +232,8 @@ export function WorklistBulkBar({
   const leaving = rows.filter((item) => !completesInBulk(item));
   const count = (n: number) => ({ count: formatNumber(n, locale) });
   return (
-    <SelectionBar>
-      {rows.length > 0 && (
-        <span className="t-caption">
-          {plural("bulk.selected", rows.length, count(rows.length))}
-        </span>
-      )}
+    <SelectionBar barRef={bar}>
+      {rows.length > 0 && <SelectionCount count={rows.length} />}
       {rows.length < eligible.length && (
         <Button onClick={selectAll}>
           {plural(
@@ -295,12 +287,13 @@ export function WorklistBulkBar({
 }
 
 // Selection mode removes the button that was pressed to close it, so focus
-// returns to Select once the mode ends.
+// returns to Select once the mode ends. The list keeps its scroll position.
 function useFocusBackToSelect(selecting: boolean) {
   const trigger = useRef<HTMLButtonElement>(null);
   const wasSelecting = useRef(selecting);
   useEffect(() => {
-    if (wasSelecting.current && !selecting) trigger.current?.focus();
+    if (wasSelecting.current && !selecting)
+      trigger.current?.focus({ preventScroll: true });
     wasSelecting.current = selecting;
   }, [selecting]);
   return trigger;

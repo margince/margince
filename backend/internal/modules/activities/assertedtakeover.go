@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -118,6 +118,7 @@ func TakeOverAssertedActivityTx(
 		   SET subject           = COALESCE(NULLIF($2, ''), subject),
 		       body              = COALESCE(NULLIF($3, ''), body),
 		       body_own_end      = CASE WHEN $2 = '' AND $3 = '' THEN body_own_end ELSE $6::int END,
+		       closes_thread     = CASE WHEN $2 = '' AND $3 = '' THEN closes_thread END,
 		       captured_by       = $4,
 		       sender_is_machine = sender_is_machine OR $5
 		 WHERE id = $1`,
@@ -138,8 +139,8 @@ func TakeOverAssertedActivityTx(
 	// for it: a subscriber that must know re-reads the row under its own
 	// audience rather than receiving content on the wire.
 	touched := true
-	if err := storekit.EmitEvent(ctx, tx, auditID, activityID.UUID, crmcontracts.PublicEventActivityUpdated{
-		ChangedFields: crmcontracts.PublicEventActivityChangedFields{Body: &touched},
+	if err := storekit.EmitEvent(ctx, tx, auditID, activityID.UUID, eventsapi.PublicEventActivityUpdated{
+		ChangedFields: eventsapi.PublicEventActivityChangedFields{Body: &touched},
 	}); err != nil {
 		return fmt.Errorf("activities: emitting the take-over of %s: %w", activityID, err)
 	}

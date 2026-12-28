@@ -22,7 +22,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -89,9 +89,9 @@ func meetingStore(e *sendEnv) *Store {
 // bookMeeting logs one booked meeting scheduled for start.
 func bookMeeting(t *testing.T, e *sendEnv, subject string, start time.Time) ids.ActivityID {
 	t.Helper()
-	booked := string(crmcontracts.ActivityMeetingStatusBooked)
+	booked := string(commonapi.ActivityMeetingStatusBooked)
 	out, _, err := meetingStore(e).LogActivity(meetingCtx(e), LogActivityInput{
-		Kind:          string(crmcontracts.ActivityKindMeeting),
+		Kind:          string(commonapi.ActivityKindMeeting),
 		Subject:       &subject,
 		OccurredAt:    &start,
 		MeetingStatus: &booked,
@@ -104,7 +104,7 @@ func bookMeeting(t *testing.T, e *sendEnv, subject string, start time.Time) ids.
 }
 
 // moveTo patches one meeting to a new status.
-func moveTo(t *testing.T, e *sendEnv, id ids.ActivityID, status crmcontracts.ActivityMeetingStatus) {
+func moveTo(t *testing.T, e *sendEnv, id ids.ActivityID, status commonapi.ActivityMeetingStatus) {
 	t.Helper()
 	s := string(status)
 	if _, err := meetingStore(e).UpdateActivity(meetingCtx(e), id, UpdateActivityInput{MeetingStatus: &s}); err != nil {
@@ -119,7 +119,7 @@ func TestABookingAndAHoldingAreTwoEvents(t *testing.T) {
 	e := setupSend(t)
 	start := time.Now().Add(-72 * time.Hour)
 	id := bookMeeting(t, e, "Northgate kickoff", start)
-	moveTo(t, e, id, crmcontracts.ActivityMeetingStatusHeld)
+	moveTo(t, e, id, commonapi.ActivityMeetingStatusHeld)
 
 	history := historyOf(t, e, id)
 	if len(history) != 2 {
@@ -164,9 +164,9 @@ func TestResendingTheSameStatusIsNotATransition(t *testing.T) {
 	t.Parallel()
 	e := setupSend(t)
 	id := bookMeeting(t, e, "Repeat save", time.Now().Add(-48*time.Hour))
-	moveTo(t, e, id, crmcontracts.ActivityMeetingStatusHeld)
-	moveTo(t, e, id, crmcontracts.ActivityMeetingStatusHeld)
-	moveTo(t, e, id, crmcontracts.ActivityMeetingStatusHeld)
+	moveTo(t, e, id, commonapi.ActivityMeetingStatusHeld)
+	moveTo(t, e, id, commonapi.ActivityMeetingStatusHeld)
+	moveTo(t, e, id, commonapi.ActivityMeetingStatusHeld)
 
 	history := historyOf(t, e, id)
 	if len(history) != 2 {
@@ -180,8 +180,8 @@ func TestACorrectedOutcomeKeepsBothEventsAndOneTerminalStatus(t *testing.T) {
 	t.Parallel()
 	e := setupSend(t)
 	id := bookMeeting(t, e, "They did turn up", time.Now().Add(-24*time.Hour))
-	moveTo(t, e, id, crmcontracts.ActivityMeetingStatusNoShow)
-	moveTo(t, e, id, crmcontracts.ActivityMeetingStatusHeld)
+	moveTo(t, e, id, commonapi.ActivityMeetingStatusNoShow)
+	moveTo(t, e, id, commonapi.ActivityMeetingStatusHeld)
 
 	history := historyOf(t, e, id)
 	if len(history) != 3 {
@@ -209,7 +209,7 @@ func TestACancellationIsItsOwnEvent(t *testing.T) {
 	t.Parallel()
 	e := setupSend(t)
 	id := bookMeeting(t, e, "Called off", time.Now().Add(96*time.Hour))
-	moveTo(t, e, id, crmcontracts.ActivityMeetingStatusCanceled)
+	moveTo(t, e, id, commonapi.ActivityMeetingStatusCanceled)
 
 	history := historyOf(t, e, id)
 	if len(history) != 2 {
@@ -248,11 +248,11 @@ func TestAReplayedConnectorEventRecordsOneTransition(t *testing.T) {
 	e := setupSend(t)
 	ctx := meetingCtx(e)
 	start := time.Now().Add(24 * time.Hour)
-	booked := string(crmcontracts.ActivityMeetingStatusBooked)
+	booked := string(commonapi.ActivityMeetingStatusBooked)
 	system, external := "google_calendar", "evt-replay-001"
 
 	in := LogActivityInput{
-		Kind:          string(crmcontracts.ActivityKindMeeting),
+		Kind:          string(commonapi.ActivityKindMeeting),
 		Subject:       new("Synced meeting"),
 		OccurredAt:    &start,
 		MeetingStatus: &booked,
@@ -295,9 +295,9 @@ func TestTheWriterCarriesTheConnectorIdentityOntoTheTransition(t *testing.T) {
 	t.Parallel()
 	e := setupSend(t)
 	system, external := "google_calendar", "evt-identity-001"
-	booked := string(crmcontracts.ActivityMeetingStatusBooked)
+	booked := string(commonapi.ActivityMeetingStatusBooked)
 	out, _, err := meetingStore(e).LogActivity(meetingCtx(e), LogActivityInput{
-		Kind:          string(crmcontracts.ActivityKindMeeting),
+		Kind:          string(commonapi.ActivityKindMeeting),
 		Subject:       new("Synced with identity"),
 		OccurredAt:    new(time.Now().Add(24 * time.Hour)),
 		MeetingStatus: &booked,
@@ -439,7 +439,7 @@ func TestBothMeetingStatusDoorsRecordHistory(t *testing.T) {
 
 	// Door two: the update, on a meeting that arrived with no status at all.
 	out, _, err := meetingStore(e).LogActivity(meetingCtx(e), LogActivityInput{
-		Kind:       string(crmcontracts.ActivityKindMeeting),
+		Kind:       string(commonapi.ActivityKindMeeting),
 		Subject:    new("Statusless at capture"),
 		OccurredAt: new(time.Now().Add(48 * time.Hour)),
 		Source:     "manual",
@@ -451,7 +451,7 @@ func TestBothMeetingStatusDoorsRecordHistory(t *testing.T) {
 	if got := historyOf(t, e, statusless); len(got) != 0 {
 		t.Fatalf("a capture naming no status recorded %d transitions, want 0", len(got))
 	}
-	moveTo(t, e, statusless, crmcontracts.ActivityMeetingStatusBooked)
+	moveTo(t, e, statusless, commonapi.ActivityMeetingStatusBooked)
 	if got := historyOf(t, e, statusless); len(got) != 1 {
 		t.Fatalf("the update door recorded %d transitions, want 1", len(got))
 	}
@@ -485,7 +485,7 @@ func TestATransitionRollsBackWithItsWrite(t *testing.T) {
 
 	// A patch that the row refuses: a version that does not match.
 	stale := int64(-1)
-	held := string(crmcontracts.ActivityMeetingStatusHeld)
+	held := string(commonapi.ActivityMeetingStatusHeld)
 	if _, err := meetingStore(e).UpdateActivity(meetingCtx(e), id, UpdateActivityInput{
 		MeetingStatus: &held, IfVersion: &stale,
 	}); err == nil {
@@ -506,7 +506,7 @@ func seedCreditedGuests(t *testing.T, e *sendEnv) ids.ActivityID {
 		VALUES ($1, $2, 'attendee', 'guest@snapshot.test')`, id.UUID, e.other); err != nil {
 		t.Fatalf("adding a guest: %v", err)
 	}
-	moveTo(t, e, id, crmcontracts.ActivityMeetingStatusHeld)
+	moveTo(t, e, id, commonapi.ActivityMeetingStatusHeld)
 	return id
 }
 
@@ -607,10 +607,10 @@ func TestAMeetingLoggedHeldKeepsItsGuestsWhenARowIsLost(t *testing.T) {
 	t.Parallel()
 	e := setupSend(t)
 	ctx := context.Background()
-	held, start := string(crmcontracts.ActivityMeetingStatusHeld), clocktest.Now(t).Add(-48*time.Hour)
+	held, start := string(commonapi.ActivityMeetingStatusHeld), clocktest.Now(t).Add(-48*time.Hour)
 	subject := "Born held"
 	out, _, err := meetingStore(e).LogActivity(meetingCtx(e), LogActivityInput{
-		Kind: string(crmcontracts.ActivityKindMeeting), Subject: &subject, OccurredAt: &start, MeetingStatus: &held,
+		Kind: string(commonapi.ActivityKindMeeting), Subject: &subject, OccurredAt: &start, MeetingStatus: &held,
 		AttendeeUserIDs: []ids.UserID{ids.From[ids.UserKind](e.other)}, Source: "manual",
 	})
 	if err != nil {
@@ -632,7 +632,7 @@ func TestKeepingTheCreditOfAMeetingBornHeldAddsItsGuestList(t *testing.T) {
 	e := setupSend(t)
 	ctx := context.Background()
 	id := bookMeeting(t, e, "Born held by a calendar", clocktest.Now(t).Add(-48*time.Hour))
-	moveTo(t, e, id, crmcontracts.ActivityMeetingStatusHeld)
+	moveTo(t, e, id, commonapi.ActivityMeetingStatusHeld)
 	if _, err := e.owner.Exec(ctx, `INSERT INTO activity_participant (activity_id, user_id, role, address)
 		VALUES ($1, $2, 'attendee', 'born@snapshot.test')`, id.UUID, e.other); err != nil {
 		t.Fatal(err)
@@ -664,8 +664,8 @@ func TestAReHoldKeepsTheCreditOfTheFirstHold(t *testing.T) {
 	if _, err := e.owner.Exec(ctx, `DELETE FROM activity_participant WHERE activity_id = $1`, id.UUID); err != nil {
 		t.Fatal(err)
 	}
-	moveTo(t, e, id, crmcontracts.ActivityMeetingStatusBooked)
-	moveTo(t, e, id, crmcontracts.ActivityMeetingStatusHeld)
+	moveTo(t, e, id, commonapi.ActivityMeetingStatusBooked)
+	moveTo(t, e, id, commonapi.ActivityMeetingStatusHeld)
 	if _, err := e.owner.Exec(ctx, `UPDATE activity_meeting_history SET credited_seats_at_change = NULL
 		WHERE activity_id = $1 AND status = 'held' AND id <> (SELECT id FROM activity_meeting_history
 		 WHERE activity_id = $1 AND status = 'held' ORDER BY effective_at DESC, id DESC LIMIT 1)`, id.UUID); err != nil {

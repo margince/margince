@@ -4,13 +4,13 @@
 package contacts
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
 
 // PromotionRequestInput keeps request conversion shared by creation and its approval preview.
-func PromotionRequestInput(req crmcontracts.PromoteLeadRequest) PromoteLeadInput {
+func PromotionRequestInput(req leadsapi.PromoteLeadRequest) PromoteLeadInput {
 	in := PromoteLeadInput{Trigger: string(req.Trigger), CreateCompany: req.CreateCompany != nil && *req.CreateCompany}
 	in.ExistingDealID = uuidPtrToIDs(req.ExistingDealId)
 	if req.Evidence != nil {

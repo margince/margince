@@ -235,7 +235,7 @@ the handbook page. This section is for those who run Margince.
   the customer; `connector.AllowChannelSend` decides. A refusal answers `422` with `business_reply_not_reader`,
   `business_reply_needs_human`, `business_reply_no_reply_right` (the owner did not let the bot reply),
   `business_reply_window_closed` or `business_reply_account_offline`. A forward kept under its source key answers
-  `conversation_capture_only`. An agent's staging check refuses it the same way.
+  `conversation_capture_only`, and so does a chat with a member's own confirmed account. An agent's staging check refuses it the same way.
 - The account also asks a confirmed member who wrote what they forwarded. It asks in the thread,
   through the bot and the link's `business_connection_id`.
   `connector.AllowChannelSend` decides who may be asked; `ChatSenders.For` then needs a connected link that lets the bot reply. A refused credential is shown as needing a new connection.

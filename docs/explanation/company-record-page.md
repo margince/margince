@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: backend/internal/compose/company360 backend/internal/compose/companybrief backend/internal/compose/companydossier backend/internal/compose/companyscan backend/internal/compose/jobs_accountscan.go backend/internal/modules/contacts/companylogo.go backend/internal/modules/contacts/companyroster.go backend/internal/modules/contacts/company_counts.go backend/internal/modules/contacts/contact_list.go frontend/src/features/companies frontend/src/features/records/record360 backend/api/crm.yaml -->
+<!-- describes: backend/internal/compose/company360 backend/internal/compose/companybrief backend/internal/compose/companydossier backend/internal/compose/companyscan backend/internal/compose/jobs_accountscan.go backend/internal/modules/contacts/companylogo.go backend/internal/modules/contacts/companyroster.go backend/internal/modules/contacts/company_counts.go backend/internal/modules/contacts/contact_list.go frontend/src/features/companies frontend/src/components/company360.css frontend/src/components/record360.css frontend/src/lib/moment.ts frontend/src/lib/companygraph.ts backend/api/crm.yaml -->
 # The company record page: one gated read, text per viewer, named gaps
 
 The account page a rep opens on a company. It shows who works there, what is open, what moved, and what
@@ -38,11 +38,10 @@ More than one endpoint serves one screen. Which one owns which part:
 
 ## One gated read
 
-`GET /companies/{id}/360` serves the whole page. All below is one composite read, built inside a single
-`database.WithTx`, and the response holds the `as_of` stamp of that read. The isolation level is
-Read Committed (the posture of the platform). So a commit at the same time can land between two sections;
-the stamp makes that visible. No section opens a second transaction. That is why every module store the
-assembly calls offers a form of its read that takes the transaction.
+The company page waits for a read slot before it takes a connection, so short requests can still run.
+If the wait times out, the reader can retry the summary.
+`GET /companies/{id}/360` reads all sections in one snapshot through `database.WithSnapshot`.
+The response gives the read time in `as_of`. A caller already in a transaction keeps its isolation level.
 
 **Authorization is per section.** Reading the company is required, and its refusal is the refusal of the
 whole read (403/404 as usual). Every other section needs its own object grant. A section refused with
@@ -591,7 +590,7 @@ long run. See [composition-layer.md](composition-layer.md).
 | The account scan: row, rail carrier, the rule for `ensure`, merge | `backend/internal/compose/companyscan/{store,service}.go` |
 | The account scan's job, and its wiring into both roles | `backend/internal/compose/jobs_accountscan.go` |
 | The visit baseline (`user_record_view`) | `backend/internal/compose/company360/viewbaseline.go` |
-| The account card, the row every record page draws it as, and the moment vocabulary they read it with | `backend/internal/compose/company360/moment.go`, `frontend/src/features/records/record360/today.tsx`, `frontend/src/features/records/record360/moment.ts` |
+| The account card, the row the page draws it as, and the moment vocabulary the contact page shares | `backend/internal/compose/company360/moment.go`, `frontend/src/features/companies/today.tsx`, `frontend/src/lib/moment.ts` |
 | The live record poll, and which reads it knows | `frontend/src/app/queryclient.ts`, `frontend/src/lib/activitykeys.ts` |
 | The connections graph | `backend/internal/compose/company360/{graph,graphreads,graphplace,graphourside}.go` |
 | HTTP transport | `backend/internal/compose/company360/handlers.go` |
@@ -606,8 +605,8 @@ long run. See [composition-layer.md](composition-layer.md).
 | The ruling on who owns which table | `backend/gates/tableownership_test.go` |
 | The screen | `frontend/src/features/companies/companies.tsx` (`CompanyScreen`) |
 | The scan on the page: `ensure` on open, poll, the pending row | `frontend/src/features/companies/accountscan.tsx`, `companytoday.tsx` |
-| Data layer + cards in the right rail | `frontend/src/features/companies/company360.tsx`, `company360.css` |
-| The connections view to compare | `frontend/src/features/contacts/coverageexplorer.tsx` on the Contacts tab, with `companygraph.ts` as its read |
+| Data layer + cards in the right rail | `frontend/src/features/companies/company360.tsx`, `frontend/src/components/company360.css` |
+| The connections view to compare | `frontend/src/features/companies/companycontacts/coverageexplorer.tsx` on the Contacts tab, with `frontend/src/lib/companygraph.ts` as its read |
 | Header actions (new deal, tag, list) | `frontend/src/features/companies/companyactions.tsx` |
 
 ## Where to go next

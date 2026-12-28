@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	customfieldsapi "github.com/margince/margince/backend/internal/contracts/customfields"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -83,11 +83,11 @@ func lockField(ctx context.Context, tx pgx.Tx, id ids.UUID) (lockedField, error)
 
 // readField re-reads the full row after a mutation, inside the same
 // transaction, so the response carries the trigger-bumped version.
-func readField(ctx context.Context, tx pgx.Tx, id ids.UUID) (crmcontracts.CustomField, error) {
+func readField(ctx context.Context, tx pgx.Tx, id ids.UUID) (customfieldsapi.CustomField, error) {
 	out, err := scanCustomField(tx.QueryRow(ctx,
 		`SELECT `+catalogColumns+` FROM custom_field WHERE id = $1`, id))
 	if err != nil {
-		return crmcontracts.CustomField{}, fmt.Errorf("customfields: reading catalog row: %w", err)
+		return customfieldsapi.CustomField{}, fmt.Errorf("customfields: reading catalog row: %w", err)
 	}
 	return out, nil
 }
@@ -130,15 +130,15 @@ func (p FieldPatch) validate() error {
 // refuses (ErrFieldRetired, 409). If-Match is the contract's optional CAS: a
 // stale version answers ErrVersionSkew, and without one the held row lock
 // still serializes concurrent writers.
-func (s *Service) Update(ctx context.Context, id ids.UUID, patch FieldPatch, ifVersion *int64) (crmcontracts.CustomField, error) {
+func (s *Service) Update(ctx context.Context, id ids.UUID, patch FieldPatch, ifVersion *int64) (customfieldsapi.CustomField, error) {
 	if err := auth.Require(ctx, rbacObject, principal.ActionUpdate); err != nil {
-		return crmcontracts.CustomField{}, err
+		return customfieldsapi.CustomField{}, err
 	}
 	if err := patch.validate(); err != nil {
-		return crmcontracts.CustomField{}, err
+		return customfieldsapi.CustomField{}, err
 	}
 
-	var out crmcontracts.CustomField
+	var out customfieldsapi.CustomField
 	err := database.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		f, err := lockField(ctx, tx, id)
 		if err != nil {
@@ -176,7 +176,7 @@ func (s *Service) Update(ctx context.Context, id ids.UUID, patch FieldPatch, ifV
 		return nil
 	})
 	if err != nil {
-		return crmcontracts.CustomField{}, err
+		return customfieldsapi.CustomField{}, err
 	}
 	return out, nil
 }
@@ -291,12 +291,12 @@ func reportable(f lockedField) bool {
 // still-fetchable row, not an archive). Retiring an already-retired
 // field is a no-op that returns the row unchanged: nothing changed, so
 // nothing is written to the audit trail.
-func (s *Service) Retire(ctx context.Context, id ids.UUID) (crmcontracts.CustomField, error) {
+func (s *Service) Retire(ctx context.Context, id ids.UUID) (customfieldsapi.CustomField, error) {
 	if err := auth.Require(ctx, rbacObject, principal.ActionUpdate); err != nil {
-		return crmcontracts.CustomField{}, err
+		return customfieldsapi.CustomField{}, err
 	}
 
-	var out crmcontracts.CustomField
+	var out customfieldsapi.CustomField
 	err := database.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		f, err := lockField(ctx, tx, id)
 		if err != nil {
@@ -325,7 +325,7 @@ func (s *Service) Retire(ctx context.Context, id ids.UUID) (crmcontracts.CustomF
 		return nil
 	})
 	if err != nil {
-		return crmcontracts.CustomField{}, err
+		return customfieldsapi.CustomField{}, err
 	}
 	return out, nil
 }

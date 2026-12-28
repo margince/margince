@@ -249,9 +249,9 @@ button.evidence-chip:hover:where(:not(:disabled, [aria-disabled="true"])) {
   transition-duration: var(--dur-tap);
 }
 
-/* A relay send's tag and its From line wrap as one unit in a narrow column,
-   so neither runs past the row's edge. */
-.provenance-relay {
+/* A tag and the words beside it wrap as one unit in a narrow column, so
+   neither runs past the row's edge. */
+.provenance-line {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
@@ -259,7 +259,7 @@ button.evidence-chip:hover:where(:not(:disabled, [aria-disabled="true"])) {
   min-inline-size: 0;
   max-inline-size: 100%;
 }
-.provenance-relay > .t-caption {
+.provenance-line > .t-caption {
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }

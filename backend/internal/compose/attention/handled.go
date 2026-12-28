@@ -25,7 +25,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -60,15 +61,15 @@ type ReceiptDetails interface {
 
 // ReceiptDetail is one receipt's description, in the order it was asked for.
 type ReceiptDetail struct {
-	Actor *crmcontracts.ReceiptActor
+	Actor *commonapi.ReceiptActor
 	// Changes is nil when none of the act's audit rows could be read, which
 	// is not an act that moved nothing.
-	Changes *[]crmcontracts.MagicFieldChange
+	Changes *[]commonapi.MagicFieldChange
 	// Source is the message the act was read from that this reader may open,
 	// and SourceAt when it happened; zero when there is none.
 	Source          ids.UUID
 	SourceAt        time.Time
-	SourcePrecision crmcontracts.OccurredPrecision
+	SourcePrecision commonapi.OccurredPrecision
 }
 
 // handledCap bounds one page of receipts.
@@ -89,7 +90,7 @@ func (s *Service) WithReceiptDetails(d ReceiptDetails) *Service {
 type ReceiptRead struct {
 	Receipts    []Receipt
 	Floor       bool
-	Unavailable []crmcontracts.WorklistSourceUnavailable
+	Unavailable []briefapi.WorklistSourceUnavailable
 }
 
 type receiptStateReader interface {
@@ -97,56 +98,56 @@ type receiptStateReader interface {
 }
 
 // HandledForYou is what was done, newest first, from the page `cursor` names.
-func (s *Service) HandledForYou(ctx context.Context, cursor *string) (crmcontracts.HandledForYou, error) {
+func (s *Service) HandledForYou(ctx context.Context, cursor *string) (briefapi.HandledForYou, error) {
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
-		return crmcontracts.HandledForYou{}, err
+		return briefapi.HandledForYou{}, err
 	}
 	position, err := decodeHandledCursor(cursor)
 	if err != nil {
-		return crmcontracts.HandledForYou{}, err
+		return briefapi.HandledForYou{}, err
 	}
 	if s.handledReceipts == nil && s.receipts == nil {
 		// UNBOUND is an empty page, not a refusal, and the difference matters
 		// here. An installation that wires no receipt reader did nothing on
 		// anybody's behalf to report — which is honestly nothing to show,
 		// rather than a surface the reader may not see.
-		return crmcontracts.HandledForYou{
+		return briefapi.HandledForYou{
 			AsOf:     s.now(),
-			Receipts: []crmcontracts.Receipt{},
+			Receipts: []commonapi.Receipt{},
 		}, nil
 	}
 	asOf := s.now()
 	if position.Since.IsZero() {
 		if position.Since, err = s.handledSince(ctx, asOf); err != nil {
-			return crmcontracts.HandledForYou{}, err
+			return briefapi.HandledForYou{}, err
 		}
 	}
 	since := position.Since
 	read, err := s.recentPinned(ctx, since, position)
 	if err != nil {
-		return crmcontracts.HandledForYou{}, err
+		return briefapi.HandledForYou{}, err
 	}
 	if read.Unavailable == nil {
-		read.Unavailable = []crmcontracts.WorklistSourceUnavailable{}
+		read.Unavailable = []briefapi.WorklistSourceUnavailable{}
 	}
 	recent := read.Receipts
-	out := crmcontracts.HandledForYou{
+	out := briefapi.HandledForYou{
 		CountIsFloor: &read.Floor, SourcesUnavailable: &read.Unavailable,
 		AsOf:      asOf,
 		Since:     &since,
-		Receipts:  make([]crmcontracts.Receipt, 0, handledCap),
+		Receipts:  make([]commonapi.Receipt, 0, handledCap),
 		Truncated: read.Floor || len(recent) > position.Offset+handledCap,
 	}
 	page := recent[min(position.Offset, len(recent)):min(position.Offset+handledCap, len(recent))]
 	if len(recent) > position.Offset+handledCap && position.Offset+len(page) <= maxHandledOffset {
 		next, err := position.after(len(page), recent)
 		if err != nil {
-			return crmcontracts.HandledForYou{}, err
+			return briefapi.HandledForYou{}, err
 		}
 		out.NextCursor = &next
 	}
 	if err := s.drawReceipts(ctx, page, &out); err != nil {
-		return crmcontracts.HandledForYou{}, err
+		return briefapi.HandledForYou{}, err
 	}
 	return out, nil
 }
@@ -193,7 +194,7 @@ func (s *Service) handledSince(ctx context.Context, asOf time.Time) (time.Time, 
 
 // drawReceipts renders one page, then names its records and sources under the
 // reader's own grants.
-func (s *Service) drawReceipts(ctx context.Context, page []Receipt, out *crmcontracts.HandledForYou) error {
+func (s *Service) drawReceipts(ctx context.Context, page []Receipt, out *briefapi.HandledForYou) error {
 	drawn, err := DescribeReceipts(ctx, s.receiptDetails, s.names, page)
 	if err != nil {
 		return err
@@ -206,7 +207,7 @@ func (s *Service) drawReceipts(ctx context.Context, page []Receipt, out *crmcont
 // the source the reader may open, named under the reader's own grants. Home,
 // the Worklist and a deal's own list draw them here, so one change reads alike
 // on each. Either seam may be nil, and then that part is left out.
-func DescribeReceipts(ctx context.Context, details ReceiptDetails, names Names, page []Receipt) ([]crmcontracts.Receipt, error) {
+func DescribeReceipts(ctx context.Context, details ReceiptDetails, names Names, page []Receipt) ([]commonapi.Receipt, error) {
 	var described []ReceiptDetail
 	if details != nil && len(page) > 0 {
 		var err error
@@ -214,8 +215,8 @@ func DescribeReceipts(ctx context.Context, details ReceiptDetails, names Names, 
 			return nil, err
 		}
 	}
-	out := make([]crmcontracts.Receipt, 0, len(page))
-	subjects := make([]*crmcontracts.AttentionSubject, 0, 2*len(page))
+	out := make([]commonapi.Receipt, 0, len(page))
+	subjects := make([]*commonapi.AttentionSubject, 0, 2*len(page))
 	for i, receipt := range page {
 		row := WireReceipt(receipt)
 		if i < len(described) {
@@ -247,8 +248,8 @@ func DescribeReceipts(ctx context.Context, details ReceiptDetails, names Names, 
 }
 
 // WireReceipt is one completed act on the wire.
-func WireReceipt(receipt Receipt) crmcontracts.Receipt {
-	out := crmcontracts.Receipt{
+func WireReceipt(receipt Receipt) commonapi.Receipt {
+	out := commonapi.Receipt{
 		CompletedChange: receipt.CompletedChange,
 		Id:              openapi_types.UUID(receipt.ID),
 		Review:          receipt.Review,
@@ -272,11 +273,11 @@ func WireReceipt(receipt Receipt) crmcontracts.Receipt {
 		out.SourceRecord = subjectOf("activity", receipt.SourceActivityID)
 	}
 	if receipt.ReasonKind != "" {
-		kind := crmcontracts.ReceiptReasonKind(receipt.ReasonKind)
+		kind := commonapi.ReceiptReasonKind(receipt.ReasonKind)
 		out.ReasonKind = &kind
 	}
 	if receipt.Source != "" {
-		source := crmcontracts.ReceiptSource(receipt.Source)
+		source := commonapi.ReceiptSource(receipt.Source)
 		out.Source = &source
 	}
 	if !receipt.AuditLogID.IsZero() {
@@ -288,7 +289,7 @@ func WireReceipt(receipt Receipt) crmcontracts.Receipt {
 	// was asked about has this row as its only telling, so the undo travels on
 	// it or it is not offered at all.
 	if undo := receipt.Undo; undo != nil {
-		out.Undo = &crmcontracts.AppliedUndo{
+		out.Undo = &commonapi.AppliedUndo{
 			AuditLogId: openapi_types.UUID(undo.AuditLogID),
 			Version:    undo.Version,
 			Reversed:   undo.Reversed,
@@ -311,14 +312,14 @@ func (s *Service) WithHandledReceipts(receipts Receipts) *Service {
 	return s
 }
 
-func (s *Service) done(ctx context.Context, asOf time.Time) ([]crmcontracts.AttentionItem, error) {
+func (s *Service) done(ctx context.Context, asOf time.Time) ([]briefapi.AttentionItem, error) {
 	defer timeStage(ctx, "done_for_you")()
 	since := asOf.Add(-24 * time.Hour)
 	recent, err := s.receipts.Recent(ctx, since, doneCap)
 	if err != nil {
 		return nil, err
 	}
-	items := make([]crmcontracts.AttentionItem, 0, len(recent))
+	items := make([]briefapi.AttentionItem, 0, len(recent))
 	for _, receipt := range recent {
 		items = append(items, receiptItem(receipt))
 	}

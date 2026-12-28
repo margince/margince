@@ -16,7 +16,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	webformsapi "github.com/margince/margince/backend/internal/contracts/webforms"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -26,7 +27,7 @@ func TestExistingInquiryReviewKeepsLegacyTasksAcrossTheirLifecycle(t *testing.T)
 		t.Run(state, func(t *testing.T) {
 			e := setupFormsApp(t)
 			form := createForm(t, e, integration.AnyMap{"name": "Inquiries", "sender": "browser", "allowed_origins": []string{siteOrigin}})
-			var legacy crmcontracts.Automation
+			var legacy commonapi.Automation
 			if status := e.Call(t, "POST", "/v1/automations", integration.AnyMap{"key": "route_lead", "name": "Earlier follow-up", "params": integration.AnyMap{}}, nil, &legacy); status != http.StatusCreated {
 				t.Fatalf("create old handling: %d", status)
 			}
@@ -66,19 +67,19 @@ func TestExistingInquiryReviewKeepsLegacyTasksAcrossTheirLifecycle(t *testing.T)
 			}
 			policy := setupInquiryPolicy(t, e, form, "one_colleague")
 			noteEvent := inquiryEvent(t, e, "earlier@visitor.example", "activity.captured")
-			var note crmcontracts.Activity
+			var note commonapi.Activity
 			if status := e.Call(t, "GET", "/v1/activities/"+noteEvent.Entity.ID.String(), nil, nil, &note); status != http.StatusOK {
 				t.Fatalf("read note: %d", status)
 			}
 			selected := []integration.AnyMap{{"id": note.Id, "version": note.Version}}
-			var preview crmcontracts.WebsiteInquiryHandlingPreview
+			var preview webformsapi.WebsiteInquiryHandlingPreview
 			if status := e.Call(t, "POST", "/v1/web-forms/"+form.ID+"/handling/preview", integration.AnyMap{"automation_id": policy.Id, "automation_version": policy.Version, "policy": policy.InquiryPolicy, "selected": selected}, nil, &preview); status != http.StatusOK {
 				t.Fatalf("preview: %d", status)
 			}
-			if len(preview.Items) != 1 || preview.Items[0].Status != crmcontracts.WebsiteInquiryPreviewItemStatusUnavailable {
+			if len(preview.Items) != 1 || preview.Items[0].Status != webformsapi.WebsiteInquiryPreviewItemStatusUnavailable {
 				t.Fatalf("old handling was eligible again: %+v", preview.Items)
 			}
-			var result crmcontracts.WebsiteInquiryHandlingResults
+			var result webformsapi.WebsiteInquiryHandlingResults
 			if status := e.Call(t, "POST", "/v1/web-forms/"+form.ID+"/handling/existing", integration.AnyMap{"automation_id": policy.Id, "automation_version": policy.Version, "selected": selected}, nil, &result); status != http.StatusOK {
 				t.Fatalf("handle old inquiry: %d", status)
 			}

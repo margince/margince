@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { Field } from "../design-system/atoms";
 import {
   CalendarPlus,
   ClipboardCheck,
-  type LucideIcon,
+  type LineIcon,
   Reply,
   Send,
   Split,
   SquareCheck,
-} from "lucide-react";
-import { Field } from "../design-system/atoms";
+} from "../design-system/icons";
 import { Chip } from "../design-system/readings";
 import { Select } from "../design-system/select";
 import { useT } from "../i18n";
@@ -22,7 +22,7 @@ import {
   taskTypeLabel,
 } from "../lib/tasktype";
 
-const TASK_TYPE_ICONS: Readonly<Record<TaskType, LucideIcon>> = {
+const TASK_TYPE_ICONS: Readonly<Record<TaskType, LineIcon>> = {
   reply: Reply,
   reach_out: Send,
   meet: CalendarPlus,

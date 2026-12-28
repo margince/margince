@@ -23,7 +23,7 @@ import (
 	"encoding/json"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
@@ -139,7 +139,7 @@ func sendCompanyEmailCommand(_ agentPolicy, deps restCommandDeps, _ *http.Reques
 
 //nolint:ireturn // both transports resolve the same invitation command.
 func meetingInvitationCommand(_ agentPolicy, deps restCommandDeps, _ *http.Request, body []byte) (agents.GovernedCall, error) {
-	in, err := commandBody[crmcontracts.MeetingInvitationRequest](body)
+	in, err := commandBody[activitiesapi.MeetingInvitationRequest](body)
 	if err != nil {
 		return nil, err
 	}

@@ -7,7 +7,7 @@ import (
 	"slices"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/agents"
 )
 
@@ -19,7 +19,7 @@ func TestTheSummaryPartsKeepAValueTheJoinedLineCannotSplit(t *testing.T) {
 	body := []byte(`{"name":"Acme, Inc. renewal","notes":"a=b"}`)
 	parts := restParts(inEnglish, updateDealPolicy, summaryRequest("PATCH", "/v1/deals/x"), body)
 
-	want := []crmcontracts.ApprovalSummaryField{{Field: "name", Value: "Acme, Inc. renewal"}, {Field: "notes", Value: "a=b"}}
+	want := []commonapi.ApprovalSummaryField{{Field: "name", Value: "Acme, Inc. renewal"}, {Field: "notes", Value: "a=b"}}
 	if !slices.Equal(parts.Fields, want) {
 		t.Fatalf("fields = %+v, want %+v", parts.Fields, want)
 	}
@@ -50,7 +50,7 @@ func TestTheSummaryPartsNameTheParentOfANestedCreate(t *testing.T) {
 	pol := agentPolicy{Op: "createOffer", Tool: "create_record", RecordType: recordTypeOffer}
 	req := summaryRequest("POST", "/v1/deals/deal-7/offers", [2]string{"id", "deal-7"})
 	parts := restParts(inEnglish, pol, req, []byte(`{"currency":"EUR"}`))
-	want := []crmcontracts.ApprovalSummaryField{{Field: inEnglish.createdUnder, Value: "deal-7"}, {Field: "currency", Value: "EUR"}}
+	want := []commonapi.ApprovalSummaryField{{Field: inEnglish.createdUnder, Value: "deal-7"}, {Field: "currency", Value: "EUR"}}
 	if !slices.Equal(parts.Fields, want) {
 		t.Errorf("fields = %+v, want %+v", parts.Fields, want)
 	}

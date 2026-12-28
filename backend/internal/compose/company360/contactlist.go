@@ -27,7 +27,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/activitywhen"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -91,14 +92,14 @@ type contactAnchor struct {
 // than opening a second one.
 func (s *Service) ContactPage(
 	ctx context.Context, companyID ids.CompanyID, q ContactListQuery,
-) (crmcontracts.CompanyContactListResponse, error) {
+) (companiesapi.CompanyContactListResponse, error) {
 	// The same admission AssembleScoped states, for the same reason: this is
 	// the paging surface behind that page's contacts section and must not be
 	// readable on weaker terms than the section it pages.
 	if err := auth.Require(ctx, "company", principal.ActionRead); err != nil {
-		return crmcontracts.CompanyContactListResponse{}, err
+		return companiesapi.CompanyContactListResponse{}, err
 	}
-	var out crmcontracts.CompanyContactListResponse
+	var out companiesapi.CompanyContactListResponse
 	// ONE instant for the whole walk, taken from the cursor when there is one.
 	//
 	// The ranking is a function of `now` — strength decays and engagement
@@ -113,13 +114,13 @@ func (s *Service) ContactPage(
 	// already claims stability under concurrent updates.
 	now, err := s.walkInstant(q.Cursor)
 	if err != nil {
-		return crmcontracts.CompanyContactListResponse{}, err
+		return companiesapi.CompanyContactListResponse{}, err
 	}
 	// The custom-field catalog opens a transaction of its own, so it is read
 	// before this one takes the connection — the same order Graph uses.
 	active, err := s.contacts.ActiveCompanyColumns(ctx)
 	if err != nil {
-		return crmcontracts.CompanyContactListResponse{}, err
+		return companiesapi.CompanyContactListResponse{}, err
 	}
 	err = database.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		// The company gate first, and the same one the 360 opens with: an
@@ -143,7 +144,7 @@ func (s *Service) ContactPage(
 		return nil
 	})
 	if err != nil {
-		return crmcontracts.CompanyContactListResponse{}, err
+		return companiesapi.CompanyContactListResponse{}, err
 	}
 	return out, nil
 }
@@ -154,17 +155,17 @@ func (s *Service) ContactPage(
 func (s *Service) rankedContactRows(
 	ctx context.Context, tx pgx.Tx, companyID ids.CompanyID,
 	all []contacts.ContactStrength, q ContactListQuery, now time.Time,
-) (crmcontracts.CompanyContactListResponse, error) {
+) (companiesapi.CompanyContactListResponse, error) {
 	// An omitted sort and an explicit `recommended` are the same order, so they
 	// must mint the same cursor: two spellings of one order would make a token
 	// from either refuse the other, for a difference no caller can see.
 	if q.Sort == "" {
-		q.Sort = string(crmcontracts.ListCompanyContactsParamsSortRecommended)
+		q.Sort = string(companiesapi.ListCompanyContactsParamsSortRecommended)
 	}
 	kept := filterByStatus(all, q.Status)
 	identity, err := s.matchingIdentity(ctx, tx, companyID, kept, q.Query)
 	if err != nil {
-		return crmcontracts.CompanyContactListResponse{}, err
+		return companiesapi.CompanyContactListResponse{}, err
 	}
 	if q.Query != nil {
 		kept = keepNamed(kept, identity)
@@ -174,14 +175,14 @@ func (s *Service) rankedContactRows(
 	limit := storekit.ClampLimit(q.Limit)
 	start, err := cursorOffset(kept, identity, q.Cursor, q.Sort)
 	if err != nil {
-		return crmcontracts.CompanyContactListResponse{}, err
+		return companiesapi.CompanyContactListResponse{}, err
 	}
 	page := kept[start:min(start+limit, len(kept))]
 	hasMore := start+len(page) < len(kept)
 
-	out := crmcontracts.CompanyContactListResponse{
-		Data: make([]crmcontracts.CompanyContact, 0, len(page)),
-		Page: crmcontracts.PageInfo{HasMore: hasMore},
+	out := companiesapi.CompanyContactListResponse{
+		Data: make([]companiesapi.CompanyContact, 0, len(page)),
+		Page: commonapi.PageInfo{HasMore: hasMore},
 	}
 	for _, c := range page {
 		out.Data = append(out.Data, contactRow(c, identity[c.ContactID], now))
@@ -196,19 +197,19 @@ func (s *Service) rankedContactRows(
 			Anchor: anchorOf(last, identity[last.ContactID]),
 		})
 		if err != nil {
-			return crmcontracts.CompanyContactListResponse{}, err
+			return companiesapi.CompanyContactListResponse{}, err
 		}
 		out.Page.NextCursor = &token
 	}
 	return out, nil
 }
 
-func contactRow(c contacts.ContactStrength, who contactCard, now time.Time) crmcontracts.CompanyContact {
-	row := crmcontracts.CompanyContact{
+func contactRow(c contacts.ContactStrength, who contactCard, now time.Time) companiesapi.CompanyContact {
+	row := companiesapi.CompanyContact{
 		ContactId:      openapi_types.UUID(c.ContactID.UUID),
 		FullName:       who.fullName,
 		Title:          who.title,
-		Engagement:     crmcontracts.ContactEngagement(contacts.EngagementOf(c.Strength)),
+		Engagement:     companiesapi.ContactEngagement(contacts.EngagementOf(c.Strength)),
 		Strength:       contacts.StrengthToWire(c.Strength, now),
 		LastInboundAt:  c.Strength.LastInbound,
 		LastOutboundAt: c.Strength.LastOutbound,

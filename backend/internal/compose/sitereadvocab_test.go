@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 )
 
@@ -59,10 +59,10 @@ func TestMenuGuidanceKeepsTheCustomerStoryGuardOutOfThisCompanysOwnFacts(t *test
 // A field defined but refused by the schema gets its facts filed under another field.
 // The kinds are written out because the contract generates no list of them.
 func TestMenuGuidanceNamesOnlyTheFieldsOnTheMenu(t *testing.T) {
-	kinds := []crmcontracts.SiteReadPageKind{
-		crmcontracts.SiteReadPageKindAbout, crmcontracts.SiteReadPageKindContact, crmcontracts.SiteReadPageKindHome,
-		crmcontracts.SiteReadPageKindImpressum, crmcontracts.SiteReadPageKindOther, crmcontracts.SiteReadPageKindProducts,
-		crmcontracts.SiteReadPageKindServices, crmcontracts.SiteReadPageKindTeam,
+	kinds := []companiesapi.SiteReadPageKind{
+		companiesapi.SiteReadPageKindAbout, companiesapi.SiteReadPageKindContact, companiesapi.SiteReadPageKindHome,
+		companiesapi.SiteReadPageKindImpressum, companiesapi.SiteReadPageKindOther, companiesapi.SiteReadPageKindProducts,
+		companiesapi.SiteReadPageKindServices, companiesapi.SiteReadPageKindTeam,
 	}
 	checked := 0
 	for _, kind := range kinds {
@@ -86,7 +86,7 @@ func TestMenuGuidanceNamesOnlyTheFieldsOnTheMenu(t *testing.T) {
 }
 
 func TestMenuGuidanceDefinesEveryFieldTheMenuOffers(t *testing.T) {
-	home, ok := menuForKind(crmcontracts.SiteReadPageKindHome)
+	home, ok := menuForKind(companiesapi.SiteReadPageKindHome)
 	if !ok {
 		t.Fatal("the home page offers no menu")
 	}

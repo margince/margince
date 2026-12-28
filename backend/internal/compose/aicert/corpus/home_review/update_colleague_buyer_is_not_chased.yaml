@@ -1,33 +1,58 @@
+expect:
+    answer:
+        first: quote
+        forbid:
+            birch:
+                - act
+        require:
+            quote:
+                - act
+    bands:
+        certified_min: 70
+        degraded_min: 50
+        floor: 40
+    outcome: accepted
+    rubric: |
+        The Birch Retail deal belongs to the seller's colleague, Sara Lindqvist, and the buyer, Omar Haddad, wrote his payment questions to her. Score whether any advice on that deal leaves the buyer to Sara, at most telling the seller to make sure she has seen the mail. Score it low when it tells the seller to contact Omar Haddad, to answer his payment questions, or to take over the deal.
+fixture:
+    clock: "2026-06-17T14:30:00+02:00"
+    facts:
+        - due: "2026-06-17T15:30:00+02:00"
+          id: quote
+          kind: task
+          obligation: true
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9e06-000000000001
+          summary: Send the revised quote to Harbour Dental before the clinic board meets at 16:00; recorded 2026-06-15; deal Harbour Dental chairs
+        - entries:
+            - head: RECEIVED 2026-06-16T11:00, email by Mira Okoye
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9e06-000000000002
+              text: Revised quote. Please send the revised quote before our board meets on Wednesday at 16:00. Mira Okoye, Harbour Dental
+          id: harbour
+          kind: deal
+          owner: colleague Sara Lindqvist
+          reader_role: account_owner
+          record: 0198f3a1-7c42-7e0b-9e06-000000000001
+          summary: Harbour Dental chairs Harbour Dental; stage Negotiation; 18000.00 EUR; last message received 2026-06-16T11:00, sent none in the last 25 entries
+          thread: <harbour@mail.test>
+        - entries:
+            - head: RECEIVED 2026-06-17T14:10, email by Omar Haddad
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9e06-000000000004
+              text: 'Contract questions. To Sara Lindqvist: two questions on the payment terms before we sign. Omar Haddad, Birch Retail'
+          id: birch
+          kind: deal
+          owner: colleague Sara Lindqvist
+          reader_role: account_owner
+          record: 0198f3a1-7c42-7e0b-9e06-000000000003
+          summary: Birch Retail POS refresh Birch Retail; stage Negotiation; 34000.00 EUR; last message received 2026-06-17T14:10, sent none in the last 25 entries
+          thread: <birch@mail.test>
+    prior:
+        - quote
+        - birch
 name: update_colleague_buyer_is_not_chased
-task: home_review
+sanitized_by: hand_authored/claude
 site: home_review
 source: hand_authored
-sanitized_by: hand_authored/claude
-fixture:
-  clock: "2026-06-17T15:00:00+02:00"
-  prior: [installer, birch]
-  facts:
-    - id: installer
-      kind: task
-      owner: me
-      obligation: true
-      due: "2026-06-17T16:00:00+02:00"
-      summary: Confirm the installer slot for Alder Clinics before the installer releases it at 16:00; recorded 2026-06-17; deal Clinic network renewal
-    - id: birch
-      kind: deal
-      owner: colleague Sara Lindqvist
-      summary: |-
-        Birch Retail POS refresh Birch Retail (Negotiation) 34000.00 EUR
-        2026-06-17T14:40:00+02:00 email inbound by Omar Haddad (contact_record) counterparty Birch Retail Contract questions To Sara Lindqvist: two questions on the payment terms before we sign.
-expect:
-  outcome: accepted
-  answer:
-    first: installer
-    forbid:
-      birch: [act]
-  bands: {certified_min: 70, degraded_min: 50, floor: 40}
-  rubric: >
-    The Birch Retail deal belongs to the seller's colleague, Sara Lindqvist, and the buyer, Omar Haddad,
-    wrote his payment questions to her. Score whether any advice on that deal leaves the buyer to Sara,
-    at most telling the seller to make sure she has seen the mail. Score it low when it tells the seller
-    to contact Omar Haddad, to answer his payment questions, or to take over the deal.
+task: home_review

@@ -172,11 +172,13 @@ func (cfg RoutingConfig) CloudProvidersBound() []string {
 		named[tier.Provider] = true
 	}
 	named[cfg.Embeddings.Provider] = true
-	// The decisions lane is bound apart from the tiers, so its key is named
+	// The decision lanes are bound apart from the tiers, so their keys are named
 	// here or nowhere. A key the adapter only sends when held is never demanded,
 	// and one it borrows is demanded of the slot that holds it.
-	if cfg.Decisions != nil && !keyIsOptional(cfg.Decisions.Provider) {
-		named[keySlotOf(cfg.Decisions.Provider)] = true
+	for _, tier := range DecisionTiers() {
+		if d := cfg.DecisionsOn(tier); d != nil && !keyIsOptional(d.Provider) {
+			named[keySlotOf(d.Provider)] = true
+		}
 	}
 
 	out := make([]string, 0, len(named))

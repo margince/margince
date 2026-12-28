@@ -13,7 +13,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/promptlang"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -54,7 +54,7 @@ func TestTheSalesAssessmentIsWrittenInTheReadersLanguage(t *testing.T) {
 	seedInitiativeDeals(t, e, start)
 	at := start.Add(time.Hour)
 	service := newReportingService(e.Pool, func() time.Time { return at })
-	selection := crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: "workspace"}, Period: "this_quarter", TargetBasis: "fiscal_quarter", CloseWindow: "all_open", Metrics: []crmcontracts.ReportingMetricID{reportingBookingsWon, reportingOpenPipeline}, Blocks: []crmcontracts.ReportingBlockKind{"metric_reading"}}
+	selection := commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: "workspace"}, Period: "this_quarter", TargetBasis: "fiscal_quarter", CloseWindow: "all_open", Metrics: []commonapi.ReportingMetricID{reportingBookingsWon, reportingOpenPipeline}, Blocks: []commonapi.ReportingBlockKind{"metric_reading"}}
 	lane, rules := languageLane("metric:open_pipeline")
 	written := newSalesAssessments(service, newSalesDecisions(InstallationDB(e.Pool)), InstallationDB(e.Pool)).withLane(lane, func() string { return "language" })
 	base := initiativeManager(e)
@@ -66,7 +66,7 @@ func TestTheSalesAssessmentIsWrittenInTheReadersLanguage(t *testing.T) {
 		rule   string
 	}{{"", 1, "en"}, {"de", 2, "de"}, {"vi", 3, "vi"}, {"", 3, ""}, {"de", 3, ""}, {"vi", 3, ""}} {
 		out, err := written.Assess(readerChoosing(base, step.locale), selection, false)
-		if err != nil || out.GeneratedBy != crmcontracts.WrittenByModel {
+		if err != nil || out.GeneratedBy != commonapi.WrittenByModel {
 			t.Fatalf("locale %q: %+v, %v", step.locale, out, err)
 		}
 		if lane.calls != step.calls {
@@ -93,7 +93,7 @@ func TestTheSalesAssessmentFallsBackToTheInstallationLanguage(t *testing.T) {
 	start := clocktest.Now(t).UTC().Truncate(time.Second)
 	seedInitiativeDeals(t, e, start)
 	service := newReportingService(e.Pool, func() time.Time { return start.Add(time.Hour) })
-	selection := crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: "workspace"}, Period: "this_quarter", TargetBasis: "fiscal_quarter", CloseWindow: "all_open", Metrics: []crmcontracts.ReportingMetricID{reportingOpenPipeline}, Blocks: []crmcontracts.ReportingBlockKind{"metric_reading"}}
+	selection := commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: "workspace"}, Period: "this_quarter", TargetBasis: "fiscal_quarter", CloseWindow: "all_open", Metrics: []commonapi.ReportingMetricID{reportingOpenPipeline}, Blocks: []commonapi.ReportingBlockKind{"metric_reading"}}
 	lane, rules := languageLane("metric:open_pipeline")
 	written := newSalesAssessments(service, newSalesDecisions(InstallationDB(e.Pool)), InstallationDB(e.Pool)).withLane(lane, func() string { return "base" })
 	ctx := initiativeManager(e)
@@ -115,7 +115,7 @@ func TestTheSalesAssessmentFloorFollowsTheReadersLanguage(t *testing.T) {
 	start := clocktest.Now(t).UTC().Truncate(time.Second)
 	seedInitiativeDeals(t, e, start)
 	service := newReportingService(e.Pool, func() time.Time { return start.Add(time.Hour) })
-	selection := crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: "workspace"}, Period: "this_quarter", TargetBasis: "fiscal_quarter", CloseWindow: "all_open", Metrics: []crmcontracts.ReportingMetricID{reportingOpenPipeline}, Blocks: []crmcontracts.ReportingBlockKind{"metric_reading"}}
+	selection := commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: "workspace"}, Period: "this_quarter", TargetBasis: "fiscal_quarter", CloseWindow: "all_open", Metrics: []commonapi.ReportingMetricID{reportingOpenPipeline}, Blocks: []commonapi.ReportingBlockKind{"metric_reading"}}
 	floor := newSalesAssessments(service, newSalesDecisions(InstallationDB(e.Pool)), InstallationDB(e.Pool))
 	english, err := floor.Assess(readerChoosing(initiativeManager(e), "en"), selection, false)
 	if err != nil {
@@ -125,7 +125,7 @@ func TestTheSalesAssessmentFloorFollowsTheReadersLanguage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if english.GeneratedBy != crmcontracts.WrittenByDeterministic || german.GeneratedBy != crmcontracts.WrittenByDeterministic || english.Cells[0].Label == german.Cells[0].Label {
+	if english.GeneratedBy != commonapi.WrittenByDeterministic || german.GeneratedBy != commonapi.WrittenByDeterministic || english.Cells[0].Label == german.Cells[0].Label {
 		t.Fatalf("floor labels %q and %q, want one per language", english.Cells[0].Label, german.Cells[0].Label)
 	}
 }

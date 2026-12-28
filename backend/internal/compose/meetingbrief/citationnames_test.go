@@ -9,7 +9,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy/langcopytest"
@@ -25,16 +25,16 @@ func TestTheWordForAnUnknownConversationKindCoversEveryLanguage(t *testing.T) {
 func TestEveryCitationIsNamedForTheReader(t *testing.T) {
 	in := bookingInput(buyerMessage(capacity))
 	in.Deal = &DealIn{ID: dealID, Name: "newgen staffing"}
-	cite := func(kind crmcontracts.CompanyBriefEvidenceEntityType, id string) *crmcontracts.CompanyBriefEvidence {
-		return &crmcontracts.CompanyBriefEvidence{EntityType: kind, EntityId: openapi_types.UUID(ids.MustParse(id))}
+	cite := func(kind commonapi.CompanyBriefEvidenceEntityType, id string) *commonapi.CompanyBriefEvidence {
+		return &commonapi.CompanyBriefEvidence{EntityType: kind, EntityId: openapi_types.UUID(ids.MustParse(id))}
 	}
-	message := cite(crmcontracts.CompanyBriefEvidenceEntityTypeActivity, messageID)
-	meeting := cite(crmcontracts.CompanyBriefEvidenceEntityTypeActivity, meetingID)
-	contact := cite(crmcontracts.CompanyBriefEvidenceEntityTypeContact, contactID)
-	deal := cite(crmcontracts.CompanyBriefEvidenceEntityTypeDeal, dealID)
-	nameCitations([]*crmcontracts.CompanyBriefEvidence{message, meeting, contact, deal}, in)
+	message := cite(commonapi.CompanyBriefEvidenceEntityTypeActivity, messageID)
+	meeting := cite(commonapi.CompanyBriefEvidenceEntityTypeActivity, meetingID)
+	contact := cite(commonapi.CompanyBriefEvidenceEntityTypeContact, contactID)
+	deal := cite(commonapi.CompanyBriefEvidenceEntityTypeDeal, dealID)
+	nameCitations([]*commonapi.CompanyBriefEvidence{message, meeting, contact, deal}, in)
 
-	for label, want := range map[*crmcontracts.CompanyBriefEvidence]string{
+	for label, want := range map[*commonapi.CompanyBriefEvidence]string{
 		message: "Message, 09/08/2026",
 		meeting: "Call with Lars Jankowfsky",
 		contact: "Daniel Terwersche",
@@ -47,8 +47,8 @@ func TestEveryCitationIsNamedForTheReader(t *testing.T) {
 
 	german := in
 	german.Language = "de"
-	unnamed := cite(crmcontracts.CompanyBriefEvidenceEntityTypeActivity, messageID)
-	nameCitations([]*crmcontracts.CompanyBriefEvidence{unnamed}, german)
+	unnamed := cite(commonapi.CompanyBriefEvidenceEntityTypeActivity, messageID)
+	nameCitations([]*commonapi.CompanyBriefEvidence{unnamed}, german)
 	if unnamed.Name == nil || !strings.HasPrefix(*unnamed.Name, "Nachricht, ") {
 		t.Errorf("a German brief names a message %v, want it in German", unnamed.Name)
 	}
@@ -61,8 +61,8 @@ func TestEveryCitationIsNamedForTheReader(t *testing.T) {
 		kinded.Language = tc.language
 		kinded.History = []HistoryIn{{ID: messageID, Kind: tc.kind, At: at(9)}}
 		kinded.Excerpts = nil
-		named := cite(crmcontracts.CompanyBriefEvidenceEntityTypeActivity, messageID)
-		nameCitations([]*crmcontracts.CompanyBriefEvidence{named}, kinded)
+		named := cite(commonapi.CompanyBriefEvidenceEntityTypeActivity, messageID)
+		nameCitations([]*commonapi.CompanyBriefEvidence{named}, kinded)
 		if named.Name == nil || !strings.HasPrefix(*named.Name, tc.want) {
 			t.Errorf("a cited %s in %s is named %v, want it to start %q", tc.kind, tc.language, named.Name, tc.want)
 		}
@@ -71,8 +71,8 @@ func TestEveryCitationIsNamedForTheReader(t *testing.T) {
 	// A row logged by day keeps its day in the name.
 	dayOnly := in
 	dayOnly.History = []HistoryIn{{ID: messageID, Kind: "message", At: at(9), DateOnly: true}}
-	logged := cite(crmcontracts.CompanyBriefEvidenceEntityTypeActivity, messageID)
-	nameCitations([]*crmcontracts.CompanyBriefEvidence{logged}, dayOnly)
+	logged := cite(commonapi.CompanyBriefEvidenceEntityTypeActivity, messageID)
+	nameCitations([]*commonapi.CompanyBriefEvidence{logged}, dayOnly)
 	if logged.Name == nil || *logged.Name != "Message, 09/08/2026" {
 		t.Errorf("a day-only message is named %v, want its kind and day", logged.Name)
 	}

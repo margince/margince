@@ -11,7 +11,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
 
@@ -19,26 +20,26 @@ func TestReportingIntervalsRejectInvalidCalendarsAndFutureOrOversizedRanges(t *t
 	at := time.Date(2026, 9, 29, 12, 0, 0, 0, time.UTC)
 	calendar := Calendar{Timezone: "Europe/Berlin", FiscalStartMonth: 4}
 	for _, invalidCalendar := range []Calendar{{Timezone: "UTC", FiscalStartMonth: 0}, {Timezone: "unknown", FiscalStartMonth: 1}} {
-		if _, err := Interval(crmcontracts.ReportingSelection{Period: "this_month"}, invalidCalendar, at); !errors.Is(err, apperrors.ErrInvalidArgument) {
+		if _, err := Interval(commonapi.ReportingSelection{Period: "this_month"}, invalidCalendar, at); !errors.Is(err, apperrors.ErrInvalidArgument) {
 			t.Fatalf("invalid calendar: %v", err)
 		}
-		if _, err := TargetWindow(crmcontracts.ReportingWindow{StartAt: at.Add(-time.Hour), EndAt: at}, "month", invalidCalendar); !errors.Is(err, apperrors.ErrInvalidArgument) {
+		if _, err := TargetWindow(commonapi.ReportingWindow{StartAt: at.Add(-time.Hour), EndAt: at}, "month", invalidCalendar); !errors.Is(err, apperrors.ErrInvalidArgument) {
 			t.Fatalf("invalid target calendar: %v", err)
 		}
 	}
-	for _, interval := range []*crmcontracts.ReportingWindow{nil, {StartAt: at, EndAt: at.Add(time.Hour)}, {StartAt: at, EndAt: at}, {StartAt: at.AddDate(-2, 0, 0), EndAt: at}} {
-		if _, err := Interval(crmcontracts.ReportingSelection{Period: "custom", Interval: interval}, calendar, at); !errors.Is(err, apperrors.ErrInvalidArgument) {
+	for _, interval := range []*commonapi.ReportingWindow{nil, {StartAt: at, EndAt: at.Add(time.Hour)}, {StartAt: at, EndAt: at}, {StartAt: at.AddDate(-2, 0, 0), EndAt: at}} {
+		if _, err := Interval(commonapi.ReportingSelection{Period: "custom", Interval: interval}, calendar, at); !errors.Is(err, apperrors.ErrInvalidArgument) {
 			t.Fatalf("invalid range: %+v %v", interval, err)
 		}
 	}
-	previous, err := Interval(crmcontracts.ReportingSelection{Period: "last_month"}, calendar, at)
+	previous, err := Interval(commonapi.ReportingSelection{Period: "last_month"}, calendar, at)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if previous.StartAt.Format(time.DateOnly) != "2026-08-01" || previous.EndAt.Format(time.DateOnly) != "2026-09-01" {
 		t.Fatalf("previous month: %+v", previous)
 	}
-	quarter, err := Interval(crmcontracts.ReportingSelection{Period: "this_quarter"}, calendar, at)
+	quarter, err := Interval(commonapi.ReportingSelection{Period: "this_quarter"}, calendar, at)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -49,7 +50,7 @@ func TestReportingIntervalsRejectInvalidCalendarsAndFutureOrOversizedRanges(t *t
 
 func TestReportingSchedulesRejectInvalidCivilTimesAndCadences(t *testing.T) {
 	at := time.Date(2026, 9, 29, 12, 0, 0, 0, time.UTC)
-	for _, rule := range []crmcontracts.ReportingScheduleInput{
+	for _, rule := range []reportsapi.ReportingScheduleInput{
 		{Frequency: "weekly", Day: 0, LocalTime: "09:00"},
 		{Frequency: "weekly", Day: 8, LocalTime: "09:00"},
 		{Frequency: "monthly", Day: 32, LocalTime: "09:00"},
@@ -63,7 +64,7 @@ func TestReportingSchedulesRejectInvalidCivilTimesAndCadences(t *testing.T) {
 			t.Fatalf("invalid schedule: %+v %v", rule, err)
 		}
 	}
-	if _, err := NextDue(crmcontracts.ReportingScheduleInput{Frequency: "weekly", Day: 1, LocalTime: "09:00"}, "unknown", at); !errors.Is(err, apperrors.ErrInvalidArgument) {
+	if _, err := NextDue(reportsapi.ReportingScheduleInput{Frequency: "weekly", Day: 1, LocalTime: "09:00"}, "unknown", at); !errors.Is(err, apperrors.ErrInvalidArgument) {
 		t.Fatalf("invalid timezone: %v", err)
 	}
 }
@@ -71,8 +72,8 @@ func TestReportingSchedulesRejectInvalidCivilTimesAndCadences(t *testing.T) {
 func TestAnUnsupportedPeriodOrTargetBasisNamesWhatIsAccepted(t *testing.T) {
 	at := time.Date(2026, 9, 29, 12, 0, 0, 0, time.UTC)
 	calendar := Calendar{Timezone: "Europe/Berlin", FiscalStartMonth: 4}
-	_, periodErr := Interval(crmcontracts.ReportingSelection{Period: "fiscal_quarter"}, calendar, at)
-	_, basisErr := TargetWindow(crmcontracts.ReportingWindow{StartAt: at.Add(-time.Hour), EndAt: at}, "none", calendar)
+	_, periodErr := Interval(commonapi.ReportingSelection{Period: "fiscal_quarter"}, calendar, at)
+	_, basisErr := TargetWindow(commonapi.ReportingWindow{StartAt: at.Add(-time.Hour), EndAt: at}, "none", calendar)
 	for _, c := range []struct {
 		err      error
 		accepted []string
@@ -118,9 +119,9 @@ func TestEveryContractPeriodResolvesToAnInterval(t *testing.T) {
 		t.Fatalf("the contract lists %d periods, so the census proved nothing", len(periods))
 	}
 	for _, period := range periods {
-		selection := crmcontracts.ReportingSelection{Period: crmcontracts.ReportingSelectionPeriod(period)}
+		selection := commonapi.ReportingSelection{Period: commonapi.ReportingSelectionPeriod(period)}
 		if period == "custom" {
-			selection.Interval = &crmcontracts.ReportingWindow{StartAt: at.AddDate(0, 0, -3), EndAt: at}
+			selection.Interval = &commonapi.ReportingWindow{StartAt: at.AddDate(0, 0, -3), EndAt: at}
 		}
 		if _, err := Interval(selection, calendar, at); err != nil {
 			t.Errorf("the contract period %q does not resolve: %v", period, err)

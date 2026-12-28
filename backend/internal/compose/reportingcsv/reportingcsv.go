@@ -13,7 +13,7 @@ import (
 	"time"
 	"unicode"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/formulacell"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
@@ -57,7 +57,7 @@ func Major(minor *float64, currency string) string {
 // Filename names the file for its scope, period and the evaluation's
 // day in the workspace zone, so exports of different questions never overwrite
 // each other.
-func Filename(frame crmcontracts.ReportingContext) string {
+func Filename(frame commonapi.ReportingContext) string {
 	zone, err := time.LoadLocation(frame.Timezone)
 	if err != nil {
 		zone = time.UTC

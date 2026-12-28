@@ -7,7 +7,8 @@ import (
 	"context"
 
 	"github.com/margince/margince/backend/internal/compose/attention"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -42,15 +43,15 @@ func (c attentionContactCases) CountCases(ctx context.Context, q attention.CaseQ
 
 // laneCase is what a row shows of a case: its members named, its owners, and
 // whether this reader could merge it.
-func laneCase(view crmcontracts.ContactCase) attention.ContactCase {
-	face := crmcontracts.AttentionContactCase{
+func laneCase(view contactsapi.ContactCase) attention.ContactCase {
+	face := briefapi.AttentionContactCase{
 		AnchorId: view.AnchorId, Revision: view.Revision, CanMerge: view.CanMerge,
-		MergeMode: crmcontracts.AttentionContactCaseMergeMode(view.MergeMode), TooLarge: &view.TooLarge,
-		Members: make([]crmcontracts.AttentionPairSide, 0, len(view.Members)),
+		MergeMode: briefapi.AttentionContactCaseMergeMode(view.MergeMode), TooLarge: &view.TooLarge,
+		Members: make([]briefapi.AttentionPairSide, 0, len(view.Members)),
 		Owners:  make([]string, 0, len(view.Owners)),
 	}
 	for _, m := range view.Members {
-		side := crmcontracts.AttentionPairSide{Id: m.Id, Label: m.Name, CreatedAt: &m.CreatedAt}
+		side := briefapi.AttentionPairSide{Id: m.Id, Label: m.Name, CreatedAt: &m.CreatedAt}
 		side.Detail = m.Email
 		if side.Detail == nil {
 			side.Detail = m.CompanyName

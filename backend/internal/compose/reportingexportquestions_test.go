@@ -11,31 +11,32 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/analyticsquery"
 	"github.com/margince/margince/backend/internal/compose/reportdoc"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 )
 
 // questionEdition is an edition with two question cards, the second placed
 // first on the page, and kept answers stored in card-id order.
-func questionEdition(alias string) crmcontracts.ReportingEdition {
+func questionEdition(alias string) reportsapi.ReportingEdition {
 	groupBy := []string{"company_id"}
-	byCompany := crmcontracts.ReportingCardQuestion{Entity: "open-deals-per-company", GroupBy: &groupBy, Measures: []crmcontracts.AnalyticsMeasure{{Fn: "count", As: &alias}}}
-	layout := []crmcontracts.ReportingSection{{Cards: []crmcontracts.ReportingCard{
-		{Id: "zz-later-id", Kind: "question", Question: &byCompany, Width: crmcontracts.ReportingCardWidthFull},
-		{Id: "aa-earlier-id", Kind: "question", Question: &byCompany, Width: crmcontracts.ReportingCardWidthFull},
+	byCompany := commonapi.ReportingCardQuestion{Entity: "open-deals-per-company", GroupBy: &groupBy, Measures: []commonapi.AnalyticsMeasure{{Fn: "count", As: &alias}}}
+	layout := []commonapi.ReportingSection{{Cards: []commonapi.ReportingCard{
+		{Id: "zz-later-id", Kind: "question", Question: &byCompany, Width: commonapi.ReportingCardWidthFull},
+		{Id: "aa-earlier-id", Kind: "question", Question: &byCompany, Width: commonapi.ReportingCardWidthFull},
 	}}}
-	labels := crmcontracts.AnalyticsIdLabels{"company_id": {"c-1": "Weber GmbH"}}
-	answer := crmcontracts.AnalyticsAnswer{
+	labels := commonapi.AnalyticsIdLabels{"company_id": {"c-1": "Weber GmbH"}}
+	answer := commonapi.AnalyticsAnswer{
 		Columns: []string{"company_id", alias},
 		Rows:    []map[string]any{{"company_id": "c-1", alias: float64(7)}, {"company_id": nil, alias: nil, "_withheld": true}},
 		Labels:  &labels,
 	}
-	reason := crmcontracts.ReportingEditionQuestionReasonTooManyRecords
-	questions := []crmcontracts.ReportingEditionQuestion{
-		{CardId: "aa-earlier-id", Status: crmcontracts.ReportingEditionQuestionStatusNotKept, Reason: &reason},
-		{CardId: "zz-later-id", Status: crmcontracts.ReportingEditionQuestionStatusKept, Answer: &answer},
+	reason := reportsapi.ReportingEditionQuestionReasonTooManyRecords
+	questions := []reportsapi.ReportingEditionQuestion{
+		{CardId: "aa-earlier-id", Status: reportsapi.ReportingEditionQuestionStatusNotKept, Reason: &reason},
+		{CardId: "zz-later-id", Status: reportsapi.ReportingEditionQuestionStatusKept, Answer: &answer},
 	}
-	edition := crmcontracts.ReportingEdition{Questions: &questions}
+	edition := reportsapi.ReportingEdition{Questions: &questions}
 	edition.Evaluation.Selection.Layout = &layout
 	edition.Evaluation.Context.EvaluatedAt = time.Date(2026, 9, 24, 13, 0, 0, 0, time.UTC)
 	return edition
@@ -113,7 +114,7 @@ func TestAnEditionWhoseAnswersWereRemovedWritesNoQuestionRows(t *testing.T) {
 func TestAnEditionNamesItsAssessmentCardAsNotExported(t *testing.T) {
 	edition := questionEdition("deals")
 	without, err := editionCSV(edition, langcopy.For("en"))
-	layout := append(*edition.Evaluation.Selection.Layout, crmcontracts.ReportingSection{Cards: []crmcontracts.ReportingCard{{Id: "summary", Kind: crmcontracts.ReportingCardKindAssessment}}})
+	layout := append(*edition.Evaluation.Selection.Layout, commonapi.ReportingSection{Cards: []commonapi.ReportingCard{{Id: "summary", Kind: commonapi.ReportingCardKindAssessment}}})
 	edition.Evaluation.Selection.Layout = &layout
 	with, withErr := editionCSV(edition, langcopy.For("en"))
 	const row = "assessment,assessment,Assessment,,,,,,,,not_exported,false,,2026-09-24T13:00:00Z\n"

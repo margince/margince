@@ -4,11 +4,12 @@
 package contacts
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 )
 
-func buildCompanySurvivorshipPatch(target, source crmcontracts.Company) *storekit.Patch {
+func buildCompanySurvivorshipPatch(target, source companiesapi.Company) *storekit.Patch {
 	p := storekit.NewPatch()
 	fillString(p, fieldLegalName, target.LegalName, source.LegalName)
 	fillString(p, "description", target.Description, source.Description)
@@ -26,15 +27,15 @@ func buildCompanySurvivorshipPatch(target, source crmcontracts.Company) *storeki
 
 // fillLifecycle reads "unknown" as empty, since the column is never NULL. A
 // carried "live" passes no human check: the merge moves a judgement, it makes none.
-func fillLifecycle(p *storekit.Patch, target, source *crmcontracts.CompanyStatus) {
-	unknown := string(crmcontracts.CompanyStatusUnknown)
+func fillLifecycle(p *storekit.Patch, target, source *companiesapi.CompanyStatus) {
+	unknown := string(companiesapi.CompanyStatusUnknown)
 	if lifecycleValue(target) == unknown && lifecycleValue(source) != unknown {
 		p.Set(filterStatus, unknown, string(*source))
 	}
 }
 
 // An address moves as a block; filling individual gaps can invent a location.
-func fillMergeAddress(p *storekit.Patch, target, source *crmcontracts.Address) {
+func fillMergeAddress(p *storekit.Patch, target, source *commonapi.Address) {
 	if target != nil || source == nil {
 		return
 	}
@@ -48,7 +49,7 @@ func fillMergeAddress(p *storekit.Patch, target, source *crmcontracts.Address) {
 
 // fillIndustry gives the survivor the retired company's industry through the
 // vocabulary owner, so a legacy text becomes a code, or only a source note.
-func fillIndustry(p *storekit.Patch, target, source crmcontracts.Company) {
+func fillIndustry(p *storekit.Patch, target, source companiesapi.Company) {
 	if target.Industry != nil || source.Industry == nil {
 		return
 	}

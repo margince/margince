@@ -13,7 +13,9 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
@@ -24,18 +26,18 @@ func TestTheRecordImporterDoorsCarryTheAuthor(t *testing.T) {
 	hubspot := "mirror:hubspot"
 	name := " Anna Müller "
 
-	contactIn, err := contactCreateInputFromImporter(crmcontracts.CreateContactRequest{
+	contactIn, err := contactCreateInputFromImporter(contactsapi.CreateContactRequest{
 		LinkedinUrl: new("https://www.linkedin.com/in/fixture-contact"),
 		Source:      "manual",
 		FullName:    "Imported", SourceSystem: &hubspot, SourceAuthorId: &seat, SourceAuthorName: &name,
 	})
 	assertAuthor(t, "contact", contactIn.Author, err, seat)
-	companyIn, err := companyCreateInputFromImporter(crmcontracts.CreateCompanyRequest{
+	companyIn, err := companyCreateInputFromImporter(companiesapi.CreateCompanyRequest{
 		Source:      "manual",
 		DisplayName: "Imported", SourceSystem: &hubspot, SourceAuthorId: &seat, SourceAuthorName: &name,
 	})
 	assertAuthor(t, "company", companyIn.Author, err, seat)
-	leadIn, err := leadCreateInputFromImporter(crmcontracts.CreateLeadRequest{
+	leadIn, err := leadCreateInputFromImporter(leadsapi.CreateLeadRequest{
 		Source:   new("manual"),
 		FullName: new("Imported"), SourceSystem: &hubspot, SourceAuthorId: &seat, SourceAuthorName: &name,
 	})
@@ -45,9 +47,9 @@ func TestTheRecordImporterDoorsCarryTheAuthor(t *testing.T) {
 func TestTheRecordClientDoorsRefuseAnAuthor(t *testing.T) {
 	legacy := "legacy_crm"
 	name := "Anna Müller"
-	_, contactErr := ContactCreationInput(crmcontracts.CreateContactRequest{LinkedinUrl: new("https://www.linkedin.com/in/fixture-contact"), Source: "manual", FullName: "X", SourceSystem: &legacy, SourceAuthorName: &name})
-	_, companyErr := CompanyCreationInput(crmcontracts.CreateCompanyRequest{Source: "manual", DisplayName: "X", SourceSystem: &legacy, SourceAuthorName: &name})
-	_, leadErr := LeadCreationInput(crmcontracts.CreateLeadRequest{Source: new("manual"), FullName: new("X"), SourceSystem: &legacy, SourceAuthorName: &name})
+	_, contactErr := ContactCreationInput(contactsapi.CreateContactRequest{LinkedinUrl: new("https://www.linkedin.com/in/fixture-contact"), Source: "manual", FullName: "X", SourceSystem: &legacy, SourceAuthorName: &name})
+	_, companyErr := CompanyCreationInput(companiesapi.CreateCompanyRequest{Source: "manual", DisplayName: "X", SourceSystem: &legacy, SourceAuthorName: &name})
+	_, leadErr := LeadCreationInput(leadsapi.CreateLeadRequest{Source: new("manual"), FullName: new("X"), SourceSystem: &legacy, SourceAuthorName: &name})
 	for record, err := range map[string]error{"contact": contactErr, "company": companyErr, "lead": leadErr} {
 		assertAuthorRefused(t, record, err, "reserved_source_author")
 	}
@@ -57,9 +59,9 @@ func TestTheRecordClientDoorsRefuseAnAuthor(t *testing.T) {
 // on a record naming no source is refused there too.
 func TestTheRecordImporterDoorsRefuseAnAuthorFromNowhere(t *testing.T) {
 	name := "Anna Müller"
-	_, contactErr := contactCreateInputFromImporter(crmcontracts.CreateContactRequest{LinkedinUrl: new("https://www.linkedin.com/in/fixture-contact"), Source: "manual", FullName: "X", SourceAuthorName: &name})
-	_, companyErr := companyCreateInputFromImporter(crmcontracts.CreateCompanyRequest{Source: "manual", DisplayName: "X", SourceAuthorName: &name})
-	_, leadErr := leadCreateInputFromImporter(crmcontracts.CreateLeadRequest{Source: new("manual"), FullName: new("X"), SourceAuthorName: &name})
+	_, contactErr := contactCreateInputFromImporter(contactsapi.CreateContactRequest{LinkedinUrl: new("https://www.linkedin.com/in/fixture-contact"), Source: "manual", FullName: "X", SourceAuthorName: &name})
+	_, companyErr := companyCreateInputFromImporter(companiesapi.CreateCompanyRequest{Source: "manual", DisplayName: "X", SourceAuthorName: &name})
+	_, leadErr := leadCreateInputFromImporter(leadsapi.CreateLeadRequest{Source: new("manual"), FullName: new("X"), SourceAuthorName: &name})
 	for record, err := range map[string]error{"contact": contactErr, "company": companyErr, "lead": leadErr} {
 		assertAuthorRefused(t, record, err, "source_author_needs_a_source")
 	}

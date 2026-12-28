@@ -12,7 +12,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/briefs"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -51,7 +51,7 @@ func (a attentionBriefing) Queue(ctx context.Context, now time.Time) ([]attentio
 	// read as a cold relationship — see SignalOf.
 	warmthKnown := true
 	for _, factor := range run.FactorsOmitted {
-		if factor == string(crmcontracts.MorningBriefFactorsOmittedWarmth) {
+		if factor == string(briefapi.MorningBriefFactorsOmittedWarmth) {
 			warmthKnown = false
 		}
 	}

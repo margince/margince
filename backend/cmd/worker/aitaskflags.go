@@ -19,6 +19,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/margince/margince/backend/internal/compose"
 	ps "github.com/margince/margince/backend/internal/compose/programsettings"
 	"github.com/margince/margince/backend/internal/platform/config"
 )
@@ -71,7 +72,7 @@ func aiTaskFlagSet(verb string) (*flag.FlagSet, *aiTaskFlags, *laneSettings, err
 	fs.StringVar(&cfg.dumpDir, "dump-request", "", "directory to write each post-stripper request into")
 	fs.StringVar(&cfg.corpusDir, "corpus", corpusDirDefault, "corpus directory, read by list and scaffold")
 	fs.StringVar(&cfg.outPath, "out", "", "write this verb's artifact here instead of the work directory ('-' = stdout)")
-	shared, err := addLaneSettings(fs, ps.AITaskDir, ps.LogLevel, ps.LogFormat)
+	shared, err := addLaneSettings(fs, append([]config.Any{ps.AITaskDir, ps.LogLevel, ps.LogFormat}, compose.CaptureSettings()...)...)
 	return fs, cfg, shared, err
 }
 

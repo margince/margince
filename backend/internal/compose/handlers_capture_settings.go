@@ -12,7 +12,7 @@ import (
 	"context"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	captureapi "github.com/margince/margince/backend/internal/contracts/capture"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -46,7 +46,7 @@ func (h captureSettingsHandlers) UpdateCaptureSettings(w http.ResponseWriter, r 
 		httperr.Write(w, r, err)
 		return
 	}
-	var req crmcontracts.UpdateCaptureSettingsRequest
+	var req captureapi.UpdateCaptureSettingsRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -74,15 +74,15 @@ func (h captureSettingsHandlers) UpdateCaptureSettings(w http.ResponseWriter, r 
 }
 
 // toContractCaptureSettings maps the posture in force onto the wire shape.
-func toContractCaptureSettings(ctx context.Context, s capture.Settings) crmcontracts.CaptureSettings {
-	return crmcontracts.CaptureSettings{
+func toContractCaptureSettings(ctx context.Context, s capture.Settings) captureapi.CaptureSettings {
+	return captureapi.CaptureSettings{
 		InternalMail:         contractInternalMailSettings(s.InternalMail),
 		AutoEnrich:           s.AutoEnrich,
 		MailSharing:          s.MailSharing,
 		SharedPostureAllowed: s.SharedPostureAllowed,
 		SignatureEnrich:      s.SignatureEnrich,
 		AutoEnrichDailyCap:   s.AutoEnrichDailyCap,
-		SiteRead: crmcontracts.SiteReadLimits{
+		SiteRead: captureapi.SiteReadLimits{
 			MaxPages:    s.SiteRead.MaxPages,
 			MaxMib:      s.SiteRead.MaxMiB,
 			WallSeconds: s.SiteRead.WallSeconds,

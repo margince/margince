@@ -16,7 +16,8 @@ import (
 	"fmt"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -57,10 +58,10 @@ func TestDemoteReversesAPromotionThatCreatedTheContact(t *testing.T) {
 	if preview.Unwind != out.Unwind || out.ContactId == nil || preview.ContactID.UUID != ids.UUID(*out.ContactId) {
 		t.Fatalf("preview %+v differs from demotion %+v", preview, out)
 	}
-	if out.Unwind != crmcontracts.DemoteLeadResponseUnwindDemoteUnwindReversed {
+	if out.Unwind != leadsapi.DemoteLeadResponseUnwindDemoteUnwindReversed {
 		t.Errorf("unwind = %q, want reversed: the promotion created this contact", out.Unwind)
 	}
-	if out.Lead.Status != crmcontracts.LeadStatusEngaged || out.Lead.ArchivedAt != nil || out.Lead.PromotedContactId != nil {
+	if out.Lead.Status != commonapi.LeadStatusEngaged || out.Lead.ArchivedAt != nil || out.Lead.PromotedContactId != nil {
 		t.Errorf("restored lead = status %q archived=%v promoted_contact=%v; want engaged, live, unlinked",
 			out.Lead.Status, out.Lead.ArchivedAt, out.Lead.PromotedContactId)
 	}
@@ -246,14 +247,14 @@ func TestPromotePreviewNamesTheOutcomeWithoutWriting(t *testing.T) {
 	if err != nil {
 		t.Fatalf("preview fresh: %v", err)
 	}
-	if preview.Outcome != crmcontracts.PromoteLeadPreviewOutcomePromoteLeadPreviewOutcomeCreate || preview.Contact != nil {
+	if preview.Outcome != leadsapi.PromoteLeadPreviewOutcomePromoteLeadPreviewOutcomeCreate || preview.Contact != nil {
 		t.Errorf("fresh lead preview = %+v, want create with no contact", preview)
 	}
 	preview, err = e.store.PreviewLeadPromotion(e.ctx, known)
 	if err != nil {
 		t.Fatalf("preview known: %v", err)
 	}
-	if preview.Outcome != crmcontracts.PromoteLeadPreviewOutcomePromoteLeadPreviewOutcomeMerge || preview.Contact == nil || preview.Contact.Id != existing.Id {
+	if preview.Outcome != leadsapi.PromoteLeadPreviewOutcomePromoteLeadPreviewOutcomeMerge || preview.Contact == nil || preview.Contact.Id != existing.Id {
 		t.Errorf("known lead preview = %+v, want merge into %v", preview, existing.Id)
 	}
 
@@ -379,7 +380,7 @@ func TestDemoteNeedsNoArchiveGrantToUndoACreatedContact(t *testing.T) {
 	if err != nil {
 		t.Fatalf("demote as rep: %v — the reversal must run under the same authority as the promotion", err)
 	}
-	if out.Unwind != crmcontracts.DemoteLeadResponseUnwindDemoteUnwindReversed {
+	if out.Unwind != leadsapi.DemoteLeadResponseUnwindDemoteUnwindReversed {
 		t.Errorf("unwind = %q, want reversed", out.Unwind)
 	}
 	if archived, _ := e.contactState(t, ids.UUID(contact.Id)); !archived {
@@ -435,7 +436,7 @@ func TestPromotePreviewWithholdsTheContactWithoutTheContactReadGrant(t *testing.
 	if err != nil {
 		t.Fatalf("preview: %v", err)
 	}
-	if preview.Outcome != crmcontracts.PromoteLeadPreviewOutcomePromoteLeadPreviewOutcomeMerge {
+	if preview.Outcome != leadsapi.PromoteLeadPreviewOutcomePromoteLeadPreviewOutcomeMerge {
 		t.Errorf("outcome = %q, want merge — the outcome is a fact about the lead", preview.Outcome)
 	}
 	if preview.Contact != nil || preview.ContactWithheld == nil || !*preview.ContactWithheld {
@@ -482,7 +483,7 @@ func TestDemoteRefusesAVersionThePinNoLongerNames(t *testing.T) {
 	if err != nil {
 		t.Fatalf("the current version was refused: %v", err)
 	}
-	if out.Lead.Status != crmcontracts.LeadStatusEngaged {
+	if out.Lead.Status != commonapi.LeadStatusEngaged {
 		t.Errorf("status = %v, want engaged", out.Lead.Status)
 	}
 }
@@ -501,7 +502,7 @@ func TestDemoteWithNoPinIsUnconditioned(t *testing.T) {
 	if err != nil {
 		t.Fatalf("a nil pin refused the write: %v", err)
 	}
-	if out.Lead.Status != crmcontracts.LeadStatusEngaged {
+	if out.Lead.Status != commonapi.LeadStatusEngaged {
 		t.Errorf("status = %v, want engaged", out.Lead.Status)
 	}
 }

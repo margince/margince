@@ -8,7 +8,8 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/contactcontext"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 )
 
 // The employer reading, including the two cases that make it a refusal rather
@@ -20,33 +21,33 @@ func TestCurrentEmployerRefusesAnythingButTheCurrentPrimary(t *testing.T) {
 
 	cases := []struct {
 		name string
-		rows []crmcontracts.Contact360Employment
+		rows []contactsapi.Contact360Employment
 		want string
 	}{
 		{name: "no employments at all", rows: nil, want: ""},
 		{
 			name: "the current primary",
-			rows: []crmcontracts.Contact360Employment{{IsCurrentPrimary: true, CompanyName: &name}},
+			rows: []contactsapi.Contact360Employment{{IsCurrentPrimary: true, CompanyName: &name}},
 			want: name,
 		},
 		{
 			name: "a past role is not where they work now",
-			rows: []crmcontracts.Contact360Employment{{IsCurrentPrimary: false, CompanyName: &name}},
+			rows: []contactsapi.Contact360Employment{{IsCurrentPrimary: false, CompanyName: &name}},
 			want: "",
 		},
 		{
 			name: "a current row with no company name",
-			rows: []crmcontracts.Contact360Employment{{IsCurrentPrimary: true}},
+			rows: []contactsapi.Contact360Employment{{IsCurrentPrimary: true}},
 			want: "",
 		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			view := crmcontracts.Contact360{}
+			view := contactsapi.Contact360{}
 			if c.rows != nil {
 				view.Employments = &struct {
-					Data []crmcontracts.Contact360Employment `json:"data"`
-					Page crmcontracts.PageInfo               `json:"page"`
+					Data []contactsapi.Contact360Employment `json:"data"`
+					Page commonapi.PageInfo                 `json:"page"`
 				}{Data: c.rows}
 			}
 			if got := contactcontext.CurrentEmployer(view); got != c.want {
@@ -63,8 +64,8 @@ func TestOmittedNamesCarriesTheSectionsTheReaderCouldNotSee(t *testing.T) {
 	if got := contactcontext.OmittedNames(nil); got != nil {
 		t.Errorf("nothing omitted should answer nil, got %+v", got)
 	}
-	got := contactcontext.OmittedNames([]crmcontracts.Contact360SectionsOmitted{
-		crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedNextMeeting,
+	got := contactcontext.OmittedNames([]contactsapi.Contact360SectionsOmitted{
+		contactsapi.Contact360SectionsOmittedContact360SectionsOmittedNextMeeting,
 	})
 	if len(got) != 1 || got[0] != "next_meeting" {
 		t.Errorf("OmittedNames = %+v, want [next_meeting]", got)
@@ -82,7 +83,7 @@ func TestStampAnswersEmptyForSomethingThatNeverHappened(t *testing.T) {
 	if got := contactcontext.StampOf(&at, nil); got != "2026-08-12T12:00:00Z" {
 		t.Errorf("an instant stamps %q", got)
 	}
-	day := crmcontracts.OccurredPrecisionOccurredPrecisionDay
+	day := commonapi.OccurredPrecisionOccurredPrecisionDay
 	if got := contactcontext.StampOf(&at, &day); got != "2026-08-12" {
 		t.Errorf("a day entry stamps %q, want its date", got)
 	}

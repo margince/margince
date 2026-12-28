@@ -30,7 +30,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/assurancefloor"
 	"github.com/margince/margince/backend/internal/compose/assurancepair"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/assurance"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/forecasting"
@@ -63,8 +63,8 @@ func AssuranceExceptionsIn(
 	if population.Kind != "" {
 		requested = &RequestedScope{Kind: population.Kind, ID: population.ID}
 	}
-	frame := crmcontracts.ReportingContext{}
-	selection := crmcontracts.ReportingSelection{ProductId: (*crmcontracts.ReportingProductId)(population.ProductID), Country: population.Country, Industry: population.Industry}
+	frame := commonapi.ReportingContext{}
+	selection := commonapi.ReportingSelection{ProductId: (*commonapi.ReportingProductId)(population.ProductID), Country: population.Country, Industry: population.Industry}
 	if err := reportingDimensionContext(ctx, tx, selection, &frame); err != nil {
 		return nil, err
 	}
@@ -120,7 +120,7 @@ func TeamAssuranceExceptions(
 // assuranceDealExceptionsOwnedBy is both deal readers' body. Nil owners reads every
 // finding the caller may see; a zero limit reads them all.
 func assuranceDealExceptionsOwnedBy(
-	ctx context.Context, tx pgx.Tx, owners []ids.UUID, requested *RequestedScope, limit int, dimensions ...crmcontracts.ReportingContext,
+	ctx context.Context, tx pgx.Tx, owners []ids.UUID, requested *RequestedScope, limit int, dimensions ...commonapi.ReportingContext,
 ) ([]assurance.Exception, error) {
 	// Both halves, and the object half first. Every finding here is ABOUT a
 	// deal and carries its name, so the row scope below answers which deals

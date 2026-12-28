@@ -17,7 +17,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/comms"
 	"github.com/margince/margince/backend/internal/modules/consent"
@@ -229,11 +230,11 @@ func TestTheNetworkReceiptOfARelaySendCarriesTheSameMark(t *testing.T) {
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v1/contacts/"+l.contact.String()+"/graph", nil).WithContext(l.ctx)
-	NewContactGraphReads(l.e.Pool, l.e.DB()).GetContactGraph(rec, req, crmcontracts.Id(l.contact))
+	NewContactGraphReads(l.e.Pool, l.e.DB()).GetContactGraph(rec, req, commonapi.Id(l.contact))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("graph → %d: %s", rec.Code, rec.Body.String())
 	}
-	var graph crmcontracts.ContactGraph
+	var graph contactsapi.ContactGraph
 	if err := json.Unmarshal(rec.Body.Bytes(), &graph); err != nil {
 		t.Fatal(err)
 	}

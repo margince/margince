@@ -7,7 +7,7 @@ import (
 	"slices"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -45,9 +45,9 @@ func TestEverySourceRespectsTheSelectedScope(t *testing.T) {
 		} {
 			t.Run(string(source)+"/"+tc.name, func(t *testing.T) {
 				input := []ranked{
-					{item: crmcontracts.WorklistItem{Id: "a", Source: source}, ownerRef: ownedBy(repOnTeamA)},
-					{item: crmcontracts.WorklistItem{Id: "b", Source: source}, ownerRef: ownedBy(repOnTeamB)},
-					{item: crmcontracts.WorklistItem{Id: "unassigned", Source: source}, ownerRef: unassigned()},
+					{item: briefapi.WorklistItem{Id: "a", Source: source}, ownerRef: ownedBy(repOnTeamA)},
+					{item: briefapi.WorklistItem{Id: "b", Source: source}, ownerRef: ownedBy(repOnTeamB)},
+					{item: briefapi.WorklistItem{Id: "unassigned", Source: source}, ownerRef: unassigned()},
 				}
 				input, want := admittedScopeFixture(source, input, tc.scope, tc.owner, tc.want)
 				svc := &Service{teammates: tc.members}
@@ -69,12 +69,12 @@ func TestEverySourceRespectsTheSelectedScope(t *testing.T) {
 
 // Store-owned scopes must supply admitted rows; this display cut cannot re-authorize
 // a meeting participant or another reader's mailbox. Real store tests cover admission.
-func admittedScopeFixture(source crmcontracts.WorklistItemSource, rows []ranked, scope string, owner ids.UUID, want []string) ([]ranked, []string) {
+func admittedScopeFixture(source briefapi.WorklistItemSource, rows []ranked, scope string, owner ids.UUID, want []string) ([]ranked, []string) {
 	if answersForTheActorOnly(source) {
 		if scope == scopeUnassigned || !owner.IsZero() {
 			return nil, nil
 		}
-		return []ranked{{item: crmcontracts.WorklistItem{Id: "personal", Source: source}, ownerRef: ownedByWhoeverIsReading()}}, []string{"personal"}
+		return []ranked{{item: briefapi.WorklistItem{Id: "personal", Source: source}, ownerRef: ownedByWhoeverIsReading()}}, []string{"personal"}
 	}
 	switch source {
 	case sourceTask, sourceNoticeCase, sourceMeeting, sourceMeetingOutcome:

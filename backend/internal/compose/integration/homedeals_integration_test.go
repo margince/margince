@@ -9,19 +9,21 @@ package integration_test
 
 import (
 	"maps"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-func homeDealsFor(t *testing.T, e *integration.Env, perms principal.Permissions) crmcontracts.HomeDeals {
+func homeDealsFor(t *testing.T, e *integration.Env, perms principal.Permissions) briefapi.HomeDeals {
 	t.Helper()
 	svc := compose.NewAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return clocktest.Now(t) })
 	out, err := svc.HomeDeals(e.As(e.Rep1, []ids.UUID{e.Team1}, perms))
@@ -31,8 +33,8 @@ func homeDealsFor(t *testing.T, e *integration.Env, perms principal.Permissions)
 	return out
 }
 
-func homeRowsOf(out crmcontracts.HomeDeals) map[ids.UUID]crmcontracts.HomeDealRow {
-	rows := map[ids.UUID]crmcontracts.HomeDealRow{}
+func homeRowsOf(out briefapi.HomeDeals) map[ids.UUID]commonapi.HomeDealRow {
+	rows := map[ids.UUID]commonapi.HomeDealRow{}
 	for _, r := range out.Deals {
 		rows[ids.UUID(r.Id)] = r
 	}
@@ -192,7 +194,7 @@ func TestHomeDealsKeepsADecisionAboutTheReadersDealInOtherWork(t *testing.T) {
 	out := homeDealsFor(t, e, integration.AccountRepPerms)
 	var titles []string
 	for _, item := range out.OtherWork {
-		if item.Source == crmcontracts.WorklistItemSourceApproval && item.Title != nil {
+		if item.Source == briefapi.WorklistItemSourceApproval && item.Title != nil {
 			titles = append(titles, *item.Title)
 		}
 	}
@@ -201,5 +203,35 @@ func TestHomeDealsKeepsADecisionAboutTheReadersDealInOtherWork(t *testing.T) {
 	}
 	if out.Counts.OtherThings < 1 {
 		t.Errorf("other things = %d, want the decision counted today", out.Counts.OtherThings)
+	}
+}
+
+func TestHomeForecastUsesTheDealOwnersDay(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	pipeline, open, _ := integration.DealFixture(t, e)
+	account := e.SeedCompany(t, "Account", &e.Rep1)
+	deal := e.SeedDeal(t, "Proposal", pipeline, open, &e.Rep3)
+	now := time.Date(2026, 6, 15, 20, 0, 0, 0, time.UTC)
+	e.WsExec(t, `UPDATE deal SET company_id = $1, expected_close_date = $2, close_date_provisional = false WHERE id = $3`, account, now, deal)
+	for _, tc := range []struct {
+		reader, owner string
+		past          bool
+	}{
+		{"Asia/Tokyo", "America/New_York", false},
+		{"America/New_York", "Asia/Tokyo", true},
+	} {
+		e.WsExec(t, `UPDATE app_user SET timezone = $1 WHERE id = $2`, tc.reader, e.Rep1)
+		e.WsExec(t, `UPDATE app_user SET timezone = $1 WHERE id = $2`, tc.owner, e.Rep3)
+		row := homeRowsOf(homeDealsAt(t, e, allRowsPerms(), now))[deal]
+		if row.ExpectedCloseDate == nil {
+			t.Fatal("missing forecast on the colleague's deal")
+		}
+		if row.ExpectedClosePast == nil || *row.ExpectedClosePast != tc.past {
+			t.Errorf("reader %s, owner %s: want close label past %t", tc.reader, tc.owner, tc.past)
+		}
+		if got := strings.Contains(row.Sentence.Text, "has passed"); got != tc.past {
+			t.Errorf("reader %s, owner %s: %q, want past %t", tc.reader, tc.owner, row.Sentence.Text, tc.past)
+		}
 	}
 }

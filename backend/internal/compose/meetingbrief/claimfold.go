@@ -16,7 +16,7 @@ import (
 	"unicode"
 
 	"github.com/margince/margince/backend/internal/compose/contactbrief"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 )
 
@@ -99,8 +99,8 @@ func (said briefCopy) debtor(claim ClaimIn, spoken, noted langcopy.Phrase) (stri
 // (needs_review folds in the commitment admission). The commitments card, the
 // worklist and the project rollup list only current promises. A prep must not
 // plan on work they no longer show.
-func notCurrentPromise(claim crmcontracts.ConversationClaim) bool {
-	promise := claim.Kind == crmcontracts.ConversationClaimKindCommitmentOurs ||
-		claim.Kind == crmcontracts.ConversationClaimKindCommitmentTheirs
-	return promise && claim.Status == crmcontracts.ConversationClaimStatusOpen && claim.NeedsReview
+func notCurrentPromise(claim contactsapi.ConversationClaim) bool {
+	promise := claim.Kind == contactsapi.ConversationClaimKindCommitmentOurs ||
+		claim.Kind == contactsapi.ConversationClaimKindCommitmentTheirs
+	return promise && claim.Status == contactsapi.ConversationClaimStatusOpen && claim.NeedsReview
 }

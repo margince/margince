@@ -12,7 +12,7 @@ import (
 	"context"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -25,7 +25,7 @@ import (
 type Handlers struct {
 	// locks reports the settings a boot source sets on each settings response;
 	// nil leaves the field out.
-	locks func(ctx context.Context, surface []config.Any) *[]crmcontracts.SettingLock
+	locks func(ctx context.Context, surface []config.Any) *[]commonapi.SettingLock
 	store *Store
 	// linkPages reads the page a link names for its preview; nil reads the
 	// public web through webread.
@@ -154,8 +154,8 @@ func (h Handlers) WithTranscriptEnqueue(enqueue TranscriptReadEnqueue) Handlers 
 	return h
 }
 
-func pageInfo(p storekit.Page) crmcontracts.PageInfo {
-	info := crmcontracts.PageInfo{HasMore: p.HasMore}
+func pageInfo(p storekit.Page) commonapi.PageInfo {
+	info := commonapi.PageInfo{HasMore: p.HasMore}
 	if p.NextCursor != "" {
 		info.NextCursor = &p.NextCursor
 	}
@@ -197,7 +197,7 @@ func (h Handlers) WithCalendarConnected(connected CalendarConnected) Handlers {
 // ListCalendar is what an activity list owes about the reader's own calendar,
 // and whether it owes anything. compose owns it, because the connections live in
 // capture, and the list_records tool reads the same function.
-type ListCalendar func(ctx context.Context, scope datasource.ActivityListScope) (calendar crmcontracts.ReaderCalendar, owed bool, err error)
+type ListCalendar func(ctx context.Context, scope datasource.ActivityListScope) (calendar commonapi.ReaderCalendar, owed bool, err error)
 
 // WithListCalendar binds the answer GET /activities publishes as `calendar`.
 func (h Handlers) WithListCalendar(calendar ListCalendar) Handlers {

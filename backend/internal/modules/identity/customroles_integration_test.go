@@ -20,7 +20,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -418,11 +418,11 @@ func (e *revocationEnv) meRoleNames(t *testing.T, member Identity) map[string]st
 	t.Helper()
 	req := httptest.NewRequest(http.MethodGet, "/me", nil).WithContext(withIdentity(e.wsCtx(member), member))
 	rec := httptest.NewRecorder()
-	NewHandlers(e.svc).GetCurrentPrincipal(rec, req, crmcontracts.GetCurrentPrincipalParams{})
+	NewHandlers(e.svc).GetCurrentPrincipal(rec, req, identityapi.GetCurrentPrincipalParams{})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("/me answered %d: %s", rec.Code, rec.Body)
 	}
-	var body crmcontracts.MeResponse
+	var body identityapi.MeResponse
 	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 		t.Fatalf("decoding /me: %v", err)
 	}

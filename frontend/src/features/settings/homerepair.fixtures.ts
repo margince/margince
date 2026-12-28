@@ -155,3 +155,37 @@ export const provenanceRepairReview: components["schemas"]["HomeRepairReview"] =
       },
     ],
   };
+
+export const dealRepairReview: components["schemas"]["HomeRepairReview"] = {
+  ...repairReview,
+  requires_action_review: true,
+  limit: 1,
+  preview_token: "q".repeat(43),
+  configuration: { name: "core", version: "1a2b3c4d" },
+  counts: {
+    reclassify: 0,
+    archive: 0,
+    withdraw: 0,
+    supersede: 0,
+    review: 0,
+    keep: 0,
+    correct: 1,
+  },
+  tasks: [
+    {
+      id: "0192bbbb-0000-7000-8000-00000000d001",
+      source: "deal",
+      version: 4,
+      snapshot: "f".repeat(64),
+      plan: "{}",
+      action: "apply_deal_corrections",
+      reason: "deal_corrections_ready",
+      corrections: [
+        { correction: "deal_close_date", value: "2026-06-30", applies: true },
+        { correction: "deal_probability", value: "60", applies: true },
+        { correction: "deal_amount", value: "45000 EUR", applies: false },
+        { correction: "stage_move", value: "stage-id", applies: false },
+      ],
+    },
+  ],
+};

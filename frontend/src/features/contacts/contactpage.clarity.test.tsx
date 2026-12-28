@@ -57,6 +57,9 @@ describe("a contact with little context", () => {
       screen.getAllByText(en["contact.moment.rule.thin_relationship"]).length,
     ).toBeGreaterThan(0);
     expect(screen.queryByText(en["today.quiet"])).toBeNull();
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: en["focus.measures"] }));
     expect(screen.getByText(en["contact.overview.coverage"])).toBeTruthy();
     for (const label of [
       en["co.suggest.byline"],

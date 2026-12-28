@@ -556,9 +556,10 @@ func (h *homeFixture) callRequest(ask string, at time.Time) ids.UUID {
 	return call
 }
 
-// standings reads every deal's standing as the seller, in the order Home lists them.
-func (h *homeFixture) standings(reader context.Context, now time.Time) (map[ids.UUID]dealstatus.Standing, []string) {
+// read returns the seller's current standings. The Home service owns row order.
+func (h *homeFixture) read() map[ids.UUID]dealstatus.Standing {
 	h.t.Helper()
+	reader, now := h.reader(h.e.Rep1), h.now()
 	svc := dealstatus.NewService(h.e.Pool, h.e.Deals, h.e.Activities, dealrooms.NewStore(h.e.DB()), func() time.Time { return now })
 	dealIDs := make([]ids.UUID, 0, len(h.deal))
 	for _, id := range h.deal {
@@ -571,25 +572,7 @@ func (h *homeFixture) standings(reader context.Context, now time.Time) (map[ids.
 	if len(got) != len(h.deal) {
 		h.t.Fatalf("%d standings for %d deals", len(got), len(h.deal))
 	}
-	list := make([]dealstatus.Standing, 0, len(got))
-	for _, standing := range got {
-		list = append(list, standing)
-	}
-	dealstatus.Sort(list)
-	byDeal := map[ids.UUID]string{}
-	for shape, id := range h.deal {
-		byDeal[id] = shape
-	}
-	order := make([]string, 0, len(list))
-	for _, standing := range list {
-		order = append(order, byDeal[standing.DealID])
-	}
-	return got, order
-}
-
-// read reads the standings as the seller with the signal grant the readiness needs.
-func (h *homeFixture) read() (map[ids.UUID]dealstatus.Standing, []string) {
-	return h.standings(h.reader(h.e.Rep1), h.now())
+	return got
 }
 
 // shapeOf names a deal's shape.

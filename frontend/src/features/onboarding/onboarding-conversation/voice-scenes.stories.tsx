@@ -9,12 +9,10 @@ import { StoryProviders } from "../../../testing/story-utils";
 import type { ConversationQuestion } from "./conversation-types";
 import type { VoiceIngestFailure } from "./use-voice-corpus";
 import type { CorpusManifestEntry } from "./voice-manifest";
-import {
-  VoiceCollectScene,
-  VoiceResultScene,
-  VoiceSpeakerScene,
-} from "./voice-scenes";
+import { VoiceCollectScene, VoiceSpeakerScene } from "./voice-scenes";
 import { VoiceBuildScene } from "./voice-scenes.build";
+import { VoiceResultScene } from "./voice-scenes.result";
+import "./conversation.css";
 
 // The voice act's four work surfaces, one scene at a time: collect the writing,
 // say who is speaking, watch the model learn it, read what it learned.

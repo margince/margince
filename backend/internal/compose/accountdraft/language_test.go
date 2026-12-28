@@ -14,15 +14,16 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/company360"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // fixedAccount answers one assembled account, whatever is asked.
-type fixedAccount struct{ view crmcontracts.Company360 }
+type fixedAccount struct{ view companiesapi.Company360 }
 
-func (a fixedAccount) AssembleScoped(context.Context, ids.CompanyID, company360.AssembleOptions) (crmcontracts.Company360, error) {
+func (a fixedAccount) AssembleScoped(context.Context, ids.CompanyID, company360.AssembleOptions) (companiesapi.Company360, error) {
 	return a.view, nil
 }
 
@@ -32,16 +33,16 @@ func TestAnAccountDraftIsWrittenInTheChosenLanguage(t *testing.T) {
 	t.Parallel()
 	for name, tc := range map[string]struct {
 		language string
-		want     crmcontracts.CompanyEmailDraftLanguage
+		want     commonapi.CompanyEmailDraftLanguage
 	}{
-		"Vietnamese chosen over German mail": {`,"language":"vi"`, crmcontracts.CompanyEmailDraftLanguageVi},
-		"English chosen over German mail":    {`,"language":"en"`, crmcontracts.CompanyEmailDraftLanguageEn},
-		"nothing chosen follows the mail":    {``, crmcontracts.CompanyEmailDraftLanguageDe},
+		"Vietnamese chosen over German mail": {`,"language":"vi"`, commonapi.CompanyEmailDraftLanguageVi},
+		"English chosen over German mail":    {`,"language":"en"`, commonapi.CompanyEmailDraftLanguageEn},
+		"nothing chosen follows the mail":    {``, commonapi.CompanyEmailDraftLanguageDe},
 		"an English subject over German mail": {
-			`,"subject":"Your proposal and our next steps"`, crmcontracts.CompanyEmailDraftLanguageEn,
+			`,"subject":"Your proposal and our next steps"`, commonapi.CompanyEmailDraftLanguageEn,
 		},
 		"a chosen language over the subject": {
-			`,"subject":"Your proposal and our next steps","language":"vi"`, crmcontracts.CompanyEmailDraftLanguageVi,
+			`,"subject":"Your proposal and our next steps","language":"vi"`, commonapi.CompanyEmailDraftLanguageVi,
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -50,7 +51,7 @@ func TestAnAccountDraftIsWrittenInTheChosenLanguage(t *testing.T) {
 			if rec.Code != http.StatusOK {
 				t.Fatalf("draft answered %d: %s", rec.Code, rec.Body)
 			}
-			var draft crmcontracts.CompanyEmailDraft
+			var draft commonapi.CompanyEmailDraft
 			if err := json.Unmarshal(rec.Body.Bytes(), &draft); err != nil {
 				t.Fatalf("decoding the draft: %v", err)
 			}
@@ -77,9 +78,9 @@ func draftAccountAs(t *testing.T, language string) *httptest.ResponseRecorder {
 	view := viewWithActivities(t, activityWith(t, "Angebot",
 		"Guten Tag, wir haben das Angebot geprüft und melden uns wegen der offenen Punkte bei Ihnen."))
 	view.Contacts = &struct {
-		Data []crmcontracts.Company360Contact `json:"data"`
-		Page crmcontracts.PageInfo            `json:"page"`
-	}{Data: []crmcontracts.Company360Contact{{ContactId: openapi_types.UUID(contact), FullName: "Priya Raman"}}}
+		Data []companiesapi.Company360Contact `json:"data"`
+		Page commonapi.PageInfo               `json:"page"`
+	}{Data: []companiesapi.Company360Contact{{ContactId: openapi_types.UUID(contact), FullName: "Priya Raman"}}}
 	seat := ids.NewV7()
 	human := principal.WithActor(context.Background(), principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + seat.String(), UserID: seat,

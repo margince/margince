@@ -66,3 +66,20 @@ func SeedIDRow(t *testing.T, owner *pgx.Conn, sql string, args ...any) ids.UUID 
 	}
 	return id
 }
+
+// LinkActivity links a seeded activity to a contact, company or deal.
+func LinkActivity(t *testing.T, owner *pgx.Conn, activity ids.UUID, entityType string, entity ids.UUID) {
+	t.Helper()
+	column := "deal_id"
+	switch entityType {
+	case objContact:
+		column = "contact_id"
+	case "company":
+		column = "company_id"
+	}
+	if _, err := owner.Exec(context.Background(),
+		`INSERT INTO activity_link (activity_id, entity_type, `+column+`) VALUES ($1, $2, $3)`,
+		activity, entityType, entity); err != nil {
+		t.Fatal(err)
+	}
+}

@@ -32,7 +32,9 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/modelfailure"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
@@ -50,7 +52,7 @@ type coldStartEngine struct {
 // contract's ColdStartField enum is the authority on which onboarding fields
 // may be returned.
 func coldStartFieldValid(name string) bool {
-	return crmcontracts.ColdStartFieldField(name).Valid()
+	return commonapi.ColdStartFieldField(name).Valid()
 }
 
 // Readback runs fetch → extract → no-guess validation for whichever single
@@ -58,20 +60,20 @@ func coldStartFieldValid(name string) bool {
 // writes nothing and stages nothing: the caller decides what the read-back
 // becomes — a 🟡 approval nobody is waiting at (Propose), or the pre-fill of a
 // form the human confirms field by field (the preview transport).
-func (e *coldStartEngine) Readback(ctx context.Context, req crmcontracts.ColdStartRequest) ([]crmcontracts.ColdStartField, error) {
+func (e *coldStartEngine) Readback(ctx context.Context, req aiapi.ColdStartRequest) ([]commonapi.ColdStartField, error) {
 	switch {
 	case req.Url != nil:
 		evidenced, err := e.extract.extract(ctx, *req.Url, coldStartFieldValid)
 		if err != nil {
 			return nil, err
 		}
-		fields := make([]crmcontracts.ColdStartField, len(evidenced))
+		fields := make([]commonapi.ColdStartField, len(evidenced))
 		for i, f := range evidenced {
-			fields[i] = crmcontracts.ColdStartField{
-				Field:           crmcontracts.ColdStartFieldField(f.Field),
+			fields[i] = commonapi.ColdStartField{
+				Field:           commonapi.ColdStartFieldField(f.Field),
 				Value:           f.Value,
 				EvidenceSnippet: f.EvidenceSnippet,
-				SourceKind:      crmcontracts.ColdStartFieldSourceKindUrl,
+				SourceKind:      commonapi.ColdStartFieldSourceKindUrl,
 				SourceUrl:       &f.SourceURL,
 				Confidence:      f.Confidence,
 			}
@@ -86,13 +88,13 @@ func (e *coldStartEngine) Readback(ctx context.Context, req crmcontracts.ColdSta
 		if err != nil {
 			return nil, err
 		}
-		fields := make([]crmcontracts.ColdStartField, len(evidenced))
+		fields := make([]commonapi.ColdStartField, len(evidenced))
 		for i, f := range evidenced {
-			fields[i] = crmcontracts.ColdStartField{
-				Field:           crmcontracts.ColdStartFieldField(f.Field),
+			fields[i] = commonapi.ColdStartField{
+				Field:           commonapi.ColdStartFieldField(f.Field),
 				Value:           f.Value,
 				EvidenceSnippet: f.EvidenceSnippet,
-				SourceKind:      crmcontracts.ColdStartFieldSourceKindText,
+				SourceKind:      commonapi.ColdStartFieldSourceKindText,
 				EvidenceOffset:  runeOffset(*req.Text, f.EvidenceSnippet),
 				Confidence:      f.Confidence,
 			}
@@ -108,13 +110,13 @@ func (e *coldStartEngine) Readback(ctx context.Context, req crmcontracts.ColdSta
 		if err != nil {
 			return nil, err
 		}
-		fields := make([]crmcontracts.ColdStartField, len(evidenced))
+		fields := make([]commonapi.ColdStartField, len(evidenced))
 		for i, f := range evidenced {
-			fields[i] = crmcontracts.ColdStartField{
-				Field:           crmcontracts.ColdStartFieldField(f.Field),
+			fields[i] = commonapi.ColdStartField{
+				Field:           commonapi.ColdStartFieldField(f.Field),
 				Value:           f.Value,
 				EvidenceSnippet: f.EvidenceSnippet,
-				SourceKind:      crmcontracts.ColdStartFieldSourceKindSelfDescription,
+				SourceKind:      commonapi.ColdStartFieldSourceKindSelfDescription,
 				Confidence:      f.Confidence,
 			}
 		}
@@ -124,14 +126,14 @@ func (e *coldStartEngine) Readback(ctx context.Context, req crmcontracts.ColdSta
 
 // Propose is the staging path: a read-back nobody is watching becomes a 🟡
 // approval for a human to accept later, out of band.
-func (e *coldStartEngine) Propose(ctx context.Context, req crmcontracts.ColdStartRequest) (crmcontracts.ColdStartProposal, error) {
+func (e *coldStartEngine) Propose(ctx context.Context, req aiapi.ColdStartRequest) (aiapi.ColdStartProposal, error) {
 	fields, err := e.Readback(ctx, req)
 	if err != nil {
-		return crmcontracts.ColdStartProposal{}, err
+		return aiapi.ColdStartProposal{}, err
 	}
 	kind := coldStartProposalKind(req)
 	summary, announce := coldStartStagingNotice(approvalSummaryCopyOver(ctx, e.pool), req, kind, len(fields))
-	return e.stage(ctx, crmcontracts.ColdStartProposal{
+	return e.stage(ctx, aiapi.ColdStartProposal{
 		SourceKind: kind,
 		SourceUrl:  req.Url,
 		Status:     "staged",
@@ -140,14 +142,14 @@ func (e *coldStartEngine) Propose(ctx context.Context, req crmcontracts.ColdStar
 }
 
 // coldStartProposalKind names the single populated input on the wire.
-func coldStartProposalKind(req crmcontracts.ColdStartRequest) crmcontracts.ColdStartProposalSourceKind {
+func coldStartProposalKind(req aiapi.ColdStartRequest) aiapi.ColdStartProposalSourceKind {
 	switch {
 	case req.Url != nil:
-		return crmcontracts.ColdStartProposalSourceKindUrl
+		return aiapi.ColdStartProposalSourceKindUrl
 	case req.Text != nil:
-		return crmcontracts.ColdStartProposalSourceKindText
+		return aiapi.ColdStartProposalSourceKindText
 	default:
-		return crmcontracts.ColdStartProposalSourceKindSelfDescription
+		return aiapi.ColdStartProposalSourceKindSelfDescription
 	}
 }
 
@@ -155,19 +157,19 @@ func coldStartProposalKind(req crmcontracts.ColdStartRequest) crmcontracts.ColdS
 // announced coldstart.read_back_proposed payload. The pasted text /
 // statement is tenant data and never announced — only its kind and how
 // much it grounded.
-func coldStartStagingNotice(said approvalSummaryCopy, req crmcontracts.ColdStartRequest, kind crmcontracts.ColdStartProposalSourceKind, fieldCount int) (string, crmcontracts.PublicEventColdstartReadBackProposed) {
+func coldStartStagingNotice(said approvalSummaryCopy, req aiapi.ColdStartRequest, kind aiapi.ColdStartProposalSourceKind, fieldCount int) (string, eventsapi.PublicEventColdstartReadBackProposed) {
 	if req.Url != nil {
-		return fmt.Sprintf(said.coldStartFromURL, *req.Url), crmcontracts.PublicEventColdstartReadBackProposed{
+		return fmt.Sprintf(said.coldStartFromURL, *req.Url), eventsapi.PublicEventColdstartReadBackProposed{
 			SourceUrl:  req.Url,
 			FieldCount: fieldCount,
 		}
 	}
 	summary := said.coldStartFromText
-	if kind == crmcontracts.ColdStartProposalSourceKindSelfDescription {
+	if kind == aiapi.ColdStartProposalSourceKindSelfDescription {
 		summary = said.coldStartFromSelfDescription
 	}
 	sourceKind := string(kind)
-	return summary, crmcontracts.PublicEventColdstartReadBackProposed{
+	return summary, eventsapi.PublicEventColdstartReadBackProposed{
 		SourceKind: &sourceKind,
 		FieldCount: fieldCount,
 	}
@@ -177,10 +179,10 @@ func coldStartStagingNotice(said approvalSummaryCopy, req crmcontracts.ColdStart
 // IS the proposal (ADR-0036: staged rows are the authority object), so the
 // proposal id is the approval id. Identical for every input kind: 🟡 always,
 // auto-write never.
-func (e *coldStartEngine) stage(ctx context.Context, proposal crmcontracts.ColdStartProposal, summary string, announce crmcontracts.PublicEventColdstartReadBackProposed) (crmcontracts.ColdStartProposal, error) {
+func (e *coldStartEngine) stage(ctx context.Context, proposal aiapi.ColdStartProposal, summary string, announce eventsapi.PublicEventColdstartReadBackProposed) (aiapi.ColdStartProposal, error) {
 	proposedChange, err := json.Marshal(proposal)
 	if err != nil {
-		return crmcontracts.ColdStartProposal{}, err
+		return aiapi.ColdStartProposal{}, err
 	}
 	digest := sha256.Sum256(proposedChange)
 	approvalID, err := e.approvals.Stage(ctx, approvals.StageInput{
@@ -195,7 +197,7 @@ func (e *coldStartEngine) stage(ctx context.Context, proposal crmcontracts.ColdS
 		}},
 	})
 	if err != nil {
-		return crmcontracts.ColdStartProposal{}, err
+		return aiapi.ColdStartProposal{}, err
 	}
 
 	now := time.Now().UTC()
@@ -247,15 +249,15 @@ func (h coldstartHandlers) ColdStartPreview(w http.ResponseWriter, r *http.Reque
 		writeColdStartError(w, r, req, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ColdStartReadback{Fields: fields})
+	httperr.WriteJSON(w, http.StatusOK, aiapi.ColdStartReadback{Fields: fields})
 }
 
 // acceptColdStartRequest decodes and validates the shared request shape for
 // both transports: the engine must be wired, exactly one input must be
 // populated, and that input must be well-formed. It writes the problem
 // response itself and reports whether the caller may proceed.
-func (h coldstartHandlers) acceptColdStartRequest(w http.ResponseWriter, r *http.Request, operation string) (crmcontracts.ColdStartRequest, bool) {
-	var req crmcontracts.ColdStartRequest
+func (h coldstartHandlers) acceptColdStartRequest(w http.ResponseWriter, r *http.Request, operation string) (aiapi.ColdStartRequest, bool) {
+	var req aiapi.ColdStartRequest
 	if h.engine == nil {
 		// The process role declared no model path (--routing); the operation
 		// stays an explicit 501, never a silent guess.
@@ -307,7 +309,7 @@ func (h coldstartHandlers) acceptColdStartRequest(w http.ResponseWriter, r *http
 // client sees a generic, actionable message; the real cause (SSRF refusal,
 // timeout, thin input, empty gate) stays server-side. A model lane that
 // produced no answer is the assistant being unavailable (modelfailure).
-func writeColdStartError(w http.ResponseWriter, r *http.Request, req crmcontracts.ColdStartRequest, err error) {
+func writeColdStartError(w http.ResponseWriter, r *http.Request, req aiapi.ColdStartRequest, err error) {
 	var unreadable *unreadableError
 	if !errors.As(err, &unreadable) {
 		modelfailure.Write(w, r, err)
@@ -325,7 +327,7 @@ func writeColdStartError(w http.ResponseWriter, r *http.Request, req crmcontract
 
 // coldStartUnreadableDetail says what to try next, in the terms of whatever
 // the user actually supplied.
-func coldStartUnreadableDetail(req crmcontracts.ColdStartRequest) string {
+func coldStartUnreadableDetail(req aiapi.ColdStartRequest) string {
 	switch {
 	case req.Url != nil:
 		return "Couldn't read enough from this page. Retry or paste text."
@@ -338,7 +340,7 @@ func coldStartUnreadableDetail(req crmcontracts.ColdStartRequest) string {
 
 // coldStartInputKind names the single populated input for the server log —
 // the pasted text / statement itself is tenant data and never logged.
-func coldStartInputKind(req crmcontracts.ColdStartRequest) string {
+func coldStartInputKind(req aiapi.ColdStartRequest) string {
 	switch {
 	case req.Url != nil:
 		return "url:" + *req.Url
@@ -349,13 +351,13 @@ func coldStartInputKind(req crmcontracts.ColdStartRequest) string {
 	}
 }
 
-func coldStartSummaryMetadata(announce crmcontracts.PublicEventColdstartReadBackProposed) *systemtext.Message {
+func coldStartSummaryMetadata(announce eventsapi.PublicEventColdstartReadBackProposed) *systemtext.Message {
 	code := "approval.coldStartFromText"
 	var args []systemtext.Argument
 	if announce.SourceUrl != nil {
 		code = "approval.coldStartFromURL"
 		args = []systemtext.Argument{systemtext.Text(*announce.SourceUrl)}
-	} else if announce.SourceKind != nil && *announce.SourceKind == string(crmcontracts.ColdStartProposalSourceKindSelfDescription) {
+	} else if announce.SourceKind != nil && *announce.SourceKind == string(aiapi.ColdStartProposalSourceKindSelfDescription) {
 		code = "approval.coldStartFromSelfDescription"
 	}
 	return &systemtext.Message{Version: 1, Subject: systemtext.Sentence(code, args...)}

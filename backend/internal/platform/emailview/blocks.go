@@ -63,6 +63,13 @@ func button(label, target string, primary bool) string {
 		`>` + html.EscapeString(label) + `</a></td></tr></table>`
 }
 
+// buttonRow stands two buttons side by side. Each is a block of its own that
+// wraps under the other on a narrow screen.
+func buttonRow(first, second string) string {
+	const cell = `<div style="display:inline-block;vertical-align:top;margin-right:8px">`
+	return `<div>` + cell + first + `</div>` + cell + second + `</div></div>`
+}
+
 // panel is the design system's Panel. A list of records or figures is
 // layout; a fact panel stays a data table, so its header cells keep scope.
 func panel(inner, class string, data bool) string {

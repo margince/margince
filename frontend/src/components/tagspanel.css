@@ -8,14 +8,23 @@
   align-items: center;
 }
 
-/* The split pill: the word and its menu read as one object, so they sit in one
-   bordered group rather than as two buttons a gap apart. */
+/* The word and its cross read as one object. The word's track may shrink, so a
+   long word truncates instead of widening the row that holds the strip. */
 .tagspanel-combo {
-  display: inline-flex;
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  grid-template-columns: minmax(0, max-content) auto;
   align-items: center;
+  max-inline-size: 100%;
 }
 
+/* Over the cross's touch layer, so a tap on the end of the word opens the tag. */
 .tagspanel-open {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  min-inline-size: 0;
   text-decoration: none;
   border-radius: var(--r-md);
 }
@@ -25,10 +34,8 @@
   outline-offset: 2px;
 }
 
-/* The cross that removes the tag: hidden until the pill is hovered or holds
-   focus, so a row of tags is a row of words and not a row of verbs. A coarse
-   pointer has no hover, so there it stays on. It is a control-height target
-   that overhangs the chip line, so wrapped tags stay a compact list. */
+/* The cross that removes the tag: a control-height target that overhangs the
+   chip line, so wrapped tags stay a compact list. */
 .tagspanel-remove {
   position: relative;
   display: inline-flex;
@@ -42,16 +49,11 @@
   border: 0;
   border-radius: var(--r-full);
   background: none;
-  opacity: 0;
   cursor: pointer;
 }
 .tagspanel-remove svg {
   inline-size: var(--controlIcon);
   block-size: var(--controlIcon);
-}
-.tagspanel-combo:hover .tagspanel-remove,
-.tagspanel-combo:focus-within .tagspanel-remove {
-  opacity: 1;
 }
 .tagspanel-remove:hover:where(:not(:disabled, [aria-disabled="true"])) {
   background: var(--groundHover);
@@ -59,10 +61,33 @@
 }
 .tagspanel-remove:focus-visible {
   outline: var(--focus-ring);
-  opacity: 1;
 }
-@media (hover: none) {
+/* A mouse meets the cross over the end of its own word, hidden until the pill is
+   hovered or holds focus. With any touch it always shows and needs its own room. */
+@media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
+  /* A word shorter than its cross still keeps a control's width to press. */
+  .tagspanel-combo:has(.tagspanel-remove) {
+    min-inline-size: calc(var(--controlHeight) + var(--space-6));
+  }
   .tagspanel-remove {
+    position: absolute;
+    inset-block-start: calc((100% - var(--controlHeight)) / 2);
+    /* It reaches over the gap to the next item, and no further. */
+    inset-inline-end: calc(var(--space-2) * -1);
+    margin: 0;
+    opacity: 0;
+  }
+  .tagspanel-remove svg {
+    border-radius: var(--r-full);
+    /* Opaque, because the chip's own tint lets the letters show through. */
+    background: linear-gradient(var(--bgChip), var(--bgChip)) var(--ground);
+  }
+  .tagspanel-remove:hover:where(:not(:disabled, [aria-disabled="true"])) svg {
+    background: none;
+  }
+  .tagspanel-combo:hover .tagspanel-remove,
+  .tagspanel-combo:focus-within .tagspanel-remove {
+    z-index: 2;
     opacity: 1;
   }
 }
@@ -91,17 +116,17 @@
   margin: 0;
 }
 
-/* The verb under the words it adds to, spaced off them so it reads as an
-   action rather than as one more chip in the strip. */
-.tagspanel-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--gapActions);
+.tagspanel-empty + .tagspanel-set {
   margin-top: var(--space-3);
 }
-/* With nothing above it the pill stands on the row's own line. */
-.tagspanel-actions:first-child {
-  margin-top: 0;
+
+.tagspanel-actions {
+  display: flex;
+}
+
+/* An offer with nothing to ask draws nothing, and leaves no gap. */
+.tagspanel-offer:not(:empty) {
+  margin-top: var(--space-3);
 }
 
 /* The way to add a tag is drawn as the outline of the chip it would add:

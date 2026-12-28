@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -38,7 +38,7 @@ func emitSignalUpdated(ctx context.Context, tx pgx.Tx, auditID, id, actor ids.UU
 	if !ok {
 		return nil
 	}
-	if err := storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.PublicEventSignalUpdated{SignalId: openapi_types.UUID(id), OwnerId: openapi_types.UUID(named)}); err != nil {
+	if err := storekit.EmitEvent(ctx, tx, auditID, id, eventsapi.PublicEventSignalUpdated{SignalId: openapi_types.UUID(id), OwnerId: openapi_types.UUID(named)}); err != nil {
 		return fmt.Errorf("emit signal.updated: %w", err)
 	}
 	return nil

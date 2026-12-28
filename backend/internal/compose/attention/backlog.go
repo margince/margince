@@ -11,7 +11,7 @@ import (
 	"log/slog"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -112,7 +112,7 @@ type backlogState struct {
 	tagSuggestions  TagSuggestionBacklog
 	// resumeAt is where each decision source's tail starts: after the last
 	// row of it the ranked rows hold. A source absent starts at its beginning.
-	resumeAt map[crmcontracts.WorklistItemSource]string
+	resumeAt map[briefapi.WorklistItemSource]string
 	// exact is each source's whole count per category, for this request only.
 	exact map[totalKey]int
 	// whole names the windows read short of their cap, whose rows on the page
@@ -127,15 +127,15 @@ type backlogState struct {
 // totalKey names one source's rows in one category. A task lands in tasks
 // or upcoming, so a source's count alone cannot be filed.
 type totalKey struct {
-	source   crmcontracts.WorklistItemSource
-	category crmcontracts.WorklistCountCategory
+	source   briefapi.WorklistItemSource
+	category briefapi.WorklistCountCategory
 }
 
 // readingBacklog returns a copy carrying what the stores counted of the cut
 // task lane. It counts on a first page only, because a client keeps the first
 // page's counts. A count that fails leaves its category a floor, so a failed
 // count never fails the page.
-func (s *Service) readingBacklog(ctx context.Context, day crmcontracts.Attention, beside besideDay, first bool) *Service {
+func (s *Service) readingBacklog(ctx context.Context, day briefapi.Attention, beside besideDay, first bool) *Service {
 	reading := *s
 	reading.backlog.exact, reading.backlog.whole = map[totalKey]int{}, map[totalKey]bool{}
 	reading.backlog.until, reading.backlog.zone = beside.until, beside.zone
@@ -161,8 +161,8 @@ func (s *Service) taskWindows(asOf, until time.Time) map[totalKey]TaskWindow {
 	later := today
 	later.From, later.Until = until, until.AddDate(0, 0, upcomingHorizonDays)
 	return map[totalKey]TaskWindow{
-		{sourceTask, crmcontracts.WorklistCountCategory(categoryOfSource(sourceTask))}: today,
-		{sourceTask, crmcontracts.WorklistCountCategory(categoryUpcoming)}:             later,
+		{sourceTask, briefapi.WorklistCountCategory(categoryOfSource(sourceTask))}: today,
+		{sourceTask, briefapi.WorklistCountCategory(categoryUpcoming)}:             later,
 	}
 }
 
@@ -170,7 +170,7 @@ func (s *Service) taskWindows(asOf, until time.Time) map[totalKey]TaskWindow {
 // is whole on the page. Today's cut window is the planned lane's own count,
 // which a team page narrows to its roster as the lane does. Home names a cut
 // later window as a floor; the queue drawer counts it.
-func (s *Service) countInto(ctx context.Context, key totalKey, window TaskWindow, day crmcontracts.Attention, cut bool) {
+func (s *Service) countInto(ctx context.Context, key totalKey, window TaskWindow, day briefapi.Attention, cut bool) {
 	switch {
 	case !cut:
 		s.backlog.whole[key] = true

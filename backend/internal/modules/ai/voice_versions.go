@@ -17,7 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -380,8 +380,8 @@ func emitVoiceVersion(ctx context.Context, tx pgx.Tx, auditID ids.UUID, version 
 
 // voiceVersionChangedPayload builds voice.version_changed's typed payload.
 // PredecessorVersion is nil for a profile's first version, which has none.
-func voiceVersionChangedPayload(version VoiceProfileVersion, classification, outcome string) crmcontracts.PublicEventVoiceVersionChanged {
-	return crmcontracts.PublicEventVoiceVersionChanged{
+func voiceVersionChangedPayload(version VoiceProfileVersion, classification, outcome string) eventsapi.PublicEventVoiceVersionChanged {
+	return eventsapi.PublicEventVoiceVersionChanged{
 		ProfileId:          openapi_types.UUID(version.ProfileID),
 		ProfileVersion:     version.ProfileVersion,
 		Status:             version.Status,

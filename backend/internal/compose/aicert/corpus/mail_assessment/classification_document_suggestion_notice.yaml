@@ -1,0 +1,21 @@
+name: classification_document_suggestion_notice
+task: mail_assessment
+site: classification
+source: hand_authored
+sanitized_by: hand_authored/claude-opus-5-5
+fixture:
+  subject: "Partner offer – Phase 1 security review (draft)"
+  sender: machine
+  body: |-
+    Linh Pham accepted a suggestion in the following document:
+
+    Partner offer – Phase 1 security review (draft)
+
+    Open the document to see the change. You are receiving this because you are an editor of this document.
+expect:
+  outcome: accepted
+  answer: "no"
+  judge: none
+  judge_none_reason: >
+    The reader checks the closed decision against a known answer. A positive
+    action also needs a complete clause from the current message.

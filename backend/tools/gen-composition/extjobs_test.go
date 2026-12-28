@@ -83,7 +83,7 @@ func TestExtensionJobsReadsALocalClockTimeAndItsDays(t *testing.T) {
 	if d.Cadence != 0 || d.At == nil || d.At.Minute != 7*60+30 || len(d.At.Days) != 5 || d.At.Days[0] != time.Monday || d.At.Days[4] != time.Friday {
 		t.Fatalf("schedule came back as cadence %s, at %+v", d.Cadence, d.At)
 	}
-	src := string(extensionsGen([]extensionUnit{{Name: "demo", ModulePath: "example.test/ext/demo"}}, nil, decls, nil))
+	src := string(extensionsGen([]extensionUnit{{Name: "demo", ModulePath: "example.test/ext/demo"}}, nil, decls, nil, nil))
 	if _, err := canonicalGoSource("extensions_gen.go", []byte(src)); err != nil {
 		t.Fatalf("the emitted composition is not canonical gofmt: %v\n%s", err, src)
 	}
@@ -293,7 +293,7 @@ func TestTheEmittedJobLiteralsAreCanonicalAndReadable(t *testing.T) {
 	if err != nil {
 		t.Fatalf("extensionJobs: %v", err)
 	}
-	src := extensionsGen([]extensionUnit{{Name: "demo", ModulePath: "example.test/ext/demo"}}, nil, decls, nil)
+	src := extensionsGen([]extensionUnit{{Name: "demo", ModulePath: "example.test/ext/demo"}}, nil, decls, nil, nil)
 	if _, err := canonicalGoSource("extensions_gen.go", src); err != nil {
 		t.Fatalf("the emitted composition is not canonical gofmt: %v\n%s", err, src)
 	}
@@ -324,7 +324,7 @@ func TestTheEmittedJobLiteralsAreCanonicalAndReadable(t *testing.T) {
 // only where there are jobs, so the committed stub — which is compared byte for
 // byte against the empty-tree output — stays what it is.
 func TestTheVanillaCompositionImportsNoTime(t *testing.T) {
-	src := string(extensionsGen(nil, nil, nil, nil))
+	src := string(extensionsGen(nil, nil, nil, nil, nil))
 	for _, unwanted := range []string{`"time"`, "mustDuration"} {
 		if strings.Contains(src, unwanted) {
 			t.Errorf("the vanilla composition carries %s:\n%s", unwanted, src)

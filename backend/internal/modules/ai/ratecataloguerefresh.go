@@ -108,8 +108,10 @@ func catalogueTargets(cfg RoutingConfig, sheet []ModelRateRow) []catalogueTarget
 		atOpenRouter = true
 		add(catalogueTarget{cfg.Embeddings.Provider, cfg.Embeddings.Model, LaneEmbeddings})
 	}
-	if d := cfg.Decisions; d != nil && decisionHostFor(d.Provider, d.BaseURL) == decisionHostOpenRouter {
-		add(catalogueTarget{d.Provider, d.Model, LaneDecisions})
+	for _, tier := range DecisionTiers() {
+		if d := cfg.DecisionsOn(tier); d != nil && decisionHostFor(d.Provider, d.BaseURL) == decisionHostOpenRouter {
+			add(catalogueTarget{d.Provider, d.Model, LaneDecisions})
+		}
 	}
 	for _, row := range sheet {
 		if atOpenRouter && row.Provider == providerOpenAICompatible {

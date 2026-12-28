@@ -231,6 +231,17 @@ describe("a returning browser that never saw its reader finish onboarding", () =
     "/onboarding/state": () => json(row),
   });
 
+  it("starts the daily read when a reader comes back from Weekly", async () => {
+    window.location.hash = "#/home?view=weekly";
+    returningFinished();
+    const { seen } = server(journey(wizardRow("complete")), []);
+    renderApp();
+    await waitFor(() => expect(asked(seen, "/onboarding/state")).toBeDefined());
+    expect(asked(seen, "/home/deals")).toBeUndefined();
+    window.location.hash = "#/home";
+    await waitFor(() => expect(asked(seen, "/home/deals")).toBeDefined());
+  });
+
   it("asks nothing of Home for an unfinished member, before or after the gate answers", async () => {
     writeStored(STORAGE_KEYS.sessionSeen, "1");
     const { seen, release } = server(journey(wizardRow("voice")), [

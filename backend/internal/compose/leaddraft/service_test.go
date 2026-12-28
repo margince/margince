@@ -16,7 +16,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/draftvoice"
 	"github.com/margince/margince/backend/internal/compose/leaddraft"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -27,7 +27,7 @@ import (
 
 // leadReader answers one lead and records what it was asked.
 type leadReader struct {
-	lead     crmcontracts.Lead
+	lead     commonapi.Lead
 	err      error
 	archived storekit.ArchivedFilter
 	asked    bool
@@ -35,7 +35,7 @@ type leadReader struct {
 
 func (r *leadReader) GetLead(
 	_ context.Context, _ ids.LeadID, archived storekit.ArchivedFilter,
-) (crmcontracts.Lead, error) {
+) (commonapi.Lead, error) {
 	r.asked = true
 	r.archived = archived
 	return r.lead, r.err
@@ -44,11 +44,11 @@ func (r *leadReader) GetLead(
 // correspondence records whether the timeline was read at all, which is how a
 // test can say a refusal happened BEFORE the reads it would have cost.
 type correspondence struct {
-	rows  []crmcontracts.Activity
+	rows  []commonapi.Activity
 	asked bool
 }
 
-func (c *correspondence) ForLead(context.Context, ids.LeadID, time.Time) ([]crmcontracts.Activity, error) {
+func (c *correspondence) ForLead(context.Context, ids.LeadID, time.Time) ([]commonapi.Activity, error) {
 	c.asked = true
 	return c.rows, nil
 }
@@ -90,7 +90,7 @@ func TestAnAgentIsRefusedBeforeAnythingIsRead(t *testing.T) {
 // costs nothing to refuse.
 func TestALeadWithNoAddressIsRefusedBeforeTheModel(t *testing.T) {
 	t.Parallel()
-	leads := &leadReader{lead: lead(func(l *crmcontracts.Lead) { l.Email = nil })}
+	leads := &leadReader{lead: lead(func(l *commonapi.Lead) { l.Email = nil })}
 	acts := &correspondence{}
 
 	_, _, err := leaddraft.NewService(leads, acts, nil).Draft(humanCtx(), someLead, leaddraft.Request{})
@@ -109,7 +109,7 @@ func TestALeadWithNoAddressIsRefusedBeforeTheModel(t *testing.T) {
 func TestAnEmptyAddressIsTheSameAsNone(t *testing.T) {
 	t.Parallel()
 	blank := openapi_types.Email("")
-	leads := &leadReader{lead: lead(func(l *crmcontracts.Lead) { l.Email = &blank })}
+	leads := &leadReader{lead: lead(func(l *commonapi.Lead) { l.Email = &blank })}
 
 	_, _, err := leaddraft.NewService(leads, &correspondence{}, nil).
 		Draft(humanCtx(), someLead, leaddraft.Request{})
@@ -169,7 +169,7 @@ func TestWithNoModelLaneTheFloorWrites(t *testing.T) {
 	if draft.Body == "" {
 		t.Error("the floor wrote no body")
 	}
-	if draft.GeneratedBy == crmcontracts.WrittenByModel {
+	if draft.GeneratedBy == commonapi.WrittenByModel {
 		t.Error("a draft with no lane claims a model wrote it")
 	}
 	// The AI provenance notice rides only a model-written draft. A deterministic
@@ -183,11 +183,11 @@ func TestWithNoModelLaneTheFloorWrites(t *testing.T) {
 // in its window. A caller keeping the draft re-proves each one.
 func TestTheGroundingNamesTheLeadAndItsCorrespondence(t *testing.T) {
 	t.Parallel()
-	rows := []crmcontracts.Activity{
+	rows := []commonapi.Activity{
 		act("019fe7ae-0000-7000-8000-00000000000a", when.Add(-2*time.Hour),
-			crmcontracts.ActivityDirectionInbound, "Pricing?", "What would this cost for 40 seats?"),
+			commonapi.ActivityDirectionInbound, "Pricing?", "What would this cost for 40 seats?"),
 		act("019fe7ae-0000-7000-8000-00000000000b", when.Add(-48*time.Hour),
-			crmcontracts.ActivityDirectionOutbound, "Intro", "Good to meet you."),
+			commonapi.ActivityDirectionOutbound, "Intro", "Good to meet you."),
 	}
 
 	_, grounding, err := leaddraft.NewService(&leadReader{lead: lead(nil)}, &correspondence{rows: rows}, nil).

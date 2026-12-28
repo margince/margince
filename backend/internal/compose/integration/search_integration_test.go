@@ -24,7 +24,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	searchapi "github.com/margince/margince/backend/internal/contracts/search"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -734,7 +734,7 @@ func callSearch(t *testing.T, e *SearchEnv, budget time.Duration, q string) (int
 	h := search.NewHandlers(db, nil, nil, nil, nil)
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v1/search?q="+q, nil).WithContext(searchAs(e))
-	h.Search(rec, req, crmcontracts.SearchParams{Q: q})
+	h.Search(rec, req, searchapi.SearchParams{Q: q})
 	return rec.Code, rec.Body.String()
 }
 

@@ -69,7 +69,11 @@ export function projectVerdict(view: Project360, ctx: Ctx): StandingVerdict {
       const word = ctx.t(labelFor(STATE_WORD, reading.state));
       // The health job's note is its reason, the sentence its tag stands by.
       return reading.byAI && reading.note
-        ? { word, sentence: reading.note, tone: reading.tone }
+        ? {
+            word,
+            sentence: reading.note,
+            tone: reading.tone,
+          }
         : {
             word,
             sentence: assessedSentence(reading, view, ctx),
@@ -78,7 +82,10 @@ export function projectVerdict(view: Project360, ctx: Ctx): StandingVerdict {
           };
     }
     case "withheld":
-      return { word: ctx.t("state.withheld"), tone: "neutral" };
+      return {
+        word: ctx.t("state.withheld"),
+        tone: "neutral",
+      };
     default:
       return (
         deliveryVerdict(view, ctx) ?? {

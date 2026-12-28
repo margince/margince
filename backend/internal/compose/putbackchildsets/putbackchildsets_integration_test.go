@@ -19,6 +19,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -225,7 +226,7 @@ func scenarios() []scenario {
 					VALUES ($1, 'contact', $2, 'surfe', 'manual', 'completed', 'fp', $3, 1, 1, '{}', '{}')`, run, id, ids.NewV7()); err != nil {
 					return err
 				}
-				return contacts.ApplyProviderClaims(e.Admin(), tx, run.String(), id.String(), "surfe", []provider.Claim{claim})
+				return contacts.ApplyProviderClaims(e.Admin(), tx, run.String(), id.String(), "surfe", []provider.Claim{claim}, capture.MatcherTx)
 			})
 			if err != nil {
 				t.Fatalf("apply the purchase: %v", err)

@@ -12,7 +12,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -29,7 +31,7 @@ type proposalRow struct {
 	LinkRef    string
 	ID         ids.UUID
 	Host       ids.UserID
-	Request    crmcontracts.MeetingProposalRequest
+	Request    activitiesapi.MeetingProposalRequest
 	Expires    time.Time
 	Used       *time.Time
 	Invitation *ids.UUID
@@ -54,7 +56,7 @@ func proposalLifetimeRefusal(created, expires time.Time) error {
 }
 
 // CreateProposal binds an expiring one-use link to a contact and optional times.
-func (s *Store) CreateProposal(ctx context.Context, in crmcontracts.MeetingProposalRequest) (proposalLink, error) {
+func (s *Store) CreateProposal(ctx context.Context, in activitiesapi.MeetingProposalRequest) (proposalLink, error) {
 	host, err := schedulingHost(ctx)
 	if err != nil {
 		return proposalLink{}, err
@@ -178,10 +180,10 @@ func auditProposal(ctx context.Context, tx pgx.Tx, id ids.UUID, status string) e
 	if err != nil {
 		return err
 	}
-	return storekit.EmitEvent(ctx, tx, audit, id, crmcontracts.InternalEventMeetingProposalUpdated{Status: status})
+	return storekit.EmitEvent(ctx, tx, audit, id, eventsapi.InternalEventMeetingProposalUpdated{Status: status})
 }
 
-func (s *Store) validateProposalOptions(ctx context.Context, host ids.UserID, in crmcontracts.MeetingProposalRequest) (time.Time, error) {
+func (s *Store) validateProposalOptions(ctx context.Context, host ids.UserID, in activitiesapi.MeetingProposalRequest) (time.Time, error) {
 	proposed := make([]slot, 0, len(in.Options))
 	for _, option := range in.Options {
 		candidate := slot{Start: option.Start, End: option.End}
@@ -235,11 +237,11 @@ func (s *Store) ProposalLink(ctx context.Context, id ids.UUID) (proposalLink, er
 	return proposalLink{ID: row.ID, URL: link, Expires: row.Expires}, err
 }
 
-func (s *Store) validateProposal(ctx context.Context, host ids.UserID, in crmcontracts.MeetingProposalRequest) (time.Time, error) {
+func (s *Store) validateProposal(ctx context.Context, host ids.UserID, in activitiesapi.MeetingProposalRequest) (time.Time, error) {
 	if err := s.publicOriginUsable(); err != nil {
 		return time.Time{}, err
 	}
-	if err := validateInvitation(crmcontracts.MeetingInvitationRequest{ContactId: in.ContactId, AttendeeEmail: in.AttendeeEmail, Subject: in.Subject, Description: in.Description, Location: in.Location}); err != nil {
+	if err := validateInvitation(activitiesapi.MeetingInvitationRequest{ContactId: in.ContactId, AttendeeEmail: in.AttendeeEmail, Subject: in.Subject, Description: in.Description, Location: in.Location}); err != nil {
 		return time.Time{}, err
 	}
 	if in.DurationMinutes < 15 || in.DurationMinutes > 480 || len(in.Options) > 3 {
@@ -266,14 +268,14 @@ func (s *Store) validateProposal(ctx context.Context, host ids.UserID, in crmcon
 const maxOpenProposals = 20
 
 type openProposal struct {
-	view    crmcontracts.MeetingProposal
+	view    activitiesapi.MeetingProposal
 	linkRef string
 }
 
 // OpenProposals lists the acting host's links to one contact that a guest can
 // still book through, newest first. Withdrawing one archives its activity. The
 // list is read off the contact, so it needs the contact grant as well.
-func (s *Store) OpenProposals(ctx context.Context, contact ids.UUID) ([]crmcontracts.MeetingProposal, error) {
+func (s *Store) OpenProposals(ctx context.Context, contact ids.UUID) ([]activitiesapi.MeetingProposal, error) {
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
 		return nil, err
 	}
@@ -296,7 +298,7 @@ func (s *Store) OpenProposals(ctx context.Context, contact ids.UUID) ([]crmcontr
 	if err != nil {
 		return nil, err
 	}
-	out := make([]crmcontracts.MeetingProposal, 0, len(open))
+	out := make([]activitiesapi.MeetingProposal, 0, len(open))
 	for _, proposal := range open {
 		if proposal.view.Url, err = s.openMeetingLink(ctx, proposal.linkRef); err != nil {
 			return nil, err
@@ -329,7 +331,7 @@ func openProposalRows(ctx context.Context, tx pgx.Tx, host ids.UserID, contact i
 		var id ids.UUID
 		err := row.Scan(&id, &proposal.view.Subject, &proposal.view.DurationMinutes, &proposal.view.Options,
 			&proposal.view.CreatedAt, &proposal.view.ExpiresAt, &proposal.linkRef)
-		proposal.view.Id = crmcontracts.Id(id)
+		proposal.view.Id = commonapi.Id(id)
 		return proposal, err
 	})
 }

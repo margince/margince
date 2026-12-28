@@ -8,7 +8,8 @@ import (
 	"io"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
@@ -60,7 +61,7 @@ func (h reportHandlers) RunReport(w http.ResponseWriter, r *http.Request, report
 	// The groups that matched, not the page: a full page is the top of a longer
 	// answer and says so, the way the drill-through beside it already does.
 	totalRows := outcome.TotalRows
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ReportResult{
+	httperr.WriteJSON(w, http.StatusOK, reportsapi.ReportResult{
 		Report:               outcome.Report,
 		Plan:                 outcome.Plan,
 		Columns:              outcome.Columns,
@@ -84,7 +85,7 @@ func (h reportHandlers) RunReport(w http.ResponseWriter, r *http.Request, report
 // The reserved `by`/`agg` keys and the free-form vocabulary predicates
 // both live in the raw query string, so the parse owns the whole of it;
 // the generated params struct is redundant here.
-func (h reportHandlers) ExplainReport(w http.ResponseWriter, r *http.Request, report string, _ crmcontracts.ExplainReportParams) {
+func (h reportHandlers) ExplainReport(w http.ResponseWriter, r *http.Request, report string, _ reportsapi.ExplainReportParams) {
 	q, err := parseDerivationQuery(r.URL.Query())
 	if err != nil {
 		httperr.Write(w, r, err)
@@ -97,7 +98,7 @@ func (h reportHandlers) ExplainReport(w http.ResponseWriter, r *http.Request, re
 	}
 	rows := make([]map[string]any, len(outcome.Rows))
 	copy(rows, outcome.Rows)
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ReportDerivation{
+	httperr.WriteJSON(w, http.StatusOK, reportsapi.ReportDerivation{
 		Report:               outcome.Report,
 		Definition:           outcome.Definition,
 		Plan:                 outcome.Plan,
@@ -115,10 +116,10 @@ func (h reportHandlers) ExplainReport(w http.ResponseWriter, r *http.Request, re
 
 // populationNarrowedWire is the envelope's narrowing reason, absent when
 // nothing was narrowed. Every report and analytics envelope goes through it.
-func populationNarrowedWire(reason string) *crmcontracts.PopulationNarrowed {
+func populationNarrowedWire(reason string) *commonapi.PopulationNarrowed {
 	if reason == "" {
 		return nil
 	}
-	wire := crmcontracts.PopulationNarrowed(reason)
+	wire := commonapi.PopulationNarrowed(reason)
 	return &wire
 }

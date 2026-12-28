@@ -13,7 +13,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/shared/ports/subjectrightsrules"
 	"github.com/margince/margince/backend/pkg/extension/subjectrights"
 )
@@ -23,18 +23,18 @@ func TestTheJurisdictionPageReadsBackAChange(t *testing.T) {
 	e := apptest.SetupApp(t)
 	e.BootstrapWorkspace(t)
 
-	var page crmcontracts.InstallationJurisdiction
+	var page identityapi.InstallationJurisdiction
 	if status := e.Call(t, http.MethodGet, "/v1/installation/jurisdiction", nil, nil, &page); status != http.StatusOK {
 		t.Fatalf("GET jurisdiction → %d", status)
 	}
 	if page.Selected != nil || !page.Floor.Known {
 		t.Fatalf("unset page = %+v, want nothing selected, the strictest compiled-in floor and GDPR deadlines", page)
 	}
-	wantKinds := map[crmcontracts.JurisdictionDeadlineKind]bool{
-		crmcontracts.JurisdictionDeadlineKindAccess:      true,
-		crmcontracts.JurisdictionDeadlineKindRectify:     true,
-		crmcontracts.JurisdictionDeadlineKindErasure:     true,
-		crmcontracts.JurisdictionDeadlineKindRestriction: true,
+	wantKinds := map[identityapi.JurisdictionDeadlineKind]bool{
+		identityapi.JurisdictionDeadlineKindAccess:      true,
+		identityapi.JurisdictionDeadlineKindRectify:     true,
+		identityapi.JurisdictionDeadlineKindErasure:     true,
+		identityapi.JurisdictionDeadlineKindRestriction: true,
 	}
 	if len(page.Deadlines) != len(wantKinds) {
 		t.Fatalf("deadlines = %+v, want one per request kind", page.Deadlines)

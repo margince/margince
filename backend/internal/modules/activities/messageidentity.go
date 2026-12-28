@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -432,7 +432,7 @@ func archiveAbsorbedEcho(ctx context.Context, tx pgx.Tx, survivorID, echoID ids.
 	// no ground left to take this row off the timeline for.
 	//
 	// archived_at is coalesced: a row a noise disposition already hid keeps the
-	// moment it was hidden, which is the fact its undo window is measured from.
+	// moment it was hidden, the earliest its undo window can start.
 	//
 	// source_id alone is cleared, and source_system deliberately stays. The key
 	// this row is giving up is uq_activity_source, which is PARTIAL on both
@@ -459,7 +459,7 @@ func archiveAbsorbedEcho(ctx context.Context, tx pgx.Tx, survivorID, echoID ids.
 		return fmt.Errorf("activities: auditing the absorbed echo: %w", err)
 	}
 	if err := storekit.EmitEvent(ctx, tx, auditID, echoID.UUID,
-		crmcontracts.PublicEventActivityArchived{}); err != nil {
+		eventsapi.PublicEventActivityArchived{}); err != nil {
 		return fmt.Errorf("activities: emitting the absorbed echo's archive: %w", err)
 	}
 	return nil

@@ -13,7 +13,7 @@ import { meFixture } from "./testing/mefixture";
 import "./features/brief/brief";
 import "./features/onboarding/onboarding";
 import "./App.settings";
-import "./features/settings/settings";
+import "./app/settings/settings";
 import { en as englishCopy } from "./i18n/en";
 
 // What a member held on onboarding asks of the server, split from the gate's

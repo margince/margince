@@ -11,7 +11,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/automation"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -36,14 +36,14 @@ func NewChatSettings(db *database.DB, routing ChatRouting) ChatSettings {
 
 // Get answers the account's plan. Asking who reads the account first refuses
 // a caller who may not manage it, and an account that takes no plan.
-func (s ChatSettings) Get(ctx context.Context, account ids.UUID) (crmcontracts.ChatConversationHandling, error) {
+func (s ChatSettings) Get(ctx context.Context, account ids.UUID) (connectorsapi.ChatConversationHandling, error) {
 	readers, err := s.readerIDs(ctx, account)
 	if err != nil {
-		return crmcontracts.ChatConversationHandling{}, err
+		return connectorsapi.ChatConversationHandling{}, err
 	}
 	plan, found, err := s.policies.ChatConversationPlan(ctx, account)
 	if err != nil || !found {
-		return crmcontracts.ChatConversationHandling{ReaderIds: readers}, err
+		return connectorsapi.ChatConversationHandling{ReaderIds: readers}, err
 	}
 	return wireChatHandling(plan, readers)
 }
@@ -66,28 +66,28 @@ func (s ChatSettings) readerIDs(ctx context.Context, account ids.UUID) ([]openap
 
 // Save creates the account's plan, or edits the one the caller reviewed, and
 // turns it on or off.
-func (s ChatSettings) Save(ctx context.Context, account ids.UUID, in crmcontracts.ChatConversationHandlingRequest) (crmcontracts.ChatConversationHandling, error) {
+func (s ChatSettings) Save(ctx context.Context, account ids.UUID, in connectorsapi.ChatConversationHandlingRequest) (connectorsapi.ChatConversationHandling, error) {
 	raw, err := json.Marshal(in.Policy)
 	if err != nil {
-		return crmcontracts.ChatConversationHandling{}, err
+		return connectorsapi.ChatConversationHandling{}, err
 	}
 	var params map[string]any
 	if err := json.Unmarshal(raw, &params); err != nil {
-		return crmcontracts.ChatConversationHandling{}, err
+		return connectorsapi.ChatConversationHandling{}, err
 	}
 	// Read first, so a failed roster read leaves the plan as it was.
 	readers, err := s.readerIDs(ctx, account)
 	if err != nil {
-		return crmcontracts.ChatConversationHandling{}, err
+		return connectorsapi.ChatConversationHandling{}, err
 	}
 	saved, err := s.savePlan(ctx, account, in, params)
 	if err != nil {
-		return crmcontracts.ChatConversationHandling{}, err
+		return connectorsapi.ChatConversationHandling{}, err
 	}
 	return wireChatHandling(saved, readers)
 }
 
-func (s ChatSettings) savePlan(ctx context.Context, account ids.UUID, in crmcontracts.ChatConversationHandlingRequest, params map[string]any) (automation.Automation, error) {
+func (s ChatSettings) savePlan(ctx context.Context, account ids.UUID, in connectorsapi.ChatConversationHandlingRequest, params map[string]any) (automation.Automation, error) {
 	current, found, err := s.policies.ChatConversationPlan(ctx, account)
 	if err != nil {
 		return automation.Automation{}, err
@@ -113,10 +113,10 @@ func (s ChatSettings) savePlan(ctx context.Context, account ids.UUID, in crmcont
 	return s.policies.Update(ctx, current.ID, automation.UpdateAutomationInput{Name: &in.Name, Params: params, Enabled: &in.Enabled, IfVersion: &version})
 }
 
-func wireChatHandling(plan automation.Automation, readers []openapi_types.UUID) (crmcontracts.ChatConversationHandling, error) {
+func wireChatHandling(plan automation.Automation, readers []openapi_types.UUID) (connectorsapi.ChatConversationHandling, error) {
 	wire, err := automation.WireAutomation(plan)
 	if err != nil {
-		return crmcontracts.ChatConversationHandling{}, err
+		return connectorsapi.ChatConversationHandling{}, err
 	}
-	return crmcontracts.ChatConversationHandling{Automation: &wire, ReaderIds: readers}, nil
+	return connectorsapi.ChatConversationHandling{Automation: &wire, ReaderIds: readers}, nil
 }

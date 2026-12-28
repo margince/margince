@@ -10,7 +10,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
@@ -22,7 +22,7 @@ func TestADraftKeepsAClearedCountryApartFromNone(t *testing.T) {
 	t.Parallel()
 	e := setupSend(t)
 	ctx := e.as(principal.RowScopeAll)
-	anchor := MailDraftAnchor{Type: crmcontracts.MailDraftAnchorTypeContact, ID: e.seedContact(t, "Buyer")}
+	anchor := MailDraftAnchor{Type: activitiesapi.MailDraftAnchorTypeContact, ID: e.seedContact(t, "Buyer")}
 	store := draftStore(e)
 
 	content := typedDraft()
@@ -66,7 +66,7 @@ func TestADraftKeepsAClearedCountryApartFromNone(t *testing.T) {
 func TestAnAgentsDraftKeepsNoStatedCountry(t *testing.T) {
 	t.Parallel()
 	e := setupSend(t)
-	anchor := MailDraftAnchor{Type: crmcontracts.MailDraftAnchorTypeContact, ID: e.seedContact(t, "Buyer")}
+	anchor := MailDraftAnchor{Type: activitiesapi.MailDraftAnchorTypeContact, ID: e.seedContact(t, "Buyer")}
 	content := agentDraft("First go")
 	content.RecipientCountries = []commsauthz.CountryOverride{{Address: "buyer@example.test"}}
 	if _, err := draftStore(e).SaveMailDraft(e.asAgentFor(t, principal.RowScopeAll), anchor, content, nil); err != nil {

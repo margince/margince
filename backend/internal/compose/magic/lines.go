@@ -16,7 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -33,14 +33,14 @@ import (
 // FOLDED BEFORE CUT. One background job writes one audit row per record it
 // touched; the page shows the job once, with a count, and cutting at the line
 // limit first would have counted a hundred of twelve hundred.
-func linesOf(mask imageMask, entries []entry, capped map[string]bool, limit int) (lines []crmcontracts.MagicLine, housekeeping int) {
+func linesOf(mask imageMask, entries []entry, capped map[string]bool, limit int) (lines []commonapi.MagicLine, housekeeping int) {
 	sort.Slice(entries, func(a, b int) bool {
 		if !entries[a].OccurredAt.Equal(entries[b].OccurredAt) {
 			return entries[a].OccurredAt.After(entries[b].OccurredAt)
 		}
 		return entries[a].ID.String() > entries[b].ID.String()
 	})
-	out := make([]crmcontracts.MagicLine, 0, limit)
+	out := make([]commonapi.MagicLine, 0, limit)
 	group := map[string]int{}
 	// The RECORDS each line stands for, so two passes of one job over the same
 	// contact count it once: the count reads "N records", not N audit rows.
@@ -62,7 +62,7 @@ func linesOf(mask imageMask, entries []entry, capped map[string]bool, limit int)
 			case isSiteReason(out[at].Reason) && !sameReason(out[at].Reason, line.Reason):
 				// One record, read from two sites: naming the newer one would
 				// hide the other, so the line names neither.
-				out[at].Reason = &crmcontracts.MagicSentence{Key: whySiteUnnamed}
+				out[at].Reason = &commonapi.MagicSentence{Key: whySiteUnnamed}
 			}
 			continue
 		}
@@ -89,21 +89,21 @@ func linesOf(mask imageMask, entries []entry, capped map[string]bool, limit int)
 // A row this build cannot describe is refused rather than shown with a blank
 // or generic sentence: "A record was updated" about no named record is noise,
 // and noise on this page hides the lines that matter.
-func lineOf(mask imageMask, e entry) (crmcontracts.MagicLine, string, bool) {
+func lineOf(mask imageMask, e entry) (commonapi.MagicLine, string, bool) {
 	d, ok := describeEntry(e)
 	if !ok {
-		return crmcontracts.MagicLine{}, "", false
+		return commonapi.MagicLine{}, "", false
 	}
-	line := crmcontracts.MagicLine{
+	line := commonapi.MagicLine{
 		Id:         openapi_types.UUID(e.ID),
 		ReceiptIds: new([]openapi_types.UUID{receiptIdentity(e)}),
 		OccurredAt: e.OccurredAt,
-		Lane:       crmcontracts.MagicLineLaneMagicLaneDone,
+		Lane:       commonapi.MagicLineLaneMagicLaneDone,
 		Summary:    d.summary,
 		Reason:     d.reason,
 		Entity:     new(entityRefOf(e)),
-		Actor: crmcontracts.MagicActor{
-			Type:  crmcontracts.MagicActorType(e.ActorType),
+		Actor: commonapi.MagicActor{
+			Type:  commonapi.MagicActorType(e.ActorType),
 			Id:    e.ActorID,
 			Label: new(actorLabel(e)),
 		},
@@ -135,11 +135,11 @@ func lineOf(mask imageMask, e entry) (crmcontracts.MagicLine, string, bool) {
 
 // entityRefOf is the record a line names and links: the row's own record, or
 // the parent a placed child belongs to.
-func entityRefOf(e entry) crmcontracts.MagicEntityRef {
+func entityRefOf(e entry) commonapi.MagicEntityRef {
 	if e.ParentType != nil && e.ParentID != nil {
-		return crmcontracts.MagicEntityRef{Type: *e.ParentType, Id: openapi_types.UUID(*e.ParentID), Label: e.Label}
+		return commonapi.MagicEntityRef{Type: *e.ParentType, Id: openapi_types.UUID(*e.ParentID), Label: e.Label}
 	}
-	return crmcontracts.MagicEntityRef{Type: e.EntityType, Id: openapi_types.UUID(e.EntityID), Label: e.Label}
+	return commonapi.MagicEntityRef{Type: e.EntityType, Id: openapi_types.UUID(e.EntityID), Label: e.Label}
 }
 
 // imagesOf is what a line shows of its row's before and after images: the
@@ -159,7 +159,7 @@ func presentedOf(entityType string, image *map[string]any) *map[string]any {
 
 // showDeferredImages fills the images of the drawn lines whose rows the arms
 // read without them. A line is named by its newest row, whose images it shows.
-func showDeferredImages(ctx context.Context, tx pgx.Tx, mask imageMask, lines []crmcontracts.MagicLine, entries []entry) error {
+func showDeferredImages(ctx context.Context, tx pgx.Tx, mask imageMask, lines []commonapi.MagicLine, entries []entry) error {
 	byID := make(map[ids.UUID]entry, len(entries))
 	for _, e := range entries {
 		byID[e.ID] = e
@@ -199,7 +199,7 @@ func groupKeyOf(e entry) (string, bool) {
 func describeEntry(e entry) (description, bool) {
 	d, ok := describe(e)
 	if ok && d.reason == nil && isDataCorrection(e) {
-		d.reason = &crmcontracts.MagicSentence{Key: whyDataCorrection}
+		d.reason = &commonapi.MagicSentence{Key: whyDataCorrection}
 	}
 	return d, ok
 }
@@ -245,18 +245,18 @@ var manyReasons = map[string]string{
 }
 
 // reasonForMany is the reason a line says once it stands for more than one record.
-func reasonForMany(r *crmcontracts.MagicSentence) *crmcontracts.MagicSentence {
+func reasonForMany(r *commonapi.MagicSentence) *commonapi.MagicSentence {
 	if r == nil {
 		return nil
 	}
 	if many, perRecord := manyReasons[r.Key]; perRecord {
-		return &crmcontracts.MagicSentence{Key: many}
+		return &commonapi.MagicSentence{Key: many}
 	}
 	return r
 }
 
 // isSiteReason reports a reason naming the website one record was read on.
-func isSiteReason(r *crmcontracts.MagicSentence) bool {
+func isSiteReason(r *commonapi.MagicSentence) bool {
 	if r == nil {
 		return false
 	}
@@ -265,14 +265,14 @@ func isSiteReason(r *crmcontracts.MagicSentence) bool {
 }
 
 // sameReason reports two reasons saying the same thing, values included.
-func sameReason(a, b *crmcontracts.MagicSentence) bool {
+func sameReason(a, b *commonapi.MagicSentence) bool {
 	if a == nil || b == nil {
 		return a == b
 	}
 	return sentenceKey(*a) == sentenceKey(*b)
 }
 
-func sentenceKey(s crmcontracts.MagicSentence) string {
+func sentenceKey(s commonapi.MagicSentence) string {
 	if s.Values == nil {
 		return s.Key
 	}
@@ -306,8 +306,8 @@ func fieldsOf(raw []byte) *map[string]any {
 }
 
 // mergeNewestFirst interleaves two newest-first line lists and keeps the page.
-func mergeNewestFirst(a, b []crmcontracts.MagicLine, limit int) []crmcontracts.MagicLine {
-	out := make([]crmcontracts.MagicLine, 0, len(a)+len(b))
+func mergeNewestFirst(a, b []commonapi.MagicLine, limit int) []commonapi.MagicLine {
+	out := make([]commonapi.MagicLine, 0, len(a)+len(b))
 	out = append(out, a...)
 	out = append(out, b...)
 	sort.SliceStable(out, func(i, j int) bool { return out[i].OccurredAt.After(out[j].OccurredAt) })

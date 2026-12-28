@@ -6,10 +6,12 @@
 // Only the card in hand is open.
 
 import { EntityRef } from "../../components/entityref";
-import { BundleUndo } from "../../components/marginchanges";
+import { BundleUndo, bundleKinds } from "../../components/marginchanges";
 import { AppLink } from "../../design-system/applink";
 import { Badge, Card, Checkbox } from "../../design-system/atoms";
 import { Disclosure } from "../../design-system/disclosure";
+import { Voice } from "../../design-system/voice";
+import { VoiceBlock } from "../../design-system/voiceblock";
 import {
   formatDayMonth,
   formatMoneyWhole,
@@ -22,7 +24,7 @@ import { shownUndoable } from "../../lib/marginchanges";
 import { isOpenReceipt, receiptAuditId } from "../../lib/receiptstate";
 import { routeHash } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
-import { ChangeRow } from "./brief.doneforyou.change";
+import { ChangeRow, ChangeWhat } from "./brief.doneforyou.change";
 
 /**
  * The deal's bundle for an Undo: the changes the server still allows and the
@@ -42,6 +44,7 @@ export function undoableBundle(deal: HomeDoneDeal): HomeDoneDeal | undefined {
 export function DealCard({
   deal,
   currency,
+  current,
   open,
   onOpen,
   asOf,
@@ -50,6 +53,7 @@ export function DealCard({
   deal: HomeDoneDeal;
   /** The currency the read counts deal values in. */
   currency: string;
+  current?: boolean;
   open: boolean;
   onOpen: (open: boolean) => void;
   asOf: string | undefined;
@@ -72,7 +76,7 @@ export function DealCard({
         {/* The name and the tick sit beside the summary, not in it: a link or a
             checkbox inside the toggle is a control inside a control. */}
         <div className="brief-done-fold-wrap">
-          <span className="brief-done-name">
+          <span className="brief-done-name" aria-current={current || undefined}>
             {pick && (
               <Checkbox
                 className="brief-done-pick"
@@ -97,7 +101,7 @@ export function DealCard({
                 <span className="brief-done-chips">
                   {value && <Badge>{value}</Badge>}
                   {total > 1 && (
-                    <Badge tone="ai">
+                    <Badge>
                       {plural("brief.done.changeCount", total, {
                         count: formatNumber(total, locale),
                       })}
@@ -120,7 +124,12 @@ export function DealCard({
               aria-label={t("brief.done.steps")}
             >
               {deal.receipts.map((receipt) => (
-                <ChangeRow key={receipt.id} receipt={receipt} asOf={asOf} />
+                <ChangeRow
+                  showHeadline={open}
+                  key={receipt.id}
+                  receipt={receipt}
+                  asOf={asOf}
+                />
               ))}
             </ol>
             {deal.unloaded > 0 && (
@@ -135,6 +144,18 @@ export function DealCard({
             <DealVerbs deal={deal} />
           </Disclosure>
         </div>
+        {!open && newest && (
+          <VoiceBlock>
+            <Voice inline>
+              <ChangeWhat receipt={newest} />
+            </Voice>
+          </VoiceBlock>
+        )}
+        {deal.receipts.length === 0 && deal.unloaded > 0 && (
+          <VoiceBlock>
+            <Voice inline>{bundleKinds(deal.kinds, t)}</Voice>
+          </VoiceBlock>
+        )}
       </Card>
     </li>
   );

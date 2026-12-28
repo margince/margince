@@ -6,7 +6,8 @@ package compose
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
@@ -19,7 +20,7 @@ const (
 
 // ListImportRuns answers one page of CSV runs for the Data import page. The
 // store takes the import_run read grant before it touches the database.
-func (h importHandlers) ListImportRuns(w http.ResponseWriter, r *http.Request, params crmcontracts.ListImportRunsParams) {
+func (h importHandlers) ListImportRuns(w http.ResponseWriter, r *http.Request, params importapi.ListImportRunsParams) {
 	cursor := ""
 	if params.Cursor != nil {
 		cursor = *params.Cursor
@@ -33,9 +34,9 @@ func (h importHandlers) ListImportRuns(w http.ResponseWriter, r *http.Request, p
 		httperr.Write(w, r, err)
 		return
 	}
-	out := crmcontracts.ImportRunList{
-		Data: make([]crmcontracts.ImportRun, 0, len(runs)),
-		Page: crmcontracts.PageInfo{HasMore: page.HasMore},
+	out := importapi.ImportRunList{
+		Data: make([]importapi.ImportRun, 0, len(runs)),
+		Page: commonapi.PageInfo{HasMore: page.HasMore},
 	}
 	if page.NextCursor != "" {
 		out.Page.NextCursor = &page.NextCursor

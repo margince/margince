@@ -13,7 +13,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/diffhash"
@@ -69,7 +69,7 @@ func TestOfferCreationApprovalMatchesTheWriter(t *testing.T) {
 			var raw json.RawMessage
 			var hash string
 			if rest {
-				raw, hash, err = canonicalRESTCall("createOffer", "/v1/deals/"+deal.Id.String()+"/offers", nil, body, keyBindsTheRetry)
+				raw, hash, err = canonicalRESTCall("createOffer", "/v1/deals/"+deal.Id.String()+"/offers", nil, body)
 			} else {
 				fields["deal_id"] = deal.Id
 				encoded, marshalErr := json.Marshal(map[string]any{"record_type": "offer", "fields": fields})
@@ -93,7 +93,7 @@ func TestOfferCreationApprovalMatchesTheWriter(t *testing.T) {
 			if proposal.Preview == nil || proposal.Preview.State != "ready" || proposal.Preview.Details == nil {
 				t.Fatalf("preview: %+v", proposal.Preview)
 			}
-			details := map[string]crmcontracts.ApprovalPreviewValue{}
+			details := map[string]commonapi.ApprovalPreviewValue{}
 			for _, detail := range *proposal.Preview.Details {
 				details[detail.Field] = detail.Value
 			}

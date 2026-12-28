@@ -15,6 +15,7 @@ import (
 	"github.com/riverqueue/river/rivertype"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/contactmoments"
 	"github.com/margince/margince/backend/internal/compose/standingline"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -44,7 +45,7 @@ func TestAMailOnAContactWritesTheLineItsPageShows(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	const address = "anna@kunde.example"
-	contact := seedLinkedContact(t, e, address)
+	contact := integration.SeedLinkedContact(t, e, address)
 	now := clocktest.Now(t).UTC()
 	subject, body, direction := "Re: Rollout plan", "The plan works for us. Please send the contract draft by Friday.", "inbound"
 	mail, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{
@@ -72,7 +73,7 @@ func TestAMailOnAContactWritesTheLineItsPageShows(t *testing.T) {
 		t.Errorf("the request never showed the mail's words: %s", lane.saw)
 	}
 
-	page, err := pageAsOf(e, now).Assemble(e.Admin(), ids.From[ids.ContactKind](contact))
+	page, err := contactmoments.PageAsOf(e, now).Assemble(e.Admin(), ids.From[ids.ContactKind](contact))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,7 +87,7 @@ func TestAMailOnAContactWritesTheLineItsPageShows(t *testing.T) {
 		Objects:  map[string]principal.ObjectGrant{"contact": {Read: true}},
 		RowScope: principal.RowScopeAll,
 	})
-	blind, err := pageAsOf(e, now).Assemble(contactOnly, ids.From[ids.ContactKind](contact))
+	blind, err := contactmoments.PageAsOf(e, now).Assemble(contactOnly, ids.From[ids.ContactKind](contact))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -6,7 +6,7 @@ package contact360
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/provider"
 )
@@ -28,7 +28,7 @@ func TestTheProfileFollowsTheRunARefusalDeferredTo(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if profile.State != crmcontracts.ContactProviderProfileStateInProgress {
+	if profile.State != contactsapi.ContactProviderProfileStateInProgress {
 		t.Errorf("state = %q, want in_progress from the run still buying", profile.State)
 	}
 	if profile.LatestRun == nil || profile.LatestRun.Id.String() != live.ID {

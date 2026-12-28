@@ -9,13 +9,13 @@ import (
 	"errors"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func (r approvalPreviewReader) capturedLeadPreview(ctx context.Context, approval crmcontracts.Approval, out *crmcontracts.ApprovalPreview) (*crmcontracts.ApprovalPreview, error) {
+func (r approvalPreviewReader) capturedLeadPreview(ctx context.Context, approval commonapi.Approval, out *commonapi.ApprovalPreview) (*commonapi.ApprovalPreview, error) {
 	out.Version, out.State = 2, previewIncompleteState
 	if !capturedLeadTargetPinned(approval) {
 		return out, nil
@@ -48,18 +48,18 @@ func (r approvalPreviewReader) capturedLeadPreview(ctx context.Context, approval
 	}
 	target, err := r.referenceValue(ctx, "lead_id", approval.TargetEntityId.String())
 	if previewUnavailable(err) {
-		out.Changes = []crmcontracts.ApprovalPreviewChange{}
+		out.Changes = []commonapi.ApprovalPreviewChange{}
 		return out, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	out.Details = &[]crmcontracts.ApprovalPreviewDetail{{Field: "capture_target", Value: target}, previewDetail("capture_full_name", captured.FullName), previewDetail("capture_company_name", captured.CompanyName), previewDetail("capture_title", captured.Title)}
+	out.Details = &[]commonapi.ApprovalPreviewDetail{{Field: "capture_target", Value: target}, previewDetail("capture_full_name", captured.FullName), previewDetail("capture_company_name", captured.CompanyName), previewDetail("capture_title", captured.Title)}
 	out.Effects, out.CurrentVersion, out.State = &[]string{"fill_empty_lead_fields"}, new(int(version)), previewReadyState
 	return out, r.currentEvidence(ctx, approval, out)
 }
 
-func (r approvalPreviewReader) capturedLeadChanges(ctx context.Context, plan contacts.CapturedLeadFoldPreview) ([]crmcontracts.ApprovalPreviewChange, error) {
+func (r approvalPreviewReader) capturedLeadChanges(ctx context.Context, plan contacts.CapturedLeadFoldPreview) ([]commonapi.ApprovalPreviewChange, error) {
 	current, err := json.Marshal(plan.Current)
 	if err != nil {
 		return nil, err
@@ -85,6 +85,6 @@ func (r approvalPreviewReader) capturedLeadChanges(ctx context.Context, plan con
 	return r.changedValues(ctx, captureCollisionKind, captureCollisionTarget, before, changes)
 }
 
-func capturedLeadTargetPinned(approval crmcontracts.Approval) bool {
+func capturedLeadTargetPinned(approval commonapi.Approval) bool {
 	return approval.TargetEntityType != nil && *approval.TargetEntityType == captureCollisionTarget && approval.TargetEntityId != nil && approval.TargetVersion != nil
 }

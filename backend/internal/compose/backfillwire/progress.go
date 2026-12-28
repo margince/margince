@@ -9,14 +9,14 @@ package backfillwire
 import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/capture"
 )
 
 // Course sets the status fields that describe how the run got to its counts.
 // They say whether it can continue, how often its scan began again, and how
 // many pages in a row failed.
-func Course(st *crmcontracts.BackfillStatus, run *capture.BackfillRun) {
+func Course(st *commonapi.BackfillStatus, run *capture.BackfillRun) {
 	st.Resumable = &run.Resumable
 	st.WindowRestarts = &run.WindowRestarts
 	st.RetryAttempts = &run.RetryAttempts
@@ -24,10 +24,10 @@ func Course(st *crmcontracts.BackfillStatus, run *capture.BackfillRun) {
 
 // Status maps a run onto the wire status. The caller names the window, whose
 // wire form lives with the offered windows.
-func Status(run *capture.BackfillRun, window crmcontracts.BackfillStatusWindow) crmcontracts.BackfillStatus {
+func Status(run *capture.BackfillRun, window commonapi.BackfillStatusWindow) commonapi.BackfillStatus {
 	id := openapi_types.UUID(run.ID)
-	st := crmcontracts.BackfillStatus{
-		State:       crmcontracts.BackfillStatusState(run.Status),
+	st := commonapi.BackfillStatus{
+		State:       commonapi.BackfillStatusState(run.Status),
 		BackfillId:  &id,
 		FileName:    run.FileName,
 		FileRef:     run.FileRef,

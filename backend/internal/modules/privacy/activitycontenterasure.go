@@ -153,7 +153,7 @@ func (e *Eraser) purgeContentDerivedFrom(ctx context.Context, tx pgx.Tx, id ids.
 // list as every arm here, so a table added to that list reaches noise mail too.
 func (e *Eraser) PurgeContentDerivedFromNoiseTx(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID) error {
 	for _, id := range activityIDs {
-		if err := e.purgeContentDerivedFrom(ctx, tx, id, aNoiseVerdictHid); err != nil {
+		if err := e.purgeContentDerivedFrom(context.WithValue(ctx, messagePurgeKey{}, id), tx, id, aNoiseVerdictHid); err != nil {
 			return err
 		}
 	}

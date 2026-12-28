@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><style>
+.r{stroke-dasharray:1 .4}
+:hover .r{animation:run .4s cubic-bezier(.45,0,.2,1)}
+@keyframes run{to{stroke-dashoffset:-1.4}}
+</style>
+<path class="r" pathLength="1" d="M17.76 12.92L12.94 18.66A4.75 4.75 0 0 1 5.66 12.55L12.57 4.32A3.25 3.25 0 0 1 17.55 8.5L10.96 16.35A1.75 1.75 0 0 1 8.28 14.1L13.42 7.97"/>
+</svg>

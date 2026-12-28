@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/compose/readerrendering"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/privacy"
@@ -80,7 +81,7 @@ func asReader(ctx context.Context, locale string) context.Context {
 func TestTheAuthorSeesTheirNoteInTheirLanguageAndNothingIsWritten(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	author := e.As(e.Rep1, []ids.UUID{e.Team1}, activityLifecyclePerms)
+	author := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.ActivityLifecyclePerms)
 	contact := e.SeedContact(t, "Lena Vogt", &e.Rep1)
 	id := logGermanActivity(author, t, e, "note", contact)
 	lane := &renderingLane{}
@@ -116,8 +117,8 @@ func TestTheAuthorSeesTheirNoteInTheirLanguageAndNothingIsWritten(t *testing.T) 
 func TestATextTheCallerMayNotReadIsNotFoundAndNeverReachesTheModel(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	author := e.As(e.Rep1, []ids.UUID{e.Team1}, activityLifecyclePerms)
-	colleague := e.As(e.Rep3, []ids.UUID{e.Team2}, activityLifecyclePerms)
+	author := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.ActivityLifecyclePerms)
+	colleague := e.As(e.Rep3, []ids.UUID{e.Team2}, testworkspace.ActivityLifecyclePerms)
 	contact := e.SeedContact(t, "Lena Vogt", &e.Rep1)
 	lane := &renderingLane{}
 	svc := readerrendering.NewService(e.Pool, e.Activities, renderingClock(t)).WithLane(lane)
@@ -179,8 +180,8 @@ func TestAMessageHeldUnderARetentionObligationIsNotFound(t *testing.T) {
 func TestARowThatMovedWhileTheModelWroteShowsNoRendering(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	author := e.As(e.Rep1, []ids.UUID{e.Team1}, activityLifecyclePerms)
-	colleague := e.As(e.Rep3, []ids.UUID{e.Team2}, activityLifecyclePerms)
+	author := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.ActivityLifecyclePerms)
+	colleague := e.As(e.Rep3, []ids.UUID{e.Team2}, testworkspace.ActivityLifecyclePerms)
 	contact := e.SeedContact(t, "Lena Vogt", &e.Rep1)
 
 	limited := logGermanActivity(author, t, e, "email", contact)

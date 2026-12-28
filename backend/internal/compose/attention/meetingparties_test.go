@@ -14,7 +14,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -24,13 +25,13 @@ var partiesInstant = time.Date(2026, 9, 22, 15, 0, 0, 0, time.UTC)
 // employersSaying answers a fixed set of employers, and records what it was
 // asked for.
 type employersSaying struct {
-	known map[ids.UUID]crmcontracts.ContactEmployer
+	known map[ids.UUID]commonapi.ContactEmployer
 	asked *[]ids.UUID
 }
 
-func (e employersSaying) CurrentEmployers(_ context.Context, contactIDs []ids.UUID) (map[ids.UUID]crmcontracts.ContactEmployer, error) {
+func (e employersSaying) CurrentEmployers(_ context.Context, contactIDs []ids.UUID) (map[ids.UUID]commonapi.ContactEmployer, error) {
 	*e.asked = append(*e.asked, contactIDs...)
-	out := make(map[ids.UUID]crmcontracts.ContactEmployer, len(contactIDs))
+	out := make(map[ids.UUID]commonapi.ContactEmployer, len(contactIDs))
 	for _, id := range contactIDs {
 		if employer, ok := e.known[id]; ok {
 			out[id] = employer
@@ -42,45 +43,10 @@ func (e employersSaying) CurrentEmployers(_ context.Context, contactIDs []ids.UU
 // employersFailing answers every employer read with an error.
 type employersFailing struct{ err error }
 
-func (e employersFailing) CurrentEmployers(context.Context, []ids.UUID) (map[ids.UUID]crmcontracts.ContactEmployer, error) {
+func (e employersFailing) CurrentEmployers(context.Context, []ids.UUID) (map[ids.UUID]commonapi.ContactEmployer, error) {
 	return nil, e.err
 }
 
-func TestAnUnansweredMeetingNamesItsCustomerAndItsHost(t *testing.T) {
-	t.Parallel()
-	customer, host := ids.NewV7(), ids.NewV7()
-	row := classifyUnansweredMeeting(meetingAwaitingOutcomeItem(MeetingAwaitingOutcome{
-		ID: ids.NewV7(), Subject: "Quarterly review", StartedAt: partiesInstant.Add(-time.Hour),
-		HostUserID: host, ContactID: customer,
-	}), partiesInstant).item
-	if row.Contact == nil || ids.UUID(row.Contact.Id) != customer {
-		t.Errorf("contact = %+v, want the customer %v the meeting was with", row.Contact, customer)
-	}
-	if row.Host == nil || row.Host.Id == nil || ids.UUID(*row.Host.Id) != host {
-		t.Fatalf("host = %+v, want the seat %v whose calendar it came off", row.Host, host)
-	}
-	if row.Host.Kind != crmcontracts.WorklistOwnerKindWorklistOwnerUser {
-		t.Errorf("host kind = %q, want user", row.Host.Kind)
-	}
-}
-
-// An internal meeting, or one whose outside attendees are withheld, names
-// nobody, and a meeting booked in the app names no host rather than guessing.
-func TestAMeetingWithNobodyOutsideNamesNoCustomerAndNoHost(t *testing.T) {
-	t.Parallel()
-	row := classifyUnansweredMeeting(meetingAwaitingOutcomeItem(MeetingAwaitingOutcome{
-		ID: ids.NewV7(), Subject: "Stand-up", StartedAt: partiesInstant.Add(-time.Hour),
-	}), partiesInstant).item
-	if row.Contact != nil {
-		t.Errorf("contact = %+v, want none for a meeting with nobody outside", row.Contact)
-	}
-	if row.Host != nil {
-		t.Errorf("host = %+v, want none for a meeting no calendar claims", row.Host)
-	}
-}
-
-// The meeting still ahead names its host the same way, so one appointment says
-// the same thing on either side of its start.
 func TestAMeetingAheadNamesItsHost(t *testing.T) {
 	t.Parallel()
 	host := ids.NewV7()
@@ -98,9 +64,9 @@ func TestTheHostIsNamedOnlyWhereTheReaderMayResolveTheName(t *testing.T) {
 	t.Parallel()
 	colleague, stranger := ids.NewV7(), ids.NewV7()
 	svc := &Service{teammates: roster{{UserID: colleague, DisplayName: "Lena Fischer"}}}
-	rows := []crmcontracts.WorklistItem{
-		{Source: sourceMeetingOutcome, Host: &crmcontracts.WorklistOwner{Kind: "user", Id: idPtr(colleague)}},
-		{Source: sourceMeetingOutcome, Host: &crmcontracts.WorklistOwner{Kind: "user", Id: idPtr(stranger)}},
+	rows := []briefapi.WorklistItem{
+		{Source: sourceMeetingOutcome, Host: &briefapi.WorklistOwner{Kind: "user", Id: idPtr(colleague)}},
+		{Source: sourceMeetingOutcome, Host: &briefapi.WorklistOwner{Kind: "user", Id: idPtr(stranger)}},
 	}
 	if err := svc.nameTheOwners(context.Background(), rows); err != nil {
 		t.Fatalf("naming the owners: %v", err)
@@ -118,16 +84,16 @@ func TestTheHostIsNamedOnlyWhereTheReaderMayResolveTheName(t *testing.T) {
 func TestEveryRowWithAContactSaysWhereItWorks(t *testing.T) {
 	t.Parallel()
 	known, withheld, sender := ids.NewV7(), ids.NewV7(), ids.NewV7()
-	acme := crmcontracts.ContactEmployer{CompanyId: openapi_types.UUID(ids.NewV7()), CompanyName: "Acme"}
+	acme := commonapi.ContactEmployer{CompanyId: openapi_types.UUID(ids.NewV7()), CompanyName: "Acme"}
 	var asked []ids.UUID
 	svc := &Service{employers: employersSaying{
-		known: map[ids.UUID]crmcontracts.ContactEmployer{known: acme, sender: acme},
+		known: map[ids.UUID]commonapi.ContactEmployer{known: acme, sender: acme},
 		asked: &asked,
 	}}
-	rows := []crmcontracts.WorklistItem{
-		{Source: sourceMeeting, Contact: &crmcontracts.WorklistContactFacts{Id: openapi_types.UUID(known)}},
-		{Source: sourceMeetingOutcome, Contact: &crmcontracts.WorklistContactFacts{Id: openapi_types.UUID(withheld)}},
-		{Source: "waiting", Contact: &crmcontracts.WorklistContactFacts{Id: openapi_types.UUID(sender)}},
+	rows := []briefapi.WorklistItem{
+		{Source: sourceMeeting, Contact: &briefapi.WorklistContactFacts{Id: openapi_types.UUID(known)}},
+		{Source: sourceMeetingOutcome, Contact: &briefapi.WorklistContactFacts{Id: openapi_types.UUID(withheld)}},
+		{Source: "waiting", Contact: &briefapi.WorklistContactFacts{Id: openapi_types.UUID(sender)}},
 		{Source: "task"},
 	}
 	if note := svc.nameTheEmployers(context.Background(), rows); note != nil {
@@ -152,18 +118,18 @@ func TestEveryRowWithAContactSaysWhereItWorks(t *testing.T) {
 func TestEveryRecipientOfAFollowUpSaysWhereItWorks(t *testing.T) {
 	t.Parallel()
 	lead, second, unknown := ids.NewV7(), ids.NewV7(), ids.NewV7()
-	acme := crmcontracts.ContactEmployer{CompanyId: openapi_types.UUID(ids.NewV7()), CompanyName: "Acme"}
-	globex := crmcontracts.ContactEmployer{CompanyId: openapi_types.UUID(ids.NewV7()), CompanyName: "Globex"}
+	acme := commonapi.ContactEmployer{CompanyId: openapi_types.UUID(ids.NewV7()), CompanyName: "Acme"}
+	globex := commonapi.ContactEmployer{CompanyId: openapi_types.UUID(ids.NewV7()), CompanyName: "Globex"}
 	var asked []ids.UUID
 	svc := &Service{employers: employersSaying{
-		known: map[ids.UUID]crmcontracts.ContactEmployer{lead: acme, second: globex},
+		known: map[ids.UUID]commonapi.ContactEmployer{lead: acme, second: globex},
 		asked: &asked,
 	}}
-	recipients := []crmcontracts.WorklistContactFacts{
+	recipients := []briefapi.WorklistContactFacts{
 		{Id: openapi_types.UUID(lead)}, {Id: openapi_types.UUID(second)}, {Id: openapi_types.UUID(unknown)},
 	}
-	rows := []crmcontracts.WorklistItem{{
-		Source: "meeting_follow_up", Contact: &crmcontracts.WorklistContactFacts{Id: openapi_types.UUID(lead)},
+	rows := []briefapi.WorklistItem{{
+		Source: "meeting_follow_up", Contact: &briefapi.WorklistContactFacts{Id: openapi_types.UUID(lead)},
 		Recipients: &recipients,
 	}}
 	if note := svc.nameTheEmployers(context.Background(), rows); note != nil {
@@ -187,16 +153,16 @@ func TestAFailedEmployerReadKeepsTheRowsAndSaysSo(t *testing.T) {
 	t.Parallel()
 	for name, tc := range map[string]struct {
 		err  error
-		want crmcontracts.WorklistSourceUnavailableReason
+		want briefapi.WorklistSourceUnavailableReason
 	}{
-		"failed":  {errors.New("connection reset"), crmcontracts.WorklistSourceUnavailableReasonFailed},
-		"refused": {apperrors.ErrPermissionDenied, crmcontracts.WorklistSourceUnavailableReasonWithheld},
+		"failed":  {errors.New("connection reset"), briefapi.WorklistSourceUnavailableReasonFailed},
+		"refused": {apperrors.ErrPermissionDenied, briefapi.WorklistSourceUnavailableReasonWithheld},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			svc := &Service{employers: employersFailing{err: tc.err}}
-			rows := []crmcontracts.WorklistItem{
-				{Source: "waiting", Contact: &crmcontracts.WorklistContactFacts{Id: openapi_types.UUID(ids.NewV7())}},
+			rows := []briefapi.WorklistItem{
+				{Source: "waiting", Contact: &briefapi.WorklistContactFacts{Id: openapi_types.UUID(ids.NewV7())}},
 			}
 			note := svc.nameTheEmployers(context.Background(), rows)
 			if note == nil || note.Source != sourceContactEmployers || note.Reason != tc.want {

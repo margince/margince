@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -35,7 +35,7 @@ func (o *owedEnv) chat(t *testing.T, contact ids.UUID, direction string, at time
 	return ids.From[ids.ActivityKind](ids.UUID(logged.Id))
 }
 
-func (o *owedEnv) messageMove(t *testing.T, message ids.ActivityID) crmcontracts.ActivityMessageMove {
+func (o *owedEnv) messageMove(t *testing.T, message ids.ActivityID) commonapi.ActivityMessageMove {
 	t.Helper()
 	read, err := o.e.Activities.GetActivity(o.reader(), message, storekit.LiveOnly)
 	if err != nil {
@@ -53,17 +53,17 @@ func TestAChatMessageCarriesWhoseMoveItIs(t *testing.T) {
 	buyer := o.contact(t, "Pat Buyer", "pat@customer.example")
 
 	theirs := o.chat(t, buyer, "inbound", o.now.Add(-3*time.Hour), "chat-theirs")
-	if got := o.messageMove(t, theirs); got != crmcontracts.ActivityMessageMoveNeedsReply {
+	if got := o.messageMove(t, theirs); got != commonapi.ActivityMessageMoveNeedsReply {
 		t.Errorf("their chat message reads %q, want needs_reply", got)
 	}
 
 	ours := o.chat(t, buyer, "outbound", o.now.Add(-2*time.Hour), "chat-ours")
-	if got := o.messageMove(t, ours); got != crmcontracts.ActivityMessageMoveWaitingForThem {
+	if got := o.messageMove(t, ours); got != commonapi.ActivityMessageMoveWaitingForThem {
 		t.Errorf("our chat message reads %q, want waiting_for_them", got)
 	}
 
 	o.chat(t, buyer, "inbound", o.now.Add(-time.Hour), "chat-ours")
-	if got := o.messageMove(t, ours); got != crmcontracts.ActivityMessageMoveNone {
+	if got := o.messageMove(t, ours); got != commonapi.ActivityMessageMoveNone {
 		t.Errorf("our chat message reads %q after their reply, want none", got)
 	}
 }

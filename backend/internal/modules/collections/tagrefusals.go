@@ -6,7 +6,7 @@ package collections
 import (
 	"fmt"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -17,7 +17,7 @@ const codeRequired = "required"
 // refuseUnknownColor names a colour outside the palette the contract lists,
 // before the CHECK refuses it with no field to name.
 func refuseUnknownColor(color *string) error {
-	if color == nil || crmcontracts.TagColor(*color).Valid() {
+	if color == nil || commonapi.TagColor(*color).Valid() {
 		return nil
 	}
 	return &BadInputError{Field: "color", Code: "invalid_enum", Reason: fmt.Sprintf("%q is not a tag colour; choose one from the palette", *color)}

@@ -4,7 +4,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { loadLocale } from "../src/i18n/catalogs";
 import { de } from "../src/i18n/de";
-import { viewMenuName } from "../src/testing/listview.names";
+import { filtersStepName, viewMenuName } from "../src/testing/listview.names";
 import { expectNoAaViolations, settleAnimations } from "./a11y";
 import {
   CORE_SCREENS,
@@ -290,15 +290,25 @@ test.describe("WCAG 2.2 AA (axe)", () => {
           await page.goto(`/#/${screen}`);
           await page.waitForLoadState("networkidle");
           await expectShellRendered(page);
-          await page
-            .getByRole("button", { name: viewMenuName("de") })
-            .first()
-            .click();
-          const panel = page.locator(".lt-vpanel");
-          await expect(panel).toBeVisible();
-          if (step) {
-            await panel.locator(`[data-view-row="${step}"]`).click();
-            await expect(panel.locator(".lt-vstep")).toBeVisible();
+          // Deals keeps its filters in a drawer behind the toolbar's Filters.
+          if (screen === "deals" && step === "filters") {
+            await page
+              .getByRole("button", {
+                name: new RegExp(`^${filtersStepName("de")}`),
+              })
+              .click();
+            await expect(page.locator(".lt-fdrawer")).toBeVisible();
+          } else {
+            await page
+              .getByRole("button", { name: viewMenuName("de") })
+              .first()
+              .click();
+            const panel = page.locator(".lt-vpanel");
+            await expect(panel).toBeVisible();
+            if (step) {
+              await panel.locator(`[data-view-row="${step}"]`).click();
+              await expect(panel.locator(".lt-vstep")).toBeVisible();
+            }
           }
           // Off the panel first: a row under the pointer would start its hover
           // fade after the settle, and the scan would read it mid-fade.
@@ -660,12 +670,14 @@ test.describe("WCAG 2.2 AA (axe), Home and the drawer", () => {
         await openHome(page, scheme);
         await page.getByRole("button", { name: "Open Worklist" }).click();
         const drawer = page.getByRole("dialog");
-        await expect(drawer.locator(".home-q").first()).toBeVisible();
+        await expect(
+          drawer.locator(".home-queue .work-row").first(),
+        ).toBeVisible();
         await expectNoAaViolations(
           page,
           `home drawer — queue (${size.name}, ${scheme})`,
         );
-        await drawer.locator(".home-q").first().click();
+        await drawer.locator(".home-queue .work-row").first().click();
         await expect(
           drawer.getByRole("heading", { level: 2 }).first(),
         ).toBeVisible();

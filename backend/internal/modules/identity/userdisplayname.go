@@ -22,7 +22,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -110,7 +110,7 @@ func (s *Service) SaveMyDisplayName(ctx context.Context, name string) (Seat, err
 			return err
 		}
 		return storekit.EmitEvent(ctx, tx, auditID, human,
-			crmcontracts.PublicEventUserDisplayNameChanged{DisplayName: name})
+			eventsapi.PublicEventUserDisplayNameChanged{DisplayName: name})
 	})
 	if err != nil {
 		return Seat{}, fmt.Errorf("identity: saving the caller's display name: %w", err)

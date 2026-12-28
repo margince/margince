@@ -15,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -38,7 +38,7 @@ func TestConcurrentAcceptanceCreatesOneSuggestedTask(t *testing.T) {
 	defer close(release)
 	var arrivals atomic.Int32
 	store := activities.NewStore(e.DB()).WithClock(func() time.Time { return at }).WithTaskRecommendation(
-		func(ctx context.Context, tx pgx.Tx, receipt crmcontracts.RecommendationReceipt) (activities.LogActivityInput, error) {
+		func(ctx context.Context, tx pgx.Tx, receipt commonapi.RecommendationReceipt) (activities.LogActivityInput, error) {
 			current, err := guard(ctx, tx, receipt)
 			if err == nil && arrivals.Add(1) <= 2 {
 				ready <- struct{}{}
@@ -47,7 +47,7 @@ func TestConcurrentAcceptanceCreatesOneSuggestedTask(t *testing.T) {
 			return current, err
 		})
 	type acceptance struct {
-		id      crmcontracts.Id
+		id      commonapi.Id
 		created bool
 		err     error
 	}
@@ -70,7 +70,7 @@ func TestConcurrentAcceptanceCreatesOneSuggestedTask(t *testing.T) {
 	release <- struct{}{}
 	release <- struct{}{}
 	created := 0
-	var committed crmcontracts.Id
+	var committed commonapi.Id
 	for range 2 {
 		result := <-results
 		if result.err != nil {
@@ -79,7 +79,7 @@ func TestConcurrentAcceptanceCreatesOneSuggestedTask(t *testing.T) {
 		if result.created {
 			created++
 		}
-		if committed != (crmcontracts.Id{}) && committed != result.id {
+		if committed != (commonapi.Id{}) && committed != result.id {
 			t.Fatal("the same receipt returned different tasks")
 		}
 		committed = result.id

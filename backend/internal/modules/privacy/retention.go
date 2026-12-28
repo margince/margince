@@ -25,7 +25,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -42,8 +42,8 @@ import (
 // silence, which is the shape this event's closed set exists to stop.
 func publishedRetentionAction(
 	stored string, policyID ids.UUID,
-) (crmcontracts.PublicEventRetentionAppliedAction, error) {
-	action := crmcontracts.PublicEventRetentionAppliedAction(stored)
+) (eventsapi.PublicEventRetentionAppliedAction, error) {
+	action := eventsapi.PublicEventRetentionAppliedAction(stored)
 	if !action.Valid() {
 		return "", fmt.Errorf(
 			"privacy: retention policy %s names the action %q, which retention.applied does not publish",
@@ -67,9 +67,9 @@ func publishedRetentionAction(
 // a value it does not know is dropped in silence that reads exactly like no
 // event.
 func retentionAppliedPayload(
-	action crmcontracts.PublicEventRetentionAppliedAction, policyID *ids.UUID, reason *string,
-) crmcontracts.PublicEventRetentionApplied {
-	payload := crmcontracts.PublicEventRetentionApplied{Action: action}
+	action eventsapi.PublicEventRetentionAppliedAction, policyID *ids.UUID, reason *string,
+) eventsapi.PublicEventRetentionApplied {
+	payload := eventsapi.PublicEventRetentionApplied{Action: action}
 	if policyID != nil {
 		policy := openapi_types.UUID(*policyID)
 		payload.Policy = &policy
@@ -155,12 +155,8 @@ type RetentionService struct {
 	db     *database.DB
 	eraser *Eraser
 	log    *slog.Logger
-	// invalidateEdges keeps the relationship aggregates true as retention
-	// removes the interactions beneath them. Injected by compose; nil in a
-	// role that did not wire it, where the bus consumer is the fallback.
-	invalidateEdges EdgeInvalidator
 	// purgeRawCaptures destroys the provider originals behind an erased
-	// activity. Injected by compose; unlike invalidateEdges there is no
+	// activity. Injected by compose; unlike the eraser's invalidateEdges there is no
 	// fallback path, so the erase action refuses when it is nil rather than
 	// skipping it.
 	purgeRawCaptures RawCapturePurger

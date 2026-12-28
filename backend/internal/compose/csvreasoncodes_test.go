@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
@@ -165,9 +165,9 @@ func literalKeys(lit *ast.CompositeLit) map[string]bool {
 }
 
 func TestProblemsCSVHeaderFollowsLang(t *testing.T) {
-	rep := crmcontracts.ImportRunReport{Issues: []crmcontracts.ImportRowIssue{{
+	rep := importapi.ImportRunReport{Issues: []importapi.ImportRowIssue{{
 		Line: new(2), Reason: "english sentence",
-		ReasonCode: new(crmcontracts.ImportReasonCode(migration.ReasonRowKeyEmpty)),
+		ReasonCode: new(importapi.ImportReasonCode(migration.ReasonRowKeyEmpty)),
 		Params:     &map[string]string{"column": "id"},
 	}, {Line: new(3), Reason: "stored before codes"}}}
 	for _, lang := range textlang.Shipped {
@@ -207,7 +207,7 @@ func TestImportRunAnswersProgressComputedOnTheDatabaseClock(t *testing.T) {
 			},
 		},
 	}
-	var out crmcontracts.ImportRun
+	var out importapi.ImportRun
 	applyProgress(&out, run)
 	if out.ElapsedSeconds == nil || *out.ElapsedSeconds != 90 {
 		t.Errorf("elapsed = %v, want 90 s against the read's clock", out.ElapsedSeconds)
@@ -223,7 +223,7 @@ func TestImportRunAnswersProgressComputedOnTheDatabaseClock(t *testing.T) {
 	}
 
 	run.Status, run.UpdatedAt = migration.StatusComplete, *ago(30)
-	out = crmcontracts.ImportRun{}
+	out = importapi.ImportRun{}
 	applyProgress(&out, run)
 	if out.FinishedAt == nil || !out.FinishedAt.Equal(run.UpdatedAt) {
 		t.Errorf("finished_at = %v, want the last change %v of a run that ended without the column", out.FinishedAt, run.UpdatedAt)
@@ -242,7 +242,7 @@ func TestElapsedStopsWhereTheRunStoppedMoving(t *testing.T) {
 	stopped := read.Add(-2 * time.Hour)
 	for _, status := range []string{migration.StatusFailed, migration.StatusAwaitingApproval} {
 		run := migration.Run{Status: status, StartedAt: &started, UpdatedAt: stopped, ReadAt: read}
-		var out crmcontracts.ImportRun
+		var out importapi.ImportRun
 		applyProgress(&out, run)
 		if out.ElapsedSeconds == nil || *out.ElapsedSeconds != 600 {
 			t.Errorf("%s run read two hours later: elapsed = %v, want 600 s", status, out.ElapsedSeconds)

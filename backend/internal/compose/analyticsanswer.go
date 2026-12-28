@@ -3,10 +3,12 @@
 
 package compose
 
-import crmcontracts "github.com/margince/margince/backend/internal/contracts"
+import (
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+)
 
-func analyticsAnswerWire(answer AnalyticsAnswer) crmcontracts.AnalyticsAnswer {
-	out := crmcontracts.AnalyticsAnswer{
+func analyticsAnswerWire(answer AnalyticsAnswer) commonapi.AnalyticsAnswer {
+	out := commonapi.AnalyticsAnswer{
 		Columns: answer.Columns, Rows: answer.Rows,
 		Withheld: answer.Withheld, TotalSafe: answer.TotalSafe,
 		SchemaVersion:        answer.SchemaVersion,
@@ -25,7 +27,7 @@ func analyticsAnswerWire(answer AnalyticsAnswer) crmcontracts.AnalyticsAnswer {
 	return out
 }
 
-func keptAnalyticsAnswer(answer crmcontracts.AnalyticsAnswer) crmcontracts.AnalyticsAnswer {
+func keptAnalyticsAnswer(answer commonapi.AnalyticsAnswer) commonapi.AnalyticsAnswer {
 	answer.ExcludedByPermission = nil
 	return answer
 }

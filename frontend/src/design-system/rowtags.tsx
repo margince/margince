@@ -57,7 +57,7 @@ export function RowTags({ tags }: Readonly<{ tags?: readonly RowTag[] }>) {
     ? t("tags.moreUncounted")
     : t("tags.more", { count: formatNumber(hidden.length, locale) });
   const names = hidden.map((tag) => tag.name).join(", ");
-  const tip = useTooltip<HTMLButtonElement>(
+  const { ref, trigger, tip } = useTooltip<HTMLButtonElement>(
     capped ? t("tags.moreUncountedTip", { names }) : names,
   );
 
@@ -82,13 +82,13 @@ export function RowTags({ tags }: Readonly<{ tags?: readonly RowTag[] }>) {
         // it — a reader asking what "+2" hides has not asked to leave the page.
         <button
           type="button"
-          ref={tip.ref}
+          ref={ref}
           className="rowtags-rest"
           onClick={(event) => event.stopPropagation()}
-          {...tip.trigger}
+          {...trigger}
         >
           {label}
-          {tip.tip}
+          {tip}
         </button>
       )}
     </span>

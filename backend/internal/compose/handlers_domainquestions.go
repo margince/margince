@@ -23,7 +23,7 @@ import (
 	"io"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	captureapi "github.com/margince/margince/backend/internal/contracts/capture"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -78,7 +78,7 @@ func (h domainQuestionHandlers) KeepDomainQuestion(w http.ResponseWriter, r *htt
 		httperr.Write(w, r, fmt.Errorf("no open question about %s for this reader: %w", base, apperrors.ErrNotFound))
 		return
 	}
-	var input crmcontracts.KeepDomainQuestionJSONRequestBody
+	var input captureapi.KeepDomainQuestionJSONRequestBody
 	if err := httperr.DecodeOrRefusal(w, r, &input); err != nil && !errors.Is(err, io.EOF) {
 		httperr.Write(w, r, err)
 		return

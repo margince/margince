@@ -18,7 +18,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -34,7 +34,7 @@ import (
 
 // previewSurfaces is one approval as each surface shows it to its decider.
 type previewSurfaces struct {
-	card crmcontracts.ApprovalPreview
+	card commonapi.ApprovalPreview
 	tool agents.StagedApproval
 	mail string
 }

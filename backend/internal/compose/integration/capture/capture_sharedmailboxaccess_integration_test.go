@@ -10,7 +10,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -31,7 +31,7 @@ func TestTheEmailAccessNamesTheSharedMailboxAndItsReaderTeam(t *testing.T) {
 	if err != nil {
 		t.Fatalf("a reader-team member's email read: %v", err)
 	}
-	want := crmcontracts.EmailSharedMailbox{
+	want := activitiesapi.EmailSharedMailbox{
 		Address: sharedMailboxAddress, ReaderTeamId: openapi_types.UUID(e.Team1), ReaderTeamName: e.Team1.String(),
 	}
 	if got := member.Access.SharedMailboxes; got == nil || len(*got) != 1 || (*got)[0] != want {

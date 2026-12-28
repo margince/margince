@@ -9,7 +9,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/analyticsquery"
 	"github.com/margince/margince/backend/internal/compose/livepipeline"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 )
 
@@ -42,37 +42,37 @@ func cohortRate(facts []reporting.Fact) (rate *float64, progressed, resolved flo
 	return &value, progressed, resolved
 }
 
-func projectCohortRate(out *crmcontracts.ReportingMetric, facts []reporting.Fact) {
+func projectCohortRate(out *commonapi.ReportingMetric, facts []reporting.Fact) {
 	rate, progressed, resolved := cohortRate(facts)
 	out.Value, out.Numerator, out.Denominator = rate, &progressed, &resolved
-	if rate == nil && out.Coverage.Status != crmcontracts.ReportingStatusNoData {
+	if rate == nil && out.Coverage.Status != commonapi.ReportingStatusNoData {
 		out.Coverage.Status = reportingInsufficientSample
 	}
 }
 
 // cohortCounts lists one count per outcome, in order, zeros included, so every
 // point of a chart has the same columns. Each count's evidence is its members.
-func cohortCounts(frame crmcontracts.ReportingContext, chart crmcontracts.ReportingChart, facts []reporting.Fact, outcomes []string, stage string) []crmcontracts.ReportingCohortCount {
+func cohortCounts(frame commonapi.ReportingContext, chart commonapi.ReportingChart, facts []reporting.Fact, outcomes []string, stage string) []commonapi.ReportingCohortCount {
 	said := reporting.ExplanationCopy(frame)
-	out := make([]crmcontracts.ReportingCohortCount, 0, len(outcomes))
+	out := make([]commonapi.ReportingCohortCount, 0, len(outcomes))
 	for _, outcome := range outcomes {
 		members := slices.DeleteFunc(slices.Clone(facts), func(fact reporting.Fact) bool { return fact.Outcome != outcome })
-		basis := crmcontracts.ReportingCohortCountDurationBasisCompleted
+		basis := commonapi.ReportingCohortCountDurationBasisCompleted
 		if outcome == cohortUnresolved {
-			basis = crmcontracts.ReportingCohortCountDurationBasisCurrentAge
+			basis = commonapi.ReportingCohortCountDurationBasisCurrentAge
 		}
 		key := cohortOutcomeGroup(stage, outcome)
-		out = append(out, crmcontracts.ReportingCohortCount{
+		out = append(out, commonapi.ReportingCohortCount{
 			Key: outcome, Label: said.Say(cohortOutcomeWords[outcome]), Count: int64(len(members)),
 			MedianDays: metricPercentile(members, .5), DurationBasis: &basis,
-			Evidence: &crmcontracts.ReportingEvidenceRef{Metric: chart.Metric, ContextId: chart.ContextId, GroupKey: &key},
+			Evidence: &commonapi.ReportingEvidenceRef{Metric: chart.Metric, ContextId: chart.ContextId, GroupKey: &key},
 		})
 	}
 	return out
 }
 
 // cohortEntries counts how a stage point's members entered the stage.
-func cohortEntries(frame crmcontracts.ReportingContext, facts []reporting.Fact) []crmcontracts.ReportingCohortCount {
+func cohortEntries(frame commonapi.ReportingContext, facts []reporting.Fact) []commonapi.ReportingCohortCount {
 	said := reporting.ExplanationCopy(frame)
 	counts := map[string]int64{}
 	for _, fact := range facts {
@@ -81,32 +81,32 @@ func cohortEntries(frame crmcontracts.ReportingContext, facts []reporting.Fact) 
 			counts[cohortEntryReopened]++
 		}
 	}
-	out := []crmcontracts.ReportingCohortCount{}
+	out := []commonapi.ReportingCohortCount{}
 	for _, entry := range []string{cohortEntryFirst, cohortEntryRepeat, cohortEntryReopened} {
-		out = append(out, crmcontracts.ReportingCohortCount{Key: entry, Label: said.Say(cohortEntryWords[entry]), Count: counts[entry]})
+		out = append(out, commonapi.ReportingCohortCount{Key: entry, Label: said.Say(cohortEntryWords[entry]), Count: counts[entry]})
 	}
 	return out
 }
 
-func cohortPoint(key, label string, facts []reporting.Fact) crmcontracts.ReportingPoint {
+func cohortPoint(key, label string, facts []reporting.Fact) commonapi.ReportingPoint {
 	rate, _, _ := cohortRate(facts)
 	count := int64(len(facts))
-	status := crmcontracts.ReportingStatus("ok")
+	status := commonapi.ReportingStatus("ok")
 	if rate == nil {
 		status = reportingInsufficientSample
 	}
-	return crmcontracts.ReportingPoint{Key: key, Label: label, Value: rate, Observations: &count, Status: status}
+	return commonapi.ReportingPoint{Key: key, Label: label, Value: rate, Observations: &count, Status: status}
 }
 
 // reportingStageCohortChart draws one point per entry stage of the chosen
 // pipeline, in the pipeline's current order. The order only places the rows;
 // each move's direction was settled from the order at the time of the move.
-func reportingStageCohortChart(out *reporting.Evaluation, chart crmcontracts.ReportingChart) crmcontracts.ReportingChart {
+func reportingStageCohortChart(out *reporting.Evaluation, chart commonapi.ReportingChart) commonapi.ReportingChart {
 	frame := out.Result.Context
 	chart.ContextId = reportingInterval
 	chart.Interval = &frame.Interval
 	if livepipeline.Stages(frame) == nil {
-		chart.Coverage.Status = crmcontracts.ReportingStatusChoosePipeline
+		chart.Coverage.Status = commonapi.ReportingStatusChoosePipeline
 		reason := reporting.ExplanationCopy(frame).Say(reportingCoverageWords.ChoosePipeline)
 		chart.Coverage.Reason = &reason
 		return chart
@@ -129,7 +129,7 @@ func reportingStageCohortChart(out *reporting.Evaluation, chart crmcontracts.Rep
 		facts := stages[stage]
 		point := cohortPoint(stage, facts[0].StageLabel, facts)
 		group := "stage:" + stage
-		point.Evidence = &crmcontracts.ReportingEvidenceRef{Metric: chart.Metric, ContextId: chart.ContextId, GroupKey: &group}
+		point.Evidence = &commonapi.ReportingEvidenceRef{Metric: chart.Metric, ContextId: chart.ContextId, GroupKey: &group}
 		outcomes := cohortCounts(frame, chart, facts, stageCohortOutcomes, stage)
 		entries := cohortEntries(frame, facts)
 		point.Outcomes, point.Entries = &outcomes, &entries
@@ -139,15 +139,15 @@ func reportingStageCohortChart(out *reporting.Evaluation, chart crmcontracts.Rep
 }
 
 // reportingLeadCohortChart draws the interval's arrivals as one point.
-func reportingLeadCohortChart(out *reporting.Evaluation, chart crmcontracts.ReportingChart) crmcontracts.ReportingChart {
+func reportingLeadCohortChart(out *reporting.Evaluation, chart commonapi.ReportingChart) commonapi.ReportingChart {
 	frame := out.Result.Context
 	chart.ContextId = reportingInterval
 	chart.Interval = &frame.Interval
 	facts := metricFacts(out.Facts, chart.Metric, chart.ContextId)
 	point := cohortPoint("arrivals", reporting.ExplanationCopy(frame).Say(cohortWords.Arrivals), facts)
-	point.Evidence = &crmcontracts.ReportingEvidenceRef{Metric: chart.Metric, ContextId: chart.ContextId}
+	point.Evidence = &commonapi.ReportingEvidenceRef{Metric: chart.Metric, ContextId: chart.ContextId}
 	outcomes := cohortCounts(frame, chart, facts, leadCohortOutcomes, "")
 	point.Outcomes = &outcomes
-	chart.Points = []crmcontracts.ReportingPoint{point}
+	chart.Points = []commonapi.ReportingPoint{point}
 	return chart
 }

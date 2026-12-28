@@ -20,7 +20,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auditattribution"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -218,7 +218,7 @@ func redactAuditImage(raw []byte, governance map[string]func(json.RawMessage) bo
 	if !withheld {
 		return raw
 	}
-	kept[auditContentStateKey] = json.RawMessage(`"` + string(crmcontracts.ActivityContentStateWithheld) + `"`)
+	kept[auditContentStateKey] = json.RawMessage(`"` + string(commonapi.ActivityContentStateWithheld) + `"`)
 	redacted, err := json.Marshal(kept)
 	if err != nil {
 		// Re-marshalling values that were just unmarshalled cannot fail, but a
@@ -235,7 +235,7 @@ const auditContentStateKey = "content_state"
 
 // auditWithheldImage is the whole-image stand-in, used only where an image
 // cannot be partially redacted.
-var auditWithheldImage = []byte(`{"` + auditContentStateKey + `":"` + string(crmcontracts.ActivityContentStateWithheld) + `"}`)
+var auditWithheldImage = []byte(`{"` + auditContentStateKey + `":"` + string(commonapi.ActivityContentStateWithheld) + `"}`)
 
 // ListAuditLog reads the installation's audit history, newest first.
 //

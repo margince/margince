@@ -122,15 +122,15 @@ describe("the vi copy checks, over planted catalogs", () => {
     expect(check(findings({ "a.b": value }), name)).toHaveLength(1);
   });
 
-  it("uses Thua for lost deals and their totals", () => {
-    expect(findings({ "deals.statusLost": "Thua" })).toEqual([]);
-    expect(findings({ "a.b": "{lost} deal thua" })).toEqual([]);
+  it("uses Thất bại for lost deals and their totals", () => {
+    expect(findings({ "deals.statusLost": "Thất bại" })).toEqual([]);
+    expect(findings({ "a.b": "{lost} deal thất bại" })).toEqual([]);
     expect(
       check(
         findings({
-          "deals.statusLost": "Số deal đã đóng với kết quả thất bại",
+          "deals.statusLost": "Thua",
         }),
-        "uses thua for a lost deal",
+        "uses the retired word thua for a lost deal",
       ),
     ).toHaveLength(1);
   });

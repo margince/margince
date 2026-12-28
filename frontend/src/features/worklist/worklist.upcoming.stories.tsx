@@ -68,10 +68,7 @@ const later = [
 ];
 
 const rows: RowContext = {
-  positions: new Map(),
   owner: "",
-  selectedId: "",
-  onSelect: () => {},
   onOpenEmail: () => {},
   onView: () => {},
   picks: NO_PICKS,

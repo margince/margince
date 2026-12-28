@@ -13,7 +13,7 @@ package attention
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -21,7 +21,7 @@ import (
 // zero value: an absent category and a category with nothing in it are
 // different answers, and a helper that conflated them would let a test pass on
 // the first while claiming the second.
-func countFor(t *testing.T, out crmcontracts.Worklist, category string) crmcontracts.WorklistCount {
+func countFor(t *testing.T, out briefapi.Worklist, category string) briefapi.WorklistCount {
 	t.Helper()
 	for _, count := range out.Counts {
 		if string(count.Category) == category {
@@ -29,17 +29,17 @@ func countFor(t *testing.T, out crmcontracts.Worklist, category string) crmcontr
 		}
 	}
 	t.Fatalf("the page reported no figures at all for %q", category)
-	return crmcontracts.WorklistCount{}
+	return briefapi.WorklistCount{}
 }
 
 // The page states how much of each kind of work it holds and how much it is
 // showing. Without this the reader cannot tell a finished queue from a cut one.
 func TestThePageCountsEachKindOfWork(t *testing.T) {
-	tasks := []crmcontracts.AttentionItem{}
+	tasks := []briefapi.AttentionItem{}
 	for i := range 4 {
 		tasks = append(tasks, item("t"+string(rune('a'+i)), "task", withDue(rankInstant)))
 	}
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf:    rankInstant,
 		Planned: tasks,
 		AtRisk:  lane(item("deal", "deal_at_risk", withDeal(50_000_00))),
@@ -59,11 +59,11 @@ func TestThePageCountsEachKindOfWork(t *testing.T) {
 // is what the reader could not see, and a page that reported only what it drew
 // would call a backlog empty.
 func TestWorkBelowTheCutIsStillCounted(t *testing.T) {
-	tasks := []crmcontracts.AttentionItem{}
+	tasks := []briefapi.AttentionItem{}
 	for i := range 9 {
 		tasks = append(tasks, item("t"+string(rune('a'+i)), "task", withDue(rankInstant)))
 	}
-	day := crmcontracts.Attention{AsOf: rankInstant, Planned: tasks}
+	day := briefapi.Attention{AsOf: rankInstant, Planned: tasks}
 
 	got := (&Service{}).worklistFrom(t.Context(), day, scopeAll, "", 3, waitingRead{}, worklistCursor{}, nil)
 
@@ -81,9 +81,9 @@ func TestWorkBelowTheCutIsStillCounted(t *testing.T) {
 // narrowing would answer "no tasks" on a page filtered to deals, when the
 // honest answer is "tasks, not shown".
 func TestANarrowedPageStillCountsTheKindsItIsNotDrawing(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf:    rankInstant,
-		Planned: []crmcontracts.AttentionItem{item("task", "task", withDue(rankInstant))},
+		Planned: []briefapi.AttentionItem{item("task", "task", withDue(rankInstant))},
 		AtRisk:  lane(item("deal", "deal_at_risk", withDeal(50_000_00))),
 	}
 
@@ -103,14 +103,14 @@ func TestANarrowedPageStillCountsTheKindsItIsNotDrawing(t *testing.T) {
 // group counted as a single row would report a category as barely present on
 // the page where it is the dominant thing.
 func TestAFoldedGroupCountsTheItemsItStandsFor(t *testing.T) {
-	failures := []crmcontracts.AttentionItem{}
+	failures := []briefapi.AttentionItem{}
 	for i := range 6 {
 		row := item("f"+string(rune('a'+i)), "automation_run")
 		cause := "automation_run:one-rule"
 		row.CauseRef = &cause
 		failures = append(failures, row)
 	}
-	day := crmcontracts.Attention{AsOf: rankInstant, AutomationHealth: &failures}
+	day := briefapi.Attention{AsOf: rankInstant, AutomationHealth: &failures}
 
 	got := (&Service{}).worklistFrom(t.Context(), day, scopeAll, "", 50, waitingRead{}, worklistCursor{}, nil)
 
@@ -123,11 +123,11 @@ func TestAFoldedGroupCountsTheItemsItStandsFor(t *testing.T) {
 // A category inherits its sources' honesty. Reporting a flat number over a pile
 // the read never finished counting is the failure the flag exists to prevent.
 func TestACategoryWhoseSourceHitItsBoundSaysThereMayBeMore(t *testing.T) {
-	decisions := []crmcontracts.AttentionItem{}
+	decisions := []briefapi.AttentionItem{}
 	for i := range batchScanDepth {
 		decisions = append(decisions, item("d"+string(rune(i)), "approval", withKind("send_email")))
 	}
-	day := crmcontracts.Attention{AsOf: rankInstant, NeedsYou: decisions}
+	day := briefapi.Attention{AsOf: rankInstant, NeedsYou: decisions}
 	day.Counts.ApprovalsOpen = new(batchScanDepth + 50)
 
 	got := (&Service{}).worklistFrom(t.Context(), day, scopeAll, "", 25, waitingRead{}, worklistCursor{}, nil)
@@ -146,12 +146,12 @@ func TestACategoryWhoseSourceHitItsBoundSaysThereMayBeMore(t *testing.T) {
 // length test seeing nothing: thirty-eight pairs, twenty-five on the page, and
 // a headline saying nothing more was waiting.
 func TestTheDuplicateLaneSaysThereIsMoreWhenItsOwnCountSaysSo(t *testing.T) {
-	shown := []crmcontracts.AttentionItem{}
+	shown := []briefapi.AttentionItem{}
 	for i := range 25 {
 		shown = append(shown, item("p"+string(rune('a'+i)), "dedupe_candidate"))
 	}
 	open := 38
-	day := crmcontracts.Attention{AsOf: rankInstant, NeedsYou: shown}
+	day := briefapi.Attention{AsOf: rankInstant, NeedsYou: shown}
 	day.Counts.DuplicatesOpen = &open
 
 	got := (&Service{}).worklistFrom(t.Context(), day, scopeAll, "", 50, waitingRead{}, worklistCursor{}, nil)
@@ -165,9 +165,9 @@ func TestTheDuplicateLaneSaysThereIsMoreWhenItsOwnCountSaysSo(t *testing.T) {
 // above is satisfied by a flag that is always on — which would teach a reader
 // to ignore it on the day it means something.
 func TestTheDuplicateLaneIsSilentWhenItShowedEveryOpenPair(t *testing.T) {
-	shown := []crmcontracts.AttentionItem{item("p", "dedupe_candidate")}
+	shown := []briefapi.AttentionItem{item("p", "dedupe_candidate")}
 	open := 1
-	day := crmcontracts.Attention{AsOf: rankInstant, NeedsYou: shown}
+	day := briefapi.Attention{AsOf: rankInstant, NeedsYou: shown}
 	day.Counts.DuplicatesOpen = &open
 
 	got := (&Service{}).worklistFrom(t.Context(), day, scopeAll, "", 50, waitingRead{}, worklistCursor{}, nil)
@@ -180,11 +180,11 @@ func TestTheDuplicateLaneIsSilentWhenItShowedEveryOpenPair(t *testing.T) {
 // Two reads of one unchanged day produce the same bytes. Map order is not an
 // order, and a client diffing the payload would see a change that is not one.
 func TestCountsAreOrderedTheSameWayTwice(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf:     rankInstant,
-		Planned:  []crmcontracts.AttentionItem{item("task", "task", withDue(rankInstant))},
+		Planned:  []briefapi.AttentionItem{item("task", "task", withDue(rankInstant))},
 		AtRisk:   lane(item("deal", "deal_at_risk", withDeal(50_000_00))),
-		NeedsYou: []crmcontracts.AttentionItem{item("decision", "approval", withKind("send_email"))},
+		NeedsYou: []briefapi.AttentionItem{item("decision", "approval", withKind("send_email"))},
 	}
 
 	first := (&Service{}).worklistFrom(t.Context(), day, scopeAll, "", 25, waitingRead{}, worklistCursor{}, nil)
@@ -214,7 +214,7 @@ func TestTheSourceMapAgreesWithTheClassifiers(t *testing.T) {
 			t.Fatalf("%s: the lane classified %d rows, and the fixture holds one", l.source, len(rows))
 		}
 		classified := rows[0].item.Category
-		mapped := categoryOfSource(crmcontracts.WorklistItemSource(l.source))
+		mapped := categoryOfSource(briefapi.WorklistItemSource(l.source))
 		if classified != mapped {
 			t.Fatalf("%s: the classifier files it under %q and the map says %q — a truncation of this source would be reported against the wrong cut",
 				l.source, classified, mapped)
@@ -234,9 +234,9 @@ func TestTheSourceMapAgreesWithTheClassifiers(t *testing.T) {
 // and not here fails this, and the two guardrails below then cover it by
 // arriving in everyLane at all.
 func TestEverySourceTheContractDeclaresHasALane(t *testing.T) {
-	covered := map[crmcontracts.WorklistItemSource]bool{}
+	covered := map[briefapi.WorklistItemSource]bool{}
 	for _, l := range everyLane() {
-		covered[crmcontracts.WorklistItemSource(l.source)] = true
+		covered[briefapi.WorklistItemSource(l.source)] = true
 	}
 	for _, source := range everyWorklistSource() {
 		if notADayLane[source] {
@@ -254,24 +254,24 @@ func TestEverySourceTheContractDeclaresHasALane(t *testing.T) {
 // Each is covered somewhere else or is not a producer at all. Listed rather
 // than skipped silently, so a source added to this set is a decision somebody
 // wrote down.
-var notADayLane = map[crmcontracts.WorklistItemSource]bool{
+var notADayLane = map[briefapi.WorklistItemSource]bool{
 	// Optional choices enter the work projection only through an explicit pin.
-	crmcontracts.WorklistItemSourceRelationshipDecay: true,
+	briefapi.WorklistItemSourceRelationshipDecay: true,
 	// A GROUP of rows rather than a producer: foldRoutineDecisions makes one
 	// from rows that already have their own lanes, and its category is its
 	// members'.
-	crmcontracts.WorklistItemSourceBatch: true,
+	briefapi.WorklistItemSourceBatch: true,
 	// Read from its own store rather than from the assembled day: worklist.go
 	// classifies the waiting lane separately, so no Attention field carries
 	// it. Its own suite (waitinglane_integration_test.go) drives it end to end.
-	crmcontracts.WorklistItemSourceCustomerWaiting: true,
+	briefapi.WorklistItemSourceCustomerWaiting: true,
 }
 
 // everyWorklistSource is the contract's own source list, derived from the
 // generated Valid() rather than retyped: a list here would be the third copy of
 // a vocabulary that already exists twice.
-func everyWorklistSource() []crmcontracts.WorklistItemSource {
-	all := []crmcontracts.WorklistItemSource{
+func everyWorklistSource() []briefapi.WorklistItemSource {
+	all := []briefapi.WorklistItemSource{
 		"approval", "dedupe_candidate", "task", "brief_item", "conversation_claim",
 		"customer_waiting", "deal_at_risk", "meeting", "relationship_decay",
 		"failed_approval", "dsr", "capture_health", "ai_work_health",
@@ -301,11 +301,11 @@ func everyWorklistSource() []crmcontracts.WorklistItemSource {
 func TestNoCategoryHoldsWorkWhileReportingNone(t *testing.T) {
 	for _, l := range everyLane() {
 		rows := classifyDay(l.day, rankInstant, dayMoney{})
-		counts := countsOf(rows, rows, map[crmcontracts.WorklistItemSource]bool{})
+		counts := countsOf(rows, rows, map[briefapi.WorklistItemSource]bool{})
 
 		category := rows[0].item.Category
 		for _, count := range counts {
-			if crmcontracts.WorklistItemCategory(count.Category) != category {
+			if briefapi.WorklistItemCategory(count.Category) != category {
 				continue
 			}
 			if count.Considered == 0 {
@@ -330,7 +330,7 @@ func TestACategoryCutFromThePageStillReportsWhatItHeld(t *testing.T) {
 	for _, l := range everyLane() {
 		rows := classifyDay(l.day, rankInstant, dayMoney{})
 		// Considered everything, shown nothing.
-		counts := countsOf(rows, nil, map[crmcontracts.WorklistItemSource]bool{})
+		counts := countsOf(rows, nil, map[briefapi.WorklistItemSource]bool{})
 
 		if len(counts) == 0 {
 			t.Fatalf("%s: a page that drew nothing reported no categories at all", l.source)
@@ -352,53 +352,53 @@ func TestACategoryCutFromThePageStillReportsWhatItHeld(t *testing.T) {
 // one row. Shared by every test that needs to reach all of them, so a new
 // source is added once and inherits every obligation.
 func everyLane() []struct {
-	source crmcontracts.AttentionItemSource
-	day    crmcontracts.Attention
+	source briefapi.AttentionItemSource
+	day    briefapi.Attention
 } {
 	return []struct {
-		source crmcontracts.AttentionItemSource
-		day    crmcontracts.Attention
+		source briefapi.AttentionItemSource
+		day    briefapi.Attention
 	}{
-		{"task", crmcontracts.Attention{AsOf: rankInstant, Planned: []crmcontracts.AttentionItem{
+		{"task", briefapi.Attention{AsOf: rankInstant, Planned: []briefapi.AttentionItem{
 			item("x", "task", withDue(rankInstant)),
 		}}},
-		{"deal_at_risk", crmcontracts.Attention{AsOf: rankInstant, AtRisk: lane(
+		{"deal_at_risk", briefapi.Attention{AsOf: rankInstant, AtRisk: lane(
 			item("x", "deal_at_risk", withDeal(1000)),
 		)}},
-		{"meeting", crmcontracts.Attention{AsOf: rankInstant, Meetings: lane(
+		{"meeting", briefapi.Attention{AsOf: rankInstant, Meetings: lane(
 			item("x", "meeting", withDue(rankInstant)),
 		)}},
-		{"approval", crmcontracts.Attention{AsOf: rankInstant, NeedsYou: []crmcontracts.AttentionItem{
+		{"approval", briefapi.Attention{AsOf: rankInstant, NeedsYou: []briefapi.AttentionItem{
 			item("x", "approval", withKind("send_email")),
 		}}},
-		{"notice", crmcontracts.Attention{AsOf: rankInstant, Notices: lane(item("x", "notice"))}},
-		{"bounce", crmcontracts.Attention{AsOf: rankInstant, Bounces: lane(item("x", "bounce"))}},
-		{"conversation_claim", crmcontracts.Attention{AsOf: rankInstant, Commitments: lane(
+		{"notice", briefapi.Attention{AsOf: rankInstant, Notices: lane(item("x", "notice"))}},
+		{"bounce", briefapi.Attention{AsOf: rankInstant, Bounces: lane(item("x", "bounce"))}},
+		{"conversation_claim", briefapi.Attention{AsOf: rankInstant, Commitments: lane(
 			item("x", "conversation_claim", withDue(rankInstant)),
 		)}},
-		{"dsr", crmcontracts.Attention{AsOf: rankInstant, Dsr: lane(item("x", "dsr", withDue(rankInstant)))}},
-		{"failed_approval", crmcontracts.Attention{AsOf: rankInstant, DidNotRun: lane(
+		{"dsr", briefapi.Attention{AsOf: rankInstant, Dsr: lane(item("x", "dsr", withDue(rankInstant)))}},
+		{"failed_approval", briefapi.Attention{AsOf: rankInstant, DidNotRun: lane(
 			item("x", "failed_approval"),
 		)}},
-		{"automation_run", crmcontracts.Attention{AsOf: rankInstant, AutomationHealth: lane(
+		{"automation_run", briefapi.Attention{AsOf: rankInstant, AutomationHealth: lane(
 			item("x", "automation_run"),
 		)}},
-		{"dedupe_candidate", crmcontracts.Attention{AsOf: rankInstant, NeedsYou: []crmcontracts.AttentionItem{
+		{"dedupe_candidate", briefapi.Attention{AsOf: rankInstant, NeedsYou: []briefapi.AttentionItem{
 			item("x", "dedupe_candidate"),
 		}}},
-		{"brief_item", crmcontracts.Attention{AsOf: rankInstant, ThisMorning: []crmcontracts.AttentionItem{
+		{"brief_item", briefapi.Attention{AsOf: rankInstant, ThisMorning: []briefapi.AttentionItem{
 			item("x", "brief_item", withCurrentIntervention()),
 		}}},
-		{"capture_health", crmcontracts.Attention{AsOf: rankInstant, CaptureHealth: lane(
+		{"capture_health", briefapi.Attention{AsOf: rankInstant, CaptureHealth: lane(
 			item("x", "capture_health"),
 		)}},
-		{"ai_work_health", crmcontracts.Attention{AsOf: rankInstant, AiWorkHealth: lane(
+		{"ai_work_health", briefapi.Attention{AsOf: rankInstant, AiWorkHealth: lane(
 			item("x", "ai_work_health"),
 		)}},
-		{"undelivered", crmcontracts.Attention{AsOf: rankInstant, Undelivered: lane(
+		{"undelivered", briefapi.Attention{AsOf: rankInstant, Undelivered: lane(
 			item("x", "undelivered"),
 		)}},
-		{"introduction_request", crmcontracts.Attention{AsOf: rankInstant, Introductions: lane(
+		{"introduction_request", briefapi.Attention{AsOf: rankInstant, Introductions: lane(
 			item("x", "introduction_request"),
 		)}},
 	}
@@ -422,13 +422,13 @@ func TestTheSourceMapAgreesForAWaitingCustomer(t *testing.T) {
 // the false-empty this accounting exists to prevent, reintroduced by the
 // accounting itself.
 func TestABoundedSourceFilteredToNothingStillSaysThereMayBeMore(t *testing.T) {
-	deals := []crmcontracts.AttentionItem{}
+	deals := []briefapi.AttentionItem{}
 	for i := range quietDealBound {
 		row := item("d"+string(rune('a'+i%26)), "deal_at_risk", withDeal(1000))
 		row.Deal.OwnerId = uuidPtr(ids.MustParse("01a05500-0000-7000-8000-0000000000ee"))
 		deals = append(deals, row)
 	}
-	day := crmcontracts.Attention{AsOf: rankInstant, AtRisk: &deals}
+	day := briefapi.Attention{AsOf: rankInstant, AtRisk: &deals}
 
 	// Unassigned drops every row that has an owner, so the lane read fifty and
 	// kept none.

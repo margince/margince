@@ -9,7 +9,7 @@ import (
 	"log/slog"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
@@ -61,7 +61,7 @@ func storedGrounds(ctx context.Context, why Grounds) *storedWhy {
 
 // readWhy is the stored reason in the reader's language, nil when the
 // proposal gave none.
-func readWhy(ctx context.Context, stored json.RawMessage) *crmcontracts.WorkGrounds {
+func readWhy(ctx context.Context, stored json.RawMessage) *commonapi.WorkGrounds {
 	var envelope storedSummary
 	if len(stored) == 0 || json.Unmarshal(stored, &envelope) != nil || envelope.Why == nil {
 		return nil
@@ -83,5 +83,5 @@ func readWhy(ctx context.Context, stored json.RawMessage) *crmcontracts.WorkGrou
 	if text == "" {
 		return nil
 	}
-	return &crmcontracts.WorkGrounds{Text: textcut.Runes(text, whyLimit)}
+	return &commonapi.WorkGrounds{Text: textcut.Runes(text, whyLimit)}
 }

@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -250,8 +250,8 @@ func (s *VoiceStore) RejectDraft(ctx context.Context, profileID ids.UUID, draftR
 // unpromoted: corpus promotion is a separate later decision, and nothing
 // extracts per-edit transformations yet, so no emitter has a non-constant
 // value to pass. Give them parameters when one does.
-func voiceDraftOutcomeRecordedPayload(profileID ids.UUID, outcome string) crmcontracts.PublicEventVoiceDraftOutcomeRecorded {
-	return crmcontracts.PublicEventVoiceDraftOutcomeRecorded{
+func voiceDraftOutcomeRecordedPayload(profileID ids.UUID, outcome string) eventsapi.PublicEventVoiceDraftOutcomeRecorded {
+	return eventsapi.PublicEventVoiceDraftOutcomeRecorded{
 		ProfileId:           openapi_types.UUID(profileID),
 		Outcome:             voiceOutcomeWireValue(outcome),
 		QualifiesAsSource:   false,

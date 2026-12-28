@@ -89,6 +89,35 @@ describe("the row the address opens", () => {
     expect(loadMore).not.toHaveBeenCalled();
   });
 
+  it("asks for a page once, however often the card draws while it waits", () => {
+    goTo("#/settings/admin/privacy?case=case-99");
+    const loadMore = vi.fn();
+    const { result, rerender } = renderHook(() =>
+      useLinkedCase(["case-1"], true, loadMore),
+    );
+    for (let draw = 0; draw < 12; draw += 1) {
+      rerender();
+    }
+    expect(loadMore).toHaveBeenCalledTimes(1);
+    expect(result.current.linked).toEqual({ kind: "loading", id: "case-99" });
+  });
+
+  it("gives up on a queue whose next page is refused every time", () => {
+    goTo("#/settings/admin/privacy?case=case-99");
+    const loadMore = vi.fn();
+    const { result, rerender } = renderHook(
+      ({ more }: { more: boolean }) =>
+        useLinkedCase(["case-1"], more, loadMore),
+      { initialProps: { more: true } },
+    );
+    for (let refusal = 0; refusal < 20; refusal += 1) {
+      rerender({ more: false });
+      rerender({ more: true });
+    }
+    expect(loadMore).toHaveBeenCalledTimes(10);
+    expect(result.current.linked).toEqual({ kind: "absent", id: "case-99" });
+  });
+
   it("asks for nothing once the case is on screen", () => {
     goTo("#/settings/admin/privacy?case=case-1");
     const loadMore = vi.fn();

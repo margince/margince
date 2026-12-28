@@ -83,7 +83,7 @@ func (s *Store) CreateRelationship(ctx context.Context, in CreateRelationshipInp
 	var out relationshipRow
 	err = s.txRetryingLockCycles(ctx, func(tx pgx.Tx) error {
 		var err error
-		out, err = writeRelationshipInTx(ctx, tx, in, capturedBy)
+		out, err = writeRelationshipInTx(ctx, tx, in, capturedBy, s.consumerMailMatcher)
 		return err
 	})
 	return out, err
@@ -111,7 +111,7 @@ func (s *Store) CreateRelationshipTx(ctx context.Context, tx pgx.Tx, in CreateRe
 	if err != nil {
 		return relationshipRow{}, err
 	}
-	return writeRelationshipInTx(ctx, tx, in, capturedBy)
+	return writeRelationshipInTx(ctx, tx, in, capturedBy, s.consumerMailMatcher)
 }
 
 // writeRelationshipInTx is the edge's write, with the gates already taken by
@@ -124,6 +124,7 @@ func writeRelationshipInTx(
 	tx pgx.Tx,
 	in CreateRelationshipInput,
 	capturedBy string,
+	matcher ConsumerMailReader,
 ) (relationshipRow, error) {
 	var out relationshipRow
 	if err := validEmploymentAssertion(in.Kind, in.EmploymentStatus, in.StartedPrecision, in.EndedPrecision); err != nil {
@@ -189,7 +190,7 @@ func writeRelationshipInTx(
 		return out, err
 	}
 	if in.Kind == employmentKind && in.ContactID != nil {
-		return out, fileEmployerTwins(ctx, tx, *in.ContactID, capturedBy)
+		return out, fileEmployerTwins(ctx, tx, *in.ContactID, capturedBy, matcher)
 	}
 	return out, nil
 }

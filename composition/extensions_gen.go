@@ -38,3 +38,10 @@ func Jobs() []extension.JobDeclaration {
 func AITasks() []extension.AITaskDeclaration {
 	return nil
 }
+
+// AITaskOverrides returns every prompt and answer-schema override the enabled
+// units' ai-task-overrides.yaml files declare, checked at generation time and
+// re-emitted here as literals, so the boot registers them with no file I/O.
+func AITaskOverrides() []extension.AITaskOverride {
+	return nil
+}

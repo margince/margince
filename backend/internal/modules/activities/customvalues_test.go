@@ -78,7 +78,7 @@ func onStore(fn *ast.FuncDecl) bool {
 	return ok && ident.Name == "Store"
 }
 
-// answersActivity reports whether a result is crmcontracts.Activity or a slice of it.
+// answersActivity reports whether a result is commonapi.Activity or a slice of it.
 func answersActivity(fn *ast.FuncDecl) bool {
 	if fn.Type.Results == nil {
 		return false

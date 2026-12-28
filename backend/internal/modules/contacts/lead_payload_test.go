@@ -24,7 +24,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -60,7 +60,7 @@ func TestLeadPromotedPayload_WithEvidence(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	var decoded crmcontracts.PublicEventLeadPromoted
+	var decoded eventsapi.PublicEventLeadPromoted
 	if json.Unmarshal(raw, &decoded) != nil {
 		t.Fatalf("unexpected error: %v", json.Unmarshal(raw, &decoded))
 	}
@@ -131,7 +131,7 @@ func TestLeadPromotedPayload_MergedNoEvidence(t *testing.T) {
 // custom-field key verbatim — the honest reason lead.updated is an open
 // map rather than a strictly typed struct.
 func TestLeadUpdatedChangedFieldsPreservesCustomField(t *testing.T) {
-	payload := crmcontracts.PublicEventLeadUpdated{
+	payload := eventsapi.PublicEventLeadUpdated{
 		ChangedFields: map[string]any{
 			"score":              float64(72),
 			"cf_lead_source_ref": "partner-9f2",
@@ -149,7 +149,7 @@ func TestLeadUpdatedChangedFieldsPreservesCustomField(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	var decoded crmcontracts.PublicEventLeadUpdated
+	var decoded eventsapi.PublicEventLeadUpdated
 	if json.Unmarshal(raw, &decoded) != nil {
 		t.Fatalf("unexpected error: %v", json.Unmarshal(raw, &decoded))
 	}

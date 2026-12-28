@@ -10,7 +10,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
@@ -56,13 +56,13 @@ func cleanCaption(s string) string {
 
 // SanitizeSummaryParts applies SanitizeSummary to every piece. A field whose
 // name is left empty is dropped and counted among the fields left out.
-func SanitizeSummaryParts(parts *crmcontracts.ApprovalSummaryParts) *crmcontracts.ApprovalSummaryParts {
+func SanitizeSummaryParts(parts *commonapi.ApprovalSummaryParts) *commonapi.ApprovalSummaryParts {
 	if parts == nil {
 		return nil
 	}
-	clean := crmcontracts.ApprovalSummaryParts{
+	clean := commonapi.ApprovalSummaryParts{
 		Sentence:   SanitizeSummary(parts.Sentence),
-		Fields:     make([]crmcontracts.ApprovalSummaryField, 0, len(parts.Fields)),
+		Fields:     make([]commonapi.ApprovalSummaryField, 0, len(parts.Fields)),
 		MoreFields: max(parts.MoreFields, 0),
 	}
 	for _, field := range parts.Fields {
@@ -71,13 +71,13 @@ func SanitizeSummaryParts(parts *crmcontracts.ApprovalSummaryParts) *crmcontract
 			clean.MoreFields++
 			continue
 		}
-		clean.Fields = append(clean.Fields, crmcontracts.ApprovalSummaryField{Field: name, Value: SanitizeSummary(field.Value)})
+		clean.Fields = append(clean.Fields, commonapi.ApprovalSummaryField{Field: name, Value: SanitizeSummary(field.Value)})
 	}
 	return &clean
 }
 
 // marshalSummaryParts is the summary_parts column value: NULL for no parts.
-func marshalSummaryParts(parts *crmcontracts.ApprovalSummaryParts) (json.RawMessage, error) {
+func marshalSummaryParts(parts *commonapi.ApprovalSummaryParts) (json.RawMessage, error) {
 	if parts == nil {
 		return nil, nil
 	}
@@ -90,11 +90,11 @@ func marshalSummaryParts(parts *crmcontracts.ApprovalSummaryParts) (json.RawMess
 
 // readSummaryParts decodes the stored column. A value that does not decode
 // reads as absent, and the reader falls back to the joined summary.
-func readSummaryParts(stored json.RawMessage) *crmcontracts.ApprovalSummaryParts {
+func readSummaryParts(stored json.RawMessage) *commonapi.ApprovalSummaryParts {
 	if len(stored) == 0 {
 		return nil
 	}
-	var parts crmcontracts.ApprovalSummaryParts
+	var parts commonapi.ApprovalSummaryParts
 	if json.Unmarshal(stored, &parts) != nil {
 		return nil
 	}
@@ -103,7 +103,7 @@ func readSummaryParts(stored json.RawMessage) *crmcontracts.ApprovalSummaryParts
 
 // withholdPayload clears what a reader may not see once the preview held the
 // staged call back. That is the call, its evidence and both summary forms.
-func withholdPayload(approval *crmcontracts.Approval) {
+func withholdPayload(approval *commonapi.Approval) {
 	approval.ProposedChange, approval.Evidence = nil, nil
 	approval.Summary, approval.SummaryParts, approval.SystemDisplay, approval.Why = nil, nil, nil, nil
 }

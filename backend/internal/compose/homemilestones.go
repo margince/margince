@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/labeltranslation"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -18,7 +18,7 @@ import (
 
 // A later reversal or demotion invalidates the original milestone. Ownership
 // comes from the recorded event, so reassignment cannot manufacture credit.
-func queueHomeMilestones(ctx context.Context, tx pgx.Tx, batch *pgx.Batch, now time.Time, out *[]crmcontracts.HomeMilestone) error {
+func queueHomeMilestones(ctx context.Context, tx pgx.Tx, batch *pgx.Batch, now time.Time, out *[]briefapi.HomeMilestone) error {
 	actor, ok := principal.Actor(ctx)
 	if !ok || actor.UserID.IsZero() {
 		return auth.RequireMember(ctx)
@@ -72,13 +72,13 @@ func queueHomeMilestones(ctx context.Context, tx pgx.Tx, batch *pgx.Batch, now t
   AND l.promoted_at=qualified.qualified_at AND l.promoted_at>=`+since+` AND qualified.owner_id=`+reader)
 	}
 	if len(queries) == 0 {
-		*out = []crmcontracts.HomeMilestone{}
+		*out = []briefapi.HomeMilestone{}
 		return nil
 	}
 	query := "SELECT * FROM (" + strings.Join(queries, " UNION ALL ") + ") progress"
 	batch.Queue(query+" ORDER BY (kind='won') DESC,occurred_at DESC,event_id DESC LIMIT 30", b.values...).Query(func(rows pgx.Rows) error {
 		var err error
-		*out, err = pgx.CollectRows(rows, pgx.RowToStructByName[crmcontracts.HomeMilestone])
+		*out, err = pgx.CollectRows(rows, pgx.RowToStructByName[briefapi.HomeMilestone])
 		return err
 	})
 	return nil

@@ -120,7 +120,7 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 - `company_source_channel`: `BEFORE INSERT OR UPDATE FOR EACH ROW WHEN ((new.source <> ALL (ARRAY['api', 'automation', 'capture', 'import', 'manual', 'webform']))) EXECUTE FUNCTION move_party_source_onto_its_channel()`
 - `deleted_company_drops_evidence`: `AFTER DELETE REFERENCING OLD TABLE AS gone_subject FOR EACH STATEMENT EXECUTE FUNCTION deleted_subject_drops_evidence('company')`
 - `home_day_version_company`: `AFTER UPDATE OF owner_id FOR EACH ROW WHEN ((old.owner_id IS DISTINCT FROM new.owner_id)) EXECUTE FUNCTION home_day_version_company()`
-- `home_day_version_fence_company_reach`: `AFTER UPDATE FOR EACH ROW WHEN (((old.owner_id IS DISTINCT FROM new.owner_id) OR (old.visibility IS DISTINCT FROM new.visibility) OR (old.is_anchor IS DISTINCT FROM new.is_anchor) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL)))) EXECUTE FUNCTION home_day_version_everyone()`
+- `home_day_version_fence_company_reach`: `AFTER UPDATE FOR EACH ROW WHEN (((old.owner_id IS DISTINCT FROM new.owner_id) OR ((old.visibility IS DISTINCT FROM new.visibility) AND (new.visibility <> 'workspace')) OR (old.is_anchor IS DISTINCT FROM new.is_anchor) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL)))) EXECUTE FUNCTION home_day_version_everyone()`
 - `home_read_fence_company_reach`: `AFTER UPDATE FOR EACH ROW WHEN (((old.owner_id IS DISTINCT FROM new.owner_id) OR (old.visibility IS DISTINCT FROM new.visibility) OR (old.is_anchor IS DISTINCT FROM new.is_anchor) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL)))) EXECUTE FUNCTION advance_home_read_fence()`
 - `source_change_is_remembered`: `AFTER UPDATE FOR EACH ROW WHEN ((old.source IS DISTINCT FROM new.source)) EXECUTE FUNCTION remember_a_triggered_source_change()`
 - `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"email": 20000, "phone": 20000, "source": 20000, "status": 20000, "industry": 2000, "size_band": 20000, "legal_name": 500, "visibility": 20000, "captured_by": 20000, "description": 20000, "logo_source": 20000, "name_source": 20000, "address_city": 20000, "linkedin_url": 20000, "address_line1": 500, "address_line2": 500, "source_system": 128, "address_region": 20000, "geocode_source": 20000, "geocode_status": 20000, "address_country": 20000, "logo_object_key": 20000, "logo_icon_source": 20000, "geocode_input_hash": 20000, "address_postal_code": 20000, "logo_icon_object_key": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"address_city":20000,"address_country":20000,"address_line1":500,"address_line2":500,"address_postal_code":20000,"address_region":20000,"captured_by":20000,"description":20000,"email":20000,"geocode_input_hash":20000,"geocode_source":20000,"geocode_status":20000,"industry":2000,"legal_name":500,"linkedin_url":20000,"logo_icon_object_key":20000,"logo_icon_source":20000,"logo_object_key":20000,"logo_source":20000,"name_source":20000,"phone":20000,"size_band":20000,"source":20000,"source_system":128,"status":20000,"visibility":20000}')`
@@ -200,8 +200,8 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 
 **Triggers**
 
-- `home_day_version_fence_company_domain`: `AFTER UPDATE FOR EACH ROW WHEN (((old.domain_folded IS DISTINCT FROM new.domain_folded) OR (old.company_id IS DISTINCT FROM new.company_id) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL)))) EXECUTE FUNCTION home_day_version_everyone()`
-- `home_day_version_fence_company_domain_removed`: `AFTER DELETE FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()`
+- `home_day_version_fence_company_domain`: `AFTER UPDATE REFERENCING OLD TABLE AS changed_rows NEW TABLE AS replacements FOR EACH STATEMENT EXECUTE FUNCTION home_domain_change()`
+- `home_day_version_fence_company_domain_removed`: `AFTER DELETE REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION home_domain_change()`
 - `home_read_fence_company_domain`: `AFTER UPDATE FOR EACH ROW WHEN (((old.domain_folded IS DISTINCT FROM new.domain_folded) OR (old.company_id IS DISTINCT FROM new.company_id) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL)))) EXECUTE FUNCTION advance_home_read_fence()`
 - `home_read_fence_company_domain_removed`: `AFTER DELETE FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()`
 - `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"domain": 20000, "source": 20000, "captured_by": 20000, "domain_folded": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"captured_by":20000,"domain":20000,"domain_folded":20000,"source":20000}')`
@@ -210,7 +210,7 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 
 ## company_domain_disposition
 
-23 columns · primary key `(id)` · referenced by 0 foreign keys
+24 columns · primary key `(id)` · referenced by 0 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -225,6 +225,7 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 | `attempts` | `integer`, default `0` | yes |  |
 | `candidate_company_id` | `uuid` |  | Points at `company.id`. |
 | `company_id` | `uuid` |  | Points at `company.id`. |
+| `decided_at` | `timestamp with time zone` |  |  |
 | `domain` | `text` | yes |  |
 | `evidence` | `text` |  |  |
 | `last_evidence_at` | `timestamp with time zone` |  |  |
@@ -702,7 +703,7 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 - `contact_strength_dates_archive`: `BEFORE UPDATE OF archived_at FOR EACH ROW WHEN ((old.archived_at IS DISTINCT FROM new.archived_at)) EXECUTE FUNCTION trg_contact_strength_dates_archive()`
 - `deleted_contact_drops_evidence`: `AFTER DELETE REFERENCING OLD TABLE AS gone_subject FOR EACH STATEMENT EXECUTE FUNCTION deleted_subject_drops_evidence('contact')`
 - `home_day_version_contact`: `AFTER DELETE OR UPDATE OF full_name, address_country, archived_at, owner_id FOR EACH ROW EXECUTE FUNCTION home_day_version_contact()`
-- `home_day_version_fence_contact_reach`: `AFTER UPDATE FOR EACH ROW WHEN (((old.owner_id IS DISTINCT FROM new.owner_id) OR (old.visibility IS DISTINCT FROM new.visibility) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL)))) EXECUTE FUNCTION home_day_version_everyone()`
+- `home_day_version_fence_contact_reach`: `AFTER UPDATE FOR EACH ROW WHEN (((old.owner_id IS DISTINCT FROM new.owner_id) OR ((old.visibility IS DISTINCT FROM new.visibility) AND (new.visibility <> 'workspace')) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL)))) EXECUTE FUNCTION home_day_version_everyone()`
 - `home_read_fence_contact_reach`: `AFTER UPDATE FOR EACH ROW WHEN (((old.owner_id IS DISTINCT FROM new.owner_id) OR (old.visibility IS DISTINCT FROM new.visibility) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL)))) EXECUTE FUNCTION advance_home_read_fence()`
 - `source_change_is_remembered`: `AFTER UPDATE FOR EACH ROW WHEN ((old.source IS DISTINCT FROM new.source)) EXECUTE FUNCTION remember_a_triggered_source_change()`
 - `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"title": 120, "source": 20000, "visibility": 20000, "captured_by": 20000, "address_city": 20000, "photo_origin": 20000, "address_line1": 500, "address_line2": 500, "source_system": 20000, "address_region": 20000, "address_country": 20000, "narrowing_reason": 2000, "photo_object_key": 20000, "greeting_register": 20000, "quarantine_reason": 20000, "relationship_mark": 20000, "address_postal_code": 20000, "quarantine_cleared_by": 20000, "relationship_mark_set_by": 20000, "anonymized_address_hashes": 20000, "anonymized_address_key_id": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"address_city":20000,"address_country":20000,"address_line1":500,"address_line2":500,"address_postal_code":20000,"address_region":20000,"anonymized_address_hashes":20000,"anonymized_address_key_id":20000,"captured_by":20000,"greeting_register":20000,"narrowing_reason":2000,"photo_object_key":20000,"photo_origin":20000,"quarantine_cleared_by":20000,"quarantine_reason":20000,"relationship_mark":20000,"relationship_mark_set_by":20000,"source":20000,"source_system":20000,"title":120,"visibility":20000}')`
@@ -1415,7 +1416,7 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 
 ## lead
 
-51 columns · primary key `(id)` · referenced by 21 foreign keys
+52 columns · primary key `(id)` · referenced by 21 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -1423,6 +1424,7 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 | `arrival_origin` | `text` |  |  |
 | `arrival_owner_id` | `uuid` |  |  |
 | `candidate_company_key` | `text` |  | Loose key for ABM routing without creating a company. |
+| `colleague_test_at` | `timestamp with time zone` |  | Set when a colleague tested the website form with their own address. |
 | `company_id` | `uuid` |  | The company a human confirmed this lead belongs to, through `POST /leads/{id}/link-company`. |
 | `company_name` | `text` |  | Free text, as captured or typed. |
 | `disqualify_note` | `text` |  |  |
@@ -1449,7 +1451,7 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 | `promoted_at` | `timestamp with time zone` |  |  |
 | `promoted_contact_id` | `uuid` |  | Set on promotion (convenience mirror). |
 | `qualified_deal_id` | `uuid` |  | The deal joined or opened by the qualify call that promoted this lead, when one was asked for. |
-| `routed_at` | `timestamp with time zone` |  | When routing assigned an owner. |
+| `routed_at` | `timestamp with time zone` |  | When the lead got its first owner. |
 | `salutation` | `text` |  | One of `mr`, `ms`, `none`. |
 | `score` | `smallint`, default `0` | yes | Lead-local scoring; never reads the contact graph. |
 | `score_computed` | `smallint` |  | Server-derived. |
@@ -1537,7 +1539,9 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 **Triggers**
 
 - `home_day_version_fence_lead_owner`: `AFTER UPDATE FOR EACH ROW WHEN (((old.owner_id IS DISTINCT FROM new.owner_id) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL)))) EXECUTE FUNCTION home_day_version_everyone()`
-- `home_day_version_lead`: `AFTER INSERT OR DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION home_day_version_lead()`
+- `home_day_version_lead`: `AFTER UPDATE REFERENCING OLD TABLE AS prior_leads NEW TABLE AS changed_leads FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_lead()`
+- `home_day_version_lead_delete`: `AFTER DELETE REFERENCING OLD TABLE AS prior_leads FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_lead()`
+- `home_day_version_lead_insert`: `AFTER INSERT REFERENCING NEW TABLE AS changed_leads FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_lead()`
 - `home_read_fence_lead_owner`: `AFTER UPDATE FOR EACH ROW WHEN (((old.owner_id IS DISTINCT FROM new.owner_id) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL)))) EXECUTE FUNCTION advance_home_read_fence()`
 - `lead_owner_id_retirement_guard`: `BEFORE INSERT OR UPDATE FOR EACH ROW WHEN (((new.owner_id IS NOT NULL) AND (new.archived_at IS NULL))) EXECUTE FUNCTION refuse_retired_member_work('owner_id')`
 - `lead_source_channel`: `BEFORE INSERT OR UPDATE FOR EACH ROW WHEN ((new.source <> ALL (ARRAY['api', 'automation', 'capture', 'import', 'manual', 'webform']))) EXECUTE FUNCTION move_lead_source_onto_its_channel()`
@@ -1589,7 +1593,7 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 | `id` | `uuid`, default `uuidv7()` | yes | Primary key. |
 | `band` | `text` | yes | The band picked for this factor; validated per factor. |
 | `confidence` | `numeric(4,3)` |  |  |
-| `factor` | `text` | yes | One of `web_traffic`, `employees`, `budget_hint`. |
+| `factor` | `text` | yes | One of `web_traffic`, `employees`, `budget_hint`, `buyer_evidence`. |
 | `lead_id` | `uuid` | yes | Points at `lead.id`. |
 | `points` | `smallint` | yes | The band→points mapping. |
 | `reason` | `text` | yes |  |
@@ -1610,7 +1614,7 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 
 - `lead_manual_signal_band_check`: `CHECK ((length(btrim(band)) > 0))`
 - `lead_manual_signal_confidence_check`: `CHECK (((confidence IS NULL) OR ((confidence >= (0)::numeric) AND (confidence <= (1)::numeric))))`
-- `lead_manual_signal_factor_check`: `CHECK ((factor = ANY (ARRAY['web_traffic', 'employees', 'budget_hint'])))`
+- `lead_manual_signal_factor_check`: `CHECK ((factor = ANY (ARRAY['web_traffic', 'employees', 'budget_hint', 'buyer_evidence'])))`
 - `lead_manual_signal_reason_check`: `CHECK ((length(btrim(reason)) > 0))`
 - `lead_manual_signal_signal_kind_check`: `CHECK ((signal_kind = ANY (ARRAY['fact', 'assumption', 'judgement'])))`
 - `lead_manual_signal_superseded_by_check`: `CHECK (((superseded_by IS NULL) OR (length(btrim(superseded_by)) > 0)))`
@@ -1624,6 +1628,9 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 
 **Triggers**
 
+- `home_day_version_lead_signal_delete`: `AFTER DELETE REFERENCING OLD TABLE AS evidence_rows FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_lead_score_evidence()`
+- `home_day_version_lead_signal_insert`: `AFTER INSERT REFERENCING NEW TABLE AS evidence_rows FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_lead_score_evidence()`
+- `home_day_version_lead_signal_update`: `AFTER UPDATE REFERENCING OLD TABLE AS prior_signals NEW TABLE AS changed_signals FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_lead_signal_update()`
 - `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"band": 20000, "factor": 20000, "reason": 2000, "signal_kind": 20000, "superseded_by": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"band":20000,"factor":20000,"reason":2000,"signal_kind":20000,"superseded_by":20000}')`
 - `text_bound_update`: `AFTER UPDATE FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"band": 20000, "factor": 20000, "reason": 2000, "signal_kind": 20000, "superseded_by": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"band":20000,"factor":20000,"reason":2000,"signal_kind":20000,"superseded_by":20000}')`
 
@@ -1663,6 +1670,7 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 
 **Triggers**
 
+- `home_day_version_lead_origin`: `AFTER INSERT OR DELETE OR UPDATE OF key, label, label_key FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()`
 - `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"key": 20000, "label": 120, "intent": 20000, "shipped_label": 120, "shipped_label_key": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"intent":20000,"key":20000,"label":120,"shipped_label":120,"shipped_label_key":20000}')`
 - `text_bound_update`: `AFTER UPDATE FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"key": 20000, "label": 120, "intent": 20000, "shipped_label": 120, "shipped_label_key": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"intent":20000,"key":20000,"label":120,"shipped_label":120,"shipped_label_key":20000}')`
 - `trg_lead_origin_updated`: `BEFORE UPDATE FOR EACH ROW EXECUTE FUNCTION set_updated_at_bump_version()`
@@ -1703,6 +1711,8 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 
 **Triggers**
 
+- `home_day_version_lead_score_delete`: `AFTER DELETE REFERENCING OLD TABLE AS evidence_rows FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_lead_score_evidence()`
+- `home_day_version_lead_score_evidence`: `AFTER INSERT REFERENCING NEW TABLE AS evidence_rows FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_lead_score_evidence()`
 - `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"override_reason": 2000}')) EXECUTE FUNCTION refuse_oversized_text('{"override_reason":2000}')`
 - `text_bound_update`: `AFTER UPDATE FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"override_reason": 2000}')) EXECUTE FUNCTION refuse_oversized_text('{"override_reason":2000}')`
 

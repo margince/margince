@@ -140,6 +140,31 @@ func isDealOfCompanies(ctx context.Context, tx pgx.Tx, deal ids.UUID, companies 
 	return open, nil
 }
 
+// IsOpenDeal answers whether deal is open and readable by the seat. A seat
+// without the deal read grant learns no deal.
+func (s *Store) IsOpenDeal(ctx context.Context, tx pgx.Tx, deal ids.UUID) (bool, error) {
+	return isOpenDeal(ctx, tx, deal, ids.Nil)
+}
+
+// IsOpenDeal is Store.IsOpenDeal narrowed to its one deal.
+func (c *ClosedDealCandidates) IsOpenDeal(ctx context.Context, tx pgx.Tx, deal ids.UUID) (bool, error) {
+	return isOpenDeal(ctx, tx, deal, c.admit)
+}
+
+func isOpenDeal(ctx context.Context, tx pgx.Tx, deal, admit ids.UUID) (bool, error) {
+	if denied, err := candidateReadDenied(ctx); denied || err != nil {
+		return false, err
+	}
+	args := []any{deal}
+	arg := func(v any) int { args = append(args, v); return len(args) }
+	query := `SELECT EXISTS (SELECT 1 FROM deal d WHERE d.id = $1 AND ` + candidateDealSQL(admit, arg) + `)`
+	var open bool
+	if err := tx.QueryRow(ctx, query, args...).Scan(&open); err != nil {
+		return false, fmt.Errorf("deals: checking a self-verified deal of a hook: %w", err)
+	}
+	return open, nil
+}
+
 // IsOpenDealOfProject answers whether deal is an open deal of the project. A
 // seat without the deal read grant learns no deal.
 func (s *Store) IsOpenDealOfProject(ctx context.Context, tx pgx.Tx, deal, project ids.UUID) (bool, error) {

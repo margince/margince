@@ -7,9 +7,9 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
-import { usePublishSelection } from "../../app/attention";
 import { useUnsavedGuard } from "../../components/unsaved";
 import { useT } from "../../i18n";
+import { usePublishSelection } from "../../lib/attention";
 import { useCanUpsert, useHoldsAdminRole } from "../../lib/capability";
 import {
   companyContextShown,
@@ -56,6 +56,10 @@ type RefreshChoice = Readonly<{
 // A NUL can appear in no key the server mints, so no key can ever split into
 // two — which a separator drawn from ordinary punctuation could not promise.
 const SELECTION_SEPARATOR = "\u0000";
+
+function keysIn(selection: string): Set<string> {
+  return new Set(selection === "" ? [] : selection.split(SELECTION_SEPARATOR));
+}
 
 function profileInput(profile: CompanyProfile): CompanyInput {
   return {
@@ -136,7 +140,7 @@ export function CompanyContextCard() {
   const [readID, setReadID] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   // The agent surface reports what the reader is doing, and a selection is the
-  // clearest statement of it a screen can make (app/attention.tsx).
+  // clearest statement of it a screen can make (lib/attention.tsx).
   usePublishSelection(selected.size);
   const [resolutions, setResolutions] = useState<Record<string, Resolution>>(
     {},
@@ -245,8 +249,8 @@ export function CompanyContextCard() {
   });
 
   // What the reviewer starts from, as one comparable string. The poll returns
-  // a new array every 900ms. The seed effect must run only when new proposals
-  // arrive, or it resets the reviewer's ticks.
+  // a new array every 900ms. The ticks must be seeded only when new proposals
+  // arrive, or a poll resets the reviewer's own.
   const defaultSelection = (siteRead.data?.comparisons ?? [])
     .filter(
       (item) =>
@@ -256,15 +260,11 @@ export function CompanyContextCard() {
     .map((item) => item.key)
     .join(SELECTION_SEPARATOR);
 
-  useEffect(() => {
-    setSelected(
-      new Set(
-        defaultSelection === ""
-          ? []
-          : defaultSelection.split(SELECTION_SEPARATOR),
-      ),
-    );
-  }, [defaultSelection]);
+  const [seededSelection, setSeededSelection] = useState("");
+  if (defaultSelection !== seededSelection) {
+    setSeededSelection(defaultSelection);
+    setSelected(keysIn(defaultSelection));
+  }
 
   // Everything the confirm sends arrives as the mutation's VARIABLE, for the
   // reason spelled out on startRefresh above: react-query re-arms a mutation's

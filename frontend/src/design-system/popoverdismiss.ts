@@ -2,12 +2,16 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { type RefObject, useEffect } from "react";
-import { coveredByDialog, panelsOpenedFrom } from "./dialogfocus";
+import {
+  coveredByDialog,
+  panelsOpenedFrom,
+  pressedOnToast,
+} from "./dialogfocus";
 
 /**
  * Escape, or a press outside the panel and its anchor, closes the panel.
  * A dialog raised over it, or a list opened from inside it, owns the key or
- * the press instead.
+ * the press instead. A press on a toast is not outside either.
  *
  * Shared by `Popover` and `usePeek`, which close the same way.
  */
@@ -42,7 +46,7 @@ export function usePanelDismiss({
     };
     const onPointer = (event: MouseEvent) => {
       const target = event.target;
-      if (!(target instanceof Node)) {
+      if (!(target instanceof Node) || pressedOnToast(target)) {
         return;
       }
       // A dialog raised over the panel, such as a date field's calendar,

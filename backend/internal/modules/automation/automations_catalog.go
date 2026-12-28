@@ -16,14 +16,14 @@ import (
 	"fmt"
 	"math"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	automationsapi "github.com/margince/margince/backend/internal/contracts/automations"
 )
 
 // CatalogEntry describes one instantiable automation type. Key equals
 // the backing workflow.Handler's Spec().Name — one vocabulary across
 // the catalog, the engine, and the run records.
 type CatalogEntry struct {
-	Group        crmcontracts.AutomationCatalogEntryGroup
+	Group        automationsapi.AutomationCatalogEntryGroup
 	Key          string
 	Name         string
 	Description  string
@@ -234,7 +234,7 @@ func seededCatalogEntries() []CatalogEntry {
 	return []CatalogEntry{
 		{
 			Key:          noActivityReminderName,
-			Group:        crmcontracts.AutomationCatalogEntryGroupDeals,
+			Group:        automationsapi.AutomationCatalogEntryGroupDeals,
 			Name:         "Remind me when an active deal goes quiet",
 			Description:  "Create a task for the owner of a quiet open deal in the selected pipeline. Genuine contact resets its clock.",
 			Trigger:      noActivityScheduleMarker,
@@ -245,7 +245,7 @@ func seededCatalogEntries() []CatalogEntry {
 		},
 		{
 			Key:          renewalReminderName,
-			Group:        crmcontracts.AutomationCatalogEntryGroupCustomers,
+			Group:        automationsapi.AutomationCatalogEntryGroupCustomers,
 			Name:         "Prepare for a renewal",
 			Description:  "Creates a task for the chosen recipient before a saved renewal date. Annual repeats are optional.",
 			Trigger:      renewalScheduleMarker,
@@ -256,7 +256,7 @@ func seededCatalogEntries() []CatalogEntry {
 		},
 		{
 			Key:          stageChangeNotifyName,
-			Group:        crmcontracts.AutomationCatalogEntryGroupDeals,
+			Group:        automationsapi.AutomationCatalogEntryGroupDeals,
 			Name:         "Tell the owner when someone moves their deal",
 			Description:  "Notifies the deal's owner when someone else or an automation moves the deal, including closes. The owner's own moves stay in deal history.",
 			Trigger:      eventDealStageChanged,
@@ -267,7 +267,7 @@ func seededCatalogEntries() []CatalogEntry {
 		},
 		{
 			Key:          routeLeadName,
-			Group:        crmcontracts.AutomationCatalogEntryGroupInquiries,
+			Group:        automationsapi.AutomationCatalogEntryGroupInquiries,
 			Name:         "Route new lead to a task",
 			Description:  "Create a follow-up task for each new lead",
 			Trigger:      eventLeadCreated,
@@ -278,7 +278,7 @@ func seededCatalogEntries() []CatalogEntry {
 		},
 		{
 			Key:          checkInCadenceName,
-			Group:        crmcontracts.AutomationCatalogEntryGroupCustomers,
+			Group:        automationsapi.AutomationCatalogEntryGroupCustomers,
 			Name:         "Keep in touch with selected customers",
 			Description:  "Create a task for a customer list member's owner after the chosen period without genuine contact. An open equivalent reminder prevents another task.",
 			Trigger:      checkInCadenceScheduleMarker,
@@ -289,7 +289,7 @@ func seededCatalogEntries() []CatalogEntry {
 		},
 		{
 			Key:          postMeetingRecapName,
-			Group:        crmcontracts.AutomationCatalogEntryGroupMeetings,
+			Group:        automationsapi.AutomationCatalogEntryGroupMeetings,
 			Name:         "Draft a follow-up after a meeting",
 			Description:  "After a customer meeting, draft a follow-up from the notes. Nothing is sent automatically.",
 			Trigger:      eventActivityCaptured,
@@ -310,7 +310,7 @@ func authorableOnlyCatalogEntries() []CatalogEntry {
 		chatConversationCatalogEntry(),
 		{
 			Key:          assignLeadOwnerName,
-			Group:        crmcontracts.AutomationCatalogEntryGroupInquiries,
+			Group:        automationsapi.AutomationCatalogEntryGroupInquiries,
 			Name:         "Assign new leads an owner",
 			Description:  "Assigns every new lead an owner: matching rules first, else round-robin across the pool, never exceeding capacity caps.",
 			Trigger:      eventLeadCreated,
@@ -326,7 +326,7 @@ func authorableOnlyCatalogEntries() []CatalogEntry {
 			// stays registered and instantiable rather than removed — an
 			// extra available template, never a seeded seventh.
 			Key:          stageChangeCreateTaskName,
-			Group:        crmcontracts.AutomationCatalogEntryGroupDeals,
+			Group:        automationsapi.AutomationCatalogEntryGroupDeals,
 			Name:         "Add the next task when a deal reaches a stage",
 			Description:  "Adds the chosen task when a deal enters a selected open stage. Each visit to the stage gets one task.",
 			Trigger:      eventDealStageChanged,

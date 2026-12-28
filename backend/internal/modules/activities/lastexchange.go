@@ -11,7 +11,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
@@ -23,33 +24,33 @@ import (
 // earlierOwed overrides both for our own outbound mail: the correspondent's
 // newest earlier mail still reads needs_reply, so this row did not answer it
 // (EarlierMailOwed). The record then says the move is ours, as that badge does.
-func WhoseMove(move *crmcontracts.EmailSummaryMove, direction string, earlierOwed bool) crmcontracts.LastExchangeWhoseMove {
-	if earlierOwed && direction == string(crmcontracts.ActivityDirectionOutbound) {
-		return crmcontracts.LastExchangeWhoseMoveUs
+func WhoseMove(move *commonapi.EmailSummaryMove, direction string, earlierOwed bool) activitiesapi.LastExchangeWhoseMove {
+	if earlierOwed && direction == string(commonapi.ActivityDirectionOutbound) {
+		return activitiesapi.LastExchangeWhoseMoveUs
 	}
 	if move != nil {
 		switch *move {
-		case crmcontracts.EmailSummaryMoveWaitingForThem:
-			return crmcontracts.LastExchangeWhoseMoveThem
-		case crmcontracts.EmailSummaryMoveNeedsReply:
-			return crmcontracts.LastExchangeWhoseMoveUs
+		case commonapi.EmailSummaryMoveWaitingForThem:
+			return activitiesapi.LastExchangeWhoseMoveThem
+		case commonapi.EmailSummaryMoveNeedsReply:
+			return activitiesapi.LastExchangeWhoseMoveUs
 		}
-		return crmcontracts.LastExchangeWhoseMoveNeither
+		return activitiesapi.LastExchangeWhoseMoveNeither
 	}
 	switch direction {
-	case string(crmcontracts.ActivityDirectionOutbound):
-		return crmcontracts.LastExchangeWhoseMoveThem
-	case string(crmcontracts.ActivityDirectionInbound):
-		return crmcontracts.LastExchangeWhoseMoveUs
+	case string(commonapi.ActivityDirectionOutbound):
+		return activitiesapi.LastExchangeWhoseMoveThem
+	case string(commonapi.ActivityDirectionInbound):
+		return activitiesapi.LastExchangeWhoseMoveUs
 	}
-	return crmcontracts.LastExchangeWhoseMoveNeither
+	return activitiesapi.LastExchangeWhoseMoveNeither
 }
 
 // lastExchange reads the record's newest call, meeting, email or message, by
 // the interaction rule the account's strip reads its newest message with.
 func (s *Store) lastExchange(
 	ctx context.Context, tx pgx.Tx, entityType string, entityID ids.UUID, now time.Time, columns CustomColumns,
-) (*crmcontracts.LastExchange, error) {
+) (*activitiesapi.LastExchange, error) {
 	tied, err := s.newestTied(ctx, tx, ListActivitiesInput{
 		EntityType: &entityType, EntityID: &entityID, InteractionsAsOf: &now, AsOf: &now, Columns: columns,
 	})
@@ -61,7 +62,7 @@ func (s *Store) lastExchange(
 	if err != nil {
 		return nil, err
 	}
-	var move *crmcontracts.EmailSummaryMove
+	var move *commonapi.EmailSummaryMove
 	if found, ok := moves[ids.UUID(row.Id)]; ok {
 		move = &found
 	}
@@ -73,7 +74,7 @@ func (s *Store) lastExchange(
 	if err != nil {
 		return nil, err
 	}
-	return &crmcontracts.LastExchange{Activity: row, WhoseMove: WhoseMove(move, direction, owed)}, nil
+	return &activitiesapi.LastExchange{Activity: row, WhoseMove: WhoseMove(move, direction, owed)}, nil
 }
 
 // lastWrote reads the record's newest human-written message in one direction
@@ -83,13 +84,13 @@ func (s *Store) lastExchange(
 // decides whose pen it was on the projected row, so a colleague's mail that
 // arrives inbound is not theirs. Nil when there is none.
 func (s *Store) lastWrote(
-	ctx context.Context, tx pgx.Tx, entityType string, entityID ids.UUID, direction crmcontracts.ActivityDirection,
+	ctx context.Context, tx pgx.Tx, entityType string, entityID ids.UUID, direction commonapi.ActivityDirection,
 	now time.Time, columns CustomColumns,
-) (*crmcontracts.Activity, error) {
+) (*commonapi.Activity, error) {
 	in := ListActivitiesInput{
 		EntityType: &entityType, EntityID: &entityID, ClockDirection: string(direction), DirectionClockAsOf: &now,
 		AsOf: &now, Columns: columns, ReadableOnly: true,
-		Kinds: []string{string(crmcontracts.ActivityKindEmail), string(crmcontracts.ActivityKindMessage)},
+		Kinds: []string{string(commonapi.ActivityKindEmail), string(commonapi.ActivityKindMessage)},
 	}
 	size := lastWroteBatch
 	for {
@@ -100,7 +101,7 @@ func (s *Store) lastWrote(
 		}
 		for i := range rows {
 			ours, known := WroteItOurSide(rows[i])
-			if known && ours == (direction == crmcontracts.ActivityDirectionOutbound) {
+			if known && ours == (direction == commonapi.ActivityDirectionOutbound) {
 				return &rows[i], nil
 			}
 		}
@@ -177,13 +178,13 @@ func EarlierMailOwed(ctx context.Context, tx pgx.Tx, activityID ids.UUID, now ti
 		return false, err
 	}
 	move, ok := moves[earlier]
-	return ok && move == crmcontracts.EmailSummaryMoveNeedsReply, nil
+	return ok && move == commonapi.EmailSummaryMoveNeedsReply, nil
 }
 
 // newestTied reads the rows at the newest stored instant in the timeline's order, at most NewestTiedCap.
-func (s *Store) newestTied(ctx context.Context, tx pgx.Tx, in ListActivitiesInput) ([]crmcontracts.Activity, error) {
+func (s *Store) newestTied(ctx context.Context, tx pgx.Tx, in ListActivitiesInput) ([]commonapi.Activity, error) {
 	size := newestTiedFirstPage
-	var tied []crmcontracts.Activity
+	var tied []commonapi.Activity
 	for {
 		in.Limit = &size
 		rows, page, err := s.ListActivitiesIn(ctx, tx, in)
@@ -209,7 +210,7 @@ const NewestTiedCap = 200
 // newestTiedFirstPage covers the usual tie, an inbound and its reply, in one read.
 const newestTiedFirstPage = 4
 
-func exchangeMoment(row crmcontracts.Activity) (occurredday.Moment, bool) {
-	inbound := row.Direction != nil && *row.Direction == crmcontracts.ActivityDirectionInbound
+func exchangeMoment(row commonapi.Activity) (occurredday.Moment, bool) {
+	inbound := row.Direction != nil && *row.Direction == commonapi.ActivityDirectionInbound
 	return momentOf(row), inbound
 }

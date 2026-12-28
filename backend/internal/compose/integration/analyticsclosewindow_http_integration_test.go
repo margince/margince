@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 )
 
@@ -37,7 +37,7 @@ func TestACustomCloseWindowCountsEveryDayItTouches(t *testing.T) {
 			"period": {"this_month"}, "target_basis": {"month"}, "metrics": {"open_pipeline"}, "close_window": {"custom"},
 			"close_start_at": {closeDay.AddDate(0, 0, -1).Format(time.RFC3339)}, "close_end_at": {end.Format(time.RFC3339)},
 		}
-		var evaluation crmcontracts.ReportingEvaluation
+		var evaluation commonapi.ReportingEvaluation
 		mustCall(t, e, "GET", "/v1/analytics/evaluate?"+query.Encode(), nil, http.StatusOK, &evaluation)
 		value := "none"
 		if len(evaluation.Metrics) == 1 && evaluation.Metrics[0].Value != nil {

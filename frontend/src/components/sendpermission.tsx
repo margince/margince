@@ -1,8 +1,8 @@
-import { ShieldAlert, ShieldQuestion } from "lucide-react";
 import type { ReactNode } from "react";
 import type { components } from "../api/schema";
 import { Button } from "../design-system/atoms";
 import { Callout } from "../design-system/callout";
+import { ShieldAlert, ShieldQuestion } from "../design-system/icons";
 import { Row } from "../design-system/stack";
 import { footerFindingsText } from "../format/footerfindings";
 import { formatNumber } from "../format/format";

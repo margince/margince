@@ -2,11 +2,18 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 /** @vitest-environment happy-dom */
-import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import {
+  act,
+  cleanup,
+  render,
+  renderHook,
+  screen,
+  within,
+} from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
-import { Ignition } from "./onboarding-ignition";
+import { Ignition, useIgnitionCore } from "./onboarding-ignition";
 
 afterEach(cleanup);
 
@@ -29,5 +36,27 @@ describe("the ignition's capability lines", () => {
       `${en["firstRun.ignite.cannot"]}${en["firstRun.ignite.act"]}`,
     ]);
     expect(list.getAttribute("aria-live")).toBeNull();
+  });
+});
+
+describe("the Core through the sequence", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("starts a second run from the first beat", () => {
+    vi.useFakeTimers();
+    const { result, rerender } = renderHook(
+      ({ running }) => useIgnitionCore(running),
+      { initialProps: { running: true } },
+    );
+    expect(result.current).toEqual({ state: "ingest", progress: 0.12 });
+    act(() => vi.advanceTimersByTime(3900));
+    expect(result.current).toEqual({ state: "idle", progress: 1 });
+
+    rerender({ running: false });
+    expect(result.current).toEqual({ state: "idle", progress: undefined });
+    rerender({ running: true });
+    expect(result.current).toEqual({ state: "ingest", progress: 0.12 });
   });
 });

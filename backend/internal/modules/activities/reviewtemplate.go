@@ -23,7 +23,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -95,11 +96,11 @@ func ReviewTemplateFor(ctx context.Context, tx pgx.Tx, outcome string) (ReviewTe
 // ListReviewTemplates answers every template an administrator can see,
 // including retired ones: retiring keeps history, and an admin screen that
 // hid retired rows would make an old review's template look deleted.
-func (s *Store) ListReviewTemplates(ctx context.Context) ([]crmcontracts.ActivityReviewTemplate, error) {
+func (s *Store) ListReviewTemplates(ctx context.Context) ([]activitiesapi.ActivityReviewTemplate, error) {
 	if err := auth.Require(ctx, "custom_field", principal.ActionRead); err != nil {
 		return nil, err
 	}
-	var out []crmcontracts.ActivityReviewTemplate
+	var out []activitiesapi.ActivityReviewTemplate
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx,
 			`SELECT `+reviewTemplateColumns+`
@@ -109,7 +110,7 @@ func (s *Store) ListReviewTemplates(ctx context.Context) ([]crmcontracts.Activit
 			return fmt.Errorf("list review templates: %w", err)
 		}
 		defer rows.Close()
-		out = []crmcontracts.ActivityReviewTemplate{}
+		out = []activitiesapi.ActivityReviewTemplate{}
 		for rows.Next() {
 			wire, err := scanReviewTemplate(rows)
 			if err != nil {
@@ -127,32 +128,32 @@ const reviewTemplateColumns = `id, key, label, label_key, outcome, questions, ve
 
 // scanReviewTemplate reads one row into the wire shape, decoding the questions
 // so a client never has to parse a JSON string out of a JSON field.
-func scanReviewTemplate(row pgx.Row) (crmcontracts.ActivityReviewTemplate, error) {
-	var wire crmcontracts.ActivityReviewTemplate
+func scanReviewTemplate(row pgx.Row) (activitiesapi.ActivityReviewTemplate, error) {
+	var wire activitiesapi.ActivityReviewTemplate
 	var id ids.UUID
 	var questions []byte
 	var outcome string
 	if err := row.Scan(&id, &wire.Key, &wire.Label, &wire.LabelKey, &outcome, &questions,
 		&wire.Version, &wire.Active, &wire.System, &wire.CreatedAt, &wire.UpdatedAt); err != nil {
-		return crmcontracts.ActivityReviewTemplate{}, err
+		return activitiesapi.ActivityReviewTemplate{}, err
 	}
 	var decoded []ReviewQuestion
 	if err := json.Unmarshal(questions, &decoded); err != nil {
-		return crmcontracts.ActivityReviewTemplate{}, fmt.Errorf("template questions are not readable: %w", err)
+		return activitiesapi.ActivityReviewTemplate{}, fmt.Errorf("template questions are not readable: %w", err)
 	}
 	wire.Id = openapi_types.UUID(id)
-	wire.Outcome = crmcontracts.ActivityReviewTemplateOutcome(outcome)
+	wire.Outcome = activitiesapi.ActivityReviewTemplateOutcome(outcome)
 	wire.Questions = wireQuestions(decoded)
 	return wire, nil
 }
 
 // wireQuestions turns the stored questions into the contract's own shape.
-func wireQuestions(questions []ReviewQuestion) []crmcontracts.ReviewQuestion {
-	out := make([]crmcontracts.ReviewQuestion, 0, len(questions))
+func wireQuestions(questions []ReviewQuestion) []commonapi.ReviewQuestion {
+	out := make([]commonapi.ReviewQuestion, 0, len(questions))
 	for _, q := range questions {
-		wire := crmcontracts.ReviewQuestion{
+		wire := commonapi.ReviewQuestion{
 			Key: q.Key, Label: q.Label,
-			Type:     crmcontracts.ReviewQuestionType(q.Type),
+			Type:     commonapi.ReviewQuestionType(q.Type),
 			Required: q.Required,
 		}
 		if q.LabelKey != "" {

@@ -19,7 +19,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -63,7 +63,7 @@ func (c AddressCountryCheck) Query() string {
 // addressCountryMismatch is the one rule for when a stored country contradicts
 // its postal code and city: it is none of the countries they can name. A stored
 // value that is no assigned code has nothing to compare and is not flagged.
-func addressCountryMismatch(stored *string, resolved []string) *crmcontracts.AddressCountryMismatch {
+func addressCountryMismatch(stored *string, resolved []string) *commonapi.AddressCountryMismatch {
 	if stored == nil || len(resolved) == 0 {
 		return nil
 	}
@@ -71,7 +71,7 @@ func addressCountryMismatch(stored *string, resolved []string) *crmcontracts.Add
 	if err != nil || slices.Contains(resolved, code) {
 		return nil
 	}
-	return &crmcontracts.AddressCountryMismatch{ResolvedCountry: resolved[0]}
+	return &commonapi.AddressCountryMismatch{ResolvedCountry: resolved[0]}
 }
 
 // addressCountriesSQL reads a record's resolved countries beside its columns.

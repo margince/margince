@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -48,10 +48,10 @@ func companyContactStrengths(
 // awaitsThem is whether the newest message leaves the move with the other
 // side, by the rule every record's last exchange is read with.
 func (m lastMessage) awaitsThem() bool {
-	return activities.WhoseMove(m.Move, m.Direction, m.EarlierOwed) == crmcontracts.LastExchangeWhoseMoveThem
+	return activities.WhoseMove(m.Move, m.Direction, m.EarlierOwed) == activitiesapi.LastExchangeWhoseMoveThem
 }
 
 // owedByUs is whether the newest message leaves the move with us.
 func (m lastMessage) owedByUs() bool {
-	return activities.WhoseMove(m.Move, m.Direction, m.EarlierOwed) == crmcontracts.LastExchangeWhoseMoveUs
+	return activities.WhoseMove(m.Move, m.Direction, m.EarlierOwed) == activitiesapi.LastExchangeWhoseMoveUs
 }

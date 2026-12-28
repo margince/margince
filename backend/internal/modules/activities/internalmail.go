@@ -11,7 +11,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -69,9 +70,9 @@ func MarkInternalMailTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID, autho
 	if err != nil {
 		return err
 	}
-	changed := crmcontracts.PublicEventActivityChangedFieldsAudience(audienceParticipants)
-	return storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventActivityUpdated{
-		ChangedFields: crmcontracts.PublicEventActivityChangedFields{Audience: &changed},
+	changed := eventsapi.PublicEventActivityChangedFieldsAudience(audienceParticipants)
+	return storekit.EmitEvent(ctx, tx, auditID, id.UUID, eventsapi.PublicEventActivityUpdated{
+		ChangedFields: eventsapi.PublicEventActivityChangedFields{Audience: &changed},
 	})
 }
 
@@ -117,7 +118,7 @@ func authorizeAudienceWriteTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID,
 		return false, "", &InvalidAudienceError{Audience: in.Audience}
 	}
 	for _, member := range members {
-		if member.SubjectType != string(crmcontracts.AudienceMemberSubjectTypeUser) {
+		if member.SubjectType != string(activitiesapi.AudienceMemberSubjectTypeUser) {
 			return false, "", apperrors.ErrInvalidArgument
 		}
 	}

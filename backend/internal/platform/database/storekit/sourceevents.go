@@ -11,7 +11,7 @@ import (
 	"slices"
 
 	"github.com/jackc/pgx/v5"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -26,20 +26,20 @@ func emitSourceChange(ctx context.Context, tx pgx.Tx, auditID ids.UUID, change s
 	var payload events.Payload
 	switch change.EntityType {
 	case "contact":
-		payload = crmcontracts.PublicEventContactUpdated{ChangedFields: fields}
+		payload = eventsapi.PublicEventContactUpdated{ChangedFields: fields}
 	case "company":
-		payload = crmcontracts.PublicEventCompanyUpdated{ChangedFields: fields}
+		payload = eventsapi.PublicEventCompanyUpdated{ChangedFields: fields}
 	case "lead":
-		payload = crmcontracts.PublicEventLeadUpdated{ChangedFields: fields}
+		payload = eventsapi.PublicEventLeadUpdated{ChangedFields: fields}
 	case "deal":
-		payload = crmcontracts.PublicEventDealUpdated{ChangedFields: fields}
+		payload = eventsapi.PublicEventDealUpdated{ChangedFields: fields}
 	case "project":
-		payload = crmcontracts.PublicEventProjectUpdated{ChangedFields: fields}
+		payload = eventsapi.PublicEventProjectUpdated{ChangedFields: fields}
 	case "offer":
 		if change.DealID == nil {
 			return errors.New("a source update for an offer needs its deal")
 		}
-		payload = crmcontracts.PublicEventOfferUpdated{ChangedFields: []string{"source"}, Source: &change.After, OfferId: openapi_types.UUID(change.ID), DealId: openapi_types.UUID(*change.DealID)}
+		payload = eventsapi.PublicEventOfferUpdated{ChangedFields: []string{"source"}, Source: &change.After, OfferId: openapi_types.UUID(change.ID), DealId: openapi_types.UUID(*change.DealID)}
 	default:
 		return fmt.Errorf("source change has unknown entity %q", change.EntityType)
 	}

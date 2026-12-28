@@ -91,7 +91,7 @@ Yes, when an AI model is set up. In the editor, click **Propose months**. Margin
 
 A yearly goal you typed first is split over the months. With none, the proposal sets the year too. Read the reason, then click **Use these months** or **Dismiss**. A team member with no finished month of sales won in those two years gets no proposal. A month still running does not show a trend. While **Show individual performance** is off, you get a proposal only for your own plan.
 
-A proposal saves nothing. You can change every month before you save, and the draft is marked **Proposed by Margince**.
+A proposal saves nothing. You can change every month before you save, and the draft is marked **Suggested**, with an AI mark.
 
 ## Where else do published goals show?
 

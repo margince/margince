@@ -13,14 +13,14 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
 // TaskRecommendation resolves a suggestion inside the transaction that accepts it.
-type TaskRecommendation func(context.Context, pgx.Tx, crmcontracts.RecommendationReceipt) (LogActivityInput, error)
+type TaskRecommendation func(context.Context, pgx.Tx, commonapi.RecommendationReceipt) (LogActivityInput, error)
 
 // WithTaskRecommendation binds the current rule used by suggested task writes.
 func (s *Store) WithTaskRecommendation(read TaskRecommendation) *Store {
@@ -70,21 +70,21 @@ func (s *Store) checkTaskRecommendation(ctx context.Context, tx pgx.Tx, in *LogA
 }
 
 // A committed acceptance is a read; current admission guards only a new write.
-func (s *Store) replayedTaskRecommendation(ctx context.Context, tx pgx.Tx, in LogActivityInput) (crmcontracts.Activity, bool, error) {
+func (s *Store) replayedTaskRecommendation(ctx context.Context, tx pgx.Tx, in LogActivityInput) (commonapi.Activity, bool, error) {
 	if in.Recommendation == nil || s.taskRecommendation == nil {
-		return crmcontracts.Activity{}, false, nil
+		return commonapi.Activity{}, false, nil
 	}
-	if in.Kind != string(crmcontracts.ActivityKindTask) {
-		return crmcontracts.Activity{}, false, apperrors.ErrInvalidArgument
+	if in.Kind != string(commonapi.ActivityKindTask) {
+		return commonapi.Activity{}, false, apperrors.ErrInvalidArgument
 	}
 	key, err := acceptedRecommendationID(ctx, *in.Recommendation)
 	if err != nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 	source := provenance.AcceptedRecommendationSource
 	replay, err := replayedSourceActivity(ctx, tx, source, key, s.now())
 	if replay == nil {
-		return crmcontracts.Activity{}, false, err
+		return commonapi.Activity{}, false, err
 	}
 	return *replay, true, err
 }
@@ -98,7 +98,7 @@ func taskIntent(in LogActivityInput) LogActivityInput {
 	return in
 }
 
-func acceptedRecommendationID(ctx context.Context, receipt crmcontracts.RecommendationReceipt) (string, error) {
+func acceptedRecommendationID(ctx context.Context, receipt commonapi.RecommendationReceipt) (string, error) {
 	actor, ok := principal.Actor(ctx)
 	if !ok || actor.UserID.IsZero() {
 		return "", apperrors.ErrPermissionDenied
@@ -106,7 +106,7 @@ func acceptedRecommendationID(ctx context.Context, receipt crmcontracts.Recommen
 	receipt.CheckedAt = receipt.CheckedAt.UTC()
 	encoded, err := json.Marshal(struct {
 		User    string
-		Receipt crmcontracts.RecommendationReceipt
+		Receipt commonapi.RecommendationReceipt
 	}{actor.UserID.String(), receipt})
 	if err != nil {
 		return "", fmt.Errorf("encode the accepted recommendation: %w", err)

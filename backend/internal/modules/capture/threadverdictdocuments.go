@@ -40,6 +40,13 @@ type ThreadDocument struct {
 	Personnel bool `json:"-"`
 }
 
+// CalendarFile includes the plain text type used by stored invitations.
+func (d ThreadDocument) CalendarFile() bool {
+	bare, _, _ := strings.Cut(d.ContentType, ";")
+	bare = strings.TrimSpace(bare)
+	return strings.EqualFold(path.Ext(d.Filename), ".ics") || strings.EqualFold(bare, "text/calendar") || strings.EqualFold(bare, "application/ics")
+}
+
 // IsThreadDocument says whether a file is a document a thread verdict must
 // read before it may open the thread. The claim, the earlier messages a
 // verdict stamps and an arriving reply all ask this one question.
@@ -88,12 +95,13 @@ const maxStoredFiles = 200
 // threadDocuments keeps the documents among a message's files, the first
 // MaxThreadDocuments of them, and counts the rest. A list cut at its bound
 // counts one more, because a file past the bound is unknown.
-func threadDocuments(files []ThreadDocument) (kept []ThreadDocument, omitted int) {
+func threadDocuments(files []ThreadDocument, includeCalendar bool) (kept []ThreadDocument, omitted int) {
 	if len(files) > maxStoredFiles {
 		files, omitted = files[:maxStoredFiles], 1
 	}
 	for _, f := range files {
-		if !IsThreadDocument(f.Filename, f.ContentType) {
+		eligible := IsThreadDocument(f.Filename, f.ContentType) || includeCalendar && f.CalendarFile()
+		if !eligible {
 			continue
 		}
 		if len(kept) == MaxThreadDocuments {
@@ -116,6 +124,6 @@ func activityCarriesDocumentTx(ctx context.Context, tx pgx.Tx, activity ids.UUID
 
 // hasThreadDocument says whether any of files is a document.
 func hasThreadDocument(files []ThreadDocument) bool {
-	kept, omitted := threadDocuments(files)
+	kept, omitted := threadDocuments(files, false)
 	return len(kept) > 0 || omitted > 0
 }

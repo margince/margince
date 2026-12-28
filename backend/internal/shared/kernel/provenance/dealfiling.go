@@ -39,6 +39,18 @@ func LatestDealFilingSQL(activity, deal string) string {
 // records a colleague's "not about this deal". Its entity names the deal.
 const DealDeclinedKey = "declined"
 
+// ConversationDeclinedKey marks, beside DealDeclinedKey, a decline that
+// answered for the whole conversation, so a later reply in it is declined too.
+const ConversationDeclinedKey = "declined_conversation"
+
+// ConversationDeclinedSQL is DealDeclinedSQL for a decline that answered for
+// the whole conversation of the activity. Both arguments are compile-time SQL
+// expressions.
+func ConversationDeclinedSQL(activity, deal string) string {
+	return humanFilingSQL(activity, `'deal'`, deal) + ` AND ` + DeclineRowSQL("h") +
+		` AND coalesce((h.after->>'` + ConversationDeclinedKey + `')::boolean, false)` + latestDealDecisionSQL(activity) + `)`
+}
+
 // HumanDealFilingSQL is the test that a human or an agent filed activity on
 // some deal, or took it off one. A later decline of that deal undoes it, but a
 // colleague's mark on a deal link of the activity holds. Capture's repair and
@@ -127,6 +139,14 @@ func humanRowSQL(alias, activity, entityType string) string {
 	return alias + `.entity_type = 'activity' AND ` + alias + `.entity_id = ` + activity + ` AND ` + alias + `.action = 'activity_relink'
 	   AND (` + alias + `.after->>'entity_type' = ` + entityType + ` OR ` + alias + `.before->>'entity_type' = ` + entityType + `)
 	   AND ` + alias + `.actor_type IN ('human', 'agent')`
+}
+
+// HumanFiledSQL is the test that a human or an agent filed activity on some
+// record of any kind, a contact, company, deal, lead or project. activity is a
+// compile-time SQL expression.
+func HumanFiledSQL(activity string) string {
+	return `EXISTS (SELECT 1 FROM audit_log h WHERE h.entity_type = 'activity' AND h.entity_id = ` + activity + `
+	   AND h.action = 'activity_relink' AND h.actor_type IN ('human', 'agent'))`
 }
 
 // relinkRecordSQL is the record a relink row is about.

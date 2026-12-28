@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Locale } from "../../i18n";
 import { en } from "../../i18n/en";
 import { day, renderWorklist, row, stub } from "../../testing/worklist.testkit";
+import { rowDetail } from "./worklist.row.testing";
 
 // A system row says WHICH thing is broken.
 //
@@ -25,7 +26,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("the word above a system row", () => {
+describe("the words of a system row", () => {
   it("names the broken thing rather than the software", async () => {
     stub(
       day({
@@ -47,21 +48,14 @@ describe("the word above a system row", () => {
     );
     renderWorklist();
 
-    const eyebrow = (
-      await screen.findAllByText("Notify sales on a new lead")
-    )[0];
-    // The category word is GONE from the row, not merely joined: two eyebrows
-    // on one row would be the column saying the same thing twice. Scoped to the
-    // ROW, because "System" is also a filter pill on this screen and a bare
-    // query would find that instead and pass whatever the row drew.
-    const kind = eyebrow.closest(".task-meta > .chip");
-    expect(kind).not.toBeNull();
-    expect(kind?.textContent).toBe("Notify sales on a new lead");
+    await screen.findByText(/Notify sales on a new lead/);
+    // The name is the row's title already, so the line under it does not repeat
+    // it, and never falls back to the word "System".
+    expect(rowDetail()).not.toContain("Notify sales on a new lead");
+    expect(rowDetail()).not.toContain(en["worklist.category.system"]);
   });
 
-  // Absent is a real answer. A lane whose candidate is a vocabulary rather than
-  // a record mints no label, and an empty eyebrow is worse than a vague one.
-  it("keeps the category word where the row named no cause", async () => {
+  it("adds no word where the row named no cause", async () => {
     stub(
       day({
         queue: [
@@ -81,8 +75,7 @@ describe("the word above a system row", () => {
     renderWorklist();
 
     await screen.findByText("Reconnect the mailbox");
-    const kind = document.querySelector(".task-meta > .chip");
-    expect(kind?.textContent).toBe(en["worklist.category.system"]);
+    expect(rowDetail()).toBe("");
   });
 });
 
@@ -121,9 +114,7 @@ describe.each(taskLocales)("AI incidents in $locale", ({ locale, label }) => {
     );
     renderWorklist(locale);
     await screen.findAllByText(label, { exact: false });
-    expect(document.querySelector(".task-meta > .chip")?.textContent).toBe(
-      label,
-    );
+    expect(document.querySelector(".work-row")?.textContent).toContain(label);
     expect(document.body.textContent).not.toContain("site_triage");
     if (locale !== "en")
       expect(document.body.textContent).not.toContain("Website triage");

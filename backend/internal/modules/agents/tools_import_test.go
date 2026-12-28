@@ -13,7 +13,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
@@ -25,9 +25,9 @@ import (
 func TestACommitRefusesARunThatHasNotBeenDryRun(t *testing.T) {
 	for _, status := range []string{"validating", "running", "complete", "failed", "undoing"} {
 		t.Run(status, func(t *testing.T) {
-			err := refuseUncommittableRun(crmcontracts.ImportRun{
+			err := refuseUncommittableRun(importapi.ImportRun{
 				Id:     openapi_types.UUID(ids.NewV7()),
-				Status: crmcontracts.ImportRunStatus(status),
+				Status: importapi.ImportRunStatus(status),
 			})
 			if err == nil {
 				t.Fatalf("a %s run was accepted for commit; only awaiting_approval may commit", status)
@@ -37,7 +37,7 @@ func TestACommitRefusesARunThatHasNotBeenDryRun(t *testing.T) {
 			}
 		})
 	}
-	if err := refuseUncommittableRun(crmcontracts.ImportRun{
+	if err := refuseUncommittableRun(importapi.ImportRun{
 		Id: openapi_types.UUID(ids.NewV7()), Status: awaitingApproval,
 	}); err != nil {
 		t.Errorf("a dry-run run was refused: %v", err)
@@ -48,7 +48,7 @@ func TestACommitRefusesARunThatHasNotBeenDryRun(t *testing.T) {
 // Only an approved run was ever committed, so the dry run still came first.
 func TestACommitResumesAFailedCommit(t *testing.T) {
 	approved := time.Date(2026, 10, 13, 9, 0, 0, 0, time.UTC)
-	if err := refuseUncommittableRun(crmcontracts.ImportRun{
+	if err := refuseUncommittableRun(importapi.ImportRun{
 		Id: openapi_types.UUID(ids.NewV7()), Status: failedCommit, ApprovedAt: &approved,
 	}); err != nil {
 		t.Errorf("a failed commit was refused: %v", err)
@@ -61,7 +61,7 @@ func TestACommitResumesAFailedCommit(t *testing.T) {
 // column quietly missing from every imported row — which looks exactly like a
 // successful import until somebody goes looking for the data.
 func TestUnmappedColumnsAreNamedRatherThanDroppedSilently(t *testing.T) {
-	profile := crmcontracts.ImportSourceProfile{Columns: []crmcontracts.ImportColumn{
+	profile := importapi.ImportSourceProfile{Columns: []importapi.ImportColumn{
 		{Header: "Company"}, {Header: "Website"}, {Header: "Internal Ref"},
 	}}
 	got := unmappedColumns(profile, map[string]string{
@@ -144,37 +144,37 @@ type recordingImports struct {
 	discarded *[]string
 	stageErr  error
 	sawLive   *bool
-	staged    *crmcontracts.CreateImportRunRequest
-	profile   crmcontracts.ImportSourceProfile
-	format    crmcontracts.ImportFormat
-	run       crmcontracts.ImportRun
-	report    *crmcontracts.ImportRunReport
+	staged    *importapi.CreateImportRunRequest
+	profile   importapi.ImportSourceProfile
+	format    importapi.ImportFormat
+	run       importapi.ImportRun
+	report    *importapi.ImportRunReport
 }
 
 func (r recordingImports) StageRun(
-	_ context.Context, req crmcontracts.CreateImportRunRequest,
-) (crmcontracts.ImportRun, error) {
+	_ context.Context, req importapi.CreateImportRunRequest,
+) (importapi.ImportRun, error) {
 	if r.staged != nil {
 		*r.staged = req
 	}
 	if r.stageErr != nil {
-		return crmcontracts.ImportRun{}, r.stageErr
+		return importapi.ImportRun{}, r.stageErr
 	}
-	return crmcontracts.ImportRun{}, nil
+	return importapi.ImportRun{}, nil
 }
 
-func (r recordingImports) ProfileFiles(context.Context, []ImportFile) (crmcontracts.ImportSourceProfile, error) {
+func (r recordingImports) ProfileFiles(context.Context, []ImportFile) (importapi.ImportSourceProfile, error) {
 	if r.stored != nil {
 		*r.stored = true
 	}
 	return r.profile, nil
 }
 
-func (r recordingImports) DescribeFormat(context.Context, string) (crmcontracts.ImportFormat, error) {
+func (r recordingImports) DescribeFormat(context.Context, string) (importapi.ImportFormat, error) {
 	return r.format, nil
 }
 
-func (r recordingImports) ReadReport(context.Context, ids.UUID) (crmcontracts.ImportRun, *crmcontracts.ImportRunReport, error) {
+func (r recordingImports) ReadReport(context.Context, ids.UUID) (importapi.ImportRun, *importapi.ImportRunReport, error) {
 	return r.run, r.report, nil
 }
 
@@ -193,19 +193,19 @@ func (r recordingImports) DiscardSource(ctx context.Context, ref string) error {
 
 func (r recordingImports) ProfileSource(
 	_ context.Context, object, _ string,
-) (crmcontracts.ImportSourceProfile, error) {
+) (importapi.ImportSourceProfile, error) {
 	if r.stored != nil {
 		*r.stored = true
 	}
-	imported := crmcontracts.ImportObject(object)
-	profile := crmcontracts.ImportSourceProfile{
+	imported := importapi.ImportObject(object)
+	profile := importapi.ImportSourceProfile{
 		SourceRef:        "ws/import-source/stored",
 		Object:           &imported,
 		SuggestedMapping: r.suggested,
 		Targets:          r.targets,
 	}
 	for _, header := range r.columns {
-		profile.Columns = append(profile.Columns, crmcontracts.ImportColumn{Header: header})
+		profile.Columns = append(profile.Columns, importapi.ImportColumn{Header: header})
 	}
 	return profile, nil
 }
@@ -217,12 +217,12 @@ func (r recordingImports) ProfileSource(
 // their estate without telling them what it does. They would be clicking yes
 // on a number they never saw.
 func TestTheApprovalSaysWhatTheImportWillDo(t *testing.T) {
-	got := describeImport(summaryByLang[textlang.English], "company", crmcontracts.ImportRunReport{
+	got := describeImport(summaryByLang[textlang.English], "company", importapi.ImportRunReport{
 		RowsRead: 453,
-		Disposition: crmcontracts.ImportRunDisposition{
+		Disposition: importapi.ImportRunDisposition{
 			Created: 412, Updated: 38, Unchanged: 3,
 		},
-		Issues: []crmcontracts.ImportRowIssue{{}, {}},
+		Issues: []importapi.ImportRowIssue{{}, {}},
 	})
 	for _, want := range []string{"453", "412", "38", "company", "Rows that could not be used: 2"} {
 		if !strings.Contains(got, want) {
@@ -234,9 +234,9 @@ func TestTheApprovalSaysWhatTheImportWillDo(t *testing.T) {
 // The unusable count is never quietly dropped: it is the least flattering
 // number in the report and the one a contact most needs before saying yes.
 func TestACleanImportSaysNothingAboutUnusableRows(t *testing.T) {
-	got := describeImport(summaryByLang[textlang.English], "lead", crmcontracts.ImportRunReport{
+	got := describeImport(summaryByLang[textlang.English], "lead", importapi.ImportRunReport{
 		RowsRead:    12,
-		Disposition: crmcontracts.ImportRunDisposition{Created: 12},
+		Disposition: importapi.ImportRunDisposition{Created: 12},
 	})
 	if strings.Contains(got, "could not be used") {
 		t.Errorf("a clean import reported unusable rows: %q", got)
@@ -259,8 +259,8 @@ func TestARunWhoseReportCannotBeReadStagesNoApproval(t *testing.T) {
 
 type reportlessImports struct{ stubImports }
 
-func (reportlessImports) ReadReport(context.Context, ids.UUID) (crmcontracts.ImportRun, *crmcontracts.ImportRunReport, error) {
-	return crmcontracts.ImportRun{}, nil, errors.New("the report is gone")
+func (reportlessImports) ReadReport(context.Context, ids.UUID) (importapi.ImportRun, *importapi.ImportRunReport, error) {
+	return importapi.ImportRun{}, nil, errors.New("the report is gone")
 }
 
 // TestAProposalThatPlacesOnlySomeColumnsIsRefused is the shape a partial

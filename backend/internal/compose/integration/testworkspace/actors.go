@@ -97,7 +97,7 @@ func (e *Fixture) ShareForWriting(t *testing.T, recordType string, record ids.UU
 	t.Helper()
 	for _, subject := range subjects {
 		if subjectType == "user" {
-			e.GrantRole(t, subject, "rep")
+			e.GrantRole(t, subject, roleRep)
 		}
 		if _, err := identity.NewService(e.Pool).CreateRecordGrant(e.Admin(), identity.CreateGrantInput{
 			RecordType: recordType, RecordID: record, SubjectType: subjectType, SubjectID: subject, Access: "write",
@@ -105,4 +105,14 @@ func (e *Fixture) ShareForWriting(t *testing.T, recordType string, record ids.UU
 			t.Fatalf("sharing the %s for writing: %v", recordType, err)
 		}
 	}
+}
+
+// ActivityLifecyclePerms exercises the row checks that an administrator bypasses.
+var ActivityLifecyclePerms = principal.Permissions{
+	RoleKeys: []string{roleRep},
+	Objects: map[string]principal.ObjectGrant{
+		objContact:  {Create: true, Read: true, Update: true},
+		objActivity: {Create: true, Read: true, Update: true, Delete: true},
+	},
+	RowScope: principal.RowScopeTeam,
 }

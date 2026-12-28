@@ -4,7 +4,7 @@
 package contact360
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // callsBack makes the call the card's lead move. It applies when the owed
@@ -14,27 +14,27 @@ import (
 // The reply channel is the kind of the task's source activity, never its
 // title. It is null for a source this reader may not see. The screen and an
 // assistant reading the moment over MCP therefore get one answer.
-func (said momentCopy) callsBack(moment *crmcontracts.ContactMoment, task crmcontracts.Activity, contact crmcontracts.Contact) {
-	if task.ReplyChannel == nil || *task.ReplyChannel != crmcontracts.ActivityReplyChannelCall ||
+func (said momentCopy) callsBack(moment *commonapi.ContactMoment, task commonapi.Activity, contact commonapi.Contact) {
+	if task.ReplyChannel == nil || *task.ReplyChannel != commonapi.ActivityReplyChannelCall ||
 		contact.ArchivedAt != nil || !hasDialableNumber(contact) {
 		return
 	}
 	write := moment.RecommendedAction
-	moment.RecommendedAction = crmcontracts.ContactMomentAction{
-		Kind:  crmcontracts.ContactMomentActionKindCall,
+	moment.RecommendedAction = commonapi.ContactMomentAction{
+		Kind:  commonapi.ContactMomentActionKindCall,
 		Label: said.Say(momentWords.Call),
-		State: crmcontracts.ContactMomentActionStateAvailable,
+		State: commonapi.ContactMomentActionStateAvailable,
 		// A client that predates `call` follows this to the log form, which a
 		// call is written down in, so its button opens something. A client that
 		// knows `call` dials and ignores it.
-		Destination: &crmcontracts.ContactMomentDestination{Surface: crmcontracts.ContactMomentDestinationSurfaceActivityLog},
+		Destination: &commonapi.ContactMomentDestination{Surface: commonapi.ContactMomentDestinationSurfaceActivityLog},
 	}
-	moment.SecondaryActions = &[]crmcontracts.ContactMomentAction{write}
+	moment.SecondaryActions = &[]commonapi.ContactMomentAction{write}
 }
 
 // hasDialableNumber mirrors the client's primaryPhone: a listed number that is
 // not blank. The contact read already leaves out archived numbers.
-func hasDialableNumber(contact crmcontracts.Contact) bool {
+func hasDialableNumber(contact commonapi.Contact) bool {
 	if contact.Phones == nil {
 		return false
 	}

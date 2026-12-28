@@ -1,3 +1,7 @@
+import { type MouseEvent, type ReactNode, useId, useState } from "react";
+import { AppLink } from "../design-system/applink";
+import { ClampedText } from "../design-system/focuscard";
+import { IconAction } from "../design-system/iconaction";
 import {
   CalendarCheck,
   CalendarClock,
@@ -9,8 +13,8 @@ import {
   Kanban,
   KeyRound,
   Lightbulb,
+  type LineIcon,
   ListTodo,
-  type LucideIcon,
   MessageCircle,
   Newspaper,
   ShieldAlert,
@@ -18,11 +22,7 @@ import {
   Timer,
   Users,
   Workflow,
-} from "lucide-react";
-import { type ReactNode, useId, useState } from "react";
-import { AppLink } from "../design-system/applink";
-import { ClampedText } from "../design-system/focuscard";
-import { IconAction } from "../design-system/iconaction";
+} from "../design-system/icons";
 import { ProvenanceTag } from "../design-system/provenance";
 import { WriteRefused } from "../design-system/querystates";
 import { StatusBadge } from "../design-system/statusbadge";
@@ -42,13 +42,14 @@ import { displayedBody } from "../lib/systemdisplay";
 import { useViewerZone } from "../lib/viewerzone";
 import {
   noticeAction,
+  noticeAssignHref,
   noticeKindAction,
   type RecordKindViews,
 } from "./noticeaction";
 import { noticeHeadline } from "./noticeheadline";
 import { noticeWhen } from "./noticewhen";
 
-const FAMILY_GLYPH: Readonly<Record<NoticeFamily, LucideIcon>> = {
+const FAMILY_GLYPH: Readonly<Record<NoticeFamily, LineIcon>> = {
   approval: Stamp,
   teamLink: Users,
   stageMove: Kanban,
@@ -112,7 +113,7 @@ export function NoticeRow({
     justRead && "notifrow-justread",
   ].filter(Boolean);
   return (
-    <li className={classes.join(" ")}>
+    <li className={classes.join(" ")} data-family={family}>
       {unread && <span className="notifrow-dot" aria-hidden="true" />}
       <NoticeMark notice={notice} family={family} failed={failed} />
       <div className="notifrow-main">
@@ -132,6 +133,13 @@ export function NoticeRow({
           <p className="notifrow-detail t-sub">{detail}</p>
         )}
         {body && <ClampedText text={body} className="notifrow-body t-sub" />}
+        <HandOutChoices
+          notice={notice}
+          onOpen={() => {
+            if (unsettled) onSettle(notice.id);
+            onActivate();
+          }}
+        />
         <p className="notifrow-meta t-caption">
           <time
             dateTime={notice.created_at}
@@ -174,6 +182,31 @@ export function NoticeRow({
         </div>
       )}
     </li>
+  );
+}
+
+// Both choices of a website lead, in the mail's order and words. The row's own
+// link opens the record too; this names it beside the second choice.
+function HandOutChoices({
+  notice,
+  onOpen,
+}: Readonly<{ notice: NotificationItem; onOpen: () => void }>) {
+  const t = useT();
+  const open = noticeAction(notice.target);
+  const assign = noticeAssignHref(notice);
+  if (!open || !assign) return null;
+  const follow = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (!opensElsewhere(event)) onOpen();
+  };
+  return (
+    <span className="notifrow-choices">
+      <AppLink className="btn btn-primary" href={open.href} onClick={follow}>
+        {t(open.label)}
+      </AppLink>
+      <AppLink className="btn btn-ghost" href={assign} onClick={follow}>
+        {t("record.assign.action")}
+      </AppLink>
+    </span>
   );
 }
 
@@ -230,7 +263,8 @@ function NoticeDoor({
   const t = useT();
   const verbId = useId();
   const action =
-    noticeAction(notice.target, kindViews) ?? noticeKindAction(notice.kind);
+    noticeAction(notice.target, kindViews) ??
+    noticeKindAction(notice.kind, notice.target);
   const sourceOpener = useSourceOpener();
   const openActivity =
     notice.target?.type === "activity"
@@ -251,6 +285,7 @@ function NoticeDoor({
       <>
         <AppLink
           className="notifrow-door"
+          data-icons-still
           href={action.href}
           aria-describedby={verbId}
           onClick={(event) => {
@@ -270,6 +305,7 @@ function NoticeDoor({
         <button
           type="button"
           className="notifrow-door"
+          data-icons-still
           aria-describedby={verbId}
           onClick={() => {
             onOpen();

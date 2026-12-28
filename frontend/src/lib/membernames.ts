@@ -58,6 +58,13 @@ export function useDepartedName(id: string | null | undefined): string | null {
   return read.data?.departed ? read.data.name : null;
 }
 
+/** The plain name behind each id, and whether that colleague left. */
+export function useMemberSeats(
+  ids: readonly string[],
+): ReadonlyMap<string, Seat> {
+  return useSeatField(ids, (seat) => seat);
+}
+
 /** A named seat, whether that colleague left, and their picture if they have one. */
 type Seat = Readonly<{ name: string; departed: boolean; avatarUrl?: string }>;
 
@@ -101,15 +108,15 @@ export function useMemberAvatars(
   return useSeatField(ids, (seat) => seat.avatarUrl);
 }
 
-function useSeatField(
+function useSeatField<Value>(
   ids: readonly string[],
-  field: (seat: Seat) => string | undefined,
-): ReadonlyMap<string, string> {
+  field: (seat: Seat) => Value | undefined,
+): ReadonlyMap<string, Value> {
   const unique = [...new Set(ids.filter(Boolean))];
   const reads = useQueries({
     queries: unique.map((id) => memberNameQueryOptions(id)),
   });
-  const values = new Map<string, string>();
+  const values = new Map<string, Value>();
   reads.forEach((read, index) => {
     const id = unique[index];
     const value = read.data == null ? undefined : field(read.data);

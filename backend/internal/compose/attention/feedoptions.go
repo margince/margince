@@ -68,6 +68,13 @@ func (s *Service) WithMachineSender(is MachineSender) *Service {
 	return s
 }
 
+// WithPromiseAudience binds the read that tells a promise owed to a customer
+// from one made between colleagues.
+func (s *Service) WithPromiseAudience(a PromiseAudience) *Service {
+	s.audience = a
+	return s
+}
+
 // WithDealFacts binds the reader that puts a deal's own figures on a row whose
 // producer carried only its id. An option for the reason WithWaiting is one.
 //
@@ -78,45 +85,10 @@ func (s *Service) WithDealFacts(f DealFacts) *Service {
 	return s
 }
 
-// WithContactTouch binds the reader that puts, on every row naming a contact,
-// when they last wrote to us and when we last wrote to them. An option for the
-// reason WithDealFacts is one.
-//
-// Unbound, a row names its contact and says nothing about the silence — what
-// every row did before this seam, and never a wrong date.
-func (s *Service) WithContactTouch(r ContactTouch) *Service {
-	s.contactTouch = r
-	return s
-}
-
-// WithCompanyTouch binds the reader that puts, on every row about a company,
-// when the account last wrote to us and when we last wrote to it. An option
-// for the reason WithDealFacts is one.
-//
-// Unbound, a company row names its company and no moments.
-func (s *Service) WithCompanyTouch(r CompanyTouch) *Service {
-	s.companyTouch = r
-	return s
-}
-
 // WithContactEmployers binds the reader that says which account a meeting
 // row's contact works for. Unbound, the row names the contact and no account.
 func (s *Service) WithContactEmployers(e ContactEmployers) *Service {
 	s.employers = e
-	return s
-}
-
-// WithMeetingOrganizers binds the reader that says which colleague organized
-// a meeting. Unbound, a meeting row's host is whose calendar it came off.
-func (s *Service) WithMeetingOrganizers(o MeetingOrganizers) *Service {
-	s.organizers = o
-	return s
-}
-
-// WithMeetingRooms binds the reader that says who is in a meeting's room.
-// Unbound, a meeting row names its counterparty and no room.
-func (s *Service) WithMeetingRooms(r MeetingRooms) *Service {
-	s.rooms = r
 	return s
 }
 

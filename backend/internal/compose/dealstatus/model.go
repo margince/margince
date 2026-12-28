@@ -29,7 +29,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/promptlang"
 	"github.com/margince/margince/backend/internal/compose/promptvoice"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptref"
@@ -371,7 +371,7 @@ func excerpt(body string) string { return Clip(textlang.CurrentMessage(body), ma
 func Clip(trimmed string, limit int) string { return textcut.HeadTail(trimmed, limit) }
 
 // dealIn projects the deal's own fields.
-func dealIn(d crmcontracts.Deal) DealIn {
+func dealIn(d commonapi.Deal) DealIn {
 	out := DealIn{ID: d.Id.String(), Name: d.Name, Status: string(d.Status)}
 	if d.AmountMinor != nil && d.Currency != nil && *d.Currency != "" {
 		out.Amount = values.MajorUnits(*d.AmountMinor, *d.Currency) + " " + *d.Currency

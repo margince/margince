@@ -7,7 +7,7 @@ import (
 	"context"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -30,7 +30,7 @@ func TestACompanyFactNamesTheAuthorWhoTypedIt(t *testing.T) {
 
 func TestAnAgentsCompanySaveEventSaysTheAgentMadeIt(t *testing.T) {
 	payload := companySaveEventPayload(false, map[string]any{}, "agent:test", CompanySourceAgent)
-	updated, ok := payload.(crmcontracts.PublicEventCompanyUpdated)
+	updated, ok := payload.(eventsapi.PublicEventCompanyUpdated)
 	if !ok {
 		t.Fatalf("payload is %T, want the company-updated event", payload)
 	}

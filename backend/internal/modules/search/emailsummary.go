@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -32,7 +32,7 @@ const hitTypeActivity = "activity"
 // row, down to the preview text and the access badge.
 type EmailSummaryReader func(
 	ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID,
-) (map[ids.UUID]crmcontracts.EmailSummary, error)
+) (map[ids.UUID]commonapi.EmailSummary, error)
 
 // attachEmailSummaries fills EmailSummary on the email hits of one page.
 //

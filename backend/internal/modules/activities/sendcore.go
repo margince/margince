@@ -19,7 +19,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
@@ -33,7 +33,7 @@ import (
 // only in the origin they arrive with (ADR-0087 §1); every invariant below
 // the resolution — the authorization order, the consent gate, deliverability,
 // identity minting, single-transaction staging — is reached by both.
-func (s *Store) SendEmail(ctx context.Context, origin SendOrigin, in SendEmailInput, gate ConsentGate, stager DeliveryStager) (crmcontracts.Activity, error) {
+func (s *Store) SendEmail(ctx context.Context, origin SendOrigin, in SendEmailInput, gate ConsentGate, stager DeliveryStager) (commonapi.Activity, error) {
 	// A replacement files its typed addresses in the transaction that accepts
 	// it, so a refused one leaves no contact. A plain send files them first.
 	replacing := !in.Replaces.IsZero()
@@ -43,11 +43,11 @@ func (s *Store) SendEmail(ctx context.Context, origin SendOrigin, in SendEmailIn
 	}
 	prepared, err := preparer.PrepareSend(ctx, origin, in, gate, stager)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
-	var sent crmcontracts.Activity
-	if err := s.txRetryingLockCycles(ctx, pgx.ReadCommitted, func(tx pgx.Tx) error {
-		sent = crmcontracts.Activity{}
+	var sent commonapi.Activity
+	if err := s.txQueuedForThread(ctx, origin.anchor, func(tx pgx.Tx) error {
+		sent = commonapi.Activity{}
 		if err := s.replaceScheduledTx(ctx, tx, in.Replaces); err != nil {
 			return err
 		}
@@ -62,7 +62,7 @@ func (s *Store) SendEmail(ctx context.Context, origin SendOrigin, in SendEmailIn
 		sent, err = s.SendPreparedTx(ctx, tx, origin, prepared, stager)
 		return err
 	}); err != nil {
-		return crmcontracts.Activity{}, s.answerRefusal(ctx, origin, in, stager, err, !replacing)
+		return commonapi.Activity{}, s.answerRefusal(ctx, origin, in, stager, err, !replacing)
 	}
 	return sent, nil
 }
@@ -153,6 +153,9 @@ func (s *Store) prepareRenderedSend(ctx context.Context, origin SendOrigin, in S
 	if err != nil {
 		return PreparedSend{}, err
 	}
+	if in.changedAudience() {
+		return PreparedSend{}, &changedFollowUp{}
+	}
 	// Resolved once, so the sign-off, the footer and the consent decision name
 	// one entity, and staging stores the one this message was composed for.
 	if in.SendingEntity.IsZero() {
@@ -168,25 +171,7 @@ func (s *Store) prepareRenderedSend(ctx context.Context, origin SendOrigin, in S
 		return PreparedSend{}, err
 	}
 
-	// Who the recipient sees this is from, read ONCE: the From header and a
-	// closing's name line both carry it, and two reads could give two names.
-	fromName, err := s.senderDisplayName(ctx)
-	if err != nil {
-		return PreparedSend{}, err
-	}
-
-	// The sender's own sign-off, appended by the SERVER rather than written by
-	// the model or typed by the rep.
-	//
-	// Every drafting prompt in this product tells the model not to write one,
-	// so this is the only sign-off a message carries; a human sender with no
-	// signature gets a plain closing with their name rather than none.
-	//
-	// Before deliverability, so the sign-off sits under the message and ABOVE
-	// the unsubscribe footer. A sign-off below the legal footer reads as part of
-	// it, which is the arrangement every mail client's own "signature before
-	// quoted text" setting exists to avoid.
-	sign, err := s.signOffAs(ctx, in.Body, in.Subject, fromName, in.SendingEntity)
+	fromName, sign, err := s.senderSignOff(ctx, in)
 	if err != nil {
 		return PreparedSend{}, err
 	}
@@ -207,7 +192,7 @@ func (s *Store) prepareRenderedSend(ctx context.Context, origin SendOrigin, in S
 	if err != nil {
 		return PreparedSend{}, err
 	}
-	derived, err := s.deliverability(ctx, signed, in.Subject, in.Recipients, in.Evidence.RecipientCountries, surface, in.SendingEntity, s.footerLanguage(ctx, in.Body, in.Subject))
+	derived, err := s.deliverability(ctx, sign, signed, in.Subject, in.Recipients, in.Evidence.RecipientCountries, surface, in.SendingEntity, s.footerLanguage(ctx, in.Body, in.Subject))
 	if err != nil {
 		return PreparedSend{}, err
 	}
@@ -277,7 +262,7 @@ func withTemplateMarkup(safeHTML, body string, sign SignOff) string {
 // (ADR-0104 §3). An immediate send passes a transaction it opened itself, so
 // both paths produce byte-identical writes and DRAFT-AC-N-7's invariant — one
 // activity, one delivery, one job, or none of them — holds for both.
-func (s *Store) SendPreparedTx(ctx context.Context, tx pgx.Tx, origin SendOrigin, p PreparedSend, stager DeliveryStager) (crmcontracts.Activity, error) {
+func (s *Store) SendPreparedTx(ctx context.Context, tx pgx.Tx, origin SendOrigin, p PreparedSend, stager DeliveryStager) (commonapi.Activity, error) {
 	// A reply's anchor is re-read under a lock FIRST, because everything below
 	// derives from it: threading() does not filter archived rows, so an anchor
 	// archived since preparation would otherwise be threaded onto silently.
@@ -285,7 +270,10 @@ func (s *Store) SendPreparedTx(ctx context.Context, tx pgx.Tx, origin SendOrigin
 	// after the consent gate — the caller learns the row-scope answer about the
 	// record they named before anything answers about anybody else.
 	if err := origin.holdReplyAnchor(ctx, tx); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
+	}
+	if err := s.lockFollowUpTx(ctx, tx, origin.anchor.UUID, p.in); err != nil {
+		return commonapi.Activity{}, err
 	}
 	// An account-started send names its own addressees, so each must
 	// belong to someone this sender can read (ADR-0087 §2). It runs
@@ -294,24 +282,33 @@ func (s *Store) SendPreparedTx(ctx context.Context, tx pgx.Tx, origin SendOrigin
 	// stranger withheld consent by watching which of two refusals a
 	// typed address produces.
 	if err := s.resolveRecipients(ctx, tx, origin, p.in.Recipients); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	chain, err := origin.threading(ctx, tx, p.messageID, *maskedText(&p.in.Subject))
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
+	}
+	// A second tab must see the exact anchor even if this conversation
+	// had no provider thread key. A different topic needs a new message.
+	if p.in.FollowUpGuard != nil {
+		if chain.splitFrom != "" {
+			return commonapi.Activity{}, &changedFollowUp{topic: true}
+		}
+		chain.answers = origin.anchor.UUID
 	}
 	record := p.message.activity(chain)
 	record.answers = origin.answeredActivity()
+	record.followUpGuard = p.in.FollowUpGuard
 	sent, _, err := logActivityInTx(ctx, tx, record)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	if err := stager.StageTx(ctx, tx, p.message.delivery(ids.UUID(sent.Id), chain, origin)); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	sentID := ids.From[ids.ActivityKind](ids.UUID(sent.Id))
 	if err := fileSentUploadsTx(ctx, tx, sentID, p.message.files, categoryEmailAttachment); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	// in.Body, not message.body: the judgment is about the text the HUMAN
 	// approved, and the two differ once a footer is applied. The reason
@@ -321,10 +318,10 @@ func (s *Store) SendPreparedTx(ctx context.Context, tx pgx.Tx, origin SendOrigin
 	// where the footer is applied relative to this call, and moving the
 	// transaction boundary does not make it wrong.
 	if err := s.recordDraftOutcome(ctx, tx, p.in.DraftRef, p.in.Body); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	if err := discardComposedDraftTx(ctx, tx, p.in.MailDraftID, origin); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	if len(p.message.files) == 0 {
 		return sent, nil
@@ -348,11 +345,21 @@ func (s *Store) sendingEntity(ctx context.Context) (ids.UUID, error) {
 func footerEvidence(evidence commsauthz.Evidence, derived sendDeliverability, footer string) commsauthz.Evidence {
 	evidence.FooterPreview = nil
 	evidence.FooterFindings = derived.footerFindings
-	for _, line := range derived.disclosures {
+	for _, line := range derived.shown {
 		if !line.Missing() {
 			evidence.FooterPreview = append(evidence.FooterPreview, line.Text)
 		}
 	}
 	evidence.FooterDigest = fmt.Sprintf("%x", sha256.Sum256([]byte(footer)))
 	return evidence
+}
+
+// The From header and closing must use the same snapshot of the sender's name.
+func (s *Store) senderSignOff(ctx context.Context, in SendEmailInput) (string, SignOff, error) {
+	name, err := s.senderDisplayName(ctx)
+	if err != nil {
+		return "", SignOff{}, err
+	}
+	sign, err := s.signOffAs(ctx, in.Body, in.Subject, name, in.SendingEntity)
+	return name, sign, err
 }

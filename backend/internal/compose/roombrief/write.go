@@ -15,7 +15,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/claims"
 	"github.com/margince/margince/backend/internal/compose/promptlang"
 	"github.com/margince/margince/backend/internal/compose/promptvoice"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
@@ -30,9 +31,9 @@ type Completer interface {
 
 // The natures a sentence can carry, derived from the contract's enum.
 const (
-	natureFact           = string(crmcontracts.DealRoomBriefSentenceNatureFact)
-	natureAssessment     = string(crmcontracts.DealRoomBriefSentenceNatureAssessment)
-	natureRecommendation = string(crmcontracts.DealRoomBriefSentenceNatureRecommendation)
+	natureFact           = string(dealsapi.DealRoomBriefSentenceNatureFact)
+	natureAssessment     = string(dealsapi.DealRoomBriefSentenceNatureAssessment)
+	natureRecommendation = string(dealsapi.DealRoomBriefSentenceNatureRecommendation)
 )
 
 var knownNature = map[string]bool{
@@ -124,18 +125,18 @@ func shownRefs(in Input) claims.Refs {
 
 // Write produces the brief. A nil lane is a deployment running no model, and
 // the floor is its answer.
-func Write(ctx context.Context, lane Completer, in Input, lang string) ([]Line, crmcontracts.WrittenBy) {
+func Write(ctx context.Context, lane Completer, in Input, lang string) ([]Line, commonapi.WrittenBy) {
 	floor := floorLines(Deterministic(in, lang))
 	if lane == nil || len(floor) == 0 {
-		return floor, crmcontracts.WrittenByDeterministic
+		return floor, commonapi.WrittenByDeterministic
 	}
 	written, err := writeWithModel(ai.WithFloor(ctx), lane, in, lang)
 	if err != nil {
 		// The declared degrade posture: the reader gets the floor, and
 		// generated_by says so.
-		return floor, crmcontracts.WrittenByDeterministic
+		return floor, commonapi.WrittenByDeterministic
 	}
-	return written, crmcontracts.WrittenByModel
+	return written, commonapi.WrittenByModel
 }
 
 func writeWithModel(ctx context.Context, lane Completer, in Input, lang string) ([]Line, error) {

@@ -16,7 +16,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	communicationapi "github.com/margince/margince/backend/internal/contracts/communication"
 	"github.com/margince/margince/backend/internal/platform/commsauthzwire"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -27,7 +28,7 @@ import (
 // Wire-only. The store owns who may read which review, and it must: a handler
 // that decided scope here would be a second answer to a question the store
 // already answers, and the two would disagree the first time either changed.
-func (h Handlers) GetCommunicationReview(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetCommunicationReview(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	review, err := h.store.ServedReview(r.Context(), ids.UUID(id))
 	if err != nil {
 		writeConsentErr(w, r, err)
@@ -39,16 +40,16 @@ func (h Handlers) GetCommunicationReview(w http.ResponseWriter, r *http.Request,
 // ServedReview is the review as GET /communication-reviews/{id} serves it to
 // this caller. A refusal that embeds its review reads it here, so the two
 // answers share one scope, one redaction and one set of actions.
-func (s *Store) ServedReview(ctx context.Context, id ids.UUID) (crmcontracts.CommunicationReview, error) {
+func (s *Store) ServedReview(ctx context.Context, id ids.UUID) (commonapi.CommunicationReview, error) {
 	review, err := s.ReviewForReader(ctx, id)
 	if err != nil {
-		return crmcontracts.CommunicationReview{}, err
+		return commonapi.CommunicationReview{}, err
 	}
 	return wireReview(review), nil
 }
 
 // ServedReview is Store.ServedReview, for the send path that holds the gate.
-func (g *Gate) ServedReview(ctx context.Context, id ids.UUID) (crmcontracts.CommunicationReview, error) {
+func (g *Gate) ServedReview(ctx context.Context, id ids.UUID) (commonapi.CommunicationReview, error) {
 	return g.store.ServedReview(ctx, id)
 }
 
@@ -58,16 +59,16 @@ func (g *Gate) ServedReview(ctx context.Context, id ids.UUID) (crmcontracts.Comm
 // none. A review whose subject has since been erased holds no refusals, and a
 // client distinguishing "absent" from "empty" would be reading a difference
 // that means nothing — both say this review no longer names anybody.
-func wireReview(review Review) crmcontracts.CommunicationReview {
-	refusals := make([]crmcontracts.RefusedRecipient, 0, len(review.Refusals))
+func wireReview(review Review) commonapi.CommunicationReview {
+	refusals := make([]commonapi.RefusedRecipient, 0, len(review.Refusals))
 	for _, refusal := range review.Refusals {
 		refusals = append(refusals, wireRefusal(refusal))
 	}
 	revision := review.AssessmentRevision()
-	out := crmcontracts.CommunicationReview{
+	out := commonapi.CommunicationReview{
 		AssessmentRevision: &revision,
 		Id:                 openapi_types.UUID(review.ID),
-		State:              crmcontracts.CommunicationReviewState(review.State),
+		State:              commonapi.CommunicationReviewState(review.State),
 		ReasonCode:         review.ReasonCode,
 		Refusals:           refusals,
 	}
@@ -83,16 +84,16 @@ func wireReview(review Review) crmcontracts.CommunicationReview {
 	// and withholding the words here would make a surface guess whether to ask
 	// for them — one more round trip, and a modal that opens empty.
 	warning := TheOverrideWarning()
-	out.Warning = &crmcontracts.OverrideWarning{
+	out.Warning = &commonapi.OverrideWarning{
 		Version: warning.Version, Text: warning.Text,
 	}
-	warnings := make([]crmcontracts.OverrideWarning, 0, len(review.Warnings))
+	warnings := make([]commonapi.OverrideWarning, 0, len(review.Warnings))
 	for _, served := range review.Warnings {
-		warnings = append(warnings, crmcontracts.OverrideWarning{Version: served.Version, Text: served.Text})
+		warnings = append(warnings, commonapi.OverrideWarning{Version: served.Version, Text: served.Text})
 	}
 	out.Warnings = &warnings
 	if correction := review.Correction; correction != nil {
-		out.WordingCorrection = &crmcontracts.WordingCorrectionContext{
+		out.WordingCorrection = &commonapi.WordingCorrectionContext{
 			InstructionId: openapi_types.UUID(correction.InstructionID), Version: correction.Version,
 			Subject: correction.Subject, Body: correction.Body, HtmlBody: correction.HTMLBody,
 			WordingDigest: correction.WordingDigest, ReasonCode: correction.ReasonCode,
@@ -107,8 +108,8 @@ func wireReview(review Review) crmcontracts.CommunicationReview {
 }
 
 // wireRefusal renders one refused recipient as the rep may read it.
-func wireRefusal(refusal RefusedRecipient) crmcontracts.RefusedRecipient {
-	wire := crmcontracts.RefusedRecipient{
+func wireRefusal(refusal RefusedRecipient) commonapi.RefusedRecipient {
+	wire := commonapi.RefusedRecipient{
 		Address:    refusal.Address,
 		ReasonCode: refusal.ReasonCode,
 	}
@@ -141,11 +142,11 @@ func wireRefusal(refusal RefusedRecipient) crmcontracts.RefusedRecipient {
 		wire.Country = &country
 	}
 	if refusal.CountrySource != "" {
-		source := crmcontracts.RefusedRecipientCountrySource(refusal.CountrySource)
+		source := commonapi.RefusedRecipientCountrySource(refusal.CountrySource)
 		wire.CountrySource = &source
 	}
 	if refusal.SubjectKind != "" {
-		kind := crmcontracts.RefusedRecipientSubjectKind(refusal.SubjectKind)
+		kind := commonapi.RefusedRecipientSubjectKind(refusal.SubjectKind)
 		wire.SubjectKind = &kind
 	}
 	if subject, err := ids.Parse(refusal.SubjectID); err == nil {
@@ -166,9 +167,9 @@ func wireRefusal(refusal RefusedRecipient) crmcontracts.RefusedRecipient {
 // to see that something changed. A review that still names the same refusal
 // after a statement was accepted is a rep about to type the sentence again.
 func (h Handlers) RecordCommunicationContext(
-	w http.ResponseWriter, r *http.Request, id crmcontracts.Id,
+	w http.ResponseWriter, r *http.Request, id commonapi.Id,
 ) {
-	var body crmcontracts.RecordCommunicationContextRequest
+	var body communicationapi.RecordCommunicationContextRequest
 	if !httperr.Decode(w, r, &body) {
 		return
 	}

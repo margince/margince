@@ -12,7 +12,6 @@ import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
-import { RecordShell } from "../../testing/recordshell.testkit";
 import { LeadScreen } from "./leads";
 
 // The lead page's head, read the way contactpage.test.tsx reads the contact's.
@@ -68,9 +67,7 @@ function render(ui: ReactNode) {
   });
   return rtlRender(
     <QueryClientProvider client={client}>
-      <LocaleProvider initial="en">
-        <RecordShell>{ui}</RecordShell>
-      </LocaleProvider>
+      <LocaleProvider initial="en">{ui}</LocaleProvider>
     </QueryClientProvider>,
   );
 }
@@ -140,6 +137,17 @@ describe("the lead page's head", () => {
     ).toBeTruthy();
     // That this is a lead is a kind, so its pill takes no state colour.
     expect(row?.querySelector(".badge")?.className).not.toMatch(/badge-accent/);
+  });
+
+  it("marks a colleague's test beside the ladder chip", async () => {
+    stubLead({ colleague_test_at: "2026-06-02T00:00:00Z" });
+    render(<LeadScreen id="l-1" />);
+
+    await screen.findByRole("button", { name: "Not shared" });
+    const row = document.querySelector(".record-split-pills");
+    expect(seenText(row)).toBe(
+      `LeadContacted${en["lead.colleagueTest"]}Not shared`,
+    );
   });
 
   it("reads Shared once the lead carries a grant, and opens the share screen", async () => {

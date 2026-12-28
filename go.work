@@ -1,12 +1,5 @@
-// Reserved for the CRM↔Dispact↔@gradion/contracts seam (ADR-0014 §1) and
-// future jurisdictions/<cc> packs (ADR-0042). The backend is ONE Go module;
-// its modules are fenced by internal/ + depguard + go-arch-lint, never by
-// workspace membership. backend/tools is build tooling only — a separate
-// module so the codegen tool chain's dependencies stay out of the product
-// module's go.mod. The craftsmanship gate is not a member: it is a pinned binary
-// fetched by scripts/craft-pin.sh, so nothing here builds it. The local dev
-// stack is a plain shell script (scripts/dev.sh, `make dev`) — no Go module of
-// its own.
+// `.` holds no Go package: a client's go.mod fetches the web app and scripts through it.
+// `./backend/tools` is a separate module to keep its dependencies out of the product's go.mod.
 go 1.27.5
 
 use (

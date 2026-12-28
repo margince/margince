@@ -6,20 +6,20 @@
 package providerwire
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/ports/provider"
 )
 
 // Snapshot renders the frozen configuration in the shape the live configuration
 // uses. A caller can then compare what a run was allowed with what the
 // connection allows now.
-func Snapshot(s provider.Snapshot) crmcontracts.ProviderConfiguration {
-	cats := crmcontracts.ProviderCategorySelection{}
+func Snapshot(s provider.Snapshot) commonapi.ProviderConfiguration {
+	cats := commonapi.ProviderCategorySelection{}
 	for _, c := range s.Categories {
 		cats[string(c)] = true
 	}
-	return crmcontracts.ProviderConfiguration{
-		Mode:                      crmcontracts.ProviderConnectionMode(s.Mode),
+	return commonapi.ProviderConfiguration{
+		Mode:                      commonapi.ProviderConnectionMode(s.Mode),
 		Preset:                    s.Preset,
 		AutomaticIndividualCreate: s.AutomaticCreate,
 		AutomaticImport:           s.AutomaticImport,

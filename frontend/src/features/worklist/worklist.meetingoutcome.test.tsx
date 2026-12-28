@@ -67,11 +67,25 @@ function aDayWithOne(over = {}) {
   });
 }
 
+const ASKS = "How did it go? Discovery call with Turbinenbau";
+
+type Reader = ReturnType<typeof userEvent.setup>;
+
+// The row asks one question, and its four answers are lines of that menu.
+async function askHowItWent(user: Reader) {
+  await user.click(await screen.findByRole("button", { name: ASKS }));
+}
+
+async function answer(user: Reader, name: string | RegExp) {
+  await askHowItWent(user);
+  await user.click(await screen.findByRole("button", { name }));
+}
+
 describe("a meeting that owes an answer", () => {
   it("offers exactly four outcomes in their shared order", async () => {
     stub(aDayWithOne());
     renderUnderAToastRegion();
-    await screen.findByText(/Discovery call with Turbinenbau/);
+    await askHowItWent(userEvent.setup());
     const names = [
       "It happened: Discovery call with Turbinenbau",
       "No-show",
@@ -118,15 +132,11 @@ describe("a meeting that owes an answer", () => {
     const user = userEvent.setup();
     renderUnderAToastRegion();
 
-    await user.click(
-      await screen.findByRole("button", {
-        name: "It happened: Discovery call with Turbinenbau",
-      }),
-    );
+    await answer(user, "It happened: Discovery call with Turbinenbau");
     const dialog = await screen.findByRole("dialog");
     await user.click(
       within(dialog).getByRole("button", {
-        name: en["worklist.verb.meetingSkipNextStep"],
+        name: en["worklist.verb.meetingSaveHeld"],
       }),
     );
     expect(await screen.findByText(/Meeting outcome recorded/i)).not.toBeNull();
@@ -141,11 +151,7 @@ describe("a meeting that owes an answer", () => {
     const user = userEvent.setup();
     renderUnderAToastRegion();
 
-    await user.click(
-      await screen.findByRole("button", {
-        name: "Canceled",
-      }),
-    );
+    await answer(user, "Canceled");
     expect(
       await screen.findByText(en["worklist.verb.meetingOutcomeRecorded"]),
     ).not.toBeNull();
@@ -157,9 +163,7 @@ describe("a meeting that owes an answer", () => {
     const user = userEvent.setup();
     renderUnderAToastRegion();
 
-    await user.click(
-      await screen.findByRole("button", { name: /^it happened:/i }),
-    );
+    await answer(user, /^it happened:/i);
     // The calendar description is not the rep's internal notes.
     expect(await screen.findByRole("dialog")).not.toBeNull();
     expect(screen.queryByRole("textbox", { name: "Subject" })).toBeNull();
@@ -172,12 +176,12 @@ describe("a meeting that owes an answer", () => {
     const user = userEvent.setup();
     renderUnderAToastRegion();
 
-    await user.click(
-      await screen.findByRole("button", { name: /^it happened:/i }),
-    );
+    await answer(user, /^it happened:/i);
     await screen.findByRole("dialog");
     await writeMessage("Notes", "They want a pilot in Q1.");
-    await user.click(screen.getByRole("button", { name: /^log$/i }));
+    await user.click(
+      screen.getByRole("button", { name: en["worklist.verb.meetingSaveHeld"] }),
+    );
 
     expect(await screen.findByText(/Meeting outcome recorded/i)).not.toBeNull();
     // ONE write, and it carries the outcome. A POST would have created a second
@@ -199,12 +203,12 @@ describe("a meeting that owes an answer", () => {
     });
     const user = userEvent.setup();
     renderUnderAToastRegion();
-    await user.click(
-      await screen.findByRole("button", { name: /^it happened:/i }),
-    );
+    await answer(user, /^it happened:/i);
     await waitFor(() => expect(messageText("Notes")).toBe(""));
     await writeMessage("Notes", "Rep summary");
-    await user.click(screen.getByRole("button", { name: /^log$/i }));
+    await user.click(
+      screen.getByRole("button", { name: en["worklist.verb.meetingSaveHeld"] }),
+    );
     expect(await screen.findByText(/Meeting outcome recorded/i)).not.toBeNull();
     expect(sent[0]).toMatchObject({ meeting_notes: "Rep summary" });
     expect(sent[0]).not.toHaveProperty("body");
@@ -221,13 +225,13 @@ describe("a meeting that owes an answer", () => {
     const user = userEvent.setup();
     renderUnderAToastRegion();
 
-    await user.click(
-      await screen.findByRole("button", { name: /^it happened:/i }),
-    );
+    await answer(user, /^it happened:/i);
     await waitFor(() => expect(messageText("Notes")).toContain("Fifth"));
     fireEvent.focus(messageBox("Notes"));
     fireEvent.blur(messageBox("Notes"));
-    await user.click(screen.getByRole("button", { name: /^log$/i }));
+    await user.click(
+      screen.getByRole("button", { name: en["worklist.verb.meetingSaveHeld"] }),
+    );
 
     expect(
       await screen.findByText(en["worklist.verb.meetingOutcomeRecorded"]),
@@ -244,13 +248,13 @@ describe("a meeting that owes an answer", () => {
     });
     const user = userEvent.setup();
     renderUnderAToastRegion();
-    await user.click(
-      await screen.findByRole("button", { name: /^it happened:/i }),
-    );
+    await answer(user, /^it happened:/i);
     await screen.findByRole("dialog");
     expect(screen.queryByRole("textbox", { name: "Subject" })).toBeNull();
     await writeMessage("Notes", "Approved budget");
-    await user.click(screen.getByRole("button", { name: en["log.save"] }));
+    await user.click(
+      screen.getByRole("button", { name: en["worklist.verb.meetingSaveHeld"] }),
+    );
     await screen.findByText(en["worklist.verb.meetingOutcomeRecorded"]);
     expect(sent).toEqual([
       { meeting_status: "held", meeting_notes: "Approved budget" },
@@ -263,13 +267,11 @@ describe("a meeting that owes an answer", () => {
     const open = vi.fn();
     const user = userEvent.setup();
     renderUnderAToastRegion("Asia/Bangkok", undefined, open);
-    await user.click(
-      await screen.findByRole("button", { name: /^it happened:/i }),
-    );
+    await answer(user, /^it happened:/i);
     const dialog = within(await screen.findByRole("dialog"));
     await user.click(
       dialog.getByRole("button", {
-        name: en["worklist.verb.meetingSkipNextStep"],
+        name: en["worklist.verb.meetingSaveHeld"],
       }),
     );
     await screen.findByText(en["worklist.verb.meetingOutcomeRecorded"]);
@@ -286,11 +288,7 @@ describe("a meeting that owes an answer", () => {
     const user = userEvent.setup();
     renderUnderAToastRegion();
 
-    await user.click(
-      await screen.findByRole("button", {
-        name: "Canceled",
-      }),
-    );
+    await answer(user, "Canceled");
     // A refused write leaves the row exactly as it was, which renders the same
     // as a click that did nothing.
     expect(
@@ -311,12 +309,10 @@ describe("a meeting that owes an answer", () => {
         ).length;
     const user = userEvent.setup();
     renderUnderAToastRegion();
-    const cancel = await screen.findByRole("button", {
-      name: "Canceled",
-    });
+    await askHowItWent(user);
     const before = worklistReads();
 
-    await user.click(cancel);
+    await user.click(screen.getByRole("button", { name: "Canceled" }));
 
     expect(
       await screen.findByText(en["worklist.verb.meetingOutcomeFailed"]),
@@ -327,6 +323,7 @@ describe("a meeting that owes an answer", () => {
   it("offers the four shared outcomes on a row with the decide action", async () => {
     stub(aDayWithOne({ actions: ["decide"] }));
     renderUnderAToastRegion();
+    await askHowItWent(userEvent.setup());
     expect(
       await screen.findByRole("button", {
         name: "It happened: Discovery call with Turbinenbau",
@@ -346,11 +343,13 @@ describe("a meeting that owes an answer", () => {
     });
     const user = userEvent.setup();
     renderUnderAToastRegion();
-    await user.click(await screen.findByRole("button", { name: "Canceled" }));
+    await answer(user, "Canceled");
     expect(
       await screen.findByText(en["worklist.verb.meetingOutcomeFailed"]),
     ).not.toBeNull();
     expect(sent).toEqual([{ meeting_status: "canceled" }]);
-    expect(screen.getByRole("button", { name: "Canceled" })).not.toBeNull();
+    expect(
+      screen.getByRole("button", { name: ASKS, hidden: true }),
+    ).not.toBeNull();
   });
 });

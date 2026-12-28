@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	contracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 func TestOlderWriterCannotReuseANewerDecisionsReasonCode(t *testing.T) {
@@ -29,7 +29,7 @@ func TestOlderWriterCannotReuseANewerDecisionsReasonCode(t *testing.T) {
 		return err
 	})
 	got := e.listedByDomain(ctx, t)["changed.example"]
-	if got.ReasonCode != contracts.BlockedDomainReasonCodeStated || got.Note == nil || *got.Note != "Vendor, not a prospect" {
+	if got.ReasonCode != commonapi.BlockedDomainReasonCodeStated || got.Note == nil || *got.Note != "Vendor, not a prospect" {
 		t.Fatalf("legacy decision inherited code: %+v", got)
 	}
 	e.inTx(ctx, t, "new bulk refusal", func(tx pgx.Tx) error {
@@ -60,7 +60,7 @@ func TestHumanAdmissionKeepsQuotedWordsAndClearsMachineMetadata(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := ToContractBlockedDomain(row)
-	if got.ReasonCode != contracts.BlockedDomainReasonCodeStated || got.Note == nil || *got.Note != keptDomainReason || got.SenderKind != nil {
+	if got.ReasonCode != commonapi.BlockedDomainReasonCodeStated || got.Note == nil || *got.Note != keptDomainReason || got.SenderKind != nil {
 		t.Fatalf("human words interpreted as machine code: %+v", got)
 	}
 	e.inTx(ctx, t, "machine cannot replace a human decision", func(tx pgx.Tx) error {

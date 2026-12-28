@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/automation"
 	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -41,7 +41,7 @@ type flakyNotifier struct {
 }
 
 func (n *flakyNotifier) Notify(
-	ctx context.Context, recipient ids.UUID, subject, body string, target datasource.EntityRef, dedupe string, _ *crmcontracts.NoticeOrigin,
+	ctx context.Context, recipient ids.UUID, subject, body string, target datasource.EntityRef, dedupe string, _ *commonapi.NoticeOrigin,
 ) error {
 	n.calls++
 	if n.refusal != nil {

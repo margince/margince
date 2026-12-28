@@ -26,7 +26,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -118,8 +118,8 @@ func TestACardWithAnUnstorableValueIsReportedAndTheRestOfTheFileImports(t *testi
 	}
 }
 
-func address(line1, city, country string) crmcontracts.Address {
-	return crmcontracts.Address{Line1: &line1, City: &city, Country: &country}
+func address(line1, city, country string) commonapi.Address {
+	return commonapi.Address{Line1: &line1, City: &city, Country: &country}
 }
 
 func rowsNamed(t *testing.T, e *dedupeEnv, name string) (contacts, audits, events int) {

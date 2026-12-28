@@ -12,6 +12,7 @@ import {
 } from "../../testing/story-utils";
 import { HomeSystem } from "./home.system";
 import "./home.css";
+import "./home.drawer.css";
 
 // The drawer's System tab, read from Home's own answer. A read that did not
 // answer in full names what is missing and never draws the all-clear.
@@ -72,6 +73,34 @@ export const Issues: Story = {
 export const IssuesDark: Story = {
   ...Issues,
   globals: { theme: "dark" },
+};
+
+const nameless = (id: string): HomeDeals["system"]["issues"][number] => ({
+  id,
+  kind: "ai_work",
+  occurrences: 1,
+  fix: { screen: "system_health", record_id: id },
+});
+
+/** Failures that read alike and open the same fix are one row with their sum, the nameless ones last. */
+export const FailuresThatReadAlike: Story = {
+  render: systemStory({
+    visible: true,
+    state: { state: "loaded" },
+    issues: [
+      nameless("n1"),
+      nameless("n2"),
+      nameless("n3"),
+      {
+        id: "s1",
+        kind: "ai_work",
+        title: "Record summary",
+        occurrences: 7,
+        fix: { screen: "ai_activity" },
+      },
+      ...issues,
+    ],
+  }),
 };
 
 export const IssuesWithoutAutomationGrant: Story = {

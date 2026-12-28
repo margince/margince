@@ -13,7 +13,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -116,7 +116,7 @@ func (p *Provider) Create(ctx context.Context, in datasource.CreateInput) (datas
 	}
 	switch in.EntityType {
 	case datasource.EntityDeal:
-		var req crmcontracts.CreateDealRequest
+		var req dealsapi.CreateDealRequest
 		if err := datasource.StrictDecode(raw, &req); err != nil {
 			return datasource.EntityRef{}, err
 		}

@@ -6,7 +6,7 @@ package activities
 import (
 	"fmt"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
@@ -28,8 +28,8 @@ func languageInsertFragment(in LogActivityInput, base []any) (col, holder string
 // stampsLanguage names the kinds a member writes prose into by hand. A logged
 // email keeps the label its capture gave it.
 func stampsLanguage(kind string) bool {
-	switch crmcontracts.ActivityKind(kind) {
-	case crmcontracts.ActivityKindNote, crmcontracts.ActivityKindMeeting, crmcontracts.ActivityKindCall, crmcontracts.ActivityKindTask:
+	switch commonapi.ActivityKind(kind) {
+	case commonapi.ActivityKindNote, commonapi.ActivityKindMeeting, commonapi.ActivityKindCall, commonapi.ActivityKindTask:
 		return true
 	default:
 		return false
@@ -39,7 +39,7 @@ func stampsLanguage(kind string) bool {
 // relabelledLanguage is the label an edit leaves, read from the text as it
 // stands after the edit. Nil when the detector cannot place it, which clears
 // a label the old words had earned.
-func relabelledLanguage(current crmcontracts.Activity, in UpdateActivityInput) *string {
+func relabelledLanguage(current commonapi.Activity, in UpdateActivityInput) *string {
 	subject, body := current.Subject, current.Body
 	if in.Subject != nil {
 		subject = in.Subject

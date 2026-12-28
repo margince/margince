@@ -23,7 +23,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -81,7 +81,7 @@ var (
 func TestDealStageChangedWireSnapshot(t *testing.T) {
 	amount := int64(250000)
 	currency := "EUR"
-	sample := crmcontracts.PublicEventDealStageChanged{
+	sample := eventsapi.PublicEventDealStageChanged{
 		FromStageId:         &dealSnapshotFromStage,
 		ToStageId:           dealSnapshotToStage,
 		FromStatus:          "open",
@@ -103,7 +103,7 @@ var (
 
 // TestOfferCreatedWireSnapshot pins the offer.created wire shape.
 func TestOfferCreatedWireSnapshot(t *testing.T) {
-	sample := crmcontracts.PublicEventOfferCreated{
+	sample := eventsapi.PublicEventOfferCreated{
 		OfferId:    offerSnapshotOfferID,
 		DealId:     offerSnapshotDealID,
 		Revision:   1,
@@ -119,7 +119,7 @@ func TestOfferSentWireSnapshot(t *testing.T) {
 	revision := 1
 	gross := int64(500000)
 	validUntil := openapi_types.Date{Time: time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC)}
-	sample := crmcontracts.PublicEventOfferSent{
+	sample := eventsapi.PublicEventOfferSent{
 		OfferId:      offerSnapshotOfferID,
 		DealId:       offerSnapshotDealID,
 		Revision:     &revision,
@@ -134,7 +134,7 @@ func TestOfferSentWireSnapshot(t *testing.T) {
 func TestOfferAcceptedWireSnapshot(t *testing.T) {
 	revision := 1
 	gross := int64(500000)
-	sample := crmcontracts.PublicEventOfferAccepted{
+	sample := eventsapi.PublicEventOfferAccepted{
 		OfferId:    offerSnapshotOfferID,
 		DealId:     offerSnapshotDealID,
 		Revision:   &revision,
@@ -147,7 +147,7 @@ func TestOfferAcceptedWireSnapshot(t *testing.T) {
 func TestOfferRejectedWireSnapshot(t *testing.T) {
 	revision := 1
 	reason := "price too high"
-	sample := crmcontracts.PublicEventOfferRejected{
+	sample := eventsapi.PublicEventOfferRejected{
 		OfferId:  offerSnapshotOfferID,
 		DealId:   offerSnapshotDealID,
 		Revision: &revision,
@@ -159,7 +159,7 @@ func TestOfferRejectedWireSnapshot(t *testing.T) {
 // TestOfferSupersededWireSnapshot pins the offer.superseded wire shape.
 func TestOfferSupersededWireSnapshot(t *testing.T) {
 	fromRevision := 1
-	sample := crmcontracts.PublicEventOfferSuperseded{
+	sample := eventsapi.PublicEventOfferSuperseded{
 		OfferId:      offerSnapshotOfferID,
 		DealId:       offerSnapshotDealID,
 		FromRevision: &fromRevision,
@@ -176,10 +176,10 @@ var pipelineSnapshotStageID = openapi_types.UUID(ids.MustParse("77777777-7777-77
 
 // TestPipelineCreatedWireSnapshot pins the pipeline.created wire shape.
 func TestPipelineCreatedWireSnapshot(t *testing.T) {
-	sample := crmcontracts.PublicEventPipelineCreated{
+	sample := eventsapi.PublicEventPipelineCreated{
 		Name:      "Sales",
 		IsDefault: true,
-		Stages: []crmcontracts.PublicEventPipelineCreatedStage{
+		Stages: []eventsapi.PublicEventPipelineCreatedStage{
 			{Name: "New", Position: 0, Semantic: "open"},
 			{Name: "Won", Position: 1, Semantic: "won"},
 		},
@@ -193,7 +193,7 @@ func TestPipelineCreatedWireSnapshot(t *testing.T) {
 // schema, just a different map value, so it needs no separate snapshot).
 func TestPipelineUpdatedWireSnapshot(t *testing.T) {
 	isDefault := true
-	sample := crmcontracts.PublicEventPipelineUpdated{
+	sample := eventsapi.PublicEventPipelineUpdated{
 		ChangedFields: map[string]any{"name": "Enterprise Sales", "is_default": isDefault},
 	}
 	assertWireSnapshot(t, sample.EventType(), events.VersionOf(sample.EventType()), sample)
@@ -201,7 +201,7 @@ func TestPipelineUpdatedWireSnapshot(t *testing.T) {
 
 // TestStageCreatedWireSnapshot pins the stage.created wire shape.
 func TestStageCreatedWireSnapshot(t *testing.T) {
-	sample := crmcontracts.PublicEventStageCreated{
+	sample := eventsapi.PublicEventStageCreated{
 		PipelineId:     pipelineSnapshotStageID,
 		Name:           "Negotiation",
 		Position:       2,
@@ -216,7 +216,7 @@ func TestStageCreatedWireSnapshot(t *testing.T) {
 // that an untouched semantic/win_probability is OMITTED, not nulled.
 func TestStageUpdatedWireSnapshot(t *testing.T) {
 	name := "Qualified"
-	sample := crmcontracts.PublicEventStageUpdated{
+	sample := eventsapi.PublicEventStageUpdated{
 		PipelineId: pipelineSnapshotStageID,
 		Name:       &name,
 	}
@@ -234,16 +234,16 @@ var (
 
 // TestContactCreatedWireSnapshot pins the contact.created wire shape.
 func TestContactCreatedWireSnapshot(t *testing.T) {
-	sample := crmcontracts.PublicEventContactCreated{FullName: "Ada Lovelace"}
+	sample := eventsapi.PublicEventContactCreated{FullName: "Ada Lovelace"}
 	assertWireSnapshot(t, sample.EventType(), events.VersionOf(sample.EventType()), sample)
 }
 
 // TestContactMergedWireSnapshot pins the contact.merged wire shape.
 func TestContactMergedWireSnapshot(t *testing.T) {
-	sample := crmcontracts.PublicEventContactMerged{
+	sample := eventsapi.PublicEventContactMerged{
 		MergedFromId: contactSnapshotSource,
 		MergedIntoId: contactSnapshotTarget,
-		Relinked: crmcontracts.PublicEventContactMergedRelinkCounts{
+		Relinked: eventsapi.PublicEventContactMergedRelinkCounts{
 			Emails: 2, Phones: 1, Relationships: 3, ActivityLinks: 5,
 		},
 	}
@@ -253,7 +253,7 @@ func TestContactMergedWireSnapshot(t *testing.T) {
 // TestContactUpdatedWireSnapshot pins the contact.updated wire shape — the
 // OPEN changed_fields envelope, sampled with a flat column patch.
 func TestContactUpdatedWireSnapshot(t *testing.T) {
-	sample := crmcontracts.PublicEventContactUpdated{
+	sample := eventsapi.PublicEventContactUpdated{
 		ChangedFields: map[string]any{"title": "VP Sales"},
 	}
 	assertWireSnapshot(t, sample.EventType(), events.VersionOf(sample.EventType()), sample)
@@ -265,13 +265,13 @@ func TestContactUpdatedWireSnapshot(t *testing.T) {
 // contacts-package payload-builder unit tests).
 func TestCompanyCreatedWireSnapshot(t *testing.T) {
 	displayName := "Acme GmbH"
-	sample := crmcontracts.PublicEventCompanyCreated{DisplayName: &displayName}
+	sample := eventsapi.PublicEventCompanyCreated{DisplayName: &displayName}
 	assertWireSnapshot(t, sample.EventType(), events.VersionOf(sample.EventType()), sample)
 }
 
 // TestCompanyMergedWireSnapshot pins the company.merged wire shape.
 func TestCompanyMergedWireSnapshot(t *testing.T) {
-	sample := crmcontracts.PublicEventCompanyMerged{
+	sample := eventsapi.PublicEventCompanyMerged{
 		MergedFromId: contactSnapshotSource,
 		MergedIntoId: contactSnapshotTarget,
 	}
@@ -282,7 +282,7 @@ func TestCompanyMergedWireSnapshot(t *testing.T) {
 // shape — the OPEN changed_fields envelope, sampled with a flat column
 // patch.
 func TestCompanyUpdatedWireSnapshot(t *testing.T) {
-	sample := crmcontracts.PublicEventCompanyUpdated{
+	sample := eventsapi.PublicEventCompanyUpdated{
 		ChangedFields: map[string]any{"industry": "software"},
 	}
 	assertWireSnapshot(t, sample.EventType(), events.VersionOf(sample.EventType()), sample)
@@ -297,7 +297,7 @@ var leadSnapshotContactID = openapi_types.UUID(ids.MustParse("aaaaaaaa-aaaa-aaaa
 // with an evidence_ref set.
 func TestLeadPromotedWireSnapshot(t *testing.T) {
 	evidenceRef := openapi_types.UUID(ids.MustParse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"))
-	sample := crmcontracts.PublicEventLeadPromoted{
+	sample := eventsapi.PublicEventLeadPromoted{
 		PromotedContactId: leadSnapshotContactID,
 		DedupeOutcome:     "created",
 		Trigger:           "inbound_reply",
@@ -311,7 +311,7 @@ func TestLeadPromotedWireSnapshot(t *testing.T) {
 // key alongside a routing delta, proving the open map carries both
 // verbatim.
 func TestLeadUpdatedWireSnapshot(t *testing.T) {
-	sample := crmcontracts.PublicEventLeadUpdated{
+	sample := eventsapi.PublicEventLeadUpdated{
 		ChangedFields: map[string]any{
 			"delta":              map[string]any{"owner_id": leadSnapshotContactID},
 			"cf_lead_source_ref": "partner-9f2",
@@ -329,7 +329,7 @@ var activitySnapshotMatched = openapi_types.UUID(ids.MustParse("cccccccc-cccc-cc
 // sampled with the capture-site subset (kind + source_system both set).
 func TestActivityCapturedWireSnapshot(t *testing.T) {
 	sourceSystem := "gmail"
-	sample := crmcontracts.PublicEventActivityCaptured{
+	sample := eventsapi.PublicEventActivityCaptured{
 		Kind:         "email",
 		SourceSystem: &sourceSystem,
 	}
@@ -343,8 +343,8 @@ func TestActivityCapturedWireSnapshot(t *testing.T) {
 func TestActivityUpdatedWireSnapshot(t *testing.T) {
 	subject := "Follow-up call"
 	isDone := true
-	sample := crmcontracts.PublicEventActivityUpdated{
-		ChangedFields: crmcontracts.PublicEventActivityChangedFields{
+	sample := eventsapi.PublicEventActivityUpdated{
+		ChangedFields: eventsapi.PublicEventActivityChangedFields{
 			Subject: &subject,
 			IsDone:  &isDone,
 		},
@@ -354,7 +354,7 @@ func TestActivityUpdatedWireSnapshot(t *testing.T) {
 
 // TestEngagementReplyWireSnapshot pins the engagement.reply wire shape.
 func TestEngagementReplyWireSnapshot(t *testing.T) {
-	sample := crmcontracts.PublicEventEngagementReply{
+	sample := eventsapi.PublicEventEngagementReply{
 		MatchedOutboundActivityId: activitySnapshotMatched,
 		Channel:                   "email",
 		OccurredAt:                time.Date(2026, 7, 22, 9, 30, 0, 0, time.UTC),
@@ -375,7 +375,7 @@ var consentSnapshotPurposeID = openapi_types.UUID(ids.MustParse("dddddddd-dddd-d
 // itself, only in the envelope's entity ref (storekit.EmitEventForEntity's
 // separate entityType argument).
 func TestConsentChangedWireSnapshot(t *testing.T) {
-	sample := crmcontracts.PublicEventConsentChanged{
+	sample := eventsapi.PublicEventConsentChanged{
 		PurposeId: consentSnapshotPurposeID,
 		Purpose:   "marketing_email",
 		NewState:  "granted",
@@ -391,7 +391,7 @@ func TestConsentChangedWireSnapshot(t *testing.T) {
 // together.
 func TestRetentionAppliedWireSnapshot(t *testing.T) {
 	policy := consentSnapshotPurposeID
-	sample := crmcontracts.PublicEventRetentionApplied{
+	sample := eventsapi.PublicEventRetentionApplied{
 		Action: "archive",
 		Policy: &policy,
 	}
@@ -415,7 +415,7 @@ var (
 func TestSignalDetectedWireSnapshot(t *testing.T) {
 	entityType := "company"
 	confidence := float32(0.95)
-	sample := crmcontracts.PublicEventSignalDetected{
+	sample := eventsapi.PublicEventSignalDetected{
 		SignalId:             signalSnapshotID,
 		Kind:                 "champion_left",
 		SourceChannel:        "inbound",
@@ -434,7 +434,7 @@ func TestSignalDetectedWireSnapshot(t *testing.T) {
 func TestSignalResolvedWireSnapshot(t *testing.T) {
 	matchedOn := "domain"
 	confidence := float32(0.95)
-	sample := crmcontracts.PublicEventSignalResolved{
+	sample := eventsapi.PublicEventSignalResolved{
 		SignalId:          signalSnapshotID,
 		ResolutionState:   "resolved",
 		ResolvedCompanyId: &signalSnapshotCompanyID,
@@ -456,7 +456,7 @@ var (
 
 // TestVoiceProfileCreatedWireSnapshot pins voice.profile_created's wire shape.
 func TestVoiceProfileCreatedWireSnapshot(t *testing.T) {
-	sample := crmcontracts.PublicEventVoiceProfileCreated{
+	sample := eventsapi.PublicEventVoiceProfileCreated{
 		ProfileId:           voiceSnapshotProfileID,
 		OwnerId:             voiceSnapshotOwnerID,
 		Maturity:            "collecting",
@@ -467,7 +467,7 @@ func TestVoiceProfileCreatedWireSnapshot(t *testing.T) {
 
 // TestVoiceProfileUpdatedWireSnapshot pins voice.profile_updated's wire shape.
 func TestVoiceProfileUpdatedWireSnapshot(t *testing.T) {
-	sample := crmcontracts.PublicEventVoiceProfileUpdated{
+	sample := eventsapi.PublicEventVoiceProfileUpdated{
 		ProfileId: voiceSnapshotProfileID,
 		Action:    "preferences_replaced",
 		Version:   3,
@@ -478,7 +478,7 @@ func TestVoiceProfileUpdatedWireSnapshot(t *testing.T) {
 
 // TestVoiceProfileArchivedWireSnapshot pins voice.profile_archived's wire shape.
 func TestVoiceProfileArchivedWireSnapshot(t *testing.T) {
-	sample := crmcontracts.PublicEventVoiceProfileArchived{
+	sample := eventsapi.PublicEventVoiceProfileArchived{
 		ProfileId:      voiceSnapshotProfileID,
 		OwnerId:        voiceSnapshotOwnerID,
 		ProfileVersion: 2,
@@ -491,7 +491,7 @@ func TestVoiceProfileArchivedWireSnapshot(t *testing.T) {
 // optional field.
 func TestVoiceCorpusChangedWireSnapshot(t *testing.T) {
 	origin, register := "manual", "email"
-	sample := crmcontracts.PublicEventVoiceCorpusChanged{
+	sample := eventsapi.PublicEventVoiceCorpusChanged{
 		ProfileId:   voiceSnapshotProfileID,
 		SourceId:    &voiceSnapshotSourceID,
 		Action:      "included",
@@ -511,7 +511,7 @@ func TestVoiceBuildChangedWireSnapshot(t *testing.T) {
 	resultVersion := 5
 	statusCode := "rate_limited"
 	nextAttempt := time.Date(2026, 7, 22, 12, 0, 0, 0, time.UTC)
-	sample := crmcontracts.PublicEventVoiceBuildChanged{
+	sample := eventsapi.PublicEventVoiceBuildChanged{
 		ProfileId:       voiceSnapshotProfileID,
 		BuildId:         voiceSnapshotBuildID,
 		Reason:          "onboarding",
@@ -531,7 +531,7 @@ func TestVoiceBuildChangedWireSnapshot(t *testing.T) {
 // shape — sampled with the rollback branch, which sets predecessor_version.
 func TestVoiceVersionChangedWireSnapshot(t *testing.T) {
 	predecessor := 4
-	sample := crmcontracts.PublicEventVoiceVersionChanged{
+	sample := eventsapi.PublicEventVoiceVersionChanged{
 		ProfileId:          voiceSnapshotProfileID,
 		ProfileVersion:     5,
 		Status:             "active",
@@ -546,7 +546,7 @@ func TestVoiceVersionChangedWireSnapshot(t *testing.T) {
 // TestVoiceDraftOutcomeRecordedWireSnapshot pins
 // voice.draft_outcome_recorded's wire shape.
 func TestVoiceDraftOutcomeRecordedWireSnapshot(t *testing.T) {
-	sample := crmcontracts.PublicEventVoiceDraftOutcomeRecorded{
+	sample := eventsapi.PublicEventVoiceDraftOutcomeRecorded{
 		ProfileId:           voiceSnapshotProfileID,
 		Outcome:             "sent_edited",
 		QualifiesAsSource:   true,
@@ -567,7 +567,7 @@ var (
 
 // TestUserInvitedWireSnapshot pins user.invited's wire shape.
 func TestUserInvitedWireSnapshot(t *testing.T) {
-	sample := crmcontracts.PublicEventUserInvited{
+	sample := eventsapi.PublicEventUserInvited{
 		UserId: identitySnapshotUserID,
 		Role:   "manager",
 		By:     identitySnapshotActorID,
@@ -579,7 +579,7 @@ func TestUserInvitedWireSnapshot(t *testing.T) {
 // sampled with reason set, the branch that carries every optional field.
 func TestUserDeactivatedWireSnapshot(t *testing.T) {
 	reason := "policy violation"
-	sample := crmcontracts.PublicEventUserDeactivated{
+	sample := eventsapi.PublicEventUserDeactivated{
 		UserId: identitySnapshotUserID,
 		By:     identitySnapshotActorID,
 		Reason: &reason,
@@ -593,10 +593,10 @@ func TestUserDeactivatedWireSnapshot(t *testing.T) {
 // value would pin an empty string onto the wire, which is not one of the values
 // the contract admits and which a validating consumer would reject.
 func TestUserReactivatedWireSnapshot(t *testing.T) {
-	sample := crmcontracts.PublicEventUserReactivated{
+	sample := eventsapi.PublicEventUserReactivated{
 		UserId: identitySnapshotUserID,
 		By:     identitySnapshotActorID,
-		Status: crmcontracts.Active,
+		Status: eventsapi.Active,
 	}
 	assertWireSnapshot(t, sample.EventType(), events.VersionOf(sample.EventType()), sample)
 }
@@ -605,7 +605,7 @@ func TestUserReactivatedWireSnapshot(t *testing.T) {
 // with from_role set, the branch that carries every optional field.
 func TestRoleChangedWireSnapshot(t *testing.T) {
 	fromRole := "member"
-	sample := crmcontracts.PublicEventRoleChanged{
+	sample := eventsapi.PublicEventRoleChanged{
 		UserId:   identitySnapshotUserID,
 		ToRole:   "manager",
 		By:       identitySnapshotActorID,
@@ -616,7 +616,7 @@ func TestRoleChangedWireSnapshot(t *testing.T) {
 
 // TestPassportRevokedWireSnapshot pins passport.revoked's wire shape.
 func TestPassportRevokedWireSnapshot(t *testing.T) {
-	sample := crmcontracts.PublicEventPassportRevoked{
+	sample := eventsapi.PublicEventPassportRevoked{
 		PassportId: identitySnapshotPassportID,
 		By:         identitySnapshotActorID,
 	}
@@ -626,7 +626,7 @@ func TestPassportRevokedWireSnapshot(t *testing.T) {
 // TestOnboardingStateChangedWireSnapshot pins onboarding.state_changed's
 // wire shape.
 func TestOnboardingStateChangedWireSnapshot(t *testing.T) {
-	sample := crmcontracts.PublicEventOnboardingStateChanged{
+	sample := eventsapi.PublicEventOnboardingStateChanged{
 		UserId:         identitySnapshotUserID,
 		Path:           "member",
 		Step:           "connect",
@@ -653,7 +653,7 @@ var (
 // optional field.
 func TestApprovalRequestedWireSnapshot(t *testing.T) {
 	targetID := openapi_types.UUID(approvalSnapshotTargetID)
-	sample := crmcontracts.PublicEventApprovalRequested{
+	sample := eventsapi.PublicEventApprovalRequested{
 		Kind:             "advance_deal",
 		Summary:          "Advance Acme GmbH to Negotiation",
 		TargetEntityType: "deal",
@@ -671,9 +671,9 @@ func TestApprovalDecidedWireSnapshot(t *testing.T) {
 	diffHash := "sha256:abc123"
 	editedChange := map[string]any{"stage_id": approvalSnapshotTargetID.String()}
 	decidedBy := openapi_types.UUID(approvalSnapshotDecidedBy)
-	sample := crmcontracts.PublicEventApprovalDecided{
+	sample := eventsapi.PublicEventApprovalDecided{
 		Kind:         "advance_deal",
-		Verdict:      crmcontracts.Approved,
+		Verdict:      eventsapi.Approved,
 		DecidedBy:    &decidedBy,
 		Edited:       &edited,
 		DiffHash:     &diffHash,
@@ -701,9 +701,9 @@ func TestApprovalDecidedKeyBindingIsStable(t *testing.T) {
 		"nested":   map[string]any{"amount_minor": float64(50000)},
 	}
 	decidedBy := openapi_types.UUID(approvalSnapshotDecidedBy)
-	sample := crmcontracts.PublicEventApprovalDecided{
+	sample := eventsapi.PublicEventApprovalDecided{
 		Kind:         "advance_deal",
-		Verdict:      crmcontracts.Rejected,
+		Verdict:      eventsapi.Rejected,
 		DecidedBy:    &decidedBy,
 		EditedChange: &editedChange,
 	}
@@ -742,7 +742,7 @@ func TestApprovalDecidedKeyBindingIsStable(t *testing.T) {
 // read-back branch (source_url set, source_kind absent).
 func TestColdstartReadBackProposedWireSnapshot(t *testing.T) {
 	sourceURL := "https://acme.example"
-	sample := crmcontracts.PublicEventColdstartReadBackProposed{
+	sample := eventsapi.PublicEventColdstartReadBackProposed{
 		FieldCount: 4,
 		SourceUrl:  &sourceURL,
 	}
@@ -751,7 +751,7 @@ func TestColdstartReadBackProposedWireSnapshot(t *testing.T) {
 
 // TestColdstartAcceptedWireSnapshot pins coldstart.accepted's wire shape.
 func TestColdstartAcceptedWireSnapshot(t *testing.T) {
-	sample := crmcontracts.PublicEventColdstartAccepted{
+	sample := eventsapi.PublicEventColdstartAccepted{
 		ApprovalId: openapi_types.UUID(approvalSnapshotID),
 		DecidedBy:  openapi_types.UUID(approvalSnapshotDecidedBy),
 	}
@@ -760,7 +760,7 @@ func TestColdstartAcceptedWireSnapshot(t *testing.T) {
 
 // TestColdstartRejectedWireSnapshot pins coldstart.rejected's wire shape.
 func TestColdstartRejectedWireSnapshot(t *testing.T) {
-	sample := crmcontracts.PublicEventColdstartRejected{
+	sample := eventsapi.PublicEventColdstartRejected{
 		ApprovalId: openapi_types.UUID(approvalSnapshotID),
 		DecidedBy:  openapi_types.UUID(approvalSnapshotDecidedBy),
 	}
@@ -776,9 +776,9 @@ func TestColdstartRejectedWireSnapshot(t *testing.T) {
 // that resolves to nobody, and "nobody decided this" is the fact the payload
 // exists to carry.
 func TestApprovalDecidedCarriesTheExpiredVerdictWithNoDecider(t *testing.T) {
-	sample := crmcontracts.PublicEventApprovalDecided{
+	sample := eventsapi.PublicEventApprovalDecided{
 		Kind:    "advance_deal",
-		Verdict: crmcontracts.Expired,
+		Verdict: eventsapi.Expired,
 	}
 	raw, err := json.Marshal(sample)
 	if err != nil {
@@ -804,20 +804,20 @@ var leadVocabularySnapshotReasonID = openapi_types.UUID(ids.MustParse("88888888-
 // lead_disqualify_reason.changed wire shape. `deleted` is the sample, because
 // once the entry is gone the label is the only thing naming what went away.
 func TestLeadDisqualifyReasonChangedWireSnapshot(t *testing.T) {
-	sample := crmcontracts.PublicEventLeadDisqualifyReasonChanged{
+	sample := eventsapi.PublicEventLeadDisqualifyReasonChanged{
 		ReasonId: leadVocabularySnapshotReasonID,
-		Change:   crmcontracts.PublicEventLeadDisqualifyReasonChangedChangeDeleted,
+		Change:   eventsapi.PublicEventLeadDisqualifyReasonChangedChangeDeleted,
 		Label:    "No budget",
 	}
 	assertWireSnapshot(t, sample.EventType(), events.VersionOf(sample.EventType()), sample)
 }
 
 func TestUserUpdatedWireSnapshot(t *testing.T) {
-	sample := crmcontracts.PublicEventUserUpdated{UserId: identitySnapshotUserID, By: identitySnapshotActorID}
+	sample := eventsapi.PublicEventUserUpdated{UserId: identitySnapshotUserID, By: identitySnapshotActorID}
 	assertWireSnapshot(t, sample.EventType(), events.VersionOf(sample.EventType()), sample)
 }
 
 func TestSignalUpdatedWireSnapshot(t *testing.T) {
-	sample := crmcontracts.PublicEventSignalUpdated{SignalId: identitySnapshotUserID, OwnerId: identitySnapshotActorID}
+	sample := eventsapi.PublicEventSignalUpdated{SignalId: identitySnapshotUserID, OwnerId: identitySnapshotActorID}
 	assertWireSnapshot(t, sample.EventType(), events.VersionOf(sample.EventType()), sample)
 }

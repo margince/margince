@@ -5,7 +5,7 @@
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, renderHook, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { en } from "../i18n/en";
 import { goToBindingFor } from "../lib/keymap";
 import { routeHash } from "../lib/router";
@@ -53,6 +53,14 @@ describe("the destinations' go-to keys", () => {
     },
   );
 
+  it("dismisses a keyboard tip after a pointer click", async () => {
+    render(<WorkspaceRail route={{ screen: "home" }} />);
+    const link = screen.getByRole("link", { name: "Contacts" });
+    act(() => link.focus());
+    await screen.findByRole("tooltip");
+    await userEvent.setup().click(link);
+    expect(screen.queryByRole("tooltip")).toBeNull();
+  });
   it("add the label before the keys on a collapsed row's tip", async () => {
     render(<WorkspaceRail route={{ screen: "home" }} collapsed />);
     act(() => screen.getByRole("link", { name: "Contacts" }).focus());
@@ -95,6 +103,37 @@ describe("the destinations' go-to keys", () => {
     render(<WorkspaceRail route={{ screen: "home" }} />);
     act(() => screen.getByRole("link", { name: "Deals" }).focus());
     expect(screen.queryByRole("tooltip")).toBeNull();
+  });
+});
+
+describe("the go-to keys on a tip", () => {
+  const caps = (tip: HTMLElement) =>
+    Array.from(tip.querySelectorAll("kbd"), (cap) => cap.textContent);
+
+  it("take one key cap per key with the word between them", async () => {
+    render(<WorkspaceRail route={{ screen: "home" }} />);
+    act(() => screen.getByRole("link", { name: "Contacts" }).focus());
+    const tip = await screen.findByRole("tooltip");
+    expect(caps(tip)).toEqual(["G", "C"]);
+    expect(tip.textContent).toBe(`G ${en["shell.shortcuts.then"]} C`);
+  });
+
+  it("keep both caps of a sequence that repeats a key, with no duplicate-key warning", async () => {
+    const warn = vi.spyOn(console, "error").mockImplementation(() => {});
+    render(<WorkspaceRail route={{ screen: "home" }} />);
+    act(() => screen.getByRole("link", { name: en["nav.salesGoals"] }).focus());
+    expect(caps(await screen.findByRole("tooltip"))).toEqual(["G", "G"]);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it("leave only the name on a collapsed row once single-key shortcuts are off", async () => {
+    act(() => setSingleKeyShortcutsOn(false));
+    render(<WorkspaceRail route={{ screen: "home" }} collapsed />);
+    act(() => screen.getByRole("link", { name: "Contacts" }).focus());
+    const tip = await screen.findByRole("tooltip");
+    expect(tip.textContent).toBe(en["nav.contacts"]);
+    expect(caps(tip)).toEqual([]);
   });
 });
 

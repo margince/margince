@@ -12,7 +12,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	customfieldsapi "github.com/margince/margince/backend/internal/contracts/customfields"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -117,8 +118,8 @@ func refusedClear(object, constraint string) error {
 // multiselect field, archived records included, because an options edit clears
 // them all. It is a read: it needs custom_field read and read on the field's
 // object, since it counts that object's records.
-func (s *Service) ChoiceUse(ctx context.Context, id ids.UUID) (crmcontracts.CustomFieldChoiceUse, error) {
-	use := crmcontracts.CustomFieldChoiceUse{Choices: []crmcontracts.CustomFieldChoiceCount{}}
+func (s *Service) ChoiceUse(ctx context.Context, id ids.UUID) (customfieldsapi.CustomFieldChoiceUse, error) {
+	use := customfieldsapi.CustomFieldChoiceUse{Choices: []customfieldsapi.CustomFieldChoiceCount{}}
 	if err := auth.Require(ctx, rbacObject, principal.ActionRead); err != nil {
 		return use, err
 	}
@@ -148,7 +149,7 @@ func (s *Service) ChoiceUse(ctx context.Context, id ids.UUID) (crmcontracts.Cust
 			return err
 		}
 		for _, choice := range options {
-			use.Choices = append(use.Choices, crmcontracts.CustomFieldChoiceCount{Choice: choice, Records: counts[choice]})
+			use.Choices = append(use.Choices, customfieldsapi.CustomFieldChoiceCount{Choice: choice, Records: counts[choice]})
 		}
 		return nil
 	})
@@ -183,7 +184,7 @@ func countChoices(ctx context.Context, tx pgx.Tx, object, column, fieldType stri
 
 // ListCustomFieldChoiceUse serves GET /custom-fields/{id}/choices, asked before
 // an options edit is confirmed.
-func (h Handlers) ListCustomFieldChoiceUse(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) ListCustomFieldChoiceUse(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	use, err := h.svc.ChoiceUse(r.Context(), ids.UUID(id))
 	if err != nil {
 		writeCustomFieldErr(w, r, err)

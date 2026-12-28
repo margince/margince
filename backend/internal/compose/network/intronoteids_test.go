@@ -14,14 +14,14 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 func TestEveryRequiredBodyIDIsNamedWhenAbsent(t *testing.T) {
 	t.Parallel()
-	if err := checkNoteIDs(crmcontracts.DraftIntroNoteJSONRequestBody{}); err == nil {
+	if err := checkNoteIDs(contactsapi.DraftIntroNoteJSONRequestBody{}); err == nil {
 		t.Fatal("an omitted via_user_id was accepted; the zero UUID would reach the route lookup")
 	} else {
 		assertNamesNoteField(t, err, "via_user_id")
@@ -37,7 +37,7 @@ func TestAPresentButZeroIntermediaryIsRefusedWhileAnAbsentOneIsFine(t *testing.T
 	present := openapi_types.UUID(ids.NewV7())
 	zero := openapi_types.UUID(ids.UUID{})
 
-	err := checkNoteIDs(crmcontracts.DraftIntroNoteJSONRequestBody{
+	err := checkNoteIDs(contactsapi.DraftIntroNoteJSONRequestBody{
 		ViaUserId: present, ThroughContactId: &zero,
 	})
 	if err == nil {
@@ -47,7 +47,7 @@ func TestAPresentButZeroIntermediaryIsRefusedWhileAnAbsentOneIsFine(t *testing.T
 
 	// The admit case, without which the refusals above would pass against a
 	// guard that refused every request.
-	if err := checkNoteIDs(crmcontracts.DraftIntroNoteJSONRequestBody{
+	if err := checkNoteIDs(contactsapi.DraftIntroNoteJSONRequestBody{
 		ViaUserId: present,
 	}); err != nil {
 		t.Fatalf("an absent through_contact_id must be accepted as a direct route: %v", err)

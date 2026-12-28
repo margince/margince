@@ -15,7 +15,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -50,7 +51,7 @@ type clientSuppliedTotals struct {
 	TotalMinor     *int64 `json:"total_minor"`
 }
 
-func lineInputRow(in crmcontracts.OfferLineItemInput) OfferLineInputRow {
+func lineInputRow(in offersapi.OfferLineItemInput) OfferLineInputRow {
 	row := OfferLineInputRow{
 		Position:       in.Position,
 		ProductID:      idArg[ids.ProductKind](in.ProductId),
@@ -74,7 +75,8 @@ func lineInputRow(in crmcontracts.OfferLineItemInput) OfferLineInputRow {
 	return row
 }
 
-func (h Handlers) ListDealOffers(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, params crmcontracts.ListDealOffersParams) {
+// ListDealOffers implements GET /deals/{id}/offers.
+func (h Handlers) ListDealOffers(w http.ResponseWriter, r *http.Request, id commonapi.Id, params offersapi.ListDealOffersParams) {
 	in := ListDealOffersInput{Cursor: params.Cursor, Limit: params.Limit}
 	if params.Status != nil {
 		s := string(*params.Status)
@@ -85,10 +87,11 @@ func (h Handlers) ListDealOffers(w http.ResponseWriter, r *http.Request, id crmc
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.OfferListResponse{Data: offers, Page: pageInfo(page)})
+	httperr.WriteJSON(w, http.StatusOK, offersapi.OfferListResponse{Data: offers, Page: pageInfo(page)})
 }
 
-func (h Handlers) CreateOffer(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.CreateOfferParams) {
+// CreateOffer implements POST /deals/{id}/offers.
+func (h Handlers) CreateOffer(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ offersapi.CreateOfferParams) {
 	raw, err := io.ReadAll(io.LimitReader(r.Body, maxOfferBody))
 	if err != nil {
 		httperr.Write(w, r, httperr.Validation("body", "unreadable", "request body could not be read"))
@@ -109,7 +112,8 @@ func (h Handlers) CreateOffer(w http.ResponseWriter, r *http.Request, id crmcont
 	httperr.WriteJSON(w, http.StatusCreated, offer)
 }
 
-func (h Handlers) GetOffer(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+// GetOffer implements GET /offers/{id}.
+func (h Handlers) GetOffer(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	offer, err := h.store.GetOffer(r.Context(), pathID[ids.OfferKind](id), storekit.IncludeArchived)
 	if err != nil {
 		writeStoreErr(w, r, err)
@@ -118,12 +122,13 @@ func (h Handlers) GetOffer(w http.ResponseWriter, r *http.Request, id crmcontrac
 	httperr.WriteJSON(w, http.StatusOK, offer)
 }
 
-func (h Handlers) UpdateOffer(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.UpdateOfferParams) {
+// UpdateOffer implements PATCH /offers/{id}.
+func (h Handlers) UpdateOffer(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ offersapi.UpdateOfferParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
 	}
-	var req crmcontracts.UpdateOfferRequest
+	var req offersapi.UpdateOfferRequest
 	if !httperr.DecodeClaiming(w, r, &req, claimClientTotal) {
 		return
 	}
@@ -148,7 +153,7 @@ func (h Handlers) UpdateOffer(w http.ResponseWriter, r *http.Request, id crmcont
 }
 
 // ArchiveOffer preserves the request version through the native archive writer.
-func (h Handlers) ArchiveOffer(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.ArchiveOfferParams) {
+func (h Handlers) ArchiveOffer(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ offersapi.ArchiveOfferParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
@@ -161,7 +166,8 @@ func (h Handlers) ArchiveOffer(w http.ResponseWriter, r *http.Request, id crmcon
 	httperr.WriteJSON(w, http.StatusOK, offer)
 }
 
-func (h Handlers) AddOfferLineItem(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+// AddOfferLineItem implements POST /offers/{id}/line-items.
+func (h Handlers) AddOfferLineItem(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	raw, err := io.ReadAll(io.LimitReader(r.Body, maxOfferBody))
 	if err != nil {
 		httperr.Write(w, r, httperr.Validation("body", "unreadable", "request body could not be read"))
@@ -180,7 +186,8 @@ func (h Handlers) AddOfferLineItem(w http.ResponseWriter, r *http.Request, id cr
 	httperr.WriteJSON(w, http.StatusCreated, offer)
 }
 
-func (h Handlers) UpdateOfferLineItem(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, lineItemId openapi_types.UUID) {
+// UpdateOfferLineItem implements PATCH /offers/{id}/line-items/{lineItemId}.
+func (h Handlers) UpdateOfferLineItem(w http.ResponseWriter, r *http.Request, id commonapi.Id, lineItemID openapi_types.UUID) {
 	raw, err := io.ReadAll(io.LimitReader(r.Body, maxOfferBody))
 	if err != nil {
 		httperr.Write(w, r, httperr.Validation("body", "unreadable", "request body could not be read"))
@@ -191,7 +198,7 @@ func (h Handlers) UpdateOfferLineItem(w http.ResponseWriter, r *http.Request, id
 		httperr.Write(w, r, err)
 		return
 	}
-	offer, err := h.store.UpdateOfferLineItem(r.Context(), pathID[ids.OfferKind](id), ids.UUID(lineItemId), in)
+	offer, err := h.store.UpdateOfferLineItem(r.Context(), pathID[ids.OfferKind](id), ids.UUID(lineItemID), in)
 	if err != nil {
 		writeStoreErr(w, r, err)
 		return
@@ -199,8 +206,9 @@ func (h Handlers) UpdateOfferLineItem(w http.ResponseWriter, r *http.Request, id
 	httperr.WriteJSON(w, http.StatusOK, offer)
 }
 
-func (h Handlers) RemoveOfferLineItem(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, lineItemId openapi_types.UUID) {
-	offer, err := h.store.RemoveOfferLineItem(r.Context(), pathID[ids.OfferKind](id), ids.UUID(lineItemId))
+// RemoveOfferLineItem implements DELETE /offers/{id}/line-items/{lineItemId}.
+func (h Handlers) RemoveOfferLineItem(w http.ResponseWriter, r *http.Request, id commonapi.Id, lineItemID openapi_types.UUID) {
+	offer, err := h.store.RemoveOfferLineItem(r.Context(), pathID[ids.OfferKind](id), ids.UUID(lineItemID))
 	if err != nil {
 		writeStoreErr(w, r, err)
 		return
@@ -208,7 +216,8 @@ func (h Handlers) RemoveOfferLineItem(w http.ResponseWriter, r *http.Request, id
 	httperr.WriteJSON(w, http.StatusOK, offer)
 }
 
-func (h Handlers) SendOffer(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.SendOfferParams) {
+// SendOffer implements POST /offers/{id}/send.
+func (h Handlers) SendOffer(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ offersapi.SendOfferParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
@@ -221,7 +230,8 @@ func (h Handlers) SendOffer(w http.ResponseWriter, r *http.Request, id crmcontra
 	httperr.WriteJSON(w, http.StatusOK, offer)
 }
 
-func (h Handlers) AcceptOffer(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.AcceptOfferParams) {
+// AcceptOffer implements POST /offers/{id}/accept.
+func (h Handlers) AcceptOffer(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ offersapi.AcceptOfferParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
@@ -234,12 +244,13 @@ func (h Handlers) AcceptOffer(w http.ResponseWriter, r *http.Request, id crmcont
 	httperr.WriteJSON(w, http.StatusOK, offer)
 }
 
-func (h Handlers) RejectOffer(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.RejectOfferParams) {
+// RejectOffer implements POST /offers/{id}/reject.
+func (h Handlers) RejectOffer(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ offersapi.RejectOfferParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
 	}
-	var req crmcontracts.RejectOfferRequest
+	var req offersapi.RejectOfferRequest
 	if r.ContentLength > 0 && !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -251,7 +262,8 @@ func (h Handlers) RejectOffer(w http.ResponseWriter, r *http.Request, id crmcont
 	httperr.WriteJSON(w, http.StatusOK, offer)
 }
 
-func (h Handlers) RegenerateOffer(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.RegenerateOfferParams) {
+// RegenerateOffer implements POST /offers/{id}/regenerate.
+func (h Handlers) RegenerateOffer(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ offersapi.RegenerateOfferParams) {
 	offer, err := h.store.RegenerateOffer(r.Context(), pathID[ids.OfferKind](id))
 	if err != nil {
 		writeStoreErr(w, r, err)

@@ -101,7 +101,8 @@ function PaymentsCard({
   const listed = !failed && summary.invoice_count > 0;
   // Only a current sync proves money overdue now; an older answer keeps the
   // plain card under its own notice.
-  const warning = listed && summary.state === "connected" && proven(summary);
+  const healthy = summary.state === "connected";
+  const warning = listed && healthy && proven(summary);
   return (
     <OverviewCard
       className={warning ? "brief-payments-warning" : undefined}
@@ -114,7 +115,22 @@ function PaymentsCard({
           </Button>
         ) : undefined
       }
-      foot={failed ? undefined : syncedLine(summary, t, locale, zone)}
+      foot={
+        failed || (!summary.last_synced_at && !healthy) ? undefined : (
+          <>
+            {syncedLine(summary, t, locale, zone)}{" "}
+            {healthy && (
+              <Button
+                variant="link"
+                pending={query.isRefetching}
+                onClick={() => void query.refetch()}
+              >
+                {t("payments.refresh")}
+              </Button>
+            )}
+          </>
+        )
+      }
     >
       <QueryStates
         query={{
@@ -237,31 +253,37 @@ function PaymentOverview({
         <PaymentTotals summary={summary} />
       )}
       {summary.customers.length > 0 && (
-        <OverviewList>
-          {summary.customers.map((customer) => (
-            <OverviewRow
-              key={`${customer.company_id}:${customer.currency}`}
-              title={
-                <AppLink
-                  href={routeHash(
-                    companyTabRoute(customer.company_id, "finance"),
-                  )}
-                >
-                  {customer.company_name}
-                </AppLink>
-              }
-              sub={plural("payments.oldest", customer.oldest_days, {
-                days: formatNumber(customer.oldest_days, locale),
-              })}
-              right={formatMoney(
-                customer.amount_minor,
-                customer.currency,
-                locale,
-              )}
-              figure
-            />
-          ))}
-        </OverviewList>
+        <Disclosure
+          summary={plural("payments.customers", summary.company_count, {
+            count: formatNumber(summary.company_count, locale),
+          })}
+        >
+          <OverviewList>
+            {summary.customers.map((customer) => (
+              <OverviewRow
+                key={`${customer.company_id}:${customer.currency}`}
+                title={
+                  <AppLink
+                    href={routeHash(
+                      companyTabRoute(customer.company_id, "finance"),
+                    )}
+                  >
+                    {customer.company_name}
+                  </AppLink>
+                }
+                sub={plural("payments.oldest", customer.oldest_days, {
+                  days: formatNumber(customer.oldest_days, locale),
+                })}
+                right={formatMoney(
+                  customer.amount_minor,
+                  customer.currency,
+                  locale,
+                )}
+                figure
+              />
+            ))}
+          </OverviewList>
+        </Disclosure>
       )}
       {summary.long_overdue && summary.long_overdue.invoice_count > 0 && (
         <Disclosure
@@ -293,15 +315,6 @@ function PaymentTotals({ summary }: Readonly<{ summary: Payments }>) {
   const { locale } = useLocale();
   return (
     <div className="brief-payments-sums">
-      <FactList
-        numeric
-        className="brief-payments-currencies"
-        facts={summary.totals.map((total) => ({
-          key: total.currency,
-          term: t("payments.overdueIn", { currency: total.currency }),
-          value: formatMoney(total.amount_minor, total.currency, locale),
-        }))}
-      />
       <p className="t-caption">
         {plural("payments.invoices", summary.invoice_count, {
           count: formatNumber(summary.invoice_count, locale),
@@ -311,6 +324,15 @@ function PaymentTotals({ summary }: Readonly<{ summary: Payments }>) {
           count: formatNumber(summary.company_count, locale),
         })}
       </p>
+      <FactList
+        numeric
+        className="brief-payments-currencies"
+        facts={summary.totals.map((total) => ({
+          key: total.currency,
+          term: t("payments.overdueIn", { currency: total.currency }),
+          value: formatMoney(total.amount_minor, total.currency, locale),
+        }))}
+      />
     </div>
   );
 }

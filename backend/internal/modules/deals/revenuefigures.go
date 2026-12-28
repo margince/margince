@@ -13,12 +13,13 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
-func (s *Store) fillRevenue(ctx context.Context, tx pgx.Tx, from time.Time, count int, population RevenuePopulation, out *crmcontracts.RevenueByMonth) error {
+func (s *Store) fillRevenue(ctx context.Context, tx pgx.Tx, from time.Time, count int, population RevenuePopulation, out *reportsapi.RevenueByMonth) error {
 	deals, err := readRevenueDeals(ctx, tx, population)
 	if err != nil {
 		return err
@@ -29,7 +30,7 @@ func (s *Store) fillRevenue(ctx context.Context, tx pgx.Tx, from time.Time, coun
 	}
 	out.Months = make([]openapi_types.Date, count)
 	out.Totals = make([]int64, count)
-	out.Rows, out.CannotSpread = []crmcontracts.MonthlyRevenueDeal{}, []crmcontracts.MonthlyRevenueDeal{}
+	out.Rows, out.CannotSpread = []reportsapi.MonthlyRevenueDeal{}, []reportsapi.MonthlyRevenueDeal{}
 	for index := range out.Months {
 		out.Months[index] = openapi_types.Date{Time: from.AddDate(0, index, 0)}
 	}
@@ -61,8 +62,8 @@ func (s *Store) fillRevenue(ctx context.Context, tx pgx.Tx, from time.Time, coun
 	return nil
 }
 
-func (s *Store) revenueRow(ctx context.Context, tx pgx.Tx, d revenueDeal, lines []DealLineInput, from time.Time, count int, rates *FXRates) (crmcontracts.MonthlyRevenueDeal, error) {
-	out := crmcontracts.MonthlyRevenueDeal{DealId: crmcontracts.Id(d.ID), Name: d.Name, Status: crmcontracts.MonthlyRevenueDealStatus(d.Status), Amounts: []int64{}}
+func (s *Store) revenueRow(ctx context.Context, tx pgx.Tx, d revenueDeal, lines []DealLineInput, from time.Time, count int, rates *FXRates) (reportsapi.MonthlyRevenueDeal, error) {
+	out := reportsapi.MonthlyRevenueDeal{DealId: commonapi.Id(d.ID), Name: d.Name, Status: reportsapi.MonthlyRevenueDealStatus(d.Status), Amounts: []int64{}}
 	if d.Amount == nil {
 		reason, err := missingRevenueMoney(ctx, tx, ids.From[ids.DealKind](d.ID))
 		if err != nil {
@@ -79,7 +80,7 @@ func (s *Store) revenueRow(ctx context.Context, tx pgx.Tx, d revenueDeal, lines 
 		return out, err
 	}
 	if !found {
-		out.Reason = new(crmcontracts.MonthlyRevenueDealReasonFxMissing)
+		out.Reason = new(reportsapi.MonthlyRevenueDealReasonFxMissing)
 		return out, nil
 	}
 	total, err := ConvertToBase(*d.Amount, rate, d.Currency, rates.Base())
@@ -88,11 +89,11 @@ func (s *Store) revenueRow(ctx context.Context, tx pgx.Tx, d revenueDeal, lines 
 	}
 	out.AmountMinor = &total
 	if d.StartWithheld {
-		out.Reason = new(crmcontracts.MonthlyRevenueDealReason("billing_withheld"))
+		out.Reason = new(reportsapi.MonthlyRevenueDealReason("billing_withheld"))
 		return out, nil
 	}
 	if len(lines) == 0 {
-		out.Reason = new(crmcontracts.MonthlyRevenueDealReasonNoLines)
+		out.Reason = new(reportsapi.MonthlyRevenueDealReasonNoLines)
 		return out, nil
 	}
 	start := d.Start
@@ -101,7 +102,7 @@ func (s *Store) revenueRow(ctx context.Context, tx pgx.Tx, d revenueDeal, lines 
 		out.CloseDateUsed = start != nil
 	}
 	if start == nil {
-		out.Reason = new(crmcontracts.MonthlyRevenueDealReasonMissingStart)
+		out.Reason = new(reportsapi.MonthlyRevenueDealReasonMissingStart)
 		return out, nil
 	}
 	amounts, err := SpreadDealLines(lines, *start, from, count)
@@ -109,14 +110,14 @@ func (s *Store) revenueRow(ctx context.Context, tx pgx.Tx, d revenueDeal, lines 
 		if _, ok := errors.AsType[*BillingShapeError](err); !ok {
 			return out, err
 		}
-		out.Reason = new(crmcontracts.MonthlyRevenueDealReasonIncompleteLines)
+		out.Reason = new(reportsapi.MonthlyRevenueDealReasonIncompleteLines)
 		return out, nil
 	}
 	out.Amounts, err = weightedRevenueAmounts(d, amounts, rate, rates.Base())
 	return out, err
 }
 
-func missingRevenueMoney(ctx context.Context, tx pgx.Tx, id ids.DealID) (crmcontracts.MonthlyRevenueDealReason, error) {
+func missingRevenueMoney(ctx context.Context, tx pgx.Tx, id ids.DealID) (reportsapi.MonthlyRevenueDealReason, error) {
 	readable, err := dealAmountReadable(ctx, tx, id)
 	if err != nil {
 		return "", err
@@ -128,9 +129,9 @@ func missingRevenueMoney(ctx context.Context, tx pgx.Tx, id ids.DealID) (crmcont
 		}
 	}
 	if !readable {
-		return crmcontracts.MonthlyRevenueDealReasonMoneyWithheld, nil
+		return reportsapi.MonthlyRevenueDealReasonMoneyWithheld, nil
 	}
-	return crmcontracts.MonthlyRevenueDealReasonIncompleteLines, nil
+	return reportsapi.MonthlyRevenueDealReasonIncompleteLines, nil
 }
 
 func weightedRevenueAmounts(d revenueDeal, amounts []int64, rate pgtype.Numeric, base string) ([]int64, error) {

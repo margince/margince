@@ -92,6 +92,28 @@ describe("a note whose change was overruled", () => {
   });
 });
 
+describe("who wrote the newest word", () => {
+  const filed = (generated_parts: ("subject" | "body")[]) =>
+    latestWord(
+      [
+        {
+          ...margincesNote,
+          system_display: { locale: "en", generated_parts },
+        },
+      ],
+      words,
+    )?.writtenBy;
+
+  it("is the model only where the server lists the body as generated", () => {
+    expect(filed(["body"])).toBe("model");
+    expect(filed(["subject"])).toBe("deterministic");
+  });
+
+  it("is unnamed on a row the server says nothing about", () => {
+    expect(latestWord([margincesNote], words)?.writtenBy).toBeUndefined();
+  });
+});
+
 describe("latestWord", () => {
   it("says the reason Margince gave for its newest change, marked as Margince's", () => {
     expect(latestWord([theirMail, margincesNote], words)).toMatchObject({

@@ -11,7 +11,7 @@ import (
 	"slices"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -38,7 +38,7 @@ func TestTheManifestIsBuiltFromThePublicBaseURL(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("an admin asking for the manifest got %d %s", rec.Code, rec.Body.String())
 	}
-	var got crmcontracts.DispactAppManifest
+	var got connectorsapi.DispactAppManifest
 	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
 		t.Fatal(err)
 	}

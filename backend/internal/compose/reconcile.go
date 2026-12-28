@@ -19,7 +19,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/carddoer"
 	"github.com/margince/margince/backend/internal/compose/stillowed"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/automation"
@@ -130,8 +130,8 @@ func (s followUpStager) StageFollowUp(ctx context.Context, dealID ids.UUID, prop
 // answerableThread reports whether the evidence is a message somebody is
 // waiting for a reply to.
 func answerableThread(proposal deals.FollowUpProposal) bool {
-	return proposal.EvidenceKind == string(crmcontracts.ActivityKindEmail) &&
-		proposal.EvidenceDirection == string(crmcontracts.ActivityDirectionInbound)
+	return proposal.EvidenceKind == string(commonapi.ActivityKindEmail) &&
+		proposal.EvidenceDirection == string(commonapi.ActivityDirectionInbound)
 }
 
 // followUpDraft is a drafted reply composed for one owner, waiting to be
@@ -387,11 +387,11 @@ func followUpConfirmEffect(svc *approvals.Service, store *activities.Store, now 
 
 // overnightAgent writes a released follow-up proposal, acting for the decider,
 // so the task reads as the agent's suggestion and not as something a rep typed.
-const overnightAgent = "agent:overnight"
+const overnightAgent = provenance.OvernightAgent
 
 // overnightSweep is the overnight pass itself, which acts for no one. The
 // tasks it files directly carry it.
-const overnightSweep = "system:overnight"
+const overnightSweep = provenance.OvernightSweep
 
 // writeOvernightFollowUp puts the follow-up task on the deal owner's list, when
 // the owner still works here.
@@ -458,7 +458,7 @@ func followUpAlreadyFiled(ctx context.Context, tx pgx.Tx, proposal deals.FollowU
 
 // followUpSourceID names one follow-up by its deal and the interaction behind it.
 func followUpSourceID(proposal deals.FollowUpProposal) string {
-	return proposal.DealID.String() + "/" + proposal.EvidenceActivityID.String()
+	return provenance.FollowUpSourceID(proposal.DealID.UUID, proposal.EvidenceActivityID.UUID)
 }
 
 // followUpTaskInput is the task the overnight pass files on a deal. The pass
@@ -472,8 +472,12 @@ func followUpTaskInput(
 	}
 	subject, body := proposal.Subject, proposal.Body
 	sourceSystem := provenance.OvernightReconcileSource
+	var evidence *ids.UUID
+	if !proposal.EvidenceActivityID.IsZero() {
+		evidence = &proposal.EvidenceActivityID.UUID
+	}
 	return activities.LogActivityInput{
-		Kind:         string(crmcontracts.ActivityKindTask),
+		Kind:         string(commonapi.ActivityKindTask),
 		SystemText:   metadata,
 		Subject:      &subject,
 		Body:         &body,
@@ -481,6 +485,8 @@ func followUpTaskInput(
 		SourceSystem: &sourceSystem,
 		SourceID:     &sourceID,
 		Source:       provenance.OvernightReconcileSource,
-		Links:        []activities.ActivityLinkInput{{EntityType: string(recordTypeDeal), EntityID: proposal.DealID.UUID}},
+		// The mail the quiet deal followed, so the task can draft a reply in its thread.
+		SourceActivityID: evidence,
+		Links:            []activities.ActivityLinkInput{{EntityType: string(recordTypeDeal), EntityID: proposal.DealID.UUID}},
 	}, nil
 }

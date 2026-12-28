@@ -19,6 +19,15 @@ export default function CrmHelloScreen() {
   );
 }
 
+export function HomeHello() {
+  const t = useT();
+  return (
+    <Card title={t("extCrmHello.title")}>
+      <p>{t("extCrmHello.sub")}</p>
+    </Card>
+  );
+}
+
 export function DealHello({ record }: ExtensionPanelProps) {
   const t = useT();
   return (

@@ -12,7 +12,7 @@ import (
 	"errors"
 	"slices"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -49,7 +49,7 @@ type ContactCase struct {
 	Confidence float64
 	// Owners are the members' live owners, in id order.
 	Owners []ids.UUID
-	Face   crmcontracts.AttentionContactCase
+	Face   briefapi.AttentionContactCase
 }
 
 // WithContactCases binds the case read.
@@ -77,7 +77,7 @@ func (s *Service) caseQuery(ctx context.Context, depth int) (CaseQuery, error) {
 
 // openContactCases reads the cases this page is for and how many there are,
 // in one scope.
-func (s *Service) openContactCases(ctx context.Context, depth int) ([]crmcontracts.AttentionItem, int, error) {
+func (s *Service) openContactCases(ctx context.Context, depth int) ([]briefapi.AttentionItem, int, error) {
 	if s.contactCases == nil {
 		return nil, 0, nil
 	}
@@ -93,7 +93,7 @@ func (s *Service) openContactCases(ctx context.Context, depth int) ([]crmcontrac
 	if err != nil {
 		return nil, 0, err
 	}
-	items := make([]crmcontracts.AttentionItem, 0, len(cases))
+	items := make([]briefapi.AttentionItem, 0, len(cases))
 	for _, c := range cases {
 		items = append(items, caseItem(c, s.caseRecipient(q, c, readerOf(ctx))))
 	}
@@ -122,16 +122,16 @@ func (s *Service) caseRecipient(q CaseQuery, c ContactCase, reader ids.UUID) *id
 
 // caseItem renders one case. Like a pair it carries no title: the client
 // words it in the reader's language.
-func caseItem(c ContactCase, recipient *ids.UUID) crmcontracts.AttentionItem {
+func caseItem(c ContactCase, recipient *ids.UUID) briefapi.AttentionItem {
 	kind := subjectContact
 	confidence := float32(c.Confidence)
 	face := c.Face
-	item := crmcontracts.AttentionItem{
+	item := briefapi.AttentionItem{
 		Id:          c.Anchor.String(),
-		Source:      crmcontracts.AttentionItemSource(sourceContactCase),
+		Source:      briefapi.AttentionItemSource(sourceContactCase),
 		Kind:        &kind,
 		Confidence:  &confidence,
-		Actions:     []crmcontracts.AttentionItemActions{},
+		Actions:     []briefapi.AttentionItemActions{},
 		ContactCase: &face,
 	}
 	if recipient != nil {

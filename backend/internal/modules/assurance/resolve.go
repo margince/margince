@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -211,9 +211,9 @@ func (s *Store) resolveIn(
 	// consumer treating all six alike would keep showing it.
 	//
 	// The reason does not ride along: it is prose the author may edit.
-	event := crmcontracts.PublicEventForecastExceptionResolved{
+	event := eventsapi.PublicEventForecastExceptionResolved{
 		ExceptionId: openapi_types.UUID(exceptionID),
-		Outcome:     crmcontracts.PublicEventForecastExceptionResolvedOutcome(in.Outcome),
+		Outcome:     eventsapi.PublicEventForecastExceptionResolvedOutcome(in.Outcome),
 		ActorUserId: openapi_types.UUID(actorID),
 		ExpiresAt:   settled,
 	}

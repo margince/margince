@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 )
@@ -24,7 +24,7 @@ func systemTextInsert(ctx context.Context, in LogActivityInput, args []any) (str
 	return ", system_text", fmt.Sprintf(", $%d", len(args)), args
 }
 
-func activitySystemDisplay(ctx context.Context, message *systemtext.Message, subject, body *string, version int64) *crmcontracts.SystemDisplay {
+func activitySystemDisplay(ctx context.Context, message *systemtext.Message, subject, body *string, version int64) *commonapi.SystemDisplay {
 	if message == nil {
 		return nil
 	}
@@ -40,11 +40,11 @@ func activitySystemDisplay(ctx context.Context, message *systemtext.Message, sub
 	if title == nil && text == nil && len(parts) == 0 {
 		return nil
 	}
-	out := &crmcontracts.SystemDisplay{Locale: crmcontracts.SystemDisplayLocale(locale), Subject: title, Body: text, SourceVersion: &version}
+	out := &commonapi.SystemDisplay{Locale: commonapi.SystemDisplayLocale(locale), Subject: title, Body: text, SourceVersion: &version, SubjectBySystem: new(systemtext.SubjectBySystem(title, parts))}
 	if len(parts) > 0 {
-		selected := make([]crmcontracts.SystemDisplayGeneratedParts, len(parts))
+		selected := make([]commonapi.SystemDisplayGeneratedParts, len(parts))
 		for i, part := range parts {
-			selected[i] = crmcontracts.SystemDisplayGeneratedParts(part)
+			selected[i] = commonapi.SystemDisplayGeneratedParts(part)
 		}
 		out.GeneratedParts = &selected
 	}
@@ -66,4 +66,19 @@ func outboundMessageText(original string, html bool) *systemtext.Message {
 		body.Following = []systemtext.Component{*systemtext.Sentence("activity.html_alternative_marker", systemtext.MessageArgument("activity.html_alternative"))}
 	}
 	return &systemtext.Message{Subject: systemtext.Prose(systemtext.Quote, ""), Body: body}
+}
+
+// ReaderWords is the task's title and text as its reader sees them:
+// Margince's own words in the reader's language, else what the author wrote.
+func ReaderWords(task commonapi.Activity) (string, string) {
+	title, text := deref(task.Subject), deref(task.Body)
+	if display := task.SystemDisplay; display != nil {
+		if display.Subject != nil {
+			title = *display.Subject
+		}
+		if display.Body != nil {
+			text = *display.Body
+		}
+	}
+	return title, text
 }

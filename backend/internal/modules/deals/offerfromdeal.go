@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -68,15 +68,28 @@ func (e *DealPricingIncompleteError) MessageFault() (code, message string) {
 
 // ensureTypedDraft admits a line edit: the offer is a draft, and its lines
 // were typed on it rather than copied from its deal.
-func ensureTypedDraft(offer crmcontracts.Offer) error {
+func ensureTypedDraft(offer offersapi.Offer) error {
 	if err := ensureDraft(offer); err != nil {
 		return err
 	}
 	return ensureOfferLinesTyped(offer)
 }
 
+// lockedTypedDraft locks an offer for a line edit and admits it only as a
+// draft whose lines were typed on it.
+func lockedTypedDraft(ctx context.Context, tx pgx.Tx, offerID ids.OfferID) (offersapi.Offer, error) {
+	current, _, err := visibleOfferLocked(ctx, tx, offerID)
+	if err != nil {
+		return offersapi.Offer{}, err
+	}
+	if err := ensureTypedDraft(current); err != nil {
+		return offersapi.Offer{}, err
+	}
+	return current, nil
+}
+
 // ensureOfferLinesTyped refuses a line edit on an offer made from its deal.
-func ensureOfferLinesTyped(offer crmcontracts.Offer) error {
+func ensureOfferLinesTyped(offer offersapi.Offer) error {
 	if offer.SourceCommercialRevision != nil {
 		return &OfferLinesFromDealError{}
 	}
@@ -189,21 +202,18 @@ func bindOfferLinesToDeal(ctx context.Context, tx pgx.Tx, offerID ids.OfferID, s
 
 // RefreshOfferFromDeal replaces a draft's lines with the deal's lines at the
 // revision the caller reviewed. The header, number and language stay.
-func (s *Store) RefreshOfferFromDeal(ctx context.Context, offerID ids.OfferID, expectedRevision int64, ifVersion *int64) (crmcontracts.Offer, error) {
+func (s *Store) RefreshOfferFromDeal(ctx context.Context, offerID ids.OfferID, expectedRevision int64, ifVersion *int64) (offersapi.Offer, error) {
 	if err := auth.Require(ctx, "offer", principal.ActionUpdate); err != nil {
-		return crmcontracts.Offer{}, err
+		return offersapi.Offer{}, err
 	}
-	var out crmcontracts.Offer
+	var out offersapi.Offer
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
-		current, lock, err := visibleOfferLocked(ctx, tx, offerID, storekit.LiveOnly)
+		current, lock, err := visibleOfferLocked(ctx, tx, offerID)
 		if err != nil {
 			return err
 		}
-		if err := ensureDraft(current); err != nil {
+		if err := ensureRefreshableDraft(current); err != nil {
 			return err
-		}
-		if current.SourceCommercialRevision == nil {
-			return &DealHasNoLinesError{}
 		}
 		if err := storekit.EnsureIfMatch(ctx, tx, "offer", offerID.UUID, ifVersion); err != nil {
 			return err
@@ -253,9 +263,21 @@ func (s *Store) RefreshOfferFromDeal(ctx context.Context, offerID ids.OfferID, e
 	return out, err
 }
 
+// ensureRefreshableDraft refuses an offer past draft, and a draft that was not
+// built from the deal's lines.
+func ensureRefreshableDraft(current offersapi.Offer) error {
+	if err := ensureDraft(current); err != nil {
+		return err
+	}
+	if current.SourceCommercialRevision == nil {
+		return &DealHasNoLinesError{}
+	}
+	return nil
+}
+
 // replaceDraftLines swaps the draft's lines for rows and names the deal line
 // each came from.
-func (s *Store) replaceDraftLines(ctx context.Context, tx pgx.Tx, current crmcontracts.Offer, rows []OfferLineInputRow, sources []ids.UUID) error {
+func (s *Store) replaceDraftLines(ctx context.Context, tx pgx.Tx, current offersapi.Offer, rows []OfferLineInputRow, sources []ids.UUID) error {
 	offerID := ids.From[ids.OfferKind](ids.UUID(current.Id))
 	if _, err := tx.Exec(ctx, `DELETE FROM offer_line_item WHERE offer_id = $1`, offerID); err != nil {
 		return fmt.Errorf("clear the draft's lines: %w", err)

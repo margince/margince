@@ -7,6 +7,7 @@
 
 import type { components } from "../../api/schema";
 import type {
+  FocusSays,
   FocusSignal,
   FocusStatus,
   FocusStep,
@@ -45,6 +46,19 @@ export type LeadFocusStatus = Readonly<{
   note?: string;
 }>;
 
+const isEnded = (lead: Lead) =>
+  Boolean(lead.merged_into_id) ||
+  lead.status === "promoted" ||
+  lead.status === "disqualified";
+
+/** Whether the status line carries the AI review's reason, so no card under it repeats it. */
+export function focusShowsReview(lead: Lead, t: ReadingContext["t"]): boolean {
+  return (
+    !isEnded(lead) &&
+    Boolean(lead.assessment_reason?.trim() && leadAssessment(lead, t))
+  );
+}
+
 /**
  * The status line of a lead. It never repeats the status the header chip
  * shows, and never states the rule behind a status as if it happened. An open
@@ -57,14 +71,15 @@ export function leadFocusStatus(
   reasons: readonly LeadDisqualifyReason[] | undefined,
 ): LeadFocusStatus {
   const { t, locale, zone, record } = ctx;
-  if (
-    lead.merged_into_id ||
-    lead.status === "promoted" ||
-    lead.status === "disqualified"
-  ) {
+  if (isEnded(lead)) {
     const ended = leadStanding(lead, t, locale, zone, record, reasons);
     return {
-      status: { word: ended.word, tone: ended.tone, driver: ended.sentence },
+      status: {
+        word: ended.word,
+        tone: ended.tone,
+        driver: ended.sentence,
+        typed: true,
+      },
       note: ended.note,
     };
   }
@@ -79,9 +94,7 @@ export function leadFocusStatus(
       return {
         status: {
           ...assessment,
-          driver: lead.assessment_reason?.trim()
-            ? assessment.driver
-            : wait.words,
+          driver: focusShowsReview(lead, t) ? assessment.driver : wait.words,
           tone: wait.tone,
         },
         driving: "speed",
@@ -126,6 +139,7 @@ function engagedStatus(lead: Lead, ctx: ReadingContext): LeadFocusStatus {
         word: t("lead.focus.unconfirmed"),
         tone: "neutral",
         driver: t("lead.focus.engagedUnbacked"),
+        typed: true,
       },
     };
   }
@@ -139,7 +153,7 @@ function engagedStatus(lead: Lead, ctx: ReadingContext): LeadFocusStatus {
 }
 
 export type FirstTouchWait = Readonly<{
-  // Whole days since the lead reached the team, in the reader's zone.
+  // Whole days since the lead arrived, in the reader's zone.
   days: number;
   words: string;
   tone: ReadingTone;
@@ -154,7 +168,7 @@ export function firstTouchWait(
   ctx: ReadingContext,
 ): FirstTouchWait {
   const { t, locale, zone } = ctx;
-  const from = lead.routed_at ?? lead.created_at;
+  const from = lead.arrived_at ?? lead.created_at;
   const days = Math.max(
     0,
     calendarDaysBetween(new Date(from), new Date(ctx.asOf), zone),
@@ -213,7 +227,7 @@ function speedSignal(lead: Lead, ctx: ReadingContext): FocusSignal {
   if (lead.first_response_at) {
     const span =
       Date.parse(lead.first_response_at) -
-      Date.parse(lead.routed_at ?? lead.created_at);
+      Date.parse(lead.arrived_at ?? lead.created_at);
     return {
       key: "speed",
       label,
@@ -297,9 +311,15 @@ export type LeadFocusMove =
       title: string;
       late?: FocusStep["late"];
       sub?: string;
+      why?: string;
       // The move is due now and outranks what just came in.
       urgent: boolean;
     }>;
+
+/** What each move is to the reader. A task is open work, not a suggestion. */
+export const LEAD_MOVE_SAYS: Readonly<
+  Record<Exclude<LeadFocusMove["kind"], "none">, FocusSays | undefined>
+> = { qualify: "suggestion", firstTouch: "suggestion", task: undefined };
 
 /**
  * The lead's move: qualify it once it carries the evidence, else its next
@@ -317,6 +337,7 @@ export function leadFocusMove(lead: Lead, ctx: ReadingContext): LeadFocusMove {
       title: next.title,
       late: next.late,
       sub: next.sub,
+      why: next.why,
       urgent: next.qualify || next.late !== undefined,
     };
   }

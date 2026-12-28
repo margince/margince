@@ -47,11 +47,11 @@ export function useSettledOpen(open: boolean, catalog?: CfObject): boolean {
   }, [cache, catalogHash, catalog, open]);
   const reading = useSyncExternalStore(subscribe, snapshot, () => false);
   const [waited, setWaited] = useState(false);
+  if (!open && waited) {
+    setWaited(false);
+  }
   useEffect(() => {
-    if (!open) {
-      setWaited(false);
-      return;
-    }
+    if (!open) return;
     const timer = setTimeout(() => setWaited(true), CATALOG_WAIT_MS);
     return () => clearTimeout(timer);
   }, [open]);

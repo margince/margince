@@ -88,6 +88,7 @@ vi.mock("@composition/screens", () => ({
     notes: () => <Heading size="xlarge">Notes app screen</Heading>,
     bare: () => <Heading size="xlarge">Bare app screen</Heading>,
   },
+  extensionHomes: {},
 }));
 
 let allow: GrantSpec = {};

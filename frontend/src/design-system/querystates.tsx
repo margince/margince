@@ -5,6 +5,7 @@ import {
   accessRefused,
   type FieldLabels,
   isGone,
+  problemCodeOf,
   problemMessageOf,
   problemReferenceOf,
 } from "../lib/problem";
@@ -23,6 +24,24 @@ export interface QueryLike<Data> {
   error: unknown;
   data: Data | undefined;
   refetch: () => unknown;
+}
+
+/** A timed-out secondary read keeps the rest of the record usable. */
+export function ReadTimeout({
+  query,
+}: Readonly<{ query: Pick<QueryLike<unknown>, "error" | "refetch"> }>) {
+  const t = useT();
+  if (problemCodeOf(query.error) !== "request_timed_out") return null;
+  return (
+    <ErrorLine
+      error={query.error}
+      actions={
+        <Button onClick={() => void query.refetch()}>
+          {t("common.retry")}
+        </Button>
+      }
+    />
+  );
 }
 
 // The pending and error halves of the screen-state matrix: one skeleton
@@ -196,12 +215,15 @@ export function RefusedCallout({
 // reports another page.
 export function LoadMoreButton({
   query,
+  label,
 }: Readonly<{
   query: Readonly<{
     hasNextPage: boolean;
     isFetchingNextPage: boolean;
     fetchNextPage: () => unknown;
   }>;
+  // A list that pages over something named can say what comes next.
+  label?: string;
 }>) {
   const t = useT();
   if (!query.hasNextPage) {
@@ -213,7 +235,7 @@ export function LoadMoreButton({
       pending={query.isFetchingNextPage}
       onClick={() => query.fetchNextPage()}
     >
-      {t("list.loadMore")}
+      {label ?? t("list.loadMore")}
     </Button>
   );
 }

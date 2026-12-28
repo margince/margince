@@ -8,7 +8,8 @@ import (
 	"fmt"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	linksapi "github.com/margince/margince/backend/internal/contracts/links"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/projects"
@@ -33,7 +34,7 @@ func NewHandlers(contactsStore *contacts.Store, dealsStore *deals.Store, project
 }
 
 // ReadRecordReferences keeps requested order while omitting unreadable rows.
-func (h Handlers) ReadRecordReferences(w http.ResponseWriter, r *http.Request, params crmcontracts.ReadRecordReferencesParams) {
+func (h Handlers) ReadRecordReferences(w http.ResponseWriter, r *http.Request, params linksapi.ReadRecordReferencesParams) {
 	object := string(params.Kind)
 	switch object {
 	case "contact", "company", "lead", "deal", "project":
@@ -63,20 +64,20 @@ func (h Handlers) ReadRecordReferences(w http.ResponseWriter, r *http.Request, p
 		httperr.Write(w, r, err)
 		return
 	}
-	byID := make(map[ids.UUID]crmcontracts.RecordReference, len(references))
+	byID := make(map[ids.UUID]commonapi.RecordReference, len(references))
 	for _, reference := range references {
 		byID[ids.UUID(reference.Id)] = reference
 	}
-	ordered := make([]crmcontracts.RecordReference, 0, len(references))
+	ordered := make([]commonapi.RecordReference, 0, len(references))
 	for _, id := range want {
 		if reference, ok := byID[id]; ok {
 			ordered = append(ordered, reference)
 		}
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.RecordReferenceListResponse{Data: ordered})
+	httperr.WriteJSON(w, http.StatusOK, linksapi.RecordReferenceListResponse{Data: ordered})
 }
 
-func (h Handlers) read(ctx context.Context, kind string, want []ids.UUID) ([]crmcontracts.RecordReference, error) {
+func (h Handlers) read(ctx context.Context, kind string, want []ids.UUID) ([]commonapi.RecordReference, error) {
 	switch kind {
 	case "contact":
 		return h.contacts.ContactReferences(ctx, want)

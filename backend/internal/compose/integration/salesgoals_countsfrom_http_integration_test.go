@@ -19,7 +19,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -34,7 +34,7 @@ func wonOn(t *testing.T, e *apptest.AppEnv, amount int64, closed time.Time) {
 	}
 }
 
-func closedOf(t *testing.T, progress crmcontracts.SalesProgress) int64 {
+func closedOf(t *testing.T, progress reportsapi.SalesProgress) int64 {
 	t.Helper()
 	if progress.Closed.AmountMinor == nil {
 		t.Fatalf("closed revenue is %+v, want an amount", progress.Closed)
@@ -61,7 +61,7 @@ func TestAYearCountsDealsWonBeforeJanuaryFromTheDayTheTeamSets(t *testing.T) {
 		t.Fatalf("with no day set, year %d closed %+v, want the 300000 won in November", year-1, got.Closed)
 	}
 
-	var set crmcontracts.SalesGoalYear
+	var set reportsapi.SalesGoalYear
 	from := fmt.Sprintf("%d-11-01", year-1)
 	mustCall(t, e, "PUT", fmt.Sprintf("/v1/analytics/sales-goal-years/%d", year), AnyMap{"counts_from": from}, http.StatusOK, &set)
 	if set.CountsFrom.Format(time.DateOnly) != from {
@@ -96,7 +96,7 @@ func TestAYearCountsDealsWonBeforeJanuaryFromTheDayTheTeamSets(t *testing.T) {
 		t.Errorf("the team reading = before January %+v, members %+v, want 300000 in total and for its seller", byTeam.BeforeJanuary, byTeam.Members)
 	}
 
-	var plan crmcontracts.SalesGoalPlan
+	var plan reportsapi.SalesGoalPlan
 	mustCall(t, e, "GET", fmt.Sprintf("/v1/analytics/sales-goals/%s/%d", owner, year), nil, http.StatusOK, &plan)
 	if plan.CountsFrom.Format(time.DateOnly) != from {
 		t.Errorf("the goal plan counts from %s, want %s", plan.CountsFrom.Format(time.DateOnly), from)
@@ -115,7 +115,7 @@ func TestAGoalYearDayAfterJanuaryOrMoreThanTwelveMonthsBeforeIsRefused(t *testin
 		}
 	}
 	mustCall(t, e, "PUT", path, AnyMap{"counts_from": fmt.Sprintf("%d-01-01", year-1)}, http.StatusOK, nil)
-	var cleared crmcontracts.SalesGoalYear
+	var cleared reportsapi.SalesGoalYear
 	mustCall(t, e, "PUT", path, AnyMap{"counts_from": fmt.Sprintf("%d-01-01", year)}, http.StatusOK, &cleared)
 	if cleared.CountsFrom.Format(time.DateOnly) != fmt.Sprintf("%d-01-01", year) {
 		t.Errorf("a day set back to 1 January reads %s, want 1 January", cleared.CountsFrom.Format(time.DateOnly))
@@ -145,7 +145,7 @@ func TestTheWonDealEvidenceOfAFourteenMonthGoalYearOpens(t *testing.T) {
 		"framework_revision": {fmt.Sprint(progress.Evaluation.Context.FrameworkRevision)}, "context_id": {"interval"}, "metric": {"bookings_won"},
 		"metrics": {"bookings_won", "bookings_mix", "open_pipeline"},
 	}
-	var evidence crmcontracts.ReportingEvidence
+	var evidence reportsapi.ReportingEvidence
 	var problem AnyMap
 	if status := e.Call(t, "GET", "/v1/analytics/evidence?"+query.Encode(), nil, nil, &problem); status != http.StatusOK {
 		t.Fatalf("opening the evidence → %d %v", status, problem)
@@ -229,7 +229,7 @@ func TestATeamsManagerSetsGoalsButNotTheDayTheWorkspacesYearCountsFrom(t *testin
 
 	path := fmt.Sprintf("/v1/analytics/sales-goal-years/%d", year)
 	day := AnyMap{"counts_from": fmt.Sprintf("%d-11-01", year-1)}
-	var plan crmcontracts.SalesGoalPlan
+	var plan reportsapi.SalesGoalPlan
 	mustCall(t, manager, "GET", fmt.Sprintf("/v1/analytics/sales-goals/%s/%d", user.ID, year), nil, http.StatusOK, &plan)
 	if !plan.Capabilities.Edit || plan.Capabilities.SetCountsFrom {
 		t.Errorf("the manager's capabilities = %+v, want to edit the goals and not the day", plan.Capabilities)
@@ -237,7 +237,7 @@ func TestATeamsManagerSetsGoalsButNotTheDayTheWorkspacesYearCountsFrom(t *testin
 	if status := manager.Call(t, "PUT", path, day, nil, nil); status != http.StatusForbidden {
 		t.Errorf("a team's manager setting the workspace's day → %d, want 403", status)
 	}
-	var kept crmcontracts.SalesGoalYear
+	var kept reportsapi.SalesGoalYear
 	mustCall(t, manager, "GET", path, nil, http.StatusOK, &kept)
 	if got := kept.CountsFrom.Format(time.DateOnly); got != fmt.Sprintf("%d-01-01", year) {
 		t.Errorf("after the refusal the year counts from %s, want 1 January", got)

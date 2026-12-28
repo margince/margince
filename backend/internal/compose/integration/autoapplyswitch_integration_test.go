@@ -22,7 +22,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/config"
@@ -183,7 +183,7 @@ func switchHandlers(t *testing.T, e *Env, environ ...string) approvals.Handlers 
 	t.Helper()
 	t.Cleanup(func() { e.WsExec(t, `DELETE FROM setting WHERE key = $1`, approvals.AutoApplyEnabled.Key()) })
 	cfg := configtest.StoredOver(t, e.Pool, approvals.ConfigSettings(), environ...)
-	locks := func(ctx context.Context, surface []config.Any) *[]crmcontracts.SettingLock {
+	locks := func(ctx context.Context, surface []config.Any) *[]commonapi.SettingLock {
 		l := compose.Locks(ctx, cfg, surface)
 		return &l
 	}
@@ -236,8 +236,8 @@ func TestABootLockedSwitchAnswers409WithItsLocks(t *testing.T) {
 }
 
 type autonomyAnswer struct {
-	On    bool                       `json:"auto_apply_enabled"`
-	Locks []crmcontracts.SettingLock `json:"locks"`
+	On    bool                    `json:"auto_apply_enabled"`
+	Locks []commonapi.SettingLock `json:"locks"`
 }
 
 func getAutonomy(ctx context.Context, h approvals.Handlers) autonomyAnswer {

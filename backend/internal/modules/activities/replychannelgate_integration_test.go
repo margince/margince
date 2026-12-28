@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -206,7 +206,7 @@ func (e *loadEnv) sourceArmReplyChannels(ctx context.Context, t *testing.T, rows
 	return want
 }
 
-func replyChannelOf(channel *crmcontracts.ActivityReplyChannel) string {
+func replyChannelOf(channel *commonapi.ActivityReplyChannel) string {
 	if channel == nil {
 		return ""
 	}

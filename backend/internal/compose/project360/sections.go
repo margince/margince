@@ -13,7 +13,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/privacy"
@@ -48,7 +49,7 @@ func (a *assembly) readCompany() error {
 	if err != nil {
 		return err
 	}
-	a.out.Company = &crmcontracts.Project360Company{
+	a.out.Company = &projectsapi.Project360Company{
 		Id:   company.Id,
 		Name: company.DisplayName,
 	}
@@ -84,9 +85,9 @@ func (a *assembly) readPhaseHistory() error {
 	if err != nil {
 		return err
 	}
-	data := make([]crmcontracts.Project360PhaseTransition, 0, len(history))
+	data := make([]projectsapi.Project360PhaseTransition, 0, len(history))
 	for _, t := range history {
-		row := crmcontracts.Project360PhaseTransition{
+		row := projectsapi.Project360PhaseTransition{
 			Id:        openapi_types.UUID(t.ID),
 			FromPhase: t.FromPhase,
 			ToPhase:   t.ToPhase,
@@ -104,13 +105,13 @@ func (a *assembly) readPhaseHistory() error {
 		data = append(data, row)
 	}
 	durations := projects.FoldPhaseDurations(history, a.now)
-	folded := make([]crmcontracts.Project360PhaseDuration, 0, len(durations))
+	folded := make([]projectsapi.Project360PhaseDuration, 0, len(durations))
 	for _, d := range durations {
-		folded = append(folded, crmcontracts.Project360PhaseDuration{
+		folded = append(folded, projectsapi.Project360PhaseDuration{
 			Phase: d.Phase, Seconds: d.Seconds, Current: d.Current,
 		})
 	}
-	a.out.PhaseHistory = &crmcontracts.Project360PhaseHistory{Data: data, PhaseDurations: folded}
+	a.out.PhaseHistory = &projectsapi.Project360PhaseHistory{Data: data, PhaseDurations: folded}
 	return nil
 }
 
@@ -136,11 +137,11 @@ func (a *assembly) causeDealNames(history []projects.PhaseTransition) (map[ids.U
 
 // phaseCause carries a move's cause onto the wire. A deal the caller may not see,
 // or one that is gone, leaves both its id and its name null.
-func phaseCause(cause *projects.PhaseCause, dealNames map[ids.UUID]string) *crmcontracts.Project360PhaseCause {
+func phaseCause(cause *projects.PhaseCause, dealNames map[ids.UUID]string) *projectsapi.Project360PhaseCause {
 	if cause == nil {
 		return nil
 	}
-	out := &crmcontracts.Project360PhaseCause{Kind: crmcontracts.Project360PhaseCauseKind(cause.Kind)}
+	out := &projectsapi.Project360PhaseCause{Kind: projectsapi.Project360PhaseCauseKind(cause.Kind)}
 	if name, visible := dealNames[cause.DealID]; visible {
 		id := openapi_types.UUID(cause.DealID)
 		out.DealId, out.DealName = &id, &name
@@ -160,8 +161,8 @@ func (a *assembly) readDeals() error {
 		return err
 	}
 	a.out.Deals = &struct {
-		Data []crmcontracts.Deal   `json:"data"`
-		Page crmcontracts.PageInfo `json:"page"`
+		Data []commonapi.Deal   `json:"data"`
+		Page commonapi.PageInfo `json:"page"`
 	}{Data: rows, Page: pageInfo(page)}
 	return nil
 }
@@ -192,12 +193,12 @@ func (a *assembly) readStakeholders() error {
 	} else if err != nil {
 		return err
 	}
-	data := make([]crmcontracts.Project360Stakeholder, 0, len(edges))
+	data := make([]projectsapi.Project360Stakeholder, 0, len(edges))
 	for _, e := range edges {
 		if e.ContactID == nil {
 			continue
 		}
-		seat := crmcontracts.Project360Stakeholder{
+		seat := projectsapi.Project360Stakeholder{
 			RelationshipId: openapi_types.UUID(e.ID),
 			ContactId:      openapi_types.UUID(e.ContactID.UUID),
 			Role:           e.Role,
@@ -208,8 +209,8 @@ func (a *assembly) readStakeholders() error {
 		data = append(data, seat)
 	}
 	a.out.Stakeholders = &struct {
-		Data []crmcontracts.Project360Stakeholder `json:"data"`
-		Page crmcontracts.PageInfo                `json:"page"`
+		Data []projectsapi.Project360Stakeholder `json:"data"`
+		Page commonapi.PageInfo                  `json:"page"`
 	}{Data: data, Page: pageInfo(page)}
 	return nil
 }
@@ -228,6 +229,6 @@ func (a *assembly) readHealth() error {
 	if err != nil {
 		return err
 	}
-	a.out.Health = &crmcontracts.Project360Health{Current: current}
+	a.out.Health = &projectsapi.Project360Health{Current: current}
 	return nil
 }

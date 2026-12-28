@@ -7,15 +7,15 @@ import (
 	"errors"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 )
 
 // A null member of blocking_calendars decodes to the empty string; it is
 // refused by name instead of stored as a calendar.
 func TestABlankBlockingCalendarIsRefusedByName(t *testing.T) {
 	t.Parallel()
-	profileWith := func(calendars []string) crmcontracts.SchedulingProfile {
-		return crmcontracts.SchedulingProfile{
+	profileWith := func(calendars []string) activitiesapi.SchedulingProfile {
+		return activitiesapi.SchedulingProfile{
 			Provider: "gcal", Title: "Intro call", CalendarId: "primary", DurationMinutes: 30,
 			HorizonDays: 14, BlockingCalendars: &calendars,
 		}

@@ -6,7 +6,8 @@
 // elsewhere on the screen can then say how it stands.
 
 import { useMutationState } from "@tanstack/react-query";
-import { problemCodeOf, problemStatus } from "./problem";
+import { ProblemError, problemCodeOf } from "./problem";
+import { hadNoBody, isRecord } from "./problembody";
 
 const MAIL_SEND = "email";
 
@@ -22,8 +23,20 @@ const ANSWERED_TRIES = 5;
  */
 export function sendStillUnknown(failures: number, error: unknown): boolean {
   if (problemCodeOf(error) === "idempotency_key_in_progress") return true;
-  const status = problemStatus(error);
+  const status = answeredStatus(error);
   return status === 0 || (status >= 500 && failures < ANSWERED_TRIES);
+}
+
+// The status that answered a send, or 0 while its outcome is open. A gateway's
+// own page or JSON may stand before a first request that still runs. To give up
+// on one unlocks the draft, and an edited draft could then go out as a second mail.
+function answeredStatus(error: unknown): number {
+  if (!(error instanceof ProblemError)) return 0;
+  const { problem, httpStatus = 0 } = error;
+  if (hadNoBody(problem)) return httpStatus;
+  return isRecord(problem) && typeof problem.status === "number"
+    ? problem.status
+    : 0;
 }
 
 export const sendCheckDelay = (failures: number) =>

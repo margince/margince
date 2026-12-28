@@ -8,13 +8,14 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // PreviewContactEmploymentImport reads retained employment outcomes.
-func (h Handlers) PreviewContactEmploymentImport(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) PreviewContactEmploymentImport(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	report, err := h.store.PreviewEmploymentImport(r.Context(), pathID[ids.ContactKind](id))
 	if err != nil {
 		writeStoreErr(w, r, err)
@@ -24,8 +25,8 @@ func (h Handlers) PreviewContactEmploymentImport(w http.ResponseWriter, r *http.
 }
 
 // ApplyContactEmploymentImport reconciles or resolves retained employment evidence.
-func (h Handlers) ApplyContactEmploymentImport(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.EmploymentImportRequest
+func (h Handlers) ApplyContactEmploymentImport(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req contactsapi.EmploymentImportRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -39,7 +40,7 @@ func (h Handlers) ApplyContactEmploymentImport(w http.ResponseWriter, r *http.Re
 
 // BackfillEmploymentImport processes one administrator-selected batch.
 func (h Handlers) BackfillEmploymentImport(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.BackfillEmploymentImportJSONRequestBody
+	var req contactsapi.BackfillEmploymentImportJSONRequestBody
 	if !httperr.Decode(w, r, &req) {
 		return
 	}

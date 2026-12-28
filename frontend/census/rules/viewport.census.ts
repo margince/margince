@@ -46,8 +46,7 @@ export function mediaWidths(css: string): UpperWidth[] {
 // Every unnamed upper width the tree spells today. A listed width no sheet
 // spells fails, so the list cannot hide a drift onto a stale entry.
 export const UNNAMED_WIDTHS = [
-  400, 480, 520, 560, 600, 640, 760, 768, 800, 899, 900, 960, 1000, 1024, 1200,
-  1360,
+  400, 480, 520, 560, 600, 640, 760, 768, 899, 900, 960, 1000, 1024, 1200, 1360,
 ];
 
 /** What is wrong with a block's upper width, or nothing. */

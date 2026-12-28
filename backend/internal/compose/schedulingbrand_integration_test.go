@@ -20,7 +20,9 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	publicapi "github.com/margince/margince/backend/internal/contracts/public"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
@@ -35,7 +37,7 @@ func TestBookingBrandUsesTheCurrentAnchorAndServesItsLogoWithoutLogin(t *testing
 	uploadMark(t, e, companyHandlers{store: e.Contacts, blob: blob}, logoFixture(t, 400, 100), "logo.png")
 	store := e.Activities.WithSchedulingBrand(e.Contacts).WithSchedulingCalendar(privateCalendar{}).WithPublicBaseURL("https://crm.example.test")
 	obsoleteName, obsoleteLogo := "Obsolete company", "https://old.example/logo.png"
-	profile, err := store.SaveSchedulingProfile(e.Admin(), crmcontracts.SchedulingProfile{
+	profile, err := store.SaveSchedulingProfile(e.Admin(), activitiesapi.SchedulingProfile{
 		Enabled: true, Provider: "gcal", CalendarId: "primary", DurationMinutes: 30, NoticeMinutes: 120, HorizonDays: 30,
 		Title: "Let's meet", CompanyName: &obsoleteName, LogoUrl: &obsoleteLogo,
 	})
@@ -73,7 +75,7 @@ func TestBookingBrandUsesTheCurrentAnchorAndServesItsLogoWithoutLogin(t *testing
 	}
 	guest := httptest.NewRecorder()
 	server.ServeHTTP(guest, httptest.NewRequest(http.MethodGet, "/v1/public/booking/"+*profile.Slug+"/profile", nil))
-	var public crmcontracts.PublicSchedulingProfile
+	var public publicapi.PublicSchedulingProfile
 	if err := json.Unmarshal(guest.Body.Bytes(), &public); err != nil {
 		t.Fatal(err)
 	}
@@ -94,7 +96,7 @@ func TestBookingBrandWithoutAnAnchorDoesNotReuseObsoleteOverrides(t *testing.T) 
 	t.Parallel()
 	e := integration.Setup(t)
 	name, url := "Former company", "https://old.example/logo.png"
-	profile, err := e.Activities.SaveSchedulingProfile(e.Admin(), crmcontracts.SchedulingProfile{
+	profile, err := e.Activities.SaveSchedulingProfile(e.Admin(), activitiesapi.SchedulingProfile{
 		CalendarId: "primary", DurationMinutes: 30, NoticeMinutes: 120, HorizonDays: 30,
 		Title: "Let's meet", CompanyName: &name, LogoUrl: &url,
 	})
@@ -157,18 +159,18 @@ func TestBookingBrandFollowsTheAnchorOnPersonalProposals(t *testing.T) {
 	vault := keyvault.NewMemory()
 	// The public route reads expiry on the server's clock, so the proposal must be minted on it too.
 	store := e.Activities.WithPublicBaseURL("https://crm.example.test").WithMeetingVault(vault).WithSchedulingCalendar(privateCalendar{}).WithSchedulingBrand(e.Contacts)
-	if _, err := store.SaveSchedulingProfile(e.Admin(), crmcontracts.SchedulingProfile{Provider: "gcal", CalendarId: "primary", DurationMinutes: 30, NoticeMinutes: 120, HorizonDays: 30, Title: "Discovery"}); err != nil {
+	if _, err := store.SaveSchedulingProfile(e.Admin(), activitiesapi.SchedulingProfile{Provider: "gcal", CalendarId: "primary", DurationMinutes: 30, NoticeMinutes: 120, HorizonDays: 30, Title: "Discovery"}); err != nil {
 		t.Fatal(err)
 	}
 	contact := e.SeedContact(t, "Proposal guest", nil)
-	proposal, err := store.CreateProposal(e.Admin(), crmcontracts.MeetingProposalRequest{ContactId: crmcontracts.Id(contact), AttendeeEmail: "guest@example.test", Subject: "Personal discovery", DurationMinutes: 30})
+	proposal, err := store.CreateProposal(e.Admin(), activitiesapi.MeetingProposalRequest{ContactId: commonapi.Id(contact), AttendeeEmail: "guest@example.test", Subject: "Personal discovery", DurationMinutes: 30})
 	if err != nil {
 		t.Fatal(err)
 	}
 	server := New(e.Pool, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, withConnectedCalendar(), WithBlobstore(blob), WithKeyvault(vault), WithPublicBaseURL("https://crm.example.test"))
 	response := httptest.NewRecorder()
 	server.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/v1/public/proposal/"+strings.Split(proposal.URL, "proposal-")[1], nil))
-	var public crmcontracts.PublicMeetingProposal
+	var public publicapi.PublicMeetingProposal
 	if err := json.Unmarshal(response.Body.Bytes(), &public); err != nil {
 		t.Fatal(err)
 	}
@@ -190,7 +192,7 @@ func TestBookingBrandFailureDoesNotFailCommittedSettingsOrAvailability(t *testin
 	brand := &unavailableBookingBrand{}
 	now := time.Date(2026, 10, 5, 6, 0, 0, 0, time.UTC)
 	store := e.Activities.WithClock(func() time.Time { return now }).WithSchedulingBrand(brand).WithSchedulingCalendar(privateCalendar{}).WithWorkingHours(workingHoursResolver(e.Pool))
-	saved, err := store.SaveSchedulingProfile(e.Admin(), crmcontracts.SchedulingProfile{Provider: "gcal", CalendarId: "primary", DurationMinutes: 30, NoticeMinutes: 120, HorizonDays: 30, Title: "Saved despite branding"})
+	saved, err := store.SaveSchedulingProfile(e.Admin(), activitiesapi.SchedulingProfile{Provider: "gcal", CalendarId: "primary", DurationMinutes: 30, NoticeMinutes: 120, HorizonDays: 30, Title: "Saved despite branding"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -226,9 +228,9 @@ func TestBookingBrandFollowsTheLegalEntityTheHostWorksFor(t *testing.T) {
 		t.Fatalf("assign: %v", err)
 	}
 	store := e.Activities.WithSchedulingBrand(e.Contacts)
-	profileOf := func(ctx context.Context) crmcontracts.SchedulingProfile {
+	profileOf := func(ctx context.Context) activitiesapi.SchedulingProfile {
 		t.Helper()
-		profile, err := store.SaveSchedulingProfile(ctx, crmcontracts.SchedulingProfile{
+		profile, err := store.SaveSchedulingProfile(ctx, activitiesapi.SchedulingProfile{
 			CalendarId: "primary", DurationMinutes: 30, NoticeMinutes: 120, HorizonDays: 30, Title: "Let's meet",
 		})
 		if err != nil {

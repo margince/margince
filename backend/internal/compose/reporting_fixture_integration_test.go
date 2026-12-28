@@ -22,7 +22,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/analyticsquery"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/searchplan"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -43,9 +44,9 @@ type reportingBusinessFixture struct {
 	store        *deals.Store
 	human        context.Context
 	writer       context.Context
-	open         []crmcontracts.Deal
+	open         []commonapi.Deal
 	inboundLeads []ids.LeadID
-	target       crmcontracts.ReportingTarget
+	target       reportsapi.ReportingTarget
 }
 
 func reportingBusiness(t *testing.T) *reportingBusinessFixture {
@@ -58,7 +59,7 @@ func reportingBusiness(t *testing.T) *reportingBusinessFixture {
 	f.writer = principal.SystemActing(f.human, "system:reporting-fixture")
 	f.service = newReportingService(e.Pool, func() time.Time { return f.at })
 	f.store = deals.NewStore(InstallationDB(e.Pool), DealsInstallation()).SetClock(func() time.Time { return f.at })
-	_, err := f.service.PublishFramework(f.human, 0, crmcontracts.ReportingFrameworkInput{Template: "sales", Reason: "Qualification begins at proposal", Qualification: []crmcontracts.ReportingQualification{{PipelineId: openapi_types.UUID(e.pipeline), StageIds: []openapi_types.UUID{openapi_types.UUID(e.stages[60])}}}, CaptureContexts: []crmcontracts.ReportingCaptureContext{{Scope: crmcontracts.ReportingScope{Kind: "workspace"}, PipelineId: ptrUUID(e.pipeline)}}})
+	_, err := f.service.PublishFramework(f.human, 0, commonapi.ReportingFrameworkInput{Template: "sales", Reason: "Qualification begins at proposal", Qualification: []commonapi.ReportingQualification{{PipelineId: openapi_types.UUID(e.pipeline), StageIds: []openapi_types.UUID{openapi_types.UUID(e.stages[60])}}}, CaptureContexts: []commonapi.ReportingCaptureContext{{Scope: commonapi.ReportingScope{Kind: "workspace"}, PipelineId: ptrUUID(e.pipeline)}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -67,7 +68,7 @@ func reportingBusiness(t *testing.T) *reportingBusinessFixture {
 	f.outcomes(t)
 	f.leads(t)
 	f.at = time.Date(2026, 9, 29, 12, 0, 0, 0, time.UTC)
-	f.target, err = f.service.CreateTarget(f.human, crmcontracts.ReportingTargetInput{Metric: "bookings_won", PipelineId: ptrUUID(e.pipeline), Scope: crmcontracts.ReportingScope{Kind: "workspace"}, PeriodKind: "month", PeriodStart: openapi_types.Date{Time: time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)}, Value: 30000000, Reason: "Monthly commitment"})
+	f.target, err = f.service.CreateTarget(f.human, reportsapi.ReportingTargetInput{Metric: "bookings_won", PipelineId: ptrUUID(e.pipeline), Scope: commonapi.ReportingScope{Kind: "workspace"}, PeriodKind: "month", PeriodStart: openapi_types.Date{Time: time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)}, Value: 30000000, Reason: "Monthly commitment"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,7 +76,7 @@ func reportingBusiness(t *testing.T) *reportingBusinessFixture {
 	return f
 }
 
-func (f *reportingBusinessFixture) createDeal(t *testing.T, name string, amount int64, stage ids.UUID, owner ids.UUID) crmcontracts.Deal {
+func (f *reportingBusinessFixture) createDeal(t *testing.T, name string, amount int64, stage ids.UUID, owner ids.UUID) commonapi.Deal {
 	t.Helper()
 	currency := "EUR"
 	user := ids.From[ids.UserKind](owner)
@@ -193,8 +194,8 @@ func (f *reportingBusinessFixture) leads(t *testing.T) {
 	}
 }
 
-func (f *reportingBusinessFixture) selection() crmcontracts.ReportingSelection {
-	return crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: "workspace"}, PipelineId: ptrUUID(f.env.pipeline), Period: "this_month", TargetBasis: "month", CloseWindow: "fiscal_quarter", Metrics: []crmcontracts.ReportingMetricID{"bookings_won", "closed_win_rate", "open_pipeline", "stage_age"}, Blocks: []crmcontracts.ReportingBlockKind{"bookings_trend", "stage_distribution", "owner_attainment", "stage_age"}}
+func (f *reportingBusinessFixture) selection() commonapi.ReportingSelection {
+	return commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: "workspace"}, PipelineId: ptrUUID(f.env.pipeline), Period: "this_month", TargetBasis: "month", CloseWindow: "fiscal_quarter", Metrics: []commonapi.ReportingMetricID{"bookings_won", "closed_win_rate", "open_pipeline", "stage_age"}, Blocks: []commonapi.ReportingBlockKind{"bookings_trend", "stage_distribution", "owner_attainment", "stage_age"}}
 }
 
 func TestReportingBusinessFixtureReconcilesEveryChartWithItsEvidence(t *testing.T) {
@@ -205,7 +206,7 @@ func TestReportingBusinessFixtureReconcilesEveryChartWithItsEvidence(t *testing.
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := map[crmcontracts.ReportingMetricID]float64{"bookings_won": 21600000, "open_pipeline": 88000000, "closed_win_rate": 60, "stage_age": 21}
+	want := map[commonapi.ReportingMetricID]float64{"bookings_won": 21600000, "open_pipeline": 88000000, "closed_win_rate": 60, "stage_age": 21}
 	for _, metric := range result.Metrics {
 		if metric.Value == nil || *metric.Value != want[metric.Id] {
 			t.Fatalf("metric %s: %+v", metric.Id, metric)
@@ -241,8 +242,8 @@ func TestReportingBusinessFixtureReconcilesEveryChartWithItsEvidence(t *testing.
 		}
 	}
 	selection.PipelineId = nil
-	selection.Metrics = []crmcontracts.ReportingMetricID{"meetings_held", "accepted_opportunities"}
-	selection.Blocks = []crmcontracts.ReportingBlockKind{"sdr_outcomes", "target_progress"}
+	selection.Metrics = []commonapi.ReportingMetricID{"meetings_held", "accepted_opportunities"}
+	selection.Blocks = []commonapi.ReportingBlockKind{"sdr_outcomes", "target_progress"}
 	sdr, err := f.service.Evaluate(f.human, selection)
 	if err != nil {
 		t.Fatal(err)
@@ -279,8 +280,8 @@ func TestReportingPresetsAnswerEveryMetricTheyAskOnAPopulatedFixture(t *testing.
 		t.Fatalf("the fixture reader is offered %d presets, want %d", len(catalog.Presets), len(reportingPresets))
 	}
 	for _, preset := range catalog.Presets {
-		selection := crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: "workspace"}, Period: "this_month", TargetBasis: "month", CloseWindow: "all_open", Metrics: preset.Metrics, Blocks: preset.Blocks}
-		if preset.Id == crmcontracts.ReportingPresetIdSales {
+		selection := commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: "workspace"}, Period: "this_month", TargetBasis: "month", CloseWindow: "all_open", Metrics: preset.Metrics, Blocks: preset.Blocks}
+		if preset.Id == commonapi.ReportingPresetIdSales {
 			selection.PipelineId = ptrUUID(f.env.pipeline)
 		}
 		result, err := f.service.Evaluate(f.human, selection)
@@ -291,12 +292,12 @@ func TestReportingPresetsAnswerEveryMetricTheyAskOnAPopulatedFixture(t *testing.
 			t.Fatalf("%s preset answered %d metrics, asked %d", preset.Id, len(result.Metrics), len(preset.Metrics))
 		}
 		for _, metric := range result.Metrics {
-			if metric.Value == nil || (metric.Coverage.Status != crmcontracts.ReportingStatusOk && metric.Coverage.Status != crmcontracts.ReportingStatusPartial) {
+			if metric.Value == nil || (metric.Coverage.Status != commonapi.ReportingStatusOk && metric.Coverage.Status != commonapi.ReportingStatusPartial) {
 				t.Errorf("%s preset: %s answered no figure, status %s", preset.Id, metric.Id, metric.Coverage.Status)
 			}
 		}
 		for _, block := range preset.Blocks {
-			if !slices.ContainsFunc(result.Charts, func(chart crmcontracts.ReportingChart) bool { return chart.Kind == block }) {
+			if !slices.ContainsFunc(result.Charts, func(chart commonapi.ReportingChart) bool { return chart.Kind == block }) {
 				t.Errorf("%s preset drew no %s chart", preset.Id, block)
 			}
 		}
@@ -308,9 +309,9 @@ func TestSearchWonDealsUsesTheReportingCountAndTheMembersScope(t *testing.T) {
 	f := reportingBusiness(t)
 	selection := f.selection()
 	selection.PipelineId = nil
-	selection.Scope = crmcontracts.ReportingScope{Kind: "owner", Id: ptrUUID(f.env.Rep1)}
-	selection.Metrics = []crmcontracts.ReportingMetricID{reportingBookingsWon}
-	selection.Blocks = []crmcontracts.ReportingBlockKind{}
+	selection.Scope = commonapi.ReportingScope{Kind: "owner", Id: ptrUUID(f.env.Rep1)}
+	selection.Metrics = []commonapi.ReportingMetricID{reportingBookingsWon}
+	selection.Blocks = []commonapi.ReportingBlockKind{}
 	reader := reportingRepSeat(f.env)
 	arguments, err := json.Marshal(selection)
 	if err != nil {
@@ -349,7 +350,7 @@ func TestSearchWonDealsUsesTheReportingCountAndTheMembersScope(t *testing.T) {
 	}
 	own := baseline.Metrics[0].Coverage.EligibleCount
 	workspace := selection
-	workspace.Scope = crmcontracts.ReportingScope{Kind: "workspace"}
+	workspace.Scope = commonapi.ReportingScope{Kind: "workspace"}
 	all, err := f.service.Evaluate(f.human, workspace)
 	if err != nil {
 		t.Fatal(err)
@@ -486,7 +487,7 @@ func TestSearchAnalyticsUsesTheExistingQueryAndAnswerLabels(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var query crmcontracts.AnalyticsQuery
+	var query commonapi.AnalyticsQuery
 	if err := json.Unmarshal([]byte(arguments), &query); err != nil {
 		t.Fatal(err)
 	}
@@ -518,9 +519,9 @@ func TestAnArchivedPipelineThatHoldsDealsKeepsEveryPipelineFromReadingAsTheLiveO
 	f := reportingBusiness(t)
 	selection := f.selection()
 	selection.PipelineId = nil
-	selection.Metrics = []crmcontracts.ReportingMetricID{"open_pipeline"}
-	selection.Blocks = []crmcontracts.ReportingBlockKind{"stage_distribution"}
-	stageChart := func() (crmcontracts.ReportingEvaluation, crmcontracts.ReportingChart) {
+	selection.Metrics = []commonapi.ReportingMetricID{"open_pipeline"}
+	selection.Blocks = []commonapi.ReportingBlockKind{"stage_distribution"}
+	stageChart := func() (commonapi.ReportingEvaluation, commonapi.ReportingChart) {
 		t.Helper()
 		result, err := f.service.Evaluate(f.human, selection)
 		if err != nil {
@@ -532,7 +533,7 @@ func TestAnArchivedPipelineThatHoldsDealsKeepsEveryPipelineFromReadingAsTheLiveO
 			}
 		}
 		t.Fatalf("no stage chart in %+v", result.Charts)
-		return result, crmcontracts.ReportingChart{}
+		return result, commonapi.ReportingChart{}
 	}
 
 	result, chart := stageChart()
@@ -545,7 +546,7 @@ func TestAnArchivedPipelineThatHoldsDealsKeepsEveryPipelineFromReadingAsTheLiveO
 	f.env.seedID(t, `INSERT INTO deal (id, name, pipeline_id, stage_id, owner_id, amount_minor, currency, expected_close_date, source, captured_by)
 		VALUES ($1, 'Stranded', $2, $3, $4, 9900000, 'EUR', (now() + interval '30 days')::date, 'manual', 'human:x')`, archived, stage, f.env.Rep1)
 	result, chart = stageChart()
-	if result.Context.OnlyLivePipeline != nil || chart.Coverage.Status != crmcontracts.ReportingStatusChoosePipeline || len(chart.Points) != 0 {
+	if result.Context.OnlyLivePipeline != nil || chart.Coverage.Status != commonapi.ReportingStatusChoosePipeline || len(chart.Points) != 0 {
 		t.Fatalf("an archived pipeline holding a deal still let every pipeline read as the live one: %+v over %+v", chart.Coverage, result.Context.OnlyLivePipeline)
 	}
 }
@@ -553,7 +554,7 @@ func TestAnArchivedPipelineThatHoldsDealsKeepsEveryPipelineFromReadingAsTheLiveO
 func TestASeatThatMayNotArchiveAReportMayNotRestoreIt(t *testing.T) {
 	t.Parallel()
 	f := reportingBusiness(t)
-	report, err := f.service.CreateReport(f.human, crmcontracts.ReportingReportInput{Name: "Archived by an admin", Audience: "workspace", Selection: f.selection()})
+	report, err := f.service.CreateReport(f.human, reportsapi.ReportingReportInput{Name: "Archived by an admin", Audience: "workspace", Selection: f.selection()})
 	if err != nil {
 		t.Fatal(err)
 	}

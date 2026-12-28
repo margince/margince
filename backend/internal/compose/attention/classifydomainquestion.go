@@ -8,7 +8,7 @@ package attention
 import (
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 )
 
@@ -16,16 +16,16 @@ import (
 // reason the other sources are: the classifier, the destination map and the
 // verb census each spell it, and a misspelt literal in any of them would file
 // the row on a screen nobody chose, silently.
-const sourceDomainQuestion = crmcontracts.AttentionItemSource("domain_question")
+const sourceDomainQuestion = briefapi.AttentionItemSource("domain_question")
 
 // The verbs an open domain question offers, which are the whole answer a
 // human owes it. Named because the renderer advertises them and the census
 // checks them against what the client performs. Only a vendor question offers
 // keep_as_vendor, which agrees with the triage instead of creating a company.
 const (
-	verbKeep         = crmcontracts.AttentionItemActions("keep")
-	verbKeepAsVendor = crmcontracts.AttentionItemActions("keep_as_vendor")
-	verbDiscard      = crmcontracts.AttentionItemActions("discard")
+	verbKeep         = briefapi.AttentionItemActions("keep")
+	verbKeepAsVendor = briefapi.AttentionItemActions("keep_as_vendor")
+	verbDiscard      = briefapi.AttentionItemActions("discard")
 )
 
 // domainQuestionItem draws one open question.
@@ -38,27 +38,27 @@ const (
 // It carries no `subject`. The row is about a domain, and a domain is not a
 // record with a page — there is nothing to open, which is why the two verbs
 // settle it in place rather than linking somewhere.
-func domainQuestionItem(q DomainQuestion) crmcontracts.AttentionItem {
+func domainQuestionItem(q DomainQuestion) briefapi.AttentionItem {
 	domain := q.Domain
 	reason := q.Reason
 	asked := q.AskedAt
 	reasonCode := q.ReasonCode
-	actions := []crmcontracts.AttentionItemActions{verbKeep, verbDiscard, crmcontracts.AttentionItemActionsReopen}
+	actions := []briefapi.AttentionItemActions{verbKeep, verbDiscard, briefapi.AttentionItemActionsReopen}
 	var note *string
 	switch q.ReasonCode {
 	case contacts.PendingForwardedIdentity:
-		actions = []crmcontracts.AttentionItemActions{verbDiscard, crmcontracts.AttentionItemActionsReopen}
+		actions = []briefapi.AttentionItemActions{verbDiscard, briefapi.AttentionItemActionsReopen}
 	case contacts.PendingForeignSite:
 		// No reopen: it would read the same foreign site and ask the same question.
-		actions = []crmcontracts.AttentionItemActions{verbKeep, verbDiscard}
+		actions = []briefapi.AttentionItemActions{verbKeep, verbDiscard}
 	case contacts.PendingVendorVerdict:
 		// No reopen: it would read the same front page and ask the same question.
-		actions = []crmcontracts.AttentionItemActions{verbKeep, verbKeepAsVendor, verbDiscard}
+		actions = []briefapi.AttentionItemActions{verbKeep, verbKeepAsVendor, verbDiscard}
 		if q.Note != "" {
 			note = &q.Note
 		}
 	}
-	return crmcontracts.AttentionItem{
+	return briefapi.AttentionItem{
 		Id:               q.Domain,
 		Source:           sourceDomainQuestion,
 		DomainReasonCode: &reasonCode,
@@ -80,9 +80,9 @@ func domainQuestionItem(q DomainQuestion) crmcontracts.AttentionItem {
 // company record exists. Ranking it as blocking would put a domain nobody has
 // heard of above a buyer who is waiting, which is the failure the decision
 // levels exist to prevent.
-func classifyDomainQuestion(item crmcontracts.AttentionItem, asOf time.Time) ranked {
+func classifyDomainQuestion(item briefapi.AttentionItem, asOf time.Time) ranked {
 	row := base(item, levelRoutine, "decisions", "data_drifts")
-	row.Because = []crmcontracts.WorklistReason{reason("routine", nil)}
+	row.Because = []briefapi.WorklistReason{reason("routine", nil)}
 	return ranked{
 		item:       row,
 		occurredAt: occurredOf(item, asOf),

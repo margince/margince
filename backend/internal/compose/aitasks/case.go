@@ -114,6 +114,33 @@ type DecisionCase interface {
 	EvaluateDecision(decision.Answer) Outcome
 }
 
+// MailClient answers both halves of the mail chain: a decision question and a
+// review completion, each routed as production routes it.
+type MailClient interface {
+	Completer
+	DecideMail(ctx context.Context, site string, q decision.Request, subjects *model.Subjects) (decision.Response, error)
+}
+
+// RouteCase is a case whose site runs a chain in production: decisions first,
+// the review model only where they leave the answer open. RunRoute runs that
+// chain and grades the answer it ends with.
+type RouteCase interface {
+	PreparedCase
+	RunRoute(ctx context.Context, client MailClient) (RouteRun, error)
+}
+
+// RouteRun is one pass of the chain. Local says the worker's own rule ended it
+// before any model, and Reviewed that it reached the review model. Undecided
+// says a decision gave no usable answer, which production stores as an open mail.
+type RouteRun struct {
+	Outcome       Outcome
+	DecisionCalls int
+	ReviewCalls   int
+	Local         bool
+	Reviewed      bool
+	Undecided     bool
+}
+
 // Trace is what one prepared case actually did. Output is the final model text
 // the validator reads; Requests carries every request issued, which is what the
 // canary gate reads to prove no untrusted fixture text reached an instruction.
@@ -192,6 +219,21 @@ type LoopRecoveryMeasure struct {
 	Refusals         int  `json:"refusals"`
 	Recovered        bool `json:"recovered"`
 	TerminalRepeated bool `json:"terminal_repeated"`
+}
+
+// How a run of a site with a correction turn ended, as its record counts it.
+// CorrectionGaveUp means a reply was refused and no later reply fixed it.
+const (
+	CorrectionNone      = "none"
+	CorrectionCorrected = "corrected"
+	CorrectionGaveUp    = "gave_up"
+)
+
+// Correction is how a run's correction turn ended. Requested counts, by rule,
+// each refusal that asked for another reply; a broken reply counts as format.
+type Correction struct {
+	Outcome   string
+	Requested map[string]int
 }
 
 // RefusalRecoveryBand starts a candidate after a fixture-owned failed tool call.

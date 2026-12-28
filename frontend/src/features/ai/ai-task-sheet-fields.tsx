@@ -8,7 +8,7 @@ import { WriteRefused } from "../../design-system/querystates";
 import { Select } from "../../design-system/select";
 import { formatNumber, identifierNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
-import { problemCodeOf } from "../../lib/problem";
+import { isConflict } from "./ai-binding-write";
 
 // The task sheet's timeout control and the two ways a read or a save of the
 // task's settings can fail.
@@ -44,7 +44,7 @@ export function ReadProblem({
 export function SaveProblem({ error }: Readonly<{ error: Error | null }>) {
   const t = useT();
   if (!error) return null;
-  if (problemCodeOf(error) === "version_skew") {
+  if (isConflict(error)) {
     return (
       <Callout tone="warning" kind="standing" title={t("aiTaskSheet.conflict")}>
         {t("aiTaskSheet.conflict.help")}

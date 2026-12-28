@@ -6,45 +6,45 @@ package momentaction
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 func TestContactAttachRightsGateBookingLoggingAndSendingButLeaveExistingTasksAlone(t *testing.T) {
 	ctx := reader(principal.ObjectGrant{Read: true, Create: true, Update: true})
 	for _, attachable := range []bool{false, true} {
-		moment := crmcontracts.ContactMoment{
-			RecommendedAction: crmcontracts.ContactMomentAction{
-				Kind:        crmcontracts.ContactMomentActionKindScheduleMeeting,
-				State:       crmcontracts.ContactMomentActionStateAvailable,
-				Destination: &crmcontracts.ContactMomentDestination{Surface: crmcontracts.ContactMomentDestinationSurfaceBooking},
+		moment := commonapi.ContactMoment{
+			RecommendedAction: commonapi.ContactMomentAction{
+				Kind:        commonapi.ContactMomentActionKindScheduleMeeting,
+				State:       commonapi.ContactMomentActionStateAvailable,
+				Destination: &commonapi.ContactMomentDestination{Surface: commonapi.ContactMomentDestinationSurfaceBooking},
 			},
-			SecondaryActions: &[]crmcontracts.ContactMomentAction{
+			SecondaryActions: &[]commonapi.ContactMomentAction{
 				{
-					Kind: crmcontracts.ContactMomentActionKindLogActivity, State: crmcontracts.ContactMomentActionStateAvailable,
-					Destination: &crmcontracts.ContactMomentDestination{Surface: crmcontracts.ContactMomentDestinationSurfaceActivityLog},
+					Kind: commonapi.ContactMomentActionKindLogActivity, State: commonapi.ContactMomentActionStateAvailable,
+					Destination: &commonapi.ContactMomentDestination{Surface: commonapi.ContactMomentDestinationSurfaceActivityLog},
 				},
 				{
-					Kind: crmcontracts.ContactMomentActionKindDraftReply, State: crmcontracts.ContactMomentActionStateAvailable,
-					Destination: &crmcontracts.ContactMomentDestination{Surface: crmcontracts.ContactMomentDestinationSurfaceComposer},
+					Kind: commonapi.ContactMomentActionKindDraftReply, State: commonapi.ContactMomentActionStateAvailable,
+					Destination: &commonapi.ContactMomentDestination{Surface: commonapi.ContactMomentDestinationSurfaceComposer},
 				},
 				{
-					Kind: crmcontracts.ContactMomentActionKindCompleteTask, State: crmcontracts.ContactMomentActionStateAvailable,
-					Destination: &crmcontracts.ContactMomentDestination{Surface: crmcontracts.ContactMomentDestinationSurfaceTask},
+					Kind: commonapi.ContactMomentActionKindCompleteTask, State: commonapi.ContactMomentActionStateAvailable,
+					Destination: &commonapi.ContactMomentDestination{Surface: commonapi.ContactMomentDestinationSurfaceTask},
 				},
 			},
 		}
 		WithholdContact(ctx, "en", &moment, attachable)
-		for _, action := range []crmcontracts.ContactMomentAction{moment.RecommendedAction, (*moment.SecondaryActions)[0], (*moment.SecondaryActions)[1]} {
+		for _, action := range []commonapi.ContactMomentAction{moment.RecommendedAction, (*moment.SecondaryActions)[0], (*moment.SecondaryActions)[1]} {
 			if attachable {
-				if action.State != crmcontracts.ContactMomentActionStateAvailable || action.Destination == nil {
+				if action.State != commonapi.ContactMomentActionStateAvailable || action.Destination == nil {
 					t.Fatal("an attachable contact lost its action")
 				}
-			} else if action.State != crmcontracts.ContactMomentActionStateBlocked || action.Destination != nil || action.BlockedReason == nil {
+			} else if action.State != commonapi.ContactMomentActionStateBlocked || action.Destination != nil || action.BlockedReason == nil {
 				t.Fatal("a read-only contact still offers to log, book or send")
 			}
 		}
-		if (*moment.SecondaryActions)[2].State != crmcontracts.ContactMomentActionStateAvailable {
+		if (*moment.SecondaryActions)[2].State != commonapi.ContactMomentActionStateAvailable {
 			t.Fatal("attach rights blocked an existing task")
 		}
 	}

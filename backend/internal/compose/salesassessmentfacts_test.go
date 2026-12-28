@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/salesassessment"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
@@ -21,11 +21,11 @@ func TestAssessmentMoneyUsesTheCurrencyScale(t *testing.T) {
 }
 
 func TestAssessmentForecastCellsKeepTheForecastPeriod(t *testing.T) {
-	month := crmcontracts.ReportingWindow{StartAt: time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC), EndAt: time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)}
-	quarter := crmcontracts.ReportingWindow{StartAt: month.StartAt.AddDate(0, -1, 0), EndAt: month.EndAt.AddDate(0, 1, 0)}
+	month := commonapi.ReportingWindow{StartAt: time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC), EndAt: time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)}
+	quarter := commonapi.ReportingWindow{StartAt: month.StartAt.AddDate(0, -1, 0), EndAt: month.EndAt.AddDate(0, 1, 0)}
 	value := 1200.0
 	low := int64(1000)
-	evaluation := crmcontracts.ReportingEvaluation{Context: crmcontracts.ReportingContext{Currency: "EUR", Interval: month}, Metrics: []crmcontracts.ReportingMetric{{Id: reportingForecastLanding, Value: &value, RangeLowMinor: &low, Coverage: crmcontracts.ReportingCoverage{Status: "ok"}, ForecastBasis: &crmcontracts.ReportingForecastBasis{Period: quarter}}}}
+	evaluation := commonapi.ReportingEvaluation{Context: commonapi.ReportingContext{Currency: "EUR", Interval: month}, Metrics: []commonapi.ReportingMetric{{Id: reportingForecastLanding, Value: &value, RangeLowMinor: &low, Coverage: commonapi.ReportingCoverage{Status: "ok"}, ForecastBasis: &commonapi.ReportingForecastBasis{Period: quarter}}}}
 	cells := assessmentForecastCells(evaluation, time.UTC)
 	found := false
 	for _, cell := range cells {

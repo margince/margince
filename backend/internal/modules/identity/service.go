@@ -37,6 +37,7 @@ type Service struct {
 	// compose. Nil queues nothing.
 	workingHoursChanged func(ctx context.Context, tx pgx.Tx, member ids.UUID) error
 	mailCapture         MailCapture
+	leadForms           LeadFormsClaimedBy
 	// db binds the installation's workspace, resolved through this service's
 	// own InstallationWorkspace — which reads no tenant table, so a service
 	// holding a handle that resolves through it is not circular at runtime
@@ -141,7 +142,7 @@ type Identity struct {
 	Email         string
 	DisplayName   string
 	// GreetingName is the name colleagues greet this member by, nil when
-	// nobody has said and greetings use the first word of DisplayName.
+	// nobody has said and greetings use the given name in DisplayName.
 	GreetingName *string
 	SeatType     string
 	// Locale is the language this member chose for their own interface, empty
@@ -178,6 +179,10 @@ type Identity struct {
 	// RecentlyProved says the session's member proved who they are, at sign-in
 	// or at a re-prompt, inside auth.RecentSignInWindow.
 	RecentlyProved bool
+	// sessionHash names the session this identity was authenticated from, so a
+	// credential minted on its strength can check that session still stands. Empty
+	// on an identity built without one.
+	sessionHash string
 	// BaseLanguage is the installation's base language, read with the session.
 	// Empty when the admission did not read it.
 	BaseLanguage string
@@ -334,7 +339,7 @@ func (s *Service) Authenticate(ctx context.Context, rawToken string) (Identity, 
 	if err != nil {
 		return Identity{}, err
 	}
-	id := Identity{WorkspaceID: wsID}
+	id := Identity{WorkspaceID: wsID, sessionHash: tokenHash}
 	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
 		// note: a session is keyed by its opaque token, not exposed as a
 		// first-class entity id — its row id has no kind and stays ids.UUID.

@@ -6,7 +6,7 @@ package contacts
 import (
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 )
 
@@ -32,7 +32,7 @@ func withoutScoreOverrideClears(fields []string) ([]string, bool) {
 // Setting `score` needs a non-empty reason and keeps the machine value in
 // score_computed. A null on score or the reason clears the override. A reason
 // with no score amends the note on an override in force; "" is invalid input.
-func applyScoreOverride(p *storekit.Patch, current crmcontracts.Lead, in UpdateLeadInput) (resumeRecompute bool, err error) {
+func applyScoreOverride(p *storekit.Patch, current commonapi.Lead, in UpdateLeadInput) (resumeRecompute bool, err error) {
 	overrideInForce := current.ScoreOverrideReason != nil
 
 	switch {

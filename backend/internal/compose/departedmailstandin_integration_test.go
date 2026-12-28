@@ -17,7 +17,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -83,10 +84,10 @@ func readsMail(t *testing.T, e *integration.Env, seat, activity ids.UUID) bool {
 	if err != nil {
 		t.Fatalf("reading the message as %s: %v", seat, err)
 	}
-	return got.ContentState != nil && *got.ContentState == crmcontracts.ActivityContentStateAvailable
+	return got.ContentState != nil && *got.ContentState == commonapi.ActivityContentStateAvailable
 }
 
-func handOverTo(t *testing.T, e *integration.Env, member, receiver ids.UUID) crmcontracts.UserHandoverResult {
+func handOverTo(t *testing.T, e *integration.Env, member, receiver ids.UUID) identityapi.UserHandoverResult {
 	t.Helper()
 	out, err := handoverSeamFor(e).HandOver(adminWithWebhooks(e), member, receiver)
 	if err != nil {

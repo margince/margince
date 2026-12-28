@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { api } from "../../api/client";
 import { type IntentKeys, intentKeys } from "../../api/idempotencykey";
 import type { components } from "../../api/schema";
@@ -22,9 +22,10 @@ import {
   isVersionSkewOf,
   problemMessageOf,
   problemStatus,
-  throwProblem,
+  throwProblemOr,
 } from "../../lib/problem";
 import { navigate } from "../../lib/router";
+import { invalidateHandledChange } from "../../lib/workkeys";
 import type { ChosenFile } from "./composeattachments";
 import type { ComposeFields } from "./composefields";
 import { composedLinks, type SendGrounding } from "./composelinks";
@@ -44,6 +45,7 @@ import {
   type DirectSendOutcome,
   directSendOutcomeKey,
 } from "./directsendmodal";
+import { useFollowUpGuard } from "./followupguard";
 import { dealOf, reasonEvidence, useReasonForAnchor } from "./reasonanchor";
 import { SCHEDULED_SCREEN } from "./scheduledqueue";
 
@@ -186,6 +188,7 @@ export function useComposeSend({
 }>) {
   const t = useT();
   const queryClient = useQueryClient();
+  const guard = useFollowUpGuard();
   const toast = useToast();
   const { setSendUnavailable } = fields;
   useReasonForAnchor(answering, fields);
@@ -206,6 +209,12 @@ export function useComposeSend({
     if (replaces) {
       queryClient.invalidateQueries({ queryKey: ["scheduled-sends"] });
     }
+    if (guard && how === "sent") {
+      void invalidateHandledChange(queryClient);
+      void queryClient.invalidateQueries({
+        queryKey: ["activity", guard.task_id],
+      });
+    }
     onSent?.(how);
     onClose();
   };
@@ -223,15 +232,9 @@ export function useComposeSend({
         sendKeys.current,
       );
       if (response.status === 501) return { sent: false as const };
-      // Only a real 2xx is a send. openapi-fetch reports a falsy `error` for a
-      // bodiless gateway 5xx, which must not close the modal as sent.
+      // Only a real 2xx is a send, and only a send may close the modal.
       if (!response.ok) {
-        throwProblem(
-          error || {
-            title: t("compose.actionFailed"),
-            status: response.status,
-          },
-        );
+        throwProblemOr(error, t("compose.actionFailed"), response.status);
       }
       return {
         sent: true as const,
@@ -298,6 +301,7 @@ export function useComposeSend({
   const contextDealId = dealOf(answering ? anchorActivity?.links : links);
   const evidence = reasonEvidence(contextDealId, fields.meetingEvidence);
   const request = sendRequest(fields, {
+    guard,
     answering,
     isChannelReply,
     files,
@@ -322,11 +326,9 @@ export function useComposeSend({
       noMailbox,
   );
   const [attempted, setAttempted] = useState(false);
-  useEffect(() => {
-    if (!open) {
-      setAttempted(false);
-    }
-  }, [open]);
+  if (!open && attempted) {
+    setAttempted(false);
+  }
   const flagged: ReadonlySet<MissingField> = attempted
     ? new Set(missing)
     : NOTHING_FLAGGED;
@@ -387,4 +389,4 @@ export function useComposeSend({
   };
 }
 
-export type ComposeSend = ReturnType<typeof useComposeSend>;
+export type ComposeSend = Omit<ReturnType<typeof useComposeSend>, "fieldsRef">;

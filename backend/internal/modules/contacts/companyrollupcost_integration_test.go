@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -30,7 +30,7 @@ func TestCompanyPipelineFieldsShareOneRollupRead(t *testing.T) {
 	for _, route := range []string{"single", "borrowed-transaction", "list"} {
 		for contactGrants := range 4 {
 			t.Run(fmt.Sprintf("%s/contact-grants-%d", route, contactGrants), func(t *testing.T) {
-				read := func(pipelineGrants int) ([]crmcontracts.Company, int64) {
+				read := func(pipelineGrants int) ([]companiesapi.Company, int64) {
 					t.Helper()
 					ctx := companyRollupReader(e, contactGrants, pipelineGrants)
 					ctx, meter := database.WithStatementMeter(ctx)
@@ -118,13 +118,13 @@ func companyRollupReader(e *dedupeEnv, contactGrants, pipelineGrants int) contex
 	})
 }
 
-func readRollupCountCompanies(ctx context.Context, store *Store, route string, companies []ids.UUID) ([]crmcontracts.Company, error) {
+func readRollupCountCompanies(ctx context.Context, store *Store, route string, companies []ids.UUID) ([]companiesapi.Company, error) {
 	companyID := ids.From[ids.CompanyKind](companies[0])
 	if route == "list" {
 		rows, _, err := store.ListCompanies(ctx, ListCompaniesInput{IDs: companies})
 		return rows, err
 	}
-	var company crmcontracts.Company
+	var company companiesapi.Company
 	var err error
 	if route == "borrowed-transaction" {
 		err = store.tx(ctx, func(tx pgx.Tx) error {
@@ -134,7 +134,7 @@ func readRollupCountCompanies(ctx context.Context, store *Store, route string, c
 	} else {
 		company, err = store.GetCompany(ctx, companyID, storekit.LiveOnly)
 	}
-	return []crmcontracts.Company{company}, err
+	return []companiesapi.Company{company}, err
 }
 
 // rollupCountWant is what one company read should show: which counts the
@@ -146,7 +146,7 @@ type rollupCountWant struct {
 	contacts        int
 }
 
-func assertRollupCountFields(t *testing.T, company crmcontracts.Company, want rollupCountWant) {
+func assertRollupCountFields(t *testing.T, company companiesapi.Company, want rollupCountWant) {
 	t.Helper()
 	wantContacts := want.contacts
 	if want.contactsVisible {

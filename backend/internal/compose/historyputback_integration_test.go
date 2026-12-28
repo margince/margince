@@ -19,7 +19,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	bulkapi "github.com/margince/margince/backend/internal/contracts/bulk"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/collections"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -192,7 +192,7 @@ func TestUndoingABulkRemoveFromListKeepsEachMembersNoteAndAddedTime(t *testing.T
 	engine := bulkEngineFor(e).withListsIf(true)
 	bulkNote, listID := "bulk note", list.ID.UUID
 	removed, err := engine.Execute(admin, bulkChange{
-		recordType: crmcontracts.BulkRecordTypeContact, verb: crmcontracts.BulkVerbRemoveFromList,
+		recordType: bulkapi.BulkRecordTypeContact, verb: bulkapi.BulkVerbRemoveFromList,
 		items: items, listID: &listID, note: &bulkNote,
 	})
 	if err != nil || removed.Changed != 2 {

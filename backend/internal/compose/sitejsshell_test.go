@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 )
 
 // A client-rendered site sends a loader, not its words. Judging that "no
@@ -84,7 +84,7 @@ func TestAShellThatDeclaresItselfReachesTheClassifierWithIt(t *testing.T) {
 // its body text, inside the same budget every other passage is charged.
 func TestTheProfileCorpusCarriesWhatTheHeadDeclared(t *testing.T) {
 	page := crawlPage{
-		URL: seedURL, Kind: crmcontracts.SiteReadPageKindHome,
+		URL: seedURL, Kind: companiesapi.SiteReadPageKindHome,
 		Text:     "Body words.",
 		HeadText: []string{"A description."},
 	}
@@ -113,12 +113,12 @@ func TestAPageWithNoHeadDeclarationReadsAsItsTextAlone(t *testing.T) {
 // The dossier says what kind of read this was, so a thin result is not
 // mistaken for a thin company.
 func TestTheDossierSaysWhenOnlyAShellCouldBeRead(t *testing.T) {
-	shell := []crawlPage{{Kind: crmcontracts.SiteReadPageKindHome, Text: "", ExternalScripts: 4, ModuleScripts: 1}}
+	shell := []crawlPage{{Kind: companiesapi.SiteReadPageKindHome, Text: "", ExternalScripts: 4, ModuleScripts: 1}}
 	warnings := readWarnings("", nil, seedIsJSShell(shell))
 	if len(warnings) != 1 || !strings.Contains(warnings[0], "browser") {
 		t.Fatalf("warnings = %v, want one naming that the site builds its pages in the browser", warnings)
 	}
-	ordinary := []crawlPage{{Kind: crmcontracts.SiteReadPageKindHome, Text: strings.Repeat("word ", 40)}}
+	ordinary := []crawlPage{{Kind: companiesapi.SiteReadPageKindHome, Text: strings.Repeat("word ", 40)}}
 	if got := readWarnings("", nil, seedIsJSShell(ordinary)); len(got) != 0 {
 		t.Fatalf("warnings = %v, want none for a site that served its words", got)
 	}
@@ -152,7 +152,7 @@ func TestADuplicateShellIsSilentEvenThoughItIsShort(t *testing.T) {
 	}
 	var reported []string
 	for _, skip := range crawl.Skipped {
-		if skip.Reason == crmcontracts.SiteReadSkipReasonSiteReadSkipReasonUnreadable {
+		if skip.Reason == companiesapi.SiteReadSkipReasonSiteReadSkipReasonUnreadable {
 			reported = append(reported, skip.URL)
 		}
 	}
@@ -186,7 +186,7 @@ func TestACatchAllServingTheSeedItselfIsSilent(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, skip := range crawl.Skipped {
-		if skip.Reason == crmcontracts.SiteReadSkipReasonSiteReadSkipReasonUnreadable {
+		if skip.Reason == companiesapi.SiteReadSkipReasonSiteReadSkipReasonUnreadable {
 			t.Fatalf("the seed's own body was reported as an unreadable page at %s", skip.URL)
 		}
 	}
@@ -229,7 +229,7 @@ func TestAShortPageSeenOnceIsStillReportedUnreadable(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, skip := range crawl.Skipped {
-		if skip.URL == seedURL+"/about" && skip.Reason == crmcontracts.SiteReadSkipReasonSiteReadSkipReasonUnreadable {
+		if skip.URL == seedURL+"/about" && skip.Reason == companiesapi.SiteReadSkipReasonSiteReadSkipReasonUnreadable {
 			return
 		}
 	}

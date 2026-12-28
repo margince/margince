@@ -10,7 +10,7 @@ import { PrivacyNoticeFields } from "./webformprivacy";
 
 function PrivacyDemo() {
   const [notice, setNotice] = useState(
-    "We use your details to answer this enquiry and keep them for twelve months.",
+    "We use your details to answer this inquiry and keep them for twelve months.",
   );
   const [policy, setPolicy] = useState("https://example.com/privacy");
   return (

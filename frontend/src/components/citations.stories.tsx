@@ -45,6 +45,7 @@ export const Named: Story = {
   render: () => (
     <StoryProviders>
       <SentenceList
+        kind="summary"
         sentences={[
           sentence("They asked for pilot slots before the review.", [
             cite("activity", "a-1", "Slots for the pilot review"),
@@ -59,10 +60,49 @@ export const Named: Story = {
   ),
 };
 
+// A panel whose heading already marks the text: the bubbles carry no chip.
+export const Quiet: Story = {
+  render: () => (
+    <StoryProviders>
+      <SentenceList
+        quiet
+        kind="summary"
+        sentences={[
+          sentence("They asked for pilot slots before the review.", []),
+          sentence("The renewal is the account's largest open deal.", []),
+        ]}
+      />
+    </StoryProviders>
+  ),
+};
+
+/** The first line is set apart, and the lines under it carry on its message. */
+export const Led: Story = {
+  render: () => (
+    <StoryProviders>
+      <SentenceList
+        kind="summary"
+        leadWithJudgement
+        sentences={[
+          sentence("What they offer: load-shifting software.", []),
+          sentence("Open deals: 1.", [
+            cite("deal", "d-1", "Fleet renewal 2027"),
+          ]),
+          sentence("Employees: 201–500.", []),
+        ]}
+        onOpenRecord={openRecord}
+      />
+    </StoryProviders>
+  ),
+};
+
+export const LedDark: Story = { ...Led, globals: { theme: "dark" } };
+
 export const Unnamed: Story = {
   render: () => (
     <StoryProviders>
       <SentenceList
+        kind="summary"
         sentences={[
           // The server sends a name when it has one; nothing invents one when
           // it does not, so the kind is what is left to say.
@@ -80,6 +120,7 @@ export const Counted: Story = {
   render: () => (
     <StoryProviders>
       <SentenceList
+        kind="summary"
         sentences={[
           sentence("Three threads this month all circled the same delay.", [
             cite("activity", "a-1", "Slots for the pilot review"),
@@ -104,6 +145,7 @@ export const NoReceiptDrawer: Story = {
     // and the meeting brief do: the deal is a button and the facts are prose.
     <StoryProviders>
       <SentenceList
+        kind="summary"
         sentences={[
           sentence("The renewal rests on their headcount and revenue.", [
             cite("deal", "d-1", "Fleet renewal 2027"),
@@ -123,6 +165,7 @@ export const Unopenable: Story = {
     // citation flat, and a named record is still named.
     <StoryProviders>
       <SentenceList
+        kind="summary"
         sentences={[
           sentence("They asked for pilot slots before the review.", [
             cite("activity", "a-1", "Slots for the pilot review"),
@@ -142,6 +185,7 @@ export const Receipted: Story = {
     // against without leaving the row.
     <StoryProviders>
       <SentenceList
+        kind="summary"
         sentences={[
           sentence("You reached out 12 days ago and nobody has come back.", [
             {

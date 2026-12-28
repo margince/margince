@@ -15,7 +15,10 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
+	captureapi "github.com/margince/margince/backend/internal/contracts/capture"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/config"
 )
 
@@ -30,12 +33,12 @@ func TestLockedSettingsShowInTheAPIAndRefuseAChange(t *testing.T) {
 	e.BootstrapWorkspace(t)
 
 	const path = "/v1/capture/settings"
-	var read crmcontracts.CaptureSettings
+	var read captureapi.CaptureSettings
 	if status := e.Call(t, http.MethodGet, path, nil, nil, &read); status != http.StatusOK || read.AutoEnrichDailyCap != 900 {
 		t.Fatalf("GET %s → %d, cap %d, want the 900 the environment sets", path, status, read.AutoEnrichDailyCap)
 	}
 	if read.Locks == nil || len(*read.Locks) != 1 || (*read.Locks)[0].Key != "capture.auto_enrich_daily_cap" ||
-		(*read.Locks)[0].Origin.Source != crmcontracts.SettingOriginSourceEnv ||
+		(*read.Locks)[0].Origin.Source != commonapi.SettingOriginSourceEnv ||
 		(*read.Locks)[0].Origin.Name != "MARGINCE_CAPTURE_AUTO_ENRICH_DAILY_CAP" {
 		t.Fatalf("locks %+v, want the cap locked by MARGINCE_CAPTURE_AUTO_ENRICH_DAILY_CAP", read.Locks)
 	}
@@ -69,14 +72,14 @@ func TestTheOverviewNeverCarriesASecretValue(t *testing.T) {
 			t.Fatalf("the overview carries the secret %q", secret)
 		}
 	}
-	var entries []crmcontracts.ConfigurationEntry
+	var entries []identityapi.ConfigurationEntry
 	if err := json.Unmarshal(raw, &entries); err != nil {
 		t.Fatalf("decoding the overview: %v", err)
 	}
 	byKey := overviewByKey(t, entries)
 	for key, env := range map[string]string{"webhook_key": "MARGINCE_WEBHOOK_KEY", "ai.provider_keys_anthropic": "ANTHROPIC_API_KEY"} {
 		got := byKey[key]
-		if !got.Secret || got.Value != nil || got.Default != nil || got.Origin.Source != crmcontracts.SettingOriginSourceEnv || got.Origin.Name != env {
+		if !got.Secret || got.Value != nil || got.Default != nil || got.Origin.Source != commonapi.SettingOriginSourceEnv || got.Origin.Name != env {
 			t.Errorf("%s reads %+v, want a secret with no value, set by env %s", key, got, env)
 		}
 	}
@@ -110,19 +113,19 @@ func actAsSettingsReader(t *testing.T, e *apptest.AppEnv) {
 
 // overviewByKey indexes the overview, and fails unless it is sorted and lists
 // every program's settings once, each with the programs whose registry holds it.
-func overviewByKey(t *testing.T, entries []crmcontracts.ConfigurationEntry) map[string]crmcontracts.ConfigurationEntry {
+func overviewByKey(t *testing.T, entries []identityapi.ConfigurationEntry) map[string]identityapi.ConfigurationEntry {
 	t.Helper()
-	if !slices.IsSortedFunc(entries, func(a, b crmcontracts.ConfigurationEntry) int { return strings.Compare(a.Key, b.Key) }) {
+	if !slices.IsSortedFunc(entries, func(a, b identityapi.ConfigurationEntry) int { return strings.Compare(a.Key, b.Key) }) {
 		t.Fatal("the overview is not sorted by key")
 	}
-	want := map[string][]crmcontracts.ConfigurationEntryRoles{}
+	want := map[string][]identityapi.ConfigurationEntryRoles{}
 	registries := compose.ProgramRegistries()
 	for _, role := range []config.Role{config.RoleAPI, config.RoleWorker, config.RoleMigrate} {
 		for _, s := range registries[role].All() {
-			want[s.Key()] = append(want[s.Key()], crmcontracts.ConfigurationEntryRoles(role))
+			want[s.Key()] = append(want[s.Key()], identityapi.ConfigurationEntryRoles(role))
 		}
 	}
-	byKey := make(map[string]crmcontracts.ConfigurationEntry, len(entries))
+	byKey := make(map[string]identityapi.ConfigurationEntry, len(entries))
 	for _, entry := range entries {
 		if _, twice := byKey[entry.Key]; twice {
 			t.Fatalf("the overview lists %s twice", entry.Key)
@@ -145,13 +148,13 @@ func TestTheRoutingResponseReportsTheTaskOverridesLock(t *testing.T) {
 	e := apptest.SetupAppWithEnv(t, []string{`MARGINCE_AI_TASK_OVERRIDES={"capture_classify":{"thinking":"high"}}`})
 	e.BootstrapWorkspace(t)
 
-	var read crmcontracts.AiRouting
+	var read aiapi.AiRouting
 	if status := e.Call(t, http.MethodGet, "/v1/ai/routing", nil, nil, &read); status != http.StatusOK || read.Locks == nil {
 		t.Fatalf("GET /ai/routing → %d, locks %v", status, read.Locks)
 	}
-	want := []crmcontracts.SettingLock{{
+	want := []commonapi.SettingLock{{
 		Key:    "ai.task_overrides",
-		Origin: crmcontracts.SettingOrigin{Source: crmcontracts.SettingOriginSourceEnv, Name: "MARGINCE_AI_TASK_OVERRIDES"},
+		Origin: commonapi.SettingOrigin{Source: commonapi.SettingOriginSourceEnv, Name: "MARGINCE_AI_TASK_OVERRIDES"},
 	}}
 	if got := *read.Locks; len(got) != 1 || got[0].Key != want[0].Key || got[0].Origin.Source != want[0].Origin.Source || got[0].Origin.Name != want[0].Origin.Name {
 		t.Fatalf("routing locks %+v, want %+v", got, want)

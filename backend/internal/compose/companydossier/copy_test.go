@@ -12,7 +12,7 @@ package companydossier
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy/langcopytest"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
@@ -30,7 +30,7 @@ func TestEveryShippedLanguageLabelsTheDossier(t *testing.T) {
 }
 
 func TestAnUnshippedLanguageFallsBackToTheEnglishDossierLabels(t *testing.T) {
-	field := crmcontracts.CompanyProfileFieldFieldIcp
+	field := companiesapi.CompanyProfileFieldFieldIcp
 	got, ok := labelFor(field, "kl")
 	if !ok {
 		t.Fatalf("%s is not labelled at all", field)

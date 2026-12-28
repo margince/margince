@@ -23,7 +23,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/consent"
@@ -356,7 +356,7 @@ func TestASignOffPreviewDrawsTheDraftsHttpsImageFromACopy(t *testing.T) {
 	request.Header.Set("Content-Type", "application/json")
 	response := httptest.NewRecorder()
 	newActivitiesHandlers(e.Pool).WithSignatureImages(newSignaturePreviewImages(newFakeAssets(t), previewClock(t))).PreviewEmailSignOff(response, request)
-	var sign crmcontracts.EmailSignOff
+	var sign activitiesapi.EmailSignOff
 	if err := json.Unmarshal(response.Body.Bytes(), &sign); err != nil || response.Code != http.StatusOK || sign.Html == nil {
 		t.Fatalf("preview = %d %s", response.Code, response.Body.String())
 	}

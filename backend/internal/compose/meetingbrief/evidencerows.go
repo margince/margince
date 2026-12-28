@@ -7,7 +7,8 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/briefevidence"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // meetingCitations is every citation in a finished brief: the sections' prose
@@ -16,9 +17,9 @@ import (
 // "activity" chip with nothing behind it.
 //
 // Held by: TestEveryCitationInTheBriefIsWalked (backend/internal/compose/meetingbrief/evidencerows_test.go)
-func meetingCitations(brief *crmcontracts.MeetingBrief) []*crmcontracts.CompanyBriefEvidence {
-	var out []*crmcontracts.CompanyBriefEvidence
-	cite := func(evidence []crmcontracts.CompanyBriefEvidence) {
+func meetingCitations(brief *activitiesapi.MeetingBrief) []*commonapi.CompanyBriefEvidence {
+	var out []*commonapi.CompanyBriefEvidence
+	cite := func(evidence []commonapi.CompanyBriefEvidence) {
 		for i := range evidence {
 			out = append(out, &evidence[i])
 		}
@@ -56,7 +57,7 @@ func meetingCitations(brief *crmcontracts.MeetingBrief) []*crmcontracts.CompanyB
 	return out
 }
 
-func emailTargets(citations []*crmcontracts.CompanyBriefEvidence) []briefevidence.Target {
+func emailTargets(citations []*commonapi.CompanyBriefEvidence) []briefevidence.Target {
 	var targets []briefevidence.Target
 	for _, cited := range citations {
 		targets = append(targets, briefevidence.FromEvidenceRef(cited)...)
@@ -128,7 +129,7 @@ func citedActivities(in Input) map[string]citedActivity {
 // nameCitations names each citation the way a reader knows the record. A
 // conversation goes by its subject, or by its kind and day when it has none.
 // A contact and a deal go by their names.
-func nameCitations(citations []*crmcontracts.CompanyBriefEvidence, in Input) {
+func nameCitations(citations []*commonapi.CompanyBriefEvidence, in Input) {
 	known := citedActivities(in)
 	said := in.words()
 	for _, cited := range citations {
@@ -137,7 +138,7 @@ func nameCitations(citations []*crmcontracts.CompanyBriefEvidence, in Input) {
 		}
 		var name string
 		switch cited.EntityType {
-		case crmcontracts.CompanyBriefEvidenceEntityTypeActivity:
+		case commonapi.CompanyBriefEvidenceEntityTypeActivity:
 			row, ok := known[cited.EntityId.String()]
 			if !ok {
 				continue
@@ -146,9 +147,9 @@ func nameCitations(citations []*crmcontracts.CompanyBriefEvidence, in Input) {
 				cited.At = row.at
 			}
 			name = said.activityName(row)
-		case crmcontracts.CompanyBriefEvidenceEntityTypeContact, crmcontracts.CompanyBriefEvidenceEntityTypeLead:
+		case commonapi.CompanyBriefEvidenceEntityTypeContact, commonapi.CompanyBriefEvidenceEntityTypeLead:
 			name = attendeeName(in, Evidence{EntityType: string(cited.EntityType), EntityID: cited.EntityId.String()})
-		case crmcontracts.CompanyBriefEvidenceEntityTypeDeal:
+		case commonapi.CompanyBriefEvidenceEntityTypeDeal:
 			if in.Deal != nil && in.Deal.ID == cited.EntityId.String() {
 				name = in.Deal.Name
 			}

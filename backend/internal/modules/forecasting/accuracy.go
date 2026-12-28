@@ -13,7 +13,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 )
 
 // CalibrationLeadDays is how long before a deal closed its chance is read.
@@ -91,22 +91,22 @@ type Accuracy struct {
 }
 
 // AccuracyToWire carries the accuracy across to the contract.
-func AccuracyToWire(in Accuracy) crmcontracts.ForecastAccuracy {
-	out := crmcontracts.ForecastAccuracy{
-		Calibration: crmcontracts.ForecastCalibration{
+func AccuracyToWire(in Accuracy) reportsapi.ForecastAccuracy {
+	out := reportsapi.ForecastAccuracy{
+		Calibration: reportsapi.ForecastCalibration{
 			Deals: in.Calibration.Deals, Floor: in.Calibration.Floor, LeadDays: CalibrationLeadDays,
-			Bands: make([]crmcontracts.ForecastCalibrationBand, 0, len(in.Calibration.Bands)),
+			Bands: make([]reportsapi.ForecastCalibrationBand, 0, len(in.Calibration.Bands)),
 		},
-		Landings: make([]crmcontracts.ForecastAccuracyLanding, 0, len(in.Landings)),
+		Landings: make([]reportsapi.ForecastAccuracyLanding, 0, len(in.Landings)),
 	}
 	for _, band := range in.Calibration.Bands {
-		out.Calibration.Bands = append(out.Calibration.Bands, crmcontracts.ForecastCalibrationBand{
+		out.Calibration.Bands = append(out.Calibration.Bands, reportsapi.ForecastCalibrationBand{
 			FromPercent: band.From, ToPercent: band.To, Deals: band.Deals,
 			MeanPercent: band.MeanPercent, WonPercent: band.WonPercent,
 		})
 	}
 	for _, l := range in.Landings {
-		out.Landings = append(out.Landings, crmcontracts.ForecastAccuracyLanding{
+		out.Landings = append(out.Landings, reportsapi.ForecastAccuracyLanding{
 			PeriodStart: openapi_types.Date{Time: l.PeriodStart}, PeriodEnd: openapi_types.Date{Time: l.PeriodEnd},
 			Currency: l.Currency, SaidMinor: l.SaidMinor, LandedMinor: l.LandedMinor,
 			SaidOn: openapi_types.Date{Time: l.SaidOn},

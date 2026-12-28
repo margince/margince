@@ -20,7 +20,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -184,8 +185,8 @@ func boundedText(field string, text *string, limit int) error {
 // transaction with its audit row and its event.
 func (s *Store) RequestLegalReview(
 	ctx context.Context, dealID ids.DealID, in RequestLegalReviewInput,
-) (crmcontracts.LegalReviewSummary, error) {
-	var out crmcontracts.LegalReviewSummary
+) (dealsapi.LegalReviewSummary, error) {
+	var out dealsapi.LegalReviewSummary
 	requester, err := requireRequester(ctx, in)
 	if err != nil {
 		return out, err
@@ -231,7 +232,7 @@ func (s *Store) RequestLegalReview(
 		if err != nil {
 			return fmt.Errorf("audit the legal review request: %w", err)
 		}
-		if err := storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.PublicEventLegalReviewRequested{
+		if err := storekit.EmitEvent(ctx, tx, auditID, id, eventsapi.PublicEventLegalReviewRequested{
 			DealId: openapi_types.UUID(dealID.UUID), ReviewId: openapi_types.UUID(id),
 		}); err != nil {
 			return fmt.Errorf("emit legal_review.requested: %w", err)
@@ -330,8 +331,8 @@ func nonBlank(text *string) *string {
 
 // WithdrawLegalReview takes back an open request. It is the deal side's act,
 // so it takes the deal's write gates rather than the reviewer's grant.
-func (s *Store) WithdrawLegalReview(ctx context.Context, id ids.UUID) (crmcontracts.LegalReviewSummary, error) {
-	var out crmcontracts.LegalReviewSummary
+func (s *Store) WithdrawLegalReview(ctx context.Context, id ids.UUID) (dealsapi.LegalReviewSummary, error) {
+	var out dealsapi.LegalReviewSummary
 	if _, err := requireReviewSeat(ctx); err != nil {
 		return out, err
 	}
@@ -364,7 +365,7 @@ func (s *Store) WithdrawLegalReview(ctx context.Context, id ids.UUID) (crmcontra
 		if err != nil {
 			return fmt.Errorf("audit the legal review withdrawal: %w", err)
 		}
-		if err := storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.PublicEventLegalReviewWithdrawn{
+		if err := storekit.EmitEvent(ctx, tx, auditID, id, eventsapi.PublicEventLegalReviewWithdrawn{
 			DealId: openapi_types.UUID(dealID.UUID), ReviewId: openapi_types.UUID(id),
 		}); err != nil {
 			return fmt.Errorf("emit legal_review.withdrawn: %w", err)

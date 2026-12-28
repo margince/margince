@@ -12,7 +12,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -20,51 +21,51 @@ import (
 // metricAmount reads one figure of an evaluation as a progress amount. A
 // measured zero is a known amount. A partly priced figure is partial, so no
 // completion is claimed on it. Any other reading is withheld.
-func metricAmount(evaluation reporting.Evaluation, metric crmcontracts.ReportingMetricID) crmcontracts.SalesProgressAmount {
+func metricAmount(evaluation reporting.Evaluation, metric commonapi.ReportingMetricID) reportsapi.SalesProgressAmount {
 	for _, reading := range evaluation.Result.Metrics {
 		if reading.Id != metric {
 			continue
 		}
 		if reading.Coverage.Withheld || reading.Value == nil {
-			return crmcontracts.SalesProgressAmount{Status: crmcontracts.SalesProgressAmountStatusWithheld}
+			return reportsapi.SalesProgressAmount{Status: reportsapi.SalesProgressAmountStatusWithheld}
 		}
 		amount := int64(*reading.Value)
 		switch reading.Coverage.Status {
-		case crmcontracts.ReportingStatusOk, crmcontracts.ReportingStatusNoData:
-			return crmcontracts.SalesProgressAmount{Status: crmcontracts.SalesProgressAmountStatusOk, AmountMinor: &amount}
-		case crmcontracts.ReportingStatusPartial, crmcontracts.ReportingStatusInsufficientSample:
-			return crmcontracts.SalesProgressAmount{Status: crmcontracts.SalesProgressAmountStatusPartial, AmountMinor: &amount}
+		case commonapi.ReportingStatusOk, commonapi.ReportingStatusNoData:
+			return reportsapi.SalesProgressAmount{Status: reportsapi.SalesProgressAmountStatusOk, AmountMinor: &amount}
+		case commonapi.ReportingStatusPartial, commonapi.ReportingStatusInsufficientSample:
+			return reportsapi.SalesProgressAmount{Status: reportsapi.SalesProgressAmountStatusPartial, AmountMinor: &amount}
 		}
 	}
-	return crmcontracts.SalesProgressAmount{Status: crmcontracts.SalesProgressAmountStatusWithheld}
+	return reportsapi.SalesProgressAmount{Status: reportsapi.SalesProgressAmountStatusWithheld}
 }
 
-func fillFigures(frame progressFrame, headline reporting.Evaluation, goals reporting.OwnerGoals, sellers reporting.GoalSellers, out *crmcontracts.SalesProgress) {
+func fillFigures(frame progressFrame, headline reporting.Evaluation, goals reporting.OwnerGoals, sellers reporting.GoalSellers, out *reportsapi.SalesProgress) {
 	out.Goal = goals.Over(sellers.Owners, frame.months(), frame.period.yearly())
-	out.Planned = metricAmount(headline, crmcontracts.ReportingMetricIDOpenPipeline)
+	out.Planned = metricAmount(headline, commonapi.ReportingMetricIDOpenPipeline)
 	if frame.empty() {
 		none := int64(0)
-		out.Planned = crmcontracts.SalesProgressAmount{Status: crmcontracts.SalesProgressAmountStatusOk, AmountMinor: &none}
+		out.Planned = reportsapi.SalesProgressAmount{Status: reportsapi.SalesProgressAmountStatusOk, AmountMinor: &none}
 	}
-	out.Closed = crmcontracts.SalesProgressAmount{Status: crmcontracts.SalesProgressAmountStatusNotStarted}
-	out.Categories = crmcontracts.SalesProgressCategories{Status: crmcontracts.SalesProgressCategoriesStatusNotStarted, ProductItems: []string{}, ServiceItems: []string{}}
+	out.Closed = reportsapi.SalesProgressAmount{Status: reportsapi.SalesProgressAmountStatusNotStarted}
+	out.Categories = reportsapi.SalesProgressCategories{Status: reportsapi.SalesProgressCategoriesStatusNotStarted, ProductItems: []string{}, ServiceItems: []string{}}
 	if !frame.started() {
 		return
 	}
-	out.Closed = metricAmount(headline, crmcontracts.ReportingMetricIDBookingsWon)
+	out.Closed = metricAmount(headline, commonapi.ReportingMetricIDBookingsWon)
 	if frame.empty() {
 		none := int64(0)
-		out.Closed = crmcontracts.SalesProgressAmount{Status: crmcontracts.SalesProgressAmountStatusOk, AmountMinor: &none}
+		out.Closed = reportsapi.SalesProgressAmount{Status: reportsapi.SalesProgressAmountStatusOk, AmountMinor: &none}
 	}
 	out.Completion, out.DeltaMinor = compared(out.Closed, out.Goal)
-	out.Categories.Status = crmcontracts.SalesProgressCategoriesStatus(out.Closed.Status)
+	out.Categories.Status = reportsapi.SalesProgressCategoriesStatus(out.Closed.Status)
 	if out.Closed.AmountMinor == nil {
 		return
 	}
 	split := map[string]int64{}
 	invalid := map[ids.UUID]bool{}
 	for _, fact := range headline.Facts {
-		if fact.Metric != crmcontracts.ReportingMetricIDBookingsMix || fact.ContextID != contextInterval || fact.Money == nil {
+		if fact.Metric != commonapi.ReportingMetricIDBookingsMix || fact.ContextID != contextInterval || fact.Money == nil {
 			continue
 		}
 		split[Category(fact.GroupKey)] += *fact.Money
@@ -84,34 +85,34 @@ func fillFigures(frame progressFrame, headline reporting.Evaluation, goals repor
 // fillMonths adds the twelve calendar months of the selected year from the
 // year's reading, each month's actuals placed by the close date's local month.
 // A deal won before 1 January counts toward the year but sits in no month of it.
-func fillMonths(frame progressFrame, year reporting.Evaluation, goals reporting.OwnerGoals, sellers reporting.GoalSellers, out *crmcontracts.SalesProgress) {
+func fillMonths(frame progressFrame, year reporting.Evaluation, goals reporting.OwnerGoals, sellers reporting.GoalSellers, out *reportsapi.SalesProgress) {
 	closed := map[int]int64{}
-	status := metricAmount(year, crmcontracts.ReportingMetricIDBookingsWon).Status
+	status := metricAmount(year, commonapi.ReportingMetricIDBookingsWon).Status
 	if frame.empty() {
-		status = crmcontracts.SalesProgressAmountStatusOk
+		status = reportsapi.SalesProgressAmountStatusOk
 	}
 	for _, fact := range year.Facts {
-		if fact.Metric == crmcontracts.ReportingMetricIDBookingsWon && fact.ContextID == contextInterval && fact.Money != nil && fact.At() != nil && !fact.At().Before(frame.calendar.StartAt) {
+		if fact.Metric == commonapi.ReportingMetricIDBookingsWon && fact.ContextID == contextInterval && fact.Money != nil && fact.At() != nil && !fact.At().Before(frame.calendar.StartAt) {
 			closed[int(fact.At().In(frame.zone).Month())] += *fact.Money
 		}
 	}
 	for month := 1; month <= 12; month++ {
 		start := frame.calendar.StartAt.AddDate(0, month-1, 0)
-		row := crmcontracts.SalesProgressMonth{
-			Month: month, Window: crmcontracts.ReportingWindow{StartAt: start, EndAt: start.AddDate(0, 1, 0)},
-			State: crmcontracts.SalesProgressMonthStateEnded, Goal: goals.Over(sellers.Owners, []int{month}, false),
-			Closed: crmcontracts.SalesProgressAmount{Status: crmcontracts.SalesProgressAmountStatusNotStarted},
+		row := reportsapi.SalesProgressMonth{
+			Month: month, Window: commonapi.ReportingWindow{StartAt: start, EndAt: start.AddDate(0, 1, 0)},
+			State: reportsapi.SalesProgressMonthStateEnded, Goal: goals.Over(sellers.Owners, []int{month}, false),
+			Closed: reportsapi.SalesProgressAmount{Status: reportsapi.SalesProgressAmountStatusNotStarted},
 		}
 		switch {
 		case !start.Before(frame.now):
-			row.State = crmcontracts.SalesProgressMonthStateNotStarted
+			row.State = reportsapi.SalesProgressMonthStateNotStarted
 		case frame.now.Before(row.Window.EndAt):
-			row.State = crmcontracts.SalesProgressMonthStateCurrent
+			row.State = reportsapi.SalesProgressMonthStateCurrent
 		}
-		if row.State != crmcontracts.SalesProgressMonthStateNotStarted {
+		if row.State != reportsapi.SalesProgressMonthStateNotStarted {
 			amount := closed[month]
-			row.Closed = crmcontracts.SalesProgressAmount{Status: status, AmountMinor: &amount}
-			if status == crmcontracts.SalesProgressAmountStatusWithheld {
+			row.Closed = reportsapi.SalesProgressAmount{Status: status, AmountMinor: &amount}
+			if status == reportsapi.SalesProgressAmountStatusWithheld {
 				row.Closed.AmountMinor = nil
 			}
 			_, row.DeltaMinor = compared(row.Closed, row.Goal)
@@ -123,14 +124,14 @@ func fillMonths(frame progressFrame, year reporting.Evaluation, goals reporting.
 // fillBeforeJanuary adds what a year that counts from before 1 January won
 // before it, in total and for each seller. The year's closed revenue already
 // holds it, so the figure is a part of that total and never an addition.
-func fillBeforeJanuary(frame progressFrame, headline reporting.Evaluation, out *crmcontracts.SalesProgress) {
+func fillBeforeJanuary(frame progressFrame, headline reporting.Evaluation, out *reportsapi.SalesProgress) {
 	if !frame.beforeJanuary() || !frame.started() {
 		return
 	}
 	var total int64
 	bySeller := map[ids.UUID]int64{}
 	for _, fact := range headline.Facts {
-		if fact.Metric != crmcontracts.ReportingMetricIDBookingsWon || fact.ContextID != contextInterval || fact.Money == nil || fact.At() == nil || !fact.At().Before(frame.calendar.StartAt) {
+		if fact.Metric != commonapi.ReportingMetricIDBookingsWon || fact.ContextID != contextInterval || fact.Money == nil || fact.At() == nil || !fact.At().Before(frame.calendar.StartAt) {
 			continue
 		}
 		total += *fact.Money
@@ -148,7 +149,7 @@ func fillBeforeJanuary(frame progressFrame, headline reporting.Evaluation, out *
 
 // fillMembers lists a team's members one by one, each with the facts the
 // headline counted for them, in name order.
-func (h Reading) fillMembers(ctx context.Context, tx pgx.Tx, frame progressFrame, headline reporting.Evaluation, goals reporting.OwnerGoals, sellers reporting.GoalSellers, out *crmcontracts.SalesProgress) error {
+func (h Reading) fillMembers(ctx context.Context, tx pgx.Tx, frame progressFrame, headline reporting.Evaluation, goals reporting.OwnerGoals, sellers reporting.GoalSellers, out *reportsapi.SalesProgress) error {
 	out.MembersWithheld = sellers.Team && sellers.Withheld
 	if !sellers.Team || len(sellers.Owners) == 0 {
 		return nil
@@ -163,14 +164,14 @@ func (h Reading) fillMembers(ctx context.Context, tx pgx.Tx, frame progressFrame
 			continue
 		}
 		switch {
-		case fact.Metric == crmcontracts.ReportingMetricIDBookingsWon && fact.ContextID == contextInterval:
+		case fact.Metric == commonapi.ReportingMetricIDBookingsWon && fact.ContextID == contextInterval:
 			closed[fact.OwnerID] += *fact.Money
-		case fact.Metric == crmcontracts.ReportingMetricIDOpenPipeline && fact.ContextID == contextState && !frame.empty():
+		case fact.Metric == commonapi.ReportingMetricIDOpenPipeline && fact.ContextID == contextState && !frame.empty():
 			planned[fact.OwnerID] += *fact.Money
 		}
 	}
 	for _, owner := range sellers.Owners {
-		member := crmcontracts.SalesProgressMember{
+		member := reportsapi.SalesProgressMember{
 			OwnerId: openapi_types.UUID(owner), Name: names[owner],
 			Goal:   goals.Over([]ids.UUID{owner}, frame.months(), frame.period.yearly()),
 			Closed: memberAmount(out.Closed.Status, closed[owner]), Planned: memberAmount(out.Planned.Status, planned[owner]),
@@ -178,17 +179,17 @@ func (h Reading) fillMembers(ctx context.Context, tx pgx.Tx, frame progressFrame
 		_, member.DeltaMinor = compared(member.Closed, member.Goal)
 		out.Members = append(out.Members, member)
 	}
-	slices.SortStableFunc(out.Members, func(a, b crmcontracts.SalesProgressMember) int {
+	slices.SortStableFunc(out.Members, func(a, b reportsapi.SalesProgressMember) int {
 		return cmp.Or(cmp.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)), cmp.Compare(a.OwnerId.String(), b.OwnerId.String()))
 	})
 	return nil
 }
 
-func memberAmount(status crmcontracts.SalesProgressAmountStatus, amount int64) crmcontracts.SalesProgressAmount {
-	if status == crmcontracts.SalesProgressAmountStatusWithheld || status == crmcontracts.SalesProgressAmountStatusNotStarted {
-		return crmcontracts.SalesProgressAmount{Status: status}
+func memberAmount(status reportsapi.SalesProgressAmountStatus, amount int64) reportsapi.SalesProgressAmount {
+	if status == reportsapi.SalesProgressAmountStatusWithheld || status == reportsapi.SalesProgressAmountStatusNotStarted {
+		return reportsapi.SalesProgressAmount{Status: status}
 	}
-	return crmcontracts.SalesProgressAmount{Status: status, AmountMinor: &amount}
+	return reportsapi.SalesProgressAmount{Status: status, AmountMinor: &amount}
 }
 
 func seatNames(ctx context.Context, tx pgx.Tx, owners []ids.UUID) (map[ids.UUID]string, error) {
@@ -211,12 +212,12 @@ func seatNames(ctx context.Context, tx pgx.Tx, owners []ids.UUID) (map[ids.UUID]
 
 // fillItems names what was sold in each category, most revenue first, from
 // the product each settled line carries.
-func (h Reading) fillItems(ctx context.Context, tx pgx.Tx, headline reporting.Evaluation, out *crmcontracts.SalesProgress) error {
+func (h Reading) fillItems(ctx context.Context, tx pgx.Tx, headline reporting.Evaluation, out *reportsapi.SalesProgress) error {
 	revenue := map[string]map[ids.UUID]int64{Product: {}, Service: {}}
 	var products []ids.UUID
 	for _, fact := range headline.Facts {
 		category := Category(fact.GroupKey)
-		if fact.Metric != crmcontracts.ReportingMetricIDBookingsMix || fact.ContextID != contextInterval || fact.Money == nil || category == Unresolved {
+		if fact.Metric != commonapi.ReportingMetricIDBookingsMix || fact.ContextID != contextInterval || fact.Money == nil || category == Unresolved {
 			continue
 		}
 		_, part, _ := strings.Cut(fact.Row.Key, ":")

@@ -11,7 +11,7 @@ package approvals
 import (
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -101,7 +101,7 @@ func pageAfter(last row) (storekit.Page, error) {
 
 // PositionAfter is the page token that resumes an inbox read just after this
 // approval. A caller can then stop between any two rows of a page.
-func PositionAfter(a crmcontracts.Approval) (string, error) {
+func PositionAfter(a commonapi.Approval) (string, error) {
 	return resumeAfter(a.CreatedAt, ids.UUID(a.Id))
 }
 

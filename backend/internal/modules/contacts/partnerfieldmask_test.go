@@ -11,7 +11,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -37,10 +37,10 @@ func partnerReader(masks ...principal.FieldMask) context.Context {
 	})
 }
 
-func partnerPage(tiers ...crmcontracts.PartnerMarginTier) []crmcontracts.Partner {
-	page := make([]crmcontracts.Partner, 0, len(tiers))
+func partnerPage(tiers ...commonapi.PartnerMarginTier) []commonapi.Partner {
+	page := make([]commonapi.Partner, 0, len(tiers))
 	for _, tier := range tiers {
-		page = append(page, crmcontracts.Partner{
+		page = append(page, commonapi.Partner{
 			CompanyId: openapi_types.UUID(ids.NewV7()), MarginTier: &tier,
 		})
 	}
@@ -55,7 +55,7 @@ func partnerPage(tiers ...crmcontracts.PartnerMarginTier) []crmcontracts.Partner
 // answer costs no statement.
 func TestAMaskedSeatReadsAPartnerWithoutItsMarginTier(t *testing.T) {
 	t.Parallel()
-	page := partnerPage(crmcontracts.PartnerMarginTierTier115, crmcontracts.PartnerMarginTierTier220)
+	page := partnerPage(commonapi.PartnerMarginTierTier115, commonapi.PartnerMarginTierTier220)
 
 	if err := maskPartners(partnerReader(marginTierMask()), nil, page); err != nil {
 		t.Fatalf("masking a partner page: %v", err)
@@ -75,12 +75,12 @@ func TestAMaskedSeatReadsAPartnerWithoutItsMarginTier(t *testing.T) {
 // the tier from every seat.
 func TestASeatWithNoMarginMaskReadsTheTier(t *testing.T) {
 	t.Parallel()
-	page := partnerPage(crmcontracts.PartnerMarginTierTier325)
+	page := partnerPage(commonapi.PartnerMarginTierTier325)
 
 	if err := maskPartners(partnerReader(), nil, page); err != nil {
 		t.Fatalf("masking a partner page: %v", err)
 	}
-	if page[0].MarginTier == nil || *page[0].MarginTier != crmcontracts.PartnerMarginTierTier325 {
+	if page[0].MarginTier == nil || *page[0].MarginTier != commonapi.PartnerMarginTierTier325 {
 		t.Errorf("margin_tier = %v, want the tier an unmasked seat reads", page[0].MarginTier)
 	}
 	if page[0].MaskedFields != nil {

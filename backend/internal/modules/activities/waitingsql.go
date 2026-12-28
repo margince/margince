@@ -21,7 +21,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/capturekind"
@@ -254,12 +253,16 @@ var waitingSelectSQL = `
 // message, so a caller's cap or count runs over what it admits.
 var waitingEligibleSQL = `SELECT a.id ` + waitingEligibleFromSQL
 
+const waitingInboundSQL = `a.kind IN ('email', 'message')
+	   AND a.direction = 'inbound'
+	   AND a.archived_at IS NULL`
+
+var incomingReplySQL = `back.direction = 'inbound' AND NOT ` + colleagueInboundSQL("back")
+
 // waitingEligibleFromSQL is waitingEligibleSQL past its select list, so a
 // caller can draw other columns of the same messages.
 var waitingEligibleFromSQL = `FROM activity a
-	 WHERE a.kind IN ('email', 'message')
-	   AND a.direction = 'inbound'
-	   AND a.archived_at IS NULL
+	 WHERE ` + waitingInboundSQL + `
 	   AND ` + occurredday.BegunSQL("a", "$%[1]d::timestamptz") + `
 	   AND %[2]s
 	   -- Entity narrowing goes HERE, before WaitingScanCap's LIMIT below: a
@@ -284,15 +287,7 @@ var waitingEligibleFromSQL = `FROM activity a
 	   -- is answered only by a reply to its sender or a call or meeting with
 	   -- them; the machine and colleague rules sit above the scan cap and still
 	   -- apply.
-	   AND NOT EXISTS (SELECT 1 FROM activity request_task
-	     WHERE request_task.source_system = '` + EmailRequestTaskSource + `'
-	       AND request_task.source_activity_id = a.id
-       AND (request_task.is_done OR (request_task.archived_at IS NULL
-         AND (request_task.assignee_id = $%[9]d OR $%[9]d = '00000000-0000-0000-0000-000000000000'::uuid
-          -- A reminder with the mail's whole reach that this reader can find
-          -- stands in for the mail: they see who holds it instead.
-          OR (` + auth.WorkspaceAudienceSQL("request_task") + ` AND request_task.restricted_at IS NULL AND (%[22]s))
-          OR ` + storekit.HumanWroteActivityClause("request_task") + `))))
+	   AND ` + withoutRequestTaskSQL("$%[9]d", otherHolderSQL) + `
 	   AND ` + withinWaitingHorizonSQL("$%[1]d", "%[5]d") + `
 	   -- A SALES link, or it is not this queue's business.
 	   --
@@ -340,7 +335,7 @@ var waitingEligibleFromSQL = `FROM activity a
 	   -- newsletter somebody recognised does not arrive as fresh work. Slots 11
 	   -- and 17 relax the not-sales and informs_us judgements for their hidden
 	   -- figures.
-	   AND ` + owedSQL("$%[1]d", "%[14]s", "%[11]s", "%[17]s", "%[21]s") + `
+	   AND ` + owedSQL("$%[1]d", "%[11]s", "%[17]s", "%[21]s") + `
 	   -- Set aside by THIS reader, and only this reader.
 	   --
 	   -- Judged against the row's CURRENT state rather than against what it was
@@ -475,7 +470,7 @@ func messageSnoozeLiftedSQL(asOf, backContent string) string {
 			SELECT 1 FROM activity back
 			WHERE %[6]s
 			  AND %[3]s
-			  AND back.direction = 'inbound'
+			  AND `+incomingReplySQL+`
 			  AND back.occurred_at > mine.set_at -- occurred_at raw: since the item was set down, a window's lower edge
 			  AND %[5]s)
 		-- The rule the brief's queue applies (storekit.MeetingIsOverSQL), and

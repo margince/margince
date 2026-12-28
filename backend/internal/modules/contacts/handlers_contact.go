@@ -11,7 +11,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -33,7 +34,7 @@ func uuidArgs(in *[]openapi_types.UUID) []ids.UUID {
 }
 
 // ListContacts serves GET /contacts — one keyset page under the caller's row scope.
-func (h Handlers) ListContacts(w http.ResponseWriter, r *http.Request, params crmcontracts.ListContactsParams) {
+func (h Handlers) ListContacts(w http.ResponseWriter, r *http.Request, params contactsapi.ListContactsParams) {
 	in := ListContactsInput{
 		Cursor:          params.Cursor,
 		Offset:          params.Offset,
@@ -79,12 +80,12 @@ func (h Handlers) ListContacts(w http.ResponseWriter, r *http.Request, params cr
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ContactListResponse{Data: contacts, Page: pageInfo(page)})
+	httperr.WriteJSON(w, http.StatusOK, contactsapi.ContactListResponse{Data: contacts, Page: pageInfo(page)})
 }
 
 // CreateContact serves POST /contacts.
-func (h Handlers) CreateContact(w http.ResponseWriter, r *http.Request, _ crmcontracts.CreateContactParams) {
-	var req crmcontracts.CreateContactRequest
+func (h Handlers) CreateContact(w http.ResponseWriter, r *http.Request, _ contactsapi.CreateContactParams) {
+	var req contactsapi.CreateContactRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -118,7 +119,7 @@ func (h Handlers) CreateContact(w http.ResponseWriter, r *http.Request, _ crmcon
 // handler split across two packages for the sake of a multipart form would put
 // half of one endpoint where nobody looks for it. The ceiling the parse runs
 // under is granted to this route in compose.uploadCeilings.
-func (h Handlers) ImportVCards(w http.ResponseWriter, r *http.Request, params crmcontracts.ImportVCardsParams) {
+func (h Handlers) ImportVCards(w http.ResponseWriter, r *http.Request, params contactsapi.ImportVCardsParams) {
 	// THE GRANTS, BEFORE THE BYTES, and both of them because the import needs
 	// both: it creates the contacts no card matches and updates the ones a card
 	// does. The store asks for the pair and keeps asking — but it asks after
@@ -172,7 +173,7 @@ func (h Handlers) ImportVCards(w http.ResponseWriter, r *http.Request, params cr
 		return
 	}
 	staged := h.stageVCardReviews(r.Context(), entries, results)
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.VCardImportReport{
+	httperr.WriteJSON(w, http.StatusOK, contactsapi.VCardImportReport{
 		Results:         toContractVCardResults(results),
 		StagedForReview: staged,
 	})
@@ -214,13 +215,13 @@ func (h Handlers) stageVCardReviews(ctx context.Context, entries []VCardEntry, r
 	return staged
 }
 
-func toContractVCardResults(results []VCardResult) []crmcontracts.VCardImportResult {
-	out := make([]crmcontracts.VCardImportResult, 0, len(results))
+func toContractVCardResults(results []VCardResult) []contactsapi.VCardImportResult {
+	out := make([]contactsapi.VCardImportResult, 0, len(results))
 	for _, result := range results {
-		item := crmcontracts.VCardImportResult{
+		item := contactsapi.VCardImportResult{
 			Index:    result.Index,
 			FullName: result.FullName,
-			Outcome:  crmcontracts.VCardImportResultOutcome(result.Outcome),
+			Outcome:  contactsapi.VCardImportResultOutcome(result.Outcome),
 		}
 		if result.ContactID != nil {
 			id := openapi_types.UUID(result.ContactID.UUID)
@@ -243,12 +244,12 @@ func toContractVCardResults(results []VCardResult) []crmcontracts.VCardImportRes
 	return out
 }
 
-func toContractVCardFields(fields []VCardField) []crmcontracts.VCardImportField {
-	out := make([]crmcontracts.VCardImportField, 0, len(fields))
+func toContractVCardFields(fields []VCardField) []contactsapi.VCardImportField {
+	out := make([]contactsapi.VCardImportField, 0, len(fields))
 	for _, f := range fields {
-		item := crmcontracts.VCardImportField{
-			Field:  crmcontracts.VCardImportFieldField(f.Field),
-			Action: crmcontracts.VCardImportFieldAction(f.Action),
+		item := contactsapi.VCardImportField{
+			Field:  contactsapi.VCardImportFieldField(f.Field),
+			Action: contactsapi.VCardImportFieldAction(f.Action),
 		}
 		if f.Value != "" {
 			value := f.Value
@@ -263,8 +264,8 @@ func toContractVCardFields(fields []VCardField) []crmcontracts.VCardImportField 
 // and the edge between them in one write. The store owns the transaction; this
 // handler is wire-only, and its one decision is that an absent employer is a
 // 201 like any other rather than a refusal.
-func (h Handlers) QuickCaptureContact(w http.ResponseWriter, r *http.Request, _ crmcontracts.QuickCaptureContactParams) {
-	var req crmcontracts.QuickCaptureContactRequest
+func (h Handlers) QuickCaptureContact(w http.ResponseWriter, r *http.Request, _ contactsapi.QuickCaptureContactParams) {
+	var req contactsapi.QuickCaptureContactRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -285,7 +286,7 @@ func (h Handlers) QuickCaptureContact(w http.ResponseWriter, r *http.Request, _ 
 		writeStoreErr(w, r, err)
 		return
 	}
-	out := crmcontracts.QuickCaptureContactResult{
+	out := contactsapi.QuickCaptureContactResult{
 		Contact:        captured.Contact,
 		CompanyCreated: &captured.CompanyCreated,
 	}
@@ -299,7 +300,7 @@ func (h Handlers) QuickCaptureContact(w http.ResponseWriter, r *http.Request, _ 
 
 // GetContact serves GET /contacts/{id}, archived rows included — the client
 // decides how to render one.
-func (h Handlers) GetContact(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetContact(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	contact, err := h.store.GetContact(r.Context(), pathID[ids.ContactKind](id), storekit.IncludeArchived)
 	if err != nil {
 		writeStoreErr(w, r, err)
@@ -309,12 +310,12 @@ func (h Handlers) GetContact(w http.ResponseWriter, r *http.Request, id crmcontr
 }
 
 // UpdateContact serves PATCH /contacts/{id} under an If-Match version.
-func (h Handlers) UpdateContact(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.UpdateContactParams) {
+func (h Handlers) UpdateContact(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ contactsapi.UpdateContactParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
 	}
-	var req crmcontracts.UpdateContactRequest
+	var req contactsapi.UpdateContactRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -335,7 +336,7 @@ func (h Handlers) UpdateContact(w http.ResponseWriter, r *http.Request, id crmco
 
 // ArchiveContact serves DELETE — archive, returning the archived entity (200,
 // architecture/11 §8 — never a bare 204 for domain rows).
-func (h Handlers) ArchiveContact(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.ArchiveContactParams) {
+func (h Handlers) ArchiveContact(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ contactsapi.ArchiveContactParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
@@ -355,7 +356,7 @@ func (h Handlers) ArchiveContact(w http.ResponseWriter, r *http.Request, id crmc
 // company can already see answers the same 404 as one that was never the
 // caller's — so a stale version could not produce a wrong outcome, only a
 // confusing refusal.
-func (h Handlers) PublishCapturedContact(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) PublishCapturedContact(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if err := h.store.PromoteOwnCapturedContact(r.Context(), pathID[ids.ContactKind](id)); err != nil {
 		writeStoreErr(w, r, err)
 		return
@@ -363,8 +364,8 @@ func (h Handlers) PublishCapturedContact(w http.ResponseWriter, r *http.Request,
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func pageInfo(p storekit.Page) crmcontracts.PageInfo {
-	info := crmcontracts.PageInfo{HasMore: p.HasMore, Total: p.Total}
+func pageInfo(p storekit.Page) commonapi.PageInfo {
+	info := commonapi.PageInfo{HasMore: p.HasMore, Total: p.Total}
 	if p.NextCursor != "" {
 		info.NextCursor = &p.NextCursor
 	}
@@ -377,8 +378,8 @@ func pageInfo(p storekit.Page) crmcontracts.PageInfo {
 // writes a reader's own judgement about their own morning, and two dismissals
 // of the same contact by the same reader are one decision restated rather than
 // a conflict.
-func (h Handlers) DismissRelationshipNudge(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.DismissRelationshipNudgeRequest
+func (h Handlers) DismissRelationshipNudge(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req contactsapi.DismissRelationshipNudgeRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -393,7 +394,7 @@ func (h Handlers) DismissRelationshipNudge(w http.ResponseWriter, r *http.Reques
 
 // RetractAcquisitionRequest serves POST /contacts/{id}/acquisition-request/retract.
 // Wire-only; the store owns the rules.
-func (h Handlers) RetractAcquisitionRequest(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) RetractAcquisitionRequest(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if err := h.store.RetractAcquisitionRequest(r.Context(), pathID[ids.ContactKind](id)); err != nil {
 		writeStoreErr(w, r, err)
 		return
@@ -403,8 +404,8 @@ func (h Handlers) RetractAcquisitionRequest(w http.ResponseWriter, r *http.Reque
 
 // ClearContactImpersonationWarning serves POST /contacts/{id}/impersonation-warning/clear.
 // Wire-only; the store owns the rules.
-func (h Handlers) ClearContactImpersonationWarning(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.ClearContactImpersonationWarningJSONRequestBody
+func (h Handlers) ClearContactImpersonationWarning(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req contactsapi.ClearContactImpersonationWarningJSONRequestBody
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -418,7 +419,7 @@ func (h Handlers) ClearContactImpersonationWarning(w http.ResponseWriter, r *htt
 // DismissRelationshipNudges sets every listed contact aside for the calling
 // reader, all or none: the Worklist band's "Dismiss all".
 func (h Handlers) DismissRelationshipNudges(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.DismissRelationshipNudgesRequest
+	var req contactsapi.DismissRelationshipNudgesRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -445,25 +446,25 @@ func nudgeSpanOf(days *int, permanent *bool) NudgeSpan {
 }
 
 // GetRelationshipNudge answers the calling reader's own choice for the contact.
-func (h Handlers) GetRelationshipNudge(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetRelationshipNudge(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	state, err := h.store.RelationshipNudgeState(r.Context(), pathID[ids.ContactKind](id))
 	if err != nil {
 		writeStoreErr(w, r, err)
 		return
 	}
-	out := crmcontracts.RelationshipNudgeState{State: crmcontracts.RelationshipNudgeStateStateFollowing}
+	out := contactsapi.RelationshipNudgeState{State: contactsapi.RelationshipNudgeStateStateFollowing}
 	switch {
 	case state.Stopped:
-		out.State = crmcontracts.RelationshipNudgeStateStateStopped
+		out.State = contactsapi.RelationshipNudgeStateStateStopped
 	case state.Until != nil:
-		out.State = crmcontracts.RelationshipNudgeStateStateSetAside
+		out.State = contactsapi.RelationshipNudgeStateStateSetAside
 		out.DismissedUntil = state.Until
 	}
 	httperr.WriteJSON(w, http.StatusOK, out)
 }
 
 // RestoreRelationshipNudge puts a set-aside contact back on the reader's lane.
-func (h Handlers) RestoreRelationshipNudge(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) RestoreRelationshipNudge(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if err := h.store.RestoreRelationshipNudge(
 		r.Context(), pathID[ids.ContactKind](id)); err != nil {
 		writeStoreErr(w, r, err)

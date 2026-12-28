@@ -10,30 +10,30 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // repliedRequest is a current request with a reminder that the reader's reply,
 // sent at repliedAt, answered. reminder is nil when the reader may not change it.
-func repliedRequest(repliedAt time.Time, reminder *openapi_types.UUID, stillAsked *string) crmcontracts.Activity {
+func repliedRequest(repliedAt time.Time, reminder *openapi_types.UUID, stillAsked *string) commonapi.Activity {
 	request := inboundMail(repliedAt.Add(-4 * time.Hour))
-	reply := &crmcontracts.RequestReply{
+	reply := &commonapi.RequestReply{
 		RequestActivityId: request.Id, RepliedAt: repliedAt, ByReader: true,
-		RepliedPrecision: crmcontracts.OccurredPrecisionOccurredPrecisionInstant, StillAsked: stillAsked,
+		RepliedPrecision: commonapi.OccurredPrecisionOccurredPrecisionInstant, StillAsked: stillAsked,
 	}
 	if reminder != nil {
 		version := int64(3)
 		reply.ReminderId, reply.ReminderVersion = reminder, &version
 	}
-	request.EmailSummary = &crmcontracts.EmailSummary{RequestHasReminder: new(true), OurReply: reply}
+	request.EmailSummary = &commonapi.EmailSummary{RequestHasReminder: new(true), OurReply: reply}
 	return request
 }
 
 func TestARepliedRequestOffersItsReminderInsteadOfSayingTheBuyerWaits(t *testing.T) {
 	reminder := openapi_types.UUID(ids.NewV7())
 	request := repliedRequest(testNow.AddDate(0, 0, -3), &reminder, nil)
-	f := facts{deal: openDeal(), now: testNow, loc: time.UTC, currentRequests: []crmcontracts.Activity{request}}
+	f := facts{deal: openDeal(), now: testNow, loc: time.UTC, currentRequests: []commonapi.Activity{request}}
 
 	mv := decideMove(f)
 	if mv.Action != ActionOpenTask || (*mv.Arguments)[argActivityID] != reminder {
@@ -59,7 +59,7 @@ func TestARepliedRequestQuotesWhatIsStillAsked(t *testing.T) {
 	asked := "send the signed order form"
 	f := facts{
 		deal: openDeal(), now: testNow, loc: time.UTC,
-		currentRequests: []crmcontracts.Activity{repliedRequest(testNow.Add(-time.Hour), &reminder, &asked)},
+		currentRequests: []commonapi.Activity{repliedRequest(testNow.Add(-time.Hour), &reminder, &asked)},
 	}
 	if mv := decideMove(f); mv.Reason != "You replied today. Still asked: "+asked {
 		t.Fatalf("the move does not quote the remaining ask: %q", mv.Reason)
@@ -70,7 +70,7 @@ func TestARepliedRequestQuotesWhatIsStillAsked(t *testing.T) {
 // that we replied and names only the request, never a reminder to mark done.
 func TestAReplyWhoseReminderIsHiddenNamesOnlyTheRequest(t *testing.T) {
 	request := repliedRequest(testNow.AddDate(0, 0, -1), nil, nil)
-	f := facts{deal: openDeal(), now: testNow, loc: time.UTC, currentRequests: []crmcontracts.Activity{request}}
+	f := facts{deal: openDeal(), now: testNow, loc: time.UTC, currentRequests: []commonapi.Activity{request}}
 	mv := decideMove(f)
 	if mv.Action != ActionDraftEmail || (*mv.Arguments)[argActivityID] != request.Id {
 		t.Fatalf("a hidden reminder offered %s on %v", mv.Action, mv.Arguments)
@@ -87,7 +87,7 @@ func TestAColleaguesReplyIsTheTeams(t *testing.T) {
 	reminder := openapi_types.UUID(ids.NewV7())
 	request := repliedRequest(testNow.AddDate(0, 0, -2), &reminder, nil)
 	request.EmailSummary.OurReply.ByReader = false
-	f := facts{deal: openDeal(), now: testNow, loc: time.UTC, currentRequests: []crmcontracts.Activity{request}}
+	f := facts{deal: openDeal(), now: testNow, loc: time.UTC, currentRequests: []commonapi.Activity{request}}
 	if mv := decideMove(f); !strings.HasPrefix(mv.Reason, "Your team replied 2 days ago.") {
 		t.Fatalf("a colleague's reply reads as the reader's: %q", mv.Reason)
 	}
@@ -95,8 +95,8 @@ func TestAColleaguesReplyIsTheTeams(t *testing.T) {
 
 func TestARequestWithoutOurReplyStillSaysYourMove(t *testing.T) {
 	request := inboundMail(testNow.Add(-time.Hour))
-	request.EmailSummary = &crmcontracts.EmailSummary{RequestHasReminder: new(true)}
-	f := facts{deal: openDeal(), now: testNow, loc: time.UTC, currentRequests: []crmcontracts.Activity{request}}
+	request.EmailSummary = &commonapi.EmailSummary{RequestHasReminder: new(true)}
+	f := facts{deal: openDeal(), now: testNow, loc: time.UTC, currentRequests: []commonapi.Activity{request}}
 	mv := decideMove(f)
 	if mv.Reason != statusCopyFor("en").Say(statusWords.Reminder) {
 		t.Fatalf("an unanswered request changed its move: %q", mv.Reason)

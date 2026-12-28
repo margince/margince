@@ -33,7 +33,7 @@ func TestAMarkedContactsMailDoesNotReachTheirEmployersAccount(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
 	vendorCo := seedEmployerOnDomain(t, e, "Vendorco", "vendorco.test")
-	mail := seedMailFrom(t, "val@vendorco.test", mailAtTheNewJob)
+	mail := SeedMailFrom(t, "val@vendorco.test", mailAtTheNewJob)
 	val := captureSender(t, e, mail, "val@vendorco.test", "vendorco.test")
 	if !reaches(t, e, mail, vendorCo) {
 		t.Fatal("setup: the unmarked contact's mail does not reach the employer")

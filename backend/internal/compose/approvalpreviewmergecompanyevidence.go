@@ -4,14 +4,14 @@
 package compose
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func mergeCompanyEvidenceDetails(scope contacts.MergeSurvivorship) ([]crmcontracts.ApprovalPreviewDetail, error) {
-	details := []crmcontracts.ApprovalPreviewDetail{}
+func mergeCompanyEvidenceDetails(scope contacts.MergeSurvivorship) ([]commonapi.ApprovalPreviewDetail, error) {
+	details := []commonapi.ApprovalPreviewDetail{}
 	for _, fact := range scope.CompanyFacts {
 		if fact.Source.Id == nil {
 			return nil, apperrors.ErrInvalidArgument

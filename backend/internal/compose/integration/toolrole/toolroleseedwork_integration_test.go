@@ -49,6 +49,21 @@ func (s sweepSeed) ownerScalar(sql string, args ...any) string {
 // a scout raised, approvals an agent staged, a draft, a captured thread.
 func workSeeders(s sweepSeed) map[string]func() string {
 	return map[string]func() string{
+		"imported_email": func() string {
+			id := s.create["inbound_email"]()
+			s.ownerExec(`INSERT INTO capture_import(activity_id,user_id) VALUES (@id,@reader)`, pgx.NamedArgs{"id": id, "reader": apptest.SessionUserID(s.t, s.e)})
+			var view struct {
+				Attention struct {
+					Digest string `json:"digest"`
+				} `json:"mail_attention"`
+			}
+			s.call("GET", "/v1/activities/"+id+"/email-presentation", nil, nil, &view)
+			if view.Attention.Digest == "" {
+				s.t.Fatal("importer could not read mail category")
+			}
+			s.pool.note(id, "digest", view.Attention.Digest)
+			return id
+		},
 		"inbound_email": func() string {
 			return s.post("/v1/activities", integration.AnyMap{
 				"kind": "email", "direction": "inbound", "subject": "Role sweep", "body": "Role sweep",
@@ -123,6 +138,14 @@ func workSeeders(s sweepSeed) map[string]func() string {
 				s.t.Fatalf("raising a notice: %v", err)
 			}
 			return id.String()
+		},
+		"settled_notices": func() string {
+			s.create["notice"]()
+			var press struct {
+				ID string `json:"id"`
+			}
+			s.call("POST", "/v1/notices/read-all", nil, nil, &press)
+			return press.ID
 		},
 		"approval_bundle": func() string { return apptest.StageBundleRows(s.t, s.e, s.create["company"](), 2).String() },
 		"approval":        func() string { return stagedApproval(s) },

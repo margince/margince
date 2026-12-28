@@ -125,6 +125,7 @@ export function InlineText({
   onEditingChange,
   onDirtyChange,
   canEdit,
+  paused = false,
   readOnlyReason,
   onSave,
 }: Readonly<{
@@ -156,13 +157,15 @@ export function InlineText({
   onEditingChange?: (editing: boolean) => void;
   onDirtyChange?: (dirty: boolean) => void;
   canEdit: boolean;
+  // A save elsewhere on the record holds this field; see `EditableValue`.
+  paused?: boolean;
   readOnlyReason?: string;
   // Resolves once stored; a throw is the refusal, read by `problemMessageOf`.
   onSave: (next: string) => Promise<void>;
 }>) {
   const t = useT();
   const { locale } = useLocale();
-  const { open, editing } = useFieldEditor(canEdit, onEditingChange);
+  const { open, editing } = useFieldEditor(canEdit && !paused, onEditingChange);
   const held = frame ?? ((resting: ReactNode) => resting);
   const linked = Boolean(link);
   const reading = linked
@@ -178,6 +181,7 @@ export function InlineText({
             editLabel={t("inlineChoice.change", { field: label })}
             placeholder={linked ? undefined : placeholder}
             link={linked}
+            paused={paused}
             onEdit={() => editing(true)}
           >
             {reading}

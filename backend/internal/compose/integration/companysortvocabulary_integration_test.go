@@ -22,13 +22,13 @@ import (
 	"context"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // companiesIn lists the accounts this caller sees under one sort spec, in order.
-func companiesIn(ctx context.Context, t *testing.T, e *Env, spec string) []crmcontracts.Company {
+func companiesIn(ctx context.Context, t *testing.T, e *Env, spec string) []companiesapi.Company {
 	t.Helper()
 	rows, _, err := e.Contacts.ListCompanies(ctx, contacts.ListCompaniesInput{Sort: &spec})
 	if err != nil {
@@ -119,9 +119,9 @@ func TestOrderingAccountsByContactsAgreesWithTheCountTheyShow(t *testing.T) {
 	busy := e.SeedCompany(t, "Alma Werke", &e.Rep1)
 	quiet := e.SeedCompany(t, "Zeta Holding", &e.Rep1)
 	for _, name := range []string{"One", "Two", "Three"} {
-		employContact(t, e, e.SeedContact(t, name+" at Alma", &e.Rep1), busy, nil)
+		EmployContact(t, e, e.SeedContact(t, name+" at Alma", &e.Rep1), busy, nil)
 	}
-	employContact(t, e, e.SeedContact(t, "Only at Zeta", &e.Rep1), quiet, nil)
+	EmployContact(t, e, e.SeedContact(t, "Only at Zeta", &e.Rep1), quiet, nil)
 
 	// Ascending puts the quieter account first, which is the reverse of the
 	// name order the list already had.

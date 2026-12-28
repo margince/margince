@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 )
 
 // The contract declares contact_ids uniqueItems, and the generated type carries
@@ -27,7 +27,7 @@ func TestDecodeRefusesAContactNamedTwiceInABulkSetAside(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			rec := httptest.NewRecorder()
 			req := httptest.NewRequest(http.MethodPut, "/v1/contacts/nudge-dismissals", strings.NewReader(tc.body))
-			var into crmcontracts.DismissRelationshipNudgesRequest
+			var into contactsapi.DismissRelationshipNudgesRequest
 			if ok := Decode(rec, req, &into); ok != (tc.wantCode == http.StatusOK) {
 				t.Fatalf("decoded = %v for %s", ok, tc.body)
 			}

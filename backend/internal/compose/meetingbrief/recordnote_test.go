@@ -9,14 +9,14 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 )
 
 // noteID is the conversation the claims under test were read from, so a line
 // built on one of them is the line that cites it.
 const noteID = "0198f000-0000-7000-8000-000000000009"
 
-const statusDone = string(crmcontracts.ConversationClaimStatusDone)
+const statusDone = string(contactsapi.ConversationClaimStatusDone)
 
 // notedByTheRecord reports a line that says the record holds the claim.
 func notedByTheRecord(language, line string) bool {

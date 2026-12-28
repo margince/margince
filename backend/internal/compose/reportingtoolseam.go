@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/commissions"
 	"github.com/margince/margince/backend/internal/modules/reporting"
@@ -107,17 +107,17 @@ func reportingToolCursor(in agents.ReportingRead) (*ids.UUID, error) {
 // one the caller edits, through the service the Analytics screen saves with.
 func reportDrafter(pool *pgxpool.Pool) agents.ReportDrafter {
 	service := newReportingService(pool, time.Now)
-	return func(ctx context.Context, in agents.ReportDraftRequest) (crmcontracts.ReportingReport, error) {
+	return func(ctx context.Context, in agents.ReportDraftRequest) (reportsapi.ReportingReport, error) {
 		if in.ReportID == nil {
-			return service.DraftNewReport(ctx, crmcontracts.ReportingReportInput{
+			return service.DraftNewReport(ctx, reportsapi.ReportingReportInput{
 				Name: in.Name, Description: in.Description, Selection: in.Selection,
 			})
 		}
 		report, err := service.GetReport(ctx, *in.ReportID)
 		if err != nil {
-			return crmcontracts.ReportingReport{}, err
+			return reportsapi.ReportingReport{}, err
 		}
 		return service.SaveReportDraft(ctx, *in.ReportID, report.Version,
-			crmcontracts.ReportingReportDraftInput{Selection: in.Selection})
+			reportsapi.ReportingReportDraftInput{Selection: in.Selection})
 	}
 }

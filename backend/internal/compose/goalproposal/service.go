@@ -14,7 +14,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/modelfailure"
 	"github.com/margince/margince/backend/internal/compose/salesprogress"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -50,7 +51,7 @@ func (h Handlers) WithLane(lane ai.Completer) Handlers {
 
 // ProposeSalesGoalMonths implements POST /analytics/sales-goals/{owner_id}/{year}/proposed-months.
 func (h Handlers) ProposeSalesGoalMonths(w http.ResponseWriter, r *http.Request, ownerID openapi_types.UUID, year int) {
-	var body crmcontracts.SalesGoalProposalRequest
+	var body reportsapi.SalesGoalProposalRequest
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -64,22 +65,22 @@ func (h Handlers) ProposeSalesGoalMonths(w http.ResponseWriter, r *http.Request,
 
 // propose answers one seller's year. The grant to set their goals is asked
 // first, so a reader who could not save the result spends no model call.
-func (h Handlers) propose(ctx context.Context, owner ids.UUID, year int, req crmcontracts.SalesGoalProposalRequest) (crmcontracts.SalesGoalProposal, error) {
+func (h Handlers) propose(ctx context.Context, owner ids.UUID, year int, req reportsapi.SalesGoalProposalRequest) (reportsapi.SalesGoalProposal, error) {
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
-		return crmcontracts.SalesGoalProposal{}, err
+		return reportsapi.SalesGoalProposal{}, err
 	}
 	in, err := h.gather(ctx, owner, year, req)
 	if err != nil {
-		return crmcontracts.SalesGoalProposal{}, err
+		return reportsapi.SalesGoalProposal{}, err
 	}
 	if h.Lane == nil {
-		return crmcontracts.SalesGoalProposal{}, &httperr.DetailedError{
+		return reportsapi.SalesGoalProposal{}, &httperr.DetailedError{
 			Status: http.StatusConflict, Code: httperr.CodeAINotConfigured,
 			Detail: "a proposed plan needs an AI model — an administrator can bind one under Settings → AI; the months can still be entered by hand",
 		}
 	}
 	if !in.HasHistory() {
-		return crmcontracts.SalesGoalProposal{}, &httperr.DetailedError{
+		return reportsapi.SalesGoalProposal{}, &httperr.DetailedError{
 			Status: http.StatusConflict, Code: codeNoSalesHistory,
 			Detail: "there is no closed revenue in this year or the last to read a pattern from — enter the months by hand",
 		}
@@ -91,13 +92,13 @@ func (h Handlers) propose(ctx context.Context, owner ids.UUID, year int, req crm
 		return err
 	})
 	if err != nil {
-		return crmcontracts.SalesGoalProposal{}, err
+		return reportsapi.SalesGoalProposal{}, err
 	}
 	proposal, err := Parse(res.Text, in)
 	if err != nil {
-		return crmcontracts.SalesGoalProposal{}, fmt.Errorf("%w: %w", ai.ErrOutputRejected, err)
+		return reportsapi.SalesGoalProposal{}, fmt.Errorf("%w: %w", ai.ErrOutputRejected, err)
 	}
-	out := crmcontracts.SalesGoalProposal{Months: proposal.Months, TotalMinor: proposal.Total(), Reason: proposal.Reason, GeneratedBy: crmcontracts.WrittenByModel}
+	out := reportsapi.SalesGoalProposal{Months: proposal.Months, TotalMinor: proposal.Total(), Reason: proposal.Reason, GeneratedBy: commonapi.WrittenByModel}
 	if res.ServedModel != "" {
 		out.ModelUsed = &res.ServedModel
 	}
@@ -106,7 +107,7 @@ func (h Handlers) propose(ctx context.Context, owner ids.UUID, year int, req crm
 
 // gather reads the plan year's closed revenue and the year before's in one
 // snapshot. It first asks that the reader may set this seller's goals.
-func (h Handlers) gather(ctx context.Context, owner ids.UUID, year int, req crmcontracts.SalesGoalProposalRequest) (Input, error) {
+func (h Handlers) gather(ctx context.Context, owner ids.UUID, year int, req reportsapi.SalesGoalProposalRequest) (Input, error) {
 	if req.YearlyTotalMinor != nil && *req.YearlyTotalMinor <= 0 {
 		return Input{}, httperr.Validation("yearly_total_minor", "out_of_range", "enter a yearly goal above zero, or leave it out")
 	}

@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -313,7 +313,7 @@ func (s *Store) auditTechnicalEnrichment(
 		return nil
 	}
 	if err := storekit.EmitEvent(ctx, tx, auditID, in.CompanyID.UUID,
-		crmcontracts.PublicEventCompanyUpdated{
+		eventsapi.PublicEventCompanyUpdated{
 			ChangedFields: map[string]any{
 				eventKeyDelta:  delta,
 				auditKeySource: companySourceTechnical,

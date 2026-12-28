@@ -20,7 +20,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	extensionsapi "github.com/margince/margince/backend/internal/contracts/extensions"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/recordkinds"
@@ -60,14 +61,14 @@ func registerHistoryVisitKind() {
 	}})
 }
 
-func readExtensionHistory(ctx context.Context, t *testing.T, e *integration.Env, contact ids.UUID) (int, []crmcontracts.ExtensionHistoryEntry) {
+func readExtensionHistory(ctx context.Context, t *testing.T, e *integration.Env, contact ids.UUID) (int, []extensionsapi.ExtensionHistoryEntry) {
 	t.Helper()
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v1/extension-history", nil).WithContext(ctx)
-	analyticsQueryHandlers{db: e.DB()}.ListExtensionHistory(rec, req, crmcontracts.ListExtensionHistoryParams{
-		EntityType: crmcontracts.ListExtensionHistoryParamsEntityTypeContact, EntityId: crmcontracts.Id(contact),
+	analyticsQueryHandlers{db: e.DB()}.ListExtensionHistory(rec, req, extensionsapi.ListExtensionHistoryParams{
+		EntityType: extensionsapi.ListExtensionHistoryParamsEntityTypeContact, EntityId: commonapi.Id(contact),
 	})
-	var body crmcontracts.ExtensionHistoryResponse
+	var body extensionsapi.ExtensionHistoryResponse
 	if rec.Code == http.StatusOK {
 		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 			t.Fatal(err)
@@ -126,7 +127,7 @@ func TestAContactsHistoryCarriesExtensionRowsAndSignalsNewestFirst(t *testing.T)
 			t.Fatalf("entries = %v, want %v", titles, want)
 		}
 	}
-	if got[0].Source != crmcontracts.ExtensionHistoryEntrySourceRecord || got[1].Source != crmcontracts.ExtensionHistoryEntrySourceSignal {
+	if got[0].Source != extensionsapi.ExtensionHistoryEntrySourceRecord || got[1].Source != extensionsapi.ExtensionHistoryEntrySourceSignal {
 		t.Errorf("sources = %s, %s; want record then signal", got[0].Source, got[1].Source)
 	}
 
@@ -199,9 +200,9 @@ func TestExtensionHistoryRefusesATypeOutsideTheContract(t *testing.T) {
 		t.Run(entity, func(t *testing.T) {
 			w := httptest.NewRecorder()
 			r := httptest.NewRequest(http.MethodGet, "/v1/extension-history", nil)
-			analyticsQueryHandlers{}.ListExtensionHistory(w, r, crmcontracts.ListExtensionHistoryParams{
-				EntityType: crmcontracts.ListExtensionHistoryParamsEntityType(entity),
-				EntityId:   crmcontracts.Id(ids.NewV7()),
+			analyticsQueryHandlers{}.ListExtensionHistory(w, r, extensionsapi.ListExtensionHistoryParams{
+				EntityType: extensionsapi.ListExtensionHistoryParamsEntityType(entity),
+				EntityId:   commonapi.Id(ids.NewV7()),
 			})
 			if w.Code != http.StatusUnprocessableEntity {
 				t.Fatalf("status = %d, want 422", w.Code)

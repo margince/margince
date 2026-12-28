@@ -13,7 +13,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/capturehealth"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture"
 )
 
@@ -21,11 +22,11 @@ import (
 // Storage now uses the contract's own status vocabulary (CAP-DDL-2 reconciled
 // capture_connection to it), so status is a straight cast — no translation. The
 // credential is never present.
-func toContractConnection(v capture.ConnectionView) crmcontracts.CaptureConnection {
-	c := crmcontracts.CaptureConnection{
+func toContractConnection(v capture.ConnectionView) connectorsapi.CaptureConnection {
+	c := connectorsapi.CaptureConnection{
 		Id:             openapi_types.UUID(v.ID),
-		Provider:       crmcontracts.CaptureConnectionProvider(v.Provider),
-		Status:         crmcontracts.CaptureConnectionStatus(v.Status),
+		Provider:       connectorsapi.CaptureConnectionProvider(v.Provider),
+		Status:         connectorsapi.CaptureConnectionStatus(v.Status),
 		Scopes:         v.ProviderScopes,
 		WatchExpiresAt: v.WatchExpiresAt,
 		AccountLabel:   v.AccountLabel,
@@ -40,7 +41,7 @@ func toContractConnection(v capture.ConnectionView) crmcontracts.CaptureConnecti
 		CanBackfill:            v.CanBackfill,
 	}
 	if v.Concern != "" {
-		kind := crmcontracts.CaptureConcernKind(v.Concern)
+		kind := commonapi.CaptureConcernKind(v.Concern)
 		c.Concern = &kind
 		c.ConcernSince = v.ConcernSince
 	}

@@ -14,7 +14,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -63,11 +63,11 @@ func qualifyOnTheOpenStage(t *testing.T, e *apptest.AppEnv, stages apptest.Seede
 	if err != nil {
 		t.Fatal(err)
 	}
-	var framework crmcontracts.ReportingFramework
+	var framework commonapi.ReportingFramework
 	mustCall(t, e, http.MethodGet, "/v1/analytics/framework", nil, http.StatusOK, &framework)
-	input := crmcontracts.ReportingFrameworkInput{
-		Template: "sales", Reason: "Qualify on the open stage", CaptureContexts: []crmcontracts.ReportingCaptureContext{},
-		Qualification: []crmcontracts.ReportingQualification{
+	input := commonapi.ReportingFrameworkInput{
+		Template: "sales", Reason: "Qualify on the open stage", CaptureContexts: []commonapi.ReportingCaptureContext{},
+		Qualification: []commonapi.ReportingQualification{
 			{PipelineId: openapi_types.UUID(pipeline), StageIds: []openapi_types.UUID{openapi_types.UUID(open)}},
 		},
 	}
@@ -82,7 +82,7 @@ func qualifyOnTheOpenStage(t *testing.T, e *apptest.AppEnv, stages apptest.Seede
 func reportingValue(t *testing.T, e *apptest.AppEnv, metric string) string {
 	t.Helper()
 	query := url.Values{"period": {"this_month"}, "target_basis": {"month"}, "close_window": {"all_open"}, "metrics": {metric}}
-	var evaluation crmcontracts.ReportingEvaluation
+	var evaluation commonapi.ReportingEvaluation
 	mustCall(t, e, http.MethodGet, "/v1/analytics/evaluate?"+query.Encode(), nil, http.StatusOK, &evaluation)
 	if len(evaluation.Metrics) != 1 || evaluation.Metrics[0].Value == nil {
 		return "none"

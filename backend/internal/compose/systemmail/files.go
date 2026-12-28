@@ -34,7 +34,7 @@ func ReadableMail(alias string) string {
 // for it.
 func workspaceMail(alias string) string {
 	return fmt.Sprintf(`%[1]s.kind = 'email' AND %[1]s.audience = 'workspace' AND %[2]s AND NOT %[3]s`,
-		alias, auth.ActivityAvailableClause(alias), auth.ActivityRestrictedSQL(alias+".id"))
+		alias, auth.ActivityReadableClause(alias), auth.ActivityRestrictedSQL(alias+".id"))
 }
 
 // Opened is the kind of the export row one open leaves. The daily cap counts

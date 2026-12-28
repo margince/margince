@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -154,11 +154,11 @@ func (s *Store) TakeSnapshot(ctx context.Context, tx pgx.Tx, in NewSnapshot) (id
 	// has no user id, so the envelope came out half-filled. That is why nothing
 	// outside a test could ever write this table.
 	if err := storekit.EmitEvent(ctx, tx, auditID, id,
-		crmcontracts.PublicEventForecastSnapshotCreated{
+		eventsapi.PublicEventForecastSnapshotCreated{
 			SnapshotId:    openapi_types.UUID(id),
 			PeriodStart:   openapi_types.Date{Time: in.Period.StartDate},
 			PeriodEnd:     openapi_types.Date{Time: in.Period.EndDate},
-			Trigger:       crmcontracts.PublicEventForecastSnapshotCreatedTrigger(in.Trigger),
+			Trigger:       eventsapi.PublicEventForecastSnapshotCreatedTrigger(in.Trigger),
 			EligibleCount: in.Readings.EligibleCount,
 		}); err != nil {
 		return ids.Nil, err

@@ -23,6 +23,7 @@ const shared: HomeDealRow = {
     activity_kind: "task",
     task_title: "Check delivery dates",
     task_assignee: "Sam May",
+    task_assignee_id: "u-colleague",
     at: "2026-09-15T09:00:00Z",
   },
   colleague: { answering: { id: "u-team", name: "Robin Adler" } },

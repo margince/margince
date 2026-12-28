@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/retentionscope"
@@ -47,7 +47,7 @@ func redactUnlinkedNotes(ctx context.Context, tx pgx.Tx, keys subjectKeys) ([]id
  SET subject=CASE WHEN a.kind='note' THEN regexp_replace(a.subject,@pattern,@erased,'gi') ELSE a.subject END,
  body=CASE WHEN a.kind='note' THEN regexp_replace(a.body,@pattern,@erased,'gi') ELSE a.body END,
  meeting_notes=regexp_replace(a.meeting_notes,@pattern,@erased,'gi'),
- body_own_end=CASE WHEN a.kind='note' THEN NULL ELSE a.body_own_end END,
+ body_own_end=CASE WHEN a.kind='note' THEN NULL ELSE a.body_own_end END, closes_thread=CASE WHEN a.kind='note' THEN NULL ELSE a.closes_thread END,
  raw=CASE WHEN a.kind='note' THEN NULL ELSE a.raw END,
  source_author_id=CASE WHEN a.kind='note' THEN NULL ELSE a.source_author_id END,
  source_author_name=CASE WHEN a.kind='note' THEN NULL ELSE a.source_author_name END
@@ -77,13 +77,13 @@ func redactUnlinkedNotes(ctx context.Context, tx pgx.Tx, keys subjectKeys) ([]id
 		if err != nil {
 			return nil, err
 		}
-		fields := crmcontracts.PublicEventActivityChangedFields{}
+		fields := eventsapi.PublicEventActivityChangedFields{}
 		if row.Kind == "meeting" {
 			fields.MeetingNotes = new(true)
 		} else {
 			fields.Body = new(true)
 		}
-		if err := storekit.EmitEvent(ctx, tx, proof, id, crmcontracts.PublicEventActivityUpdated{ChangedFields: fields}); err != nil {
+		if err := storekit.EmitEvent(ctx, tx, proof, id, eventsapi.PublicEventActivityUpdated{ChangedFields: fields}); err != nil {
 			return nil, err
 		}
 	}

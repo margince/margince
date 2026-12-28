@@ -16,7 +16,8 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/projects"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -77,7 +78,7 @@ func TestCompany360_AVisibleTaskIsStillTheReasonWhenAnotherIsWithheld(t *testing
 	if row.Attention.Title != "Send the retrofit quote" {
 		t.Fatalf("reason = %q — the card is showing a task this reader may not open", row.Attention.Title)
 	}
-	if row.Attention.Kind != crmcontracts.Company360WorkAttentionKindWorkAttentionOverdueTask {
+	if row.Attention.Kind != commonapi.Company360WorkAttentionKindWorkAttentionOverdueTask {
 		t.Fatalf("kind = %q, want an overdue task", row.Attention.Kind)
 	}
 	if view.AttentionWithheld == nil || !*view.AttentionWithheld {
@@ -89,7 +90,7 @@ func TestCompany360_AVisibleTaskIsStillTheReasonWhenAnotherIsWithheld(t *testing
 // for whom an activity narrowed to its participants is invisible rather than
 // forbidden. The admin reader every other case here uses would see both tasks,
 // which is exactly the case that cannot exercise this.
-func assembleScoped(t *testing.T, e *recordfixture.Env, companyID ids.UUID) crmcontracts.Company360 {
+func assembleScoped(t *testing.T, e *recordfixture.Env, companyID ids.UUID) companiesapi.Company360 {
 	t.Helper()
 	view, err := company360Service(e).Assemble(
 		e.As(e.Rep1, []ids.UUID{e.Team1}, company360OwnScopePerms),

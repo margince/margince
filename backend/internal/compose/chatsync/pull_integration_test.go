@@ -48,6 +48,11 @@ func (s *scriptedSummary) Complete(_ context.Context, req model.Request) (model.
 			`"summary":"The team agreed a discount for the renewal.","decisions":["12% if they sign this week"],` +
 			`"decision_quotes":["OK, we can give 12% if they sign this week"],"open_questions":[]}`}, nil
 	}
+	if strings.Contains(req.Messages[0].Content, "day rate can be EUR 800") {
+		return model.Response{Text: `{"relevant":true,"reason":"a price","title":"Day rate proposed",` +
+			`"summary":"A colleague proposed EUR 800 a day.","decisions":[],"open_questions":[],` +
+			`"reconfirmation":{"question":"Can you confirm the rate?","quote":"The day rate can be EUR 800/day"}}`}, nil
+	}
 	return model.Response{Text: `{"relevant":true,"reason":"a price","title":"Discount agreed",` +
 		`"summary":"The team agreed a discount for the renewal.","decisions":[],"open_questions":[]}`}, nil
 }
@@ -720,5 +725,25 @@ func TestThePreviousNoteIsChosenByWhenItsTalkEndedThenByChannelSequence(t *testi
 	}
 	if got := e.previous(t, at(5)); got != "" {
 		t.Errorf("previous note = %q, want none", got)
+	}
+}
+
+func TestAReplyThatStillCarriesAReconfirmationFilesTheNoteAndStagesNoApproval(t *testing.T) {
+	t.Parallel()
+	e := setupPull(t)
+	e.say("acme", 1, 60, "The day rate can be EUR 800/day")
+	e.say("acme", 2, e.minutesAgo(5), "Still talking about it")
+	e.pull(t)
+
+	notes := e.notes(t)
+	if len(notes) != 1 || notes[0].subject != "Day rate proposed" {
+		t.Fatalf("notes = %+v, want the one summary note", notes)
+	}
+	if _, kept := notes[0].raw["reconfirmation"]; kept {
+		t.Error("the note stored the retired reconfirmation question")
+	}
+	var staged int
+	if err := e.owner.QueryRow(context.Background(), `SELECT count(*) FROM approval`).Scan(&staged); err != nil || staged != 0 {
+		t.Fatalf("approvals staged by the summary = %d, %v; want none", staged, err)
 	}
 }

@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -32,8 +32,8 @@ type guestRow struct {
 // attachGuests fills guests, the answers of the seats and contacts shown, and
 // the count a crowd leaves out on a meeting read whole. A guest is listed
 // unless they hold a seat or a contact link the reader sees already shows them.
-func attachGuests(ctx context.Context, tx pgx.Tx, a *crmcontracts.Activity) error {
-	if a.Kind != crmcontracts.ActivityKindMeeting {
+func attachGuests(ctx context.Context, tx pgx.Tx, a *commonapi.Activity) error {
+	if a.Kind != commonapi.ActivityKindMeeting {
 		return nil
 	}
 	rows, err := readGuestRows(ctx, tx, ids.UUID(a.Id))
@@ -42,7 +42,7 @@ func attachGuests(ctx context.Context, tx pgx.Tx, a *crmcontracts.Activity) erro
 	}
 	shown := map[ids.UUID]bool{}
 	for _, link := range derefLinks(a.Links) {
-		if link.EntityType == crmcontracts.ActivityLinkEntityType(linkEntityContact) {
+		if link.EntityType == commonapi.ActivityLinkEntityType(linkEntityContact) {
 			shown[ids.UUID(link.EntityId)] = true
 		}
 	}
@@ -50,7 +50,7 @@ func attachGuests(ctx context.Context, tx pgx.Tx, a *crmcontracts.Activity) erro
 		return err
 	}
 	seen := map[string]bool{}
-	guests := []crmcontracts.MeetingGuest{}
+	guests := []commonapi.MeetingGuest{}
 	for _, row := range rows {
 		key := "address:" + row.address
 		if row.contactID != nil {
@@ -75,10 +75,10 @@ func attachGuests(ctx context.Context, tx pgx.Tx, a *crmcontracts.Activity) erro
 
 // guest renders one row for the reader. A contact they may not read is shown as
 // the invitation named them, and a row naming nothing they may see is left out.
-func (row guestRow) guest() (crmcontracts.MeetingGuest, bool) {
-	var out crmcontracts.MeetingGuest
+func (row guestRow) guest() (commonapi.MeetingGuest, bool) {
+	var out commonapi.MeetingGuest
 	if row.response != nil {
-		response := crmcontracts.MeetingResponse(*row.response)
+		response := commonapi.MeetingResponse(*row.response)
 		out.Response = &response
 	}
 	if row.address != "" {
@@ -130,7 +130,7 @@ func readGuestRows(ctx context.Context, tx pgx.Tx, activityID ids.UUID) ([]guest
 
 // attachAttendeeResponses fills attendee_responses: the answer each colleague
 // the meeting names, and each contact a link the reader sees shows, gave.
-func attachAttendeeResponses(ctx context.Context, tx pgx.Tx, a *crmcontracts.Activity, shownContacts map[ids.UUID]bool) error {
+func attachAttendeeResponses(ctx context.Context, tx pgx.Tx, a *commonapi.Activity, shownContacts map[ids.UUID]bool) error {
 	seats := map[ids.UUID]bool{}
 	for _, seat := range derefUUIDs(a.ColleagueIds) {
 		seats[ids.UUID(seat)] = true
@@ -148,13 +148,13 @@ func attachAttendeeResponses(ctx context.Context, tx pgx.Tx, a *crmcontracts.Act
 	if err != nil {
 		return fmt.Errorf("activities: reading the answers on a meeting: %w", err)
 	}
-	answers, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (crmcontracts.MeetingAttendeeResponse, error) {
+	answers, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (commonapi.MeetingAttendeeResponse, error) {
 		var userID, contactID *ids.UUID
 		var response string
 		if err := row.Scan(&userID, &contactID, &response); err != nil {
-			return crmcontracts.MeetingAttendeeResponse{}, err
+			return commonapi.MeetingAttendeeResponse{}, err
 		}
-		out := crmcontracts.MeetingAttendeeResponse{Response: crmcontracts.MeetingResponse(response)}
+		out := commonapi.MeetingAttendeeResponse{Response: commonapi.MeetingResponse(response)}
 		if userID != nil && seats[*userID] {
 			id := openapi_types.UUID(*userID)
 			out.UserId = &id
@@ -167,7 +167,7 @@ func attachAttendeeResponses(ctx context.Context, tx pgx.Tx, a *crmcontracts.Act
 	if err != nil {
 		return fmt.Errorf("activities: reading the answers on a meeting: %w", err)
 	}
-	shown := make([]crmcontracts.MeetingAttendeeResponse, 0, len(answers))
+	shown := make([]commonapi.MeetingAttendeeResponse, 0, len(answers))
 	for _, answer := range answers {
 		if answer.UserId != nil || answer.ContactId != nil {
 			shown = append(shown, answer)
@@ -184,7 +184,7 @@ func derefUUIDs(list *[]openapi_types.UUID) []openapi_types.UUID {
 	return *list
 }
 
-func derefLinks(links *[]crmcontracts.ActivityLink) []crmcontracts.ActivityLink {
+func derefLinks(links *[]commonapi.ActivityLink) []commonapi.ActivityLink {
 	if links == nil {
 		return nil
 	}

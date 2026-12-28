@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -26,7 +26,7 @@ func TestReliableAvailabilityIgnoresEmptyEventsBeforeAddingBuffers(t *testing.T)
 	calendar := &invitationCalendar{busy: []connector.CalendarInterval{{Start: empty, End: empty}}}
 	store := e.store(nil).WithClock(func() time.Time { return now }).WithWorkingHours(func(context.Context, ids.UserID) (WorkingHours, error) { return fallbackWorkingHours(), nil }).WithSchedulingCalendar(calendar)
 	profile := defaultSchedulingProfile()
-	profile.Provider = crmcontracts.SchedulingProfileProviderGcal
+	profile.Provider = activitiesapi.SchedulingProfileProviderGcal
 	profile.BufferMinutes = 15
 	if _, err := store.SaveSchedulingProfile(ctx, profile); err != nil {
 		t.Fatal(err)

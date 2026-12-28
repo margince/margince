@@ -179,6 +179,27 @@ function renderWatched(initial: Report["status"]) {
 }
 
 describe("reading a transcript for its next steps", () => {
+  it("retries the timed out transcript read without starting another reading", async () => {
+    let busy = true;
+    const { calls } = stubReads({
+      stored: report({}),
+      read: () =>
+        busy
+          ? jsonResponse({ status: 503, code: "request_timed_out" }, 503)
+          : jsonResponse(report({ status: "failed" })),
+    });
+    render(<TranscriptReadCard activityId="a-1" />);
+    const retry = await screen.findByRole("button", {
+      name: englishCopy["common.retry"],
+    });
+    busy = false;
+    await userEvent.click(retry);
+    expect(
+      await screen.findByText(englishCopy["transcriptread.failedTitle"]),
+    ).toBeTruthy();
+    expect(calls.every((call) => call.startsWith("GET "))).toBe(true);
+  });
+
   it("starts a reading on click and shows what it staged, with a way into Today", async () => {
     const user = userEvent.setup();
     const { calls } = stubReads({

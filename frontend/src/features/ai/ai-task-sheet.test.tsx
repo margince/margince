@@ -62,6 +62,7 @@ function server({
   conflict = false,
   unreadable = 0,
   routingLocks,
+  decisionRung = "decide",
 }: {
   overrides?: unknown;
   conflict?: boolean;
@@ -69,6 +70,8 @@ function server({
   routingLocks?: unknown;
   /** How many reads of the stored overrides fail before one answers. */
   unreadable?: number;
+  /** The rung the decision calls are counted under. */
+  decisionRung?: string;
 } = {}) {
   let failures = unreadable;
   const puts: { body: unknown; ifMatch: string | null }[] = [];
@@ -112,7 +115,7 @@ function server({
           group: "tier",
           rows: [
             {
-              key: "decide",
+              key: decisionRung,
               calls: 10,
               failed: 2,
               timeouts: 2,
@@ -320,6 +323,29 @@ describe("TaskSheet", () => {
     expect(within(sheet).getByText("8 answered in 10 tries")).toBeTruthy();
     expect(within(sheet).getByText("2 timed out → passed on")).toBeTruthy();
     expect(within(sheet).getByText("1 failed → no answer")).toBeTruthy();
+    expect(await within(sheet).findByText(/p95 is close to it/)).toBeTruthy();
+  });
+
+  it("reads a Premium task's latency from the Premium decision lane", async () => {
+    server({ decisionRung: "decide_premium" });
+    render(
+      <TaskSheet
+        route={{
+          ...DECIDING,
+          decision_tier: "premium",
+          decision_candidate: {
+            tier: "decide_premium",
+            provider: "jev_compatible",
+            model: "typesafe/jev-2",
+            processing: "cloud_provider",
+          },
+        }}
+        canManage
+        canSeeCalls
+        onClose={() => {}}
+      />,
+    );
+    const sheet = await screen.findByRole("dialog");
     expect(await within(sheet).findByText(/p95 is close to it/)).toBeTruthy();
   });
 

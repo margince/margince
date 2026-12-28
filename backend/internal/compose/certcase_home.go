@@ -97,7 +97,7 @@ func (homeCases) Prepare(fixture, expected json.RawMessage) (aitasks.PreparedCas
 	if err != nil {
 		return nil, err
 	}
-	return &agentLoopCase{job: homeJob(review, "en"), tools: agentLoopToolSurface{answers: f.Tools}, home: want}, nil
+	return &homeLoopCase{&agentLoopCase{job: homeJob(review, "en"), tools: agentLoopToolSurface{answers: f.Tools}, home: want}}, nil
 }
 
 // dismiss appends each answer as the scheduler's fact reader does.

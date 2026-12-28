@@ -5,11 +5,11 @@
 // as one sentence above what it selects, and edits in place, saving back over
 // the view held to the version it was read at.
 
-import { Pencil } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useGuardedLeave } from "../../components/unsaved";
 import { Button, OverflowMenu } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
+import { Pencil } from "../../design-system/icons";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
@@ -208,7 +208,7 @@ function OpenedView({
   );
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState<Saving | null>(null);
-  const focus = useFoldFocus();
+  const { edit, rows, toRows, toEdit } = useFoldFocus();
   const onScreen = useOnScreen(draft.tree);
   const resource = resourceOf(tab);
   const tabWords = useTabWords()(tab);
@@ -218,7 +218,7 @@ function OpenedView({
     onLanded: () => setEditing(true),
   });
   const reload = useReload(reread, (view, fresh) => {
-    focus.toRows();
+    toRows();
     saveQuery.reset();
     setPin({ view, baseline: wireSignature(fresh) });
     dispatch({ type: "reset", tree: fresh });
@@ -235,7 +235,7 @@ function OpenedView({
   }
 
   const fold = () => {
-    focus.toEdit();
+    toEdit();
     setEditing(false);
     dispatch({ type: "setWordsOpen", open: false });
   };
@@ -321,9 +321,9 @@ function OpenedView({
         titleAction={
           editing ? undefined : (
             <Button
-              ref={focus.edit}
+              ref={edit}
               onClick={() => {
-                focus.toRows();
+                toRows();
                 setEditing(true);
               }}
             >
@@ -354,7 +354,7 @@ function OpenedView({
       >
         <PanelBody>
           {editing ? (
-            <div ref={focus.rows} inert={saveQuery.isPending}>
+            <div ref={rows} inert={saveQuery.isPending}>
               <FilterEditor
                 draft={draft}
                 dispatch={dispatch}

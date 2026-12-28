@@ -22,13 +22,13 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 type Service struct {
-	preview             func(context.Context, crmcontracts.Approval) (*crmcontracts.ApprovalPreview, error)
+	preview             func(context.Context, commonapi.Approval) (*commonapi.ApprovalPreview, error)
 	assigneeCanHoldWork func(context.Context, pgx.Tx, ids.UserID) (bool, error)
 	// db binds the workspace this store runs for (ADR-0091 §9 step 3).
 	db *database.DB

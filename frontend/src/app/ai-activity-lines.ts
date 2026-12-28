@@ -196,6 +196,7 @@ export const ACTIVITY_LINE: Readonly<
   },
   brief_ranking: SYSTEM_SWEEP,
   capture_classify: SYSTEM_SWEEP,
+  mail_assessment: SYSTEM_SWEEP,
   owed_verdict: SYSTEM_SWEEP,
   tag_suggest: SYSTEM_SWEEP,
   chat_summary: SYSTEM_SWEEP,

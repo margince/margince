@@ -129,7 +129,7 @@ func fillLinkedIn(ctx context.Context, tx pgx.Tx, subject ids.UUID, _ string, v 
 // It never CREATES a company. A data provider naming an employer is not a
 // reason to mint a record nobody asked for, and a roster full of companies the
 // installation has no relationship with is worse than an unlinked contact.
-func fillEmployment(ctx context.Context, tx pgx.Tx, subject ids.UUID, providerName string, v applicableClaims) (filled, error) {
+func fillEmployment(ctx context.Context, tx pgx.Tx, subject ids.UUID, providerName string, v applicableClaims, matcher ConsumerMailReader) (filled, error) {
 	if v.companyDomain == "" {
 		return nothingFilled, nil
 	}
@@ -137,7 +137,7 @@ func fillEmployment(ctx context.Context, tx pgx.Tx, subject ids.UUID, providerNa
 	if err != nil || !found {
 		return nothingFilled, err
 	}
-	edge, planted, err := plantProviderEmploymentEdge(ctx, tx, subject, company, providerName, v.title)
+	edge, planted, err := plantProviderEmploymentEdge(ctx, tx, subject, company, providerName, v.title, matcher)
 	if err != nil || !planted {
 		return nothingFilled, err
 	}
@@ -185,8 +185,8 @@ func fillEmail(ctx context.Context, tx pgx.Tx, subject ids.UUID, providerName st
 		return nothingFilled, err
 	}
 	rowID, landed, err := insertChildRow(ctx, tx, `
-		INSERT INTO contact_email (contact_id, email, email_type, is_primary, position, source, captured_by, email_domain_folded)
-		SELECT $1, $2, 'work', true, 0, $3, $4, $5
+		INSERT INTO contact_email (contact_id, email, email_type, is_primary, position, source, captured_by, from_correspondence, email_domain_folded)
+		SELECT $1, $2, 'work', true, 0, $3, $4, false, $5
 		 WHERE NOT EXISTS (
 		       SELECT 1 FROM contact_email WHERE contact_id = $1 AND archived_at IS NULL)
 		ON CONFLICT DO NOTHING

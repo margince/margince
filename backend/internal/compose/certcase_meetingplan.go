@@ -40,7 +40,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
 	"github.com/margince/margince/backend/internal/compose/meetingbrief"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -306,7 +307,7 @@ func meetingPlanInput(f meetingPlanFixture) (meetingbrief.Input, map[string]stri
 	for _, message := range f.Messages {
 		id := ids.NewV7().String()
 		byLabel[message.Label] = id
-		if message.Direction == string(crmcontracts.ActivityDirectionInbound) {
+		if message.Direction == string(commonapi.ActivityDirectionInbound) {
 			writers[message.Label] = f.Attendee
 		}
 		at := now.AddDate(0, 0, -message.DaysAgo)
@@ -319,8 +320,8 @@ func meetingPlanInput(f meetingPlanFixture) (meetingbrief.Input, map[string]stri
 			ActivityID: id, Subject: message.Subject,
 			Direction: message.Direction, At: at, Text: message.Body,
 		})
-		direction := crmcontracts.ActivityDirection(message.Direction)
-		ours, known := activities.WroteItOurSide(crmcontracts.Activity{Direction: &direction})
+		direction := commonapi.ActivityDirection(message.Direction)
+		ours, known := activities.WroteItOurSide(commonapi.Activity{Direction: &direction})
 		in.Recent = append(in.Recent, meetingbrief.ActIn{
 			ID: id, Kind: "email", Subject: message.Subject, Direction: message.Direction, At: at,
 			WroteOurSide: ours, SideKnown: known,
@@ -337,7 +338,7 @@ func meetingPlanInput(f meetingPlanFixture) (meetingbrief.Input, map[string]stri
 	for _, claim := range f.Claims {
 		in.Commitments = append(in.Commitments, meetingbrief.ClaimIn{
 			ContactName: f.Attendee, StatedBy: writers[claim.FromLabel], Kind: claim.Kind, Body: claim.Body,
-			Status: string(crmcontracts.ConversationClaimStatusOpen), SourceID: byLabel[claim.FromLabel],
+			Status: string(contactsapi.ConversationClaimStatusOpen), SourceID: byLabel[claim.FromLabel],
 		})
 	}
 	return in, byLabel

@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -35,15 +35,15 @@ func UseOverruledNotes(read OverruledNotesReader) {
 // calls, so no path skips it. It sets change_overruled on the readable notes of a page
 // with one query for the page. A withheld row carries no flag, since it would
 // tell a reader who cannot open the note that a change was made.
-func stampChangeOverruled(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activity) error {
+func stampChangeOverruled(ctx context.Context, tx pgx.Tx, page []commonapi.Activity) error {
 	read := boundOverruledNotes.Load()
 	if read == nil {
 		return nil
 	}
 	var notes []ids.UUID
 	for i := range page {
-		readable := page[i].ContentState == nil || *page[i].ContentState == crmcontracts.ActivityContentStateAvailable
-		if page[i].Kind == crmcontracts.ActivityKindNote && readable {
+		readable := page[i].ContentState == nil || *page[i].ContentState == commonapi.ActivityContentStateAvailable
+		if page[i].Kind == commonapi.ActivityKindNote && readable {
 			notes = append(notes, ids.UUID(page[i].Id))
 		}
 	}
@@ -64,6 +64,6 @@ func stampChangeOverruled(ctx context.Context, tx pgx.Tx, page []crmcontracts.Ac
 
 // ChangeOverruled is whether the row is a note of a Margince change that no
 // longer holds. A reader that builds text from the newest rows leaves it out.
-func ChangeOverruled(a crmcontracts.Activity) bool {
+func ChangeOverruled(a commonapi.Activity) bool {
 	return a.ChangeOverruled != nil && *a.ChangeOverruled
 }

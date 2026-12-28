@@ -16,10 +16,11 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/activitywhen"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/elapsed"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
+	"github.com/margince/margince/backend/internal/shared/kernel/timeorder"
 )
 
 // reviewLookupLimit bounds the system tasks read for each deal.
@@ -32,15 +33,7 @@ func reviewsOf(tasks []activities.OpenTask) []activities.OpenTask {
 		return task.SourceSystem == provenance.EmailRequestSource
 	})
 	slices.SortStableFunc(out, func(a, b activities.OpenTask) int {
-		switch {
-		case a.DueAt == nil && b.DueAt == nil:
-			return 0
-		case a.DueAt == nil:
-			return 1
-		case b.DueAt == nil:
-			return -1
-		}
-		return a.DueAt.Compare(*b.DueAt)
+		return timeorder.SoonestFirst(a.DueAt, b.DueAt)
 	})
 	return out
 }
@@ -55,7 +48,7 @@ func openReview(f facts) (activities.OpenTask, bool) {
 
 // reviewMove opens the existing review. It offers no create, so accepting it
 // twice, on Home and on the deal, files nothing.
-func reviewMove(f facts, review activities.OpenTask) crmcontracts.DealStatusCardMove {
+func reviewMove(f facts, review activities.OpenTask) dealsapi.DealStatusCardMove {
 	said := statusCopyFor(cmp.Or(f.say, f.lang))
 	id := openapi_types.UUID(review.ID)
 	reason := said.Say(statusWords.ReviewUndated)
@@ -63,8 +56,13 @@ func reviewMove(f facts, review activities.OpenTask) crmcontracts.DealStatusCard
 		days := elapsed.Days(f.now, *review.DueAt, f.loc)
 		reason = fmt.Sprintf(said.Say(statusWords.ReviewDue), said.untilOrSince(days))
 	}
-	return ruleMove(ruleOpenReview, reason, map[string]any{argActivityID: id},
+	move := ruleMove(ruleOpenReview, reason, map[string]any{argActivityID: id},
 		untimed(&id, fmt.Sprintf(said.Say(statusWords.ReviewTask), review.Subject)))
+	if review.FollowUpMove != nil && review.FollowUpMove.Basis != nil {
+		move.FollowUpMove = review.FollowUpMove
+		move.TaskSubject = &review.Subject
+	}
+	return move
 }
 
 // untilOrSince spells a day count that may lie in the past.

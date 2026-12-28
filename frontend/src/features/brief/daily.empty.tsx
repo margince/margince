@@ -1,18 +1,25 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { CircleCheck, Plus } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
+import { DealSay, inPrint } from "../../components/dealsay";
 import { AppLink } from "../../design-system/applink";
 import { Heading } from "../../design-system/heading";
-import { formatTimeOfDay } from "../../format/format.dates";
+import { CircleCheck, Plus } from "../../design-system/icons";
+import { Voice } from "../../design-system/voice";
+import { calendarDay } from "../../format/calendarday";
+import { formatDateTime, formatTimeOfDay } from "../../format/format.dates";
+import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { CREATE_ID } from "../../lib/createpage";
+import type { DealWords } from "../../lib/homedealrow";
+import { markJourney } from "../../lib/journeymarks";
 import { routeHash } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
 import { useActionRefusal } from "../../lib/writerefusal";
 import { NewTask } from "./brief.newtask";
 import { DailyCity } from "./daily.city";
+import { calendarClearToday, useCalendarRange } from "./daily.week.range";
 import { HOME_DAY_TIMING } from "./elementtiming";
 
 /**
@@ -21,29 +28,45 @@ import { HOME_DAY_TIMING } from "./elementtiming";
  */
 export function DailyStrip({
   title,
-  note,
+  words = {},
+  above,
+  facts,
   action,
   titleId,
+  loading = false,
 }: Readonly<{
   title: string;
-  note?: string;
+  words?: DealWords;
+  /** A line over the title: where it comes from, and when it is due. */
+  above?: ReactNode;
+  /** The figures of what the title names. */
+  facts?: ReactNode;
   action?: ReactNode;
   /** The front page's lead keeps its anchor and paint mark on this title. */
   titleId?: string;
+  /** The day is still on its way, so this title marks no lead and no paint. */
+  loading?: boolean;
 }>) {
   return (
     <section className="daily-strip" aria-labelledby={titleId}>
       <div className="daily-strip-words">
+        {above && <p className="daily-strip-above">{above}</p>}
         <Heading
           size="large"
           as="h2"
           id={titleId}
           className="daily-strip-title t-editorial"
-          elementtiming={titleId ? HOME_DAY_TIMING : undefined}
+          data-testid={loading ? undefined : "daily-strip-title"}
+          elementtiming={titleId && !loading ? HOME_DAY_TIMING : undefined}
         >
           {title}
         </Heading>
-        {note && <p className="daily-strip-note t-voice">{note}</p>}
+        {(words.said || words.plain || words.quote) && (
+          <div className="daily-strip-note">
+            <DealSay words={inPrint(words)} inline />
+          </div>
+        )}
+        {facts}
       </div>
       {action}
     </section>
@@ -57,7 +80,9 @@ export function DailyEmptyLine({
 }: Readonly<{ text: string; action?: ReactNode }>) {
   return (
     <div className="daily-empty-line">
-      <p className="t-voice">{text}</p>
+      <p>
+        <Voice inline>{text}</Voice>
+      </p>
       {action}
     </div>
   );
@@ -86,36 +111,53 @@ export function DailyAdd({ kind }: Readonly<{ kind: "deal" | "lead" }>) {
  */
 export function DailyClearDay({
   checkedAt,
-  aside,
-}: Readonly<{ checkedAt: string; aside: ReactNode }>) {
+  reviewedAt,
+}: Readonly<{ checkedAt: string; reviewedAt?: string }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
+  const now = useNow(60_000);
+  const today = calendarDay(new Date(now), zone);
+  const range = useCalendarRange(today, zone, true);
+  const clear = calendarClearToday(range, today, zone);
+  useEffect(() => {
+    if (reviewedAt) markJourney("home:quiet-plan");
+  }, [reviewedAt]);
   return (
-    <>
-      <section className="daily-clear" aria-labelledby="brief-today">
-        <div>
-          <p className="daily-clear-checked">
-            <CircleCheck aria-hidden="true" />
-            {t("daily.clear.checked", {
-              time: formatTimeOfDay(checkedAt, locale, zone),
+    <section className="daily-clear" aria-labelledby="brief-today">
+      <div>
+        <p className="daily-clear-checked">
+          <CircleCheck aria-hidden="true" />
+          {t("daily.clear.checked", {
+            time: formatTimeOfDay(checkedAt, locale, zone),
+          })}
+        </p>
+        <Heading
+          size="xxlarge"
+          as="h2"
+          id="brief-today"
+          className="daily-clear-title t-editorial"
+          elementtiming={HOME_DAY_TIMING}
+        >
+          {t("daily.clear.title")}
+        </Heading>
+        <p className="daily-clear-note">
+          <Voice inline>
+            {[t("daily.clear.note"), clear && t("daily.clear.calendar")]
+              .filter(Boolean)
+              .join(" ")}
+          </Voice>
+        </p>
+        {reviewedAt && (
+          <p className="daily-foot">
+            {t("homeReview.prepared", {
+              when: formatDateTime(reviewedAt, locale, zone),
             })}
           </p>
-          <Heading
-            size="xxlarge"
-            as="h2"
-            id="brief-today"
-            className="daily-clear-title t-editorial"
-            elementtiming={HOME_DAY_TIMING}
-          >
-            {t("daily.clear.title")}
-          </Heading>
-          <p className="daily-clear-note t-voice">{t("daily.clear.note")}</p>
-          <NewTask primary />
-        </div>
-        <DailyCity />
-      </section>
-      <div className="daily-clear-side">{aside}</div>
-    </>
+        )}
+        <NewTask variant="primary" />
+      </div>
+      <DailyCity />
+    </section>
   );
 }

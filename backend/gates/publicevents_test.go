@@ -47,7 +47,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/gatekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 )
@@ -78,7 +78,7 @@ func TestEverySubscribableEventHasAPayloadSchema(t *testing.T) {
 	t.Parallel()
 	var uncovered []string
 	for _, tp := range subscribableTypes() {
-		if _, ok := crmcontracts.PublicEventVersions[tp]; !ok {
+		if _, ok := eventsapi.PublicEventVersions[tp]; !ok {
 			uncovered = append(uncovered, tp)
 		}
 	}
@@ -94,7 +94,7 @@ func TestNoOrphanPayloadSchema(t *testing.T) {
 	for _, tp := range events.Types() {
 		catalog[tp] = true
 	}
-	for tp := range crmcontracts.PublicEventVersions {
+	for tp := range eventsapi.PublicEventVersions {
 		if !catalog[tp] {
 			t.Errorf("PublicEventVersions has %q, which is not a published event type — dead contract, remove the schema or add the catalog entry", tp)
 		}
@@ -103,7 +103,7 @@ func TestNoOrphanPayloadSchema(t *testing.T) {
 
 func TestPayloadVersionsMatchCatalog(t *testing.T) {
 	t.Parallel()
-	for tp, wantVersion := range crmcontracts.PublicEventVersions {
+	for tp, wantVersion := range eventsapi.PublicEventVersions {
 		if got := events.VersionOf(tp); got != wantVersion {
 			t.Errorf("version drift for %q: events.VersionOf = %d, PublicEventVersions = %d (contract x-version and catalog.go disagree)", tp, got, wantVersion)
 		}
@@ -186,7 +186,7 @@ func TestSubscribableEventTypeEnumMatchesPayloadCatalog(t *testing.T) {
 	}
 
 	var missingFromEnum []string
-	for tp := range crmcontracts.PublicEventVersions {
+	for tp := range eventsapi.PublicEventVersions {
 		if !enum[tp] {
 			missingFromEnum = append(missingFromEnum, tp)
 		}
@@ -199,7 +199,7 @@ func TestSubscribableEventTypeEnumMatchesPayloadCatalog(t *testing.T) {
 
 	var missingFromCatalog []string
 	for tp := range enum {
-		if _, ok := crmcontracts.PublicEventVersions[tp]; !ok {
+		if _, ok := eventsapi.PublicEventVersions[tp]; !ok {
 			missingFromCatalog = append(missingFromCatalog, tp)
 		}
 	}
@@ -209,9 +209,9 @@ func TestSubscribableEventTypeEnumMatchesPayloadCatalog(t *testing.T) {
 			len(missingFromCatalog), missingFromCatalog, publicEventsPath)
 	}
 
-	if len(enum) != len(crmcontracts.PublicEventVersions) {
+	if len(enum) != len(eventsapi.PublicEventVersions) {
 		t.Errorf("SubscribableEventType enum has %d value(s), PublicEventVersions has %d — should be equal (see the mismatches reported above)",
-			len(enum), len(crmcontracts.PublicEventVersions))
+			len(enum), len(eventsapi.PublicEventVersions))
 	}
 }
 
@@ -475,7 +475,7 @@ func stringLit(t *testing.T, expr ast.Expr) string {
 func TestNoRawEmitForSubscribableEvent(t *testing.T) {
 	t.Parallel()
 	subscribable := map[string]bool{}
-	for tp := range crmcontracts.PublicEventVersions {
+	for tp := range eventsapi.PublicEventVersions {
 		subscribable[tp] = true
 	}
 	err := gatekit.WalkDir("internal/modules", func(path string, d fs.DirEntry, err error) error {

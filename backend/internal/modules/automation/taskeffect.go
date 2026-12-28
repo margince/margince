@@ -197,6 +197,9 @@ type firedFields struct {
 	OwnerID  *ids.UUID `json:"owner_id"`
 	Name     string    `json:"name"`
 	FullName string    `json:"full_name"`
+	// ColleagueTestAt is set on a lead a colleague's test of the website form
+	// made. Such a lead is nobody's work, so no task is minted for it.
+	ColleagueTestAt *time.Time `json:"colleague_test_at"`
 }
 
 // title is the record's own name: a deal's, a company's or a contact's.
@@ -220,6 +223,9 @@ func firedRecord(ctx context.Context, ex Executors, ev workflow.Event) (firedFie
 	var fired firedFields
 	if err := json.Unmarshal(rec.Fields, &fired); err != nil {
 		return firedFields{}, fmt.Errorf("reading the task owner: %w", err)
+	}
+	if fired.ColleagueTestAt != nil {
+		return firedFields{}, workflow.Declined("a colleague tested the website form with this lead")
 	}
 	return fired, nil
 }

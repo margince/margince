@@ -4,10 +4,12 @@ import { effectiveDisplayLocale } from "../i18n/locale";
 import {
   ConnectivityError,
   connectivityNow,
+  RequestTimeoutError,
   reportReached,
   reportUnreached,
 } from "../lib/connectivity";
 import { EmptySuccessError } from "../lib/problem";
+import { problemWithoutBody } from "../lib/problembody";
 import { asksForRecentSignIn, reauthenticate } from "../lib/reauthentication";
 import { beginModelCall, endModelCall } from "./model-inflight";
 import { withRequestReference } from "./requestreference";
@@ -81,24 +83,6 @@ export const REQUEST_TIMEOUT_MS = 360_000;
 // remove. modelWaitOf (below) is what routes a request to the right one of
 // the two.
 export const MODEL_ROUTE_TIMEOUT_MS = 1_860_000;
-
-/**
- * A request that opened and never answered.
- *
- * Its own type because a stall and a refusal are different facts and the code
- * above has to be able to tell them apart: a refusal arrives as a ProblemError
- * carrying what the server said, and this one carries the fact that the server
- * said nothing at all. It is deliberately NOT retried (app/queryclient.ts
- * retries only what the server reported as its own fault) — the surface whose
- * read failed offers the reader a retry, which is a contact deciding to wait
- * again rather than this client deciding for them.
- */
-export class RequestTimeoutError extends Error {
-  constructor(method: string, url: string, timeoutMs: number) {
-    super(`${method} ${url} did not answer within ${timeoutMs} ms`);
-    this.name = "RequestTimeoutError";
-  }
-}
 
 // A request the caller abandoned says nothing about the connection. One the
 // deadline ended does, unless a model was still working on it.
@@ -185,7 +169,11 @@ async function fetchWithDeadline(
   }
   reportAnswer(response, request);
   refuseForeignReadAnswer(response, request);
-  const answer = withGatewayProblem(response, request);
+  // Only a failure waits for its body, so no success arrives any later for it.
+  const answer =
+    response.status < 400
+      ? response
+      : await withProblemBody(withGatewayProblem(response, request));
   return answer.status === 403 && again !== null
     ? sendOnceProved(answer, again)
     : withRequestReference(answer);
@@ -391,6 +379,31 @@ function withGatewayProblem(response: Response, request: Request): Response {
       headers: { "Content-Type": "application/problem+json" },
     },
   );
+}
+
+// openapi-fetch reads a failure with an empty body as no error at all, so a
+// caller that checks only `error` takes it for a success. Such a failure gets a
+// body with no title and no code: the server said neither.
+async function withProblemBody(response: Response): Promise<Response> {
+  if (!(await isEmpty(response))) return response;
+  const headers = new Headers(response.headers);
+  // A length of "0" would have openapi-fetch skip the new body as well.
+  headers.delete("Content-Length");
+  headers.set("Content-Type", "application/problem+json");
+  return new Response(JSON.stringify(problemWithoutBody(response.status)), {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
+async function isEmpty(response: Response): Promise<boolean> {
+  try {
+    return (await response.clone().text()) === "";
+  } catch {
+    // Cut short, so not empty. openapi-fetch reads it again and reports that.
+    return false;
+  }
 }
 
 // Whether THIS request holds a model call open, and on which terms: by method

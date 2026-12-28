@@ -10,7 +10,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -19,7 +20,7 @@ import (
 
 // windowMonths lists the calendar months a target window covers, by year. A
 // window that is not whole months of the reporting zone covers none.
-func windowMonths(window crmcontracts.ReportingWindow, zone *time.Location) (map[int][]int, bool) {
+func windowMonths(window commonapi.ReportingWindow, zone *time.Location) (map[int][]int, bool) {
 	start := window.StartAt.In(zone)
 	if start.Day() != 1 || !start.Equal(time.Date(start.Year(), start.Month(), 1, 0, 0, 0, 0, zone)) {
 		return nil, false
@@ -45,7 +46,7 @@ type windowGoals struct {
 
 // goalsOver reads the owners' goals for the months of window. It answers
 // false for a window the monthly goals cannot fill.
-func (s *Service) goalsOver(ctx context.Context, tx pgx.Tx, owners []ids.UUID, window crmcontracts.ReportingWindow) (windowGoals, bool, error) {
+func (s *Service) goalsOver(ctx context.Context, tx pgx.Tx, owners []ids.UUID, window commonapi.ReportingWindow) (windowGoals, bool, error) {
 	calendar, err := s.calendar(ctx, tx)
 	if err != nil {
 		return windowGoals{}, false, err
@@ -74,7 +75,7 @@ func (g windowGoals) over(owners []ids.UUID) (int64, bool) {
 	var total int64
 	for year, months := range g.months {
 		goal := g.years[year].Over(owners, months, false)
-		complete := goal.Status == crmcontracts.SalesProgressGoalStatusSet || goal.Status == crmcontracts.SalesProgressGoalStatusZero
+		complete := goal.Status == reportsapi.SalesProgressGoalStatusSet || goal.Status == reportsapi.SalesProgressGoalStatusZero
 		if !complete || total > values.MaxExactInteger-*goal.AmountMinor {
 			return 0, false
 		}
@@ -85,20 +86,20 @@ func (g windowGoals) over(owners []ids.UUID) (int64, bool) {
 
 // fromGoals reports a held target summed from sales goals. Such a target is
 // no stored row, so it carries no id and the revision no stored target has.
-func fromGoals(target crmcontracts.ReportingTarget) bool { return target.Revision == 0 }
+func fromGoals(target reportsapi.ReportingTarget) bool { return target.Revision == 0 }
 
 // targetSource names a held target as a sales goal when it is one. That is a
 // sum of goals, or the stored month of one seller, which Progress reads too.
-func targetSource(target crmcontracts.ReportingTarget) crmcontracts.ReportingMetricTargetSource {
+func targetSource(target reportsapi.ReportingTarget) commonapi.ReportingMetricTargetSource {
 	if _, _, monthly := planOwnedIdentity(target.Definition); monthly || fromGoals(target) {
-		return crmcontracts.ReportingMetricTargetSourceSalesGoals
+		return commonapi.ReportingMetricTargetSourceSalesGoals
 	}
-	return crmcontracts.ReportingMetricTargetSourceTarget
+	return commonapi.ReportingMetricTargetSourceTarget
 }
 
-func goalTarget(frame crmcontracts.ReportingContext, scope crmcontracts.ReportingScope, value int64) crmcontracts.ReportingTarget {
-	return crmcontracts.ReportingTarget{
-		Definition: crmcontracts.ReportingTargetInput{Metric: goalMetric, Scope: scope, Value: value},
+func goalTarget(frame commonapi.ReportingContext, scope commonapi.ReportingScope, value int64) reportsapi.ReportingTarget {
+	return reportsapi.ReportingTarget{
+		Definition: reportsapi.ReportingTargetInput{Metric: goalMetric, Scope: scope, Value: value},
 		Interval:   *frame.TargetInterval, Unit: frame.Currency,
 	}
 }
@@ -106,7 +107,7 @@ func goalTarget(frame crmcontracts.ReportingContext, scope crmcontracts.Reportin
 // goalFigure is one figure the goals may fill: its scope and the sellers
 // whose goals add up to it.
 type goalFigure struct {
-	scope   crmcontracts.ReportingScope
+	scope   commonapi.ReportingScope
 	sellers []ids.UUID
 }
 
@@ -114,7 +115,7 @@ type goalFigure struct {
 // row matched. An owner stands against their own months, any other scope
 // against the sum of its sellers. Goals span every pipeline, so an evaluation
 // of one pipeline holds them as the scope's whole target.
-func (s *Service) holdGoals(ctx context.Context, tx pgx.Tx, reach targetReach, frame crmcontracts.ReportingContext, keys []targetKey, held heldTargets) error {
+func (s *Service) holdGoals(ctx context.Context, tx pgx.Tx, reach targetReach, frame commonapi.ReportingContext, keys []targetKey, held heldTargets) error {
 	if frame.TargetInterval == nil || !auth.Allows(ctx, "sales_target", principal.ActionRead) {
 		return nil
 	}
@@ -147,14 +148,14 @@ func (s *Service) holdGoals(ctx context.Context, tx pgx.Tx, reach targetReach, f
 
 // goalFigure names the sellers whose goals add up to the figure of key, and
 // none when the reader may not read every one of them.
-func (s *Service) goalFigure(ctx context.Context, tx pgx.Tx, reach targetReach, frame crmcontracts.ReportingContext, key targetKey) (goalFigure, error) {
+func (s *Service) goalFigure(ctx context.Context, tx pgx.Tx, reach targetReach, frame commonapi.ReportingContext, key targetKey) (goalFigure, error) {
 	if key.kind == reportingOwner {
 		owner, err := ids.Parse(key.subject)
 		if err != nil || !reach.owners.Includes(owner) {
 			return goalFigure{}, err
 		}
 		id := openapi_types.UUID(owner)
-		return goalFigure{scope: crmcontracts.ReportingScope{Kind: reportingOwner, Id: &id}, sellers: []ids.UUID{owner}}, nil
+		return goalFigure{scope: commonapi.ReportingScope{Kind: reportingOwner, Id: &id}, sellers: []ids.UUID{owner}}, nil
 	}
 	sellers, err := s.goalSellersAmong(ctx, tx, frame.Scope, reach.owners)
 	if err != nil || sellers.Withheld {
@@ -168,7 +169,7 @@ func (s *Service) goalFigure(ctx context.Context, tx pgx.Tx, reach targetReach, 
 // for one pipeline, since goals span every pipeline, or for a window a
 // member's goals do not fill. The daily freeze reads it as the system. Each
 // reader of what it ranked meets their own lens there.
-func (s *Service) CaptureGoal(ctx context.Context, tx pgx.Tx, capture crmcontracts.ReportingCaptureContext, window crmcontracts.ReportingWindow) (int64, bool, error) {
+func (s *Service) CaptureGoal(ctx context.Context, tx pgx.Tx, capture commonapi.ReportingCaptureContext, window commonapi.ReportingWindow) (int64, bool, error) {
 	if capture.Scope.Kind != reportingTeam || capture.Scope.Id == nil || capture.PipelineId != nil {
 		return 0, false, nil
 	}

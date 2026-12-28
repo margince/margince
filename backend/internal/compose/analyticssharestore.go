@@ -27,7 +27,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/modules/forecasting"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -49,8 +49,8 @@ const ShareLifetimeCeiling = 30 * 24 * time.Hour
 // enum rather than spelled again here: the wire and the column then cannot
 // come to disagree about what "snapshot" is called.
 var (
-	shareKindLive     = string(crmcontracts.ShareKindLive)
-	shareKindSnapshot = string(crmcontracts.ShareKindSnapshot)
+	shareKindLive     = string(eventsapi.ShareKindLive)
+	shareKindSnapshot = string(eventsapi.ShareKindSnapshot)
 )
 
 // tableAnalyticsShare is the audited entity type for a share.
@@ -177,9 +177,9 @@ func (s *AnalyticsShareStore) Issue(
 		return Share{}, "", err
 	}
 	if err := storekit.EmitEvent(ctx, tx, auditID, out.ID,
-		crmcontracts.PublicEventForecastShareIssued{
+		eventsapi.PublicEventForecastShareIssued{
 			ShareId:   openapi_types.UUID(out.ID),
-			Kind:      crmcontracts.PublicEventForecastShareIssuedKind(in.Kind),
+			Kind:      eventsapi.PublicEventForecastShareIssuedKind(in.Kind),
 			Target:    in.Target,
 			ExpiresAt: expires,
 		}); err != nil {
@@ -388,7 +388,7 @@ func (s *AnalyticsShareStore) Revoke(ctx context.Context, tx pgx.Tx, id ids.UUID
 		return err
 	}
 	return storekit.EmitEvent(ctx, tx, auditID, id,
-		crmcontracts.PublicEventForecastShareRevoked{
+		eventsapi.PublicEventForecastShareRevoked{
 			ShareId:   openapi_types.UUID(id),
 			RevokedAt: revoked,
 		})

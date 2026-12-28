@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ArrowRight } from "lucide-react";
 import { type ReactNode, useCallback, useId, useRef, useState } from "react";
 import { useT } from "../i18n";
 import { Badge } from "./atoms";
 import type { FocusEvidence } from "./focuscard.steps";
 import { type FoldEnds, useFold } from "./fold";
+import { ArrowRight } from "./icons";
 import { useLineClamped } from "./lineclamp";
 import { useTooltip } from "./tooltip";
 import "./focuscard.css";
@@ -24,7 +24,10 @@ export function EvidenceLine({
     >
       <p className="focus-card-evidence-head">
         {evidence.byMargince && (
-          <Badge job="category" tone="ai">
+          <Badge
+            job="category"
+            tone={evidence.writtenBy === "model" ? "ai" : undefined}
+          >
             {t("agentJob.margince")}
           </Badge>
         )}

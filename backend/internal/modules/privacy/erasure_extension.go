@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/extprivacy"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -39,7 +39,7 @@ func clearExtensionRows(
 		if err := storekit.RedactAuditHistory(ctx, tx, auditID); err != nil {
 			return err
 		}
-		payload := retentionAppliedPayload(crmcontracts.RetentionAppliedAnonymize, nil, &reason)
+		payload := retentionAppliedPayload(eventsapi.RetentionAppliedAnonymize, nil, &reason)
 		if err := storekit.EmitEventForEntity(ctx, tx, auditID, row.Table, row.ID, payload); err != nil {
 			return err
 		}

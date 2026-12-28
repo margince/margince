@@ -16,7 +16,7 @@ import (
 	"errors"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	publicapi "github.com/margince/margince/backend/internal/contracts/public"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -43,7 +43,7 @@ func (h Handlers) GetPreferenceCenter(w http.ResponseWriter, r *http.Request, to
 // body. When a purpose is named only that purpose is withdrawn (the one
 // the message was sent under); otherwise every withdrawable purpose is.
 // Idempotent — re-asserting a withdrawal writes no second proof row.
-func (h Handlers) OneClickUnsubscribe(w http.ResponseWriter, r *http.Request, token string, params crmcontracts.OneClickUnsubscribeParams) {
+func (h Handlers) OneClickUnsubscribe(w http.ResponseWriter, r *http.Request, token string, params publicapi.OneClickUnsubscribeParams) {
 	if err := requireOneClickBody(r); err != nil {
 		httperr.Write(w, r, err)
 		return
@@ -156,7 +156,7 @@ func (h Handlers) unsubscribe(ctx context.Context, press oneClickPress) ([]strin
 // The credential's scope overrides a purpose the query string names. A named
 // credential stops only its own purpose. A request naming another is refused.
 func (h Handlers) oneClickSubject(
-	ctx context.Context, token string, params crmcontracts.OneClickUnsubscribeParams,
+	ctx context.Context, token string, params publicapi.OneClickUnsubscribeParams,
 ) (oneClickPress, error) {
 	press := oneClickPress{}
 	if params.Purpose != nil {
@@ -358,7 +358,7 @@ func wirePurposeChoices(choices []PurposeChoice) []map[string]any {
 // says the processing must stop whether or not consent was ever its basis —
 // the only thing that reaches business correspondence.
 func (h Handlers) PublicStopContact(w http.ResponseWriter, r *http.Request, token string) {
-	var body crmcontracts.PublicStopContactJSONRequestBody
+	var body publicapi.PublicStopContactJSONRequestBody
 	if !httperr.Decode(w, r, &body) {
 		return
 	}

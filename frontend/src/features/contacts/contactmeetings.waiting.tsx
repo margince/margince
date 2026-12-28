@@ -282,7 +282,7 @@ function ProposalRow({
             })}
           </p>
         </div>
-        <div className="meetingrows-verbs">
+        <div className="pe-proposal-verbs">
           <Button onClick={copy.copy}>
             {t(
               copied.url === proposal.url

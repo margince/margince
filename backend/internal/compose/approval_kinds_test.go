@@ -440,6 +440,7 @@ var crossPackageKinds = map[string]string{
 	"deals.CloseDateCorrectionKind":   deals.CloseDateCorrectionKind,
 	"deals.FollowUpReconcileKind":     deals.FollowUpReconcileKind,
 	"deals.ProposalStageKind":         deals.ProposalStageKind,
+	"deals.DealChangeProposalKind":    deals.DealChangeProposalKind,
 }
 
 // isPackageQualifier reports whether an identifier names an imported package

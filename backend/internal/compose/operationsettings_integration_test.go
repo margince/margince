@@ -19,7 +19,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -39,13 +39,13 @@ func installationAdminCtx(e *integration.Env) context.Context {
 
 // patchOperations sends one PATCH the way the settings screen does and
 // returns the status and the operating values the response carries.
-func patchOperations(t *testing.T, e *integration.Env, h installationSettingsHandlers, body string) (int, crmcontracts.OperationSettings) {
+func patchOperations(t *testing.T, e *integration.Env, h installationSettingsHandlers, body string) (int, identityapi.OperationSettings) {
 	t.Helper()
 	req := httptest.NewRequest(http.MethodPatch, "/v1/installation/settings", strings.NewReader(body)).
 		WithContext(installationAdminCtx(e))
 	rec := httptest.NewRecorder()
 	h.UpdateInstallationSettings(rec, req)
-	var out crmcontracts.InstallationSettings
+	var out identityapi.InstallationSettings
 	if rec.Code == http.StatusOK {
 		if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 			t.Fatalf("decoding the PATCH answer: %v", err)

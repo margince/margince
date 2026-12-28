@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/settings"
@@ -211,7 +211,7 @@ func emitInternalMailPolicyChanged(ctx context.Context, tx pgx.Tx, auditID ids.U
 	if err != nil {
 		return err
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, installation, crmcontracts.InternalEventCaptureSettingsUpdated{ChangedKeys: []string{internalMailPolicyKey}})
+	return storekit.EmitEvent(ctx, tx, auditID, installation, eventsapi.InternalEventCaptureSettingsUpdated{ChangedKeys: []string{internalMailPolicyKey}})
 }
 
 func validInternalMailSourceMetadata(source InternalMailSource) bool {

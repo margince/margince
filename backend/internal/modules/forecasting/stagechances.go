@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -48,7 +48,7 @@ func (h Handlers) WithStageChances(read StageChancesFunc) Handlers {
 
 // GetForecastStageChances answers the chance in use for every open stage.
 func (h Handlers) GetForecastStageChances(w http.ResponseWriter, r *http.Request) {
-	var out crmcontracts.ForecastStageChances
+	var out reportsapi.ForecastStageChances
 	err := h.store.InTx(r.Context(), func(ctx context.Context, tx pgx.Tx) error {
 		if err := auth.Require(ctx, "forecast", principal.ActionRead); err != nil {
 			return err
@@ -67,13 +67,13 @@ func (h Handlers) GetForecastStageChances(w http.ResponseWriter, r *http.Request
 	httperr.WriteJSON(w, http.StatusOK, out)
 }
 
-func stageChancesToWire(in StageChances) crmcontracts.ForecastStageChances {
-	out := crmcontracts.ForecastStageChances{
+func stageChancesToWire(in StageChances) reportsapi.ForecastStageChances {
+	out := reportsapi.ForecastStageChances{
 		SelfCorrecting: in.SelfCorrecting, EvidenceCutoff: in.EvidenceCutoff,
-		PriorStrength: PriorStrength, Stages: make([]crmcontracts.ForecastStageChance, 0, len(in.Stages)),
+		PriorStrength: PriorStrength, Stages: make([]reportsapi.ForecastStageChance, 0, len(in.Stages)),
 	}
 	for _, stage := range in.Stages {
-		row := crmcontracts.ForecastStageChance{
+		row := reportsapi.ForecastStageChance{
 			StageId: openapi_types.UUID(stage.StageID), TypedProbability: stage.Typed,
 			EvidenceN: stage.Evidence.Resolved, ChanceInUse: stage.ChanceInUse,
 		}

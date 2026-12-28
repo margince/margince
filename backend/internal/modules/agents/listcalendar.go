@@ -6,14 +6,14 @@ package agents
 import (
 	"context"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
 
 // ActivityListCalendar is what an activity list owes about the reader's own
 // calendar, and whether it owes anything. compose injects the function GET
 // /activities reads, so the tool and the page answer alike.
-type ActivityListCalendar func(ctx context.Context, scope datasource.ActivityListScope) (calendar crmcontracts.ReaderCalendar, owed bool, err error)
+type ActivityListCalendar func(ctx context.Context, scope datasource.ActivityListScope) (calendar commonapi.ReaderCalendar, owed bool, err error)
 
 // WithActivityListCalendar binds it. Unbound, list_records says nothing about
 // the calendar, which reads as unknown.
@@ -23,7 +23,7 @@ func WithActivityListCalendar(calendar ActivityListCalendar) RegistryOption {
 
 // activityListCalendar answers for one list_records call, and raises the
 // caveat a list that is not the diary owes. Only `connected` buys silence.
-func (t listRecords) activityListCalendar(ctx context.Context, recordType string, filters map[string]string) (calendar crmcontracts.ReaderCalendar, owed bool, err error) {
+func (t listRecords) activityListCalendar(ctx context.Context, recordType string, filters map[string]string) (calendar commonapi.ReaderCalendar, owed bool, err error) {
 	if t.calendar == nil || recordType != string(datasource.EntityActivity) {
 		return "", false, nil
 	}
@@ -40,9 +40,9 @@ func (t listRecords) activityListCalendar(ctx context.Context, recordType string
 		return "", false, err
 	}
 	switch calendar {
-	case crmcontracts.ReaderCalendarConnected:
+	case commonapi.ReaderCalendarConnected:
 		return calendar, true, nil
-	case crmcontracts.ReaderCalendarUnreadable:
+	case commonapi.ReaderCalendarUnreadable:
 		noteWarning(ctx, warningCalendarUnreadable, meetingListCalendarUnreadableMessage)
 	default:
 		noteWarning(ctx, warningNoCalendarConnected, meetingListNoCalendarMessage)

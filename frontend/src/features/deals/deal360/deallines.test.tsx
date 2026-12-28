@@ -218,13 +218,13 @@ describe("a deal priced from its lines", () => {
     );
     const dialog = await screen.findByRole("dialog");
     await user.type(
-      within(dialog).getByRole("searchbox", {
+      within(dialog).getByRole("combobox", {
         name: englishCopy["deal.products.add"],
       }),
       "Ban",
     );
     await user.click(
-      await within(dialog).findByRole("button", { name: /Bananas/ }),
+      await within(dialog).findByRole("option", { name: /Bananas/ }),
     );
     const description = within(dialog).getByRole("textbox", {
       name: "Description",
@@ -282,13 +282,13 @@ describe("a deal priced from its lines", () => {
     );
     const dialog = await screen.findByRole("dialog");
     await user.type(
-      within(dialog).getByRole("searchbox", {
+      within(dialog).getByRole("combobox", {
         name: englishCopy["deal.products.add"],
       }),
       "Ban",
     );
     await user.click(
-      await within(dialog).findByRole("button", { name: /Bananas/ }),
+      await within(dialog).findByRole("option", { name: /Bananas/ }),
     );
     expect(
       within(dialog).getByRole("textbox", {
@@ -348,13 +348,13 @@ describe("a deal priced from its lines", () => {
     const currency = within(dialog).getByRole("combobox", { name: "Currency" });
     await pickOption(user, currency, "EUR");
     await user.type(
-      within(dialog).getByRole("searchbox", {
+      within(dialog).getByRole("combobox", {
         name: englishCopy["deal.products.add"],
       }),
       "Ban",
     );
     await user.click(
-      await within(dialog).findByRole("button", { name: /Bananas/ }),
+      await within(dialog).findByRole("option", { name: /Bananas/ }),
     );
     const price = () =>
       within(dialog).getByRole("textbox", {
@@ -498,7 +498,7 @@ describe("a deal priced from its lines", () => {
     );
     const dialog = await screen.findByRole("dialog");
     await user.type(
-      within(dialog).getByRole("searchbox", {
+      within(dialog).getByRole("combobox", {
         name: englishCopy["deal.products.add"],
       }),
       "Wid",

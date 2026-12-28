@@ -6,7 +6,7 @@ package activities
 import (
 	"context"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -16,7 +16,7 @@ import (
 )
 
 // DecodeSendMessageRequest keeps preview consent claims subject to the send path's parser.
-func DecodeSendMessageRequest(req crmcontracts.SendMessageRequest) (SendMessageInput, error) {
+func DecodeSendMessageRequest(req activitiesapi.SendMessageRequest) (SendMessageInput, error) {
 	claimed, err := sendContextFrom((*string)(req.CommunicationContext), req.MarketingPurpose, req.OperatorReason, req.Evidence)
 	if err != nil {
 		return SendMessageInput{}, err

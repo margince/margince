@@ -16,7 +16,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/modules/ai"
 )
 
@@ -49,7 +49,7 @@ func TestSettingAProvidersHostRepointsEveryLaneOnIt(t *testing.T) {
 	if rec.Header().Get("ETag") == "" {
 		t.Error("no ETag: a client cannot condition its next routing write on this one")
 	}
-	var got crmcontracts.AiRouting
+	var got aiapi.AiRouting
 	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
 		t.Fatalf("decoding the answer: %v", err)
 	}

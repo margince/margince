@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -70,7 +70,7 @@ func answeredRows(t *testing.T, e *testworkspace.TwoTeams, meeting ids.UUID) map
 	return out
 }
 
-func readMeeting(t *testing.T, e *testworkspace.TwoTeams, meeting ids.UUID) crmcontracts.Activity {
+func readMeeting(t *testing.T, e *testworkspace.TwoTeams, meeting ids.UUID) commonapi.Activity {
 	t.Helper()
 	read, err := activities.NewStore(e.DB()).GetActivity(importerCtx(e), ids.From[ids.ActivityKind](meeting), storekit.LiveOnly)
 	if err != nil {
@@ -186,16 +186,16 @@ func TestEachGuestsAnswerIsStoredAndShown(t *testing.T) {
 		}
 	}
 	read := readMeeting(t, e, meeting)
-	shown := map[string]crmcontracts.MeetingResponse{}
+	shown := map[string]commonapi.MeetingResponse{}
 	for _, guest := range deref(read.Guests) {
 		if guest.Response != nil {
 			shown[deref1(guest.Address)] = *guest.Response
 		}
 	}
-	if shown[guestLater] != crmcontracts.MeetingResponseDeclined {
+	if shown[guestLater] != commonapi.MeetingResponseDeclined {
 		t.Errorf("the guest list shows the answers %v", shown)
 	}
-	answers := map[ids.UUID]crmcontracts.MeetingResponse{}
+	answers := map[ids.UUID]commonapi.MeetingResponse{}
 	for _, answer := range deref(read.AttendeeResponses) {
 		switch {
 		case answer.UserId != nil:
@@ -208,12 +208,12 @@ func TestEachGuestsAnswerIsStoredAndShown(t *testing.T) {
 		if len(rows[address]) != 1 || rows[address][0].contactID == nil {
 			t.Fatalf("eligible guest %s is not a contact: %+v", address, rows[address])
 		}
-		if answers[*rows[address][0].contactID] != crmcontracts.MeetingResponseNeedsAction {
+		if answers[*rows[address][0].contactID] != commonapi.MeetingResponseNeedsAction {
 			t.Errorf("eligible guest %s response = %s, want needs_action", address, answers[*rows[address][0].contactID])
 		}
 	}
-	if answers[colleagueA] != crmcontracts.MeetingResponseAccepted || answers[colleagueB] != crmcontracts.MeetingResponseTentative ||
-		answers[known.UUID] != crmcontracts.MeetingResponseAccepted {
+	if answers[colleagueA] != commonapi.MeetingResponseAccepted || answers[colleagueB] != commonapi.MeetingResponseTentative ||
+		answers[known.UUID] != commonapi.MeetingResponseAccepted {
 		t.Errorf("attendee_responses = %v, want colleague A accepted, B tentative and the contact accepted", answers)
 	}
 }

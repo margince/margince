@@ -8,7 +8,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
@@ -25,7 +26,7 @@ func (h Handlers) DeclareServiceMember(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var req crmcontracts.ServiceMemberRequest
+	var req identityapi.ServiceMemberRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -48,7 +49,7 @@ func (h Handlers) DeclareServiceMember(w http.ResponseWriter, r *http.Request) {
 }
 
 // ArchiveServiceMember (POST /users/service-members/{id}/archive) retires one.
-func (h Handlers) ArchiveServiceMember(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) ArchiveServiceMember(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	actor, ok := h.actor(w, r)
 	if !ok {
 		return

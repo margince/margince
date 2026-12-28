@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -88,10 +88,10 @@ func TestAnUnmaskedReaderSeesTheWholeImage(t *testing.T) {
 // not carry the currency the image or the deal holds. An unmasked reader keeps
 // it, or the filter is blanking every money change.
 func TestAMoneyChangeShowsItsCurrencyOnlyToWhoMayReadIt(t *testing.T) {
-	change := func() []crmcontracts.MagicFieldChange {
-		return []crmcontracts.MagicFieldChange{{
+	change := func() []commonapi.MagicFieldChange {
+		return []commonapi.MagicFieldChange{{
 			Field: "amount_minor", Before: 1200000, After: 1500000,
-			Type: new(crmcontracts.MagicFieldChangeTypeMoney), Currency: new("EUR"),
+			Type: new(commonapi.MagicFieldChangeTypeMoney), Currency: new("EUR"),
 		}}
 	}
 	reader := principal.WithActor(context.Background(), principal.Principal{

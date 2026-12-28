@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -20,7 +20,7 @@ func TestABodyClearedWithNullEmptiesTheNotes(t *testing.T) {
 	t.Parallel()
 	e := setupSend(t)
 	id := bookMeeting(t, e, "Harbor review", clocktest.Now(t).Add(-48*time.Hour))
-	moveTo(t, e, id, crmcontracts.ActivityMeetingStatusHeld)
+	moveTo(t, e, id, commonapi.ActivityMeetingStatusHeld)
 	if _, err := meetingStore(e).UpdateActivity(meetingCtx(e), id, UpdateActivityInput{Body: new("Budget approved")}); err != nil {
 		t.Fatalf("writing the notes: %v", err)
 	}
@@ -40,7 +40,7 @@ func TestClearingTheOnlyTextOfANoteIsRefused(t *testing.T) {
 	t.Parallel()
 	e := setupSend(t)
 	note, _, err := meetingStore(e).LogActivity(meetingCtx(e), LogActivityInput{
-		Kind:   string(crmcontracts.ActivityKindNote),
+		Kind:   string(commonapi.ActivityKindNote),
 		Body:   new("Called back"),
 		Source: "manual",
 	})

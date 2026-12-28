@@ -19,7 +19,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/completedchanges"
 	"github.com/margince/margince/backend/internal/compose/magic"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	assignmentsapi "github.com/margince/margince/backend/internal/contracts/assignments"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/assignments"
 	"github.com/margince/margince/backend/internal/modules/contracts"
@@ -108,8 +109,8 @@ func placedWriters(f placedFixture) map[string]func(t *testing.T) (key string, p
 			role, err := ids.Parse(e.WsScalar(t, `SELECT id::text FROM record_role WHERE 'deal' = ANY(record_types) AND active ORDER BY sort_order LIMIT 1`))
 			mustWrite(t, err)
 			_, err = assignments.NewStore(e.DB()).CreateAssignment(f.writer(t), assignments.CreateAssignmentInput{
-				RecordType: crmcontracts.AssignmentRecordTypeDeal, RecordID: f.deal,
-				SubjectKind: crmcontracts.AssignmentSubjectKindUser, SubjectID: e.Rep2, RoleID: role,
+				RecordType: assignmentsapi.AssignmentRecordTypeDeal, RecordID: f.deal,
+				SubjectKind: assignmentsapi.AssignmentSubjectKindUser, SubjectID: e.Rep2, RoleID: role,
 			})
 			mustWrite(t, err)
 			return "magic.action.create_assignment", f.deal
@@ -132,8 +133,8 @@ func placedWriters(f placedFixture) map[string]func(t *testing.T) (key string, p
 			role, err := ids.Parse(e.WsScalar(t, `SELECT id::text FROM record_role WHERE 'company' = ANY(record_types) AND active ORDER BY sort_order LIMIT 1`))
 			mustWrite(t, err)
 			_, err = assignments.NewStore(e.DB()).CreateAssignment(f.writer(t), assignments.CreateAssignmentInput{
-				RecordType: crmcontracts.AssignmentRecordTypeCompany, RecordID: f.company,
-				SubjectKind: crmcontracts.AssignmentSubjectKindUser, SubjectID: e.Rep2, RoleID: role,
+				RecordType: assignmentsapi.AssignmentRecordTypeCompany, RecordID: f.company,
+				SubjectKind: assignmentsapi.AssignmentSubjectKindUser, SubjectID: e.Rep2, RoleID: role,
 			})
 			mustWrite(t, err)
 			return "magic.action.create_assignment", f.company
@@ -144,7 +145,7 @@ func placedWriters(f placedFixture) map[string]func(t *testing.T) (key string, p
 		"intro_request": func(t *testing.T) (string, ids.UUID) {
 			_, err := introductions.NewStore(e.DB(), func() time.Time { return clocktest.Now(t) }).Record(f.writer(t), introductions.NewRecorded{
 				ContactID: f.contact, IntroducerUser: e.Rep1, IntroducedUser: e.Rep2,
-				On: clocktest.Now(t), Channel: string(crmcontracts.IntroRecordedChannelIntroRecordedChannelEmail),
+				On: clocktest.Now(t), Channel: string(contactsapi.IntroRecordedChannelIntroRecordedChannelEmail),
 			})
 			mustWrite(t, err)
 			return "magic.action.create_introduction", f.contact
