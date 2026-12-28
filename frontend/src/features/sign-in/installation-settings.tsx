@@ -21,7 +21,7 @@ import {
   useLocale,
   useT,
 } from "../../i18n";
-import { useCanWrite } from "../../lib/capability";
+import { useCanWrite, useGrantRefused } from "../../lib/capability";
 // Installation facts are readable by every role; only admin/ops may change them.
 // Each row opens the shared sparse-patch form with its own field focused.
 import {
@@ -211,8 +211,12 @@ function InstallationSettingsForm({
   }, [settings]);
 
   // The denial is said once, and every control it refuses points at it: the
-  // Edit verbs, and the fields when /me's refetch withdraws the grant.
+  // switches, and the open fields when /me's refetch withdraws the grant.
   const denialId = useId();
+  const readOnly = useGrantRefused({
+    object: "installation_settings",
+    action: "update",
+  });
   const describe = (control: FieldControl): string | undefined =>
     describedByIds(control["aria-describedby"], !canManage && denialId);
 
@@ -279,6 +283,7 @@ function InstallationSettingsForm({
   };
 
   const editVerb = (fact: EditedFact, field: string) => {
+    if (!canManage) return null;
     const lock = lockFor(settings.locks, `installation.${fact}`, t);
     return (
       <Button
@@ -287,7 +292,6 @@ function InstallationSettingsForm({
         // identically-named buttons make a screen reader's user count them.
         aria-label={t("installationSettings.editField", { field })}
         reason={lock.disabled ? lock.reason : undefined}
-        reasonId={canManage || lock.disabled ? undefined : denialId}
         onClick={() => setEditing(fact)}
       >
         {t("installationSettings.edit")}
@@ -304,7 +308,7 @@ function InstallationSettingsForm({
           : "installationSettings.companyTitle",
       )}
     >
-      {!canManage && (
+      {readOnly && (
         <PanelBody>
           <p id={denialId}>{t("installationSettings.readOnly")}</p>
         </PanelBody>

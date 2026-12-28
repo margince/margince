@@ -117,20 +117,44 @@ describe("AiRoutingCard", () => {
     expect(screen.queryByRole("button", { name: /start from/i })).toBeNull();
   });
 
-  // A reader who may not change the binding still SEES why it is absent — the
-  // same rule the save button follows here: disabled, never hidden.
-  it("shows the first-binding offer disabled to a reader who cannot save", async () => {
+  it("offers no first binding to a reader who cannot save, and says why once", async () => {
     const backend = backendFor(ROUTING_READER, UNBOUND);
     vi.stubGlobal("fetch", backend.fetchMock);
     render(<AiRoutingCard />);
 
     expect(
-      (
-        (await screen.findByRole("button", {
-          name: /start from google gemini/i,
-        })) as HTMLButtonElement
-      ).disabled,
-    ).toBe(true);
+      await screen.findAllByText(englishCopy["aiRouting.adminOnly"]),
+    ).toHaveLength(1);
+    expect(
+      screen.getByText(englishCopy["aiRouting.unboundTitle"]),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /start from/i })).toBeNull();
+  });
+
+  it("keeps the first-binding offer, disabled, while a boot source sets the routing", async () => {
+    const backend = backendFor(ROUTING_EDITOR, {
+      ...UNBOUND,
+      locks: [
+        {
+          key: "ai.routing",
+          origin: {
+            source: "config_file",
+            name: "ai.routing",
+            file: "/etc/margince/margince.yaml",
+          },
+        },
+      ],
+    });
+    vi.stubGlobal("fetch", backend.fetchMock);
+    render(<AiRoutingCard />);
+
+    const start = await screen.findByRole("button", {
+      name: /start from google gemini/i,
+    });
+    expect(start).toBeDisabled();
+    expect(start).toHaveAccessibleDescription(
+      "Set by ai.routing in /etc/margince/margince.yaml. Change it there.",
+    );
   });
 
   it("shows the bound model for each tier", async () => {
@@ -219,15 +243,24 @@ describe("AiRoutingCard", () => {
       vi.stubGlobal("fetch", backendFor(grants).fetchMock);
       render(<AiRoutingCard />);
 
-      // Open, never hidden: somebody who cannot change the binding still
-      // needs to see which vendor their installation's text goes to. Save
-      // carries the refusal, as `disabled` with its reason beside it.
+      // The sheet opens: somebody who cannot change the binding still needs
+      // to see which vendor their installation's text goes to.
       expect(await screen.findByText("gemini-3.5-flash")).toBeTruthy();
       const user = userEvent.setup();
       const dialog = await openEditor(user, "ai-routing-tier-premium");
       expect(
-        within(dialog).getByRole("button", { name: /save binding/i }),
-      ).toBeDisabled();
+        within(dialog).getAllByText(englishCopy["aiRouting.adminOnly"]),
+      ).toHaveLength(1);
+      expect(
+        within(dialog).queryByRole("button", { name: /save binding/i }),
+      ).toBeNull();
+      expect(
+        within(dialog).queryByRole("button", {
+          name: englishCopy["aiAdmin.cancel"],
+        }),
+      ).toBeNull();
+      await user.click(within(dialog).getByText(englishCopy["common.close"]));
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     },
   );
 

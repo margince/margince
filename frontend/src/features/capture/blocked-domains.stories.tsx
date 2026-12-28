@@ -148,9 +148,8 @@ export const PastTheFirstPage: Story = {
   render: story([BY_VERDICT, BY_HEURISTIC, BY_HUMAN], 412, OPS),
 };
 
-// A seat that may read the posture and not change it: the controls disable and
-// say why, rather than vanishing and leaving the reader to guess whether the
-// list is complete.
+// A seat that may read the posture and not change it: no verb and no column for
+// one, and a sentence under the list saying why.
 export const ReadOnly: Story = {
   render: story([BY_VERDICT, BY_HEURISTIC, BY_HUMAN], 3, READER),
 };

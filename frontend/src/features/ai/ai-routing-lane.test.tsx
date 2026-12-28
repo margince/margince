@@ -5,6 +5,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { en } from "../../i18n/en";
 import { backendFor, ROUTING_READER, render } from "./ai-routing.testkit";
 import { TiersTable } from "./ai-routing-lane";
 
@@ -49,5 +50,9 @@ describe("TiersTable", () => {
     for (const key of ["cheap_cloud", "premium", "embeddings"]) {
       expect(screen.queryByText(key)).toBeNull();
     }
+    // No lane opens, so no empty column of verbs.
+    expect(
+      screen.queryByRole("columnheader", { name: en["table.actions"] }),
+    ).toBeNull();
   });
 });

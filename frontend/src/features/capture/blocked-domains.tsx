@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useId, useState } from "react";
+import { useCallback, useState } from "react";
 import { api } from "../../api/client";
 import { Badge, Button, EmptyState } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
@@ -14,7 +14,7 @@ import { QueryGate } from "../../design-system/querystates";
 import { formatDate } from "../../format/format";
 import { type Locale, useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
-import { useCanWrite } from "../../lib/capability";
+import { useCanWrite, useGrantRefused } from "../../lib/capability";
 import { labelFor, valueFor } from "../../lib/labelfor";
 import { problemMessageOf, throwProblem, unwrap } from "../../lib/problem";
 import { navigate } from "../../lib/router";
@@ -41,8 +41,7 @@ import "./blocked-domains.css";
 // first-class column, not a detail: a bulk-sender verdict and somebody's
 // deliberate call look identical in the outcome and are completely different
 // facts. Every human role reads the list (`company:read`); changing an
-// entry demands `company:update`, so the verb is refused rather than
-// hidden, like the capture cards beside it.
+// entry demands `company:update`.
 //
 // The write is a PUT that is idempotent on the normalized domain: there is no
 // version to quote and none to send, so no `ifMatch` here — an entry for a
@@ -138,6 +137,7 @@ export function BlockedDomainsCard() {
   // an hour they were not working.
   const zone = useViewerZone();
   const canManage = useCanWrite("company", "update");
+  const readOnly = useGrantRefused({ object: "company", action: "update" });
   const query = useBlockedDomains();
   const set = useSetBlockedDomain();
   const reopen = useReopenDomain();
@@ -145,12 +145,6 @@ export function BlockedDomainsCard() {
   // state rather than two, because a dialog that is open with nothing in it is
   // a state this card cannot be in.
   const [editing, setEditing] = useState<Decision | null>(null);
-  // The denial, said once and POINTED AT — `Button`'s `reasonId` refuses the
-  // control and names the one sentence already on the page, which is what a
-  // screen reader hears from the control it left them on. The id is minted
-  // unconditionally, because a hook may not depend on a permission.
-  const denialId = useId();
-  const refusal = canManage ? undefined : denialId;
 
   // Revising opens the dialog, because every write owes a reason a one-click
   // flip has nowhere to get.
@@ -162,7 +156,7 @@ export function BlockedDomainsCard() {
   );
 
   const hasOutcome =
-    !canManage ||
+    readOnly ||
     set.data !== undefined ||
     reopen.data !== undefined ||
     reopen.isError;
@@ -173,12 +167,13 @@ export function BlockedDomainsCard() {
       // The card's one create verb rides in the header, not in a row: a row
       // states a setting and its answer, and this row's LABEL was its own
       // button's words. It also keeps the verb still while the list below it
-      // grows. Refused rather than hidden, like every other control on this
-      // card — the sentence under the list is what `reasonId` names.
+      // grows.
       titleAction={
-        <Button reasonId={refusal} onClick={() => setEditing(BLANK_DECISION)}>
-          {t("blockedDomains.recordOpen")}
-        </Button>
+        canManage && (
+          <Button onClick={() => setEditing(BLANK_DECISION)}>
+            {t("blockedDomains.recordOpen")}
+          </Button>
+        )
       }
     >
       <QueryGate query={query} pendingLabel={t("blockedDomains.listTitle")}>
@@ -200,7 +195,7 @@ export function BlockedDomainsCard() {
                   t,
                   locale,
                   zone,
-                  verbs: { revise, refusal, set, reopen },
+                  verbs: canManage ? { revise, set, reopen } : undefined,
                 })}
                 rows={list.data}
                 rowKey={(row) => row.domain}
@@ -222,7 +217,7 @@ export function BlockedDomainsCard() {
       </QueryGate>
       {hasOutcome && (
         <PanelBody className="form-stack">
-          {!canManage && <p id={denialId}>{t("blockedDomains.adminOnly")}</p>}
+          {readOnly && <p>{t("blockedDomains.adminOnly")}</p>}
           {/* The server stores the registrable domain and replaces any entry on
               it, so the card names what landed after the dialog has gone. */}
           {set.data && (
@@ -271,7 +266,6 @@ export function BlockedDomainsCard() {
 
 type RowVerbs = Readonly<{
   revise: (entry: BlockedDomain, admission: Decision["admission"]) => void;
-  refusal: string | undefined;
   set: SetDecision;
   reopen: ReopenDomain;
 }>;
@@ -285,9 +279,10 @@ function decisionColumns({
   t: ReturnType<typeof useT>;
   locale: Locale;
   zone: string;
-  verbs: RowVerbs;
+  /** Absent for a reader who may not change a decision. */
+  verbs: RowVerbs | undefined;
 }>): DataTableColumn<BlockedDomain>[] {
-  return [
+  const columns: DataTableColumn<BlockedDomain>[] = [
     {
       key: "domain",
       header: t("blockedDomains.col.domain"),
@@ -347,15 +342,18 @@ function decisionColumns({
         </time>
       ),
     },
-    {
+  ];
+  if (verbs) {
+    columns.push({
       key: "verbs",
       header: t("table.actions"),
       headerHidden: true,
       align: "end",
       fold: "end",
       render: (row) => <DecisionVerb row={row} verbs={verbs} />,
-    },
-  ];
+    });
+  }
+  return columns;
 }
 
 function reasonWords(row: BlockedDomain, t: ReturnType<typeof useT>): string {
@@ -391,7 +389,7 @@ const OPPOSITE: Record<
 // A decided one offers its opposite, which owes a reason in the dialog.
 function DecisionVerb({
   row,
-  verbs: { revise, refusal, set, reopen },
+  verbs: { revise, set, reopen },
 }: Readonly<{ row: BlockedDomain; verbs: RowVerbs }>) {
   const t = useT();
   const opposite = OPPOSITE[row.admission];
@@ -406,7 +404,6 @@ function DecisionVerb({
             name: row.domain,
           })}
           disabled={set.isPending}
-          reasonId={refusal}
           onClick={() => revise(row, opposite.admission)}
         >
           {t(opposite.verb)}
@@ -419,7 +416,6 @@ function DecisionVerb({
             name: row.domain,
           })}
           disabled={reopen.isPending}
-          reasonId={refusal}
           onClick={() => reopen.mutate(row.domain)}
         >
           {t("blockedDomains.rowReopen")}

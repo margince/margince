@@ -5485,6 +5485,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "co.suggest.byline": "Margince đề xuất",
   "co.suggest.dismissFailed": "Không ẩn được đề xuất.",
   "co.suggest.addTaskFailed": "Chưa lưu được bước tiếp theo.",
+  "co.suggest.refused":
+    "Vai trò của bạn không có quyền thêm bước tiếp theo hoặc tạo bản nháp. Liên hệ quản trị viên.",
   "co.suggest.commitment.overdueCount": "{count} quá hạn",
   "co.suggest.commitment.openCount": "{count} đang mở",
   "co.suggest.commitment.overdueAtLeast": "{count}+ quá hạn",
@@ -20222,6 +20224,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "captureExclusions.title": "Loại trừ khỏi thu thập",
   "captureExclusions.sub":
     "Email từ các địa chỉ và tên miền này sẽ không bao giờ vào CRM. Quy tắc của bạn chỉ áp dụng cho hộp thư bạn đã kết nối; quy tắc của công ty áp dụng cho mọi thành viên.",
+  "captureExclusions.companyRulesAdminOnly":
+    "Chỉ quản trị viên hoặc thành viên Vận hành mới có thể thay đổi quy tắc của công ty.",
   "captureExclusions.notRetroactive":
     "Có hiệu lực từ tin nhắn tiếp theo. Tin nhắn đã thu thập vẫn giữ nguyên.",
   "captureExclusions.empty": "Chưa có loại trừ nào.",
@@ -21913,6 +21917,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Đặt lịch họp, hoặc gửi đường dẫn đặt lịch của bạn để liên hệ này tự chọn giờ.",
   "contact.meetings.emptyNote.contactNoLink":
     "Đặt lịch họp và cuộc họp sẽ hiện ở đây.",
+  "contact.meetings.bookRefused":
+    "Vai trò của bạn không có quyền đặt lịch họp. Liên hệ quản trị viên.",
   "contact.meetings.emptyNote.company":
     "Cuộc họp với các liên hệ của công ty này sẽ hiện ở đây khi được đặt lịch hoặc ghi nhận.",
   "contact.meetings.rhythm.title": "Nhịp độ cuộc họp",

@@ -150,12 +150,11 @@ export function TaskSheet({
   // Nothing is editable until that read has answered.
   const canRoute = useCan("ai_routing", "read");
   const routing = useRouting(canRoute);
-  const notManaging = canManage ? undefined : t("aiRouting.adminOnly");
   const refusal = lockReasonOr(
     routing.data?.routing.locks,
     "ai.task_overrides",
     t,
-    notManaging,
+    canManage ? undefined : t("aiRouting.adminOnly"),
   );
   const reasonId = useRefusalId(refusal);
   const mayEdit = refusal === undefined;
@@ -225,7 +224,7 @@ export function TaskSheet({
         <TaskTierChoice
           tier={tier}
           routing={routing.data?.routing}
-          notManaging={notManaging}
+          refusedBy={canManage ? undefined : reasonId}
           busy={locksPending || pending}
         />
         <TaskSettings
@@ -241,22 +240,26 @@ export function TaskSheet({
         <SaveProblem error={save.error ?? tier.save.error ?? null} />
       </DrawerBody>
       <DrawerFoot className="actions">
-        <span className="t-caption actions-lead">
-          {changed ? t("aiTaskSheet.unsaved") : t("aiTaskSheet.applies")}
-        </span>
+        {canManage && (
+          <span className="t-caption actions-lead">
+            {changed ? t("aiTaskSheet.unsaved") : t("aiTaskSheet.applies")}
+          </span>
+        )}
         <span className="actions-pair">
           <DialogCancel onClose={onClose} disabled={pending}>
-            {t("aiAdmin.cancel")}
+            {t(canManage ? "aiAdmin.cancel" : "common.close")}
           </DialogCancel>
-          <Button
-            variant="primary"
-            pending={pending}
-            disabled={!changed || locksPending || !stored.data}
-            reasonId={reasonId}
-            onClick={submit}
-          >
-            {t("aiTaskSheet.save")}
-          </Button>
+          {canManage && (
+            <Button
+              variant="primary"
+              pending={pending}
+              disabled={!changed || locksPending || !stored.data}
+              reasonId={reasonId}
+              onClick={submit}
+            >
+              {t("aiTaskSheet.save")}
+            </Button>
+          )}
         </span>
       </DrawerFoot>
     </Modal>

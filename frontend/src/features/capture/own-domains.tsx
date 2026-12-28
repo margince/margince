@@ -31,7 +31,7 @@ import { useFieldFaults } from "../../design-system/savepage";
 import { SettingList, SettingRow } from "../../design-system/settingrow";
 import { useToast } from "../../design-system/toast";
 import { useLocale, useT } from "../../i18n";
-import { useCanWrite } from "../../lib/capability";
+import { useCanWrite, useGrantRefused } from "../../lib/capability";
 import { captureValueMessage } from "../../lib/capturevalue";
 import { blankRequired, throwProblem, unwrap } from "../../lib/problem";
 import {
@@ -43,8 +43,7 @@ import {
 // The own-domain surface (CAP-WIRE-2a, ADR-0082/A127): which domains this
 // installation treats as its own, and therefore whose mail it does not store.
 // Every role reads it — a rep should be able to see why a thread is missing —
-// and only admin/ops may change it, so the verbs are refused rather than
-// hidden, like the capture-settings card beside it.
+// and only admin/ops may change it.
 //
 // One card with two named rows, because the two lists answer the same question
 // — which domains are ours — and differ only in who owns the answer: the
@@ -126,19 +125,13 @@ function useRestoreOwnDomain(outcome: MutationOutcome<string>) {
 export function OwnDomainsCard() {
   const t = useT();
   const canManage = useCanWrite("capture_settings", "update");
+  const readOnly = useGrantRefused({
+    object: "capture_settings",
+    action: "update",
+  });
   const query = useOwnDomains();
   const [adding, setAdding] = useState(false);
   const addVerb = useRef<HTMLButtonElement>(null);
-  // The denial, said once and POINTED AT. A control that is refused with its
-  // reason floating somewhere further down the card has told a screen reader
-  // nothing: the reason is read only if the reader happens to arrive at that
-  // paragraph, which is not where the refused control left them. `Button`'s
-  // `reasonId` is that wiring — it refuses the control AND names the one
-  // sentence already on the page — so several refused verbs say it once. The
-  // id is minted unconditionally, because a hook may not depend on a
-  // permission.
-  const denialId = useId();
-  const refusal = canManage ? undefined : denialId;
   // One request feeds both groups. The anchors stay out of the gate: a list
   // nobody may edit has nothing to say while the read is in flight.
   const anchors = query.data?.anchor_domains ?? [];
@@ -152,16 +145,13 @@ export function OwnDomainsCard() {
       // A create form behind one verb, so the rows below stay answers — and the
       // verb rides in the header rather than in a row of its own, because a row
       // states a setting and its answer while a row whose label repeats its own
-      // button says the same thing twice a hand apart. Refused, never hidden:
-      // `reasonId` names the one sentence under the rows.
+      // button says the same thing twice a hand apart.
       titleAction={
-        <Button
-          ref={addVerb}
-          reasonId={refusal}
-          onClick={() => setAdding(true)}
-        >
-          {t("ownDomains.addOpen")}
-        </Button>
+        canManage && (
+          <Button ref={addVerb} onClick={() => setAdding(true)}>
+            {t("ownDomains.addOpen")}
+          </Button>
+        )
       }
     >
       <PanelBody>
@@ -195,16 +185,16 @@ export function OwnDomainsCard() {
               <PanelGroupHead title={t("ownDomains.curatedTitle")} level="h3" />
               <CuratedDomains
                 list={list.data}
-                refusal={refusal}
+                canManage={canManage}
                 landing={() => addVerb.current}
               />
             </>
           )
         }
       </QueryGate>
-      {!canManage && (
+      {readOnly && (
         <PanelBody>
-          <p id={denialId}>{t("captureSettings.adminOnly")}</p>
+          <p>{t("captureSettings.adminOnly")}</p>
         </PanelBody>
       )}
       {adding && <AddOwnDomainDialog onClose={() => setAdding(false)} />}
@@ -215,12 +205,11 @@ export function OwnDomainsCard() {
 /** The curated half: one row per domain, and the verb that takes it back. */
 function CuratedDomains({
   list,
-  refusal,
+  canManage,
   landing,
 }: Readonly<{
   list: WorkspaceEmailDomain[];
-  /** The id of the one sentence saying why removal is refused, when it is. */
-  refusal: string | undefined;
+  canManage: boolean;
   landing: () => HTMLElement | null;
 }>) {
   return (
@@ -229,7 +218,7 @@ function CuratedDomains({
         <CuratedDomain
           key={domain.domain}
           domain={domain}
-          refusal={refusal}
+          canManage={canManage}
           landing={landing}
         />
       ))}
@@ -241,11 +230,11 @@ function CuratedDomains({
 // A candidate does not: adding it again would confirm it.
 function CuratedDomain({
   domain,
-  refusal,
+  canManage,
   landing,
 }: Readonly<{
   domain: WorkspaceEmailDomain;
-  refusal: string | undefined;
+  canManage: boolean;
   landing: () => HTMLElement | null;
 }>) {
   const t = useT();
@@ -266,27 +255,28 @@ function CuratedDomain({
         domain.verified ? undefined : <Badge>{t("ownDomains.candidate")}</Badge>
       }
       control={
-        <span className="cell-actions" ref={verbs}>
-          {!domain.verified && (
-            <ConfirmCandidate
-              domain={domain.domain}
-              refusal={refusal}
-              landing={() =>
-                Array.from(
-                  verbs.current?.querySelectorAll<HTMLElement>("button") ?? [],
-                ).at(-1) ?? null
-              }
+        canManage && (
+          <span className="cell-actions" ref={verbs}>
+            {!domain.verified && (
+              <ConfirmCandidate
+                domain={domain.domain}
+                landing={() =>
+                  Array.from(
+                    verbs.current?.querySelectorAll<HTMLElement>("button") ??
+                      [],
+                  ).at(-1) ?? null
+                }
+              />
+            )}
+            <IconAction
+              variant="ghost"
+              label={t("ownDomains.remove", { domain: domain.domain })}
+              icon={<Trash2 aria-hidden />}
+              pending={remove.isPending}
+              onClick={() => remove.mutate(domain.domain)}
             />
-          )}
-          <IconAction
-            variant="ghost"
-            label={t("ownDomains.remove", { domain: domain.domain })}
-            icon={<Trash2 aria-hidden />}
-            pending={remove.isPending}
-            reasonId={refusal}
-            onClick={() => remove.mutate(domain.domain)}
-          />
-        </span>
+          </span>
+        )
       }
     />
   );
@@ -296,11 +286,9 @@ function CuratedDomain({
 // verb leaves with the candidate state, so focus moves to the row's remove verb.
 function ConfirmCandidate({
   domain,
-  refusal,
   landing,
 }: Readonly<{
   domain: string;
-  refusal: string | undefined;
   landing: () => HTMLElement | null;
 }>) {
   const t = useT();
@@ -311,7 +299,6 @@ function ConfirmCandidate({
     <span ref={self}>
       <Button
         aria-label={t("ownDomains.confirmLabel", { domain })}
-        reasonId={refusal}
         pending={confirm.isPending}
         onClick={() => confirm.mutate(domain)}
       >

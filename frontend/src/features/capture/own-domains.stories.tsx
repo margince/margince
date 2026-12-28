@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import {
   installFetchStub,
   jsonResponse,
@@ -80,8 +80,8 @@ export const WithCompanyClaimedDomains: Story = {
   ]),
 };
 
-// Readable, unwritable: the rows stay, the add row and the per-row verbs go, and
-// one sentence says why rather than twelve disabled controls.
+// Readable, unwritable: the rows stay, the add verb and the per-row verbs go,
+// and one sentence says why.
 export const ReadOnly: Story = {
   render: story([ADMIN_ENTERED, OBSERVED], READER),
 };
@@ -111,8 +111,6 @@ export const Adding: Story = {
     // state: the add dialog opens only on a press, enabled once /me has answered
     const body = within(canvasElement.ownerDocument.body);
     const open = await body.findByRole("button", { name: "Add domain" });
-    // Refused until /me answers, and a click on a refused button opens nothing.
-    await waitFor(() => expect(open).toBeEnabled());
     await userEvent.click(open);
     await body.findByRole("dialog");
   },

@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { en } from "../../i18n/en";
+import { useMe } from "../../lib/session";
 import { type GrantSpec, meFixture } from "../../testing/mefixture";
 import {
   jsonResponse,
@@ -253,6 +254,7 @@ function renderPage() {
   return render(
     <ToastProvider>
       <PipelinesCard />
+      <GrantsAnswered />
       <ToastRegion />
     </ToastProvider>,
   );
@@ -270,12 +272,13 @@ function openStageNames(): string[] {
     );
 }
 
-// A refused button is disabled and points at its reason, which a reader sees.
-function expectRefused(button: HTMLElement, reason: string) {
-  expect((button as HTMLButtonElement).disabled).toBe(true);
-  const describedBy = button.getAttribute("aria-describedby") ?? "";
-  expect(document.getElementById(describedBy)?.textContent).toBe(reason);
+// Drawn once /me has answered, so an absence is read from the grants.
+function GrantsAnswered() {
+  return useMe().isSuccess ? <p>Grants answered</p> : null;
 }
+
+const NO_PIPELINES = "Your role cannot create pipelines. Ask an admin.";
+const NO_STAGES = "Your role cannot add stages. Ask an admin.";
 
 describe("PipelinesCard: who is shown what", () => {
   it("shows create controls for an admin", async () => {
@@ -294,19 +297,16 @@ describe("PipelinesCard: who is shown what", () => {
     expect(screen.queryByText(/Read-only/)).toBeNull();
   });
 
-  // A hidden create verb reads as "this is all there can be". A reader who
-  // sees one pipeline and no button concludes the product holds one.
-  it("keeps the create verbs in sight for a reader, refused with the reason", async () => {
+  // The settings page's own notice covers a reader who may change nothing.
+  it("offers no create verb to a reader, and leaves the why to the page", async () => {
     server({ roles: ["rep"], allow: {} });
     renderPage();
-    expectRefused(
-      await screen.findByRole("button", { name: /New pipeline/ }),
-      "Your role cannot create pipelines. Ask an admin.",
-    );
-    expectRefused(
-      screen.getByTestId("new-stage-pl"),
-      "Your role cannot add stages. Ask an admin.",
-    );
+    await screen.findByRole("table", { name: "Stages" });
+    await screen.findByText("Grants answered");
+    expect(screen.queryByRole("button", { name: /New pipeline/ })).toBeNull();
+    expect(screen.queryByTestId("new-stage-pl")).toBeNull();
+    expect(screen.queryByText(NO_PIPELINES)).toBeNull();
+    expect(screen.queryByText(NO_STAGES)).toBeNull();
   });
 
   // One grant at a time: create and update govern different controls, and a
@@ -318,13 +318,9 @@ describe("PipelinesCard: who is shown what", () => {
     expect(
       screen.getByRole("button", { name: "Move Proposal, step 2 of 2" }),
     ).toBeTruthy();
-    expectRefused(
-      screen.getByRole("button", { name: /New pipeline/ }),
-      "Your role cannot create pipelines. Ask an admin.",
-    );
-    expect(
-      (screen.getByTestId("new-stage-pl") as HTMLButtonElement).disabled,
-    ).toBe(false);
+    expect(await screen.findAllByText(NO_PIPELINES)).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: /New pipeline/ })).toBeNull();
+    expect(screen.queryByText(NO_STAGES)).toBeNull();
   });
 
   it("offers the create affordance on create alone, without stage editing or ordering", async () => {
@@ -332,10 +328,9 @@ describe("PipelinesCard: who is shown what", () => {
     renderPage();
     const create = await screen.findByRole("button", { name: /New pipeline/ });
     expect((create as HTMLButtonElement).disabled).toBe(false);
-    expectRefused(
-      screen.getByTestId("new-stage-pl"),
-      "Your role cannot add stages. Ask an admin.",
-    );
+    expect(await screen.findAllByText(NO_STAGES)).toHaveLength(1);
+    expect(screen.queryByTestId("new-stage-pl")).toBeNull();
+    expect(screen.queryByText(NO_PIPELINES)).toBeNull();
     expect(screen.queryByRole("button", { name: /^Move / })).toBeNull();
   });
 
@@ -409,14 +404,18 @@ describe("PipelinesCard: the catalog", () => {
     ).toBeNull();
   });
 
-  it("tells a reader of a lone pipeline that more are possible, just not by them", async () => {
-    server({ roles: ["rep"], allow: {}, soloInUse: true, onlyPipeline: true });
+  it("tells an editor of a lone pipeline that more are possible, just not by them", async () => {
+    server({
+      allow: { pipeline: ["read", "update"] },
+      soloInUse: true,
+      onlyPipeline: true,
+    });
     renderPage();
     const sales = await screen.findByRole("region", { name: "Sales" });
-    expectRefused(
-      within(sales).getByRole("button", { name: /New pipeline/ }),
-      "Your role cannot create pipelines. Ask an admin.",
-    );
+    expect(await screen.findByText(NO_PIPELINES)).toBeTruthy();
+    expect(
+      within(sales).queryByRole("button", { name: /New pipeline/ }),
+    ).toBeNull();
   });
 
   it("draws no grip and no order hint while one pipeline is in use", async () => {

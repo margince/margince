@@ -151,13 +151,6 @@ describe("PipelinesCard: the second pipeline", () => {
   });
 });
 
-// A refused button is disabled and points at its reason, which a reader sees.
-function expectRefused(button: HTMLElement, reason: string) {
-  expect((button as HTMLButtonElement).disabled).toBe(true);
-  const describedBy = button.getAttribute("aria-describedby") ?? "";
-  expect(document.getElementById(describedBy)?.textContent).toBe(reason);
-}
-
 const TWO_PIPELINES = [
   SALES,
   { ...SALES, id: "pl-2", name: "Enterprise", is_default: false },
@@ -179,10 +172,10 @@ describe("PipelinesCard: a refusal that lands mid-edit", () => {
       );
     });
     await waitFor(() => expect(screen.queryByLabelText(/Name/)).toBeNull());
-    expectRefused(
-      screen.getByRole("button", { name: /New pipeline/ }),
-      "Your role cannot create pipelines. Ask an admin.",
-    );
+    expect(screen.queryByRole("button", { name: /New pipeline/ })).toBeNull();
+    expect(
+      screen.getByText("Your role cannot create pipelines. Ask an admin."),
+    ).toBeTruthy();
   });
 
   it("closes the New stage dialog when the update grant is withdrawn", async () => {
@@ -198,25 +191,40 @@ describe("PipelinesCard: a refusal that lands mid-edit", () => {
       );
     });
     await waitFor(() => expect(screen.queryByLabelText("Name *")).toBeNull());
-    expectRefused(
-      screen.getByTestId("new-stage-pl"),
-      "Your role cannot add stages. Ask an admin.",
-    );
+    expect(screen.queryByTestId("new-stage-pl")).toBeNull();
+    expect(
+      screen.getByText("Your role cannot add stages. Ask an admin."),
+    ).toBeTruthy();
   });
 });
 
 describe("PipelinesCard: a read seat", () => {
   // The role grants both verbs and the seat is what refuses. So the sentence
   // must send the reader to a seat upgrade rather than a role change.
-  it("refuses the create verbs for the seat, not the role", async () => {
+  it("names the seat once, not the role, for the missing create verbs", async () => {
     server(TWO_PIPELINES, { seat: "read" });
     render(<PipelinesCard />);
-    const seat = "Your seat is read-only. Ask an admin for a full seat.";
-    expectRefused(
-      await screen.findByRole("button", { name: /New pipeline/ }),
-      seat,
+    expect(
+      await screen.findAllByText(
+        "Your seat is read-only. Ask an admin for a full seat.",
+      ),
+    ).toHaveLength(1);
+    await screen.findByRole("heading", { name: "Sales" });
+    expect(screen.queryByRole("button", { name: /New pipeline/ })).toBeNull();
+    expect(screen.queryByTestId("new-stage-pl")).toBeNull();
+  });
+});
+
+describe("PipelinesCard: a role that may only retire", () => {
+  it("says once that the role only reads, and offers no create verb", async () => {
+    server(TWO_PIPELINES, { allow: { pipeline: ["read", "delete"] } });
+    render(<PipelinesCard />);
+    expect(await screen.findAllByText(en["record.roleReadsOnly"])).toHaveLength(
+      1,
     );
-    expectRefused(screen.getByTestId("new-stage-pl"), seat);
+    await screen.findByRole("heading", { name: "Sales" });
+    expect(screen.queryByRole("button", { name: /New pipeline/ })).toBeNull();
+    expect(screen.queryByTestId("new-stage-pl")).toBeNull();
   });
 });
 

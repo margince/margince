@@ -5646,6 +5646,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.suggest.byline": "Margince schlägt vor",
   "co.suggest.dismissFailed": "Vorschlag ließ sich nicht ausblenden.",
   "co.suggest.addTaskFailed": "Nächster Schritt nicht gespeichert.",
+  "co.suggest.refused":
+    "Deine Rolle darf keine nächsten Schritte hinzufügen und keine Entwürfe erstellen. Frage einen Admin.",
   "co.suggest.commitment.overdueCount": "{count} überfällig",
   "co.suggest.commitment.openCount": "{count} offen",
   "co.suggest.commitment.overdueAtLeast": "{count}+ überfällig",
@@ -20800,6 +20802,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "captureExclusions.title": "Capture-Ausschlüsse",
   "captureExclusions.sub":
     "Adressen und Domains, deren Nachrichten nie ins CRM gelangen. Deine Regeln gelten nur für Postfächer, die du verbunden hast. Unternehmensregeln gelten für alle.",
+  "captureExclusions.companyRulesAdminOnly":
+    "Nur Admins und Operations können Unternehmensregeln ändern.",
   "captureExclusions.notRetroactive":
     "Gilt ab der nächsten Nachricht. Bereits erfasste Nachrichten bleiben erhalten.",
   "captureExclusions.empty": "Keine Ausschlüsse.",
@@ -22539,6 +22543,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Buche einen Termin oder sende deinen Buchungslink, damit der Kontakt selbst eine Zeit wählt.",
   "contact.meetings.emptyNote.contactNoLink":
     "Buche einen Termin, dann erscheint er hier.",
+  "contact.meetings.bookRefused":
+    "Deine Rolle darf keine Termine buchen. Frage einen Admin.",
   "contact.meetings.emptyNote.company":
     "Termine mit den Kontakten dieses Unternehmens erscheinen hier, sobald sie gebucht oder erfasst sind.",
   "contact.meetings.rhythm.title": "Terminrhythmus",

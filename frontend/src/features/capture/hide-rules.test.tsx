@@ -327,12 +327,20 @@ describe("the standing hide rules", () => {
     expect(await readyVerb(removeName(FULL[0]))).toBeEnabled();
   });
 
-  it("shows a reader who may not change mail the rules and refuses both verbs", async () => {
+  it("shows a reader who may not change mail the rules, no verb, and why once", async () => {
     openRules([SENDER], { mayWrite: false });
-    for (const name of [en["hideRules.add"], removeName(SENDER)]) {
-      const verb = await screen.findByRole("button", { name });
-      expect(verb).toHaveAccessibleDescription(en["hideRules.readOnly"]);
-      expect(verb).toBeDisabled();
-    }
+    expect(await screen.findByText(SENDER.value)).toBeVisible();
+    expect(await screen.findAllByText(en["hideRules.readOnly"])).toHaveLength(
+      1,
+    );
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByText(en["hideRules.addLabel"])).toBeNull();
+  });
+
+  it("draws no empty list for that reader while there is no rule", async () => {
+    openRules([], { mayWrite: false });
+    expect(await screen.findByText(en["hideRules.empty"])).toBeVisible();
+    expect(await screen.findByText(en["hideRules.readOnly"])).toBeVisible();
+    expect(screen.queryByTestId("hide-rules")).toBeNull();
   });
 });

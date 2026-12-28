@@ -457,7 +457,7 @@ describe("TaskSheet", () => {
     );
   });
 
-  it("disables every control for a reader who may look but not change", async () => {
+  it("shows a reader who may only look every setting, inert, and no Save", async () => {
     server();
     render(
       <TaskSheet
@@ -473,10 +473,17 @@ describe("TaskSheet", () => {
       within(sheet).getByRole("combobox", { name: /Thinking level/ }),
     ).toBeDisabled();
     expect(
-      within(sheet).getByRole("button", {
-        name: englishCopy["aiTaskSheet.save"],
-      }),
-    ).toBeDisabled();
+      within(sheet).getAllByText(englishCopy["aiRouting.adminOnly"]),
+    ).toHaveLength(1);
+    for (const name of [
+      englishCopy["aiTaskSheet.save"],
+      englishCopy["aiAdmin.cancel"],
+    ]) {
+      expect(within(sheet).queryByRole("button", { name })).toBeNull();
+    }
+    expect(
+      within(sheet).queryByText(englishCopy["aiTaskSheet.applies"]),
+    ).toBeNull();
   });
 });
 

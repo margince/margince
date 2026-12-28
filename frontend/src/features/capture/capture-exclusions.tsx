@@ -19,7 +19,7 @@ import { QueryGate } from "../../design-system/querystates";
 import { Select } from "../../design-system/select";
 import { SettingList, SettingRow } from "../../design-system/settingrow";
 import { useT } from "../../i18n";
-import { useCanWrite } from "../../lib/capability";
+import { useCanWrite, useGrantRefused } from "../../lib/capability";
 import { captureValueMessage } from "../../lib/capturevalue";
 import { useRowHandoff, useUndoableRemoval } from "../../lib/undoableremoval";
 import { folderRule, useFolderOptions } from "./capture-exclusions.queries";
@@ -70,6 +70,10 @@ function useRuleWords() {
 export function CaptureExclusionsCard() {
   const t = useT();
   const canManageWorkspace = useCanWrite("capture_settings", "update");
+  const mayNotManage = useGrantRefused({
+    object: "capture_settings",
+    action: "update",
+  });
   const query = useExclusions();
   const [excluding, setExcluding] = useState(false);
   const addVerb = useRef<HTMLButtonElement>(null);
@@ -78,18 +82,11 @@ export function CaptureExclusionsCard() {
   const [purging, setPurging] = useState<{ id: string; value: string } | null>(
     null,
   );
-  // Said once and pointed at (see own-domains.tsx): a company-wide rule
-  // is admin/ops work, and `Button`'s `reasonId` refuses the verb AND names
-  // the sentence, so every refused row points at one line rather than
-  // printing it per row. The id is minted unconditionally, because a hook may
-  // not depend on a permission.
-  const denialId = useId();
   const rules = query.data?.data ?? [];
-  // Named only when something on this card is actually refused: a standing
-  // sentence about a permission with nothing behind it is a claim about the
-  // reader that no row on the page bears out.
-  const refusesARow =
-    !canManageWorkspace && rules.some((rule) => bindsEveryone(rule));
+  // Named only when a row on this card lacks its menu: a standing sentence
+  // about a permission with nothing behind it is a claim no row bears out.
+  const withholdsARow =
+    mayNotManage && rules.some((rule) => bindsEveryone(rule));
 
   return (
     <Panel
@@ -112,15 +109,14 @@ export function CaptureExclusionsCard() {
           <ExclusionRows
             list={list.data}
             canManageWorkspace={canManageWorkspace}
-            denialId={denialId}
             landing={() => addVerb.current}
             onPurge={(id, value) => setPurging({ id, value })}
           />
         )}
       </QueryGate>
-      {refusesARow && (
+      {withholdsARow && (
         <PanelBody>
-          <p id={denialId}>{t("captureSettings.adminOnly")}</p>
+          <p>{t("captureExclusions.companyRulesAdminOnly")}</p>
         </PanelBody>
       )}
       {excluding && (
@@ -144,14 +140,11 @@ export function CaptureExclusionsCard() {
 function ExclusionRows({
   list,
   canManageWorkspace,
-  denialId,
   landing,
   onPurge,
 }: Readonly<{
   list: CaptureExclusion[];
   canManageWorkspace: boolean;
-  /** The one sentence saying why a company-wide rule is not this reader's. */
-  denialId: string;
   landing: () => HTMLElement | null;
   onPurge: (id: string, value: string) => void;
 }>) {
@@ -180,9 +173,7 @@ function ExclusionRows({
           <ExclusionRow
             key={rule.id}
             rule={rule}
-            refusal={
-              bindsEveryone(rule) && !canManageWorkspace ? denialId : undefined
-            }
+            changeable={canManageWorkspace || !bindsEveryone(rule)}
             landing={landing}
             onPurge={() => onPurge(rule.id, rule.value)}
           />
@@ -196,12 +187,12 @@ function ExclusionRows({
 // what it already matched cannot be undone, so that verb keeps its dialog.
 function ExclusionRow({
   rule,
-  refusal,
+  changeable,
   landing,
   onPurge,
 }: Readonly<{
   rule: CaptureExclusion;
-  refusal: string | undefined;
+  changeable: boolean;
   landing: () => HTMLElement | null;
   onPurge: () => void;
 }>) {
@@ -234,29 +225,29 @@ function ExclusionRow({
         .filter(Boolean)
         .join(" · ")}
       control={
-        <span className="cell-actions" ref={verbs}>
-          <OverflowMenu
-            label={t("table.rowActions", { name: rule.value })}
-            glyphs="action"
-          >
-            <Button
-              action="remove"
-              disabled={remove.isPending}
-              reasonId={refusal}
-              onClick={() => remove.mutate(rule)}
+        changeable && (
+          <span className="cell-actions" ref={verbs}>
+            <OverflowMenu
+              label={t("table.rowActions", { name: rule.value })}
+              glyphs="action"
             >
-              {t("captureExclusions.removeRule")}
-            </Button>
-            <Button
-              action="deleteMail"
-              aria-haspopup="dialog"
-              reasonId={refusal}
-              onClick={onPurge}
-            >
-              {t("capturePurge.openShort")}
-            </Button>
-          </OverflowMenu>
-        </span>
+              <Button
+                action="remove"
+                disabled={remove.isPending}
+                onClick={() => remove.mutate(rule)}
+              >
+                {t("captureExclusions.removeRule")}
+              </Button>
+              <Button
+                action="deleteMail"
+                aria-haspopup="dialog"
+                onClick={onPurge}
+              >
+                {t("capturePurge.openShort")}
+              </Button>
+            </OverflowMenu>
+          </span>
+        )
       }
     />
   );
@@ -411,7 +402,9 @@ function ExcludeDialog({
               {t("captureExclusions.containersPartialBody")}
             </Callout>
           )}
-        {refused && <p id={denialId}>{t("captureSettings.adminOnly")}</p>}
+        {refused && (
+          <p id={denialId}>{t("captureExclusions.companyRulesAdminOnly")}</p>
+        )}
         {add.isError && (
           <Callout
             tone="danger"

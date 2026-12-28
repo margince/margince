@@ -149,7 +149,8 @@ export const VertexLocation: Story = {
   ),
 };
 
-// A reader who may look but not change.
+// A reader who may look but not change: every field inert and no Save. The
+// provider sheet around the form says why.
 export const ReadOnly: Story = {
   render: story(
     "openai_compatible",

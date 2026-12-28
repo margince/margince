@@ -343,6 +343,35 @@ export const BleedAtPhoneWidth: Story = {
   tags: ["uat-phone"],
 };
 
+// A row that only states a fact holds no control, and on a phone its height is
+// its words and its own padding.
+export const NoControlAtPhoneWidth: Story = {
+  render: () => (
+    <SettingList testId="facts">
+      <SettingRow label="example.com" control={null} />
+      <SettingRow label="example.org" control={null} />
+    </SettingList>
+  ),
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+  play: async ({ canvasElement }) => {
+    // browser: layout, a missing control leaves no gap under the naming
+    const rows = within(canvasElement).getByTestId("facts").children;
+    for (const row of rows) {
+      const { paddingTop, paddingBottom, borderTopWidth } =
+        getComputedStyle(row);
+      const naming = row.querySelector(".settingrow-naming");
+      await expect(row.getBoundingClientRect().height).toBeCloseTo(
+        (naming?.getBoundingClientRect().height ?? 0) +
+          [paddingTop, paddingBottom, borderTopWidth]
+            .map(Number.parseFloat)
+            .reduce((sum, px) => sum + px, 0),
+        0,
+      );
+    }
+  },
+};
+
 const DENSITIES = ["compact", "comfortable"] as const;
 type Density = (typeof DENSITIES)[number];
 

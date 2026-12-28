@@ -53,12 +53,12 @@ export function HandoffAssigneeModal({
       onClose();
     },
   });
-  const ready =
+  const assignable =
     current.isSuccess &&
     !current.isFetching &&
     current.data.can_reassign &&
-    receiver !== "" &&
     roster.isSuccess;
+  const ready = assignable && receiver !== "";
   return (
     <ConfirmModal
       open
@@ -67,7 +67,13 @@ export function HandoffAssigneeModal({
       confirmLabel={t("analytics.handoffReassign")}
       pending={change.isPending}
       confirmReason={
-        ready ? undefined : t("analytics.handoffReassignUnavailable")
+        ready
+          ? undefined
+          : t(
+              assignable
+                ? "users.handover.choose"
+                : "analytics.handoffReassignUnavailable",
+            )
       }
       error={change.error ? problemMessageOf(change.error, t) : null}
       onConfirm={() => {

@@ -5554,6 +5554,8 @@ export const en = {
   // Said plainly, because the reader's next move depends on it: a step they
   // believe was written is a step nobody goes looking for again.
   "co.suggest.addTaskFailed": "Next step not saved.",
+  "co.suggest.refused":
+    "Your role cannot add next steps or create drafts. Ask an administrator.",
   "co.suggest.commitment.overdueCount": "{count} overdue",
   "co.suggest.commitment.openCount": "{count} open",
   "co.suggest.commitment.overdueAtLeast": "{count}+ overdue",
@@ -20499,6 +20501,8 @@ export const en = {
   "captureExclusions.title": "Capture exclusions",
   "captureExclusions.sub":
     "Addresses and domains whose messages never enter the CRM. Your rules apply only to mailboxes you connected; company rules apply to everyone.",
+  "captureExclusions.companyRulesAdminOnly":
+    "Only an administrator or operations user can change company rules.",
   "captureExclusions.notRetroactive":
     "Applies from the next message. Messages already captured stay.",
   "captureExclusions.empty": "No exclusions.",
@@ -22181,6 +22185,8 @@ export const en = {
     "Book a meeting, or send your booking link so they can pick a time.",
   "contact.meetings.emptyNote.contactNoLink":
     "Book a meeting and it shows up here.",
+  "contact.meetings.bookRefused":
+    "Your role cannot book meetings. Ask an administrator.",
   "contact.meetings.emptyNote.company":
     "Meetings with this company’s contacts show here once they are booked or logged.",
   "contact.meetings.rhythm.title": "Meeting rhythm",

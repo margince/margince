@@ -55,9 +55,8 @@ import "./ai-settings.css";
 //
 // Admin/ops only, on the same `ai_routing` grant the binding carries: a seat
 // that may not re-point a model may not reach the credential that model would
-// call with. A reader without the grant never gets here, and the form is
-// disabled rather than hidden for one who can look but not change — the same
-// shape the routing card uses.
+// call with. A reader without the grant never gets here; one who can look but
+// not change opens the sheet and finds one sentence in place of its verbs.
 
 type ProviderStatus = components["schemas"]["AiProviderKeyStatus"];
 type KeyList = components["schemas"]["AiProviderKeyList"];
@@ -154,6 +153,9 @@ export function AiProviderKeysCard() {
             }
             connection={
               <>
+                {!canManage && (
+                  <p className="t-caption">{t("aiProviderKeys.adminOnly")}</p>
+                )}
                 <ProviderConnection
                   status={openStatus}
                   canManage={canManage}
@@ -329,7 +331,7 @@ function ProviderConnection({
   const keyless = status.env_var === "";
 
   const entryHint = keyEntryHint(status, t);
-  const adminOnly = canManage ? undefined : t("aiProviderKeys.adminOnly");
+  const testable = status.configured || status.optional;
   const closeEntry = () => {
     // Closing drops what was typed. A credential left in state would come back
     // when the dialog opens again.
@@ -419,19 +421,21 @@ function ProviderConnection({
           <Badge tone={keyStateTone(status, keyless)}>
             {t(keyStateLabel(status, keyless, kind))}
           </Badge>
-          {!keyless && (
+          {!keyless && (testable || canManage) && (
             <span className="ai-lane-open">
-              {(status.configured || status.optional) && (
+              {testable && (
                 <KeyTestButton provider={status.provider} test={test} />
               )}
-              <Button
-                onClick={() => setEditing(true)}
-                reason={lock.disabled ? lock.reason : adminOnly}
-              >
-                {status.configured
-                  ? t("aiProviderKeys.replace")
-                  : t("aiProviderKeys.add")}
-              </Button>
+              {canManage && (
+                <Button
+                  onClick={() => setEditing(true)}
+                  reason={lock.disabled ? lock.reason : undefined}
+                >
+                  {status.configured
+                    ? t("aiProviderKeys.replace")
+                    : t("aiProviderKeys.add")}
+                </Button>
+              )}
             </span>
           )}
         </div>

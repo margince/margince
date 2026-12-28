@@ -11,6 +11,7 @@ import {
   CHANGED_ELSEWHERE,
   openEditor,
   ROUTING_EDITOR,
+  ROUTING_READER,
   render,
   saveEditor,
 } from "./ai-routing.testkit";
@@ -378,6 +379,97 @@ describe("the decision model lane", () => {
     const sent = backend.getCapturedPut();
     expect(sent).not.toHaveProperty("decisions");
     expect(sent?.tiers.premium.model).toBe("gemini-3.5-flash");
+  });
+
+  it("offers a reader no decision model to add, and says why once on the card", async () => {
+    vi.stubGlobal("fetch", backendFor(ROUTING_READER).fetchMock);
+    render(<AiRoutingCard />);
+
+    const absent = await screen.findByTestId("ai-routing-decisions");
+    expect(
+      within(absent).getByText(/no default decision model/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByText(englishCopy["aiRouting.adminOnly"]),
+    ).toHaveLength(1);
+    for (const name of [
+      englishCopy["aiRouting.decisions.add"],
+      englishCopy["aiRouting.decisions.addPremium"],
+    ]) {
+      expect(screen.queryByRole("button", { name })).toBeNull();
+    }
+  });
+
+  it("says nothing on the card while every lane is bound", async () => {
+    vi.stubGlobal(
+      "fetch",
+      backendFor(ROUTING_READER, {
+        ...BOUND,
+        decisions: { provider: "jev", model: "jev-latest" },
+        premium_decisions: { provider: "jev", model: "jev-latest" },
+      }).fetchMock,
+    );
+    render(<AiRoutingCard />);
+
+    await screen.findByTestId("ai-routing-premium-decisions");
+    expect(screen.queryByText(englishCopy["aiRouting.adminOnly"])).toBeNull();
+  });
+
+  it("offers neither Remove nor Save to a reader who may only look", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      "fetch",
+      backendFor(ROUTING_READER, {
+        ...BOUND,
+        decisions: { provider: "jev", model: "jev-latest" },
+      }).fetchMock,
+    );
+    render(<AiRoutingCard />);
+
+    const lane = await openEditor(user, "ai-routing-decisions");
+    expect(
+      within(lane).getAllByText(englishCopy["aiRouting.adminOnly"]),
+    ).toHaveLength(1);
+    for (const verb of [
+      englishCopy["aiRouting.decisions.remove"],
+      englishCopy["aiRouting.saveBinding"],
+    ]) {
+      expect(within(lane).queryByRole("button", { name: verb })).toBeNull();
+    }
+  });
+
+  it("keeps Remove and Save, disabled, while a boot source sets the routing", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      "fetch",
+      backendFor(ROUTING_EDITOR, {
+        ...BOUND,
+        decisions: { provider: "jev", model: "jev-latest" },
+        locks: [
+          {
+            key: "ai.routing",
+            origin: {
+              source: "config_file",
+              name: "ai.routing",
+              file: "/etc/margince/margince.yaml",
+            },
+          },
+        ],
+      }).fetchMock,
+    );
+    render(<AiRoutingCard />);
+
+    const lane = await openEditor(user, "ai-routing-decisions");
+    for (const name of [
+      englishCopy["aiRouting.decisions.remove"],
+      englishCopy["aiRouting.saveBinding"],
+    ]) {
+      const verb = within(lane).getByRole("button", { name });
+      expect(verb).toBeDisabled();
+      expect(verb).toHaveAccessibleDescription(
+        "Set by ai.routing in /etc/margince/margince.yaml. Change it there.",
+      );
+    }
   });
 });
 

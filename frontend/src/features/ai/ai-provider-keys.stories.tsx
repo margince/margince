@@ -150,12 +150,22 @@ export const Configured: Story = { render: story([gemini]) };
 // installation has nothing to key.
 export const NoCloudProviders: Story = { render: story([]) };
 
-// A seat with the read half of the grant and not the write half. The rows keep
-// their place and say which providers are keyed; the field and the buttons are
-// disabled rather than absent, so the reader can see the state without being
-// invited to change it.
+// A seat with the read half of the grant and not the write half. The rows say
+// which providers are keyed, and a provider's sheet says once why it has no verb.
 export const ReadOnlySeat: Story = {
   render: story([gemini, anthropic], READER),
+};
+
+export const ReadOnlySheet: Story = {
+  ...ReadOnlySeat,
+  play: async ({ canvasElement }) => {
+    // state: the sheet opens only from a provider's row.
+    const row = within(
+      await within(canvasElement).findByTestId("ai-provider-row-gemini"),
+    );
+    await userEvent.click(row.getByRole("button"));
+    await within(canvasElement.ownerDocument.body).findByRole("dialog");
+  },
 };
 
 // No read grant at all. The card keeps its place and says the list is withheld

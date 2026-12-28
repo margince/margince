@@ -91,15 +91,13 @@ it("draws the Meta app as a row headed at its list's level and lets a manager se
   ).toBeVisible();
 });
 
-it("refuses the Meta app setup to a reader without the settings grant and says why", async () => {
+it("offers no Meta app setup to a reader without the settings grant and says why", async () => {
   show({ capture_settings: ["read"] });
-  await screen.findByText("Grants answered");
-  const setUp = await screen.findByRole("button", {
-    name: en["oauthApp.meta.setUp"],
-  });
-  expect(setUp).toBeDisabled();
-  expect(setUp).toHaveAccessibleDescription(en["oauthApp.noWriteReason"]);
-  expect(screen.getByText(en["oauthApp.noWriteReason"])).toBeVisible();
+  expect(
+    await screen.findByRole("heading", { name: en["oauthApp.meta.title"] }),
+  ).toBeVisible();
+  expect(await screen.findByText(en["oauthApp.noWriteReason"])).toBeVisible();
+  expect(screen.queryByRole("button")).toBeNull();
 });
 
 it("withholds the Meta app from a reader without the settings read, and never asks for it", async () => {

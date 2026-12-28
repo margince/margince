@@ -99,6 +99,11 @@ it("keeps the chosen receiver after refusal and retries with the current version
     });
   expect(confirm()).toBeDisabled();
   await waitFor(() => expect(screen.getByRole("combobox")).not.toBeDisabled());
+  await waitFor(() =>
+    expect(confirm()).toHaveAccessibleDescription(
+      englishCopy["users.handover.choose"],
+    ),
+  );
   await user.click(screen.getByRole("combobox"));
   await user.click(await screen.findByRole("option", { name: "Dana Example" }));
   await waitFor(() => expect(confirm()).not.toBeDisabled());

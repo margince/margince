@@ -28,11 +28,14 @@ export function isDecisionTier(value: string): value is DecisionTier {
 export function DecisionTierField({
   tier,
   refusal,
+  refusedBy,
   busy,
   onChange,
 }: Readonly<{
   tier: DecisionTier;
   refusal: string | undefined;
+  /** The id of a sentence already on the sheet that refuses this too. */
+  refusedBy?: string;
   busy: boolean;
   onChange: (tier: DecisionTier) => void;
 }>) {
@@ -54,10 +57,10 @@ export function DecisionTierField({
             {...control}
             aria-describedby={describedByIds(
               control["aria-describedby"],
-              reasonId,
+              reasonId ?? refusedBy,
             )}
             value={tier}
-            disabled={busy || refusal !== undefined}
+            disabled={busy || refusal !== undefined || refusedBy !== undefined}
             options={[
               {
                 value: "default",
@@ -141,12 +144,12 @@ export function useTaskDecisionTier(
 export function TaskTierChoice({
   tier,
   routing,
-  notManaging,
+  refusedBy,
   busy,
 }: Readonly<{
   tier: ReturnType<typeof useTaskDecisionTier>;
   routing: RoutingRead["routing"] | undefined;
-  notManaging: string | undefined;
+  refusedBy: string | undefined;
   busy: boolean;
 }>) {
   const t = useT();
@@ -154,7 +157,8 @@ export function TaskTierChoice({
   return (
     <DecisionTierField
       tier={tier.tier}
-      refusal={lockReasonOr(routing?.locks, "ai.routing", t, notManaging)}
+      refusal={lockReasonOr(routing?.locks, "ai.routing", t, undefined)}
+      refusedBy={refusedBy}
       busy={busy || routing === undefined}
       onChange={tier.setTier}
     />
