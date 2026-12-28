@@ -84,6 +84,10 @@ func (s *Service) MarkRowsDone(ctx context.Context, rows []RowRef) error {
 	for _, row := range rows {
 		missing[row] = true
 	}
+	if len(missing) > activities.MaxDoneRows {
+		return httperr.Validation("rows", "out_of_range",
+			fmt.Sprintf("a Done names 1 to %d rows", activities.MaxDoneRows))
+	}
 	if s.domainQuestions != nil {
 		for row := range missing {
 			if row.Source != string(sourceDomainQuestion) {

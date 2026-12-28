@@ -15,8 +15,8 @@ its **proof**, and records a **decision** per recipient:
   The send paths refuse a claim to any **subject-serving** category: a security or privacy
   notice, an opt-out, a note that confirms consent or a record. So only the installation
   itself writes to someone in its own name.
-- **The basis is proof.** A reply is allowed by the thread the subject opened, and only for this
-  recipient on that thread. An invoice or a contract notice goes to the company's billing contact,
+- **The basis is proof.** A reply needs a thread the subject opened by captured chat, or by captured mail
+  that passed the sender checks, and only for this recipient. An invoice or a contract notice goes to the company's billing contact,
   else to the buyer on the deal. A recipient the record does not name gets `review`. Service,
   account and security mail goes to a contact at a company with an active contract or a won deal.
   Marketing needs consent, for one purpose only.
@@ -106,7 +106,7 @@ Marketing consent needs the subject to answer a mail. A double-opt-in purpose ne
 completed **only by the data subject**. They complete it with a single-use link mailed to their own
 live primary address. No operator holds a token, because a token an operator can read and hand back
 proves nothing about the mailbox it should reach. The proof row keeps the address and device that
-answered (`confirm_ip`, `confirm_user_agent`, from `httpserver.ClientIP`); the access export leaves both out.
+answered (`confirm_ip`, `confirm_user_agent`, from `httpserver.ClientIP`); the access export leaves both out. A confirm link works only while the record still holds the address it was mailed to.
 
 A refusal names only the address and tells nothing new. The engine is written once
 (`consent.NewGate`) and **injected into the send path** (activities) at the composition root. So
@@ -329,7 +329,7 @@ into consent's handlers.
 - **Article 17 erasure** (`Eraser.EraseContact`) clears personal values from domain rows and audit
   images. It removes raw capture, embeddings, attachment bytes and webhook bodies, and cancels kept
   outbox copies ([what stays](erasure-leftovers.md)). Audit IDs, actors, actions and times stay fixed.
-  One transaction per subject records the proof and audit marker. A subject under `legal_hold` cannot be erased.
+  One transaction per subject records the proof and audit marker. A subject under `legal_hold` cannot be erased. Erasure drops preference links first, matches originals by whole address and keeps held ones.
 
   Removing an attachment queues its object key in the same transaction. The hourly `stored_object_reap`
   checks live references and removes bytes after 24 hours (`ProvisionalObjectGrace`), for up to 4 minutes.

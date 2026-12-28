@@ -136,6 +136,11 @@ func findStanzas(raw []byte) ([]storedStanza, error) {
 			return out, nil
 		}
 		found += at
+		// A field name opens its line, so a mention inside one starts no stanza.
+		if found > 0 && raw[found-1] != '\n' {
+			at = found + len(marker)
+			continue
+		}
 		stanza, err := readStanza(raw, found)
 		if errors.Is(err, errNotAStanza) {
 			// Text that happens to name the field. Step past this occurrence
@@ -151,17 +156,22 @@ func findStanzas(raw []byte) ([]storedStanza, error) {
 	}
 }
 
-// readStanza reads one stanza whose first field begins at the line containing
-// markerAt.
-func readStanza(raw []byte, markerAt int) (storedStanza, error) {
-	fieldsStart := lineStart(raw, markerAt)
+// maxStanzaFields is how many fields stanzaFields writes. The cap keeps a long
+// run of look-alike lines from being read once per line.
+const maxStanzaFields = 8
+
+// readStanza reads one stanza whose first field line begins at fieldsStart.
+func readStanza(raw []byte, fieldsStart int) (storedStanza, error) {
 	fieldsEnd := fieldsStart
 	fields := map[string]string{}
-	for fieldsEnd < len(raw) {
+	for read := 0; fieldsEnd < len(raw); read++ {
 		lineEnd, next := lineBounds(raw, fieldsEnd)
 		line := raw[fieldsEnd:lineEnd]
 		if !bytes.HasPrefix(line, []byte(partFieldPrefix)) {
 			break
+		}
+		if read == maxStanzaFields {
+			return storedStanza{}, errNotAStanza
 		}
 		name, value, ok := splitField(string(line))
 		if !ok {
@@ -223,14 +233,6 @@ func stanzaFromFields(fields map[string]string) (storedStanza, error) {
 		return s, errNotAStanza
 	}
 	return s, nil
-}
-
-// lineStart walks back to the first byte of the line containing at.
-func lineStart(raw []byte, at int) int {
-	for at > 0 && raw[at-1] != '\n' {
-		at--
-	}
-	return at
 }
 
 // lineBounds returns where the line beginning at start ends (excluding its

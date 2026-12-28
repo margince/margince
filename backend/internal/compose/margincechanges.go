@@ -13,6 +13,7 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"net/http"
 	"slices"
 	"strings"
@@ -278,6 +279,10 @@ func (h marginceChangeHandlers) UndoMarginceChanges(w http.ResponseWriter, r *ht
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
+	if err := refuseOversizedUndo(req.Items); err != nil {
+		httperr.Write(w, r, err)
+		return
+	}
 	out := dealsapi.UndoMarginceChangesResult{Results: make([]dealsapi.UndoMarginceChangeResult, 0, len(req.Items))}
 	for _, item := range req.Items {
 		result, err := h.undoBundle(r.Context(), item)
@@ -288,6 +293,26 @@ func (h marginceChangeHandlers) UndoMarginceChanges(w http.ResponseWriter, r *ht
 		out.Results = append(out.Results, result)
 	}
 	httperr.WriteJSON(w, http.StatusOK, out)
+}
+
+// The contract's maxItems for items and for one item's audit_log_ids.
+const (
+	maxUndoItems       = 200
+	maxUndoItemChanges = 50
+)
+
+func refuseOversizedUndo(items []dealsapi.UndoMarginceChangeItem) error {
+	if len(items) > maxUndoItems {
+		return httperr.Validation("items", "out_of_range",
+			fmt.Sprintf("items names at most %d deals; this request names %d", maxUndoItems, len(items)))
+	}
+	for _, item := range items {
+		if len(item.AuditLogIds) > maxUndoItemChanges {
+			return httperr.Validation("items.audit_log_ids", "out_of_range",
+				fmt.Sprintf("one item names at most %d changes", maxUndoItemChanges))
+		}
+	}
+	return nil
 }
 
 // undoBundle takes back one deal's changes, newest first, in one transaction

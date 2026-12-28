@@ -18,6 +18,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/margince/margince/backend/internal/compose/bookinglimit"
 	"github.com/margince/margince/backend/internal/compose/readerlocale"
 	publicapi "github.com/margince/margince/backend/internal/contracts/public"
 	"github.com/margince/margince/backend/internal/modules/activities"
@@ -38,21 +39,17 @@ const (
 	publicProposalPrefix = "/v1/public/proposal/"
 )
 
-// publicBookingLimits: the page is anonymous and rate limiting is its
-// only brake (api-rate-limits-and-abuse.md §1.3). Per-IP covers scripted
-// scraping of one client; per-slug covers a distributed flood aimed at
-// one host's calendar. In-process, clock-injected — the login-limiter
-// scope (single-binary PoC; a multi-replica deployment moves the keys to
-// Redis without changing callers).
+// publicBookingLimiters: the page is anonymous and rate limiting is its only
+// brake. Per-IP covers one client scraping; writes guards one host's calendar.
 type publicBookingLimiters struct {
-	perIP   *ratelimit.Limiter // 60/min per client IP, both endpoints
-	perSlug *ratelimit.Limiter // 20/min per slug, bookings only
+	perIP  *ratelimit.Limiter // 60/min per client IP, both endpoints
+	writes bookinglimit.Writes
 }
 
 func newPublicBookingLimiters() publicBookingLimiters {
 	return publicBookingLimiters{
-		perIP:   ratelimit.New("public-booking/per-ip", ratelimit.FailClosed, 60, time.Minute),
-		perSlug: ratelimit.New("public-booking/per-slug", ratelimit.FailClosed, 20, time.Minute),
+		perIP:  ratelimit.New("public-booking/per-ip", ratelimit.FailClosed, 60, time.Minute),
+		writes: bookinglimit.NewWrites(),
 	}
 }
 
@@ -95,9 +92,8 @@ func publicBooking(store *activities.Store, svc *identity.Service, limits public
 				httperr.Write(w, r, ratelimit.Refused(limits.perIP))
 				return
 			}
-			// Lowercased, so the case variants of one alias share a budget.
-			if r.Method != http.MethodGet && !limits.perSlug.Allow(strings.ToLower(slug)) {
-				httperr.Write(w, r, ratelimit.Refused(limits.perSlug))
+			if refused := limits.writes.Refusing(r, slug); refused != nil {
+				httperr.Write(w, r, ratelimit.Refused(refused))
 				return
 			}
 

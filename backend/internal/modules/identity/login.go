@@ -23,9 +23,8 @@ type LoginSession struct {
 }
 
 // Login verifies credentials inside the tenant transaction and mints an
-// opaque session. Every attempt outcome — success or failure — lands in
-// audit_log (the failure row commits in its own transaction, because the
-// attempt's transaction rolls back with the error). device is the proof the
+// opaque session. Every attempt is judged under the member row lock, and a wrong
+// password commits its count with that verdict. device is the proof the
 // browser presented from an earlier login, empty for none; it matters only
 // while the account is §27-locked (see checkCredentials).
 func (s *Service) Login(ctx context.Context, email, plaintext, device string) (Identity, LoginSession, error) {
@@ -52,7 +51,7 @@ func (s *Service) Login(ctx context.Context, email, plaintext, device string) (I
 
 	var id Identity
 	session := LoginSession{Token: token}
-	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
+	err = s.attemptTx(ctx, func(ctx context.Context, tx pgx.Tx) error {
 		account, err := s.checkCredentials(ctx, tx, email, plaintext, device)
 		if err != nil {
 			return err
@@ -100,14 +99,17 @@ func (s *Service) Login(ctx context.Context, email, plaintext, device string) (I
 		return Identity{}, LoginSession{}, ErrBadCredentials
 	}
 	if errors.Is(err, ErrBadCredentials) {
-		// The attempt's transaction rolled back with the error, so the
-		// failure audit needs its own transaction — an invisible
-		// brute-force is exactly what the audit trail exists to catch.
-		// A failure writing it outranks the 401.
-		if auditErr := s.recordFailedLogin(ctx, email); auditErr != nil {
-			return Identity{}, LoginSession{}, auditErr
+		// A sign-in policy refusal rolled the attempt back, so it is recorded on
+		// its own. A failure writing it outranks the 401.
+		if _, counted := errors.AsType[countedRefusal](err); !counted {
+			auditErr := s.attemptTx(ctx, func(ctx context.Context, tx pgx.Tx) error {
+				return s.recordFailedLogin(ctx, tx, email)
+			})
+			if auditErr != nil {
+				return Identity{}, LoginSession{}, auditErr
+			}
 		}
-		return Identity{}, LoginSession{}, err
+		return Identity{}, LoginSession{}, ErrBadCredentials
 	}
 	if errors.Is(err, errMFARequired) {
 		// Password verified; a second factor is owed. The id carries the user the
