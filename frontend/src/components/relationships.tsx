@@ -1,11 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import {
-  type QueryClient,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useCallback, useId, useState } from "react";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
@@ -30,21 +26,20 @@ import {
   type RoleVocabulary,
   roleFromTyped,
 } from "../lib/recordlabels";
-import {
-  type Candidate,
-  searchByEntity,
-  searchContactCandidates,
-} from "../lib/relationshipcandidates";
+import { type Candidate, searchByEntity } from "../lib/relationshipcandidates";
 import { KIND_LABELS } from "../lib/relationshipkinds";
 import { SEARCH_HIT_KIND_KEY } from "../lib/searchkinds";
 import type { CreateField } from "./create";
-import { companyReferenceQuery } from "./entityref.queries";
+import {
+  pickRefusal,
+  searchUnseatedContacts,
+  withCompanyCaption,
+} from "./relationships.candidates";
 import "../design-system/querystates.css";
 import { ErrorLine } from "../design-system/errorline";
 import { refuseUnreadableField } from "../design-system/formvalidity";
 import { labelFor } from "../lib/labelfor";
 import {
-  anchoredOnPick,
   type EdgeOption,
   edgeOptions,
   endpointBody,
@@ -158,40 +153,6 @@ function formEdges(
   edges: readonly EdgeOption[] = edgeOptions(scope),
 ): readonly EdgeOption[] {
   return only ? edges.filter((option) => option.kind === only) : edges;
-}
-
-// The server refuses an edge that hangs on a record the reader may not change,
-// so such a row says so before it is picked.
-function pickRefusal(
-  option: EdgeOption,
-  candidate: Candidate,
-  t: (key: MessageKey) => string,
-): string | undefined {
-  if (candidate.writable === true || !anchoredOnPick(option)) {
-    return undefined;
-  }
-  return t(
-    option.entity === "contact"
-      ? "contact.attachRefused"
-      : "record.attachRefused",
-  );
-}
-
-async function withCompanyCaption(
-  client: QueryClient,
-  candidate: Candidate,
-  failedName: string,
-): Promise<Candidate> {
-  if (!candidate.companyId) return candidate;
-  try {
-    const reference = await client.fetchQuery(
-      companyReferenceQuery(candidate.companyId),
-    );
-    return { ...candidate, detail: reference?.name ?? undefined };
-  } catch {
-    // Company captions must not withhold readable deal choices.
-    return { ...candidate, detail: failedName };
-  }
 }
 
 export function AddRelationshipAction({
@@ -489,21 +450,4 @@ export const relationshipEditFields: CreateField[] = [
 export function orNull(value: unknown): string | null {
   const text = typeof value === "string" ? value.trim() : "";
   return text.length > 0 ? text : null;
-}
-
-async function searchUnseatedContacts(
-  query: string,
-  dealCompany: string,
-  seated?: readonly string[],
-) {
-  const [own, all] = await Promise.all([
-    searchContactCandidates(query, dealCompany),
-    query.trim() ? searchContactCandidates(query) : [],
-  ]);
-  const skip = new Set(query.trim() ? [] : seated);
-  return [...own, ...all].filter((contact) => {
-    if (skip.has(contact.id)) return false;
-    skip.add(contact.id);
-    return true;
-  });
 }
