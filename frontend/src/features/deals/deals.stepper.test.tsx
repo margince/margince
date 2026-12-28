@@ -128,8 +128,8 @@ async function proposalStep(current?: string) {
 }
 
 function reasonOf(step: HTMLElement): string | undefined {
-  // FROM THE CONTROL, which is the whole point: a sentence the control does not
-  // point at reaches no screen reader.
+  // Read from the control: a sentence it does not point at reaches no screen
+  // reader.
   return (
     document.getElementById(step.getAttribute("aria-describedby") ?? "")
       ?.textContent ?? undefined
@@ -151,9 +151,8 @@ it("names the page's own sentence on an archived deal", async () => {
   expect(step.getAttribute("aria-disabled")).toBe("true");
   const reason = reasonOf(step);
   expect(reason).toBeTruthy();
-  // The SAME element the page's band draws, not a copy of its words: a second
-  // copy would drift, and a ladder of five rungs would print it five times. The
-  // focused rung's tip is that one's echo.
+  // The page's band draws this one element, and every rung points at it. The
+  // focused rung's tip only repeats it.
   expect(
     screen.getAllByText(reason ?? "", { ignore: "[role=tooltip]" }),
   ).toHaveLength(1);

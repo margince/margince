@@ -85,8 +85,8 @@ export const OffsiteLink: Story = {
   },
 };
 
-// Refused, and saying why: faded, still a tab stop, the sentence in the tip on
-// hover, focus and tap, and in the description a screen reader reads.
+// Refused, and saying why: faded, and still a tab stop. The tip has the sentence
+// on hover, focus and tap, and a screen reader hears it as the description.
 export const Refused: Story = {
   args: {
     label: "Call",

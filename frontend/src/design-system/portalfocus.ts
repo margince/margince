@@ -32,11 +32,10 @@ import { toastStops } from "./dialogfocus";
 import { focusableStandIn, focusTrigger, inClosedPart } from "./fold";
 import { takesPress } from "./pressable";
 
-// What a reader can land on. A CSS selector rather than a rule, but it is read
-// by all three behaviours below and a panel whose first stop and last stop were
-// found by two different selectors would be a panel that lets go of focus at
-// one end and not the other. A natively disabled control is no stop: `focus()`
-// on it does nothing. One refused through `aria-disabled` is.
+// What a reader can land on. All three behaviours below read this one selector,
+// or a panel would let go of focus at one end and not the other. A natively
+// disabled control is no stop, since `focus()` on it does nothing. One refused
+// through `aria-disabled` is.
 const FOCUSABLE =
   'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
 

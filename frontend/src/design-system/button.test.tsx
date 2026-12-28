@@ -86,12 +86,8 @@ describe("Button", () => {
     );
   });
 
-  // The reason contract promises two things at once: the control is refused,
-  // and the sentence saying why is announced from it. Both were defeatable,
-  // because `{...rest}` was spread AFTER the computed attributes — so a caller
-  // passing `disabled={false}` re-enabled a button the contract had refused,
-  // and a caller passing its own `aria-describedby` dropped the pointer to the
-  // explanation.
+  // A refused control stays refused and is announced with its sentence. Neither
+  // a caller's `disabled={false}` nor its own `aria-describedby` can undo that.
   describe("the refusal contract survives the caller's props", () => {
     it("refuses the button and points it at the sentence", () => {
       render(<Button reason="Connect an inbox first.">Send</Button>);
@@ -658,8 +654,8 @@ describe("base.css draws the federated door without touching the mark", () => {
     }
   });
 
-  // The fade is a mix of these two, so a screen that repaints a button without
-  // them draws the variant's own fill back over a refused one.
+  // The fade is a mix of these two. A screen that repaints a button without
+  // them gets the variant's own fill back on a refused one.
   it("is fed the paint of every screen rule that repaints a button", () => {
     const rules = globSync("**/*.css", { cwd: join(here, "..") }).flatMap(
       (sheet) => {

@@ -9,8 +9,8 @@ import { mockApi } from "./seed";
 
 /**
  * A button refused with a sentence, under a finger and under the keys. A real
- * browser decides what a tap focuses, where the tip lands beside the glass, and
- * whether the control, now a tab stop, is a target large enough for axe.
+ * browser decides what a tap focuses and where the tip lands. It also lets axe
+ * measure the control, which is a tab stop, as a touch target.
  */
 
 test.beforeAll(async () => {

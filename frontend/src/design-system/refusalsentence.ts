@@ -18,8 +18,8 @@ export function sentenceOf(ids: string): string {
 const BESIDE = 48;
 
 // The words are measured, since their paragraph may run on to the button. A
-// sentence hidden from sight has no box, and one drawn for a screen reader alone
-// sits in a 1px one, so neither stands beside anything.
+// hidden sentence has no box, and a screen reader's own sits in a 1px one.
+// Neither stands beside anything.
 export function printedBeside(anchor: HTMLElement, ids: string): boolean {
   const own = anchor.getBoundingClientRect();
   return sentencesAt(ids).every((element) => {

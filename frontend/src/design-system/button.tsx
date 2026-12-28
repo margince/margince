@@ -170,11 +170,11 @@ export function Button({
    * the press by itself, the way `reason` does, so the dead treatment cannot
    * end up drawn over a live control.
    *
-   * It carries no sentence of its own; a caller that has one passes `reason`
-   * as well, and the button then keeps its tab stop as any refused one does.
-   * The surface that needs this state may have nothing it is allowed to say. The federated sign-in button is named by the
-   * installation's own label, and a provider it advertises is not ours to
-   * explain. So the drawing is the whole claim, which is why it is a deeper
+   * It carries no sentence of its own. A caller that has one passes `reason`
+   * as well, and the button then keeps its tab stop. The surface that needs
+   * this state may have nothing it is allowed to say. The federated sign-in
+   * button is named by the installation's own label, and a provider it
+   * advertises is not ours to explain. So the drawing is the whole claim, which is why it is a deeper
    * fade than `disabled` rather than the same one.
    */
   unavailable?: boolean;

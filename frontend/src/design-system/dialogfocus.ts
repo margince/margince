@@ -32,9 +32,9 @@ import { takesPress } from "./pressable";
 /**
  * The tab stops inside a container, in document order.
  *
- * Natively disabled controls and anything explicitly removed from the tab order
- * are not stops, while a control refused through `aria-disabled` is one; a negative tabindex (a dialog's own) is reachable by script but not by
- * Tab, so it is deliberately excluded here.
+ * A natively disabled control is no stop, and one refused through
+ * `aria-disabled` is. A negative tabindex (a dialog's own) is reachable by
+ * script but not by Tab, so it is left out.
  */
 const FOCUSABLE =
   'a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])';
@@ -78,8 +78,8 @@ const WAY_OUT = "[data-dialog-close]";
  * Escape and the dialog stayed open. One press doing nothing, in front of a
  * surface covering the page, is a keyboard trap however briefly it lasts.
  *
- * A refused control is a stop too, and no landing: a dialog that opened on one
- * would greet the reader with what they may not do.
+ * Nor is a refused control, which would greet the reader with what they may not
+ * do.
  *
  * Nothing to land on is an honest answer: the box itself takes focus, which is
  * what its `tabIndex={-1}` is for, and the reader's first Tab reaches the door

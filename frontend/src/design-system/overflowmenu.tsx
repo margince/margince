@@ -68,9 +68,8 @@ function borrowedReasons(panel: HTMLElement): string[] {
   return [...reasons];
 }
 
-// Up and Down walk the panel's own buttons and links, a refused row included,
-// so a reader reaches the one whose reason the panel prints; a field inside it keeps
-// its arrows for itself. A dialog an item opened bubbles here through the
+// Up and Down walk the panel's own buttons and links. A refused row is a stop,
+// since the panel prints its reason. A field inside keeps its arrows for itself. A dialog an item opened bubbles here through the
 // portal, so a key from outside the panel's DOM is not the menu's.
 function walkItems(event: ReactKeyboardEvent<HTMLDivElement>) {
   const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];

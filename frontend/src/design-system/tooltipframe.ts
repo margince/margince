@@ -13,9 +13,8 @@ export type TipSide = "above" | "below-end";
 
 type TipFrame = Readonly<{
   left: number;
-  // Exactly one of these is set, for the same reason as the select popup's
-  // frame: a tip placed above the anchor is anchored by its bottom, because
-  // anchoring it by `top` would need its height before it has painted.
+  // One of these is set. A tip above the anchor hangs by its bottom, because
+  // `top` would need its height before it has painted.
   top?: number;
   bottom?: number;
 }>;
@@ -25,9 +24,8 @@ type TipFrame = Readonly<{
  * above is not enough, and never past the viewport's side edges. `below-end`
  * turns the preference over, for a glyph whose line above must stay readable.
  *
- * Above by default because these anchors are headings and row labels — what a
- * reader wants next is directly under them, and a tip that covers it answers
- * one question by hiding the next.
+ * Above by default because these anchors are headings and row labels. What a
+ * reader wants next is under them, and a tip there would hide it.
  */
 function frameFor(
   rect: DOMRect,
@@ -41,10 +39,8 @@ function frameFor(
   const below = side === "below-end" ? roomBelow || !roomAbove : !roomAbove;
   const start = side === "below-end" ? rect.right - tip.width : rect.left;
   const rightEdge = view.width - tip.width - VIEWPORT_MARGIN;
-  // The clamp reads left-to-right: never past the right edge, never before the
-  // left margin. VIEWPORT_MARGIN wins when the tip is wider than the viewport,
-  // which is a tip that has to overflow somewhere and does it on the side the
-  // reader is not reading from.
+  // Never past the right edge, never before the left margin. The margin wins
+  // when the tip is wider than the viewport, so it overflows where a line ends.
   const left = Math.max(VIEWPORT_MARGIN, Math.min(start, rightEdge));
   return below
     ? { left, top: rect.bottom + ANCHOR_GAP }
@@ -52,9 +48,8 @@ function frameFor(
 }
 
 // The anchor has scrolled out of sight, so the tip has nothing left to point
-// at. A box of zeros is NOT that case: it means nothing has been laid out (a
-// jsdom render, an anchor inside a collapsed section), and there is no position
-// to judge yet.
+// at. A box of zeros is not that case: nothing has been laid out yet, as in a
+// collapsed section or a test DOM.
 function outOfView(rect: DOMRect, viewHeight: number): boolean {
   const laidOut = rect.width > 0 || rect.height > 0;
   return laidOut && (rect.bottom <= 0 || rect.top >= viewHeight);
@@ -63,15 +58,10 @@ function outOfView(rect: DOMRect, viewHeight: number): boolean {
 /**
  * Anchor the tip to its trigger's box.
  *
- * Portalled and fixed rather than positioned inside the trigger, because every
- * trigger this serves is truncating — which means it sits under an
- * `overflow: hidden` that would clip the tip exactly as it clips the text.
- *
- * Deliberately NOT the select's `useAnchoredPopup`: that one sizes its popup to
- * the trigger's width and gives it a scrollable max-height, which are the two
- * things a tip must not do — it is as wide as its own wrapped text needs and it
- * never scrolls. Sharing the hook would mean adding both as options to the
- * control that has the least room for a regression.
+ * Fixed and portalled, because a trigger that truncates sits under an
+ * `overflow: hidden` that would clip the tip too. Not the select's
+ * `useAnchoredPopup`, which takes the trigger's width and scrolls: a tip is as
+ * wide as its text and never scrolls.
  */
 export function useTipFrame(
   anchor: RefObject<HTMLElement | null>,

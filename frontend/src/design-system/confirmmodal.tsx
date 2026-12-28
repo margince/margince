@@ -99,10 +99,9 @@ export function ConfirmModal({
   // this dialog only promises the seam is drawn as one control.
   confirmMenu?: ReactNode;
   // Why the confirm is refused, when the reason is a sentence rather than a
-  // state. `Button`'s own `reason` does the work — it refuses the press,
-  // prints the sentence beside it and points `aria-describedby` at it — which
-  // `confirmDisabled` alone cannot: a dialog whose confirm is dead with no
-  // explanation is a dead end. Pass this instead of `confirmDisabled`, not as well.
+  // state. `Button`'s own `reason` refuses the press and prints the sentence.
+  // Pass this instead of `confirmDisabled`, not as well: a dead confirm with no
+  // explanation is a dead end.
   confirmReason?: string;
   onConfirm: () => void;
   pending?: boolean;
