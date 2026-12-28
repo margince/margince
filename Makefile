@@ -277,8 +277,7 @@ demo-verify:
 ## backend gate, check-fe and generators-twice in a copy of the tree.
 ## Spelled as recipe lines rather than prerequisites because it owns the timing
 ## ledger, and a prerequisite would record a phase before the reset. check-fe
-## needs `make install` first. It stops before the writers when CHECK_BASE_REF
-## shares no commit with HEAD, because the diff-scoped gates would skip.
+## needs `make install` first.
 check:
 	@bash scripts/require-check-base.sh "$(CHECK_BASE_REF)"
 	@bash scripts/gate-slot.sh acquire $@
@@ -790,13 +789,14 @@ endif
 ## and writes the report directly.
 FE_COVERAGE ?=
 FE_SHARD ?=
+FE_UNIT_ENV =
 ## Named on both sides because vitest's own default for --merge-reports moved
 ## between majors (.vitest-reports → .vitest/blob); the upload step reads it too.
 FE_BLOB_DIR := .vitest-reports
 ## TEST_SHUFFLE_SEED=<n> shuffles the tests inside each vitest file with that
 ## seed (frontend/scripts/vitest-shards.ts); CI passes its run number. Unset,
 ## they run in source order.
-FE_SHUFFLE_NOTE = $(if $(TEST_SHUFFLE_SEED),@echo "$@: test order seed $(TEST_SHUFFLE_SEED); replay: make $@ TEST_SHUFFLE_SEED=$(TEST_SHUFFLE_SEED) or cd frontend && TEST_SHUFFLE_SEED=$(TEST_SHUFFLE_SEED) $(if $(filter fe-test-ext,$@),MARGINCE_COMPOSITION_FRONTEND=../build/composition/frontend pnpm test:ext,pnpm exec vitest run) <file>")
+FE_SHUFFLE_NOTE = $(if $(TEST_SHUFFLE_SEED),@echo "$@: test order seed $(TEST_SHUFFLE_SEED); replay: make $(if $(FE_UNIT_ENV),fe-unit-ci,$@) TEST_SHUFFLE_SEED=$(TEST_SHUFFLE_SEED) or cd frontend && $(FE_UNIT_ENV) TEST_SHUFFLE_SEED=$(TEST_SHUFFLE_SEED) $(if $(filter fe-test-ext,$@),MARGINCE_COMPOSITION_FRONTEND=../build/composition/frontend pnpm test:ext,pnpm exec vitest run) <file>")
 fe-unit:
 	$(FE_SHUFFLE_NOTE)
 	node --test scripts/ensure-pnpm.test.mjs
@@ -807,8 +807,7 @@ fe-unit:
 		$(if $(FE_COVERAGE),--coverage.enabled)
 	$(if $(FE_SHARD),,$(if $(FE_COVERAGE),frontend/scripts/check-lcov-paths.sh frontend/coverage/lcov.info))
 
-## fe-unit-ci — fe-unit in the vitest pool CI uses, over the files fe-unit would
-## run here. Its vm workers need several times the memory of the local pool.
+## fe-unit-ci — fe-unit in the vitest pool CI uses, over the files fe-unit would run here.
 # Not `--pool`: it overrides the pool of every project, and two keep threads in CI.
 fe-unit-ci:
 	$(MAKE) fe-unit FE_UNIT_ENV="CI=true"

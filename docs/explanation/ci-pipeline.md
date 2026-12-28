@@ -19,8 +19,8 @@ both lanes, plus the craftsmanship gate, the license gate and the frontend lane,
 - an error that code drops without a trace;
 - a UI regression.
 
-Six lanes run without blocking: `vuln`, the SonarCloud scan, `live-boot`, `home-budget`,
-`repeat-changed-tests` and `test-select`. `scheduled.yml` checks `vuln` and the scan again daily on `main`. See
+Five lanes run without blocking: `vuln`, the SonarCloud scan, `live-boot`, `repeat-changed-tests` and
+`test-select`. One more, `home-budget`, is switched off. `scheduled.yml` checks `vuln` and the scan again daily on `main`. See
 [the workflows beside the merge gate](../reference/ci-workflows.md) for why a gate that does not block needs that
 second check. Why they do not block yet is under [The `ci` aggregate](#the-ci-aggregate-is-the-only-required-build-context).
 
@@ -39,7 +39,7 @@ request with the records and the pages they feed, and a maintainer merges it. Se
 merge gate](../reference/ci-workflows.md#scheduledyml).
 
 **The merge queue is off**, so `ci` and `cla` on the pull request decide a merge. Both must pass on its
-newest commit. The queue is a ruleset setting, not a file in this tree, and no ruleset on `main` has it.
+newest commit. An open review thread blocks the merge too. The queue is a ruleset setting, not a file in this tree, and no ruleset on `main` has it.
 What the workflows hold for it is under [If the merge queue is turned on](#if-the-merge-queue-is-turned-on).
 
 ## Triggers
@@ -87,6 +87,8 @@ test, on a ref that is removed later. The workflows then do this:
   integration lane on the same tree. If it finds one, `ci` admits the skipped lane.
 - **Never cancel.** `cancel-in-progress` is true for `pull_request` only.
 
+Set the check timeout of the queue to about 120 minutes, because every job in the chain waits for a runner.
+
 `backend/gates/mergequeuereach_test.go` fails a pull request workflow that does not run on `merge_group`,
 unless a waiver names it as advisory. The gate cannot read the ruleset, so a workflow with a waiver that a
 ruleset requires still passes it.
@@ -99,9 +101,8 @@ table below. Every later job gates on the output it needs.
 **A wrong skip here is a gap**, because the pull request run is the merge verdict. A path that a filter misses
 lets a change merge with its gate not run. `main-health.yml` has no classifier. It runs the backend gates,
 the integration lane, the frontend lane and `uat` on `main`, so it can find such a change after the merge.
-
-On `merge_group` the answer would be overridden: every scope is `true`. That override sits in the outputs of the `changes` job, where
-nobody can forget it, and not in the `if:` of each reader.
+It does not run the license gate, `images`, `release-scripts` or `story-plays`, so it does not find a wrong
+skip of one of those.
 
 Note the `== 'true'` on each output. paths-filter writes the **string** `true`/`false`. And the `||`
 of GitHub treats values as true or false in its own way. There the string `"false"` is not empty, so it
@@ -262,7 +263,7 @@ reporter that `frontend/playwright.config.ts` sets prints each test's time in th
 - The lane is **sharded** per test over 8 runners: per package, `compose/integration` sets the floor.
 - The lanes run on `postgres-test`, a Postgres in RAM without disk syncs. Each test copies the template into a database of its own (~30 ms), so tests of one package run at the same time. On `redis-test`, each test leases a Redis database of its own.
 - The `integration` fan-in puts them together again, into the single result the `ci` aggregate reads.
-- A pull request whose last gate verdict was a pass starts the shards with the build, as `integration-early` (`scripts/ci-gates-passed-before.sh`). A first run and a run after a red gate wait. `ci` admits the skipped call site only when the other passed (`CI_VERDICT_UNCHOSEN`).
+- A pull request whose last gate verdict was a pass starts the shards with the build, as `integration-early` (`scripts/ci-gates-passed-before.sh`). A first run and a run after a red gate wait. `ci` admits the call site that did not run, as it admits every skip on a pull request. A red lane fails `ci` through the result of the call site that ran.
 
 The `integration build` job is a call of its own, as a called workflow cannot wait for a job of its caller. It needs no database and no gate, so it starts with the run.
 The shards wait for the build, `deterministic-gates` and `backend-lint`, so the slowest of those runners sets their start. A red or cancelled build, gate or lint skips them; `ci` needs `integration-build` too, so
@@ -300,9 +301,8 @@ did nothing. The aggregate reads every result instead, and fails on any that is 
 On `pull_request` it admits `skipped`, because there the classifier is doing its job. A draft run passes
 only while the PR is still a draft.
 
-On `merge_group` it would refuse a skip too, except an `integration` skip that `changes` reports in
-`integration_proven`. The job also runs the test budget (a stale waiver needs four fast runs, none slow), so
-the verdict waits for one runner less.
+The job also runs the test budget (a stale waiver needs four fast runs, none slow), so the verdict waits
+for one runner less.
 
 The job runs with `if: always()`. An aggregate that is skipped, together with a failed job before it, would
 report a **green** required check.
@@ -316,12 +316,13 @@ These jobs are not in `needs`:
 - `fe-quality`, `fe-unit`, `fe-bundle`: taken in by the `frontend` fan-in.
 - `integration-shards`: the `integration` fan-in checks them.
 - `sonarcloud`: not blocking, by decision. Listing it here would make it required in a hidden way.
-- `vuln`, `live-boot`, `home-budget`: advisory. They are the plain next ones to add, since each runs on every change
-  that counts, and a red one does not stop a merge. `home-budget` waits for runs that show its fixed budgets hold.
+- `vuln`, `live-boot`: advisory. They are the plain next ones to add, since each runs on every change
+  that counts, and a red one does not stop a merge.
   - Nothing has tested `vuln` and `live-boot` under a blocking gate. A flaky job that blocks costs each
     pull request it fails one more run.
   - Make them block once runs show how often they fail by chance. Add each as its own change, so a
     regression has one cause.
+- `home-budget`: switched off, so it does not run.
 - `repeat-changed-tests`: advisory until a week of runs shows which of its reds are real, so a red
   that is wrong stops no merge. It runs on `pull_request` only, and `backend/gates/aggregategatereach_test.go`
   fails a job in `needs` that cannot run on `merge_group`. So its `if:` must change before it joins.
@@ -571,8 +572,8 @@ Wiring details:
   SonarCloud reads coverage only from the report files there when the scanner runs. It takes no coverage
   after an analysis, and a second analysis of a pull request replaces the first. So no part of the scan
   can start earlier, and the `ci` aggregate, which makes no coverage, is not in its `needs`.
-- **`main-health.yml` publishes the analysis of `main`**, from `main`. `ci.yml` cannot, because it does not
-  run there after a merge. Its scan also skips `merge_group`: a build that does not merge would replace the
+- **`main-health.yml` publishes the analysis of `main`**, from `main`. No merge starts `ci.yml` there, so it
+  publishes that analysis only when someone starts it by hand on `main`. Its scan also skips `merge_group`: a build that does not merge would replace the
   stored analysis. The daily `quality-gate` job in `scheduled.yml` reads `?branch=main`; an analysis nothing
   refreshes is **frozen** in place, and reads like a green one.
 - **Report paths resolve from the repo root**, not from the directory that wrote the report. The scanner

@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# require-check-base.sh's own test: which clones have a base to be judged
-# against, and that the command a refusal prints repairs the clone. The last
-# cases run the shipped `make check` recipe, so a guard moved below a writer fails.
+# Runs require-check-base.sh and the fetch command its refusal prints, then the
+# shipped `make check` recipe, so a guard moved below a writer fails.
 #
 # Usage: bash scripts/require-check-base.test.sh
 set -euo pipefail
@@ -62,6 +61,7 @@ expect_pass full origin/main
 expect_pass full "$(git -C "$ORIGIN" rev-parse main)"
 expect_refusal full upstream/main "there is no upstream/main in this clone" "CHECK_BASE_REF=<remote>/<branch> make check"
 expect_refusal full "" "CHECK_BASE_REF is set to nothing"
+expect_refusal full --octopus "there is no --octopus in this clone"
 
 git clone --quiet --single-branch --branch feature "file://$ORIGIN" "$TMP/onebranch"
 expect_refusal onebranch origin/main "there is no origin/main in this clone"

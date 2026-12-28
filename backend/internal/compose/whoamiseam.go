@@ -91,7 +91,6 @@ func colleagueLister(pool *pgxpool.Pool) agents.ColleagueLister {
 // walks the route's pages up to the cap the narrow roster has, and says when
 // more remain, which q then narrows.
 func widenedRoster(ctx context.Context, service *identity.Service, q agents.ColleagueQuery) ([]agents.Colleague, bool, error) {
-	//nolint:staticcheck // include_invited is deprecated on GET /users and still served there, so the tool serves it too
 	in := identity.ListUsersInput{IncludeInactive: q.IncludeInactive, IncludeInvited: q.IncludeInvited}
 	if q.Q != "" {
 		in.Q = &q.Q

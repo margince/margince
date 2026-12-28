@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Ends `make check` before its first step when the branch has no base to be
-# judged against. The diff-scoped gates skip in such a clone, and the run would pass.
+# Ends `make check` before its first step when the branch has no base to be judged
+# against. There some diff-scoped gates skip, and the others fail late in the run.
 #
 # Usage: bash scripts/require-check-base.sh <base-ref>
 set -euo pipefail
@@ -12,11 +12,11 @@ if [[ -z "$base" ]]; then
 fi
 
 # A ref can resolve in a shallow clone and still share no commit with HEAD.
-if git merge-base HEAD "$base" >/dev/null 2>&1; then
+if git merge-base --end-of-options HEAD "$base" >/dev/null 2>&1; then
 	exit 0
 fi
 
-if git rev-parse --verify -q "$base^{commit}" >/dev/null 2>&1; then
+if git rev-parse --verify -q --end-of-options "$base^{commit}" >/dev/null 2>&1; then
 	missing="$base and HEAD share no commit in this clone"
 else
 	missing="there is no $base in this clone"
@@ -35,7 +35,7 @@ else
 fi
 
 cat >&2 <<MESSAGE
-make check: $missing, so the gates that judge only what this branch changed would skip.
+make check: $missing, so the gates that judge only what this branch changed have nothing to compare it with.
   Fetch the base with its history:
     $fetch
   If the base is under another remote or name:

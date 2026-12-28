@@ -1,7 +1,5 @@
-// `.` is the root module. It holds no Go package; a client's go.mod fetches the
-// web app, the Makefiles and the scripts through it. `./backend` is the product.
-// `./backend/tools` is build tooling, a separate module so its dependencies stay
-// out of the product's go.mod.
+// `.` holds no Go package: a client's go.mod fetches the web app and scripts through it.
+// `./backend/tools` is a separate module to keep its dependencies out of the product's go.mod.
 go 1.27.5
 
 use (

@@ -31,7 +31,7 @@ workflow is outside the gate:
 
 `ci.yml` and `cla.yml` also name `merge_group`, for a merge queue that is off:
 [what they hold for it](../explanation/ci-pipeline.md#if-the-merge-queue-is-turned-on).
-`main-health.yml` is the only workflow that publishes the SonarCloud analysis of `main`.
+`main-health.yml` publishes the SonarCloud analysis of `main`. So does `ci.yml` when it is started by hand on `main`.
 
 ## `cla.yml`
 
@@ -218,8 +218,8 @@ health check was last green, with their authors ([`scripts/main-health-range.sh`
 That range names more commits than the real cause, by design. A list of 12 commits that may have
 caused it helps, and a guess at one sends the wrong colleague looking.
 
-As the only workflow that publishes the SonarCloud analysis of `main`, the scan job `needs` every
-coverage lane (backend, real-Postgres, SPA). It runs only when all three pass, because a scan missing
+The scan job publishes the SonarCloud analysis of `main`, so it `needs` every coverage lane
+(backend, real-Postgres, SPA). It runs only when all three pass, because a scan missing
 a report would publish 0% for that tree. A stored analysis stays as it was while the nightly quality
 gate job keeps reporting it as current. So a red lane leaves the analysis old for two hours, and the
 report job files an issue about it. The report job also files an issue when the scan itself fails,

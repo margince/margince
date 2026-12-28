@@ -281,6 +281,7 @@ func TestOnlyABareSelectOneNeedsNoRewriteWaiver(t *testing.T) {
 		{"call beside the one", "SELECT 1, f();", false},
 		{"second statement", "SELECT 1; DELETE FROM t;", false},
 		{"second statement after a comment", "SELECT 1; -- done\nDELETE FROM t;", false},
+		{"second statement after a carriage return", "SELECT 1; -- done\rDELETE FROM t;", false},
 		{"statement before", "DELETE FROM t; SELECT 1;", false},
 		{"second select", "SELECT 1; SELECT 1;", false},
 		{"longer number", "SELECT 12;", false},

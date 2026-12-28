@@ -2,8 +2,7 @@ version: "2"
 
 run:
   # Without these tags no repo-wide pass reads the integration and livesmoke
-  # harnesses (internal/compose/integration, platform/testdb, …), where an
-  # http.Error or a stray fmt.Print slips in unnoticed.
+  # harnesses, where an http.Error or a stray fmt.Print slips in unnoticed.
   build-tags:
     - integration
     - livesmoke
@@ -38,6 +37,7 @@ linters:
     - maintidx
     - misspell
     - noctx
+    - nolintlint
     - revive
     - rowserrcheck
     - sqlclosecheck
@@ -48,6 +48,8 @@ linters:
     - modernize
     - perfsprint
   settings:
+    nolintlint:
+      require-specific: true
     maintidx:
       under: 20
     tagliatelle:
@@ -74,8 +76,8 @@ linters:
       strconcat: false
       bool-format: false
       hex-format: false
-    # One owner, never .golangci.strict.yml as well: under two pattern sets its
-    # nolintlint calls a valid `//nolint:forbidigo // <reason>` unused.
+    # One owner, never .golangci.strict.yml as well: under two pattern sets, nolintlint
+    # in one pass calls a waiver the other pass needs unused.
     forbidigo:
       analyze-types: true
       forbid:
@@ -195,10 +197,13 @@ linters:
       - path: 'internal/modules/ai/geministrict\.go$'
         linters: [staticcheck]
         text: 'QF1001'
-      # gosec's G101 takes fixture secrets and names like RotateSecret in a
-      # test for real credentials.
+      # In a test a fixture secret is no credential, a failed type assertion fails the
+      # test, a case table may be long, and no request waits to be cancelled.
       - path: '_test\.go$'
         linters: [gosec, forcetypeassert, maintidx, noctx]
+      # The strict pass runs these with more checks, so it judges their directives.
+      - linters: [nolintlint]
+        text: 'unused for linter "(govet|revive|staticcheck)"'
       # platform/jobs' own suites register fixture kinds against a throwaway
       # river.Workers — kinds api/jobs.yaml will never declare, and no door
       # into a running fleet. Closing that would leave the declaration

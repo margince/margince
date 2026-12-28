@@ -68,7 +68,7 @@ func SQLSpanAt(text string, pos int) (length int, closed bool) {
 		return quotedStringSpan(text, pos, escapeStringPrefix(text, pos))
 
 	case strings.HasPrefix(text[pos:], "--"):
-		if end := strings.IndexByte(text[pos:], '\n'); end >= 0 {
+		if end := strings.IndexAny(text[pos:], "\r\n"); end >= 0 {
 			return end + 1, true
 		}
 		return len(text) - pos, true

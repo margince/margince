@@ -1,7 +1,5 @@
-# Linters that still report findings in old code, so they gate new code only
-# (issues.new-from-merge-base). One that reports nothing over the whole tree
-# belongs in .golangci.yml, the repo-wide gate; `make lint` runs both.
-# Rules here must never be the only home of a boundary invariant.
+# Gates new code only, because old code still has findings here. A linter with none
+# belongs in .golangci.yml, and so does every rule that holds a boundary.
 version: "2"
 
 run:

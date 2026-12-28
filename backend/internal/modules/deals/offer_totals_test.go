@@ -295,7 +295,7 @@ func (s *splitMix) intn(n int64) int64 {
 	z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
 	z = (z ^ (z >> 27)) * 0x94d049bb133111eb
 	z ^= z >> 31
-	return int64(z % uint64(n)) //nolint:gosec // n is a small positive test bound
+	return int64(z % uint64(n))
 }
 
 // roundedIntDiv is the test's own half-up integer division: (2n + d) / 2d
