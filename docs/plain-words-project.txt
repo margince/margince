@@ -1,4 +1,4 @@
-# General words a project plain page (rulebooks, principles, design, user guide, small READMEs) may use; sorted, and a listed word also covers its regular forms. See docs/reference/docs-prose-style.md#plain-pages.
+# General words a project plain page (rulebooks, principles, design, small READMEs) may use; sorted, and a listed word also covers its regular forms. See docs/reference/docs-prose-style.md#plain-pages.
 a
 about
 above
@@ -13,7 +13,6 @@ acceptance
 access
 account
 accountable
-accrued
 acknowledge
 acknowledgement
 acquisition
@@ -23,20 +22,17 @@ action
 active
 activity
 actor
-actual
 adapter
 add
 address
 admin
 advertise
 advice
-advise
 advisory
 after
 afterward
 again
 against
-agency
 agent
 agree
 agreement
@@ -52,7 +48,6 @@ allowance
 almost
 alone
 along
-alongside
 already
 also
 always
@@ -92,11 +87,9 @@ ask
 assess
 asset
 assignee
-assume
 at
 atom
 atomic
-attach
 attachment
 attack
 attio
@@ -105,8 +98,6 @@ audit
 author
 authorization
 auto
-automatic
-automatically
 automation
 autonomy
 availability
@@ -141,7 +132,6 @@ begin
 behind
 belong
 below
-beneath
 beside
 best
 between
@@ -171,7 +161,6 @@ bought
 bound
 boundary
 box
-bracket
 branch
 brand
 breadcrumb
@@ -183,11 +172,8 @@ bridge
 brief
 bright
 bring
-broader
 broke
-broken
 broker
-brought
 browser
 bubble
 budget
@@ -207,7 +193,6 @@ by
 byte
 bücher
 cache
-calculated
 calendar
 call
 callback
@@ -289,7 +274,6 @@ code
 cold
 collapse
 colleague
-collect
 collection
 colour
 coloured
@@ -301,7 +285,6 @@ comma
 command
 comment
 commercial
-commission
 commit
 commitment
 committee
@@ -327,8 +310,6 @@ connect
 connection
 connector
 consent
-consult
-consultancy
 consume
 contact
 contain
@@ -371,7 +352,6 @@ customer's
 cut
 cuts
 cutting
-dachpartner
 daily
 danger
 dark
@@ -473,7 +453,6 @@ during
 duty
 each
 early
-earn
 ease
 easing
 easy
@@ -500,7 +479,6 @@ endpoint
 energy
 enforce
 engaged
-engagement
 engine
 enough
 enter
@@ -510,10 +488,8 @@ equal
 erase
 error
 eu
-evaluate
 even
 event
-eventually
 ever
 every
 everyone
@@ -557,7 +533,6 @@ fence
 fetch
 few
 fewer
-fictional
 field
 fieldset
 fifth
@@ -636,7 +611,6 @@ glows
 glued
 glyph
 glyphs
-gmbh
 go
 gone
 good
@@ -664,7 +638,6 @@ guess
 guide
 gutter
 gutters
-had
 hairline
 hairlines
 half
@@ -716,7 +689,6 @@ hubspot
 hue
 hues
 human
-hypercare
 hyphen
 i
 icon
@@ -746,7 +718,6 @@ information
 ingress
 inherit
 initial
-initiative
 inject
 injection
 ink
@@ -770,7 +741,6 @@ invariant
 invite
 invoice
 involvement
-involves
 ir
 is
 isc
@@ -797,7 +767,6 @@ keyboard
 keycap
 keycaps
 keyset
-kickoff
 kind
 know
 knowledge
@@ -864,7 +833,6 @@ locale
 location
 log
 login
-logistik
 logo
 logrocket
 long
@@ -946,7 +914,6 @@ mount
 move
 much
 muddy
-multi
 multipart
 multiple
 multiplies
@@ -961,7 +928,6 @@ navigation
 navy
 need
 neither
-ner
 nesting
 network
 neutral
@@ -981,7 +947,6 @@ noise
 non
 none
 nor
-nordwind
 normal
 not
 note
@@ -1026,7 +991,6 @@ options
 or
 orb
 order
-ordinary
 organisation
 origin
 original
@@ -1040,7 +1004,6 @@ outcome
 outer
 outline
 outlines
-outlive
 output
 outside
 over
@@ -1112,7 +1075,6 @@ pill
 pills
 pin
 pipeline
-pitch
 pixel
 pixels
 pixilui
@@ -1138,7 +1100,6 @@ possible
 post
 postal
 posture
-practice
 predicate
 prefix
 prepare
@@ -1188,8 +1149,6 @@ pulses
 punycode
 purchase
 purl
-pursue
-pursuit
 push
 put
 pypi
@@ -1229,7 +1188,6 @@ receive
 recent
 recipe
 recipient
-recommended
 record
 reduce
 refactoring
@@ -1244,14 +1202,12 @@ related
 relationship
 relay
 release
-relink
 reload
 rem
 remote
 remove
 rename
 render
-renewal
 reopen
 rep
 repeat
@@ -1276,7 +1232,6 @@ retention
 retraction
 return
 reuse
-reversal
 reverse
 review
 revoke
@@ -1408,17 +1363,14 @@ slot
 slots
 slow
 small
-snapshot
 so
 soft
 software
-sold
 solid
 some
 someone
 something
 somewhere
-soonest
 sort
 source
 sovereign
@@ -1468,7 +1420,6 @@ storage
 store
 story
 straight
-strategic
 strength
 strict
 string
@@ -1482,8 +1433,6 @@ styleseed
 stylesheet
 stylistic
 subclass
-subcontractor
-subcontracts
 subject
 submit
 submits
@@ -1658,7 +1607,6 @@ variant
 variants
 vendor
 verb
-verbally
 verbs
 vercel
 verdict
@@ -1672,13 +1620,10 @@ violation
 visible
 visit
 visual
-vocabulary
 wait
 waive
 walk
-walkthrough
 want
-warehouse
 warn
 was
 wash
@@ -1735,7 +1680,6 @@ won
 word
 work
 workflow
-workshop
 workspace
 worse
 worth

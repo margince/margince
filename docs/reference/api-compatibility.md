@@ -74,15 +74,39 @@ through the route table and expects the `410`. It fails when a handler answers
 
 ## Mark an operation
 
-Set `deprecated: true` on the operation in `crm.yaml`. Until its announcing release
-is published, leave `x-deprecation` absent. This publishes a `Link` header pointing
+Set `deprecated: true` on the operation in `crm.yaml`. Where another operation replaces it,
+name that one in the description, in a sentence such as "Use `GET /worklist` instead." Until its
+announcing release is published, leave `x-deprecation` absent. The mark publishes a `Link` header pointing
 to the API document and this policy. The operation keeps its callable behaviour
 unless it already declares `Retired`. The absence
 of a publication date gives no permission to remove the operation.
 
-Record the actual announcing release and publication time in `x-deprecation`.
-An optional `sunset_at` names a planned retirement date. This is an example of the
-format, not a record of a release:
+`make api-deprecations` prints each deprecated operation without a notice as Markdown for
+the release notes: its route, its operationId, whether it still works and the replacement
+the description names. Whoever [cuts the release](../how-to/cut-a-release.md#write-the-notes)
+pastes that list into the notes, with its heading, and keeps the start of each line as printed.
+
+After publication, `make api-notice RELEASE=v1.1.0` records the announcing release and its
+publication time in `x-deprecation`. It dates an operation when both hold:
+
+- The contract at the release's tag already marked the operation `deprecated`.
+- A line under the heading "Deprecated API operations" in the release notes starts as
+  `make api-deprecations` prints it, character for character:
+  ``- `METHOD /v1/path` (`operationId`)``. Text may follow.
+
+The heading has one to six `#`. Its section ends at the next heading of the same or a higher level,
+at a line of only `-` or only `=`, or where the generated half of the notes starts. The command does
+not read Markdown. It refuses the release and changes nothing when the mark of a fenced code block or
+an HTML comment stands above the section or in it, because the mark can hide a line from a reader.
+A mark after the section is fine. It also refuses a second heading with the same text.
+
+The command names every other pending operation and leaves it without a notice. Notes without
+that heading date nothing. The command also refuses a draft and a pre-release. A pre-release page
+holds only the generated list of changes, so it announces no deprecation. Run `make gen` after
+any change to a notice, to regenerate the contract outputs.
+
+The command writes no `sunset_at`. A maintainer may add one by hand to name a planned retirement date.
+This is an example of the format, not a record of a release:
 
 ```yaml
 deprecated: true
@@ -99,11 +123,9 @@ adds `Sunset` as an HTTP date. The formats follow
 operation's behaviour. The generated route notices also cover parameter errors
 and refusals from operation middleware.
 
-Announce the deprecated operation and its replacement in the release notes.
-Keep its published release and publication date in the contract while it remains
+Keep the published release and publication date in the contract while it remains
 deprecated. Withdrawing deprecation keeps the operation supported; any later
-deprecation starts with a new release notice. Regenerate the
-contract outputs with `make gen` after changing a notice.
+deprecation starts with a new release notice.
 
 Deprecated fields, parameters and enum values also keep the notice window and
 patch-release rule. Their markers remain in the contract. The normal

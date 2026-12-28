@@ -58,6 +58,22 @@ tag, create a draft release for the tag, by hand, with the part no tool can writ
   OAuth redirect address, or a Google or Microsoft API, that the provider app must allow. Name the address and
   the API, because users see a provider error until an operator adds them. The pull request that adds one carries `!`
   in its title.
+- **Deprecated API operations**: each operation the contract marks `deprecated` that no release has listed yet.
+  Paste what this command prints:
+
+```sh
+make api-deprecations
+```
+
+Keep the heading **Deprecated API operations** as printed, and use it once. Keep the start of each printed line as it
+is, up to the `)` after the id; text may follow on the same line. The step
+[Record the API notices](#record-the-api-notices) reads only the lines under that heading. It stops at the next
+heading of the same level or above, or at a line of only `-` or only `=`.
+
+Put this section above every code block and HTML comment in your part of the notes, and put none in it. The step
+refuses the release when one stands above the section or in it.
+`make api-deprecations` also warns when the operation to use instead is `deprecated` too, or when the contract has
+its path without its method. Then save the draft:
 
 ```sh
 gh release create v1.1.0 --draft --title "Margince v1.1.0" --notes-file notes.md
@@ -201,6 +217,25 @@ version to name anything after. It refuses, and says so.
 
 All jobs include the test dist release. If the first run published it, the service refuses that version a
 second time, and the dist jobs fail. The GitHub release does not wait for them, so it still goes out.
+
+## Record the API notices
+
+Do this when the release is public and its notes list an operation under **Deprecated API operations**. The clock of
+[the notice window](../reference/api-compatibility.md#the-notice-window) starts when the release is published.
+The check that lets an operation be removed reads only what the contract records.
+
+1. Fetch the tag with `git fetch origin tag v1.1.0`, and make a new branch from `main`.
+2. Run `make api-notice RELEASE=v1.1.0`. It writes the release and its time into `backend/api/crm.yaml`.
+3. Run `make gen`, and merge the changes as a normal pull request.
+
+The command dates an operation only if the contract marked it `deprecated` at the tag and the notes list it under
+that heading. A line in some other part of the notes, such as a bug fix, dates nothing. The command names each
+operation it leaves out. Put those in the notes of the next release. Do not add them to the notes of a release that
+is already public: no client was told on that date.
+
+The command can refuse the notes for a code block or a comment, and names the line. Move the section above it, or
+take the whole block or comment out with every line in it. An operation that was in it goes in the notes of the
+next release, because no reader could see it. The command also refuses a second heading: keep one. Then run it again.
 
 ## Two release kinds
 
