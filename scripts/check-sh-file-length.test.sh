@@ -193,29 +193,29 @@ done
 reset; lines $'scripts/a\tb.sh' 2
 refuses "control character" "a tab in a name"
 
-# 22. A script that grew with its baseline line fails.
+# 22. A script that grew with its baseline line fails, and the line is named.
 reset; lines scripts/old.sh 15; echo "15 scripts/old.sh" >>"$BASELINE"; branch
 lines scripts/old.sh 16; echo "16 scripts/old.sh" >"$BASELINE"
-refuses "scripts/old.sh: this branch raises its line in .* from 15 to 16.*split the script" "both numbers raised" main
+refuses "raises the total of .* from 15 to 16" "both numbers raised" main
+[[ "$said" == *"scripts/old.sh: 15 to 16"* && "$said" == *"revert"* ]] || fail "the raised line or the advice is missing: $said"
 
-# 23. A new script does not join the baseline, not even for a line whose script stays.
+# 23. A new script with a new line fails.
 reset; lines scripts/old.sh 15; echo "15 scripts/old.sh" >>"$BASELINE"; branch
 lines scripts/new.sh 12; echo "12 scripts/new.sh" >>"$BASELINE"
-refuses "scripts/new.sh: this branch adds a line for 12 to .*split the script" "a new script with a new line" main
-lines scripts/old.sh 9; echo "12 scripts/new.sh" >"$BASELINE"
-refuses "scripts/new.sh: this branch adds a line" "a new line paid by a script that stays" main
+refuses "scripts/new.sh: 0 to 12" "a new script with a new line" main
 
-# 24. A renamed script keeps its number, and one renamed script pays for one line.
-reset; lines scripts/old.sh 15; echo "15 scripts/old.sh" >>"$BASELINE"; branch
-git -C "$REPO" mv scripts/old.sh scripts/moved.sh; echo "15 scripts/moved.sh" >"$BASELINE"
-passes "a renamed script at its number was refused" main
-lines scripts/new.sh 12; echo "12 scripts/new.sh" >>"$BASELINE"
-refuses "scripts/new.sh: this branch adds a line for 12" "one renamed script, two new lines" main
+# 24. Lines may move at the same total: a rename, a split, and a new line paid by a lower one.
+reset; lines scripts/old.sh 24; echo "24 scripts/old.sh" >>"$BASELINE"; branch
+git -C "$REPO" mv scripts/old.sh scripts/moved.sh; echo "24 scripts/moved.sh" >"$BASELINE"
+passes "a renamed script was refused" main
+lines scripts/moved.sh 12; lines scripts/half.sh 12; printf '12 scripts/moved.sh\n12 scripts/half.sh\n' >"$BASELINE"
+passes "a split at the same total was refused" main
+git -C "$REPO" mv scripts/moved.sh scripts/old.sh; printf '12 scripts/old.sh\n12 scripts/half.sh\n' >"$BASELINE"
+passes "a new line paid by a lower one was refused" main
 
-# 25. A script that was renamed and grew fails.
-reset; lines scripts/old.sh 15; echo "15 scripts/old.sh" >>"$BASELINE"; branch
-git -C "$REPO" mv scripts/old.sh scripts/moved.sh; lines scripts/moved.sh 16; echo "16 scripts/moved.sh" >"$BASELINE"
-refuses "scripts/moved.sh: this branch adds a line for 16" "a renamed script that grew" main
+# 25. A split that adds a line fails.
+lines scripts/half.sh 13; printf '12 scripts/old.sh\n13 scripts/half.sh\n' >"$BASELINE"
+refuses "scripts/half.sh: 0 to 13" "a split that adds a line" main
 
 if [[ "$FAILURES" -ne 0 ]]; then
   echo "check-sh-file-length.test.sh: $FAILURES case(s) failed" >&2

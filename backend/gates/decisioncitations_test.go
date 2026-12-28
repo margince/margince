@@ -15,7 +15,7 @@ package gates
 //
 // A count below its line passes here with a notice. Two branches that lower one
 // count alike merge to such a gap, and that must not turn main red.
-// decisioncitationsbase_test.go fails the branch that opens one, and one that raises the ledger.
+// decisioncitationsbase_test.go fails the branch that opens one, and one that raises the total.
 //
 // What this cannot see:
 //   - a file that grows back up to the count a merge left above it;
@@ -57,9 +57,11 @@ var (
 	// The tail counts each number of a list. Four digits need the leading zero, so a year is none.
 	decisionCitation = regexp.MustCompile(`(?:(?:\b|_)(?:ADR|Adr|adr)s?(?:[-_ \x{2013}]| ?#)?|[a-z]ADR)\d{2,}` +
 		`(?:(?:/(?:\d{2,3}|0\d{3})|(?:, (?:and |or )?| (?:and|or|&) )0\d{3})\b)*`)
-	decisionNumber = regexp.MustCompile(`\d{2,}`)
+	decisionCitationWords = []string{"ADR", "Adr", "adr"}
+	decisionNumber        = regexp.MustCompile(`\d{2,}`)
 	// Two digits at least, so a paper size such as `A4` passes.
-	contractCitation = regexp.MustCompile(`\bA\d{2,3}\b`)
+	contractCitation      = regexp.MustCompile(`\bA\d{2,3}\b`)
+	contractCitationWords = []string{"A0", "A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9"}
 )
 
 // contractSurface is what a client of the API reads: the sources and what is
@@ -84,13 +86,18 @@ var decisionExamples = gatekit.Waive(map[string]string{
 	"backend/gates/decisioncitationsbase_test.go": "this gate plants citations in a fixture repository",
 })
 
-func TestTheDecisionCitationPopulationOnlyFalls(t *testing.T) {
-	t.Parallel()
-
+var checkoutDecisionCitations = onceForTheRun(func(t testing.TB) map[string]int {
 	census, err := decisionCitationCensus(sourceFilesEndingIn(t, ""), repoRoot, contractSurface, decisionCensusFloor)
 	if err != nil {
 		t.Fatal(err)
 	}
+	return census
+})
+
+func TestTheDecisionCitationPopulationOnlyFalls(t *testing.T) {
+	t.Parallel()
+
+	census := maps.Clone(checkoutDecisionCitations(t))
 	ledger, err := gatekit.ReadText(decisionLedger)
 	if err != nil {
 		t.Fatal(err)
@@ -135,7 +142,7 @@ func decisionCitationCensus(files []string, root string, contract []string, floo
 		path := filepath.ToSlash(rel)
 		census[path] = decisionCitations(text)
 		if inContract(path, contract) {
-			census[path] += len(contractCitation.FindAllString(text, -1))
+			census[path] += len(matchesOnLinesWith(text, contractCitation, contractCitationWords))
 		}
 	}
 	if len(census) < floor {
@@ -146,13 +153,36 @@ func decisionCitationCensus(files []string, root string, contract []string, floo
 }
 
 func decisionCitations(text string) int {
-	// Nearly every file names none of the three, and a substring test costs far less than the pattern.
-	if !strings.Contains(text, "ADR") && !strings.Contains(text, "adr") && !strings.Contains(text, "Adr") {
-		return 0
-	}
 	found := 0
-	for _, citation := range decisionCitation.FindAllString(text, -1) {
+	for _, citation := range matchesOnLinesWith(text, decisionCitation, decisionCitationWords) {
 		found += len(decisionNumber.FindAllString(citation, -1))
+	}
+	return found
+}
+
+// Every match of pattern holds one of words and no line break. A substring
+// search costs far less than the pattern, and nearly every line holds no word.
+func matchesOnLinesWith(text string, pattern *regexp.Regexp, words []string) []string {
+	var found []string
+	for i, word := range words {
+		for from := 0; ; {
+			hit := strings.Index(text[from:], word)
+			if hit < 0 {
+				break
+			}
+			hit += from
+			start := from + strings.LastIndexByte(text[from:hit], '\n') + 1
+			end := len(text)
+			if width := strings.IndexByte(text[hit:], '\n'); width >= 0 {
+				end = hit + width
+			}
+			line := text[start:end]
+			// The search for an earlier word already read this line.
+			if !slices.ContainsFunc(words[:i], func(earlier string) bool { return strings.Contains(line, earlier) }) {
+				found = append(found, pattern.FindAllString(line, -1)...)
+			}
+			from = end
+		}
 	}
 	return found
 }
@@ -167,7 +197,7 @@ func decisionCitationFindings(frozen, census map[string]int, contract []string) 
 				"which holds none. %s", path, count, decisionAdvice))
 		case was == 0:
 			findings = append(findings, fmt.Sprintf("%s: %d decision record citation(s) in a file that had none. %s "+
-				"A renamed file keeps its count: change the path on its line in %s.", path, count, decisionAdvice, decisionLedger))
+				"A citation that moved here from another file moves its number too: change both lines in %s.", path, count, decisionAdvice, decisionLedger))
 		case count > was:
 			findings = append(findings, fmt.Sprintf("%s: %d decision record citation(s), up from the frozen %d. %s",
 				path, count, was, decisionAdvice))
@@ -185,14 +215,21 @@ func decisionCitationFindings(frozen, census map[string]int, contract []string) 
 		}
 	}
 	for _, entry := range contract {
-		if !slices.ContainsFunc(slices.Collect(maps.Keys(census)), func(path string) bool {
-			return inContract(path, []string{entry})
-		}) {
+		if !holdsPathIn(census, entry) {
 			findings = append(findings, fmt.Sprintf("contractSurface names %s, and the census read no such file. "+
 				"Name where it went", entry))
 		}
 	}
 	return findings, notices
+}
+
+func holdsPathIn(census map[string]int, entry string) bool {
+	for path := range census {
+		if inContract(path, []string{entry}) {
+			return true
+		}
+	}
+	return false
 }
 
 func inContract(path string, contract []string) bool {
@@ -270,6 +307,7 @@ func TestTheDecisionCitationCensusCountsEverySpelling(t *testing.T) {
 		"ADR-0085 §7 in 2026, and ADR-0085 again":  2,
 		"an ADR with no number, QUADR-0054, ADR-x": 0,
 		"the A139 rule":                            0,
+		"ADR-0054\nadr-0055, Adr-0056\n\nADR-0057": 4,
 	} {
 		if got := decisionCitations(text); got != want {
 			t.Errorf("%q: counted %d citation(s), want %d", text, got, want)

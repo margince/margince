@@ -7,11 +7,11 @@
 
 package gates
 
-// A branch only lowers the decision record ledger, and lowers it with the citations it removes.
+// The total of the decision record ledger only falls, and a line falls with its file.
 //
-// The ledger is held to the tree by decisioncitations_test.go. Here a line fails
-// when its number is above the one at the merge base, or when the base has no such
-// line. A renamed file takes its line along, at its old number or less.
+// The ledger is held to the tree by decisioncitations_test.go. Here a branch fails
+// when the ledger's total is above the one at the merge base. Citations may move
+// between files at the same total, as in a rename or a split.
 //
 // A line above its file fails when the file's count or the line differs from the
 // merge base. A gap the base already has is not this branch's.
@@ -20,9 +20,7 @@ package gates
 // Writing the number the message gives settles it.
 
 import (
-	"errors"
 	"fmt"
-	"io/fs"
 	"maps"
 	"path/filepath"
 	"slices"
@@ -36,183 +34,117 @@ const decisionLedgerFromRoot = "backend/" + decisionLedger
 
 func TestTheDecisionCitationLedgerFallsWithTheBranch(t *testing.T) {
 	t.Parallel()
-	for _, finding := range ledgerFaultsOfTheBranch(t, repoRoot, mergeBaseOrSkip(t)) {
+	census := checkoutDecisionCitations(t)
+	for _, finding := range ledgerFaultsSince(t, repoRoot, mergeBaseOrSkip(t), census) {
 		t.Error(finding)
 	}
 }
 
-func ledgerFaultsOfTheBranch(t *testing.T, root, base string) []string {
+func ledgerFaultsSince(t *testing.T, root, base string, census map[string]int) []string {
 	t.Helper()
 	text, err := gatekit.ReadText(filepath.Join(root, decisionLedgerFromRoot))
 	if err != nil {
 		t.Fatal(err)
 	}
-	frozen, err := parseCountLedger(decisionLedger, text)
+	now, err := parseCountLedger(decisionLedger, text)
 	if err != nil {
 		t.Fatal(err)
 	}
-	ledgerThen, held := showAtBase(t, root, base, decisionLedgerFromRoot)
-	frozenThen, err := parseCountLedger(decisionLedger+" at the merge base", string(ledgerThen))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var findings []string
-	for _, path := range slices.Sorted(maps.Keys(frozen)) {
-		count, exists := citationsOnDisk(t, root, path)
-		if !exists || count >= frozen[path] {
-			continue
+	var then map[string]int
+	if ledgerThen, held := showAtBase(t, root, base, decisionLedgerFromRoot); held {
+		if then, err = parseCountLedger(decisionLedger+" at the merge base", string(ledgerThen)); err != nil {
+			t.Fatal(err)
 		}
+	}
+	return branchLedgerFaults(now, then, census, func(path string) int {
 		textThen, _ := showAtBase(t, root, base, path)
-		if decisionCitations(string(textThen)) == count && frozenThen[path] == frozen[path] {
+		return decisionCitations(string(textThen))
+	})
+}
+
+// A nil ledger then is a merge base with no ledger, which sets no total.
+func branchLedgerFaults(now, then, census map[string]int, countThen func(path string) int) []string {
+	var findings, raised []string
+	totalNow, totalThen := 0, 0
+	for _, held := range then {
+		totalThen += held
+	}
+	for _, path := range slices.Sorted(maps.Keys(now)) {
+		held := now[path]
+		totalNow += held
+		if held > then[path] {
+			raised = append(raised, fmt.Sprintf("  %s: %d to %d", path, then[path], held))
+		}
+		count, exists := census[path]
+		if !exists || count >= held || count == countThen(path) && held == then[path] {
 			continue
 		}
 		findings = append(findings, fmt.Sprintf("%s: %d decision record citation(s), and this branch leaves %d in %s. "+
-			"Lower the ledger in the same change:\n  %s", path, count, frozen[path], decisionLedger, decisionUpdate))
+			"Lower the ledger in the same change:\n  %s", path, count, held, decisionLedger, decisionUpdate))
 	}
-	if !held {
-		return findings
-	}
-	return append(findings, ledgerLinesThatRose(frozenThen, frozen, func(path string) bool {
-		_, exists := citationsOnDisk(t, root, path)
-		return exists
-	})...)
-}
-
-func citationsOnDisk(t *testing.T, root, path string) (count int, exists bool) {
-	t.Helper()
-	text, err := gatekit.ReadText(filepath.Join(root, path))
-	if errors.Is(err, fs.ErrNotExist) {
-		return 0, false
-	}
-	if err != nil {
-		t.Fatal(err)
-	}
-	return decisionCitations(text), true
-}
-
-func ledgerLinesThatRose(then, now map[string]int, exists func(string) bool) []string {
-	var findings, added, gone []string
-	for _, path := range slices.Sorted(maps.Keys(now)) {
-		was, listed := then[path]
-		switch {
-		case !listed:
-			added = append(added, path)
-		case now[path] > was:
-			findings = append(findings, fmt.Sprintf("%s: this branch raises its line in %s from %d to %d, and a number "+
-				"there only falls. %s", path, decisionLedger, was, now[path], decisionAdvice))
-		}
-	}
-	for _, path := range slices.Sorted(maps.Keys(then)) {
-		if _, listed := now[path]; !listed && !exists(path) {
-			gone = append(gone, path)
-		}
-	}
-	// Largest first on both sides, so the most new lines find a renamed file that covers them.
-	slices.SortStableFunc(added, func(a, b string) int { return now[b] - now[a] })
-	slices.SortStableFunc(gone, func(a, b string) int { return then[b] - then[a] })
-	for _, path := range added {
-		if len(gone) > 0 && now[path] <= then[gone[0]] {
-			gone = gone[1:]
-			continue
-		}
-		findings = append(findings, fmt.Sprintf("%s: this branch adds a line for %d to %s, which takes a new line only for "+
-			"a renamed file, at its old number or less. %s", path, now[path], decisionLedger, decisionAdvice))
+	if then != nil && totalNow > totalThen {
+		findings = append(findings, fmt.Sprintf("this branch raises the total of %s from %d to %d, and the total only falls:\n%s\n%s "+
+			"After a revert, keep the lower number and state the rule in the restored text.",
+			decisionLedger, totalThen, totalNow, strings.Join(raised, "\n"), decisionAdvice))
 	}
 	return findings
 }
 
 func TestTheDecisionCitationLedgerBlamesOnlyTheBranchAtFault(t *testing.T) {
 	t.Parallel()
-	const four = "cites ADR-0001\n\n\ncites ADR-0002\n\n\ncites ADR-0003\n\n\ncites ADR-0004\n"
-	without := func(record string) string { return strings.Replace(four, "cites "+record, "states the rule", 1) }
+	type counts = map[string]int
+	base := counts{"a.go": 4, "gap.go": 1}
 	for _, planted := range []struct {
-		name string
-		// atBase is the ledger on main, empty when main has none.
-		atBase string
-		branch func(run func(...string), write func(rel, body string))
-		want   []string
+		name              string
+		then, now, census counts
+		want              []string
 	}{
-		{"a count lowered and its line left", "a.go 4\n", func(_ func(...string), write func(rel, body string)) {
-			write("a.go", without("ADR-0001"))
-		}, []string{"a.go: 3 decision record citation(s), and this branch leaves 4"}},
-		{"the last citations removed and the line left", "a.go 4\n", func(_ func(...string), write func(rel, body string)) {
-			write("a.go", "clean\n")
-		}, []string{"a.go: 0 decision record citation(s), and this branch leaves 4"}},
-		{"a count lowered with its line", "a.go 4\n", func(_ func(...string), write func(rel, body string)) {
-			write("a.go", without("ADR-0001"))
-			write(decisionLedgerFromRoot, "a.go 3\n")
-		}, nil},
-		{"two equal reductions, merged, seen from main", "a.go 4\n", func(run func(...string), write func(rel, body string)) {
-			for branch, record := range map[string]string{"first": "ADR-0001", "second": "ADR-0004"} {
-				run("switch", "-qc", branch, "main")
-				write("a.go", without(record))
-				write(decisionLedgerFromRoot, "a.go 3\n")
-				run("commit", "-qam", branch)
-			}
-			run("switch", "-q", "main")
-			run("merge", "-q", "--no-ff", "-m", "merge", "first")
-			run("merge", "-q", "--no-ff", "-m", "merge", "second")
-		}, nil},
-		{"a gap the base already has", "a.go 5\n", func(_ func(...string), write func(rel, body string)) {
-			write("b.go", "clean\n")
-		}, nil},
-		{"a line raised by hand", "a.go 4\n", func(_ func(...string), write func(rel, body string)) {
-			write(decisionLedgerFromRoot, "a.go 6\n")
-		}, []string{
-			"a.go: 4 decision record citation(s), and this branch leaves 6",
-			"a.go: this branch raises its line in " + decisionLedger + " from 4 to 6",
-		}},
-		{"a count raised with its line", "a.go 4\n", func(_ func(...string), write func(rel, body string)) {
-			write("a.go", four+"cites ADR-0005\n")
-			write(decisionLedgerFromRoot, "a.go 5\n")
-		}, []string{"a.go: this branch raises its line in " + decisionLedger + " from 4 to 5"}},
-		{"a new file with a new line", "a.go 4\n", func(_ func(...string), write func(rel, body string)) {
-			write("b.go", "cites ADR-0001\n")
-			write(decisionLedgerFromRoot, "a.go 4\nb.go 1\n")
-		}, []string{"b.go: this branch adds a line for 1 to"}},
-		{"a line removed while its file stays, and a new line", "a.go 4\n", func(_ func(...string), write func(rel, body string)) {
-			write("a.go", "clean\n")
-			write("b.go", four)
-			write(decisionLedgerFromRoot, "b.go 4\n")
-		}, []string{"b.go: this branch adds a line for 4 to"}},
-		{"a file renamed at its number", "a.go 4\n", func(run func(...string), write func(rel, body string)) {
-			run("mv", "a.go", "b.go")
-			write(decisionLedgerFromRoot, "b.go 4\n")
-		}, nil},
-		{"a file renamed and raised", "a.go 4\n", func(run func(...string), write func(rel, body string)) {
-			run("mv", "a.go", "b.go")
-			write("b.go", four+"cites ADR-0005\n")
-			write(decisionLedgerFromRoot, "b.go 5\n")
-		}, []string{"b.go: this branch adds a line for 5 to"}},
-		{"one renamed file and two new lines", "a.go 4\n", func(run func(...string), write func(rel, body string)) {
-			run("mv", "a.go", "b.go")
-			write("c.go", "cites ADR-0001\n")
-			write(decisionLedgerFromRoot, "b.go 4\nc.go 1\n")
-		}, []string{"c.go: this branch adds a line for 1 to"}},
-		{"a new ledger that matches the tree", "", func(_ func(...string), write func(rel, body string)) {
-			write(decisionLedgerFromRoot, "a.go 4\n")
-		}, nil},
-		{"a new ledger above the tree", "", func(_ func(...string), write func(rel, body string)) {
-			write(decisionLedgerFromRoot, "a.go 5\n")
-		}, []string{"a.go: 4 decision record citation(s), and this branch leaves 5"}},
+		{"a branch that changes neither", counts{"a.go": 4}, counts{"a.go": 4}, counts{"a.go": 4}, nil},
+		{"a count lowered and its line left", counts{"a.go": 4}, counts{"a.go": 4}, counts{"a.go": 3}, []string{"a.go: 3 decision record citation(s), and this branch leaves 4"}},
+		{"the last citations removed and the line left", counts{"a.go": 4}, counts{"a.go": 4}, counts{"a.go": 0}, []string{"a.go: 0 decision record citation(s), and this branch leaves 4"}},
+		{"a count lowered with its line", counts{"a.go": 4}, counts{"a.go": 3}, counts{"a.go": 3}, nil},
+		{"a gap the base already has", counts{"gap.go": 2}, counts{"gap.go": 2}, counts{"gap.go": 1}, nil},
+		{"a line raised above its file", counts{"a.go": 4}, counts{"a.go": 6}, counts{"a.go": 4}, []string{"a.go: 4 decision record citation(s), and this branch leaves 6", "from 4 to 6, and the total only falls:\n  a.go: 4 to 6\n"}},
+		{"a count raised with its line", counts{"a.go": 4}, counts{"a.go": 5}, counts{"a.go": 5}, []string{"  a.go: 4 to 5\n" + decisionAdvice + " After a revert, keep the lower number"}},
+		{"a new file with a new line", counts{"a.go": 4}, counts{"a.go": 4, "b.go": 1}, counts{"a.go": 4, "b.go": 1}, []string{"from 4 to 5, and the total only falls:\n  b.go: 0 to 1\n"}},
+		{"a renamed file", counts{"a.go": 4}, counts{"b.go": 4}, counts{"b.go": 4}, nil},
+		{"a file split in two", counts{"a.go": 4}, counts{"b.go": 2, "c.go": 2}, counts{"b.go": 2, "c.go": 2}, nil},
+		{"a split that adds one", counts{"a.go": 4}, counts{"b.go": 2, "c.go": 3}, counts{"b.go": 2, "c.go": 3}, []string{"from 4 to 5, and the total only falls:\n  b.go: 0 to 2\n  c.go: 0 to 3\n"}},
+		{"a new line paid by a lower one", counts{"a.go": 4}, counts{"a.go": 3, "b.go": 1}, counts{"a.go": 3, "b.go": 1}, nil},
+		{"a new ledger that matches the tree", nil, counts{"a.go": 4}, counts{"a.go": 4}, nil},
+		{"a new ledger above the tree", nil, counts{"a.go": 5}, counts{"a.go": 4}, []string{"a.go: 4 decision record citation(s), and this branch leaves 5"}},
 	} {
-		t.Run(planted.name, func(t *testing.T) {
-			t.Parallel()
-			root := t.TempDir()
-			run, write := gitFixture(t, root)
-			run("init", "-q", "-b", "main")
-			run("config", "user.name", "Fixture")
-			run("config", "user.email", "fixture@example.test")
-			write("a.go", four)
-			if planted.atBase != "" {
-				write(decisionLedgerFromRoot, planted.atBase)
-			}
-			run("add", "-A")
-			run("commit", "-qm", "base")
-			planted.branch(run, write)
-			if findings := ledgerFaultsOfTheBranch(t, root, "main"); !slices.EqualFunc(findings, planted.want, strings.Contains) {
-				t.Errorf("got findings %q, want one for each of %q", findings, planted.want)
-			}
-		})
+		findings := branchLedgerFaults(planted.now, planted.then, planted.census, func(path string) int { return base[path] })
+		if !slices.EqualFunc(findings, planted.want, strings.Contains) {
+			t.Errorf("%s: got findings %q, want one for each of %q", planted.name, findings, planted.want)
+		}
+	}
+}
+
+func TestTheDecisionCitationGapTwoEqualReductionsMergeToIsNotMainsFault(t *testing.T) {
+	t.Parallel()
+	const four = "cites ADR-0001\n\n\ncites ADR-0002\n\n\ncites ADR-0003\n\n\ncites ADR-0004\n"
+	root := t.TempDir()
+	run, write := gitFixture(t, root)
+	run("init", "-q", "-b", "main")
+	run("config", "user.name", "Fixture")
+	run("config", "user.email", "fixture@example.test")
+	write("a.go", four)
+	write(decisionLedgerFromRoot, "a.go 4\n")
+	run("add", "-A")
+	run("commit", "-qm", "base")
+	for _, record := range []string{"ADR-0001", "ADR-0004"} {
+		run("switch", "-qc", record, "main")
+		write("a.go", strings.Replace(four, "cites "+record, "states the rule", 1))
+		write(decisionLedgerFromRoot, "a.go 3\n")
+		run("commit", "-qam", record)
+	}
+	run("merge", "-q", "-m", "merge", "ADR-0001")
+	if findings := ledgerFaultsSince(t, root, "HEAD", map[string]int{"a.go": 2}); len(findings) != 0 {
+		t.Errorf("the merged gap was blamed on the commit that holds it: %q", findings)
+	}
+	want := []string{"a.go: 2 decision record citation(s), and this branch leaves 3"}
+	if findings := ledgerFaultsSince(t, root, "main", map[string]int{"a.go": 2}); !slices.EqualFunc(findings, want, strings.Contains) {
+		t.Errorf("the same gap against the commit before both: got findings %q, want one for each of %q", findings, want)
 	}
 }

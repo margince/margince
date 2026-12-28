@@ -2,8 +2,8 @@
 # Shell file-length gate: every tracked .sh file has at most 500 lines, a test 1000.
 # A script over its cap is held at its count in the baseline.
 #
-# Against the merge base, no count in the baseline rises and no script joins it.
-# A renamed script takes its line along, at its old count or less.
+# Against the merge base, the total of the baseline only falls. Lines may move
+# between scripts, as in a rename or a split.
 #
 # A count below the baseline fails when this branch changed either number since
 # its merge base, and warns when the base already had it. Two branches that lower
@@ -78,26 +78,13 @@ function refuse(msg) {
 function lower(path, lines, how) {
   print "LOWER", lines, pinned[path], path, how
 }
-function largest(set, count,   path, best) {
-  best = ""
-  for (path in set)
-    if (best == "" || count[path] > count[best] || (count[path] == count[best] && path < best)) best = path
-  return best
-}
-# Largest first on both sides, so the most new lines find a renamed script that covers them.
-function judgerises(   path, renamed) {
+function judgetotal(   path, now, then, moved) {
+  for (path in was) then += was[path]
   for (path in pinned) {
-    if (!(path in was)) added[path] = 1
-    else if (pinned[path] > was[path]) refuse(path ": this branch raises its line in " baseline " from " was[path] " to " pinned[path] ", and a count there only falls — split the script")
+    now += pinned[path]
+    if (pinned[path] > was[path]) moved = moved "\n  " path ": " (was[path] + 0) " to " pinned[path]
   }
-  for (path in was)
-    if (!(path in pinned) && !(path in intree)) gone[path] = 1
-  while ((path = largest(added, pinned)) != "") {
-    renamed = largest(gone, was)
-    if (renamed != "" && pinned[path] <= was[renamed]) delete gone[renamed]
-    else refuse(path ": this branch adds a line for " pinned[path] " to " baseline ", which takes a new line only for a renamed script, at its old count or less — split the script")
-    delete added[path]
-  }
+  if (now > then) refuse("this branch raises the total of " baseline " from " (then + 0) " to " now ", and the total only falls:" moved "\n  Split the script. After a revert, cut the restored script again.")
 }
 function istest(path,   name) {
   name = path
@@ -120,9 +107,8 @@ FILENAME == ledger {
   path = substr($0, length($1) + 2)
   limit = istest(path) ? testcap : cap
   files++
-  intree[path] = 1
   if (!(path in pinned)) {
-    if (lines > limit) refuse(path " is " lines " lines (> " limit ") — split it; a new script is not added to the baseline")
+    if (lines > limit) refuse(path " is " lines " lines (> " limit ") — split it; only lines cut from a listed script may be listed for it")
     next
   }
   seen[path] = 1
@@ -134,7 +120,7 @@ FILENAME == ledger {
 END {
   for (path in pinned)
     if (!(path in seen)) refuse(path " is in " baseline " but is not a tracked .sh file — remove its line")
-  if (heldthen) judgerises()
+  if (heldthen) judgetotal()
   if (fail) exit 1
   printf "OK: sh-file-length — %d script(s) within %d LOC (%d for a test), %d of them held by the baseline\n", files, cap, testcap, held
 }

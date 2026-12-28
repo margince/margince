@@ -1,7 +1,7 @@
 # Shell scripts over the cap of scripts/check-sh-file-length.sh, as "<lines> <path>".
 # No script may pass its count. A change that cuts a script writes its new count here.
-# Remove the line of a script that is within its cap or gone. No count rises and no
-# script is added, except that a renamed script takes its line along.
+# Remove the line of a script that is within its cap or gone. The total only falls:
+# a count may rise or a script may join only by the lines another listed script lost.
 1572 e2e/llm/seed-llm-fixtures.sh
 527 scripts/check-migration-versions.sh
 1745 scripts/dev.sh
