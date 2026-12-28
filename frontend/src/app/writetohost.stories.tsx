@@ -3,17 +3,17 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { Button } from "../../design-system/atoms";
-import { en } from "../../i18n/en";
-import { useWriteTo } from "../../lib/writeto";
-import { CONNECTED_ROSTER } from "../../testing/mailroster.testkit";
+import { Button } from "../design-system/atoms";
+import { en } from "../i18n/en";
+import { useWriteTo } from "../lib/writeto";
+import { CONNECTED_ROSTER } from "../testing/mailroster.testkit";
 import {
   installFetchStub,
   jsonResponse,
   meRoute,
   StoryProviders,
   visibleDialog,
-} from "../../testing/story-utils";
+} from "../testing/story-utils";
 import { WriteToHost } from "./writetohost";
 
 function WriteAddress() {
