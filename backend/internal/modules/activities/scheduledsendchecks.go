@@ -67,21 +67,25 @@ func (s *Store) CheckWaitingSends(ctx context.Context, previewer SendPreviewer, 
 }
 
 // logUncheckedSend logs a refusal by its code alone, because its words can quote
-// a private file name.
+// a private file name. An infrastructure fault keeps its cause.
 func logUncheckedSend(ctx context.Context, id ids.UUID, err error) {
-	cause := slog.Any("err", err)
-	if fault, refused := httperr.Classify(err); refused {
+	attrs := []slog.Attr{slog.Any("scheduled_send", id)}
+	if fault, classified := httperr.Classify(err); classified {
 		code := fault.Code
 		if len(fault.Fields) > 0 {
 			code = fault.Fields[0].Code
 		}
-		cause = slog.String("cause", code)
+		attrs = append(attrs, slog.String("cause", code))
+		err = fault.InfraCause
 	}
-	slog.WarnContext(ctx, "waiting message listed without its send check", cause, "scheduled_send", id)
+	if err != nil {
+		attrs = append(attrs, slog.Any("err", err))
+	}
+	slog.LogAttrs(ctx, slog.LevelWarn, "waiting message listed without its send check", attrs...)
 }
 
-// previewWaiting asks the frozen message's question as the preview endpoints do.
-// The fire may also spend a recorded exception, which this does not look for.
+// previewWaiting asks what the preview endpoints ask. The fire may also spend a
+// recorded exception and uses the frozen sending entity; this asks about neither.
 func (s *Store) previewWaiting(ctx context.Context, message ScheduledSend, previewer SendPreviewer) (SendPreview, error) {
 	in, origin, err := message.PreviewMessage()
 	if err != nil {

@@ -11,6 +11,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jackc/pgx/v5/pgconn"
+
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -25,9 +27,10 @@ func TestAFailedSendCheckLogsARefusalWithoutItsWords(t *testing.T) {
 		err          error
 		holds, hides string
 	}{
-		"a private file": {fmt.Errorf("checking: %w", &WithheldAttachmentError{Filename: "salary-letter.pdf"}), "withheld_attachment", "salary-letter"},
-		"an empty file":  {&EmptyAttachmentError{Filename: "salary-letter.pdf"}, "empty_attachment", "salary-letter"},
-		"a fault":        {errors.New("connection reset"), "connection reset", "salary-letter"},
+		"a private file":   {fmt.Errorf("checking: %w", &WithheldAttachmentError{Filename: "salary-letter.pdf"}), "withheld_attachment", "salary-letter"},
+		"an empty file":    {&EmptyAttachmentError{Filename: "salary-letter.pdf"}, "empty_attachment", "salary-letter"},
+		"a fault":          {errors.New("connection reset"), "connection reset", "salary-letter"},
+		"a database fault": {fmt.Errorf("checking: %w", &pgconn.PgError{Code: "23503", Message: "violates foreign key constraint"}), "violates foreign key constraint", "salary-letter"},
 	} {
 		logged.Reset()
 		logUncheckedSend(t.Context(), id, tc.err)

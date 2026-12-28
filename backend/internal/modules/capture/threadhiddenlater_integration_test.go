@@ -42,8 +42,8 @@ func (h *hiddenQuestions) pass(ctx context.Context, limit int) []PendingThread {
 	return claimed
 }
 
-// wantWoken runs a pass and reports whether it queued the mail, then puts the
-// mail back an hour from now so the next pass starts equal.
+// wantWoken checks whether one pass queues the mail. It then puts the mail back
+// an hour from now, so the next pass starts equal.
 func (h *hiddenQuestions) wantWoken(ctx context.Context, step string, mail ids.UUID, want bool) {
 	h.t.Helper()
 	if claimed := h.pass(ctx, 10); len(claimed) != 0 {

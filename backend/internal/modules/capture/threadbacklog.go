@@ -19,7 +19,7 @@ import (
 // because a thread backing off is still hidden mail. One text for both, so the
 // gauge counts what the pass works. Both queries select from
 // capture_thread_verdict without an alias, because the connection check names
-// the table. The mail is a scalar subquery: under the OR of wakeableThreadSQL, an
+// the table. The mail is a scalar subquery: under the `OR` of wakeableThreadSQL, an
 // EXISTS is planned as a scan of all activity.
 var threadOwedAnswerSQL = `status = 'pending'
 	AND next_attempt_at IS NOT NULL
