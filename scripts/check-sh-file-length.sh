@@ -6,6 +6,9 @@
 # its merge base, and warns when the base already had it. Two branches that lower
 # one count alike merge to such a gap, and that must not turn main red. The script
 # may grow back up to its count until a branch closes the gap.
+#
+# A branch that merged main can meet main's gap in a pull request into develop.
+# Writing the number the message gives settles it.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 lib="$PWD/scripts"

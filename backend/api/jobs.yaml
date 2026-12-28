@@ -1431,17 +1431,16 @@ kinds:
       twenty-four messages. The same property backfills a morning the worker was
       down for, rather than skipping the day.
 
-      Ten minutes, like the other fleet-wide morning pass: the wall clock covers
-      every workspace and every due seat in each, while one colleague's SMTP
-      exchange is bounded separately at forty-five seconds by the sender's own
-      budget, so an unreachable relay cannot spend a team's whole tick on the
-      first seat in it.
+      Ten minutes: the wall clock covers every due seat of the installation's
+      live company, while one colleague's SMTP exchange is bounded separately at
+      forty-five seconds by the sender's own budget, so an unreachable relay
+      cannot spend a team's whole tick on the first seat in it.
 
-      No fault block, because nothing here is swallowed. A seat whose send fails
-      records its cause on the claim row and the pass carries on; the pass itself
-      returns every workspace's failures joined, and River retries the tick — at
-      which point the claims already taken make the retry a no-op for everyone
-      who was already served.
+      No fault block, because nothing here is swallowed. A send that fails after
+      its seat was claimed records the cause on the claim row and is not
+      repeated. Any other seat that fails does not stop the pass. The pass then
+      returns those failures joined, and River retries the tick. The claims
+      already taken make the retry a no-op for their seats.
 
   # agent_task has no tenant column, so the delete is table-wide.
   agent_task_retention:

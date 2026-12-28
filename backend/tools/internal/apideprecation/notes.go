@@ -13,10 +13,11 @@ import (
 const generatedMarker = "<!-- release-tag: generated below -->"
 
 var (
-	markdownHeading  = regexp.MustCompile(`^ {0,3}(#{1,6})[ \t]+(.*?)[ \t#]*$`)
-	setextUnderline  = regexp.MustCompile(`^ {0,3}(=+|-+)[ \t]*$`)
-	notASetextTitle  = regexp.MustCompile(`^\s*(?:$|[-*+>|]|\d+[.)]|#{1,6}(?:\s|$))`)
-	commentOnOneLine = regexp.MustCompile(`<!--.*?-->`)
+	markdownHeading = regexp.MustCompile(`^ {0,3}(#{1,6})[ \t]+(.*?)[ \t#]*$`)
+	setextUnderline = regexp.MustCompile(`^ {0,3}(=+|-+)[ \t]*$`)
+	notASetextTitle = regexp.MustCompile(`^\s*(?:$|[-*+>|]|\d+[.)]|#{1,6}(?:\s|$))`)
+	codeFence       = regexp.MustCompile("^ {0,3}(`{3,}|~{3,})([^`]*)$")
+	codeOrComment   = regexp.MustCompile("`+[^`]*`+|<!--.*?-->|<!--.*$")
 )
 
 // announcement is what the notes hold under AnnouncementHeading. A line elsewhere,
@@ -61,11 +62,11 @@ func headingOf(line, above string) (depth int, title string) {
 	return 2, ""
 }
 
-// writtenLines is the part of the notes written by hand that a reader sees:
-// what stands above the generated half, without HTML comments.
+// writtenLines is the hand-written part of the notes, above the generated half.
+// It leaves out code blocks and HTML comments.
 func writtenLines(notes string) []string {
 	var written []string
-	inComment := false
+	inComment, fence := false, ""
 	for line := range strings.Lines(notes) {
 		line = strings.TrimRight(line, "\r\n")
 		if line == generatedMarker {
@@ -76,11 +77,25 @@ func writtenLines(notes string) []string {
 			if !closed {
 				continue
 			}
-			line = after
+			line, inComment = after, false
 		}
-		line = commentOnOneLine.ReplaceAllString(line, "")
-		line, _, inComment = strings.Cut(line, "<!--")
-		written = append(written, line)
+		if mark := codeFence.FindStringSubmatch(line); fence == "" && mark != nil {
+			fence = mark[1]
+			written = append(written, "")
+			continue
+		} else if fence != "" {
+			if mark != nil && strings.HasPrefix(mark[1], fence) && strings.TrimSpace(mark[2]) == "" {
+				fence = ""
+			}
+			continue
+		}
+		written = append(written, codeOrComment.ReplaceAllStringFunc(line, func(span string) string {
+			if span[0] == '`' {
+				return span
+			}
+			inComment = !strings.HasSuffix(span, "-->")
+			return ""
+		}))
 	}
 	return written
 }

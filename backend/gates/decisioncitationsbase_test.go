@@ -12,6 +12,9 @@ package gates
 // The ledger is held to the tree by decisioncitations_test.go. A line above its
 // file fails here when the file's count or the line differs from the merge base.
 // A gap the base already has is not this branch's.
+//
+// A branch that merged main can meet main's gap in a pull request into develop.
+// Writing the number the message gives settles it.
 
 import (
 	"errors"

@@ -206,6 +206,26 @@ func TestOnlyTheAnnouncementHeadingDatesAnOperation(t *testing.T) {
 		"a rule under a list": {
 			notes: "### Deprecated API operations\n\n- Read the policy.\n---\n" + listed, dated: "getOld",
 		},
+		"a comment sign in inline code": {
+			notes: "We now strip `<!--` from pasted mail.\n\n### Deprecated API operations\n\n" + listed, dated: "getOld",
+		},
+		"a shell comment in a code block": {
+			notes: "### Deprecated API operations\n\n```sh\n# list them\nmake api-deprecations\n```\n\n" + listed, dated: "getOld",
+		},
+		"a comment sign in a code block": {
+			notes: "### Deprecated API operations\n\n~~~html\n<!-- draft\n~~~\n" + listed, dated: "getOld",
+		},
+		"a shorter and another mark inside a code block": {
+			notes: "### Deprecated API operations\n\n````md\n```\n~~~~\n# not a heading\n````\n" + listed, dated: "getOld",
+		},
+		"a listed line in a code block": {
+			notes:   "### Deprecated API operations\n\n```\n" + listed + "```\n",
+			refusal: `under "Deprecated API operations"`,
+		},
+		"the heading in a code block that never closes": {
+			notes:   "```\n### Deprecated API operations\n\n" + listed,
+			refusal: `have no heading "Deprecated API operations"`,
+		},
 		"the heading's words in a sentence": {
 			notes:   "Deprecated API operations\n\n" + listed,
 			refusal: `have no heading "Deprecated API operations"`,
