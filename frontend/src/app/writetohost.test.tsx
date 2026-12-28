@@ -13,9 +13,9 @@ import {
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ContactLink } from "../../design-system/contactlink";
-import { LocaleProvider } from "../../i18n";
-import { en as englishCopy } from "../../i18n/en";
+import { ContactLink } from "../design-system/contactlink";
+import { LocaleProvider } from "../i18n";
+import { en as englishCopy } from "../i18n/en";
 import { WriteToHost } from "./writetohost";
 
 // An address pressed anywhere under the shell opens the product's composer on
