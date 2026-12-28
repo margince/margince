@@ -313,9 +313,7 @@ jobs:
           persist-credentials: false
       - name: List the suite slices
         id: list
-        run: |
-          matrix="$(./scripts/backend-clock-drift.sh matrix | jq -c 'map(select(.slice != "unit-solo" and .slice != "integration:2/40"))')"
-          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+        run: echo "matrix=$(./scripts/backend-clock-drift.sh matrix)" >> "$GITHUB_OUTPUT"
 
   # Order matters: checkout, module download, the gate binaries and the compose
   # pull all finish at the real date, because a 200-day jump expires the TLS
