@@ -343,7 +343,7 @@ func TestDeclinedBuyerMailRemainsReviewableWithOneRetry(t *testing.T) {
 	if _, ok := present(t, s, e, id); ok {
 		t.Fatal("pending mail entered the queue")
 	}
-	for attempt := 0; attempt < 2; attempt++ {
+	for attempt := range 2 {
 		msg := candidate(t, e, id)
 		if ok, err := s.MarkOwedVerdictDeclined(asClassifier(e), id, rulesetNew, msg.Version); err != nil || !ok {
 			t.Fatalf("decline %d: %v %v", attempt, ok, err)
