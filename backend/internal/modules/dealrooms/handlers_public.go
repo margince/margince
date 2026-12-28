@@ -282,7 +282,7 @@ func (h Handlers) ListBuyerRoomThreads(w http.ResponseWriter, r *http.Request, p
 		httperr.Unauthorized(w, r, NoSessionDetail)
 		return
 	}
-	list, err := h.store.BuyerThreads(r.Context(), sess, optionalUUID(params.DocumentId))
+	list, err := h.store.BuyerThreads(r.Context(), sess, (*ids.UUID)(params.DocumentId))
 	if err != nil {
 		writeBuyerFault(w, r, err)
 		return
@@ -332,7 +332,7 @@ func (h Handlers) ReplyBuyerRoomThread(w http.ResponseWriter, r *http.Request, t
 		writeBuyerFault(w, r, err)
 		return
 	}
-	thread, err := h.store.ReplyAsBuyer(r.Context(), sess, ids.UUID(threadID), body, source, optionalUUID(req.RequestId))
+	thread, err := h.store.ReplyAsBuyer(r.Context(), sess, ids.UUID(threadID), body, source, (*ids.UUID)(req.RequestId))
 	if err != nil {
 		writeBuyerFault(w, r, err)
 		return

@@ -235,8 +235,8 @@ func purgeChannelRawCapture(ctx context.Context, tx pgx.Tx, identities []channel
 	var purged int64
 	for _, identity := range identities {
 		erased, err := deleteRawOriginalsTx(ctx, tx,
-			rawChannelMatchSQL("r.payload", "r.source_system", "@provider::text", "@account::text")+
-				` OR r.channel_subjects @> ARRAY[@subject_key::text]`,
+			"("+rawChannelMatchSQL("r.payload", "r.source_system", "@provider::text", "@account::text")+
+				` OR r.channel_subjects @> ARRAY[@subject_key::text]) AND `+unheldOriginalSQL(),
 			pgx.NamedArgs{
 				"provider":    identity.Provider,
 				"account":     identity.ChannelUserID,

@@ -23,6 +23,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
@@ -79,9 +80,9 @@ func FromActivities(kind, previous string, rows []commonapi.Activity) Input {
 		if row.ContentState != nil && *row.ContentState == commonapi.ActivityContentStateWithheld {
 			continue
 		}
-		act := Act{ID: row.Id.String(), Kind: string(row.Kind), At: activitywhen.Text(row), Subject: deref(row.Subject)}
+		act := Act{ID: row.Id.String(), Kind: string(row.Kind), At: activitywhen.Text(row), Subject: optional.OrEmpty(row.Subject)}
 		act.Author, act.Side = authorOf(row.Voice)
-		act.Text = mailcopy.Snippet(deref(row.Body), excerptRunes)
+		act.Text = mailcopy.Snippet(optional.OrEmpty(row.Body), excerptRunes)
 		if summary := row.EmailSummary; summary != nil && summary.Preview != nil {
 			act.Text = *summary.Preview
 		}
@@ -103,9 +104,9 @@ func authorOf(voice *commonapi.ActivityVoice) (string, string) {
 		return "", ""
 	}
 	author := voice.Author
-	name := strings.TrimSpace(deref(author.DisplayName))
+	name := strings.TrimSpace(optional.OrEmpty(author.DisplayName))
 	if name == "" {
-		name = strings.TrimSpace(deref(author.Address))
+		name = strings.TrimSpace(optional.OrEmpty(author.Address))
 	}
 	switch author.Kind {
 	case commonapi.ActivityAuthorKindMachine:
@@ -117,13 +118,6 @@ func authorOf(voice *commonapi.ActivityVoice) (string, string) {
 	default:
 		return name, ""
 	}
-}
-
-func deref(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
 }
 
 // Activities lists the ids of the activities the line was written from.

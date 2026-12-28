@@ -27,7 +27,7 @@ func (h Handlers) ListActivities(w http.ResponseWriter, r *http.Request, params 
 		writeStoreErr(w, r, err)
 		return
 	}
-	out := commonapi.ActivityListResponse{Data: activities, Page: pageInfo(page)}
+	out := commonapi.ActivityListResponse{Data: activities, Page: page.PageInfo()}
 	if h.listCalendar != nil {
 		calendar, owed, err := h.listCalendar(r.Context(), datasource.ActivityListScope{
 			Kinds:    in.Kinds,

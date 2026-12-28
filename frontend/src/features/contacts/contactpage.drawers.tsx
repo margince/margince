@@ -9,6 +9,7 @@ import {
   CallStartProvider,
   useCallStart,
 } from "../../lib/callstart";
+import { HostedCompose } from "../../lib/channelreply";
 import { intentAbout } from "../../lib/compose.intent";
 import { COMPOSE_PARAM, THREAD_PARAM } from "../../lib/contactpage.address";
 import {
@@ -26,7 +27,6 @@ import {
   WriteToProvider,
   type WriteToTarget,
 } from "../../lib/writeto";
-import { ComposeModal } from "../mail/compose";
 import type { Contact360, ContactMomentAction } from "./contactpage";
 
 // The intent phrases a moment action can ask the composer to open with. The
@@ -413,7 +413,7 @@ export function ContactMailDrawer({
     return null;
   }
   return (
-    <ComposeModal
+    <HostedCompose
       key={contactId}
       entityType="contact"
       entityId={contactId}

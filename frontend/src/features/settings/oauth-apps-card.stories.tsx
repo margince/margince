@@ -155,8 +155,8 @@ export const StoredAppMenu: Story = {
   },
 };
 
-/** A reader who may see the apps but not change them: every verb is there and
- * refused, with the one sentence that says why. */
+/** A reader who may see the apps but not change them: the facts, and the one
+ * sentence that says why no row has a verb. */
 export const ReadOnly: Story = {
   render: () => (
     <Served

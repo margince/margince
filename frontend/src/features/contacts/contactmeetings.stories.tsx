@@ -24,6 +24,8 @@ const view: components["schemas"]["Contact360"] = {
   contact: {
     id: "contact-1",
     full_name: "Nina Weber",
+    writable: true,
+    attachable: true,
     first_name: "Nina",
     primary_email: "nina@brandt.example",
     source: "manual",
@@ -68,6 +70,23 @@ export const Empty: Story = {
 };
 export const EmptyDark: Story = { ...Empty, globals: { theme: "dark" } };
 export const Phone: Story = { ...Empty, tags: ["uat-phone"] };
+
+// A contact this reader may only view, whose page says so in its head. The
+// tab offers no booking and names none.
+export const EmptyViewOnly: Story = {
+  decorators: [
+    withRoutes({
+      "GET /me": meRoute({ activity: ["create"], contact: ["update"] }),
+    }),
+  ],
+  args: {
+    view: {
+      ...view,
+      contact: { ...view.contact, writable: false, attachable: false },
+      activities: { data: [], page: { has_more: false } },
+    },
+  },
+};
 
 // Two invitations still unanswered, one offering times and one a personal
 // link, with the host's own booking link offered beside "Book a meeting".
@@ -161,6 +180,26 @@ export const Booked: Story = {
     onBriefMeeting: () => undefined,
     onAction: () => undefined,
   },
+};
+
+// A role that may edit the contact but add no meeting. No head chip says so,
+// so the tab does, once.
+export const BookedNoBooking: Story = {
+  decorators: [
+    withRoutes({
+      "GET /me": meRoute({ activity: ["read"], contact: ["read", "update"] }),
+      "GET /scheduling/proposals": () => jsonResponse({ data: [] }),
+      "GET /activities": () =>
+        jsonResponse({ data: MEETINGS, page: { has_more: false } }),
+      [`GET /scheduling/invitations/${NEXT_MEETING_ID}`]: () =>
+        jsonResponse(NEXT_INVITATION),
+      "GET /users/names": () =>
+        jsonResponse({
+          data: [{ id: "u-host", display_name: "Lena Fischer" }],
+        }),
+    }),
+  ],
+  args: { view: bookedView, onBriefMeeting: () => undefined },
 };
 export const BookedDark: Story = { ...Booked, globals: { theme: "dark" } };
 export const BookedPhone: Story = { ...Booked, tags: ["uat-phone"] };

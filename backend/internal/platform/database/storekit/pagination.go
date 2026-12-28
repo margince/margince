@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -24,6 +25,16 @@ type Page struct {
 	// make "we do not know" and "there is nothing" the same wire value, and
 	// a list that stopped counting would report itself empty.
 	Total *int
+}
+
+// PageInfo answers the page as the contract spells it. An empty cursor is
+// omitted, because an empty token is not a page a caller could ask for.
+func (p Page) PageInfo() commonapi.PageInfo {
+	info := commonapi.PageInfo{HasMore: p.HasMore, Total: p.Total}
+	if p.NextCursor != "" {
+		info.NextCursor = &p.NextCursor
+	}
+	return info
 }
 
 // Cursor is the opaque keyset token: the last row's (created_at, id) under the

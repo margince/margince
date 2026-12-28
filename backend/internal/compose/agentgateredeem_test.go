@@ -34,7 +34,9 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
+	"github.com/margince/margince/backend/internal/shared/ports/mcp"
 )
 
 // countingRedeemer is the approvals engine as this door uses it: it records what
@@ -290,10 +292,26 @@ func TestAReleasedRetryOnAStaticTierIsPinned(t *testing.T) {
 
 // countingCharges is the volume meter as the REST door uses it: it only ever
 // receives charges, and keeps them per counter.
-type countingCharges struct{ spent map[agentvolume.Counter]int }
+type countingCharges struct {
+	spent map[agentvolume.Counter]int
+	// full refuses every reservation, as a spent window does.
+	full bool
+}
 
 func (c *countingCharges) Consume(_ context.Context, counter agentvolume.Counter, n int) error {
 	c.spent[counter] += n
+	return nil
+}
+
+func (c *countingCharges) Reserve(ctx context.Context, counter agentvolume.Counter, n int) (agentvolume.Reading, bool, error) {
+	if c.full {
+		return agentvolume.Reading{Counter: counter}, false, nil
+	}
+	return agentvolume.Reading{Counter: counter}, true, c.Consume(ctx, counter, n)
+}
+
+func (c *countingCharges) Refund(_ context.Context, counter agentvolume.Counter, n int, _ int64) error {
+	c.spent[counter] -= n
 	return nil
 }
 
@@ -398,5 +416,43 @@ func TestOneRestCallSpendsOneOfTheCallCeiling(t *testing.T) {
 				t.Errorf("the call ceiling was charged %d, want %d", calls, tc.wantCalls)
 			}
 		})
+	}
+}
+
+func TestARestSendWithoutAllowanceNeverReachesItsHandler(t *testing.T) {
+	spec := mcp.ToolSpec{Name: "send_email", RequiredScope: principal.ScopeSend, Egress: true}
+	for full, want := range map[bool]int{true: http.StatusTooManyRequests, false: http.StatusOK} {
+		charger := &countingCharges{spent: map[agentvolume.Counter]int{}, full: full}
+		reg := agents.NewRegistry(nil, auth.NewGate(fullSeat{}), agents.WithVolumeCharger(charger))
+		r := httptest.NewRequest(http.MethodPost, "/v1/emails", nil)
+		w := httptest.NewRecorder()
+		ran := false
+
+		runAutoExecuted(w, r.WithContext(agentRequestCtx(r.Context())),
+			http.HandlerFunc(func(http.ResponseWriter, *http.Request) { ran = true }),
+			admissionOutcome{spec: spec, registry: reg})
+
+		if w.Code != want || ran == full {
+			t.Errorf("full=%v: status %d, handler ran=%v", full, w.Code, ran)
+		}
+		if got := charger.spent[agentvolume.Egress]; got != map[bool]int{true: 0, false: 1}[full] {
+			t.Errorf("full=%v: %d egress charged", full, got)
+		}
+	}
+}
+
+func TestARestSendThatChangedNothingReturnsItsAllowance(t *testing.T) {
+	spec := mcp.ToolSpec{Name: "send_email", RequiredScope: principal.ScopeSend, Egress: true}
+	charger := &countingCharges{spent: map[agentvolume.Counter]int{}}
+	reg := agents.NewRegistry(nil, auth.NewGate(fullSeat{}), agents.WithVolumeCharger(charger))
+	r := httptest.NewRequest(http.MethodPost, "/v1/emails", nil)
+
+	// What a replayed idempotency key does: it answers and notes no effect.
+	runAutoExecuted(httptest.NewRecorder(), r.WithContext(agentRequestCtx(r.Context())),
+		http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { agentvolume.NoteEffects(r.Context(), 0) }),
+		admissionOutcome{spec: spec, registry: reg})
+
+	if got := charger.spent[agentvolume.Egress]; got != 0 {
+		t.Errorf("a send that changed nothing spent %d of egress", got)
 	}
 }

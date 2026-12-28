@@ -17,6 +17,7 @@ package activities
 // behind it produces a visible disagreement rather than a send.
 
 import (
+	"fmt"
 	"strings"
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
@@ -119,12 +120,20 @@ func evidenceFrom(in *commonapi.CommunicationEvidence) commsauthz.Evidence {
 	}
 }
 
+// maxStatedCountries is the contract's maxItems for recipient_countries.
+const maxStatedCountries = 300
+
 // countryOverridesFrom decodes the countries a sender stated. A null country
 // is one they cleared. A code that is not a country is refused: read as
 // cleared, it would judge the recipient under the baseline unasked.
 func countryOverridesFrom(list *[]commonapi.RecipientCountry) ([]commsauthz.CountryOverride, error) {
 	if list == nil {
 		return nil, nil
+	}
+	if len(*list) > maxStatedCountries {
+		return nil, &CommunicationContextError{
+			field: recipientCountriesField, Reason: fmt.Sprintf("at most %d recipient countries may be stated", maxStatedCountries),
+		}
 	}
 	out := make([]commsauthz.CountryOverride, 0, len(*list))
 	seen := make(map[string]bool, len(*list))

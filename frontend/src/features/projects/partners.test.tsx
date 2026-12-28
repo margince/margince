@@ -16,6 +16,7 @@ import { toggleOptions } from "../../design-system/select-testing";
 import { UTC_ZONE } from "../../format/timezone";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
+import { company } from "../../testing/company.fixtures";
 import { openFilterValues } from "../../testing/listquery.testkit";
 import { openView, openViewStep } from "../../testing/listview.testkit";
 import { meFixture } from "../../testing/mefixture";
@@ -135,7 +136,7 @@ describe("PartnerTab — not yet a partner", () => {
         : jsonResponse({ data: [], page: { has_more: false } }),
     );
     const user = userEvent.setup();
-    render(<PartnerTab companyId="o-1" />);
+    render(<PartnerTab company={company} />);
     const picker = await screen.findByRole("combobox", {
       name: englishCopy["partner.stage"],
     });
@@ -167,7 +168,7 @@ describe("PartnerTab — not yet a partner", () => {
       throw new Error(`unexpected request ${method} ${url}`);
     });
 
-    render(<PartnerTab companyId="o-1" />);
+    render(<PartnerTab company={company} />);
 
     await waitFor(() =>
       expect(screen.getByText(englishCopy["partner.none"])).toBeTruthy(),
@@ -199,7 +200,7 @@ describe("PartnerTab — not yet a partner", () => {
       throw new Error(`unexpected request ${method} ${url}`);
     });
 
-    render(<PartnerTab companyId="o-1" />);
+    render(<PartnerTab company={company} />);
 
     const tier = await screen.findByLabelText("Margin tier");
     expect(tier).toHaveAccessibleDescription(
@@ -229,7 +230,7 @@ describe("PartnerTab — a company editor without the partner grant", () => {
       }
       throw new Error(`unexpected request ${method} ${url}`);
     }, me);
-    render(<PartnerTab companyId="o-1" />);
+    render(<PartnerTab company={company} />);
     const tier = await screen.findByLabelText("Margin tier");
     return {
       tier,
@@ -270,8 +271,7 @@ describe("PartnerTab — a seat without the company grant", () => {
   const PARTNER_ONLY = meFixture({
     allow: { company: ["read"], partner: ["read", "update"] },
   });
-  const REFUSAL =
-    "Your role cannot change this company’s partner program. Ask an admin.";
+  const REFUSAL = englishCopy["record.roleReadsOnly"];
 
   it("offers no set-up form, and says why", async () => {
     stubFetch(async (url, method) => {
@@ -280,25 +280,77 @@ describe("PartnerTab — a seat without the company grant", () => {
       }
       throw new Error(`unexpected request ${method} ${url}`);
     }, PARTNER_ONLY);
-    render(<PartnerTab companyId="o-1" />);
+    render(<PartnerTab company={company} />);
 
     expect(await screen.findByText(REFUSAL)).toBeTruthy();
     expect(screen.queryByLabelText("Margin tier")).toBeNull();
     expect(screen.queryByRole("button", { name: "Create" })).toBeNull();
   });
 
-  it("refuses the edit, and says why", async () => {
+  it("offers neither Edit nor End on a partner, and says why once", async () => {
     stubFetch(async (url, method) => {
       if (url.includes("/companies/o-1/partner") && method === "GET") {
         return jsonResponse(partner);
       }
       throw new Error(`unexpected request ${method} ${url}`);
     }, PARTNER_ONLY);
-    render(<PartnerTab companyId="o-1" />);
+    render(<PartnerTab company={company} />);
 
-    const edit = await screen.findByTestId("edit-partner");
-    await waitFor(() => expect(edit).toBeDisabled());
-    expect(edit).toHaveAccessibleDescription(REFUSAL);
+    expect(await screen.findAllByText(REFUSAL)).toHaveLength(1);
+    expect(screen.queryByTestId("edit-partner")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: englishCopy["partner.endProgram"] }),
+    ).toBeNull();
+  });
+});
+
+describe("PartnerTab: a company this reader may not change", () => {
+  const FILER = meFixture({
+    allow: {
+      company: ["read", "update"],
+      partner: ["read", "update"],
+      activity: ["read", "create"],
+    },
+  });
+  const VERBS = ["record.edit", "partner.endProgram", "log.addTask"] as const;
+  const verbs = () =>
+    VERBS.flatMap((key) =>
+      screen.queryAllByRole("button", { name: englishCopy[key] }),
+    );
+
+  function open(record: Partial<typeof company>) {
+    stubFetch(
+      async (url) =>
+        jsonResponse(
+          url.includes("/companies/o-1/partner")
+            ? partner
+            : { data: [], page: { has_more: false } },
+        ),
+      FILER,
+    );
+    render(<PartnerTab company={{ ...company, ...record }} />);
+  }
+
+  it("leaves the verbs out on a colleague's company, and says why once", async () => {
+    open({ writable: false });
+
+    expect(
+      await screen.findAllByText(englishCopy["record.notYoursToChange"]),
+    ).toHaveLength(1);
+    expect(verbs()).toEqual([]);
+  });
+
+  it("keeps the verbs on an archived company, each refused by the sentence", async () => {
+    open({ archived_at: "2026-06-02T08:00:00Z" });
+
+    await screen.findByText(englishCopy["record.archivedReadOnly"]);
+    expect(verbs()).toHaveLength(VERBS.length);
+    for (const verb of verbs()) {
+      expect(verb).toHaveProperty("disabled", true);
+      expect(verb).toHaveAccessibleDescription(
+        englishCopy["record.archivedReadOnly"],
+      );
+    }
   });
 });
 
@@ -319,7 +371,7 @@ describe("PartnerTab — existing partner", () => {
       throw new Error(`unexpected request ${method} ${url}`);
     });
 
-    render(<PartnerTab companyId="o-1" />);
+    render(<PartnerTab company={company} />);
 
     await waitFor(() =>
       expect(screen.getByText("Renew certification")).toBeTruthy(),
@@ -368,7 +420,7 @@ describe("PartnerTab — existing partner", () => {
         },
       }),
     );
-    render(<PartnerTab companyId="o-1" />);
+    render(<PartnerTab company={company} />);
 
     expect(await screen.findByText("Renew certification")).toBeTruthy();
     expect(
@@ -423,7 +475,7 @@ describe("PartnerTab — existing partner", () => {
         },
       }),
     );
-    render(<PartnerTab companyId="o-1" />);
+    render(<PartnerTab company={company} />);
 
     const soon = await screen.findByText("Book the partner review");
     const later = screen.getByText("Send the reseller pack");
@@ -483,7 +535,7 @@ describe("PartnerTab — existing partner", () => {
         },
       }),
     );
-    render(<PartnerTab companyId="o-1" />);
+    render(<PartnerTab company={company} />);
     expect(await screen.findByText("Due today")).toBeTruthy();
 
     vi.setSystemTime(new Date("2026-11-21T12:00:00Z"));
@@ -506,7 +558,7 @@ describe("PartnerTab — existing partner", () => {
       }
       throw new Error(`unexpected request ${method} ${url}`);
     });
-    render(<PartnerTab companyId="o-1" />);
+    render(<PartnerTab company={company} />);
 
     await user.click(await screen.findByTestId("edit-partner"));
     await user.click(
@@ -534,7 +586,7 @@ describe("PartnerTab — the margin tier", () => {
   it("names the tier a reader may see", async () => {
     stubPartner(partner);
 
-    render(<PartnerTab companyId="o-1" />);
+    render(<PartnerTab company={company} />);
 
     expect(
       await screen.findByText(englishCopy["partner.marginTier.tier2"]),
@@ -549,7 +601,7 @@ describe("PartnerTab — the margin tier", () => {
       masked_fields: ["margin_tier"],
     });
 
-    render(<PartnerTab companyId="o-1" />);
+    render(<PartnerTab company={company} />);
 
     expect(await screen.findByText("Margin tier")).toBeTruthy();
     expect(screen.getByText(englishCopy["state.withheld"])).toBeTruthy();
@@ -558,7 +610,7 @@ describe("PartnerTab — the margin tier", () => {
   it("omits the row for a partner who agreed no tier", async () => {
     stubPartner({ ...partner, margin_tier: null });
 
-    render(<PartnerTab companyId="o-1" />);
+    render(<PartnerTab company={company} />);
 
     await screen.findByText("Renew certification");
     expect(screen.queryByText("Margin tier")).toBeNull();
@@ -744,7 +796,7 @@ describe("PartnerTab — activation", () => {
       activated_at: null,
       activation_basis: "recorded_before_ladder",
     });
-    render(<PartnerTab companyId="o-1" />);
+    render(<PartnerTab company={company} />);
     expect(
       await screen.findByText(/Active before the stage list was introduced/),
     ).toBeTruthy();
@@ -757,7 +809,7 @@ describe("PartnerTab — activation", () => {
       activation_basis: "lead_accepted",
       activation_lead_id: "l-7",
     });
-    render(<PartnerTab companyId="o-1" />);
+    render(<PartnerTab company={company} />);
     expect(await screen.findByText(/through this lead/)).toBeTruthy();
   });
 });
@@ -782,7 +834,7 @@ it("ends only the partner program with its displayed version", async () => {
     return jsonResponse({ data: [], page: { has_more: false } });
   });
   const user = userEvent.setup();
-  render(<PartnerTab companyId="o-1" />);
+  render(<PartnerTab company={company} />);
   await user.click(
     await screen.findByRole("button", {
       name: englishCopy["partner.endProgram"],

@@ -24,6 +24,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // ListNoticeCases answers the privacy officer's queue of disclosure duties.
@@ -208,14 +209,15 @@ func (h Handlers) SetControllerParticulars(w http.ResponseWriter, r *http.Reques
 		writeConsentErr(w, r, errors.New("consent: the settings store is not wired"))
 		return
 	}
+	// An absent field and a cleared box both state nothing for this installation.
 	in := ControllerParticulars{
-		LegalName:         valueOr(req.LegalName),
-		PostalAddress:     valueOr(req.PostalAddress),
-		PrivacyContact:    valueOr(req.PrivacyContact),
-		ObjectionRoute:    valueOr(req.ObjectionRoute),
-		AdvertiserContact: valueOr(req.AdvertiserContact),
-		PrivacyPage:       valueOr(req.PrivacyPage),
-		ArchivePurpose:    valueOr(req.ArchivePurpose),
+		LegalName:         optional.OrEmpty(req.LegalName),
+		PostalAddress:     optional.OrEmpty(req.PostalAddress),
+		PrivacyContact:    optional.OrEmpty(req.PrivacyContact),
+		ObjectionRoute:    optional.OrEmpty(req.ObjectionRoute),
+		AdvertiserContact: optional.OrEmpty(req.AdvertiserContact),
+		PrivacyPage:       optional.OrEmpty(req.PrivacyPage),
+		ArchivePurpose:    optional.OrEmpty(req.ArchivePurpose),
 		Translations:      particularsTranslationsFrom(req.Translations),
 	}
 	// THE READ GATE FIRST, before anything is written. The response echoes the
@@ -250,17 +252,6 @@ func (h Handlers) SetControllerParticulars(w http.ResponseWriter, r *http.Reques
 	h.writeParticulars(w, r, saved)
 }
 
-// valueOr reads an optional wire string. An ABSENT field and an empty one are
-// the same answer here: both say this installation states nothing for it, and a
-// form that clears a box sends the empty string while one that never showed the
-// box omits it.
-func valueOr(p *string) string {
-	if p == nil {
-		return ""
-	}
-	return *p
-}
-
 // wireParticulars renders the particulars, with every field PRESENT even when
 // empty.
 //
@@ -289,12 +280,12 @@ func particularsTranslationsFrom(wire *[]complianceapi.ControllerParticularsTran
 	for _, t := range *wire {
 		out = append(out, ParticularsTranslation{
 			Language:          t.Language,
-			LegalName:         valueOr(t.LegalName),
-			PostalAddress:     valueOr(t.PostalAddress),
-			PrivacyContact:    valueOr(t.PrivacyContact),
-			ObjectionRoute:    valueOr(t.ObjectionRoute),
-			AdvertiserContact: valueOr(t.AdvertiserContact),
-			ArchivePurpose:    valueOr(t.ArchivePurpose),
+			LegalName:         optional.OrEmpty(t.LegalName),
+			PostalAddress:     optional.OrEmpty(t.PostalAddress),
+			PrivacyContact:    optional.OrEmpty(t.PrivacyContact),
+			ObjectionRoute:    optional.OrEmpty(t.ObjectionRoute),
+			AdvertiserContact: optional.OrEmpty(t.AdvertiserContact),
+			ArchivePurpose:    optional.OrEmpty(t.ArchivePurpose),
 		})
 	}
 	return out
@@ -338,9 +329,5 @@ func (h Handlers) writeNoticeCasePage(w http.ResponseWriter, r *http.Request, ca
 	for _, c := range cases {
 		data = append(data, wireNoticeCase(c, names))
 	}
-	info := commonapi.PageInfo{HasMore: page.HasMore}
-	if page.NextCursor != "" {
-		info.NextCursor = &page.NextCursor
-	}
-	httperr.WriteJSON(w, http.StatusOK, map[string]any{keyData: data, keyPage: info})
+	httperr.WriteJSON(w, http.StatusOK, map[string]any{keyData: data, keyPage: page.PageInfo()})
 }

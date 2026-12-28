@@ -13,6 +13,8 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/originalstore"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/retentionscope"
+	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
 const (
@@ -21,10 +23,12 @@ const (
 	sqlArgSubject   = "subject"
 	sqlArgEmail     = "email"
 	sqlArgEmails    = "emails"
-	sqlArgLead      = "lead"
-	sqlArgKey       = "key"
-	sqlArgContact   = "contact"
-	sqlArgKind      = "kind"
+	// sqlArgEmailPatterns carries rawAddressPatterns of the subject's addresses.
+	sqlArgEmailPatterns = "email_patterns"
+	sqlArgLead          = "lead"
+	sqlArgKey           = "key"
+	sqlArgContact       = "contact"
+	sqlArgKind          = "kind"
 	// sqlArgSubjectKeys carries the raw subject keys of a contact's identities.
 	sqlArgSubjectKeys = "subject_keys"
 )
@@ -43,8 +47,26 @@ func subjectKeysOf(identities []channelIdentity) []string {
 	return keys
 }
 
-func rawEmailMatchSQL(payload, email string) string {
-	return `(` + payload + `)::text ILIKE '%' || ` + storekit.EscapeLikeSQL(email) + ` || '%' ESCAPE '\'`
+// rawAddressPatterns matches each whole address in payload text, never inside a longer one.
+func rawAddressPatterns(emails []string) []string {
+	patterns := make([]string, 0, len(emails))
+	for _, email := range emails {
+		if email != "" {
+			patterns = append(patterns, values.JSONEmailTextPattern(strings.ToLower(email)))
+		}
+	}
+	return patterns
+}
+
+// Both sides are lowered by the database, which folds more letters than a case-blind match does.
+func rawEmailMatchSQL(payload, pattern string) string {
+	return `lower((` + payload + `)::text) ~ lower(` + pattern + `)`
+}
+
+// unheldOriginalSQL is true when no activity under a legal hold was read from original r.
+func unheldOriginalSQL() string {
+	return `NOT EXISTS (SELECT 1 FROM activity a WHERE ` + storekit.StoredOriginalSQL("a", "r") +
+		` AND ` + retentionscope.HeldThroughRecordLinks("a.id") + `)`
 }
 
 func rawChannelMatchSQL(payload, source, provider, account string) string {
@@ -53,8 +75,8 @@ func rawChannelMatchSQL(payload, source, provider, account string) string {
 }
 
 func rawSubjectMatchSQL(payload, source string) string {
-	return `EXISTS (SELECT 1 FROM unnest(@emails::text[]) AS e(email)
- WHERE ` + rawEmailMatchSQL(payload, "e.email") + `)
+	return `EXISTS (SELECT 1 FROM unnest(@email_patterns::text[]) AS e(pattern)
+ WHERE ` + rawEmailMatchSQL(payload, "e.pattern") + `)
  OR EXISTS (SELECT 1 FROM unnest(@providers::text[], @accounts::text[]) AS i(provider, account)
  WHERE ` + rawChannelMatchSQL(payload, source, "i.provider", "i.account") + `)`
 }
@@ -153,7 +175,8 @@ func deleteLinkedOriginalsTx(ctx context.Context, tx pgx.Tx, column string, reco
 // choice.
 func deleteSubjectOriginalsTx(ctx context.Context, tx pgx.Tx, contact ids.ContactID) (int64, error) {
 	tagged, err := deleteRawOriginalsTx(ctx, tx,
-		`r.payload_object @> jsonb_build_object('matched_subjects', jsonb_build_array(@subject::text))`,
+		`r.payload_object @> jsonb_build_object('matched_subjects', jsonb_build_array(@subject::text))
+		 AND `+unheldOriginalSQL(),
 		pgx.NamedArgs{sqlArgSubject: contact.String()})
 	if err != nil {
 		return 0, err

@@ -5,6 +5,7 @@ import { vi } from "vitest";
 import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
 import { meFixture, READS_RECORDS } from "../../testing/mefixture";
+import { ShellWindows } from "../../testing/shellwindows";
 import { CompanyScreen } from "./companies";
 import type { SuggestionAction } from "./company360";
 import { type CompanyOverviewProps, CompanyReading } from "./companyreading";
@@ -175,6 +176,7 @@ export function stub(
             allow: {
               ...READS_RECORDS,
               company: ["read", "update"],
+              deal: ["read", "create"],
               partner: ["read"],
             },
           }),
@@ -220,7 +222,9 @@ export function render(ui: ReactNode): RenderResult {
   });
   return rtlRender(
     <QueryClientProvider client={client}>
-      <LocaleProvider initial="en">{ui}</LocaleProvider>
+      <LocaleProvider initial="en">
+        <ShellWindows>{ui}</ShellWindows>
+      </LocaleProvider>
     </QueryClientProvider>,
   );
 }
@@ -257,18 +261,22 @@ export function overviewReading(
 export function renderSuggestions(
   three60: Company360,
   onPerform: (action: SuggestionAction) => void = () => {},
+  head: ReactNode = null,
 ) {
   render(
-    <CompanyTaskList
-      companyId={three60.company.id}
-      view={three60}
-      onPrepareMeeting={() => {}}
-      onDraftTo={() => {}}
-      onOpenRecord={() => {}}
-      onOpenReceipt={() => {}}
-      onOpenEmail={() => {}}
-      onPerform={onPerform}
-    />,
+    <>
+      {head}
+      <CompanyTaskList
+        companyId={three60.company.id}
+        view={three60}
+        onPrepareMeeting={() => {}}
+        onDraftTo={() => {}}
+        onOpenRecord={() => {}}
+        onOpenReceipt={() => {}}
+        onOpenEmail={() => {}}
+        onPerform={onPerform}
+      />
+    </>,
   );
 }
 

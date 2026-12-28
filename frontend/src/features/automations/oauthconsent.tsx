@@ -4,7 +4,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useState } from "react";
 import { api } from "../../api/client";
-import type { components } from "../../api/schema";
 import {
   AuthCardTitle,
   AuthExperience,
@@ -26,9 +25,20 @@ import { formatDateTime, formatNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { unwrap } from "../../lib/problem";
+import {
+  RECENT_SIGN_IN_REQUIRED,
+  reauthenticate,
+} from "../../lib/reauthentication";
 import { navigate } from "../../lib/router";
 import { useMe } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
+import {
+  type ConsentRequest,
+  PRESETS,
+  presetOf,
+  presetScopes,
+  type Scope,
+} from "./oauthconsent.presets";
 import "./oauthconsent.css";
 
 // The human hands an agent their own authority here — the one screen where
@@ -42,13 +52,9 @@ import "./oauthconsent.css";
 // halves. Every one of these params must ride the POST unchanged, because
 // the server re-validates the whole request against what the GET armed.
 //
-// A refused POST comes back here with `error=<marker>`, and whether the nonce
-// comes back with it is the server's statement about what is left to do: a
-// terminal one hands back the request alone, and there is no recoverable
-// refusal that carries a nonce back any more — every scope the client could
-// ask for is offered here, ticked, so there is nothing left to retry with a
-// narrower choice. Hence the rule this screen keeps: a submittable form is
-// rendered only where a nonce is actually held.
+// A refused POST comes back here with `error=<marker>` and never with a nonce.
+// Only a stale sign-in can be fixed here: prove again, then re-enter
+// /oauth/authorize. A submittable form is rendered only where a nonce is held.
 const AUTHORIZE_PARAMS = [
   "response_type",
   "client_id",
@@ -97,9 +103,6 @@ function HiddenAuthorizeFields({
     </>
   );
 }
-
-type ConsentRequest = components["schemas"]["ConsentRequest"];
-type Scope = ConsentRequest["scopes"][number];
 
 // A refusal with no forward action of its own — the recovery lives back at
 // the client, not on this screen — so it gets the one thing every other
@@ -153,40 +156,6 @@ function ConsentFrame({
       </Card>
     </AuthExperience>
   );
-}
-
-// The two common grants, offered as one choice above the boxes. "Read and
-// draft" lets an assistant look and prepare without changing or sending
-// anything; "Full assistant" is every scope offered. Any other set is custom.
-const PRESETS = ["readDraft", "full", "custom"] as const;
-type Preset = (typeof PRESETS)[number];
-const READ_AND_DRAFT: readonly Scope[] = ["read", "draft"];
-
-function presetOf(
-  granted: ReadonlySet<Scope>,
-  offered: readonly Scope[],
-): Preset {
-  const readDraft = offered.filter((scope) => READ_AND_DRAFT.includes(scope));
-  const exactly = (set: readonly Scope[]) =>
-    set.length === granted.size && set.every((scope) => granted.has(scope));
-  if (exactly(offered)) return "full";
-  if (exactly(readDraft)) return "readDraft";
-  return "custom";
-}
-
-function presetScopes(
-  preset: Preset,
-  offered: readonly Scope[],
-  current: ReadonlySet<Scope>,
-): ReadonlySet<Scope> {
-  switch (preset) {
-    case "full":
-      return new Set(offered);
-    case "readDraft":
-      return new Set(offered.filter((scope) => READ_AND_DRAFT.includes(scope)));
-    case "custom":
-      return current;
-  }
 }
 
 // The ordinary path: every scope the client could ask for, ticked by default.
@@ -412,6 +381,9 @@ export function OAuthConsent() {
       </ConsentErrorCard>
     );
   }
+  if (errorCode === RECENT_SIGN_IN_REQUIRED) {
+    return <ReproveCard params={params} />;
+  }
   // stale_consent says outright that the request is spent — and ANY arrival
   // without a nonce is the same fact, whatever marker it carries: the POST
   // requires cookie and body to agree, so a selector rendered here could only
@@ -438,6 +410,27 @@ export function OAuthConsent() {
         </div>
       </section>
     </ConsentFrame>
+  );
+}
+
+// The session proved its member too long ago to grant this. A new proof
+// re-enters /oauth/authorize, which arms a new nonce.
+function ReproveCard({ params }: Readonly<{ params: URLSearchParams }>) {
+  const t = useT();
+  const prove = async () => {
+    if (await reauthenticate()) {
+      globalThis.location.assign(reauthorizeUrl(params));
+    }
+  };
+  return (
+    <ConsentErrorCard
+      titleKey="consent.reproveTitle"
+      bodyKey="consent.reproveBody"
+    >
+      <Button variant="primary" onClick={() => void prove()}>
+        {t("consent.reproveAction")}
+      </Button>
+    </ConsentErrorCard>
   );
 }
 

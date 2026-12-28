@@ -146,8 +146,8 @@ func (e *resolveEnv) activityWithoutThread(t *testing.T, direction, address, rol
 	ctx := context.Background()
 	id := ids.NewV7()
 	if _, err := e.owner.Exec(ctx, `
-		INSERT INTO activity (id, kind, direction, occurred_at, source, captured_by)
-		VALUES ($1, 'email', $2, now(), 'gmail', 'human:x')`, id, direction); err != nil {
+		INSERT INTO activity (id, kind, direction, occurred_at, source, captured_by, inbound_sender_authenticated)
+		VALUES ($1, 'email', $2, now(), 'gmail', $3, $4)`, id, direction, capturedByFor(direction), direction == "inbound"); err != nil {
 		t.Fatalf("planting the unthreaded activity: %v", err)
 	}
 	if _, err := e.owner.Exec(ctx, `
@@ -158,14 +158,22 @@ func (e *resolveEnv) activityWithoutThread(t *testing.T, direction, address, rol
 	return id
 }
 
+// capturedByFor is who records a message here: a connector captures inbound mail.
+func capturedByFor(direction string) string {
+	if direction == "inbound" {
+		return "connector:gmail"
+	}
+	return "human:x"
+}
+
 func (e *resolveEnv) activity(t *testing.T, threadKey, direction string, when time.Time, address, role string) ids.UUID {
 	t.Helper()
 	ctx := context.Background()
 	id := ids.NewV7()
 	if _, err := e.owner.Exec(ctx, `
-		INSERT INTO activity (id, kind, direction, thread_key, occurred_at, source, captured_by)
-		VALUES ($1, 'email', $2, $3, $4, 'gmail', 'human:x')`,
-		id, direction, threadKey, when); err != nil {
+		INSERT INTO activity (id, kind, direction, thread_key, occurred_at, source, captured_by, inbound_sender_authenticated)
+		VALUES ($1, 'email', $2, $3, $4, 'gmail', $5, $6)`,
+		id, direction, threadKey, when, capturedByFor(direction), direction == "inbound"); err != nil {
 		t.Fatalf("planting the activity: %v", err)
 	}
 	if _, err := e.owner.Exec(ctx, `
@@ -756,8 +764,8 @@ func TestAReassignedAddressDoesNotInheritTheThread(t *testing.T) {
 	id := ids.NewV7()
 	ctx := context.Background()
 	if _, err := e.owner.Exec(ctx, `
-		INSERT INTO activity (id, kind, direction, thread_key, occurred_at, source, captured_by)
-		VALUES ($1, 'email', 'inbound', 'thread-1', now(), 'gmail', 'human:x')`, id); err != nil {
+		INSERT INTO activity (id, kind, direction, thread_key, occurred_at, source, captured_by, inbound_sender_authenticated)
+		VALUES ($1, 'email', 'inbound', 'thread-1', now(), 'gmail', 'connector:gmail', true)`, id); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := e.owner.Exec(ctx, `

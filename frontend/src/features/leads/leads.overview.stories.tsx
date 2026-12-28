@@ -15,6 +15,7 @@ import { LeadInquiryCard } from "./leadcards";
 import type { Lead } from "./leads";
 import { LeadOverviewPane } from "./leads.overview";
 import { useLeadPatch } from "./leads.patch";
+import { SIGNAL_CATALOG } from "./leadsignals.fixture";
 
 // The lead's Overview: the Focus card on top, then the score, what we know,
 // the inquiry and the qualify preview.
@@ -91,6 +92,30 @@ export const Default: Story = {
         name: new RegExp(en["lead.focus.noTouch"]),
       }),
     ).toBeVisible();
+  },
+};
+
+// A colleague's lead: the score and its factors stay, the override does not.
+export const ViewOnly: Story = {
+  render: () => {
+    installFetchStub({
+      "GET /leads/l-1/manual-signals": () => jsonResponse({ data: [] }),
+      "GET /lead-signal-catalog": () => jsonResponse(SIGNAL_CATALOG),
+      "GET /me": meRoute({ lead: ["read", "update"], activity: ["read"] }),
+      "GET /lead-disqualify-reasons": () => jsonResponse({ data: [] }),
+    });
+    return (
+      <StoryProviders>
+        <Pane
+          lead={{
+            ...lead,
+            writable: false,
+            score_override_reason: "Met the buyer at the fair",
+            score_computed: 20,
+          }}
+        />
+      </StoryProviders>
+    );
   },
 };
 

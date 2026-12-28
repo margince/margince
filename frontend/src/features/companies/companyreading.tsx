@@ -28,7 +28,7 @@ export type CompanyOverviewProps = Readonly<{
   // header's Log-activity drawer.
   onOpenTask: (activityId: string) => void;
   onLogActivity: () => void;
-  onDraftTo: (contactId: string) => void;
+  onDraftTo?: (contactId: string) => void;
   onOpenTab: (tab: CompanyTab) => void;
   // The tick on the Overview's task list, the same write the Tasks tab uses.
   taskUpdate?: ReturnType<typeof useTaskUpdate>;

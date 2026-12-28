@@ -373,6 +373,7 @@ func acceptUploadedFile(in AttachmentInput) (AttachmentInput, error) {
 	if contradicted {
 		return in, &UnsupportedFileTypeError{Filename: in.Filename}
 	}
+	in.Filename = nameForType(in.Filename, mediaType)
 	in.ContentType = mediaType
 	return in, nil
 }

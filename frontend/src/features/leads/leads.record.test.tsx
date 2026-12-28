@@ -524,7 +524,7 @@ describe("LeadScreen — score explain + override (P-10)", () => {
       ).toBeTruthy(),
     );
     expect(screen.getByText(/72/)).toBeTruthy();
-    const clear = screen.getByRole("button", {
+    const clear = await screen.findByRole("button", {
       name: englishCopy["lead.clearOverride"],
     });
     await userEvent.click(clear);

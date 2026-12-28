@@ -84,14 +84,12 @@ afterEach(() => {
 // naming it by the catalog key is what stops this query matching the submit
 // button instead.
 const addButton = () =>
-  screen.getByRole("button", {
-    name: en["consumerMail.addOpen"],
-  }) as HTMLButtonElement;
+  screen.queryByRole("button", { name: en["consumerMail.addOpen"] });
 
 // The per-row remove control is icon-only, so its name says which domain it
 // takes back: a list of identical "Remove" buttons names nothing.
 const removeButton = () =>
-  screen.getByRole("button", { name: "Remove gmx.test" }) as HTMLButtonElement;
+  screen.queryByRole("button", { name: "Remove gmx.test" });
 
 describe("ConsumerMailDomainsCard", () => {
   it("shows the card's own sentence and no list when nothing is added", async () => {
@@ -107,7 +105,7 @@ describe("ConsumerMailDomainsCard", () => {
     expect(screen.queryByText(en["consumerMail.addedTitle"])).toBeNull();
   });
 
-  it("enables add and remove on capture_settings:update", async () => {
+  it("offers add and remove on capture_settings:update", async () => {
     vi.stubGlobal("fetch", backend(CAPTURE_EDITOR));
     render(
       <Providers>
@@ -115,12 +113,12 @@ describe("ConsumerMailDomainsCard", () => {
       </Providers>,
     );
 
-    await waitFor(() => expect(screen.getByText("gmx.test")).toBeTruthy());
-    expect(addButton().disabled).toBe(false);
-    expect(removeButton().disabled).toBe(false);
+    await waitFor(() => expect(removeButton()).toBeTruthy());
+    expect(addButton()).toBeTruthy();
+    expect(screen.queryByText(en["consumerMail.adminOnly"])).toBeNull();
   });
 
-  it("leaves both inert without the update grant", async () => {
+  it("offers neither without the update grant, and says so once", async () => {
     vi.stubGlobal("fetch", backend({ capture_settings: ["read"] }));
     render(
       <Providers>
@@ -128,16 +126,18 @@ describe("ConsumerMailDomainsCard", () => {
       </Providers>,
     );
 
-    await waitFor(() => expect(screen.getByText("gmx.test")).toBeTruthy());
+    await screen.findByText("gmx.test");
+    expect(
+      await screen.findAllByText(en["consumerMail.adminOnly"]),
+    ).toHaveLength(1);
     // Both, not just Add: the two share one grant, so a change that decoupled
     // them would otherwise pass.
-    expect(addButton().disabled).toBe(true);
-    expect(removeButton().disabled).toBe(true);
+    expect(addButton()).toBeNull();
+    expect(removeButton()).toBeNull();
   });
 
-  // The rep posture: create without update adds a NEW consumer domain, and
-  // nothing else — remove stays inert, mirroring the server's split.
-  it("enables add but not remove on capture_settings:create alone", async () => {
+  // The server splits the two: create adds a domain, update removes one.
+  it("offers add but not remove on capture_settings:create alone", async () => {
     vi.stubGlobal("fetch", backend({ capture_settings: ["read", "create"] }));
     render(
       <Providers>
@@ -145,9 +145,10 @@ describe("ConsumerMailDomainsCard", () => {
       </Providers>,
     );
 
-    await waitFor(() => expect(screen.getByText("gmx.test")).toBeTruthy());
-    expect(addButton().disabled).toBe(false);
-    expect(removeButton().disabled).toBe(true);
+    await screen.findByText("gmx.test");
+    expect(await screen.findByText(en["consumerMail.addOnly"])).toBeTruthy();
+    expect(addButton()).toBeTruthy();
+    expect(removeButton()).toBeNull();
   });
 
   // Removal is an UPDATE. A principal holding delete but not update must not
@@ -160,11 +161,14 @@ describe("ConsumerMailDomainsCard", () => {
       </Providers>,
     );
 
-    await waitFor(() => expect(screen.getByText("gmx.test")).toBeTruthy());
+    await screen.findByText("gmx.test");
+    expect(
+      await screen.findAllByText(en["consumerMail.adminOnly"]),
+    ).toHaveLength(1);
     // Both, not just Add: the two share one grant, so a change that decoupled
     // them would otherwise pass.
-    expect(addButton().disabled).toBe(true);
-    expect(removeButton().disabled).toBe(true);
+    expect(addButton()).toBeNull();
+    expect(removeButton()).toBeNull();
   });
 
   // Any role may search the shipped list, so the reader here holds read alone:
@@ -236,7 +240,9 @@ describe("ConsumerMailDomainsCard", () => {
         </Providers>,
       );
       await waitFor(() => expect(screen.getByText("gmx.test")).toBeTruthy());
-      await user.click(addButton());
+      await user.click(
+        screen.getByRole("button", { name: en["consumerMail.addOpen"] }),
+      );
       await user.type(screen.getByTestId("consumer-mail-domain-input"), domain);
       await user.click(
         within(screen.getByRole("dialog")).getByRole("button", {
@@ -255,7 +261,9 @@ describe("ConsumerMailDomainsCard", () => {
         </Providers>,
       );
       await waitFor(() => expect(screen.getByText("gmx.test")).toBeTruthy());
-      await user.click(addButton());
+      await user.click(
+        screen.getByRole("button", { name: en["consumerMail.addOpen"] }),
+      );
       await user.click(
         within(screen.getByRole("dialog")).getByRole("button", {
           name: en["consumerMail.add"],

@@ -20,6 +20,10 @@ import { formatTimeRange } from "../../format/meetingtime";
 import { LocaleProvider, translate } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { proposalEmailBody } from "../../lib/booking-proposal-message";
+import {
+  ChannelReplyProvider,
+  type HostedComposer,
+} from "../../lib/channelreply";
 import { ViewerZoneProvider } from "../../lib/viewerzone";
 import {
   bookingProfile,
@@ -39,21 +43,17 @@ type Proposal = components["schemas"]["MeetingProposal"];
 
 // The composer is the boundary here: what this tab owes it is the message and
 // the address it opens on, which is what the stand-in shows.
-vi.mock("../mail/compose", () => ({
-  ComposeModal: ({
-    initialMessage,
-    recordAddress,
-  }: Readonly<{
-    initialMessage?: { subject: string; body: string };
-    recordAddress?: string;
-  }>) => (
+const COMPOSER: HostedComposer = {
+  reply: () => null,
+  relink: () => null,
+  compose: ({ initialMessage, recordAddress }) => (
     <div role="dialog" aria-label="Compose">
       <p>{recordAddress}</p>
       <p>{initialMessage?.subject}</p>
       <pre>{initialMessage?.body}</pre>
     </div>
   ),
-}));
+};
 
 afterEach(() => {
   cleanup();
@@ -101,7 +101,9 @@ function mount(
       <LocaleProvider initial="en">
         <ViewerZoneProvider zone="UTC">
           {beside}
-          <ContactMeetingsTab view={shown} />
+          <ChannelReplyProvider composer={COMPOSER}>
+            <ContactMeetingsTab view={shown} />
+          </ChannelReplyProvider>
         </ViewerZoneProvider>
       </LocaleProvider>
     </QueryClientProvider>,
@@ -351,10 +353,20 @@ it("keeps a paused booking link to itself", async () => {
 
 it("does not ask for proposals when the reader may not book", async () => {
   const asked = vi.fn(() => [proposed]);
-  mount(asked, {}, {});
+  const { client } = mount(asked, {}, {});
+  await waitFor(() =>
+    expect(client.getQueryState(["me"])?.status).toBe("success"),
+  );
+  // The empty tab points at no verb this reader lacks, and holds no empty slot.
+  const empty = (
+    await screen.findByText(englishCopy["contact.meetings.noneBooked"])
+  ).closest(".empty");
+  expect(empty?.querySelector(".empty-action")).toBeNull();
   expect(
-    await screen.findByText(englishCopy["record.roleReadsOnly"]),
-  ).toBeTruthy();
+    screen.queryByRole("button", {
+      name: englishCopy["scheduling.bookContact"],
+    }),
+  ).toBeNull();
   expect(asked).not.toHaveBeenCalled();
   expect(screen.queryByRole("heading", { name: /Waiting on/ })).toBeNull();
 });
@@ -871,22 +883,43 @@ it("does not call the held list empty, or count what is ahead, while a page is s
 });
 
 it.each([false, undefined])(
-  "keeps proposal reads but refuses new bookings without attach rights: %s",
+  "keeps proposal reads but offers no booking without attach rights: %s",
   async (attachable) => {
-    mount(
+    const { client } = mount(
       () => [proposed],
       {},
       { activity: ["read", "create"], contact: ["read", "update"] },
       { ...view, contact: { ...view.contact, attachable } },
     );
     expect(await screen.findByText("Project discovery")).toBeTruthy();
+    await waitFor(() =>
+      expect(client.getQueryState(["me"])?.status).toBe("success"),
+    );
     expect(
-      await screen.findByText(translate("en", "contact.attachRefused")),
-    ).toBeTruthy();
-    expect(
-      screen.getByRole("button", {
+      screen.queryByRole("button", {
         name: englishCopy["scheduling.bookContact"],
       }),
-    ).toHaveProperty("disabled", true);
+    ).toBeNull();
+    // The page's View only chip holds the reason for this contact.
+    expect(
+      screen.queryByText(translate("en", "contact.attachRefused")),
+    ).toBeNull();
   },
 );
+
+it("says once why it offers no booking when the contact is the reader's to edit", async () => {
+  mount(
+    () => [proposed],
+    {},
+    { activity: ["read"], contact: ["read", "update"] },
+    { ...view, contact: { ...view.contact, writable: true } },
+  );
+  expect(
+    await screen.findAllByText(englishCopy["contact.meetings.bookRefused"]),
+  ).toHaveLength(1);
+  expect(
+    screen.queryByRole("button", {
+      name: englishCopy["scheduling.bookContact"],
+    }),
+  ).toBeNull();
+});

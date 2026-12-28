@@ -218,10 +218,7 @@ func (s *Service) CompleteMFAChallenge(ctx context.Context, userID ids.UserID, c
 	}
 	var id Identity
 	var deviceProof string
-	// A wrong code is a refusal the transaction must commit, because the
-	// failure it counts has to land. It travels out beside the nil return.
-	var wrongCode error
-	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
+	err = s.attemptTx(ctx, func(ctx context.Context, tx pgx.Tx) error {
 		lock, factor, stands, err := s.lockChallengedFactor(ctx, tx, userID, challenge, device)
 		if err != nil {
 			return err
@@ -231,7 +228,6 @@ func (s *Service) CompleteMFAChallenge(ctx context.Context, userID ids.UserID, c
 			return err
 		}
 		if !verified {
-			wrongCode = errBadMFACode
 			return s.recordFailedSecondFactor(ctx, tx, userID, lock)
 		}
 		if err := spendMFAChallenge(ctx, tx, jti); err != nil {
@@ -255,9 +251,6 @@ func (s *Service) CompleteMFAChallenge(ctx context.Context, userID ids.UserID, c
 		id, idErr = signedInIdentity(ctx, tx, s.rbac, wsID, userID)
 		return idErr
 	})
-	if err == nil {
-		err = wrongCode
-	}
 	if err != nil {
 		return Identity{}, LoginSession{}, err
 	}
@@ -280,8 +273,24 @@ func lockSecondFactorStreak(ctx context.Context, tx pgx.Tx, userID ids.UserID) (
 	return lock, err
 }
 
+// proveSecondFactor checks a code on the member row the caller holds FOR UPDATE.
+// A locked account is refused, and a wrong code counts into that lock.
+func (s *Service) proveSecondFactor(ctx context.Context, tx pgx.Tx, wsID ids.WorkspaceID, userID ids.UserID, lock lockoutState, code string) error {
+	if lock.locked(s.now()) {
+		return errAccountLocked
+	}
+	verified, err := s.verifyMFA(ctx, tx, wsID, userID, code)
+	if err != nil {
+		return err
+	}
+	if !verified {
+		return s.recordFailedSecondFactor(ctx, tx, userID, lock)
+	}
+	return nil
+}
+
 // recordFailedSecondFactor counts a wrong code against the lockout streak the
-// password shares, and leaves the evidence.
+// password shares, leaves the evidence, and answers the counted refusal.
 func (s *Service) recordFailedSecondFactor(ctx context.Context, tx pgx.Tx, userID ids.UserID, lock lockoutState) error {
 	lockedNow, err := s.countFailure(ctx, tx, userID, lock)
 	if err != nil {
@@ -291,7 +300,10 @@ func (s *Service) recordFailedSecondFactor(ctx context.Context, tx pgx.Tx, userI
 	if lockedNow {
 		detail = "wrong second-factor code; the account is now locked"
 	}
-	return logAuthEvent(ctx, tx, userID, "mfa_challenge_failed", detail)
+	if err := logAuthEvent(ctx, tx, userID, "mfa_challenge_failed", detail); err != nil {
+		return err
+	}
+	return countedRefusal{errBadMFACode}
 }
 
 // spendMFAChallenge consumes a challenge's one-time nonce: the first completion

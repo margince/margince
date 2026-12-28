@@ -90,7 +90,7 @@ src/features/ai/ai-request-settings.stories.tsx	55ecdbe1d68335cf2258
 src/features/ai/ai-routing-decisions.test.tsx	2f5fbe29b37638447e9f 8b2848610c5483f246ca b44fb1a83ba23ac3cd36 ba82e0185946e9428b4f c6b740f1fb73f98b964d e4b00b9dbc4dab248ea5
 src/features/ai/ai-routing-vertex.test.tsx	abbe6accf06337fdac47
 src/features/ai/ai-routing.test.tsx	1b8732ecd7a31967a448 3c0a171baf233973b343 9ce4b5296ef7ee8cb7ac de31519cad1fe4ac1d4e
-src/features/ai/ai-task-sheet.test.tsx	0c1ee251256e13ecefab 148374ae666737cc4f85 2348de27f5b07ebb9d3c 36b8bb686a34ff36eac9 5f56dfa7b0173b9f4ad6 5f56dfa7b0173b9f4ad6 6b99f6b84ccc0845d2b6 941e60c7a4247ec6ef84 bd65ab7d3da9c34708ce cd6cac39b8663ca97f9a d20ea14190d8de19585b
+src/features/ai/ai-task-sheet.test.tsx	0c1ee251256e13ecefab 2348de27f5b07ebb9d3c 36b8bb686a34ff36eac9 5f56dfa7b0173b9f4ad6 5f56dfa7b0173b9f4ad6 6b99f6b84ccc0845d2b6 941e60c7a4247ec6ef84 bd65ab7d3da9c34708ce cd6cac39b8663ca97f9a d20ea14190d8de19585b
 src/features/ai/aicalls.test.tsx	7c5d036cb2e5d403f51a
 src/features/ai/aiusage.test.tsx	b5a35d49f3a8bb532d06 b5a35d49f3a8bb532d06
 src/features/analytics/analytics.accounts.test.tsx	1f1a3995f9025156df1e 30676b819781713a9acd
@@ -148,7 +148,7 @@ src/features/companies/companycontacts/summary.test.tsx	26c362648d5103d740ed 439
 src/features/companies/companydeepread.test.tsx	974ad9a047405f6112ac bdfb3ca09325a1578240
 src/features/companies/companydocuments.test.tsx	00a3e170c158c88abc78
 src/features/companies/companydossier.test.tsx	5aa89bd83e9c44a63b10
-src/features/companies/companygrowthfit.test.tsx	1e2644ee1ecbe35dc6c3 1e2644ee1ecbe35dc6c3 2b826d1d8aa7ace8317e 5da888314ffe3cbeb462 75d04283a9d69a99b57d
+src/features/companies/companygrowthfit.test.tsx	1e2644ee1ecbe35dc6c3 1e2644ee1ecbe35dc6c3 5da888314ffe3cbeb462 75d04283a9d69a99b57d
 src/features/companies/companymeetings.test.tsx	7aa5551376ed03457458
 src/features/companies/companyprojects.test.tsx	0cdc7790b7375cf4f31c 6b575cadfb419ed15145 f950bb1186df63a96b8e
 src/features/companies/companyreject.test.tsx	478b629cbce6d25142f1 47e26de8d65726ff5ca4 ba55bd3e002a854268fd
@@ -263,8 +263,8 @@ src/features/settings/roles-settings.test.tsx	42072054714b4817a659 7275fe927efaf
 src/features/settings/settings-exitcriteria.test.tsx	76f66337ace1f514a1da d11b9b2488d6b4a52d6b
 src/features/settings/settings-nav.test.tsx	1558c43920cabdceb17f
 src/features/settings/settings-passports.stories.tsx	0d6cf758077d4d5e4ce0 0d6cf758077d4d5e4ce0 49115b1c44efb433506f
-src/features/settings/settings-pipelines.create.test.tsx	0bd57db51818c253a6e1 0d6056779f514e814354 29e5d5b74fb1551bccd3 8f8c288f0e31ed867337 a406e064d2e1d0a99bd0 beda7df8a88b8505c13e ca0663c82ce5e02e6e17
-src/features/settings/settings-pipelines.test.tsx	26f5236ed91629e70f18 33fc37b07aa5065a9f93 65e42a1557d06b4e25b5 a4c617988ede16793211 cfde6751934035233fd9
+src/features/settings/settings-pipelines.create.test.tsx	0bd57db51818c253a6e1 0d6056779f514e814354 29e5d5b74fb1551bccd3 a406e064d2e1d0a99bd0 ca0663c82ce5e02e6e17
+src/features/settings/settings-pipelines.test.tsx	65e42a1557d06b4e25b5
 src/features/settings/settings.pipelines.stories.tsx	c3fbfc335851880e733f
 src/features/settings/settings.stageverbs.stories.tsx	070dc0a8570f6fb169d5
 src/features/settings/settings.systemhealth.test.tsx	3992fad1b2f3a82a4c1a 82ad44b8f92f5a0eb001 c0945ba6c4fb5861d982 d28ffd80f82395022fea f539a0b94722d2a6893c

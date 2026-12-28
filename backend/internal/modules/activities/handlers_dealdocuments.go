@@ -40,7 +40,7 @@ func (h Handlers) ListDealDocuments(w http.ResponseWriter, r *http.Request,
 		return
 	}
 	httperr.WriteJSON(w, http.StatusOK,
-		attachmentsapi.DealDocumentListResponse{Data: docs, Page: pageInfo(page)})
+		attachmentsapi.DealDocumentListResponse{Data: docs, Page: page.PageInfo()})
 }
 
 // HideDealDocument takes a file off this deal's Files area without touching

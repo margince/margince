@@ -20,6 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
@@ -167,7 +168,7 @@ func (s *Service) input(ctx context.Context, activity commonapi.Activity, locale
 	if withheld || !rendersKind(activity.Kind) {
 		return Input{}, apperrors.ErrNotFound
 	}
-	in := Input{Subject: strings.TrimSpace(deref(activity.Subject)), Body: ReadableBody(activity.Kind, deref(activity.Body))}
+	in := Input{Subject: strings.TrimSpace(optional.OrEmpty(activity.Subject)), Body: ReadableBody(activity.Kind, optional.OrEmpty(activity.Body))}
 	if in.Subject == "" && in.Body == "" {
 		return Input{}, apperrors.ErrNotFound
 	}
@@ -194,7 +195,7 @@ func (s *Service) stillReadable(ctx context.Context, before commonapi.Activity, 
 		return err
 	}
 	withheld := after.ContentState != nil && *after.ContentState == commonapi.ActivityContentStateWithheld
-	if withheld || (part != nil && !generatedPart(after, *part)) || deref(after.Subject) != deref(before.Subject) || deref(after.Body) != deref(before.Body) ||
+	if withheld || (part != nil && !generatedPart(after, *part)) || optional.OrEmpty(after.Subject) != optional.OrEmpty(before.Subject) || optional.OrEmpty(after.Body) != optional.OrEmpty(before.Body) ||
 		!sameVersion(after.Version, before.Version) {
 		return apperrors.ErrNotFound
 	}
@@ -259,13 +260,6 @@ func present(text string) *string {
 		return nil
 	}
 	return &text
-}
-
-func deref(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
 }
 
 func generatedPart(activity commonapi.Activity, part string) bool {

@@ -329,37 +329,48 @@ export function PartnerDetail({
   companyId,
   partner,
   refusal,
+  archived,
   onSaved,
 }: Readonly<{
   companyId: string;
   partner: Partner;
+  // Why this reader may not change the programme, said once for every verb.
   refusal: string | undefined;
+  /** An archived company keeps the verbs on show, refused; a restore frees them. */
+  archived: boolean;
   onSaved: () => void;
 }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
   const [editing, setEditing] = useState(false);
+  const refusalId = useId();
+  const reasonId = refusal ? refusalId : undefined;
+  const offered = !refusal || archived;
 
   return (
     <Panel
       title={t("tab.partner")}
       actions={
-        <EndPartnerProgramAction
-          companyId={companyId}
-          version={partner.version}
-          refusal={refusal}
-          onEnded={onSaved}
-        />
+        offered && (
+          <EndPartnerProgramAction
+            reasonId={reasonId}
+            companyId={companyId}
+            version={partner.version}
+            onEnded={onSaved}
+          />
+        )
       }
       titleAction={
-        <Button
-          onClick={() => setEditing(true)}
-          reason={refusal}
-          data-testid="edit-partner"
-        >
-          {t("record.edit")}
-        </Button>
+        offered && (
+          <Button
+            reasonId={reasonId}
+            onClick={() => setEditing(true)}
+            data-testid="edit-partner"
+          >
+            {t("record.edit")}
+          </Button>
+        )
       }
     >
       <PanelBody>
@@ -380,7 +391,12 @@ export function PartnerDetail({
           </dd>
           <dt className="detail-grid-wide">{t("partner.nextStep")}</dt>
           <dd className="detail-grid-wide">
-            <PartnerNextStep companyId={companyId} partner={partner} />
+            <PartnerNextStep
+              companyId={companyId}
+              partner={partner}
+              offered={offered}
+              reasonId={reasonId}
+            />
           </dd>
           {partner.served_segments && partner.served_segments.length > 0 && (
             <>
@@ -390,6 +406,11 @@ export function PartnerDetail({
           )}
         </dl>
       </PanelBody>
+      {refusal && (
+        <PanelBody>
+          <p id={refusalId}>{refusal}</p>
+        </PanelBody>
+      )}
       {editing && (
         <PartnerForm
           companyId={companyId}

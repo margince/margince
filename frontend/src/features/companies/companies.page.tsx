@@ -15,10 +15,10 @@ import { RecordView } from "../../design-system/recordview";
 import { useT } from "../../i18n";
 import { taskWriteKeys } from "../../lib/activitykeys";
 import type { CompanyTab } from "../../lib/companytab";
+import { HostedEmail } from "../../lib/hostedwindows";
 import { invalidateCompany } from "../../lib/recordwritekeys";
 import { navigate } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
-import { OpenEmailDrawer } from "../mail/openemaildrawer";
 import type { Company, Company360View } from "./companies";
 import {
   CompanyRecordBody,
@@ -122,6 +122,7 @@ export function CompanyPage({
   // the header strip is not the only door into it.
   const [activityDrawer, setActivityDrawer] = useState<ActivityDrawer>(null);
   const activity = useActivityGate("company", writableTarget(company));
+  const draftTo = (id: string) => setComposing({ kind: "account", id });
   const [auditOpen, setAuditOpen] = useState(false);
   // Which open task the Tasks tab has expanded into its detail modal. Keyed by
   // activity id rather than a boolean, because the modal reads that row.
@@ -254,6 +255,9 @@ export function CompanyPage({
         receipt={receipt}
         composing={composing}
         onCompose={setComposing}
+        onDraftTo={
+          activity.pending || activity.refusalKey ? undefined : draftTo
+        }
         onPerform={(action) => {
           // Total over the kinds the server can name. A kind this page
           // cannot perform is a compile error here, never a button that
@@ -295,7 +299,7 @@ export function CompanyPage({
         belongs to the record. In the Timeline tab's own slot it would
         unmount with that tab and leave its id behind. Returning to Timeline
         could then put it over an already-open dialog. */}
-      <OpenEmailDrawer
+      <HostedEmail
         activityId={openEmail}
         zone={readerZone}
         focus={emailFocus}

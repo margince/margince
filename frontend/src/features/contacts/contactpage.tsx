@@ -35,12 +35,12 @@ import {
   currentEmployer,
   useEmploymentZone,
 } from "../../lib/employmentcurrency";
+import { HostedEmail } from "../../lib/hostedwindows";
 import { useBriefedMeeting } from "../../lib/meetingbrief.address";
 import { useOpenEmail } from "../../lib/openemail";
 import { useKindWriteRefusal } from "../../lib/writerefusal";
 import { BriefQueue } from "../brief/brief.queue";
 import { useWaitingDraftBand } from "../mail/composewaitingdraft";
-import { OpenEmailDrawer } from "../mail/openemaildrawer";
 import { useContact360 } from "./contact360";
 import { ContactActions } from "./contactactions";
 import { ArchivedContactPage } from "./contactarchived";
@@ -339,10 +339,7 @@ export function ContactPageV2({
               />
             }
           >
-            <ContactImpersonationWarning
-              contact={contact}
-              refusedReasonId={refusedReasonId}
-            />
+            <ContactImpersonationWarning contact={contact} />
             {tab === "overview" && (
               <>
                 <ContactFollowState contactId={id} />
@@ -377,12 +374,11 @@ export function ContactPageV2({
               onOpenEmail={setOpenEmail}
               onWrite={() => openComposer("")}
               onResearch={() => setDrawer("research")}
-              refusedReasonId={refusedReasonId}
             />
             {/* One drawer over the record. The timeline's rows and the rail's
           citations both open into it, so a reader who finds a message in the
           aside and one who finds it in the body land in the same place. */}
-            <OpenEmailDrawer
+            <HostedEmail
               activityId={openEmail}
               zone={readerZone}
               focus={emailFocus}

@@ -93,6 +93,10 @@ func (s *Service) mintConsentedAuthorizationCode(
 	if err := auth.RequireHuman(ctx); err != nil {
 		return "", err
 	}
+	// A consent is standing authority for an agent, as a hand-minted passport is.
+	if err := auth.RequireRecentSignIn(ctx); err != nil {
+		return "", err
+	}
 	scopes, err := parseConsentedScopes(choice.scopes)
 	if err != nil {
 		return "", err

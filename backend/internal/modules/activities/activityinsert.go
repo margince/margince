@@ -149,6 +149,10 @@ func logActivityInTx(ctx context.Context, tx pgx.Tx, in LogActivityInput) (commo
 	if err := refuseLoggedAhead(ctx, tx, in); err != nil {
 		return commonapi.Activity{}, false, err
 	}
+	// Refused before the filing below probes each link.
+	if len(in.Links) > maxActivityLinks {
+		return commonapi.Activity{}, false, &TooManyLinksError{Count: len(in.Links)}
+	}
 	if err := applyLoggedDealFiling(ctx, tx, &in); err != nil {
 		return commonapi.Activity{}, false, err
 	}

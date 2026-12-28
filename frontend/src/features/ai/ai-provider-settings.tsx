@@ -235,14 +235,10 @@ export function ProviderSettingsForm({
   const [openRouter, setOpenRouter] = useState(() => draftOf(stored.upstream));
   const save = useSetProviderSettings();
   // Host and location live in the routing document, so its lock binds them.
-  const refusal = lockReasonOr(
-    routing.locks,
-    "ai.routing",
-    t,
-    canManage ? undefined : t("aiProviderKeys.adminOnly"),
-  );
+  // The sheet around this form says why a reader without the grant has no Save.
+  const refusal = lockReasonOr(routing.locks, "ai.routing", t, undefined);
   const reasonId = useRefusalId(refusal);
-  const disabled = refusal !== undefined || save.isPending;
+  const disabled = !canManage || refusal !== undefined || save.isPending;
   const known = catalog?.services.find((s) => s.id === service);
   const host = hostOf(known, service, typed);
   const brokered = provider === "openai_compatible" && isOpenRouter(host);
@@ -303,22 +299,24 @@ export function ProviderSettingsForm({
         onChange={setLocation}
       />
       <WriteRefused titleKey="aiProviderKeys.saveFailed" error={save.error} />
-      <div className="ai-provider-settings-foot">
-        <Button
-          variant="primary"
-          pending={save.isPending}
-          disabled={unchosen || written === saved}
-          reasonId={reasonId}
-          onClick={() =>
-            save.mutate(
-              { provider, settings: body },
-              { onSuccess: () => setSaved(written) },
-            )
-          }
-        >
-          {t("aiProviderSettings.save")}
-        </Button>
-      </div>
+      {canManage && (
+        <div className="ai-provider-settings-foot">
+          <Button
+            variant="primary"
+            pending={save.isPending}
+            disabled={unchosen || written === saved}
+            reasonId={reasonId}
+            onClick={() =>
+              save.mutate(
+                { provider, settings: body },
+                { onSuccess: () => setSaved(written) },
+              )
+            }
+          >
+            {t("aiProviderSettings.save")}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

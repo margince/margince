@@ -13,6 +13,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
@@ -43,7 +44,7 @@ func (h Handlers) RewriteText(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ask := Ask{
-		Envelope: Envelope(req.Envelope), Verb: Verb(req.Verb), Subject: deref(req.Subject), Body: deref(req.Body),
+		Envelope: Envelope(req.Envelope), Verb: Verb(req.Verb), Subject: optional.OrEmpty(req.Subject), Body: optional.OrEmpty(req.Body),
 		Reader: textlang.Lang(req.Language),
 		About:  ids.Ref{Type: string(req.About.EntityType), ID: ids.UUID(req.About.EntityId)},
 	}
@@ -94,11 +95,4 @@ func enumFault(req aiapi.RewriteRequest) error {
 		return httperr.Validation("about", "invalid_enum", "about names a contact, company, deal, lead, project or activity")
 	}
 	return nil
-}
-
-func deref(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
 }

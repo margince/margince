@@ -9,9 +9,9 @@ import { EmptyState } from "../../design-system/atoms";
 import { liveProjects } from "../../design-system/projectpicker";
 import type { useT } from "../../i18n";
 import { useCanWriteRecord } from "../../lib/capability";
+import { HostedCompose } from "../../lib/channelreply";
 import type { CompanyTab } from "../../lib/companytab";
-import { ComposeModal } from "../mail/compose";
-import { OpenEmailDrawer } from "../mail/openemaildrawer";
+import { HostedEmail } from "../../lib/hostedwindows";
 import { BillingContactsPanel } from "../projects/billingcontacts";
 import { PartnerTab } from "../projects/partners";
 import type { Company, Company360View } from "./companies";
@@ -72,12 +72,11 @@ function AccountComposer({
   }
   const reply = anchor.kind === "reply";
   return (
-    <ComposeModal
+    <HostedCompose
       activityId={reply ? anchor.id : undefined}
       contactId={reply ? undefined : anchor.id}
       entityType="company"
       entityId={companyId}
-      kind="email"
       draftOnOpen={reply && anchor.draft === true}
       open={composing !== null}
       onClose={onClose}
@@ -99,6 +98,7 @@ export function CompanyRecordBody({
   receipt,
   composing,
   onCompose,
+  onDraftTo,
   onPerform,
   openTaskId,
   onOpenTask,
@@ -122,6 +122,8 @@ export function CompanyRecordBody({
   receipt: ReturnType<typeof useCitedReceipt>;
   composing: ComposeAnchor | null;
   onCompose: (anchor: ComposeAnchor | null) => void;
+  /** Starts a new mail to one contact; absent for a reader who may not write one. */
+  onDraftTo?: (contactId: string) => void;
   onPerform: (action: SuggestionAction) => void;
   openTaskId: string | null;
   onOpenTask: (activityId: string | null) => void;
@@ -149,12 +151,7 @@ export function CompanyRecordBody({
   const dossierNames = recordNamesIn(view);
   return (
     <>
-      {tab === "partner" && (
-        <PartnerTab
-          companyId={company.id}
-          programEnded={company.partner_program_ended}
-        />
-      )}
+      {tab === "partner" && <PartnerTab company={company} />}
       {/* The partial-read notice stands in the overview's stack, not above it.
           The sentence and the column it qualifies are one body. Above it, the
           notice's card would meet the stack's first pane at the border. */}
@@ -184,7 +181,7 @@ export function CompanyRecordBody({
               onPrepareMeeting={setPreparing}
               onOpenTask={onOpenTaskFromToday}
               onLogActivity={onLogActivity}
-              onDraftTo={(id) => onCompose({ kind: "account", id })}
+              onDraftTo={onDraftTo}
             />
           </CompanyLatestInbound>
         </div>
@@ -212,7 +209,7 @@ export function CompanyRecordBody({
         onOpenReceipt={receipt.open}
         onOpenEmail={receipt.openEmail}
         onPrepareMeeting={setPreparing}
-        onDraftTo={(id) => onCompose({ kind: "account", id })}
+        onDraftTo={onDraftTo}
         onPerform={onPerform}
         taskUpdate={taskUpdate}
       />
@@ -319,7 +316,7 @@ export function CompanyRecordBody({
           <CompanyDocumentsCard
             companyId={company.id}
             writable={company.writable}
-            refusedReasonId={refusedReasonId}
+            refusedReasonId={company.archived_at ? refusedReasonId : undefined}
             refusedReason={verbRefusal}
             onOpenEmail={receipt.openEmail}
           />
@@ -337,7 +334,7 @@ export function CompanyRecordBody({
       )}
       {/* The message a citation opened. Beside the receipt modal above and for
           the same reason: both are what a chip on this page opens into. */}
-      <OpenEmailDrawer
+      <HostedEmail
         activityId={receipt.email}
         zone={readerZone}
         onClose={receipt.closeEmail}

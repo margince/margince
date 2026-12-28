@@ -15,6 +15,7 @@ import { useRecordTimeline } from "../../design-system/recordtimeline";
 import { RecordView } from "../../design-system/recordview";
 import { useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
+import { HostedEmail } from "../../lib/hostedwindows";
 import { useDealReviewHref } from "../../lib/leaddealreview";
 import { leadIdentityName } from "../../lib/leadname";
 import {
@@ -26,7 +27,6 @@ import { useBriefedMeeting } from "../../lib/meetingbrief.address";
 import { useOpenEmail } from "../../lib/openemail";
 import { unwrap } from "../../lib/problem";
 import { useAddressWriters, useUrlParams } from "../../lib/urlstate";
-import { OpenEmailDrawer } from "../mail/openemaildrawer";
 import { leadBand } from "./leadband";
 import { LeadCompanyOffer } from "./leadcompany";
 import { LeadDetails } from "./leaddetails";
@@ -316,7 +316,7 @@ function LeadRecord({
       )}
       {/* One drawer over the lead, whichever tab is open: the Overview
           call's own thread and the History tab's rows both open into it. */}
-      <OpenEmailDrawer
+      <HostedEmail
         activityId={openEmail}
         zone={readerZone}
         focus={emailFocus}

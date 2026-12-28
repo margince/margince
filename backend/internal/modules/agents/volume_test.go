@@ -46,6 +46,18 @@ func (c *countingCharger) Consume(_ context.Context, counter agentvolume.Counter
 	return nil
 }
 
+func (c *countingCharger) Reserve(ctx context.Context, counter agentvolume.Counter, n int) (agentvolume.Reading, bool, error) {
+	if err := c.Consume(ctx, counter, n); err != nil {
+		return agentvolume.Reading{Counter: counter}, false, err
+	}
+	return agentvolume.Reading{Counter: counter}, true, nil
+}
+
+func (c *countingCharger) Refund(_ context.Context, counter agentvolume.Counter, n int, _ int64) error {
+	c.charged[counter] -= n
+	return nil
+}
+
 // servingTool hands back the records it was built with, through the ONE place
 // a datasource.Record becomes tool output — so it exercises the charge point
 // the real tools ride rather than a parallel one written for the test.
@@ -298,15 +310,15 @@ func TestARestCallThatCannotBeCountedIsRefused(t *testing.T) {
 // the handler has answered and the mutation has committed, so an error here
 // would invite the retry of something that already happened.
 func TestARestEffectThatCannotBeCountedIsStillDone(t *testing.T) {
-	spec := readToolSpec("send_email")
-	spec.RequiredScope, spec.Egress = principal.ScopeSend, true
-	r, charger, ctx := chargingRegistry(t, &servingTool{spec: spec}, withScope(principal.ScopeSend),
+	spec := readToolSpec("update_record")
+	spec.RequiredScope = principal.ScopeWrite
+	r, charger, ctx := chargingRegistry(t, &servingTool{spec: spec}, withScope(principal.ScopeWrite),
 		withChargerError(errors.New("redis is unreachable")))
 
 	r.ChargeEffect(ctx, spec) // no error to return, and must not panic
 
-	if got := charger.times[agentvolume.Egress]; got != 1 {
-		t.Errorf("the egress charge was attempted %d times", got)
+	if got := charger.times[agentvolume.Writes]; got != 1 {
+		t.Errorf("the write charge was attempted %d times", got)
 	}
 }
 

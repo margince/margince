@@ -10,7 +10,7 @@ import { sectionState } from "../../design-system/surfacestate";
 import { useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
 import type { CompanyTab } from "../../lib/companytab";
-import { TaskDetailModal } from "../worklist/taskdetailmodal";
+import { HostedTask } from "../../lib/hostedwindows";
 import type { Company, Company360View } from "./companies";
 import { DealsCard, type SuggestionAction } from "./company360";
 import { CompanyNewDealAction } from "./companyactions";
@@ -56,7 +56,7 @@ export function CompanyDealsAndTasksTabs({
   // The verbs the Tasks tab's finds perform: the meeting brief, the
   // composer, and a suggestion's own action.
   onPrepareMeeting: (activityId: string) => void;
-  onDraftTo: (contactId: string) => void;
+  onDraftTo?: (contactId: string) => void;
   onPerform: (action: SuggestionAction) => void;
   taskUpdate: ReturnType<typeof useTaskUpdate>;
 }>) {
@@ -114,8 +114,8 @@ export function CompanyDealsAndTasksTabs({
           }}
         />
       )}
-      {tab === "tasks" && !company.archived_at && openTaskId && (
-        <TaskDetailModal
+      {tab === "tasks" && !company.archived_at && (
+        <HostedTask
           activityId={openTaskId}
           readOnly={false}
           onClose={() => onOpenTask(null)}

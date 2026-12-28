@@ -9,6 +9,7 @@ import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { expect } from "vitest";
 import { LocaleProvider } from "../../i18n";
+import { ShellWindows } from "../../testing/shellwindows";
 import { WriteToHost } from "../settings/writetohost";
 
 export function render(ui: ReactNode): RenderResult {
@@ -20,7 +21,9 @@ export function render(ui: ReactNode): RenderResult {
       <LocaleProvider initial="en">
         {/* The composer host is the shell's in the running app (`App.tsx`);
             the contacts cards' addresses are buttons into it. */}
-        <WriteToHost>{ui}</WriteToHost>
+        <WriteToHost>
+          <ShellWindows>{ui}</ShellWindows>
+        </WriteToHost>
       </LocaleProvider>
     </QueryClientProvider>,
   );

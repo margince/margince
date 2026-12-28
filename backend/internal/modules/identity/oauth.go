@@ -27,6 +27,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/httpserver"
@@ -381,6 +382,10 @@ func (h Handlers) oauthAuthorize(w http.ResponseWriter, r *http.Request) {
 	}
 	if errors.Is(err, errConsentingSessionEnded) {
 		httperr.Unauthorized(w, r, "your session ended before the consent was saved; sign in again and start from the client")
+		return
+	}
+	if errors.As(err, new(auth.RecentSignInRequiredError)) {
+		refuseToConsentScreen(w, r, url.Values(r.PostForm), consentErrorReprove)
 		return
 	}
 	if errors.Is(err, apperrors.ErrInvalidArgument) {

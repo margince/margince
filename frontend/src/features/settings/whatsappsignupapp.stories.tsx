@@ -71,8 +71,8 @@ export const NotSetUp: Story = { render: inWhatsAppCard(ABSENT, MANAGER) };
 /** A stored app: its client and its verbs, in the row's menu. */
 export const SetUp: Story = { render: inWhatsAppCard(STORED, MANAGER) };
 
-/** A reader without the settings grant: Set up is refused, and the line under
- *  the row says why. */
+/** A reader without the settings grant: no Set up, and the line under the row
+ *  says why. */
 export const ReadOnly: Story = {
   render: inWhatsAppCard(ABSENT, { capture_settings: ["read"] }),
 };

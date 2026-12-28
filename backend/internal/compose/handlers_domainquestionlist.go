@@ -8,7 +8,6 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	captureapi "github.com/margince/margince/backend/internal/contracts/capture"
-	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -52,9 +51,5 @@ func (h domainQuestionHandlers) ListDomainQuestions(w http.ResponseWriter, r *ht
 		}
 		data = append(data, item)
 	}
-	info := commonapi.PageInfo{HasMore: page.HasMore}
-	if page.NextCursor != "" {
-		info.NextCursor = &page.NextCursor
-	}
-	httperr.WriteJSON(w, http.StatusOK, captureapi.DomainQuestionPage{Data: data, Page: info})
+	httperr.WriteJSON(w, http.StatusOK, captureapi.DomainQuestionPage{Data: data, Page: page.PageInfo()})
 }

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import type { OpenReceipt } from "../../components/citations";
+import { useViewOnlyShown } from "../../components/viewonly";
 import { Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { sectionState } from "../../design-system/surfacestate";
@@ -13,6 +14,7 @@ import type { MessageKey } from "../../i18n/en";
 import { labelFor, valueFor } from "../../lib/labelfor";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
+import { useMeSettled } from "../../lib/writerefusal";
 import type { Company360 } from "./company360";
 import {
   type DeferOf,
@@ -91,7 +93,6 @@ function SuggestionActionButton({
   return (
     <Button
       variant={valueFor(SUGGESTION_ACTION_VARIANT, action.kind, "ghost")}
-      reason={action.blocked_reason}
       pending={pending}
       onClick={() => onPerform(action)}
     >
@@ -110,12 +111,34 @@ function SuggestionActionButton({
  *
  * The other two open a surface above this section (the composer, the deal
  * page), so without a caller to open it there is no button.
+ *
+ * The server blocks an action for this reader's seat or role alone, so a
+ * blocked one has no button either.
  */
 function performable(
   action: SuggestionAction,
   onPerform?: (action: SuggestionAction) => void,
 ): boolean {
+  if (action.blocked_reason) {
+    return false;
+  }
   return action.kind === "add_task" ? Boolean(action.task) : Boolean(onPerform);
+}
+
+// Why the rows carry no verb, said once under them. The page's View only chip
+// says it for a lapsed license or a read seat; without the chip it is the role.
+function useUnsaidRefusal(
+  suggestions: readonly Suggestion[],
+  view: Company360 | undefined,
+): string | undefined {
+  const t = useT();
+  const pageSaysIt = useViewOnlyShown("company", view?.company);
+  // Before /me settles the chip is absent because nothing is known yet.
+  const settled = useMeSettled();
+  const blocked = suggestions.some(({ action }) => action?.blocked_reason);
+  return settled && !pageSaysIt && blocked
+    ? t("co.suggest.refused")
+    : undefined;
 }
 
 // nextCommitmentLine is the daily brief's own footer reading: what is owed
@@ -193,8 +216,8 @@ export function useSuggestionsBody({
   // Whether any row this section draws offers to answer a specific message. A
   // caller skips its generic "write to them" row only when this one is drawn.
   hasDraftReply: boolean;
-  // The truncation count and a failed dismissal, additive on top of whatever
-  // else the caller's own footer carries.
+  // The truncation count, why the rows carry no verb and a failed dismissal,
+  // additive on top of whatever else the caller's own footer carries.
   footer?: ReactNode;
   // The "Not now" of these rows, which the account's moment shares.
   deferOf: DeferOf;
@@ -232,6 +255,7 @@ export function useSuggestionsBody({
   };
 
   const suggestions: Suggestion[] = advice?.findings ?? view?.suggestions ?? [];
+  const refusal = useUnsaidRefusal(suggestions, view);
   const nameOf = recordNamesIn(view);
   const dropped = advice ? advice.dropped : view?.suggestions_dropped;
   const state = sectionState(
@@ -257,7 +281,7 @@ export function useSuggestionsBody({
   // everything".
   const notShown = dropped ?? 0;
   const footer =
-    notShown > 0 || notNow.failure || write.isError ? (
+    notShown > 0 || refusal || notNow.failure || write.isError ? (
       <>
         {/* A truncated list with no count reads as "that is everything".
             Absent means the section was never computed, which this card
@@ -267,6 +291,7 @@ export function useSuggestionsBody({
             {t("co.suggest.more", { count: formatNumber(notShown, locale) })}
           </p>
         )}
+        {refusal && <p className="co-row-meta t-caption">{refusal}</p>}
         {notNow.failure && <DismissFailed failure={notNow.failure} />}
         {/* Same rule for the write, and it matters more: a rep who thinks the
             step was written stops looking for it. */}

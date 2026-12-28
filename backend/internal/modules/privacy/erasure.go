@@ -459,6 +459,12 @@ func deleteSubjectIdentifierRows(ctx context.Context, tx pgx.Tx, contactID ids.C
 		 WHERE email IN (SELECT email FROM contact_email WHERE contact_id = $1)`, contactID); err != nil {
 		return nil, err
 	}
+	// Tokens go first: unsetting their address would collide two live ones on one contact.
+	if _, err := tx.Exec(ctx, `
+		DELETE FROM preference_token WHERE contact_id = $1 OR contact_email_id IN (
+		  SELECT id FROM contact_email WHERE contact_id = $1 OR email = ANY($2))`, contactID, emails); err != nil {
+		return nil, fmt.Errorf("privacy: destroying the subject's preference-center token: %w", err)
+	}
 	// By ADDRESS as well as by contact_id, for the reason eraseChannelIdentities
 	// deletes by account (erasure_rivals.go): uq_contact_email_dedupe is partial
 	// on archived_at IS NULL, so an archived duplicate Contact can hold the same

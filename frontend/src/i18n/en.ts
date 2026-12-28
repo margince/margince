@@ -3680,7 +3680,8 @@ export const en = {
   "rollup.period.quarter": "Quarter",
   "rollup.period.month": "Month",
   "rollup.period.show": "Show {period}",
-  "rollup.period.nextNotBegun": "The next period has not begun",
+  "rollup.period.next": "Next period",
+  "rollup.period.nextNotBegun": "It has not begun yet.",
 
   "nav.partners": "Partners",
   "deal.partnerAttribution": "Partner attribution",
@@ -3738,8 +3739,6 @@ export const en = {
   "partner.marginTier": "Margin tier",
   "partner.marginTierHint":
     "The share the partner earns on each won deal they sourced. Intro: they only introduced the client. Active collaboration: the deal was worked together. Partner closed: they sold it themselves. Leave it unset when their agreement pays differently.",
-  "partner.writeRefused":
-    "Your role cannot change this company’s partner program. Ask an admin.",
   "partner.marginTierRefused":
     "Your role cannot set the margin tier. Ask an admin.",
   "partner.stage": "Relationship stage",
@@ -5559,6 +5558,8 @@ export const en = {
   // Said plainly, because the reader's next move depends on it: a step they
   // believe was written is a step nobody goes looking for again.
   "co.suggest.addTaskFailed": "Next step not saved.",
+  "co.suggest.refused":
+    "Your role cannot add next steps or create drafts. Ask an administrator.",
   "co.suggest.commitment.overdueCount": "{count} overdue",
   "co.suggest.commitment.openCount": "{count} open",
   "co.suggest.commitment.overdueAtLeast": "{count}+ overdue",
@@ -6329,6 +6330,7 @@ export const en = {
   "signal.kind.technical_change": "Technology change",
   "co.factField.quantified_outcome": "Result",
   "co.facts.title": "Company facts",
+  "co.facts.empty": "No facts for this company yet.",
   "co.facts.add": "Add fact",
   "co.facts.addField": "Fact type",
   "co.facts.addValue": "Value",
@@ -13386,6 +13388,8 @@ export const en = {
   "retention.scopeExtension": "Records kept by extensions",
   "pipeline.new": "New pipeline",
   "pipeline.createRefused": "Your role cannot create pipelines. Ask an admin.",
+  "pipeline.createAllRefused":
+    "Your role cannot create pipelines or add stages. Ask an admin.",
   "pipeline.defaultTaken":
     "Another pipeline is the default. Create this one as Not default, then use Make default on it.",
   "pipeline.nameTaken": "A pipeline with this name already exists.",
@@ -20556,6 +20560,8 @@ export const en = {
   "captureExclusions.title": "Capture exclusions",
   "captureExclusions.sub":
     "Addresses and domains whose messages never enter the CRM. Your rules apply only to mailboxes you connected; company rules apply to everyone.",
+  "captureExclusions.companyRulesAdminOnly":
+    "Only an administrator or operations user can change company rules.",
   "captureExclusions.notRetroactive":
     "Applies from the next message. Messages already captured stay.",
   "captureExclusions.empty": "No exclusions.",
@@ -21827,6 +21833,10 @@ export const en = {
   "consent.invalidTitle": "This connection request could not be completed",
   "consent.invalidBody":
     "This connection request is invalid. Start again from the other app.",
+  "consent.reproveTitle": "Confirm it is you",
+  "consent.reproveBody":
+    "You signed in a while ago. Confirm it is you, then authorize again.",
+  "consent.reproveAction": "Confirm and continue",
   "consent.methodOffTitle": "This AI tool cannot connect",
   "consent.methodOffTool": "Tool: {client}",
   "consent.methodOffReturn": "Would return to: {host}",
@@ -22251,6 +22261,8 @@ export const en = {
     "Book a meeting, or send your booking link so they can pick a time.",
   "contact.meetings.emptyNote.contactNoLink":
     "Book a meeting and it shows up here.",
+  "contact.meetings.bookRefused":
+    "Your role cannot book meetings. Ask an administrator.",
   "contact.meetings.emptyNote.company":
     "Meetings with this company’s contacts show here once they are booked or logged.",
   "contact.meetings.rhythm.title": "Meeting rhythm",

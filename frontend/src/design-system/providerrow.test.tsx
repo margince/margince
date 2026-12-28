@@ -226,11 +226,10 @@ describe("ProviderRow", () => {
     const { container } = render(
       <ProviderList>
         <ProviderRow mark={null} name="Google" />
-        <ProviderListNote id="why">You may not change these.</ProviderListNote>
+        <ProviderListNote>You may not change these.</ProviderListNote>
       </ProviderList>,
     );
     const note = screen.getByText("You may not change these.");
-    expect(note.id).toBe("why");
     expect(note.classList.contains("t-caption")).toBe(true);
     expect(
       container.querySelector(".provider-list > p.provider-list-note"),

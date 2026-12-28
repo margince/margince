@@ -16,13 +16,12 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../../i18n";
+import { en } from "../../i18n/en";
 import { CompanyFactsPanel } from "./companyfactspanel";
 
 // Stating a fact and taking one away, from the reader's side of the screen.
-// What these hold is the two things the panel exists for and one thing it must
-// not do: every stored row is drawn (so a removal cannot uncover a row nobody
-// saw), and a reader who may not write is refused once rather than shown verbs
-// their save would reject.
+// Every stored row is drawn, so a removal cannot uncover a row nobody saw. A
+// reader who may not write is shown no verb their save would reject.
 
 type FactSeed = Readonly<{
   field: string;
@@ -234,7 +233,23 @@ describe("the facts a contact can state and take away", () => {
     },
   );
 
-  it("refuses a reader who may not write, once, and issues no request", async () => {
+  it("draws no Add and no Remove for a reader who may not write", async () => {
+    stub([fact({ category: "company", field: "founded_year", value: "1998" })]);
+    mount(<CompanyFactsPanel companyId="o-1" anchor={false} canEdit={false} />);
+
+    expect(await screen.findByText("1998")).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: /Add fact|Remove/ }),
+    ).toBeNull();
+  });
+
+  it("says there is none where the panel would hold its title alone", async () => {
+    stub([]);
+    mount(<CompanyFactsPanel companyId="o-1" anchor={false} canEdit={false} />);
+    expect(await screen.findByText(en["co.facts.empty"])).toBeTruthy();
+  });
+
+  it("keeps Add on an archived company, refused by the page's sentence, and issues no request", async () => {
     const user = userEvent.setup();
     const calls = stub([
       fact({
@@ -248,7 +263,7 @@ describe("the facts a contact can state and take away", () => {
         companyId="o-1"
         anchor={false}
         canEdit={false}
-        reasonId="why"
+        archivedReasonId="why"
       />,
     );
 
@@ -258,6 +273,7 @@ describe("the facts a contact can state and take away", () => {
     expect(screen.queryByRole("button", { name: /Remove/ })).toBeNull();
 
     const add = screen.getByRole("button", { name: "Add fact" });
+    expect(add.hasAttribute("disabled")).toBe(true);
     expect(add.getAttribute("aria-describedby")).toBe("why");
     await user.click(add);
     expect(screen.queryByLabelText("Value")).toBeNull();

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useId } from "react";
 import { ProviderMark } from "../../design-system/provider-mark";
 import { ProviderListNote, ProviderRow } from "../../design-system/providerrow";
 import { useT } from "../../i18n";
@@ -17,7 +16,6 @@ export function WhatsAppSignupAppRow() {
   const me = useMe();
   const canRead = useCan("capture_settings", "read");
   const canManage = useCanWrite("capture_settings", "update");
-  const reason = useId();
   if (!me.isSuccess) return null;
   // The app's read answers 403 without the settings read, and a retry cannot
   // change that answer.
@@ -31,14 +29,9 @@ export function WhatsAppSignupAppRow() {
     );
   return (
     <>
-      <OAuthProviderRow
-        provider="meta"
-        refusedBy={canManage ? undefined : reason}
-      />
+      <OAuthProviderRow provider="meta" canManage={canManage} />
       {!canManage && (
-        <ProviderListNote id={reason}>
-          {t("oauthApp.noWriteReason")}
-        </ProviderListNote>
+        <ProviderListNote>{t("oauthApp.noWriteReason")}</ProviderListNote>
       )}
     </>
   );

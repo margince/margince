@@ -524,7 +524,7 @@ describe("the contact's files tab", () => {
       }),
     );
     const user = userEvent.setup();
-    show(<ContactFilesTab contactId="p-7" contactName="Dana Buyer" />);
+    show(<ContactFilesTab contactId="p-7" contactName="Dana Buyer" writable />);
 
     // The verb the tab shipped without: a reader who wants a CV on a contact
     // had to reach the upload from the account's library and change its parent.

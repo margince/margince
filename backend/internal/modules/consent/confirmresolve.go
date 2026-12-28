@@ -23,8 +23,8 @@ import (
 )
 
 // ResolveConfirmToken answers whose record a confirm link opens. Unknown,
-// expired, already-spent and belonging-to-an-archived-subject read as absent,
-// all four identically, so the surface never becomes an oracle for which it was.
+// expired, spent, archived-subject and removed-address links read as absent,
+// all identically, so the surface never becomes an oracle for which it was.
 //
 // The liveness test is here rather than in the card read, so both verbs get it
 // from one statement. An ordinary archive does not delete these rows — only
@@ -71,6 +71,7 @@ func (s *Store) ResolveConfirmToken(
 			                WHERE p.id = ct.contact_id AND p.archived_at IS NULL)
 			    OR EXISTS (SELECT 1 FROM lead l
 			                WHERE l.id = ct.lead_id AND l.archived_at IS NULL))
+			  AND `+linkAddressHeldSQL+`
 			RETURNING ct.contact_id, ct.lead_id, ct.id, ct.delivered_to, ct.kind, ct.purpose_id,
 			          ct.question_locale, ct.question_key, ct.question_version, ct.asks_news,
 			          coalesce(ct.subject_request_id, '00000000-0000-0000-0000-000000000000')`,

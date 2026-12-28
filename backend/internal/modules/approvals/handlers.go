@@ -80,7 +80,7 @@ func (h Handlers) ListApprovals(w http.ResponseWriter, r *http.Request, params a
 	}
 	httperr.WriteJSON(w, http.StatusOK, approvalsapi.ApprovalListResponse{
 		Data: data,
-		Page: pageInfo(page),
+		Page: page.PageInfo(),
 	})
 }
 
@@ -96,16 +96,6 @@ func (h Handlers) CountPendingApprovals(w http.ResponseWriter, r *http.Request) 
 		NextExpiryAt: count.NextExpiry,
 		AsOf:         count.AsOf,
 	})
-}
-
-// pageInfo puts the store's page on the wire. next_cursor is omitted rather
-// than sent empty: an empty token is not a page a caller could ask for.
-func pageInfo(p storekit.Page) commonapi.PageInfo {
-	info := commonapi.PageInfo{HasMore: p.HasMore}
-	if p.NextCursor != "" {
-		info.NextCursor = &p.NextCursor
-	}
-	return info
 }
 
 // listInput binds the inbox query parameters. It refuses a record filter that

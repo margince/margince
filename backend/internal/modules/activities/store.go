@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -266,14 +265,6 @@ func (s *Store) txQueuedForThread(ctx context.Context, anchor ids.ActivityID, fn
 // sprintf keeps SQL assembly lines readable; arguments are always
 // placeholder indexes or clamped ints, never user input.
 func sprintf(format string, a ...any) string { return fmt.Sprintf(format, a...) }
-
-func uuidPtr(id *ids.UUID) *openapi_types.UUID {
-	if id == nil {
-		return nil
-	}
-	converted := openapi_types.UUID(*id)
-	return &converted
-}
 
 // storedKeyWorkspace is the id every object key of this installation is
 // scoped by. It is read from the installation, never from the caller, so a key

@@ -59,10 +59,7 @@ func (h Reading) ListSalesProgressDeals(w http.ResponseWriter, r *http.Request, 
 			return err
 		}
 		out, err = dealWork(ctx, tx, page, h.Reports.Now())
-		out.Page = commonapi.PageInfo{HasMore: next.HasMore}
-		if next.NextCursor != "" {
-			out.Page.NextCursor = &next.NextCursor
-		}
+		out.Page = next.PageInfo()
 		return err
 	})
 	if err != nil {
