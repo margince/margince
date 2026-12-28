@@ -170,8 +170,9 @@ describe("Polish wording in Log activity", () => {
 
     await userEvent.click(polishButton());
 
-    const reason = await screen.findByText(en["log.polishNoModel"]);
-    expect(reason).toBeTruthy();
+    expect((await screen.findByRole("tooltip")).textContent).toBe(
+      en["log.polishNoModel"],
+    );
     expect(polishButton().getAttribute("aria-disabled")).toBe("true");
     expect(messageText("Details")).toBe(OWN_BODY);
     expect(screen.queryByText("AI-assisted")).toBeNull();
@@ -189,7 +190,9 @@ describe("Polish wording in Log activity", () => {
 
     await userEvent.click(polishButton());
 
-    expect(await screen.findByText(en["log.polishRestricted"])).toBeTruthy();
+    expect((await screen.findByRole("tooltip")).textContent).toBe(
+      en["log.polishRestricted"],
+    );
     expect(polishButton().getAttribute("aria-disabled")).toBe("true");
   });
 });
@@ -219,7 +222,9 @@ describe("Polish wording over text too long for one answer", () => {
 
     await userEvent.click(polishButton());
 
-    expect(await screen.findByText(en["log.polishTooLong"])).toBeTruthy();
+    expect((await screen.findByRole("tooltip")).textContent).toBe(
+      en["log.polishTooLong"],
+    );
     expect(polishButton().getAttribute("aria-disabled")).toBe("true");
 
     await userEvent.type(screen.getByLabelText("Subject *"), "!");
