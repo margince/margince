@@ -22,7 +22,6 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/signature"
-	"github.com/margince/margince/backend/internal/shared/kernel/values"
 	"github.com/margince/margince/backend/internal/shared/kernel/workforce"
 )
 
@@ -31,11 +30,8 @@ import (
 // the contact sends.
 const SignatureMaxRunes = 2000
 
-// SignatureFieldMaxRunes bounds the title and the phone a template fills in.
-const SignatureFieldMaxRunes = 120
-
 // SignatureTemplateMaxRunes bounds the workspace's signature template.
-const SignatureTemplateMaxRunes = values.TextDocumentCharacters
+const SignatureTemplateMaxRunes = signature.MaxTemplateRunes
 
 // SignatureTemplate is the workspace layout used after personal HTML.
 var SignatureTemplate = config.DefineStored(config.Spec[string]{
@@ -268,13 +264,6 @@ func trimmedField(field *string) *string {
 	return &trimmed
 }
 
-func fieldRunes(field *string) int {
-	if field == nil {
-		return 0
-	}
-	return len([]rune(*field))
-}
-
 const signatureOwnerArg = "owner"
 
 func lockSignatureWriterTx(ctx context.Context, tx pgx.Tx, user ids.UUID) error {
@@ -307,8 +296,11 @@ func validatedSignature(in SaveSignatureInput) (SaveSignatureInput, error) {
 		name  string
 		value *string
 	}{{fieldTitle, title}, {fieldPhone, phone}} {
-		if runes := fieldRunes(field.value); runes > SignatureFieldMaxRunes {
-			return SaveSignatureInput{}, &SignatureTooLongError{Field: field.name, Max: SignatureFieldMaxRunes, Runes: runes}
+		if field.value == nil {
+			continue
+		}
+		if err := signature.ValidateField(field.name, *field.value, signature.MaxFieldRunes); err != nil {
+			return SaveSignatureInput{}, err
 		}
 	}
 
