@@ -7,6 +7,10 @@ import {
   useChronologyFilter,
   useRecordChronology,
 } from "../../components/recordchronology";
+import {
+  RowAnswerActions,
+  TimelineActions,
+} from "../../components/timelineactions";
 import { RecordStory } from "../../design-system/recordstory";
 import {
   type ActivityKind,
@@ -27,7 +31,6 @@ import {
 import { useOpenEmail } from "../../lib/openemail";
 import { useViewerZone } from "../../lib/viewerzone";
 import { OpenEmailDrawer } from "../mail/openemaildrawer";
-import { RowAnswerActions, TimelineActions } from "../records/timelineactions";
 import type { Project360 } from "./projectsections";
 
 type ChronologySlots = Readonly<{

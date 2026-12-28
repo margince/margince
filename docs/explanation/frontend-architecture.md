@@ -247,7 +247,9 @@ other feature and not the shell. When two features need the same code, it moves
 down: to `components/` if it draws, to `lib/` if it does not. Code that only one
 other feature uses moves into that feature, and a test helper that features
 share moves to `testing/`. A feature that shows another feature's whole screen
-gets it from `app/`, which passes it in.
+gets it from `app/`, which passes it in. A shared part that opens a
+feature's window, such as the composer, gets from `app/` a function that draws
+it in the part's place.
 
 The other side holds too: a file in `components/`, `lib/` or `format/` that
 only one feature uses belongs in that feature. Without this rule, a move of one

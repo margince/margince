@@ -5,7 +5,7 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import type { components } from "../api/schema";
-import { TimelineActions } from "../features/records/timelineactions";
+import { TimelineActions } from "../components/timelineactions";
 import { TaskDetailModal } from "../features/worklist/taskdetailmodal";
 import { en } from "../i18n/en";
 import { WriteToProvider } from "../lib/writeto";

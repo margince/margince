@@ -21,6 +21,10 @@ import {
   useChronologyFilter,
   useRecordChronology,
 } from "../../components/recordchronology";
+import {
+  RowAnswerActions,
+  TimelineActions,
+} from "../../components/timelineactions";
 import { Button } from "../../design-system/atoms";
 import { Panel, PanelBody } from "../../design-system/panel";
 import {
@@ -35,7 +39,6 @@ import { leadKey } from "../../lib/leadkeys";
 import type { OpenEmail } from "../../lib/openemail";
 import { invalidateRecord } from "../../lib/recordwritekeys";
 import { useViewerZone } from "../../lib/viewerzone";
-import { RowAnswerActions, TimelineActions } from "../records/timelineactions";
 import { useLeadHistoryDials } from "./leadhistorydials";
 
 type Lead = components["schemas"]["Lead"];
