@@ -54,8 +54,8 @@ const HOSTED: HostedComposer = {
       <RelinkModal {...props} />
     </Suspense>
   ),
-  // Not lazy: it only docks the composer, and the window loads itself. A wait
-  // here would delay every first press, and lose it if the page goes away.
+  // Not lazy: a wait here would delay the first press, and lose it if the page
+  // goes away.
   compose: (props: HostedComposeProps) => (
     <ComposeModal {...props} kind="email" />
   ),

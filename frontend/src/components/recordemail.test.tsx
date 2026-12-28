@@ -77,7 +77,7 @@ describe("the composer the Email verb opens", () => {
     />
   );
   const subject = () => screen.findByLabelText<HTMLInputElement>("Subject");
-  // The page draws the verb for the record it is on, as a move between records does.
+  // The verb stays mounted while the record under it changes.
   function Page() {
     const [record, setRecord] = useState("deal-1");
     return (

@@ -28,12 +28,12 @@ const TASK = {
   links: [],
 };
 
-function Opened({ window: asked }: Readonly<{ window: "task" | "email" }>) {
+function Opened({ kind }: Readonly<{ kind: "task" | "email" }>) {
   const windows = useHostedWindows();
   const update = useTaskUpdate([]);
   const zone = useViewerZone();
   const onClose = () => {};
-  return asked === "task"
+  return kind === "task"
     ? windows?.task({
         activityId: TASK.id,
         readOnly: false,
@@ -72,7 +72,7 @@ const meta: Meta<typeof Opened> = {
 export default meta;
 type Story = StoryObj<typeof Opened>;
 
-export const Task: Story = { args: { window: "task" } };
+export const Task: Story = { args: { kind: "task" } };
 export const TaskDark: Story = { ...Task, globals: { theme: "dark" } };
-export const Email: Story = { args: { window: "email" } };
+export const Email: Story = { args: { kind: "email" } };
 export const EmailDark: Story = { ...Email, globals: { theme: "dark" } };

@@ -115,9 +115,8 @@ export function RecordEmailVerb({
   const [ownComposing, setOwnComposing] = useState(false);
   const composing = open ?? ownComposing;
   const setComposing = onOpenChange ?? setOwnComposing;
-  // Whether the composer has ever been asked for, open state included: a
-  // caller that opens it from elsewhere on the page still has to mount it
-  // here, the one place this component's own modal lives.
+  // Whether the composer has ever been asked for. A caller that opens it from
+  // elsewhere on the page still has to mount it here.
   const [everComposed, setEverComposed] = useState(composing);
   if (composing && !everComposed) {
     setEverComposed(true);

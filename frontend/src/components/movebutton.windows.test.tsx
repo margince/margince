@@ -35,8 +35,8 @@ import {
 import { storyQueryClient } from "../testing/story-utils";
 import { briefReady } from "./meetingbrief/fixtures";
 import { MoveButton, type PerformableMove } from "./movebutton";
+import { DEAL } from "./movebutton.testkit";
 
-const DEAL = "01a05500-0000-7000-8000-0000000000b1";
 const TASK = "01a05500-0000-7000-8000-0000000000e1";
 const MEETING = "01a05500-0000-7000-8000-0000000000e2";
 const BUYER = "01a05500-0000-7000-8000-0000000000d1";

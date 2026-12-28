@@ -6,9 +6,8 @@ import type { components } from "../api/schema";
 
 export type TaskPatch = {
   id: string;
-  // The version the press was decided against. Every verb on a task goes
-  // through this one mutation, so pinning it here pins all four at once.
-  // Unpinned, two contacts could each complete one task and be told it worked.
+  // The version the press was decided against. Without it, two users could each
+  // complete one task and both be told it worked.
   version: number | undefined;
   body: {
     is_done?: boolean;

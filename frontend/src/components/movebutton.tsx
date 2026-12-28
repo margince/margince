@@ -111,7 +111,7 @@ export function moveOnlyOpens(move: PerformableMove): boolean {
   return move.action === "open_task" || move.action === "open_meeting_brief";
 }
 
-function readsShowingTask(dealId?: string, contactId?: string): QueryKey[] {
+function taskReadKeys(dealId?: string, contactId?: string): QueryKey[] {
   return [
     ...(dealId ? [["deal-status", dealId]] : []),
     ...(contactId ? [["contact360", contactId]] : []),
@@ -151,7 +151,7 @@ export function MoveButton({
   const canUpdateTask = useCanWrite("activity", "update");
   const taskUpdate = useTaskUpdate([
     ...taskRefreshKeys,
-    ...readsShowingTask(dealId, contactId),
+    ...taskReadKeys(dealId, contactId),
   ]);
   const activityId = activityIdOf(move);
   const createTask = useMutation({

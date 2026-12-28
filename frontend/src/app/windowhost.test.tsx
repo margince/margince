@@ -56,7 +56,7 @@ afterEach(async () => {
 });
 
 // A shared part: it keeps what is open, and draws the window beside its button.
-function Part({ window: asked }: Readonly<{ window: "task" | "email" }>) {
+function Part({ kind }: Readonly<{ kind: "task" | "email" }>) {
   const windows = useHostedWindows();
   const update = useTaskUpdate([]);
   const zone = useViewerZone();
@@ -65,7 +65,7 @@ function Part({ window: asked }: Readonly<{ window: "task" | "email" }>) {
   return (
     <section aria-label="Part">
       <Button onClick={() => setOpen(true)}>Open it</Button>
-      {asked === "email"
+      {kind === "email"
         ? windows?.email({
             activityId: open ? ACTIVITY : null,
             zone,
@@ -87,7 +87,7 @@ describe("the windows the shell draws for a shared part", () => {
     ["task", TASK.subject],
     ["email", "Attached, as agreed."],
   ] as const)(
-    "opens the %s window on a press and leaves with focus on the button",
+    "opens the %s window on a press, and closing it returns focus to the button",
     async (asked, shown) => {
       const reads: string[] = [];
       installFetchStub({
@@ -103,7 +103,7 @@ describe("the windows the shell draws for a shared part", () => {
       });
       render(
         <StoryProviders>
-          <Part window={asked} />
+          <Part kind={asked} />
         </StoryProviders>,
       );
       const button = await screen.findByRole("button", { name: "Open it" });
@@ -126,7 +126,7 @@ describe("the windows the shell draws for a shared part", () => {
 
   // The created follow-up draws its way in only under a host, so the app's own
   // shell has to mount one.
-  it("reaches a Worklist row through the app's own shell", async () => {
+  it("opens a Worklist row's created task under the app's own shell", async () => {
     writeStored(STORAGE_KEYS.sessionSeen, "1");
     writeStored(
       { family: STORAGE_KEYS.onboardingComplete, member: meFixture().user.id },
