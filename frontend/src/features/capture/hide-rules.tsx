@@ -22,7 +22,7 @@ import { SettingList, SettingRow } from "../../design-system/settingrow";
 import { formatNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
-import { useCanWrite } from "../../lib/capability";
+import { useCanWrite, useGrantRefused } from "../../lib/capability";
 import { hideRuleMessage } from "../../lib/capturevalue";
 import {
   HIDE_RULE_MAX,
@@ -77,43 +77,51 @@ function RuleList({ rules }: Readonly<{ rules: readonly HideRule[] }>) {
   const t = useT();
   const { locale } = useLocale();
   const mayWrite = useCanWrite("activity", "update");
+  const readOnly = useGrantRefused({ object: "activity", action: "update" });
   const max = formatNumber(HIDE_RULE_MAX, locale);
   const [adding, setAdding] = useState(false);
   const queryClient = useQueryClient();
   const addVerb = useRef<HTMLButtonElement>(null);
-  const refusalId = useId();
+  const fullId = useId();
   const full = rules.length >= HIDE_RULE_MAX;
-  // One sentence says why a verb is refused, and every refused verb names it.
-  let addNote = t("hideRules.addDescription");
-  if (!mayWrite) addNote = t("hideRules.readOnly");
-  else if (full) addNote = t("hideRules.full", { max });
   return (
     <>
-      <SettingList testId="hide-rules">
-        <SettingRow
-          label={t("hideRules.addLabel")}
-          description={<span id={refusalId}>{addNote}</span>}
-          control={
-            <Button
-              ref={addVerb}
-              aria-haspopup="dialog"
-              reasonId={!mayWrite || full ? refusalId : undefined}
-              onClick={() => setAdding(true)}
-            >
-              {t("hideRules.add")}
-            </Button>
-          }
-        />
-        {rules.map((rule) => (
-          <RuleRow
-            key={rule.id}
-            rule={rule}
-            refusal={mayWrite ? undefined : refusalId}
-            max={max}
-            landing={() => addVerb.current}
-          />
-        ))}
-      </SettingList>
+      {readOnly && <PanelIntro>{t("hideRules.readOnly")}</PanelIntro>}
+      {(mayWrite || rules.length > 0) && (
+        <SettingList testId="hide-rules">
+          {mayWrite && (
+            <SettingRow
+              label={t("hideRules.addLabel")}
+              description={
+                <span id={fullId}>
+                  {full
+                    ? t("hideRules.full", { max })
+                    : t("hideRules.addDescription")}
+                </span>
+              }
+              control={
+                <Button
+                  ref={addVerb}
+                  aria-haspopup="dialog"
+                  reasonId={full ? fullId : undefined}
+                  onClick={() => setAdding(true)}
+                >
+                  {t("hideRules.add")}
+                </Button>
+              }
+            />
+          )}
+          {rules.map((rule) => (
+            <RuleRow
+              key={rule.id}
+              rule={rule}
+              mayWrite={mayWrite}
+              max={max}
+              landing={() => addVerb.current}
+            />
+          ))}
+        </SettingList>
+      )}
       {rules.length === 0 && <EmptyState>{t("hideRules.empty")}</EmptyState>}
       {adding && (
         <AddRuleDialog
@@ -134,12 +142,12 @@ function RuleList({ rules }: Readonly<{ rules: readonly HideRule[] }>) {
 
 function RuleRow({
   rule,
-  refusal,
+  mayWrite,
   max,
   landing,
 }: Readonly<{
   rule: HideRule;
-  refusal: string | undefined;
+  mayWrite: boolean;
   max: string;
   landing: () => HTMLElement | null;
 }>) {
@@ -159,16 +167,17 @@ function RuleRow({
       label={rule.value}
       description={t(labelFor(scopeLabel, rule.scope))}
       control={
-        <span className="cell-actions" ref={verbs}>
-          <IconAction
-            variant="ghost"
-            pending={remove.isPending}
-            reasonId={refusal}
-            label={t("hideRules.remove", { value: rule.value })}
-            icon={<Trash2 aria-hidden />}
-            onClick={() => remove.mutate(rule)}
-          />
-        </span>
+        mayWrite && (
+          <span className="cell-actions" ref={verbs}>
+            <IconAction
+              variant="ghost"
+              pending={remove.isPending}
+              label={t("hideRules.remove", { value: rule.value })}
+              icon={<Trash2 aria-hidden />}
+              onClick={() => remove.mutate(rule)}
+            />
+          </span>
+        )
       }
     />
   );

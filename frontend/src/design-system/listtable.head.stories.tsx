@@ -171,7 +171,7 @@ export const BulkBarActiveDark: Story = {
   render: () => <DealsHead ticked={["d2", "d5"]} />,
 };
 
-// A read seat: one locked verb with the reason under the head, and no boxes
+// A read seat: one refused verb with the reason under the head, and no boxes
 // to tick, since no bulk verb would take them.
 export const ReadSeat: Story = {
   render: () => <DealsHead readSeat />,

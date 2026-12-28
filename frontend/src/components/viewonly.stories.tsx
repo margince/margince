@@ -156,9 +156,9 @@ export const ReadSeat: Story = {
   },
 };
 
-/** Refused controls next to a live one: locked, unfilled, a lock in place of
- *  the ✦, the reason as a tip on hover. */
-export const LockedButtons: Story = {
+/** Refused controls next to a live one: faded, each with its own face and mark,
+ *  the reason as a tip on hover. */
+export const RefusedButtons: Story = {
   render: () => (
     <StoryProviders>
       <div style={{ display: "flex", gap: "var(--space-2)" }}>

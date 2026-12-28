@@ -5,6 +5,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { en } from "../../i18n/en";
 import { backendFor, ROUTING_READER, render } from "./ai-routing.testkit";
 import { TiersTable } from "./ai-routing-lane";
 
@@ -49,5 +50,42 @@ describe("TiersTable", () => {
     for (const key of ["cheap_cloud", "premium", "embeddings"]) {
       expect(screen.queryByText(key)).toBeNull();
     }
+    // No lane opens, so no empty column of verbs.
+    expect(
+      screen.queryByRole("columnheader", { name: en["table.actions"] }),
+    ).toBeNull();
   });
+
+  it.each([
+    [true, en["aiRouting.editNamed"]],
+    [false, en["aiRouting.openNamed"]],
+  ])(
+    "names a lane's verb by what it does, canManage %s",
+    async (canManage, verb) => {
+      const { fetchMock } = backendFor(ROUTING_READER);
+      vi.stubGlobal("fetch", fetchMock);
+      render(
+        <TiersTable
+          lanes={[
+            {
+              name: "premium",
+              lane: "chat",
+              binding: { provider: "anthropic", model: "claude-opus-4-8" },
+              onEdit: () => undefined,
+            },
+          ]}
+          health={undefined}
+          features={undefined}
+          catalogue={undefined}
+          canManage={canManage}
+        />,
+      );
+
+      expect(
+        await screen.findByRole("button", {
+          name: verb.replace("{name}", en["aiTier.premium"]),
+        }),
+      ).toBeInTheDocument();
+    },
+  );
 });

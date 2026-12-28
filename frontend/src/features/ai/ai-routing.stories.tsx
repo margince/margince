@@ -241,6 +241,18 @@ export const Unbound: Story = {
   }),
 };
 
+// The same installation for a reader who may not bind a tier: why, and no offer.
+export const UnboundReadOnly: Story = {
+  render: story(
+    {
+      profile: "eu_hosted",
+      tiers: {},
+      embeddings: { provider: "", model: "" },
+    },
+    READER,
+  ),
+};
+
 // The sovereign posture, which is the one that CONSTRAINS: it admits no cloud
 // provider at all, so a reader has to be able to tell at a glance that the
 // binding below it is limited by the choice above it.
@@ -263,6 +275,7 @@ export const UnnamedProfile: Story = {
 
 // Read but not change. The binding stays fully legible — an operator who must
 // ask somebody else to re-point a lane still needs to see where it points.
+// The decision tiers left out offer no add, and one sentence says why.
 export const ReadOnlySeat: Story = { render: story(BOUND, READER) };
 
 // No read grant. The card keeps its place and says the binding is withheld,

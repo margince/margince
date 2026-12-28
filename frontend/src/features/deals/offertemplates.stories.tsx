@@ -55,9 +55,9 @@ const AUTHORING_ME = () =>
     }),
   );
 
-function renderTemplates() {
+function renderTemplates(me: () => Response = AUTHORING_ME) {
   installFetchStub({
-    "GET /me": AUTHORING_ME,
+    "GET /me": me,
     "GET /offer-templates": templatesRead,
   });
   return (
@@ -68,7 +68,7 @@ function renderTemplates() {
 }
 
 export const List: Story = {
-  render: renderTemplates,
+  render: () => renderTemplates(),
   play: async ({ canvasElement }) => {
     // state: the rows arrive from the stubbed read
     await within(canvasElement).findByRole("row", { name: /Plain EN/ });
@@ -76,7 +76,7 @@ export const List: Story = {
 };
 
 export const RowMenu: Story = {
-  render: renderTemplates,
+  render: () => renderTemplates(),
   play: async ({ canvasElement }) => {
     // state: the row menu opens on a press
     const canvas = within(canvasElement);
@@ -98,7 +98,7 @@ async function pressHeadVerb(canvasElement: HTMLElement, name: string) {
 
 // The language and the default read as words in the form, not as codes.
 export const NewTemplateLanguage: Story = {
-  render: renderTemplates,
+  render: () => renderTemplates(),
   play: async ({ canvasElement }) => {
     // state: the form and its Language list open on presses
     await pressHeadVerb(canvasElement, "New template");
@@ -149,13 +149,22 @@ export const LoadError: Story = {
 export const ListPhone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
-  render: renderTemplates,
+  render: () => renderTemplates(),
   play: async ({ canvasElement }) => {
     // state: the rows arrive from the stubbed read
     await within(canvasElement).findByRole("button", {
       name: "Actions for Standard DE",
     });
   },
+};
+
+// A role that may only read: the intro says so once, and the head and the rows
+// carry no verb.
+export const ReadOnly: Story = {
+  render: () =>
+    renderTemplates(() =>
+      jsonResponse(meFixture({ allow: { offer_template: ["read"] } })),
+    ),
 };
 
 export const EmptyPhone: Story = {

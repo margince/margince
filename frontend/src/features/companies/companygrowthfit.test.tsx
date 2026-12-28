@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CACHE_ANSWER_GRACE_MS } from "../../api/client";
 import type { components } from "../../api/schema";
-import { LocaleProvider, translate } from "../../i18n";
+import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
 import { company } from "./company360.testkit";
@@ -562,7 +562,7 @@ describe("what the fit is judged on", () => {
     expect(screen.queryByText(/201-500/)).toBeNull();
   });
 
-  it("tells a reader who cannot edit the account why, once", async () => {
+  it("shows a reader who cannot edit the account the gaps and no editor", async () => {
     await showFor({
       ...company,
       industry: null,
@@ -570,16 +570,12 @@ describe("what the fit is judged on", () => {
       owner_id: "u-2",
     });
 
-    expect(
-      screen.getAllByText(translate("en", "record.notYoursToChange"), {
-        // Each read-only value keeps it as a hidden description; on screen once.
-        ignore: "script, style, [hidden]",
-      }),
-    ).toHaveLength(1);
     // The gaps still show, with no editor that could only fail at the save.
     expect(screen.getAllByText("Missing")).toHaveLength(4);
     expect(
-      screen.queryByRole("button", { name: /Ideal customer profile/ }),
+      screen.queryByRole("button", {
+        name: new RegExp(en["co.profileField.icp"]),
+      }),
     ).toBeNull();
   });
 });

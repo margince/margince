@@ -10,6 +10,7 @@ import { DeepReadPanel } from "./companydeepread";
 import { GrowthFitPanel } from "./companygrowthfit";
 import { CompanyHoldSection } from "./companyhold";
 import { CompanyProfileForm } from "./companyprofiletab";
+import { useCompanyEditGate } from "./companyrail";
 import { TechnicalProfilePanel } from "./companytechnical";
 import { CompanyTriageSection } from "./companytriage";
 import { hasWorkInFlight } from "./companywork";
@@ -47,6 +48,7 @@ export function CompanyProfileTab({
   onOpenReceipt: OpenReceipt;
   onOpenEmail?: (activityId: string) => void;
 }>): ReactNode {
+  const { canEdit } = useCompanyEditGate(company);
   if (!active) {
     return null;
   }
@@ -82,6 +84,7 @@ export function CompanyProfileTab({
           )}
           <RelationshipsTab
             scope={{ company_id: company.id }}
+            offered={canEdit || !live}
             refusedReasonId={refusedReasonId}
           />
           <HierarchyRollupPanel companyId={company.id} />

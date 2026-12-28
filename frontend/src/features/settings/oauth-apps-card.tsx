@@ -24,7 +24,7 @@ import {
 } from "../../design-system/statusbadge";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
-import { useCanWrite } from "../../lib/capability";
+import { useCanWrite, useGrantRefused } from "../../lib/capability";
 import { useCompanyPhrase } from "../../lib/company-phrase";
 import { labelFor } from "../../lib/labelfor";
 import {
@@ -76,15 +76,16 @@ const SOURCE_STATUS: Readonly<
 /**
  * The company's Google and Microsoft apps, one row each. A row shows whether
  * the app is there, where it came from, what it unlocks for everyone, and the
- * one verb that fits.
- *
- * A reader who may not write the apps still sees every verb, refused with one
- * sentence the card says once. The page explains itself to them too.
+ * one verb that fits. A reader who may not write the apps gets the facts and
+ * one sentence saying why no row can be changed.
  */
 export function OAuthAppsCard() {
   const t = useT();
   const canManage = useCanWrite("capture_settings", "update");
-  const reasonId = useId();
+  const readOnly = useGrantRefused({
+    object: "capture_settings",
+    action: "update",
+  });
   const company = useCompanyPhrase();
   const google = useOAuthApp("google").data;
   const microsoft = useOAuthApp("microsoft").data;
@@ -120,20 +121,10 @@ export function OAuthAppsCard() {
         {both && !neither && (
           <PanelIntro>{t("oauthApps.readyIntro", { company })}</PanelIntro>
         )}
-        {!canManage && (
-          <p className="t-caption" id={reasonId}>
-            {t("oauthApp.noWriteReason")}
-          </p>
-        )}
+        {readOnly && <p className="t-caption">{t("oauthApp.noWriteReason")}</p>}
         <ProviderList>
-          <OAuthProviderRow
-            provider="google"
-            refusedBy={canManage ? undefined : reasonId}
-          />
-          <OAuthProviderRow
-            provider="microsoft"
-            refusedBy={canManage ? undefined : reasonId}
-          />
+          <OAuthProviderRow provider="google" canManage={canManage} />
+          <OAuthProviderRow provider="microsoft" canManage={canManage} />
         </ProviderList>
         <p className="t-caption">{t("oauthApps.imapNote")}</p>
       </PanelBody>
@@ -175,8 +166,8 @@ type Opened = "setup" | "redirects" | "remove" | "check" | null;
 
 export function OAuthProviderRow({
   provider,
-  refusedBy,
-}: Readonly<{ provider: Vendor; refusedBy: string | undefined }>) {
+  canManage,
+}: Readonly<{ provider: Vendor; canManage: boolean }>) {
   const t = useT();
   const copy = rowCopy[provider];
   const name = t(vendorCopy[provider].title);
@@ -212,18 +203,14 @@ export function OAuthProviderRow({
               reason={lock.disabled ? lock.reason : undefined}
               // Google and Microsoft are equal choices: neither verb is primary.
               action={
-                origin === "none" ? (
-                  <Button
-                    id={actionId}
-                    reasonId={refusedBy}
-                    onClick={() => setOpened("setup")}
-                  >
+                origin === "none" && canManage ? (
+                  <Button id={actionId} onClick={() => setOpened("setup")}>
                     {t(copy.setUp)}
                   </Button>
                 ) : undefined
               }
               menu={
-                origin === "stored" ? (
+                origin === "stored" && canManage ? (
                   <OverflowMenu
                     label={t("oauthApp.menu", { app: name })}
                     glyphs="action"
@@ -238,7 +225,6 @@ export function OAuthProviderRow({
                       <Button
                         action="review"
                         aria-haspopup="dialog"
-                        reasonId={refusedBy}
                         onClick={() => setOpened("check")}
                       >
                         {t("oauthApp.metaCheck.run")}
@@ -246,7 +232,6 @@ export function OAuthProviderRow({
                     )}
                     <Button
                       action="credentials"
-                      reasonId={refusedBy}
                       onClick={() => setOpened("setup")}
                     >
                       {t(copy.replace)}
@@ -254,13 +239,12 @@ export function OAuthProviderRow({
                     <Button
                       action="remove"
                       variant="danger"
-                      reasonId={refusedBy}
                       onClick={() => setOpened("remove")}
                     >
                       {t("oauthApp.remove")}
                     </Button>
                   </OverflowMenu>
-                ) : lock.disabled ? (
+                ) : origin === "stored" || lock.disabled ? (
                   // One verb: a square of its own, not a menu of one row.
                   <IconAction
                     action="viewDetails"

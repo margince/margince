@@ -19,7 +19,7 @@ export const Default: Story = {
     <StoryProviders>
       <DecisionTierField
         tier="default"
-        refusal={undefined}
+        refusedBy={undefined}
         busy={false}
         onChange={() => undefined}
       />
@@ -32,7 +32,7 @@ export const Premium: Story = {
     <StoryProviders>
       <DecisionTierField
         tier="premium"
-        refusal={undefined}
+        refusedBy={undefined}
         busy={false}
         onChange={() => undefined}
       />
@@ -43,9 +43,12 @@ export const Premium: Story = {
 export const SetByConfigurationFile: Story = {
   render: () => (
     <StoryProviders>
+      <p id="tier-lock" className="t-caption">
+        Set in /etc/margince/margince.yaml. Change it there.
+      </p>
       <DecisionTierField
         tier="default"
-        refusal="Set in /etc/margince/margince.yaml. Change it there."
+        refusedBy="tier-lock"
         busy={false}
         onChange={() => undefined}
       />

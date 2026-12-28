@@ -19,9 +19,8 @@ import {
 } from "./installation-settings.testkit";
 
 // Settings → Installation: the company's name, reporting zone and base
-// currency. Every role READS them as three rows showing what is set; only
-// installation_settings:update opens the dialog that changes them, so the verb
-// is refused with a reason (never hidden) for everyone else.
+// currency. Every role reads them as three rows. Without
+// installation_settings:update they carry no verb, and one sentence says why.
 //
 // The base currency's lock: the row and the field both carry the server's
 // reason. So nobody types a value they cannot save.
@@ -40,7 +39,7 @@ afterEach(() => {
 });
 
 describe("InstallationSettingsCard", () => {
-  it("shows the installation's values to a role that cannot change them, and refuses the change with a reason", async () => {
+  it("shows the installation's values to a role that cannot change them, without the verb and with one reason", async () => {
     const { fetchMock } = backendFor({});
     vi.stubGlobal("fetch", fetchMock);
 
@@ -52,18 +51,10 @@ describe("InstallationSettingsCard", () => {
     expect(await screen.findByText("Europe/Berlin")).toBeTruthy();
     expect(screen.getByText("EUR")).toBeTruthy();
 
-    // The VERB is what a permission denies, and it says why through
-    // aria-describedby — so the sentence reaches a reader who lands on the
-    // refused control, not only one who happens past the paragraph.
-    const reason = screen.getByText(
-      englishCopy["installationSettings.readOnly"],
-    );
-    expect(reason.id).not.toBe("");
-    for (const fact of [/edit company time zone/i, /edit base currency/i]) {
-      const edit = screen.getByRole("button", { name: fact });
-      expect((edit as HTMLButtonElement).disabled).toBe(true);
-      expect(edit.getAttribute("aria-describedby") ?? "").toContain(reason.id);
-    }
+    expect(
+      await screen.findAllByText(englishCopy["installationSettings.readOnly"]),
+    ).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: /^edit /i })).toBeNull();
 
     // No form to submit: it lives behind a verb nobody here may press.
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -333,6 +324,29 @@ describe("InstallationSettingsCard", () => {
         englishCopy["installationSettings.forwardMeasure"],
       ),
     ).toBeNull();
+  });
+
+  it("offers no verb on a boot-set fact to a role that cannot change it", async () => {
+    const { fetchMock } = backendFor(
+      {},
+      {
+        locks: [
+          {
+            key: "installation.base_language",
+            origin: {
+              source: "env",
+              name: "MARGINCE_INSTALLATION_BASE_LANGUAGE",
+            },
+          },
+        ],
+      },
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<InstallationSettingsCard />);
+
+    await screen.findByText(englishCopy["installationSettings.readOnly"]);
+    expect(screen.queryByRole("button", { name: /^edit /i })).toBeNull();
   });
 
   it("refuses a fact a boot source sets, says where to change it, and saves the rest", async () => {

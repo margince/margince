@@ -185,7 +185,7 @@ describe("a glyph verb refused by a sentence elsewhere on the page", () => {
     );
   });
 
-  it("shows its own reason in the tip when no page sentence is named", async () => {
+  it("shows its own reason once, in the tip, when no page sentence is named", async () => {
     const user = userEvent.setup();
     armHoverIntent();
     render(
@@ -207,6 +207,10 @@ describe("a glyph verb refused by a sentence elsewhere on the page", () => {
     expect((await screen.findByRole("tooltip")).textContent).toBe(
       `Write. ${WHY}`,
     );
+    const seen = screen
+      .getAllByText(WHY, { exact: false })
+      .filter((line) => !line.classList.contains("sr-only"));
+    expect(seen).toHaveLength(1);
   });
 
   it("keeps a live control's tip to its name", async () => {

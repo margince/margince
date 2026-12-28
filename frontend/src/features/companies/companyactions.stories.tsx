@@ -88,15 +88,21 @@ function NewDeal({
   submit,
   cached = false,
   attribution = false,
+  mayCreate = true,
 }: Readonly<{
   pipeline: Pipeline;
+  mayCreate?: boolean;
   cached?: boolean;
   attribution?: boolean;
   submit?: (body: unknown) => Response | Promise<Response>;
 }>) {
   const client = storyQueryClient();
   const me = meFixture({
-    allow: { pipeline: ["read"], deal: ["create"], company: ["read"] },
+    allow: {
+      pipeline: ["read"],
+      deal: mayCreate ? ["create"] : ["read"],
+      company: ["read"],
+    },
   });
   const readerScope = healthScope(me);
   client.setQueryData(["me"], me);
@@ -148,6 +154,12 @@ export const NewDealFromCachedCatalog: Story = {
 // of "there is nowhere for this button to send a deal".
 export const NewDealNoTarget: Story = {
   render: () => <NewDeal pipeline={closedPipeline} />,
+};
+
+// A role that may not create deals gets no button either, so this canvas is
+// empty too.
+export const NewDealNotAllowed: Story = {
+  render: () => <NewDeal pipeline={openPipeline} mayCreate={false} />,
 };
 
 // Open: the stage select carries both open stages, currency defaults to the

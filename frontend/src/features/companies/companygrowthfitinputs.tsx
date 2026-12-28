@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { components } from "../../api/schema";
 import { formatSizeBand } from "../../components/companylookups";
 import { Badge, Button } from "../../design-system/atoms";
@@ -50,7 +50,8 @@ const PROFILE_INPUTS: Partial<Record<GrowthFitInput, ProfileFieldKey>> = {
 /**
  * GrowthFitInputs is what the fit is judged on: each input with its value or
  * gap, and the rule for judging. A gap is filled in place with the Profile
- * tab's own editors, so a value added here is the same write as there.
+ * tab's own editors, so a value added here is the same write as there. The tab
+ * says once why a reader may not, so nothing here repeats it.
  */
 export function GrowthFitInputs({
   company,
@@ -58,7 +59,6 @@ export function GrowthFitInputs({
 }: Readonly<{ company: Company; completeness: DataCompleteness }>) {
   const t = useT();
   const { locale } = useLocale();
-  const reasonId = useId();
   const edit = useCompanyEditGate(company);
   return (
     <PanelBody>
@@ -69,11 +69,6 @@ export function GrowthFitInputs({
           expected: formatNumber(completeness.expected, locale),
         })}
       </p>
-      {edit.reason && (
-        <p id={reasonId} className="t-caption">
-          {edit.reason}
-        </p>
-      )}
       <FieldGrid>
         {completeness.inputs.map((state) => (
           <InputRow
@@ -82,7 +77,6 @@ export function GrowthFitInputs({
             input={state.input}
             present={state.present}
             edit={edit}
-            reasonId={edit.reason ? reasonId : undefined}
           />
         ))}
       </FieldGrid>
@@ -95,7 +89,6 @@ type RowProps = Readonly<{
   input: GrowthFitInput;
   present: boolean;
   edit: Edit;
-  reasonId: string | undefined;
 }>;
 
 function InputRow(props: RowProps) {
@@ -169,7 +162,7 @@ const STATEABLE_FACTS: Partial<Record<GrowthFitInput, string>> = {
   employee_range: "company:employee_range",
 };
 
-function FactInputRow({ company, input, present, edit, reasonId }: RowProps) {
+function FactInputRow({ company, input, present, edit }: RowProps) {
   const t = useT();
   const { locale } = useLocale();
   const [adding, setAdding] = useState(false);
@@ -197,13 +190,8 @@ function FactInputRow({ company, input, present, edit, reasonId }: RowProps) {
       />
     );
   } else if (stateable && !present) {
-    action = (
-      <Button
-        variant="link"
-        onClick={() => setAdding(true)}
-        reasonId={edit.canEdit ? undefined : reasonId}
-        unavailable={!edit.canEdit}
-      >
+    action = edit.canEdit && (
+      <Button variant="link" onClick={() => setAdding(true)}>
         {t("co.narrative.add")}
       </Button>
     );

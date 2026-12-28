@@ -50,7 +50,10 @@ const completeness: DataCompleteness = {
   missing: ["buying_center", "employee_range"],
 };
 
-function Inputs({ industry }: Readonly<{ industry?: Company["industry"] }>) {
+function Inputs({
+  industry,
+  writable = true,
+}: Readonly<{ industry?: Company["industry"]; writable?: boolean }>) {
   installFetchStub({
     "GET /me": meRoute({ company: ["read", "update"] }),
     "GET /companies/o-1/profile-fields": () =>
@@ -76,7 +79,7 @@ function Inputs({ industry }: Readonly<{ industry?: Company["industry"] }>) {
   return (
     <StoryProviders>
       <GrowthFitInputs
-        company={{ ...company, industry }}
+        company={{ ...company, industry, writable }}
         completeness={completeness}
       />
     </StoryProviders>
@@ -91,4 +94,10 @@ export const IndustryFromTheSite: Story = {
 // The record's own industry, named from the list.
 export const IndustryOfItsOwn: Story = {
   render: () => <Inputs industry="automotive" />,
+};
+
+// A company this reader may not edit: the gaps show, with no editor. The
+// Profile tab says why.
+export const ReadOnly: Story = {
+  render: () => <Inputs industry="automotive" writable={false} />,
 };

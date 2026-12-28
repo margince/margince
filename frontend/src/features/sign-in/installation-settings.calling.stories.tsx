@@ -52,7 +52,7 @@ function Calling({
       <CallingSettingsRows
         settings={{ ...FULL, ...settings }}
         canManage={canManage}
-        denialId={denialId}
+        denialId={canManage ? undefined : denialId}
         update={update}
       />
     </Panel>

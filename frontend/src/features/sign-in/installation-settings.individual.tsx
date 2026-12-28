@@ -39,7 +39,7 @@ type SwitchRowsProps = Readonly<{
   settings: InstallationSettings;
   canManage: boolean;
   /** The panel's sentence that refuses every change to a reader who may not. */
-  denialId: string;
+  denialId?: string;
   update: IndividualPerformanceUpdate;
 }>;
 
@@ -106,7 +106,7 @@ function InstallationSwitchRows({
             <Switch
               describedBy={describedByIds(
                 control["aria-describedby"],
-                !canManage && denialId,
+                denialId,
                 update.isError && refusalId,
               )}
               label={name}

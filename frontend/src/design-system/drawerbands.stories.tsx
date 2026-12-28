@@ -103,7 +103,9 @@ const bodyScrollsToItsEnd = async () => {
   });
   const body = dialog.querySelector<HTMLElement>(".drawer-body");
   if (!body) throw new Error("The drawer drew no body band.");
-  await Promise.all(document.getAnimations().map((motion) => motion.finished));
+  await Promise.allSettled(
+    document.getAnimations().map((motion) => motion.finished),
+  );
   await expect(body.scrollHeight).toBeGreaterThan(body.clientHeight);
   const save = within(dialog).getByRole("button", { name: "Save 3 claims" });
   const footTop = save.getBoundingClientRect().top;
@@ -142,7 +144,9 @@ export const BandedDark: Story = { ...Banded, globals: { theme: "dark" } };
 const holdsItsWidth = async () => {
   // browser: layout, the bands stay inside the drawer and it never scrolls sideways
   const dialog = await screen.findByRole("dialog", { name: "Map a claim" });
-  await Promise.all(document.getAnimations().map((motion) => motion.finished));
+  await Promise.allSettled(
+    document.getAnimations().map((motion) => motion.finished),
+  );
   const body = dialog.querySelector<HTMLElement>(".drawer-body");
   if (!body) throw new Error("The drawer drew no body band.");
   await expect(dialog.scrollWidth).toBeLessThanOrEqual(dialog.clientWidth);
@@ -192,7 +196,7 @@ export const ThreeVerbFootPhone: Story = {
   play: async () => {
     // browser: layout, the three verbs stack full-width with the confirm on top
     const dialog = await screen.findByRole("dialog", { name: "New contact" });
-    await Promise.all(
+    await Promise.allSettled(
       document.getAnimations().map((motion) => motion.finished),
     );
     const [cancel, another, confirm] = within(dialog)
