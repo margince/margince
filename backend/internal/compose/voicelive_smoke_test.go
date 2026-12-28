@@ -19,6 +19,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/config"
+	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
 func TestVoiceLiveSmoke(t *testing.T) {
@@ -62,7 +63,7 @@ func TestVoiceLiveSmoke(t *testing.T) {
 	}
 	ctx := context.Background()
 	heldOut, buildSamples := splitVoiceHeldOut(samples, "live-smoke")
-	artifact, err := ai.DeriveVoice(ctx, path.VoiceBuild, "Blunt, bilingual, allergic to filler.", "live-smoke", buildSamples)
+	artifact, err := ai.DeriveVoice(ctx, textlang.English, path.VoiceBuild, "Blunt, bilingual, allergic to filler.", "live-smoke", buildSamples)
 	if err != nil {
 		t.Fatalf("DeriveVoice against the live provider: %v", err)
 	}

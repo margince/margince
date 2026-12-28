@@ -10,6 +10,16 @@ import (
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
+// GetDraftNotes uses the author’s preferences even when an agent acts for them.
+func (h Handlers) GetDraftNotes(w http.ResponseWriter, r *http.Request) {
+	saved, err := h.instructions.read(r.Context(), TaskDraftReply)
+	if err != nil {
+		httperr.Write(w, r, err)
+		return
+	}
+	httperr.WriteJSON(w, http.StatusOK, instructionWire(TaskDraftReply, saved))
+}
+
 // GetMyAiTaskInstruction implements GET /me/ai-task-instructions/{task}.
 func (h Handlers) GetMyAiTaskInstruction(w http.ResponseWriter, r *http.Request, task string) {
 	saved, err := h.instructions.GetMine(r.Context(), Task(task))

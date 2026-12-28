@@ -29,7 +29,7 @@ func SystemLogWindows() []SystemLogWindow {
 			"comms_identity_reconcile_failed", "ai_task.state_changed",
 		}},
 		{Name: "sign-in and credential entries of the system log", Days: 400, Actions: []string{
-			"login", "password_reset", "password_reset_requested", "capture.credential_rotated",
+			"login", "capture.credential_rotated",
 		}},
 	}
 }

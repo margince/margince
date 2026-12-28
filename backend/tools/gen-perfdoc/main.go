@@ -54,7 +54,7 @@ var published = []publishedBudget{
 	{"PERF-7", "Context-graph assembly", "< 300 ms at mid-market", []string{"bench-perf", dailyTarget}},
 	{"PERF-8", "Worklist and Home, as the screen calls them", "< 1 s", []string{dailyTarget}},
 	{"PERF-9", "Analytics screen", "< 300 ms", []string{dailyTarget}},
-	{"PERF-10", "Search as the screen calls it", "< 1 s", []string{dailyTarget}},
+	{"PERF-10", "Search on screen and similarity by mail or record", "< 1 s", []string{dailyTarget, "bench-perf"}},
 	{"PERF-11", "System health compact overview", "< 750 ms", []string{healthTarget}},
 	{"PERF-12", "System health diagnostic reads", "< 1 s", []string{healthTarget}},
 	{"LOAD-1", "A cheap request while the team starts at once", "< 150 ms", []string{dailyTarget}},
@@ -63,8 +63,10 @@ var published = []publishedBudget{
 }
 
 // dailyTarget is the bench whose rows carry a seat and a stored verdict.
-const dailyTarget = "bench-daily"
-const healthTarget = "bench-system-health"
+const (
+	dailyTarget  = "bench-daily"
+	healthTarget = "bench-system-health"
+)
 
 type machine struct {
 	OS        string `json:"os"`

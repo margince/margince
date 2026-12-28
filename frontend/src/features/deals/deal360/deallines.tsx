@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { api } from "../../../api/client";
+import type { components } from "../../../api/schema";
 import type { ProductCandidate } from "../../../components/productsearch";
 import { Button, Field, TextInput } from "../../../design-system/atoms";
 import { Callout } from "../../../design-system/callout";
@@ -12,10 +14,10 @@ import { Trash2 } from "../../../design-system/icons";
 import { MoneyInput } from "../../../design-system/moneyinput";
 import { RecordPicker } from "../../../design-system/recordpicker";
 import { typedNumberFault } from "../../../format/decimalinput";
-import { formatNumber } from "../../../format/format";
+import { formatMoney, formatNumber } from "../../../format/format";
 import { useLocale, useT } from "../../../i18n";
 import { dealBillingDependants } from "../../../lib/dealbillingkeys";
-import { problemMessageOf } from "../../../lib/problem";
+import { problemMessageOf, unwrap } from "../../../lib/problem";
 import {
   EMPTY_LINE_BILLING,
   OfferLineBillingFields,
@@ -33,17 +35,91 @@ import {
   type SaveStep,
   saveDraft,
   saveSteps,
+  startingLines,
   withoutCatalogPrices,
 } from "./deallines.draft";
 import { type DealCommercial, dealLinesKey } from "./deallinestotal";
 
+function useDraftPrices(
+  dealId: string,
+  draft: DraftLine[],
+  currency: string | null,
+) {
+  const t = useT();
+  const previews = useQueries({
+    queries: draft.map((row) => {
+      const recurring = row.billing.billingModel === "recurring";
+      const months = Number(row.billing.intervalCount);
+      const enabled =
+        row.amountMinor !== undefined &&
+        recurring &&
+        Boolean(currency) &&
+        Number.isInteger(months) &&
+        months >= 1 &&
+        months <= 1200;
+      return {
+        queryKey: [
+          "line-preview",
+          dealId,
+          row.key,
+          currency,
+          row.amountMinor,
+          months,
+        ],
+        enabled,
+        retry: false,
+        queryFn: async () =>
+          unwrap(
+            await api.GET("/deals/{id}/win-billing-preview", {
+              params: {
+                path: { id: dealId },
+                query: {
+                  single_line: true,
+                  amount_minor: row.amountMinor,
+                  currency: currency ?? undefined,
+                  months,
+                  billing_model: "recurring",
+                },
+              },
+            }),
+            t,
+          ),
+      };
+    }),
+  });
+  const rows: (DraftLine & { difference?: number })[] = draft.map(
+    (row, index) => {
+      if (
+        row.amountMinor === undefined ||
+        row.billing.billingModel !== "recurring"
+      )
+        return row;
+      const result = previews[index];
+      return {
+        ...row,
+        priceMinor: result?.data?.unit_price_minor ?? null,
+        difference: result?.data?.difference_minor,
+      };
+    },
+  );
+  return {
+    rows,
+    failed: previews.some((result) => result.isError),
+    blocked: rows.some(
+      (row) => row.amountMinor !== undefined && row.priceMinor === null,
+    ),
+  };
+}
+
 function DraftLineRow({
   row,
+  difference,
   currency,
   onChange,
   onRemove,
 }: Readonly<{
   row: DraftLine;
+  difference?: number;
   currency: string | null;
   onChange: (next: DraftLine) => void;
   onRemove: () => void;
@@ -63,6 +139,37 @@ function DraftLineRow({
           />
         )}
       </Field>
+      {!row.id && currency && (
+        <Field label={t("deals.amountColumn")}>
+          {(control) => (
+            <MoneyInput
+              {...control}
+              currency={currency}
+              valueMinor={row.amountMinor ?? 0}
+              blankWhenZero={row.amountMinor === undefined}
+              onChangeMinor={(amountMinor) =>
+                onChange({
+                  ...row,
+                  quantity: "1",
+                  discount_pct: "",
+                  amountMinor,
+                  priceMinor: amountMinor,
+                })
+              }
+              onClear={() =>
+                onChange({ ...row, amountMinor: undefined, priceMinor: null })
+              }
+            />
+          )}
+        </Field>
+      )}
+      {currency && difference !== undefined && difference !== 0 && (
+        <p>
+          {t("deals.winBillingRounding", {
+            difference: formatMoney(difference, currency, locale),
+          })}
+        </p>
+      )}
       <Field
         label={t("deal.lines.quantity")}
         error={typedNumberFault(row.quantity, locale, t)}
@@ -73,7 +180,11 @@ function DraftLineRow({
             inputMode="decimal"
             value={row.quantity}
             onChange={(event) =>
-              onChange({ ...row, quantity: event.target.value })
+              onChange({
+                ...row,
+                amountMinor: undefined,
+                quantity: event.target.value,
+              })
             }
           />
         )}
@@ -89,8 +200,12 @@ function DraftLineRow({
               currency={currency}
               valueMinor={row.priceMinor ?? 0}
               blankWhenZero={row.priceMinor === null}
-              onChangeMinor={(minor) => onChange({ ...row, priceMinor: minor })}
-              onClear={() => onChange({ ...row, priceMinor: null })}
+              onChangeMinor={(minor) =>
+                onChange({ ...row, amountMinor: undefined, priceMinor: minor })
+              }
+              onClear={() =>
+                onChange({ ...row, amountMinor: undefined, priceMinor: null })
+              }
             />
           )}
         </Field>
@@ -98,11 +213,22 @@ function DraftLineRow({
       <NewLineRates
         value={row}
         testIdPrefix="deal-line"
-        onChange={(update) => onChange(update(row))}
+        onChange={(update) =>
+          onChange({ ...update(row), amountMinor: undefined })
+        }
       />
       <OfferLineBillingFields
         value={row.billing}
-        onChange={(billing) => onChange({ ...row, billing })}
+        onChange={(billing) =>
+          onChange({
+            ...row,
+            billing:
+              billing.billingModel === "recurring" &&
+              row.billing.billingModel !== "recurring"
+                ? { ...billing, billingIntervalMonths: "1" }
+                : billing,
+          })
+        }
       />
       {row.billing.billingModel === "one_time" && (
         <Field
@@ -141,11 +267,13 @@ function DraftLineRow({
  * its lines and replaces a typed value, which the dialog names before the save. */
 export function DealLinesEditor({
   dealId,
+  products,
   state,
   typedAmount,
   onClose,
 }: Readonly<{
   dealId: string;
+  products: readonly components["schemas"]["DealProduct"][];
   state: DealCommercial;
   // The value a human typed, which the first line replaces. Null when none.
   typedAmount: string | null;
@@ -156,7 +284,7 @@ export function DealLinesEditor({
   const { locale } = useLocale();
   const client = useQueryClient();
   const [draft, setDraft] = useState<DraftLine[]>(() =>
-    state.lines.map((line) => draftOf(line, locale)),
+    startingLines(state, products, locale, t("deal.lines.remainder")),
   );
   const [custom, setCustom] = useState("");
   const [currency, setCurrency] = useState(state.currency ?? "");
@@ -191,6 +319,7 @@ export function DealLinesEditor({
   const remove = (key: string) =>
     setDraft((rows) => rows.filter((row) => row.key !== key));
   const linesCurrency = state.currency ?? (currency || null);
+  const prices = useDraftPrices(dealId, draft, linesCurrency);
   // The rate card price is the line's start only in the lines' own currency.
   const addProduct = (candidate: ProductCandidate) => {
     const catalogPriceMinor =
@@ -208,7 +337,7 @@ export function DealLinesEditor({
         catalogCurrency: candidate.currency,
         quantity: "",
         priceMinor: catalogPriceMinor ?? null,
-        billing: EMPTY_LINE_BILLING,
+        billing: { ...EMPTY_LINE_BILLING, billingModel: "one_time" },
         billsInMonth: "",
         ...NO_RATES,
       },
@@ -243,13 +372,29 @@ export function DealLinesEditor({
       confirmLabel={t("deal.lines.save")}
       pending={save.isPending}
       // A refused figure would travel as no figure, so the save waits.
-      confirmDisabled={draft.some(
-        (row) => lineFault(row, linesCurrency, locale, t) !== undefined,
-      )}
-      error={save.error ? problemMessageOf(save.error, t) : partial}
+      confirmDisabled={
+        prices.blocked ||
+        prices.rows.some(
+          (row) => lineFault(row, linesCurrency, locale, t) !== undefined,
+        )
+      }
+      error={
+        prices.failed
+          ? t("deals.winCommercialFailed")
+          : save.error
+            ? problemMessageOf(save.error, t)
+            : partial
+      }
       onConfirm={() => {
         const start = { ...state, currency: linesCurrency };
-        const steps = saveSteps(dealId, start, draft, replaces, t, locale);
+        const steps = saveSteps(
+          dealId,
+          start,
+          prices.rows,
+          replaces,
+          t,
+          locale,
+        );
         save.mutate({ steps, start });
       }}
     >
@@ -274,10 +419,11 @@ export function DealLinesEditor({
       )}
       {draft.length > 0 && (
         <ul className="deal-lines-edit">
-          {draft.map((row) => (
+          {prices.rows.map((row) => (
             <DraftLineRow
               key={row.key}
               row={row}
+              difference={row.difference}
               currency={linesCurrency}
               onChange={(next) => update(row.key, next)}
               onRemove={() => remove(row.key)}

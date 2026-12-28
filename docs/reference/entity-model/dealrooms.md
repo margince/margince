@@ -230,7 +230,7 @@ The 8 tables owned by `dealrooms`, as the migrations build them. [Back to the en
 
 ## deal_room_participant
 
-13 columns · primary key `(id)` · referenced by 5 foreign keys
+17 columns · primary key `(id)` · referenced by 5 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -243,6 +243,10 @@ The 8 tables owned by `dealrooms`, as the migrations build them. [Back to the en
 | `preview` | `boolean`, default `false` | yes |  |
 | `revoked_at` | `timestamp with time zone` |  | When their access was taken away. |
 | `room_id` | `uuid` | yes | Points at `deal_room.id`. |
+| `stop_token` | `uuid` |  |  |
+| `update_claims` | `uuid[]`, default `'{}'::uuid[]` | yes |  |
+| `updates_sent_at` | `timestamp with time zone` |  |  |
+| `updates_stopped_at` | `timestamp with time zone` |  |  |
 | `captured_by` | `text` | yes | Who or what wrote the row. Stamped by the server from the authenticated principal, never taken from the request body. |
 | `created_at` | `timestamp with time zone`, default `now()` | yes | When the row was created. Set once. |
 | `source` | `text` | yes | Which internal channel the record arrived by. |

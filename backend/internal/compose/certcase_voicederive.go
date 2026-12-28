@@ -51,6 +51,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
 	"github.com/margince/margince/backend/internal/modules/ai"
+	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
@@ -228,7 +229,7 @@ type voiceDeriveCase struct {
 // with, and returns an error only when there was no reply to measure.
 func (c *voiceDeriveCase) Run(ctx context.Context, completer aitasks.Completer) (aitasks.Trace, error) {
 	recorder := &voiceDeriveRecorder{completer: completer}
-	_, err := ai.DeriveVoice(ctx, recorder, c.personality, c.sourceHash, c.samples)
+	_, err := ai.DeriveVoice(ctx, textlang.English, recorder, c.personality, c.sourceHash, c.samples)
 	trace := aitasks.Trace{Requests: recorder.requests}
 	if recorder.failed != nil {
 		return trace, fmt.Errorf("%s: the model call did not complete: %w", voiceDeriveSite, recorder.failed)
@@ -279,7 +280,7 @@ func (r *voiceDeriveRecorder) Complete(ctx context.Context, req model.Request) (
 // I/O, so it needs nothing from the run's context.
 func (c *voiceDeriveCase) Evaluate(trace aitasks.Trace) aitasks.Outcome {
 	artifact, err := ai.DeriveVoice(
-		context.Background(), voiceDeriveReplay{reply: trace.Output}, c.personality, c.sourceHash, c.samples)
+		context.Background(), textlang.English, voiceDeriveReplay{reply: trace.Output}, c.personality, c.sourceHash, c.samples)
 	if err != nil {
 		return aitasks.Outcome{Result: aitasks.OutcomeInvalid, Detail: err.Error()}
 	}

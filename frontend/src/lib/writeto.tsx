@@ -21,7 +21,7 @@ import type { RelinkKind } from "./recordtargets";
  * own — the contact page, whose drawer also offers chat transports — answers
  * the same call with that one through `WriteToProvider`, so its address and
  * its header verb open the same drawer rather than two.
- * The host is `WriteToHost` in `features/settings/writetohost.tsx`.
+ * The host is `WriteToHost` in `app/writetohost.tsx`.
  *
  * The composer opens even when the reader has no mailbox to send from. It then
  * says so, links to Connections and keeps Send disabled. A `mailto:` only

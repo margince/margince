@@ -97,7 +97,7 @@ func (s *Service) assessmentMasks(ctx context.Context, tx pgx.Tx, cards map[ids.
 		wanted = append(wanted, id)
 	}
 	limit := 200
-	input := deals.ListDealsInput{IDs: wanted, Limit: &limit}
+	input := deals.ListDealsInput{IDs: wanted, Limit: &limit, FactsOnly: true}
 	for {
 		page, next, err := s.deals.ListDealsTx(ctx, tx, input, deals.CustomColumns{})
 		if err != nil {

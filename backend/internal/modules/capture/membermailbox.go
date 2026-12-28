@@ -54,6 +54,10 @@ func memberMailboxTx(ctx context.Context, tx pgx.Tx, user ids.UUID, mb Mailbox) 
 	}); err != nil {
 		return ids.Nil, fmt.Errorf("capture: finding the mailbox: %w", err)
 	}
+	return chooseMailbox(all, live)
+}
+
+func chooseMailbox(all, live []ids.UUID) (ids.UUID, error) {
 	switch {
 	case len(live) == 1:
 		return live[0], nil

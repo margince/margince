@@ -26,8 +26,10 @@ type ScheduledSendFilter struct {
 	ActivityID *ids.UUID
 }
 
-// scheduledSendFinishedSQL holds for a message nothing more happens to.
-const scheduledSendFinishedSQL = `(` + scheduledSendStatusExpr + `) IN ('` + ScheduledStatusSent + `', '` + ScheduledStatusCancelled + `')`
+// scheduledSendFinishedSQL holds for a message nothing more happens to: sent,
+// deleted, or stopped for privacy. It is never NULL, so NOT keeps the rest.
+const scheduledSendFinishedSQL = `((` + scheduledSendStatusExpr + `) IN ('` + ScheduledStatusSent + `', '` + ScheduledStatusCancelled + `')
+	OR ` + deliveryStateSQL + ` IS NOT DISTINCT FROM 'privacy_stopped')`
 
 // scheduledSendClosedSQL is when a finished message closed. ClosedAt is the
 // same moment on a row already read.
@@ -50,7 +52,7 @@ func (s *Store) ListScheduledSends(ctx context.Context, filter ScheduledSendFilt
 			where = append(where, fmt.Sprintf("(%s) = $%d", scheduledSendStatusExpr, arg(filter.Status)))
 		}
 		if filter.OpenOnly {
-			where = append(where, "NOT ("+scheduledSendFinishedSQL+")")
+			where = append(where, "NOT "+scheduledSendFinishedSQL)
 		}
 		if filter.ActivityID != nil {
 			where = append(where, fmt.Sprintf("%s = $%d", deliveryActivitySQL, arg(*filter.ActivityID)))

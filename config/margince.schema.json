@@ -1902,6 +1902,14 @@
           "maximum": 604800,
           "default": 86400
         },
+        "security_monitoring": {
+          "description": "Record sign-ins, session addresses and browsers, and HTTP access lines. Credential changes and account locks remain active when off.",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": true
+        },
         "send_max_age_hours": {
           "description": "Hours a delivery held back by the send rate may wait before it stops with a reason.",
           "type": [
@@ -2384,6 +2392,14 @@
         "${env:VARIABLE_NAME}",
         "${file:/run/secrets/name}"
       ]
+    },
+    "security_feed": {
+      "description": "Check for signed security releases every six hours to tell admins about fixes.",
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "default": false
     },
     "trusted_proxies": {
       "description": "Comma-separated CIDR prefixes of the reverse proxies whose client address header the rate limits per IP trust.",

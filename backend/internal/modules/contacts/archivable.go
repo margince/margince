@@ -38,7 +38,7 @@ func stampCompanyCapabilities(ctx context.Context, tx pgx.Tx, companies []compan
 	if _, err := auth.StampRecordAffordances(ctx, tx, auth.CompanyArchive, companies,
 		func(o companiesapi.Company) ids.UUID { return ids.UUID(o.Id) },
 		func(o *companiesapi.Company, may bool) { o.Writable = &may },
-		func(o *companiesapi.Company, may bool) { o.Archivable = &may }); err != nil {
+		func(o *companiesapi.Company, may bool) { o.Archivable = &may }, func(row *companiesapi.Company, reason *string) { row.WriteRefusal = reason }); err != nil {
 		return err
 	}
 	for i := range companies {

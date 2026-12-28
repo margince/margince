@@ -28,9 +28,9 @@ import {
   useHistoryEntry,
   useScrollToHistoryEntry,
 } from "../../lib/historyentry";
+import { HostedEmail } from "../../lib/hostedwindows";
 import { useOpenEmail } from "../../lib/openemail";
 import { useViewerZone } from "../../lib/viewerzone";
-import { OpenEmailDrawer } from "../mail/openemaildrawer";
 import type { Project360 } from "./projectsections";
 
 type ChronologySlots = Readonly<{
@@ -156,7 +156,7 @@ function useProjectChronology(
       <>
         <ChronologyFooter filter={filter} chronology={history} />
         {/* One drawer over the project, beside the chronology it opens from. */}
-        <OpenEmailDrawer
+        <HostedEmail
           activityId={openEmail}
           zone={readerZone}
           focus={emailFocus}

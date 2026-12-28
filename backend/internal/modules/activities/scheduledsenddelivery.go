@@ -20,11 +20,12 @@ const currentDeliverySQL = `COALESCE(
 // The delivery's state, read where the delivery keeps it. A parked row counts
 // as a failure only with parked_at set. An erasure or a restriction parks a
 // send too, and that is not a message that went wrong.
-const deliveryStateExpr = `(SELECT CASE
+const deliveryStateSQL = `(SELECT CASE
 	WHEN o.status = 'sent' THEN 'sent'
 	WHEN o.status = 'parked' AND o.parked_at IS NOT NULL THEN 'parked'
+	WHEN o.status = 'parked' THEN 'privacy_stopped'
 	ELSE 'in_progress' END
-	FROM comms_outbound o WHERE o.id = ` + currentDeliverySQL + `) AS delivery_status`
+	FROM comms_outbound o WHERE o.id = ` + currentDeliverySQL + `)`
 
 const deliveryOutcomeExpr = `(SELECT o.reason FROM comms_outbound o
 	WHERE o.id = ` + currentDeliverySQL + ` AND o.status = 'parked' AND o.parked_at IS NOT NULL) AS delivery_outcome`

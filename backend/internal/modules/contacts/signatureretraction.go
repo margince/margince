@@ -431,22 +431,26 @@ func auditRetractions(ctx context.Context, tx pgx.Tx, rows pgx.Rows, reason stri
 	}
 	for _, contactID := range order {
 		fields := byContact[contactID]
-		auditID, err := storekit.AuditWithEvidence(ctx, tx, "update", entityContact, contactID.UUID,
-			map[string]any{}, map[string]any{},
-			map[string]any{
-				auditKeySource: enrichSource,
-				auditKeyFields: fields,
-				fieldKeyReason: reason,
-			})
-		if err != nil {
-			return 0, err
-		}
-		if err := storekit.EmitEvent(ctx, tx, auditID, contactID.UUID,
-			eventsapi.PublicEventContactUpdated{
-				ChangedFields: map[string]any{auditKeyFields: fields, auditKeySource: enrichSource},
-			}); err != nil {
+		if err := auditSignatureChange(ctx, tx, contactID, fields, reason); err != nil {
 			return 0, err
 		}
 	}
 	return removed, nil
+}
+
+func auditSignatureChange(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, fields []string, reason string) error {
+	auditID, err := storekit.AuditWithEvidence(ctx, tx, "update", entityContact, contactID.UUID,
+		map[string]any{}, map[string]any{},
+		map[string]any{
+			auditKeySource: enrichSource,
+			auditKeyFields: fields,
+			fieldKeyReason: reason,
+		})
+	if err != nil {
+		return err
+	}
+	return storekit.EmitEvent(ctx, tx, auditID, contactID.UUID,
+		eventsapi.PublicEventContactUpdated{
+			ChangedFields: map[string]any{auditKeyFields: fields, auditKeySource: enrichSource},
+		})
 }

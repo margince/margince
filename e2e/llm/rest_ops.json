@@ -363,6 +363,7 @@
     "GET /v1/mail-drafts": "get_mail_draft",
     "GET /v1/me/ai-activity": "get_my_ai_activity",
     "GET /v1/me/brief-delivery": "read_my_brief_delivery",
+    "GET /v1/me/draft-notes": "read_draft_notes",
     "GET /v1/me/email-signature": "get_my_email_signature",
     "GET /v1/me/linkedin-account": "get_my_linked_in_account",
     "GET /v1/me/linkedin-reach": "get_my_linked_in_reach",
@@ -2799,7 +2800,8 @@
       "billing_model",
       "currency",
       "id",
-      "months"
+      "months",
+      "single_line"
     ],
     "progress_deal": [
       "approval_id",
@@ -2911,6 +2913,7 @@
     "read_deal_lines": [
       "id"
     ],
+    "read_draft_notes": [],
     "read_extension_ingest_health": [],
     "read_import_report": [
       "run_id"

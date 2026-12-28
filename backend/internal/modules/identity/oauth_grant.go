@@ -3,22 +3,7 @@
 
 package identity
 
-// The durable record of what a human approved: one oauth_grant row per
-// consent, and the rotating refresh tokens minted beneath it. Without it a
-// connector's whole authority lived in a passport that expired with nothing
-// able to renew it, and the client, the human, and the audience the consent
-// covered were recoverable only from the passport's label.
-//
-// A grant is one connection per CLIENT REGISTRATION PER HUMAN: re-consenting
-// from an already-connected client supersedes that human's earlier grant
-// (supersedePriorGrants) rather than adding a row beside it. Both halves of
-// the key are load-bearing. client_id is not a product — a laptop and a
-// desktop install that each registered by DCR are two connections this does
-// not fold together. Neither is it an install: under CIMD (oauth_cimd.go) a
-// client_id is a metadata-document URL its author publishes, so every human
-// running that software presents the SAME one, and a seat keyed on it alone
-// would be one live connection per INSTALLATION — each colleague's consent
-// evicting the last, through the cascade that answers token theft.
+// Each consent owns its refresh chain. Several devices can share the same client registration.
 
 import (
 	"context"
@@ -50,6 +35,7 @@ const refreshTokenTTL = maxPassportTTL
 // to — nil for a client that named none, which is exactly what the code row
 // recorded and must not be upgraded to a binding the client never asked for.
 type issueGrantInput struct {
+	Replace        *ids.UUID
 	WorkspaceID    ids.WorkspaceID
 	UserID         ids.UserID
 	ClientID       string
@@ -65,24 +51,7 @@ type issueGrantInput struct {
 // may learn.
 var errConsentingUserInactive = errors.New("oauth: the consenting user is not active")
 
-// lockClientRegistration is the FIRST lock issueGrant takes — ahead of
-// app_user (requireLiveConsentingUser) and oauth_grant — because "one row per
-// client REGISTRATION" is a fact about the client_id, and only a lock on that
-// row serializes two consents racing for the same registration. Without it,
-// two transactions can each read supersedePriorGrants' "no active grant yet"
-// snapshot before either commits its INSERT, and both succeed: two live
-// grants for one registration, the exact state the invariant forbids.
-//
-// It carries liveClientPredicate (passport.go) for the same reason every
-// other read of oauth_client does: consumeAuthCode checked liveness before
-// this transaction reached here, but READ COMMITTED re-evaluates each
-// statement against what is now committed, so a disable racing between that
-// check and this lock would otherwise mint a grant for a client an admin
-// just killed. The predicate sits in the WHERE, not a check after — a
-// disabled client's row is excluded from the SELECT entirely, so it is never
-// locked and there is nothing to recheck; pgx.ErrNoRows becomes errCodeSpent,
-// the same invalid_grant a spent code gets, matching consumeAuthCode's own
-// reasoning for a dead client (oauth_token.go).
+// Recheck the registration under lock so a concurrent disable cannot issue a grant.
 func lockClientRegistration(ctx context.Context, tx pgx.Tx, clientID string) error {
 	var locked string
 	err := tx.QueryRow(ctx, `
@@ -147,8 +116,14 @@ func issueGrant(ctx context.Context, tx pgx.Tx, in issueGrantInput) (grantID ids
 		return ids.Nil, "", err
 	}
 	auditCtx := actorCtx(ctx, Identity{UserID: in.UserID, WorkspaceID: in.WorkspaceID})
-	if err := supersedePriorGrants(auditCtx, tx, in.ClientID, in.UserID); err != nil {
-		return ids.Nil, "", err
+	// An abandoned or failed exchange must leave the previous connection usable.
+	if in.Replace != nil {
+		if err := lockReplacement(ctx, tx, *in.Replace, in.UserID, in.ClientID); err != nil {
+			return grantID, "", err
+		}
+		if err := revokeGrantTx(auditCtx, tx, *in.Replace, "replaced by consent"); err != nil {
+			return grantID, "", err
+		}
 	}
 	err = tx.QueryRow(ctx, `
 		INSERT INTO oauth_grant (client_id, user_id, scopes, refresh_allowed, resource, work_areas)
@@ -158,22 +133,6 @@ func issueGrant(ctx context.Context, tx pgx.Tx, in issueGrantInput) (grantID ids
 	if err != nil {
 		return ids.Nil, "", err
 	}
-	// Granting a remote client standing, renewable authority over the human's
-	// own records is audited as its own fact, separate from the passport
-	// minted under it: the consent outlives every passport it issues and is
-	// what an admin later disables.
-	//
-	// This call is audit-ONLY: issuing a grant publishes nothing of its own —
-	// events.md's closed catalog defines no oauth_grant.* creation verb — and
-	// the only reason writeshape_test.go's auditOnlyWrites gate does not flag
-	// this function is that supersedePriorGrants above happens to reach an
-	// Emit when it revokes an earlier grant for the same client
-	// (revokeGrantTx → revokeGrantPassportsTx → passport.revoked), which does
-	// not run on a first-time consent. A future change to
-	// supersedePriorGrants that stops emitting there — or a path that calls
-	// this without ever superseding anything — would make this ungated again
-	// with no test catching it. This comment is the record until a real
-	// waiver entry or an oauth_grant creation event exists.
 	if _, err := storekit.Audit(auditCtx, tx, "create", "oauth_grant", grantID, nil,
 		map[string]any{
 			auditFieldClientID:       in.ClientID,
@@ -228,44 +187,12 @@ const passportRevokedReason = "the passport issued under the grant was revoked"
 // died because the human whose authority it borrows lost their own access.
 const deactivatedUserRevokeReason = "the human who consented was deactivated"
 
-// supersededRevokeReason is what the audit row says when the human consented
-// again from the same client and the earlier connection made way for it.
-const supersededRevokeReason = "superseded by a later consent from the same client"
-
-// supersedePriorGrants ends THIS human's earlier connection on the
-// registration, and never anyone else's: the file header's invariant is one
-// row per (registration, human), and a consent is authority over the
-// consenter's own records, so it may not spend a colleague's.
-//
-// requireLiveConsentingUser has already taken this human's app_user row FOR
-// UPDATE when we arrive, which is what makes "no active grant yet" a fact
-// rather than a snapshot two racing consents for one seat could both read —
-// the job lockClientRegistration used to do for a registration-wide key.
-// That client lock stays where it is: it carries liveClientPredicate, so
-// removing it would let a client disabled mid-transaction still mint a grant,
-// and keeping it leaves the oauth_client -> app_user -> oauth_grant order
-// every other path here obeys untouched.
-//
-// The query orders by id so a seat that somehow holds more than one prior
-// grant releases its locks in a fixed sequence, and revokeGrantTx takes the
-// grant lock first, so entering through it preserves the cascade's existing
-// lock order.
-func supersedePriorGrants(ctx context.Context, tx pgx.Tx, clientID string, userID ids.UserID) error {
-	rows, err := tx.Query(ctx, `
-		SELECT id FROM oauth_grant
-		WHERE client_id = $1 AND user_id = $2 AND revoked_at IS NULL
-		ORDER BY id`, clientID, userID)
-	if err != nil {
-		return err
+func lockReplacement(ctx context.Context, tx pgx.Tx, grant ids.UUID, user ids.UserID, client string) error {
+	var held ids.UUID
+	err := tx.QueryRow(ctx, `SELECT id FROM oauth_grant WHERE id=@grant AND client_id=@client AND user_id=@user AND revoked_at IS NULL FOR UPDATE`,
+		pgx.StrictNamedArgs{"grant": grant, grantSubjectUser: user, consentClientArg: client}).Scan(&held)
+	if err == pgx.ErrNoRows {
+		return errCodeSpent
 	}
-	prior, err := pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
-	if err != nil {
-		return err
-	}
-	for _, grantID := range prior {
-		if err := revokeGrantTx(ctx, tx, grantID, supersededRevokeReason); err != nil {
-			return err
-		}
-	}
-	return nil
+	return err
 }

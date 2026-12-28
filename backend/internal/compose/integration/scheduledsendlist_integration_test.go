@@ -13,8 +13,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/privacy"
+	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -313,6 +316,45 @@ func TestTheHistoryListsAnUntimedMessageOnlyWhenItsDeliveryGaveUp(t *testing.T) 
 	rows := p.scheduledHistory(t, "").Data
 	if len(rows) != 1 || rows[0].ID != gaveUp.String() || rows[0].Status != activities.ScheduledStatusCancelled {
 		t.Fatalf("the history lists %+v, want the discarded message whose delivery gave up and neither other untimed one", rows)
+	}
+}
+
+// An erasure stops a delivery for good, and nobody can act on it any more.
+func TestAPrivacyStoppedMessageMovesFromTheOpenListToTheHistory(t *testing.T) {
+	t.Parallel()
+	p := setupPreflight(t)
+	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
+	timed := p.scheduleFor(t, clocktest.Now(t).Add(2*time.Hour))
+	untimed := p.scheduleFor(t, clocktest.Now(t).Add(3*time.Hour))
+	for _, id := range []ids.UUID{timed, untimed} {
+		p.makeDue(t, id)
+		p.fire(t, id)
+	}
+	if _, err := p.Owner.Exec(t.Context(), `UPDATE scheduled_send SET born_held = true WHERE id = $1`, untimed); err != nil {
+		t.Fatal(err)
+	}
+	if open, closed := p.listScheduled(t, "?open=true"), p.scheduledHistory(t, "").Data; len(open) != 2 || len(closed) != 0 {
+		t.Fatalf("%d messages are open and %d closed while both are being delivered, want 2 and 0", len(open), len(closed))
+	}
+	sentCopy := p.releasedActivity(t, timed).String()
+	eraser := privacy.NewEraser(compose.InstallationDB(p.Pool)).WithEdgeInvalidator(search.RecomputeEdgesForActivities)
+	if err := eraser.EraseContact(p.privacyAdmin(t), uuidOf(t, p.contactID), "art-17"); err != nil {
+		t.Fatal(err)
+	}
+	if row := p.readScheduled(t, timed); row.DeliveryStatus != "privacy_stopped" {
+		t.Fatalf("the erasure left the delivery %q, so this proves nothing", row.DeliveryStatus)
+	}
+	if open := p.listScheduled(t, "?open=true"); len(open) != 0 {
+		t.Errorf("the open list still holds %+v", open)
+	}
+	if closed := p.scheduledHistory(t, "").Data; len(closed) != 1 || closed[0].ID != timed.String() {
+		t.Errorf("the history lists %+v, want the message that had a send time", closed)
+	}
+	if found := p.listScheduled(t, "?activity_id="+sentCopy); len(found) != 1 || found[0].ID != timed.String() {
+		t.Errorf("the saved copy leads to %+v, want its message", found)
+	}
+	if checks := p.sendChecks(t); len(checks) != 0 {
+		t.Errorf("the send checks ask about %+v, which will not send", checks)
 	}
 }
 

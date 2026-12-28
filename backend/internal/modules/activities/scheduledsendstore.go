@@ -58,7 +58,7 @@ func scheduledSendColumns(ctx context.Context, arg func(any) int) (string, error
 	` + scheduleInstantSQL + ` AS scheduled_at, scheduled_tz, scheduled_wall, origin_kind,
 	anchor_activity_id, payload, scheduled_by, ` + deliveryActivitySQL + ` AS activity_id,
 	held_reason, version, created_at, updated_at, origin_links, also_links, payload_version, principal_kind, born_held,
-	` + deliveryStateExpr + `,
+	` + deliveryStateSQL + ` AS delivery_status,
 	` + deliveryOutcomeExpr + `,
 	` + deliverySentAtSQL + ` AS sent_at,
 	` + sendAgainSQL(ctx, arg) + ` AS can_send_again, delivery_id,

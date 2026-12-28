@@ -31,7 +31,7 @@ module to put a change in, read [modules.md](../modules.md).
 | | |
 |---|--:|
 | Tables | 381 |
-| Columns | 4662 |
+| Columns | 4669 |
 | Foreign keys | 672 |
 | Owning areas | 40 |
 
@@ -193,7 +193,7 @@ erDiagram
 | [`assurance_run_finding`](assurance.md#assurance_run_finding) | assurance | 3 | 0 |
 | [`assurance_source_coverage`](assurance.md#assurance_source_coverage) | assurance | 6 | 0 |
 | [`assurance_task_item`](assurance.md#assurance_task_item) | assurance | 12 | 0 |
-| [`attachment`](activities.md#attachment) | activities | 35 | 6 |
+| [`attachment`](activities.md#attachment) | activities | 36 | 6 |
 | [`attachment_extraction`](activities.md#attachment_extraction) | activities | 13 | 0 |
 | [`audit_log`](platform.md#audit_log) | platform | 15 | 1 |
 | [`auth_token`](identity.md#auth_token) | identity | 12 | 0 |
@@ -285,7 +285,7 @@ erDiagram
 | [`contact_signature_enrich_state`](contacts.md#contact_signature_enrich_state) | contacts | 13 | 0 |
 | [`contact_social`](contacts.md#contact_social) | contacts | 5 | 0 |
 | [`contract`](contracts.md#contract) | contracts | 29 | 3 |
-| [`conversation_claim`](contacts.md#conversation_claim) | contacts | 18 | 0 |
+| [`conversation_claim`](contacts.md#conversation_claim) | contacts | 19 | 0 |
 | [`currency_minor_digits`](platform.md#currency_minor_digits) | platform | 2 | 0 |
 | [`custom_field`](customfields.md#custom_field) | customfields | 19 | 0 |
 | [`data_subject_request`](consent.md#data_subject_request) | consent | 17 | 1 |
@@ -308,7 +308,7 @@ erDiagram
 | [`deal_room_document`](dealrooms.md#deal_room_document) | dealrooms | 12 | 2 |
 | [`deal_room_engagement`](dealrooms.md#deal_room_engagement) | dealrooms | 6 | 0 |
 | [`deal_room_invitation`](dealrooms.md#deal_room_invitation) | dealrooms | 12 | 0 |
-| [`deal_room_participant`](dealrooms.md#deal_room_participant) | dealrooms | 13 | 5 |
+| [`deal_room_participant`](dealrooms.md#deal_room_participant) | dealrooms | 17 | 5 |
 | [`deal_room_session`](dealrooms.md#deal_room_session) | dealrooms | 9 | 0 |
 | [`deal_room_thread`](dealrooms.md#deal_room_thread) | dealrooms | 16 | 1 |
 | [`deal_stage_evidence`](deals.md#deal_stage_evidence) | deals | 19 | 1 |
@@ -396,7 +396,7 @@ erDiagram
 | [`notice`](notices.md#notice) | notices | 17 | 0 |
 | [`notification_digest_run`](notices.md#notification_digest_run) | notices | 4 | 0 |
 | [`notification_preference`](notices.md#notification_preference) | notices | 5 | 0 |
-| [`oauth_authorization_code`](identity.md#oauth_authorization_code) | identity | 12 | 0 |
+| [`oauth_authorization_code`](identity.md#oauth_authorization_code) | identity | 13 | 0 |
 | [`oauth_client`](identity.md#oauth_client) | identity | 10 | 1 |
 | [`oauth_grant`](identity.md#oauth_grant) | identity | 9 | 4 |
 | [`oauth_refresh_token`](identity.md#oauth_refresh_token) | identity | 7 | 0 |

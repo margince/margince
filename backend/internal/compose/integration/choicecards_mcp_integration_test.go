@@ -38,8 +38,6 @@ type createdWithFollowups struct {
 	} `json:"tag_offer"`
 }
 
-// seedAFiledPair creates one contact, then a second that shares only its phone,
-// so the second create files the pair and answers with it.
 func seedAFiledPair(t *testing.T, invoke func(tool, args string) (string, error), shared string) (first string, second createdWithFollowups) {
 	t.Helper()
 	first = answered[struct {
@@ -48,7 +46,7 @@ func seedAFiledPair(t *testing.T, invoke func(tool, args string) (string, error)
 		`{"record_type":"contact","fields":{"full_name":"Anna Meyer",`+
 			`"phones":[{"phone":"`+shared+`","phone_type":"mobile","is_primary":true}]}}`)).ID
 	second = answered[createdWithFollowups](t, mustInvoke(t, invoke, "create_record",
-		`{"record_type":"contact","fields":{"full_name":"Anna Meier-Brandt",`+
+		`{"record_type":"contact","fields":{"full_name":"Anna",`+
 			`"emails":[{"email":"anna@privat.test","email_type":"personal","is_primary":true}],`+
 			`"phones":[{"phone":"`+shared+`","phone_type":"work","is_primary":true}]}}`))
 	if len(second.DuplicateCandidates) != 1 {

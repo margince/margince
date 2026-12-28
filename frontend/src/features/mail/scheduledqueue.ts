@@ -205,6 +205,7 @@ export function tabOf(send: ScheduledSend): QueueTab | undefined {
   ) {
     return undefined;
   }
+  if (send.delivery_status === "privacy_stopped") return "history";
   switch (send.status) {
     case "scheduled":
       return "upcoming";

@@ -453,3 +453,13 @@ describe("a closed deal's signals", () => {
     expect(signals.map((signal) => signal.key)).toEqual(["value", "closed"]);
   });
 });
+
+it("shows the median beside the stage age only when supplied", () => {
+  const row = inputs();
+  const stage = openDealSignals(
+    { ...row, deal: { ...row.deal, stage_median_days: 3.5 } },
+    { days: 5, current: true },
+    words,
+  ).find((tile) => tile.key === "stage");
+  expect(stage?.detail).toBe("5 days in this stage · Median for wins: 3.5 d");
+});

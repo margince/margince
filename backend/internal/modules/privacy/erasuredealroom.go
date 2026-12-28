@@ -119,7 +119,7 @@ func anonymizeDealRoomSeats(ctx context.Context, tx pgx.Tx, emails []string) ([]
 	}
 	rows, err := tx.Query(ctx, `
 		UPDATE deal_room_participant
-		   SET full_name = $1, email = $2,
+		   SET full_name = $1, email = $2, updates_stopped_at=NULL, updates_sent_at=NULL, stop_token=NULL, update_claims='{}',
 		       revoked_at = coalesce(revoked_at, now())
 		 WHERE email = ANY($3)
 		RETURNING id`, erasedName, erasedEmail, emails)

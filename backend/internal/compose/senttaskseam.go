@@ -22,7 +22,7 @@ func sentPartySettlement(pool *pgxpool.Pool) func(context.Context, ids.UUID) err
 
 func deliverySink(pool *pgxpool.Pool, opts ...comms.StoreOption) commsBounceSink {
 	db := InstallationDB(pool)
-	tasks := activities.NewStore(db)
+	tasks := activities.NewStore(db).WithTieEnqueue(enqueueTaskComparison)
 	settle := comms.WithPartySettlement(func(ctx context.Context, tx pgx.Tx, message ids.ActivityID) error {
 		_, err := tasks.CompleteContactTasksAnsweredByTx(principal.SystemActing(ctx, "system:task-completion"), tx, message)
 		return err

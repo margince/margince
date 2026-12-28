@@ -2743,6 +2743,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "systemJob.deal_key_names": "Ergänzung von Deal-Schlüsseln",
   "systemJob.deal_owner_follow":
     "Übergabe von Aufgaben an die neuen Verantwortlichen eines Deals",
+  "systemJob.deal_room_updates": "Neuigkeiten im Deal Room",
   "systemJob.deal_room_link_request": "Link-Anfrage für den Deal Room",
   "systemJob.deal_room_timeline": "Verlauf im Deal Room",
   "systemJob.chat_links": "Chat-Kanäle",
@@ -3658,6 +3659,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Du kannst dieses Unternehmen nicht bearbeiten. Frage die verantwortliche Person, ob sie es dir übergibt oder mit dir teilt, oder frage einen Admin.",
   "record.actionRefused":
     "Deine Rolle enthält diese Aktion nicht. Frage einen Admin nach dem Recht.",
+  "record.createdAutomatically":
+    "Margince trägt dieses Datum beim Erstellen des Eintrags ein.",
+  "record.askNamedOwner":
+    "Du kannst diesen Eintrag nur lesen. Frage {name} nach Schreibzugriff.",
   "record.roleReadsOnly":
     "Deine Rolle erlaubt nur das Lesen. Frage einen Admin nach einer anderen Rolle.",
   "record.archiveRefused":
@@ -3915,6 +3920,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "partnerStages.removeBody":
     "„{label}“ wird von keinem Partner genutzt und aus der Liste entfernt.",
   "partnerStages.meaning.candidate": "Kandidat",
+  "documents.signedOn": "Unterzeichnet am {date}",
   "partnerStages.meaning.signed": "Unterschrieben",
   "partnerStages.meaning.ready": "Bereit",
   "partnerStages.meaning.active": "Aktiv",
@@ -5199,27 +5205,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.next.title": "Aufgaben",
   "co.next.empty": "Keine offenen Aufgaben zu diesem Unternehmen.",
   "co.next.overdue": "\u00dcberfällig",
-  "deal.products.emptyTakesOffer":
-    "Speicherst du eine leere Liste, gelten die Produkte eines angenommenen Angebots, falls es eines gibt.",
   "deal.products.title": "Produkte",
   "deal.products.denied": "Du darfst die Produkte dieses Deals nicht sehen.",
   "deal.products.empty":
     "Noch keine Produkte. Das angenommene Angebot legt sie fest, oder du legst sie selbst fest.",
-  "deal.products.edit": "Produkte festlegen",
-  "deal.products.editTitle": "Produkte dieses Deals festlegen",
-  "deal.products.save": "Produkte speichern",
-  "deal.products.replacesOffer":
-    "Diese Produkte stammen aus dem angenommenen Angebot. Speichern ersetzt sie, und ein später angenommenes Angebot lässt deine Liste unverändert.",
-  "deal.products.amount": "Betrag für {name}",
-  "deal.products.remove": "{name} entfernen",
-  "deal.products.add": "Produkt hinzufügen",
-  "deal.products.alreadyListed": "Bereits aufgeführt",
-  "deal.products.changedWhileEditing":
-    "Jemand hat die Produkte dieses Deals gespeichert, während du sie bearbeitet hast. Die Liste zeigt jetzt diese Fassung; nimm deine Änderung erneut vor und speichere.",
   "deal.products.fromOffer": "Aus dem Angebot",
   "deal.products.setByHand": "Selbst festgelegt",
+  "deal.lines.remainder": "Nicht zugeteilter Betrag",
   "deal.lines.edit": "Produkte bearbeiten",
-  "deal.lines.start": "Aus Produkten bepreisen",
   "deal.lines.notWritable": "Du kannst die Produkte dieses Deals nicht ändern.",
   "deal.lines.withheld": "Deine Rolle zeigt den Wert dieses Deals nicht.",
   "deal.lines.committedNet": "Nettowert: {amount}, ohne Steuer",
@@ -5265,7 +5258,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "revenue.reason.billing_withheld":
     "Die Abrechnungsdaten sind für dich nicht sichtbar",
   "revenue.reason": "Grund",
-  "revenue.reason.no_lines": "Keine Produktpositionen",
+  "revenue.reason.no_lines": "Die Abrechnung fehlt noch",
+  "deals.billingVaries": "Je nach Produkt unterschiedlich",
   "revenue.reason.missing_start": "Arbeitsbeginn fehlt",
   "revenue.reason.incomplete_lines":
     "Preis oder Abrechnung der Positionen ist unvollständig",
@@ -12419,6 +12413,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "jobs.failingSince": "fehlerhaft seit {when}",
   "jobs.reasonVetted":
     "Gründe, Klassen und Abhilfen stammen aus der Job-Schicht, nie aus der Rohursache des Workers. Einen Fehler, den die Job-Schicht nicht formulieren kann, zeigt sie mit einem festen Ersatztext und ohne Klasse.",
+  "jobs.kind.task_comparison": "Antworten Aufgaben zuordnen",
   "jobs.kind.account_scan": "Unternehmensanalyse",
   "jobs.kind.agent_task_retention": "Bereinigung von Agentenaufgaben",
   "jobs.kind.ai_price_sync_sweep": "Aktualisierung der Modellpreise",
@@ -19498,6 +19493,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "installationSettings.callWhatsApp": "WhatsApp-Chat",
   "installationSettings.callTelegram": "Telegram-Chat",
   "installationSettings.callZalo": "Zalo-Chat",
+  "installationSettings.monitorTitle": "Sicherheitsüberwachung",
+  "installationSettings.monitorName": "Anmeldungen und Anfragen protokollieren",
+  "installationSettings.monitorHint":
+    "Kontosperren, das Änderungsprotokoll und die Aufzeichnung von Änderungen an Zugangsdaten bleiben aktiv.",
+  "installationSettings.monitorOn":
+    "Margince erfasst Anmeldungen, Anfragezeilen sowie Adresse und Browser neuer Sitzungen.",
+  "installationSettings.monitorOff":
+    "Margince behält frühere Einträge und erfasst diese Angaben nicht mehr.",
   "installationSettings.individualTitle": "Einzelleistung",
   "installationSettings.individualPerformance": "Einzelleistung anzeigen",
   "installationSettings.individualHint":
@@ -20091,10 +20094,19 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiInstructions.textLabel": "Deine Anweisungen",
   "aiInstructions.textHint":
     "Bis zu 600 Zeichen. Die Mailarten unten gelten auch bei leerem Text.",
-  "aiInstructions.businessLegend": "Diese Mailarten als geschäftlich werten",
-  "aiInstructions.notBusinessLegend":
-    "Diese Mailarten als nicht geschäftlich werten",
-  "aiInstructions.configuration": "Verwendete Konfiguration: {configuration}",
+  "aiInstructions.decides": "Margince entscheidet",
+  "aiInstructions.business": "Geschäftlich",
+  "aiInstructions.notBusiness": "Nicht geschäftlich",
+  "aiInstructions.choices":
+    "Wähle, wie jede Art von Mail für dich zählt. Bei „Margince entscheidet“ wird jede Mail einzeln beurteilt.",
+  "aiInstructions.sender":
+    "Die KI sieht nicht, wer eine Mail geschickt hat. Beschreibe, worum es in der Mail geht.",
+  "aiInstructions.draftTextLabel": "Deine Anweisungen",
+  "aiInstructions.draftClear": "Meine Anweisungen löschen",
+  "aiInstructions.draftSaved": "Anweisungen gespeichert",
+  "aiInstructions.draftCleared": "Anweisungen gelöscht",
+  "aiInstructions.draftFailed":
+    "Deine Anweisungen konnten nicht gespeichert werden",
   "aiInstructions.changed": "Zuletzt geändert {when}",
   "aiInstructions.neverChanged": "Noch nicht geändert",
   "aiInstructions.save": "Speichern",
@@ -20126,7 +20138,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiInstructions.exampleAdded": "Zu deinen Anweisungen hinzugefügt: {example}",
   "aiInstructions.exampleInNotes": "Bereits in deinen Anweisungen",
   "aiInstructions.exampleNoRoom": "Passt nicht in die 600 Zeichen",
-  "aiInstructions.kind.business": "Geschäftlich",
+  "aiInstructions.kind.business": "Andere geschäftliche Mail",
   "aiInstructions.kind.schedule": "Termin",
   "aiInstructions.kind.delivered": "Gelieferte Ergebnisse",
   "aiInstructions.kind.assignment": "Aufgabe",
@@ -21171,6 +21183,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "notifications.class.customer_chat.label": "Dir zugewiesene Kundenchats",
   "notifications.class.customer_chat.help":
     "Ein Plan für Unterhaltungen hat dir einen WhatsApp-, Zalo- oder Telegram-Chat zum Beantworten gegeben.",
+  "jobs.kind.deal_room_updates": "Neuigkeiten im Deal Room",
+  "buyerRoom.stopUpdates": "E-Mail-Updates abbestellen",
+  "buyerRoom.stoppedUpdates": "E-Mail-Updates für diesen Raum sind aus.",
+  "notifications.class.deal_room.label": "Deal Rooms",
+  "notifications.class.deal_room.help":
+    "Die Käuferseite schreibt einen Kommentar oder bittet um eine Änderung.",
   "notifications.class.meeting_booking.label":
     "Buchungen über Buchungsseiten und Team-Links",
   "notifications.class.meeting_booking.help":
@@ -22095,6 +22113,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "webhooks.event.audit.appended.label": "Audit-Eintrag hinzugefügt",
   "webhooks.event.audit.appended.when": "Wird derzeit nicht gesendet.",
   "reindexbanner.needed": "Neuindexierung erforderlich",
+  "securityRelease.title": "Sicherheitsupdate",
+  "securityRelease.upgrade": "Aktualisieren",
+  "securityRelease.deploy": "Bereitstellen",
   "reindexbanner.link": "In den Einstellungen prüfen",
 
   "embedreindex.title": "Suchindex",
@@ -22139,6 +22160,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "embedreindex.impact.queued": "Würde in die Warteschlange gestellt",
 
   "consent.title": "Zugriff autorisieren",
+  "consent.connection": "Verbindung",
+  "consent.add": "Weitere hinzufügen",
+  "consent.replace": "Verbindung {number} vom {date} ersetzen",
+  "consent.used": "Zuletzt verwendet am {date}",
   "consent.asks":
     "{client} kann dann in Margince als du handeln, mit dem unten ausgewählten Zugriff.",
   "consent.redirectsTo": "Margince sendet die Autorisierung zurück an {host}.",
@@ -23705,6 +23730,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.sending": "Unterwegs. Der Anbieter hat es noch nicht bestätigt.",
   "sched.parked": "Nicht gesendet. {outcome}",
   "sched.unconfirmed": "Nicht bestätigt. {outcome}",
+  "sched.status.privacyStopped": "Aus Datenschutzgründen gestoppt",
   "sched.status.notSent": "Nicht gesendet",
   "sched.notSentYet":
     "Noch nicht gesendet. Margince versucht es noch einmal ({attempt} von {max} Versuchen gemacht).",
@@ -26588,6 +26614,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.focus.noMeeting": "Keiner geplant",
   "deal.focus.engaged": "Aktiv beteiligt",
   "deal.focus.engagedOf": "{engaged} von {named}",
+  "deal.focus.stageMedian": "Median bei Abschlüssen: {days} T.",
   "deal.focus.inStage_one": "{count} Tag in dieser Phase",
   "deal.focus.inStage_other": "{count} Tage in dieser Phase",
   "deal.focus.closed": "Abgeschlossen am",
@@ -27754,6 +27781,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "messenger.customerGroup": "Kundennachrichten",
   "messenger.customerGroupAnswer":
     "Konten, an die Kunden schreiben. Nachrichten kommen als Kundenunterhaltungen an.",
+  "messenger.needsAttention_one": "{count} Konto braucht Aufmerksamkeit",
+  "messenger.needsAttention_other": "{count} Konten brauchen Aufmerksamkeit",
+  "messenger.checkAll": "Alle prüfen",
   "messenger.expandAll": "Alle ausklappen",
   "messenger.collapseAll": "Alle einklappen",
   "messenger.rowShow": "Details zu {name} anzeigen",

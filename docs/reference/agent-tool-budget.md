@@ -15,15 +15,15 @@ anything. This page shows what each declared agent pays, how much room that leav
 what to check before adding a tool. Each tool's own cost is the Prompt tokens column of
 [mcp-info.md](mcp-info.md#index).
 
-The heaviest menu is `overnight_at_risk_sweep`: 6620 of the window's 32768 tokens per step (20%).
+The heaviest menu is `overnight_at_risk_sweep`: 6637 of the window's 32768 tokens per step (20%).
 
 ## The declared agents
 
 | Agent | Tools | Of served | Listing | Step schema | Per step | Of the window | Headroom | Dangling refs | Temptation |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `morning_brief` | 5 | 5 of 48 | 2111 | 1696 | 4537 | 13% | 11847 | 0 | 4 |
-| `overnight_at_risk_sweep` | 7 | 7 of 48 | 3266 | 2622 | 6620 | 20% | 9764 | 0 | 5 |
-| _whole served catalog's listing, for scale; no run is offered it_ | 48 |  | 54848 |  |  | 167% |  |  |  |
+| `morning_brief` | 5 | 5 of 48 | 2120 | 1704 | 4555 | 13% | 11829 | 0 | 4 |
+| `overnight_at_risk_sweep` | 7 | 7 of 48 | 3275 | 2631 | 6637 | 20% | 9747 | 0 | 5 |
+| _whole served catalog's listing, for scale; no run is offered it_ | 48 |  | 54891 |  |  | 167% |  |  |  |
 
 ### `morning_brief`
 
@@ -41,8 +41,8 @@ If there are no items, finish without inventing a brief. A tool refusal means th
 saved: correct it before claiming completion.
 ```
 
-Attaches 5 tools and pays 4537 tokens on every step (2111 listing, 1696 step schema), leaving
-11847 of its budget and 28231 tokens of the
+Attaches 5 tools and pays 4555 tokens on every step (2120 listing, 1704 step schema), leaving
+11829 of its budget and 28213 tokens of the
 window for the goal, the grounding and everything it reads.
 
 - `annotate_brief`
@@ -67,8 +67,8 @@ refused. Name a contact, lead or company only by the name in its fact, never by 
 message. Do not advance stages, send anything, or archive anything.
 ```
 
-Attaches 7 tools and pays 6620 tokens on every step (3266 listing, 2622 step schema), leaving
-9764 of its budget and 26148 tokens of the
+Attaches 7 tools and pays 6637 tokens on every step (3275 listing, 2631 step schema), leaving
+9747 of its budget and 26131 tokens of the
 window for the goal, the grounding and everything it reads.
 
 - `at_risk_relationships`

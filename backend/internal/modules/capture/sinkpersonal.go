@@ -68,8 +68,15 @@ func threadIsPrivateForTx(ctx context.Context, tx pgx.Tx, user ids.UUID, threadK
 		}
 		return false, "", fmt.Errorf("capture: reading whether this thread is private: %w", err)
 	}
+	if privateThreadForSender(status, kind, sender, seen) {
+		return true, status, nil
+	}
+	return false, "", nil
+}
+
+func privateThreadForSender(status, kind, sender string, seen []string) bool {
 	if kind != ThreadKindPersonal {
-		return false, "", nil
+		return false
 	}
 	// Bound to the addresses the classifier actually SAW, exactly as an opening
 	// verdict is (senderWasSeen, verdictinherit.go). thread_key is the message's
@@ -82,7 +89,7 @@ func threadIsPrivateForTx(ctx context.Context, tx pgx.Tx, user ids.UUID, threadK
 	// A party the verdict never saw is not in the conversation it judged, and
 	// the ordinary ladder decides about them.
 	if !addressWasSeen(sender, seen) {
-		return false, "", nil
+		return false
 	}
 	// held_by_owner is the seat's own hand: they marked the conversation
 	// private, which is a stronger statement than the classifier's and says the
@@ -91,7 +98,7 @@ func threadIsPrivateForTx(ctx context.Context, tx pgx.Tx, user ids.UUID, threadK
 	// held is the classifier's reading and held_by_owner is the seat saying so
 	// by hand. Anything recording why a message was treated as private must be
 	// able to name which, and a caller handed only a bool would have to guess.
-	return status == VerdictHeld || status == VerdictHeldByOwner, status, nil
+	return status == VerdictHeld || status == VerdictHeldByOwner
 }
 
 // PrivateThreadContact names one contact a personal verdict has just orphaned:

@@ -17,6 +17,11 @@ describe("a record list's read retry", () => {
     expect(LIST_READ_RETRY.retry(1, internal)).toBe(false);
   });
 
+  it("leaves a timed-out query for the reader to retry", () => {
+    const timeout = problem(503, "request_timed_out");
+    expect(LIST_READ_RETRY.retry(0, timeout)).toBe(false);
+  });
+
   it("shows a refusal at once", () => {
     for (const status of [400, 403, 404, 422, 429]) {
       expect(LIST_READ_RETRY.retry(0, problem(status)), String(status)).toBe(

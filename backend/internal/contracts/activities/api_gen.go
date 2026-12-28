@@ -6686,7 +6686,7 @@ type ListScheduledSendsParams struct {
 	// Status Omit for every state; supply one to filter.
 	Status *ListScheduledSendsParamsStatus `form:"status,omitempty" json:"status,omitempty"`
 
-	// Open `true` leaves out finished messages, those with status `sent` or `cancelled`. A message still being delivered stays, and so does one whose delivery gave up. `false`, like no value, lists every message.
+	// Open `true` leaves out finished messages: those with status `sent` or `cancelled`, and those with `delivery_status` `privacy_stopped`. A message still being delivered stays, and so does one whose delivery gave up. `false`, like no value, lists every message.
 	Open *bool `form:"open,omitempty" json:"open,omitempty"`
 
 	// ActivityId Only the message that produced this sent copy, whatever its status: the entry whose `activity_id` is this one. No match is an empty list.

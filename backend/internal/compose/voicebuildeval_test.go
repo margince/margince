@@ -336,3 +336,18 @@ func TestADraftPromptKeepsTheAuthorsOwnVocabulary(t *testing.T) {
 		t.Fatal("the held-out drafting call carries the vocabulary rule")
 	}
 }
+
+func TestVoiceTranslationDoesNotChangeIdentity(t *testing.T) {
+	prior := ai.VoiceInference{DescriptionLanguage: "en", IdentitySummary: "Writes plainly", Vocabulary: []string{"yes", "today"}}
+	next := prior
+	next.DescriptionLanguage = "vi"
+	next.IdentitySummary = "Viết rõ ràng"
+	version := &ai.VoiceProfileVersion{ProfileJSON: map[string]any{"inference": prior}}
+	if got := voiceDriftAgainst(next, version); got.identity != 1 {
+		t.Fatalf("translated identity: %v", got.identity)
+	}
+	next.Vocabulary = []string{"tomorrow"}
+	if got := voiceDriftAgainst(next, version); got.identity != 0 {
+		t.Fatalf("different vocabulary: %v", got.identity)
+	}
+}

@@ -7,7 +7,7 @@ An **offer** in Margince is the document with prices that you give a buyer. It b
 An offer starts in the deal's currency, and while it is a draft you can change it. The currency belongs to the offer; changing the deal's currency later does not change it.
 
 ### How do I price a deal from its products?
-To price a deal from its products in Margince, open the deal and click **Price from products** on the **Products** card of its **Overview** tab.
+To price a deal from its products in Margince, open the deal and click **Edit products** on the **Products** card of its **Overview** tab.
 1. Pick a product under **Add a product**, or type a **Custom item** and click **Add item**. Each product in the list shows its SKU and rate card price. A picked product starts at that price when the price is in the deal's currency.
 2. Fill **Quantity** and **Selling price** on each line, and say whether it is paid once or repeats. Set **Tax %** and **Discount %** where the line needs them. A product line with no tax rate takes the product's own. A custom item with no tax rate carries no tax.
 3. Click **Save products**.
@@ -24,7 +24,9 @@ Also called: line items on a deal, deal products, quote lines before the quote.
 On the deal's **Products** tab, set a one-time line's **Billed in month**. Month 1 is the work start month; an empty value also means month 1. Use month 4 or month 7 for later payment stages. The field belongs only to one-time deal lines. It does not change a line's contract value.
 
 ### How do I set which products a deal sells?
-To set a deal's products by hand in Margince, open the deal and choose **Set products** on the **Products** card of its **Overview** tab. Pick each one under **Add a product**, give its amount, and choose **Save products**. Product reports count the deal under the products listed there. When an accepted offer set them, saving replaces the offer's list. Saving an empty list takes the offer's products again.
+Choose **Edit products** on the deal. Each product from an offer or a saved split starts as a line. One product without an amount takes the rest of the deal value. A separate line holds any amount left over.
+
+Close without saving to keep the old split. **Save products** records the lines for product reports and **Revenue by month**.
 Also called: deal products for reporting, product split, which product a deal is for.
 
 ### How do I create an offer for a customer?

@@ -144,15 +144,21 @@ export const RoundedTotal: Story = {
   play: async () => {
     // state: The rounding notice follows the reader's choice of a monthly term.
     const canvas = within(document.body);
+    await userEvent.click(
+      await canvas.findByRole("combobox", {
+        name: englishCopy["deals.winBillingModel"],
+      }),
+    );
+    await userEvent.click(
+      within(document.body).getByRole("option", {
+        name: englishCopy["deals.winBillingMonthly"],
+      }),
+    );
     const months = await canvas.findByRole("spinbutton", {
       name: englishCopy["deals.winBillingMonths"],
     });
     await userEvent.clear(months);
     await userEvent.type(months, "3");
-    await userEvent.click(canvas.getByRole("combobox", { name: "Billing" }));
-    await userEvent.click(
-      within(document.body).getByRole("option", { name: "Monthly" }),
-    );
   },
 };
 

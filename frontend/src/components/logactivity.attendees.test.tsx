@@ -130,7 +130,7 @@ describe("everyone on a logged meeting", () => {
       screen.getByLabelText(englishCopy["log.otherAttendees"]),
       "e",
     );
-    await screen.findByRole("option", { name: /Bea Brandt · Brandt AG/ });
+    await screen.findByRole("option", { name: /Bea Brandt\s+Brandt AG/ });
     expect(screen.queryByRole("option", { name: /Ada Open/ })).toBeNull();
     await user.click(screen.getByRole("option", { name: /Bea Brandt/ }));
     await addAttendee(user, "Other attendees", /Cem Celik/);

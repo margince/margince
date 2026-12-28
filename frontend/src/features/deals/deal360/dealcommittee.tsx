@@ -211,9 +211,6 @@ function GapRow({
   return (
     <li className="dc-row dc-row-gap">
       <span className="dc-seat">
-        <span className="dc-face dc-face-open" aria-hidden="true">
-          <Plus />
-        </span>
         <span className="dc-row-text">
           <span className="dc-row-name" id={titleId}>
             {gap.title}
@@ -225,15 +222,18 @@ function GapRow({
   );
 }
 
-// Each team ends on the same row that adds to it: an open face, then the verb
-// where a name would stand. A missing seat is that row with the gap named.
+export function AddSeatIcon() {
+  return (
+    <span className="dc-face dc-face-open" aria-hidden="true">
+      <Plus />
+    </span>
+  );
+}
+
 function AddRow({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <li className="dc-row">
       <span className="dc-seat">
-        <span className="dc-face dc-face-open" aria-hidden="true">
-          <Plus />
-        </span>
         <span className="dc-row-text">{children}</span>
       </span>
     </li>

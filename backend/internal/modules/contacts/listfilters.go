@@ -76,6 +76,7 @@ const (
 	filterSourceSystem        = "source_system"
 	filterSourceID            = "source_id"
 	filterRelationshipMark    = "relationship_mark"
+	filterEmployees           = "with_employees"
 	filterSalutation          = "salutation"
 	filterPartnerAccepted     = "partner_accepted"
 	filterRelatedTo           = "related_to"
@@ -83,6 +84,7 @@ const (
 )
 
 var contactListFilters = storekit.FilterSet[ListContactsInput]{
+	filterEmployees:  storekit.FilterFlag(func(in *ListContactsInput, v *bool) { in.WithEmployees = *v }),
 	filterSalutation: storekit.FilterWord(func(in *ListContactsInput, v *string) { in.Salutation = v }),
 	filterListID: storekit.FilterID(func(in *ListContactsInput, id *ids.ID[ids.ListKind]) {
 		member := id.UUID

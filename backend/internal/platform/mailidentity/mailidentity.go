@@ -144,6 +144,14 @@ func machineShape(address string) bool {
 		relayOnlyDomains[freemail.Registrable(host)]
 }
 
+const signatureRelay = "docusign.net"
+
+// SignatureSender accepts only the signing service, even among mailbox-free relays.
+func SignatureSender(address string) bool {
+	_, host, ok := strings.Cut(strings.ToLower(address), "@")
+	return ok && freemail.Registrable(host) == signatureRelay
+}
+
 // relayOnlyDomains are registrable domains that hold no human mailbox at all:
 // a CRM's per-deal logging relay and an e-signature envelope sender. The
 // vendor's own staff write from another domain, so no human is refused here.

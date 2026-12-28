@@ -3517,6 +3517,10 @@ func (stubs) SaveMyDisplayName(w nethttp.ResponseWriter, r *nethttp.Request) {
 	httperr.NotImplemented(w, r, "SaveMyDisplayName")
 }
 
+func (stubs) GetDraftNotes(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "GetDraftNotes")
+}
+
 func (stubs) GetMyEmailSignature(w nethttp.ResponseWriter, r *nethttp.Request) {
 	httperr.NotImplemented(w, r, "GetMyEmailSignature")
 }
@@ -4159,6 +4163,10 @@ func (stubs) PeekDealRoomCredential(w nethttp.ResponseWriter, r *nethttp.Request
 
 func (stubs) SignOutBuyerRoom(w nethttp.ResponseWriter, r *nethttp.Request) {
 	httperr.NotImplemented(w, r, "SignOutBuyerRoom")
+}
+
+func (stubs) StopDealRoomUpdates(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "StopDealRoomUpdates")
 }
 
 func (stubs) ListBuyerRoomThreads(w nethttp.ResponseWriter, r *nethttp.Request, params publicapi.ListBuyerRoomThreadsParams) {

@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -51,10 +52,11 @@ func (CapturedDealRefileSweepArgs) FleetWide() {}
 const dealTopicCallsPerPass = 20
 
 type capturedDealRefileWorker struct {
-	pool    *pgxpool.Pool
-	db      *database.DB
-	repair  capture.DealRepair
-	cohorts *contacts.Store
+	documents *activities.Store
+	pool      *pgxpool.Pool
+	db        *database.DB
+	repair    capture.DealRepair
+	cohorts   *contacts.Store
 	// closes reads and offers back the closes for silence the backfill finds
 	// premature; closer notes the offer on the deal's timeline.
 	closes *deals.Store
@@ -203,7 +205,11 @@ func (w *capturedDealRefileWorker) refilePage(ctx context.Context, args Captured
 		return after, false, err
 	}
 	return w.walk(ctx, scanned, after, "capture_deal_refile_fault", func(activity ids.ActivityID) (bool, error) {
-		return w.repairAt(args.AsOf).Refile(ctx, w.db, activity, args.AsOf)
+		asked, refileErr := w.repairAt(args.AsOf).Refile(ctx, w.db, activity, args.AsOf)
+		if w.documents == nil {
+			return asked, refileErr
+		}
+		return asked, errors.Join(refileErr, w.documents.FileCompletedEnvelope(ctx, activity.UUID))
 	})
 }
 

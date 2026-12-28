@@ -361,6 +361,7 @@
     "getDealSuggestion": "business",
     "getDealWinEvidence": "business",
     "getDedupeCandidate": "business",
+    "getDraftNotes": "own_account",
     "getEditAccessRequest": "business",
     "getEmailPresentation": "business",
     "getEmailSignatureTemplate": "workspace_settings",
@@ -1379,6 +1380,7 @@
     "getDealWinEvidence": "deals",
     "getDedupeCandidate": "duplicates",
     "getDispactAppManifest": "connectors",
+    "getDraftNotes": "own_profile",
     "getEditAccessRequest": "sharing",
     "getEmailPresentation": "activities",
     "getEmailSignatureTemplate": "sales_rules",
@@ -2096,6 +2098,7 @@
     "startSharedMailboxHistoryImport": "connectors",
     "startWeeklyPlan": "worklist",
     "startWhatsAppSignup": "connectors",
+    "stopDealRoomUpdates": "buyer_rooms",
     "submitConfirmDetails": "public_links",
     "submitWebForm": "public_links",
     "suggestLabelTranslation": "ai_help",
@@ -3702,6 +3705,9 @@
     ],
     "read_deal_lines": [
       "deals"
+    ],
+    "read_draft_notes": [
+      "own_profile"
     ],
     "read_extension_ingest_health": [
       "system_health"
@@ -5879,6 +5885,9 @@
     ],
     "read_deal_lines": [
       "business"
+    ],
+    "read_draft_notes": [
+      "own_account"
     ],
     "read_extension_ingest_health": [
       "operator"

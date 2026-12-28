@@ -357,7 +357,6 @@ export function DealOverviewPane({
           {!deal.archived_at && (
             <DealProductsCard
               dealId={deal.id}
-              currency={deal.currency ?? null}
               typedAmount={
                 deal.amount_minor != null && deal.currency
                   ? formatMoney(deal.amount_minor, deal.currency, locale)

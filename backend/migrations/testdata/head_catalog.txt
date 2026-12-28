@@ -2035,6 +2035,7 @@ public.attachment.owner_project_id uuid gen=- def=-
 public.attachment.owner_unkeyed boolean NOT NULL gen=- def=false
 public.attachment.pinned boolean NOT NULL gen=- def=false
 public.attachment.project_id uuid gen=- def=-
+public.attachment.signed_on date gen=- def=-
 public.attachment.source text NOT NULL gen=- def=-
 public.attachment.storage_key text NOT NULL gen=- def=-
 public.attachment.stored_for_send boolean NOT NULL gen=- def=false
@@ -5712,6 +5713,7 @@ public.conversation_claim.created_at timestamp with time zone NOT NULL gen=- def
 public.conversation_claim.due_at timestamp with time zone gen=- def=-
 public.conversation_claim.evidence_fingerprint text NOT NULL gen=- def=-
 public.conversation_claim.id uuid NOT NULL gen=- def=uuidv7()
+public.conversation_claim.invitees text[] gen=- def=-
 public.conversation_claim.kind text NOT NULL gen=- def=-
 public.conversation_claim.source text NOT NULL gen=- def=-
 public.conversation_claim.source_activity_id uuid NOT NULL gen=- def=-
@@ -5720,8 +5722,8 @@ public.conversation_claim.status text NOT NULL gen=- def='open'::text
 public.conversation_claim.taken_at timestamp with time zone gen=- def=-
 public.conversation_claim.taken_by_user_id uuid gen=- def=-
 public.conversation_claim.task_activity_id uuid gen=- def=-
-public.conversation_claim.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.conversation_claim FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"body": 20000, "kind": 20000, "source": 20000, "status": 20000, "captured_by": 20000, "source_quote": 20000, "evidence_fingerprint": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"body":20000,"captured_by":20000,"evidence_fingerprint":20000,"kind":20000,"source":20000,"source_quote":20000,"status":20000}')
-public.conversation_claim.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.conversation_claim FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"body": 20000, "kind": 20000, "source": 20000, "status": 20000, "captured_by": 20000, "source_quote": 20000, "evidence_fingerprint": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"body":20000,"captured_by":20000,"evidence_fingerprint":20000,"kind":20000,"source":20000,"source_quote":20000,"status":20000}')
+public.conversation_claim.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.conversation_claim FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"body": 20000, "kind": 20000, "source": 20000, "status": 20000, "invitees": 20000, "captured_by": 20000, "source_quote": 20000, "evidence_fingerprint": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"body":20000,"captured_by":20000,"evidence_fingerprint":20000,"invitees":20000,"kind":20000,"source":20000,"source_quote":20000,"status":20000}')
+public.conversation_claim.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.conversation_claim FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"body": 20000, "kind": 20000, "source": 20000, "status": 20000, "invitees": 20000, "captured_by": 20000, "source_quote": 20000, "evidence_fingerprint": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"body":20000,"captured_by":20000,"evidence_fingerprint":20000,"invitees":20000,"kind":20000,"source":20000,"source_quote":20000,"status":20000}')
 public.conversation_claim.trg_conversation_claim_updated CREATE TRIGGER trg_conversation_claim_updated BEFORE UPDATE ON public.conversation_claim FOR EACH ROW EXECUTE FUNCTION set_updated_at_bump_version()
 public.conversation_claim.updated_at timestamp with time zone NOT NULL gen=- def=now()
 public.conversation_claim.version bigint NOT NULL gen=- def=1
@@ -6395,9 +6397,13 @@ public.deal_room_participant.preview boolean NOT NULL gen=- def=false
 public.deal_room_participant.revoked_at timestamp with time zone gen=- def=-
 public.deal_room_participant.room_id uuid NOT NULL gen=- def=-
 public.deal_room_participant.source text NOT NULL gen=- def=-
+public.deal_room_participant.stop_token uuid gen=- def=-
 public.deal_room_participant.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.deal_room_participant FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"email": 20000, "source": 20000, "capability": 20000, "captured_by": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"capability":20000,"captured_by":20000,"email":20000,"source":20000}')
 public.deal_room_participant.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.deal_room_participant FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"email": 20000, "source": 20000, "capability": 20000, "captured_by": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"capability":20000,"captured_by":20000,"email":20000,"source":20000}')
+public.deal_room_participant.update_claims uuid[] NOT NULL gen=- def='{}'::uuid[]
 public.deal_room_participant.updated_at timestamp with time zone NOT NULL gen=- def=now()
+public.deal_room_participant.updates_sent_at timestamp with time zone gen=- def=-
+public.deal_room_participant.updates_stopped_at timestamp with time zone gen=- def=-
 public.deal_room_participant.uq_deal_room_participant_in_room UNIQUE (id, room_id)
 public.deal_room_participant_pkey CREATE UNIQUE INDEX deal_room_participant_pkey ON public.deal_room_participant USING btree (id)
 public.deal_room_pkey CREATE UNIQUE INDEX deal_room_pkey ON public.deal_room USING btree (id)
@@ -6722,6 +6728,7 @@ public.embed_store_binding.text_bound_update CREATE TRIGGER text_bound_update AF
 public.embed_store_binding.updated_at timestamp with time zone NOT NULL gen=- def=now()
 public.embed_store_binding_pkey CREATE UNIQUE INDEX embed_store_binding_pkey ON public.embed_store_binding USING btree (singleton)
 public.embedding acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
+public.embedding storage=toast_tuple_target=7900 toast=-
 public.embedding.chunk_hash text NOT NULL gen=- def=-
 public.embedding.chunk_ix integer NOT NULL gen=- def=0
 public.embedding.created_at timestamp with time zone NOT NULL gen=- def=now()
@@ -9823,6 +9830,7 @@ public.oauth_authorization_code.oauth_authorization_code_work_areas_vocabulary C
 public.oauth_authorization_code.oauth_code_unique UNIQUE (code_hash)
 public.oauth_authorization_code.oauth_code_user_fkey FOREIGN KEY (user_id) REFERENCES app_user(id) ON DELETE CASCADE
 public.oauth_authorization_code.redirect_uri text NOT NULL gen=- def=-
+public.oauth_authorization_code.replace_grant_id uuid gen=- def=-
 public.oauth_authorization_code.resource text gen=- def=-
 public.oauth_authorization_code.scopes text[] NOT NULL gen=- def=-
 public.oauth_authorization_code.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.oauth_authorization_code FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"scopes": 20000, "resource": 20000, "client_id": 20000, "code_hash": 20000, "work_areas": 20000, "redirect_uri": 20000, "code_challenge": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"client_id":20000,"code_challenge":20000,"code_hash":20000,"redirect_uri":20000,"resource":20000,"scopes":20000,"work_areas":20000}')
@@ -12556,7 +12564,7 @@ BEGIN
           'contact_employer_repair.skipped', 'dedupe_recheck', 'dedupe_near_match',
           'comms_identity_reconcile_failed', 'ai_task.state_changed'))
     OR (entry_age > interval '400 days' AND OLD.action IN (
-          'login', 'password_reset', 'password_reset_requested', 'capture.credential_rotated')
+          'login', 'capture.credential_rotated')
         AND NOT (OLD.action = 'login' AND OLD.detail ? 'email_hash' AND NOT OLD.detail ? 'email_key_id'))) THEN
     RETURN OLD;
   END IF;

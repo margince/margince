@@ -37,16 +37,46 @@ async function searchCompanyCandidates(q: string): Promise<Candidate[]> {
   }));
 }
 
-async function searchContactCandidates(q: string): Promise<Candidate[]> {
-  const data = unwrap(
-    await api.GET("/contacts", {
-      params: { query: { q, limit: 10 } },
-    }),
-  );
-  return data.data.map((contact) => ({
-    id: contact.id,
-    name: contact.full_name,
-  }));
+type Contact = components["schemas"]["Contact"];
+
+export async function searchContactCandidates(
+  q: string,
+  companyId?: string,
+  describe: (contact: Contact) => string | undefined = (contact) =>
+    contact.employer?.company_name,
+) {
+  const term = q.trim();
+  if (!term && !companyId) return [];
+  const load = async (employees: boolean) =>
+    unwrap(
+      await api.GET("/contacts", {
+        params: {
+          query: {
+            q: term || undefined,
+            company_id: companyId,
+            limit: 20,
+            with_employees: employees || undefined,
+          },
+        },
+      }),
+    ).data;
+  const [direct, extended] = await Promise.all([
+    load(false),
+    term ? load(true) : [],
+  ]);
+  const seen = new Set<string>();
+  return [...direct, ...extended].flatMap((contact) => {
+    if (seen.has(contact.id)) return [];
+    seen.add(contact.id);
+    return [
+      {
+        id: contact.id,
+        name: contact.full_name,
+        detail: describe(contact),
+        writable: contact.writable,
+      },
+    ];
+  });
 }
 
 async function searchDealCandidates(

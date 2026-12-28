@@ -26,9 +26,9 @@ import { taskWriteKeys } from "../../lib/activitykeys";
 import { useCan, useGrantRefused } from "../../lib/capability";
 import { archivedContactRow } from "../../lib/contact.queries";
 import { catalogOfRecord } from "../../lib/customfields.logic";
+import { HostedTask } from "../../lib/hostedwindows";
 import { unwrap } from "../../lib/problem";
 import { useShortcut } from "../../lib/shortcuts";
-import { TaskDetailModal } from "../worklist/taskdetailmodal";
 import { useProjectScreenReads } from "./project360.reads";
 import { useProjectVerbRefusal } from "./project360.refusal";
 import {
@@ -279,14 +279,12 @@ function ProjectPage({ view }: Readonly<{ view: Project360 }>) {
         readOnly={readOnly}
         onClose={() => setDrawer(null)}
       />
-      {openTask && (
-        <TaskDetailModal
-          activityId={openTask}
-          readOnly={!canUpdateTask}
-          onClose={() => setOpenTask(null)}
-          update={taskUpdate}
-        />
-      )}
+      <HostedTask
+        activityId={openTask}
+        readOnly={!canUpdateTask}
+        onClose={() => setOpenTask(null)}
+        update={taskUpdate}
+      />
     </RecordView>
   );
 }

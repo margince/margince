@@ -735,7 +735,9 @@ describe("a deal's edit form over a withheld reference", () => {
 
     const picker = companyPicker();
     await waitFor(() =>
-      expect(within(picker).getByText("Northgate Systems")).toBeTruthy(),
+      expect(
+        within(picker).getByDisplayValue("Northgate Systems"),
+      ).toBeTruthy(),
     );
     expect(within(picker).queryByText("o-offpage")).toBeNull();
   });
@@ -786,7 +788,9 @@ describe("a deal's edit form over a withheld reference", () => {
     await user.click(
       await screen.findByRole("option", { name: "Northgate Systems" }),
     );
-    expect(within(companyPicker()).getByText("Northgate Systems")).toBeTruthy();
+    expect(
+      within(companyPicker()).getByDisplayValue("Northgate Systems"),
+    ).toBeTruthy();
     expect(within(companyPicker()).queryByText("Acme Corp")).toBeNull();
   });
 });

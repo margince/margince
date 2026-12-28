@@ -10,6 +10,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/stagemove"
 )
@@ -86,4 +89,28 @@ func stuckPace[S ids.UUID | []ids.UUID](ctx context.Context, tx pgx.Tx, pipeline
 		out[stage.String()] = time.Duration(secs * float64(time.Second))
 	}
 	return out, rows.Err()
+}
+
+// The comparison on the card weights each win once, even when a deal returned
+// to the stage. Health scores keep their own all-time, per-visit population.
+func attachStageMedian(ctx context.Context, tx pgx.Tx, deal *commonapi.Deal) error {
+	if deal.Status != commonapi.DealStatusOpen || deal.StageId == nil || deal.PipelineId == nil {
+		return nil
+	}
+	var args []any
+	arg := func(v any) int { args = append(args, v); return len(args) }
+	scope, err := auth.ScopeClauseFor(ctx, dealTable, "d", arg)
+	if err != nil {
+		return err
+	}
+	pipeline := storekit.SQLf("d.pipeline_id=$%d AND d.closed_at BETWEEN now()-interval '12 months' AND now()", arg(deal.PipelineId))
+	if scope != "" {
+		pipeline += " AND (" + scope + ")"
+	}
+	query := `WITH stints AS (` + wonStints(false, pipeline) + `), totals AS (
+ SELECT deal_id,sum(secs) AS duration FROM stints
+ WHERE stage_id=` + storekit.SQLf("$%d", arg(deal.StageId)) + ` GROUP BY deal_id)
+ SELECT CASE WHEN count(*)>=` + storekit.SQLf("$%d", arg(stageVelocityMinWonDeals)) + `
+ THEN round((percentile_cont(0.5) WITHIN GROUP(ORDER BY duration)/86400)::numeric,1)::float8 END FROM totals`
+	return tx.QueryRow(ctx, query, args...).Scan(&deal.StageMedianDays)
 }

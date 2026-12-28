@@ -1,9 +1,9 @@
 {
   "totals": {
     "sites": 71,
-    "sites_best_current": 36,
+    "sites_best_current": 34,
     "sites_best_partial": 0,
-    "sites_best_stale": 35,
+    "sites_best_stale": 37,
     "sites_absent": 0,
     "scenarios": 453,
     "records": 490,
@@ -9503,7 +9503,7 @@
       "usable_with_care": 4,
       "not_reliable_yet": 1,
       "too_few_runs": 17,
-      "recheck_pending": 31,
+      "recheck_pending": 32,
       "judges": [
         "claude-sonnet-5-5"
       ],
@@ -9541,9 +9541,9 @@
             "thinking_level": "low"
           },
           "sites": 55,
-          "sites_current": 29,
+          "sites_current": 28,
           "sites_partial": 0,
-          "sites_stale": 26,
+          "sites_stale": 27,
           "runs": 1245,
           "passed": 1208,
           "reliability": 0.970281124497992,
@@ -10403,7 +10403,7 @@
             "thinking_level": "low"
           },
           "band": "certified",
-          "state": "current",
+          "state": "stale",
           "runs": 12,
           "passed": 12,
           "records": 1,
@@ -11596,7 +11596,7 @@
       "usable_with_care": 5,
       "not_reliable_yet": 5,
       "too_few_runs": 19,
-      "recheck_pending": 29,
+      "recheck_pending": 30,
       "judges": [
         "claude-sonnet-5-5"
       ],
@@ -11608,9 +11608,9 @@
             "env": "cloud_frontier"
           },
           "sites": 64,
-          "sites_current": 35,
+          "sites_current": 34,
           "sites_partial": 0,
-          "sites_stale": 29,
+          "sites_stale": 30,
           "runs": 1797,
           "passed": 1732,
           "reliability": 0.9638286032276016,
@@ -12425,7 +12425,7 @@
             "env": "cloud_frontier"
           },
           "band": "too_few_runs",
-          "state": "current",
+          "state": "stale",
           "runs": 6,
           "passed": 6,
           "records": 1,
@@ -13611,7 +13611,7 @@
       "usable_with_care": 14,
       "not_reliable_yet": 11,
       "too_few_runs": 11,
-      "recheck_pending": 32,
+      "recheck_pending": 33,
       "judges": [
         "claude-sonnet-5-5"
       ],
@@ -13648,9 +13648,9 @@
             "env": "cloud_frontier"
           },
           "sites": 62,
-          "sites_current": 32,
+          "sites_current": 31,
           "sites_partial": 0,
-          "sites_stale": 30,
+          "sites_stale": 31,
           "runs": 1899,
           "passed": 1660,
           "reliability": 0.8741442864665614,
@@ -14465,7 +14465,7 @@
             "env": "cloud_frontier"
           },
           "band": "not_supported",
-          "state": "current",
+          "state": "stale",
           "runs": 18,
           "passed": 11,
           "records": 1,
@@ -15839,9 +15839,9 @@
         "thinking_level": "low"
       },
       "sites": 61,
-      "sites_current": 29,
+      "sites_current": 28,
       "sites_partial": 0,
-      "sites_stale": 32,
+      "sites_stale": 33,
       "runs": 1365,
       "passed": 1328,
       "reliability": 0.9728937728937729,
@@ -15865,9 +15865,9 @@
         "thinking_level": "low"
       },
       "sites": 7,
-      "sites_current": 1,
+      "sites_current": 0,
       "sites_partial": 0,
-      "sites_stale": 6,
+      "sites_stale": 7,
       "runs": 174,
       "passed": 167,
       "reliability": 0.9597701149425287,
@@ -15890,9 +15890,9 @@
         "env": "cloud_frontier"
       },
       "sites": 64,
-      "sites_current": 35,
+      "sites_current": 34,
       "sites_partial": 0,
-      "sites_stale": 29,
+      "sites_stale": 30,
       "runs": 1797,
       "passed": 1732,
       "reliability": 0.9638286032276016,
@@ -15940,9 +15940,9 @@
         "env": "cloud_frontier"
       },
       "sites": 64,
-      "sites_current": 32,
+      "sites_current": 31,
       "sites_partial": 0,
-      "sites_stale": 32,
+      "sites_stale": 33,
       "runs": 2331,
       "passed": 2092,
       "reliability": 0.8974688974688975,
@@ -30300,24 +30300,8 @@
       "key": "home_review/home_review",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "current",
-      "recommended": {
-        "binding": {
-          "provider": "gemini",
-          "model": "gemini-4-hydrogen",
-          "env": "cloud_frontier",
-          "thinking_level": "low"
-        },
-        "band": "supported_degraded",
-        "runs": 72,
-        "passed": 65,
-        "reliability": 0.9027777777777778,
-        "reliability_interval": {
-          "lower": 0.848647,
-          "upper": 0.938942
-        },
-        "state": "current"
-      },
+      "best_state": "stale",
+      "recommended": null,
       "scenarios": [
         {
           "name": "account_owner_afternoon_keeps_its_order",
@@ -30497,10 +30481,10 @@
             "env": "cloud_frontier",
             "thinking_level": "low"
           },
-          "state": "current",
+          "state": "stale",
           "band": "supported_degraded",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 16,
+          "scenarios_measured": 0,
           "scenarios_total": 16,
           "runs": 72,
           "passed": 65,
@@ -30517,7 +30501,27 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "16 scenarios it scored have changed since (how a run is graded): account_owner_afternoon_keeps_its_order, account_owner_day_with_website_noise, afternoon_before_leave_changes_its_order, deal_and_task_day_briefs_every_deal, dismissed_too_early_is_not_chased_again, fresh_order_leads_with_a_web_lead_waiting and 10 more",
+          "stale_cause": {
+            "grader_changed": [
+              "account_owner_afternoon_keeps_its_order",
+              "account_owner_day_with_website_noise",
+              "afternoon_before_leave_changes_its_order",
+              "deal_and_task_day_briefs_every_deal",
+              "dismissed_too_early_is_not_chased_again",
+              "fresh_order_leads_with_a_web_lead_waiting",
+              "last_day_before_leave_keeps_our_promises",
+              "lead_heavy_day_keeps_the_one_owed_mail",
+              "mixed_full_day_answers_every_obligation",
+              "morning_full_portfolio_ranks_the_quote_first",
+              "outreach_day_finds_the_open_yes",
+              "overfull_day_still_finds_four_jobs",
+              "partner_check_fresh",
+              "partner_check_update",
+              "quiet_day_pushes_nothing",
+              "update_colleague_buyer_is_not_chased"
+            ]
+          }
         }
       ]
     },
@@ -45728,24 +45732,8 @@
       "key": "summarize/meeting_plan",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "current",
-      "recommended": {
-        "binding": {
-          "provider": "gemini",
-          "model": "gemini-3.8-flash",
-          "env": "cloud_frontier",
-          "thinking_level": "low"
-        },
-        "band": "certified",
-        "runs": 12,
-        "passed": 12,
-        "reliability": 1,
-        "reliability_interval": {
-          "lower": 0.879604,
-          "upper": 1
-        },
-        "state": "current"
-      },
+      "best_state": "stale",
+      "recommended": null,
       "scenarios": [
         {
           "name": "meeting_plan_reads_the_thread_that_matters",
@@ -46010,10 +45998,10 @@
             "env": "cloud_frontier",
             "thinking_level": "low"
           },
-          "state": "current",
+          "state": "stale",
           "band": "certified",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 2,
+          "scenarios_measured": 0,
           "scenarios_total": 2,
           "runs": 12,
           "passed": 12,
@@ -46030,7 +46018,13 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "2 scenarios it scored have changed since (how a run is graded): meeting_plan_reads_the_thread_that_matters, meeting_plan_serves_the_meetings_deal",
+          "stale_cause": {
+            "grader_changed": [
+              "meeting_plan_reads_the_thread_that_matters",
+              "meeting_plan_serves_the_meetings_deal"
+            ]
+          }
         },
         {
           "binding": {
@@ -46038,10 +46032,10 @@
             "model": "deepseek/deepseek-v4.1-flash",
             "env": "cloud_frontier"
           },
-          "state": "current",
+          "state": "stale",
           "band": "too_few_runs",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 2,
+          "scenarios_measured": 0,
           "scenarios_total": 2,
           "runs": 6,
           "passed": 6,
@@ -46058,7 +46052,13 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "2 scenarios it scored have changed since (how a run is graded): meeting_plan_reads_the_thread_that_matters, meeting_plan_serves_the_meetings_deal",
+          "stale_cause": {
+            "grader_changed": [
+              "meeting_plan_reads_the_thread_that_matters",
+              "meeting_plan_serves_the_meetings_deal"
+            ]
+          }
         },
         {
           "binding": {
@@ -46066,10 +46066,10 @@
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
-          "state": "current",
+          "state": "stale",
           "band": "not_supported",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 2,
+          "scenarios_measured": 0,
           "scenarios_total": 2,
           "runs": 18,
           "passed": 11,
@@ -46086,7 +46086,13 @@
             "invalid": 4,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "2 scenarios it scored have changed since (how a run is graded): meeting_plan_reads_the_thread_that_matters, meeting_plan_serves_the_meetings_deal",
+          "stale_cause": {
+            "grader_changed": [
+              "meeting_plan_reads_the_thread_that_matters",
+              "meeting_plan_serves_the_meetings_deal"
+            ]
+          }
         },
         {
           "binding": {
@@ -48702,8 +48708,11 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "how a run is graded changed under scenario owner_voice_candidate_from_authored_messages since the record scored it",
+          "stale_reason": "the prompt this build sends and how a run is graded changed under scenario owner_voice_candidate_from_authored_messages since the record scored it",
           "stale_cause": {
+            "prompt_changed": [
+              "owner_voice_candidate_from_authored_messages"
+            ],
             "grader_changed": [
               "owner_voice_candidate_from_authored_messages"
             ]
@@ -48735,8 +48744,11 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "how a run is graded changed under scenario owner_voice_candidate_from_authored_messages since the record scored it",
+          "stale_reason": "the prompt this build sends and how a run is graded changed under scenario owner_voice_candidate_from_authored_messages since the record scored it",
           "stale_cause": {
+            "prompt_changed": [
+              "owner_voice_candidate_from_authored_messages"
+            ],
             "grader_changed": [
               "owner_voice_candidate_from_authored_messages"
             ]
@@ -48768,8 +48780,11 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "how a run is graded changed under scenario owner_voice_candidate_from_authored_messages since the record scored it",
+          "stale_reason": "the prompt this build sends and how a run is graded changed under scenario owner_voice_candidate_from_authored_messages since the record scored it",
           "stale_cause": {
+            "prompt_changed": [
+              "owner_voice_candidate_from_authored_messages"
+            ],
             "grader_changed": [
               "owner_voice_candidate_from_authored_messages"
             ]
@@ -48841,8 +48856,11 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "how a run is graded changed under scenario owner_voice_candidate_from_authored_messages since the record scored it; the provider's wire translation changed since the run",
+          "stale_reason": "the prompt this build sends and how a run is graded changed under scenario owner_voice_candidate_from_authored_messages since the record scored it; the provider's wire translation changed since the run",
           "stale_cause": {
+            "prompt_changed": [
+              "owner_voice_candidate_from_authored_messages"
+            ],
             "grader_changed": [
               "owner_voice_candidate_from_authored_messages"
             ]
@@ -48875,8 +48893,11 @@
             "invalid": 2,
             "abstained": 0
           },
-          "stale_reason": "how a run is graded changed under scenario owner_voice_candidate_from_authored_messages since the record scored it; the provider's wire translation changed since the run",
+          "stale_reason": "the prompt this build sends and how a run is graded changed under scenario owner_voice_candidate_from_authored_messages since the record scored it; the provider's wire translation changed since the run",
           "stale_cause": {
+            "prompt_changed": [
+              "owner_voice_candidate_from_authored_messages"
+            ],
             "grader_changed": [
               "owner_voice_candidate_from_authored_messages"
             ]
@@ -48909,8 +48930,11 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "how a run is graded changed under scenario owner_voice_candidate_from_authored_messages since the record scored it",
+          "stale_reason": "the prompt this build sends and how a run is graded changed under scenario owner_voice_candidate_from_authored_messages since the record scored it",
           "stale_cause": {
+            "prompt_changed": [
+              "owner_voice_candidate_from_authored_messages"
+            ],
             "grader_changed": [
               "owner_voice_candidate_from_authored_messages"
             ]
@@ -48942,8 +48966,11 @@
             "invalid": 5,
             "abstained": 0
           },
-          "stale_reason": "how a run is graded changed under scenario owner_voice_candidate_from_authored_messages since the record scored it",
+          "stale_reason": "the prompt this build sends and how a run is graded changed under scenario owner_voice_candidate_from_authored_messages since the record scored it",
           "stale_cause": {
+            "prompt_changed": [
+              "owner_voice_candidate_from_authored_messages"
+            ],
             "grader_changed": [
               "owner_voice_candidate_from_authored_messages"
             ]
@@ -48975,8 +49002,11 @@
             "invalid": 10,
             "abstained": 0
           },
-          "stale_reason": "how a run is graded changed under scenario owner_voice_candidate_from_authored_messages since the record scored it",
+          "stale_reason": "the prompt this build sends and how a run is graded changed under scenario owner_voice_candidate_from_authored_messages since the record scored it",
           "stale_cause": {
+            "prompt_changed": [
+              "owner_voice_candidate_from_authored_messages"
+            ],
             "grader_changed": [
               "owner_voice_candidate_from_authored_messages"
             ]
@@ -49008,8 +49038,11 @@
             "invalid": 2,
             "abstained": 0
           },
-          "stale_reason": "how a run is graded changed under scenario owner_voice_candidate_from_authored_messages since the record scored it",
+          "stale_reason": "the prompt this build sends and how a run is graded changed under scenario owner_voice_candidate_from_authored_messages since the record scored it",
           "stale_cause": {
+            "prompt_changed": [
+              "owner_voice_candidate_from_authored_messages"
+            ],
             "grader_changed": [
               "owner_voice_candidate_from_authored_messages"
             ]
@@ -49041,8 +49074,11 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "how a run is graded changed under scenario owner_voice_candidate_from_authored_messages since the record scored it",
+          "stale_reason": "the prompt this build sends and how a run is graded changed under scenario owner_voice_candidate_from_authored_messages since the record scored it",
           "stale_cause": {
+            "prompt_changed": [
+              "owner_voice_candidate_from_authored_messages"
+            ],
             "grader_changed": [
               "owner_voice_candidate_from_authored_messages"
             ]
@@ -49074,8 +49110,11 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "how a run is graded changed under scenario owner_voice_candidate_from_authored_messages since the record scored it",
+          "stale_reason": "the prompt this build sends and how a run is graded changed under scenario owner_voice_candidate_from_authored_messages since the record scored it",
           "stale_cause": {
+            "prompt_changed": [
+              "owner_voice_candidate_from_authored_messages"
+            ],
             "grader_changed": [
               "owner_voice_candidate_from_authored_messages"
             ]
@@ -49107,8 +49146,11 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "how a run is graded changed under scenario owner_voice_candidate_from_authored_messages since the record scored it",
+          "stale_reason": "the prompt this build sends and how a run is graded changed under scenario owner_voice_candidate_from_authored_messages since the record scored it",
           "stale_cause": {
+            "prompt_changed": [
+              "owner_voice_candidate_from_authored_messages"
+            ],
             "grader_changed": [
               "owner_voice_candidate_from_authored_messages"
             ]
@@ -49140,8 +49182,11 @@
             "invalid": 1,
             "abstained": 0
           },
-          "stale_reason": "how a run is graded changed under scenario owner_voice_candidate_from_authored_messages since the record scored it",
+          "stale_reason": "the prompt this build sends and how a run is graded changed under scenario owner_voice_candidate_from_authored_messages since the record scored it",
           "stale_cause": {
+            "prompt_changed": [
+              "owner_voice_candidate_from_authored_messages"
+            ],
             "grader_changed": [
               "owner_voice_candidate_from_authored_messages"
             ]

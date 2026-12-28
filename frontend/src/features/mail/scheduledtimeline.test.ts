@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { describe, expect, it } from "vitest";
-import type { ScheduledSend } from "./scheduledqueue";
+import { type ScheduledSend, tabOf } from "./scheduledqueue";
 import {
   readQueue,
   relativeDay,
@@ -100,11 +100,17 @@ describe("relativeDay", () => {
 describe("readQueue", () => {
   const delivery = (
     id: string,
-    state: "in_progress" | "sent" | "parked",
+    state: "in_progress" | "sent" | "parked" | "privacy_stopped",
   ): ScheduledSend => ({
     ...send(id, "2026-10-19T09:00:00Z", state === "sent" ? "sent" : "released"),
     delivery_status: state,
     delivery_outcome: state === "parked" ? "the mailbox refused it" : undefined,
+  });
+
+  it("keeps a message stopped for privacy in history", () => {
+    const stopped = delivery("private", "privacy_stopped");
+    expect(tabOf(stopped)).toBe("history");
+    expect(readQueue([stopped])).toMatchObject({ upcoming: [], attention: [] });
   });
 
   it("cuts the open messages into their tabs and names the message that goes next", () => {

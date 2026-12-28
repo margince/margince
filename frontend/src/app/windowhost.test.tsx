@@ -3,7 +3,9 @@
 
 /** @vitest-environment happy-dom */
 import {
+  act,
   cleanup,
+  fireEvent,
   render,
   screen,
   waitFor,
@@ -72,9 +74,8 @@ function Part({ kind }: Readonly<{ kind: "task" | "email" }>) {
             zone,
             onClose,
           })
-        : open &&
-          windows?.task({
-            activityId: TASK.id,
+        : windows?.task({
+            activityId: open ? TASK.id : null,
             readOnly: false,
             onClose,
             update,
@@ -122,6 +123,28 @@ describe("the windows the shell draws for a shared part", () => {
       );
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
       await waitFor(() => expect(document.activeElement).toBe(button));
+    },
+  );
+
+  // The page has drawn the closed window, so the press waits for no code.
+  it.each(["task", "email"] as const)(
+    "has the %s window on screen as soon as it is pressed for",
+    async (kind) => {
+      installFetchStub({
+        "GET /me": meRoute(GRANTS),
+        [`GET /activities/${TASK.id}`]: () => jsonResponse(TASK),
+        [`GET /activities/${ACTIVITY}/email-presentation`]: () =>
+          jsonResponse(presentation()),
+      });
+      render(
+        <StoryProviders>
+          <Part kind={kind} />
+        </StoryProviders>,
+      );
+      const button = await screen.findByRole("button", { name: "Open it" });
+      await act(() => vi.dynamicImportSettled());
+      fireEvent.click(button);
+      expect(screen.getByRole("dialog")).toBeTruthy();
     },
   );
 

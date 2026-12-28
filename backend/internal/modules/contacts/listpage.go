@@ -130,6 +130,7 @@ type listFilters struct {
 	// row scope, so this names a subset of what the caller already sees.
 	Unassigned    *bool
 	Query         *string
+	matchEmployer func(string) (string, error)
 	CustomFilters map[string]string
 	// CapturedByKind filters on WHO created the row, matched against the
 	// captured_by prefix. `agent` is the review list for the records an AI
@@ -314,7 +315,17 @@ func (f listFilters) clauses(active []fieldcatalog.Column, arg func(any) int) ([
 		where = append(where, ai)
 	}
 	if q, ok := storekit.QuickFindQuery(f.Query); ok {
-		where = append(where, storekit.QuickFindClauseWith(arg(quickFindTerm(q, f.entity)), f.nameColumn, f.identifier))
+		match := storekit.QuickFindClauseWith(arg(quickFindTerm(q, f.entity)), f.nameColumn, f.identifier)
+		if f.matchEmployer != nil {
+			extra, err := f.matchEmployer(q)
+			if err != nil {
+				return nil, err
+			}
+			if extra != "" {
+				match = "(" + match + " OR " + extra + ")"
+			}
+		}
+		where = append(where, match)
 	}
 	if f.Membership != nil {
 		member, err := f.Membership(f.entity+".id", arg)

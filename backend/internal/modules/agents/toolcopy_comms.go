@@ -7,8 +7,10 @@ package agents
 // time in someone's day, or read something outside the workspace. See
 // toolcopy.go for what each field answers.
 
+const draftPreferences = "Before drafting, use read_workspace topic draft_notes. "
+
 var draftEmailCopy = toolCopy{
-	Purpose: "Compose an email: a reply to a recorded thread (activity_id), or a FIRST message " +
+	Purpose: draftPreferences + "Compose an email: a reply to a recorded thread (activity_id), or a FIRST message " +
 		"to a contact or lead (links naming that recipient; with a contact, also the company, its " +
 		"deal or a project the message is about), written from that recipient's record.",
 	Limits: "Nothing is sent. A first message is saved in Margince for the human you act for: " +
@@ -120,7 +122,7 @@ var sendOutboundCopy = toolCopy{
 }
 
 var draftOutboundCopy = toolCopy{
-	Purpose: "Write messages and send none. one_message: one email, either a reply to a recorded thread " +
+	Purpose: draftPreferences + "Write messages and send none. one_message: one email, either a reply to a recorded thread " +
 		"(activity_id), or a FIRST message to a contact or lead (links naming the recipient and, " +
 		"for a contact, the company, deal or project it is about). slipping_deals: a follow-up for " +
 		"each deal in a segment at once (today `slipping`), each left on its deal's timeline.",

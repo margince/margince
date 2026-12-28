@@ -61,7 +61,7 @@ func firstKeptNumber(numbers []string, holdersOf func(string) ([]phoneHolder, er
 		if err != nil {
 			return "", false, err
 		}
-		if !isCompanyLine(holders, left, right, consumerMail) {
+		if phoneNamesAgree(holderName(holders, left), holderName(holders, right)) && !isCompanyLine(holders, left, right, consumerMail) {
 			return number, true, nil
 		}
 	}
@@ -112,12 +112,14 @@ func collideEvidenceSQL(fields ...string) string {
 type phoneHolder struct {
 	id    ids.UUID
 	email string
+	name  string
 }
 
 // phoneHolders reads the live addresses of every contact holding phone. A
 // holder with no address still comes back, with an empty one.
 func phoneHolders(ctx context.Context, tx pgx.Tx, phone string) ([]phoneHolder, error) {
-	rows, err := tx.Query(ctx, `SELECT p.contact_id, coalesce(e.email, '') FROM contact_phone p
+	rows, err := tx.Query(ctx, `SELECT p.contact_id, coalesce(e.email, ''), c.full_name FROM contact_phone p
+ JOIN contact c ON c.id=p.contact_id AND c.archived_at IS NULL
 		LEFT JOIN contact_email e ON e.contact_id = p.contact_id AND e.archived_at IS NULL
 		WHERE p.phone = @number AND p.archived_at IS NULL`, pgx.StrictNamedArgs{"number": phone})
 	if err != nil {
@@ -125,7 +127,7 @@ func phoneHolders(ctx context.Context, tx pgx.Tx, phone string) ([]phoneHolder, 
 	}
 	holders, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (phoneHolder, error) {
 		var h phoneHolder
-		return h, row.Scan(&h.id, &h.email)
+		return h, row.Scan(&h.id, &h.email, &h.name)
 	})
 	if err != nil {
 		return nil, fmt.Errorf("contacts: reading who holds the shared number: %w", err)
@@ -226,4 +228,13 @@ func idStrings(list []ids.UUID) []string {
 		out = append(out, id.String())
 	}
 	return out
+}
+
+func holderName(holders []phoneHolder, id ids.UUID) string {
+	for _, holder := range holders {
+		if holder.id == id {
+			return holder.name
+		}
+	}
+	return ""
 }

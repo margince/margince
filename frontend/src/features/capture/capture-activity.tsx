@@ -24,10 +24,10 @@ import { StatStrip } from "../../design-system/statstrip";
 import { formatNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { useCan } from "../../lib/capability";
+import { HostedEmail } from "../../lib/hostedwindows";
 import { useOpenEmail } from "../../lib/openemail";
 import { throwProblem } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
-import { OpenEmailDrawer } from "../mail/openemaildrawer";
 import { CaptureActivityDrawer } from "./capture-activity-drawer";
 import { CaptureMessages } from "./capture-activity-messages";
 import { CaptureExclusionsCard } from "./capture-exclusions";
@@ -225,7 +225,7 @@ function CaptureActivityWindow({
           onClose={() => setOpenTrace(null)}
         />
       )}
-      <OpenEmailDrawer
+      <HostedEmail
         activityId={openEmail}
         zone={readerZone}
         onClose={() => setOpenEmail(null)}

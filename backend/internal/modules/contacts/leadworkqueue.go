@@ -225,7 +225,7 @@ func afterQueueCursor(where []string, cursor *leadQueueCursor, position, rank st
 	if cursor == nil {
 		return where
 	}
-	return append(where, storekit.SQLf("("+position+","+rank+", -score, created_at, id) > ($%d, $%d, $%d, $%d, $%d)",
+	return append(where, "("+position+","+rank+storekit.SQLf(", -score, created_at, id) > ($%d, $%d, $%d, $%d, $%d)",
 		arg(cursor.Position), arg(cursor.Rank), arg(-cursor.Score), arg(cursor.CreatedAt), arg(cursor.ID)))
 }
 

@@ -36,8 +36,29 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/modules/search"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
+
+func TestErasureStopsAnAlreadyReleasedDelivery(t *testing.T) {
+	t.Parallel()
+	p := setupPreflight(t)
+	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
+	id := p.scheduleFor(t, clocktest.Now(t).Add(2*time.Hour))
+	p.makeDue(t, id)
+	p.fire(t, id)
+	contactID, err := ids.Parse(p.contactID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	eraser := privacy.NewEraser(compose.InstallationDB(p.Pool)).WithEdgeInvalidator(search.RecomputeEdgesForActivities)
+	if err := eraser.EraseContact(p.privacyAdmin(t), contactID, "art-17"); err != nil {
+		t.Fatal(err)
+	}
+	if row := p.readScheduled(t, id); row.DeliveryStatus != "privacy_stopped" || row.CanSendAgain {
+		t.Fatalf("after erasure: %+v", row)
+	}
+}
 
 func TestErasingARecipientEmptiesAndStopsTheirScheduledMail(t *testing.T) {
 	t.Parallel()

@@ -57,7 +57,7 @@ func previewPhonePairStands(ctx context.Context, tx pgx.Tx, in CreateContactInpu
 		if err != nil {
 			return false, err
 		}
-		if previewLineStands(holders, newID, emails, matched, consumerMail) {
+		if phoneNamesAgree(in.FullName, holderName(holders, matched)) && previewLineStands(holders, newID, emails, matched, consumerMail) {
 			return true, nil
 		}
 	}

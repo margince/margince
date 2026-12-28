@@ -119,6 +119,7 @@ var precisionlessTimes = gatekit.Waive(map[string]string{
 	"api/crm.yaml InputCheck.last_seen_at":                                "when a check run last found the problem, the run's own instant",
 	"api/crm.yaml MorningDigest.connectors.last_synced_at":                "when a connector last synced, the sync's own instant",
 	"api/crm.yaml MySession.last_active_at":                               "when a sign-in session last made a request, a request's own instant",
+	"api/crm.yaml ConsentConnection.last_used_at":                         "when the connection last authenticated a request",
 	"api/crm.yaml PassportSummary.last_used_at":                           "when an agent passport was last used, a request's own instant",
 	"api/crm.yaml ProviderConnection.last_used_at":                        "when a provider key was last used, a call's own instant",
 	"api/crm.yaml ProviderConnection.last_verified_at":                    "when a provider key was last checked, the check's own instant",
