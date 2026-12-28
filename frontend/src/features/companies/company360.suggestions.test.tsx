@@ -8,7 +8,11 @@ import { afterEach, beforeEach, expect, it } from "vitest";
 import type { components } from "../../api/schema";
 import { company360 } from "../../testing/company.fixtures";
 import { pretendReaderZone } from "../../testing/readerzone.testkit";
-import { StoryProviders } from "../../testing/story-utils";
+import {
+  installFetchStub,
+  meRoute,
+  StoryProviders,
+} from "../../testing/story-utils";
 import { useSuggestionsBody } from "./company360.suggestions";
 
 type Suggestion = components["schemas"]["Company360Suggestion"];
@@ -42,6 +46,7 @@ const step: Suggestion = {
 };
 
 it("dates a step fired on a day entry by that day and shows no clock", async () => {
+  installFetchStub({ "GET /me": meRoute({ company: ["read", "update"] }) });
   const { container } = render(
     <StoryProviders>
       <Rows

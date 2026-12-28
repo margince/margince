@@ -72,6 +72,7 @@ function Body({ turnedBy }: Readonly<{ turnedBy: (turn: Turn) => void }>) {
       receipt={receipt}
       composing={composing}
       onCompose={setComposing}
+      onDraftTo={(id) => setComposing({ kind: "account", id })}
       onPerform={() => {}}
       openTaskId={null}
       onOpenTask={() => {}}

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it } from "vitest";
 import type { components } from "../api/schema";
@@ -14,6 +14,7 @@ import {
   jsonResponse,
   meRoute,
   StoryProviders,
+  storyQueryClient,
 } from "../testing/story-utils";
 import { TaskNextSteps, useTaskNextSteps } from "./tasknextsteps";
 
@@ -43,22 +44,40 @@ const TASK: Activity = {
 };
 
 function show(task: Activity, routes: Parameters<typeof installFetchStub>[0]) {
+  const client = storyQueryClient();
   installFetchStub({
     "GET /me": meRoute({ activity: ["read"] }),
     "GET /contacts/c-1": () =>
       jsonResponse({ id: "c-1", full_name: "Alice Brandt", archived_at: null }),
     ...routes,
   });
-  return render(
-    <StoryProviders>
+  render(
+    <StoryProviders client={client}>
       <TaskNextSteps task={task} />
     </StoryProviders>,
   );
+  return client;
 }
+
+const BOOKER = ["read", "create"] as const;
+
+const bookingRoutes = (
+  activity: readonly ("read" | "create")[],
+  attachable: boolean,
+) => ({
+  "GET /me": meRoute({ activity: [...activity] }),
+  "GET /contacts/c-1": () =>
+    jsonResponse({
+      id: "c-1",
+      full_name: "Alice Brandt",
+      archived_at: null,
+      attachable,
+    }),
+});
 
 it("a meeting task links to the booking for the contact it is filed on", async () => {
   const user = userEvent.setup();
-  show({ ...TASK, task_type: "meet" }, {});
+  show({ ...TASK, task_type: "meet" }, bookingRoutes(BOOKER, true));
   const book = routeHash({ screen: "book", id: "contact-c-1" });
 
   const link = await screen.findByRole("link", {
@@ -68,6 +87,27 @@ it("a meeting task links to the booking for the contact it is filed on", async (
   await user.click(link);
   expect(globalThis.location.hash).toBe(book);
 });
+
+it.each([
+  ["a contact the reader may not book", BOOKER, false],
+  ["a role that may not create activities", ["read"], true],
+] as const)(
+  "a meeting task links to no booking for %s",
+  async (_, activity, attachable) => {
+    const client = show(
+      { ...TASK, task_type: "meet" },
+      bookingRoutes(activity, attachable),
+    );
+
+    await waitFor(() => {
+      expect(client.getQueryState(["contact", "c-1"])?.status).toBe("success");
+      expect(client.getQueryState(["me"])?.status).toBe("success");
+    });
+    expect(
+      screen.queryByRole("link", { name: en["scheduling.bookContact"] }),
+    ).toBeNull();
+  },
+);
 
 it("a review task links to the most specific record it is filed on", async () => {
   const user = userEvent.setup();

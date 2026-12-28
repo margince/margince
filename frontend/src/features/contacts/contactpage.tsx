@@ -339,10 +339,7 @@ export function ContactPageV2({
               />
             }
           >
-            <ContactImpersonationWarning
-              contact={contact}
-              refusedReasonId={refusedReasonId}
-            />
+            <ContactImpersonationWarning contact={contact} />
             {tab === "overview" && (
               <>
                 <ContactFollowState contactId={id} />
@@ -377,7 +374,6 @@ export function ContactPageV2({
               onOpenEmail={setOpenEmail}
               onWrite={() => openComposer("")}
               onResearch={() => setDrawer("research")}
-              refusedReasonId={refusedReasonId}
             />
             {/* One drawer over the record. The timeline's rows and the rail's
           citations both open into it, so a reader who finds a message in the

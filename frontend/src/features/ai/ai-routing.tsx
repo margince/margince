@@ -8,7 +8,7 @@ import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { QueryGate, QueryStates } from "../../design-system/querystates";
 import { stable } from "../../format/collate";
 import { formatNumber } from "../../format/format";
-import { lockReasonOr } from "../../format/settinglocks";
+import { lockFor } from "../../format/settinglocks";
 import { type Translator, useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useAiModelCatalogue, withBorrowedRows } from "../../lib/ai-models";
@@ -270,6 +270,7 @@ function ModelTiers({
     >
       <PanelBody className="form-stack">
         <PanelIntro>{t("aiRouting.intro")}</PanelIntro>
+        {!canManage && addable.length > 0 && <p>{t("aiRouting.adminOnly")}</p>}
         <UnkeyedNote lanes={lanes} unkeyed={unkeyed} />
       </PanelBody>
       <TiersTable
@@ -334,12 +335,7 @@ function FirstBinding({
       await refreshAfterBindingSaved(queryClient, saved);
     },
   });
-  const refusal = lockReasonOr(
-    read.routing.locks,
-    "ai.routing",
-    t,
-    canManage ? undefined : t("aiRouting.adminOnly"),
-  );
+  const lock = lockFor(read.routing.locks, "ai.routing", t);
   const startable = startableProviders(providers);
   if (startable.length === 0) {
     // No key, so nothing to bind TO; adding one is the part a reader of THIS
@@ -347,6 +343,13 @@ function FirstBinding({
     return (
       <EmptyState title={t("aiRouting.unboundTitle")}>
         {t("aiRouting.unboundUnkeyed")}
+      </EmptyState>
+    );
+  }
+  if (!canManage) {
+    return (
+      <EmptyState title={t("aiRouting.unboundTitle")}>
+        {t("aiRouting.adminOnly")}
       </EmptyState>
     );
   }
@@ -358,8 +361,8 @@ function FirstBinding({
           <Button
             key={id}
             pending={bind.isPending && bind.variables?.id === id}
-            disabled={refusal !== undefined || bind.isPending}
-            reason={refusal}
+            disabled={bind.isPending}
+            reason={lock.disabled ? lock.reason : undefined}
             onClick={() =>
               bind.mutate({
                 id,

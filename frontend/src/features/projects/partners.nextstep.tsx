@@ -28,7 +28,16 @@ type Activity = components["schemas"]["Activity"];
 export function PartnerNextStep({
   companyId,
   partner,
-}: Readonly<{ companyId: string; partner: Partner }>) {
+  offered,
+  reasonId,
+}: Readonly<{
+  companyId: string;
+  partner: Partner;
+  /** Whether Add task is drawn: filing it changes the company. */
+  offered: boolean;
+  /** The panel's sentence that refuses it. */
+  reasonId: string | undefined;
+}>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
@@ -63,11 +72,12 @@ export function PartnerNextStep({
           ))}
         </OverviewList>
       )}
-      {canFileTask && (
+      {canFileTask && offered && (
         <LogActivityAction
           entityType="company"
           entityId={companyId}
           askedKind="task"
+          disabledReasonId={reasonId}
         />
       )}
     </div>

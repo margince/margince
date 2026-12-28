@@ -66,7 +66,7 @@ export const Open: Story = {
     if (!pop) {
       throw new Error("the panel is missing");
     }
-    await Promise.all(
+    await Promise.allSettled(
       pop.getAnimations({ subtree: true }).map((a) => a.finished),
     );
     const root = getComputedStyle(document.documentElement);

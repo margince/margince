@@ -246,16 +246,29 @@ describe("the Google and Microsoft apps card", () => {
     ).toBeTruthy();
   });
 
-  // A reader who may not write the apps still sees the verb, refused with the
-  // sentence that says why. The page does not show the verbs missing.
-  it("refuses Set up with its reason to a reader who cannot change apps", async () => {
+  it("offers no Set up to a reader who cannot change apps, and says why once", async () => {
     mount(app("google", "none"), app("microsoft", "none"), false);
-    const setUp = await screen.findByRole("button", {
-      name: englishCopy["oauthApp.google.setUp"],
-    });
-    expect(setUp).toHaveProperty("disabled", true);
     expect(
-      screen.getByText(englishCopy["oauthApp.noWriteReason"]),
-    ).toBeTruthy();
+      await screen.findAllByText(englishCopy["oauthApp.noWriteReason"]),
+    ).toHaveLength(1);
+    await row(englishCopy["oauthApp.google.title"]);
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("leaves that reader a stored app's redirect addresses, as the row's one verb", async () => {
+    const user = userEvent.setup();
+    mount(app("google", "stored"), app("microsoft", "none"), false);
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Show redirect addresses, Google app",
+      }),
+    );
+    expect(await screen.findByRole("dialog")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Remove app" })).toBeNull();
+    expect(
+      screen.queryByRole("button", {
+        name: englishCopy["oauthApp.menu.replace"],
+      }),
+    ).toBeNull();
   });
 });

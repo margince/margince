@@ -114,7 +114,7 @@ describe("HierarchyRollupPanel periods", () => {
     renderWithQueryClient(<HierarchyRollupPanel companyId="o-1" />);
     await waitFor(() => expect(screen.getByText("€1,200")).toBeTruthy());
     const forward = screen.getByRole("button", {
-      name: englishCopy["rollup.period.nextNotBegun"],
+      name: englishCopy["rollup.period.next"],
     });
     expect((forward as HTMLButtonElement).disabled).toBe(true);
 

@@ -69,9 +69,14 @@ export function DateRangeText({
  */
 export function RelationshipsTab({
   scope,
+  offered = true,
   refusedReasonId,
 }: Readonly<{
   scope: RelationshipScope;
+  // False for a reader who may not change the anchor record, whose page says
+  // so: the edges stay and no verb is drawn. An archived anchor keeps its
+  // verbs, refused by the sentence below.
+  offered?: boolean;
   // See AddRelationshipAction: the anchor page's one read-only sentence,
   // which every write here points at when the anchor refuses changes.
   refusedReasonId?: string;
@@ -83,7 +88,7 @@ export function RelationshipsTab({
     <Panel
       title={t(copy.title)}
       titleAction={
-        canCreate ? (
+        offered && canCreate ? (
           <AddRelationshipAction
             scope={scope}
             refusedReasonId={refusedReasonId}
@@ -92,7 +97,11 @@ export function RelationshipsTab({
       }
     >
       <PanelBody>
-        <RelationshipRows scope={scope} refusedReasonId={refusedReasonId} />
+        <RelationshipRows
+          scope={scope}
+          offered={offered}
+          refusedReasonId={refusedReasonId}
+        />
       </PanelBody>
     </Panel>
   );
@@ -117,11 +126,14 @@ export function RelationshipsTab({
  */
 export function RelationshipRows({
   scope,
+  offered = true,
   refusedReasonId,
   extra,
   stacked,
 }: Readonly<{
   scope: RelationshipScope;
+  // As on RelationshipsTab.
+  offered?: boolean;
   refusedReasonId?: string;
   extra?: {
     label: string;
@@ -138,12 +150,11 @@ export function RelationshipRows({
     dateRange(rel, t, locale, zone, employmentZone);
   // The object half of each verb's gate, asked as the server asks it
   // (relationship:create on an add, :update on an edit, :delete on a
-  // removal). A verb the role holds no grant for is withheld outright — there
-  // is no fact about the record to report — where the anchor's refusal above
-  // keeps the verb and says why.
-  const canUpdate = useCanWrite("relationship", "update");
+  // removal). A verb the role holds no grant for is left out. An archived
+  // anchor keeps the verb and says why.
+  const canUpdate = useCanWrite("relationship", "update") && offered;
   // The server answers per edge, by the rule the archive itself applies.
-  const mayRemove = (rel: Relationship) => rel.can_archive === true;
+  const mayRemove = (rel: Relationship) => offered && rel.can_archive === true;
   const query = useQuery({
     queryKey: scopeQueryKey(scope),
     queryFn: () => fetchRelationships(scope),
@@ -189,8 +200,8 @@ export function RelationshipRows({
   // ONE spelling of this edge's verbs, for both shapes of row: the table's
   // trailing cell and the stacked block's foot. Two copies would be two
   // versions of a hard DELETE the day either one is touched.
-  const verbsFor = (rel: Relationship) =>
-    canUpdate || mayRemove(rel) ? verbBar(rel) : null;
+  const hasVerbs = (rel: Relationship) => canUpdate || mayRemove(rel);
+  const verbsFor = (rel: Relationship) => (hasVerbs(rel) ? verbBar(rel) : null);
   const verbBar = (rel: Relationship) => (
     <div
       className={
@@ -266,14 +277,14 @@ export function RelationshipRows({
         />
       ),
     },
-    {
-      key: "actions",
-      header: t("table.actions"),
-      headerHidden: true,
-      fold: "end",
-      render: verbsFor,
-    },
   ];
+  const actions: DataTableColumn<Relationship> = {
+    key: "actions",
+    header: t("table.actions"),
+    headerHidden: true,
+    fold: "end",
+    render: verbsFor,
+  };
 
   return (
     <>
@@ -303,7 +314,7 @@ export function RelationshipRows({
             <DataTable
               fold
               label={t(copy.title)}
-              columns={columns}
+              columns={rows.some(hasVerbs) ? [...columns, actions] : columns}
               rows={rows}
               rowKey={(rel) => rel.id}
             />

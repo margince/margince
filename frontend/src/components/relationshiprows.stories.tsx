@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
+import { en } from "../i18n/en";
 import { READS_RECORDS } from "../testing/mefixture";
 import { recordNamesRoutes } from "../testing/recordnames.testkit";
 import {
@@ -80,6 +81,44 @@ export const RemoveRefused: Story = {
     );
     await screen.findByRole("alert");
   },
+};
+
+function CompanyEdges(
+  props: Pick<
+    Parameters<typeof RelationshipsTab>[0],
+    "offered" | "refusedReasonId"
+  >,
+) {
+  stubWithSession(
+    {
+      ...recordNamesRoutes({ contact: { "p-1": "Dana Buyer" } }),
+      "GET /relationships": () =>
+        jsonResponse({
+          data: [{ ...employmentRel, can_archive: true }],
+          page: { next_cursor: null, has_more: false },
+        }),
+    },
+    { ...READS_RECORDS, relationship: ["create", "update", "delete"] },
+  );
+  return (
+    <StoryProviders>
+      <RelationshipsTab scope={{ company_id: "o-1" }} {...props} />
+      <span id="page-reason" className="sr-only">
+        {en["record.archivedReadOnly"]}
+      </span>
+    </StoryProviders>
+  );
+}
+
+// A company this reader may not change: its edges alone, with no verb and no
+// column for one. The page says why.
+export const ViewOnly: Story = {
+  render: () => <CompanyEdges offered={false} />,
+};
+
+// An archived company keeps the verbs, refused by the page's sentence.
+export const Archived: Story = {
+  render: () => <CompanyEdges refusedReasonId="page-reason" />,
 };
 
 // A deal role reads in the reader's words, in the row and in its edit form,

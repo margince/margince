@@ -44,6 +44,7 @@ export function NewDealAction({
 }>) {
   const t = useT();
   const { locale } = useLocale();
+  const canCreate = useCanWrite("deal", "create");
   const target = useQuery({ ...pipelinesOptions, select: defaultPipelineOf });
   const leading = useLeadingCurrencies();
   const owner = useOwnerPicker(null);
@@ -52,8 +53,9 @@ export function NewDealAction({
     pipeline?.stages?.filter((stage) => stage.semantic === "open") ?? [];
   const dealFields = useDealCreateFields(owner, open);
   // No pipeline, or none of its stages is open, means there is nowhere for a
-  // deal to land. A button that can only fail is worse than no button.
-  if (!pipeline || open.length === 0) {
+  // deal to land. A button that can only fail is worse than no button, and so
+  // is one this reader's role never allows.
+  if (!canCreate || !pipeline || open.length === 0) {
     return null;
   }
 

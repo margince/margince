@@ -84,10 +84,8 @@ export const OffsiteLink: Story = {
   },
 };
 
-// Refused, and saying why. The same contract `Button.reason` carries: the press
-// is refused by the reason alone, and the sentence reaches a screen reader
-// through `aria-describedby` rather than through a `title` a disabled control
-// would never announce.
+// Refused, and saying why: faded, the sentence in the tip on hover and in the
+// description a screen reader reads.
 export const Refused: Story = {
   args: {
     label: "Call",
@@ -123,8 +121,7 @@ export const WithKeyShortcut: Story = {
   },
 };
 
-// Mid-write: full ink and a turning mark, never the dimmed treatment that means
-// "not yours to do".
+// Mid-write: faded, with a turning mark and the wait cursor.
 export const Pending: Story = {
   args: {
     label: "Call",

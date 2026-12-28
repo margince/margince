@@ -212,22 +212,28 @@ export function OfferTemplatesAdmin() {
     ),
   };
 
+  // Every capability hook denies while /me is in flight, so the grants alone
+  // would tell an admin the card is read-only.
+  const readOnly = me.isSuccess && !canCreate && !canUpdate && !canArchive;
+
   return (
     <Panel
       className="listsection"
       title={t("template.title")}
       titleAction={
-        <CreateAction
-          label={t("template.new")}
-          requires={{ object: "offer_template", action: "create" }}
-          invalidate="offer-templates"
-          // `stay`: a fresh template has no page of its own to open. The list
-          // it joins is already on screen.
-          screen="settings"
-          stay
-          create={createTemplate}
-          fields={fields}
-        />
+        readOnly ? undefined : (
+          <CreateAction
+            label={t("template.new")}
+            requires={{ object: "offer_template", action: "create" }}
+            invalidate="offer-templates"
+            // `stay`: a fresh template has no page of its own to open. The list
+            // it joins is already on screen.
+            screen="settings"
+            stay
+            create={createTemplate}
+            fields={fields}
+          />
+        )
       }
     >
       <PanelBody className="listsection-intro">
@@ -237,13 +243,7 @@ export function OfferTemplatesAdmin() {
             has to say so, or their absence reads as a claim about the list rather
             than about authority. A reader holding one write verb needs no notice —
             the affordance they keep says what they may do. */}
-        {/* me.isSuccess first: every capability hook fails CLOSED while the
-            probe is in flight, so branching on the grants alone flashes a
-            read-only notice at the admin who holds all three. Gate on the
-            probe, not on its absence. */}
-        {me.isSuccess && !canCreate && !canUpdate && !canArchive && (
-          <PanelIntro>{t("template.readOnly")}</PanelIntro>
-        )}
+        {readOnly && <PanelIntro>{t("template.readOnly")}</PanelIntro>}
       </PanelBody>
       <ListTable
         state={list}

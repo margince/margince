@@ -452,19 +452,21 @@ describe("BlockedDomainsCard", () => {
     // Withheld, never absent: hiding the card from a reader who may read the
     // posture would answer "was this domain refused" with silence.
     await screen.findByText("mckinsey.example");
-    const record = screen.getByRole("button", {
-      name: en["blockedDomains.recordOpen"],
-    });
-    expect(record).toBeDisabled();
-    const denial = screen.getByText(en["blockedDomains.adminOnly"]);
-    expect(record.getAttribute("aria-describedby")).toBe(denial.id);
-    // The row's own verb is refused by the same fact and points at the same
-    // sentence — a per-row flip that stayed live would be a way around it.
-    const flip = within(rowFor("mckinsey.example")).getByRole("button", {
-      name: "Refuse, mckinsey.example",
-    });
-    expect(flip).toBeDisabled();
-    expect(flip.getAttribute("aria-describedby")).toBe(denial.id);
+    expect(
+      await screen.findAllByText(en["blockedDomains.adminOnly"]),
+    ).toHaveLength(1);
+    expect(
+      screen.queryByRole("button", { name: en["blockedDomains.recordOpen"] }),
+    ).toBeNull();
+    expect(
+      within(rowFor("mckinsey.example")).queryByRole("button", {
+        name: /^Refuse, /,
+      }),
+    ).toBeNull();
+    // No verb, so no empty column of verbs either.
+    expect(
+      screen.queryByRole("columnheader", { name: en["table.actions"] }),
+    ).toBeNull();
     // And the form is not on the page at all: there is nothing to type into
     // for a seat that may not write.
     expect(screen.queryByTestId("blocked-domain-input")).toBeNull();
