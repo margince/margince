@@ -88,19 +88,12 @@ func Prepare(in Input, now time.Time) (*Review, error) {
 		}
 		r.dealEvidence = nil
 	}
-	shown := map[string]string{}
+	r.checkDealEvidence(rows)
 	for i := range rows {
 		r.hasLeads = r.hasLeads || rows[i].Kind == leadKind
 		full := r.facts[rows[i].ID]
 		if full.Kind == leadKind && r.leadEvidence[full.ID] == "" {
 			r.leadEvidence[full.ID] = timelineOnly + r.leadDigest(full)
-		}
-		for j, e := range rows[i].Entries {
-			if e.Text == full.Entries[j].Text {
-				shown[e.Record] = e.Text
-			} else if original, ok := shown[e.Record]; !ok || e.Record == "" || original != full.Entries[j].Text {
-				delete(r.dealEvidence, full.ID)
-			}
 		}
 		rows[i].ID = r.ids.For(rows[i].ID)
 		if rows[i].Thread != "" {

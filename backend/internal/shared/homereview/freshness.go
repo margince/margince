@@ -49,3 +49,32 @@ func (in Input) linkedEvidence() map[string][]string {
 	}
 	return out
 }
+
+// The prompt can show a shared message once, even after the deal that
+// cites it. A shortened copy cannot stand in for the full message.
+func (r *Review) checkDealEvidence(rows []Fact) {
+	if len(r.dealEvidence) == 0 {
+		return
+	}
+	type message struct{ record, text string }
+	shown := map[message]bool{}
+	for _, row := range rows {
+		for _, entry := range row.Entries {
+			if entry.Record != "" {
+				shown[message{entry.Record, entry.Text}] = true
+			}
+		}
+	}
+	for _, row := range rows {
+		full := r.facts[row.ID]
+		if len(row.Entries) != len(full.Entries) {
+			delete(r.dealEvidence, row.ID)
+			continue
+		}
+		for i, entry := range full.Entries {
+			if entry.Text != row.Entries[i].Text && !shown[message{entry.Record, entry.Text}] {
+				delete(r.dealEvidence, row.ID)
+			}
+		}
+	}
+}
