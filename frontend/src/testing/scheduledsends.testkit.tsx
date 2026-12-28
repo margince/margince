@@ -11,10 +11,12 @@ import { LocaleProvider } from "../i18n";
 import { en } from "../i18n/en";
 import { problemResponse } from "./compose.testkit";
 import {
-  allowedPreview,
-  isPreviewDoor,
-  previewedAddresses,
-} from "./sendpermission.testkit";
+  checksAnswer,
+  historyAnswer,
+  listAnswer,
+  type PreviewFor,
+} from "./scheduledsends.answers";
+import { allowedPreview } from "./sendpermission.testkit";
 
 export type Send = {
   id: string;
@@ -37,6 +39,13 @@ export type Send = {
   can_send_again?: boolean;
   sent_at?: string;
   activity_id?: string;
+  cc?: string[];
+  bcc?: string[];
+  timed?: boolean;
+  recipient_contacts?: {
+    address: string;
+    contact: { id: string; name: string; company_name?: string };
+  }[];
   recipient_countries?: { address: string; country: string | null }[];
   channel_provider?: string;
 };
@@ -69,15 +78,11 @@ export function waiting(index: number, overrides: Partial<Send> = {}): Send {
   };
 }
 
-/** How the engine answers a row's preview, given the addressees it named. */
-export type PreviewFor = (
-  addresses: readonly string[],
-) => ReturnType<typeof allowedPreview>;
-
 /** Every request the screen made, so a test can assert on the write itself. */
 export type Call = {
   method: string;
   path: string;
+  query: URLSearchParams;
   body: unknown;
   ifMatch: string | null;
 };
@@ -104,6 +109,7 @@ async function readCall(
   return {
     method: init?.method ?? request?.method ?? "GET",
     path: url.pathname,
+    query: url.searchParams,
     body: raw === "" ? null : JSON.parse(raw),
     ifMatch: headers.get("If-Match"),
   };
@@ -178,10 +184,11 @@ export function mountQueue(
   preview: PreviewFor = allowedPreview,
   mailboxes: readonly unknown[] = [],
   routes: Readonly<Record<string, Route>> = {},
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
 ) {
   const calls: Call[] = [];
   const answer = (call: Call): Response | Promise<Response> => {
-    const { method, path, body } = call;
+    const { method, path, query } = call;
     const route = routes[`${method} ${path.replace(/^\/v1/, "")}`];
     if (route) return route(call);
     if (path.endsWith("/cancel")) return new Response(null, { status: 204 });
@@ -190,8 +197,9 @@ export function mountQueue(
       return json({ ...moved, version: (moved?.version ?? 0) + 1 });
     }
     if (path.endsWith("/connectors")) return json({ data: mailboxes });
-    if (isPreviewDoor(path)) return json(preview(previewedAddresses(body)));
-    return json(rows);
+    if (path.endsWith("/history")) return json(historyAnswer(rows, query));
+    if (path.endsWith("/send-checks")) return json(checksAnswer(rows, preview));
+    return json(listAnswer(rows, query));
   };
   vi.stubGlobal(
     "fetch",
@@ -201,9 +209,6 @@ export function mountQueue(
       return answer(call);
     }),
   );
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
   const page = (open: boolean) => (
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
@@ -249,7 +254,9 @@ export function mountMoving(start: readonly Send[]) {
   );
   const { calls, setOpen } = mountQueue([...start], undefined, [], {
     ...routes,
-    "GET /scheduled-sends": () => Response.json(rows),
+    "GET /scheduled-sends": ({ query }) =>
+      Response.json(listAnswer(rows, query)),
+    "GET /scheduled-sends/send-checks": () => Response.json(checksAnswer(rows)),
   });
   return { answers, calls, setOpen };
 }
@@ -285,8 +292,8 @@ export function mountRefusing(rows: Send[], refuse: "PATCH" | "POST") {
           headers: { "Content-Type": "application/json" },
         });
       }
-      if (isPreviewDoor(url.pathname)) {
-        return new Response(JSON.stringify(allowedPreview([])), {
+      if (url.pathname.endsWith("/send-checks")) {
+        return new Response(JSON.stringify(checksAnswer(rows)), {
           headers: { "Content-Type": "application/json" },
         });
       }

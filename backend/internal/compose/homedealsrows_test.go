@@ -182,3 +182,45 @@ func TestAnAdvisoryCitationCannotRetargetALiveAction(t *testing.T) {
 		}
 	}
 }
+
+func TestAHomeRowCarriesItsQuoteOnce(t *testing.T) {
+	t.Parallel()
+	mail, words := ids.UUID{6}, "Please send the revised price."
+	f := homeFacts{sources: map[ids.UUID]activities.HomeSource{mail: {ID: mail, Kind: "email", Excerpt: &words}}}
+	ref := &commonapi.AttentionSubject{Id: openapi_types.UUID(mail), Type: commonapi.AttentionSubjectTypeActivity}
+	for name, tc := range map[string]struct {
+		source commonapi.HomeDealSource
+		want   bool
+	}{
+		"a request":                     {commonapi.HomeDealSource{Kind: commonapi.HomeDealSourceKindRequest, Ref: ref}, true},
+		"a mail already excerpted":      {commonapi.HomeDealSource{Kind: commonapi.HomeDealSourceKindExchange, Ref: ref, EmailExcerpt: &words}, false},
+		"a task already titled":         {commonapi.HomeDealSource{Kind: commonapi.HomeDealSourceKindTask, Ref: ref, TaskTitle: &words}, false},
+		"a source the reader is denied": {commonapi.HomeDealSource{Kind: commonapi.HomeDealSourceKindRequest}, false},
+		"no source":                     {commonapi.HomeDealSource{Kind: commonapi.HomeDealSourceKindNone, Ref: ref}, false},
+	} {
+		if got := homeExcerpt(f, tc.source); (got != nil) != tc.want {
+			t.Errorf("%s: excerpt %v, want one: %v", name, got, tc.want)
+		}
+	}
+}
+
+func TestAHomeRowQuotesTheSourceItsAdviceCites(t *testing.T) {
+	t.Parallel()
+	deal, meeting, words := ids.NewV7(), ids.NewV7(), "Rollout plan"
+	d := deals.HomeDeal{ID: deal}
+	f := homeFacts{
+		now: signalsNow, deals: []deals.HomeDeal{d},
+		priorities: attention.PersonalPriorities(homereview.Result{At: signalsNow, Decisions: []homereview.Decision{
+			{ID: "deal:" + deal.String(), Action: "wait", Why: "The rollout was planned.", Evidence: meeting.String()},
+		}}, true),
+		sources: map[ids.UUID]activities.HomeSource{meeting: {ID: meeting, Kind: "meeting", OccurredAt: signalsNow, Excerpt: &words}},
+	}
+	source := homeRowOf(f, d).Source
+	if source.Ref == nil || ids.UUID(source.Ref.Id) != meeting || source.Excerpt == nil || *source.Excerpt != words {
+		t.Fatalf("the cited meeting reads %+v", source)
+	}
+	delete(f.sources, meeting)
+	if hidden := homeRowOf(f, d).Source; hidden.Excerpt != nil || hidden.Ref != nil {
+		t.Fatalf("a meeting the reader may not open reads %+v", hidden)
+	}
+}

@@ -18,15 +18,20 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// siblingSettings binds the two capture switches a thread's answer depends on.
+// siblingSettings binds one check a mail or a thread, with the mail queue on.
 func siblingSettings(t *testing.T, separateChecks string) context.Context {
+	t.Helper()
+	return mailSettings(t, separateChecks, "true")
+}
+
+func mailSettings(t *testing.T, separateChecks, queueMail string) context.Context {
 	t.Helper()
 	reg, err := config.NewRegistry([]config.Any{RequireMailRevision, QueueMail})
 	if err != nil {
 		t.Fatal(err)
 	}
 	cfg, err := config.Load(reg, config.Sources{Environ: []string{
-		RequireMailRevision.Env() + "=" + separateChecks, QueueMail.Env() + "=true",
+		RequireMailRevision.Env() + "=" + separateChecks, QueueMail.Env() + "=" + queueMail,
 	}})
 	if err != nil {
 		t.Fatal(err)
@@ -98,8 +103,14 @@ func (h *hiddenQuestions) queueLater(mail ids.UUID) {
 
 func (h *hiddenQuestions) queuedNow(mail ids.UUID) (due bool) {
 	h.t.Helper()
+	return h.queuedNowFor(mail, h.seat)
+}
+
+func (h *hiddenQuestions) queuedNowFor(mail, reader ids.UUID) (due bool) {
+	h.t.Helper()
 	h.tx(func(ctx context.Context, tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT mail_due_at <= now() FROM capture_import WHERE activity_id = $1`, mail).Scan(&due)
+		return tx.QueryRow(ctx, `SELECT mail_due_at <= now() FROM capture_import WHERE activity_id = $1 AND user_id = $2`,
+			mail, reader).Scan(&due)
 	})
 	return due
 }

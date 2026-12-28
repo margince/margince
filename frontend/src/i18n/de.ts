@@ -23657,6 +23657,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.alsoInZone": "({time} in {zone})",
   "sched.recipientsUnknown": "Keine Empfangsadresse in dieser Nachricht",
   "sched.recipientsMore": "{first} und {count} weitere",
+  "sched.recipientAt": "{name}, {company}",
+  "sched.recipientAddressed": "{recipient} ({address})",
   "sched.move": "Neu planen",
   "sched.moveSave": "Neue Zeit speichern",
   "sched.delete": "Löschen",

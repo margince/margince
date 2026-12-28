@@ -2,8 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { ReactNode } from "react";
+import { Skeleton } from "../../design-system/atoms";
 import { Eyebrow } from "../../design-system/eyebrow";
-import { Panel } from "../../design-system/panel";
+import { Panel, PanelRow } from "../../design-system/panel";
 import { middayInstant } from "../../format/calendarday";
 import { formatDayLong, formatDayMonthNearYear } from "../../format/format";
 import { weekStart } from "../../format/weekstart";
@@ -21,6 +22,31 @@ export function DaySurface({ children }: Readonly<{ children: ReactNode }>) {
         <VerbFaces />
       </ul>
     </Panel>
+  );
+}
+
+/** A day and its rows on the rail, as blank lines while a read is out. */
+export function GhostDay() {
+  return (
+    <div className="scheduledsends-day" aria-hidden="true">
+      <Skeleton width="10rem" />
+      <DaySurface>
+        {(["first", "second", "third"] as const).map((row) => (
+          <li key={row}>
+            <PanelRow className="scheduledsends-send">
+              <span className="scheduledsends-rail" />
+              <Skeleton width="2.5rem" />
+              <span className="scheduledsends-head">
+                <Skeleton width="60%" />
+              </span>
+              <span className="scheduledsends-caption">
+                <Skeleton width="35%" />
+              </span>
+            </PanelRow>
+          </li>
+        ))}
+      </DaySurface>
+    </div>
   );
 }
 

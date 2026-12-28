@@ -20,6 +20,7 @@ export function DealSay({
   words: { said, step = false, plain, quote },
   inline = false,
   follows = false,
+  quietQuote = false,
   source,
   label,
   meta,
@@ -30,6 +31,8 @@ export function DealSay({
   inline?: boolean;
   /** The bubble carries on one that stands right above it. */
   follows?: boolean;
+  /** The quote is evidence for the words over it, so it is small and muted. */
+  quietQuote?: boolean;
   /** The facts of the source, where it stands in for words. */
   source?: readonly string[];
   /** What stands over the words: their heading or a row of badges. */
@@ -41,15 +44,16 @@ export function DealSay({
 }>) {
   const Quiet = inline ? "span" : "p";
   const Block = inline ? "span" : "div";
-  if (!said && !plain && !quote && !source && !label)
-    return meta ? <Block className="t-caption">{meta}</Block> : null;
+  const kind = step ? "suggestion" : "insight";
+  const speaks = [said, plain, quote, source, label].some(Boolean);
+  if (!speaks) return meta ? <Block className="t-caption">{meta}</Block> : null;
   return (
     <VoiceBlock as={Block} label={label} meta={meta}>
       {said &&
         (inline ? (
           <Voice inline>{children || said}</Voice>
         ) : (
-          <Voice kind={step ? "suggestion" : "insight"} follows={follows}>
+          <Voice kind={kind} follows={follows}>
             {children || said}
           </Voice>
         ))}
@@ -59,7 +63,11 @@ export function DealSay({
           <FactLine facts={source} />
         </Quiet>
       )}
-      {quote && <Quiet className="deal-say-quote">{quote}</Quiet>}
+      {quote && (
+        <Quiet className="deal-say-quote" data-quiet={quietQuote || undefined}>
+          {quote}
+        </Quiet>
+      )}
     </VoiceBlock>
   );
 }

@@ -5,6 +5,7 @@ package activities
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -18,6 +19,18 @@ func originKind(o SendOrigin) string {
 		return originKindReply
 	}
 	return "account"
+}
+
+// frozenOrigin rebuilds the origin a scheduled row stores. Its links are asked
+// about again when it resolves, because access can change while a message waits.
+func frozenOrigin(kind string, anchor ids.UUID, links, also []ActivityLinkInput) (SendOrigin, error) {
+	if kind != originKindReply {
+		return FromAccount(links), nil
+	}
+	if anchor.IsZero() {
+		return SendOrigin{}, errors.New("scheduled send: a reply with no anchor")
+	}
+	return FromActivity(ids.ActivityID{UUID: anchor}).AlsoFiledUnder(also), nil
 }
 
 // nullableAnchor is the anchor a reply continues, or nil for an account-started

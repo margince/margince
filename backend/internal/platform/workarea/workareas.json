@@ -1731,6 +1731,8 @@
     "listSalesInitiatives": "reports",
     "listSalesProgressDeals": "reports",
     "listSavedViews": "lists",
+    "listScheduledSendChecks": "activities",
+    "listScheduledSendHistory": "activities",
     "listScheduledSends": "activities",
     "listSchedulingTeamCandidates": "scheduling",
     "listSchedulingTeamLinks": "scheduling",

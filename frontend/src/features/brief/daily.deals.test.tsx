@@ -8,6 +8,7 @@ import { afterEach, expect, it } from "vitest";
 import { wholeEnd } from "../../design-system/voiceend";
 import { translate } from "../../i18n";
 import { en } from "../../i18n/en";
+import { dealWords } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { reviewDates } from "../../lib/reviewcopy";
 import { removeStored, STORAGE_KEYS } from "../../lib/storage";
@@ -619,6 +620,111 @@ it("formats paused request dates and includes a shared reason only once", () => 
   );
   expect(quoted.said.quote).toContain("Können Sie liefern?");
   expect(quoted.said.plain).toBe(why);
+});
+
+const passage = "Können Sie die zweite Phase vorziehen?";
+
+const citing = (over: Partial<HomeDealRow> = {}, excerpt = passage) =>
+  dealRow("a", "act_now", {
+    ...over,
+    sentence: {
+      made_by: "rule",
+      text: "The buyer asked for something.",
+      made_at: "2026-08-28T09:00:00Z",
+      ...over.sentence,
+    },
+    source: {
+      kind: "request",
+      activity_kind: "email",
+      at: "2026-08-28T09:00:00Z",
+      excerpt,
+      ...over.source,
+    },
+  });
+
+const copyOf = (row: HomeDealRow, tasks?: Parameters<typeof dealCopy>[3]) =>
+  dealCopy(row, wordsAt("en", "2026-09-01T09:00:00Z"), new Map(), tasks);
+
+it("quotes the source under the sentence of a rule, outside Margince's voice", () => {
+  const row = citing();
+  render(<DailyDeals data={homeDeals([row])} read={read} />);
+  const quote = screen.getByText(`“${passage}”`);
+  expect(quote.hasAttribute("data-quiet")).toBe(true);
+  expect(quote.closest("[data-voice]")).toBeNull();
+  const said = screen.getByText(row.sentence.text);
+  expect(said.closest("[data-voice]")).not.toBeNull();
+  expect(said.compareDocumentPosition(quote)).toBe(
+    Node.DOCUMENT_POSITION_FOLLOWING,
+  );
+});
+
+it("quotes the source under a row that names only its source", () => {
+  const { source } = citing();
+  const copy = copyOf(
+    citing({ state: "review", source: { ...source, kind: "review" } }),
+  );
+  expect(copy.said.said).toBeUndefined();
+  expect(copy.bare?.[0]).toBe(en["home.source.mailFromAnon"]);
+  expect(copy.said.quote).toBe(`“${passage}”`);
+});
+
+const { source: cited, sentence: ruled } = citing();
+
+it.each<[string, HomeDealRow]>([
+  ["a model's sentence", citing({ sentence: { ...ruled, made_by: "model" } })],
+  ["a paused row", citing({ pause_ends_at: "2026-09-08T09:00:00Z" })],
+  [
+    "a failed delivery",
+    citing({ source: { ...cited, delivery_issue: "bounced" } }),
+  ],
+  ["a private check", citing({ private_check: true })],
+  ["a pending assessment", citing({ assessment_pending: true })],
+  ["an answer without a passage", citing({}, "")],
+  [
+    "a sentence that holds the passage",
+    citing({ sentence: { ...ruled, text: `They wrote: ${passage}` } }),
+  ],
+  [
+    "a passage cut short that the sentence holds whole",
+    citing(
+      { sentence: { ...ruled, text: passage } },
+      "Können Sie  die zweite…",
+    ),
+  ],
+  [
+    "a task with the passage as its title",
+    citing({ source: { ...cited, kind: "task", task_title: passage } }),
+  ],
+  ["a deal named by the passage", citing({ name: passage })],
+])("adds no quote for %s", (_, row) => {
+  const { excerpt: __, ...source } = row.source;
+  expect(copyOf(row)).toEqual(copyOf({ ...row, source }));
+});
+
+it("keeps the buyer's mail in place of the sentence as it is", () => {
+  const row = citing({ source: { ...cited, email_excerpt: "Nächste Woche" } });
+  const copy = copyOf(row);
+  expect(copy.said).toEqual({ quote: "“Nächste Woche”" });
+  expect(copy.quietQuote).toBe(false);
+});
+
+it("adds no quote where the task's instructions carry the passage", () => {
+  const tasks = new Map([
+    ["a", { ...taskRow("t", "Reply"), why: { text: `Answer: ${passage}` } }],
+  ]);
+  const copy = copyOf(citing(), tasks);
+  expect(copy.said.plain).toContain(passage);
+  expect(copy.said.quote).toBeUndefined();
+});
+
+it("quotes a short passage that is only part of a word in the sentence", () => {
+  const row = citing({ sentence: { ...ruled, text: "Book the room." } }, "Ok");
+  expect(copyOf(row).said.quote).toBe("“Ok”");
+});
+
+it("leaves the passage out of the words every other surface shares", () => {
+  const { t } = wordsAt("en", "2026-09-01T09:00:00Z");
+  expect(dealWords(citing(), t).quote).toBeUndefined();
 });
 
 it("shows an unranked task in Other work only when its request falls outside the front page", () => {

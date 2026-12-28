@@ -610,6 +610,9 @@ var queryMinimumTable = map[string][]queryMinimum{
 	"GET /v1/retention/restrictions": {
 		{Name: "limit", Minimum: 1},
 	},
+	"GET /v1/scheduled-sends/history": {
+		{Name: "limit", Minimum: 1},
+	},
 	"GET /v1/search": {
 		{Name: "limit", Minimum: 1},
 		{Name: "per_type", Minimum: 1},

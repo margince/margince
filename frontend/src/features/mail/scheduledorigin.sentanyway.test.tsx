@@ -4,7 +4,7 @@
 
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { formatDateTime } from "../../format/format";
 import { LocaleProvider } from "../../i18n";
@@ -48,7 +48,7 @@ const PARKED: ScheduledSend = {
   sent_at: null,
 };
 
-function mountOrigin(rows: readonly unknown[]) {
+function mountOrigin(rows: unknown, activityId: string | null = COPY) {
   vi.stubGlobal(
     "fetch",
     vi.fn(
@@ -65,7 +65,7 @@ function mountOrigin(rows: readonly unknown[]) {
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
         <ViewerZoneProvider zone={STORED_ZONE}>
-          <ScheduledOrigin activityId={COPY} />
+          <ScheduledOrigin activityId={activityId ?? undefined} />
         </ViewerZoneProvider>
       </LocaleProvider>
     </QueryClientProvider>,
@@ -83,6 +83,33 @@ it("draws no scheduled-entry line on a mail that was sent anyway", async () => {
   const { container } = mountOrigin([SENT_ANYWAY]);
   await vi.waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalled());
   expect(screen.queryByText(fromEntry)).toBeNull();
+  expect(container.textContent).toBe("");
+});
+
+it("reads only the entry of the open message", async () => {
+  mountOrigin([TIMED]);
+  await screen.findByText(fromEntry);
+  const asked = vi
+    .mocked(fetch)
+    .mock.calls.map(([input]) =>
+      input instanceof Request ? new URL(input.url) : null,
+    );
+  expect(asked.map((url) => url?.search)).toEqual([`?activity_id=${COPY}`]);
+});
+
+it("reads nothing while no message is open", async () => {
+  mountOrigin([TIMED], null);
+  await act(async () => {});
+  expect(vi.mocked(fetch)).not.toHaveBeenCalled();
+});
+
+it.each([
+  ["an answer that is not a list", { data: [] }],
+  ["an entry of another message", [{ ...TIMED, activity_id: "other" }]],
+])("draws no line on %s", async (_, answer) => {
+  const { container } = mountOrigin(answer);
+  await vi.waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalled());
+  await act(async () => {});
   expect(container.textContent).toBe("");
 });
 

@@ -23298,6 +23298,8 @@ export const en = {
   "sched.alsoInZone": "({time} in {zone})",
   "sched.recipientsUnknown": "No recipient on this message",
   "sched.recipientsMore": "{first} and {count} more",
+  "sched.recipientAt": "{name}, {company}",
+  "sched.recipientAddressed": "{recipient} ({address})",
   "sched.move": "Reschedule",
   "sched.moveSave": "Save new time",
   "sched.delete": "Delete",

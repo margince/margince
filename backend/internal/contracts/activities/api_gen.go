@@ -4592,6 +4592,29 @@ type RescheduleSendRequest struct {
 	ScheduledTz     string                `json:"scheduled_tz"`
 }
 
+// ScheduledSendCheck defines model for ScheduledSendCheck.
+type ScheduledSendCheck struct {
+	// Id The scheduled message.
+	Id openapi_types.UUID `json:"id"`
+
+	// Preview Absent when this message was not checked.
+	Preview *SendAuthorizationPreview `json:"preview,omitempty"`
+
+	// Version The message's version when it was listed.
+	Version int64 `json:"version"`
+}
+
+// ScheduledSendChecksResponse defines model for ScheduledSendChecksResponse.
+type ScheduledSendChecksResponse struct {
+	Data []ScheduledSendCheck `json:"data"`
+}
+
+// ScheduledSendHistoryResponse defines model for ScheduledSendHistoryResponse.
+type ScheduledSendHistoryResponse struct {
+	Data []commonapi.ScheduledSend `json:"data"`
+	Page commonapi.PageInfo        `json:"page"`
+}
+
 // SchedulingAliasRequest defines model for SchedulingAliasRequest.
 type SchedulingAliasRequest struct {
 	// Alias The friendly address to claim; empty clears it. Validated and normalized by the server.
@@ -6662,6 +6685,29 @@ type SaveMailDraftParams struct {
 type ListScheduledSendsParams struct {
 	// Status Omit for every state; supply one to filter.
 	Status *ListScheduledSendsParamsStatus `form:"status,omitempty" json:"status,omitempty"`
+
+	// Open `true` leaves out finished messages: those with status `sent` or `cancelled`, and those with `delivery_status` `privacy_stopped`. A message still being delivered stays, and so does one whose delivery gave up. `false`, like no value, lists every message.
+	Open *bool `form:"open,omitempty" json:"open,omitempty"`
+
+	// ActivityId Only the message that produced this sent copy, whatever its status: the entry whose `activity_id` is this one. No match is an empty list.
+	ActivityId *openapi_types.UUID `form:"activity_id,omitempty" json:"activity_id,omitempty"`
+}
+
+// ListScheduledSendHistoryParams defines parameters for ListScheduledSendHistory.
+type ListScheduledSendHistoryParams struct {
+	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
+	// effective `sort` of the originating request (field + direction) plus the last row's keyset
+	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
+	// together with a `sort` that differs from the one the cursor was minted under returns
+	// `422 code: cursor_param_mismatch`; re-issue the query without the cursor. Filters are
+	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
+	// remaining pages see, so re-issue the query without the cursor when changing filters.
+	Cursor *commonapi.Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Max items in the page. A value below 1 is refused with `422`; a value above 200 is served as 200.
+	Limit *commonapi.Limit `form:"limit,omitempty" json:"limit,omitempty" maximum:"200" minimum:"1"`
 }
 
 // RescheduleScheduledSendParams defines parameters for RescheduleScheduledSend.

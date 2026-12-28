@@ -31,9 +31,9 @@
   "catalog": {
     "tools": 48,
     "system_frame_tokens": 730,
-    "tokens": 54854,
+    "tokens": 54891,
     "median_tool_tokens": 808,
-    "mean_tool_tokens": 1142
+    "mean_tool_tokens": 1143
   },
   "agents": [
     {
@@ -80,7 +80,7 @@
   "tool_cost": [
     {
       "name": "read_details",
-      "tokens": 4847
+      "tokens": 4884
     },
     {
       "name": "read_reports",
