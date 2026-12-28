@@ -237,18 +237,30 @@ export function Button({
   const singlePress = useSinglePress(pending);
   const drawn = atRegionVolume(variant, useQuietVerbs());
   const marked = drawn === "ai" || drawn === "aiQuiet";
-  const refused = reason !== undefined || reasonId !== undefined;
-  // Barred with no sentence to read, so nothing is lost with the tab stop.
-  const barred = !refused && (disabled === true || unavailable === true);
-  const held = heldBy({ refused, barred, pending, waiting });
+  const { refused, barred, held } = stateOf({
+    sentence: [reason, reasonId],
+    shut: [disabled, unavailable],
+    pending,
+    waiting,
+  });
+  const classes = [
+    "btn",
+    faceClass(drawn),
+    iconOnly ? "btn-icon" : "",
+    unavailable ? "btn-unavailable" : "",
+    refused ? "btn-refused" : "",
+    className ?? "",
+  ]
+    .filter(Boolean)
+    .join(" ");
   const busy = held === "busy";
   // Everything this component computes for itself is destructured out of
   // `rest`, so a caller's props cannot land on top of it. That is not tidiness.
   // A caller's `aria-describedby` would drop the pointer to the sentence saying
   // why, and its `title` would stand beside the tip that shows it. An `onClick`
   // surviving `pending` would let a second press through a button that is
-  // already writing. `aria-busy` and `aria-disabled` join them because this component
-  // owns that state. A caller setting either by hand describes something
+  // already writing. `aria-busy` and `aria-disabled` join them because this
+  // component owns that state. A caller setting either by hand describes something
   // Button already describes, and the two can only disagree.
   const {
     "aria-describedby": callerDescribedBy,
@@ -273,12 +285,7 @@ export function Button({
       {...attrs}
       title={refused ? undefined : attrs.title}
       ref={useSharedRef(drawnAt, ref)}
-      className={buttonClasses(drawn, {
-        iconOnly,
-        unavailable,
-        refused,
-        className,
-      })}
+      className={classes}
       data-align={align === "start" ? "start" : undefined}
       disabled={barred}
       aria-disabled={held !== undefined || undefined}
@@ -312,32 +319,6 @@ export function Button({
       )}
     </ButtonSentences>
   );
-}
-
-function buttonClasses(
-  drawn: ButtonVariant | "bare",
-  {
-    iconOnly,
-    unavailable,
-    refused,
-    className,
-  }: Readonly<{
-    iconOnly?: boolean;
-    unavailable?: boolean;
-    refused: boolean;
-    className?: string;
-  }>,
-): string {
-  return [
-    "btn",
-    faceClass(drawn),
-    iconOnly && "btn-icon",
-    unavailable && "btn-unavailable",
-    refused && "btn-refused",
-    className,
-  ]
-    .filter(Boolean)
-    .join(" ");
 }
 
 // A menu prints its rows' sentences as lines, so there a tip would be a second
@@ -375,30 +356,33 @@ function refusePress(event: MouseEvent<HTMLButtonElement>) {
   }
 }
 
-// Why a control refuses the press while keeping focus. A sentence outranks the
-// rest, a bar has no focus to keep, and a write this button started outranks a
-// wait on its data.
-function heldBy({
-  refused,
-  barred,
+// Whether the button is refused with a sentence, barred without one, and why it
+// refuses a press while keeping focus. A sentence outranks the rest. A bar has
+// none to read, so nothing is lost with its tab stop. A write this button
+// started outranks a wait on its data.
+function stateOf({
+  sentence,
+  shut,
   pending,
   waiting,
 }: Readonly<{
-  refused: boolean;
-  barred: boolean;
+  sentence: readonly (string | undefined)[];
+  shut: readonly (boolean | undefined)[];
   pending?: boolean;
   waiting?: boolean;
-}>): Held | undefined {
-  if (refused) {
-    return "refused";
+}>): Readonly<{ refused: boolean; barred: boolean; held?: Held }> {
+  if (sentence.some((each) => each !== undefined)) {
+    return { refused: true, barred: false, held: "refused" };
   }
-  if (barred) {
-    return undefined;
+  if (shut.includes(true)) {
+    return { refused: false, barred: true };
   }
-  if (pending === true) {
-    return "busy";
-  }
-  return waiting === true ? "waiting" : undefined;
+  const waits = waiting === true ? "waiting" : undefined;
+  return {
+    refused: false,
+    barred: false,
+    held: pending === true ? "busy" : waits,
+  };
 }
 
 /** Whether a menu's rows lead with their `action` glyph: all of them, or none. */
