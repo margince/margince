@@ -6,8 +6,8 @@
 # times minutes later. So the number in the commit's subject is a second
 # source, taken only if that pull request says it merged as this commit.
 #
-# `[]` means both sources answered and neither names one. A read that failed
-# fails the script, which then prints nothing.
+# `[]` means both sources answered and neither names one. A failed link read
+# stops the script; a failed pull request read is retried. A failure prints nothing.
 set -euo pipefail
 
 : "${GH_TOKEN:?reading pull requests needs a token}"
@@ -33,7 +33,7 @@ claimed_number() {
 
 claimed() {
 	local number answer
-	number="$(claimed_number)"
+	number="$(claimed_number)" || return 1
 	if [[ -z "$number" ]]; then
 		echo '[]'
 		return
@@ -51,8 +51,9 @@ claimed() {
 for attempt in 1 2 3 4 5; do
 	[[ "$attempt" -eq 1 ]] || sleep 10
 	pulls="$(linked)"
-	[[ "$pulls" != "[]" ]] || pulls="$(claimed)"
-	[[ "$pulls" == "[]" ]] || break
-	echo "attempt $attempt: no pull request names $COMMIT_SHA yet" >&2
+	[[ "$pulls" != "[]" ]] || pulls="$(claimed)" || pulls=unread
+	[[ "$pulls" == "[]" || "$pulls" == unread ]] || break
+	echo "attempt $attempt: no pull request found for $COMMIT_SHA yet" >&2
 done
+[[ "$pulls" != unread ]] || exit 1
 printf '%s\n' "$pulls"

@@ -141,6 +141,9 @@ case "$2" in
 	jq -c "$4" <<<"$answer"
 	;;
 repos/owner/repo/pulls/40)
+	echo claim >>"$FAKE/reads"
+	(( $(grep -c claim "$FAKE/reads") > ${CLAIM_FAILS:-0} )) ||
+		{ echo '{"status":"502"}'; echo 'gh: Bad Gateway (HTTP 502)' >&2; exit 1; }
 	jq -nc --argjson merged "${MERGED:-true}" --arg sha "${MERGED_AS:-$COMMIT_SHA}" \
 		'{number: 40, merged: $merged, merged_at: "2026-08-24T02:48:19Z", merge_commit_sha: $sha, head: {sha: "head40"}}'
 	;;
@@ -188,6 +191,9 @@ carried_by "a message longer than one environment value is read" 0 "40 head40" \
 carried_by "a commit the checkout does not hold is no answer" 128 "" "fix: a thing (#40)" COMMIT_SHA=0000000000000000000000000000000000000001
 carried_by "a failed link read is no answer" 1 "" "fix: a thing (#40)" LINK=fail
 carried_by "a failed pull request read is no answer" 1 "" "fix: a thing (#500)"
+carried_by "the link still answers after a failed pull request read" 0 "30 head30" "fix: a thing (#40)" LINK=3 CLAIM_FAILS=5
+carried_by "a failed pull request read is tried again" 0 "40 head40" "fix: a thing (#40)" CLAIM_FAILS=1
+carried_by "the last answer counts, not an earlier failed read" 0 "" "fix: a thing (#40)" CLAIM_FAILS=1 MERGED=false
 
 if [[ "$failures" -ne 0 ]]; then
 	echo "test-check-merge-verdict: $failures case(s) failed" >&2
