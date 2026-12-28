@@ -444,7 +444,7 @@ const selectScoutPassport = async ({
   const disclosure = passport.closest("details");
   if (!disclosure)
     throw new Error("The passport filter needs its developer section.");
-  await Promise.all(
+  await Promise.allSettled(
     disclosure.getAnimations().map((motion) => motion.finished),
   );
   passport.scrollIntoView({ block: "center", behavior: "instant" });

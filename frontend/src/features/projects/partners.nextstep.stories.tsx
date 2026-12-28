@@ -16,7 +16,7 @@ import type { Partner } from "./partners.vocab";
 
 // The partner's next step: the company's open tasks, Add task, and any older text.
 const meta: Meta = {
-  title: "Records/Partners/Next step",
+  title: "Records/Partner next step",
   parameters: { layout: "padded" },
 };
 export default meta;
