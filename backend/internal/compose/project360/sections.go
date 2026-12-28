@@ -163,7 +163,7 @@ func (a *assembly) readDeals() error {
 	a.out.Deals = &struct {
 		Data []commonapi.Deal   `json:"data"`
 		Page commonapi.PageInfo `json:"page"`
-	}{Data: rows, Page: pageInfo(page)}
+	}{Data: rows, Page: page.PageInfo()}
 	return nil
 }
 
@@ -211,7 +211,7 @@ func (a *assembly) readStakeholders() error {
 	a.out.Stakeholders = &struct {
 		Data []projectsapi.Project360Stakeholder `json:"data"`
 		Page commonapi.PageInfo                  `json:"page"`
-	}{Data: data, Page: pageInfo(page)}
+	}{Data: data, Page: page.PageInfo()}
 	return nil
 }
 

@@ -19,6 +19,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -277,7 +278,7 @@ func (s *VoiceStore) finishBuildTx(ctx context.Context, tx pgx.Tx, build VoiceBu
 		SET status = $2, status_code = $3, status_detail = $4, completed_at = $5,
 		    version = version + 1, updated_at = $5
 		WHERE id = $1
-		RETURNING %s`, voiceBuildColumns), build.ID, status, nullIfEmpty(statusCode), nullIfEmpty(detail), now))
+		RETURNING %s`, voiceBuildColumns), build.ID, status, optional.NonEmpty(statusCode), optional.NonEmpty(detail), now))
 	if err != nil {
 		return err
 	}
@@ -288,11 +289,4 @@ func (s *VoiceStore) finishBuildTx(ctx context.Context, tx pgx.Tx, build VoiceBu
 		return err
 	}
 	return emitVoiceBuild(ctx, tx, auditID, finished, 0)
-}
-
-func nullIfEmpty(s string) *string {
-	if s == "" {
-		return nil
-	}
-	return &s
 }

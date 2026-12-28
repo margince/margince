@@ -19,7 +19,6 @@ import (
 
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	customfieldsapi "github.com/margince/margince/backend/internal/contracts/customfields"
-	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/labeltranslation"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -35,14 +34,6 @@ type Handlers struct {
 // 501 rather than nil-derefing at request time.
 func NewHandlers(pool, schemaPool *pgxpool.Pool) Handlers {
 	return Handlers{svc: NewService(pool, schemaPool)}
-}
-
-func pageInfo(p storekit.Page) commonapi.PageInfo {
-	info := commonapi.PageInfo{HasMore: p.HasMore}
-	if p.NextCursor != "" {
-		info.NextCursor = &p.NextCursor
-	}
-	return info
 }
 
 // ListCustomFields backs the admin field table: object is required (the
@@ -64,7 +55,7 @@ func (h Handlers) ListCustomFields(w http.ResponseWriter, r *http.Request, param
 		writeCustomFieldErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, customfieldsapi.CustomFieldListResponse{Data: fields, Page: pageInfo(page)})
+	httperr.WriteJSON(w, http.StatusOK, customfieldsapi.CustomFieldListResponse{Data: fields, Page: page.PageInfo()})
 }
 
 // CreateCustomField runs the governed engine's single-transaction add

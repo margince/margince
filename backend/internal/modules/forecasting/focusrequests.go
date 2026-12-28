@@ -56,7 +56,7 @@ func (h Handlers) requestedDeals(ctx context.Context, tx pgx.Tx, only *Scope) ([
 	for _, row := range rows {
 		wire := reportsapi.ForecastFocusRequested{
 			DealId: openapi_types.UUID(row.DealID), DealName: row.Name, RequestedAt: row.RequestedAt,
-			OwnerId: optionalUUID(row.OwnerID), RequestedBy: optionalUUID(row.RequestedBy),
+			OwnerId: (*openapi_types.UUID)(row.OwnerID), RequestedBy: (*openapi_types.UUID)(row.RequestedBy),
 			Reasons: make([]reportsapi.ForecastFocusRequestedReasons, 0, len(row.Reasons)),
 		}
 		for _, reason := range row.Reasons {
@@ -65,11 +65,4 @@ func (h Handlers) requestedDeals(ctx context.Context, tx pgx.Tx, only *Scope) ([
 		out = append(out, wire)
 	}
 	return out, nil
-}
-
-func optionalUUID(id *ids.UUID) *openapi_types.UUID {
-	if id == nil {
-		return nil
-	}
-	return new(openapi_types.UUID(*id))
 }

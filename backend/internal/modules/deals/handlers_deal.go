@@ -108,7 +108,7 @@ func (h Handlers) ListDeals(w http.ResponseWriter, r *http.Request, params deals
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, dealsapi.DealListResponse{Data: deals, Page: pageInfo(page)})
+	httperr.WriteJSON(w, http.StatusOK, dealsapi.DealListResponse{Data: deals, Page: page.PageInfo()})
 }
 
 // amountIsJudged leaves the amount's lower bound to the store, whose refusal

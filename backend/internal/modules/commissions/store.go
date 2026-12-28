@@ -82,18 +82,9 @@ func scanEntry(row pgx.Row) (commissionsapi.CommissionEntry, error) {
 	e.Id = openapi_types.UUID(id)
 	e.DealId = openapi_types.UUID(dealID)
 	e.PartnerCompanyId = openapi_types.UUID(partnerID)
-	e.ReversalOf = uuidPtr(reversalOf)
+	e.ReversalOf = (*openapi_types.UUID)(reversalOf)
 	e.Version = &version
 	return e, nil
-}
-
-// uuidPtr converts an optional scanned id to the wire's optional uuid.
-func uuidPtr(v *ids.UUID) *openapi_types.UUID {
-	if v == nil {
-		return nil
-	}
-	out := openapi_types.UUID(*v)
-	return &out
 }
 
 // GetCommissionEntry resolves one ledger row the caller may see.

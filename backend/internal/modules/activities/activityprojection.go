@@ -224,7 +224,7 @@ func SourceAuthorOf(id *ids.UUID, seatName, sourceName, sourceSystem *string) *c
 		return nil
 	}
 	return &commonapi.SourceAuthor{
-		UserId:      uuidPtr(id),
+		UserId:      (*openapi_types.UUID)(id),
 		DisplayName: name,
 		Via:         provenance.DisplayVia(sourceSystem),
 	}
@@ -327,16 +327,16 @@ func (s *activityScan) record(ctx context.Context) commonapi.Activity {
 	a.Audience = &audience
 	threadKey, captureLabel, audienceReason := s.contentProjection(ctx, &a)
 	a.Id = openapi_types.UUID(s.id)
-	a.AssigneeId = uuidPtr(s.assigneeID)
+	a.AssigneeId = (*openapi_types.UUID)(s.assigneeID)
 	s.projectTaskFields(&a)
 	// The meeting a task was read out of. A marker, not content: which record
 	// produced this one is a fact like its date, and opening it is a separate
 	// read under the caller's own scope.
-	a.SourceActivityId = uuidPtr(s.sourceActivityID)
+	a.SourceActivityId = (*openapi_types.UUID)(s.sourceActivityID)
 	// Our own side of a meeting. Not gated by the content audience: who held a
 	// meeting is a marker like its date and its direction, and a caller who may
 	// discover the row may know whose meeting it was.
-	a.HostUserId = uuidPtr(s.hostUserID)
+	a.HostUserId = (*openapi_types.UUID)(s.hostUserID)
 	// Who wrote it in the system it came from — WITHHELD with the content, not
 	// carried like the host above.
 	//
