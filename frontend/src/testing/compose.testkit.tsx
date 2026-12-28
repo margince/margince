@@ -16,6 +16,7 @@ import { ComposeWindow } from "../features/mail/composewindow";
 import { LocaleProvider } from "../i18n";
 import { CONNECTED_ROSTER } from "./mailroster.testkit";
 import { meFixture } from "./mefixture";
+import { ShellWindows } from "./shellwindows";
 
 // The composer's "why are you writing?" dial is found by name, not by role
 // alone. To, Cc and Bcc are comboboxes too, so a bare role query matches four
@@ -61,7 +62,7 @@ export function render(
     ...rtlRender(
       <QueryClientProvider client={client}>
         <LocaleProvider initial="en">
-          <ChannelReplyHost>{ui}</ChannelReplyHost>
+          <ShellWindows>{ui}</ShellWindows>
         </LocaleProvider>
       </QueryClientProvider>,
     ),

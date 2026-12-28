@@ -1,4 +1,5 @@
 /** @vitest-environment happy-dom */
+import { ShellWindows } from "../../testing/shellwindows";
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -95,7 +96,9 @@ function mount(ui: ReactNode) {
   });
   render(
     <QueryClientProvider client={client}>
-      <LocaleProvider initial="en">{ui}</LocaleProvider>
+      <LocaleProvider initial="en">
+        <ShellWindows>{ui}</ShellWindows>
+      </LocaleProvider>
     </QueryClientProvider>,
   );
 }

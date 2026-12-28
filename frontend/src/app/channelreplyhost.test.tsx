@@ -3,11 +3,17 @@
 
 /** @vitest-environment happy-dom */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { type ReactNode, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ComposeDockProvider } from "../features/mail/composedock";
 import { LocaleProvider } from "../i18n";
 import { en } from "../i18n/en";
-import { type ChannelReplyProps, useChannelReply } from "../lib/channelreply";
+import {
+  type ChannelReplyProps,
+  useChannelReply,
+  useHostedCompose,
+} from "../lib/channelreply";
 import { STORAGE_KEYS, writeStored } from "../lib/storage";
 import { memoryStorage, renderApp, teardownApp } from "../testing/appharness";
 import { meFixture } from "../testing/mefixture";
@@ -28,6 +34,24 @@ const CLOSED_CHAT: ChannelReplyProps = {
 function ChatMessageRow() {
   const reply = useChannelReply();
   return reply === null ? <p>no host</p> : reply(CLOSED_CHAT);
+}
+
+function RecordPage() {
+  const compose = useHostedCompose();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Write
+      </button>
+      {compose?.({
+        entityType: "deal",
+        entityId: "deal-1",
+        open,
+        onClose: () => setOpen(false),
+      })}
+    </>
+  );
 }
 
 // The session grants activity writes; the day holds one closed business chat;
@@ -135,5 +159,29 @@ describe("the shell's Reply to a chat message", () => {
       { timeout: 10_000 },
     );
     expect(reply.hasAttribute("disabled")).toBe(true);
+  });
+});
+
+describe("the shell's composer for a record page", () => {
+  it("docks on the press, so it outlives a page the reader leaves at once", async () => {
+    serveShell();
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const app = (page: ReactNode) => (
+      <QueryClientProvider client={client}>
+        <LocaleProvider initial="en">
+          <ComposeDockProvider>
+            <ChannelReplyHost>{page}</ChannelReplyHost>
+          </ComposeDockProvider>
+        </LocaleProvider>
+      </QueryClientProvider>
+    );
+    const { rerender } = render(app(<RecordPage />));
+    fireEvent.click(screen.getByRole("button", { name: "Write" }));
+    rerender(app(<p>the next page</p>));
+    expect(
+      await screen.findByRole("dialog", undefined, { timeout: 10_000 }),
+    ).toBeTruthy();
   });
 });

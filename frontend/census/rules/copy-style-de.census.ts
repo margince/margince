@@ -66,7 +66,12 @@ const SPOKEN_BY_THE_READER = new Set<string>([
 ]);
 // And the email a trial installation sends the Margince team from the
 // reader's own mail app.
-const SPOKEN_BY_THE_READER_PREFIXES = ["prefs.wording", "trial.mail."];
+const SPOKEN_BY_THE_READER_PREFIXES = [
+  "prefs.wording",
+  "trial.mail.",
+  // Example notes a member adds to their own text.
+  "aiInstructions.example.",
+];
 
 function spokenByTheReader(key: string): boolean {
   return (

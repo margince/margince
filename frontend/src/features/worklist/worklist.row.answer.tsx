@@ -5,6 +5,7 @@ import { type ReactNode, Suspense, useRef, useState } from "react";
 import { ConversationSuggestionRows } from "../../components/conversationsuggestions";
 import { lazyWhenAsked } from "../../components/lazywhenasked";
 import { MeetingOutcome } from "../../components/meetingoutcome";
+import { hasMoveControl, MoveButton } from "../../components/movebutton";
 import { useClaimSettle, useTaskDone } from "../../components/taskactions";
 import { ReviewConversation } from "../../components/tasknextsteps.review";
 import { Button } from "../../design-system/atoms";
@@ -13,7 +14,6 @@ import { useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
 import { panelFor, salesActions } from "../../lib/salesactions";
 import { useSeatUndo } from "../../lib/seatundo";
-import { hasMoveControl, MoveButton } from "../records/movebutton";
 import {
   ApprovalFailureSeen,
   ApprovalRetry,

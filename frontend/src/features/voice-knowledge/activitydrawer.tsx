@@ -3,6 +3,7 @@
 
 import { Fragment, type ReactNode, useId, useState } from "react";
 import type { components } from "../../api/schema";
+import { ActivityFiles } from "../../components/activityfiles";
 import {
   useCustomFieldDisplay,
   useCustomFieldLabel,
@@ -41,7 +42,6 @@ import { problemCodeOf } from "../../lib/problem";
 import { navigate } from "../../lib/router";
 import { settingsHref } from "../../lib/settingsrouting";
 import { displayedBody, displayedSubject } from "../../lib/systemdisplay";
-import { ActivityFiles } from "../records/activityfiles";
 import { ActivityFollowUps } from "../records/activityfollowups";
 import { worklistKey } from "../worklist/worklist.queries";
 import {

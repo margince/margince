@@ -58,7 +58,7 @@ func (h Handlers) SetMailAttention(w http.ResponseWriter, r *http.Request, id co
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func privateMailAttention(ctx context.Context, tx pgx.Tx, id ids.UUID, asOf time.Time, presentation *activitiesapi.EmailPresentation) error {
+func (s *Store) privateMailAttention(ctx context.Context, tx pgx.Tx, id ids.UUID, asOf time.Time, presentation *activitiesapi.EmailPresentation) error {
 	if !config.Enabled(ctx, ShowMailAttention) {
 		return nil
 	}
@@ -69,30 +69,19 @@ func privateMailAttention(ctx context.Context, tx pgx.Tx, id ids.UUID, asOf time
 	if err != nil {
 		return err
 	}
-	s, err := mailSnapshotTx(ctx, tx, id, reader, false)
+	mail, err := s.assessedMailTx(ctx, tx, id, reader, false)
 	if errors.Is(err, apperrors.ErrNotFound) {
 		return nil
 	}
 	if err != nil {
 		return err
 	}
-	d := s.Decision
-	if s.needsLocalAssessment() {
-		d = s.LocalAssessment(asOf)
+	d := mail.Decision
+	if mail.needsLocalAssessment() {
+		d = mail.LocalAssessment(asOf)
 	}
-	out := &activitiesapi.MailAttention{
-		Category: activitiesapi.MailAttentionCategory(d.Work), Reason: activitiesapi.MailAttentionReason(d.Reason),
-		Origin: activitiesapi.MailAttentionOrigin(d.Origin), Fresh: d.Fresh, Digest: s.Evidence.Digest, Version: s.Version,
-	}
-	if d.Origin == mailMachine && len(d.Layers) > 0 {
-		layers := make([]activitiesapi.MailAttentionLayers, len(d.Layers))
-		for i, name := range d.Layers {
-			layers[i] = activitiesapi.MailAttentionLayers(name)
-		}
-		out.Layers = &layers
-		out.Configuration = &d.Configuration
-	}
-	if config.Enabled(ctx, ShowMailSuggestions) && d.Fresh && s.canShowMailSuggestions(asOf) {
+	out := mailAttentionOf(mail, d)
+	if config.Enabled(ctx, ShowMailSuggestions) && d.Fresh && mail.canShowMailSuggestions(asOf) {
 		out.Requests = d.Suggestions.Requests
 		out.Promises = d.Suggestions.Promises
 	}
@@ -105,6 +94,26 @@ func privateMailAttention(ctx context.Context, tx pgx.Tx, id ids.UUID, asOf time
 	}
 	presentation.MailAttention = out
 	return nil
+}
+
+// mailAttentionOf shows a decision about mail, with the instructions it was made under.
+func mailAttentionOf(mail MailSnapshot, d MailAssessment) *activitiesapi.MailAttention {
+	out := &activitiesapi.MailAttention{
+		Category: activitiesapi.MailAttentionCategory(d.Work), Reason: activitiesapi.MailAttentionReason(d.Reason),
+		Origin: activitiesapi.MailAttentionOrigin(d.Origin), Fresh: d.Fresh, Digest: mail.Evidence.Digest, Version: mail.Version,
+	}
+	if d.InstructionsChanged {
+		out.InstructionsChanged = &d.InstructionsChanged
+	}
+	if d.Origin == mailMachine && len(d.Layers) > 0 {
+		layers := make([]activitiesapi.MailAttentionLayers, len(d.Layers))
+		for i, name := range d.Layers {
+			layers[i] = activitiesapi.MailAttentionLayers(name)
+		}
+		out.Layers = &layers
+		out.Configuration = &d.Configuration
+	}
+	return out
 }
 
 func (s MailSnapshot) canShowMailSuggestions(asOf time.Time) bool {

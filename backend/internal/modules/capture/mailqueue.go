@@ -170,11 +170,11 @@ func RefreshRepairedMailTx(ctx context.Context, tx pgx.Tx, id ids.UUID) error {
 	return err
 }
 
-// ReserveReview spends at most one model pass on a reader's revision, even
-// after a lost checkpoint. A replacement lease cannot use an old worker's slot.
-func (l MailLease) ReserveReview(ctx context.Context, tx pgx.Tx, digest string) (bool, error) {
+// ReserveReview spends at most one model pass on a key, even after a lost checkpoint. The key
+// names evidence and instructions. A replacement lease cannot use an old worker's slot.
+func (l MailLease) ReserveReview(ctx context.Context, tx pgx.Tx, key string) (bool, error) {
 	args := l.args()
-	args[mailDigestArg] = digest
+	args[mailDigestArg] = key
 	var reserved bool
 	err := tx.QueryRow(ctx, `WITH held AS (
  SELECT id,mail_review_digest IS DISTINCT FROM @digest AS available FROM capture_import
@@ -191,9 +191,9 @@ func (l MailLease) ReserveReview(ctx context.Context, tx pgx.Tx, digest string) 
 
 // ReleaseReview invalidates a replacement that may already have seen
 // the unused reservation as spent. Its late checkpoint must not hide the retry.
-func (l MailLease) ReleaseReview(ctx context.Context, tx pgx.Tx, digest string) error {
+func (l MailLease) ReleaseReview(ctx context.Context, tx pgx.Tx, key string) error {
 	args := l.args()
-	args[mailDigestArg] = digest
+	args[mailDigestArg] = key
 	_, err := tx.Exec(ctx, `UPDATE capture_import SET mail_review_digest=NULL,mail_review_lease=NULL,
  mail_due_at=CASE WHEN NOT mail_waiting AND mail_due_at IS DISTINCT FROM @lease THEN now() ELSE mail_due_at END
  WHERE activity_id=@mailID AND user_id=@reader AND mail_review_lease=@lease AND mail_review_digest=@digest`, args)

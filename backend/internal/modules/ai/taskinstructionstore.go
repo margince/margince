@@ -43,9 +43,9 @@ type SavedInstruction struct {
 
 // memberTasks are the tasks a member may add instructions to. A task joins only
 // with its own prompt placement, where the text reaches the model as data.
-// Mail assessment also takes kinds of mail. Reply drafting takes text alone,
-// because a draft in the member's own voice is no decision about access or privacy.
-var memberTasks = map[Task]bool{TaskMailAssessment: true, TaskDraftReply: true}
+// Mail assessment also takes kinds of mail. Reply drafting and rewriting take text
+// alone, because words in the member's own voice decide no access or privacy.
+var memberTasks = map[Task]bool{TaskMailAssessment: true, TaskDraftReply: true, TaskRewrite: true}
 
 // TakesInstructions says whether a member may add instructions to a task.
 func TakesInstructions(task Task) bool { return memberTasks[task] }

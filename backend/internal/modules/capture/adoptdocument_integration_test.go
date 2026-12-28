@@ -14,7 +14,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func TestAnAdoptedMessageCarryingADocumentDoesNotInheritAnOpeningVerdict(t *testing.T) {
+func TestAnAdoptedMessageThatIsHiddenOrCarriesADocumentInheritsNoOpeningVerdict(t *testing.T) {
 	t.Parallel()
 	ctx, pool := meetingTenureEnv(t)
 	for _, c := range []struct {
@@ -22,12 +22,15 @@ func TestAnAdoptedMessageCarryingADocumentDoesNotInheritAnOpeningVerdict(t *test
 		status string
 		file   string
 		kind   string
+		hidden bool
 		want   string
 	}{
-		{"a cleared thread, no file", VerdictCleared, "", "", VerdictCleared},
-		{"a cleared thread, a spreadsheet", VerdictCleared, "Cost+.xlsx", "application/zip", ""},
-		{"an owner-shared thread, a spreadsheet", VerdictSharedByOwner, "Cost+.xlsx", "application/zip", ""},
-		{"a cleared thread, a logo", VerdictCleared, "logo.png", "image/png", ""},
+		{"a cleared thread, no file", VerdictCleared, "", "", false, VerdictCleared},
+		{"a cleared thread, a spreadsheet", VerdictCleared, "Cost+.xlsx", "application/zip", false, ""},
+		{"an owner-shared thread, a spreadsheet", VerdictSharedByOwner, "Cost+.xlsx", "application/zip", false, ""},
+		{"a cleared thread, a logo", VerdictCleared, "logo.png", "image/png", false, ""},
+		{"a cleared thread, hidden mail", VerdictCleared, "", "", true, ""},
+		{"a held thread, hidden mail", VerdictHeld, "", "", true, VerdictHeld},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			if err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
@@ -58,7 +61,7 @@ func TestAnAdoptedMessageCarryingADocumentDoesNotInheritAnOpeningVerdict(t *test
 					return err
 				}
 				got, err := settledVerdictForTx(ctx, tx, seat, adoptableMessage{
-					id: ids.From[ids.ActivityKind](mail), threadKey: key, counterparty: "billing@vendor.example",
+					id: ids.From[ids.ActivityKind](mail), threadKey: key, counterparty: "billing@vendor.example", hidden: c.hidden,
 				})
 				if err != nil {
 					return err

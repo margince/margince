@@ -19,6 +19,10 @@ import {
   useChronologyCut,
 } from "../../components/recordconversations";
 import { MeetingBriefAction } from "../../components/recordmeetings";
+import {
+  RowAnswerActions,
+  TimelineActions,
+} from "../../components/timelineactions";
 import { Button } from "../../design-system/atoms";
 import { CallAction } from "../../design-system/callaction";
 import { Panel, PanelBody } from "../../design-system/panel";
@@ -35,7 +39,6 @@ import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { HISTORY_CONVERSATION_PARAM } from "../../lib/contactpage.address";
 import { useUrlParams } from "../../lib/urlstate";
-import { RowAnswerActions, TimelineActions } from "../records/timelineactions";
 import { useKnownContacts } from "./contactmeetings.names";
 import { callBackNumber } from "./contactmemory.rows";
 import { timelineState } from "./contacttimelinestate";

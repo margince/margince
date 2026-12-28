@@ -79,6 +79,8 @@ export type HostedComposeProps = Readonly<{
   pane?: Readonly<{ title: string; send: string }>;
   /** Further recipients, and the meeting the message follows up. */
   followUp?: Readonly<{ alsoTo: readonly string[]; aboutActivityId?: string }>;
+  /** The record's own address, for a first message to it. */
+  recordAddress?: string;
   intent?: string;
   draftOnOpen?: boolean;
   open: boolean;

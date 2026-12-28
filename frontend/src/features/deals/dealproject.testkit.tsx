@@ -19,6 +19,7 @@ import { jsonResponse } from "../../testing/company.fixtures";
 import { companyNamesAnswer } from "../../testing/companynames.testkit";
 import { type GrantSpec, meFixture } from "../../testing/mefixture";
 import { project } from "../../testing/projects.fixtures";
+import { ShellWindows } from "../../testing/shellwindows";
 
 export type Deal = components["schemas"]["Deal"];
 
@@ -28,7 +29,9 @@ export function render(ui: ReactNode) {
   });
   const drawn = rtlRender(
     <QueryClientProvider client={client}>
-      <LocaleProvider initial="en">{ui}</LocaleProvider>
+      <LocaleProvider initial="en">
+        <ShellWindows>{ui}</ShellWindows>
+      </LocaleProvider>
     </QueryClientProvider>,
   );
   return { ...drawn, client };
