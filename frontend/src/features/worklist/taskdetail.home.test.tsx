@@ -208,7 +208,7 @@ test.each(["model", "deterministic"] as const)(
 );
 
 test.each(["model", "deterministic"] as const)(
-  "only a model's words arrive under the violet band, not a %s text's",
+  "only a model's words arrive under the indigo band, not a %s text's",
   async (writer) => {
     const words = `The buyer asked for terms, ${writer}.`;
     openHome({}, TASK, {

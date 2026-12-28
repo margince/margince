@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { classesOf, compounds } from "../../scripts/lib/css-rules";
 import {
   editedLists,
+  FLOOR_RUNGS,
   ladderSheet,
   OVERLAY_RUNG,
   PAGE_RUNGS,
@@ -11,7 +12,7 @@ import {
 import { ladderText, lists, TYPE } from "../../scripts/lib/surface-sheets";
 
 // Joining or leaving the ladder is a decision, so it moves these numbers too.
-const LADDER_SIZE = { surfaces: 73, overlays: 20 };
+const LADDER_SIZE = { surfaces: 74, overlays: 20 };
 
 describe("the ladder's lists", () => {
   it("are one list each, copied into every depth", () => {
@@ -85,6 +86,7 @@ describe("a pane's ground is its depth", () => {
     ".record-card",
     ".page-pane",
     '.stat-strip[data-density="plate"]',
+    ".voice:not([data-paper]) > .voice-bubble",
   ];
   const sheet = ladderSheet(
     lists.surfaces.filter(
@@ -206,6 +208,53 @@ describe("a pane's ground is its depth", () => {
     ).toEqual({ band: one, box: two });
   });
 
+  it("sets a Voice a step under its host and never shallower than level 3, on the page or in a dialog", () => {
+    const voice = (id: string, paper = "") =>
+      `<span class="voice"${paper}><span class="voice-bubble" id="${id}"><i id="in-${id}"></i></span></span>`;
+    const nested = (at: string) => `
+      <section class="panel">${voice(`${at}1`)}
+        <div class="card">${voice(`${at}2`)}
+          <div class="card">${voice(`${at}3`)}
+            <div class="card">${voice(`${at}4`)}</div>
+          </div>
+        </div>
+      </section>`;
+    const markup = `
+      ${voice("page")}${nested("p")}
+      <section class="panel">${voice("print", ' data-paper="true"')}
+        <div class="card"><div class="card"><div class="card">
+          <div class="modal">${voice("dialog")}<div class="card">${voice("d2")}
+            <div class="card">${voice("d3")}</div></div></div>
+        </div></div></div>
+      </section>`;
+    const [, , third, fourth] = PAGE_RUNGS;
+    for (const [property, low, deep, host] of [
+      ["--ground", third.ground, fourth.ground, one],
+      ["--groundEdge", third.edge, fourth.edge, PAGE_RUNGS[0].edge],
+      ["--groundSeam", third.seam, fourth.seam, PAGE_RUNGS[0].seam],
+    ] as const) {
+      const expected = {
+        page: low,
+        p1: low,
+        p2: low,
+        p3: deep,
+        p4: deep,
+        print: host,
+        dialog: low,
+        d2: low,
+        d3: deep,
+      };
+      expect(groundsOf(markup, property), property).toEqual(
+        Object.fromEntries(
+          Object.entries(expected).flatMap(([id, value]) => [
+            [id, value],
+            [`in-${id}`, value],
+          ]),
+        ),
+      );
+    }
+  });
+
   // Built by hand, not as HTML: the parser closes a <p> around a nested <div>.
   function built(
     selector: string,
@@ -263,7 +312,11 @@ describe("a pane's ground is its depth", () => {
         expect(
           [`l${at}`, `c${at}`, `h${at}`, `o${at}`].map((id) => grounds[id]),
           selector,
-        ).toEqual([one, two, two, two]);
+        ).toEqual(
+          FLOOR_RUNGS.some((floor) => floor.selector === selector)
+            ? [three, two, three, three]
+            : [one, two, two, two],
+        );
       }
     }
   });

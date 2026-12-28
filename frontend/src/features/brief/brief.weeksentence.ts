@@ -19,7 +19,7 @@ import type { BriefSentence } from "./brief.sentence";
 //
 // It follows the rule of the morning's `briefSentence`: it is built from the very
 // figures the strip below draws. So the sentence cannot contradict them, and no
-// pass has to run before the page can speak. It carries no agent tag. Violet
+// pass has to run before the page can speak. It carries no agent tag. Indigo
 // means Margince decided, and the client put this sentence together.
 //
 // What it says is fixed by two questions a closed week answers: what moved, and

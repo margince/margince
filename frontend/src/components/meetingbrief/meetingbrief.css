@@ -3,7 +3,7 @@
  * The drawer itself — the sticky head/body/foot split, the width, the phone
  * sheet — belongs to the design system's wide drawer and is not restated here.
  * What is here is how this brief sits inside it: one surface, hairlines, and
- * type sizes from the scale carrying the hierarchy. Violet appears only on the
+ * type sizes from the scale carrying the hierarchy. Indigo appears only on the
  * labels a model wrote. */
 
 /* Head: when, what, who, then scope and writer. The end padding keeps the title
@@ -106,27 +106,11 @@
 }
 
 .mb-mark-ai {
-  color: var(--ai);
+  color: var(--aiText);
 }
 
 .mb-mark-warning {
   color: var(--warningText);
-}
-
-/* What the record says, as plain lines. */
-.mb-facts {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.mb-fact {
-  margin: 0;
-  color: var(--textPrimary);
-  overflow-wrap: break-word;
 }
 
 /* What they asked for, its caveat and the glance line, spaced by one gap. */
@@ -172,7 +156,7 @@
 
 /* A model's plan numbers its steps in the writer's ink, as its labels do. */
 .mb-run[data-by="model"] .mb-n {
-  color: var(--ai);
+  color: var(--aiText);
 }
 
 .mb-q {

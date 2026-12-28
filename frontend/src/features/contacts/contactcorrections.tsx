@@ -72,7 +72,7 @@ export function EnrichedFields({
     return null;
   }
   return (
-    // Violet claims that a machine produced what is inside. The enrichment pass
+    // Indigo claims that a machine produced what is inside. The enrichment pass
     // read every value here out of a page or a signature, and the verdict
     // controls let a reader disagree with one. The tone says who wrote the body,
     // not that the panel leads the page.

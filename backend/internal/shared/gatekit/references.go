@@ -222,7 +222,6 @@ func moduleRootAndPath() (dir, modPath string, ok bool) {
 			// appended, walked upward — no caller supplies any part of it, and
 			// a gate that could not read its own module root would be a census
 			// resolving nothing.
-			//nolint:gosec // G304: the path is Getwd plus a fixed filename, never an input
 			if body, readErr := ReadFile(candidate); readErr == nil {
 				for line := range strings.SplitSeq(string(body), "\n") {
 					if rest, found := strings.CutPrefix(strings.TrimSpace(line), "module "); found {

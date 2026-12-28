@@ -2,7 +2,7 @@
  * Margince design tokens. tokens.test.ts pins every value.
  *
  * Semantic split: the brand accent (deep teal) means PRIMARY ACTION and brand
- * only; AI/agent-authored surfaces carry their own violet hue; status
+ * only; AI/agent-authored surfaces carry their own indigo hue; status
  * (success/warning/danger) is a third family. One meaning per colour — success
  * stays a brighter grass-green than the brand teal.
  */
@@ -115,7 +115,7 @@
   --focusEdge: var(--accent);
 
   /* Identity, not status: the teal pair marks OUR side of a diagram apart from
-   * the agent's violet and the counterparty's neutral. It says nothing about
+   * the agent's indigo and the counterparty's neutral. It says nothing about
    * how anything is going — a reading that does belongs to one of the five
    * states below. --teal is unthemed; --tealText is lifted for dark, because it
    * carries a mark on a dark card. */
@@ -189,67 +189,58 @@
   /* The one hue that means a MACHINE did this — wrote the draft, read the
    * record, found the thing, or holds the evidence behind a claim. It marks
    * authorship and reasoning, never status: nothing good, bad or urgent is
-   * violet, which is what lets a reader tell "Margince did this" apart from
+   * indigo, which is what lets a reader tell "Margince did this" apart from
    * "this needs you" at a glance.
    *
-   * Four steps, because the mark has to work as ink and fill, a band, a chip
-   * and an edge without any of them being mixed by hand at a call site. --aiChip is the filled chip and the hover of a violet control. */
-  --ai: #6526b9;
-  --aiLight: rgba(100, 43, 180, 0.08);
-  --aiChip: rgba(100, 43, 180, 0.145);
-  --aiMed: rgba(100, 43, 180, 0.32);
-  /* The badge's ground: the wash laid twice, as on a Voice's chip, but opaque,
-     so its small ink reads the same on every surface. */
-  --aiChipGround: color-mix(in srgb, #642bb4 15.4%, var(--bgElevated));
-  /* The ink on a solid --ai. It flips with the theme, because --ai does. */
-  --textOnAi: #fff;
-
-  /* The Voice bubble's own ink, on the AI tones the rest of the family wears.
-     The wash is opaque, so a selected or hovered row does not grey it. */
-  --voiceWash: color-mix(in srgb, #642bb4 8%, var(--bgElevated));
-  --voiceInk: #1f0e3c;
-  --voiceMark: var(--ai);
+   * Five steps, because the mark has to work as a band, a chip, a fill and
+   * text without any of them being mixed by hand at a call site. --aiChip is the filled chip and the hover of an indigo control. */
+  --ai: #5b61d6;
+  --aiLight: rgba(91, 97, 214, 0.08);
+  --aiChip: rgba(91, 97, 214, 0.14);
+  --aiMed: rgba(91, 97, 214, 0.3);
+  --aiText: #3f45b0;
+  /* The ai badge's ground: opaque, so its small ink reads the same on every
+     surface. */
+  --aiChipGround: color-mix(in srgb, #5b61d6 15.4%, var(--bgElevated));
 
   /* The Core's palette: the states of the agent orb, and nothing else in the
    * product. Read only through the Core's own --coreC1/2/3 triples
    * (margince-core.css); a button in --orbBright is a second accent.
    *
    * The working tones sit around --ai, and that is the whole point of them. §2
-   * gives AI its own violet because a violet tint is a claim about provenance,
+   * gives AI its own indigo because an indigo tint is a claim about provenance,
    * and the orb is the surface making that claim loudest: it IS the agent. These
    * tones were greens sitting around --accent until 2026-08, which bought a
    * re-themed brand that moved the orb and cost the one thing worth more, a
-   * reader learning a single colour for "a machine did this". --orbBody keeps
-   * the hue of --ai and is lighter than the light one, so the lit body does not
-   * darken with the ink; it looks the same in both themes, where --ai flips.
-   * margince-core-palette.test.ts holds the hues within 10 degrees.
+   * reader learning a single colour for "a machine did this". The link to --ai is
+   * declared rather than copied (--orbBody), so the two cannot drift.
    *
    * A lit glass body still needs tones a flat UI accent cannot supply, which is
    * why this is a family and not three uses of --ai: a light end to glow, a
    * bright end for the one state with energy, a dark to be seen against.
    *
    * Named by ROLE, not by hue. They were --orbMint/Jade/Lime, and a token called
-   * Jade holding a violet is a name that lies to the next reader; a role name
+   * Jade holding an indigo is a name that lies to the next reader; a role name
    * survives the next repaint.
    *
    * The two tones that are NOT work keep their own hues, because those are
    * status and status is a different question from provenance: amber asks a
    * contact for something, red failed. An orb that
-   * went violet when it failed would say who was working and stop saying how it
+   * went indigo when it failed would say who was working and stop saying how it
    * went.
    *
    * --orbRed is deliberately not --danger. --danger is UI chrome (a destructive
    * button, an error notice) and the orb's red has to survive being a 34px
    * glowing ball, where the chrome red goes muddy. Two reds is one more than
    * anyone wants; the alternative was a failed run that looks like a busy one. */
-  --orbBody: #6f39e3;
-  --orbGlow: #bdb5f5;
-  --orbMid: #856fdd;
-  --orbBright: #967cfc;
+  --orbBody: var(--ai);
+  --orbGlow: #b4b8f7;
+  --orbMid: #7076e2;
+  --orbBright: #8a80ff;
   --orbAmber: #d9971f;
   --orbRed: #d93b2b;
-  --orbInk: #392d65;
-  --orbDeep: #21193e;
+  --orbInk: #2e3168;
+  --orbDeep: #1a1c40;
 
   /* ===== The five states =====
    * INFORMATION is the neutral report and the work still in flight: an info
@@ -263,7 +254,7 @@
    *
    * Five states and no sixth. A hue that means something else is a family of
    * its own: --accent is brand and primary action, --ai is agent provenance
-   * (violet is a claim about WHO decided, never about how it went), --orbAmber
+   * (indigo is a claim about WHO decided, never about how it went), --orbAmber
    * / --orbRed are the outcome of an agent's run at a size chrome colours go
    * muddy at, and the --tag* row means only "not that other tag".
    *
@@ -363,9 +354,8 @@
     var(--discovery) 30%,
     var(--bgElevated)
   );
-  /* Mixed from the washes' hue, not from --ai, which is darker ink. */
-  --bgNoticeAi: color-mix(in srgb, #642bb4 10%, var(--bgElevated));
-  --borderNoticeAi: color-mix(in srgb, #642bb4 26%, var(--bgElevated));
+  --bgNoticeAi: color-mix(in oklab, var(--ai) 12%, var(--bgElevated));
+  --borderNoticeAi: color-mix(in oklab, var(--ai) 30%, var(--bgElevated));
 
   /* ===== Tag tones =====
    * The eight hues an admin picks from when naming a tag, and the ONLY colours
@@ -401,9 +391,7 @@
   --r-md: var(--r-sm);
   --r-lg: var(--r-sm);
   --r-full: 9999px;
-  /* The Voice's bubble and the AI chip in it, off the ladder by design: on one
-     line of words the bubble's corner reads as a pill. */
-  --r-voice: 14px;
+  /* The AI chip, off the ladder by design: at 20px high it reads as a pill. */
   --r-aichip: 9px;
 
   /* The geometry of an interactive control, in ONE size. A button, a text
@@ -840,7 +828,7 @@
      one colour, so focus does not rest on hue. The glow sits outside it. */
   --focus-field: 0 0 0 1px var(--focusEdge), var(--focus-glow);
   --focus-field-danger: 0 0 0 1px var(--danger), var(--focus-glow-danger);
-  --focus-field-ai: 0 0 0 1px var(--ai), var(--focus-glow-ai);
+  --focus-field-ai: 0 0 0 1px var(--aiText), var(--focus-glow-ai);
 
   /*
    * Motion. Three durations and three curves, and the reason there are so few is
@@ -988,8 +976,8 @@
   --accent: #48a58f;
   /* --textOnAccent stays light in dark mode: it is the shared ink for every
      fill that ISN'T --accent and doesn't lighten here (a toast on
-     --bgInkField, the voice orb over the Core's own glass, the Core's own
-     glass) — dark ink there is a control-boundary failure,
+     --bgInkField, a solid --ai, the voice orb over the Core's own glass, the
+     Core's own glass) — dark ink there is a control-boundary failure,
      not a contrast fix, on backgrounds this palette never touches. The five
      state tones are NOT in that set: --textOnStatusControl is their ink, and
      it flips here for the same reason --textOnAccentControl does — see its
@@ -999,7 +987,7 @@
   --accentLight: rgba(72, 165, 143, 0.18);
   --accentMed: rgba(72, 165, 143, 0.3);
   /* Dark ink: white fails AA on the lifted dark-theme accent. Not --textOnAccent,
-     which still inks fills that stay dark here (--bgInkField). */
+     which still inks fills that stay dark here (--bgInkField, --ai). */
   --textOnAccentControl: #062d26;
   /* The same flip, one theme later: a filled state control's ground is the
      tone's *Text token, and a Text red is DEEP in light and BRIGHT here — a
@@ -1054,18 +1042,8 @@
    * dark card, below AA — brighten it for dark. --teal is unthemed. */
   --tealText: #66c0d9;
 
-  /* Pale, because --ai is also read as text; the washes are stronger to match.
-     A notice is mixed from their hue: a share of the pale one comes out grey. */
-  --ai: #cbb9fd;
-  --aiLight: rgba(141, 96, 226, 0.16);
-  --aiChip: rgba(141, 96, 226, 0.28);
-  --aiMed: rgba(141, 96, 226, 0.43);
-  --aiChipGround: color-mix(in srgb, #8d60e2 29.4%, var(--bgElevated));
-  --textOnAi: #1f0e3c;
-  --bgNoticeAi: color-mix(in srgb, #8d60e2 15%, var(--bgElevated));
-  --borderNoticeAi: color-mix(in srgb, #8d60e2 34%, var(--bgElevated));
-  --voiceWash: color-mix(in srgb, #8d60e2 16%, var(--bgElevated));
-  --voiceInk: #ece8fb;
+  --aiText: #a7adfe;
+  --aiChipGround: color-mix(in srgb, #5b61d6 29.4%, var(--bgElevated));
 
   /* The five states on a dark ground. Information keeps its light base, a hue
    * that reads on both papers; success steps yellower, apart from the teal.
@@ -1234,16 +1212,8 @@
 
     --tealText: #66c0d9;
 
-    --ai: #cbb9fd;
-    --aiLight: rgba(141, 96, 226, 0.16);
-    --aiChip: rgba(141, 96, 226, 0.28);
-    --aiMed: rgba(141, 96, 226, 0.43);
-    --aiChipGround: color-mix(in srgb, #8d60e2 29.4%, var(--bgElevated));
-    --textOnAi: #1f0e3c;
-    --bgNoticeAi: color-mix(in srgb, #8d60e2 15%, var(--bgElevated));
-    --borderNoticeAi: color-mix(in srgb, #8d60e2 34%, var(--bgElevated));
-    --voiceWash: color-mix(in srgb, #8d60e2 16%, var(--bgElevated));
-    --voiceInk: #ece8fb;
+    --aiText: #a7adfe;
+    --aiChipGround: color-mix(in srgb, #5b61d6 29.4%, var(--bgElevated));
 
     --info: #0485f7;
     --infoText: #62aaff;

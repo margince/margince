@@ -49,7 +49,7 @@ export function GlanceLine({ brief }: Readonly<{ brief: MeetingBrief }>) {
   if (!header) {
     return null;
   }
-  return <PlainFacts sentences={header.sentences} sources={false} />;
+  return <PlainFacts sentences={header.sentences} citations="none" />;
 }
 
 // Everything between the plan and the background, as label and prose rows
