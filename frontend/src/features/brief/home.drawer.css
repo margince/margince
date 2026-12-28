@@ -6,16 +6,17 @@
   overflow: hidden;
 }
 
-/* On paper no mark is violet: what the connected AI draws takes the brand's ink. */
+/* On paper no mark is indigo: what the connected AI draws takes the brand's ink. */
 .daily,
 .home-drawer {
   --ai: var(--accentText);
+  --aiText: var(--accentText);
   --aiLight: var(--accentLight);
   --aiMed: var(--accentMed);
   --aiChip: var(--accentLight);
   --aiChipGround: var(--accentLight);
   --focus-glow-ai: var(--focus-glow);
-  --focus-field-ai: 0 0 0 1px var(--ai), var(--focus-glow);
+  --focus-field-ai: 0 0 0 1px var(--aiText), var(--focus-glow);
 }
 .home-drawer {
   display: grid;

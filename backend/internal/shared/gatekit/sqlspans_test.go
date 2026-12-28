@@ -57,6 +57,7 @@ func TestSQLSpanAt(t *testing.T) {
 			// text is where it ends, not a failure to close.
 			name: "a line comment to the newline", text: "-- it's the owner's row\nx = 1", pos: 0, length: 24, closed: true,
 		},
+		{name: "a line comment to a bare carriage return", text: "-- done\rx = 1", pos: 0, length: 8, closed: true},
 		{name: "a line comment to the end of the text", text: "-- it's all", pos: 0, length: 11, closed: true},
 		{name: "a block comment", text: "/* ; */ x", pos: 0, length: 7, closed: true},
 		{

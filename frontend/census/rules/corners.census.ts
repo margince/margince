@@ -25,13 +25,10 @@ export function ladder(tokens: string): Map<string, string> {
   return found;
 }
 
-// A bubble and its chip follow the height of their line, not the box ladder.
-const LINE_ROUNDED = new Map([
-  ["--r-voice", "14px"],
-  ["--r-aichip", "9px"],
-]);
+// The AI chip follows the height of its line, not the box ladder.
+const LINE_ROUNDED = new Map([["--r-aichip", "9px"]]);
 
-/** Each sized rung that is not a multiple of four, save the two of the Voice. */
+/** Each sized rung that is not a multiple of four, save the AI chip's. */
 export function offTheFours(rungs: ReadonlyMap<string, string>): string[] {
   const inFours = (value: string) => Number(value.replace("px", "")) % 4 === 0;
   return [...rungs]

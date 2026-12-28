@@ -1287,7 +1287,9 @@
   --icon-move: icon-scroll-paper-t var(--dur-icon) var(--ease-in-out);
 }
 .icon-search-1 {
-  --icon-move: icon-search-o var(--dur-icon) var(--ease-in-out);
+  transform-box: view-box;
+  transform-origin: 20.75px 20.75px;
+  --icon-move: icon-search-tilt var(--dur-icon) var(--ease-in-out);
 }
 .icon-send-to-1 {
   --x: 2px;
@@ -5382,19 +5384,13 @@
     transform: none;
   }
 }
-@keyframes icon-search-o {
+@keyframes icon-search-tilt {
   0% {
-    animation-timing-function: var(--ease-icon-settle);
-  }
-  20% {
-    transform: scale(1.18);
+    animation-timing-function: var(--ease-icon-glide);
   }
   45% {
-    transform: translate(-1.8px,-1.2px);
-  }
-  70% {
-    transform: translate(1.6px,-.6px);
-    animation-timing-function: var(--ease-icon-pop);
+    transform: rotate(-8deg);
+    animation-timing-function: var(--ease-icon-glide);
   }
 }
 @keyframes icon-server-a {

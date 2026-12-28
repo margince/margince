@@ -13,7 +13,7 @@ import {
 import { InstallationSetup } from "./installation-setup";
 
 // First run, both questions, in the room they are asked in. The AI step's stage
-// carries no violet, because this installation has no model bound. Violet claims
+// carries no indigo, because this installation has no model bound. Indigo claims
 // that a machine did something. The Google step, one binding later, is lit.
 //
 // Check both in both themes: the stage's ground, the light and the Core all

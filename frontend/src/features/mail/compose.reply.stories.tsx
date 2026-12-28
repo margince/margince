@@ -303,7 +303,7 @@ export const UnreachableOffersNothing: Story = {
  *
  * What to check: the fill reads as the answer against the row, and the mark does
  * not read as a stray glyph. The word sits on one line beside it. Check dark too,
- * where violet lifts and the ink under it is derived again.
+ * where indigo lifts and the ink under it is derived again.
  */
 export const PreparedReply: Story = {
   render: () => {
