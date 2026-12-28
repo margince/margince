@@ -26,6 +26,7 @@ resolve_test_shuffle
 # from backend/Makefile; run directly — which the usage block above invites — it
 # did not, and every Redis-using test in the package failed naming Redis.
 resolve_test_redis
+resolve_test_blobstore
 # One package oversubscribes nothing, but the harness ASSERTS the ceiling and the
 # budget rather than skipping when they are absent — a skipped capacity check
 # reads exactly like a passing one.
