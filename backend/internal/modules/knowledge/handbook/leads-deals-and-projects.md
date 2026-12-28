@@ -233,7 +233,7 @@ To add a contact to a deal in Margince as a stakeholder, open the deal. Choose *
 3. Choose **Create**.
 Anyone who may edit the deal changes a contact from their row in the **Committee** card. Point at the row to see **Edit stakeholder** and **Take … off the deal** (the ✕). Taking a contact off asks you to confirm in **Remove stakeholder?**, and there is no undo. A contact with several roles shows once, with an Edit and a Remove for each role. An **End** date ends that role; a contact with no other role then leaves the card and its count.
 
-Their **Deals** tab still lists the deal, marked **No longer on this deal**. With too few contacts engaged, the card asks for another; an admin sets that limit under **Metric definitions**. From a contact's **Deals** tab, **Add to a deal** does the same from the other end. Select the search field to see open deals at their current employers. Typing searches open deals, with employer deals first and each deal's company shown.
+Their **Deals** tab still lists the deal, marked **No longer on this deal**. With too few contacts engaged, the card asks for another; an admin sets that limit under **Metric definitions**. From a contact's **Deals** tab, **Add to a deal** does the same from the other end. Select the search field to see open deals at their current employers. Typing searches open deals, with employer deals first and each deal's company shown; a deal you can only view shows why you cannot pick it.
 Also called: add a stakeholder, add a decision maker, link a contact to an opportunity.
 
 ### Why did Margince add someone to my deal?
