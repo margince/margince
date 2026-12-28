@@ -9,6 +9,7 @@
 
 import { useCallback } from "react";
 import { api } from "../api/client";
+import type { components } from "../api/schema";
 import { Field } from "../design-system/atoms";
 import {
   RecordPicker,
@@ -29,43 +30,66 @@ import {
   useRosterPartialHint,
 } from "./entityref";
 
+type Contact = components["schemas"]["Contact"];
+
 const SEARCH_LIMIT = 20;
 
 // The server's cap on one activity's links and on its named colleagues
 // (`maxActivityLinks`, `maxItems` of `attendee_user_ids` in crm.yaml).
 export const MAX_MEETING_NAMES = 25;
 
-async function searchContacts(
+async function readContacts(
   q: string,
+  limit: number,
   companyID?: string,
-): Promise<RecordPickerCandidate[]> {
+): Promise<readonly Contact[]> {
   const data = unwrap(
     await api.GET("/contacts", {
       params: {
         query: {
           q,
-          limit: SEARCH_LIMIT,
+          limit,
           ...(companyID ? { company_id: companyID } : {}),
         },
       },
     }),
   );
-  return data.data.map((contact) => ({
-    id: contact.id,
-    // The employer tells two contacts of one name apart once the search
-    // crosses companies.
-    name: contact.employer
-      ? `${contact.full_name} · ${contact.employer.company_name}`
-      : contact.full_name,
-  }));
+  return data.data;
 }
 
-// The company's own contacts, for a verb that acts on one of them.
-export function searchCompanyContacts(
+const asCandidate = (contact: Contact): RecordPickerCandidate => ({
+  id: contact.id,
+  // The employer tells two contacts of one name apart once the search
+  // crosses companies.
+  name: contact.employer
+    ? `${contact.full_name} · ${contact.employer.company_name}`
+    : contact.full_name,
+});
+
+async function searchContacts(
+  q: string,
+  companyID?: string,
+): Promise<RecordPickerCandidate[]> {
+  return (await readContacts(q, SEARCH_LIMIT, companyID)).map(asCandidate);
+}
+
+// The bookable contacts are picked out of a longer read, so the ones this
+// reader may only view do not use up the list.
+const BOOKABLE_READ_LIMIT = 100;
+
+/**
+ * The company's contacts this reader may book a meeting with. Booking files an
+ * activity under the contact, so `attachable` is the booking screen's own
+ * question.
+ */
+export async function searchBookableContacts(
   companyID: string,
   q: string,
 ): Promise<RecordPickerCandidate[]> {
-  return searchContacts(q, companyID);
+  return (await readContacts(q, BOOKABLE_READ_LIMIT, companyID))
+    .filter((contact) => contact.attachable === true)
+    .slice(0, SEARCH_LIMIT)
+    .map(asCandidate);
 }
 
 // Every contact the reader may see, with the open company's own contacts first:

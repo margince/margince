@@ -97,18 +97,33 @@ func requireRelationshipRemovalGrants(ctx context.Context, current relationshipR
 	return auth.Require(ctx, anchorObject, principal.ActionUpdate)
 }
 
-// stampArchivable sets each listed edge's answer from requireRelationshipArchive.
-// A screen then offers Remove where the archive would be admitted.
-func stampArchivable(ctx context.Context, tx pgx.Tx, rows []relationshipRow) error {
+// stampEdgeVerbs sets each listed edge's answers from the archive's and the
+// patch's own gates. A screen then offers a verb where its write is admitted.
+func stampEdgeVerbs(ctx context.Context, tx pgx.Tx, rows []relationshipRow) error {
 	for i := range rows {
-		err := requireRelationshipArchive(ctx, tx, rows[i])
-		var kindErr *RelationshipKindError
-		allowed := err == nil
-		if err != nil && !errors.Is(err, apperrors.ErrPermissionDenied) && !errors.Is(err, apperrors.ErrNotFound) &&
-			!errors.Is(err, apperrors.ErrArchived) && !errors.As(err, &kindErr) {
+		canArchive, err := edgeWriteAdmitted(requireRelationshipArchive(ctx, tx, rows[i]))
+		if err != nil {
 			return err
 		}
-		rows[i].CanArchive = &allowed
+		canUpdate, err := edgeWriteAdmitted(requireRelationshipPatch(ctx, tx, rows[i]))
+		if err != nil {
+			return err
+		}
+		rows[i].CanArchive, rows[i].CanUpdate = &canArchive, &canUpdate
 	}
 	return nil
+}
+
+// edgeWriteAdmitted reads a gate's refusal as an answer. Any other error stays
+// an error: a failed probe is not a denial.
+func edgeWriteAdmitted(refusal error) (bool, error) {
+	var kindErr *RelationshipKindError
+	if refusal == nil {
+		return true, nil
+	}
+	if errors.Is(refusal, apperrors.ErrPermissionDenied) || errors.Is(refusal, apperrors.ErrNotFound) ||
+		errors.Is(refusal, apperrors.ErrArchived) || errors.As(refusal, &kindErr) {
+		return false, nil
+	}
+	return false, refusal
 }

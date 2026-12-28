@@ -2130,6 +2130,7 @@ export const en = {
   "scheduling.provider": "Calendar provider",
   "scheduling.bookContact": "Book a meeting",
   "scheduling.bookPickContact": "Search this company’s contacts",
+  "scheduling.bookNobody": "No contact you can book a meeting with",
   "scheduling.setupCalendar": "Choose your booking calendar",
 
   "scheduling.chooseProvider": "Choose a calendar provider",

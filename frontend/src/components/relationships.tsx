@@ -40,6 +40,7 @@ import { ErrorLine } from "../design-system/errorline";
 import { refuseUnreadableField } from "../design-system/formvalidity";
 import { labelFor } from "../lib/labelfor";
 import {
+  anchoredOnPick,
   type EdgeOption,
   edgeOptions,
   endpointBody,
@@ -66,6 +67,7 @@ export {
   kindLabelFor,
   scopeCopy,
   scopeQueryKey,
+  useAddableEdges,
 } from "./relationships.edges";
 
 export type Relationship = components["schemas"]["Relationship"];
@@ -144,6 +146,33 @@ export function roleSent(
     : typed.trim();
 }
 
+// The kinds the form chooses between. With one, it draws no kind picker, which
+// would ask a question with one answer.
+function formEdges(
+  scope: RelationshipScope,
+  only: CreatableRelationshipKind | undefined,
+  edges: readonly EdgeOption[] = edgeOptions(scope),
+): readonly EdgeOption[] {
+  return only ? edges.filter((option) => option.kind === only) : edges;
+}
+
+// The server refuses an edge that hangs on a record the reader may not change,
+// so such a row says so before it is picked.
+function pickRefusal(
+  option: EdgeOption,
+  candidate: Candidate,
+  t: (key: MessageKey) => string,
+): string | undefined {
+  if (candidate.writable === true || !anchoredOnPick(option)) {
+    return undefined;
+  }
+  return t(
+    option.entity === "contact"
+      ? "contact.attachRefused"
+      : "record.attachRefused",
+  );
+}
+
 async function withCompanyCaption(
   client: QueryClient,
   candidate: Candidate,
@@ -165,6 +194,7 @@ export function AddRelationshipAction({
   scope,
   refusedReasonId,
   only,
+  edges,
   variant,
   seatRole,
   describedBy,
@@ -180,6 +210,9 @@ export function AddRelationshipAction({
   // beside it would ask them to answer a question the tab already answered.
   // The scope, picker, write and invalidation stay those of the relationships tab.
   only?: { kind: CreatableRelationshipKind; label: MessageKey };
+  // The edges this reader may add (useAddableEdges); every edge of the scope
+  // where the caller has already settled that.
+  edges?: readonly EdgeOption[];
   // "link" when the verb is a card's one link rather than a button.
   variant?: "link";
   // The role key the form opens with, for a verb offered for one missing seat.
@@ -191,19 +224,17 @@ export function AddRelationshipAction({
   const queryClient = useQueryClient();
   const employmentZone = useEmploymentZone();
   const headingId = useId();
-  const all = edgeOptions(scope);
-  const options = only
-    ? all.filter((option) => option.kind === only.kind)
-    : all;
+  const options = formEdges(scope, only?.kind, edges);
   const defaultOption = options[0] ?? noKindFor(only?.kind);
-  const scopeWords = scopeCopy(scope);
-  const copy = only
-    ? { ...scopeWords, add: only.label, singleKind: true }
-    : scopeWords;
+  const addLabel = only?.label ?? scopeCopy(scope).add;
   const [open, setOpen] = useState(false);
-  const [kind, setKind] = useState<CreatableRelationshipKind>(
+  const [pickedKind, setKind] = useState<CreatableRelationshipKind>(
     defaultOption.kind,
   );
+  // The endpoint and the kind come from one option, so an edge the reader may
+  // no longer add never pairs its kind with another's endpoint.
+  const endpoint = options.find((o) => o.kind === pickedKind) ?? defaultOption;
+  const { kind, entity } = endpoint;
   // Until the reader types, the offered seat shows in their words and is sent
   // as its key, the spelling the coverage rules count.
   const [typedRole, setTypedRole] = useState<string | null>(null);
@@ -215,10 +246,6 @@ export function AddRelationshipAction({
       : roleSent(kind, typedRole, t, seatRole ? [seatRole] : []);
   const [startedAt, setStartedAt] = useState<ISODate | "">("");
   const [target, setTarget] = useState<Candidate | null>(null);
-  // Kind fixes the picked endpoint; a stale kind can't outlive its scope
-  // because the tab remounts per record, so the first option is always valid.
-  const endpoint = options.find((o) => o.kind === kind) ?? defaultOption;
-  const entity = endpoint.entity;
 
   const contactId = "contact_id" in scope ? scope.contact_id : undefined;
   const employerUnavailableMessage = t("rel.employerUnavailable");
@@ -333,14 +360,14 @@ export function AddRelationshipAction({
         onClick={() => setOpen(true)}
         data-testid="add-relationship"
       >
-        {t(copy.add)}
+        {t(addLabel)}
       </Button>
       <Modal open={open} onClose={close} labelledBy={headingId} intent="form">
         <Heading size="large" id={headingId} className="t-h2 modal-title">
-          {t(copy.add)}
+          {t(addLabel)}
         </Heading>
         <div className="form-stack">
-          {!copy.singleKind && (
+          {options.length > 1 && (
             <Field label={t("rel.kind")}>
               {(control) => (
                 <Select
@@ -371,6 +398,9 @@ export function AddRelationshipAction({
                 placeholder={t("merge.searchPlaceholder")}
                 searchTargets={searchTargets}
                 searchOnFocus={entity === "deal"}
+                unavailableReason={(candidate) =>
+                  pickRefusal(endpoint, candidate, t)
+                }
                 selected={target}
                 onPick={setTarget}
                 onSearchChange={() => setTarget(null)}

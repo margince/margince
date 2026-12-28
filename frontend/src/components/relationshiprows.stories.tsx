@@ -4,7 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { en } from "../i18n/en";
-import { READS_RECORDS } from "../testing/mefixture";
+import { type GrantSpec, READS_RECORDS } from "../testing/mefixture";
 import { recordNamesRoutes } from "../testing/recordnames.testkit";
 import {
   jsonResponse,
@@ -40,6 +40,8 @@ const employmentRel = {
   updated_at: "2026-01-01T00:00:00Z",
 };
 
+const editableRel = { ...employmentRel, can_update: true };
+
 // A refused hard delete keeps the dialog open and says why under the question.
 export const RemoveRefused: Story = {
   render: () => {
@@ -47,7 +49,7 @@ export const RemoveRefused: Story = {
       {
         "GET /relationships": () =>
           jsonResponse({
-            data: [{ ...employmentRel, can_archive: true }],
+            data: [{ ...employmentRel, can_archive: true, can_update: true }],
             page: { next_cursor: null, has_more: false },
           }),
         "DELETE /relationships/rel-1": () =>
@@ -83,26 +85,81 @@ export const RemoveRefused: Story = {
   },
 };
 
-function CompanyEdges(
-  props: Pick<
-    Parameters<typeof RelationshipsTab>[0],
-    "offered" | "refusedReasonId"
-  >,
-) {
+const partnerRel = {
+  ...employmentRel,
+  id: "rel-2",
+  kind: "partner_of",
+  role: "Implementation partner",
+  contact_id: null,
+  counterparty_company_id: "o-2",
+  is_current_primary: false,
+};
+
+const WRITES_EDGES: GrantSpec = {
+  ...READS_RECORDS,
+  contact: ["read", "update"],
+  company: ["read", "update"],
+  relationship: ["create", "update", "delete"],
+};
+
+const edgeAnswers = (update: boolean, archive = update) => ({
+  can_update: update,
+  can_archive: archive,
+});
+
+// Two jobs, one on the reader's own contact and one on a colleague's, and a
+// partnership. A job hangs on its contact, and a partnership on the company.
+function CompanyEdges({
+  contact = false,
+  company = false,
+  removes = true,
+  refusedReasonId,
+}: Readonly<{
+  contact?: boolean;
+  company?: boolean;
+  // Whether the role holds the delete grant.
+  removes?: boolean;
+  refusedReasonId?: string;
+}>) {
   stubWithSession(
     {
-      ...recordNamesRoutes({ contact: { "p-1": "Dana Buyer" } }),
+      ...recordNamesRoutes({
+        contact: { "p-1": "Dana Buyer", "p-2": "Jonas Keller" },
+        company: { "o-2": "Nordlicht Systems GmbH" },
+      }),
       "GET /relationships": () =>
         jsonResponse({
-          data: [{ ...employmentRel, can_archive: true }],
+          data: [
+            { ...employmentRel, ...edgeAnswers(contact, contact && removes) },
+            {
+              ...employmentRel,
+              id: "rel-3",
+              contact_id: "p-2",
+              role: "Head of procurement",
+              ...edgeAnswers(false),
+            },
+            { ...partnerRel, ...edgeAnswers(company, company && removes) },
+          ],
+          page: { next_cursor: null, has_more: false },
+        }),
+      "GET /contacts": () =>
+        jsonResponse({
+          data: [
+            { id: "p-1", full_name: "Dana Buyer", writable: true },
+            { id: "p-2", full_name: "Dana Keller", writable: false },
+          ],
           page: { next_cursor: null, has_more: false },
         }),
     },
-    { ...READS_RECORDS, relationship: ["create", "update", "delete"] },
+    WRITES_EDGES,
   );
   return (
     <StoryProviders>
-      <RelationshipsTab scope={{ company_id: "o-1" }} {...props} />
+      <RelationshipsTab
+        scope={{ company_id: "o-1" }}
+        scopeWritable={company}
+        refusedReasonId={refusedReasonId}
+      />
       <span id="page-reason" className="sr-only">
         {en["record.archivedReadOnly"]}
       </span>
@@ -110,15 +167,66 @@ function CompanyEdges(
   );
 }
 
-// A company this reader may not change: its edges alone, with no verb and no
-// column for one. The page says why.
+// The reader's own contact at a company they may only view: that contact's job
+// keeps its verbs, and the other rows have none.
+export const MixedOwnContact: Story = {
+  render: () => <CompanyEdges contact />,
+};
+
+export const MixedOwnContactPhone: Story = {
+  ...MixedOwnContact,
+  tags: ["uat-phone"],
+};
+
+export const MixedOwnContactDark: Story = {
+  ...MixedOwnContact,
+  globals: { theme: "dark" },
+};
+
+// The same reader without the delete grant: Edit stands alone.
+export const MixedEditOnly: Story = {
+  render: () => <CompanyEdges contact removes={false} />,
+};
+
+// The reader's own company, with contacts that belong to colleagues: only the
+// partnership keeps its verbs.
+export const MixedOwnCompany: Story = {
+  render: () => <CompanyEdges company />,
+};
+
+// No row is this reader's to change: the edges alone, with no column for verbs.
 export const ViewOnly: Story = {
-  render: () => <CompanyEdges offered={false} />,
+  render: () => <CompanyEdges />,
 };
 
 // An archived company keeps the verbs, refused by the page's sentence.
 export const Archived: Story = {
   render: () => <CompanyEdges refusedReasonId="page-reason" />,
+};
+
+export const ArchivedPhone: Story = { ...Archived, tags: ["uat-phone"] };
+
+// Add on a company the reader may only view offers one kind, a job. A
+// colleague's contact is listed with the reason it cannot be picked.
+export const AddOwnContactOnly: Story = {
+  ...MixedOwnContact,
+  play: async ({ canvasElement }) => {
+    // state: the form and its search answer open only on a press and a typed name
+    await userEvent.click(
+      await within(canvasElement).findByTestId("add-relationship"),
+    );
+    const dialog = within(await screen.findByRole("dialog"));
+    await userEvent.type(
+      dialog.getByRole("combobox", { name: /^Contact/ }),
+      "Dana",
+    );
+    await dialog.findByRole("option", { name: "Dana Buyer" });
+  },
+};
+
+export const AddOwnContactOnlyPhone: Story = {
+  ...AddOwnContactOnly,
+  tags: ["uat-phone"],
 };
 
 // A deal role reads in the reader's words, in the row and in its edit form,
@@ -132,6 +240,7 @@ export const StakeholderRoleInVietnamese: Story = {
             data: [
               {
                 ...employmentRel,
+                can_update: true,
                 kind: "deal_stakeholder",
                 deal_id: "d-1",
                 company_id: undefined,
@@ -166,28 +275,28 @@ export const CompanyContactsWithDates: Story = {
           jsonResponse({
             data: [
               {
-                ...employmentRel,
+                ...editableRel,
                 started_at: "2023-01-01",
                 ended_at: "2024-05-01",
                 is_current_primary: false,
               },
               {
-                ...employmentRel,
+                ...editableRel,
                 id: "rel-2",
                 contact_id: "p-2",
                 role: "Head of procurement and supplier development",
                 started_at: "2024-06-01",
               },
-              { ...employmentRel, id: "rel-3", started_at: null },
+              { ...editableRel, id: "rel-3", started_at: null },
               {
-                ...employmentRel,
+                ...editableRel,
                 id: "rel-4",
                 started_at: "2021-03-01",
                 employment_status: "unknown",
                 is_current_primary: false,
               },
               {
-                ...employmentRel,
+                ...editableRel,
                 id: "rel-5",
                 started_at: null,
                 ended_at: "2022-12-01",

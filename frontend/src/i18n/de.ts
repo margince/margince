@@ -2219,6 +2219,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "scheduling.provider": "Kalenderanbieter",
   "scheduling.bookContact": "Termin buchen",
   "scheduling.bookPickContact": "Kontakte dieses Unternehmens durchsuchen",
+  "scheduling.bookNobody": "Kein Kontakt, mit dem du ein Meeting buchen kannst",
   "scheduling.setupCalendar": "Buchungskalender auswählen",
 
   "scheduling.chooseProvider": "Kalenderanbieter auswählen",

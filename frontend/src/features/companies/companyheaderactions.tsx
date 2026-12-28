@@ -6,7 +6,7 @@ import type { components } from "../../api/schema";
 import type { ActivityGate } from "../../components/activitygate";
 import { ExtensionEntries } from "../../components/extensionentries";
 import { LogActivityAction } from "../../components/logactivity.action";
-import { searchCompanyContacts } from "../../components/meetingattendees";
+import { searchBookableContacts } from "../../components/meetingattendees";
 import { RecordMessenger } from "../../components/messenger/recordmessenger";
 import { EmailVerb } from "../../components/recordemail";
 import { ActionGlyph } from "../../design-system/actionicons";
@@ -163,8 +163,9 @@ export function CompanyHeaderActions({
 // every contact the company has.
 const OPENING_CONTACTS = 5;
 
-// The contacts the picker opens on: the best route in first, then the 360's
-// own ranking by relationship strength. Undefined while the 360 is unread.
+// The contacts the picker opens on: those this reader may book with, the best
+// route in first, then by the 360's ranking. Undefined while the 360 is unread.
+// Undefined too when none on its page is bookable, so the search reads further.
 export function openingContacts(
   view: Company360 | undefined,
 ): readonly ListPopoverOption[] | undefined {
@@ -175,7 +176,11 @@ export function openingContacts(
   const wayIn = view?.strength?.contributor_contact_id;
   const isWayIn = (row: (typeof roster)[number]) =>
     Number(row.contact_id === wayIn);
-  return [...roster]
+  const bookable = roster.filter((row) => row.attachable === true);
+  if (bookable.length === 0) {
+    return undefined;
+  }
+  return bookable
     .sort((a, b) => isWayIn(b) - isWayIn(a))
     .slice(0, OPENING_CONTACTS)
     .map((row) => ({
@@ -212,7 +217,7 @@ function CompanyBookMeeting({
     (term: string) =>
       term === "" && opening
         ? Promise.resolve(opening)
-        : searchCompanyContacts(companyId, term),
+        : searchBookableContacts(companyId, term),
     [companyId, opening],
   );
   const name = t("scheduling.bookContact");
@@ -243,6 +248,7 @@ function CompanyBookMeeting({
         searchLabel={t("scheduling.bookPickContact")}
         search={search}
         listOnOpen
+        empty={t("scheduling.bookNobody")}
         onPick={(contact, done) => {
           done();
           navigate({ screen: "book", id: `contact-${contact.id}` });

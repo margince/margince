@@ -32,20 +32,7 @@ func refusePatch(ctx context.Context, tx pgx.Tx, current relationshipRow, in Upd
 	if err := validEmploymentAssertion(current.Kind, in.EmploymentStatus, in.StartedPrecision, in.EndedPrecision); err != nil {
 		return err
 	}
-	// A kind is only checked on CREATE, and this path names an existing row
-	// — so the exclusion has to be re-stated here or the generic surface
-	// becomes the side door the vocabulary closed.
-	if err := refuseGenericProjectCompany(current.Kind); err != nil {
-		return err
-	}
-	// Same rule as create: editing an edge is editing its anchor, so it
-	// takes both halves of the anchor's authority — the object grant, and
-	// the row.
-	anchorObject, _ := relationshipAnchor(current.Kind)
-	if err := auth.Require(ctx, anchorObject, principal.ActionUpdate); err != nil {
-		return err
-	}
-	if err := ensureRelationshipAnchorWritable(ctx, tx, current.Kind, current.endpoints()); err != nil {
+	if err := requirePatchableEdge(ctx, tx, current); err != nil {
 		return err
 	}
 	// A patch cannot move an edge's endpoints or its kind, but it CAN move
@@ -67,6 +54,31 @@ func refusePatch(ctx context.Context, tx pgx.Tx, current relationshipRow, in Upd
 		return apperrors.ErrVersionSkew
 	}
 	return refusePatchedFormerEndingAhead(ctx, tx, current, in)
+}
+
+// requireRelationshipPatch asks both halves UpdateRelationship asks of a caller:
+// the relationship grant it takes at its entry, then the edge itself.
+func requireRelationshipPatch(ctx context.Context, tx pgx.Tx, current relationshipRow) error {
+	if err := auth.Require(ctx, "relationship", principal.ActionUpdate); err != nil {
+		return err
+	}
+	return requirePatchableEdge(ctx, tx, current)
+}
+
+// requirePatchableEdge asks whether this caller may change this edge, whatever
+// the patch says. The relationship grant is the caller's to have taken.
+func requirePatchableEdge(ctx context.Context, tx pgx.Tx, current relationshipRow) error {
+	// Only a create checks the kind, and this path names an existing row.
+	if err := refuseGenericProjectCompany(current.Kind); err != nil {
+		return err
+	}
+	// Editing an edge is editing its anchor, so it takes both halves of the
+	// anchor's authority: the object grant and the row.
+	anchorObject, _ := relationshipAnchor(current.Kind)
+	if err := auth.Require(ctx, anchorObject, principal.ActionUpdate); err != nil {
+		return err
+	}
+	return ensureRelationshipAnchorWritable(ctx, tx, current.Kind, current.endpoints())
 }
 
 // refusePatchedFormerEndingAhead asks refuseFormerEndingAhead of the row the

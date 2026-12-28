@@ -40,8 +40,8 @@ export function CompanyProfileTab({
   // in flight, and the ask scopes a question to one of the projects.
   view?: Company360View;
   onOpenHistory: () => void;
-  // The page's one read-only sentence, by id: an edge is written through the
-  // account's own write gate.
+  // The page's one read-only sentence, by id. A live account's relationships
+  // never point at it: most hang on a contact, not on the account.
   refusedReasonId?: string;
   nameOf?: (entityType: string, entityId: string) => string | undefined;
   onOpenRecord?: (entityType: string, entityId: string) => void;
@@ -84,8 +84,8 @@ export function CompanyProfileTab({
           )}
           <RelationshipsTab
             scope={{ company_id: company.id }}
-            offered={canEdit || !live}
-            refusedReasonId={refusedReasonId}
+            scopeWritable={canEdit}
+            refusedReasonId={live ? undefined : refusedReasonId}
           />
           <HierarchyRollupPanel companyId={company.id} />
           <DeepReadPanel companyId={company.id} />

@@ -16,6 +16,7 @@ import {
   kindLabelFor,
   type RelationshipScope,
 } from "./relationships";
+import { anchoredOnPick } from "./relationships.edges";
 
 type Relationship = components["schemas"]["Relationship"];
 
@@ -83,6 +84,19 @@ describe("edgeOptions — creatable kinds per scope", () => {
     expect(
       edgeOptions(companyScope).some((o) => o.kind === "deal_stakeholder"),
     ).toBe(false);
+  });
+});
+
+describe("anchoredOnPick — whose write right an edge needs", () => {
+  const picked = (scope: RelationshipScope) =>
+    edgeOptions(scope)
+      .filter(anchoredOnPick)
+      .map((option) => option.kind);
+
+  it("a job hangs on its contact and a deal seat on its deal, from either end", () => {
+    expect(picked(companyScope)).toEqual(["employment"]);
+    expect(picked(contactScope)).toEqual(["deal_stakeholder"]);
+    expect(picked(dealScope)).toEqual([]);
   });
 });
 
@@ -369,7 +383,20 @@ describe("adding a relationship", () => {
             data:
               url.searchParams.get("q") &&
               url.searchParams.get("status") === "won"
-                ? [{ id: "closed", name: "Renewal paperwork", status: "won" }]
+                ? [
+                    {
+                      id: "closed",
+                      name: "Renewal paperwork",
+                      status: "won",
+                      writable: true,
+                    },
+                    {
+                      id: "theirs",
+                      name: "Renewal of theirs",
+                      status: "won",
+                      writable: false,
+                    },
+                  ]
                 : [],
             page: { has_more: false },
           }),
@@ -394,6 +421,10 @@ describe("adding a relationship", () => {
     expect(
       await dialog.findByRole("option", { name: "Renewal paperwork Won" }),
     ).toBeVisible();
+    // A seat hangs on its deal, so a deal the reader may only read is no pick.
+    expect(
+      dialog.getByRole("option", { name: /^Renewal of theirs/ }),
+    ).toHaveAttribute("aria-disabled", "true");
   });
 
   it("seats the role by its key when the reader types its label back", async () => {

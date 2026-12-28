@@ -22,7 +22,7 @@ import { LocaleProvider } from "../../../i18n";
 import { en } from "../../../i18n/en";
 import { useShortcutDispatcher } from "../../../lib/shortcuts";
 import { deal } from "../../../testing/brief.fixtures";
-import { stubWithSession } from "../../../testing/story-utils";
+import { jsonResponse, stubWithSession } from "../../../testing/story-utils";
 import { DealActions } from "./dealactions";
 
 type Deal = components["schemas"]["Deal"];
@@ -36,9 +36,13 @@ afterEach(() => {
 function mount(
   allow: Parameters<typeof stubWithSession>[1],
   over: Partial<Deal> = {},
-  extra: { refusedReasonId?: string; openStages?: Stage[] } = {},
+  extra: {
+    refusedReasonId?: string;
+    openStages?: Stage[];
+    routes?: Parameters<typeof stubWithSession>[0];
+  } = {},
 ) {
-  stubWithSession({}, allow);
+  stubWithSession(extra.routes ?? {}, allow);
   render(
     <QueryClientProvider client={new QueryClient()}>
       <LocaleProvider initial="en">
@@ -137,6 +141,39 @@ describe("the deal header's Meet verb", () => {
 
     await waitFor(() => expect(meet()).toBeEnabled());
     expect(meet()).not.toHaveAccessibleDescription(en["deal.meetNeedsCompany"]);
+  });
+
+  async function openMeet(attachable: boolean) {
+    mount(
+      { ...grants, contact: ["read"] },
+      { company_id: "01a02000-0000-7000-8000-000000000001" },
+      {
+        routes: {
+          "GET /contacts": () =>
+            jsonResponse({
+              data: [
+                { id: "c-ines", full_name: "Ines Brandt", attachable },
+                { id: "c-inga", full_name: "Inga Brandt", attachable: false },
+              ],
+              page: { has_more: false, next_cursor: null },
+            }),
+        },
+      },
+    );
+    await waitFor(() => expect(meet()).toBeEnabled());
+    await userEvent.setup().click(meet());
+  }
+
+  it("lists the company's contacts this reader may book with, and no other", async () => {
+    await openMeet(true);
+    await screen.findByRole("option", { name: "Ines Brandt" });
+    expect(screen.getAllByRole("option")).toHaveLength(1);
+  });
+
+  it("says so when the reader may book with none of them", async () => {
+    await openMeet(false);
+    expect(await screen.findByText(en["scheduling.bookNobody"])).toBeVisible();
+    expect(screen.queryByRole("option")).toBeNull();
   });
 });
 
