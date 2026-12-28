@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/getkin/kin-openapi/openapi3"
+
+	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
 
 const (
@@ -285,7 +287,11 @@ func TestOnlyAPublishedStableReleaseIsRead(t *testing.T) {
 }
 
 func TestTheReleaseWorkflowWritesTheMarkerTheNotesEndAt(t *testing.T) {
-	workflow, err := os.ReadFile("../../../../.github/workflows/release-tag.yml")
+	const path = "../../../../.github/workflows/release-tag.yml"
+	if err := gatekit.DeclareInputs(os.Getenv, path); err != nil {
+		t.Fatal(err)
+	}
+	workflow, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
