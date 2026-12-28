@@ -76,21 +76,21 @@ var anonymousOutbound = gatekit.Waive(map[string]string{
 	// The capture connectors. Every one of these is an OAuth or token session
 	// the contact themselves granted, so the provider knows the grant, the app
 	// it was granted to, and the account it was granted on.
-	"internal/modules/capture/gmail/client.go:func watchOnce":       "runs inside an OAuth grant the contact made to this app, which names the caller to the provider more precisely than an agent could",
-	"internal/modules/capture/gmail/responseget.go:func getOnce":    "runs inside an OAuth grant the contact made to this app, which names the caller to the provider more precisely than an agent could",
-	"internal/modules/capture/gmail/send.go:func postJSONOnce":      "runs inside an OAuth grant the contact made to this app, which names the caller to the provider more precisely than an agent could",
-	"internal/modules/capture/googleconn/googleconn.go:func Get":    "runs inside an OAuth grant the contact made to this app, which names the caller to the provider more precisely than an agent could",
-	"internal/modules/capture/graph/client.go:func GetMIME":         "runs inside an OAuth grant the contact made to this app, which names the caller to the provider more precisely than an agent could",
-	"internal/modules/capture/graph/transport.go:func get":          "runs inside an OAuth grant the contact made to this app, which names the caller to the provider more precisely than an agent could",
-	"internal/modules/capture/graph/transport.go:func writeJSON":    "runs inside an OAuth grant the contact made to this app, which names the caller to the provider more precisely than an agent could",
-	"internal/modules/capture/graph/sendclient.go:func SendMIME":    "runs inside an OAuth grant the contact made to this app, which names the caller to the provider more precisely than an agent could",
-	"internal/modules/capture/graphcal/client.go:func get":          "runs inside an OAuth grant the contact made to this app, which names the caller to the provider more precisely than an agent could",
-	"internal/modules/capture/oauthflow/oauthflow.go:func token":    "exchanges a code against a token endpoint using this app's registered client id, which is the identity that endpoint checks",
-	"internal/modules/capture/zalo/client.go:func request":          "calls Zalo under the Official Account's own app id and tokens, and that account IS the identity Zalo checks and revokes",
-	"internal/modules/capture/whatsapp/graph.go:func do":            "calls the Graph API under the business's own system-user token, and that account IS the identity Meta bills and revokes",
-	"internal/platform/safedownload/safedownload.go:func Get":       "fetches a file from a media address the chat provider itself handed over, with the caller's provider headers, so the provider's own account names the caller",
-	"internal/modules/capture/telegram/api.go:func request":         "calls a bot API under the bot's own token, and the bot IS the identity there",
-	"internal/modules/capture/telegram/sendfiles.go:func SendFiles": "calls a bot API under the bot's own token, and the bot IS the identity there",
+	"internal/modules/capture/gmail/client.go:func watchOnce":          "runs inside an OAuth grant the contact made to this app, which names the caller to the provider more precisely than an agent could",
+	"internal/modules/capture/gmail/responseget.go:func getOnce":       "runs inside an OAuth grant the contact made to this app, which names the caller to the provider more precisely than an agent could",
+	"internal/modules/capture/gmail/send.go:func postJSONOnce":         "runs inside an OAuth grant the contact made to this app, which names the caller to the provider more precisely than an agent could",
+	"internal/modules/capture/googleconn/googleconn.go:func GetWithin": "runs inside an OAuth grant the contact made to this app, which names the caller to the provider more precisely than an agent could",
+	"internal/modules/capture/graph/client.go:func GetMIME":            "runs inside an OAuth grant the contact made to this app, which names the caller to the provider more precisely than an agent could",
+	"internal/modules/capture/graph/transport.go:func get":             "runs inside an OAuth grant the contact made to this app, which names the caller to the provider more precisely than an agent could",
+	"internal/modules/capture/graph/transport.go:func writeJSON":       "runs inside an OAuth grant the contact made to this app, which names the caller to the provider more precisely than an agent could",
+	"internal/modules/capture/graph/sendclient.go:func SendMIME":       "runs inside an OAuth grant the contact made to this app, which names the caller to the provider more precisely than an agent could",
+	"internal/modules/capture/graphcal/client.go:func get":             "runs inside an OAuth grant the contact made to this app, which names the caller to the provider more precisely than an agent could",
+	"internal/modules/capture/oauthflow/oauthflow.go:func token":       "exchanges a code against a token endpoint using this app's registered client id, which is the identity that endpoint checks",
+	"internal/modules/capture/zalo/client.go:func request":             "calls Zalo under the Official Account's own app id and tokens, and that account IS the identity Zalo checks and revokes",
+	"internal/modules/capture/whatsapp/graph.go:func do":               "calls the Graph API under the business's own system-user token, and that account IS the identity Meta bills and revokes",
+	"internal/platform/safedownload/safedownload.go:func Get":          "fetches a file from a media address the chat provider itself handed over, with the caller's provider headers, so the provider's own account names the caller",
+	"internal/modules/capture/telegram/api.go:func request":            "calls a bot API under the bot's own token, and the bot IS the identity there",
+	"internal/modules/capture/telegram/sendfiles.go:func SendFiles":    "calls a bot API under the bot's own token, and the bot IS the identity there",
 })
 
 func TestEveryOutboundRequestSaysWhoIsCallingOrRegistersWhyNot(t *testing.T) {
