@@ -175,7 +175,8 @@ describe("an ended seat on the deals tab", () => {
   it("offers no Edit on a seat the server says the reader may not change", async () => {
     stubWithSession(
       {
-        "GET /deals/d-1": () => jsonResponse(DEAL),
+        "GET /deals/d-1": () =>
+          jsonResponse({ ...DEAL, name: "Their renewal" }),
         "GET /deals/d-2": () =>
           jsonResponse({ ...DEAL, id: "d-2", name: "Own expansion" }),
         "GET /relationships": () =>
@@ -207,7 +208,10 @@ describe("an ended seat on the deals tab", () => {
         page: { has_more: false },
       },
     });
-    // Both seats share one read, so the reader's own Edit shows it has landed.
+    // A card holds its Edit back until its deal is read, and only a read deal
+    // shows this name. Both seats share one read, so the reader's own Edit
+    // shows that the answers have landed too.
+    await screen.findByRole("link", { name: /Their renewal/ });
     await screen.findByRole("button", { name: "Edit role on Own expansion" });
     expect(
       screen.queryByRole("button", { name: "Edit role on Fleet renewal 2026" }),
