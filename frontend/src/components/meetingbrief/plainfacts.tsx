@@ -2,11 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 // What the record says, as plain text: no bubble, because Margince only
-// restates it here. The bubble stays with what it advises.
+// repeats it here. The bubble stays with what it advises.
 
 import type { ComponentProps } from "react";
 import type { components } from "../../api/schema";
-import { Citations, firstCitations } from "../citations";
+import { type CitationMode, Citations, firstCitations } from "../citations";
 import "./plainfacts.css";
 
 type BriefSentence = components["schemas"]["CompanyBriefSentence"];
@@ -34,12 +34,12 @@ export function PlainFact({
  */
 export function PlainFacts({
   sentences,
-  sources = true,
+  citations = "per-sentence",
   ...opens
 }: Opens &
   Readonly<{
     sentences: readonly BriefSentence[];
-    sources?: boolean | "collected";
+    citations?: CitationMode;
   }>) {
   const cites = firstCitations(sentences.map((sentence) => sentence.evidence));
   return (
@@ -50,13 +50,14 @@ export function PlainFacts({
           <PlainFact
             sentence={{
               ...sentence,
-              evidence: sources === true ? (cites[index] ?? []) : [],
+              evidence:
+                citations === "per-sentence" ? (cites[index] ?? []) : [],
             }}
             {...opens}
           />
         </li>
       ))}
-      {sources === "collected" && (
+      {citations === "collected" && (
         <li className="t-caption">
           <Citations
             evidence={sentences.flatMap((sentence) => sentence.evidence)}

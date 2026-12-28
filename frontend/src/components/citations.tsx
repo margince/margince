@@ -17,6 +17,7 @@ export {
   type OpenReceipt,
 } from "./citations.chips";
 export {
+  type CitationMode,
   Citations,
   firstCitations,
   SentenceList,

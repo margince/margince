@@ -53,8 +53,8 @@ export const PINNED_RUNGS = [
   { selector: ".modal", level: 1, takes: "ground" },
 ] as const;
 
-// A member that never stands above a level: a step off its host, but at least
-// this deep, or it fades into a host near the page.
+// A member a step off its host but never shallower than this level, or it fades
+// into a host near the page.
 export const FLOOR_RUNGS = [
   { selector: ".voice:not([data-paper]) > .voice-bubble", level: 3 },
 ] as const;

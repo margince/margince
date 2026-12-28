@@ -154,7 +154,7 @@ export function About({ brief }: Readonly<{ brief: MeetingBrief }>) {
         {t("contact.meeting.about")}
       </Mark>
       {plan?.intent && (
-        <PlainFacts sentences={[plan.intent.sentence]} sources={false} />
+        <PlainFacts sentences={[plan.intent.sentence]} citations="none" />
       )}
       {/* Only a plan can say nobody stated a request. A brief without one
           came from a server that does not look. */}

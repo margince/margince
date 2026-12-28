@@ -45,12 +45,15 @@ export const WithSource: Story = {
 
 /** The meeting's own lines, which name no source. */
 export const WithoutSources: Story = {
-  args: { sentences: facts(briefPrepared, "header"), sources: false },
+  args: { sentences: facts(briefPrepared, "header"), citations: "none" },
 };
 
 /** One description of a record: its lines, then every source once under them. */
 export const SourcesCollected: Story = {
-  args: { sentences: facts(briefPrepared, "deal_state"), sources: "collected" },
+  args: {
+    sentences: facts(briefPrepared, "deal_state"),
+    citations: "collected",
+  },
 };
 
 /** Long German words stay inside a narrow column. */

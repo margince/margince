@@ -56,6 +56,42 @@ const DESCRIBED: Dossier = {
   ],
 };
 
+const CITED: Dossier = {
+  ...DESCRIBED,
+  sections: [
+    {
+      kind: "summary",
+      sentences: [
+        {
+          text: "Open deals: 1.",
+          nature: "fact",
+          evidence: [
+            { entity_type: "profile_field", entity_id: "p-1" },
+            { entity_type: "deal", entity_id: "d-1" },
+            {
+              entity_type: "activity",
+              entity_id: "a-1",
+              email_summary: {
+                activity_id: "a-1",
+                subject: "Depot plan",
+                preview: "Could you send the plan?",
+                occurred_at: "2026-08-04T09:05:00Z",
+                occurred_precision: "instant",
+                direction: "inbound",
+                counterparty: "Anna Example",
+                attachment_count: 0,
+                move: "needs_reply",
+                display_status: "team",
+                version: 1,
+              },
+            },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
 function serving(body: unknown) {
   vi.stubGlobal(
     "fetch",
@@ -88,7 +124,11 @@ it("claims no model in its head before the writer is known", async () => {
 });
 
 function show() {
-  const onOpenReceipt = vi.fn();
+  const opens = {
+    onOpenReceipt: vi.fn(),
+    onOpenRecord: vi.fn(),
+    onOpenEmail: vi.fn(),
+  };
   const shown = render(
     <QueryClientProvider
       client={
@@ -96,11 +136,15 @@ function show() {
       }
     >
       <LocaleProvider initial="en">
-        <DossierPanel companyId="o-1" onOpenReceipt={onOpenReceipt} />
+        <DossierPanel
+          companyId="o-1"
+          nameOf={(_, id) => (id === "d-1" ? "Fleet renewal 2027" : undefined)}
+          {...opens}
+        />
       </LocaleProvider>
     </QueryClientProvider>,
   );
-  return { ...shown, onOpenReceipt };
+  return { ...shown, ...opens };
 }
 
 describe("what this company is", () => {
@@ -139,14 +183,28 @@ describe("what this company is", () => {
 
   it("sets facts put together from the records as plain text, with no speaker", async () => {
     serving(DESCRIBED);
-    const { container, onOpenReceipt } = show();
+    const { container } = show();
 
     await screen.findByText(/What they offer: load-shifting software/);
     expect(screen.getByText(en["co.brief.by.deterministic"])).toBeTruthy();
     expect(container.querySelector(".voice")).toBeNull();
     expect(screen.queryByRole("note")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "2 profile fields" }));
+  });
+
+  it("opens every source under those facts, a record by the page's own name for it", async () => {
+    serving(CITED);
+    const { onOpenReceipt, onOpenRecord, onOpenEmail } = show();
+
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: en["co.brief.cite.profile_field"],
+      }),
+    );
     expect(onOpenReceipt).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: "Fleet renewal 2027" }));
+    expect(onOpenRecord).toHaveBeenCalledWith("deal", "d-1");
+    fireEvent.click(screen.getByRole("button", { name: /Depot plan/ }));
+    expect(onOpenEmail).toHaveBeenCalledWith("a-1");
   });
 
   it("sets a model's own words in the voice, its first claim leading", async () => {

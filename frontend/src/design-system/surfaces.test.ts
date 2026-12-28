@@ -208,7 +208,7 @@ describe("a pane's ground is its depth", () => {
     ).toEqual({ band: one, box: two });
   });
 
-  it("sets a Voice a step under its host and never over level 3, on the page or in a dialog", () => {
+  it("sets a Voice a step under its host and never shallower than level 3, on the page or in a dialog", () => {
     const voice = (id: string, paper = "") =>
       `<span class="voice"${paper}><span class="voice-bubble" id="${id}"><i id="in-${id}"></i></span></span>`;
     const nested = (at: string) => `

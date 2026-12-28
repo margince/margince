@@ -163,7 +163,7 @@ export function DossierPanel({
           )}
           {said.sentences.length > 0 &&
             (ruled ? (
-              <PlainFacts {...said} sources="collected" />
+              <PlainFacts {...said} citations="collected" />
             ) : (
               <SentenceList
                 {...said}

@@ -65,7 +65,7 @@ look for one.
 
 ### Indigo is a claim about the source
 
-Indigo (`--ai*`) means an agent is its source. Never use it for looks. The chip and spark of a `Voice`
+Indigo (`--ai*`) means an agent is its source. Never use it for looks. The chip and mark of a `Voice`
 are apart: they mark what Margince says, whoever wrote it. `--orbAmber` / `--orbRed`
 mean a result, not a source. The tokens, the edge and text rules, and `ProvenanceTag` are
 in [the catalog](src/design-system/README.md#indigo-says-a-machine-did-it). `check-ds-purity.sh`

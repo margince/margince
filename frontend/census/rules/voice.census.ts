@@ -8,13 +8,14 @@
 // and `VoiceBlock`, which holds the space around it.
 // A copy in a feature drifts the day the voice changes.
 
+import { FLOOR_RUNGS } from "../../scripts/lib/surface-ladder";
 import type { CensusRule } from "../tree";
 
 export const TOKENS = "src/design-system/tokens.css";
 export const VOICE_SHEET = "src/design-system/voice.css";
 // The bubble is a pane on the surface ladder, whose generated sheet names its members.
 export const LADDER_SHEET = "src/design-system/surfaces.css";
-export const LADDER_BUBBLE = ".voice:not([data-paper]) > .voice-bubble";
+export const LADDER_BUBBLE = FLOOR_RUNGS[0].selector;
 export const EDITORIAL = "src/design-system/base.css";
 // The @font-face rules that load the serif name it; they dress nothing.
 export const FACES = "src/fonts.css";
