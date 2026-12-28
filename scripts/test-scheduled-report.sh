@@ -20,25 +20,14 @@ failures=0
 
 # The stub answers the open-issue read from OPEN_TITLES — one `number<TAB>title`
 # per line, with a third field when someone else opened it — as the paginated API
-# answers it: a stream of JSON arrays, newest first, one per page. Everything the reporter then does to the tracker is
-# recorded rather than performed, so a case asserts on the action taken.
+# answers it: a stream of JSON arrays, newest first, one per page. Everything the
+# reporter then does to the tracker is recorded rather than performed, so a case
+# asserts on the action taken.
 cat >"$stub_dir/gh" <<'STUB'
 #!/usr/bin/env bash
 set -euo pipefail
 case "$1 ${2:-}" in
 "api --paginate")
-	if [[ "$3 ${4:-}" == "--slurp repos/owner/repo/commits/head"*"/check-runs?per_page=100&filter=all" ]]; then
-		# RED_JOBS names a pull request's failed checks, `;` between them. Each page
-		# holds one, so a read of the first page alone misses the rest.
-		pr="${4#*/commits/head}"
-		pr="${pr%%/*}"
-		[[ " ${READ_FAILS:-} " != *" checks-$pr "* ]] || exit 1
-		jq -nc --arg red "${RED_JOBS-integration / integration shard (2/8)}" --arg as "${CONCLUDED:-failure}" '
-			def check(name; conclusion; suite): {name: name, conclusion: conclusion, app: {slug: "github-actions"}, check_suite: {id: suite}};
-			[{check_runs: [check("ci"; "failure"; 1), check("license gate"; "success"; 1), check("cla"; "failure"; 2)]}]
-			+ [$red | split(";")[] | select(. != "") | {check_runs: [check(.; $as; 1)]}]'
-		exit
-	fi
 	# Paginate at 100 so a case can put its match beyond the first page, which
 	# is the whole failure being tested.
 	#
@@ -61,26 +50,6 @@ case "$1 ${2:-}" in
 			}
 			if (page != "") print "[" page "]"
 		}' <<<"$OPEN_TITLES"
-	;;
-"api repos/owner/repo/pulls/"*)
-	# Pull request N merged as commit `mergeN`; one named in NOT_MERGED did not.
-	pr="${2##*/}"
-	[[ " ${READ_FAILS:-} " != *" pull-$pr "* ]] || exit 1
-	merged=true
-	[[ " ${NOT_MERGED:-} " != *" $pr "* ]] || merged=false
-	jq -nr --argjson merged "$merged" --arg sha "merge$pr" "{merged: \$merged, merge_commit_sha: \$sha, head: {sha: \"head$pr\"}} | $4"
-	;;
-"api repos/owner/repo/compare/"*)
-	range="${2##*/}"
-	range="${range%%\?*}"
-	[[ "${range#*...}" == "$GITHUB_SHA" ]] || { echo "compared with ${range#*...}" >&2; exit 1; }
-	pr="${range%%...*}"
-	pr="${pr#merge}"
-	[[ " ${READ_FAILS:-} " != *" compare-$pr "* ]] || exit 1
-	status=ahead
-	[[ " ${NEWER:-} " != *" $pr "* ]] || status=behind
-	[[ " ${TIP:-} " != *" $pr "* ]] || status=identical
-	jq -nr --arg status "$status" "{status: \$status} | $4"
 	;;
 "issue comment") echo "comment $3" >>"$ACTION_LOG" ;;
 "issue close")
@@ -106,7 +75,7 @@ STUB
 chmod +x "$stub_dir/gh"
 export PATH="$stub_dir:$PATH"
 # Every case runs as the default branch unless it says otherwise.
-export GITHUB_REF=refs/heads/main DEFAULT_BRANCH=main GITHUB_SHA=tested
+export GITHUB_REF=refs/heads/main DEFAULT_BRANCH=main
 
 readonly GATE_TITLE="SonarCloud quality gate is not green on main"
 
@@ -246,14 +215,14 @@ expect "an open issue past the first page is still found" \
 	"comment 7" \
 	"$(noise 150 | sed "s/^7\t.*/7\t$GATE_TITLE/")"
 
-# Two issues already carry the title — the state the capped read produced. The
-# repeat belongs on the one holding the triage, which is the older number.
 expect "an outsider's issue under the same title does not take the alarm over" \
 	"create $GATE_TITLE" \
 	"$(printf '12\t%s\tsomeone\n' "$GATE_TITLE")"
 expect_actions "a green check leaves an outsider's issue alone" \
 	"close 40" "$(printf '12\t%s\tsomeone\n40\t%s\n' "$GATE_TITLE" "$GATE_TITLE")" GATE_RESULT=success
 
+# Two issues already carry the title — the state the capped read produced. The
+# repeat belongs on the one holding the triage, which is the older number.
 expect "duplicates already filed: the oldest keeps the discussion" \
 	"comment 12" \
 	"$(printf '300\t%s\n12\t%s\n' "$GATE_TITLE" "$GATE_TITLE")"
@@ -642,148 +611,6 @@ expect_merge "a merge with no pull request is titled for what it found" \
 	"no pull request naming it" \
 	"abc1234 landed on main with no pull request naming it, so no review and no required check ever applied to it"
 
-# --- a green health check closes the red merges it measured ----------------------
-
-NO_PR_TITLE="A merge landed on main with no pull request behind it"
-red_merge() { printf 'main is red: `%s` failed on the tree merged by #%s' "$1" "$2"; }
-health_lanes=(MAIN_GATES_RESULT MAIN_INTEGRATION_RESULT MAIN_FRONTEND_RESULT MAIN_UAT_RESULT MAIN_SONAR_RESULT)
-green=()
-for lane in "${health_lanes[@]}"; do green+=("$lane=success"); done
-red_merges="$(printf '%s\t%s\n' 70 "$(red_merge ci 700)" 71 "$(red_merge 'the required check' 710)")"
-
-expect_actions "a green health check closes every red merge it contains" \
-	"close 70,close 71" "$red_merges" "${green[@]}" TIP=710
-expect_actions "a merge newer than the measured commit stays open" \
-	"close 70" "$red_merges" "${green[@]}" NEWER=710
-expect_actions "a pull request that did not merge keeps its issue open" \
-	"close 70" "$red_merges" "${green[@]}" NOT_MERGED=710
-expect_actions "a red merge filed by hand stays open" \
-	"" "$(printf '70\t%s\tsomeone\n' "$(red_merge ci 700)")" "${green[@]}"
-
-# closes_on <name> <expected-actions> <failed checks>
-closes_on() {
-	expect_actions "$1" "$2" "$(printf '70\t%s\n' "$(red_merge ci 700)")" "${green[@]}" RED_JOBS="$3" "${@:4}"
-}
-shards='integration / integration shard (2/8);integration / integration shard (3/8);integration / integration (isolation + erasure + HTTP e2e)'
-closes_on "a red merge whose integration shards failed is answered" "close 70" "$shards"
-closes_on "a red license gate is not answered" "" "license gate"
-closes_on "a story-plays failure beside the shards is not answered" "" "$shards;story-plays"
-closes_on "a red ci that names no failed job is not answered" "" ""
-closes_on "a failed job nobody listed is not answered" "" "$shards;a new job"
-closes_on "a timed-out license gate is not answered" "" "license gate" CONCLUDED=timed_out
-closes_on "a cancelled license gate is not answered" "" "license gate" CONCLUDED=cancelled
-expect_actions "a merge with no pull request behind it is never closed" \
-	"" "$(printf '72\t%s\n' "$NO_PR_TITLE")" "${green[@]}"
-expect_actions "a title that only resembles a red merge stays open" \
-	"" "$(printf '73\t%s, again\n74\tRe: %s\n' "$(red_merge ci 700)" "$(red_merge ci 700)")" "${green[@]}"
-for lane in "${health_lanes[@]}"; do
-	for result in skipped cancelled ''; do
-		expect_actions "a health check whose $lane is '$result' closes no red merge" \
-			"" "$red_merges" "${green[@]}" "$lane=$result"
-	done
-done
-expect_actions "another workflow's green lane closes no red merge" "" "$red_merges" GATE_RESULT=success
-
-# The title the reporter files is the title it closes.
-export ACTION_LOG="$stub_dir/actions"
-: >"$ACTION_LOG"
-env OPEN_TITLES="" GH_TOKEN=stub REPO=owner/repo RUN_URL=https://example.test/run/1 MERGE_VERDICT_RESULT=failure \
-	MERGE_VERDICT_PR=700 MERGE_VERDICT_LANE=ci "$root/scripts/scheduled-report.sh" >/dev/null
-expect_actions "the title one run files is the title a green run closes" \
-	"close 70" "$(printf '70\t%s\n' "$(sed 's/^create //' "$stub_dir/actions")")" "${green[@]}"
-
-# expect_unreported <name> <expected-actions> <env>... — over red_merges, all green.
-expect_unreported() {
-	local name="$1" want="$2" status=0 got
-	shift 2
-	: >"$ACTION_LOG"
-	env OPEN_TITLES="$red_merges" GH_TOKEN=stub REPO=owner/repo RUN_URL=https://example.test/run/1 \
-		"${green[@]}" "$@" "$root/scripts/scheduled-report.sh" >/dev/null 2>&1 || status=$?
-	got="$(paste -sd, - <"$ACTION_LOG")"
-	if [[ "$status" -ne 1 || "$got" != "$want" ]]; then
-		echo "FAIL: $name — want exit 1 actions '$want', got exit $status actions '$got'"
-		failures=$((failures + 1))
-		return
-	fi
-	echo "ok: $name"
-}
-expect_unreported "a failed read of the merge commit leaves its issue open and fails the run" "close 71" READ_FAILS=pull-700
-expect_unreported "a failed containment read leaves its issue open and fails the run" "close 71" READ_FAILS=compare-700
-expect_unreported "a failed read of the failed jobs leaves its issue open and fails the run" "close 71" READ_FAILS=checks-700
-expect_unreported "a failed close of a red merge fails the run" "close 71" CLOSE_FAILS=70
-
-# --- the jobs a green health check answers for ------------------------------------
-#
-# Taken from the workflows: every job of ci.yml fails beside a shard, and the
-# issue may close only if ci's verdict does not wait for it, or main-health runs it.
-flows="$root/.github/workflows"
-# job_field <workflow> <job> <field> — a key of the job, its matrix entries included.
-job_block() { awk -v job="  $2:" '$0 == job { inside=1; next } inside && /^  [^ #]/ { exit } inside && !/^ *#/' "$flows/$1"; }
-job_field() { job_block "$1" "$2" | sed -nE "s/^    $3: //p"; }
-job_ids() { awk '/^jobs:/ { jobs=1; next } jobs && /^  [A-Za-z_][A-Za-z0-9_-]*:/ { gsub(/[ :]/, ""); print }' "$flows/$1"; }
-# shown_as <workflow> <job> — the names its check runs carry, and the matrix part of each.
-shown_as() {
-	local name key value
-	name="$(job_field "$1" "$2" name)"
-	name="${name:-$2}"
-	if [[ "$name" == *'${{ matrix.'* ]]; then
-		key="$(sed -E 's/.*\$\{\{ matrix\.([a-z-]+) \}\}.*/\1/' <<<"$name")"
-		for value in $(job_block "$1" "$2" | sed -nE "s/^ +(- )?$key: //p" | tr -d '[],'); do
-			sed -E "s/\\$\\{\\{ matrix\\.$key \\}\\}/$value/; s/\\$\\{\\{[^}]*\\}\\}/8/; s/\$/\t$value/" <<<"$name"
-		done
-	else
-		printf '%s\t\n' "$name"
-	fi
-}
-health_blocks="$(for job in $(job_ids main-health.yml); do job_block main-health.yml "$job"; done)"
-# answered_there <job> <shown name> <matrix part> — main-health runs the same thing.
-answered_there() {
-	local uses legs run
-	# These also judge the pull request's own diff, or steps main-health has not.
-	case "$2" in deterministic-gates* | 'backend-lint (strict)' | 'frontend / fe-quality'*) return 1 ;; esac
-	uses="$(job_field ci.yml "$1" uses)"
-	if [[ -n "$uses" ]]; then
-		grep -qxF "    uses: $uses" <<<"$health_blocks"
-		return
-	fi
-	legs="$(job_block ci.yml "$1" | grep -A1 -E ": $3\$" | sed -nE 's/^ +legs: //p')"
-	run="$(job_block ci.yml "$1" | grep -E '^ +run: make ')" || true
-	if [[ -n "$legs" ]]; then
-		grep -qE "^ +legs: $legs\$" <<<"$health_blocks"
-	else
-		[[ -n "$run" ]] && grep -qxF "$run" <<<"$health_blocks"
-	fi
-}
-ci_needs="$(job_block ci.yml ci | awk '/^    needs:/ { inside=1; next } inside && /^    [a-z]/ { exit } inside { print $2 }')"
-checked=0
-answered=0
-while IFS=$'\t' read -r job shown part; do
-	want=""
-	if ! grep -qxF "$job" <<<"$ci_needs"; then
-		want="close 70"
-	elif answered_there "$job" "$shown" "$part"; then
-		want="close 70"
-		answered=$((answered + 1))
-	fi
-	checked=$((checked + 1))
-	closes_on "ci.yml's '$shown' failing beside a shard: '${want:-stays open}'" "$want" "integration / integration shard (2/8);$shown"
-done < <(for job in $(job_ids ci.yml); do
-	[[ "$job" != ci ]] || continue
-	uses="$(job_field ci.yml "$job" uses)"
-	if [[ -z "$uses" ]]; then
-		shown_as ci.yml "$job" | sed "s/^/$job	/"
-		continue
-	fi
-	called="$(job_field ci.yml "$job" name)"
-	for inner in $(job_ids "${uses##*/}"); do
-		shown_as "${uses##*/}" "$inner" | sed "s|^|$job	${called:-$job} / |"
-	done
-done)
-if [[ "$(grep -c . <<<"$ci_needs")" -lt 10 || "$checked" -lt 40 || "$answered" -lt 20 ]]; then
-	echo "FAIL: the census read $(grep -c . <<<"$ci_needs") needs and $checked check names of ci.yml, $answered of them answered; the workflow's shape moved"
-	failures=$((failures + 1))
-fi
-
 # --- the census -----------------------------------------------------------------
 #
 # Derived from the reporter, not from a list here. Every MAIN_*_RESULT arm it
@@ -821,13 +648,6 @@ if [[ -z "$lanes" ]]; then
 	failures=$((failures + 1))
 fi
 for lane in $lanes; do
-	case " ${health_lanes[*]} " in
-	*" $lane "*) ;;
-	*)
-		echo "FAIL: the reporter has a $lane arm, but no case asks that a skipped $lane closes no red merge"
-		failures=$((failures + 1))
-		;;
-	esac
 	case " $covered_with_range " in
 	*" $lane "*) ;;
 	*)
@@ -1084,8 +904,9 @@ done
 # `resolve` is a one-line omission whose only symptom is an issue nobody closes.
 #
 # The exemption is the CODE SHAPE, not a skip-list. `report "$merge_title"` names
-# one merge, so resolve_red_merges closes it by pull request and has cases of its
-# own above. `[^"$]` excuses a computed title and never a literal one.
+# one past merge and there is no state a later run could retract, so `[^"$]` is
+# what excuses it — a future computed title is exempt automatically, and a future
+# literal one is not.
 reporter="$root/scripts/scheduled-report.sh"
 reported="$(grep -oE '^  report "[^"$]+"' "$reporter" | sed -E 's/^  report "//; s/"$//' | sort -u)"
 resolved="$(grep -oE '^  resolve "[^"$]+"' "$reporter" | sed -E 's/^  resolve "//; s/"$//' | sort -u)"
@@ -1172,8 +993,9 @@ if [[ -z "$priorities" ]] || [[ -z "$areas" ]]; then
 fi
 
 # EVERY report call, not only the ones with a literal title. The retraction
-# census above exempts the computed `report "$merge_title"`; the LABEL
-# obligation has no such exemption — that issue is read by a human like any other.
+# census above exempts `report "$merge_title"` because a computed title names one
+# past event and has no state to withdraw; the LABEL obligation has no such
+# exemption — that issue is read by a human like any other.
 arm_total="$(grep -cE '^  report ' "$reporter")"
 arms_with_labels="$(sed -nE 's/^  report "([^"]*)" "([^"]*)".*/\1\t\2/p' "$reporter")"
 arm_labelled="$(grep -c . <<<"$arms_with_labels" || true)"

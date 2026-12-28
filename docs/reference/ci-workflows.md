@@ -81,8 +81,7 @@ It runs after the merge, so it cannot stop one. It shows a bad result at once, a
 who caused it. To stop such merges is a decision about branch rules ([#2496](https://github.com/margince/margince/issues/2496)).
 [`scripts/check-merge-verdict.sh`](../../scripts/check-merge-verdict.sh) makes the call. It reads its evidence from the
 environment, so a fixture can drive every case (`make test-merge-verdict`). Each finding goes in one issue per pull
-request. An all-green `main-health.yml` run over that merge closes the issue only if it runs every job that failed
-there; the rest are closed by hand.
+request, through the reporter the health check uses. That issue is closed by hand.
 
 ## `review-coverage.yml`
 
@@ -264,7 +263,7 @@ The two weekly speed jobs record what they measure, and neither writes to `main`
 - Its `propose` job opens one pull request per part, on one fixed branch (`records/<part>`), so a new record updates the open pull request. It adds the `records: proposed` label and gives the pull request to the maintainer the `RECORDS_OWNER` repository variable names. Both steps only warn when they fail, and with no variable the pull request has no owner. That maintainer gives the variable to another maintainer while on leave. It runs only on `main`, and opens nothing when nothing recorded.
 - A token from the records GitHub App (secrets `RECORDS_APP_CLIENT_ID`, `RECORDS_APP_PRIVATE_KEY`) opens that pull request, so CI runs on it. The default workflow token stays read-only.
 
-Findings become issues (`scripts/scheduled-report.sh`): one open issue per check, keyed on a fixed title, because a red scheduled run tells nobody.
+Findings become issues (`scripts/scheduled-report.sh`): one open issue per check, keyed on a fixed title, because a red scheduled run tells nobody. It counts only the issues it filed itself.
 
 - Each finding carries one `priority:` and one `area:` per case, plus its provenance label, because
   this filer runs with no human there. `docs/reference/issue-labels.md` keeps the rule that an issue

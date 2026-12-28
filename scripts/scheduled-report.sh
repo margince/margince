@@ -16,7 +16,6 @@ set -euo pipefail
 : "${REPO:?REPO must name the repository to file against}"
 : "${RUN_URL:?RUN_URL must link the run that produced this verdict}"
 : "${GITHUB_REF:?GITHUB_REF must name the ref this run measured}"
-: "${GITHUB_SHA:?GITHUB_SHA must name the commit this run measured}"
 : "${DEFAULT_BRANCH:?DEFAULT_BRANCH must name the branch whose issues this files}"
 
 # Every issue here is about the default branch. A run on any other ref measured
@@ -120,94 +119,16 @@ resolve() {
   if [[ -z "$existing" ]]; then
     return
   fi
-  close_green "$existing" "Closed by the lane that filed it, which re-ran and passed."
-}
-
-# close_green <number> <why>
-close_green() {
-  echo "green again — closing #$1"
+  echo "green again — closing #$existing"
   # A failed close is counted, not raised: under `set -e` a bare failure here
   # would end the run before the arms below it file what they measured.
-  gh issue close "$1" --repo "$REPO" --reason completed \
+  gh issue close "$existing" --repo "$REPO" --reason completed \
     --comment "Green on the $(date -u +%Y-%m-%d) run: $RUN_URL
 
-$2 If this issue was
+Closed by the lane that filed it, which re-ran and passed. If this issue was
 about something the run does not measure, reopen it — the close means the check
 is green, not that every question on the thread was answered." ||
     unreported=1
-}
-
-# merge_red_title <lane> <pull request> — for the arm that files a red merge and
-# for resolve_red_merges, which finds those issues again by it.
-merge_red_title() {
-  printf 'main is red: `%s` failed on the tree merged by #%s' "$1" "$2"
-}
-
-# red_ci_jobs <head commit> — every job of `ci`'s own runs there, all attempts,
-# that ended in anything but a pass or a skip.
-red_ci_jobs() {
-  gh api --paginate --slurp "repos/$REPO/commits/$1/check-runs?per_page=100&filter=all" | jq -r '
-    [.[].check_runs[] | select(.app.slug == "github-actions")] as $runs
-    | [$runs[] | select(.name == "ci") | .check_suite.id] as $ci
-    | [$runs[] | select(.check_suite.id | IN($ci[]))
-       | select(.conclusion | IN("success", "skipped", "neutral", null) | not) | .name]
-    | unique | .[]'
-}
-
-# health_runs_each — succeeds when main-health.yml runs every red job on stdin.
-# A job not named here answers no, and so do deterministic-gates, backend-lint
-# (strict) and fe-quality: they also judge the diff, which is empty on main.
-health_runs_each() {
-  local job status=1
-  while IFS= read -r job; do
-    case "$job" in
-    # What ci's verdict does not wait for, and the verdict itself.
-    "" | ci | govulncheck | "sonarcloud ("* | "live-boot ("* | *" (advisory)") ;;
-    "integration-build / "* | "integration / "* | "uat (AC screens "*) status=0 ;;
-    "frontend / fe-unit ("* | "frontend / fe-bundle ("* | "frontend / frontend ("*) status=0 ;;
-    "backend-lint (baseline-"*) status=0 ;;
-    *) return 1 ;;
-    esac
-  done
-  return "$status"
-}
-
-# health_answers <pull request> — succeeds when this green run measured the merge
-# and ran every job that failed on it. A failed read is counted and answers no.
-health_answers() {
-  local shas status red
-  if ! shas="$(gh api "repos/$REPO/pulls/$1" --jq 'select(.merged) | "\(.merge_commit_sha) \(.head.sha)"')"; then
-    echo "could not read the merge commit of #$1" >&2
-    unreported=1
-    return 1
-  fi
-  [[ -n "$shas" ]] || return 1
-  if ! status="$(gh api "repos/$REPO/compare/${shas% *}...$GITHUB_SHA?per_page=1" --jq .status)"; then
-    echo "could not read whether $GITHUB_SHA contains ${shas% *}" >&2
-    unreported=1
-    return 1
-  fi
-  [[ "$status" = "ahead" || "$status" = "identical" ]] || return 1
-  if ! red="$(red_ci_jobs "${shas#* }")"; then
-    echo "could not read which ci jobs failed on #$1" >&2
-    unreported=1
-    return 1
-  fi
-  health_runs_each <<<"$red"
-}
-
-# resolve_red_merges — close each red-merge issue this green run answers.
-resolve_red_merges() {
-  local number title lane pr
-  while IFS=$'\t' read -r number title; do
-    pr="${title##*#}"
-    lane="${title#*\`}"
-    lane="${lane%%\`*}"
-    [[ "$pr" =~ ^[0-9]+$ && "$title" == "$(merge_red_title "$lane" "$pr")" ]] || continue
-    if health_answers "$pr"; then
-      close_green "$number" "The health check passed on $GITHUB_SHA, which contains the merge of #$pr, and it runs every job that failed there."
-    fi
-  done < <(jq -r '.[] | [.number, .title] | @tsv' "$open_issues")
 }
 
 # Each report is attempted independently. Under `set -e` a bare call would abort
@@ -862,13 +783,6 @@ elif [[ "${MAIN_SONAR_RESULT:-}" = "success" ]]; then
   resolve "main's SonarCloud analysis was not published"
 fi
 
-# A skipped or cancelled lane is no verdict, so each one must have passed.
-if [[ "${MAIN_GATES_RESULT:-}" = "success" && "${MAIN_INTEGRATION_RESULT:-}" = "success" &&
-  "${MAIN_FRONTEND_RESULT:-}" = "success" && "${MAIN_UAT_RESULT:-}" = "success" &&
-  "${MAIN_SONAR_RESULT:-}" = "success" ]]; then
-  resolve_red_merges
-fi
-
 # The model lane, same two-findings shape and for the same reason. A missing
 # CLI, a stack that will not boot, a seed that fails, or a credential the MCP
 # endpoint rejects all arrive as `failure` — and "the assistant is answering
@@ -1021,7 +935,7 @@ if [[ "${MERGE_VERDICT_RESULT:-}" = "failure" ]]; then
   # would describe a check that never ran — and the two are told apart by
   # exactly the thing the title would otherwise name, the pull request number.
   if [[ -n "${MERGE_VERDICT_PR:-}" ]]; then
-    merge_title="$(merge_red_title "${MERGE_VERDICT_LANE:-the required check}" "$MERGE_VERDICT_PR")"
+    merge_title="main is red: \`${MERGE_VERDICT_LANE:-the required check}\` failed on the tree merged by #$MERGE_VERDICT_PR"
   else
     # NOT "main is red": no verdict ever ran, so this says the tree is
     # unverified rather than that it is known bad. The two are different facts
