@@ -102,7 +102,7 @@ export function RecordEmailVerb({
   entityType: RelinkKind;
   entityId: string;
   contactId?: string;
-  /** The record's own address, for a first message to it. See ComposeModal. */
+  /** The record's own address, for a first message to it. */
   recordAddress?: string;
   disabledReasonId?: string;
   /** The sentence `disabledReasonId` names, for the verb's tooltip. */

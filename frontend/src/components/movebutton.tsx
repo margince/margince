@@ -22,6 +22,7 @@ import { refreshSuggestedMoves, useCurrentMove } from "../lib/currentmove";
 import { useHostedWindows } from "../lib/hostedwindows";
 import { useOpenEmail } from "../lib/openemail";
 import { unwrap } from "../lib/problem";
+import type { TaskUpdate } from "../lib/taskwrite.types";
 import { useViewerZone } from "../lib/viewerzone";
 import { lazyWhenAsked } from "./lazywhenasked";
 import { useTaskUpdate } from "./taskactions";
@@ -405,7 +406,7 @@ function CreatedFollowUp({
 }: Readonly<{
   taskId: string;
   readOnly: boolean;
-  update: ReturnType<typeof useTaskUpdate>;
+  update: TaskUpdate;
 }>) {
   const t = useT();
   const windows = useHostedWindows();

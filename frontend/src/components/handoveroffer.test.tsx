@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ToastProvider, ToastRegion } from "../design-system/toast";
 import { en } from "../i18n/en";
+import { ViewerZoneProvider } from "../lib/viewerzone";
 import { HandoverOffer } from "./handoveroffer";
 
 const ownCompany = {
@@ -99,7 +100,9 @@ function draw(record: Parameters<typeof HandoverOffer>[0]["record"]) {
   return render(
     <QueryClientProvider client={client}>
       <ToastProvider>
-        <HandoverOffer kind="company" record={record} />
+        <ViewerZoneProvider zone="Europe/Berlin">
+          <HandoverOffer kind="company" record={record} />
+        </ViewerZoneProvider>
         <ToastRegion />
       </ToastProvider>
     </QueryClientProvider>,
