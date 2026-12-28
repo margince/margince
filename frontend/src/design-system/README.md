@@ -923,9 +923,9 @@ These rules follow:
   before it answers shows the notice to every reader for a moment.
 - **Role or access: leave it out.** A control the reader may never use is not drawn, and the surface
   states once that it is read-only. `auto.readOnly` and `settings.readOnlyPage` are the pattern. Twelve refused
-  buttons are noise; to leave out the page's one explanation is the defect. Three stay, disabled
-  with their `reason`: a list's create button (`CreateAction`), `ArchiveAction`, and a `Switch`,
-  whose value is a fact.
+  buttons are noise; to leave out the page's one explanation is the defect. Two stay,
+  disabled with their `reason`: a list's create button (`CreateAction`), and a `Switch`, whose value
+  is a fact. `ArchiveAction` stays too, on a record the reader may otherwise change.
 - **State or precondition: disable it.** A control refused by something that can change stays,
   disabled, with its `reason`. That is the state of the record (archived, closed), a step not done
   yet, or a value the installation's config sets.

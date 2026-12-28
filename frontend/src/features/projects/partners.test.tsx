@@ -343,11 +343,13 @@ describe("PartnerTab: a company this reader may not change", () => {
   it("keeps the verbs on an archived company, each refused by the sentence", async () => {
     open({ archived_at: "2026-06-02T08:00:00Z" });
 
-    const why = await screen.findByText(englishCopy["record.archivedReadOnly"]);
+    await screen.findByText(englishCopy["record.archivedReadOnly"]);
     expect(verbs()).toHaveLength(VERBS.length);
     for (const verb of verbs()) {
       expect(verb).toHaveProperty("disabled", true);
-      expect(verb.getAttribute("aria-describedby")).toContain(why.id);
+      expect(verb).toHaveAccessibleDescription(
+        englishCopy["record.archivedReadOnly"],
+      );
     }
   });
 });
