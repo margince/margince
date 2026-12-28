@@ -259,6 +259,7 @@ var parityPathAreas = map[string]string{
 	"/me/approval-preferences":                      "agent_limits",
 	"/me/chat-identities":                           "own_profile",
 	"/me/chat-identities/{network}":                 "own_profile",
+	"/me/chat-identities/{network}/code":            "own_profile",
 	"/me/mfa":                                       "own_security",
 	"/me/sessions":                                  "own_security",
 	"/oauth/consent-request":                        "agent_clients",

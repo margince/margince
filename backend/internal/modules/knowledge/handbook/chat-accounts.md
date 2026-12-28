@@ -1,16 +1,21 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/settings/chatidentities.tsx backend/internal/modules/identity/chatidentity.go backend/internal/modules/capture/chatforward.go backend/internal/modules/capture/chatasker.go backend/internal/modules/capture/chatclarifyreply.go backend/internal/modules/capture/chatnotice.go backend/internal/modules/capture/chatasker_notice.go backend/internal/modules/capture/chatclarifycopy.go -->
+<!-- describes: frontend/src/features/settings/chatidentities.tsx frontend/src/features/settings/chatcode.ts backend/internal/modules/identity/chatidentity.go backend/internal/modules/capture/chatdestination.go backend/internal/modules/capture/chatforward.go backend/internal/modules/capture/chatasker.go backend/internal/modules/capture/chatclarifyreply.go backend/internal/modules/capture/chatnotice.go backend/internal/modules/capture/chatasker_notice.go backend/internal/modules/capture/chatclarifycopy.go -->
 # Your chat accounts
 
 The code you send only tells Margince who forwarded a customer message to a company account. It does not connect your account to Margince or sync its chats. Confirm each of your own WhatsApp, Telegram and Zalo accounts before you forward customer messages to a company account. Forwarded messages are filed when Margince knows who the customer is. Messages whose writer Margince cannot name wait for your answer instead of creating a colleague contact.
 
 ### How do I confirm my chat account?
 To confirm your own chat account in Margince, open **Settings**, then **Account**. The rows are on the **Chat accounts for forwarding** card.
-1. Find the row for your network: **WhatsApp**, **Telegram** or **Zalo**. Click **Get code** on it.
-2. Margince shows a short code. It works for 10 minutes, and the row shows the end time. Choose **Copy code** to copy it.
-3. Send that code as a message from your own account to a company account on the same network.
+1. Find the row for your network: **WhatsApp**, **Telegram** or **Zalo**. It names the company accounts the code can go to. Click **Get code** on it.
+2. Margince shows a short code. It works for 10 minutes, and the row shows the end time.
+3. Send that code as a message from your own account to an account the row names. The row can open the chat for you:
+   - **Open WhatsApp** opens the chat with the code filled in. Send it.
+   - **Open Telegram** opens the company's bot. Press **Start** there to send the code.
+   - For Zalo, or to send from your phone, choose **Copy code**. Then paste it into the chat.
 
-Margince files nothing for that message. While the code waits, the row reads **Waiting for code**. Click **Cancel** to drop the code. Once the code arrives, the company account tells you that it worked. The row reads **Confirmed**, with most of your account number hidden. Click **Remove** to take it off.
+Margince files nothing for that message. While the code waits, the row reads **Waiting for code**. Click **Cancel** to drop the code. If the code arrived just before you canceled, your account stays confirmed.
+
+Once the code arrives, the company account tells you that it worked. The row reads **Confirmed**, with most of your account number hidden. Click **Remove** to take it off.
 
 When its time is up, the code leaves the page and the row says that it expired. Click **Get code** for a new one. Never send an expired, canceled or replaced code: Margince files it as a customer message.
 
@@ -19,6 +24,17 @@ Margince shows a code only once. If you leave the page or load it again while a 
 An administrator sets up the company accounts you forward to (WhatsApp Business, Telegram Business and Zalo OA) under **Settings**, **Integrations**, **Messaging accounts**. The card's **Messaging accounts** link opens that page, for those who may open it.
 
 Also called: link my WhatsApp, link my Telegram.
+
+### Which company account do I send the code to?
+Send it to an account your network's row names. Every member sees these names, and nothing else about the accounts:
+- **WhatsApp**: the number of each connected WhatsApp Business account.
+- **Telegram**: the company's bot. Telegram Business accounts belong to colleagues, so the row does not name them. A code sent to an approved one works too.
+- **Zalo**: the name of each connected OA.
+
+An account that is disconnected or paused is not named, because it does not read your code. If none is left, the row reads **No company WhatsApp account yet** (or Telegram, or Zalo) and offers no code. An administrator can add one.
+
+A Telegram bot you have never written to shows only a **Start** button. Use **Open Telegram** for it. If you find the bot by hand, **Start** sends it the word "/start". Margince files that as a customer message from you.
+Also called: company WhatsApp number, where to send the code, no company account yet.
 
 ### What happens when I pass on a customer's message?
 That depends on what the network says about who wrote it.

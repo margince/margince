@@ -200,6 +200,7 @@ var agentPolicies = map[string]agentPolicy{
 	"DELETE /v1/mail-drafts/{id}":                                              {Op: "discardMailDraft", Access: "tool", Tool: "discard_mail_draft", RecordType: "", Tier: "auto_execute", Scope: "write", ServedBy: "route", Router: "change_activities", Action: "discard_draft"},
 	"DELETE /v1/me/avatar":                                                     {Op: "deleteMyAvatar", Access: "human-only", Tool: "", RecordType: "", Tier: "", Scope: "", HumanOnlyReason: "security"},
 	"DELETE /v1/me/chat-identities/{network}":                                  {Op: "removeMyChatIdentity", Access: "human-only", Tool: "", RecordType: "", Tier: "", Scope: "", HumanOnlyReason: "security"},
+	"DELETE /v1/me/chat-identities/{network}/code":                             {Op: "cancelMyChatVerification", Access: "human-only", Tool: "", RecordType: "", Tier: "", Scope: "", HumanOnlyReason: "security"},
 	"DELETE /v1/me/mfa":                                                        {Op: "disableMyMfa", Access: "human-only", Tool: "", RecordType: "", Tier: "", Scope: "", HumanOnlyReason: "security"},
 	"DELETE /v1/me/sessions/{sessionId}":                                       {Op: "revokeMySession", Access: "human-only", Tool: "", RecordType: "", Tier: "", Scope: "", HumanOnlyReason: "security"},
 	"DELETE /v1/messenger/service/{provider}":                                  {Op: "disconnectMessengerService", Access: "human-only", Tool: "", RecordType: "", Tier: "", Scope: "", HumanOnlyReason: "covered"},

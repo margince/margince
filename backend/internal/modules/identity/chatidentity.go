@@ -175,6 +175,50 @@ func (s *Service) RemoveChatIdentity(ctx context.Context, network ChatNetwork) e
 	})
 }
 
+// CancelChatVerification drops the caller's waiting code on a network and
+// answers what is left there. Only RemoveChatIdentity forgets a confirmed
+// account, so a cancel that loses to the code's arrival keeps it.
+func (s *Service) CancelChatVerification(ctx context.Context, network ChatNetwork) (ChatIdentity, error) {
+	if err := auth.RequireHuman(ctx); err != nil {
+		return ChatIdentity{}, err
+	}
+	self, err := selfScoped(ctx)
+	if err != nil {
+		return ChatIdentity{}, err
+	}
+	cols, err := columnsOf(network)
+	if err != nil {
+		return ChatIdentity{}, err
+	}
+	left := ChatIdentity{Network: network}
+	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
+		var account *string
+		var waiting bool
+		err := tx.QueryRow(ctx, `SELECT `+cols.identity+`, `+cols.verifiedAt+`, `+cols.codeHash+` IS NOT NULL
+			FROM app_user WHERE id = $1 AND `+workforce.LiveMemberSQL("")+` FOR UPDATE`, self).
+			Scan(&account, &left.VerifiedAt, &waiting)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return apperrors.ErrNotFound
+		}
+		if err != nil {
+			return fmt.Errorf("identity: reading the chat code to cancel: %w", err)
+		}
+		left.Account = derefChat(account)
+		if !waiting {
+			return nil
+		}
+		if _, err := tx.Exec(ctx, `UPDATE app_user SET `+cols.codeHash+` = NULL, `+cols.codeExpires+` = NULL
+			WHERE id = $1 AND `+workforce.LiveMemberSQL(""), self); err != nil {
+			return fmt.Errorf("identity: canceling a chat code: %w", err)
+		}
+		if err := storekit.CaptureFactsChanged(ctx, tx); err != nil {
+			return err
+		}
+		return recordChatChange(ctx, tx, self, map[string]any{"chat_verification_canceled": string(network)})
+	})
+	return left, err
+}
+
 // MyChatIdentities lists the networks where the caller has a verified account
 // or an unexpired code.
 func (s *Service) MyChatIdentities(ctx context.Context) ([]ChatIdentity, error) {

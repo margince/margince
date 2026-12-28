@@ -220,6 +220,23 @@ func TestACodeSentFromAnAccountVerifiesItForTheMemberWhoAskedAndFilesNothing(t *
 	}
 }
 
+func TestACodeFromTheBotsStartLinkVerifiesTheAccount(t *testing.T) {
+	t.Parallel()
+	e := newCaptureEnv(t).e
+	svc := identity.NewServiceFor(compose.InstallationDB(e.Pool))
+	code, _, err := svc.StartChatVerification(humanCtx(e.Rep1), identity.ChatTelegram)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sink := compose.NewCaptureSink(e.Pool, compose.CaptureConfig{})
+	if _, err := capturemod.FileChatMessage(workspaceConnectorCtx(), sink, forwardBinding, chatFrom("5001", "start", "/start "+code, nil)); !errors.Is(err, capturemod.ErrChatCodeRedeemed) {
+		t.Fatalf("filing the start command = %v, want its code redeemed", err)
+	}
+	if n := wsCount(t, e, `SELECT count(*) FROM app_user WHERE id = $1 AND chat_telegram_user_id = '5001'`, e.Rep1); n != 1 {
+		t.Fatal("the code in the start command did not verify the account")
+	}
+}
+
 func TestAnExpiredCodeAndATakenAccountVerifyNothing(t *testing.T) {
 	t.Parallel()
 	e := newCaptureEnv(t).e

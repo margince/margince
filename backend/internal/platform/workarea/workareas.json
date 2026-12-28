@@ -1037,6 +1037,7 @@
     "cancelContract": "contracts",
     "cancelImportRun": "imports",
     "cancelIntroRequest": "contacts",
+    "cancelMyChatVerification": "own_profile",
     "cancelScheduledSend": "activities",
     "cancelScheduledSendDelivery": "activities",
     "catchUpOnRecord": "search",
