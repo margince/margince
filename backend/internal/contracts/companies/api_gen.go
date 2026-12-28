@@ -3290,7 +3290,7 @@ func (e UpdateCompanyRequestStatus) Valid() bool {
 	}
 }
 
-// UpdateCompanyRequestStatus Where the account stands with your company (ADR-0079). Absent = untouched. `live` (the agreed first scope is in use) is accepted only from a signed-in user; any other caller gets 422 `lifecycle_live_needs_a_human`.
+// UpdateCompanyRequestStatus Where the account stands with your company. Absent = untouched. `live` (the agreed first scope is in use) is accepted only from a signed-in user; any other caller gets 422 `lifecycle_live_needs_a_human`.
 type UpdateCompanyRequestStatus string
 
 // Defines values for UpdateCompanyRequestVisibility.
@@ -4047,9 +4047,9 @@ type Company struct {
 	ParentCompanyId *openapi_types.UUID `json:"parent_company_id,omitempty"`
 
 	// Partner First-class partner state as a 1:1 extension of a company (a company IS a partner iff it
-	// has a `partner` row AND carries `partner` in its `relationship_types`; ADR-0079 split that
-	// second half out of the retired `classification`). Company identity is never duplicated.
-	// ADR-0053 adds the relationship-in-flight layer: lifecycle stage, relationship health,
+	// has a `partner` row AND carries `partner` in its `relationship_types`; that
+	// second half replaced the retired `classification`). Company identity is never duplicated.
+	// It also carries the relationship-in-flight layer: lifecycle stage, relationship health,
 	// partner fit, next step, and served segments. Behavior is Fast-follow, but the V1 schema is
 	// forward-compatible.
 	Partner *commonapi.Partner `json:"partner,omitempty"`
@@ -4061,7 +4061,7 @@ type Company struct {
 	Phone *string                 `json:"phone,omitempty"`
 	Raw   *map[string]interface{} `json:"raw,omitempty"`
 
-	// RelationshipTypes WHAT THE COMPANY IS to your company (PO-DDL-4b, ADR-0079). Multi-valued, because a company is legitimately several things at once: the partner program is built on companies that are simultaneously partners and customers. A company IS a partner iff it carries `partner` here AND has a `partner` row; removing the type while that row lives is refused (422).
+	// RelationshipTypes WHAT THE COMPANY IS to your company. Multi-valued, because a company is legitimately several things at once: the partner program is built on companies that are simultaneously partners and customers. A company IS a partner iff it carries `partner` here AND has a `partner` row; removing the type while that row lives is refused (422).
 	RelationshipTypes *[]CompanyRelationshipTypes `json:"relationship_types,omitempty"`
 	SizeBand          *CompanySizeBand            `json:"size_band,omitempty"`
 
@@ -4088,7 +4088,7 @@ type Company struct {
 	// Visibility Who this record is for. `workspace` is every seat that holds the read grant. `owner` is capture privacy: a connector made this record from a message nothing had judged yet, and it belongs to the mailbox owner alone until something does (not to their team, their manager, or an admin). You are only ever sent a row you may already read, so this discloses nothing new; it says WHY you can see it, which is what lets a page tell "private to you" from "shared with everybody" instead of leaving the owner to guess. An `owner` row reaches your company through a sender result, or through `visibility` on `PATCH /companies/{id}`, which moves it BOTH ways for anybody the write gate admits. Read-only HERE, on the read schema, the same as the contact column beside it: the update request carries the writable copy.
 	Visibility *CompanyVisibility `json:"visibility,omitempty"`
 
-	// WebsiteUrl The company's readable website, DERIVED from its primary domain row. There is deliberately no website column: a second store for a fact company_domain already owns is the duplication ADR-0085 closes. Not accepted on write.
+	// WebsiteUrl The company's readable website, DERIVED from its primary domain row. There is deliberately no website column: it would be a second store for a fact company_domain already owns. Not accepted on write.
 	WebsiteUrl *string `json:"website_url,omitempty"`
 
 	// Writable Whether THIS caller may change THIS row: the same question the server's write gate answers on a mutation (the owner, the owner's team where the role is team-scoped, a live `write` record grant, or an unbounded seat). Server-computed per row, per caller. It is a UX signal, never the enforcement. A client uses it to draw or withhold edit affordances so a reader is not offered a control the save would refuse; the server refuses an unauthorized write with 403 whatever this said. Absent means NOT writable, so a client reading a response from a server too old to send it fails closed.
@@ -5115,7 +5115,7 @@ type Company360Contact struct {
 	// ProviderTitle A provider-sourced job title, populated ONLY where the canonical title is empty (PO-EXT-9): a bought title fills a blank, never overwrites or seconds one a human typed.
 	ProviderTitle *string `json:"provider_title,omitempty"`
 
-	// Routes Who in your company can actually reach this contact, strongest first (ADR-0089).
+	// Routes Who in your company can actually reach this contact, strongest first.
 	//
 	// The company page answers this per CONTACT rather than as a contact x
 	// every-colleague matrix: a forty-contact sales team makes the matrix unreadable, and
@@ -5142,7 +5142,7 @@ type Company360Contact struct {
 	TitleSource *Company360ContactTitleSource `json:"title_source,omitempty"`
 }
 
-// Company360ContactRoutes Who in your company can actually reach this contact, strongest first (ADR-0089).
+// Company360ContactRoutes Who in your company can actually reach this contact, strongest first.
 //
 // The company page answers this per CONTACT rather than as a contact x
 // every-colleague matrix: a forty-contact sales team makes the matrix unreadable, and
@@ -5427,7 +5427,7 @@ type Company360StateStrip struct {
 		// ActiveCount How many agreements are under contract today (CONTRACT-FORM-1): the derived reading, not a status count.
 		ActiveCount int `json:"active_count" minimum:"0"`
 
-		// AnnualizedValueMinorBase The summed value of the active agreements recorded as ANNUALIZED, kept apart from the total-basis figure above and NEVER added to it (ADR-0109 §5). A three-year total and a per-year figure span different periods, so one number covering both would describe nothing. A surface holding both shows both.
+		// AnnualizedValueMinorBase The summed value of the active agreements recorded as ANNUALIZED, kept apart from the total-basis figure above and NEVER added to it. A three-year total and a per-year figure span different periods, so one number covering both would describe nothing. A surface holding both shows both.
 		AnnualizedValueMinorBase *int `json:"annualized_value_minor_base,omitempty"`
 
 		// BaseCurrency The ISO-4217 currency both sums are expressed in. Travels with the figures; null whenever they are.
@@ -5924,7 +5924,7 @@ type CompanyCoverageSeat struct {
 	RelationshipVersion *int64 `json:"relationship_version,omitempty" minimum:"1"`
 	Role                string `json:"role"`
 
-	// Routes Who in your company can actually reach this contact, strongest first (ADR-0089).
+	// Routes Who in your company can actually reach this contact, strongest first.
 	//
 	// The company page answers this per CONTACT rather than as a contact x
 	// every-colleague matrix: a forty-contact sales team makes the matrix unreadable, and
@@ -6066,7 +6066,7 @@ type CompanyFactListResponse struct {
 	Data []CompanyFact `json:"data"`
 }
 
-// CompanyFinanceSummary What the accounting mirror knows about one customer (ADR-0083).
+// CompanyFinanceSummary What the accounting mirror knows about one customer.
 //
 // Every figure is nullable and ABSENT when it cannot be computed, never zero
 // (FIN-AC-2). "€0 open" says the customer is square with your company; "no figure" says
@@ -6401,7 +6401,7 @@ type CompanyGrowthFit struct {
 	// budget refused, answered with the stored assembly, is `cache`.
 	ServedFrom *AssemblyServedFrom `json:"served_from,omitempty"`
 
-	// SubScores The band, taken apart (DOSS-AC-17..20, ADR-0095). Four named dimensions over the
+	// SubScores The band, taken apart. Four named dimensions over the
 	// same evidence the band is assessed from, each with a 0-100 score and the reason for
 	// it, so a reader who disagrees with the result can see which input carried it.
 	//
@@ -8129,7 +8129,7 @@ type UpdateCompanyRequest struct {
 	RelationshipTypes *[]UpdateCompanyRequestRelationshipTypes `json:"relationship_types,omitempty"`
 	SizeBand          *UpdateCompanyRequestSizeBand            `json:"size_band,omitempty"`
 
-	// Status Where the account stands with your company (ADR-0079). Absent = untouched. `live` (the agreed first scope is in use) is accepted only from a signed-in user; any other caller gets 422 `lifecycle_live_needs_a_human`.
+	// Status Where the account stands with your company. Absent = untouched. `live` (the agreed first scope is in use) is accepted only from a signed-in user; any other caller gets 422 `lifecycle_live_needs_a_human`.
 	Status *UpdateCompanyRequestStatus `json:"status,omitempty"`
 
 	// Visibility Who may see this company: `workspace` for everyone holding the read grant, `owner` for
@@ -8571,7 +8571,7 @@ type ListCompaniesParams struct {
 
 	// IncludeAnchor Include this installation's own company. It is excluded by default because this list
 	// answers "which companies is your company selling to", and the company running the CRM is not one
-	// of them (ADR-0082). Modeled on `include_archived` (API-LIST-4): a class of rows
+	// of them. Modeled on `include_archived` (API-LIST-4): a class of rows
 	// almost never wanted, never silently unreachable. Surfaces whose subject IS your company
 	// (recording that a contact works here, own-company project work) set it.
 	IncludeAnchor *bool `form:"include_anchor,omitempty" json:"include_anchor,omitempty"`
@@ -8579,8 +8579,8 @@ type ListCompaniesParams struct {
 	// CapturedByKind Filter by WHO created the record, matched on the `captured_by` prefix
 	// (`human:<uuid>` | `agent:<id>` | `connector:<name>` | `system:<id>`).
 	//
-	// `captured_by_kind=agent` is the **review list for records an AI created**
-	// (ADR-0075). Every record already carries its creator (the field is
+	// `captured_by_kind=agent` is the **review list for records an AI created**.
+	// Every record already carries its creator (the field is
 	// server-stamped from the authenticated principal and read-only on every
 	// response), but until this parameter there was no way to *ask* for them,
 	// so "which of these did a model decide existed?" had no answer short of
@@ -8600,7 +8600,7 @@ type ListCompaniesParams struct {
 	// AiWritten `true` returns only records an AI **wrote into**; `false` only records it
 	// did not touch. Omit for both.
 	//
-	// This is the review list for AI-generated content (ADR-0075 §3a),
+	// This is the review list for AI-generated content,
 	// and it is deliberately a different question from `captured_by_kind`.
 	// `captured_by` names who CREATED the row and is never restamped. In the
 	// connector path the AI does not create the record: Gmail capture mints
@@ -8634,7 +8634,7 @@ type ListCompaniesParams struct {
 	// Domain Lookup by normalized domain (the employer-inference index).
 	Domain *string `form:"domain,omitempty" json:"domain,omitempty"`
 
-	// Status Where the account stands with your company (DM-VOCAB-2, ADR-0079).
+	// Status Where the account stands with your company.
 	Status *ListCompaniesParamsStatus `form:"status,omitempty" json:"status,omitempty"`
 
 	// StatusAny Several account stages at once: an account at any one of them matches, so onboarding,

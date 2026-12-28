@@ -3,13 +3,13 @@ import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { en } from "../../i18n/en";
+import type { WeeklyPlan } from "../../lib/weeklyplan.queries";
 import {
   jsonResponse,
   render,
   stubApi,
   writes,
 } from "../../testing/brief.testkit";
-import type { WeeklyPlan } from "../worklist/weeklyplan.queries";
 import { PlanContract } from "./brief.plan.contract";
 
 // The contract's three states are the whole subject. `null` is a rep who has

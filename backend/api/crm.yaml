@@ -12,9 +12,9 @@ openapi: 3.1.0
 #   - Resources are plural nouns (/contacts, /companies, /deals, ...).
 #   - Pagination is cursor-based: ?cursor=&limit= -> { data, page: {next_cursor, has_more} }.
 #   - Errors are RFC 7807 problem+json with a stable machine `code`, plus `details`.
-#   - Auth is two schemes (ADR-0043): `cookieAuth` — an opaque `crm_session` cookie for
+#   - Auth is two schemes: `cookieAuth` — an opaque `crm_session` cookie for
 #     interactive humans; and `bearerAuth` — an opaque bearer token (the Agent Seat Passport,
-#     ADR-0013, minted via POST /passports — the local/A1 path) for agents. Both resolve the same
+#     minted via POST /passports — the local/A1 path) for agents. Both resolve the same
 #     workspace + principal and hit the same server-side RBAC enforcement; neither is a JWT path.
 #   - POST is idempotent via the `Idempotency-Key` header.
 #   - Every domain response carries provenance: `source` (client-supplied — names the producing
@@ -33,7 +33,7 @@ openapi: 3.1.0
 #   - `correlation_id` (the events.md envelope field grouping all events from one originating
 #     request) is minted SERVER-SIDE per request and is NEVER client-supplied — no request header
 #     is honored for it. Clients do not set it.
-#   - Autonomy gate applies identically on REST and MCP (ADR-0055): when the caller is an AGENT
+#   - Autonomy gate applies identically on REST and MCP: when the caller is an AGENT
 #     principal (bearer/Passport), a mutating operation whose autonomy tier for that caller is 🟡 does NOT
 #     perform the change — it stages an approval (ErrRequiresApproval) exactly as the MCP tool does,
 #     keyed by operationId→ToolSpec, and returns the approval-required response (403 code:
@@ -140,8 +140,8 @@ info:
 servers:
   - url: https://crm.example.com/v1
     description: >
-      The installation host (operator-chosen). One installation serves one company
-      (ADR-0061): the server resolves its singleton company itself; no
+      The installation host (operator-chosen). One installation serves one company:
+      the server resolves its singleton company itself; no
       per-company subdomain, header, or other request-level tenant selection exists.
       Sessions and bearer credentials are still checked against the bound company id
       as defense in depth.
@@ -149,8 +149,8 @@ servers:
     description: Local development
 
 security:
-  - bearerAuth: []      # agents — OAuth2 + Agent Seat Passport (ADR-0013)
-  - cookieAuth: []      # humans — interactive session cookie (ADR-0043)
+  - bearerAuth: []      # agents — OAuth2 + Agent Seat Passport
+  - cookieAuth: []      # humans — interactive session cookie
 
 tags:
   - name: Webhooks
@@ -158,7 +158,7 @@ tags:
   - name: WebForms
     description: 'Website forms: a public intake address per form that turns a website''s form submission into a lead.'
   - name: Integrations
-    description: 'Licensed data-provider connections and the runs they execute (ADR-0101): an installation-owned connection per provider, a metered run ledger, and the contact-scoped enrichment runs domain surfaces queue against it.'
+    description: 'Licensed data-provider connections and the runs they execute: an installation-owned connection per provider, a metered run ledger, and the contact-scoped enrichment runs domain surfaces queue against it.'
   - name: Contacts
     description: Contact (contact) records, their emails and phones.
   - name: Companies
@@ -281,10 +281,10 @@ paths:
         '422': { $ref: '#/components/responses/ValidationError' }
 
   # ------------------------------- /auth ------------------------------------
-  # There is NO public tenant-provisioning endpoint (ADR-0061): the company and
+  # There is NO public tenant-provisioning endpoint: the company and
   # its first admin are created at API boot from the deployment configuration file
   # (`margince.yaml`), atomically, under the singleton-company invariant. The former
-  # unauthenticated `POST /workspaces` (ADR-0043 §4) is superseded by ADR-0043 Amendment 2.
+  # unauthenticated `POST /workspaces` is retired.
   /assistant/profile:
     get:
       tags: [AI]
@@ -313,10 +313,10 @@ paths:
       x-agent-access: human-only
       summary: Which authentication methods are operational (drives the login UI).
       description: |
-        Anonymous, minimal capability probe (ADR-0061). The login UI renders exactly
+        Anonymous, minimal capability probe. The login UI renders exactly
         the methods reported here; a disabled provider button or a dead "Forgot password?"
         link is a misleading affordance. `password_reset` is true when password sign-in is on
-        and the operator's system-email channel (ADR-0056) is configured: a mailer and a link
+        and the operator's system-email channel is configured: a mailer and a link
         base URL are set. Nothing checks that the channel delivers mail. An OIDC provider is
         listed when the admin policy enables it and a client is configured for it. Discloses nothing beyond
         what the login UI needs: no secrets, endpoints, allowlists, or bootstrap state.
@@ -387,11 +387,11 @@ paths:
       x-agent-access: auth-bootstrap
       summary: Authenticate with email + password and open a session.
       description: |
-        Baseline interactive sign-in (ADR-0043). On success mints an opaque server-side session
+        Baseline interactive sign-in. On success mints an opaque server-side session
         and sets the `crm_session` cookie (`HttpOnly; Secure; SameSite=Strict; Path=/`), plus a
         `crm_device` cookie (same attributes, 90-day `Max-Age`) whose proof lets this browser
         sign in to the same account while a failed-login lock someone else tripped is in force. Accepts
-        email + password only, with no tenant selector (ADR-0061). Failures are neutral (no
+        email + password only, with no tenant selector. Failures are neutral (no
         account enumeration), rate-limited, and verified at full cost either way. A member with
         a confirmed second factor gets the 202 challenge below. An installation that enforces
         SSO (`require_sso`) refuses a non-admin password login with the SAME neutral 401 a wrong
@@ -579,7 +579,7 @@ paths:
               description: 'crm_session=; Max-Age=0; HttpOnly; Secure; SameSite=Strict; Path=/'
         '401': { $ref: '#/components/responses/Unauthorized' }
 
-  # --------- Account recovery (A74 / ADR-0056; UI-gated by A107 capabilities) ---------
+  # --------- Account recovery (UI-gated by `GET /auth/capabilities`) ---------
   # Password reset over the operator's system-email channel. Both ops are pre-auth,
   # rate-limited, enumeration-resistant, and audited. Tokens are single-use, hashed at
   # rest (`auth_token`), short-TTL. Available only when outbound email is configured —
@@ -1322,8 +1322,8 @@ paths:
       summary: Mint an Agent Seat Passport for the calling user's own agent.
       description: |
         Session-authenticated (human) minting of a Passport bearer token bounding an agent to the
-        caller's own identity (`on_behalf_of` = the session user, always: "agent ≤ human",
-        ADR-0013/ADR-0043). Scopes are the verb classes a tool may require; the agent's effective
+        caller's own identity (`on_behalf_of` = the session user, always: "agent ≤ human").
+        Scopes are the verb classes a tool may require; the agent's effective
         authority is scopes ∩ the granting human's RBAC, resolved at every call. The raw token is
         returned ONCE and never stored. Human-only: an agent minting (or widening) a Passport would
         be self-granted authority. This is the local/A1 issuance path; the hosted A2 surface
@@ -2404,7 +2404,7 @@ paths:
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       summary: 'The standing relationship brief: who this contact is commercially, what they care about, what changed.'
       description: |
-        The company brief pattern applied to a contact (ADR-0097 D4): a short written brief over
+        The company brief pattern applied to a contact: a short written brief over
         the same records the 360 serves, cached and reused until its inputs change.
 
         **Per viewer, by design.** Assembled by running the reads AS THE CALLER, inside the
@@ -2420,7 +2420,7 @@ paths:
 
         Degrades rather than fails: with no model lane or an exhausted budget the brief is a
         deterministic composition occupying the same component, and `generated_by` says which
-        wrote it. There is no free-text ask on a contact (ADR-0096 D6).
+        wrote it. There is no free-text ask on a contact.
       responses:
         '200':
           description: The relationship brief.
@@ -2568,7 +2568,7 @@ paths:
       x-mcp-tool: { verb: get_contact_consent_guard, router: read_details, action: contact_consent_guard, tier: auto_execute, scope: read, served_by: route }
       summary: Whether this contact may be written to right now, per purpose and channel, with the reason.
       description: |
-        The readable half of the send gate (ADR-0098 D6). It answers `allowed | blocked |
+        The readable half of the send gate. It answers `allowed | blocked |
         unknown` per purpose × channel and says WHY in the reader's words, so a composer can
         show the result before a word is typed.
 
@@ -2598,7 +2598,7 @@ paths:
     post:
       tags: [Contacts]
       operationId: recordConversationClaim
-      # Human session only, for now. ADR-0097 D1 makes claim writing 🟢 for the
+      # Human session only, for now. Claim writing is meant to be 🟢 for the
       # EXTRACTION AGENT, and when that task lands (issue #849) this gains the
       # x-mcp-tool declaration that opens it to a passport. Declaring the tool
       # before the agent exists would publish a governed surface nothing drives,
@@ -2607,8 +2607,8 @@ paths:
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       summary: Record something agreed, asked or decided in a captured conversation.
       description: |
-        The production writer behind the commitments card and the what-matters card
-        (ADR-0097 D1). One store, eight kinds: they share a lifecycle (extracted →
+        The production writer behind the commitments card and the what-matters card.
+        One store, eight kinds: they share a lifecycle (extracted →
         cited → correctable → dismissible) and differ only by kind.
 
         **Grounded or refused.** A claim carries the activity it was read from AND the
@@ -2753,7 +2753,7 @@ paths:
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       summary: Ask the connected provider what is publicly known about this contact.
       description: |
-        Deep research on a contact, through a licensed PROVIDER (ADR-0096 D4). Margince
+        Deep research on a contact, through a licensed PROVIDER. Margince
         never crawls the public web about a natural contact on its own authority (there is
         no GDPR-defensible way to do it), so this reads only from a provider that carries
         its own lawful basis, and the company-site crawl machinery deliberately does not
@@ -2828,7 +2828,7 @@ paths:
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       summary: Hide this moment for me until its evidence changes.
       description: |
-        Per-viewer view state, ratified narrowly (ADR-0096 D3): a dismissal is one contact's
+        Per-viewer view state, ratified narrowly: a dismissal is one contact's
         screen, not shared truth. It feeds no formula, no moment rule, no brief and no other
         viewer's page.
 
@@ -3666,7 +3666,7 @@ paths:
         Returns after the durable run is committed; no provider call occurs on this request path.
         The run freezes the effective connection configuration. A second request for the same live
         contact/provider/input/configuration fingerprint returns that run rather than another paid
-        submission. This operation does not re-tier the agent `enrich` verb (ADR-0099). An agent
+        submission. This operation does not re-tier the agent `enrich` verb. An agent
         reaches it through `run_research`, on the enrich scope, and asks its user first.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -3732,7 +3732,7 @@ paths:
           description: |
             Include this installation's own company. It is excluded by default because this list
             answers "which companies is your company selling to", and the company running the CRM is not one
-            of them (ADR-0082). Modeled on `include_archived` (API-LIST-4): a class of rows
+            of them. Modeled on `include_archived` (API-LIST-4): a class of rows
             almost never wanted, never silently unreachable. Surfaces whose subject IS your company
             (recording that a contact works here, own-company project work) set it.
         - $ref: '#/components/parameters/CapturedByKind'
@@ -3747,7 +3747,7 @@ paths:
         - name: status
           in: query
           schema: { type: string, enum: [unknown, target, prospect, opportunity, onboarding, live, customer, former_customer, disqualified] }
-          description: Where the account stands with your company (DM-VOCAB-2, ADR-0079).
+          description: Where the account stands with your company.
         - name: status_any
           in: query
           schema:
@@ -5273,7 +5273,7 @@ paths:
       security: [{ cookieAuth: [] }]
       summary: Draft an email to this account, grounded in its records.
       description: |
-        The drafting half of the account-started email pair (ADR-0087). `POST /emails`
+        The drafting half of the account-started email pair. `POST /emails`
         sends a new conversation from a company with no anchor activity; this writes the
         first draft of one. `POST /activities/{id}/draft-email` is its reply-side twin and
         needs an activity to answer; an account-started message has none, and the product
@@ -5394,9 +5394,9 @@ paths:
       x-mcp-tool: { verb: upsert_partner, router: change_settings, action: upsert_partner, tier: auto_execute, scope: write, served_by: route, ask_user_first: true }
       summary: Create/update the partner extension on a company (adds `partner` to its relationship types).
       description: |
-        Promotes a company to a first-class partner (ADR-0032) by upserting its `partner` row and
+        Promotes a company to a first-class partner by upserting its `partner` row and
         adding `partner` to its `relationship_types`. (`classification` is retired and no longer
-        set here: ADR-0079 replaced it, because what a company IS to your company is multi-valued.)
+        set here: `relationship_types` replaced it, because what a company IS to your company is multi-valued.)
         Company identity is never duplicated. Admin write.
 
         An agent asks its user first, and is refused `margin_tier` (403) for the reason
@@ -5510,7 +5510,7 @@ paths:
       x-waits-on-model: always
       summary: Enrich this company from its website (evidence-or-omit) as a staged 🟡 proposal.
       description: |
-        The `enrich` verb applied to an existing company (EP05 / ADR-0006 scrape seam). Fetches
+        The `enrich` verb applied to an existing company. Fetches
         the company's website (the `url` override, else the company's own domain), parses it, and returns a
         staged read-back of firmographic / value / Impressum fields. Shares the cold-start read-back's
         fetch + evidence gate: EVERY returned field carries a non-empty `evidence_snippet` + `source_url`
@@ -5887,7 +5887,7 @@ paths:
       x-mcp-tool: { verb: read_view, tier: auto_execute, scope: read }
       summary: Does this customer actually pay your company, and on time?
       description: |
-        The finance card's whole read (FIN-WIRE-1, ADR-0083): what your company has
+        The finance card's whole read: what your company has
         invoiced, what is still open, and how they pay, plus the handful of recent
         invoices the card shows.
 
@@ -7111,7 +7111,7 @@ paths:
       description: |
         Amount is integer minor-units + ISO-4217 currency (no float money). The stage
         must belong to the deal's pipeline (422 otherwise). Deals attach to contact/company,
-        never to a raw lead (ADR-0008 §5). An id in the body that names nothing the caller can
+        never to a raw lead. An id in the body that names nothing the caller can
         read (`company_id`, `partner_company_id`, `project_id`, `stage_id`) answers 422 naming
         that field, the same for a missing record and for one hidden by row scope, so the answer
         does not say which exists. An `amount_minor` below zero answers 422 `amount_negative`.
@@ -7353,7 +7353,7 @@ paths:
         `to_stage_id`. Its `params.review_state` names the next step: `none` (request a review),
         `pending` (legal has not answered yet), `changes_needed` (make the changes and request
         again) or `terms_changed` (the amount or offer changed since the approval).
-      # advance_deal is the one TierDynamic tool (ADR-0026): the gate resolves the tier from the
+      # advance_deal is the one TierDynamic tool: the gate resolves the tier from the
       # stage semantics at BOTH ENDS of the move, not statically. open→open = 🟢 (no token); a
       # terminal won/lost stage at either end = 🟡 (approval token required), so closing a deal and
       # reopening one are both gated. A passport agent acting as its user is 🟢 before the resolver
@@ -9689,7 +9689,7 @@ paths:
       x-mcp-tool: { verb: list_channel_providers, record_type: activity, tier: auto_execute, scope: read }
       summary: Which messaging transports THIS installation has registered.
       description: |
-        The resolver for `ProviderRef` (ADR-0107). Because a provider vocabulary is a
+        The resolver for `ProviderRef`. Because a provider vocabulary is a
         deployment fact rather than an installation-independent one, the contract cannot
         enumerate it; this operation moves that typing from build time to a runtime
         capability document. A client renders `label` wherever it would otherwise print a
@@ -9901,7 +9901,7 @@ paths:
           description: |
             Filter to messages carried by one transport. Since `kind=message` no longer names
             the transport, this is the only way to ask the question `kind=telegram` used to
-            answer (ADR-0107).
+            answer.
           schema: { $ref: '#/components/schemas/ProviderRef' }
         - name: entity_type
           in: query
@@ -10067,12 +10067,12 @@ paths:
                   source_id: 'ticket-4471'
                   links:
                     - { entity_type: deal, entity_id: 018f3a1b-0000-7000-8000-000000000030 }
-                  source: 'acme-helpdesk:ticket-4471'
+                  source: api
               transcript:
-                summary: 'A pasted or uploaded meeting transcript (ADR-0058)'
+                summary: 'A pasted or uploaded meeting transcript'
                 description: >-
                   `source_system: transcript` on a `call`/`meeting` activity normalizes `body` server-side
-                  to ADR-0058's canonical form (newlines unified, control bytes other than tab stripped,
+                  to one canonical form (newlines unified, control bytes other than tab stripped,
                   trailing whitespace trimmed per line, capped at 256 KiB): the same mapping every
                   transport shares, so a pasted transcript and an agent-supplied one land identically. Only
                   `call`/`meeting` accept it; any other `kind` is refused 422. There is no presigned
@@ -10694,7 +10694,7 @@ paths:
       x-waits-on-model: always
       summary: 'The pre-meeting brief for one booked meeting: goal, commitments, where the deal stands.'
       description: |
-        The prep dossier for a meeting, in the fixed eight-section order of ADR-0097 D5.
+        The prep dossier for a meeting, in a fixed eight-section order.
 
         **Assembled fresh on every open.** The brief is never stored and there is no regenerate
         route, the deliberate difference from the contact brief (`GET /contacts/{id}/brief`).
@@ -11485,7 +11485,7 @@ paths:
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       summary: 'Find the next steps this meeting transcript states: a background reading that ends in staged 🟡 proposals.'
       description: |
-        S-E04.3. Reads the transcript's normalized lines (ADR-0058: line N is the Nth newline-split
+        Reads the transcript's normalized lines (line N is the Nth newline-split
         segment of the body) and stages each next step or commitment it STATES as a 🟡 approval,
         citing the exact lines it was read from in `evidence[].source_lines`. NOTHING is written to
         the timeline until a human confirms; accepting one creates a single task activity, idempotent
@@ -11843,7 +11843,7 @@ paths:
       operationId: sendEmail
       summary: 'Send a (possibly edited) email draft: runs directly, consent-gated.'
       description: |
-        The `send_email` MCP verb. It runs directly (ADR-0055), except a reply on a conversation
+        The `send_email` MCP verb. It runs directly, except a reply on a conversation
         filed under a project the caller can see: that reply waits for a member, whose approval
         files it under that project. Such a reply is refused when the conversation changed after
         the approval, and when it sets `scheduled_at` or `scheduled_intent`. A passport carries the granting human's own
@@ -11852,7 +11852,7 @@ paths:
         the contact behind it rather than safer. An installation that wants sends confirmed sets a
         tier floor on `send_email`, which stages the call for a human exactly as it always did.
 
-        Consent gate is **default-deny per purpose** (ADR-0011, data-model §3.4): the send is
+        Consent gate is **default-deny per purpose**: the send is
         suppressed (409, `code: consent_not_granted`) unless an active, proven `granted`
         `contact_consent` row exists for the *purpose* this send falls under (passed as
         `consent_purpose` in the request). A grant for a different purpose does not authorize the
@@ -11874,7 +11874,7 @@ paths:
               schema: { $ref: '#/components/schemas/Activity' }
         '201':
           description: |
-            Scheduled, not sent (ADR-0104). No activity and no delivery row exist yet;
+            Scheduled, not sent. No activity and no delivery row exist yet;
             the timeline stays silent until it fires.
           content:
             application/json:
@@ -11894,7 +11894,7 @@ paths:
       operationId: sendCompanyEmail
       summary: 'Start a new email conversation from a record: runs directly, consent-gated.'
       description: |
-        The account-started twin of `send_email` (ADR-0087). "Write email" from a company,
+        The account-started twin of `send_email`. "Write email" from a company,
         a contact or a deal is a NEW conversation: there is no prior message to anchor to, and
         the product refuses to fabricate a placeholder activity to obtain one; that would put a
         timeline entry on the record for a message nobody has sent yet.
@@ -11917,8 +11917,8 @@ paths:
         - every entry in `links` is row-scope probed, so a record the caller cannot see is
           refused 404 exactly as reading it directly would be.
 
-        Governed identically to the reply, with no new authority (ADR-0087 §6): it runs
-        directly on the passport holder's own authority (ADR-0055). Under a tier floor on
+        Governed identically to the reply, with no new authority: it runs
+        directly on the passport holder's own authority. Under a tier floor on
         `send_company_email` it stages instead, and what is staged is a CREATE (this send
         answers no message, so there is no anchor to name and no version to pin), released
         by a human holding `activity.create`, the grant `send_email` already asks of its
@@ -11945,7 +11945,7 @@ paths:
               schema: { $ref: '#/components/schemas/Activity' }
         '201':
           description: |
-            Scheduled, not sent (ADR-0104). No activity and no delivery row exist yet;
+            Scheduled, not sent. No activity and no delivery row exist yet;
             the timeline stays silent until it fires.
           content:
             application/json:
@@ -11971,7 +11971,7 @@ paths:
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       summary: The caller's own messages waiting to be sent.
       description: |
-        Scheduled mail is the SENDER's own (ADR-0104). An unsent message's body and its
+        Scheduled mail is the SENDER's own. An unsent message's body and its
         blind-copy list are not company-readable the way a sent activity is, so this lists
         only what the caller scheduled.
       x-mcp-tool: { verb: list_scheduled_sends, router: read_details, action: scheduled_sends, tier: auto_execute, scope: read, served_by: route }
@@ -12306,8 +12306,8 @@ paths:
       operationId: sendMessage
       summary: 'Reply on a captured messaging-channel conversation: runs directly, consent-gated.'
       description: |
-        The `send_message` MCP verb: the channel twin of `send_email`. It runs directly
-        (ADR-0055), except a reply on a conversation filed under a project the caller can see:
+        The `send_message` MCP verb: the channel twin of `send_email`. It runs directly,
+        except a reply on a conversation filed under a project the caller can see:
         that reply waits for a member, whose approval files it under that project, and it is
         refused when the conversation changed after the approval. It runs on the passport
         holder's own seat, grants and row scope: a reply it can send is one that contact could
@@ -12315,7 +12315,7 @@ paths:
         on `send_message`.
 
         The `{id}` activity is the conversation being answered, and its `channel_provider` names
-        the transport the reply transmits through, NOT its `kind`, which since ADR-0107 says
+        the transport the reply transmits through, NOT its `kind`, which says
         only that the interaction was a message. The RECIPIENT is not named by the caller: it is
         the channel identity of the contact that conversation is with, so a reply can only reach
         the human who opened it. A contact with no live channel identity, or one who blocked the
@@ -12331,7 +12331,7 @@ paths:
         a message a colleague forwarded, and a chat whose other side is a colleague's own
         confirmed account. Their rows carry no `business_reply`. The customer is not in that chat.
 
-        Consent gate is **default-deny per purpose** (ADR-0011, data-model §3.4), exactly as
+        Consent gate is **default-deny per purpose**, exactly as
         for mail: the send is suppressed (409, `code: consent_not_granted`) unless an active,
         proven `granted` `contact_consent` row exists for the *purpose* this send falls under
         (passed as `consent_purpose`). A grant for a different purpose does not authorize the
@@ -13271,7 +13271,7 @@ paths:
   # ---- Public booking (feedback/14 — B-EP09.14 book.html) ----
   # Deviation from the spec source (recorded in this batch's decision file):
   # bookPublicMeeting additionally carries `x-agent-access: human-only` —
-  # the ADR-0055 lint is fail-closed on un-annotated mutating ops, and an
+  # the agent-policy lint (gen-agentpolicy) is fail-closed on un-annotated mutating ops, and an
   # agent presenting a passport at the anonymous URL is rejected outright
   # (the surface is for the anonymous booker; agents book via /bookings).
   /public/booking/{host_slug}/availability:
@@ -14127,10 +14127,10 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
-  # ---- Automations (feedback/14 — un-defers E15/ADR-0035 for the EP09.15 editor) ----
+  # ---- Automations ----
   # Deviation from the spec source (recorded in this batch's decision file):
   # the three mutating ops carry `security: cookieAuth` + `x-agent-access:
-  # human-only` — the spec leaves them un-annotated, which the ADR-0055
+  # human-only` — the spec leaves them un-annotated, which the
   # fail-closed lint (gen-agentpolicy) rejects, and an agent configuring
   # standing automations would be self-granted authority. Tighten-only.
   /automations/catalog:
@@ -14140,7 +14140,7 @@ paths:
       x-mcp-tool: { verb: read_view, tier: auto_execute, scope: read }
       summary: The closed starter library of automation types your company can instantiate.
       description: |
-        Lists the available automation *types* (the closed starter library, ADR-0035): the left
+        Lists the available automation *types* (the closed starter library): the left
         rail of the automation editor. Each entry names its trigger, action, tier, and a JSON-schema for
         its parameters. Closed set: the build does not invent types the catalog omits.
       responses:
@@ -14184,7 +14184,7 @@ paths:
       description: |
         Instantiates a catalog `key` with parameters. Created **paused**: enabling is a deliberate
         second step (`PATCH … status=enabled`). Configuring is 🟢; an instance whose actions are 🟡
-        (outbound/irreversible) stages each run to `/approvals` at run time (ADR-0035).
+        (outbound/irreversible) stages each run to `/approvals` at run time.
       requestBody:
         required: true
         content:
@@ -14263,7 +14263,7 @@ paths:
       x-mcp-tool: { verb: preview_automation, router: read_details, action: automation_preview, tier: auto_execute, scope: read, served_by: route }
       summary: Dry-run an automation's blast radius, writing nothing, sending nothing and staging no approval.
       description: |
-        Powers the designer's live dry-run (ADR-0035 Am.1). Evaluates the recipe's trigger + filter and
+        Powers the designer's live dry-run. Evaluates the recipe's trigger + filter and
         returns how many records match **now** and an estimate of how many times it *would have* fired over a
         trailing window, **without** performing any action. This is a pure READ, executed under the caller's
         Passport: it never mutates a record, never sends, and never stages an approval. Accepts either the stored
@@ -14293,11 +14293,11 @@ paths:
       x-mcp-tool: { verb: list_automation_runs, router: read_workspace, action: automation_runs, tier: auto_execute, scope: read, served_by: route }
       summary: 'Read-only run history for one automation: successes AND errored/blocked/skipped runs.'
       description: |
-        The designer's run history (ADR-0035 Am.1: **promoted into V1**, previously fast-follow). Each
+        The designer's run history. Each
         `AutomationRun` is reconstructed from `audit_log`/`automation_run` (data-model §12.5) and stamped with
         the tier that fired and whether approval was needed. Runs of every outcome are first-class (mapping to
         `automation_run.status`), including `failed` (a provider/action error), `blocked` (a 🟡 step whose
-        approval expired or was rejected; **added to the status set by ADR-0035 Am.1**), and `skipped`
+        approval expired or was rejected), and `skipped`
         (e.g. the Passport no longer permits the action), never only `fired` successes. Read-only: runs are
         produced by the engine, not created via the API. 🟡 actions still queue to `/approvals` at run time.
       parameters:
@@ -14571,7 +14571,7 @@ paths:
                   company_name: NewCo GmbH
                   source_system: apollo
                   source_id: apollo-9931
-                  source: 'connector:apollo:apollo-9931'
+                  source: api
       responses:
         '201':
           description: Created lead.
@@ -14863,12 +14863,12 @@ paths:
       x-mcp-tool: { verb: promote_lead, record_type: lead, tier: auto_execute, scope: write }
       summary: Promote a lead to a contact on genuine engagement (non-lossy merge).
       description: |
-        Promotion runs in one transaction (features/01 §6.4, ADR-0008): if the lead email
+        Promotion runs in one transaction: if the lead email
         matches a live contact it MERGES into that contact (no duplicate); else creates a
         contact. Sets `contact.converted_from_lead_id`, carries provenance + activities (zero
         orphaned FKs), marks lead `status=promoted` + archives it. One audit row recording
         trigger + evidence; emits `lead.promoted` + `contact.*`. Cold outbound with no reply
-        must NOT call this path. Runs directly for an agent too (ADR-0055), on the passport
+        must NOT call this path. Runs directly for an agent too, on the passport
         holder's own authority; an installation that wants promotions confirmed sets a tier
         floor on `promote_lead`.
       parameters:
@@ -15024,7 +15024,7 @@ paths:
       description: |
         Runs the same dedupe ladder POST /leads/{id}/promote would run, WITHOUT writing
         anything, so the confirm step can name the outcome instead of surprising the rep
-        with it (ADR-0119: which happened is the difference between "the prospect is
+        with it (which happened is the difference between "the prospect is
         now a contact" and "the prospect was already someone the team knew").
 
         **This returns a record, so it is a read and carries the row-scope gate.** When the
@@ -15059,8 +15059,8 @@ paths:
         The documented reverse of POST /leads/{id}/promote, deterministic and conservative:
         it **blocks rather than orphans**.
 
-        - The contact owns any deal ⇒ **422 `contact_has_deal`**; the contact stays a contact.
-          A deal attaches to a contact by ADR-0008 §5, and un-contacting it would strand the
+        - The contact is a stakeholder on a live deal ⇒ **422 `contact_has_deal`**; the contact stays a contact.
+          A deal attaches to a contact, never to a raw lead, and un-contacting it would strand the
           deal's counterparty.
         - Original outcome `created` ⇒ `unwind='reversed'`: the lead un-archives to
           `status=engaged` and the created contact is archived. **Activities captured after
@@ -15099,8 +15099,8 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
         '422':
           description: |
-            The promoted contact owns a deal (`contact_has_deal`), or must stay live
-            (`demote_keeps_contact`): the reversal is refused rather than orphaning a deal or
+            The promoted contact is a stakeholder on a live deal (`contact_has_deal`), or must stay
+            live (`demote_keeps_contact`): the reversal is refused rather than orphaning a deal or
             leaving the lead beside its contact.
           content:
             application/problem+json:
@@ -15198,14 +15198,14 @@ paths:
       x-mcp-tool: { verb: explain_lead_score, router: read_details, action: lead_score, tier: auto_execute, scope: read, served_by: route }
       summary: 'Explain This Score: the weighted-factor decomposition behind a lead''s score.'
       description: |
-        The decomposition is READ from the retained series (ADR-0105 §1), never recomputed
+        The decomposition is READ from the retained series, never recomputed
         at read time: behavioral factors decay continuously, so a recomputed breakdown would
         explain a number the record does not carry.
 
         While a Commercial Judgment override is in force the factors sum to `score_computed`,
         NOT to the displayed `score`; the response names both and carries the override's
         reason, because presenting a machine breakdown as the explanation of a human's number
-        would be a lie (ADR-0105 §1).
+        would be a lie.
 
         Rounding and clamping are separate steps and both are visible: `raw_sum` is the
         fractional factor total, `rounded_sum` is it rounded half-up, and `score_computed` is
@@ -15325,7 +15325,7 @@ paths:
 
         One live band per factor: setting a factor that already has one REPLACES it. A
         non-empty `reason` is required. Setting a factor the model already fetches
-        automatically is refused 422 `factor_auto_sourced`: the auto value wins (ADR-0105 §4),
+        automatically is refused 422 `factor_auto_sourced`: the auto value wins,
         and a rep who disagrees with a fetched fact is overruling the model, which is what the
         Commercial Judgment override on `updateLead` is for.
       requestBody:
@@ -15388,8 +15388,7 @@ paths:
       description: |
         Clears the rep's own live input for this factor and recomputes. Superseded rows are
         history and are NOT deleted by this path: clearing withdraws a current input, and
-        where there is none (the auto value already took over) this succeeds as a no-op
-        (ADR-0105 §4).
+        where there is none (the auto value already took over) this succeeds as a no-op.
       responses:
         '204':
           description: Cleared, or nothing live to clear, which is also success.
@@ -21532,7 +21531,7 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
 
   # ----------------------- /webhook-subscriptions ---------------------------
-  # Outbound webhook subscriptions (E10/S-E10.6, A51): a first-party outbound
+  # Outbound webhook subscriptions: a first-party outbound
   # surface — signed, retried delivery of published domain events to a
   # tenant-owned HTTPS target. Registering a subscription is registering
   # outbound egress, so an AGENT create/update is a 🟡 governed tool held for
@@ -22975,7 +22974,7 @@ paths:
       x-mcp-tool: { verb: embed_reindex_status, router: read_workspace, action: embed_reindex_status, tier: auto_execute, scope: read, served_by: route }
       summary: The embed-store binding marker + the derived reindex-needed signal.
       description: |
-        The deployment-level `embed_store_binding` marker (ADR-0068 design §5.6) plus a live
+        The deployment-level `embed_store_binding` marker plus a live
         per-company scan: `configured_identity` is the live embed binding's provider/model@dims
         (Task 9); `populated_identity` is the identity the last reindex run was RELEASED under;
         a run releases once no company of it has an outcome left to reach, exhausted attempts
@@ -23034,7 +23033,7 @@ paths:
       summary: 'Preview a reindex: the scope before the spend.'
       description: |
         Returns the fleet-wide and per-company pending-entity counts plus a projected AI token/
-        cost estimate (the ADR-0020 preview-before-spend obligation), MUST precede the confirm
+        cost estimate (the preview-before-spend obligation), MUST precede the confirm
         route below; the estimate is what the operator consents to. `estimate_quality` is always
         `heuristic` here: a `SUM(length(source text))/4` cold work-shape floor over the pending
         set (search/binding.go's `TokenSumByWorkspace`), never priced from observed `ai_call`
@@ -23120,8 +23119,8 @@ paths:
       summary: 'Website cold-start read-back: returns a staged proposal with evidence.'
       description: |
         Reads back a structured company profile (ICP, buying center, value proposition, USP, buying
-        intents) from EXACTLY ONE input (B-E01.2b/.13): a company `url` (fetched+parsed via the ADR-0006
-        connector), pasted `text` (the manual fallback when a site is robots-disallowed/unreadable: a
+        intents) from EXACTLY ONE input: a company `url` (fetched+parsed by the
+        server), pasted `text` (the manual fallback when a site is robots-disallowed/unreadable: a
         paste-text form, never an error wall), or a `self_description` (the user's own dictated/typed ICP).
         EVERY returned field carries a non-empty `evidence_snippet` + `confidence` + a `source_kind`
         (`source_url` only when `source_kind=url`), or it is ABSENT (the no-guess gate, features/07 §1).
@@ -24231,8 +24230,7 @@ paths:
       summary: The company's own email domains.
       description: |
         The domains this installation treats as its own (capture.md CAP-DDL-1). A message whose
-        participants are ALL on one of these (subdomains included) produces zero rows
-        (ADR-0082, formulas §20).
+        participants are ALL on one of these (subdomains included) produces zero rows.
 
         Every human role may read the list; only admin/ops may change it.
 
@@ -26089,7 +26087,7 @@ paths:
       summary: 'Preview a backfill window: the scope before the spend.'
       description: |
         Returns the provider-side message count for a CAP-PARAM-4 window plus the projected AI
-        token/cost estimate (ADR-0063; the ADR-0020 preview-before-spend obligation). MUST precede
+        token/cost estimate (the preview-before-spend obligation). MUST precede
         `startConnectorBackfill`: the estimate is what the user consents to. The one exception is an
         import asked for at connect (`ConnectConnectorRequest.import_window`): the window chosen there
         is the consent, the callback takes and stamps its own estimate, and it starts only when that
@@ -26163,7 +26161,7 @@ paths:
       x-mcp-tool: { verb: start_connector_backfill, router: run_research, action: start_backfill, tier: auto_execute, scope: enrich, served_by: route, ask_user_first: true, egress: false }
       summary: Start the bounded connect-time backfill.
       description: |
-        Creates the CAP-DDL-4 run and enqueues the resumable job (ADR-0063). Widen-only: a
+        Creates the CAP-DDL-4 run and enqueues the resumable job. Widen-only: a
         re-invoke with a larger window re-scans only the delta (the capture key makes overlap a
         no-op); a smaller window is refused (`409 window_narrowing`). One live run per connection
         (`409 backfill_running`). This op commands the job; it never ingests (CAP-WIRE-N-1).
@@ -26329,18 +26327,14 @@ paths:
     get:
       tags: [Brief]
       operationId: getAttention
-      # Deprecated: Home reads GET /v1/worklist, GET /v1/magic and GET /v1/digest instead.
-      # No announcing release is published yet, so x-deprecation stays absent.
       deprecated: true
       security: [ { cookieAuth: [] } ]   # human session only — rejects agent bearer/Passport (x-agent-access: human-only)
       summary: Everything waiting on the acting rep, in one read, tiered by whether it needs a decision.
       description: |
-        Deprecated. Use `/worklist` for the ranked day, `/magic` for the receipt and
-        `/digest` for the overnight digest.
+        Deprecated. Use `/worklist` for the ranked day and `/magic` for the receipt.
 
         The feed reads staged approvals, duplicate pairs, open tasks and the ranked
-        Morning-Brief queue. Home reads the stored overnight digest separately through
-        `/digest`; the digest is not a lane in this feed.
+        Morning-Brief queue.
 
         The tier is derived from what the item COSTS, not from which producer raised it:
 
@@ -26355,7 +26349,7 @@ paths:
           can see and challenge it, never to ask for a decision that has already happened.
 
         `as_of` stamps this request's RepeatableRead snapshot. It does not span separate
-        `/digest`, `/brief` or `/magic` requests, or a multi-page Worklist walk.
+        `/brief` or `/magic` requests, or a multi-page Worklist walk.
         Frozen walk membership and freshness metadata do not share a database snapshot
         across pages. The read writes nothing: a snoozed brief item whose time has come is
         judged at `as_of`, and only `GET /v1/brief` records the brief as opened.
@@ -27788,7 +27782,7 @@ paths:
       x-human-only-reason: security
       summary: The installation's own settings.
       description: |
-        Reads the installation's identity and reporting basis (ADR-0090): its name, the
+        Reads the installation's identity and reporting basis: its name, the
         IANA timezone every reporting period is computed in, and the ISO-4217 base currency
         every money roll-up converts to. Every role may read them (a rep reading amounts
         benefits from knowing which currency they are in), and only admin/ops may change them
@@ -27796,7 +27790,7 @@ paths:
 
         `base_currency_locked` reports whether the currency has stopped being changeable, and
         `base_currency_lock` says why as facts: which reason holds it and how many records or
-        currency rates hold it (ADR-0085 §7). `base_currency_locked_reason` carries the same
+        currency rates hold it. `base_currency_locked_reason` carries the same
         facts as one English sentence for older clients. A client renders the field read-only
         from the flag rather than discovering the refusal by attempting a write.
       responses:
@@ -27820,7 +27814,7 @@ paths:
 
         The base currency is refused with `422 setting_frozen` once any deal has frozen a
         conversion rate against it, because changing it would re-mean every roll-up built on
-        those rates (ADR-0085 §7). Before that point it is freely changeable, which is the
+        those rates. Before that point it is freely changeable, which is the
         case this serves: an installation that chose wrong in its configuration and noticed
         in week one. The refusal's field error keeps its English `message` and carries
         `params` that mirror `BaseCurrencyLock`: `reason`, `count` as a decimal string, and
@@ -28364,8 +28358,7 @@ paths:
         whose grant carries no seat count. That is not the same as a grant of zero seats, and a
         client that renders a missing value as `0` would tell an admin their license permits
         nobody. `seats_used` counts every full seat the installation has not withdrawn
-        (neither deactivated nor suspended); read seats are unlimited and never metered
-        (ADR-0047).
+        (neither deactivated nor suspended); read seats are unlimited and never metered.
 
         `over_limit` is the server's own result on the pair, so a client cannot arrive at a
         different answer than the one the installation acts on. Nobody is ever demoted or
@@ -28456,7 +28449,7 @@ paths:
         held to.
 
         `seats_used` counts every full seat the installation has not withdrawn (neither
-        deactivated nor suspended). Read seats are unlimited and never metered (ADR-0047),
+        deactivated nor suspended). Read seats are unlimited and never metered,
         and agent seats count, because a first-party runner acts on the estate as a human does.
 
         No seat cap is reported here. A cap is entitlement, which is what the other surface is
@@ -28561,7 +28554,7 @@ paths:
       x-human-only-reason: security
       summary: The company's capture settings.
       description: |
-        Reads your company-shared capture posture (ADR-0072, CAP-PARAM-7). Every role
+        Reads your company-shared capture posture. Every role
         may read it (a rep needs to see whether captured-company auto-enrichment is on);
         only admin/ops may change it (PATCH). Governed by the `capture_settings` RBAC object.
       responses:
@@ -28580,7 +28573,7 @@ paths:
       x-human-only-reason: security
       summary: Update your company's capture settings (admin/ops).
       description: |
-        Admin/ops-only. Toggles the captured-company auto-enrich posture (ADR-0072):
+        Admin/ops-only. Toggles the captured-company auto-enrich posture:
         when ON, every company with a primary domain and no dossier gets a governed deep-read
         under a daily spend cap, however it was named, since a contact creating one is usually
         the moment they want it. The installation's own company (the anchor) is excluded: cold
@@ -28786,7 +28779,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
-  # ------------- /capture/blocked-domains (ADR-0072) -----------------------
+  # ------------- /capture/blocked-domains -----------------------
   # The domains this installation refuses a company. A vendor the business
   # merely USES has a real corporate website, so every piece of evidence a crawl
   # can gather says "company" — only a standing decision says otherwise, which
@@ -29482,7 +29475,7 @@ paths:
         Per-day × task × tier usage from the metering record (AIRT-PARAM-33) plus your company
         budget block: monthly token budget, spent, current band (AIRT-PARAM-9..11), and since
         when. The admin economy-mode banner and the spend view read this (AIRT-WIRE-1; resolves
-        the former AIRT-WIRE-N-1 gap). Inference is the customer's own key (ADR-0020); this is
+        the former AIRT-WIRE-N-1 gap). Inference is the customer's own key; this is
         their own bill made visible, never a Margince meter for resale.
       parameters:
         - { name: from, in: query, schema: { type: string, format: date }, description: 'Default: first day of the current month. Must not be after `to`; the window is capped at 366 days (422 otherwise).' }
@@ -30164,7 +30157,7 @@ paths:
         '422': { $ref: '#/components/responses/ValidationError' }
 
 
-  # ------------------ /dedupe (DH-EXT-1/2, ADR-0062) ------------------------
+  # ------------------ /dedupe ------------------------
   # The dedupe review queue over dedupe_candidate (DH-DDL-1): confidence-
   # sorted open pairs with their detection-time evidence snapshot (DH-N-8).
   # `merge` executes the owner's merge verb server-side (one merge in the
@@ -30717,8 +30710,8 @@ paths:
         edited) payload is what executes. Returns the approval with the resulting entity ref.
         An agent that staged the call repeats it with `X-Approval-Token: <this approval's id>`.
 
-        A passport acting for a human decides here on that human's own authority
-        (ADR-0055): the decision demands the RBAC the staged effect itself needs, the
+        A passport acting for a human decides here on that human's own authority:
+        the decision demands the RBAC the staged effect itself needs, the
         row-scope visibility of its target, and the granting human's seat, and it
         spends the passport scope the release spends: `write`, plus `send` where
         approving puts a message on the wire. A `read` passport reads this inbox and
@@ -30898,7 +30891,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
-  # ---- Per-purpose consent (ADR-0011 — V1) ----
+  # ---- Per-purpose consent ----
   /data-subject-requests:
     get:
       tags: [Compliance]
@@ -32759,7 +32752,7 @@ paths:
       operationId: listRestrictedActivities
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       x-mcp-tool: { verb: list_restricted_activities, router: read_workspace, action: restricted_records, tier: auto_execute, scope: read, served_by: route }
-      # ADR-0114. The controller's view of what a statutory obligation is
+      # The controller's view of what a statutory obligation is
       # holding after an erasure: what, why, until when — and never the
       # correspondence itself, which is restricted precisely so it is not read.
       # Requires the retention-policy authority (read), the same object that
@@ -34470,7 +34463,7 @@ paths:
     get:
       tags: [Access]
       operationId: listRecordGrants
-      summary: List manual per-record grants, filtered by record or by subject (ADR-0039).
+      summary: List manual per-record grants, filtered by record or by subject.
       description: |
         Returns active `record_grant` rows. Filter by a record (`record_type`+`record_id`) to answer
         "who has been granted access to this record?", or by a subject (`subject_type`+`subject_id`) to
@@ -34516,7 +34509,7 @@ paths:
         width), asserting one requires authority to CHANGE the record, at every access level: own/team
         scope, an unbounded scope, or a live `write` grant. A caller whose only claim is a `read` share
         may therefore neither pass it on nor restate its terms, while a `write` share carries both
-        (scope-intersection, ADR-0039: a granter can never share wider than they hold).
+        (scope-intersection: a granter can never share wider than they hold).
         Audited (`action: record_share`). Bounded:
         flat explicit grants only: no sharing hierarchies, criteria-rules, or grant-of-grant delegation.
 
@@ -35570,7 +35563,7 @@ paths:
       security: [ { cookieAuth: [] } ]   # human session only — rejects agent bearer/Passport (x-agent-access: human-only)
       summary: Mint a single-use set-password link for a member. Admin-only, human-only.
       description: |
-        The email-less installation's provisioning path (ADR-0061 Amendment 1). Mints a single-use
+        The email-less installation's provisioning path. Mints a single-use
         set-password token for the member, supersedes their outstanding unused tokens, and returns
         the link ONCE for the admin to deliver out-of-band. The token rides in the URL FRAGMENT, so
         a browser never puts it on the wire; the response itself carries `Cache-Control: no-store`
@@ -36066,7 +36059,7 @@ paths:
       x-mcp-tool: { verb: list_extensions, router: read_workspace, action: extensions, tier: auto_execute, scope: read, served_by: route }
       summary: List the composed extension units and what each contributes. Read-only; needs the extension_access read grant.
       description: |
-        What this binary actually composed (ADR-0120): one entry per enabled unit under
+        What this binary actually composed: one entry per enabled unit under
         `extensions/`, with the RBAC objects, routes and jobs it contributes. The role editor
         reads it to group `ext_<unit>_<object>` grants under the unit that declared them;
         without it a grant map is a flat list of names with no way to say which product surface
@@ -36301,7 +36294,7 @@ paths:
         '422': { $ref: '#/components/responses/ValidationError' }
 
   # =========================================================================
-  # VOICE — owner-private Voice DNA management (ADR-0066).
+  # VOICE — owner-private Voice DNA management.
   # Per-user. An agent acting for its user reads that user's profiles, corpus and
   # learning summary through read_workspace. Every write stays human-only.
   # =========================================================================
@@ -36884,7 +36877,7 @@ paths:
   # ------------------------------ /products ---------------------------------
   # The optional rate-card (B-E03.16, data-model §12.6): reusable priced
   # items an offer line SNAPSHOTS from. Data, not a configurator — no
-  # bundles, options or pricing rules (ADR-0037). A workspace may quote
+  # bundles, options or pricing rules. A workspace may quote
   # fully free-form and never touch this surface.
   /products:
     get:
@@ -38622,7 +38615,7 @@ paths:
                   source_channel: inbound
                   raw_ref: 'inbound:sam@acme.example'
                   summary: Inbound demo request from acme.example
-                  source: 'connector:imap:msg-991'
+                  source: api
       responses:
         '201':
           description: Created signal.
@@ -38810,7 +38803,7 @@ paths:
       tags: [Brief]
       operationId: getMorningBrief
       summary: Your morning brief for today, its ranked items. 404 means none has been made yet; generateMorningBrief makes one.
-      # Agent-readable (A139): every input to the brief — the deals, their
+      # Agent-readable: every input to the brief — the deals, their
       # activities, the relationships behind them — is already agent-readable,
       # so withholding the assembled answer while granting all of its parts is a
       # distinction the surface cannot honestly explain. It stays scoped to the
@@ -41082,17 +41075,17 @@ paths:
   #   /drafting-assets    (E07/E08; approval flips `approved` — admin/🟡)
   #   /agent-connections  (E10; revoke via POST /agent-connections/{id}/revoke; events read-only)
   #   /saved-views        (owned and read only by the signed-in user)
-  #   /webhook-subscriptions (E10/S-E10.6, A51; HTTPS-only target_url, event_types ⊆ the published
+  #   /webhook-subscriptions (HTTPS-only target_url, event_types ⊆ the published
   #                       events.md §2 catalog, signing_secret_ref; state active|paused. create/update
   #                       is 🟡 — registers outbound egress; x-mcp-tool create_record tier confirmation_required.
   #                       Deliveries are read via /webhook-subscriptions/{id}/deliveries and a parked one
   #                       replays via POST /webhook-subscriptions/{id}/deliveries/{id}/replay. Fan-out is
   #                       RBAC-bounded to the owner's visibility + fully audited; 🟡-gated event types
-  #                       deliver only AFTER the ADR-0036 approval gate — B-E10.13a/.15)
+  #                       deliver only AFTER the approval gate)
   # field_mask, conversation_link, deal_channel, gtm_module_install, webhook_delivery are config/
   # join/append tables surfaced through admin/parent endpoints, not standalone CRUD.
   #
-  # OFFERS / ANGEBOTE (ADR-0037) — bounded line-item
+  # OFFERS / ANGEBOTE — bounded line-item
   # quote engine, NOT CPQ. /products, /offer-templates, /deals/{id}/offers,
   # /offers/{id} (+/line-items, /regenerate, /render, /send, /accept, /reject)
   # are now SPECIFIED above (B-E03.16–.20, B-E03.22/WP7).
@@ -42688,6 +42681,10 @@ paths:
         is shown with all but its last digits hidden. A confirmed account lets the company's chat
         accounts recognize you, so a customer message you forward is filed for that customer and
         never for you.
+
+        `company_accounts` are the company's accounts that take a code now, by their public label
+        only. Every member may read them, because a code sent anywhere else confirms nothing. A
+        network with none has no account to send a code to.
       responses:
         '200':
           description: Your chat accounts.
@@ -42735,6 +42732,35 @@ paths:
       description: Removing a network where you have nothing is not an error.
       responses:
         '204': { description: Removed. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /me/chat-identities/{network}/code:
+    parameters:
+      - name: network
+        in: path
+        required: true
+        schema: { type: string, enum: [whatsapp, telegram, zalo] }
+    delete:
+      tags: [Identity]
+      operationId: cancelMyChatVerification
+      x-archives: false
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security
+      summary: Cancel your waiting code on one network and keep a confirmed account.
+      description: |
+        Answers what is left on the network. A code the company account accepted just before the
+        cancel leaves a confirmed account, which `account_hint` shows. Canceling where no code
+        waits changes nothing and is not an error.
+      responses:
+        '200':
+          description: What is left on the network.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ChatIdentity' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -43967,7 +43993,7 @@ paths:
       operationId: approveImportRun
       security: [ { cookieAuth: [] }, { bearerAuth: [] } ]
       # This is the call that WRITES the estate; the three above only prepare it.
-      # It runs directly (ADR-0055) because a passport carries its holder's own
+      # It runs directly because a passport carries its holder's own
       # seat and grants, and that holder can commit an import unaided in the app.
       # What still bounds it is what bounds them: `import.approve`, row scope,
       # and the run having reached awaiting_approval. An installation that wants
@@ -45350,14 +45376,14 @@ components:
       type: http
       scheme: bearer
       description: |
-        Bearer token: the token IS the Agent Seat Passport (ADR-0013: one governed surface, no
+        Bearer token: the token IS the Agent Seat Passport (one governed surface, no
         privileged backdoors), minted via `POST /passports` (the local/A1 issuance path; the hosted
         A2 surface replaces issuance with the spec's OAuth2 + PKCE + DCR Authorization Server).
         The token binds your company (tenant) and the principal, an agent acting
         under a passport (`agent:<id>` + passport id + on-behalf-of `human:<user-uuid>`). The
         principal's effective RBAC (own/team/all + field masks) is enforced server-side; an agent can
         never exceed its granting human's permissions. Mutations by this scheme ride the autonomy
-        gate + approval staging (ADR-0055). Human interactive sessions use `cookieAuth`, not this
+        gate + approval staging. Human interactive sessions use `cookieAuth`, not this
         scheme.
     dealRoomSession:
       type: http
@@ -45377,12 +45403,12 @@ components:
       in: cookie
       name: crm_session
       description: |
-        Human interactive session (ADR-0043). An opaque 32-byte token set at login as
+        Human interactive session. An opaque 32-byte token set at login as
         `crm_session=<token>; HttpOnly; Secure; SameSite=Strict; Path=/`. The server stores only
         `SHA-256(token)` (`session.token_hash`) and authenticates iff the row is un-revoked and
         within idle + absolute expiry. Same `Authorize()` enforcement as the bearer path, with no
         bypass. `/auth/login` is unauthenticated (`security: []`); it *mints* it. The first admin
-        is created at boot from deployment configuration (ADR-0061), with no public bootstrap.
+        is created at boot from deployment configuration, with no public bootstrap.
 
   # --------------------------- shared parameters ----------------------------
   parameters:
@@ -45584,8 +45610,8 @@ components:
         Filter by WHO created the record, matched on the `captured_by` prefix
         (`human:<uuid>` | `agent:<id>` | `connector:<name>` | `system:<id>`).
 
-        `captured_by_kind=agent` is the **review list for records an AI created**
-        (ADR-0075). Every record already carries its creator (the field is
+        `captured_by_kind=agent` is the **review list for records an AI created**.
+        Every record already carries its creator (the field is
         server-stamped from the authenticated principal and read-only on every
         response), but until this parameter there was no way to *ask* for them,
         so "which of these did a model decide existed?" had no answer short of
@@ -45608,7 +45634,7 @@ components:
         `true` returns only records an AI **wrote into**; `false` only records it
         did not touch. Omit for both.
 
-        This is the review list for AI-generated content (ADR-0075 §3a),
+        This is the review list for AI-generated content,
         and it is deliberately a different question from `captured_by_kind`.
         `captured_by` names who CREATED the row and is never restamped. In the
         connector path the AI does not create the record: Gmail capture mints
@@ -45759,7 +45785,7 @@ components:
             attach:
               value: { type: 'https://errors.gradion.com/attach_authority', title: Permission denied, status: 403, code: attach_authority, detail: 'You can see this deal but cannot add to it. Only its owner, their team, or someone it is shared with for editing can. Ask the owner to share it with you with edit access.' }
     ScopeExceeded:
-      description: 'Agent-Passport ceiling: the Passport requested/attempted more than its granting human''s effective RBAC allows (`code: scope_exceeds_grantor`, ErrScopeExceeded; agent ≤ human, ADR-0013/ADR-0026). Distinct from `permission_denied` (plain RBAC) and `seat_tier_insufficient` (seat ceiling).'
+      description: 'Agent-Passport ceiling: the Passport requested/attempted more than its granting human''s effective RBAC allows (`code: scope_exceeds_grantor`, ErrScopeExceeded; agent ≤ human). Distinct from `permission_denied` (plain RBAC) and `seat_tier_insufficient` (seat ceiling).'
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
@@ -45767,7 +45793,7 @@ components:
             scope:
               value: { type: 'https://errors.gradion.com/scope_exceeds_grantor', title: Passport scope exceeds grantor, status: 403, code: scope_exceeds_grantor, detail: The agent Passport may not exceed the granting human's permissions. }
     SeatTierInsufficient:
-      description: 'Seat ceiling: a `read` seat (or an agent acting for one) attempted a mutate/send/approve or a write `record_grant`/over-ceiling Passport bind (`code: seat_tier_insufficient`, ErrSeatTierInsufficient; ADR-0047).'
+      description: 'Seat ceiling: a `read` seat (or an agent acting for one) attempted a mutate/send/approve or a write `record_grant`/over-ceiling Passport bind (`code: seat_tier_insufficient`, ErrSeatTierInsufficient).'
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
@@ -45775,7 +45801,7 @@ components:
             seat:
               value: { type: 'https://errors.gradion.com/seat_tier_insufficient', title: Seat tier insufficient, status: 403, code: seat_tier_insufficient, detail: A read seat cannot perform this write/send/approve action. }
     PasswordChangeRequired:
-      description: 'Forced rotation: the account is still using a password an OPERATOR chose (a configured bootstrap (ADR-0061), or a §9.1 operator reset) and reaches nothing but `POST /auth/change-password` until it is replaced (`code: password_change_required`). Reads are refused too. Unlike its 403 siblings this is a property of the ACCOUNT rather than of the operation, so any authenticated operation can answer it, and no grant of role, seat or scope lifts it.'
+      description: 'Forced rotation: the account is still using a password an OPERATOR chose (a configured bootstrap, or a §9.1 operator reset) and reaches nothing but `POST /auth/change-password` until it is replaced (`code: password_change_required`). Reads are refused too. Unlike its 403 siblings this is a property of the ACCOUNT rather than of the operation, so any authenticated operation can answer it, and no grant of role, seat or scope lifts it.'
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
@@ -46048,9 +46074,22 @@ components:
         expires_at: { type: string, format: date-time, description: When the waiting code stops working. }
     ChatIdentityList:
       type: object
-      required: [data]
+      required: [data, company_accounts]
       properties:
         data: { type: array, items: { $ref: '#/components/schemas/ChatIdentity' } }
+        company_accounts:
+          type: array
+          description: The company accounts a code can be sent to now, oldest first within a network.
+          items: { $ref: '#/components/schemas/ChatCompanyAccount' }
+    ChatCompanyAccount:
+      type: object
+      required: [network, label]
+      properties:
+        network: { $ref: '#/components/schemas/ChatNetwork' }
+        label:
+          type: string
+          maxLength: 120
+          description: 'How customers know the account: a WhatsApp number, the @username of the Telegram bot, or the name of a Zalo Official Account.'
     ChatVerificationStarted:
       type: object
       required: [network, code, expires_at]
@@ -46511,8 +46550,8 @@ components:
           pattern: '^[A-Z]{3}$'
           readOnly: true
           description: >-
-            The company's base currency: every rate in `data` converts TO this
-            (AAD-PARAM-N-1, ADR-0085). Served from your company itself rather than
+            The company's base currency: every rate in `data` converts TO this.
+            Served from your company itself rather than
             inferred from the first rate row, so a company that has entered no rates
             can still state its own base.
         data: { type: array, items: { $ref: '#/components/schemas/FxRate' } }
@@ -46690,7 +46729,7 @@ components:
             True drops the model's long-context band, so every call pays the prices above. Omitted
             or false keeps the band the model already carries.
 
-    # ---- outbound webhooks (E10/S-E10.6, A51; BYO-DDL-3/4) ----
+    # ---- outbound webhooks (BYO-DDL-3/4) ----
     WebFormSender:
       type: string
       enum: [browser, server, webflow, typeform, tally]
@@ -47295,7 +47334,7 @@ components:
         data: { type: array, items: { $ref: '#/components/schemas/WebhookDelivery' } }
         page: { $ref: '#/components/schemas/PageInfo' }
 
-    # ---- capture settings (workspace-shared posture; CAP-PARAM-7, ADR-0072) ----
+    # ---- capture settings (workspace-shared posture) ----
     SettingOrigin:
       type: object
       additionalProperties: false
@@ -47357,7 +47396,7 @@ components:
     InstallationSettings:
       type: object
       description: |
-        The installation's identity and reporting basis (ADR-0090). Read by every role,
+        The installation's identity and reporting basis. Read by every role,
         changed only by admin/ops.
       required: [name, timezone, base_currency, base_language, fiscal_year_start_month, dead_work_banner_hours, oauth_access_token_ttl_minutes, forecast_forward_measure, base_currency_locked, max_upload_bytes, sign_in_providers, operations, agent_allowances, call_whatsapp, call_telegram, call_zalo, individual_performance, forecast_self_correcting, forecast_likely_threshold]
       properties:
@@ -47496,7 +47535,7 @@ components:
           description: |
             True once a conversion rate has been frozen against the base currency (by a closed
             deal, a sent offer, a mirrored invoice, a contract, a commission entry, or a loaded
-            rate sheet), after which it can no longer be changed (ADR-0085 §7).
+            rate sheet), after which it can no longer be changed.
         base_currency_locked_reason:
           type: string
           description: |
@@ -47981,7 +48020,7 @@ components:
           description: |
             Full seats in use: every one the installation has not withdrawn (neither
             deactivated nor suspended), agent seats included. Read seats are unlimited and
-            never counted (ADR-0047). This is the same number the entitlement surface
+            never counted. This is the same number the entitlement surface
             reports and the same one a seat creation is refused against; there is one meter.
     LicenseEntitlement:
       type: object
@@ -48011,7 +48050,7 @@ components:
           description: |
             Full seats in use: every one the installation has not withdrawn (neither
             deactivated nor suspended), agent seats included. Read seats are unlimited and
-            never counted (ADR-0047). This is the number a seat creation is refused
+            never counted. This is the number a seat creation is refused
             against, so the meter and the ceiling can never disagree.
         over_limit:
           type: boolean
@@ -48326,7 +48365,7 @@ components:
     CaptureSettings:
       type: object
       description: |
-        The company-shared capture posture (ADR-0072, CAP-PARAM-7). Read by every role,
+        The company-shared capture posture. Read by every role,
         changed only by admin/ops.
       required: [auto_enrich, mail_sharing, shared_posture_allowed, signature_enrich, auto_enrich_daily_cap, site_read, mail_sync_interval_seconds, confidentiality_pass_cap, verdict_pass_cap, classify_pass_cap, owed_classify_pass_cap]
       properties:
@@ -48812,7 +48851,7 @@ components:
       required: [reason, count]
       description: >-
         Why the base currency is locked, as facts a client words in its reader's language.
-        Present exactly when `base_currency_locked_reason` is (ADR-0085 §7).
+        Present exactly when `base_currency_locked_reason` is.
       properties:
         reason:
           type: string
@@ -52196,7 +52235,7 @@ components:
         count: { type: integer }
     BackfillPreview:
       type: object
-      description: 'The scope before the spend (ADR-0063/ADR-0020): what starting this window would touch and roughly cost. An estimate, labeled as such; actual spend is metered per task.'
+      description: 'The scope before the spend: what starting this window would touch and roughly cost. An estimate, labeled as such; actual spend is metered per task.'
       required: [window, estimated_messages, computed_at]
       properties:
         internal_mail: { $ref: '#/components/schemas/InternalMailHistoryPreview' }
@@ -52216,8 +52255,8 @@ components:
             is exact.
             It is NOT a reason to refuse: the scope being consented to is the mailbox and the
             period, and the count is supporting detail.
-        estimated_ai_tokens: { type: integer, description: 'The estimator''s input-anchored token figure across classify+enrich+embeddings for that count; absent on estimator fault (ADR-0068).' }
-        estimated_cost_minor: { type: integer, description: 'USD minor units, estimated from observed ai_call history priced per served model at current ai_model_rate; absent when no rate applies (ADR-0068).' }
+        estimated_ai_tokens: { type: integer, description: 'The estimator''s input-anchored token figure across classify+enrich+embeddings for that count; absent on estimator fault.' }
+        estimated_cost_minor: { type: integer, description: 'USD minor units, estimated from observed ai_call history priced per served model at current ai_model_rate; absent when no rate applies.' }
         estimate_quality: { type: string, enum: [observed, heuristic], x-extensible-enum: true, description: 'observed = priced from your company''s ai_call history; heuristic = cold-start work-shape floor or a defaulted ratio.' }
         currency: { type: string, description: 'ISO-4217; "USD" in v1.' }
         folders:
@@ -52314,7 +52353,7 @@ components:
         last_error_class: { type: [string, 'null'], description: 'Error class only; detail lives in system_log (0078 rationale).' }
     EmbedReindexStatus:
       type: object
-      description: 'The embed_store_binding marker (ADR-0068 design §5.6) plus the derived reindex-needed signal: every count is a live-scanned figure, never a stored counter.'
+      description: 'The embed_store_binding marker plus the derived reindex-needed signal: every count is a live-scanned figure, never a stored counter.'
       required: [configured_identity, populated_identity, status, updated_at, reindex_needed, entities_pending]
       properties:
         configured_identity: { type: string, description: 'The live embed binding''s provider/model@dims (Task 9).' }
@@ -52332,12 +52371,12 @@ components:
         populated_identity: { type: string, description: 'The identity the last reindex run was released under, as in EmbedReindexStatus.' }
     EmbedReindexPreview:
       type: object
-      description: 'The scope before the spend (ADR-0020 preview-before-spend obligation): what running the reindex now would touch and roughly cost. MUST precede the confirm route: the estimate is what the operator consents to. An estimate, labeled as such; actual spend is metered per embed call.'
+      description: 'The scope before the spend (preview-before-spend obligation): what running the reindex now would touch and roughly cost. MUST precede the confirm route: the estimate is what the operator consents to. An estimate, labeled as such; actual spend is metered per embed call.'
       required: [entities_pending, estimate_quality, computed_at]
       properties:
         entities_pending: { type: integer, description: 'Fleet-wide pending count (the same figure the status read reports).' }
-        estimated_ai_tokens: { type: integer, description: 'Fleet-wide SUM(length(source text))/4 work-shape estimate across every pending entity (search/binding.go''s TokenSumByWorkspace); absent on estimator fault (ADR-0068).' }
-        estimated_cost_minor: { type: integer, description: 'USD minor units, estimated from the current embedding ai_model_rate; absent when no rate applies (ADR-0068).' }
+        estimated_ai_tokens: { type: integer, description: 'Fleet-wide SUM(length(source text))/4 work-shape estimate across every pending entity (search/binding.go''s TokenSumByWorkspace); absent on estimator fault.' }
+        estimated_cost_minor: { type: integer, description: 'USD minor units, estimated from the current embedding ai_model_rate; absent when no rate applies.' }
         estimate_quality: { type: string, enum: [heuristic], x-extensible-enum: true, description: 'Always heuristic for this estimator: a cold work-shape floor, never priced from observed ai_call history (there is no per-embedding-call billing line to observe).' }
         currency: { type: string, description: 'ISO-4217; "USD" in v1.' }
         computed_at: { type: string, format: date-time }
@@ -53396,7 +53435,7 @@ components:
         max: { type: integer, description: 'The limit a `too_long` refusal names, in characters. Absent when the refusal states none.' }
     AiUsage:
       type: object
-      description: 'AI usage + budget (AIRT-WIRE-1): the AIRT-PARAM-33 meter aggregated per day × task × tier, plus the budget band. Token-denominated; cost_est_minor is computed on read from your company''s ai_model_rate price sheet as of each call''s day (ADR-0067, price-on-read). It is omitted, never a fabricated 0, when a task line''s window carries no priced call, and accompanied by unpriced_calls when it is a partial total.'
+      description: 'AI usage + budget (AIRT-WIRE-1): the AIRT-PARAM-33 meter aggregated per day × task × tier, plus the budget band. Token-denominated; cost_est_minor is computed on read from your company''s ai_model_rate price sheet as of each call''s day (price-on-read). It is omitted, never a fabricated 0, when a task line''s window carries no priced call, and accompanied by unpriced_calls when it is a partial total.'
       required: [days, budget]
       properties:
         days:
@@ -53420,7 +53459,7 @@ components:
                     cached_hits: { type: integer }
                     tokens_in: { type: integer }
                     tokens_out: { type: integer }
-                    cost_est_minor: { type: integer, description: 'USD minor units (cents), estimated on read from ai_model_rate at each call''s day (ADR-0067). Omitted, not 0, when none of this line''s calls priced.' }
+                    cost_est_minor: { type: integer, description: 'USD minor units (cents), estimated on read from ai_model_rate at each call''s day. Omitted, not 0, when none of this line''s calls priced.' }
                     unpriced_calls:
                       type: integer
                       minimum: 0
@@ -53438,7 +53477,7 @@ components:
             spent_tokens: { type: integer, description: 'Calendar-month tokens_in + tokens_out.' }
             band: { type: string, enum: [normal, degraded, queued], x-extensible-enum: true, description: '< 80% / 80 to 100% soft-degrade / ≥ 100% non-interactive queued (AIRT-PARAM-9..11).' }
             band_since: { type: [string, 'null'], format: date-time }
-            currency: { type: string, description: 'ISO-4217 of cost_est_minor: always USD in phase 1 (ADR-0067).' }
+            currency: { type: string, description: 'ISO-4217 of cost_est_minor: always USD in phase 1.' }
         decisions:
           type: array
           description: >-
@@ -53458,7 +53497,7 @@ components:
             Sum of the window's `cost_est_minor` lines from GET /ai/usage, in minor units of
             `currency`. Omitted, not 0, when no line carries a price: then nobody knows what the
             window cost, which is not the same as a window that cost nothing.
-        currency: { type: string, description: 'ISO-4217 of cost_est_minor: always USD in phase 1 (ADR-0067).' }
+        currency: { type: string, description: 'ISO-4217 of cost_est_minor: always USD in phase 1.' }
         computed_at: { type: string, format: date-time, description: The instant the window ends at and the figure was computed. }
     AiDecisionSummary:
       type: object
@@ -56819,7 +56858,7 @@ components:
           description: |
             Geographic state/province as the provider returned it. Named `region` because
             `state` on this schema is the run lifecycle state above; a duplicate key here
-            silently dropped the lifecycle field until ADR-0101 Decision 6.
+            would silently drop the lifecycle field.
         country: { type: [string, 'null'] }
         departments: { type: array, items: { type: string } }
         seniorities: { type: array, items: { type: string } }
@@ -57050,7 +57089,7 @@ components:
           type: array
           readOnly: true
           description: |
-            Per-purpose consent summary (ADR-0011). Read-only derived view of the `contact_consent`
+            Per-purpose consent summary. Read-only derived view of the `contact_consent`
             rows; one entry per purpose your company tracks. The single flat `consent_state` flag was
             REMOVED: consent is per-purpose and demonstrable. Mutate via
             `POST /contacts/{id}/consent`; read the full proof log via `GET /contacts/{id}/consent`.
@@ -57664,7 +57703,7 @@ components:
       additionalProperties: true
       x-extension: true
       x-consent-note: |
-        Consent is NOT mutable through contact update (ADR-0011). Use POST /contacts/{id}/consent
+        Consent is NOT mutable through contact update. Use POST /contacts/{id}/consent
         so that every change writes an append-only `consent_event` proof row.
 
     ContactListResponse:
@@ -57752,7 +57791,7 @@ components:
         website_url:
           type: [string, 'null']
           readOnly: true
-          description: 'The company''s readable website, DERIVED from its primary domain row. There is deliberately no website column: a second store for a fact company_domain already owns is the duplication ADR-0085 closes. Not accepted on write.'
+          description: 'The company''s readable website, DERIVED from its primary domain row. There is deliberately no website column: it would be a second store for a fact company_domain already owns. Not accepted on write.'
         id: { type: string, format: uuid }
         display_name: { type: string }
         is_anchor:
@@ -57869,7 +57908,7 @@ components:
           type: array
           items: { type: string, enum: [customer, partner, supplier, investor, portfolio_company, competitor, other], x-extensible-enum: true }
           description: >-
-            WHAT THE COMPANY IS to your company (PO-DDL-4b, ADR-0079). Multi-valued, because a company is
+            WHAT THE COMPANY IS to your company. Multi-valued, because a company is
             legitimately several things at once: the partner program is built on companies that are
             simultaneously partners and customers. A company IS a partner iff it carries `partner` here AND
             has a `partner` row; removing the type while that row lives is refused (422).
@@ -58140,7 +58179,7 @@ components:
           type: string
           enum: [unknown, target, prospect, opportunity, onboarding, live, customer, former_customer, disqualified]
           description: >-
-            Where the account stands with your company (ADR-0079). Absent = untouched. `live`
+            Where the account stands with your company. Absent = untouched. `live`
             (the agreed first scope is in use) is accepted only from a signed-in user; any
             other caller gets 422 `lifecycle_live_needs_a_human`.
         relationship_types:
@@ -58599,7 +58638,7 @@ components:
         sub_scores:
           type: array
           description: |
-            The band, taken apart (DOSS-AC-17..20, ADR-0095). Four named dimensions over the
+            The band, taken apart. Four named dimensions over the
             same evidence the band is assessed from, each with a 0-100 score and the reason for
             it, so a reader who disagrees with the result can see which input carried it.
 
@@ -59088,7 +59127,7 @@ components:
     CompanyFinanceSummary:
       type: object
       description: |
-        What the accounting mirror knows about one customer (ADR-0083).
+        What the accounting mirror knows about one customer.
 
         Every figure is nullable and ABSENT when it cannot be computed, never zero
         (FIN-AC-2). "€0 open" says the customer is square with your company; "no figure" says
@@ -59405,7 +59444,7 @@ components:
         #
         # `adoption` is absent for a different reason: nothing measures whether a
         # customer uses what they bought, and a permanently unknown row teaches a
-        # reader that unknown is a normal reading (ADR-0095).
+        # reader that unknown is a normal reading.
         days_since_last_inbound:
           type: [integer, 'null']
           description: Null when they have never written, which is different from writing long ago.
@@ -59600,7 +59639,7 @@ components:
               type: [integer, 'null']
               description: >-
                 The summed value of the active agreements recorded as ANNUALIZED, kept apart
-                from the total-basis figure above and NEVER added to it (ADR-0109 §5). A
+                from the total-basis figure above and NEVER added to it. A
                 three-year total and a per-year figure span different periods, so one number
                 covering both would describe nothing. A surface holding both shows both.
             priced_count:
@@ -59697,7 +59736,7 @@ components:
     Company360ContactRoutes:
       type: object
       description: |
-        Who in your company can actually reach this contact, strongest first (ADR-0089).
+        Who in your company can actually reach this contact, strongest first.
 
         The company page answers this per CONTACT rather than as a contact x
         every-colleague matrix: a forty-contact sales team makes the matrix unreadable, and
@@ -60856,7 +60895,7 @@ components:
         moment:
           description: >-
             The ONE thing this contact needs today, selected server-side by the fixed ladder
-            in `ContactMoment.rule` (ADR-0096 D2). Exactly one primary moment wins: a page that
+            in `ContactMoment.rule`. Exactly one primary moment wins: a page that
             offers five reasons has told the reader to choose, which is the work the ladder
             exists to do. Deterministic and computed at read from captured data. Absent when
             the caller lacks a grant the ladder needs, named in `sections_omitted` as `moments`;
@@ -60878,7 +60917,7 @@ components:
         claims:
           type: array
           description: >-
-            What was agreed, asked and decided in captured conversations (ADR-0097 D1): one
+            What was agreed, asked and decided in captured conversations: one
             store behind the commitments card and the what-matters card, which differ only by
             kind. Every claim carries the activity it was read from and the verbatim snippet, so
             a reader can check it rather than trust it.
@@ -60887,7 +60926,7 @@ components:
           type: array
           description: >-
             Threads and meetings as ENTITIES, condensed: what the conversation was about, not
-            the transport events it was made of (ADR-0097 D3). The Activity tab remains the
+            the transport events it was made of. The Activity tab remains the
             complete raw ledger; a summary never replaces it and never leaks a withheld activity.
           items: { $ref: '#/components/schemas/ConversationMemoryEntry' }
         network:
@@ -61216,7 +61255,7 @@ components:
     ConversationMemoryEntry:
       type: object
       description: |
-        One thread or meeting, condensed to what it was about (ADR-0097 D3).
+        One thread or meeting, condensed to what it was about.
 
         The summary is generated lazily on first read and cached, invalidated when the thread
         gains an activity: cost follows usage, and a cold record costs nothing. When no model
@@ -61235,8 +61274,8 @@ components:
           allOf: [{ $ref: '#/components/schemas/ProviderRef' }]
           nullable: true
           description: |
-            Which transport carried the thread. Non-null exactly when `channel=message`
-            (ADR-0107). A renderer that printed `channel` alone used to get the provider
+            Which transport carried the thread. Non-null exactly when `channel=message`.
+            A renderer that printed `channel` alone used to get the provider
             name for free; it must now read both, or a Telegram thread and a Dispact thread
             become indistinguishable.
         direction:
@@ -61404,7 +61443,7 @@ components:
     MeetingBrief:
       type: object
       description: |
-        The pre-meeting brief for one booked meeting (ADR-0097 D5), assembled fresh on every
+        The pre-meeting brief for one booked meeting, assembled fresh on every
         read from what the CALLER can see.
 
         Not cached, unlike `ContactBrief`. The `generated_at` on it is therefore always the
@@ -61437,7 +61476,7 @@ components:
         sections:
           type: array
           description: >-
-            The sections that had something to say, in ADR-0097 D5's fixed order. A section with
+            The sections that had something to say, in the brief's fixed order. A section with
             no surviving sentence is absent, never present-and-empty.
           items: { $ref: '#/components/schemas/MeetingBriefSection' }
         omitted:
@@ -61729,7 +61768,7 @@ components:
       type: object
       description: |
         A written brief over one contact, assembled from what the READER can see: the company
-        brief pattern applied to a relationship (ADR-0097 D4).
+        brief pattern applied to a relationship.
 
         Per viewer, cached on the assembled input plus the prompt and routing versions, every
         sentence cited, and degrading to a deterministic composition rather than failing when
@@ -62573,7 +62612,7 @@ components:
     ContactMomentRule:
       type: string
       description: |
-        Which rung of the fixed ladder selected this moment (ADR-0096 D2), in priority order.
+        Which rung of the fixed ladder selected this moment, in priority order.
         Named in the response so the same evidence cannot render differently across clients.
         Ties break by consequence, then nearest deadline, then most recent evidence, then
         stable id.
@@ -65801,7 +65840,7 @@ components:
         holds the two rules this surface cannot: write authority over the project ROW, and the
         refusal that keeps a project's last company on it), `project_stakeholder`
         (project↔contact: the deal-stakeholder shape applied to a body of work), and the partner edges
-        (ADR-0032, company↔company via `counterparty_company_id`): `partner_of` (company served by a partner
+        (company↔company via `counterparty_company_id`): `partner_of` (company served by a partner
         company), `referred_by` (company referred by a partner company), `co_sell_with` (company co-sold with a partner company).
         `works_with` is the one contact↔contact kind (contact_id ↔ counterparty_contact_id): two external
         contacts a rep asserts work together. Undirected in fact: the two columns carry no order,
@@ -65848,6 +65887,7 @@ components:
         updated_at: { type: string, format: date-time }
         archived_at: { type: [string, 'null'], format: date-time }
         can_archive: { type: boolean, readOnly: true, description: 'List reads only. Whether the caller may archive this edge, answered by the rule the archive itself applies.' }
+        can_update: { type: boolean, readOnly: true, description: 'List reads only. Whether the caller may change this edge, answered by the rule the update itself applies. It does not depend on the delete grant.' }
 
     CreateRelationshipRequest:
       type: object
@@ -66513,7 +66553,7 @@ components:
           type: [string, 'null']
           enum: [imported, purchase_order, verbal, renewal_by_email, other, null]
           description: >-
-            Why this win has no agreement behind it (ADR-0109 §6). Omit when the deal has a
+            Why this win has no agreement behind it. Omit when the deal has a
             signed contract with its paper attached; the server looks for one, and refuses
             a win that offers neither. Both answers are legitimate; recording which is what
             makes the gap countable.
@@ -66648,7 +66688,7 @@ components:
       description: |
         An agreement between the installation and one company. Mirrors the
         `contract` table. Carries no owner: visibility is inherited from the linked
-        deal, falling back to the company (ADR-0109 §8).
+        deal, falling back to the company.
       required: [id, title, status, value_basis, under_contract, term_state, source, captured_by, version, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
@@ -68764,7 +68804,7 @@ components:
         disallowed field for the kind returns `422 code: field_not_valid_for_kind` (the API rejects
         what the DB CHECK would reject, rather than 500-ing at write time).
         `channel_provider` is the same kind of constraint in both directions: non-null exactly
-        when `kind=message` (ADR-0107).
+        when `kind=message`.
         **Custom fields**: the values of your company's activity custom fields arrive as extra
         top-level `cf_` keys. They are content, so they are absent whenever `content_state` is
         `withheld`.
@@ -68858,7 +68898,7 @@ components:
           description: |
             Which transport carried this message: set on every `kind=message` row, null on every other kind.
             The kind says what sort of interaction happened; this says what carried it. They
-            are separate axes, and reading one off the other is what ADR-0107 retired.
+            are separate axes: never read one off the other.
         subject: { type: [string, 'null'] }
         meeting_notes:
           type: [string, 'null']
@@ -69299,8 +69339,8 @@ components:
       pattern: '^[a-z][a-z0-9_]*$'
       maxLength: 32
       description: |
-        A reference to a messaging transport registered in THIS installation
-        (ADR-0107). Deliberately a pattern-constrained string rather than an enum:
+        A reference to a messaging transport registered in THIS installation.
+        Deliberately a pattern-constrained string rather than an enum:
         which providers exist is a deployment fact (what this binary composed, including
         any extension unit present under `extensions/`), so an enum here would assert that
         the legal set is identical in every installation, which is false. The contract
@@ -69464,7 +69504,7 @@ components:
         label: { type: string, description: "What a screen shows, in English." }
     ChannelProviderDirectory:
       type: object
-      description: Every messaging transport this installation has registered (ADR-0107).
+      description: Every messaging transport this installation has registered.
       required: [data]
       properties:
         data:
@@ -71114,8 +71154,8 @@ components:
     CompanyEmailDraft:
       type: object
       description: |
-        A draft written from an account's records, and what it was written from
-        (ADR-0087). Never sent by drafting; send via `POST /emails`.
+        A draft written from an account's records, and what it was written from.
+        Never sent by drafting; send via `POST /emails`.
 
         It is `EmailDraft` plus the two things an account-started draft owes that a reply
         does not: `reasoning`, because a rep who did not choose the message it answers
@@ -71386,7 +71426,7 @@ components:
           items: { type: string, format: uuid }
           description: |
             Files already in the record library to send with this message, named by id,
-            never uploaded here. Each is snapshotted at staging (ADR-0086 §4) so
+            never uploaded here. Each is snapshotted at staging so
             archiving or superseding one later cannot rewrite what the timeline says a
             sent message carried.
 
@@ -71582,7 +71622,7 @@ components:
       type: object
       required: [id, status, scheduled_at, scheduled_tz, subject, to, version, created_at, updated_at]
       description: |
-        One message waiting for its moment (ADR-0104). It is not an activity and not a
+        One message waiting for its moment. It is not an activity and not a
         delivery: nothing is on the timeline and nothing has been handed to a provider.
       properties:
         id: { type: string, format: uuid }
@@ -72010,7 +72050,7 @@ components:
       required: [scheduled_at, scheduled_tz]
       description: |
         A new moment for a message already scheduled. TIME ONLY: the content is what the
-        approval bound to, so changing it is cancel-and-recompose (ADR-0104 §5).
+        approval bound to, so changing it is cancel-and-recompose.
       properties:
         scheduled_intent: { $ref: '#/components/schemas/IntentTime' }
         scheduled_at: { type: string, format: date-time }
@@ -72502,7 +72542,7 @@ components:
           items: { type: string, format: uuid }
           description: |
             Files already in the record library to send with this message, named by id,
-            never uploaded here. Each is snapshotted at staging (ADR-0086 §4) so
+            never uploaded here. Each is snapshotted at staging so
             archiving or superseding one later cannot rewrite what the timeline says a
             sent message carried.
 
@@ -72751,7 +72791,7 @@ components:
           items: { type: string, format: uuid }
           description: |
             Files already in the record library to send with this message, named by id,
-            never uploaded here. Each is snapshotted at staging (ADR-0086 §4) so
+            never uploaded here. Each is snapshotted at staging so
             archiving or superseding one later cannot rewrite what the timeline says a
             sent message carried.
 
@@ -72916,13 +72956,13 @@ components:
           x-extensible-enum: true
           x-enum-varnames: [LeadSlaStateWithinTarget, LeadSlaStateAtRisk, LeadSlaStateBreached]
           readOnly: true
-          description: 'Derived from sla_deadline_at and first_response_at (formulas §18.1); null once responded or on a terminal lead. Orders the work queue above score (ADR-0119).'
-        last_activity_at: { type: [string, 'null'], format: date-time, readOnly: true, description: 'Most recent activity at or before now linked to this lead: the "last touch" a work queue row shows (ADR-0118). A task never counts, whoever filed it. Derived from activity_link, not stored on the lead.' }
+          description: 'Derived from sla_deadline_at and first_response_at; null once responded or on a terminal lead. Orders the work queue above score.'
+        last_activity_at: { type: [string, 'null'], format: date-time, readOnly: true, description: 'Most recent activity at or before now linked to this lead: the "last touch" a work queue row shows. A task never counts, whoever filed it. Derived from activity_link, not stored on the lead.' }
         last_activity_precision:
           allOf: [{ $ref: '#/components/schemas/OccurredPrecision' }]
           readOnly: true
           description: How to read `last_activity_at`, from the activity it names. Absent when that is null.
-        open_task_count: { type: [integer, 'null'], readOnly: true, description: 'Open `kind=task` activities linked to this lead; the derived next step is the earliest of them (ADR-0118).' }
+        open_task_count: { type: [integer, 'null'], readOnly: true, description: 'Open `kind=task` activities linked to this lead; the derived next step is the earliest of them.' }
         next_task_subject: { type: [string, 'null'], readOnly: true, description: 'Subject of the earliest open task linked to this lead. A task Margince wrote is named in the reader''s language, as its History row names it; a task typed by hand reads as written.' }
         next_task_due_at: { type: [string, 'null'], format: date-time, readOnly: true, description: 'Due time of the earliest open task linked to this lead; undated tasks follow dated ones.' }
         next_task_due_has_time: { type: boolean, readOnly: true, description: 'True when next_task_due_at names a time of day; false when the next task is due on a date with no time.' }
@@ -73230,7 +73270,7 @@ components:
     PromoteLeadPreview:
       type: object
       description: |
-        What POST /leads/{id}/promote would do, computed without writing (ADR-0119).
+        What POST /leads/{id}/promote would do, computed without writing.
       required: [outcome]
       properties:
         company_id: { type: string, format: uuid, description: The visible employer this promotion resolves. }
@@ -73915,7 +73955,7 @@ components:
         reason_id: { type: [string, 'null'], format: uuid, description: 'An ACTIVE lead_disqualify_reason; 422 otherwise.', x-names-record: false }
         note: { type: [string, 'null'] }
 
-    # ---- Explain This Score (AC-S7, ADR-0105) ----
+    # ---- Explain This Score ----
     # How a human characterised a manual scoring input. Named rather than
     # inlined at its three use sites so the generator emits ONE prefixed Go
     # type: an inline `fact` collides with the company brief's sentence
@@ -73950,7 +73990,7 @@ components:
         source_activity_ids:
           type: array
           items: { type: string, format: uuid }
-          description: 'The activities behind a behavioral factor, re-read through the CALLER''s scope (ADR-0105 §3).'
+          description: 'The activities behind a behavioral factor, re-read through the CALLER''s scope.'
         source_activities:
           type: array
           readOnly: true
@@ -73989,7 +74029,7 @@ components:
       required: [score, explained]
       properties:
         score: { type: integer, description: 'The lead''s displayed score right now.' }
-        explained: { type: boolean, description: 'False when no retained entry exists yet: the first recompute fills it. No backfill fabricates one (ADR-0105 §1).' }
+        explained: { type: boolean, description: 'False when no retained entry exists yet: the first recompute fills it. No backfill fabricates one.' }
         current: { $ref: '#/components/schemas/LeadScoreEntry' }
         history:
           type: array
@@ -74040,7 +74080,7 @@ components:
       description: |
         A human-provided scoring factor (S-E13.6). A row whose `superseded_at` is set was
         replaced by an auto-fetched value and is RETAINED for the rep to see, never deleted
-        by enrichment (ADR-0105 §4).
+        by enrichment.
       required: [factor, band, points, signal_kind, reason, set_by, set_at]
       properties:
         factor: { $ref: '#/components/schemas/LeadManualSignalFactor' }
@@ -75118,7 +75158,7 @@ components:
             Every offerable field, core and custom together: a filter names them
             the same way, so splitting them here would invite a caller to treat
             one kind as second class. A retired field of either kind is absent
-            (see `custom`); a core field retired by an ADR is absent for the same
+            (see `custom`); a retired core field is absent for the same
             reason and has no catalog row a client could learn that from.
           items: { $ref: '#/components/schemas/FilterVocabularyField' }
 
@@ -75454,8 +75494,8 @@ components:
       properties:
         id: { type: string, format: uuid }
         tag_id: { type: string, format: uuid }
-        # The five record types taggable.entity_type admits (LVS-DDL-2; project
-        # added by ADR-0073). The DDL CHECK has carried five since core
+        # The five record types taggable.entity_type admits,
+        # project among them. The DDL CHECK has carried five since core
         # 0131 and the server has always accepted a project tag, so a client
         # could already be handed one — this enum states what the wire actually
         # carries rather than widening what it may.
@@ -78511,7 +78551,7 @@ components:
             deployment-posture flag: `/me` answers every authenticated member, and
             a bare posture boolean would tell every rep whether the installation
             has email configured. Clients render the action on this, so an admin
-            never sees a control that can only fail (ADR-0061 Amendment 1).
+            never sees a control that can only fail.
         confirm_requests_sendable:
           type: boolean
           description: >
@@ -80851,8 +80891,8 @@ components:
         re-derivation from role keys, which drifts the moment an installation's stored grants
         differ from the compiled-in defaults.
 
-        Two independent axes, both of which must permit an action: the licensing seat ceiling
-        (ADR-0047), checked BEFORE RBAC and clamped on HTTP method, and the object grants.
+        Two independent axes, both of which must permit an action: the licensing seat ceiling,
+        checked BEFORE RBAC and clamped on HTTP method, and the object grants.
         A client that collapses them into one predicate will be wrong in both directions.
 
         This is a snapshot, not an authority. A role change does not revoke live sessions, so a
@@ -81198,7 +81238,7 @@ components:
         version:
           type: string
           description: >-
-            The unit's own declared version. It carries NO authority (ADR-0120 §7): operator
+            The unit's own declared version. It carries NO authority: operator
             decisions bind to manifest digests, never to this string. Display only.
         rbac_objects:
           type: array
@@ -82389,8 +82429,8 @@ components:
       # audit_log is record-mutations-only: login and bulk export moved to system_log,
       # so `login` is not here. `export` stays — the DSR contact export is entity-bound.
       # capture skip is NOT here either — it is a system_log 'capture_skip' event.
-      # `restrict`/`pin` are the statutory-retention verbs (ADR-0114,
-      # ADR-0116, migration 0287): an erasure shielded a record under the
+      # `restrict`/`pin` are the statutory-retention verbs
+      # (migration 0287): an erasure shielded a record under the
       # floor instead of destroying it, and an administrator placed a record
       # under the floor the derivation could not see. `resolve` was in the DDL
       # since 0047 and missing here — a row a strict client could not decode.
@@ -82540,7 +82580,7 @@ components:
         data: { type: array, items: { $ref: '#/components/schemas/FieldHistoryEntry' } }
         page: { $ref: '#/components/schemas/PageInfo' }
 
-    # ---- Custom fields (CUSTOM-FIELDS-WIRE-1..5, ADR-0002 Amendment 2) ----
+    # ---- Custom fields ----
     CustomField:
       type: object
       description: |
@@ -83857,7 +83897,7 @@ components:
       description: |
         One operation's agent-admission policy: the shape `tools/gen-agentpolicy`
         derives from this file's `x-agent-access` / `x-mcp-tool` annotations and the
-        ADR-0055 gate enforces at runtime.
+        agent gate enforces at runtime.
 
         It is declared as a schema so these closed vocabularies live in the contract
         rather than in prose, and so the generator can emit Go TYPES for them instead
@@ -83929,7 +83969,7 @@ components:
         tier:
           type: string
           enum: [auto_execute, confirmation_required, dynamic]
-          description: The autonomy tier, identical on REST and MCP (ADR-0055).
+          description: The autonomy tier, identical on REST and MCP.
         scope:
           type: string
           enum: [read, draft, write, send, enrich]
@@ -83980,7 +84020,7 @@ components:
     ColdStartRequest:
       type: object
       description: |
-        EXACTLY ONE input source: `url` (fetch+parse a website, ADR-0006), `text` (the
+        EXACTLY ONE input source: `url` (fetch+parse a website), `text` (the
         manual paste-text fallback: a robots-disallowed / unreadable site degrades to "paste the text",
         never an error wall), or `self_description` (the user's own dictated/typed description of their
         ICP). Provide one; supplying more than one is `422`.
@@ -85452,7 +85492,7 @@ components:
           description: >-
             1-based line numbers within the source record's body that this claim
             was read from, for a source whose body is line-addressed (a meeting
-            transcript today, (ADR-0058): line N is the Nth newline-split
+            transcript today: line N is the Nth newline-split
             segment of activity.body). Absent for a source that is not
             line-addressed.
           items: { type: integer, minimum: 1 }
@@ -85660,7 +85700,7 @@ components:
           description: |
             The act that staged this proposal together with its siblings: today, a website read's company facts and the leads it published. Null for a proposal staged on its own. It is a grouping id, not a foreign key: there is no
             bundle entity, and every member keeps its own diff hash, version pin, expiry and
-            result (ADR-0036; the staged row IS the authority object). Decide the whole set with
+            result (the staged row IS the authority object). Decide the whole set with
             `POST /approval-bundles/{bundle_id}/approve|reject`, or any member on its own.
 
             A proposal that is re-staged identically JOINS the row already pending and MOVES onto
@@ -85677,7 +85717,7 @@ components:
             re-resolved then would name something the approver was never shown. Absent means
             the type carries no name, or the row had already gone: a card then says nothing
             rather than "unknown".
-        target_version: { type: [integer, 'null'], description: 'The `version` of the target row when the diff was staged. On approve-execute the server RE-READS the row; if its current version ≠ target_version the execution is rejected with 409 ErrVersionSkew (the world changed since the human last saw the diff: re-stage). This closes the stage→approval race (ADR-0036).' }
+        target_version: { type: [integer, 'null'], description: 'The `version` of the target row when the diff was staged. On approve-execute the server RE-READS the row; if its current version ≠ target_version the execution is rejected with 409 ErrVersionSkew (the world changed since the human last saw the diff: re-stage). This closes the stage→approval race.' }
         diff_hash: { type: [string, 'null'], description: 'Hash of the staged proposed_change. A redemption whose call hashes differently is refused, so an approval cannot authorize a different effect.' }
         summary: { type: [string, 'null'], description: One-line description of the proposed change. }
         summary_parts:
@@ -85747,7 +85787,7 @@ components:
         a lower-privilege user cannot approve an action they could not themselves perform. **Edit
         path:** if `edited_payload` is supplied, the edited effect RE-ENTERS the admission gate from
         scratch (re-tiered, re-RBAC-checked, new diff_hash) before a token is minted; an edit can
-        never escalate a 🟢 staged note into an external send without re-gating (ADR-0036).
+        never escalate a 🟢 staged note into an external send without re-gating.
       properties:
         edited_payload:
           type: object
@@ -85898,7 +85938,7 @@ components:
       description: |
         Decide every still-pending member of one bundle. There is no `edited_payload` arm: an edit
         is a judgment about ONE proposed change (it re-hashes that diff and re-pins its entity
-        refs, ADR-0036 §4), and there is no such thing as one edit spanning several. Edit a member
+        refs), and there is no such thing as one edit spanning several. Edit a member
         through `POST /approvals/{id}/approve`, then decide the rest here.
       properties:
         reason:
@@ -85963,8 +86003,8 @@ components:
         send the last-seen value in `If-Match`; a mismatch returns `409 code: version_skew`
         (ErrVersionSkew) so the client re-reads before retrying.
 
-    # ---- Approval token (ADR-0036) ----
-    # ---- Partner (ADR-0032) ----
+    # ---- Approval token ----
+    # ---- Partner ----
     PartnerGateMetrics:
       type: [object, 'null']
       additionalProperties: false
@@ -85987,9 +86027,9 @@ components:
       type: object
       description: |
         First-class partner state as a 1:1 extension of a company (a company IS a partner iff it
-        has a `partner` row AND carries `partner` in its `relationship_types`; ADR-0079 split that
-        second half out of the retired `classification`). Company identity is never duplicated.
-        ADR-0053 adds the relationship-in-flight layer: lifecycle stage, relationship health,
+        has a `partner` row AND carries `partner` in its `relationship_types`; that
+        second half replaced the retired `classification`). Company identity is never duplicated.
+        It also carries the relationship-in-flight layer: lifecycle stage, relationship health,
         partner fit, next step, and served segments. Behavior is Fast-follow, but the V1 schema is
         forward-compatible.
       required: [company_id, cert_status, created_at, updated_at]
@@ -86142,7 +86182,7 @@ components:
         sort_order: { type: integer }
         active: { type: boolean }
 
-    # ---- Per-purpose consent (ADR-0011) ----
+    # ---- Per-purpose consent ----
     ConsentPurpose:
       type: object
       required: [id, key, label, created_at]
@@ -86496,7 +86536,7 @@ components:
 
     RestrictedRecord:
       type: object
-      # ADR-0114. What a statutory obligation is holding, stated without
+      # What a statutory obligation is holding, stated without
       # disclosing it: no subject, no body, no counterparty. A record can
       # qualify through MORE THAN ONE transaction, so the deals are a list —
       # naming one would be a guess presented as a fact.
@@ -86556,7 +86596,7 @@ components:
         redacted_fields:
           type: array
           description: >-
-            Which fields the erasure emptied on this record (ADR-0116).
+            Which fields the erasure emptied on this record.
             A redacted field and an empty one are otherwise the same absence,
             and only the first is something the controller must be able to
             state. Names columns, never values.
@@ -86696,7 +86736,7 @@ components:
         expires_at: { type: string, format: date-time }
     RecordGrant:
       type: object
-      description: A manual per-record share (ADR-0039). It widens own/team/all base scope for one record.
+      description: A manual per-record share. It widens own/team/all base scope for one record.
       required: [id, record_type, record_id, subject_type, subject_id, access, granted_by, created_at, version]
       properties:
         id: { type: string, format: uuid }
@@ -88351,10 +88391,10 @@ components:
         source:      { type: string }
         recorded_at: { type: string, description: 'The date the value was recorded, as YYYY-MM-DD.' }
 
-    # ---- Automations (E15/ADR-0035, feedback/14) ----
+    # ---- Automations ----
     AutomationCatalogEntry:
       type: object
-      description: An automation *type* in the closed starter library (E15/ADR-0035, feedback/14).
+      description: An automation *type* in the closed starter library.
       required: [key, name, trigger, action, params_schema]
       properties:
         key: { type: string, description: 'Stable type key, e.g. stalled_deal_nudge.' }
@@ -88479,7 +88519,7 @@ components:
       description: |
         Optional body for POST /automations/{id}/preview. Omit to preview the stored automation as-is; supply
         an inline draft recipe (key + params) to preview a not-yet-created or edited automation from the
-        designer before saving (ADR-0035 Am.1). Never causes a write or send: preview is a 🟢 read.
+        designer before saving. Never causes a write or send: preview is a 🟢 read.
       properties:
         key: { type: [string, 'null'], description: Catalog type for a draft preview (defaults to the stored instance's key). }
         params: { type: [object, 'null'], additionalProperties: true, description: Draft parameters (trigger/filter/actions) to preview instead of the stored ones. }
@@ -88528,13 +88568,13 @@ components:
       description: |
         One firing of an automation, reconstructed from audit_log/automation_run (data-model §12.5). Runs of
         EVERY outcome are first-class (including errored/blocked/skipped), so the designer's run history is
-        honest, not success-only (ADR-0035 Am.1). Read-only: produced by the engine, never created via API.
+        honest, not success-only. Read-only: produced by the engine, never created via API.
       required: [id, automation_id, occurred_at, outcome, tier]
       properties:
         id: { type: string, format: uuid }
         automation_id: { type: string, format: uuid }
         occurred_at: { type: string, format: date-time, description: 'Maps to automation_run.ran_at.' }
-        outcome: { type: string, enum: [fired, failed, blocked, skipped, queued_for_approval], x-extensible-enum: true, description: 'Maps 1:1 to automation_run.status; `blocked` added by ADR-0035 Am.1.' }
+        outcome: { type: string, enum: [fired, failed, blocked, skipped, queued_for_approval], x-extensible-enum: true, description: 'Maps 1:1 to automation_run.status.' }
         tier: { type: string, enum: [auto_execute, confirmation_required], x-extensible-enum: true, description: 'The rule''s mode, as its catalog entry reads it: confirmation_required when every run waits for approval.' }
         approval_required: { type: boolean }
         trigger_evidence: { type: [string, 'null'], description: 'What matched (e.g. "no activity 14d on deal BÄR Pharma"): the "why did this fire?" line.' }
@@ -90080,7 +90120,7 @@ components:
       properties:
         reason: { type: [string, 'null'], description: Optional buyer-given decline reason (rides offer.rejected). }
 
-    # ---- Agent Seat Passport issuance (ADR-0013; the local/A1 path) ----
+    # ---- Agent Seat Passport issuance (the local/A1 path) ----
     IssuePassportRequest:
       type: object
       additionalProperties: false

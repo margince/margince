@@ -556,7 +556,12 @@ test("a chat account's code on Settings → Account meets AA", async ({
   };
   let listed: (typeof waiting)[] = [];
   await page.route("**/v1/me/chat-identities", (route) =>
-    route.fulfill({ json: { data: listed } }),
+    route.fulfill({
+      json: {
+        data: listed,
+        company_accounts: [{ network: "whatsapp", label: "+49 30 1234567" }],
+      },
+    }),
   );
   await page.route("**/v1/me/chat-identities/whatsapp", (route) => {
     listed = [waiting];

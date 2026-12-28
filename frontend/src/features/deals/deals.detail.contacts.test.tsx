@@ -107,6 +107,7 @@ function openDeal(
             contact_id: each.contact_id,
             role: each.role,
             can_archive: true,
+            can_update: true,
             is_current_primary: false,
             source: "manual",
             captured_by: "human:u-1",

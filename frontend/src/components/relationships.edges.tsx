@@ -4,12 +4,14 @@ import { formatDate } from "../format/format";
 import type { Locale } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { DEAL_COVERAGE_KEY } from "../lib/activitykeys";
+import { grants, useCanWrite } from "../lib/capability";
 import { careerDate, stillHeld } from "../lib/employmentcurrency";
 import type { EntityKind } from "../lib/entity";
-import { labelFor } from "../lib/labelfor";
+import { labelFor, valueFor } from "../lib/labelfor";
 import { unwrap } from "../lib/problem";
 import type { RelationshipEntity } from "../lib/relationshipcandidates";
-import { KIND_LABELS } from "../lib/relationshipkinds";
+import { EDGE_ANCHOR, KIND_LABELS } from "../lib/relationshipkinds";
+import { useMe } from "../lib/session";
 import { worklistKey } from "../lib/workkeys";
 import type {
   CreatableRelationshipKind,
@@ -235,6 +237,37 @@ export function edgeOptions(
       field: "counterparty_company_id",
     },
   ];
+}
+
+const anchorOf = (option: EdgeOption) =>
+  valueFor(EDGE_ANCHOR, option.kind, undefined);
+
+/** Whether the edge hangs on the record the reader picks, not on the page's. */
+export function anchoredOnPick(option: EdgeOption): boolean {
+  return option.field === `${anchorOf(option)}_id`;
+}
+
+/**
+ * The edges this reader may add from a record: the role may change the record
+ * each hangs on, and `scopeWritable` answers for the page's own record. The
+ * picker answers for a picked one, row by row.
+ */
+export function useAddableEdges(
+  scope: RelationshipScope,
+  scopeWritable: boolean,
+): readonly EdgeOption[] {
+  const me = useMe().data;
+  const canCreate = useCanWrite("relationship", "create");
+  return canCreate
+    ? edgeOptions(scope).filter((option) => {
+        const anchor = anchorOf(option);
+        return (
+          anchor !== undefined &&
+          grants(me, anchor, "update") &&
+          (scopeWritable || anchoredOnPick(option))
+        );
+      })
+    : [];
 }
 
 export function noKindFor(kind: string | undefined): never {

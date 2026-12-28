@@ -233,7 +233,7 @@ To add a contact to a deal in Margince as a stakeholder, open the deal. Choose *
 3. Choose **Create**.
 Anyone who may edit the deal changes a contact from their row in the **Committee** card. Point at the row to see **Edit stakeholder** and **Take … off the deal** (the ✕). Taking a contact off asks you to confirm in **Remove stakeholder?**, and there is no undo. A contact with several roles shows once, with an Edit and a Remove for each role. An **End** date ends that role; a contact with no other role then leaves the card and its count.
 
-Their **Deals** tab still lists the deal, marked **No longer on this deal**. With too few contacts engaged, the card asks for another; an admin sets that limit under **Metric definitions**. From a contact's **Deals** tab, **Add to a deal** does the same from the other end. Select the search field to see open deals at their current employers. Typing searches open deals, with employer deals first and each deal's company shown.
+Their **Deals** tab still lists the deal, marked **No longer on this deal**. With too few contacts engaged, the card asks for another; an admin sets that limit under **Metric definitions**. From a contact's **Deals** tab, **Add to a deal** does the same from the other end. Select the search field to see open deals at their current employers. Typing searches open deals, with employer deals first and each deal's company shown; a deal you can only view shows why you cannot pick it.
 Also called: add a stakeholder, add a decision maker, link a contact to an opportunity.
 
 ### Why did Margince add someone to my deal?
@@ -252,9 +252,9 @@ Also called: deal probability, likelihood, confidence, why this probability.
 
 ## Projects
 
-> "A project is the body of work a deal is about. It starts during the deal, in
-> the initiative phase, and outlives close-won: once the deal is won, delivery is
-> tracked here."
+A **project** is one body of work for one or more companies. It holds the
+deals, contracts, tasks and mail of that work. It can outlive a won deal:
+the work goes on until you close the project.
 
 You create a project while you are still selling, not after you win.
 
@@ -282,9 +282,9 @@ Also called: add a project to a client.
 ### What is on a project page?
 A project page in Margince brings together everything filed under the work. Its phase and key are beside the name, with **Log** and **More actions** in the header. **More actions** holds **Add task**, **Edit project**, **Share**, **Assign to a colleague**, **Companies and contacts**, **Record reading**, **Full history** and **Archive project**. **Correct reading** joins them once a reading stands. Press the phase under the name to open the **Phase** ladder, with the days spent in each phase and the move to another.
 
-The top card shows the delivery rating a colleague or the health check recorded, or else the schedule the dates and tasks support. With neither, it names the phase and how long the project has been in it. Under that line is the next step: the soonest open task with its own buttons and **Snooze**, or **Rate delivery** while nobody has rated it. The figures are **Planned end**, **Overdue tasks**, **Last from the customer** and **Won deal value**, each shown only when there is something to show. **Details** holds the readings **Open tasks**, **Time used** and **Deals**, and the figures **Phase time**, **Open deal value**, **Won deal value**, **Open tasks** and **Documents**. It also holds **Undo the AI reading** when the health check wrote the rating.
+The top card shows the delivery rating a colleague or the health check recorded, or else the schedule the dates and tasks support. With neither, it names the phase and how long the project has been in it. Under that line is the next step: the soonest open task with its own buttons and **Snooze**, or **Rate delivery** while nobody has rated it. The figures are **Planned end**, **Overdue tasks**, **They last wrote** and **Won deal value**. With no planned end, open task or won value to show, **Time used**, **Open tasks** or **Deals** takes that place. **Breakdown** holds the readings **Open tasks**, **Time used** and **Deals**, and **Undo the AI reading** when the health check wrote the rating.
 
-Under it come the **Deals** card with **New deal**, and **Open tasks**. **Open tasks** lists the open tasks filed under the project, soonest due first, late ones marked **Overdue**. With none open, the card is not shown, unless you may not see the tasks. Beside them are **Contracts**, **Team chat** when chats are linked, and **Phase history**. The details under the name hold **About**, **People** and **More details**. The dated timeline opens at the top of **More actions** → **Full history**.
+Under it come the **Deals** card with **New deal**, and **Open tasks**: the open tasks filed under the project, soonest due first. A late one shows how many days late it is, or **Overdue** until a full day has passed. With none open, the card is not shown, unless you may not see the tasks. Beside them are **Contracts**, **Team chat** when chats are linked, and **Phase history**. The details under the name hold **About**, **People** and **More details**. The dated timeline opens at the top of **More actions** → **Full history**.
 
 The project's **Companies**, **Responsibilities** and **Stakeholders** open from **More actions** → **Companies and contacts**. **Phase history** records every phase move, with who made it and the reason. A move an AI agent made names the colleague it worked for and the tool, as in "Anna Weber, via Claude, moved it". If nobody recorded who made a move, Phase history says so; it is never shown as **System**.
 
@@ -297,7 +297,7 @@ Yes. In Margince, what you log on a deal, or relink onto it, also goes under the
 To rename a project in Margince, open it from **Projects**, press its name at the top, type the new name and press **Save**. To edit the rest, choose **More actions** → **Edit project**, change the fields and choose **Save**.
 You can change **Project name** (required), **Owner**, **Description**, **Target end** and custom fields. It confirms "“{name}” saved". Emptying **Description** or **Target end** clears it. For only **Target end** or **Description**, press **Edit** in **About** in the project's **Details** panel; for **Owner**, in **Ownership**.
 
-The company is not in this form: add or take off companies under **More actions** → **Companies and contacts**. The phase moves on the **Phase** bar. An archived project takes no changes.
+The company is not in this form: add or take off companies under **More actions** → **Companies and contacts**. The phase moves on the **Phase** ladder. An archived project takes no changes.
 Also called: update a project, change the project's end date.
 
 ### How do I change a project's owner?
@@ -312,7 +312,7 @@ To take one off, open **More actions** → **Companies and contacts** in the sam
 Also called: add a partner to a project, link a client to a project.
 
 ### How do I move a project to another phase or close it?
-To move a project in Margince, open it and click the phase you need on its **Phase** bar: **Initiative**, **Pursuing** or **Delivering**. To close it, click **Close project** on the same bar.
+To move a project in Margince, open it, press the phase under its name and click **Initiative**, **Pursuing** or **Delivering**. To close it, click **Close project** on the same ladder.
 In **Move to {phase}**, add a **Reason** and choose **Move**. In **Close project** the button is **Close project**, and the reason is required: "A closed project needs a reason."
 Click another phase on a closed project to reopen it.
 Also called: close a project, finish delivery, reopen a project.
@@ -333,7 +333,7 @@ Closed.**
 
 A project can move either way, so a closed project can be reopened. Only
 closing needs a reason. You cannot set the phase by editing the project; you
-move it on the **Phase** bar.
+move it on the **Phase** ladder.
 
 **A won deal moves its project to Delivering**, but only from Initiative or
 Pursuing. A project already in delivery stays where it is, and a win never
@@ -364,7 +364,7 @@ A name that opens with numbers drops them, and a name with too few letters falls
 
 ### How do I get a customer's emails filed under a project?
 To have a customer's emails filed under a project in Margince, get the project's key in square brackets into the subject, such as `[NER]`.
-Send from the deal or project, or pick the project under **Project** in the composer. Margince then puts the tag at the start of your subject, and a reply that keeps the subject brings the answer in.
+Send from the deal or project, or pick the project in the composer. Margince then puts the tag at the start of your subject, and a reply that keeps the subject brings the answer in.
 Ask the customer in your first mail to keep `[NER]` in the subject. See [Capture](capture.md) for every filing rule. Also called: email not on the project, project reference in email.
 
 ### Companies and stakeholders

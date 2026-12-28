@@ -2924,14 +2924,14 @@ type AiTierBinding struct {
 	ThinkingLevel *AiTierBindingThinkingLevel `json:"thinking_level,omitempty"`
 }
 
-// AiUsage AI usage + budget (AIRT-WIRE-1): the AIRT-PARAM-33 meter aggregated per day × task × tier, plus the budget band. Token-denominated; cost_est_minor is computed on read from your company's ai_model_rate price sheet as of each call's day (ADR-0067, price-on-read). It is omitted, never a fabricated 0, when a task line's window carries no priced call, and accompanied by unpriced_calls when it is a partial total.
+// AiUsage AI usage + budget (AIRT-WIRE-1): the AIRT-PARAM-33 meter aggregated per day × task × tier, plus the budget band. Token-denominated; cost_est_minor is computed on read from your company's ai_model_rate price sheet as of each call's day (price-on-read). It is omitted, never a fabricated 0, when a task line's window carries no priced call, and accompanied by unpriced_calls when it is a partial total.
 type AiUsage struct {
 	Budget struct {
 		// Band < 80% / 80 to 100% soft-degrade / ≥ 100% non-interactive queued (AIRT-PARAM-9..11).
 		Band      AiUsageBudgetBand `json:"band"`
 		BandSince *time.Time        `json:"band_since,omitempty"`
 
-		// Currency ISO-4217 of cost_est_minor: always USD in phase 1 (ADR-0067).
+		// Currency ISO-4217 of cost_est_minor: always USD in phase 1.
 		Currency *string `json:"currency,omitempty"`
 
 		// MonthlyTokens seats × base × safety factor (AIRT-PARAM-8).
@@ -2946,7 +2946,7 @@ type AiUsage struct {
 			CachedHits *int `json:"cached_hits,omitempty"`
 			Calls      int  `json:"calls"`
 
-			// CostEstMinor USD minor units (cents), estimated on read from ai_model_rate at each call's day (ADR-0067). Omitted, not 0, when none of this line's calls priced.
+			// CostEstMinor USD minor units (cents), estimated on read from ai_model_rate at each call's day. Omitted, not 0, when none of this line's calls priced.
 			CostEstMinor *int `json:"cost_est_minor,omitempty"`
 
 			// Task capture_classify, enrich, summarize, …
@@ -2978,7 +2978,7 @@ type AiUsageSummary struct {
 	// CostEstMinor Sum of the window's `cost_est_minor` lines from GET /ai/usage, in minor units of `currency`. Omitted, not 0, when no line carries a price: then nobody knows what the window cost, which is not the same as a window that cost nothing.
 	CostEstMinor *int `json:"cost_est_minor,omitempty"`
 
-	// Currency ISO-4217 of cost_est_minor: always USD in phase 1 (ADR-0067).
+	// Currency ISO-4217 of cost_est_minor: always USD in phase 1.
 	Currency string `json:"currency"`
 }
 
@@ -3065,7 +3065,7 @@ type ColdStartReadback struct {
 	Fields []commonapi.ColdStartField `json:"fields"`
 }
 
-// ColdStartRequest EXACTLY ONE input source: `url` (fetch+parse a website, ADR-0006), `text` (the
+// ColdStartRequest EXACTLY ONE input source: `url` (fetch+parse a website), `text` (the
 // manual paste-text fallback: a robots-disallowed / unreadable site degrades to "paste the text",
 // never an error wall), or `self_description` (the user's own dictated/typed description of their
 // ICP). Provide one; supplying more than one is `422`.

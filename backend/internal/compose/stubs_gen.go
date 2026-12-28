@@ -3513,6 +3513,10 @@ func (stubs) StartMyChatVerification(w nethttp.ResponseWriter, r *nethttp.Reques
 	httperr.NotImplemented(w, r, "StartMyChatVerification")
 }
 
+func (stubs) CancelMyChatVerification(w nethttp.ResponseWriter, r *nethttp.Request, network string) {
+	httperr.NotImplemented(w, r, "CancelMyChatVerification")
+}
+
 func (stubs) SaveMyDisplayName(w nethttp.ResponseWriter, r *nethttp.Request) {
 	httperr.NotImplemented(w, r, "SaveMyDisplayName")
 }

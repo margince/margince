@@ -2659,6 +2659,9 @@ type ServerInterface interface {
 	// Get a code that confirms your account on one chat network.
 	// (POST /me/chat-identities/{network})
 	StartMyChatVerification(w http.ResponseWriter, r *http.Request, network string)
+	// Cancel your waiting code on one network and keep a confirmed account.
+	// (DELETE /me/chat-identities/{network}/code)
+	CancelMyChatVerification(w http.ResponseWriter, r *http.Request, network string)
 	// Change the name colleagues see you by.
 	// (PUT /me/display-name)
 	SaveMyDisplayName(w http.ResponseWriter, r *http.Request)
@@ -3172,7 +3175,7 @@ type ServerInterface interface {
 	// The fields a record create or update may write, for each record type.
 	// (GET /record-fields)
 	DescribeRecordFields(w http.ResponseWriter, r *http.Request)
-	// List manual per-record grants, filtered by record or by subject (ADR-0039).
+	// List manual per-record grants, filtered by record or by subject.
 	// (GET /record-grants)
 	ListRecordGrants(w http.ResponseWriter, r *http.Request, params accessapi.ListRecordGrantsParams)
 	// Share one record with a user or team.
@@ -9059,6 +9062,12 @@ func (_ Unimplemented) StartMyChatVerification(w http.ResponseWriter, r *http.Re
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// Cancel your waiting code on one network and keep a confirmed account.
+// (DELETE /me/chat-identities/{network}/code)
+func (_ Unimplemented) CancelMyChatVerification(w http.ResponseWriter, r *http.Request, network string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // Change the name colleagues see you by.
 // (PUT /me/display-name)
 func (_ Unimplemented) SaveMyDisplayName(w http.ResponseWriter, r *http.Request) {
@@ -10085,7 +10094,7 @@ func (_ Unimplemented) DescribeRecordFields(w http.ResponseWriter, r *http.Reque
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// List manual per-record grants, filtered by record or by subject (ADR-0039).
+// List manual per-record grants, filtered by record or by subject.
 // (GET /record-grants)
 func (_ Unimplemented) ListRecordGrants(w http.ResponseWriter, r *http.Request, params accessapi.ListRecordGrantsParams) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -49216,6 +49225,38 @@ func (siw *ServerInterfaceWrapper) StartMyChatVerification(w http.ResponseWriter
 	handler.ServeHTTP(w, r)
 }
 
+// CancelMyChatVerification operation middleware
+func (siw *ServerInterfaceWrapper) CancelMyChatVerification(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "network" -------------
+	var network string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "network", chi.URLParam(r, "network"), &network, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "network", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CancelMyChatVerification(w, r, network)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // SaveMyDisplayName operation middleware
 func (siw *ServerInterfaceWrapper) SaveMyDisplayName(w http.ResponseWriter, r *http.Request) {
 
@@ -69663,6 +69704,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/me/chat-identities/{network}", wrapper.StartMyChatVerification)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/me/chat-identities/{network}/code", wrapper.CancelMyChatVerification)
 	})
 	r.Group(func(r chi.Router) {
 		r.Put(options.BaseURL+"/me/display-name", wrapper.SaveMyDisplayName)

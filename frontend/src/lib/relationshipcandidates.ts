@@ -19,6 +19,8 @@ export type Candidate = {
   companyId?: string;
   detail?: string;
   dealStatus?: string;
+  // The row's own write answer from the list read; absent means not writable.
+  writable?: boolean;
 };
 
 // include_anchor: recording that a contact works at the company running the CRM
@@ -34,6 +36,7 @@ async function searchCompanyCandidates(q: string): Promise<Candidate[]> {
   return data.data.map((company) => ({
     id: company.id,
     name: company.display_name,
+    writable: company.writable,
   }));
 }
 
@@ -125,6 +128,7 @@ async function searchDealCandidates(
       name: deal.name,
       companyId: deal.company_id ?? undefined,
       dealStatus: deal.status,
+      writable: deal.writable,
     }));
 }
 

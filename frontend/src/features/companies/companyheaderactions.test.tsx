@@ -30,6 +30,7 @@ import { CompanyActionBadges } from "./companyheader";
 import {
   type ActivityDrawer,
   CompanyHeaderActions,
+  openingContacts,
 } from "./companyheaderactions";
 
 // The verb shows "Meet", so its name starts with the word a speech user says.
@@ -391,7 +392,10 @@ function stubWritableAccount({ posted, read }: Asked) {
       } else if (pathname.endsWith("/contacts")) {
         read.push(url);
         body = {
-          data: [{ id: "c-ines", full_name: "Ines Brandt" }],
+          data: [
+            { id: "c-ines", full_name: "Ines Brandt", attachable: true },
+            { id: "c-inga", full_name: "Inga Brandt", attachable: false },
+          ],
           page: { has_more: false, next_cursor: null },
         };
       } else if (request.method === "POST") {
@@ -481,9 +485,10 @@ describe("Book a meeting from the account", () => {
       }),
       "Ines",
     );
-    await user.click(
-      await screen.findByRole("option", { name: "Ines Brandt" }),
-    );
+    const ines = await screen.findByRole("option", { name: "Ines Brandt" });
+    // Inga's booking screen would refuse this reader.
+    expect(screen.getAllByRole("option")).toHaveLength(1);
+    await user.click(ines);
 
     expect(globalThis.location.hash).toBe(
       routeHash({ screen: "book", id: "contact-c-ines" }),
@@ -517,6 +522,22 @@ describe("Book a meeting from the account", () => {
     expect(globalThis.location.hash).toBe(
       routeHash({ screen: "book", id: "contact-c-jonas" }),
     );
+  });
+
+  it("opens on the contacts this reader may book with, and leaves out the rest", () => {
+    const [mara, jonas] = TWO_CONTACTS.contacts?.data ?? [];
+    if (!mara || !jonas) throw new Error("the fixture lost its two contacts");
+    const roster = (rows: (typeof mara)[]): Company360 => ({
+      ...TWO_CONTACTS,
+      contacts: { data: rows, page: { has_more: true, next_cursor: null } },
+    });
+    const viewOnly = { ...jonas, attachable: false };
+    expect(
+      openingContacts(roster([mara, viewOnly]))?.map((row) => row.id),
+    ).toEqual(["c-mara"]);
+    // None on this page: undefined sends the picker to the server, which may
+    // hold a bookable contact past it.
+    expect(openingContacts(roster([viewOnly]))).toBeUndefined();
   });
 });
 

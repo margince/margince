@@ -187,9 +187,10 @@ const relationshipColumns = `id, kind, contact_id, company_id, counterparty_comp
 	role, is_current_primary, started_at, ended_at, employment_status, started_precision, ended_precision, source, captured_by, version, created_at, updated_at, archived_at`
 
 type relationshipRow struct {
-	// CanArchive is set only by the list reads: whether the caller may archive
-	// this edge, as requireRelationshipArchive answers it.
+	// CanArchive and CanUpdate are set only by the list reads: whether the
+	// caller may archive or patch this edge, as those writes' own gates answer.
 	CanArchive            *bool
+	CanUpdate             *bool
 	EmploymentStatus      *string
 	StartedPrecision      *string
 	EndedPrecision        *string

@@ -6,7 +6,6 @@ import { HostedEmail } from "../../lib/hostedwindows";
 import { useOpenEmail } from "../../lib/openemail";
 import { problemCodeOf } from "../../lib/problem";
 import { useWorklistAddress } from "./worklist.address";
-import { WORKLIST_FILTER_PARAM } from "./worklist.header";
 import {
   loadedQueue,
   useRefreshWalk,
@@ -27,12 +26,6 @@ import "./worklist.embedded.css";
 //
 // Every row answers the five questions the surface exists for — what happened,
 // why now, what is at stake, what to do, and can I do it here.
-
-// The address dial, re-exported from where it lives. It belongs beside the
-// strip that draws the lanes (`worklist.header.tsx`), and it is reachable from
-// the SCREEN because another surface names one of this screen's lanes to open
-// it — a reading in the Brief. One spelling of the parameter, two ways in.
-export { WORKLIST_FILTER_PARAM };
 
 import { useViewerZone } from "../../lib/viewerzone";
 import { WorklistBody } from "./worklist.body";

@@ -32,10 +32,10 @@ func TestAnExistingFileAndANestedTreeAreDeclared(t *testing.T) {
 
 func TestATreeDigestVariableIsNamedForItsEntry(t *testing.T) {
 	for top, want := range map[string]string{
-		"docs":       "TREE_DIGEST_DOCS",
-		".gitignore": "TREE_DIGEST__GITIGNORE",
-		"go.work":    "TREE_DIGEST_GO_WORK",
-		"user-guide": "TREE_DIGEST_USER_GUIDE",
+		"docs":           "TREE_DIGEST_DOCS",
+		".gitignore":     "TREE_DIGEST__GITIGNORE",
+		"go.work":        "TREE_DIGEST_GO_WORK",
+		"pnpm-lock.yaml": "TREE_DIGEST_PNPM_LOCK_YAML",
 	} {
 		if got := TreeDigestVar(top); got != want {
 			t.Errorf("TreeDigestVar(%q) = %q, want %q", top, got, want)

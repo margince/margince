@@ -32,7 +32,7 @@ another job is cut or moved to the page that owns it.
 | Explanation | `docs/explanation/`, `docs/principles/` | The reasons behind a design, each one specific | Steps, change history |
 | Operations | `docs/operations/` | Steps to install, run and watch Margince | Design reasons and app use |
 
-The handbook (`docs/handbook/`) and `user-guide/` are for those who use Margince, not those who build it. They use
+The handbook (`docs/handbook/`) is for those who use Margince, not those who build it. It uses
 the words on the screen. Server, transaction, row, token, an API path or a permission key appears only when the
 reader must type it. One handbook page owns a topic, and the others link to it.
 

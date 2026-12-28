@@ -1188,7 +1188,8 @@ paths:
       security: [{bearerAuth: []}]
       summary: Record something agreed, asked or decided in a captured conversation.
       description: |-
-        The production writer behind the commitments card and the what-matters card. One store, eight kinds: they share a lifecycle (extracted →
+        The production writer behind the commitments card and the what-matters card.
+        One store, eight kinds: they share a lifecycle (extracted →
         cited → correctable → dismissible) and differ only by kind.
 
         Needs the passport permission Change records.
@@ -3084,7 +3085,8 @@ paths:
       summary: Create/update the partner extension on a company (adds `partner` to its relationship types).
       description: |-
         Promotes a company to a first-class partner by upserting its `partner` row and
-        adding `partner` to its `relationship_types`.
+        adding `partner` to its `relationship_types`. (`classification` is retired and no longer
+        set here: `relationship_types` replaced it, because what a company IS to your company is multi-valued.)
         Company identity is never duplicated. Admin write.
 
         Needs the passport permission Change records.
@@ -7086,6 +7088,43 @@ paths:
         content:
           application/json:
             schema: {$ref: '#/components/schemas/CreateActivityRequest'}
+            examples:
+              note:
+                value:
+                  kind: note
+                  body: Discussed Q3 expansion on the call.
+                  occurred_at: '2026-05-02T16:00:00Z'
+                  links:
+                    - {entity_type: contact, entity_id: 018f3a1b-0000-7000-8000-000000000010}
+                    - {entity_type: deal, entity_id: 018f3a1b-0000-7000-8000-000000000030}
+                  source: manual
+              capturedEmail:
+                summary: Idempotent logged activity keyed by a caller's own system (re-run → no dupe)
+                description: >-
+                  `source_system` names YOUR system. It may not be `email`, which is reserved for mail captured by a connector or sent by this system; a caller who could write it would plant a row under a Message-ID and suppress the real message.
+                value:
+                  kind: email
+                  subject: 'Re: proposal'
+                  occurred_at: '2026-05-02T16:00:00Z'
+                  source_system: acme-helpdesk
+                  source_id: 'ticket-4471'
+                  links:
+                    - {entity_type: deal, entity_id: 018f3a1b-0000-7000-8000-000000000030}
+                  source: api
+              transcript:
+                summary: 'A pasted or uploaded meeting transcript'
+                description: >-
+                  `source_system: transcript` on a `call`/`meeting` activity normalizes `body` server-side to one canonical form (newlines unified, control bytes other than tab stripped, trailing whitespace trimmed per line, capped at 256 KiB): the same mapping every transport shares, so a pasted transcript and an agent-supplied one land identically. Only `call`/`meeting` accept it; any other `kind` is refused 422. There is no presigned file-upload path in V1: a plain-text `.txt` file is read to text client-side and sent the same way a paste is.
+                value:
+                  kind: meeting
+                  body: |-
+                    Anna: Let's ship the proposal by Friday.
+                    Ben: Works for me, I'll review Thursday.
+                  occurred_at: '2026-05-02T16:00:00Z'
+                  source_system: transcript
+                  links:
+                    - {entity_type: deal, entity_id: 018f3a1b-0000-7000-8000-000000000030}
+                  source: manual
       responses:
         '201':
           description: Created activity.
@@ -7482,6 +7521,10 @@ paths:
       tags: [Activities]
       operationId: getMeetingBrief
       summary: 'The pre-meeting brief for one booked meeting: goal, commitments, where the deal stands.'
+      description: |-
+        The prep dossier for a meeting, in a fixed eight-section order.
+
+        Holds the request open while an AI model answers.
       parameters:
         - name: without_model
           in: query
@@ -7503,10 +7546,6 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
         '422': {$ref: '#/components/responses/ValidationError'}
-      description: |-
-        The pre-meeting brief for one booked meeting: goal, commitments, where the deal stands.
-
-        Holds the request open while an AI model answers.
   /activities/{id}/pipeline:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -7847,7 +7886,8 @@ paths:
       security: [{bearerAuth: []}]
       summary: 'Find the next steps this meeting transcript states: a background reading that ends in staged proposals.'
       description: |-
-        Reads the transcript's normalized lines and stages each next step or commitment it STATES as a approval,
+        Reads the transcript's normalized lines (line N is the Nth newline-split
+        segment of the body) and stages each next step or commitment it STATES as a approval,
         citing the exact lines it was read from in `evidence[].source_lines`. NOTHING is written to
         the timeline until a human confirms; accepting one creates a single task activity, idempotent
         on the approval id.
@@ -8520,7 +8560,8 @@ paths:
       operationId: sendMessage
       summary: 'Reply on a captured messaging-channel conversation: runs directly, consent-gated.'
       description: |-
-        The `send_message` MCP verb: the channel twin of `send_email`. It runs directly, except a reply on a conversation filed under a project the caller can see:
+        The `send_message` MCP verb: the channel twin of `send_email`. It runs directly,
+        except a reply on a conversation filed under a project the caller can see:
         that reply waits for a member, whose approval files it under that project, and it is
         refused when the conversation changed after the approval. It runs on the passport
         holder's own seat, grants and row scope: a reply it can send is one that contact could
@@ -8977,7 +9018,7 @@ paths:
       operationId: listAutomationCatalog
       summary: The closed starter library of automation types your company can instantiate.
       description: |-
-        Lists the available automation *types*: the left
+        Lists the available automation *types* (the closed starter library): the left
         rail of the automation editor. Each entry names its trigger, action, tier, and a JSON-schema for
         its parameters. Closed set: the build does not invent types the catalog omits.
       responses:
@@ -9138,7 +9179,8 @@ paths:
       summary: 'Read-only run history for one automation: successes AND errored/blocked/skipped runs.'
       description: |-
         The designer's run history. Runs of every outcome are first-class (mapping to
-        `automation_run.status`), including `failed` (a provider/action error), `blocked`, and `skipped`
+        `automation_run.status`), including `failed` (a provider/action error), `blocked` (a step whose
+        approval expired or was rejected), and `skipped`
         (e.g. the Passport no longer permits the action), never only `fired` successes. Read-only: runs are
         produced by the engine, not created via the API. actions still queue to `/approvals` at run time.
       parameters:
@@ -9379,7 +9421,7 @@ paths:
                   company_name: NewCo GmbH
                   source_system: apollo
                   source_id: apollo-9931
-                  source: 'connector:apollo:apollo-9931'
+                  source: api
       responses:
         '201':
           description: Created lead.
@@ -9783,7 +9825,8 @@ paths:
       description: |-
         Runs the same dedupe ladder POST /leads/{id}/promote would run, WITHOUT writing
         anything, so the confirm step can name the outcome instead of surprising the rep
-        with it.
+        with it (which happened is the difference between "the prospect is
+        now a contact" and "the prospect was already someone the team knew").
       responses:
         '200':
           description: The outcome promotion would take, and the contact it would merge into when visible.
@@ -9836,8 +9879,8 @@ paths:
               schema: {$ref: '#/components/schemas/Problem'}
         '422':
           description: |-
-            The promoted contact owns a deal (`contact_has_deal`), or must stay live
-            (`demote_keeps_contact`): the reversal is refused rather than orphaning a deal or
+            The promoted contact is a stakeholder on a live deal (`contact_has_deal`), or must stay
+            live (`demote_keeps_contact`): the reversal is refused rather than orphaning a deal or
             leaving the lead beside its contact.
           content:
             application/problem+json:
@@ -14544,7 +14587,7 @@ paths:
       summary: 'Preview a reindex: the scope before the spend.'
       description: |-
         Returns the fleet-wide and per-company pending-entity counts plus a projected AI token/
-        cost estimate, MUST precede the confirm
+        cost estimate (the preview-before-spend obligation), MUST precede the confirm
         route below; the estimate is what the operator consents to. Labeled an estimate;
         actual spend is metered per embed call.
       responses:
@@ -20602,7 +20645,8 @@ paths:
         same share, not a new one. Because a re-assert restates the whole grant (its TERM as well as its
         width), asserting one requires authority to CHANGE the record, at every access level: own/team
         scope, an unbounded scope, or a live `write` grant. A caller whose only claim is a `read` share
-        may therefore neither pass it on nor restate its terms, while a `write` share carries both.
+        may therefore neither pass it on nor restate its terms, while a `write` share carries both
+        (scope-intersection: a granter can never share wider than they hold).
         Audited (`action: record_share`). Bounded:
         flat explicit grants only: no sharing hierarchies, criteria-rules, or grant-of-grant delegation.
 
@@ -23566,7 +23610,7 @@ paths:
                   source_channel: inbound
                   raw_ref: 'inbound:sam@acme.example'
                   summary: Inbound demo request from acme.example
-                  source: 'connector:imap:msg-991'
+                  source: api
       responses:
         '201':
           description: Created signal.
@@ -28050,7 +28094,8 @@ components:
       type: http
       scheme: bearer
       description: |-
-        Bearer token: the token IS the Agent Seat Passport, minted via `POST /passports` (the local/A1 issuance path; the hosted
+        Bearer token: the token IS the Agent Seat Passport (one governed surface, no
+        privileged backdoors), minted via `POST /passports` (the local/A1 issuance path; the hosted
         A2 surface replaces issuance with the spec's OAuth2 + PKCE + DCR Authorization Server).
         The token binds your company (tenant) and the principal, an agent acting
         under a passport (`agent:<id>` + passport id + on-behalf-of `human:<user-uuid>`). The
@@ -31496,7 +31541,7 @@ components:
         populated_identity: {type: string, description: 'The identity the last reindex run was released under, as in EmbedReindexStatus.'}
     EmbedReindexPreview:
       type: object
-      description: 'The scope before the spend: what running the reindex now would touch and roughly cost. MUST precede the confirm route: the estimate is what the operator consents to. An estimate, labeled as such; actual spend is metered per embed call.'
+      description: 'The scope before the spend (preview-before-spend obligation): what running the reindex now would touch and roughly cost. MUST precede the confirm route: the estimate is what the operator consents to. An estimate, labeled as such; actual spend is metered per embed call.'
       required: [entities_pending, estimate_quality, computed_at]
       properties:
         entities_pending: {type: integer, description: 'Fleet-wide pending count (the same figure the status read reports).'}
@@ -34227,7 +34272,9 @@ components:
         region:
           type: [string, 'null']
           description: |-
-            Geographic state/province as the provider returned it.
+            Geographic state/province as the provider returned it. Named `region` because
+            `state` on this schema is the run lifecycle state above; a duplicate key here
+            would silently drop the lifecycle field.
         country: {type: [string, 'null']}
         departments: {type: array, items: {type: string}}
         seniorities: {type: array, items: {type: string}}
@@ -37457,7 +37504,8 @@ components:
           allOf: [{$ref: '#/components/schemas/ProviderRef'}]
           nullable: true
           description: |-
-            Which transport carried the thread. Non-null exactly when `channel=message`. A renderer that printed `channel` alone used to get the provider
+            Which transport carried the thread. Non-null exactly when `channel=message`.
+            A renderer that printed `channel` alone used to get the provider
             name for free; it must now read both, or a Telegram thread and a Dispact thread
             become indistinguishable.
         direction:
@@ -37633,7 +37681,7 @@ components:
         sections:
           type: array
           description: >-
-            A section with no surviving sentence is absent, never present-and-empty.
+            The sections that had something to say, in the brief's fixed order. A section with no surviving sentence is absent, never present-and-empty.
           items: {$ref: '#/components/schemas/MeetingBriefSection'}
         omitted:
           type: array
@@ -41170,7 +41218,8 @@ components:
         (project↔company, READ-ONLY here; it is written through `/projects/{id}/companies`, which
         holds the two rules this surface cannot: write authority over the project ROW, and the
         refusal that keeps a project's last company on it), `project_stakeholder`
-        (project↔contact: the deal-stakeholder shape applied to a body of work), and the partner edges: `partner_of` (company served by a partner
+        (project↔contact: the deal-stakeholder shape applied to a body of work), and the partner edges
+        (company↔company via `counterparty_company_id`): `partner_of` (company served by a partner
         company), `referred_by` (company referred by a partner company), `co_sell_with` (company co-sold with a partner company).
         `works_with` is the one contact↔contact kind (contact_id ↔ counterparty_contact_id): two external
         contacts a rep asserts work together. Undirected in fact: the two columns carry no order,
@@ -41202,6 +41251,7 @@ components:
         updated_at: {type: string, format: date-time}
         archived_at: {type: [string, 'null'], format: date-time}
         can_archive: {type: boolean, readOnly: true, description: 'List reads only. Whether the caller may archive this edge, answered by the rule the archive itself applies.'}
+        can_update: {type: boolean, readOnly: true, description: 'List reads only. Whether the caller may change this edge, answered by the rule the update itself applies. It does not depend on the delete grant.'}
     CreateRelationshipRequest:
       type: object
       required: [kind, source]
@@ -43562,7 +43612,8 @@ components:
           nullable: true
           description: |-
             Which transport carried this message: set on every `kind=message` row, null on every other kind.
-            The kind says what sort of interaction happened; this says what carried it.
+            The kind says what sort of interaction happened; this says what carried it. They
+            are separate axes: never read one off the other.
         subject: {type: [string, 'null']}
         meeting_notes:
           type: [string, 'null']
@@ -43851,7 +43902,8 @@ components:
       pattern: '^[a-z][a-z0-9_]*$'
       maxLength: 32
       description: |-
-        A reference to a messaging transport registered in THIS installation. Deliberately a pattern-constrained string rather than an enum:
+        A reference to a messaging transport registered in THIS installation.
+        Deliberately a pattern-constrained string rather than an enum:
         which providers exist is a deployment fact (what this binary composed, including
         any extension unit present under `extensions/`), so an enum here would assert that
         the legal set is identical in every installation, which is false. The contract
@@ -45108,7 +45160,8 @@ components:
     CompanyEmailDraft:
       type: object
       description: |-
-        A draft written from an account's records, and what it was written from. Never sent by drafting; send via `POST /emails`.
+        A draft written from an account's records, and what it was written from.
+        Never sent by drafting; send via `POST /emails`.
       required: [subject, body, reasoning, generated_by, ai_generated]
       properties:
         communication_context:
@@ -48074,7 +48127,7 @@ components:
             Every offerable field, core and custom together: a filter names them
             the same way, so splitting them here would invite a caller to treat
             one kind as second class. A retired field of either kind is absent
-            (see `custom`); a core field retired by an ADR is absent for the same
+            (see `custom`); a retired core field is absent for the same
             reason and has no catalog row a client could learn that from.
           items: {$ref: '#/components/schemas/FilterVocabularyField'}
     FilterVocabularyField:
@@ -55831,7 +55884,7 @@ components:
         source_lines:
           type: array
           description: >-
-            1-based line numbers within the source record's body that this claim was read from, for a source whose body is line-addressed (a meeting transcript today,: line N is the Nth newline-split segment of activity.body). Absent for a source that is not line-addressed.
+            1-based line numbers within the source record's body that this claim was read from, for a source whose body is line-addressed (a meeting transcript today: line N is the Nth newline-split segment of activity.body). Absent for a source that is not line-addressed.
           items: {type: integer, minimum: 1}
     ApprovalPreviewValue:
       type: object
@@ -56012,7 +56065,7 @@ components:
           description: |-
             The act that staged this proposal together with its siblings: today, a website read's company facts and the leads it published. Null for a proposal staged on its own. It is a grouping id, not a foreign key: there is no
             bundle entity, and every member keeps its own diff hash, version pin, expiry and
-            result. Decide the whole set with
+            result (the staged row IS the authority object). Decide the whole set with
             `POST /approval-bundles/{bundle_id}/approve|reject`, or any member on its own.
         target_entity_type: {type: [string, 'null'], description: Entity the effect mutates (for precondition re-validation).}
         target_entity_id: {type: [string, 'null'], format: uuid}
@@ -56105,7 +56158,8 @@ components:
       additionalProperties: false
       description: |-
         Decide every still-pending member of one bundle. There is no `edited_payload` arm: an edit
-        is a judgment about ONE proposed change, and there is no such thing as one edit spanning several. Edit a member
+        is a judgment about ONE proposed change (it re-hashes that diff and re-pins its entity
+        refs), and there is no such thing as one edit spanning several. Edit a member
         through `POST /approvals/{id}/approve`, then decide the rest here.
       properties:
         reason:
@@ -56181,8 +56235,11 @@ components:
     Partner:
       type: object
       description: |-
-        First-class partner state as a 1:1 extension of a company. Company identity is never duplicated.
-        Behavior is Fast-follow, but the V1 schema is
+        First-class partner state as a 1:1 extension of a company (a company IS a partner iff it
+        has a `partner` row AND carries `partner` in its `relationship_types`; that
+        second half replaced the retired `classification`). Company identity is never duplicated.
+        It also carries the relationship-in-flight layer: lifecycle stage, relationship health,
+        partner fit, next step, and served segments. Behavior is Fast-follow, but the V1 schema is
         forward-compatible.
       required: [company_id, cert_status, created_at, updated_at]
       properties:
@@ -57603,7 +57660,7 @@ components:
         id: {type: string, format: uuid}
         automation_id: {type: string, format: uuid}
         occurred_at: {type: string, format: date-time, description: 'Maps to automation_run.ran_at.'}
-        outcome: {type: string, enum: [fired, failed, blocked, skipped, queued_for_approval]}
+        outcome: {type: string, enum: [fired, failed, blocked, skipped, queued_for_approval], description: 'Maps 1:1 to automation_run.status.'}
         tier: {type: string, enum: [auto_execute, confirmation_required], description: 'The rule''s mode, as its catalog entry reads it: confirmation_required when every run waits for approval.'}
         approval_required: {type: boolean}
         trigger_evidence: {type: [string, 'null'], description: 'What matched (e.g. "no activity 14d on deal BÄR Pharma"): the "why did this fire?" line.'}

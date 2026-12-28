@@ -81,7 +81,7 @@ type ListPopoverProps = Readonly<{
   error?: ReactNode;
   /** What an empty list says, where "No match" is not the whole answer. */
   empty?: ReactNode;
-  /** What a list with no options says before a term is typed, for `options`. */
+  /** What a list with no rows says before a term is typed. */
   none?: ReactNode;
   /**
    * What the reader can do instead when a typed term matches nothing, given
@@ -316,11 +316,12 @@ function statusOf({
   typed: boolean;
 }>): ReactNode {
   const noMatch = list.empty ?? t("picker.noMatch");
+  const unlisted = typed ? noMatch : (list.none ?? noMatch);
   if (list.search) {
     if (found.pending) {
       return t("search.pending");
     }
-    return found.answered && empty ? noMatch : null;
+    return found.answered && empty ? unlisted : null;
   }
   if (list.options === undefined) {
     return t("common.loading");
@@ -328,5 +329,5 @@ function statusOf({
   if (!empty) {
     return null;
   }
-  return typed ? noMatch : (list.none ?? noMatch);
+  return unlisted;
 }

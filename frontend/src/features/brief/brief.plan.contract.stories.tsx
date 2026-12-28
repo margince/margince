@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { WeeklyPlan } from "../../lib/weeklyplan.queries";
 import { StoryProviders } from "../../testing/story-utils";
-import type { WeeklyPlan } from "../worklist/weeklyplan.queries";
 import { PlanContract } from "./brief.plan.contract";
 
 // What the week is UP AGAINST: the room the calendar has left, and the two

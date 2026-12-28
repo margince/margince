@@ -2551,7 +2551,7 @@ func (e ContactMomentRule) Valid() bool {
 	}
 }
 
-// ContactMomentRule Which rung of the fixed ladder selected this moment (ADR-0096 D2), in priority order.
+// ContactMomentRule Which rung of the fixed ladder selected this moment, in priority order.
 // Named in the response so the same evidence cannot render differently across clients.
 // Ties break by consequence, then nearest deadline, then most recent evidence, then
 // stable id.
@@ -4046,7 +4046,7 @@ func (e LeadSlaState) Valid() bool {
 	}
 }
 
-// LeadSlaState Derived from sla_deadline_at and first_response_at (formulas §18.1); null once responded or on a terminal lead. Orders the work queue above score (ADR-0119).
+// LeadSlaState Derived from sla_deadline_at and first_response_at; null once responded or on a terminal lead. Orders the work queue above score.
 type LeadSlaState string
 
 // Defines values for LeadStatus.
@@ -7655,7 +7655,7 @@ type AccountDraftReason struct {
 // disallowed field for the kind returns `422 code: field_not_valid_for_kind` (the API rejects
 // what the DB CHECK would reject, rather than 500-ing at write time).
 // `channel_provider` is the same kind of constraint in both directions: non-null exactly
-// when `kind=message` (ADR-0107).
+// when `kind=message`.
 // **Custom fields**: the values of your company's activity custom fields arrive as extra
 // top-level `cf_` keys. They are content, so they are absent whenever `content_state` is
 // `withheld`.
@@ -7720,7 +7720,7 @@ type Activity struct {
 
 	// ChannelProvider Which transport carried this message: set on every `kind=message` row, null on every other kind.
 	// The kind says what sort of interaction happened; this says what carried it. They
-	// are separate axes, and reading one off the other is what ADR-0107 retired.
+	// are separate axes: never read one off the other.
 	ChannelProvider *ProviderRef `json:"channel_provider,omitempty"`
 
 	// ChatEpisode On a note summarizing chat talk (`source_system` `dispact`), what talk it summarizes. The note's subject and body are an AI summary. Absent on every other row. Withheld with the content, like `body`.
@@ -9775,7 +9775,7 @@ type Approval struct {
 
 	// BundleId The act that staged this proposal together with its siblings: today, a website read's company facts and the leads it published. Null for a proposal staged on its own. It is a grouping id, not a foreign key: there is no
 	// bundle entity, and every member keeps its own diff hash, version pin, expiry and
-	// result (ADR-0036; the staged row IS the authority object). Decide the whole set with
+	// result (the staged row IS the authority object). Decide the whole set with
 	// `POST /approval-bundles/{bundle_id}/approve|reject`, or any member on its own.
 	//
 	// A proposal that is re-staged identically JOINS the row already pending and MOVES onto
@@ -9851,7 +9851,7 @@ type Approval struct {
 	// TargetLabel What the target record was CALLED when this proposal was staged, where its type has a name at all. Resolved at staging time and frozen: the record may be renamed, archived or merged before anyone opens the inbox, and a caption re-resolved then would name something the approver was never shown. Absent means the type carries no name, or the row had already gone: a card then says nothing rather than "unknown".
 	TargetLabel *string `json:"target_label,omitempty"`
 
-	// TargetVersion The `version` of the target row when the diff was staged. On approve-execute the server RE-READS the row; if its current version ≠ target_version the execution is rejected with 409 ErrVersionSkew (the world changed since the human last saw the diff: re-stage). This closes the stage→approval race (ADR-0036).
+	// TargetVersion The `version` of the target row when the diff was staged. On approve-execute the server RE-READS the row; if its current version ≠ target_version the execution is rejected with 409 ErrVersionSkew (the world changed since the human last saw the diff: re-stage). This closes the stage→approval race.
 	TargetVersion *int `json:"target_version,omitempty"`
 
 	// Why Why this proposal exists, as whoever staged it said it: the record and the fact that prompted it. A card leads with it. Absent when its maker gave none, never filled with a stock sentence, and withheld with the summary.
@@ -9864,7 +9864,7 @@ type ApprovalEvidence struct {
 	EvidenceSnippet string              `json:"evidence_snippet"`
 	SourceId        *openapi_types.UUID `json:"source_id,omitempty"`
 
-	// SourceLines 1-based line numbers within the source record's body that this claim was read from, for a source whose body is line-addressed (a meeting transcript today, (ADR-0058): line N is the Nth newline-split segment of activity.body). Absent for a source that is not line-addressed.
+	// SourceLines 1-based line numbers within the source record's body that this claim was read from, for a source whose body is line-addressed (a meeting transcript today: line N is the Nth newline-split segment of activity.body). Absent for a source that is not line-addressed.
 	SourceLines *[]int                      `json:"source_lines,omitempty"`
 	SourceType  *ApprovalEvidenceSourceType `json:"source_type,omitempty"`
 }
@@ -10134,7 +10134,7 @@ type BackfillFolderCount struct {
 	Name string `json:"name"`
 }
 
-// BackfillPreview The scope before the spend (ADR-0063/ADR-0020): what starting this window would touch and roughly cost. An estimate, labeled as such; actual spend is metered per task.
+// BackfillPreview The scope before the spend: what starting this window would touch and roughly cost. An estimate, labeled as such; actual spend is metered per task.
 type BackfillPreview struct {
 	// AfterDate Calendar day of the preview query boundary; time within that day remains provider-specific. Omitted for none. Starting later recalculates the rolling window.
 	AfterDate  *openapi_types.Date `json:"after_date,omitempty"`
@@ -10149,10 +10149,10 @@ type BackfillPreview struct {
 	// EstimateQuality observed = priced from your company's ai_call history; heuristic = cold-start work-shape floor or a defaulted ratio.
 	EstimateQuality *BackfillPreviewEstimateQuality `json:"estimate_quality,omitempty"`
 
-	// EstimatedAiTokens The estimator's input-anchored token figure across classify+enrich+embeddings for that count; absent on estimator fault (ADR-0068).
+	// EstimatedAiTokens The estimator's input-anchored token figure across classify+enrich+embeddings for that count; absent on estimator fault.
 	EstimatedAiTokens *int `json:"estimated_ai_tokens,omitempty"`
 
-	// EstimatedCostMinor USD minor units, estimated from observed ai_call history priced per served model at current ai_model_rate; absent when no rate applies (ADR-0068).
+	// EstimatedCostMinor USD minor units, estimated from observed ai_call history priced per served model at current ai_model_rate; absent when no rate applies.
 	EstimatedCostMinor *int `json:"estimated_cost_minor,omitempty"`
 
 	// EstimatedMessages Provider-side message count for the window. Read `estimate_is_floor` before presenting it: the two providers answer different KINDS of number.
@@ -10706,8 +10706,8 @@ type CompanyContextCapabilities struct {
 	TasksEnabled      bool                              `json:"tasks_enabled"`
 }
 
-// CompanyEmailDraft A draft written from an account's records, and what it was written from
-// (ADR-0087). Never sent by drafting; send via `POST /emails`.
+// CompanyEmailDraft A draft written from an account's records, and what it was written from.
+// Never sent by drafting; send via `POST /emails`.
 //
 // It is `EmailDraft` plus the two things an account-started draft owes that a reply
 // does not: `reasoning`, because a rep who did not choose the message it answers
@@ -10806,7 +10806,7 @@ type Contact struct {
 	// ChannelIdentities Live customer identities on a contact detail read, subject to contact field access.
 	ChannelIdentities *[]ContactChannelIdentity `json:"channel_identities,omitempty"`
 
-	// Consent Per-purpose consent summary (ADR-0011). Read-only derived view of the `contact_consent`
+	// Consent Per-purpose consent summary. Read-only derived view of the `contact_consent`
 	// rows; one entry per purpose your company tracks. The single flat `consent_state` flag was
 	// REMOVED: consent is per-purpose and demonstrable. Mutate via
 	// `POST /contacts/{id}/consent`; read the full proof log via `GET /contacts/{id}/consent`.
@@ -11777,8 +11777,8 @@ type ContactChannelIdentity struct {
 	// CustomerId Opaque customer identifier, kept as a string even when it is numeric.
 	CustomerId string `json:"customer_id"`
 
-	// Provider A reference to a messaging transport registered in THIS installation
-	// (ADR-0107). Deliberately a pattern-constrained string rather than an enum:
+	// Provider A reference to a messaging transport registered in THIS installation.
+	// Deliberately a pattern-constrained string rather than an enum:
 	// which providers exist is a deployment fact (what this binary composed, including
 	// any extension unit present under `extensions/`), so an enum here would assert that
 	// the legal set is identical in every installation, which is false. The contract
@@ -11902,7 +11902,7 @@ type ContactMoment struct {
 	// is done carries the call as a second action too.
 	RecommendedAction ContactMomentAction `json:"recommended_action"`
 
-	// Rule Which rung of the fixed ladder selected this moment (ADR-0096 D2), in priority order.
+	// Rule Which rung of the fixed ladder selected this moment, in priority order.
 	// Named in the response so the same evidence cannot render differently across clients.
 	// Ties break by consequence, then nearest deadline, then most recent evidence, then
 	// stable id.
@@ -12060,8 +12060,8 @@ type ContactPhone struct {
 // ContactReachability Whether a reply on this channel can currently be delivered: a live
 // `contact_channel_identity` row (`archived_at IS NULL`) with `blocked_at IS NULL`.
 type ContactReachability struct {
-	// Provider A reference to a messaging transport registered in THIS installation
-	// (ADR-0107). Deliberately a pattern-constrained string rather than an enum:
+	// Provider A reference to a messaging transport registered in THIS installation.
+	// Deliberately a pattern-constrained string rather than an enum:
 	// which providers exist is a deployment fact (what this binary composed, including
 	// any extension unit present under `extensions/`), so an enum here would assert that
 	// the legal set is identical in every installation, which is false. The contract
@@ -12075,7 +12075,7 @@ type ContactReachability struct {
 
 // Contract An agreement between the installation and one company. Mirrors the
 // `contract` table. Carries no owner: visibility is inherited from the linked
-// deal, falling back to the company (ADR-0109 §8).
+// deal, falling back to the company.
 type Contract struct {
 	ArchivedAt *time.Time `json:"archived_at,omitempty"`
 
@@ -14988,7 +14988,7 @@ type Lead struct {
 	// Industry The industry typed on the lead, one of the fixed codes, or null. While the lead is linked to a company whose industry is known, the company's speaks for the lead: show `company_facts.industry` when it is set, and this value otherwise. The `industry` filter reads the same rule. Promotion writes this value to the linked company when the company has none.
 	Industry *LeadIndustry `json:"industry,omitempty"`
 
-	// LastActivityAt Most recent activity at or before now linked to this lead: the "last touch" a work queue row shows (ADR-0118). A task never counts, whoever filed it. Derived from activity_link, not stored on the lead.
+	// LastActivityAt Most recent activity at or before now linked to this lead: the "last touch" a work queue row shows. A task never counts, whoever filed it. Derived from activity_link, not stored on the lead.
 	LastActivityAt *time.Time `json:"last_activity_at,omitempty"`
 
 	// LastActivityPrecision How to read `last_activity_at`, from the activity it names. Absent when that is null.
@@ -15033,7 +15033,7 @@ type Lead struct {
 	// NextTaskSubject Subject of the earliest open task linked to this lead. A task Margince wrote is named in the reader's language, as its History row names it; a task typed by hand reads as written.
 	NextTaskSubject *string `json:"next_task_subject,omitempty"`
 
-	// OpenTaskCount Open `kind=task` activities linked to this lead; the derived next step is the earliest of them (ADR-0118).
+	// OpenTaskCount Open `kind=task` activities linked to this lead; the derived next step is the earliest of them.
 	OpenTaskCount *int `json:"open_task_count,omitempty"`
 
 	// Origin Where the lead came from, a key from `/lead-origins`. Null when nobody has classified the lead; such a lead scores neutral. Set by a human, an importer or capture, and the only lead fact the score and the origin filter read.
@@ -15109,7 +15109,7 @@ type Lead struct {
 	// SlaDeadlineAt Derived, not stored: when the lead first wrote in (never before created_at) plus first_response_target_minutes, in business hours only when the lead settings say so. Null on a terminal lead, which owes no first response.
 	SlaDeadlineAt *time.Time `json:"sla_deadline_at,omitempty"`
 
-	// SlaState Derived from sla_deadline_at and first_response_at (formulas §18.1); null once responded or on a terminal lead. Orders the work queue above score (ADR-0119).
+	// SlaState Derived from sla_deadline_at and first_response_at; null once responded or on a terminal lead. Orders the work queue above score.
 	SlaState *LeadSlaState `json:"sla_state,omitempty"`
 
 	// Source The channel this lead arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. An older lead can show another value until the background correction reaches it. It never scores; use `origin` for where the lead came from.
@@ -17033,9 +17033,9 @@ type PageInfo struct {
 }
 
 // Partner First-class partner state as a 1:1 extension of a company (a company IS a partner iff it
-// has a `partner` row AND carries `partner` in its `relationship_types`; ADR-0079 split that
-// second half out of the retired `classification`). Company identity is never duplicated.
-// ADR-0053 adds the relationship-in-flight layer: lifecycle stage, relationship health,
+// has a `partner` row AND carries `partner` in its `relationship_types`; that
+// second half replaced the retired `classification`). Company identity is never duplicated.
+// It also carries the relationship-in-flight layer: lifecycle stage, relationship health,
 // partner fit, next step, and served segments. Behavior is Fast-follow, but the V1 schema is
 // forward-compatible.
 type Partner struct {
@@ -17376,8 +17376,8 @@ type ProviderPoolBudget struct {
 // provider may declare different presets without a contract change.
 type ProviderPreset = string
 
-// ProviderRef A reference to a messaging transport registered in THIS installation
-// (ADR-0107). Deliberately a pattern-constrained string rather than an enum:
+// ProviderRef A reference to a messaging transport registered in THIS installation.
+// Deliberately a pattern-constrained string rather than an enum:
 // which providers exist is a deployment fact (what this binary composed, including
 // any extension unit present under `extensions/`), so an enum here would assert that
 // the legal set is identical in every installation, which is false. The contract
@@ -17767,7 +17767,7 @@ type RefusedRecipient struct {
 // holds the two rules this surface cannot: write authority over the project ROW, and the
 // refusal that keeps a project's last company on it), `project_stakeholder`
 // (project↔contact: the deal-stakeholder shape applied to a body of work), and the partner edges
-// (ADR-0032, company↔company via `counterparty_company_id`): `partner_of` (company served by a partner
+// (company↔company via `counterparty_company_id`): `partner_of` (company served by a partner
 // company), `referred_by` (company referred by a partner company), `co_sell_with` (company co-sold with a partner company).
 // `works_with` is the one contact↔contact kind (contact_id ↔ counterparty_contact_id): two external
 // contacts a rep asserts work together. Undirected in fact: the two columns carry no order,
@@ -17783,6 +17783,9 @@ type Relationship struct {
 
 	// CanArchive List reads only. Whether the caller may archive this edge, answered by the rule the archive itself applies.
 	CanArchive *bool `json:"can_archive,omitempty"`
+
+	// CanUpdate List reads only. Whether the caller may change this edge, answered by the rule the update itself applies. It does not depend on the delete grant.
+	CanUpdate *bool `json:"can_update,omitempty"`
 
 	// CapturedBy Server-stamped from the authenticated principal (human:<uuid> | agent:<id> | connector:<name>); never client-supplied.
 	CapturedBy *string             `json:"captured_by,omitempty"`
@@ -18542,7 +18545,7 @@ type RowTag struct {
 // (ErrVersionSkew) so the client re-reads before retrying.
 type RowVersion = int64
 
-// ScheduledSend One message waiting for its moment (ADR-0104). It is not an activity and not a
+// ScheduledSend One message waiting for its moment. It is not an activity and not a
 // delivery: nothing is on the timeline and nothing has been handed to a provider.
 type ScheduledSend struct {
 	// ActivityId The timeline activity this produced, once released.

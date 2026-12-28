@@ -11,6 +11,7 @@ import { ifMatch, requireVersion } from "../api/version";
 import { ConfirmModal } from "../design-system/confirmmodal";
 import { ErrorLine } from "../design-system/errorline";
 import { useT } from "../i18n";
+import { useCanMutate, useCanWrite } from "../lib/capability";
 import { unwrap } from "../lib/problem";
 import { EditAction } from "./edit";
 import {
@@ -23,6 +24,28 @@ import {
   roleSent,
   scopeCopy,
 } from "./relationships";
+
+/**
+ * useEdgeVerbs says which verbs one edge offers this reader. An edge may hang on
+ * the record at its other end, so the server answers per edge and the page's own
+ * write right does not. `refusedReasonId` names an archived page's sentence:
+ * there the verbs the role holds stay, disabled, whatever each edge answers.
+ */
+export function useEdgeVerbs(refusedReasonId?: string): Readonly<{
+  mayEdit: (rel: Relationship) => boolean;
+  mayRemove: (rel: Relationship) => boolean;
+}> {
+  const canMutate = useCanMutate();
+  const roleEdits = useCanWrite("relationship", "update");
+  const roleRemoves = useCanWrite("relationship", "delete");
+  if (refusedReasonId) {
+    return { mayEdit: () => roleEdits, mayRemove: () => roleRemoves };
+  }
+  return {
+    mayEdit: (rel) => canMutate && rel.can_update === true,
+    mayRemove: (rel) => canMutate && rel.can_archive === true,
+  };
+}
 
 /** EditRelationshipAction opens the edge's role and dates, prefilled. */
 export function EditRelationshipAction({

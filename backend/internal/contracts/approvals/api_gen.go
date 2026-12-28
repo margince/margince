@@ -116,7 +116,7 @@ type ApprovalBundleDecision struct {
 
 // ApprovalBundleDecisionRequest Decide every still-pending member of one bundle. There is no `edited_payload` arm: an edit
 // is a judgment about ONE proposed change (it re-hashes that diff and re-pins its entity
-// refs, ADR-0036 §4), and there is no such thing as one edit spanning several. Edit a member
+// refs), and there is no such thing as one edit spanning several. Edit a member
 // through `POST /approvals/{id}/approve`, then decide the rest here.
 type ApprovalBundleDecisionRequest struct {
 	// Reason Recorded on every member this call decides: one stated reason for one decision.
@@ -174,7 +174,7 @@ type ApprovalPreferences struct {
 // a lower-privilege user cannot approve an action they could not themselves perform. **Edit
 // path:** if `edited_payload` is supplied, the edited effect RE-ENTERS the admission gate from
 // scratch (re-tiered, re-RBAC-checked, new diff_hash) before a token is minted; an edit can
-// never escalate a 🟢 staged note into an external send without re-gating (ADR-0036).
+// never escalate a 🟢 staged note into an external send without re-gating.
 type ApproveRequest struct {
 	// EditedPayload Optional edits: the edited payload is re-admitted, then it executes (edit-then-send). It replaces the whole staged change. A `linkedin_match` card takes only one kind of edit, the two boxes a member ticks in the app: `use_as_title` and `use_as_employer`, each a boolean the staged change already carries. Every other member must stay as staged. An agent never sends an edited payload.
 	EditedPayload *map[string]interface{} `json:"edited_payload,omitempty"`

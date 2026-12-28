@@ -60,6 +60,7 @@ function held(
 // One stakeholder edge on the deal, as GET /relationships?deal_id answers it.
 const EDGE = {
   can_archive: true,
+  can_update: true,
   id: "rel-1",
   kind: "deal_stakeholder",
   deal_id: DEAL,

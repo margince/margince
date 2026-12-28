@@ -1089,7 +1089,7 @@ type CaptureSenderListResponse struct {
 	Total      *int                    `json:"total,omitempty"`
 }
 
-// CaptureSettings The company-shared capture posture (ADR-0072, CAP-PARAM-7). Read by every role,
+// CaptureSettings The company-shared capture posture. Read by every role,
 // changed only by admin/ops.
 type CaptureSettings struct {
 	// AutoEnrich When true, every company with a primary domain and no dossier gets a governed
