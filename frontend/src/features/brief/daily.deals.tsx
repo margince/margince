@@ -165,7 +165,7 @@ const stateTone = (row: HomeDealRow) =>
 
 function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
   const { t } = kit.words;
-  const { said, bare, details } =
+  const { said, quietQuote, bare, details } =
     kit.facts.get(row.id) ?? dealCopy(row, kit.words, kit.priorities);
   const task =
     row.source.task_title &&
@@ -195,7 +195,12 @@ function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
           {owner && <span>{owner}</span>}
         </p>
         <div className="daily-deal-say">
-          <DealSay words={inPrint(said)} source={bare} inline>
+          <DealSay
+            words={inPrint(said)}
+            source={bare}
+            quietQuote={quietQuote}
+            inline
+          >
             {task && said.said && <TaskTitle id={task} title={said.said} />}
           </DealSay>
         </div>
