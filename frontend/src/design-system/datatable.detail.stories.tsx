@@ -117,6 +117,82 @@ function LateCriteria({ run }: Readonly<{ run: DemoRun }>) {
   );
 }
 
+// A table in a detail stands on the row's own edges: its text starts where the
+// row's does and its verb ends where the row's chevron does.
+export const RowDetailTable: Story = {
+  render: () => (
+    <Panel title="Rule runs">
+      <DataTable<DemoRun>
+        bleed
+        fold
+        label="Rule runs"
+        rows={RUNS}
+        rowKey={(run) => run.id}
+        columns={[
+          { key: "rule", header: "Rule", render: (run) => run.rule },
+          { key: "when", header: "When", render: (run) => run.when },
+        ]}
+        detail={{
+          header: "Detail",
+          toggleLabel: (run) => `Show the run of ${run.rule}`,
+          render: (run) => (
+            <DataTable<DemoRun>
+              fold
+              label={`Run of ${run.rule}`}
+              rows={[run]}
+              rowKey={(each) => each.id}
+              columns={[
+                {
+                  key: "result",
+                  header: "Result",
+                  render: (each) => each.result,
+                },
+                {
+                  key: "verb",
+                  header: "Actions",
+                  headerHidden: true,
+                  fold: "end",
+                  render: () => <Button>Run again</Button>,
+                },
+              ]}
+            />
+          ),
+          expanded: new Set(["r1"]),
+          onToggle: () => undefined,
+        }}
+      />
+    </Panel>
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: layout, a detail's table keeps the edges of the row above it
+    const canvas = within(canvasElement);
+    const chevron = await canvas.findByRole("button", {
+      name: "Show the run of Welcome new leads",
+    });
+    const verb = canvas.getByRole("button", { name: "Run again" });
+    const startOf = (text: string) => {
+      const range = document.createRange();
+      range.selectNodeContents(canvas.getByText(text));
+      return range.getBoundingClientRect().left;
+    };
+    const apart = (a: number, b: number) => Math.abs(a - b);
+    await expect(
+      apart(
+        chevron.getBoundingClientRect().right,
+        verb.getBoundingClientRect().right,
+      ),
+    ).toBeLessThan(1);
+    await expect(
+      apart(startOf("Welcome new leads"), startOf("Sent 3 emails")),
+    ).toBeLessThan(1);
+  },
+};
+export const RowDetailTablePhone: Story = {
+  ...RowDetailTable,
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+};
+
 type FoldFrame = Readonly<{ height: number; folding: boolean }>;
 
 // Each painted frame of one row's fold. Read after the frame, so a height the

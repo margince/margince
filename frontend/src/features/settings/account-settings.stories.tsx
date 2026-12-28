@@ -154,8 +154,8 @@ export const SignedInDevices: Story = {
   render: sessionsStory([THIS_SESSION, PHONE_SESSION]),
 };
 
-// Other sign-ins of the same browser and system fold into one group. The phone
-// and the session that sent no name keep a row each.
+// Other sign-ins of the same browser and system share a row that opens. The phone
+// and the session that sent no name keep a plain row each.
 export const SignedInDevicesMany: Story = {
   render: sessionsStory([
     THIS_SESSION,
@@ -171,25 +171,29 @@ export const SignedInDevicesMany: Story = {
   ]),
 };
 
-export const SignedInDevicesManyDark: Story = {
+export const SignedInDevicesOpen: Story = {
   ...SignedInDevicesMany,
-  globals: { theme: "dark" },
-};
-
-export const SignedInDevicesManyPhone: Story = {
-  ...SignedInDevicesMany,
-  globals: { viewport: { value: "phone" } },
-  tags: ["uat-phone"],
   play: async ({ canvasElement }) => {
     // state: a group starts closed, and no prop of the page opens it
     const page = within(canvasElement);
+    const device = en["account.devicesBrowserOn"]
+      .replace("{browser}", "Chrome")
+      .replace("{system}", "macOS");
     await userEvent.click(
-      await page.findByText(
-        en["account.devicesBrowserOn"]
-          .replace("{browser}", "Chrome")
-          .replace("{system}", "macOS"),
-        { selector: "summary *" },
-      ),
+      await page.findByRole("button", {
+        name: en["account.devicesSignInsOf"].replace("{device}", device),
+      }),
     );
   },
+};
+
+export const SignedInDevicesOpenDark: Story = {
+  ...SignedInDevicesOpen,
+  globals: { theme: "dark" },
+};
+
+export const SignedInDevicesOpenPhone: Story = {
+  ...SignedInDevicesOpen,
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
 };

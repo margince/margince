@@ -101,33 +101,39 @@ const signOutOthers = () =>
   screen.findByRole("button", {
     name: englishCopy["account.devicesSignOutOthers"],
   });
-const macGroup = () =>
-  screen.findByText("Chrome on macOS", { selector: "summary *" });
+const macToggle = () =>
+  screen.findByRole("button", { name: "Sign-ins: Chrome on macOS" });
 
-/** The rows and groups of the list, each by its first words. */
+/** The table of devices; each open group holds a table of its own. */
+const devices = () => screen.getByRole("table", { name: "Signed-in devices" });
+
+/** The device each row names, in order; a detail's row names none. */
 function names() {
-  const list = document.querySelector(".settinglist");
-  return [...(list?.children ?? [])].map(
-    (row) =>
-      row.querySelector(".t-name, summary .disclosure-label > span")
-        ?.textContent,
-  );
+  return [...devices().querySelectorAll('[data-fold="title"]')]
+    .filter((cell) => cell.closest("table") === devices())
+    .map((cell) => cell.textContent);
+}
+
+/** The row a device stands in, by its place among the rows. */
+function rowAt(index: number): HTMLElement {
+  const row = [...devices().querySelectorAll('[data-fold="title"]')]
+    .filter((cell) => cell.closest("table") === devices())
+    [index]?.closest("tr");
+  if (!row) throw new Error(`the table drew no device row ${index}`);
+  return row;
 }
 
 it("puts this session first, marked and with no button, whatever the order sent", async () => {
   serve([PHONE, LAPTOP, THIS]);
   draw();
-  const badge = await screen.findByText("This device");
+  await screen.findByText("This device");
   expect(names()).toEqual([
     "Chrome on macOS",
-    "Other devices",
     "Safari on iOS",
     "Chrome on macOS",
   ]);
-  const first = badge.closest<HTMLElement>(".settingrow");
-  if (!first) throw new Error("the badge stands in no row");
-  expect(within(first).getByText("Chrome on macOS")).toBeInTheDocument();
-  expect(within(first).queryByRole("button")).toBeNull();
+  expect(within(rowAt(0)).getByText("This device")).toBeInTheDocument();
+  expect(within(rowAt(0)).queryByRole("button")).toBeNull();
 });
 
 it("says unknown device when the session sent no user agent", async () => {
@@ -149,15 +155,17 @@ it("folds other sessions of one browser and system, this one left out of the cou
     { ...DESKTOP, last_active_at: hoursAgo(50) },
   ]);
   draw();
-  const group = (await macGroup()).closest("summary");
-  expect(group).toHaveAttribute("aria-expanded", "false");
-  expect(group).toHaveTextContent("2 sign-ins. Last active 3 hours ago.");
+  expect(await macToggle()).toHaveAttribute("aria-expanded", "false");
   expect(names()).toEqual([
     "Chrome on macOS",
-    "Other devices",
     "Chrome on macOS",
     "Safari on iOS",
   ]);
+  expect(within(rowAt(1)).getByText("2 sign-ins")).toBeInTheDocument();
+  expect(within(rowAt(1)).getByText("3 hours ago")).toBeInTheDocument();
+  expect(
+    within(rowAt(2)).queryByRole("button", { name: /^Sign-ins/ }),
+  ).toBeNull();
 });
 
 it("groups the sessions that sent no name", async () => {
@@ -174,7 +182,7 @@ it("names every sign out button apart, by device and sign-in time", async () => 
   const user = userEvent.setup();
   serve([THIS, LAPTOP, DESKTOP, PHONE]);
   draw();
-  await user.click(await macGroup());
+  await user.click(await macToggle());
   const buttons = screen
     .getAllByRole("button", { name: /^Sign out/ })
     .map((button) => button.getAttribute("aria-label") ?? button.textContent);
@@ -203,16 +211,13 @@ it("keeps a group open while its sessions are signed out one by one", async () =
   const user = userEvent.setup();
   const ended = serve([THIS, LAPTOP, DESKTOP, OLD_LAPTOP]);
   draw();
-  await user.click(await macGroup());
+  await user.click(await macToggle());
   const [first] = screen.getAllByRole("button", { name: SIGN_OUT_LAPTOP });
   if (!first) throw new Error("the open group offers no sign out");
   await user.click(first);
   await screen.findByRole("button", { name: /^Sign out all 2: / });
   expect(ended).toEqual([LAPTOP_ID]);
-  expect((await macGroup()).closest("summary")).toHaveAttribute(
-    "aria-expanded",
-    "true",
-  );
+  expect(await macToggle()).toHaveAttribute("aria-expanded", "true");
   expect(screen.getAllByRole("button", { name: SIGN_OUT_LAPTOP })).toHaveLength(
     2,
   );
@@ -228,11 +233,7 @@ it("signs a whole group out and nothing else", async () => {
     }),
   );
   await vi.waitFor(() =>
-    expect(names()).toEqual([
-      "Chrome on macOS",
-      "Other devices",
-      "Safari on iOS",
-    ]),
+    expect(names()).toEqual(["Chrome on macOS", "Safari on iOS"]),
   );
   expect(ended).toEqual([LAPTOP_ID, DESKTOP_ID]);
 });
@@ -294,7 +295,7 @@ it("hands focus to the panel title when a signed-out row leaves", async () => {
   });
   await vi.waitFor(() => expect(title).toHaveFocus());
 
-  await user.click(await macGroup());
+  await user.click(await macToggle());
   const [first] = screen.getAllByRole("button", { name: SIGN_OUT_LAPTOP });
   first?.focus();
   await user.keyboard("{Enter}");
@@ -323,9 +324,5 @@ it("tries every session of a group and says how many were not ended", async () =
     "1 sign-in was not ended. Retry.",
   );
   expect(tried).toEqual([LAPTOP_ID, DESKTOP_ID, OLD_LAPTOP_ID]);
-  expect(names()).toEqual([
-    "Chrome on macOS",
-    "Other devices",
-    "Chrome on macOS",
-  ]);
+  expect(names()).toEqual(["Chrome on macOS", "Chrome on macOS"]);
 });

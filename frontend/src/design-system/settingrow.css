@@ -269,27 +269,7 @@
   border-top: 0;
 }
 
-/* With an `action` the wrap is the list's child, so it takes the hairline. */
-.settinglist > .disclosure-wrap > .disclosure {
-  border-top: 0;
-  padding: var(--space-3) 0;
-  margin-bottom: 0;
-}
-/* The naming's two lines, so the verb and the chevron centre where a row's
- * control does, and the touch height of the verb keeps the row's padding. */
-.settinglist > .disclosure-wrap > .disclosure > .disclosure-summary {
-  min-block-size: calc(2lh + var(--space-1));
-}
-.settinglist > .disclosure-wrap > .disclosure-action {
-  min-block-size: calc(2lh + var(--space-1) + var(--space-3));
-}
-
-.settinglist > .disclosure > .disclosure-body > .settinglist,
-.settinglist
-  > .disclosure-wrap
-  > .disclosure
-  > .disclosure-body
-  > .settinglist {
+.settinglist > .disclosure > .disclosure-body > .settinglist {
   margin-top: var(--space-2);
 }
 
@@ -348,13 +328,10 @@
 }
 
 /* bleed="records": one row per thing, so a row takes a table row's hover. */
-.panel > .settinglist-records > :is(.settingrow, .disclosure-wrap) {
+.panel > .settinglist-records > .settingrow {
   transition: background-color var(--dur-state) var(--ease-out);
 }
-.panel > .settinglist-records > .settingrow:hover,
-.panel
-  > .settinglist-records
-  > .disclosure-wrap:not(:has(> .disclosure[open])):hover {
+.panel > .settinglist-records > .settingrow:hover {
   background: var(--groundHover);
 }
 
@@ -403,7 +380,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .panel > .settinglist-records > :is(.settingrow, .disclosure-wrap) {
+  .panel > .settinglist-records > .settingrow {
     transition: none;
   }
 }

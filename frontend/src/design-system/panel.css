@@ -90,6 +90,11 @@
   flex-shrink: 0;
   max-width: 100%;
 }
+/* A lone control that drops under the title keeps the far end. Not every
+   control: a push on each would split a pair. */
+.panel-head > :is(.panel-title, .info-tip) + :last-child:not(.info-tip) {
+  margin-inline-start: auto;
+}
 /* A group's name inside a record's pane is a label, so the pane title stays
    the one heading size in it. Same type as `.t-label`, in the meta ink. */
 .record-split-feed .panel .t-eyebrow.heading {

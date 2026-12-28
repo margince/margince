@@ -19571,14 +19571,15 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "account.devicesCard": "Thiết bị đã đăng nhập",
   "account.devicesBrowserOn": "{browser} trên {system}",
   "account.devicesUnknown": "Thiết bị không rõ",
-  "account.devicesWhen":
-    "Đăng nhập {signedIn}. Hoạt động gần nhất: {lastActive}.",
+  "account.devicesColDevice": "Thiết bị",
+  "account.devicesColSignedIn": "Đăng nhập",
+  "account.devicesColLastActive": "Hoạt động gần nhất",
+  "account.devicesColSignIns": "Phiên đăng nhập",
+  "account.devicesSignInsOf": "Phiên đăng nhập: {device}",
+  "account.devicesCount_one": "{count} phiên đăng nhập",
+  "account.devicesCount_other": "{count} phiên đăng nhập",
   "account.devicesSignedIn": "Đăng nhập {signedIn}",
   "account.devicesLastActive": "Hoạt động gần nhất: {lastActive}",
-  "account.devicesGroupWhen_one":
-    "{count} phiên đăng nhập. Hoạt động gần nhất: {lastActive}.",
-  "account.devicesGroupWhen_other":
-    "{count} phiên đăng nhập. Hoạt động gần nhất: {lastActive}.",
   "account.devicesThisOne": "Thiết bị này",
   "account.devicesSignOut": "Đăng xuất",
   "account.devicesSignOutNamed":
@@ -19587,8 +19588,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "account.devicesSignOutAll_other": "Đăng xuất cả {count}",
   "account.devicesSignOutAllNamed_one": "Đăng xuất cả {count}: {device}",
   "account.devicesSignOutAllNamed_other": "Đăng xuất cả {count}: {device}",
-  "account.devicesOthers": "Các thiết bị khác",
-  "account.devicesOthersHelp": "Đăng xuất mọi thiết bị khác, trừ thiết bị này.",
   "account.devicesSignOutOthers": "Đăng xuất tất cả thiết bị khác",
   "account.devicesFailed_one":
     "{count} phiên đăng nhập chưa được kết thúc. Thử lại.",

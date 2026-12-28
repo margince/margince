@@ -3,12 +3,15 @@
 
 import { type ReactNode, useRef, useState } from "react";
 import { Badge, Button } from "../../design-system/atoms";
-import { Disclosure } from "../../design-system/disclosure";
+import {
+  DataTable,
+  type DataTableColumn,
+  type DataTableDetail,
+} from "../../design-system/datatable";
 import { ErrorLine } from "../../design-system/errorline";
 import { useFocusHandoff } from "../../design-system/focushandoff";
 import { Panel, PanelBody, usePanelTitle } from "../../design-system/panel";
 import { QueryGate } from "../../design-system/querystates";
-import { SettingList, SettingRow } from "../../design-system/settingrow";
 import { pointerPressed } from "../../design-system/toastfocus";
 import { formatDateTime, formatNumber } from "../../format/format";
 import { formatRelativeTime } from "../../format/relativetime";
@@ -29,81 +32,68 @@ function nameOf(session: MySession, t: Translator): string {
   return browser ?? system ?? t("account.devicesUnknown");
 }
 
-type DeviceGroup = Readonly<{
+type DeviceRow = Readonly<{
+  key: string;
   name: string;
   sessions: readonly [MySession, ...MySession[]];
 }>;
 
-function groupsOf(
-  sessions: readonly MySession[],
-  t: Translator,
-): readonly DeviceGroup[] {
+// This session stands apart from every group: another one with the same browser
+// and system may be another machine. The Sign out row above ends it.
+function rowsOf(sessions: readonly MySession[], t: Translator): DeviceRow[] {
   const byName = new Map<string, [MySession, ...MySession[]]>();
-  for (const session of sessions) {
+  for (const session of othersOf(sessions)) {
     const name = nameOf(session, t);
     const group = byName.get(name);
     if (group) group.push(session);
     else byName.set(name, [session]);
   }
-  return [...byName].map(([name, grouped]) => ({ name, sessions: grouped }));
+  return [
+    ...sessions
+      .filter((session) => session.current)
+      .map(
+        (session): DeviceRow => ({
+          key: session.id,
+          name: nameOf(session, t),
+          sessions: [session],
+        }),
+      ),
+    ...[...byName].map(([name, grouped]) => ({
+      key: name,
+      name,
+      sessions: grouped,
+    })),
+  ];
 }
+
+function othersOf(sessions: readonly MySession[]): readonly MySession[] {
+  return sessions.filter((session) => !session.current);
+}
+
+const isGroup = (row: DeviceRow) => row.sessions.length > 1;
 
 type End = ReturnType<typeof useEndSessions>;
 
-// This session stands apart from every group: another one with the same browser
-// and system may be another machine. The Sign out row above ends it.
 export function SignedInDevicesPanel() {
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
   const sessions = useMySessions();
   const end = useEndSessions();
+  const others = othersOf(sessions.data ?? []);
   return (
-    <Panel title={t("account.devicesCard")}>
+    <Panel
+      title={t("account.devicesCard")}
+      titleAction={
+        others.length > 0 && (
+          <SignOutButton end={end} from="others" sessions={others}>
+            {t("account.devicesSignOutOthers")}
+          </SignOutButton>
+        )
+      }
+    >
       <QueryGate query={sessions} pendingLabel={t("account.devicesCard")}>
-        {(all) => {
-          const others = all.filter((session) => !session.current);
-          return (
-            <SettingList bleed="records">
-              {all
-                .filter((session) => session.current)
-                .map((session) => (
-                  <SessionRow
-                    key={session.id}
-                    session={session}
-                    control={<Badge>{t("account.devicesThisOne")}</Badge>}
-                  />
-                ))}
-              {others.length > 0 && (
-                <SettingRow
-                  label={t("account.devicesOthers")}
-                  description={t("account.devicesOthersHelp")}
-                  control={
-                    <SignOutButton end={end} from="others" sessions={others}>
-                      {t("account.devicesSignOutOthers")}
-                    </SignOutButton>
-                  }
-                />
-              )}
-              {groupsOf(others, t).map(({ name, sessions: grouped }) =>
-                grouped.length === 1 ? (
-                  <SessionRow
-                    key={name}
-                    session={grouped[0]}
-                    control={<SignOutOne end={end} session={grouped[0]} />}
-                  />
-                ) : (
-                  <SessionGroup
-                    key={name}
-                    name={name}
-                    sessions={grouped}
-                    end={end}
-                  />
-                ),
-              )}
-            </SettingList>
-          );
-        }}
+        {(all) => <DeviceTable rows={rowsOf(all, t)} end={end} />}
       </QueryGate>
       {(end.isError || (end.data ?? 0) > 0) && (
         <PanelBody>
@@ -120,72 +110,142 @@ export function SignedInDevicesPanel() {
   );
 }
 
-function SessionRow({
-  session,
-  control,
-}: Readonly<{ session: MySession; control: ReactNode }>) {
+function DeviceTable({ rows, end }: Readonly<{ rows: DeviceRow[]; end: End }>) {
   const t = useT();
+  const plural = usePlural();
   const { locale } = useLocale();
-  const zone = useViewerZone();
+  const times = useSessionTimes();
+  const columns: DataTableColumn<DeviceRow>[] = [
+    {
+      key: "device",
+      header: t("account.devicesColDevice"),
+      fold: "title",
+      render: (row) => row.name,
+    },
+    {
+      key: "signedIn",
+      header: t("account.devicesColSignedIn"),
+      render: (row) =>
+        isGroup(row)
+          ? plural("account.devicesCount", row.sessions.length, {
+              count: formatNumber(row.sessions.length, locale),
+            })
+          : times.signedIn(row.sessions[0]),
+      folded: (row) =>
+        isGroup(row) ? undefined : times.signedInWords(row.sessions[0]),
+    },
+    {
+      key: "lastActive",
+      header: t("account.devicesColLastActive"),
+      grow: true,
+      render: (row) => times.lastActive(row.sessions[0]),
+      folded: (row) => times.lastActiveWords(row.sessions[0]),
+    },
+    {
+      key: "verb",
+      header: t("table.actions"),
+      headerHidden: true,
+      fold: "end",
+      render: (row) => <RowVerb row={row} end={end} />,
+    },
+  ];
+  const detail: DataTableDetail<DeviceRow> = {
+    header: t("account.devicesColSignIns"),
+    toggleLabel: (row) => t("account.devicesSignInsOf", { device: row.name }),
+    has: isGroup,
+    render: (row) => <SignInsTable row={row} end={end} />,
+  };
   return (
-    <SettingRow
-      label={nameOf(session, t)}
-      description={t("account.devicesWhen", {
-        signedIn: formatDateTime(session.signed_in_at, locale, zone),
-        lastActive: formatRelativeTime(session.last_active_at, locale),
-      })}
-      control={control}
+    <DataTable
+      bleed
+      fold
+      label={t("account.devicesCard")}
+      columns={columns}
+      rows={rows}
+      rowKey={(row) => row.key}
+      // Without a group, a column with no chevron would hold the verbs off the edge.
+      detail={rows.some(isGroup) ? detail : undefined}
     />
   );
 }
 
-function SessionGroup({
-  name,
-  sessions,
-  end,
-}: Readonly<DeviceGroup & { end: End }>) {
+function RowVerb({ row, end }: Readonly<{ row: DeviceRow; end: End }>) {
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
-  const zone = useViewerZone();
-  const count = formatNumber(sessions.length, locale);
+  const [first] = row.sessions;
+  if (first.current) return <Badge>{t("account.devicesThisOne")}</Badge>;
+  if (!isGroup(row)) return <SignOutOne end={end} session={first} />;
+  const count = formatNumber(row.sessions.length, locale);
   return (
-    <Disclosure
-      summary={name}
-      caption={plural("account.devicesGroupWhen", sessions.length, {
+    <SignOutButton
+      end={end}
+      from={row.key}
+      sessions={row.sessions}
+      label={plural("account.devicesSignOutAllNamed", row.sessions.length, {
         count,
-        lastActive: formatRelativeTime(sessions[0].last_active_at, locale),
+        device: row.name,
       })}
-      action={
-        <SignOutButton
-          end={end}
-          from={name}
-          sessions={sessions}
-          label={plural("account.devicesSignOutAllNamed", sessions.length, {
-            count,
-            device: name,
-          })}
-        >
-          {plural("account.devicesSignOutAll", sessions.length, { count })}
-        </SignOutButton>
-      }
     >
-      <SettingList>
-        {sessions.map((session) => (
-          <SettingRow
-            key={session.id}
-            label={t("account.devicesSignedIn", {
-              signedIn: formatDateTime(session.signed_in_at, locale, zone),
-            })}
-            description={t("account.devicesLastActive", {
-              lastActive: formatRelativeTime(session.last_active_at, locale),
-            })}
-            control={<SignOutOne end={end} session={session} />}
-          />
-        ))}
-      </SettingList>
-    </Disclosure>
+      {plural("account.devicesSignOutAll", row.sessions.length, { count })}
+    </SignOutButton>
   );
+}
+
+function SignInsTable({ row, end }: Readonly<{ row: DeviceRow; end: End }>) {
+  const t = useT();
+  const times = useSessionTimes();
+  const columns: DataTableColumn<MySession>[] = [
+    {
+      key: "signedIn",
+      header: t("account.devicesColSignedIn"),
+      fold: "title",
+      render: times.signedIn,
+      folded: times.signedInWords,
+    },
+    {
+      key: "lastActive",
+      header: t("account.devicesColLastActive"),
+      grow: true,
+      render: times.lastActive,
+      folded: times.lastActiveWords,
+    },
+    {
+      key: "verb",
+      header: t("table.actions"),
+      headerHidden: true,
+      fold: "end",
+      render: (session) => <SignOutOne end={end} session={session} />,
+    },
+  ];
+  return (
+    <DataTable
+      fold
+      label={t("account.devicesSignInsOf", { device: row.name })}
+      columns={columns}
+      rows={[...row.sessions]}
+      rowKey={(session) => session.id}
+    />
+  );
+}
+
+/** A session's two times, bare under a heading and in words without one. */
+function useSessionTimes() {
+  const t = useT();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const signedIn = (session: MySession) =>
+    formatDateTime(session.signed_in_at, locale, zone);
+  const lastActive = (session: MySession) =>
+    formatRelativeTime(session.last_active_at, locale);
+  return {
+    signedIn,
+    lastActive,
+    signedInWords: (session: MySession) =>
+      t("account.devicesSignedIn", { signedIn: signedIn(session) }),
+    lastActiveWords: (session: MySession) =>
+      t("account.devicesLastActive", { lastActive: lastActive(session) }),
+  };
 }
 
 function SignOutOne({
@@ -193,8 +253,7 @@ function SignOutOne({
   end,
 }: Readonly<{ session: MySession; end: End }>) {
   const t = useT();
-  const { locale } = useLocale();
-  const zone = useViewerZone();
+  const times = useSessionTimes();
   return (
     <SignOutButton
       end={end}
@@ -202,7 +261,7 @@ function SignOutOne({
       sessions={[session]}
       label={t("account.devicesSignOutNamed", {
         device: nameOf(session, t),
-        signedIn: formatDateTime(session.signed_in_at, locale, zone),
+        signedIn: times.signedIn(session),
       })}
     >
       {t("account.devicesSignOut")}
