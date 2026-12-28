@@ -102,13 +102,14 @@ func (s *Service) checkCredentials(ctx context.Context, tx pgx.Tx, email, plaint
 		`SELECT u.id, u.password_hash, u.display_name, u.seat_type, u.failed_login_count, u.locked_until, u.updated_at
 		 FROM app_user u
 		 WHERE `+storekit.SeatLoginIsSQL("u", "$1", "$2")+` AND `+LiveMemberSQL("u")+`
-		 `+storekit.SeatLoginPrefersTypedSQL("u", "$1")+``,
+		 `+storekit.SeatLoginPrefersTypedSQL("u", "$1")+`
+		 FOR NO KEY UPDATE`,
 		typedLoginAddress(email), owndomain.OfAddress(email)).Scan(&account.UserID, &hash, &account.DisplayName, &account.SeatType,
 		&lock.FailedCount, &lock.LockedUntil, &lock.LastFailure)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && hash == nil) {
 		//craft:ignore swallowed-errors the decoy verification exists only to equalize timing; its result is meaningless by design
 		_ = password.Verify(plaintext, decoyHash) // equal work on both paths
-		return loginCredentials{}, ErrBadCredentials
+		return loginCredentials{}, s.refuseLogin(ctx, tx, email)
 	}
 	if err != nil {
 		return loginCredentials{}, err
@@ -139,7 +140,7 @@ func (s *Service) checkCredentials(ctx context.Context, tx pgx.Tx, email, plaint
 	}
 	if err := password.Verify(plaintext, *hash); err != nil {
 		if errors.Is(err, password.ErrMismatch) {
-			return loginCredentials{}, ErrBadCredentials
+			return loginCredentials{}, s.refuseLogin(ctx, tx, email)
 		}
 		return loginCredentials{}, err
 	}
@@ -167,26 +168,44 @@ func resetLockoutStreak(ctx context.Context, tx pgx.Tx, userID ids.UserID, lock 
 	return err
 }
 
-// recordFailedLogin commits one failed password attempt: the §27 counter
-// fold on the user row (locked FOR UPDATE — concurrent failures must not
-// lose increments) plus the failure audit row, in their own transaction
-// because the attempt's transaction rolled back with ErrBadCredentials.
-// An unknown or non-active email still lands the audit row — an
-// invisible brute-force is exactly what the trail exists to catch.
 // failureRecordTimeout bounds a detached failure write. Short, because it is one
 // small transaction and a hung one must not outlive the request by much.
 const failureRecordTimeout = 5 * time.Second
 
 // detachedForFailure returns a context that survives the request's cancellation
-// but not forever.
-//
-// A brute-force counter that a caller can cancel is not a counter: abort the
-// connection the moment the verify fails and the attempt costs nothing, leaves
-// no evidence, and never reaches the lockout. The client is gone either way —
-// what is being written here is the installation's record of what the client
-// did, and that is not theirs to abandon.
+// but not forever. What a client did is not the client's to abandon.
 func detachedForFailure(ctx context.Context) (context.Context, context.CancelFunc) {
 	return context.WithTimeout(context.WithoutCancel(ctx), failureRecordTimeout)
+}
+
+// attemptTimeout bounds one credential check: the wait for the member row, the
+// password derivation, and the writes.
+const attemptTimeout = 15 * time.Second
+
+// countedRefusal is a refused proof whose failure is already written. The
+// transaction holding that write must commit.
+type countedRefusal struct{ error }
+
+func (r countedRefusal) Unwrap() error { return r.error }
+
+// attemptTx judges one credential attempt in a transaction the caller cannot
+// cancel. A countedRefusal commits, so the next attempt reads its count.
+func (s *Service) attemptTx(ctx context.Context, judge func(context.Context, pgx.Tx) error) error {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), attemptTimeout)
+	defer cancel()
+	var refused error
+	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
+		err := judge(ctx, tx)
+		if _, counted := errors.AsType[countedRefusal](err); counted {
+			refused = err
+			return nil
+		}
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	return refused
 }
 
 // countFailure folds one failed attempt into a member's lockout streak and reports
@@ -220,58 +239,65 @@ func auditLoginTarget(ctx context.Context, tx pgx.Tx, email string) (string, err
 	return stored, err
 }
 
-func (s *Service) recordFailedLogin(ctx context.Context, email string) error {
-	ctx, cancel := detachedForFailure(ctx)
-	defer cancel()
-	return s.db.Tx(ctx, func(tx pgx.Tx) error {
-		outcome := "failed"
-		var userID ids.UserID
-		var state lockoutState
-		target := email
-		err := tx.QueryRow(ctx,
-			`SELECT u.id, u.email, u.failed_login_count, u.locked_until, u.updated_at FROM app_user u
-			 WHERE `+storekit.SeatLoginIsSQL("u", "$1", "$2")+` AND `+LiveMemberSQL("u")+`
-			 `+storekit.SeatLoginPrefersTypedSQL("u", "$1")+`
-			 FOR UPDATE`,
-			typedLoginAddress(email), owndomain.OfAddress(email)).Scan(&userID, &target, &state.FailedCount, &state.LockedUntil, &state.LastFailure)
-		switch {
-		case errors.Is(err, pgx.ErrNoRows):
-			// No account to count against, so only the audit row lands. It is
-			// still hashed by a seat's own login when one holds the address, so
-			// a seat that stops being live stays one target.
-			if target, err = auditLoginTarget(ctx, tx, email); err != nil {
-				return err
-			}
-		case err != nil:
+// recordFailedLogin writes one failed password attempt in tx: the §27 count
+// under the member row lock, and the system_log row.
+func (s *Service) recordFailedLogin(ctx context.Context, tx pgx.Tx, email string) error {
+	outcome := "failed"
+	var userID ids.UserID
+	var state lockoutState
+	target := email
+	err := tx.QueryRow(ctx,
+		`SELECT u.id, u.email, u.failed_login_count, u.locked_until, u.updated_at FROM app_user u
+		 WHERE `+storekit.SeatLoginIsSQL("u", "$1", "$2")+` AND `+LiveMemberSQL("u")+`
+		 `+storekit.SeatLoginPrefersTypedSQL("u", "$1")+`
+		 FOR NO KEY UPDATE`,
+		typedLoginAddress(email), owndomain.OfAddress(email)).Scan(&userID, &target, &state.FailedCount, &state.LockedUntil, &state.LastFailure)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		// No account to count against, so only the audit row lands. It is
+		// still hashed by a seat's own login when one holds the address, so
+		// a seat that stops being live stays one target.
+		if target, err = auditLoginTarget(ctx, tx, email); err != nil {
 			return err
-		default:
-			lockedNow, err := s.countFailure(ctx, tx, userID, state)
-			if err != nil {
-				return err
-			}
-			if lockedNow {
-				outcome = "lockout" // §27: the lock transition is its own audited fact
-			}
 		}
-		// The failed/lockout login fact lands in system_log — a login mutates
-		// no record, so it belongs in the non-entity operational ledger, not
-		// the audit_log record-mutation spine. Written directly (not via
-		// storekit.LogSystem) because a failed login has no authenticated
-		// principal to stamp from — the actor is a literal unauthenticated human.
-		//
-		// The attempted address is logged as an irreversible hash, never
-		// plaintext: system_log is widely retained, and the failed-login path
-		// has no resolved user, so the address is the only target identifier.
-		// SuppressionHash is the one identifier hashing rule, keyed when the
-		// installation has a root key. It keeps a brute-force against one target
-		// correlatable across attempts (identical hash) without retaining the PII.
-		// A resolved seat is hashed by its own login, so both spellings of its
-		// domain are one target.
-		_, err = tx.Exec(ctx,
-			`INSERT INTO system_log (actor_type, actor_id, action, detail)
-			 VALUES ('human', 'human:unauthenticated', 'login', jsonb_strip_nulls(
-			         jsonb_build_object('outcome', $1::text, 'email_hash', $2::text, 'email_key_id', $3::text)))`,
-			outcome, storekit.SuppressionHash(ctx, target), storekit.SuppressionKeyID(ctx))
+	case err != nil:
 		return err
-	})
+	default:
+		lockedNow, err := s.countFailure(ctx, tx, userID, state)
+		if err != nil {
+			return err
+		}
+		if lockedNow {
+			outcome = "lockout" // §27: the lock transition is its own audited fact
+		}
+	}
+	// The failed/lockout login fact lands in system_log — a login mutates
+	// no record, so it belongs in the non-entity operational ledger, not
+	// the audit_log record-mutation spine. Written directly (not via
+	// storekit.LogSystem) because a failed login has no authenticated
+	// principal to stamp from — the actor is a literal unauthenticated human.
+	//
+	// The attempted address is logged as an irreversible hash, never
+	// plaintext: system_log is widely retained, and the failed-login path
+	// has no resolved user, so the address is the only target identifier.
+	// SuppressionHash is the one identifier hashing rule, keyed when the
+	// installation has a root key. It keeps a brute-force against one target
+	// correlatable across attempts (identical hash) without retaining the PII.
+	// A resolved seat is hashed by its own login, so both spellings of its
+	// domain are one target.
+	_, err = tx.Exec(ctx,
+		`INSERT INTO system_log (actor_type, actor_id, action, detail)
+		 VALUES ('human', 'human:unauthenticated', 'login', jsonb_strip_nulls(
+		         jsonb_build_object('outcome', $1::text, 'email_hash', $2::text, 'email_key_id', $3::text)))`,
+		outcome, storekit.SuppressionHash(ctx, target), storekit.SuppressionKeyID(ctx))
+	return err
+}
+
+// refuseLogin records the failed attempt inside the attempt's own transaction.
+// So the next attempt on the account reads it before its own verdict.
+func (s *Service) refuseLogin(ctx context.Context, tx pgx.Tx, email string) error {
+	if err := s.recordFailedLogin(ctx, tx, email); err != nil {
+		return err
+	}
+	return countedRefusal{ErrBadCredentials}
 }
