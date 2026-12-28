@@ -25,7 +25,7 @@ import {
   useStartWeeklyPlan,
   useWeeklyPlan,
   type WeeklyPlanCommitment,
-} from "../worklist/weeklyplan.queries";
+} from "../../lib/weeklyplan.queries";
 import { AddCommitment } from "./brief.plan.add";
 import { PlanContract, planEditable } from "./brief.plan.contract";
 import { hasFoot, PlanFoot } from "./brief.plan.foot";

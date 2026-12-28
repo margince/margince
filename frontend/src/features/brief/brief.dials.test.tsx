@@ -3,6 +3,7 @@ import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
+import type { Worklist } from "../../lib/worklisttypes";
 import {
   firstWeek,
   meetingRow,
@@ -12,7 +13,6 @@ import {
 } from "../../testing/brief.fixtures";
 import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
 import { stubPhoneViewport } from "../../testing/shellharness";
-import type { Worklist } from "../worklist/worklist.queries";
 import { BriefScreen } from "./brief";
 import { DAILY_PAGE_PARAM } from "./daily.pages";
 import "../../testing/homepieces";

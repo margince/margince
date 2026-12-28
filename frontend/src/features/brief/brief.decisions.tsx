@@ -40,6 +40,7 @@ import { fromHere } from "../../lib/navigatefrom";
 import { isVersionSkewOf, problemMessageOf } from "../../lib/problem";
 import { useViewerId } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
+import { worklistLaneHref } from "../../lib/worklistrouting";
 import {
   resolveDisplay,
   stagedDayFormatter,
@@ -56,7 +57,6 @@ import {
   approvalAcceptable,
   useApprovalNames,
 } from "../automations/approvalresponsibility";
-import { worklistLaneHref } from "../worklist/worklist.header";
 import {
   type CommitResult,
   commitTray,
