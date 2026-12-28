@@ -47,13 +47,11 @@ import (
 //
 // They are keyed by EVENT TYPE rather than entity type because they stamp
 // entity "user", which they share with role.changed and the user.* lifecycle.
-// Those are genuinely workspace-level facts carried as a bare ref, so "user"
-// sits in workspaceLevelEntities below and delivers to every live subscription
-// owner. These do not qualify twice over: their subject is self-only by
-// decision (ADR-0078 §8b — a colleague's professional network is theirs, and
-// the API has no path to another member's row), and their payload carries
-// state rather than a bare ref, so the "receiver re-reads it under its own
-// scope" justification does not apply.
+// Those are behind an administration grant (memberAdminEvents) or are
+// workspace-level facts carried as a bare ref, so "user" sits in
+// workspaceLevelEntities. The events here are neither. Their subject is self-only
+// (ADR-0078), and the API has no path to another member's row. Their payload
+// carries state, so a receiver does not read it back under its own scope.
 //
 // Without this a webhook subscription would be a bypass of the access rule the
 // API enforces: an admin cannot read whether a colleague connected LinkedIn or
@@ -80,7 +78,15 @@ var selfOnlyEvents = map[string]struct{}{
 	// What a member chose about their own inbox. Its entity is `user`, which is
 	// workspace-level, so without this the fan-out would tell every
 	// subscription owner which colleagues had switched their mail off.
-	"user_delivery.changed": {},
+	"user_delivery.changed":           {},
+	"notification.preference_changed": {},
+	"approval.preference_changed":     {},
+	"email_signature.changed":         {},
+	"user_locale.changed":             {},
+	"user_timezone.changed":           {},
+	// The API lists a share link to the seat that issued it and to nobody else.
+	"forecast.share_issued":  {},
+	"forecast.share_revoked": {},
 }
 
 var workspaceLevelEntities = map[string]struct{}{
@@ -175,6 +181,12 @@ func (s *Store) entityVisibleTo(ctx context.Context, eventType, entityType strin
 		// entity "user", which is otherwise workspace-level.
 		actor, ok := principal.Actor(ctx)
 		return ok && actor.UserID != ids.Nil && actor.UserID == entityID, nil
+	}
+	if _, admin := memberAdminEvents[eventType]; admin {
+		return memberAdminReadable(ctx)
+	}
+	if _, forecast := forecastEvents[eventType]; forecast {
+		return forecastEventReadable(ctx, eventType, entityID)
 	}
 	switch entityType {
 	//nolint:goconst // wire entity types read as data. The constants goconst points at

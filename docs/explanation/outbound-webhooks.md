@@ -376,9 +376,7 @@ the rep owns must not receive an event about a deal they could never read in the
 
 An owner who has left sees nothing, so nothing is delivered, and the read says so (`owner_active`).
 In step 2, say a resolver or visibility check fails for one owner for a short time. That owner is
-logged and skipped for that pass, so the subscription fails closed. `HandleEvent` then **returns an
-error**, so the bus delivers again and checks the skipped owner again. Nothing is dropped without a
-word. Adding to the queue twice does nothing, so the ones already delivered are not sent again.
+logged and skipped for that pass, so the subscription fails closed. `HandleEvent` then **returns an error**, and the bus delivers again. No delivery is sent twice.
 
 **The visibility map is an allow-list**, and it fails closed (`entityVisibleTo`,
 `deliveryvisibility.go`). It looks at the event type first, then at the entity type. Event type goes
@@ -387,12 +385,14 @@ conflict with a row-scoped entity name below.
 
 | Subject class | How it is scoped |
 |---|---|
-| events for one user only (`selfOnlyEvents`: LinkedIn account and match events, notices, plans for the week, …) | delivered only to the owner whose own user the event names. A notice or a plan for the week is for one user, and sending it to others would tell other users about it |
+| events for one user only (`selfOnlyEvents`: LinkedIn account and match events, notices, plans for the week, a user's own settings, forecast share links, …) | delivered only to the owner whose own user the event names. A notice or a plan for the week is for one user, and sending it to others would tell other users about it |
+| `forecast.created` and `forecast.exception_resolved` (`forecastEvents`) | delivered to an owner who holds the read grant on `forecast`. A recorded call carries a value and does not name whose deals it covers, so `forecast.created` goes only to its author or to an owner whose row scope is `all` |
+| what an admin did to a member (`memberAdminEvents`: `user.invited`, `user.password_link_issued`, `user.mfa_removed`, `user.deactivated`, `user.reactivated`, `role.changed`) | delivered only to an owner who holds the read grant on `user_admin` or `audit_log`. They carry more than a reference, for example the reason for a deactivation |
 | `contact`, `company`, `deal`, `lead`, `project`, `voice_profile`, `list` | let through only with the owner's live **object read grant and row scope** (`auth.Require` + `auth.EnsureVisible`), the two parts the record read path enforces. A row scope that is still there with no current read grant does not leak the payload |
 | `activity`, `signal` | the same object read grant, then their own link-walk or resolver row-scope gates |
 | `offer`, `contract`, `commission`, `deal_room` | the record's own read grant, then the row scope of the deal or company it links to. None of them carries an owner: an offer, a commission and a Deal Room take the row scope of their deal, and a contract takes its deal's (or its company's, when it has no deal) |
 | `approval` (and the `coldstart.*` events, entity `approval`) | **gated on the target's visibility** (`approvalVisibleTo`, `approvalvisibility.go`), not free of an owner. The envelope carries data about the staged change. So it delivers only to an owner who can see the approval's target record under that record's row scope, as the approvals list does (`approvals.targetVisible`). Row-scoped target types scope by row; the workspace-shared `product`/`custom_field` config scopes by whether the record exists. An approval **with no target** fails closed (it is not delivered) |
-| workspace-level facts (`workspaceLevelEntities`: `pipeline`, `stage`, `audit`, `user`, `team`, `passport`, …) | facts with no owner, at workspace or admin level. The payload is only a reference to the entity, which the receiver reads again under its own scope, so it delivers to any live owner. `role.changed` and the `user.*` events for each step of a user account both name entity `user`; there is no separate `role` or `coldstart` key |
+| workspace-level facts (`workspaceLevelEntities`: `pipeline`, `stage`, `audit`, `user`, `team`, `passport`, …) | facts with no owner, at workspace or admin level. The payload is only a reference to the entity, which the receiver reads again under its own scope, so it delivers to any live owner. `user.activated`, `user.updated` and a change to the name the roster shows name entity `user` and are of this kind; there is no separate `role` or `coldstart` key |
 | a **deferred-delivery** subject that is signed off (below) | signed off as **not delivered**: a stated decision, separate from the default that fails closed |
 | **anything else** | **refused** (the `default` branch), fails closed |
 
