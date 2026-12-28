@@ -1,6 +1,6 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { en as englishCopy } from "../../i18n/en";
@@ -25,37 +25,64 @@ const SAFARI_IPHONE =
 const THIS_ID = "00000000-0000-4000-8000-000000000001";
 const PHONE_ID = "00000000-0000-4000-8000-000000000002";
 const LAPTOP_ID = "00000000-0000-4000-8000-000000000003";
+const DESKTOP_ID = "00000000-0000-4000-8000-000000000004";
+const OLD_LAPTOP_ID = "00000000-0000-4000-8000-000000000005";
 
-function session(id: string, userAgent: string | null, current = false) {
+function session(
+  id: string,
+  userAgent: string | null,
+  {
+    current = false,
+    signedInDay = 1,
+    lastActive = "2026-11-02T09:30:00Z",
+  } = {},
+) {
   return {
     id,
     user_agent: userAgent,
-    signed_in_at: "2026-11-01T08:00:00Z",
-    last_active_at: "2026-11-02T09:30:00Z",
+    signed_in_at: `2026-11-0${signedInDay}T08:00:00Z`,
+    last_active_at: lastActive,
     current,
   };
 }
 
-function serve(sessions: ReturnType<typeof session>[]) {
+const THIS = session(THIS_ID, CHROME_MAC, { current: true });
+const PHONE = session(PHONE_ID, SAFARI_IPHONE);
+const LAPTOP = session(LAPTOP_ID, CHROME_MAC, { signedInDay: 2 });
+const DESKTOP = session(DESKTOP_ID, CHROME_MAC, { signedInDay: 3 });
+const OLD_LAPTOP = session(OLD_LAPTOP_ID, CHROME_MAC, { signedInDay: 4 });
+
+const refusal = () =>
+  new Response(
+    JSON.stringify({
+      status: 503,
+      code: "service_unavailable",
+      detail: "The session could not be ended.",
+    }),
+    { status: 503, headers: { "content-type": "application/problem+json" } },
+  );
+
+/** Serves the sessions, drops each one ended and answers the ids asked for. */
+function serve(
+  sessions: ReturnType<typeof session>[],
+  refused: readonly string[] = [],
+) {
   const ended: string[] = [];
   let live = sessions;
   installFetchStub({
     "GET /me": () => jsonResponse(meFixture({})),
     "GET /me/sessions": () => jsonResponse({ sessions: live }),
-    [`DELETE /me/sessions/${PHONE_ID}`]: () => {
-      ended.push(PHONE_ID);
-      live = live.filter((entry) => entry.id !== PHONE_ID);
-      return new Response(null, { status: 204 });
-    },
-    [`DELETE /me/sessions/${LAPTOP_ID}`]: () => {
-      ended.push(LAPTOP_ID);
-      live = live.filter((entry) => entry.id !== LAPTOP_ID);
-      return new Response(null, { status: 204 });
-    },
-    [`DELETE /me/sessions/${THIS_ID}`]: () => {
-      ended.push(THIS_ID);
-      return new Response(null, { status: 204 });
-    },
+    ...Object.fromEntries(
+      sessions.map(({ id }) => [
+        `DELETE /me/sessions/${id}`,
+        () => {
+          ended.push(id);
+          if (refused.includes(id)) return refusal();
+          live = live.filter((entry) => entry.id !== id);
+          return new Response(null, { status: 204 });
+        },
+      ]),
+    ),
   });
   return ended;
 }
@@ -68,146 +95,237 @@ function draw() {
   );
 }
 
-it("names each device, marks this one and offers no sign out for it", async () => {
-  serve([session(THIS_ID, CHROME_MAC, true), session(PHONE_ID, SAFARI_IPHONE)]);
+const SIGN_OUT_PHONE = /^Sign out Safari on iOS, signed in /;
+const SIGN_OUT_LAPTOP = /^Sign out Chrome on macOS, signed in /;
+const signOutOthers = () =>
+  screen.findByRole("button", {
+    name: englishCopy["account.devicesSignOutOthers"],
+  });
+const macGroup = () =>
+  screen.findByText("Chrome on macOS", { selector: "summary *" });
+
+/** The rows and groups of the list, each by its first words. */
+function names() {
+  const list = document.querySelector(".settinglist");
+  return [...(list?.children ?? [])].map(
+    (row) =>
+      row.querySelector(".t-name, summary .disclosure-label > span")
+        ?.textContent,
+  );
+}
+
+it("puts this session first, marked and with no button, whatever the order sent", async () => {
+  serve([PHONE, LAPTOP, THIS]);
   draw();
-  await screen.findByText("Chrome on macOS");
-  expect(screen.getByText("This device")).toBeInTheDocument();
-  expect(
-    screen.queryByRole("button", { name: /Sign out Chrome on macOS/ }),
-  ).toBeNull();
-  expect(
-    screen.getByRole("button", { name: "Sign out Safari on iOS" }),
-  ).toBeInTheDocument();
-  expect(screen.getAllByText(/Last active/)).toHaveLength(2);
+  const badge = await screen.findByText("This device");
+  expect(names()).toEqual([
+    "Chrome on macOS",
+    "Other devices",
+    "Safari on iOS",
+    "Chrome on macOS",
+  ]);
+  const first = badge.closest<HTMLElement>(".settingrow");
+  if (!first) throw new Error("the badge stands in no row");
+  expect(within(first).getByText("Chrome on macOS")).toBeInTheDocument();
+  expect(within(first).queryByRole("button")).toBeNull();
 });
 
 it("says unknown device when the session sent no user agent", async () => {
-  serve([session(THIS_ID, null, true)]);
+  serve([session(THIS_ID, null, { current: true })]);
   draw();
   expect(
     await screen.findByText(englishCopy["account.devicesUnknown"]),
   ).toBeInTheDocument();
 });
 
-it("ends one other session and drops its row", async () => {
-  const user = userEvent.setup();
-  const ended = serve([
-    session(THIS_ID, CHROME_MAC, true),
-    session(PHONE_ID, SAFARI_IPHONE),
+it("folds other sessions of one browser and system, this one left out of the count", async () => {
+  const now = Date.now();
+  const hoursAgo = (hours: number) =>
+    new Date(now - hours * 3_600_000).toISOString();
+  serve([
+    THIS,
+    { ...LAPTOP, last_active_at: hoursAgo(3) },
+    PHONE,
+    { ...DESKTOP, last_active_at: hoursAgo(50) },
   ]);
   draw();
-  await user.click(
-    await screen.findByRole("button", { name: "Sign out Safari on iOS" }),
-  );
-  await vi.waitFor(() => expect(ended).toEqual([PHONE_ID]));
+  const group = (await macGroup()).closest("summary");
+  expect(group).toHaveAttribute("aria-expanded", "false");
+  expect(group).toHaveTextContent("2 sign-ins. Last active 3 hours ago.");
+  expect(names()).toEqual([
+    "Chrome on macOS",
+    "Other devices",
+    "Chrome on macOS",
+    "Safari on iOS",
+  ]);
+});
+
+it("groups the sessions that sent no name", async () => {
+  serve([THIS, session(PHONE_ID, null), session(LAPTOP_ID, null)]);
+  draw();
+  expect(
+    await screen.findByRole("button", {
+      name: "Sign out all 2: Unknown device",
+    }),
+  ).toHaveTextContent("Sign out all 2");
+});
+
+it("names every sign out button apart, by device and sign-in time", async () => {
+  const user = userEvent.setup();
+  serve([THIS, LAPTOP, DESKTOP, PHONE]);
+  draw();
+  await user.click(await macGroup());
+  const buttons = screen
+    .getAllByRole("button", { name: /^Sign out/ })
+    .map((button) => button.getAttribute("aria-label") ?? button.textContent);
+  expect(buttons).toHaveLength(5);
+  expect(new Set(buttons).size).toBe(5);
+  expect(
+    screen.getByRole("button", {
+      name: /^Sign out Chrome on macOS, signed in 02\/11\/2026/,
+    }),
+  ).toBeInTheDocument();
+});
+
+it("ends one other session and drops its row", async () => {
+  const user = userEvent.setup();
+  const ended = serve([THIS, PHONE]);
+  draw();
+  await user.click(await screen.findByRole("button", { name: SIGN_OUT_PHONE }));
   await vi.waitFor(() =>
     expect(screen.queryByText("Safari on iOS")).toBeNull(),
   );
+  expect(ended).toEqual([PHONE_ID]);
   expect(screen.getByText("Chrome on macOS")).toBeInTheDocument();
+});
+
+it("keeps a group open while its sessions are signed out one by one", async () => {
+  const user = userEvent.setup();
+  const ended = serve([THIS, LAPTOP, DESKTOP, OLD_LAPTOP]);
+  draw();
+  await user.click(await macGroup());
+  const [first] = screen.getAllByRole("button", { name: SIGN_OUT_LAPTOP });
+  if (!first) throw new Error("the open group offers no sign out");
+  await user.click(first);
+  await screen.findByRole("button", { name: /^Sign out all 2: / });
+  expect(ended).toEqual([LAPTOP_ID]);
+  expect((await macGroup()).closest("summary")).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+  expect(screen.getAllByRole("button", { name: SIGN_OUT_LAPTOP })).toHaveLength(
+    2,
+  );
+});
+
+it("signs a whole group out and nothing else", async () => {
+  const user = userEvent.setup();
+  const ended = serve([THIS, LAPTOP, PHONE, DESKTOP]);
+  draw();
+  await user.click(
+    await screen.findByRole("button", {
+      name: "Sign out all 2: Chrome on macOS",
+    }),
+  );
+  await vi.waitFor(() =>
+    expect(names()).toEqual([
+      "Chrome on macOS",
+      "Other devices",
+      "Safari on iOS",
+    ]),
+  );
+  expect(ended).toEqual([LAPTOP_ID, DESKTOP_ID]);
 });
 
 it("signs out all others without ending this session", async () => {
   const user = userEvent.setup();
-  const ended = serve([
-    session(THIS_ID, CHROME_MAC, true),
-    session(PHONE_ID, SAFARI_IPHONE),
-    session(LAPTOP_ID, CHROME_MAC),
-  ]);
+  const ended = serve([THIS, PHONE, LAPTOP]);
   draw();
-  await user.click(
-    await screen.findByRole("button", {
-      name: englishCopy["account.devicesSignOutOthers"],
-    }),
-  );
-  await vi.waitFor(() => expect(ended).toEqual([PHONE_ID, LAPTOP_ID]));
-  expect(ended).not.toContain(THIS_ID);
+  await user.click(await signOutOthers());
+  await vi.waitFor(() => expect(names()).toEqual(["Chrome on macOS"]));
+  expect(ended).toEqual([PHONE_ID, LAPTOP_ID]);
 });
 
 it("offers no sign out all others when this is the only session", async () => {
-  serve([session(THIS_ID, CHROME_MAC, true)]);
+  serve([THIS]);
   draw();
   await screen.findByText("Chrome on macOS");
-  expect(
-    screen.queryByRole("button", {
-      name: englishCopy["account.devicesSignOutOthers"],
-    }),
-  ).toBeNull();
+  expect(screen.queryByRole("button", { name: /Sign out/ })).toBeNull();
+});
+
+it("refuses every sign out while one runs", async () => {
+  const user = userEvent.setup();
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  const tried: string[] = [];
+  installFetchStub({
+    "GET /me": () => jsonResponse(meFixture({})),
+    "GET /me/sessions": () =>
+      jsonResponse({ sessions: [THIS, PHONE, LAPTOP, DESKTOP] }),
+    [`DELETE /me/sessions/${PHONE_ID}`]: async () => {
+      tried.push(PHONE_ID);
+      await held;
+      return new Response(null, { status: 204 });
+    },
+  });
+  draw();
+  const phone = await screen.findByRole("button", { name: SIGN_OUT_PHONE });
+  await user.click(phone);
+  for (const button of screen.getAllByRole("button", { name: /^Sign out/ })) {
+    expect(button).toHaveAttribute("aria-disabled", "true");
+  }
+  expect(phone).toHaveAttribute("aria-busy", "true");
+  await user.click(await signOutOthers());
+  expect(tried).toEqual([PHONE_ID]);
+  answer();
+  await vi.waitFor(() => expect(phone).not.toHaveAttribute("aria-disabled"));
+});
+
+it("hands focus to the panel title when a signed-out row leaves", async () => {
+  const user = userEvent.setup();
+  serve([THIS, LAPTOP, DESKTOP, PHONE]);
+  draw();
+  (await screen.findByRole("button", { name: SIGN_OUT_PHONE })).focus();
+  await user.keyboard("{Enter}");
+  const title = screen.getByRole("heading", {
+    name: englishCopy["account.devicesCard"],
+  });
+  await vi.waitFor(() => expect(title).toHaveFocus());
+
+  await user.click(await macGroup());
+  const [first] = screen.getAllByRole("button", { name: SIGN_OUT_LAPTOP });
+  first?.focus();
+  await user.keyboard("{Enter}");
+  await vi.waitFor(() => expect(title).toHaveFocus());
 });
 
 it("says so when a session could not be ended", async () => {
   const user = userEvent.setup();
-  installFetchStub({
-    "GET /me": () => jsonResponse(meFixture({})),
-    "GET /me/sessions": () =>
-      jsonResponse({
-        sessions: [
-          session(THIS_ID, CHROME_MAC, true),
-          session(PHONE_ID, SAFARI_IPHONE),
-        ],
-      }),
-    [`DELETE /me/sessions/${PHONE_ID}`]: () =>
-      new Response(
-        JSON.stringify({
-          status: 503,
-          code: "service_unavailable",
-          detail: "The session could not be ended.",
-        }),
-        {
-          status: 503,
-          headers: { "content-type": "application/problem+json" },
-        },
-      ),
-  });
+  serve([THIS, PHONE], [PHONE_ID]);
   draw();
-  await user.click(
-    await screen.findByRole("button", { name: "Sign out Safari on iOS" }),
-  );
+  await user.click(await screen.findByRole("button", { name: SIGN_OUT_PHONE }));
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "The session could not be ended.",
   );
   expect(screen.getByText("Safari on iOS")).toBeInTheDocument();
 });
 
-it("tries every other session and says how many could not be signed out", async () => {
+it("tries every session of a group and says how many were not ended", async () => {
   const user = userEvent.setup();
-  const tried: string[] = [];
-  const refuse = (id: string) => () => {
-    tried.push(id);
-    return new Response(
-      JSON.stringify({
-        status: 503,
-        code: "service_unavailable",
-        detail: "Down.",
-      }),
-      { status: 503, headers: { "content-type": "application/problem+json" } },
-    );
-  };
-  installFetchStub({
-    "GET /me": () => jsonResponse(meFixture({})),
-    "GET /me/sessions": () =>
-      jsonResponse({
-        sessions: [
-          session(THIS_ID, CHROME_MAC, true),
-          session(PHONE_ID, SAFARI_IPHONE),
-          session(LAPTOP_ID, CHROME_MAC),
-        ],
-      }),
-    [`DELETE /me/sessions/${PHONE_ID}`]: refuse(PHONE_ID),
-    [`DELETE /me/sessions/${LAPTOP_ID}`]: () => {
-      tried.push(LAPTOP_ID);
-      return new Response(null, { status: 204 });
-    },
-  });
+  const tried = serve([THIS, LAPTOP, DESKTOP, OLD_LAPTOP], [LAPTOP_ID]);
   draw();
   await user.click(
-    await screen.findByRole("button", {
-      name: englishCopy["account.devicesSignOutOthers"],
-    }),
+    await screen.findByRole("button", { name: /^Sign out all 3: / }),
   );
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "1 device was not signed out. Retry.",
+    "1 sign-in was not ended. Retry.",
   );
-  const byId = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
-  expect([...tried].sort(byId)).toEqual([PHONE_ID, LAPTOP_ID].sort(byId));
+  expect(tried).toEqual([LAPTOP_ID, DESKTOP_ID, OLD_LAPTOP_ID]);
+  expect(names()).toEqual([
+    "Chrome on macOS",
+    "Other devices",
+    "Chrome on macOS",
+  ]);
 });

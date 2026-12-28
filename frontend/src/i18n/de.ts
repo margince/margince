@@ -20136,16 +20136,26 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "account.devicesBrowserOn": "{browser} auf {system}",
   "account.devicesUnknown": "Unbekanntes Gerät",
   "account.devicesWhen": "Angemeldet {signedIn}. Zuletzt aktiv {lastActive}.",
+  "account.devicesSignedIn": "Angemeldet {signedIn}",
+  "account.devicesLastActive": "Zuletzt aktiv {lastActive}",
+  "account.devicesGroupWhen_one":
+    "{count} Anmeldung. Zuletzt aktiv {lastActive}.",
+  "account.devicesGroupWhen_other":
+    "{count} Anmeldungen. Zuletzt aktiv {lastActive}.",
   "account.devicesThisOne": "Dieses Gerät",
   "account.devicesSignOut": "Abmelden",
-  "account.devicesSignOutNamed": "{device} abmelden",
+  "account.devicesSignOutNamed": "{device} abmelden, angemeldet {signedIn}",
+  "account.devicesSignOutAll_one": "Alle {count} abmelden",
+  "account.devicesSignOutAll_other": "Alle {count} abmelden",
+  "account.devicesSignOutAllNamed_one": "Alle {count} abmelden: {device}",
+  "account.devicesSignOutAllNamed_other": "Alle {count} abmelden: {device}",
   "account.devicesOthers": "Andere Geräte",
   "account.devicesOthersHelp": "Beendet jede Sitzung außer dieser.",
   "account.devicesSignOutOthers": "Alle anderen abmelden",
   "account.devicesFailed_one":
-    "{count} Gerät wurde nicht abgemeldet. Wiederholen.",
+    "{count} Anmeldung wurde nicht beendet. Wiederholen.",
   "account.devicesFailed_other":
-    "{count} Geräte wurden nicht abgemeldet. Wiederholen.",
+    "{count} Anmeldungen wurden nicht beendet. Wiederholen.",
   "account.appearanceHelp":
     "Hell, dunkel oder wie dieser Computer eingestellt ist. Gilt nur in diesem Browser. Das Kontomenü ändert dieselbe Einstellung.",
   "account.singleKeyShortcuts": "Einzeltasten-Kürzel",

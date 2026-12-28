@@ -163,6 +163,62 @@ function Catalog() {
 
 export const Catalogue: Story = { render: () => <Catalog /> };
 
+// A section with a verb stands on the rows' own beat: one hairline, one height,
+// and its verb where the rows' controls are.
+export const SectionWithVerb: Story = {
+  render: () => (
+    <Panel title="Signed-in devices">
+      <SettingList bleed="records">
+        <SettingRow
+          label="Safari on iOS"
+          description="Signed in on Monday."
+          control={<Button>Sign out</Button>}
+        />
+        <Disclosure
+          summary="Chrome on macOS"
+          caption="2 sign-ins"
+          action={<Button>Sign out all 2</Button>}
+        >
+          <SettingList>
+            <SettingRow
+              label="Signed in on Tuesday"
+              control={<Button>Sign out</Button>}
+            />
+            <SettingRow
+              label="Signed in on Friday"
+              control={<Button>Sign out</Button>}
+            />
+          </SettingList>
+        </Disclosure>
+        <SettingRow
+          label="Firefox on Linux"
+          description="Signed in on Sunday."
+          control={<Button>Sign out</Button>}
+        />
+      </SettingList>
+    </Panel>
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: layout, the section is as tall as a row and its verb as centred
+    const list = canvasElement.querySelector(".settinglist-records");
+    const [, section, last] = list?.children ?? [];
+    if (section === undefined || last === undefined) {
+      throw new Error("the list drew no section between two rows");
+    }
+    const shape = (row: Element) => {
+      const box = row.getBoundingClientRect();
+      const verb = row.querySelector(
+        ":scope > :is(.disclosure-action, .settingrow-control) > .btn",
+      );
+      if (verb === null) throw new Error("the row drew no verb");
+      const top = verb.getBoundingClientRect().top - box.top;
+      return [box.height, top].map(Math.round);
+    };
+    await expect(shape(section)).toEqual(shape(last));
+    await expect(getComputedStyle(section).borderTopWidth).toBe("1px");
+  },
+};
+
 // At 390px a switch keeps its name's line while the description wraps beside
 // it; a dropdown still drops under its name.
 export const SwitchBesideNameAtPhoneWidth: Story = {

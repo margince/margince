@@ -19573,15 +19573,27 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "account.devicesUnknown": "Thiết bị không rõ",
   "account.devicesWhen":
     "Đăng nhập {signedIn}. Hoạt động gần nhất: {lastActive}.",
+  "account.devicesSignedIn": "Đăng nhập {signedIn}",
+  "account.devicesLastActive": "Hoạt động gần nhất: {lastActive}",
+  "account.devicesGroupWhen_one":
+    "{count} phiên đăng nhập. Hoạt động gần nhất: {lastActive}.",
+  "account.devicesGroupWhen_other":
+    "{count} phiên đăng nhập. Hoạt động gần nhất: {lastActive}.",
   "account.devicesThisOne": "Thiết bị này",
   "account.devicesSignOut": "Đăng xuất",
-  "account.devicesSignOutNamed": "Đăng xuất thiết bị {device}",
+  "account.devicesSignOutNamed":
+    "Đăng xuất thiết bị {device}, đăng nhập {signedIn}",
+  "account.devicesSignOutAll_one": "Đăng xuất cả {count}",
+  "account.devicesSignOutAll_other": "Đăng xuất cả {count}",
+  "account.devicesSignOutAllNamed_one": "Đăng xuất cả {count}: {device}",
+  "account.devicesSignOutAllNamed_other": "Đăng xuất cả {count}: {device}",
   "account.devicesOthers": "Các thiết bị khác",
   "account.devicesOthersHelp": "Đăng xuất mọi thiết bị khác, trừ thiết bị này.",
   "account.devicesSignOutOthers": "Đăng xuất tất cả thiết bị khác",
-  "account.devicesFailed_one": "{count} thiết bị chưa được đăng xuất. Thử lại.",
+  "account.devicesFailed_one":
+    "{count} phiên đăng nhập chưa được kết thúc. Thử lại.",
   "account.devicesFailed_other":
-    "{count} thiết bị chưa được đăng xuất. Thử lại.",
+    "{count} phiên đăng nhập chưa được kết thúc. Thử lại.",
   "account.appearanceHelp":
     "Chế độ sáng, tối hoặc theo hệ thống. Chỉ áp dụng trên trình duyệt này và đồng bộ với tùy chọn tại menu tài khoản.",
   "account.singleKeyShortcuts": "Phím tắt một phím",

@@ -91,9 +91,14 @@ Margince says **Password changed** and signs you out on all your other computers
 
 ### How do I sign out a device I lost or share?
 <!-- opens: settings/account -->
-To sign out another device in Margince, open Settings → **Account** and find the **Signed-in devices** panel. Each line names the browser and system, when it signed in and when it was last active. Choose **Sign out** on the line you do not know.
+To sign out another device in Margince, open Settings → **Account** and find the **Signed-in devices** panel. The first line is the device you are using, marked **This device**. Each other line names the browser and system, when it signed in and when it was last active. Choose **Sign out** on the line you do not know.
 
-**Sign out all others** ends every session except the one you are using. If some devices could not be signed out, Margince says how many; choose it again to retry. This device is marked **This device** and has no button; use **Sign out** in the **Sign-in** panel to end it. Also called: log out other devices, lost phone, shared computer.
+Several sign-ins with the same browser and system share one line. It says how many there are and when one was last active. Two computers with the same browser and system share a line too.
+1. Choose the line to open it. Each sign-in shows its time and when it was last active.
+2. Choose **Sign out** beside the sign-in you want to end.
+3. To end every sign-in on that line, choose **Sign out all** with its number, such as **Sign out all 11**.
+
+**Sign out all others** ends every session except the one you are using. If some sign-ins could not be ended, Margince says how many; choose it again to retry. This device has no button there; use **Sign out** in the **Sign-in** panel to end it. Also called: log out other devices, lost phone, shared computer.
 
 ### How do I turn on two-step sign-in?
 <!-- opens: settings/account -->

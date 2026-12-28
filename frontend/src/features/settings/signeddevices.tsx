@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { type ReactNode, useRef, useState } from "react";
 import { Badge, Button } from "../../design-system/atoms";
+import { Disclosure } from "../../design-system/disclosure";
 import { ErrorLine } from "../../design-system/errorline";
-import { Panel, PanelBody } from "../../design-system/panel";
+import { useFocusHandoff } from "../../design-system/focushandoff";
+import { Panel, PanelBody, usePanelTitle } from "../../design-system/panel";
 import { QueryGate } from "../../design-system/querystates";
 import { SettingList, SettingRow } from "../../design-system/settingrow";
+import { pointerPressed } from "../../design-system/toastfocus";
 import { formatDateTime, formatNumber } from "../../format/format";
 import { formatRelativeTime } from "../../format/relativetime";
 import { type Translator, useLocale, usePlural, useT } from "../../i18n";
@@ -25,8 +29,29 @@ function nameOf(session: MySession, t: Translator): string {
   return browser ?? system ?? t("account.devicesUnknown");
 }
 
-// Other sessions can be ended from here. This one is marked and offers no
-// button, because the Sign out row above it ends it.
+type DeviceGroup = Readonly<{
+  name: string;
+  sessions: readonly [MySession, ...MySession[]];
+}>;
+
+function groupsOf(
+  sessions: readonly MySession[],
+  t: Translator,
+): readonly DeviceGroup[] {
+  const byName = new Map<string, [MySession, ...MySession[]]>();
+  for (const session of sessions) {
+    const name = nameOf(session, t);
+    const group = byName.get(name);
+    if (group) group.push(session);
+    else byName.set(name, [session]);
+  }
+  return [...byName].map(([name, grouped]) => ({ name, sessions: grouped }));
+}
+
+type End = ReturnType<typeof useEndSessions>;
+
+// This session stands apart from every group: another one with the same browser
+// and system may be another machine. The Sign out row above ends it.
 export function SignedInDevicesPanel() {
   const t = useT();
   const plural = usePlural();
@@ -40,28 +65,41 @@ export function SignedInDevicesPanel() {
           const others = all.filter((session) => !session.current);
           return (
             <SettingList bleed="records">
-              {all.map((session) => (
-                <SessionRow
-                  key={session.id}
-                  session={session}
-                  pending={end.isPending}
-                  onEnd={() => end.mutate([session.id])}
-                />
-              ))}
+              {all
+                .filter((session) => session.current)
+                .map((session) => (
+                  <SessionRow
+                    key={session.id}
+                    session={session}
+                    control={<Badge>{t("account.devicesThisOne")}</Badge>}
+                  />
+                ))}
               {others.length > 0 && (
                 <SettingRow
                   label={t("account.devicesOthers")}
                   description={t("account.devicesOthersHelp")}
                   control={
-                    <Button
-                      variant="ghost"
-                      disabled={end.isPending}
-                      onClick={() => end.mutate(others.map((s) => s.id))}
-                    >
+                    <SignOutButton end={end} from="others" sessions={others}>
                       {t("account.devicesSignOutOthers")}
-                    </Button>
+                    </SignOutButton>
                   }
                 />
+              )}
+              {groupsOf(others, t).map(({ name, sessions: grouped }) =>
+                grouped.length === 1 ? (
+                  <SessionRow
+                    key={name}
+                    session={grouped[0]}
+                    control={<SignOutOne end={end} session={grouped[0]} />}
+                  />
+                ) : (
+                  <SessionGroup
+                    key={name}
+                    name={name}
+                    sessions={grouped}
+                    end={end}
+                  />
+                ),
               )}
             </SettingList>
           );
@@ -84,34 +122,125 @@ export function SignedInDevicesPanel() {
 
 function SessionRow({
   session,
-  pending,
-  onEnd,
-}: Readonly<{ session: MySession; pending: boolean; onEnd: () => void }>) {
+  control,
+}: Readonly<{ session: MySession; control: ReactNode }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const name = nameOf(session, t);
   return (
     <SettingRow
-      label={name}
+      label={nameOf(session, t)}
       description={t("account.devicesWhen", {
         signedIn: formatDateTime(session.signed_in_at, locale, zone),
         lastActive: formatRelativeTime(session.last_active_at, locale),
       })}
-      control={
-        session.current ? (
-          <Badge>{t("account.devicesThisOne")}</Badge>
-        ) : (
-          <Button
-            variant="ghost"
-            aria-label={t("account.devicesSignOutNamed", { device: name })}
-            disabled={pending}
-            onClick={onEnd}
-          >
-            {t("account.devicesSignOut")}
-          </Button>
-        )
-      }
+      control={control}
     />
+  );
+}
+
+function SessionGroup({
+  name,
+  sessions,
+  end,
+}: Readonly<DeviceGroup & { end: End }>) {
+  const t = useT();
+  const plural = usePlural();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const count = formatNumber(sessions.length, locale);
+  return (
+    <Disclosure
+      summary={name}
+      caption={plural("account.devicesGroupWhen", sessions.length, {
+        count,
+        lastActive: formatRelativeTime(sessions[0].last_active_at, locale),
+      })}
+      action={
+        <SignOutButton
+          end={end}
+          from={name}
+          sessions={sessions}
+          label={plural("account.devicesSignOutAllNamed", sessions.length, {
+            count,
+            device: name,
+          })}
+        >
+          {plural("account.devicesSignOutAll", sessions.length, { count })}
+        </SignOutButton>
+      }
+    >
+      <SettingList>
+        {sessions.map((session) => (
+          <SettingRow
+            key={session.id}
+            label={t("account.devicesSignedIn", {
+              signedIn: formatDateTime(session.signed_in_at, locale, zone),
+            })}
+            description={t("account.devicesLastActive", {
+              lastActive: formatRelativeTime(session.last_active_at, locale),
+            })}
+            control={<SignOutOne end={end} session={session} />}
+          />
+        ))}
+      </SettingList>
+    </Disclosure>
+  );
+}
+
+function SignOutOne({
+  session,
+  end,
+}: Readonly<{ session: MySession; end: End }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  return (
+    <SignOutButton
+      end={end}
+      from={session.id}
+      sessions={[session]}
+      label={t("account.devicesSignOutNamed", {
+        device: nameOf(session, t),
+        signedIn: formatDateTime(session.signed_in_at, locale, zone),
+      })}
+    >
+      {t("account.devicesSignOut")}
+    </SignOutButton>
+  );
+}
+
+function SignOutButton({
+  end,
+  from,
+  sessions,
+  label,
+  children,
+}: Readonly<{
+  end: End;
+  from: string;
+  sessions: readonly MySession[];
+  label?: string;
+  children: ReactNode;
+}>) {
+  const button = useRef<HTMLButtonElement>(null);
+  const [byPointer, setByPointer] = useState(false);
+  // A title scrolled into view under a pointer would move the list away.
+  useFocusHandoff(button, usePanelTitle(), { preventScroll: byPointer });
+  const pressed = end.isPending && end.variables.from === from;
+  return (
+    <Button
+      ref={button}
+      variant="ghost"
+      aria-label={label}
+      pending={pressed}
+      waiting={end.isPending && !pressed}
+      onClick={(event) => {
+        setByPointer(pointerPressed(event));
+        end.mutate({ sessionIds: sessions.map(({ id }) => id), from });
+      }}
+    >
+      {children}
+    </Button>
   );
 }
