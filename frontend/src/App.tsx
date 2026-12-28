@@ -32,6 +32,7 @@ import { Shell, useRoute } from "./app/shell";
 import { SourceHost } from "./app/sourcehost";
 import { UnavailableOrClaimable } from "./app/unavailableorclaimable";
 import { WindowHost } from "./app/windowhost";
+import { WorklistHost } from "./app/worklisthost";
 import { WriteToHost } from "./app/writetohost";
 import { CallLogHost } from "./components/calllog.host";
 import { UnsavedExits } from "./components/unsaved";
@@ -435,26 +436,28 @@ function AuthedApp({
           <WriteToHost>
             <ChannelReplyHost>
               <WindowHost>
-                <CallLogHost>
-                  <SourceHost>
-                    <ApprovalHost>
-                      {/* Sign out in the shell's account menu asks the page's guard. */}
-                      <UnsavedExits>
-                        <ScreenFrame
-                          embedded={embedded}
-                          hold={hold}
-                          onOpenSearch={(seed) => palette.show("all", seed)}
-                        >
-                          <ScreenView
-                            screen={route.screen}
-                            id={route.id}
-                            id2={route.id2}
-                          />
-                        </ScreenFrame>
-                      </UnsavedExits>
-                    </ApprovalHost>
-                  </SourceHost>
-                </CallLogHost>
+                <WorklistHost>
+                  <CallLogHost>
+                    <SourceHost>
+                      <ApprovalHost>
+                        {/* Sign out in the shell's account menu asks the page's guard. */}
+                        <UnsavedExits>
+                          <ScreenFrame
+                            embedded={embedded}
+                            hold={hold}
+                            onOpenSearch={(seed) => palette.show("all", seed)}
+                          >
+                            <ScreenView
+                              screen={route.screen}
+                              id={route.id}
+                              id2={route.id2}
+                            />
+                          </ScreenFrame>
+                        </UnsavedExits>
+                      </ApprovalHost>
+                    </SourceHost>
+                  </CallLogHost>
+                </WorklistHost>
               </WindowHost>
             </ChannelReplyHost>
           </WriteToHost>

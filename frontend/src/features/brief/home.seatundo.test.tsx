@@ -4,7 +4,7 @@
 /** @vitest-environment happy-dom */
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { en } from "../../i18n/en";
@@ -17,15 +17,11 @@ import {
   signIn,
   undoRefusedForSeat,
 } from "../../testing/seat.testkit";
-import { loadTaskPanes } from "./home.focus";
 import { OtherItemFocus } from "./home.otherfocus";
 import { OtherRow } from "./home.otherwork";
+import "../../testing/homepieces";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
-
-beforeAll(async () => {
-  await loadTaskPanes();
-});
 
 afterEach(() => {
   cleanup();
