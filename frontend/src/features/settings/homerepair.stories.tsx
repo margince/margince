@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
+import { SettingList } from "../../design-system/settingrow";
 import { en as englishCopy } from "../../i18n/en";
 import { suggestion } from "../../testing/dealsuggestion.fixture";
 import { ReviewActionsProvider } from "../../testing/reviewactions";
@@ -13,6 +14,7 @@ import {
   StoryProviders,
 } from "../../testing/story-utils";
 import { HomeRepairControls } from "./homerepair";
+import { RepairDeal } from "./homerepair.deal";
 import {
   classificationRepairReview,
   dealRepairReview,
@@ -261,5 +263,38 @@ export const DealSince: Story = {
     // state: the field is drawn with a day already chosen; no arg changes it
     const canvas = within(canvasElement);
     await canvas.findByLabelText(englishCopy["homeRepair.mailSince"]);
+  },
+};
+
+// One correction the review writes, and one it only shows to the owner.
+export const DealRow: Story = {
+  render: () => {
+    installFetchStub(
+      Object.fromEntries(
+        dealRepairReview.tasks.map(({ id }) => [
+          `GET /deals/${id}`,
+          () => jsonResponse({ id, name: "Support rollout" }),
+        ]),
+      ),
+    );
+    return (
+      <StoryProviders>
+        <SettingList>
+          {dealRepairReview.tasks.map((task) => (
+            <RepairDeal
+              key={task.id}
+              task={{
+                ...task,
+                corrections: task.corrections?.filter(({ correction }) =>
+                  ["deal_close_date", "deal_amount"].includes(correction),
+                ),
+              }}
+              reason={englishCopy["homeRepair.reason.dealCorrectionsReady"]}
+              action={englishCopy["homeRepair.correctDeal"]}
+            />
+          ))}
+        </SettingList>
+      </StoryProviders>
+    );
   },
 };

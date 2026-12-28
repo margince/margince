@@ -15,6 +15,7 @@ import {
   AiInstructionsPanel,
   AiRewriteNotesPanel,
 } from "./aiinstructions";
+import { ExampleNotes } from "./aiinstructions.examples";
 
 const meta: Meta<typeof AiInstructionsPanel> = {
   title: "Settings/You/Account/Mail decision instructions",
@@ -158,3 +159,21 @@ export const RewriteNotes: Story = {
     );
   },
 };
+
+function examplesBeside(text: string): Story {
+  return {
+    render: () => (
+      <StoryProviders>
+        <ExampleNotes text={text} maxLength={600} onAdd={() => undefined} />
+      </StoryProviders>
+    ),
+  };
+}
+
+export const ExamplesNoneAdded = examplesBeside("");
+
+export const ExamplesOneAdded = examplesBeside(
+  en["aiInstructions.example.invoices"],
+);
+
+export const ExamplesNoRoom = examplesBeside("x".repeat(600));

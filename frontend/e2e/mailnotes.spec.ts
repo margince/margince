@@ -3,6 +3,7 @@
 
 import { expect, test } from "@playwright/test";
 import { runningDataTask } from "../src/features/settings/datataskshealth.fixtures";
+import { healthReport } from "../src/features/settings/systemhealth.fixtures";
 import { loadLocale } from "../src/i18n/catalogs";
 import { de } from "../src/i18n/de";
 import { meFixture } from "../src/testing/mefixture";
@@ -76,6 +77,9 @@ test("the reply and label reviews ask for a day before they preview", async ({
         activity: ["read", "update", "delete"],
       },
     }),
+  );
+  await page.route("**/v1/admin/system-health", (route) =>
+    route.fulfill({ json: healthReport }),
   );
   await page.route("**/v1/admin/data-tasks", (route) =>
     route.fulfill({

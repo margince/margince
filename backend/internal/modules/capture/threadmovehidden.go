@@ -115,8 +115,14 @@ func moveBarredQuestionTx(ctx context.Context, tx pgx.Tx, question ids.UUID, thr
 	if neverAsked {
 		set, args["at"] = threadReopenSQL("@at"), at
 	}
-	_, err = tx.Exec(ctx, `UPDATE capture_thread_verdict SET `+set+`,
+	tag, err := tx.Exec(ctx, `UPDATE capture_thread_verdict SET `+set+`,
 		       first_activity_id = @mail, updated_at = now()
 		 WHERE id = @question AND status = 'pending'`, args)
-	return err
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() != 1 {
+		return errors.New("the question changed under its own row lock")
+	}
+	return nil
 }
