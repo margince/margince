@@ -119,6 +119,8 @@ func TestConversationSuggestionsBoundStatementCountAcrossTheWindow(t *testing.T)
 	t.Parallel()
 	e, sink, anchor := suggestionScanFixture(t)
 	cost := func() int64 {
+		// A handle proves its company again after two seconds. Both reads pay for that proof here.
+		database.ForgetInstallationProof(e.Pool)
 		ctx, meter := database.WithStatementMeter(e.Admin())
 		out, err := sink.ConversationSuggestions(ctx, anchor)
 		if err != nil || len(out.Data) != 1 || out.Data[0].Address != "candidate@private.test" {
@@ -134,15 +136,10 @@ func TestConversationSuggestionsBoundStatementCountAcrossTheWindow(t *testing.T)
 			"identity_key": "r.identity_key || '-' || n.ord",
 		})
 	}
-	// A periodic recheck can add a statement to the first read. The second is the plain cost.
-	warmCost := func() int64 {
-		cost()
-		return cost()
-	}
 	clone(10)
-	small := warmCost()
+	small := cost()
 	clone(190)
-	if large := warmCost(); small == 0 || large != small {
+	if large := cost(); small == 0 || large != small {
 		t.Fatalf("statements for ten messages: %d, for two hundred: %d", small, large)
 	}
 }

@@ -7,10 +7,10 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { api } from "../../api/client";
-import type { components } from "../../api/schema";
-import { throwProblem, unwrap } from "../../lib/problem";
-import { worklistKey } from "./worklist.queries";
+import { api } from "../api/client";
+import type { components } from "../api/schema";
+import { throwProblem, unwrap } from "./problem";
+import { worklistKey } from "./workkeys";
 
 // The forward half of the weekly. `brief.queries.ts` reads the week that closed;
 // this writes the week running.

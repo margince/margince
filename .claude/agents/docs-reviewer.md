@@ -25,8 +25,8 @@ For each changed passage, check these in order:
    report what you found. A claim you did not check is not a finding.
 2. **Self-consistency.** The page must agree with itself: a count before a list, a rule stated twice, a table
    against the prose under it.
-3. **Job.** Does the passage do the page's Diátaxis job (tutorial, how-to, reference, explanation)? Handbook and
-   user-guide pages use the words on the screen, not developer terms.
+3. **Job.** Does the passage do the page's Diátaxis job (tutorial, how-to, reference, explanation)? Handbook
+   pages use the words on the screen, not developer terms.
 4. **Density.** Apply the deletion test and the any-project test from the style page. Report padding, a recap that
    repeats the section, and a reason that names no mechanism.
 5. **Repetition.** Grep `docs/` for the same rule stated elsewhere. One page owns a rule; the others link to it.

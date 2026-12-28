@@ -3,6 +3,10 @@ import { act, cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
+import type {
+  WeeklyPlan,
+  WeeklyPlanCommitment,
+} from "../../lib/weeklyplan.queries";
 import {
   jsonResponse,
   type Routes,
@@ -11,10 +15,6 @@ import {
   writes,
 } from "../../testing/brief.testkit";
 import { meFixture } from "../../testing/mefixture";
-import type {
-  WeeklyPlan,
-  WeeklyPlanCommitment,
-} from "../worklist/weeklyplan.queries";
 import { PlanSection } from "./brief.plan";
 
 // The week ahead. Everything this panel writes is staged first, so the tests

@@ -2463,7 +2463,7 @@ type CaptureSourceEntry struct {
 	Source string `json:"source"`
 }
 
-// ChannelProviderDirectory Every messaging transport this installation has registered (ADR-0107).
+// ChannelProviderDirectory Every messaging transport this installation has registered.
 type ChannelProviderDirectory struct {
 	// CaptureSources The provenance ids the composed EXTENSION UNITS land records under, and what to call
 	// them: `ext:<unit>:<system>`, which a unit's ingress stamps on every record it lands
@@ -2537,8 +2537,8 @@ type ChannelProviderEntry struct {
 	// rather than a display one.
 	Label string `json:"label"`
 
-	// Provider A reference to a messaging transport registered in THIS installation
-	// (ADR-0107). Deliberately a pattern-constrained string rather than an enum:
+	// Provider A reference to a messaging transport registered in THIS installation.
+	// Deliberately a pattern-constrained string rather than an enum:
 	// which providers exist is a deployment fact (what this binary composed, including
 	// any extension unit present under `extensions/`), so an enum here would assert that
 	// the legal set is identical in every installation, which is false. The contract
@@ -3723,7 +3723,7 @@ type LastExchange struct {
 	// disallowed field for the kind returns `422 code: field_not_valid_for_kind` (the API rejects
 	// what the DB CHECK would reject, rather than 500-ing at write time).
 	// `channel_provider` is the same kind of constraint in both directions: non-null exactly
-	// when `kind=message` (ADR-0107).
+	// when `kind=message`.
 	// **Custom fields**: the values of your company's activity custom fields arrive as extra
 	// top-level `cf_` keys. They are content, so they are absent whenever `content_state` is
 	// `withheld`.
@@ -3751,7 +3751,7 @@ type LatestInbound struct {
 	// disallowed field for the kind returns `422 code: field_not_valid_for_kind` (the API rejects
 	// what the DB CHECK would reject, rather than 500-ing at write time).
 	// `channel_provider` is the same kind of constraint in both directions: non-null exactly
-	// when `kind=message` (ADR-0107).
+	// when `kind=message`.
 	// **Custom fields**: the values of your company's activity custom fields arrive as extra
 	// top-level `cf_` keys. They are content, so they are absent whenever `content_state` is
 	// `withheld`.
@@ -3776,7 +3776,7 @@ type LatestInboundList struct {
 	// disallowed field for the kind returns `422 code: field_not_valid_for_kind` (the API rejects
 	// what the DB CHECK would reject, rather than 500-ing at write time).
 	// `channel_provider` is the same kind of constraint in both directions: non-null exactly
-	// when `kind=message` (ADR-0107).
+	// when `kind=message`.
 	// **Custom fields**: the values of your company's activity custom fields arrive as extra
 	// top-level `cf_` keys. They are content, so they are absent whenever `content_state` is
 	// `withheld`.
@@ -3790,7 +3790,7 @@ type LatestInboundList struct {
 	// disallowed field for the kind returns `422 code: field_not_valid_for_kind` (the API rejects
 	// what the DB CHECK would reject, rather than 500-ing at write time).
 	// `channel_provider` is the same kind of constraint in both directions: non-null exactly
-	// when `kind=message` (ADR-0107).
+	// when `kind=message`.
 	// **Custom fields**: the values of your company's activity custom fields arrive as extra
 	// top-level `cf_` keys. They are content, so they are absent whenever `content_state` is
 	// `withheld`.
@@ -4020,7 +4020,7 @@ type MailShareRequestResult struct {
 	Holders []EmailHolder `json:"holders"`
 }
 
-// MeetingBrief The pre-meeting brief for one booked meeting (ADR-0097 D5), assembled fresh on every
+// MeetingBrief The pre-meeting brief for one booked meeting, assembled fresh on every
 // read from what the CALLER can see.
 //
 // Not cached, unlike `ContactBrief`. The `generated_at` on it is therefore always the
@@ -4065,7 +4065,7 @@ type MeetingBrief struct {
 	// no activity grant: the project is still named, the count is not invented.
 	Scope *commonapi.ProjectScope `json:"scope,omitempty"`
 
-	// Sections The sections that had something to say, in ADR-0097 D5's fixed order. A section with no surviving sentence is absent, never present-and-empty.
+	// Sections The sections that had something to say, in the brief's fixed order. A section with no surviving sentence is absent, never present-and-empty.
 	Sections []MeetingBriefSection `json:"sections"`
 
 	// StartsAt When the meeting starts, from the meeting record. A client formats it in the reader's zone.
@@ -4583,7 +4583,7 @@ type ReplyRecipient struct {
 }
 
 // RescheduleSendRequest A new moment for a message already scheduled. TIME ONLY: the content is what the
-// approval bound to, so changing it is cancel-and-recompose (ADR-0104 §5).
+// approval bound to, so changing it is cancel-and-recompose.
 type RescheduleSendRequest struct {
 	ScheduledAt time.Time `json:"scheduled_at"`
 
@@ -4878,7 +4878,7 @@ type SendAuthorizationPreviewRecipient struct {
 // otherwise have supplied: the records this new conversation belongs to.
 type SendCompanyEmailRequest struct {
 	// AttachmentIds Files already in the record library to send with this message, named by id,
-	// never uploaded here. Each is snapshotted at staging (ADR-0086 §4) so
+	// never uploaded here. Each is snapshotted at staging so
 	// archiving or superseding one later cannot rewrite what the timeline says a
 	// sent message carried.
 	//
@@ -5071,7 +5071,7 @@ type SendEmailRequest struct {
 	AlsoLinks *[]commonapi.ActivityLinkInput `json:"also_links,omitempty"`
 
 	// AttachmentIds Files already in the record library to send with this message, named by id,
-	// never uploaded here. Each is snapshotted at staging (ADR-0086 §4) so
+	// never uploaded here. Each is snapshotted at staging so
 	// archiving or superseding one later cannot rewrite what the timeline says a
 	// sent message carried.
 	//
@@ -5239,7 +5239,7 @@ type SendEmailRequest struct {
 // operation), never named by the caller.
 type SendMessageRequest struct {
 	// AttachmentIds Files already in the record library to send with this message, named by id,
-	// never uploaded here. Each is snapshotted at staging (ADR-0086 §4) so
+	// never uploaded here. Each is snapshotted at staging so
 	// archiving or superseding one later cannot rewrite what the timeline says a
 	// sent message carried.
 	//
@@ -6019,7 +6019,7 @@ type WebsiteInquiryAssignment struct {
 	// disallowed field for the kind returns `422 code: field_not_valid_for_kind` (the API rejects
 	// what the DB CHECK would reject, rather than 500-ing at write time).
 	// `channel_provider` is the same kind of constraint in both directions: non-null exactly
-	// when `kind=message` (ADR-0107).
+	// when `kind=message`.
 	// **Custom fields**: the values of your company's activity custom fields arrive as extra
 	// top-level `cf_` keys. They are content, so they are absent whenever `content_state` is
 	// `withheld`.
@@ -6088,7 +6088,7 @@ type ListActivitiesParams struct {
 
 	// ChannelProvider Filter to messages carried by one transport. Since `kind=message` no longer names
 	// the transport, this is the only way to ask the question `kind=telegram` used to
-	// answer (ADR-0107).
+	// answer.
 	ChannelProvider *commonapi.ProviderRef `form:"channel_provider,omitempty" json:"channel_provider,omitempty"`
 
 	// EntityType Filter to activities linked to an entity type (with entity_id).
