@@ -83,7 +83,7 @@ of a publication date gives no permission to remove the operation.
 
 `make api-deprecations` prints each deprecated operation without a notice as Markdown for
 the release notes: its route, its operationId, whether it still works and the replacement
-the description names. The person who [cuts the release](../how-to/cut-a-release.md#write-the-notes)
+the description names. Whoever [cuts the release](../how-to/cut-a-release.md#write-the-notes)
 pastes that list into the notes, with its heading, and keeps each printed line as one line.
 
 After publication, `make api-notice RELEASE=v1.1.0` records the announcing release and its

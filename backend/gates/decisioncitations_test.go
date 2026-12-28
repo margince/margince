@@ -11,6 +11,7 @@ package gates
 // The contract and what is generated from it for clients hold none. Every other
 // file holds at most the count in its ledger line, and a file with no line holds none.
 // Shipped migrations can never be edited, so their lines stay as they are.
+// followablecitations_test.go judges how a changed line cites a record; this counts every citation.
 //
 // A count below its line passes here with a notice. Two branches that lower one
 // count alike merge to such a gap, and that must not turn main red.
@@ -243,6 +244,12 @@ func lowerCountLedger(text string, frozen, census map[string]int) (string, map[s
 	return kept.String(), lowered
 }
 
+const (
+	// Its version stands apart from the folder, because migrationcitations_test.go reads the two together as a citation.
+	newMigrationVersion = "1999999999"
+	newMigration        = "migrations/core/" + newMigrationVersion + "_new.up.sql"
+)
+
 func TestTheDecisionCitationCensusCountsEverySpelling(t *testing.T) {
 	t.Parallel()
 	for text, want := range map[string]int{
@@ -275,13 +282,13 @@ func TestTheDecisionCitationCensusReadsEveryFileAndRefusesAShortTree(t *testing.
 	t.Parallel()
 	root := t.TempDir()
 	want := map[string]int{
-		"clean.go": 0,
-		"backend/migrations/core/1999999999_new.up.sql": 1,
-		"Makefile":      1,
-		"page.md":       1,
-		"ci.yml":        1,
-		"screen.tsx":    1,
-		"scripts/go.sh": 1,
+		"clean.go":                0,
+		"backend/" + newMigration: 1,
+		"Makefile":                1,
+		"page.md":                 1,
+		"ci.yml":                  1,
+		"screen.tsx":              1,
+		"scripts/go.sh":           1,
 	}
 	var files []string
 	for path, count := range want {
@@ -289,7 +296,7 @@ func TestTheDecisionCitationCensusReadsEveryFileAndRefusesAShortTree(t *testing.
 		if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(file, []byte(strings.Repeat("see ADR-0054\n", count)), 0o600); err != nil {
+		if err := os.WriteFile(file, []byte(strings.Repeat("cites ADR-0054\n", count)), 0o600); err != nil {
 			t.Fatal(err)
 		}
 		files = append(files, file)
@@ -308,7 +315,7 @@ func TestTheDecisionCitationCensusCountsTheSecondNumberingInTheContract(t *testi
 	root := t.TempDir()
 	for text, want := range map[string]int{
 		"Agent-readable (A139)":               1,
-		"(E10/S-E10.6, A51; HTTPS-only)":      1,
+		"(webhooks, A51; HTTPS-only)":         1,
 		"held by A74, A107 and ADR-0054":      3,
 		"HMAC-SHA256 on A4 paper, 0xA139, AA": 0,
 	} {
@@ -337,7 +344,7 @@ func TestTheDecisionCitationLedgerAnswersEveryPlantedShape(t *testing.T) {
 		{"two equal reductions, merged", map[string]int{"a.go": 4}, map[string]int{"a.go": 3}, nil, []string{"a.go: 3 decision record citation(s), below the 4"}},
 		{"a file down to zero", map[string]int{"a.go": 1}, map[string]int{"a.go": 0}, nil, []string{"a.go: 0 decision record citation(s), below the 1"}},
 		{"a deleted file", map[string]int{"a.go": 1}, nil, []string{"the line for a.go names no file"}, nil},
-		{"a new migration", nil, map[string]int{"migrations/core/1999999999_new.up.sql": 1}, []string{"in a file that had none"}, nil},
+		{"a new migration", nil, map[string]int{newMigration: 1}, []string{"in a file that had none"}, nil},
 		{"a contract source", nil, map[string]int{"api/crm.yaml": 1}, []string{"in the public contract, which holds none. State the rule itself"}, nil},
 		{"a contract file with a ledger line", map[string]int{"client.ts": 1}, map[string]int{"client.ts": 1}, []string{"in the public contract"}, nil},
 	} {

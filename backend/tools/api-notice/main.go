@@ -29,7 +29,7 @@ func main() {
 	case "list":
 		err = list(args, os.Stdout, os.Stderr)
 	case "record":
-		err = record(args, os.Stdout, os.Stderr, time.Now().UTC())
+		err = record(args, os.Stdin, os.Stdout, os.Stderr, time.Now().UTC())
 	default:
 		err = fmt.Errorf("unknown command %q; pass list or record", command)
 	}
@@ -63,16 +63,16 @@ func list(args []string, stdout, stderr io.Writer) error {
 	return err
 }
 
-func record(args []string, stdout, stderr io.Writer, now time.Time) error {
+// record reads GitHub's JSON answer for the release from stdin.
+func record(args []string, stdin io.Reader, stdout, stderr io.Writer, now time.Time) error {
 	flags := flag.NewFlagSet("record", flag.ExitOnError)
 	contract := flags.String("contract", "", "contract to write the notices into")
 	atTag := flags.String("at-tag", "", "contract at the release's tag")
 	tag := flags.String("release", "", "tag of the release")
-	answer := flags.String("github-release", "", "file with GitHub's JSON answer for the release")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
-	release, err := readRelease(*answer, *tag)
+	release, err := apideprecation.ReadRelease(stdin, *tag)
 	if err != nil {
 		return err
 	}
@@ -94,19 +94,6 @@ func record(args []string, stdout, stderr io.Writer, now time.Time) error {
 		}
 	}
 	return report(stdout, stderr, *tag, result)
-}
-
-func readRelease(path, tag string) (release apideprecation.Release, err error) {
-	file, err := os.Open(path)
-	if err != nil {
-		return release, err
-	}
-	defer func() {
-		if closeErr := file.Close(); err == nil {
-			err = closeErr
-		}
-	}()
-	return apideprecation.ReadRelease(file, tag)
 }
 
 func report(stdout, stderr io.Writer, tag string, result apideprecation.Recording) error {

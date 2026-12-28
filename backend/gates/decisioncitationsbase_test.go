@@ -81,8 +81,8 @@ func ledgerLinesLeftAbove(t *testing.T, root, base string) []string {
 
 func TestTheDecisionCitationLedgerBlamesOnlyTheBranchThatLeftTheGap(t *testing.T) {
 	t.Parallel()
-	const four = "see ADR-0001\n\n\nsee ADR-0002\n\n\nsee ADR-0003\n\n\nsee ADR-0004\n"
-	without := func(record string) string { return strings.Replace(four, "see "+record, "see the rule", 1) }
+	const four = "cites ADR-0001\n\n\ncites ADR-0002\n\n\ncites ADR-0003\n\n\ncites ADR-0004\n"
+	without := func(record string) string { return strings.Replace(four, "cites "+record, "states the rule", 1) }
 	for _, planted := range []struct {
 		name string
 		// atBase is the ledger on main, empty when main has none.

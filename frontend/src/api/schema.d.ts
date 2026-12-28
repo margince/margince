@@ -7628,7 +7628,7 @@ export interface paths {
         put?: never;
         /**
          * Find the next steps this meeting transcript states: a background reading that ends in staged 🟡 proposals.
-         * @description S-E04.3. Reads the transcript's normalized lines (line N is the Nth newline-split
+         * @description Reads the transcript's normalized lines (line N is the Nth newline-split
          *     segment of the body) and stages each next step or commitment it STATES as a 🟡 approval,
          *     citing the exact lines it was read from in `evidence[].source_lines`. NOTHING is written to
          *     the timeline until a human confirms; accepting one creates a single task activity, idempotent
@@ -14651,7 +14651,7 @@ export interface paths {
         /**
          * Website cold-start read-back: returns a staged proposal with evidence.
          * @description Reads back a structured company profile (ICP, buying center, value proposition, USP, buying
-         *     intents) from EXACTLY ONE input (B-E01.2b/.13): a company `url` (fetched+parsed by the
+         *     intents) from EXACTLY ONE input: a company `url` (fetched+parsed by the
          *     server), pasted `text` (the manual fallback when a site is robots-disallowed/unreadable: a
          *     paste-text form, never an error wall), or a `self_description` (the user's own dictated/typed ICP).
          *     EVERY returned field carries a non-empty `evidence_snippet` + `confidence` + a `source_kind`
@@ -52550,7 +52550,7 @@ export interface components {
              */
             readonly sla_deadline_at?: string | null;
             /**
-             * @description Derived from sla_deadline_at and first_response_at (formulas §18.1); null once responded or on a terminal lead. Orders the work queue above score.
+             * @description Derived from sla_deadline_at and first_response_at; null once responded or on a terminal lead. Orders the work queue above score.
              * @enum {string|null}
              */
             readonly sla_state?: "within_target" | "at_risk" | "breached" | null;

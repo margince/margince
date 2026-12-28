@@ -52,7 +52,7 @@ record)
 		fail "$tag holds no $CRM_YAML, so it announced no API operation."
 
 	tool record -contract "$contract" -at-tag "$work/at-tag.yaml" \
-		-release "$tag" -github-release "$work/release.json"
+		-release "$tag" <"$work/release.json"
 	;;
 *)
 	fail "$usage"

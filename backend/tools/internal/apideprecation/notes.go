@@ -61,7 +61,7 @@ func headingOf(line, above string) (depth int, title string) {
 	return 2, ""
 }
 
-// writtenLines is the part of the notes a person wrote and a reader sees:
+// writtenLines is the part of the notes written by hand that a reader sees:
 // what stands above the generated half, without HTML comments.
 func writtenLines(notes string) []string {
 	var written []string
@@ -76,7 +76,7 @@ func writtenLines(notes string) []string {
 			if !closed {
 				continue
 			}
-			line, inComment = after, false
+			line = after
 		}
 		line = commentOnOneLine.ReplaceAllString(line, "")
 		line, _, inComment = strings.Cut(line, "<!--")

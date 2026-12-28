@@ -362,7 +362,7 @@ tasks:
     status: planned
     subject_restriction: honour
     company_context: none
-    doc: "Declared, not built. Pasted transcript text is T2/untrusted per ai-operational-spec §1 when a site lands."
+    doc: "Declared, not built. Pasted transcript text is T2/untrusted when a site lands."
 
   report_setup:
     display_name: "Proposing a report setup or sales goals"

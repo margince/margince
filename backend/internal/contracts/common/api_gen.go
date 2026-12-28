@@ -4022,7 +4022,7 @@ func (e LeadSlaState) Valid() bool {
 	}
 }
 
-// LeadSlaState Derived from sla_deadline_at and first_response_at (formulas §18.1); null once responded or on a terminal lead. Orders the work queue above score.
+// LeadSlaState Derived from sla_deadline_at and first_response_at; null once responded or on a terminal lead. Orders the work queue above score.
 type LeadSlaState string
 
 // Defines values for LeadStatus.
@@ -14988,7 +14988,7 @@ type Lead struct {
 	// SlaDeadlineAt Derived, not stored: when the lead first wrote in (never before created_at) plus first_response_target_minutes, in business hours only when the lead settings say so. Null on a terminal lead, which owes no first response.
 	SlaDeadlineAt *time.Time `json:"sla_deadline_at,omitempty"`
 
-	// SlaState Derived from sla_deadline_at and first_response_at (formulas §18.1); null once responded or on a terminal lead. Orders the work queue above score.
+	// SlaState Derived from sla_deadline_at and first_response_at; null once responded or on a terminal lead. Orders the work queue above score.
 	SlaState *LeadSlaState `json:"sla_state,omitempty"`
 
 	// Source The channel this lead arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. An older lead can show another value until the background correction reaches it. It never scores; use `origin` for where the lead came from.

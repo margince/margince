@@ -153,7 +153,7 @@ project. Winning a deal moves its project into delivery at the same moment.
 the **Won deal value**.
 
 The move happens only from **Initiative** or **Pursuing**. It never opens a
-**Closed** project again: a person does that, with a reason (step 6).
+**Closed** project again: you do that yourself (step 6).
 
 ## 6. Live in delivery, then close and open again
 
