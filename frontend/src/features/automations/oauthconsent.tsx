@@ -5,7 +5,6 @@ import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
-import { ReauthenticationPrompt } from "../../app/reauthprompt";
 import {
   AuthCardTitle,
   AuthExperience,
@@ -420,18 +419,14 @@ function ReproveCard({ params }: Readonly<{ params: URLSearchParams }>) {
     }
   };
   return (
-    <>
-      <ConsentErrorCard
-        titleKey="consent.reproveTitle"
-        bodyKey="consent.reproveBody"
-      >
-        <Button variant="primary" onClick={() => void prove()}>
-          {t("consent.reproveAction")}
-        </Button>
-      </ConsentErrorCard>
-      {/* This rail-less screen has no shell to draw the prompt. */}
-      <ReauthenticationPrompt />
-    </>
+    <ConsentErrorCard
+      titleKey="consent.reproveTitle"
+      bodyKey="consent.reproveBody"
+    >
+      <Button variant="primary" onClick={() => void prove()}>
+        {t("consent.reproveAction")}
+      </Button>
+    </ConsentErrorCard>
   );
 }
 
