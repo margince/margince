@@ -49,4 +49,4 @@ Open Settings → **Account** and find the **Your notes for rewriting** card. It
 
 Write up to 600 characters on how the wording should sound, for example "short sentences and plain words". Press **Save**. **Clear my notes** removes them again.
 
-Margince reads these notes when you press **Polish**, **Shorter**, **Warmer**, **More formal** or **Add a deadline** on a mail, a task or a note you write. They shape the wording only. They never add content, such as a greeting or a sign-off. For those, use **Your notes for drafts**.
+Margince reads these notes when you press **Polish**, **Shorter**, **Warmer**, **More formal** or **Add a deadline** on a mail you write. **Polish** on a task or a note reads them too. They shape the wording only. They never add content, such as a greeting or a sign-off. For those, use **Your notes for drafts**.
