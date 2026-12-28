@@ -108,7 +108,11 @@ func normalizeAvatar(source []byte) ([]byte, error) {
 	if err != nil {
 		return nil, errAvatarFormat
 	}
-	return imagenorm.SquarePNG(centreSquare(img), avatarEdge)
+	png, err := imagenorm.SquarePNG(centreSquare(img), avatarEdge)
+	if errors.Is(err, imagenorm.ErrDecodeBusy) {
+		return nil, picturerefusal.Busy
+	}
+	return png, err
 }
 
 // centreSquare is the largest square at the picture's centre, so a portrait or
