@@ -93,6 +93,14 @@ resolve_test_redis() {
   export MARGINCE_TEST_REDIS="${MARGINCE_TEST_REDIS:-localhost:${TEST_REDIS_PORT:-16380}}"
 }
 
+# resolve_test_blobstore — the MinIO address and keys, for a launcher run
+# outside make. The defaults are the Makefile's; test-testdb-redis.sh compares them.
+resolve_test_blobstore() {
+  export MARGINCE_TEST_BLOBSTORE_ENDPOINT="${MARGINCE_TEST_BLOBSTORE_ENDPOINT:-localhost:${MINIO_PORT:-29000}}"
+  export MARGINCE_TEST_BLOBSTORE_ACCESS_KEY="${MARGINCE_TEST_BLOBSTORE_ACCESS_KEY:-minioadmin}"
+  export MARGINCE_TEST_BLOBSTORE_SECRET_KEY="${MARGINCE_TEST_BLOBSTORE_SECRET_KEY:-minioadmin}"
+}
+
 # parse_test_dsn: split MARGINCE_TEST_DSN (owner) and MARGINCE_TEST_APP_DSN (app)
 # into the reusable prefix/suffix each clone DSN is built from. Both DSNs point
 # at the same template db in normal use; we only ever swap the db name segment,
