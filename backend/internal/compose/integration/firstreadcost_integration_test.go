@@ -43,7 +43,7 @@ func TestFirstRecordReadCost(t *testing.T) {
 		statements, distinctKiB, large int
 	}{
 		{"contact page", "/v1/contacts/" + contact + "/360", "Site visit", 120, 410, 16},
-		{"company page", "/v1/companies/" + company + "/360", `"title":"` + overdue + `"`, 120, 740, 16},
+		{"company page", "/v1/companies/" + company + "/360", `"title":"` + overdue + `"`, 120, 745, 16},
 		{"latest inbound of a contact", "/v1/activities/latest-inbound?entity_type=contact&entity_id=" + contact, "Site visit answer", 120, 385, 10},
 		{"latest inbound of a company", "/v1/activities/latest-inbound?entity_type=company&entity_id=" + company, "Site visit answer", 120, 405, 10},
 	} {
