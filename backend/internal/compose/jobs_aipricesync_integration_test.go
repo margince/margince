@@ -16,6 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/settings"
+	"github.com/margince/margince/backend/internal/shared/kernel/clock"
 )
 
 // The broker list and models.dev, read from a fake rather than the network.
@@ -28,10 +29,9 @@ const sweepModelsDev = `{"google": {"models": {
 }}}`
 
 func newTestPriceSweep(e *integration.Env) *aiPriceSyncSweepWorker {
-	clock := systemClock{}
 	cats := aiPriceCatalogues{
-		broker:    ai.NewModelCatalogueOver(fixedPriceList(`{"data":[{"id":"x/y","pricing":{"prompt":"0.000001","completion":"0.000002"}}]}`), clock),
-		modelsDev: ai.NewModelsDevCatalogueOver(fixedPriceList(sweepModelsDev), clock),
+		broker:    ai.NewModelCatalogueOver(fixedPriceList(`{"data":[{"id":"x/y","pricing":{"prompt":"0.000001","completion":"0.000002"}}]}`), clock.System),
+		modelsDev: ai.NewModelsDevCatalogueOver(fixedPriceList(sweepModelsDev), clock.System),
 	}
 	log := slog.New(slog.DiscardHandler)
 	return &aiPriceSyncSweepWorker{pool: e.Pool, sync: newAIPriceSync(e.Pool, nil, log, cats), log: log}

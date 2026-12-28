@@ -99,7 +99,7 @@ var (
 
 func estimatorFor(totals *fakeTotals, rates fakeRates, ladder fakeLadder, labels fakeLabels, yields fakeYields) *Estimator {
 	clock := fixedClock{t: time.Date(2026, 7, 21, 12, 0, 0, 0, time.UTC)}
-	return NewEstimator(totals, rates, ladder, labels, yields, clock)
+	return NewEstimator(totals, rates, ladder, labels, yields, clock.Now)
 }
 
 // mustEstimate prices `fresh` messages beyond the completed run the yields

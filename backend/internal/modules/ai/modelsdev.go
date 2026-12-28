@@ -15,6 +15,8 @@ import (
 	"math/big"
 	"slices"
 	"strings"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/clock"
 )
 
 const (
@@ -76,14 +78,14 @@ type ModelsDevCatalogue struct {
 }
 
 // NewModelsDevCatalogue wires the production read of models.dev.
-func NewModelsDevCatalogue(clock Clock) *ModelsDevCatalogue {
+func NewModelsDevCatalogue(clock clock.Clock) *ModelsDevCatalogue {
 	return NewModelsDevCatalogueOver(vendorCatalogueFetcher{
 		vendor: modelsDevVendor, url: modelsDevURL, maxBytes: modelsDevMaxResponseBytes,
 	}, clock)
 }
 
 // NewModelsDevCatalogueOver is NewModelsDevCatalogue over another fetcher: a test's fake.
-func NewModelsDevCatalogueOver(fetcher CatalogueFetcher, clock Clock) *ModelsDevCatalogue {
+func NewModelsDevCatalogueOver(fetcher CatalogueFetcher, clock clock.Clock) *ModelsDevCatalogue {
 	return &ModelsDevCatalogue{cache: &catalogueCache[map[string]map[string]modelsDevModel]{
 		fetcher: fetcher, clock: clock, parse: parseModelsDev,
 	}}

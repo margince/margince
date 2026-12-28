@@ -26,6 +26,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/shared/kernel/clock"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
@@ -189,7 +190,7 @@ func (p attentionPins) PinnedRows(ctx context.Context) (map[attention.RowRef]boo
 }
 
 // newAttentionService is the feed at its production scan bounds.
-func newAttentionService(pool *pgxpool.Pool, svc *approvals.Service, now attention.Clock) *attention.Service {
+func newAttentionService(pool *pgxpool.Pool, svc *approvals.Service, now clock.Clock) *attention.Service {
 	return newAttentionServiceCapped(pool, svc, now, laneScanCaps{})
 }
 

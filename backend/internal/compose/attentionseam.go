@@ -47,6 +47,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/clock"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -195,12 +196,12 @@ func newAttentionHandlers(pool *pgxpool.Pool, svc *approvals.Service, cfg Captur
 
 // NewAttentionService is the production attention binding, for a test outside
 // this package.
-func NewAttentionService(pool *pgxpool.Pool, svc *approvals.Service, now attention.Clock) *attention.Service {
+func NewAttentionService(pool *pgxpool.Pool, svc *approvals.Service, now clock.Clock) *attention.Service {
 	return newAttentionService(pool, svc, now)
 }
 
 // Tests use the route's wiring so an omitted Worklist source fails there too.
-func newAttentionServiceCapped(pool *pgxpool.Pool, svc *approvals.Service, now attention.Clock, caps laneScanCaps, cfg ...CaptureConfig) *attention.Service {
+func newAttentionServiceCapped(pool *pgxpool.Pool, svc *approvals.Service, now clock.Clock, caps laneScanCaps, cfg ...CaptureConfig) *attention.Service {
 	db := InstallationDB(pool)
 	waiting := newAttentionWaiting(db)
 	atRisk := attentionAtRisk{

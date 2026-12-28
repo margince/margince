@@ -118,7 +118,7 @@ func TestModelsDevFailsOpenAndCachesOnlyASuccess(t *testing.T) {
 	}
 	fetcher := &fakeCatalogueFetcher{err: errors.New("dial: refused")}
 	clock := &fixedClock{now: time.Date(2026, 10, 2, 9, 0, 0, 0, time.UTC)}
-	c := NewModelsDevCatalogueOver(fetcher, clock)
+	c := NewModelsDevCatalogueOver(fetcher, clock.Now)
 
 	if got := c.Prices(context.Background()); !got.Unreachable {
 		t.Fatal("a failed read was served as a catalogue")
@@ -134,7 +134,7 @@ func TestModelsDevFailsOpenAndCachesOnlyASuccess(t *testing.T) {
 }
 
 func TestAnEmptyModelsDevAnswerIsUnreachable(t *testing.T) {
-	c := NewModelsDevCatalogueOver(&fakeCatalogueFetcher{body: []byte(`{}`)}, &fixedClock{})
+	c := NewModelsDevCatalogueOver(&fakeCatalogueFetcher{body: []byte(`{}`)}, (&fixedClock{}).Now)
 	if !c.Prices(context.Background()).Unreachable {
 		t.Error("a catalogue naming no provider was served as one")
 	}

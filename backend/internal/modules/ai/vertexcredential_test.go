@@ -24,6 +24,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/clock"
 )
 
 var testVertexKey = sync.OnceValues(func() (*rsa.PrivateKey, error) { return rsa.GenerateKey(rand.Reader, 2048) })
@@ -204,7 +206,7 @@ func grantedToken(token string) func(*http.Request) tokenReply {
 	}
 }
 
-func testTokenSource(t *testing.T, endpoint http.RoundTripper, clock Clock) *vertexTokenSource {
+func testTokenSource(t *testing.T, endpoint http.RoundTripper, clock clock.Clock) *vertexTokenSource {
 	t.Helper()
 	account, err := parseVertexServiceAccount(serviceAccountJSON(t, nil))
 	if err != nil {
@@ -227,7 +229,7 @@ func TestTheExchangeSendsAJWTBearerGrant(t *testing.T) {
 		}
 		return grantedToken("ya29.minted")(req)
 	}}
-	source := testTokenSource(t, endpoint, &fixedClock{now: time.Date(2026, 9, 24, 10, 0, 0, 0, time.UTC)})
+	source := testTokenSource(t, endpoint, (&fixedClock{now: time.Date(2026, 9, 24, 10, 0, 0, 0, time.UTC)}).Now)
 	token, err := source.accessToken(context.Background())
 	if err != nil || token != "ya29.minted" {
 		t.Fatalf("token %q, err %v", token, err)
@@ -241,7 +243,7 @@ func TestTheAccessTokenIsReusedUntilFiveMinutesBeforeItExpires(t *testing.T) {
 	t.Parallel()
 	clock := &fixedClock{now: time.Date(2026, 9, 24, 10, 0, 0, 0, time.UTC)}
 	endpoint := &tokenEndpoint{respond: grantedToken("ya29.t")}
-	source := testTokenSource(t, endpoint, clock)
+	source := testTokenSource(t, endpoint, clock.Now)
 	for _, step := range []struct {
 		advance time.Duration
 		want    int32
@@ -271,7 +273,7 @@ func TestAFailedEarlyRefreshKeepsTheTokenGoogleStillHonours(t *testing.T) {
 		}
 		return grantedToken("ya29.first")(req)
 	}}
-	source := testTokenSource(t, endpoint, clock)
+	source := testTokenSource(t, endpoint, clock.Now)
 	if _, err := source.accessToken(context.Background()); err != nil {
 		t.Fatal(err)
 	}
@@ -295,7 +297,7 @@ func TestAShortLivedTokenIsRefreshedAtHalfItsLifetime(t *testing.T) {
 	endpoint := &tokenEndpoint{respond: func(*http.Request) tokenReply {
 		return tokenReply{status: http.StatusOK, body: `{"access_token":"ya29.brief","expires_in":240}`}
 	}}
-	source := testTokenSource(t, endpoint, clock)
+	source := testTokenSource(t, endpoint, clock.Now)
 	for _, step := range []struct {
 		advance time.Duration
 		want    int32
@@ -324,7 +326,7 @@ func TestABurstOfCallersSharesOneExchange(t *testing.T) {
 		<-release
 		return grantedToken("ya29.shared")(req)
 	}}
-	source := testTokenSource(t, endpoint, &fixedClock{now: time.Date(2026, 9, 24, 10, 0, 0, 0, time.UTC)})
+	source := testTokenSource(t, endpoint, (&fixedClock{now: time.Date(2026, 9, 24, 10, 0, 0, 0, time.UTC)}).Now)
 
 	const callers = 16
 	tokens := make(chan string, callers)
@@ -358,7 +360,7 @@ func TestATokenRedirectIsNotFollowed(t *testing.T) {
 		endpoint := &tokenEndpoint{respond: func(*http.Request) tokenReply {
 			return tokenReply{status: status, body: `{}`, location: "https://attacker.example/token"}
 		}}
-		source := testTokenSource(t, endpoint, &fixedClock{now: time.Date(2026, 9, 24, 10, 0, 0, 0, time.UTC)})
+		source := testTokenSource(t, endpoint, (&fixedClock{now: time.Date(2026, 9, 24, 10, 0, 0, 0, time.UTC)}).Now)
 		_, err := source.accessToken(context.Background())
 		if err == nil {
 			t.Fatalf("http %d: a redirected exchange produced a token", status)
@@ -411,7 +413,7 @@ func TestATokenExchangeErrorCarriesNoCredential(t *testing.T) {
 				}
 				return tc.reply.response(), nil
 			})
-			source := newVertexTokenSource(account, &http.Client{Transport: transport}, &fixedClock{now: time.Date(2026, 9, 24, 10, 0, 0, 0, time.UTC)})
+			source := newVertexTokenSource(account, &http.Client{Transport: transport}, (&fixedClock{now: time.Date(2026, 9, 24, 10, 0, 0, 0, time.UTC)}).Now)
 			_, err = source.accessToken(context.Background())
 			if err == nil || !strings.Contains(err.Error(), tc.names) {
 				t.Fatalf("want an error naming %q, got %v", tc.names, err)

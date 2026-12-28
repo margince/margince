@@ -14,6 +14,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/googlejwt"
 	"github.com/margince/margince/backend/internal/platform/netguard"
+	"github.com/margince/margince/backend/internal/shared/kernel/clock"
 )
 
 // vertexTokenURI is the one token endpoint a service-account assertion is
@@ -67,7 +68,7 @@ func (a vertexServiceAccount) assertion(issuedAt time.Time) (string, error) {
 type vertexTokenSource struct {
 	account vertexServiceAccount
 	http    *http.Client
-	clock   Clock
+	clock   clock.Clock
 
 	mu                   sync.Mutex
 	token                string
@@ -75,7 +76,7 @@ type vertexTokenSource struct {
 	inFlight             *tokenExchange
 }
 
-func newVertexTokenSource(account vertexServiceAccount, httpc *http.Client, clock Clock) *vertexTokenSource {
+func newVertexTokenSource(account vertexServiceAccount, httpc *http.Client, clock clock.Clock) *vertexTokenSource {
 	// No redirect is followed: a redirected exchange would carry the
 	// assertion to a host this code never named.
 	return &vertexTokenSource{account: account, http: netguard.NoRedirect(httpc), clock: clock}

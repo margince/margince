@@ -13,6 +13,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/dayrule"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/shared/kernel/clock"
 	"github.com/margince/margince/backend/internal/shared/kernel/idlebase"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
@@ -27,7 +28,7 @@ type attentionAtRisk struct {
 	tail  func(context.Context, time.Time, *storekit.OwnerSet, string, int) ([]agents.SlippingDeal, []string, bool, error)
 	among func(context.Context, time.Time, *storekit.OwnerSet, []ids.UUID) (map[ids.UUID]bool, error)
 	pool  *pgxpool.Pool
-	now   attention.Clock
+	now   clock.Clock
 }
 
 func (a attentionAtRisk) Quiet(ctx context.Context, owners *storekit.OwnerSet) ([]attention.RiskyDeal, bool, error) {
