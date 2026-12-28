@@ -68,7 +68,7 @@ func wakeBarredThreadTx(ctx context.Context, tx pgx.Tx, question barredQuestion,
 	err := tx.QueryRow(ctx, `UPDATE capture_thread_verdict SET reader_refreshed_at = now()
 		 WHERE id = @question AND thread_key = @thread AND `+wakeableThreadSQL()+` RETURNING user_id`,
 		pgx.StrictNamedArgs{
-			"at": at, "undecided": siblingStatusesTaken(VerdictCleared), questionArg: question.ID, threadArg: question.ThreadKey,
+			"at": at, undecidedArg: siblingStatusesTaken(VerdictCleared), questionArg: question.ID, threadArg: question.ThreadKey,
 		}).Scan(&reader)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
@@ -97,7 +97,7 @@ func settleReaderRefreshTx(
 	}
 	_, err := tx.Exec(ctx, `UPDATE capture_thread_verdict SET reader_refreshed_at = CASE WHEN @refreshed THEN now() END
 		 WHERE thread_key = @thread AND user_id = @reader`,
-		pgx.StrictNamedArgs{"refreshed": refresh, threadArg: threadKey, "reader": reader})
+		pgx.StrictNamedArgs{"refreshed": refresh, threadArg: threadKey, readerArg: reader})
 	if err != nil {
 		return fmt.Errorf("capture: recording the refresh of a reader's thread: %w", err)
 	}

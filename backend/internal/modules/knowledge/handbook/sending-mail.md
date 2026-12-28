@@ -263,12 +263,12 @@ The **Scheduled messages** page lists the messages you set for later. A **Privat
 
 With none scheduled, press **Open contacts** to start a message. Without a connected mailbox, the button reads **Connect a mailbox**.
 
-Above the tabs, a notice counts the messages that need you. Press **Review** to open **Needs you**.
+Above the tabs, a notice counts the messages that need you. Press **Review** to open **Needs you**. Three tabs split the page. The number on **Upcoming** and **Needs you** is the number of rows under it. A line above the list names the next message, its time and how long is left.
 
-Three tabs split the page. The number on **Upcoming** and **Needs you** is the number of rows under it. An email row names the first recipient and their company, and counts the others. Point at the name to see the address. A recipient who is not a contact you can read shows as an address. A line above the list names the next message, its time and how long is left. Times show in the time zone of your profile. A message set in another zone also shows its time there, on its own line, when the page can name that zone.
+An email row names the first recipient and their company, and counts the others. Point at the name to see the address. A recipient who is not a contact you can read shows as an address. Times show in the time zone of your profile. A message set in another zone also shows its time there, on its own line, when the page can name that zone.
 - **Upcoming** holds waiting messages, one block for each day, and messages on their way out. A waiting message offers **Reschedule**. A message that reads **Not sent yet** has not reached your mail provider. Press **Try again now**, or open **⋯** and press **Cancel sending** to put it back in your drafts. Once the provider may have it, only **Try again now** is offered. Trying again never sends it twice.
 - **Needs you** holds held messages and failed deliveries. A failed delivery says what stopped it and who can fix it. Once that is fixed, press **Send again**. It works once, through the same checks. To give up, open **⋯** and press **Discard**. The message moves to **History** as **Not sent**.
-- **History** holds sent and deleted messages, and those marked **Not sent**, grouped by week. A row shows one time, when the message was sent or deleted, beside its status. The subject of a sent message opens the sent copy. The latest 50 messages show first. Press **Load more** for older ones.
+- **History** holds sent and deleted messages, and those marked **Not sent**, grouped by week. A row shows one time, when the message was sent or deleted, beside its status. The subject of a sent message opens the sent copy. The 50 newest messages show first. Press **Load more** for older ones.
 
 ### Held
 A scheduled message is **Held** (under **Needs you**) when a check refused it, or when a recipient answered first. The

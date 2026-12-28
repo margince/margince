@@ -59445,8 +59445,6 @@ func (siw *ServerInterfaceWrapper) ListScheduledSendHistory(w http.ResponseWrite
 
 	ctx := r.Context()
 
-	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
-
 	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
 
 	r = r.WithContext(ctx)
@@ -59495,8 +59493,6 @@ func (siw *ServerInterfaceWrapper) ListScheduledSendHistory(w http.ResponseWrite
 func (siw *ServerInterfaceWrapper) ListScheduledSendChecks(w http.ResponseWriter, r *http.Request) {
 
 	ctx := r.Context()
-
-	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
 
 	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
 

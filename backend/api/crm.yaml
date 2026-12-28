@@ -12004,7 +12004,7 @@ paths:
     get:
       tags: [Activities]
       operationId: listScheduledSendHistory
-      security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
+      security: [ { cookieAuth: [] } ]
       x-agent-access: human-only
       x-human-only-reason: covered   # an agent reads the same messages through list_scheduled_sends
       summary: The caller's sent and deleted scheduled messages, one page at a time.
@@ -12030,7 +12030,7 @@ paths:
     get:
       tags: [Activities]
       operationId: listScheduledSendChecks
-      security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
+      security: [ { cookieAuth: [] } ]
       x-agent-access: human-only
       x-human-only-reason: covered   # an agent lists the messages with list_scheduled_sends and checks one with preview_send_authorization
       summary: Would each of the caller's waiting messages be allowed now, in one read.

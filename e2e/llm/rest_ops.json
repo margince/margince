@@ -2549,6 +2549,8 @@
       "resource"
     ],
     "list_scheduled_sends": [
+      "activity_id",
+      "open",
       "status"
     ],
     "list_sdr_upcoming_meetings": [

@@ -69,19 +69,14 @@ func (s *Store) CheckWaitingSends(ctx context.Context, previewer SendPreviewer, 
 // logUncheckedSend logs a refusal by its code alone, because its words can quote
 // a private file name. An infrastructure fault keeps its cause.
 func logUncheckedSend(ctx context.Context, id ids.UUID, err error) {
-	attrs := []slog.Attr{slog.Any("scheduled_send", id)}
+	cause := "unclassified"
 	if fault, classified := httperr.Classify(err); classified {
-		code := fault.Code
+		cause, err = fault.Code, fault.InfraCause
 		if len(fault.Fields) > 0 {
-			code = fault.Fields[0].Code
+			cause = fault.Fields[0].Code
 		}
-		attrs = append(attrs, slog.String("cause", code))
-		err = fault.InfraCause
 	}
-	if err != nil {
-		attrs = append(attrs, slog.Any("err", err))
-	}
-	slog.LogAttrs(ctx, slog.LevelWarn, "waiting message listed without its send check", attrs...)
+	slog.WarnContext(ctx, "waiting message listed without its send check", "cause", cause, "err", err, "scheduled_send", id)
 }
 
 // previewWaiting asks what the preview endpoints ask. The fire may also spend a

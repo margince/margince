@@ -20,9 +20,11 @@ import (
 )
 
 const (
-	limitArg    = "limit"
-	questionArg = "question"
-	threadArg   = "thread"
+	limitArg     = "limit"
+	questionArg  = "question"
+	threadArg    = "thread"
+	undecidedArg = "undecided"
+	readerArg    = "reader"
 )
 
 // barredQuestionSQL selects the unclaimed questions whose mail is barred now.
@@ -74,7 +76,7 @@ func (s *ThreadVerdictStore) eachBarredQuestion(
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `SELECT id, thread_key`+matching+`
 		 ORDER BY next_attempt_at, id LIMIT @limit`,
-			pgx.StrictNamedArgs{"at": at, "undecided": siblingStatusesTaken(VerdictCleared), limitArg: limit})
+			pgx.StrictNamedArgs{"at": at, undecidedArg: siblingStatusesTaken(VerdictCleared), limitArg: limit})
 		if err != nil {
 			return err
 		}
@@ -120,7 +122,7 @@ func moveBarredQuestionTx(ctx context.Context, tx pgx.Tx, question barredQuestio
 		   AND capture_thread_verdict.id = @question AND thread_key = @thread
 		   FOR UPDATE OF capture_thread_verdict`,
 		pgx.StrictNamedArgs{
-			"at": at, "undecided": siblingStatusesTaken(VerdictCleared), questionArg: question.ID, threadArg: question.ThreadKey,
+			"at": at, undecidedArg: siblingStatusesTaken(VerdictCleared), questionArg: question.ID, threadArg: question.ThreadKey,
 		}).Scan(&mail, &neverAsked)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
