@@ -35,7 +35,7 @@ func TestOriginalHintSQLNeverExcludesAnExistingContentMatch(t *testing.T) {
 		}
 		positives := 0
 		for _, email := range append(mentions, "kate@example.test", "ibrahim@example.test", "nobody@unrelated.test") {
-			args := pgx.NamedArgs{"payload": payload, "source": "fixture", "emails": []string{email}, "providers": []string{}, "accounts": []string{}, "subject": e.contact.String(), "email_queries": originalstore.EmailHintQueries([]string{email}), "object": ref}
+			args := pgx.NamedArgs{"payload": payload, "source": "fixture", "emails": []string{email}, "email_patterns": rawAddressPatterns([]string{email}), "providers": []string{}, "accounts": []string{}, "subject": e.contact.String(), "email_queries": originalstore.EmailHintQueries([]string{email}), "object": ref}
 			var matched, candidate bool
 			if err := tx.QueryRow(ctx, "SELECT "+rawSubjectMatchSQL("@payload::jsonb", "@source::text"), args).Scan(&matched); err != nil {
 				return err

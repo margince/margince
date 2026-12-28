@@ -39,7 +39,7 @@ func sarSections(ctx context.Context, pkg *SARPackage, contactID ids.ContactID, 
 	sections = append(sections, sarConsentLinkSections(pkg)...)
 	sections = append(sections, sarCommunicationSections(ctx, pkg, emails, leads, identities)...)
 	sections = append(append(sections, sarJudgementSections(pkg, contactID, authored)...), sarEvidenceSections(pkg, leads)...)
-	return append(sections, sarProvenanceSections(pkg, contactID, external)...), nil
+	return append(sections, sarProvenanceSections(pkg, contactID, emails, external)...), nil
 }
 
 // sarIdentitySections gather how the subject is identified and where they are
@@ -297,8 +297,8 @@ func sarConsentSections(pkg *SARPackage, contactID ids.ContactID, emails []strin
 // sarProvenanceSections gather where the held data CAME FROM: the raw provider
 // payloads the subject was captured out of, and the per-field record of who
 // captured what from where.
-func sarProvenanceSections(pkg *SARPackage, contactID ids.ContactID, external []ids.UUID) []sarSection {
-	rawArgs, externalIDs := sarOriginalArgs(contactID, external)
+func sarProvenanceSections(pkg *SARPackage, contactID ids.ContactID, emails []string, external []ids.UUID) []sarSection {
+	rawArgs, externalIDs, patterns := sarOriginalArgs(contactID, emails, external)
 	return []sarSection{
 		// Why the installation holds this contact at all: what they did, or
 		// what was done to obtain them. Art. 15(1)(g) asks for the source of
@@ -325,7 +325,7 @@ func sarProvenanceSections(pkg *SARPackage, contactID ids.ContactID, external []
 		   FROM privacy_notice_case
 		   WHERE contact_id = $1`, nil},
 		// Reached two ways, like the erasure purge this mirrors (erasure.go's
-		// purgeDerivedTraces): by email, ILIKE against the stored address, and
+		// purgeDerivedTraces): by email, a whole-address match on the payload, and
 		// by channel identity, a typed JSONB path equality rather than a
 		// substring match — a Telegram-only subject carries no email at all,
 		// so the email arm alone would silently omit their entire channel
@@ -399,8 +399,8 @@ func sarProvenanceSections(pkg *SARPackage, contactID ids.ContactID, external []
 		                              WHERE ` + sarRawCaptureLink + ` AND NOT ` + sarContentDisclosed + `)
 		            THEN ` + originalstore.SQL("rc") + ` END AS payload
 		   FROM raw_capture rc
-		   WHERE EXISTS (SELECT 1 FROM contact_email pe WHERE pe.contact_id = $1
-		                 AND ` + rawEmailMatchSQL("rc.payload", "pe.email") + `)
+		   WHERE EXISTS (SELECT 1 FROM unnest(` + patterns + `) AS p(pattern)
+		                 WHERE ` + rawEmailMatchSQL("rc.payload", "p.pattern") + `)
  OR EXISTS (SELECT 1 FROM contact_channel_identity pci WHERE pci.contact_id = $1
  AND ` + rawChannelMatchSQL("rc.payload", "rc.source_system", "pci.provider", "pci.channel_user_id") + `)
  OR rc.id = ANY(` + externalIDs + `) OR rc.id IN (` + linkedOriginalsSQL("contact_id", "$1", false) + `)`, rawArgs},

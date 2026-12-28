@@ -225,9 +225,8 @@ var subjectActivityEmbeddingsDelete = `
 	notTransitivelyHeld("l.activity_id")
 
 // purgeDerivedTraces removes what the system DERIVED from the subject and
-// arms the suppression list. Raw capture is purged two ways: by email here
-// (crude on purpose — over-deleting evidence is recoverable, under-deleting
-// PII is not) and by channel identity in purgeChannelRawCapture
+// arms the suppression list. Raw capture is purged two ways, sparing held originals:
+// by whole email address here and by channel identity in purgeChannelRawCapture
 // (erasure_channels.go, kept apart for file length). Embeddings of
 // activities on the subject's timeline embed text ABOUT them; the vector
 // store must not keep what a similarity probe could partially reconstruct.
@@ -236,10 +235,10 @@ func purgeDerivedTraces(ctx context.Context, tx pgx.Tx, contactID ids.ContactID,
 	if err != nil {
 		return 0, 0, err
 	}
-	for _, email := range emails {
+	for _, pattern := range rawAddressPatterns(emails) {
 		erased, execErr := deleteRawOriginalsTx(ctx, tx,
-			rawEmailMatchSQL("r.payload", "@email::text"),
-			pgx.NamedArgs{sqlArgEmail: email})
+			rawEmailMatchSQL("r.payload", "@email::text")+" AND "+unheldOriginalSQL(),
+			pgx.NamedArgs{sqlArgEmail: pattern})
 		if execErr != nil {
 			return 0, 0, execErr
 		}
@@ -250,7 +249,7 @@ func purgeDerivedTraces(ctx context.Context, tx pgx.Tx, contactID ids.ContactID,
 	// inside that day, and a request honoured everywhere except one diagnostic
 	// table is not honoured.
 	//
-	// Exact equality rather than the ILIKE the lanes around it use: this column
+	// Exact equality rather than the ILIKE of the lane below: this column
 	// is written normalized (lower-cased, trimmed) and indexed, so the crude
 	// content match those need — they search whole payloads — buys nothing here
 	// and would scan.
