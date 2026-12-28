@@ -136,6 +136,7 @@ type Kept = Readonly<{
 }>;
 
 const NOTHING_KEPT: Kept = { started: null, listed: undefined, ended: null };
+const EXPIRED: Kept = { ...NOTHING_KEPT, ended: "expired" };
 
 // A row that leaves the list this long before its end time did not expire.
 const EXPIRY_MARGIN_MS = 60_000;
@@ -143,23 +144,25 @@ const EXPIRY_MARGIN_MS = 60_000;
 const isConfirmed = (row: Identity | undefined) =>
   row?.account_hint !== undefined;
 
-const passed = (instant: string, now: number) => now >= Date.parse(instant);
+// An unreadable time compares false, so it counts as passed.
+const passed = (instant: string, now: number) => !(now < Date.parse(instant));
 
 /** What to keep after the list says `row` at `now`. A late code is filed as a
  *  customer message, so one past its end time is dropped. */
 function nextKept(kept: Kept, row: Identity | undefined, now: number): Kept {
   if (isConfirmed(row)) return NOTHING_KEPT;
   const until = row?.expires_at;
-  if (kept.ended === "canceled") return until ? kept : NOTHING_KEPT;
+  if (kept.ended === "canceled") {
+    return until === undefined ? NOTHING_KEPT : kept;
+  }
   if (kept.ended === "expired") {
     return until && !passed(until, now) ? NOTHING_KEPT : kept;
   }
-  const end = kept.started?.expires_at ?? until;
-  if (end && passed(end, now)) return { ...NOTHING_KEPT, ended: "expired" };
+  const end = kept.started?.expires_at ?? until ?? kept.listed;
   const takenBack = kept.listed !== undefined && until === undefined;
-  if (takenBack && end && !passed(end, now + EXPIRY_MARGIN_MS)) {
-    return NOTHING_KEPT;
-  }
+  const judgedAt = takenBack ? now + EXPIRY_MARGIN_MS : now;
+  if (end !== undefined && passed(end, judgedAt)) return EXPIRED;
+  if (takenBack) return NOTHING_KEPT;
   return kept.listed === until ? kept : { ...kept, listed: until };
 }
 

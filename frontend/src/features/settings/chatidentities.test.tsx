@@ -295,6 +295,21 @@ it("says in the row that no code came", async () => {
   expect(button("account.chatGetCode")).toBeInTheDocument();
 });
 
+it("drops a refused new code once the account is confirmed", async () => {
+  listed = [{ network: "whatsapp", expires_at: at(8) }];
+  refuseWrites = true;
+  const user = await open();
+  await user.click(button("account.chatGetNewCode"));
+  await pass(0);
+  expect(screen.getByRole("alert")).toBeInTheDocument();
+
+  listed = [CONFIRMED];
+  await pass(3000);
+
+  expect(button("account.chatRemove")).toBeInTheDocument();
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
 it("says in the row that an account was not removed, until it is", async () => {
   listed = [CONFIRMED];
   refuseWrites = true;
@@ -382,6 +397,29 @@ it("says the code expired when the list dropped it just before", async () => {
 
   expect(screen.getByText(say("account.chatExpired"))).toBeInTheDocument();
 });
+
+it("says a code asked for before a reload expired when the list dropped it just before", async () => {
+  listed = [{ network: "whatsapp", expires_at: at(1) }];
+  await open();
+  await pass(50_000);
+
+  listed = [];
+  await pass(3000);
+
+  expect(screen.getByText(say("account.chatExpired"))).toBeInTheDocument();
+  expect(button("account.chatGetCode")).toBeInTheDocument();
+});
+
+it.each(["", "soon"])(
+  "takes an end time of %j as passed",
+  async (expires_at) => {
+    listed = [{ network: "whatsapp", expires_at }];
+    await open();
+
+    expect(screen.getByText(say("account.chatExpired"))).toBeInTheDocument();
+    expect(button("account.chatGetCode")).toBeInTheDocument();
+  },
+);
 
 it("describes Copy code by where to send the code and until when", async () => {
   const user = await open();
