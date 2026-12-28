@@ -85,6 +85,12 @@
   min-width: 0;
 }
 
+/* A row with no answer: an empty box would still take the gap under the naming
+ * on a phone. */
+.settingrow-control:empty {
+  display: none;
+}
+
 /* A stacked row's control fills the row instead of hugging the right edge — and
  * so does whatever it holds. The subject of a stacked row is a table, a matrix
  * or a log, and a flex item's default `flex: 0 1 auto` sizes it to its CONTENT:

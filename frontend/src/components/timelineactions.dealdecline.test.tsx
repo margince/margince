@@ -4,7 +4,7 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
 import { QueryClient } from "@tanstack/react-query";
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../api/schema";
@@ -196,6 +196,22 @@ describe("whether a row is about the deal", () => {
     expect(screen.getByText(en["dealRelevance.uncertain"])).toBeTruthy();
   });
 
+  it("leaves the verb out of the menu of a row the reader may not change, which File under explains", async () => {
+    const user = userEvent.setup();
+    show({ ...ON_DEAL, writable: false }, "deal");
+    await openMenu(user);
+    const fileUnder = await screen.findByRole("button", {
+      name: en["email.fileUnder"],
+    });
+    expect(fileUnder).toBeDisabled();
+    expect(screen.getAllByText(en["activity.notYoursToChange"])).toHaveLength(
+      1,
+    );
+    expect(
+      screen.queryByRole("button", { name: en["dealDecline.action"] }),
+    ).toBeNull();
+  });
+
   it("is not offered off a deal timeline, or on a task", async () => {
     const user = userEvent.setup();
     show(MAIL, "company");
@@ -233,12 +249,29 @@ describe("who filed a row on the deal", () => {
     expect(
       screen.getByText("Filed here by Deal rules: the mail names reporting"),
     ).toBeTruthy();
-    const undo = () => screen.getByRole("button", { name: en["common.undo"] });
-    // The button is refused, and drawn anew, once the reader's grants load.
-    await waitFor(() => expect(undo()).toBeEnabled());
-    await user.click(undo());
+    // Undo is drawn once the reader's grants load.
+    await user.click(
+      await screen.findByRole("button", { name: en["common.undo"] }),
+    );
     expect(await screen.findByText(en["dealDecline.done"])).toBeTruthy();
     expect(marks).toEqual([{ deal_id: "deal-1", deal_relevance: "unrelated" }]);
+  });
+
+  it("keeps the badge and leaves Undo out on a row the reader may not change", async () => {
+    const user = userEvent.setup();
+    show(
+      {
+        ...filedBy({ actor: "other-unit", hook: "deal", reason: "stale" }),
+        writable: false,
+      },
+      "deal",
+    );
+    await openMenu(user);
+    await screen.findByRole("button", { name: en["email.fileUnder"] });
+    expect(screen.getByText("Filed here by other-unit: stale")).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: en["common.undo"] }),
+    ).toBeNull();
   });
 
   it("falls back to the unit's name and reason key when it ships no copy", () => {

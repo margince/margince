@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useId, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
-import { Button, TextInput } from "../../design-system/atoms";
+import { Button, EmptyState, TextInput } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { IconAction } from "../../design-system/iconaction";
 import { Check, Pencil, Plus, X } from "../../design-system/icons";
@@ -97,16 +97,16 @@ export function CompanyFactsPanel({
   companyId,
   anchor,
   canEdit,
-  reasonId,
+  archivedReasonId,
   onOpenHistory,
 }: Readonly<{
   companyId: string;
   // The record's `is_anchor`: its facts are also the settings company profile.
   anchor: boolean;
   canEdit: boolean;
-  // The one sentence saying why this reader may not write, already on the page.
-  // Every refused control points at it rather than carrying its own copy.
-  reasonId?: string;
+  // The page's sentence that an archived company takes no changes, by id. It
+  // keeps Add on show, refused. A reader who may not edit a live one gets none.
+  archivedReasonId?: string;
   onOpenHistory?: () => void;
 }>): ReactNode {
   const t = useT();
@@ -126,13 +126,14 @@ export function CompanyFactsPanel({
     <Panel
       title={t("co.facts.title")}
       titleAction={
-        <Button
-          onClick={() => setAdding((was) => !was)}
-          reasonId={canEdit ? undefined : reasonId}
-          unavailable={!canEdit}
-        >
-          {t("co.facts.add")}
-        </Button>
+        canEdit || archivedReasonId ? (
+          <Button
+            onClick={() => setAdding((was) => !was)}
+            reasonId={canEdit ? undefined : archivedReasonId}
+          >
+            {t("co.facts.add")}
+          </Button>
+        ) : undefined
       }
     >
       {adding && (
@@ -146,6 +147,11 @@ export function CompanyFactsPanel({
         </PanelBody>
       )}
       <QueryStates query={factsQuery} pendingLabel={t("co.facts.title")}>
+        {facts.length === 0 && !adding && (
+          <PanelBody>
+            <EmptyState>{t("co.facts.empty")}</EmptyState>
+          </PanelBody>
+        )}
         {listFacts(facts, t, locale).map((group) => (
           <FactCategoryBlock
             key={group.category}

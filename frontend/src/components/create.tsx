@@ -84,7 +84,6 @@ export function CreateAction<Created extends { id: string }>({
   onValuesChange,
   testId,
   requires,
-  refusedReason,
   refusalId,
   link,
   refusalNotice,
@@ -112,9 +111,6 @@ export function CreateAction<Created extends { id: string }>({
   // The grant the create asks, so no form opens that its save would refuse.
   // A seat without it sees the verb refused: hidden reads as "nothing to add".
   requires: RequiredGrant;
-  // A refusal the caller knows beside the grant, with its own sentence; it
-  // refuses the verb whatever the grant says.
-  refusedReason?: string;
   // The id of a sentence already on the page saying why, for a header where
   // several verbs are refused by one fact.
   refusalId?: string;
@@ -153,8 +149,7 @@ export function CreateAction<Created extends { id: string }>({
   resolveExisting?: (code: string, id: string) => Route;
 }>) {
   const t = useT();
-  const grantRefusal = useActionRefusal(requires);
-  const refusal = refusedReason ?? grantRefusal;
+  const refusal = useActionRefusal(requires);
   const refused = refusal !== undefined;
   const reason = refusalId === undefined ? refusal : undefined;
   // No form opens before /me has settled: what it says decides the refusal.

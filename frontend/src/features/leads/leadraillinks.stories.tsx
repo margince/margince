@@ -113,3 +113,28 @@ export const TaggedDark: Story = {
   ...Tagged,
   globals: { theme: "dark" },
 };
+
+/** A colleague's lead: both panels say what is missing and offer no verb. */
+export const DealsViewOnly: Story = {
+  render: () => {
+    installFetchStub({
+      "GET /lead-signal-catalog": () => jsonResponse({ factors: [] }),
+      "GET /leads/l-1/consent/stops": () => jsonResponse({ stops: [] }),
+      "GET /leads/l-1": () => jsonResponse(lead({ writable: false })),
+      "GET /me": meRoute({ lead: ["read", "update"], project: ["read"] }),
+    });
+    return (
+      <StoryProviders>
+        <LeadScreen id="l-1" />
+      </StoryProviders>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    // state: the Deals tab opens on a press
+    await userEvent.click(
+      await within(canvasElement).findByRole("button", {
+        name: englishCopy["tab.deals"],
+      }),
+    );
+  },
+};

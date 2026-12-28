@@ -123,7 +123,7 @@ answers `409`. Only a human admin can connect, list, change the visibility of or
 
 Once the connect succeeds, the dialog's last step, **Test message**, asks for a message to the OA from a personal
 Zalo account and waits for it to be filed. It reads the account's `lastReceivedAt` and `lastProcessedAt`: a new
-receipt shows as received, and as filed once `lastProcessedAt` reaches it. **Done** stays locked until then. Only
+receipt shows as received, and as filed once `lastProcessedAt` reaches it. **Done** cannot be pressed until then. Only
 a receipt that `lastProcessedAt` has not reached, while the account has a `lastErrorClass`, shows as not filed; a
 processed receipt shows as filed even when the account has an error class.
 

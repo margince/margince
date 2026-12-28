@@ -80,7 +80,7 @@ function Individual({
       <IndividualPerformanceRows
         settings={settings}
         canManage={canManage}
-        denialId={denialId}
+        denialId={canManage ? undefined : denialId}
         update={update}
       />
     </Panel>

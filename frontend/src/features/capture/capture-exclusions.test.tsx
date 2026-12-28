@@ -42,10 +42,8 @@ describe("CaptureExclusionsCard", () => {
     expect(screen.getByText("Whole company · Domain")).toBeTruthy();
   });
 
-  // The permission split, on the row: a reader may take back their own rule and
-  // may not take back the company's, and the refusal names one sentence
-  // rather than printing it per row.
-  it("refuses only the company-wide rule to a seat without the update grant", async () => {
+  // A reader may take back their own rule but not the company's.
+  it("offers no menu on the company-wide rule to a seat without the update grant", async () => {
     const user = userEvent.setup();
     const { fetchMock } = backend(READER);
     vi.stubGlobal("fetch", fetchMock);
@@ -55,20 +53,15 @@ describe("CaptureExclusionsCard", () => {
       </Providers>,
     );
 
-    await waitFor(() =>
-      expect(screen.getByText("recruiter.test")).toBeTruthy(),
-    );
+    await screen.findByText("recruiter.test");
+    expect(
+      await screen.findAllByText(en["captureExclusions.companyRulesAdminOnly"]),
+    ).toHaveLength(1);
     expect((await removeVerb(user, "ex@partner.test")).disabled).toBe(false);
     await user.keyboard("{Escape}");
-    const refused = await removeVerb(user, "recruiter.test");
-    expect(refused.disabled).toBe(true);
-    // Pointed at, not repeated: the button names the id of the one sentence on
-    // the card that says why.
-    const reason = refused.getAttribute("aria-describedby");
-    expect(reason).toBeTruthy();
-    expect(document.getElementById(reason ?? "")?.textContent).toBe(
-      en["captureSettings.adminOnly"],
-    );
+    expect(
+      screen.queryByRole("button", { name: "Actions for recruiter.test" }),
+    ).toBeNull();
   });
 
   // Putting the same rule back restores it, so removal runs at once and offers
@@ -147,7 +140,9 @@ describe("CaptureExclusionsCard", () => {
     await waitFor(() =>
       expect(screen.getByText("ex@partner.test")).toBeTruthy(),
     );
-    expect(screen.queryByText(en["captureSettings.adminOnly"])).toBeNull();
+    expect(
+      screen.queryByText(en["captureExclusions.companyRulesAdminOnly"]),
+    ).toBeNull();
   });
 
   it("reads as empty rather than as a failed read when nothing is excluded", async () => {

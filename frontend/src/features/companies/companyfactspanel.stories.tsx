@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { components } from "../../api/schema";
+import { en } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -107,7 +108,7 @@ const SUSPECT: CompanyFact = fact({
 function frame(
   facts: readonly CompanyFact[],
   canEdit: boolean,
-  reasonId?: string,
+  archivedReasonId?: string,
 ) {
   const routes: RouteMap = {
     "GET /me": meRoute({}),
@@ -116,16 +117,16 @@ function frame(
   installFetchStub(routes);
   return (
     <StoryProviders>
-      {reasonId && (
-        <p id={reasonId} className="t-caption">
-          Your seat may read this account and not correct it.
+      {archivedReasonId && (
+        <p id={archivedReasonId} className="t-caption">
+          {en["record.archivedReadOnly"]}
         </p>
       )}
       <CompanyFactsPanel
         companyId={COMPANY}
         anchor={false}
         canEdit={canEdit}
-        reasonId={reasonId}
+        archivedReasonId={archivedReasonId}
       />
     </StoryProviders>
   );
@@ -160,9 +161,13 @@ export const Empty: Story = {
   render: () => frame([], true),
 };
 
-/** A reader who may not write. The facts stay — the read is granted — and the
- *  verbs point at ONE sentence saying why, rather than each carrying its own
- *  copy of it. */
+/** A reader who may not write. The facts stay, because the read is granted, and
+ *  no verb is drawn. The tab around the card says why. */
 export const ReadOnly: Story = {
-  render: () => frame(FACTS, false, "facts-no-write"),
+  render: () => frame(FACTS, false),
+};
+
+/** An archived company: Add stays, refused by the page's sentence. */
+export const Archived: Story = {
+  render: () => frame(FACTS, false, "facts-archived"),
 };

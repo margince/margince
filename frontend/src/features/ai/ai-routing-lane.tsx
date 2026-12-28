@@ -179,14 +179,24 @@ export function TiersTable({
               </TermChip>
             ),
         },
-        {
-          key: "open",
-          header: t("table.actions"),
-          headerHidden: true,
-          align: "end",
-          fold: "end",
-          render: (row) => <OpenVerb row={row} canManage={canManage} />,
-        },
+        ...(opens
+          ? [
+              {
+                key: "open",
+                header: t("table.actions"),
+                headerHidden: true,
+                align: "end" as const,
+                fold: "end" as const,
+                render: (row: Row) => (
+                  <OpenVerb
+                    row={row}
+                    canManage={canManage}
+                    onOpen={opener(row)}
+                  />
+                ),
+              },
+            ]
+          : []),
       ]}
     />
   );
@@ -325,24 +335,25 @@ function failure(
 function OpenVerb({
   row,
   canManage,
-}: Readonly<{ row: Row; canManage: boolean }>) {
+  onOpen,
+}: Readonly<{
+  row: Row;
+  canManage: boolean;
+  onOpen: (() => void) | undefined;
+}>) {
   const t = useT();
-  if (row.onAdd) {
-    return (
-      <RowOpen
-        label={addLabel(row.lane.name, t)}
-        opensDialog
-        refusal={canManage ? undefined : t("aiRouting.adminOnly")}
-        onOpen={row.onAdd}
-      />
-    );
-  }
-  if (!row.lane.onEdit) return null;
+  if (!onOpen) return null;
   return (
     <RowOpen
-      label={t("aiRouting.editNamed", { name: tierLabel(row.lane.name, t) })}
+      label={
+        row.onAdd
+          ? addLabel(row.lane.name, t)
+          : t(canManage ? "aiRouting.editNamed" : "aiRouting.openNamed", {
+              name: tierLabel(row.lane.name, t),
+            })
+      }
       opensDialog
-      onOpen={row.lane.onEdit}
+      onOpen={onOpen}
     />
   );
 }

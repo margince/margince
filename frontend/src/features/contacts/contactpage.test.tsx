@@ -786,17 +786,33 @@ describe("a live contact that is not the viewer's to change", () => {
     expect(screen.queryByTestId("share-record")).toBeNull();
   });
 
-  it("refuses the upload on the Documents tab from the same sentence", async () => {
+  it.each([
+    ["leaves Meet out", false],
+    ["keeps Meet", true],
+  ])(
+    "%s beside Log activity when attachable is %s",
+    async (_what, attachable) => {
+      mount("overview", {
+        ...notMine,
+        contact: { ...notMine.contact, attachable },
+      });
+
+      const log = await screen.findByRole("button", { name: en["log.title"] });
+      await waitFor(() => expect(log.hasAttribute("disabled")).toBe(false));
+      const meet = screen.queryByRole("button", {
+        name: `${en["record.verb.meet"]}, ${en["scheduling.bookContact"]}`,
+      });
+      expect(meet !== null).toBe(attachable);
+    },
+  );
+
+  it("leaves the uploads out of the Documents tab, which the same sentence explains", async () => {
     mount("documents", notMine);
 
-    const add = await screen.findByRole("button", {
-      name: en["docs.add.action"],
-    });
-    expect(add.hasAttribute("disabled")).toBe(true);
-    expect(
-      document.getElementById(add.getAttribute("aria-describedby") ?? "")
-        ?.textContent,
-    ).toBe(sentence);
+    expect(await screen.findByText(sentence)).toBeTruthy();
+    await screen.findByRole("heading", { name: en["tab.documents"] });
+    for (const name of [en["chatCapture.action"], en["docs.add.action"]])
+      expect(screen.queryByRole("button", { name })).toBeNull();
   });
 });
 

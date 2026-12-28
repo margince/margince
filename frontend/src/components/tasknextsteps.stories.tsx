@@ -57,6 +57,7 @@ const ALICE = {
   primary_email: "alice@brandt.example",
   phones: [{ id: "ph-1", phone: "+491517654321", is_primary: true }],
   archived_at: null,
+  attachable: true,
 };
 
 const ON_LEAD: components["schemas"]["Activity"] = {
@@ -78,7 +79,9 @@ function Steps({
 }>) {
   installFetchStub({
     "GET /me": meRoute({
-      activity: task.follow_up_move ? ["read", "create", "update"] : ["read"],
+      activity: task.follow_up_move
+        ? ["read", "create", "update"]
+        : ["read", "create"],
     }),
     "GET /activities/task-1": () => jsonResponse(task),
     "GET /activities/call-1": () =>

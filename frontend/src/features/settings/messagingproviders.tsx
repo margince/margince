@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { type ReactNode, useId } from "react";
+import type { ReactNode } from "react";
 import {
   messengerServiceInUse,
   useMessengerService,
@@ -10,7 +10,7 @@ import { Panel, PanelBody } from "../../design-system/panel";
 import { ProviderList } from "../../design-system/providerrow";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
-import { useCanWrite } from "../../lib/capability";
+import { useCanWrite, useGrantRefused } from "../../lib/capability";
 import { ChannelInstallations } from "./channelinstallations";
 import { MessagingServiceSwitch } from "./messagingserviceswitch";
 import { OAuthProviderRow } from "./oauth-apps-card";
@@ -45,17 +45,20 @@ function SharedAppSetup({
 }: Readonly<{ provider: "slack" | "teams" }>) {
   const t = useT();
   const canManage = useCanWrite("capture_settings", "update");
-  const reason = useId();
+  const readOnly = useGrantRefused({
+    object: "capture_settings",
+    action: "update",
+  });
   return (
     <>
       <ChannelInstallations />
       <Panel title={t("messenger.apps")}>
         <PanelBody>
-          {!canManage && <p id={reason}>{t("oauthApp.noWriteReason")}</p>}
+          {readOnly && <p>{t("oauthApp.noWriteReason")}</p>}
           <ProviderList>
             <OAuthProviderRow
               provider={provider === "teams" ? "microsoft" : "slack"}
-              refusedBy={canManage ? undefined : reason}
+              canManage={canManage}
             />
           </ProviderList>
         </PanelBody>

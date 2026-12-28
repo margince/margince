@@ -165,9 +165,14 @@ export const NoCriteriaYet: Story = {
   },
 };
 
-/** The same page for a reader who may only look: the create verbs stay, refused with why. */
+/** A reader who may only look: no verb. The settings page around it says why. */
 export const OnePipelineReadOnly: Story = {
   render: alone({ pipeline: ["read"] }),
+};
+
+/** A role that may edit stages but not create a pipeline: the page says so once. */
+export const OnePipelineNoCreate: Story = {
+  render: alone({ pipeline: ["read", "update"] }),
 };
 
 export const OnePipelinePhone: Story = {

@@ -6,11 +6,13 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import type { components } from "../../api/schema";
+import { en } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
   meRoute,
   StoryProviders,
+  storyQueryClient,
 } from "../../testing/story-utils";
 import { GrowthFitInputs } from "./companygrowthfitinputs";
 
@@ -46,7 +48,7 @@ const completeness: DataCompleteness = {
   missing: ["buying_center", "employee_range"],
 };
 
-function show(industry?: Company["industry"]) {
+function show(industry?: Company["industry"], writable = true) {
   installFetchStub({
     "GET /me": meRoute({ company: ["read", "update"] }),
     "GET /companies/o-1/profile-fields": () =>
@@ -62,14 +64,16 @@ function show(industry?: Company["industry"]) {
         ],
       }),
   });
+  const client = storyQueryClient();
   render(
-    <StoryProviders>
+    <StoryProviders client={client}>
       <GrowthFitInputs
-        company={{ ...company, industry }}
+        company={{ ...company, industry, writable }}
         completeness={completeness}
       />
     </StoryProviders>,
   );
+  return client;
 }
 
 it("shows the industry the site read when the record has none, and names the two gaps", async () => {
@@ -84,4 +88,23 @@ it("names the record's own industry from the list", async () => {
 
   // The profile fields replace the node after the first paint: ask again.
   await waitFor(() => expect(screen.getByText("Automotive")).toBeVisible());
+});
+
+// The buying center is a profile field with an editor of its own, so the bare
+// Add belongs to the missing size.
+const addSize = en["co.narrative.add"];
+
+it("offers Add on the missing size to a reader who may edit the company", async () => {
+  show("automotive");
+  expect(await screen.findByRole("button", { name: addSize })).toBeEnabled();
+});
+
+it("shows the gap and no Add to a reader who may not", async () => {
+  const client = show("automotive", false);
+  await waitFor(() =>
+    expect(client.getQueryState(["me"])?.status).toBe("success"),
+  );
+  await waitFor(() => expect(screen.getByText("Automotive")).toBeVisible());
+  expect(screen.getAllByText("Missing")).toHaveLength(2);
+  expect(screen.queryByRole("button", { name: addSize })).toBeNull();
 });

@@ -8,6 +8,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en as englishCopy } from "../i18n/en";
 import { Button } from "./atoms";
+import { Send } from "./icons";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -101,6 +102,28 @@ describe("Button", () => {
       expect(document.getElementById(describedBy ?? "")?.textContent).toBe(
         "Connect an inbox first.",
       );
+    });
+
+    it("keeps its own face, with no lock added to it", () => {
+      render(
+        <>
+          <Button variant="aiQuiet">Draft</Button>
+          <Button variant="aiQuiet" reason="Connect an inbox first.">
+            Draft a reply
+          </Button>
+          <Button iconOnly aria-label="Send" reason="Connect an inbox first.">
+            <Send aria-hidden />
+          </Button>
+        </>,
+      );
+      const marksOf = (name: string) =>
+        Array.from(
+          screen.getByRole("button", { name }).querySelectorAll("svg"),
+          (mark) => mark.outerHTML,
+        );
+      expect(marksOf("Draft a reply")).toEqual(marksOf("Draft"));
+      expect(marksOf("Send")).toHaveLength(1);
+      expect(classesOf("Draft a reply")).toEqual(classesOf("Draft"));
     });
 
     it("stays refused when the caller passes disabled={false}", () => {

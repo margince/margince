@@ -45,14 +45,15 @@ describe("a button that names its action", () => {
     expect(glyph).toHaveAttribute("data-action", "archive");
   });
 
-  it("leads with the lock when refused outside a menu", () => {
+  it("draws no mark in place of its own when refused outside a menu", () => {
     render(
       <Button action="archive" reason="An archived record takes no writes.">
         Archive
       </Button>,
     );
-    expect(glyphOf("Archive")).toBeNull();
-    expect(document.querySelector(".btn-lock")).not.toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Archive" }).querySelector("svg"),
+    ).toBeNull();
   });
 
   it("gives its lead to the turning mark while its write is out", async () => {
@@ -76,7 +77,10 @@ describe("a menu's rows", () => {
       </Button>,
     );
     expect(glyphOf("Share")).not.toBeNull();
-    expect(document.querySelector(".btn-lock")).toBeNull();
+    expect(document.querySelector(".btn-reason")).toBeNull();
+    expect(
+      screen.getByText("An archived record takes no writes."),
+    ).toBeVisible();
   });
 
   it("draw no glyph in a menu of words, nor in one that states nothing", async () => {
@@ -126,7 +130,7 @@ describe("a menu's rows", () => {
 });
 
 describe("a dialog a menu's row opened", () => {
-  it("draws its buttons as buttons again, lock and all", () => {
+  it("draws its buttons as buttons again, their reason a button's own", () => {
     render(
       <MenuRows glyphs="none">
         <Modal open onClose={() => undefined} labelledBy="x" intent="form">
@@ -136,7 +140,6 @@ describe("a dialog a menu's row opened", () => {
         </Modal>
       </MenuRows>,
     );
-    expect(document.querySelector(".btn-lock")).not.toBeNull();
     expect(document.querySelector(".btn-reason")).not.toBeNull();
   });
 });

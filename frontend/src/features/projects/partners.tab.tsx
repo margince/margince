@@ -3,14 +3,13 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
+import type { components } from "../../api/schema";
 import { EmptyState, SectionHeader } from "../../design-system/atoms";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { QueryGate } from "../../design-system/querystates";
 import { useT } from "../../i18n";
-import { useWriteRefusal } from "../../lib/capability";
 import { throwProblem } from "../../lib/problem";
-import { useMe } from "../../lib/session";
-import { WRITE_BLOCK_REFUSAL } from "../../lib/writerefusal";
+import { useKindWriteRefusal, useMeSettled } from "../../lib/writerefusal";
 import { PartnerCommissions } from "./partnercommissions";
 import { PartnerDeals } from "./partnerdeals";
 import { PartnerDetail, PartnerForm } from "./partners.form";
@@ -36,19 +35,15 @@ async function fetchPartner(companyId: string): Promise<Partner | null> {
 // If-Match, since there is no prior version; an edit carries the partner's
 // own `version`.
 export function PartnerTab({
-  companyId,
-  programEnded,
-}: Readonly<{ companyId: string; programEnded?: boolean }>) {
+  company,
+}: Readonly<{ company: components["schemas"]["Company"] }>) {
+  const companyId = company.id;
   const t = useT();
   const queryClient = useQueryClient();
-  // Every partner write needs the company grant; the tier alone also needs
-  // the partner grant, which the form asks for itself.
-  const writeRefusal = useWriteRefusal("company", "update", {
-    license: t(WRITE_BLOCK_REFUSAL.license),
-    seat: t("settings.seatRefused"),
-    grant: t("partner.writeRefused"),
-  });
-  const refusal = useMe().data?.authorization ? writeRefusal : undefined;
+  // Every partner write changes the company; the tier alone also needs the
+  // partner grant, which the form asks for itself.
+  const writeRefusal = useKindWriteRefusal("company", company);
+  const refusal = useMeSettled() ? writeRefusal : undefined;
   const query = useQuery({
     queryKey: ["partner", companyId],
     queryFn: () => fetchPartner(companyId),
@@ -75,6 +70,7 @@ export function PartnerTab({
               companyId={companyId}
               partner={partner}
               refusal={refusal}
+              archived={Boolean(company.archived_at)}
               onSaved={invalidateAfterSave}
             />
           ) : (
@@ -98,7 +94,7 @@ export function PartnerTab({
               </PanelBody>
             </Panel>
           )}
-          {(partner || programEnded) && (
+          {(partner || company.partner_program_ended) && (
             <>
               <PartnerDeals companyId={companyId} />
               <PartnerCommissions companyId={companyId} />

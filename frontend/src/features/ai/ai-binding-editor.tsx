@@ -141,8 +141,8 @@ export function BindingEditor({
     canManage ? undefined : t("aiRouting.adminOnly"),
   );
   const busy = refusal !== undefined || save.isPending;
-  // The refusal is drawn once, above the fields, and every refused verb
-  // points at it.
+  // Drawn once, above the fields, and every verb a boot source refuses points
+  // at it. A reader without the grant gets the sentence and no verb.
   const reasonId = useRefusalId(refusal);
   return (
     <Modal
@@ -156,7 +156,7 @@ export function BindingEditor({
         <Heading size="large" id={headingId} className="t-h2 modal-title">
           {base.binding === undefined
             ? addTitle(draft, t)
-            : t("aiRouting.editTitle", { lane: label })}
+            : boundTitle(label, canManage, t)}
         </Heading>
       </DrawerHead>
       <DrawerBody>
@@ -232,37 +232,42 @@ export function BindingEditor({
         />
       </DrawerBody>
       <DrawerFoot className="actions">
-        {draft.kind === "decisions" && base.binding !== undefined && (
-          <span className="actions-lead">
-            <Button
-              variant="link"
-              disabled={save.isPending}
-              reasonId={reasonId}
-              onClick={() => submit({ ...draft, binding: undefined })}
-            >
-              {t("aiRouting.decisions.remove")}
-            </Button>
-          </span>
-        )}
+        {canManage &&
+          draft.kind === "decisions" &&
+          base.binding !== undefined && (
+            <span className="actions-lead">
+              <Button
+                variant="link"
+                disabled={save.isPending}
+                reasonId={reasonId}
+                onClick={() => submit({ ...draft, binding: undefined })}
+              >
+                {t("aiRouting.decisions.remove")}
+              </Button>
+            </span>
+          )}
         <span className="actions-pair">
           <DialogCancel onClose={onClose} disabled={save.isPending}>
-            {t("aiAdmin.cancel")}
+            {t(canManage ? "aiAdmin.cancel" : "common.close")}
           </DialogCancel>
-          <Button
-            variant="primary"
-            pending={save.isPending}
-            busyLabel={t("aiRouting.saving")}
-            disabled={
-              !binding ||
-              binding.model.trim() === "" ||
-              keyMissing ||
-              (servingBlocked(draft, opened.routing) === null && !servingValid)
-            }
-            reasonId={reasonId}
-            onClick={() => submit(draft)}
-          >
-            {t("aiRouting.saveBinding")}
-          </Button>
+          {canManage && (
+            <Button
+              variant="primary"
+              pending={save.isPending}
+              busyLabel={t("aiRouting.saving")}
+              disabled={
+                !binding ||
+                binding.model.trim() === "" ||
+                keyMissing ||
+                (servingBlocked(draft, opened.routing) === null &&
+                  !servingValid)
+              }
+              reasonId={reasonId}
+              onClick={() => submit(draft)}
+            >
+              {t("aiRouting.saveBinding")}
+            </Button>
+          )}
         </span>
       </DrawerFoot>
     </Modal>
@@ -366,6 +371,15 @@ function addTitle(value: SliceValue, t: ReturnType<typeof useT>): string {
   return value.kind === "decisions" && value.tier === "premium"
     ? t("aiRouting.decisions.addPremium")
     : t("aiRouting.decisions.add");
+}
+
+/** The title of an editor opened on a bound lane; a reader only looks at it. */
+function boundTitle(
+  label: string,
+  canManage: boolean,
+  t: ReturnType<typeof useT>,
+): string {
+  return canManage ? t("aiRouting.editTitle", { lane: label }) : label;
 }
 
 function DecisionFields({

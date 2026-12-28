@@ -6,7 +6,10 @@ import type { components } from "../../api/schema";
 import { Field, TextInput } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { RecordFormDialog } from "../../design-system/recordformdialog";
-import { ServiceAccountKeyField } from "../../design-system/serviceaccountkeyfield";
+import {
+  ServiceAccountKeyField,
+  serviceAccountProblem,
+} from "../../design-system/serviceaccountkeyfield";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { problemMessageOf } from "../../lib/problem";
@@ -82,6 +85,17 @@ export function KeyEntry({
   );
 }
 
+/** What is wrong with a typed credential the browser can already tell, if anything. */
+export function keyProblem(
+  kind: CredentialKind,
+  secret: string,
+): MessageKey | undefined {
+  if (secret === "") {
+    return "record.fieldRequired";
+  }
+  return kind === "service_account" ? serviceAccountProblem(secret) : undefined;
+}
+
 export function keyStateLabel(
   status: ProviderStatus,
   keyless: boolean,
@@ -109,6 +123,11 @@ export function keyStateTone(
     return "success";
   }
   return status.optional ? "info" : "warning";
+}
+
+/** The row's verb: a held key is replaced, a missing one added. */
+export function keyEntryVerb(status: ProviderStatus): MessageKey {
+  return status.configured ? "aiProviderKeys.replace" : "aiProviderKeys.add";
 }
 
 export function credentialTitleKey(kind: CredentialKind): MessageKey {

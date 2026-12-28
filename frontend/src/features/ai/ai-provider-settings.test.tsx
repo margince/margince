@@ -47,6 +47,7 @@ function backend(
   answer: (body: ProviderSettings) => Response = () =>
     jsonResponse(routing, 200),
   routingRead: () => Promise<Response> = async () => jsonResponse(routing),
+  allow: GrantSpec = EDITOR,
 ) {
   const puts: Array<{ provider: string; body: ProviderSettings }> = [];
   const fetchMock = vi.fn(
@@ -54,7 +55,7 @@ function backend(
       const req =
         input instanceof Request ? input : new Request(String(input), init);
       if (req.url.endsWith("/v1/me")) {
-        return jsonResponse(meFixture({ allow: EDITOR }));
+        return jsonResponse(meFixture({ allow }));
       }
       if (req.url.includes("/ai/provider-settings/")) {
         const body = (await req.json()) as ProviderSettings;
@@ -217,6 +218,57 @@ describe("a provider's settings on its sheet", () => {
           body: { base_url: "https://gateway.example" },
         },
       ]),
+    );
+  });
+
+  it("offers no Save to a reader who may only look, and says why once", async () => {
+    backend(
+      routingWith({ openai_compatible: { base_url: "https://old.example" } }),
+      undefined,
+      undefined,
+      { ai_routing: ["read"] },
+    );
+    const user = userEvent.setup();
+    render(<AiProviderKeysCard />);
+
+    const sheet = await openSheet(user, "openai_compatible");
+    expect(await within(sheet).findByLabelText("Host")).toBeDisabled();
+    expect(
+      within(sheet).getAllByText(englishCopy["aiProviderKeys.adminOnly"]),
+    ).toHaveLength(1);
+    expect(
+      within(sheet).queryByRole("button", {
+        name: englishCopy["aiProviderSettings.save"],
+      }),
+    ).toBeNull();
+  });
+
+  it("keeps Save, disabled, while a boot source sets the routing", async () => {
+    backend({
+      ...routingWith({
+        openai_compatible: { base_url: "https://old.example" },
+      }),
+      locks: [
+        {
+          key: "ai.routing",
+          origin: {
+            source: "config_file",
+            name: "ai.routing",
+            file: "/etc/margince/margince.yaml",
+          },
+        },
+      ],
+    });
+    const user = userEvent.setup();
+    render(<AiProviderKeysCard />);
+
+    const sheet = await openSheet(user, "openai_compatible");
+    const save = await within(sheet).findByRole("button", {
+      name: englishCopy["aiProviderSettings.save"],
+    });
+    expect(save).toBeDisabled();
+    expect(save).toHaveAccessibleDescription(
+      "Set by ai.routing in /etc/margince/margince.yaml. Change it there.",
     );
   });
 
