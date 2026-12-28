@@ -153,7 +153,7 @@ func (e AdvanceDealRequestWonWithoutContractReason) Valid() bool {
 	}
 }
 
-// AdvanceDealRequestWonWithoutContractReason Why this win has no agreement behind it (ADR-0109 §6). Omit when the deal has a signed contract with its paper attached; the server looks for one, and refuses a win that offers neither. Both answers are legitimate; recording which is what makes the gap countable.
+// AdvanceDealRequestWonWithoutContractReason Why this win has no agreement behind it. Omit when the deal has a signed contract with its paper attached; the server looks for one, and refuses a win that offers neither. Both answers are legitimate; recording which is what makes the gap countable.
 type AdvanceDealRequestWonWithoutContractReason string
 
 // Defines values for CreateDealRequestCommercialMotion.
@@ -2475,7 +2475,7 @@ type AdvanceDealRequest struct {
 	// what happened, short enough that the line stays readable.
 	WonWithoutContractDetail *string `json:"won_without_contract_detail,omitempty"`
 
-	// WonWithoutContractReason Why this win has no agreement behind it (ADR-0109 §6). Omit when the deal has a signed contract with its paper attached; the server looks for one, and refuses a win that offers neither. Both answers are legitimate; recording which is what makes the gap countable.
+	// WonWithoutContractReason Why this win has no agreement behind it. Omit when the deal has a signed contract with its paper attached; the server looks for one, and refuses a win that offers neither. Both answers are legitimate; recording which is what makes the gap countable.
 	WonWithoutContractReason *AdvanceDealRequestWonWithoutContractReason `json:"won_without_contract_reason,omitempty"`
 
 	// WorkStartsOn The day work and billing start.

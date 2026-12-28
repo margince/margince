@@ -2153,7 +2153,7 @@ func (e WorklistMoveIntent) Valid() bool {
 // disallowed field for the kind returns `422 code: field_not_valid_for_kind` (the API rejects
 // what the DB CHECK would reject, rather than 500-ing at write time).
 // `channel_provider` is the same kind of constraint in both directions: non-null exactly
-// when `kind=message` (ADR-0107).
+// when `kind=message`.
 // **Custom fields**: the values of your company's activity custom fields arrive as extra
 // top-level `cf_` keys. They are content, so they are absent whenever `content_state` is
 // `withheld`.
@@ -2218,7 +2218,7 @@ type Activity struct {
 
 	// ChannelProvider Which transport carried this message: set on every `kind=message` row, null on every other kind.
 	// The kind says what sort of interaction happened; this says what carried it. They
-	// are separate axes, and reading one off the other is what ADR-0107 retired.
+	// are separate axes: never read one off the other.
 	ChannelProvider *ProviderRef `json:"channel_provider,omitempty"`
 
 	// ChatEpisode On a note summarizing chat talk (`source_system` `dispact`), what talk it summarizes. The note's subject and body are an AI summary. Absent on every other row. Withheld with the content, like `body`.
@@ -2828,9 +2828,9 @@ type Company struct {
 	ParentCompanyId *string `json:"parent_company_id,omitempty"`
 
 	// Partner First-class partner state as a 1:1 extension of a company (a company IS a partner iff it
-	// has a `partner` row AND carries `partner` in its `relationship_types`; ADR-0079 split that
-	// second half out of the retired `classification`). Company identity is never duplicated.
-	// ADR-0053 adds the relationship-in-flight layer: lifecycle stage, relationship health,
+	// has a `partner` row AND carries `partner` in its `relationship_types`; that
+	// second half replaced the retired `classification`). Company identity is never duplicated.
+	// It also carries the relationship-in-flight layer: lifecycle stage, relationship health,
 	// partner fit, next step, and served segments. Behavior is Fast-follow, but the V1 schema is
 	// forward-compatible.
 	Partner *Partner `json:"partner,omitempty"`
@@ -2842,7 +2842,7 @@ type Company struct {
 	Phone *string                 `json:"phone,omitempty"`
 	Raw   *map[string]interface{} `json:"raw,omitempty"`
 
-	// RelationshipTypes WHAT THE COMPANY IS to your company (PO-DDL-4b, ADR-0079). Multi-valued, because a company is legitimately several things at once: the partner program is built on companies that are simultaneously partners and customers. A company IS a partner iff it carries `partner` here AND has a `partner` row; removing the type while that row lives is refused (422).
+	// RelationshipTypes WHAT THE COMPANY IS to your company. Multi-valued, because a company is legitimately several things at once: the partner program is built on companies that are simultaneously partners and customers. A company IS a partner iff it carries `partner` here AND has a `partner` row; removing the type while that row lives is refused (422).
 	RelationshipTypes *[]CompanyRelationshipTypes `json:"relationship_types,omitempty"`
 	SizeBand          *CompanySizeBand            `json:"size_band,omitempty"`
 
@@ -2869,7 +2869,7 @@ type Company struct {
 	// Visibility Who this record is for. `workspace` is every seat that holds the read grant. `owner` is capture privacy: a connector made this record from a message nothing had judged yet, and it belongs to the mailbox owner alone until something does (not to their team, their manager, or an admin). You are only ever sent a row you may already read, so this discloses nothing new; it says WHY you can see it, which is what lets a page tell "private to you" from "shared with everybody" instead of leaving the owner to guess. An `owner` row reaches your company through a sender result, or through `visibility` on `PATCH /companies/{id}`, which moves it BOTH ways for anybody the write gate admits. Read-only HERE, on the read schema, the same as the contact column beside it: the update request carries the writable copy.
 	Visibility *CompanyVisibility `json:"visibility,omitempty"`
 
-	// WebsiteUrl The company's readable website, DERIVED from its primary domain row. There is deliberately no website column: a second store for a fact company_domain already owns is the duplication ADR-0085 closes. Not accepted on write.
+	// WebsiteUrl The company's readable website, DERIVED from its primary domain row. There is deliberately no website column: it would be a second store for a fact company_domain already owns. Not accepted on write.
 	WebsiteUrl *string `json:"website_url,omitempty"`
 
 	// Writable Whether THIS caller may change THIS row: the same question the server's write gate answers on a mutation (the owner, the owner's team where the role is team-scoped, a live `write` record grant, or an unbounded seat). Server-computed per row, per caller. It is a UX signal, never the enforcement. A client uses it to draw or withhold edit affordances so a reader is not offered a control the save would refuse; the server refuses an unauthorized write with 403 whatever this said. Absent means NOT writable, so a client reading a response from a server too old to send it fails closed.
@@ -3756,9 +3756,9 @@ type MessengerProvider string
 type OccurredPrecision string
 
 // Partner First-class partner state as a 1:1 extension of a company (a company IS a partner iff it
-// has a `partner` row AND carries `partner` in its `relationship_types`; ADR-0079 split that
-// second half out of the retired `classification`). Company identity is never duplicated.
-// ADR-0053 adds the relationship-in-flight layer: lifecycle stage, relationship health,
+// has a `partner` row AND carries `partner` in its `relationship_types`; that
+// second half replaced the retired `classification`). Company identity is never duplicated.
+// It also carries the relationship-in-flight layer: lifecycle stage, relationship health,
 // partner fit, next step, and served segments. Behavior is Fast-follow, but the V1 schema is
 // forward-compatible.
 type Partner struct {
@@ -3898,8 +3898,8 @@ type PrincipalAttribution struct {
 // PrincipalAttributionActorType defines model for PrincipalAttribution.ActorType.
 type PrincipalAttributionActorType string
 
-// ProviderRef A reference to a messaging transport registered in THIS installation
-// (ADR-0107). Deliberately a pattern-constrained string rather than an enum:
+// ProviderRef A reference to a messaging transport registered in THIS installation.
+// Deliberately a pattern-constrained string rather than an enum:
 // which providers exist is a deployment fact (what this binary composed, including
 // any extension unit present under `extensions/`), so an enum here would assert that
 // the legal set is identical in every installation, which is false. The contract

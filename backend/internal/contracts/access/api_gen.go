@@ -213,7 +213,7 @@ type CreateRecordGrantRequest struct {
 	SubjectType CreateRecordGrantRequestSubjectType `json:"subject_type"`
 }
 
-// RecordGrant A manual per-record share (ADR-0039). It widens own/team/all base scope for one record.
+// RecordGrant A manual per-record share. It widens own/team/all base scope for one record.
 type RecordGrant struct {
 	// Access 'write' also satisfies 'read'.
 	Access    RecordGrantAccess `json:"access"`

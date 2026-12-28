@@ -2,7 +2,7 @@
 #
 # This file is the authority for the AI task DECLARATION — the task list, its
 # tiers, each task's fallback ladder, execution mode (interactive | background),
-# and (ADR-0074) whether the task
+# and whether the task
 # ships at all, its named invocation sites, its payload-capture posture, its
 # company-context policy, and which cost-unit rule prices it. tools/gen-aitasks
 # compiles it into the binary (tasks_gen.go) behind a drift gate, the same
@@ -18,7 +18,7 @@
 # existing durable carrier — the router never creates an unowned generic job.
 # Deferral makes no provider call and does not consume a worker attempt.
 #
-# ADR-0074 fields, and what each is for:
+# The fields beyond the ladder, and what each is for:
 #
 #   status            shipped | planned. A `planned` task is declared but has no
 #                     implementation: no site, no corpus scenario, no
@@ -81,13 +81,13 @@
 #   decision_tier     premium, on a decision task that starts on the Premium
 #                     decision model. Left out, it starts on the Default one.
 #                     The routing setting's task_decisions may move it.
-#   company_context   the ADR-0065 policy: `none`, or scopes + token_budget
+#   company_context   the anchor-company policy: `none`, or scopes + token_budget
 #                     (+ conditional, meaning "only when the caller requests
 #                     it"; + offering_selectable, meaning "the caller may name
 #                     which legal entity's offering the context describes").
 #                     Absent-by-accident must be a build error, never a
 #                     runtime one.
-#   cost_unit         the ADR-0067/0068 unit rule BY NAME. The arithmetic
+#   cost_unit         the cost-unit rule BY NAME. The arithmetic
 #                     (observed-unit and denominator functions, the work-shape
 #                     floor) is behaviour and stays in code; naming the rule
 #                     here lets the build prove the mapping is total.
@@ -101,7 +101,7 @@
 #                     Required, ends with a full stop, short enough for a
 #                     tooltip.
 #
-# Deliberately NOT declared here (ADR-0074): answer schemas — two sites build
+# Deliberately NOT declared here: answer schemas — two sites build
 # theirs per call (one varies its very shape) and four tasks send none at all,
 # and the enums involved derive from crm.yaml's generated vocabulary, so
 # declaring them would create a third unguarded copy of a vocabulary whose
@@ -202,7 +202,7 @@ tasks:
     no_payload: true
     company_context: none
     cost_unit: per_sender
-    doc: "ADR-0072: the ambiguous first-time-sender creation gate. Exactly one KIND per address from a closed vocabulary — contact, role_mailbox, company_sender, newsletter, transactional, spam, personal, advisor, vendor_pitch — each resolving to a real|noise lifecycle status. ASYMMETRIC floor: a CREATING answer (contact, advisor, vendor_pitch) needs 0.85 and every other kind needs 0.7, because the two mistakes are not the same size — refusing a contact leaves the mail visible and the question answerable by a contact, while creating one puts a record in a shared CRM. Below its floor → unsure, never noise. Three kinds create a contact and they differ in WHO can see it: `contact` becomes an ordinary workspace contact, and `advisor` becomes an owner-scoped one — a founder's lawyer is a genuine contact whose existence is not the workspace's business. `vendor_pitch` becomes a contact carrying the vendor_marketing mark, which default contact lists skip. Every other kind creates none. The question is WHO WROTE, because the older yes/no gate grouped a contact and a company under one `real` answer and so named a contact after the company that sent the mail. `unsure` is deliberately not answerable — abstention is derived from the floor, not self-reported, so a model cannot talk its way past it by claiming certainty about its own uncertainty. Release-blocking false-noise eval threshold. The no-payload posture is the `no_payload` field above (ADR-0074); it was formerly asserted in this prose and matched by substring. The configured routing profile and provider bindings decide where the prompt goes."
+    doc: "The ambiguous first-time-sender creation gate. Exactly one KIND per address from a closed vocabulary — contact, role_mailbox, company_sender, newsletter, transactional, spam, personal, advisor, vendor_pitch — each resolving to a real|noise lifecycle status. ASYMMETRIC floor: a CREATING answer (contact, advisor, vendor_pitch) needs 0.85 and every other kind needs 0.7, because the two mistakes are not the same size — refusing a contact leaves the mail visible and the question answerable by a contact, while creating one puts a record in a shared CRM. Below its floor → unsure, never noise. Three kinds create a contact and they differ in WHO can see it: `contact` becomes an ordinary workspace contact, and `advisor` becomes an owner-scoped one — a founder's lawyer is a genuine contact whose existence is not the workspace's business. `vendor_pitch` becomes a contact carrying the vendor_marketing mark, which default contact lists skip. Every other kind creates none. The question is WHO WROTE, because the older yes/no gate grouped a contact and a company under one `real` answer and so named a contact after the company that sent the mail. `unsure` is deliberately not answerable — abstention is derived from the floor, not self-reported, so a model cannot talk its way past it by claiming certainty about its own uncertainty. Release-blocking false-noise eval threshold. The no-payload posture is the `no_payload` field above; it was formerly asserted in this prose and matched by substring. The configured routing profile and provider bindings decide where the prompt goes."
 
   capture_confidentiality_verdict:
     display_name: "Thread confidentiality check"
@@ -351,7 +351,7 @@ tasks:
       - {name: acts, kind: multi_turn}
       - field_extract
     company_context: none
-    doc: "Four sites, not one: three conversational onboarding lanes plus the evidence-extraction pass the read-back rides. The extraction site is the consequential one and had no name before ADR-0074. The two company conversations think at low: they share one prompt whose gate decides whether a yes authorizes a change, and gemini-3.1-flash-lite at its own default proposed a change after a plain question in five of six runs and in no run at low, for about 0.3s more at p50. acts and field_extract measured clean without it, so they keep the binding's level."
+    doc: "Four sites, not one: three conversational onboarding lanes plus the evidence-extraction pass the read-back rides. The extraction site is the consequential one. The two company conversations think at low: they share one prompt whose gate decides whether a yes authorizes a change, and gemini-3.1-flash-lite at its own default proposed a change after a plain question in five of six runs and in no run at low, for about 0.3s more at p50. acts and field_extract measured clean without it, so they keep the binding's level."
 
   transcript:
     display_name: "Transcript reading"
@@ -362,7 +362,7 @@ tasks:
     status: planned
     subject_restriction: honour
     company_context: none
-    doc: "Declared, not built (ADR-0074). Pasted transcript text is T2/untrusted per ai-operational-spec §1 when a site lands."
+    doc: "Declared, not built. Pasted transcript text is T2/untrusted per ai-operational-spec §1 when a site lands."
 
   report_setup:
     display_name: "Proposing a report setup or sales goals"
@@ -542,7 +542,7 @@ tasks:
     subject_restriction_reason: "reads a company's public website"
     sites: [profile]
     company_context: none
-    doc: "premium-only BY CONTRACT: the no-guess gate demands verbatim quotes cheap tiers paraphrase; no fallback rung. Its response schema is built PER CALL (the citation enum is that call's passage ids), which is why ADR-0074 leaves answer schemas in code."
+    doc: "premium-only BY CONTRACT: the no-guess gate demands verbatim quotes cheap tiers paraphrase; no fallback rung. Its response schema is built PER CALL (the citation enum is that call's passage ids), which is why answer schemas stay in code."
 
   site_fact_extract:
     display_name: "Website fact extraction"
@@ -554,7 +554,7 @@ tasks:
     subject_restriction_reason: "reads a company's public website"
     sites: [page_facts]
     company_context: none
-    doc: "the deep read's page-parallel fact lane: tiny snippet-id-cited records a fast cheap tier serves reliably — its latency IS the read time, so the fast tier leads. Its response schema varies in SHAPE per call with the page menu (ADR-0074)."
+    doc: "the deep read's page-parallel fact lane: tiny snippet-id-cited records a fast cheap tier serves reliably — its latency IS the read time, so the fast tier leads. Its response schema varies in SHAPE per call with the page menu."
 
   site_triage:
     display_name: "Website triage"
@@ -591,7 +591,7 @@ tasks:
     subject_restriction_reason: "learns from the user's own corpus, and loading it leaves out sent mail a restricted contact received"
     sites: [derive, eval_draft, eval_scores, demo_draft]
     company_context: none
-    doc: "owner-requested or automatic durable Voice DNA candidate build; own-authored corpus only, CompanyContext none (ADR-0066). Four sites: the derive pass, the two evaluation passes, and the demonstration draft the profile card shows — a built voice nobody can read a sentence of is a voice nobody can judge."
+    doc: "owner-requested or automatic durable Voice DNA candidate build; own-authored corpus only, CompanyContext none. Four sites: the derive pass, the two evaluation passes, and the demonstration draft the profile card shows — a built voice nobody can read a sentence of is a voice nobody can judge."
 
   rate_extract:
     display_name: "Exchange rate extraction"
@@ -629,13 +629,13 @@ tasks:
     no_payload: true
     doc: "read one chat screenshot a user just filed on a contact, lead or deal (the chat_tasks site) against at most ten open tasks on that record that the user holds and may change. Margince's own tasks, a task the user reopened after an automatic answer, and a task this chat already changed are not asked about. Per task the model answers done, new_date with a day after today and within a year, or none, quoting the one chat line the answer rests on. A change needs confidence 0.8 or more and a quote the chat holds; anything else is unsure and changes nothing. A change is written by the chat task reader on the user's behalf, with the chat and the quote as evidence, so Done for you shows it with Undo, and the same chat never changes that task again. With no lane the chat is filed and no task changes. no_payload because the prompt carries the customer's own chat messages."
 
-# embed is a workload, not a task (ADR-0074). It has a real ladder and a real
+# embed is a workload, not a task. It has a real ladder and a real
 # cost rule, but its tier is deliberately NOT one of the chat tiers above, and
 # it has no prompt, no text answer and no completion path — so it carries no
 # sites, no company-context policy, and no corpus or certification obligation.
 # Forcing it through the task shape would make it unparseable and would give
 # those obligations no meaning. Its absence from `tasks:` is why it escaped
-# every completeness check before this ADR.
+# every completeness check until it was declared here.
 #
 # no_payload: an input is record text, and an activity's input is its subject
 # and body, so a mail embedded for search must not be kept by capture either.

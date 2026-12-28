@@ -3494,7 +3494,7 @@ type AnalyticsStartup struct {
 	Context   commonapi.AnalyticsContext   `json:"context"`
 	Framework commonapi.ReportingFramework `json:"framework"`
 
-	// InstallationSettings The installation's identity and reporting basis (ADR-0090). Read by every role,
+	// InstallationSettings The installation's identity and reporting basis. Read by every role,
 	// changed only by admin/ops.
 	InstallationSettings InstallationSettings  `json:"installation_settings"`
 	Pipelines            *[]commonapi.Pipeline `json:"pipelines,omitempty"`
@@ -3588,7 +3588,7 @@ type AuthenticationPolicy struct {
 }
 
 // Authorization What this principal may do, as the server itself computed it, never a client-side re-derivation from role keys, which drifts the moment an installation's stored grants differ from the compiled-in defaults.
-// Two independent axes, both of which must permit an action: the licensing seat ceiling (ADR-0047), checked BEFORE RBAC and clamped on HTTP method, and the object grants. A client that collapses them into one predicate will be wrong in both directions.
+// Two independent axes, both of which must permit an action: the licensing seat ceiling, checked BEFORE RBAC and clamped on HTTP method, and the object grants. A client that collapses them into one predicate will be wrong in both directions.
 // This is a snapshot, not an authority. A role change does not revoke live sessions, so a client refetches on window focus and after any 403, and treats the server's answer as the only one that counts. It does not express the human-principal gate, nor the few routes that still key on the literal admin role independently of any grant: a permitted grant here is necessary, never sufficient.
 type Authorization struct {
 	// Objects Effective grants keyed by RbacObject. An absent key denies: the server resolves an unknown object to the zero grant, and a client must do the same rather than treat a missing entry as unrestricted.
@@ -3716,7 +3716,7 @@ type AutomaticWorkTally struct {
 	SmallSample bool `json:"small_sample"`
 }
 
-// BaseCurrencyLock Why the base currency is locked, as facts a client words in its reader's language. Present exactly when `base_currency_locked_reason` is (ADR-0085 §7).
+// BaseCurrencyLock Why the base currency is locked, as facts a client words in its reader's language. Present exactly when `base_currency_locked_reason` is.
 type BaseCurrencyLock struct {
 	// BaseCurrency The ISO-4217 code the currency rates convert into. Sent only with `rate_sheet`, and absent there when the installation holds no stored base to name.
 	BaseCurrency *string `json:"base_currency,omitempty"`
@@ -4562,7 +4562,7 @@ type InstallationJurisdiction struct {
 	Unit     *JurisdictionUnit `json:"unit,omitempty"`
 }
 
-// InstallationSettings The installation's identity and reporting basis (ADR-0090). Read by every role,
+// InstallationSettings The installation's identity and reporting basis. Read by every role,
 // changed only by admin/ops.
 type InstallationSettings struct {
 	// AgentAllowances How much one agent may do in one window. A passport a user minted has its own allowance;
@@ -4584,12 +4584,12 @@ type InstallationSettings struct {
 	// BaseCurrency ISO-4217 code every money roll-up converts to.
 	BaseCurrency string `json:"base_currency"`
 
-	// BaseCurrencyLock Why the base currency is locked, as facts a client words in its reader's language. Present exactly when `base_currency_locked_reason` is (ADR-0085 §7).
+	// BaseCurrencyLock Why the base currency is locked, as facts a client words in its reader's language. Present exactly when `base_currency_locked_reason` is.
 	BaseCurrencyLock *BaseCurrencyLock `json:"base_currency_lock,omitempty"`
 
 	// BaseCurrencyLocked True once a conversion rate has been frozen against the base currency (by a closed
 	// deal, a sent offer, a mirrored invoice, a contract, a commission entry, or a loaded
-	// rate sheet), after which it can no longer be changed (ADR-0085 §7).
+	// rate sheet), after which it can no longer be changed.
 	BaseCurrencyLocked bool `json:"base_currency_locked"`
 
 	// BaseCurrencyLockedReason Why the currency is locked, naming what has already converted against it, as one
@@ -5026,7 +5026,7 @@ type LicenseEntitlement struct {
 
 	// SeatsUsed Full seats in use: every one the installation has not withdrawn (neither
 	// deactivated nor suspended), agent seats included. Read seats are unlimited and
-	// never counted (ADR-0047). This is the number a seat creation is refused
+	// never counted. This is the number a seat creation is refused
 	// against, so the meter and the ceiling can never disagree.
 	SeatsUsed int `json:"seats_used" minimum:"0"`
 
@@ -5157,14 +5157,14 @@ type MailDealRepairPreview struct {
 
 // MeResponse defines model for MeResponse.
 type MeResponse struct {
-	// AdminPasswordLink Whether THIS CALLER may issue member set-password links (`issueUserPasswordLink`): true only when the caller holds `admin` AND the installation has no outbound-email channel AND a public base URL is configured. Deliberately a caller capability rather than a deployment-posture flag: `/me` answers every authenticated member, and a bare posture boolean would tell every rep whether the installation has email configured. Clients render the action on this, so an admin never sees a control that can only fail (ADR-0061 Amendment 1).
+	// AdminPasswordLink Whether THIS CALLER may issue member set-password links (`issueUserPasswordLink`): true only when the caller holds `admin` AND the installation has no outbound-email channel AND a public base URL is configured. Deliberately a caller capability rather than a deployment-posture flag: `/me` answers every authenticated member, and a bare posture boolean would tell every rep whether the installation has email configured. Clients render the action on this, so an admin never sees a control that can only fail.
 	AdminPasswordLink bool `json:"admin_password_link"`
 
 	// AnalyticsStartup Optional data for opening Analytics, read through the same authorization and readers as the individual routes.
 	AnalyticsStartup *AnalyticsStartup `json:"analytics_startup,omitempty"`
 
 	// Authorization What this principal may do, as the server itself computed it, never a client-side re-derivation from role keys, which drifts the moment an installation's stored grants differ from the compiled-in defaults.
-	// Two independent axes, both of which must permit an action: the licensing seat ceiling (ADR-0047), checked BEFORE RBAC and clamped on HTTP method, and the object grants. A client that collapses them into one predicate will be wrong in both directions.
+	// Two independent axes, both of which must permit an action: the licensing seat ceiling, checked BEFORE RBAC and clamped on HTTP method, and the object grants. A client that collapses them into one predicate will be wrong in both directions.
 	// This is a snapshot, not an authority. A role change does not revoke live sessions, so a client refetches on window focus and after any 403, and treats the server's answer as the only one that counts. It does not express the human-principal gate, nor the few routes that still key on the literal admin role independently of any grant: a permitted grant here is necessary, never sufficient.
 	Authorization *Authorization `json:"authorization,omitempty"`
 
@@ -5884,7 +5884,7 @@ type SeatNameListResponse struct {
 type SeatUsage struct {
 	// SeatsUsed Full seats in use: every one the installation has not withdrawn (neither
 	// deactivated nor suspended), agent seats included. Read seats are unlimited and
-	// never counted (ADR-0047). This is the same number the entitlement surface
+	// never counted. This is the same number the entitlement surface
 	// reports and the same one a seat creation is refused against; there is one meter.
 	SeatsUsed int `json:"seats_used" minimum:"0"`
 }

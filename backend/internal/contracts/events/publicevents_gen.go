@@ -1115,7 +1115,7 @@ type PublicEventActivityArchived struct {
 
 // PublicEventActivityCaptured Payload for activity.captured. This event replaces activity.created. Manual logging includes the activity kind and trusted website receipt details. Connector ingestion includes the source system.
 type PublicEventActivityCaptured struct {
-	// ChannelProvider Which transport carried the message. Present when kind is `message`, and absent otherwise. Without this field a consumer could not tell a Telegram message from any other. Before ADR-0107 the `kind` field told them that. The envelope is additionalProperties:false, so the field must be named here to be sent at all.
+	// ChannelProvider Which transport carried the message. Present when kind is `message`, and absent otherwise. Without this field a consumer could not tell a Telegram message from any other, because `kind` does not say. The envelope is additionalProperties:false, so the field must be named here to be sent at all.
 	ChannelProvider *string `json:"channel_provider,omitempty"`
 
 	// HandlingAutomationId Reviewed handling policy on the trusted accepted website note; absent on other activity events.
@@ -1127,7 +1127,7 @@ type PublicEventActivityCaptured struct {
 	// Imported True when a data import wrote the event. Absent otherwise.
 	Imported *bool `json:"imported,omitempty"`
 
-	// Kind The activity kind (email | call | meeting | note | task | message). Decoded by automation/handlers_event.go's post_meeting_recap trigger — this field's JSON key is a binding contract, not just documentation. Since ADR-0107/A158 the kind no longer names a messaging transport: every channel message is `message`, and channel_provider says what carried it.
+	// Kind The activity kind (email | call | meeting | note | task | message). Decoded by automation/handlers_event.go's post_meeting_recap trigger — this field's JSON key is a binding contract, not just documentation. The kind does not name a messaging transport: every channel message is `message`, and channel_provider says what carried it.
 	Kind string `json:"kind"`
 
 	// SourceSystem The originating source system for capture ingestion, a trusted website note or a business chat's reply task; absent on other direct logs.
@@ -1354,7 +1354,7 @@ type PublicEventActor struct {
 	Type string `json:"type"`
 }
 
-// PublicEventApprovalDecided Payload for approval.decided. A staged approval reached a verdict (approvals/decide.go, approvals/expiresweep.go). The kind, verdict and edited_change fields are decoded by name outside this module. Automation's run consumer matches both verdict and kind (automation/engine_blocked.go). The Surface-B runner's resume consumer reads edited_change (compose/runnerservice.go). The JSON-tag regression tests in internal/modules/webhooks cover these names. The edited, diff_hash and edited_change fields are present only on the ADR-0036 modify-then-approve arm. There the human's edited payload replaced the staged change under a freshly computed diff_hash.
+// PublicEventApprovalDecided Payload for approval.decided. A staged approval reached a verdict (approvals/decide.go, approvals/expiresweep.go). The kind, verdict and edited_change fields are decoded by name outside this module. Automation's run consumer matches both verdict and kind (automation/engine_blocked.go). The Surface-B runner's resume consumer reads edited_change (compose/runnerservice.go). The JSON-tag regression tests in internal/modules/webhooks cover these names. The edited, diff_hash and edited_change fields are present only on the modify-then-approve arm. There the human's edited payload replaced the staged change under a freshly computed diff_hash.
 type PublicEventApprovalDecided struct {
 	// DecidedBy The deciding human's user id. ABSENT on the `expired` verdict, and that absence is the payload's own statement that nobody decided this — a zero or placeholder id here would put a phantom user's name on a refusal no contact made.
 	DecidedBy *openapi_types.UUID `json:"decided_by,omitempty"`
@@ -1395,7 +1395,7 @@ type PublicEventApprovalPreferenceChanged struct {
 	Kind string `json:"kind"`
 }
 
-// PublicEventApprovalRequested Payload for approval.requested — an agent's 🟡 call was staged pending a human decision (ADR-0036, approvals/staging.go's StageInTx). The staged approval row's own id is the event's entity ref; this payload names what was staged, its polymorphic target, and when the staging lapses into expired if undecided.
+// PublicEventApprovalRequested Payload for approval.requested — an agent's 🟡 call was staged pending a human decision (approvals/staging.go's StageInTx). The staged approval row's own id is the event's entity ref; this payload names what was staged, its polymorphic target, and when the staging lapses into expired if undecided.
 type PublicEventApprovalRequested struct {
 	// ExpiresAt When this staging lapses into expired if undecided.
 	ExpiresAt time.Time `json:"expires_at"`
@@ -1745,7 +1745,7 @@ type PublicEventContractUpdated struct {
 	ChangedFields map[string]any `json:"changed_fields"`
 }
 
-// PublicEventConversationClaimCaptured Payload for conversation_claim.captured — something promised, asked or decided in a captured conversation was written to the record (ADR-0097 D1). The entity is the CONTACT the claim is about: a subscriber reacting to what a contact said wants the contact, and the claim id rides the payload for the reader that needs the row itself.
+// PublicEventConversationClaimCaptured Payload for conversation_claim.captured — something promised, asked or decided in a captured conversation was written to the record. The entity is the CONTACT the claim is about: a subscriber reacting to what a contact said wants the contact, and the claim id rides the payload for the reader that needs the row itself.
 type PublicEventConversationClaimCaptured struct {
 	ClaimId openapi_types.UUID `json:"claim_id"`
 
@@ -2255,7 +2255,7 @@ type PublicEventLeadDisqualifyReasonChanged struct {
 // PublicEventLeadDisqualifyReasonChangedChange defines model for PublicEventLeadDisqualifyReasonChanged.Change.
 type PublicEventLeadDisqualifyReasonChangedChange string
 
-// PublicEventLeadMerged Payload for lead.merged — two leads the review queue judged one prospect (ADR-0118/A169 §2) collapsed into the survivor. The merged-away lead is archived and carries merged_into_id; its activities and consent now sit on the survivor. Its own verb, because neither lead.updated nor a disqualification says two prospects became one.
+// PublicEventLeadMerged Payload for lead.merged — two leads the review queue judged one prospect collapsed into the survivor. The merged-away lead is archived and carries merged_into_id; its activities and consent now sit on the survivor. Its own verb, because neither lead.updated nor a disqualification says two prospects became one.
 type PublicEventLeadMerged struct {
 	// MergedFromId The lead that was folded in and archived.
 	MergedFromId openapi_types.UUID `json:"merged_from_id"`
@@ -2699,7 +2699,7 @@ type PublicEventRetentionApplied struct {
 // PublicEventRetentionAppliedAction The action that ran. It is a closed set, so a subscriber can switch on it exhaustively. That is the reason for closing it. An open field leaves a consumer to branch on values nobody defined, or to drop what it does not recognise. A silent drop looks the same as no event. The `retention_policy.action` column carries the same three under a CHECK, and a gate holds the two spellings together. Restriction is no fourth action here. It emits retention.restricted, whose own action is a different closed set.
 type PublicEventRetentionAppliedAction string
 
-// PublicEventRetentionRestricted Payload for retention.restricted — a statutory retention obligation changed what may be done with one record (A165/ADR-0114). Its own event type rather than a widening of retention.applied, because `restrict` carries an obligation on the SUBSCRIBER that no existing action does: the record survives in storage and must not survive in a projection. Adding it to retention.applied would have changed the meaning of a field subscribers already parse, which the versioning rule forbids within a major.
+// PublicEventRetentionRestricted Payload for retention.restricted — a statutory retention obligation changed what may be done with one record. Its own event type rather than a widening of retention.applied, because `restrict` carries an obligation on the SUBSCRIBER that no existing action does: the record survives in storage and must not survive in a projection. Adding it to retention.applied would have changed the meaning of a field subscribers already parse, which the versioning rule forbids within a major.
 type PublicEventRetentionRestricted struct {
 	// Action The `restrict` action takes the record out of every ordinary read path for its statutory window. A subscriber projecting activity content must remove it. The `release` action means an administrator ended the restriction with an audited reason and the record was erased. Treat it as an erasure. The `pin` action means an administrator placed a record under the floor that the classification missed. Treat it as a restriction.
 	Action PublicEventRetentionRestrictedAction `json:"action"`
@@ -2919,7 +2919,7 @@ type PublicEventUserMfaRemoved struct {
 	UserId openapi_types.UUID `json:"user_id"`
 }
 
-// PublicEventUserPasswordLinkIssued Payload for user.password_link_issued. On an installation with no outbound-email channel, an admin minted a single-use set-password link for a member (ADR-0061). The admin delivers it out-of-band. Issuing supersedes the target's outstanding unused tokens. The link may be minted for a member who already has a password. That is an account takeover an admin is trusted to perform. This event is the detective control that records it, so `by` and `user_id` are both required and are the point of the event. The token itself is never a property here, and must never be added. The raw value is returned to the issuing admin once, over the response body, and reaches no ledger, log or bus.
+// PublicEventUserPasswordLinkIssued Payload for user.password_link_issued. On an installation with no outbound-email channel, an admin minted a single-use set-password link for a member. The admin delivers it out-of-band. Issuing supersedes the target's outstanding unused tokens. The link may be minted for a member who already has a password. That is an account takeover an admin is trusted to perform. This event is the detective control that records it, so `by` and `user_id` are both required and are the point of the event. The token itself is never a property here, and must never be added. The raw value is returned to the issuing admin once, over the response body, and reaches no ledger, log or bus.
 type PublicEventUserPasswordLinkIssued struct {
 	// By The admin who issued the link.
 	By openapi_types.UUID `json:"by"`

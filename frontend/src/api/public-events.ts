@@ -816,7 +816,7 @@ export interface components {
         };
         /** @description Payload for contact.restored — an archived contact was brought back, with the emails, phones, channel identities, relationships, list memberships and tags its archive took down where they can still come back. Carries no data. */
         PublicEventContactRestored: Record<string, never>;
-        /** @description Payload for conversation_claim.captured — something promised, asked or decided in a captured conversation was written to the record (ADR-0097 D1). The entity is the CONTACT the claim is about: a subscriber reacting to what a contact said wants the contact, and the claim id rides the payload for the reader that needs the row itself. */
+        /** @description Payload for conversation_claim.captured — something promised, asked or decided in a captured conversation was written to the record. The entity is the CONTACT the claim is about: a subscriber reacting to what a contact said wants the contact, and the claim id rides the payload for the reader that needs the row itself. */
         PublicEventConversationClaimCaptured: {
             /** Format: uuid */
             claim_id: string;
@@ -923,7 +923,7 @@ export interface components {
             /** @description reversed (the created contact is archived) or merge_lineage_only (the pre-existing contact is untouched; only lineage pointers are nulled). */
             unwind: string;
         };
-        /** @description Payload for lead.merged — two leads the review queue judged one prospect (ADR-0118/A169 §2) collapsed into the survivor. The merged-away lead is archived and carries merged_into_id; its activities and consent now sit on the survivor. Its own verb, because neither lead.updated nor a disqualification says two prospects became one. */
+        /** @description Payload for lead.merged — two leads the review queue judged one prospect collapsed into the survivor. The merged-away lead is archived and carries merged_into_id; its activities and consent now sit on the survivor. Its own verb, because neither lead.updated nor a disqualification says two prospects became one. */
         PublicEventLeadMerged: {
             /**
              * Format: uuid
@@ -970,9 +970,9 @@ export interface components {
              * @description Reviewed handling policy on the trusted accepted website note; absent on other activity events.
              */
             handling_automation_id?: string;
-            /** @description The activity kind (email | call | meeting | note | task | message). Decoded by automation/handlers_event.go's post_meeting_recap trigger — this field's JSON key is a binding contract, not just documentation. Since ADR-0107/A158 the kind no longer names a messaging transport: every channel message is `message`, and channel_provider says what carried it. */
+            /** @description The activity kind (email | call | meeting | note | task | message). Decoded by automation/handlers_event.go's post_meeting_recap trigger — this field's JSON key is a binding contract, not just documentation. The kind does not name a messaging transport: every channel message is `message`, and channel_provider says what carried it. */
             kind: string;
-            /** @description Which transport carried the message. Present when kind is `message`, and absent otherwise. Without this field a consumer could not tell a Telegram message from any other. Before ADR-0107 the `kind` field told them that. The envelope is additionalProperties:false, so the field must be named here to be sent at all. */
+            /** @description Which transport carried the message. Present when kind is `message`, and absent otherwise. Without this field a consumer could not tell a Telegram message from any other, because `kind` does not say. The envelope is additionalProperties:false, so the field must be named here to be sent at all. */
             channel_provider?: string;
             /** @description The originating source system for capture ingestion, a trusted website note or a business chat's reply task; absent on other direct logs. */
             source_system?: string;
@@ -1637,7 +1637,7 @@ export interface components {
             /** @description Rows with no usable name, counted rather than hidden. */
             skipped: number;
         };
-        /** @description Payload for retention.restricted — a statutory retention obligation changed what may be done with one record (A165/ADR-0114). Its own event type rather than a widening of retention.applied, because `restrict` carries an obligation on the SUBSCRIBER that no existing action does: the record survives in storage and must not survive in a projection. Adding it to retention.applied would have changed the meaning of a field subscribers already parse, which the versioning rule forbids within a major. */
+        /** @description Payload for retention.restricted — a statutory retention obligation changed what may be done with one record. Its own event type rather than a widening of retention.applied, because `restrict` carries an obligation on the SUBSCRIBER that no existing action does: the record survives in storage and must not survive in a projection. Adding it to retention.applied would have changed the meaning of a field subscribers already parse, which the versioning rule forbids within a major. */
         PublicEventRetentionRestricted: {
             /**
              * @description The `restrict` action takes the record out of every ordinary read path for its statutory window. A subscriber projecting activity content must remove it. The `release` action means an administrator ended the restriction with an audited reason and the record was erased. Treat it as an erasure. The `pin` action means an administrator placed a record under the floor that the classification missed. Treat it as a restriction.
@@ -1880,7 +1880,7 @@ export interface components {
             /** @description The teams the member joined on arrival, when the invite named any. */
             team_ids?: string[];
         };
-        /** @description Payload for user.password_link_issued. On an installation with no outbound-email channel, an admin minted a single-use set-password link for a member (ADR-0061). The admin delivers it out-of-band. Issuing supersedes the target's outstanding unused tokens. The link may be minted for a member who already has a password. That is an account takeover an admin is trusted to perform. This event is the detective control that records it, so `by` and `user_id` are both required and are the point of the event. The token itself is never a property here, and must never be added. The raw value is returned to the issuing admin once, over the response body, and reaches no ledger, log or bus. */
+        /** @description Payload for user.password_link_issued. On an installation with no outbound-email channel, an admin minted a single-use set-password link for a member. The admin delivers it out-of-band. Issuing supersedes the target's outstanding unused tokens. The link may be minted for a member who already has a password. That is an account takeover an admin is trusted to perform. This event is the detective control that records it, so `by` and `user_id` are both required and are the point of the event. The token itself is never a property here, and must never be added. The raw value is returned to the issuing admin once, over the response body, and reaches no ledger, log or bus. */
         PublicEventUserPasswordLinkIssued: {
             /**
              * Format: uuid
@@ -2038,7 +2038,7 @@ export interface components {
             /** @description Whether the wizard was completed as of this checkpoint. */
             completed: boolean;
         };
-        /** @description Payload for approval.requested — an agent's 🟡 call was staged pending a human decision (ADR-0036, approvals/staging.go's StageInTx). The staged approval row's own id is the event's entity ref; this payload names what was staged, its polymorphic target, and when the staging lapses into expired if undecided. */
+        /** @description Payload for approval.requested — an agent's 🟡 call was staged pending a human decision (approvals/staging.go's StageInTx). The staged approval row's own id is the event's entity ref; this payload names what was staged, its polymorphic target, and when the staging lapses into expired if undecided. */
         PublicEventApprovalRequested: {
             /** @description The staged tool/kind name (e.g. advance_deal). */
             kind: string;
@@ -2057,7 +2057,7 @@ export interface components {
              */
             expires_at: string;
         };
-        /** @description Payload for approval.decided. A staged approval reached a verdict (approvals/decide.go, approvals/expiresweep.go). The kind, verdict and edited_change fields are decoded by name outside this module. Automation's run consumer matches both verdict and kind (automation/engine_blocked.go). The Surface-B runner's resume consumer reads edited_change (compose/runnerservice.go). The JSON-tag regression tests in internal/modules/webhooks cover these names. The edited, diff_hash and edited_change fields are present only on the ADR-0036 modify-then-approve arm. There the human's edited payload replaced the staged change under a freshly computed diff_hash. */
+        /** @description Payload for approval.decided. A staged approval reached a verdict (approvals/decide.go, approvals/expiresweep.go). The kind, verdict and edited_change fields are decoded by name outside this module. Automation's run consumer matches both verdict and kind (automation/engine_blocked.go). The Surface-B runner's resume consumer reads edited_change (compose/runnerservice.go). The JSON-tag regression tests in internal/modules/webhooks cover these names. The edited, diff_hash and edited_change fields are present only on the modify-then-approve arm. There the human's edited payload replaced the staged change under a freshly computed diff_hash. */
         PublicEventApprovalDecided: {
             /** @description The decided staging's kind. */
             kind: string;

@@ -271,7 +271,7 @@ kinds:
       answer, and a fanned-out capture sweep must not be able to queue ahead
       of it.
 
-  # One job, not a dispatcher and a child (ADR-0103 §1): it keeps the
+  # One job, not a dispatcher and a child: it keeps the
   # dispatcher's kind and cadence and the child's queue, timeout and attempt
   # cap. opts_owner is `args` so the cap below stays declared — the periodic
   # insert supplies uniqueness and no attempt policy.
@@ -312,7 +312,7 @@ kinds:
       installation already carries is enriched on the first start rather than a
       day into it.
 
-      ONE declaration (ADR-0103). This used to be a dispatcher that enqueued
+      ONE declaration. This used to be a dispatcher that enqueued
       capture_auto_enrich_workspace per workspace; the pass now walks them
       itself. The five minutes is the CHILD's old deadline, not the
       dispatcher's two: the deadline has to bound the work, and the two minutes
@@ -340,7 +340,7 @@ kinds:
       staleness threshold is set against — a mirror that has missed four passes
       is what it calls stale.
 
-      ONE declaration (ADR-0103). It walks the live workspaces itself where it
+      ONE declaration. It walks the live workspaces itself where it
       used to enqueue a finance_sync child per workspace, and the five minutes
       is that child's deadline: it bounds a first backfill of eighteen months
       across every linked customer, where the dispatcher's two only ever
@@ -461,7 +461,7 @@ kinds:
     retention: false
     registration: {when: [ClassifyBrain], absent: registers_nothing}
     reason: >-
-      An hourly catch-up (ADR-0063). The nightly suite reruns the same engine,
+      An hourly catch-up. The nightly suite reruns the same engine,
       so this pass exists to shorten the wait rather than to be the only run;
       the backlog index makes a caught-up tenant one cheap probe.
 
@@ -670,7 +670,7 @@ kinds:
     retention: false
     registration: {when: [EnrichBrain], absent: registers_nothing}
     reason: >-
-      Daily — the ADR-0063 nightly cadence rides this job until the nightly
+      Daily — the nightly cadence rides this job until the nightly
       dispatcher lands.
 
 
@@ -906,7 +906,7 @@ kinds:
       reason: >-
         The pass is bounded by the pending backlog, not a wall clock, and each
         embed is bounded by the model lane's per-call timeout. It was the
-        CHILD's posture and it survives the collapse (ADR-0103): the dispatcher
+        CHILD's posture and it survives the collapse: the dispatcher
         carried a real two-minute deadline because it only enumerated and
         enqueued, and a deadline on the walk itself would put the corpus pass
         back inside River's rescuer — which is the one thing this declaration
@@ -930,7 +930,7 @@ kinds:
       seeds no binding marker for the sweep to compare a row against, and
       registers this kind not at all.
 
-      ONE declaration (ADR-0103). It walks the live workspaces itself where it
+      ONE declaration. It walks the live workspaces itself where it
       used to enqueue an embed_drift_workspace child per workspace, and takes
       that child's unbounded deadline with it — see timeout above.
 
@@ -1000,8 +1000,8 @@ kinds:
     reason: >-
       The one on-demand pass with no clock behind it: a reindex is a human's
       confirm at the transport, never a cadence. It used to be a dispatcher
-      fanning out one child per workspace; ADR-0091 §8 phase D took the tenant
-      column off every embeddable entity, so those children all walked the SAME
+      fanning out one child per workspace; no embeddable entity carries a tenant
+      column, so those children all walked the SAME
       corpus and all but the first found every row already fresh. One pass
       rebuilds it.
 
@@ -1278,7 +1278,7 @@ kinds:
       do not hide later notices. At the end of the scan the job completes, so
       the next periodic pass starts from the beginning.
 
-  # One job, not a dispatcher and a child (ADR-0103 §1): one indexed scan over
+  # One job, not a dispatcher and a child: one indexed scan over
   # an installation-wide table, so there is nothing to fan out over.
   approval_expiry:
     role: worker
@@ -1458,7 +1458,7 @@ kinds:
       which point the claims already taken make the retry a no-op for everyone
       who was already served.
 
-  # One job, not a dispatcher and a child (ADR-0103 §1). The delete it runs was
+  # One job, not a dispatcher and a child. The delete it runs was
   # already table-wide once agent_task lost its tenant column, so the fan-out
   # was N identical passes over the same rows.
   agent_task_retention:
@@ -1737,7 +1737,7 @@ kinds:
       unstamped message is still read whole, so a late pass costs speed only.
 
 
-  # One job, not a dispatcher and a child (ADR-0103 §1): it keeps the
+  # One job, not a dispatcher and a child: it keeps the
   # dispatcher's kind and cadence and the child's queue, timeout and attempt
   # cap. The dispatcher enumerated EVERY workspace including archived ones,
   # because archiving does not un-store the subject data inside one — that
@@ -2617,7 +2617,7 @@ kinds:
       A lost worker releases its session lock. The next minute scan re-offers
       abandoned builds while preserving budget deferral deadlines.
 
-  # One job, not a dispatcher and a child (ADR-0103 §1). It keeps the
+  # One job, not a dispatcher and a child. It keeps the
   # dispatcher's KIND and CADENCE — the name an operator alerts on, the interval
   # an operator sets — and the child's QUEUE, TIMEOUT and ATTEMPT CAP, which
   # describe the sweep rather than the enumeration that used to precede it.

@@ -2307,7 +2307,7 @@ type Contact360 struct {
 	// BillingRoles The companies this contact handles invoices for, and in what capacity. Absent when the caller lacks the company or relationship grant, named in `sections_omitted` as `billing_roles`; a company outside the caller's row scope is not listed.
 	BillingRoles *[]BillingCompany `json:"billing_roles,omitempty"`
 
-	// Claims What was agreed, asked and decided in captured conversations (ADR-0097 D1): one store behind the commitments card and the what-matters card, which differ only by kind. Every claim carries the activity it was read from and the verbatim snippet, so a reader can check it rather than trust it.
+	// Claims What was agreed, asked and decided in captured conversations: one store behind the commitments card and the what-matters card, which differ only by kind. Every claim carries the activity it was read from and the verbatim snippet, so a reader can check it rather than trust it.
 	Claims *[]ConversationClaim `json:"claims,omitempty"`
 
 	// Commercial The open deals related to this contact, with the money on them and who else is in the room. Absent when the caller has no deal grant (`sections_omitted`: `commercial`); present with `deal` null when they have the grant and there is no open deal: "no open deal" and "you may not see deals" are different facts.
@@ -2321,7 +2321,7 @@ type Contact360 struct {
 	// Contact A contact. Mirrors the `contact` table.
 	Contact commonapi.Contact `json:"contact"`
 
-	// ConversationMemory Threads and meetings as ENTITIES, condensed: what the conversation was about, not the transport events it was made of (ADR-0097 D3). The Activity tab remains the complete raw ledger; a summary never replaces it and never leaks a withheld activity.
+	// ConversationMemory Threads and meetings as ENTITIES, condensed: what the conversation was about, not the transport events it was made of. The Activity tab remains the complete raw ledger; a summary never replaces it and never leaks a withheld activity.
 	ConversationMemory *[]ConversationMemoryEntry `json:"conversation_memory,omitempty"`
 
 	// CreatedBy Who created the contact, from its earliest create audit row: for an agent, the
@@ -2385,7 +2385,7 @@ type Contact360 struct {
 	// No mailbox identity, credential, cursor or colleague account travels.
 	MailCoverage *commonapi.MailCaptureCoverage `json:"mail_coverage,omitempty"`
 
-	// Moment The ONE thing this contact needs today, selected server-side by the fixed ladder in `ContactMoment.rule` (ADR-0096 D2). Exactly one primary moment wins: a page that offers five reasons has told the reader to choose, which is the work the ladder exists to do. Deterministic and computed at read from captured data. Absent when the caller lacks a grant the ladder needs, named in `sections_omitted` as `moments`; the quiet success state is a moment of kind `nothing_needed`, not an absence.
+	// Moment The ONE thing this contact needs today, selected server-side by the fixed ladder in `ContactMoment.rule`. Exactly one primary moment wins: a page that offers five reasons has told the reader to choose, which is the work the ladder exists to do. Deterministic and computed at read from captured data. Absent when the caller lacks a grant the ladder needs, named in `sections_omitted` as `moments`; the quiet success state is a moment of kind `nothing_needed`, not an absence.
 	Moment *commonapi.ContactMoment `json:"moment,omitempty"`
 
 	// Network The colleagues who know this contact, warmest first: who to ask.
@@ -2572,7 +2572,7 @@ type Contact360SinceLastVisit struct {
 }
 
 // ContactBrief A written brief over one contact, assembled from what the READER can see: the company
-// brief pattern applied to a relationship (ADR-0097 D4).
+// brief pattern applied to a relationship.
 //
 // Per viewer, cached on the assembled input plus the prompt and routing versions, every
 // sentence cited, and degrading to a deterministic composition rather than failing when
@@ -3206,7 +3206,7 @@ type ContactProviderProfile struct {
 
 	// Region Geographic state/province as the provider returned it. Named `region` because
 	// `state` on this schema is the run lifecycle state above; a duplicate key here
-	// silently dropped the lifecycle field until ADR-0101 Decision 6.
+	// would silently drop the lifecycle field.
 	Region         *string    `json:"region,omitempty"`
 	RetrievedAt    *time.Time `json:"retrieved_at,omitempty"`
 	SafeStatusCode *string    `json:"safe_status_code,omitempty"`
@@ -3361,7 +3361,7 @@ type ConversationClaimLooksKept struct {
 	MeetingPrecision commonapi.OccurredPrecision `json:"meeting_precision"`
 }
 
-// ConversationMemoryEntry One thread or meeting, condensed to what it was about (ADR-0097 D3).
+// ConversationMemoryEntry One thread or meeting, condensed to what it was about.
 //
 // The summary is generated lazily on first read and cached, invalidated when the thread
 // gains an activity: cost follows usage, and a cold record costs nothing. When no model
@@ -3372,8 +3372,8 @@ type ConversationMemoryEntry struct {
 	ActivityCount int                            `json:"activity_count" minimum:"1"`
 	Channel       ConversationMemoryEntryChannel `json:"channel"`
 
-	// ChannelProvider Which transport carried the thread. Non-null exactly when `channel=message`
-	// (ADR-0107). A renderer that printed `channel` alone used to get the provider
+	// ChannelProvider Which transport carried the thread. Non-null exactly when `channel=message`.
+	// A renderer that printed `channel` alone used to get the provider
 	// name for free; it must now read both, or a Telegram thread and a Dispact thread
 	// become indistinguishable.
 	ChannelProvider *commonapi.ProviderRef `json:"channel_provider,omitempty"`
@@ -4973,8 +4973,8 @@ type ListContactsParams struct {
 	// CapturedByKind Filter by WHO created the record, matched on the `captured_by` prefix
 	// (`human:<uuid>` | `agent:<id>` | `connector:<name>` | `system:<id>`).
 	//
-	// `captured_by_kind=agent` is the **review list for records an AI created**
-	// (ADR-0075). Every record already carries its creator (the field is
+	// `captured_by_kind=agent` is the **review list for records an AI created**.
+	// Every record already carries its creator (the field is
 	// server-stamped from the authenticated principal and read-only on every
 	// response), but until this parameter there was no way to *ask* for them,
 	// so "which of these did a model decide existed?" had no answer short of
@@ -4994,7 +4994,7 @@ type ListContactsParams struct {
 	// AiWritten `true` returns only records an AI **wrote into**; `false` only records it
 	// did not touch. Omit for both.
 	//
-	// This is the review list for AI-generated content (ADR-0075 §3a),
+	// This is the review list for AI-generated content,
 	// and it is deliberately a different question from `captured_by_kind`.
 	// `captured_by` names who CREATED the row and is never restamped. In the
 	// connector path the AI does not create the record: Gmail capture mints
