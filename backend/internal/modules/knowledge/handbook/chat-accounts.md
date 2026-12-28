@@ -5,14 +5,18 @@
 The code you enter here only tells Margince who forwarded a customer message to a company account. It does not connect your account to Margince or sync its chats. Confirm each of your own WhatsApp, Telegram and Zalo accounts before you forward customer messages to a company account. Forwarded messages are filed when Margince knows who the customer is. Messages whose writer Margince cannot name wait for your answer instead of creating a colleague contact.
 
 ### How do I confirm my chat account?
-To confirm your own chat account in Margince, open **Settings**, then **Account**. The rows are on the **Verify your chat accounts for forwarding** card.
-1. Find the row for your network: **Your WhatsApp account**, **Your Telegram account** or **Your Zalo account**. Click **Confirm with a code** on it.
-2. Margince shows a short code. It works for 10 minutes. Choose **Copy code** to copy it.
+To confirm your own chat account in Margince, open **Settings**, then **Account**. The rows are on the **Chat accounts for forwarding** card.
+1. Find the row for your network: **WhatsApp**, **Telegram** or **Zalo**. Click **Get code** on it.
+2. Margince shows a short code. It works for 10 minutes, and the row shows the end time. Choose **Copy code** to copy it.
 3. Send that code as a message from your own account to a company account on the same network.
 
-Margince files nothing for that message. While the code waits, the row says so and offers **Remove** to start again. Once the code arrives, the company account tells you that it worked. The row reads **Confirmed for forwarding** with most of your account number hidden. Click **Remove** to take it off.
+Margince files nothing for that message. While the code waits, the row reads **Waiting for code**. Click **Cancel** to drop the code. Once the code arrives, the company account tells you that it worked. The row reads **Confirmed** and shows only the last digits of your account. Click **Remove** to take it off.
 
-An administrator sets up the company accounts you forward to (WhatsApp Business, Telegram Business and Zalo OA) under **Settings**, **Integrations**, **Messaging accounts**. The card links there for those who may open that page.
+When its time is up, the code leaves the page and the row says that it expired. Click **Get code** for a new one. Never send an expired code: Margince files it as a customer message.
+
+Margince shows a code only once. If you load the page again while a code waits, the code is hidden. Send it if you copied it, or click **Get new code**. The new code replaces the old one.
+
+An administrator sets up the company accounts you forward to (WhatsApp Business, Telegram Business and Zalo OA) under **Settings**, **Integrations**, **Messaging accounts**. The card's **Messaging accounts** link opens that page, for those who may open it.
 
 Also called: link my WhatsApp, link my Telegram.
 

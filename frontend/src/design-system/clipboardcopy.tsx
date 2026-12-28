@@ -3,6 +3,7 @@
 
 import {
   type ReactElement,
+  type ReactNode,
   type Ref,
   useLayoutEffect,
   useRef,
@@ -207,6 +208,8 @@ export function CopyableRow({
   ref,
   primary = false,
   button,
+  compact = false,
+  action,
 }: Readonly<{
   text: string;
   label: string;
@@ -216,9 +219,15 @@ export function CopyableRow({
   primary?: boolean;
   /** The button's own word and accessible name, where the row says more than `copy.label`. */
   button?: Readonly<{ text?: string; name?: string }>;
+  /** For a value of a few letters, such as a one-time code: it keeps its own width. */
+  compact?: boolean;
+  /** A second verb on the line, after Copy. */
+  action?: ReactNode;
 }>) {
   return (
-    <div className="copyable-row">
+    <div
+      className={compact ? "copyable-row copyable-row-compact" : "copyable-row"}
+    >
       <div className="copyable-row-line">
         <CopyableText ref={ref} text={text} label={label} testId={testId} />
         <Button
@@ -229,6 +238,7 @@ export function CopyableRow({
         >
           {button?.text ?? copy.label}
         </Button>
+        {action}
       </div>
       {copy.notice}
     </div>

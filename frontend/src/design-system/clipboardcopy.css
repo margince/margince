@@ -36,3 +36,6 @@
   flex: 1 1 16rem;
   min-width: 0;
 }
+.copyable-row-compact > .copyable-row-line > .code-block {
+  flex: 0 1 auto;
+}

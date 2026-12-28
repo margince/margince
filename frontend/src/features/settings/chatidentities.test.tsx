@@ -3,118 +3,367 @@
 
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { components } from "../../api/schema";
 import {
   ToastProvider,
   ToastRegion,
   useToast,
 } from "../../design-system/toast";
-import { LocaleProvider } from "../../i18n";
-import { en as englishCopy } from "../../i18n/en";
-import { ChatIdentityRows } from "./chatidentities";
+import { formatTimeOfDay } from "../../format/format.dates";
+import { translate } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
+import { ViewerZoneProvider } from "../../lib/viewerzone";
+import { FIXTURE_TIMEZONE } from "../../testing/mefixture";
+import {
+  installFetchStub,
+  jsonResponse,
+  meRoute,
+  StoryProviders,
+} from "../../testing/story-utils";
+import { ChatIdentitiesPanel } from "./chatidentities";
 
-type Sent = { method: string; path: string };
-let sent: Sent[];
-let listed: unknown[];
+type Identity = components["schemas"]["ChatIdentity"];
+type Network = Identity["network"];
 
-function json(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "content-type": "application/json" },
+const NOW = Date.parse("2026-03-02T09:00:00Z");
+const MINUTE = 60_000;
+const at = (minutes: number) => new Date(NOW + minutes * MINUTE).toISOString();
+const CONFIRMED: Identity = {
+  network: "whatsapp",
+  account_hint: "…4567",
+  verified_at: at(-60),
+};
+
+// The server's side of the card: what it lists now, and the writes it took.
+let listed: Identity[];
+let writes: string[];
+let refuseWrites: boolean;
+
+const say = (key: MessageKey, params?: Record<string, string>) =>
+  translate("en", key, params);
+
+const verb = (key: MessageKey, name = "WhatsApp") =>
+  say("table.rowVerb", { verb: say(key), name });
+
+const button = (key: MessageKey, name?: string) =>
+  screen.getByRole("button", { name: verb(key, name) });
+
+const noButton = (key: MessageKey) =>
+  expect(screen.queryByRole("button", { name: verb(key) })).toBeNull();
+
+const clock = (iso: string) => formatTimeOfDay(iso, "en", FIXTURE_TIMEZONE);
+
+function list(row: Identity | null, network: Network = "whatsapp") {
+  listed = [
+    ...listed.filter((other) => other.network !== network),
+    ...(row ? [row] : []),
+  ];
+}
+
+function answerStart(network: Network) {
+  return () => {
+    writes.push(`POST ${network}`);
+    if (refuseWrites) return jsonResponse({ status: 500 }, 500);
+    const expires_at = new Date(Date.now() + 10 * MINUTE).toISOString();
+    list({ network, expires_at }, network);
+    return jsonResponse({ network, code: "K7M2QX9A", expires_at });
+  };
+}
+
+function answerRemove(network: Network) {
+  return () => {
+    writes.push(`DELETE ${network}`);
+    list(null, network);
+    return new Response(null, { status: 204 });
+  };
+}
+
+function Card() {
+  return <ChatIdentitiesPanel toast={useToast()} />;
+}
+
+async function open(grants: Parameters<typeof meRoute>[0] = {}) {
+  installFetchStub({
+    "GET /me": meRoute(grants),
+    "GET /me/chat-identities": () => jsonResponse({ data: listed }),
+    "POST /me/chat-identities/whatsapp": answerStart("whatsapp"),
+    "DELETE /me/chat-identities/whatsapp": answerRemove("whatsapp"),
   });
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  render(
+    <StoryProviders>
+      <ViewerZoneProvider zone={FIXTURE_TIMEZONE}>
+        <ToastProvider>
+          <Card />
+          <ToastRegion />
+        </ToastProvider>
+      </ViewerZoneProvider>
+    </StoryProviders>,
+  );
+  await pass(0);
+  return user;
+}
+
+/** Lets `ms` go by on the test's clock, with the reads and ticks due in it. */
+async function pass(ms: number) {
+  await act(() => vi.advanceTimersByTimeAsync(ms + 50));
 }
 
 beforeEach(() => {
-  sent = [];
+  vi.useFakeTimers({ now: NOW, shouldAdvanceTime: true });
   listed = [];
-  vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
-    const request = input instanceof Request ? input : null;
-    const method = request?.method ?? init?.method ?? "GET";
-    const path = new URL(request?.url ?? String(input), "http://localhost")
-      .pathname;
-    sent.push({ method, path });
-    if (method === "POST") {
-      return json({
-        network: "whatsapp",
-        code: "K7M2QX9A",
-        expires_at: "2099-01-01T00:00:00Z",
-      });
-    }
-    if (method === "DELETE") {
-      return new Response(null, { status: 204 });
-    }
-    return json({ data: listed });
-  });
+  writes = [];
+  refuseWrites = false;
 });
 
 afterEach(() => {
   cleanup();
-  vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
-function Rows() {
-  return <ChatIdentityRows toast={useToast()} />;
-}
+it("shows the code with where to send it and until when", async () => {
+  const user = await open();
 
-function show() {
-  return render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
-      <LocaleProvider initial="en">
-        <ToastProvider>
-          <Rows />
-          <ToastRegion />
-        </ToastProvider>
-      </LocaleProvider>
-    </QueryClientProvider>,
-  );
-}
+  await user.click(button("account.chatGetCode"));
+  await pass(0);
 
-it("asks for a code for the network and shows it with the instruction", async () => {
-  const user = userEvent.setup();
-  show();
-  await user.click(
-    (
-      await screen.findAllByRole("button", {
-        name: englishCopy["account.chatConfirm"],
-      })
-    )[0],
-  );
-  expect(await screen.findByText(/K7M2QX9A/)).toBeInTheDocument();
-  expect(screen.getByText(/within 10 minutes/)).toBeInTheDocument();
-  expect(sent).toContainEqual({
-    method: "POST",
-    path: "/v1/me/chat-identities/whatsapp",
-  });
+  expect(screen.getByText("K7M2QX9A")).toBeInTheDocument();
+  expect(
+    screen.getByText(
+      say("account.chatCode", { network: "WhatsApp", time: clock(at(10)) }),
+    ),
+  ).toBeInTheDocument();
+  expect(screen.getByText(say("account.chatStatusWaiting"))).toBeVisible();
+  expect(writes).toEqual(["POST whatsapp"]);
 });
 
-it("shows a confirmed account with its hidden number and removes it", async () => {
-  listed = [
-    {
-      network: "telegram",
-      account_hint: "…4821",
-      verified_at: "2026-11-01T10:00:00Z",
-    },
-  ];
-  const user = userEvent.setup();
-  show();
+it("takes a code off the screen when its time is up, with no answer from the server", async () => {
+  const user = await open();
+  await user.click(button("account.chatGetCode"));
+  await pass(0);
+  // The list keeps serving the row, as a tab that is offline keeps its last read.
+  await pass(9 * MINUTE);
+  expect(screen.getByText("K7M2QX9A")).toBeInTheDocument();
+
+  await pass(MINUTE + 1000);
+
+  expect(screen.queryByText("K7M2QX9A")).toBeNull();
+  expect(screen.getByText(say("account.chatExpired"))).toBeInTheDocument();
+  expect(screen.queryByText(say("account.chatStatusWaiting"))).toBeNull();
+  expect(button("account.chatGetCode")).toBeInTheDocument();
+});
+
+it("hides its code once a newer one was asked for in another tab", async () => {
+  const user = await open();
+  await user.click(button("account.chatGetCode"));
+  await pass(0);
+
+  list({ network: "whatsapp", expires_at: at(14) });
+  await pass(3000);
+
+  expect(screen.queryByText("K7M2QX9A")).toBeNull();
   expect(
-    await screen.findByText("Confirmed for forwarding: …4821"),
+    screen.getByText(
+      say("account.chatWaiting", { network: "WhatsApp", time: clock(at(14)) }),
+    ),
   ).toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: "Remove" }));
-  await waitFor(() =>
-    expect(sent).toContainEqual({
-      method: "DELETE",
-      path: "/v1/me/chat-identities/telegram",
-    }),
+});
+
+it("keeps its code when the list spells the same instant another way", async () => {
+  const user = await open();
+  await user.click(button("account.chatGetCode"));
+  await pass(0);
+
+  listed = listed.map((row) => ({
+    ...row,
+    expires_at: row.expires_at?.replace("Z", "+00:00"),
+  }));
+  await pass(3000);
+
+  expect(screen.getByText("K7M2QX9A")).toBeInTheDocument();
+});
+
+it("keeps a fresh code through a read that began before it", async () => {
+  const waiting: Identity = { network: "telegram", expires_at: at(10) };
+  listed = [waiting];
+  const user = await open();
+  let answerOldRead: (answer: Response) => void = () => {
+    throw new Error("no read is running");
+  };
+  const stub = globalThis.fetch;
+  globalThis.fetch = () =>
+    new Promise((resolve) => {
+      answerOldRead = resolve;
+    });
+  await pass(3000);
+  globalThis.fetch = stub;
+
+  await user.click(button("account.chatGetCode"));
+  await pass(0);
+  answerOldRead(jsonResponse({ data: [waiting] }));
+  await pass(0);
+
+  expect(screen.getByText("K7M2QX9A")).toBeInTheDocument();
+});
+
+it("offers a new code and Cancel for a code asked for before a reload", async () => {
+  listed = [{ network: "whatsapp", expires_at: at(8) }];
+  const user = await open();
+  expect(
+    screen.getByText(
+      say("account.chatWaiting", { network: "WhatsApp", time: clock(at(8)) }),
+    ),
+  ).toBeInTheDocument();
+  expect(button("account.chatCancel")).toBeInTheDocument();
+
+  await user.click(button("account.chatGetNewCode"));
+  await pass(0);
+
+  expect(screen.getByText("K7M2QX9A")).toBeInTheDocument();
+});
+
+it("cancels a waiting code and says so", async () => {
+  const user = await open();
+  await user.click(button("account.chatGetCode"));
+  await pass(0);
+
+  await user.click(button("account.chatCancel"));
+  await pass(0);
+
+  expect(writes).toEqual(["POST whatsapp", "DELETE whatsapp"]);
+  expect(screen.getByText(say("account.chatCanceled"))).toBeInTheDocument();
+  expect(screen.queryByText("K7M2QX9A")).toBeNull();
+  await pass(10 * MINUTE);
+  expect(screen.queryByText(say("account.chatExpired"))).toBeNull();
+});
+
+it("removes a confirmed account and says so", async () => {
+  listed = [CONFIRMED];
+  const user = await open();
+  expect(screen.getByText("…4567")).toBeInTheDocument();
+  expect(screen.getByText(say("account.chatStatusConfirmed"))).toBeVisible();
+
+  await user.click(button("account.chatRemove"));
+  await pass(0);
+
+  expect(writes).toEqual(["DELETE whatsapp"]);
+  expect(screen.getByText(say("account.chatRemoved"))).toBeInTheDocument();
+  expect(button("account.chatGetCode")).toBeInTheDocument();
+});
+
+const confirmedToast = () =>
+  screen.queryByText(
+    say("account.chatConfirmedToast", { network: "WhatsApp" }),
   );
+
+it("says once that a waiting account is confirmed", async () => {
+  listed = [{ network: "whatsapp", expires_at: at(10) }];
+  await open();
+
+  listed = [CONFIRMED];
+  await pass(3000);
+  expect(confirmedToast()).toBeInTheDocument();
+
+  await pass(MINUTE);
+  expect(confirmedToast()).toBeNull();
+});
+
+it("says nothing about an account that was confirmed before the page opened", async () => {
+  listed = [CONFIRMED];
+  await open();
+  await pass(3000);
+  expect(confirmedToast()).toBeNull();
+});
+
+it("says in the row that no code came", async () => {
+  refuseWrites = true;
+  const user = await open();
+
+  await user.click(button("account.chatGetCode"));
+  await pass(0);
+
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    say("account.chatFailed"),
+  );
+  expect(button("account.chatGetCode")).toBeInTheDocument();
+});
+
+it("tells the member what a confirmed Zalo account is for", async () => {
+  listed = [{ ...CONFIRMED, network: "zalo" }];
+  await open();
   expect(
-    await screen.findByText(englishCopy["account.chatRemoved"]),
+    screen.getByText(say("account.chatZaloSubmissionHelp")),
   ).toBeInTheDocument();
+});
+
+it("moves focus to Copy code, and back to Get code once the code is gone", async () => {
+  const user = await open();
+  await user.click(button("account.chatGetCode"));
+  await pass(0);
+  expect(button("account.chatCodeCopy")).toHaveFocus();
+
+  await pass(10 * MINUTE + 1000);
+  expect(button("account.chatGetCode")).toHaveFocus();
+
+  await user.click(button("account.chatGetCode"));
+  await pass(0);
+  await user.click(button("account.chatCancel"));
+  await pass(0);
+  expect(button("account.chatGetCode")).toHaveFocus();
+});
+
+it("moves focus to the card's title when the account is confirmed", async () => {
+  const user = await open();
+  await user.click(button("account.chatGetCode"));
+  await pass(0);
+
+  listed = [CONFIRMED];
+  await pass(3000);
+
+  expect(
+    screen.getByRole("heading", { name: say("account.chatGroup") }),
+  ).toHaveFocus();
+});
+
+it("leaves focus alone when a row changes that did not hold it", async () => {
+  listed = [{ network: "whatsapp", expires_at: at(10) }];
+  await open();
+  button("account.chatGetCode", "Zalo").focus();
+
+  listed = [CONFIRMED];
+  await pass(3000);
+
+  expect(button("account.chatGetCode", "Zalo")).toHaveFocus();
+});
+
+it("names each row's verb after its network", async () => {
+  await open();
+  const names = screen
+    .getAllByRole("button")
+    .map((control) => control.getAttribute("aria-label"));
+  expect(names).toEqual(
+    ["WhatsApp", "Telegram", "Zalo"].map((name) =>
+      verb("account.chatGetCode", name),
+    ),
+  );
+  noButton("account.chatRemove");
+});
+
+it("links to Messaging accounts for a reader who may open Integrations", async () => {
+  await open({ channel_connection: ["read", "create", "update", "delete"] });
+  const card = screen.getByRole("region", { name: say("account.chatGroup") });
+  expect(
+    within(card).getByRole("button", { name: say("account.chatAdminOpen") }),
+  ).toBeInTheDocument();
+});
+
+it("says nothing of Messaging accounts to a reader who may not", async () => {
+  await open({ capture_settings: ["read", "update"] });
+  expect(button("account.chatGetCode")).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: say("account.chatAdminOpen") }),
+  ).toBeNull();
 });
