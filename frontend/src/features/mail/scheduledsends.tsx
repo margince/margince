@@ -258,15 +258,16 @@ function knownFace(
   return query.isError ? "tabs" : "empty";
 }
 
-/** The page keeps the face it had while a read decides the next one. */
+/** A page that has shown its tabs keeps them, as something was scheduled. */
 function useFace(
   openCount: number | undefined,
   history: ScheduledHistory,
 ): Face | undefined {
   const [last, setLast] = useState<Face>();
-  const known = knownFace(openCount, history);
-  if (known !== undefined && known !== last) setLast(known);
-  return known ?? last;
+  // While a read decides, the page keeps the face it had.
+  const face = last === "tabs" ? last : (knownFace(openCount, history) ?? last);
+  if (face !== last) setLast(face);
+  return face;
 }
 
 /** What the page reads for the tab in view, and what the reads say together. */

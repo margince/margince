@@ -318,6 +318,30 @@ it("reads the open History again when a poll shows a message has closed", async 
   expect(count(calls, "/history")).toBe(2);
 });
 
+it("keeps the tabs when a poll shows the last open message closed and History was empty", async () => {
+  const user = userEvent.setup();
+  const rows: Send[] = [WAITING];
+  const closed = heldRoute(({ query }) =>
+    Response.json(historyAnswer(rows, query)),
+  );
+  mountQueue(
+    rows,
+    undefined,
+    [],
+    { "GET /scheduled-sends/history": closed.route },
+    client,
+  );
+  await user.click(await screen.findByRole("button", { name: /^History/ }));
+  await closed.release();
+  await screen.findByText(en["sched.empty.history"]);
+
+  rows[0] = { ...WAITING, status: "sent" };
+  await poll();
+  expect(screen.queryByText(en["sched.empty"])).toBeNull();
+  await closed.release();
+  expect(await screen.findByText(WAITING.subject)).toBeTruthy();
+});
+
 it("finishes a Load more pressed before a message closed, then reads History again", async () => {
   const user = userEvent.setup();
   const closed = Array.from({ length: 60 }, (_, n) =>

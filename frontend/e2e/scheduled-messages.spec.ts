@@ -11,7 +11,7 @@ import {
 import { expectNoAaViolations, settleAnimations } from "./a11y";
 import { expectShellRendered } from "./screens";
 import { mockApi } from "./seed";
-import { pageOverflow } from "./waits";
+import { pageOverflow, textsOf } from "./waits";
 
 test.beforeAll(async () => {
   await loadLocale("de");
@@ -199,9 +199,7 @@ test.describe("AC-scheduled-messages: the scheduled messages page", () => {
       await more.click();
       await expect(rows).toHaveCount(60);
       await expect(more).toHaveCount(0);
-      const weeks = await page
-        .locator(".scheduledsends-dayname")
-        .allTextContents();
+      const weeks = await textsOf(page.locator(".scheduledsends-dayname"));
       expect(new Set(weeks).size).toBe(weeks.length);
     });
   }

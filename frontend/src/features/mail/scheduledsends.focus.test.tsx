@@ -318,19 +318,15 @@ it("goes to the selected tab when a bulk move took its last message", async () =
 it("goes to the selected tab when a later read takes the tab's last ticked message", async () => {
   const user = userEvent.setup();
   const held = waiting(1, { status: "held" });
-  let reads = 0;
-  mountQueue([held], undefined, [], {
-    "GET /scheduled-sends": () => {
-      reads += 1;
-      return Response.json([reads === 1 ? held : { ...held, status: "sent" }]);
-    },
-  });
+  const rows = [held];
+  mountQueue(rows);
   await user.click(await screen.findByRole("button", { name: /^Needs you/ }));
   await user.click(await screen.findByRole("checkbox", { name: /Quote 1/ }));
   act(() =>
     screen.getByRole("button", { name: "Reschedule 1 message" }).focus(),
   );
 
+  rows[0] = { ...held, status: "sent" };
   vi.setSystemTime(new Date("2026-08-31T10:05:00Z"));
   act(() => {
     focusManager.setFocused(false);
