@@ -14,6 +14,10 @@ import {
   useChronologyCut,
 } from "../../components/recordconversations";
 import {
+  RowAnswerActions,
+  TimelineActions,
+} from "../../components/timelineactions";
+import {
   hasTimelineFilters,
   useRecordTimeline,
 } from "../../design-system/recordtimeline";
@@ -31,7 +35,6 @@ import {
 } from "../../lib/historyentry";
 import { type EmailFocus, useOpenEmail } from "../../lib/openemail";
 import { useViewerZone } from "../../lib/viewerzone";
-import { RowAnswerActions, TimelineActions } from "../records/timelineactions";
 import type { Company, Company360View } from "./companies";
 import { recordNamesIn } from "./company360";
 import type { CitedRecord } from "./companyevidence";

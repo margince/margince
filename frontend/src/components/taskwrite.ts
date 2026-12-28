@@ -8,7 +8,6 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { api } from "../api/client";
-import type { components } from "../api/schema";
 import { ifMatch, requireVersion } from "../api/version";
 import { useToast } from "../design-system/toast";
 import { useT } from "../i18n";
@@ -17,6 +16,7 @@ import { hideHomeRows } from "../lib/homerows";
 import { noteHomeTaskDone } from "../lib/installhint";
 import { problemCodeOf, unwrap } from "../lib/problem";
 import { useRoute } from "../lib/router";
+import type { TaskPatch, TaskUpdate } from "../lib/taskwrite.types";
 import {
   completeFailureKey,
   refetchAfterDone,
@@ -26,24 +26,10 @@ import {
 import { worklistKey } from "../lib/workkeys";
 import { useCompleteTask } from "./taskcomplete";
 
-type TaskPatch = {
-  id: string;
-  // The version the press was decided against. Every verb on a task goes
-  // through this one mutation, so pinning it here pins all four at once.
-  // Unpinned, two contacts could each complete one task and be told it worked.
-  version: number | undefined;
-  body: {
-    is_done?: boolean;
-    due_at?: string;
-    remind_at?: string | null;
-    remind_intent?: components["schemas"]["IntentTime"];
-  };
-};
-
 // Every task write carries this key, so any control can see a write in flight.
 const TASK_WRITE = ["task-write"] as const;
 
-export function useTaskUpdate(invalidateKeys: readonly QueryKey[]) {
+export function useTaskUpdate(invalidateKeys: readonly QueryKey[]): TaskUpdate {
   const t = useT();
   const queryClient = useQueryClient();
   const companyZone = useCompanyZone();

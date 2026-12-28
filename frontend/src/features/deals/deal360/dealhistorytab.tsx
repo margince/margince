@@ -21,6 +21,10 @@ import {
   useChronologyFilter,
   useRecordChronology,
 } from "../../../components/recordchronology";
+import {
+  RowAnswerActions,
+  TimelineActions,
+} from "../../../components/timelineactions";
 import { Panel, PanelBody } from "../../../design-system/panel";
 import {
   useRecordTimeline,
@@ -39,10 +43,6 @@ import { useDealChangesWhere } from "../../../lib/marginchanges";
 import type { OpenEmail } from "../../../lib/openemail";
 import { invalidateRecord } from "../../../lib/recordwritekeys";
 import { useViewerZone } from "../../../lib/viewerzone";
-import {
-  RowAnswerActions,
-  TimelineActions,
-} from "../../records/timelineactions";
 import { DealNoteUndo } from "./dealnoteundo";
 import { OutcomeReviewPanel } from "./outcomereview";
 

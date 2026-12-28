@@ -4,6 +4,11 @@ import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { openCitation } from "../../components/citationroute";
 import { Citations, SentenceList, WrittenBy } from "../../components/citations";
+import {
+  hasMoveControl,
+  MoveButton,
+  moveOnlyOpens,
+} from "../../components/movebutton";
 import { ReviewConversation } from "../../components/tasknextsteps.review";
 import { Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
@@ -26,11 +31,6 @@ import { setAsideSnooze, useSetAsideWords } from "../../lib/setasidewords";
 import { TASK_PARAM } from "../../lib/taskreminders";
 import { useViewerZone } from "../../lib/viewerzone";
 import { writtenByRule } from "../../lib/writtenby";
-import {
-  hasMoveControl,
-  MoveButton,
-  moveOnlyOpens,
-} from "../records/movebutton";
 import type { DealStandingHead } from "./deal360/dealhowitstands";
 import { moveWords } from "./deal360/dealmovestep";
 import { dealVerdictTone, verdictSourceCount } from "./deal360/dealstanding";

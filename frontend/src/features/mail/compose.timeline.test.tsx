@@ -2,6 +2,7 @@
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { TimelineActions } from "../../components/timelineactions";
 import {
   messageBox,
   messageText,
@@ -21,7 +22,6 @@ import {
   WHY_ASK,
   WHY_LABEL,
 } from "../../testing/compose.testkit";
-import { TimelineActions } from "../records/timelineactions";
 import { ChannelReplyAction } from "./compose.reply";
 import { ComposeWindow } from "./composewindow";
 
