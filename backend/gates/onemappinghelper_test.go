@@ -48,7 +48,7 @@ var (
 	storePage  = sharedTypeOf[storekit.Page]()
 	wirePage   = sharedTypeOf[commonapi.PageInfo]()
 	kernelUUID = sharedTypeOf[ids.UUID]()
-	// Both contract names alias one type, whose reflected name no file spells.
+	// These contract names alias one type, whose reflected name no file spells.
 	contractUUIDs = []sharedType{
 		{"github.com/oapi-codegen/runtime/types", "UUID"},
 		{wirePage.pkg, "Id"},

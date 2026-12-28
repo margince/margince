@@ -115,8 +115,11 @@ func TestCompanyLeadsUseConfirmedLinksAndKeepTheReadersScope(t *testing.T) {
 		if slices.ContainsFunc(view.Leads.Data, func(lead commonapi.Lead) bool { return ids.UUID(lead.Id) == archived }) {
 			t.Errorf("%s: the page lists an archived lead", reader)
 		}
-		if total := view.Leads.Page.Total; total == nil || *total != 7 {
-			t.Errorf("%s: company leads total=%v, want the 7 live linked leads and not the 5 listed", reader, total)
+		if view.Leads.Page.Total == nil {
+			t.Fatalf("%s: the company leads send no total", reader)
+		}
+		if total := *view.Leads.Page.Total; total != 7 {
+			t.Errorf("%s: company leads total=%d, want the 7 live linked leads and not the 5 listed", reader, total)
 		}
 	}
 	limited := principal.WithActor(e.Admin(), principal.Principal{Type: principal.PrincipalHuman, ID: "human:" + e.AdminUser.String(), UserID: e.AdminUser, Permissions: principal.Permissions{Objects: map[string]principal.ObjectGrant{"company": {Read: true}}, RowScope: principal.RowScopeAll}})
