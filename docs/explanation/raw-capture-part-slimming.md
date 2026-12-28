@@ -148,7 +148,7 @@ use up rows that a store connected later must still work on. `parts_slimmed_at` 
   participants, attendees and the names shown for them. All of those live in headers, so these
   sweeps never read attachment parts back out of `raw_capture`. Art. 15 access and the private-thread
   files path (`capture/privatethreadfiles.go`) do, and both build the parts again first.
-- **Art. 17 erasure.** The `ILIKE` over `payload::text` never looks inside a `base64` part, since
+- **Art. 17 erasure.** The address match over `payload::text` never looks inside a `base64` part, since
   the text itself is not there to match. `privacy/erasure_attachments.go` removes the file rows
   after clearing kept names and history. The attachment delete trigger queues each
   `storage_key` for `stored_object_reap`. One object holds the bytes of every row with an identical
@@ -193,6 +193,8 @@ Erasure first records a matched subject in trusted metadata.
 A retry can then find its original if the object is gone and the database change failed.
 A changed reference makes erasure check the object again. Export keeps its linked-activity access
 rule and reads only content it may show. Storage metadata never enters the export.
+
+Erasure keeps an original that an activity under legal hold was read from.
 
 For retention, every linked activity must be past its correspondence floor and free of legal hold.
 This holds for archived activities too. Originals with no linked activity keep the existing replay

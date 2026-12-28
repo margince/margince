@@ -275,6 +275,35 @@ func TestAnUnauthenticatedAuthorizeGetRoutesTheHumanToSignIn(t *testing.T) {
 	}
 }
 
+// A consent grants standing authority, so a session whose proof is old is sent
+// back to the screen to prove again. A fresh proof lets the same request through.
+func TestAConsentOnAStaleSignInComesBackToTheScreen(t *testing.T) {
+	t.Parallel()
+	o := setupOAuth(t)
+	form := o.armConsent(t, url.Values{"scope": {"read"}})
+	armed := form.Get("consent")
+	form.Set("scopes", "read")
+	if _, err := o.Owner.Exec(t.Context(),
+		`UPDATE session SET proved_at = now() - interval '16 minutes' WHERE revoked_at IS NULL`); err != nil {
+		t.Fatal(err)
+	}
+
+	status, location, _ := o.postConsent(t, form)
+
+	if got := consentScreenRefusal(t, status, location, armed); got != "recent_sign_in_required" {
+		t.Fatalf("error = %q, want recent_sign_in_required: %q", got, location)
+	}
+	assertOwnerCount(t, o, 0, `SELECT count(*) FROM oauth_authorization_code`)
+
+	if status := o.Call(t, http.MethodPost, "/v1/auth/reauthenticate",
+		map[string]any{"password": apptest.AdminPassword}, nil, nil); status != http.StatusNoContent {
+		t.Fatalf("reauthenticate → %d, want 204", status)
+	}
+	if code := o.authorize(t, url.Values{"scope": {"read"}}); code == "" {
+		t.Fatal("a freshly proved session got no code")
+	}
+}
+
 // denyRaw is the human refusing. RFC 6749 §4.1.2.1 answers the CLIENT at its
 // own redirect_uri, so the status and Location are the whole observable
 // outcome — there is no code to hand back.

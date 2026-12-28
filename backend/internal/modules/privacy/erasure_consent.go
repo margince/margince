@@ -22,15 +22,12 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// deleteConsentCapabilities destroys every live capability over the subject's
-// consent record: preference_token, the emailed List-Unsubscribe URL;
-// withdrawal_credential, the longer-lived link that replaced it on that header;
-// consent_doi_token, the 72-hour double-opt-in secret in the same mailbox
-// whose only function is to authorise a GRANT; and confirm_token, the link that
-// DISPLAYS the record and carries a marketing answer back. Each is a bearer
-// secret rather
-// than a stored attribute, acting on an edge that binds a system principal, so
-// every RBAC gate downstream passes.
+// deleteConsentCapabilities destroys the live capabilities over the subject's
+// consent record. preference_token is handled earlier, before the addresses.
+// withdrawal_credential is the longer-lived unsubscribe link.
+// consent_doi_token is the double-opt-in secret, which only authorises a grant.
+// confirm_token displays the record and carries a marketing answer back.
+// Each is a bearer secret on an edge that binds a system principal.
 //
 // Anonymize-in-place is why erasure reaches them here rather than leaning on
 // the schema: the contact row survives, so 0048's ON DELETE CASCADE never
@@ -56,9 +53,6 @@ func deleteConsentCapabilities(
 	}
 	if err := clearWithdrawalAddresses(ctx, tx, stopsOfContact, contactID.UUID); err != nil {
 		return err
-	}
-	if _, err := tx.Exec(ctx, `DELETE FROM preference_token WHERE contact_id = $1`, contactID); err != nil {
-		return fmt.Errorf("privacy: destroying the subject's preference-center token: %w", err)
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM consent_doi_token WHERE contact_id = $1`, contactID); err != nil {
 		return fmt.Errorf("privacy: destroying the subject's double-opt-in token: %w", err)

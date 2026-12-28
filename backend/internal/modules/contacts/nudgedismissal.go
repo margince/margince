@@ -31,6 +31,7 @@ import (
 	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -44,6 +45,9 @@ import (
 // `maximum`, and the contract is what a client is promised — this is the
 // refusal that holds when a caller ignores it.
 const nudgeDismissalMaxDays = 90
+
+// maxNudgeDismissals is the contract's maxItems for contact_ids.
+const maxNudgeDismissals = 50
 
 // NudgeDaysError is the 422 for a span outside 1 to nudgeDismissalMaxDays, the
 // range the contract publishes as the field's minimum and maximum.
@@ -98,6 +102,11 @@ func (s *Store) DismissRelationshipNudges(
 	if err := auth.Require(ctx, "contact", principal.ActionRead); err != nil {
 		return err
 	}
+	if len(contactIDs) == 0 || len(contactIDs) > maxNudgeDismissals {
+		return httperr.Validation("contact_ids", "out_of_range",
+			fmt.Sprintf("contact_ids names between 1 and %d contacts; this request names %d",
+				maxNudgeDismissals, len(contactIDs)))
+	}
 	now := s.clock()
 	until, err := span.until(now)
 	if err != nil {
@@ -108,7 +117,12 @@ func (s *Store) DismissRelationshipNudges(
 		return err
 	}
 	return s.tx(ctx, func(tx pgx.Tx) error {
+		seen := make(map[ids.ContactID]bool, len(contactIDs))
 		for _, contactID := range contactIDs {
+			if seen[contactID] {
+				continue
+			}
+			seen[contactID] = true
 			if err := setNudgeAside(ctx, tx, contactID, reader, now, until); err != nil {
 				return err
 			}

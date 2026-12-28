@@ -492,7 +492,7 @@ On a 307 or 308 it sends the body again, with custom headers, to a host the subs
 named. A `3xx` is a failed attempt, retried and then dead-lettered like any other.
 
 One attempt has a time limit from end to end (`10s`). The response body from the receiver is read
-only up to a cap (8 KiB, then dropped). An endpoint run by an attacker cannot use up RAM by
+only up to a cap (8 KiB, then dropped). The status lines and headers of an answer are capped at 1 MiB. An endpoint run by an attacker cannot use up RAM by
 streaming with no end, and cannot pin a worker `goroutine`.
 
 `HTTPDoer` is the transport seam. Production connects the guarded client. Tests inject one that

@@ -93,8 +93,7 @@ func repliesToTheSubject(ctx context.Context, tx pgx.Tx, anchor ids.UUID, subjec
 // subjectWroteTheAnchor is repliesToTheSubject asked of the anchor message
 // alone: whether the subject wrote the very mail a reply answers. Its sender
 // must be authenticated too, because a forged From: is all it would take to
-// put a pitch in the contact's mouth. The thread question keeps its own
-// reach: channel messages carry no sender authentication.
+// put a pitch in the contact's mouth.
 func subjectWroteTheAnchor(ctx context.Context, tx pgx.Tx, anchor ids.UUID, subject subjectRef) (bool, error) {
 	if anchor.IsZero() {
 		return false, nil
@@ -128,6 +127,7 @@ func subjectWroteInto(ctx context.Context, tx pgx.Tx, anchor ids.UUID, subject s
 			 WHERE a.direction = 'inbound'
 			   AND a.archived_at IS NULL
 			   AND (NOT $7 OR (a.id = $6 AND `+correspondence.AuthenticatedInboundSQL("a")+`))
+			   AND `+capturedFromSenderSQL("a")+`
 			   -- Authorship, from the shared spelling: the subject WROTE into
 			   -- this thread, and a recipient who was merely copied has
 			   -- initiated nothing.
@@ -138,6 +138,13 @@ func subjectWroteInto(ctx context.Context, tx pgx.Tx, anchor ids.UUID, subject s
 		return false, fmt.Errorf("consent: read the thread this message answers: %w", err)
 	}
 	return found, nil
+}
+
+// capturedFromSenderSQL says a connector captured row, so a typed entry proves no thread.
+// Mail also needs an authenticated sender; chat networks report none.
+func capturedFromSenderSQL(row string) string {
+	return "(CASE WHEN " + row + ".kind = 'email' THEN " + correspondence.AuthenticatedInboundSQL(row) +
+		" ELSE " + correspondence.ExternalSQL(row) + " AND " + row + ".captured_by LIKE 'connector:%' END)"
 }
 
 // wroteIntoThread is repliesToTheSubject asked by THREAD KEY rather than by
@@ -186,6 +193,7 @@ func wroteIntoThread(ctx context.Context, tx pgx.Tx, threadKey string, subject s
 			 WHERE a.direction = 'inbound'
 			   AND a.archived_at IS NULL
 			   AND a.thread_key = $6
+			   AND `+capturedFromSenderSQL("a")+`
 			   AND `+visible+`
 			   AND `+authorIsTheSubject+`
 		)`, args...).Scan(&found)

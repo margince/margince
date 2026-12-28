@@ -22,16 +22,17 @@ import (
 	"log/slog"
 
 	"github.com/margince/margince/backend/internal/platform/agentvolume"
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/ports/mcp"
 )
 
 // VolumeCharger records what a call spent against the caller's counters.
-// Registry only ever charges; reading a counter and refusing on it belongs to
-// the one admission point, so this half of the seam cannot be used to decide
-// anything.
+// Registry never reads a counter. Calls and sends are reserved, so concurrent
+// ones cannot all pass on the same reading.
 type VolumeCharger interface {
 	Consume(ctx context.Context, c agentvolume.Counter, n int) error
+	auth.VolumeReserver
 }
 
 // RegistryOption configures a Registry at construction.
@@ -73,34 +74,30 @@ func (r *Registry) chargeCall(ctx context.Context, spec mcp.ToolSpec, mayRefuse 
 	if r.volume == nil {
 		return nil
 	}
-	err := r.volume.Consume(ctx, agentvolume.Calls, 1)
-	if err == nil {
-		return nil
+	if mayRefuse {
+		_, err := r.reserveOne(ctx, spec.Name, agentvolume.Calls)
+		return err
 	}
-	slog.ErrorContext(ctx, "recording an admitted tool call against the call ceiling failed",
-		"tool", spec.Name, "refusable", bool(mayRefuse), "err", err)
-	if !mayRefuse {
-		return nil
+	if err := r.volume.Consume(ctx, agentvolume.Calls, 1); err != nil {
+		slog.ErrorContext(ctx, "recording a redeemed tool call against the call ceiling failed",
+			"tool", spec.Name, "err", err)
 	}
-	return fmt.Errorf(
-		"%s could not be counted against this agent's call ceiling, so it was not run: %w",
-		spec.Name, apperrors.ErrBudgetExceeded)
+	return nil
 }
 
 // chargeAnswer records what one successful answer cost, at the one place every
 // tool's result passes through. Charging per TOOL instead would be a list to
 // maintain, and the tool added next is the one that forgets.
 //
-// Only the act is charged here, against the counter its own kind names, which
-// the gate also refuses on. A read-only tool's act is a call, which chargeCall
-// already paid.
+// Only a write is charged here. chargeCall already paid a read's call, and
+// HoldEgress reserved a send before it ran.
 //
 // It charges only after a successful answer: a failed handler changed nothing.
 func (r *Registry) chargeAnswer(ctx context.Context, spec mcp.ToolSpec) error {
 	if r.volume == nil {
 		return nil
 	}
-	if act := agentvolume.CounterFor(spec); act != agentvolume.Calls {
+	if act := agentvolume.CounterFor(spec); act == agentvolume.Writes {
 		return r.charge(ctx, spec, act, agentvolume.ActsCharged(ctx))
 	}
 	return nil
@@ -113,9 +110,8 @@ func (r *Registry) chargeAnswer(ctx context.Context, spec mcp.ToolSpec) error {
 // surface cannot count what it is about to hand over, it does not hand it over
 // — the gate's rule on the way in, applied on the way out.
 //
-// A WRITE or a SEND is served anyway, and the asymmetry is the whole point. By
-// the time this runs the mutation has committed and any approval it redeemed is
-// consumed: `send_email` has SENT. Withholding that result would report a
+// A write is served anyway, and the asymmetry is intended. By the time
+// this runs the mutation has committed and any approval it redeemed is consumed. Withholding that result would report a
 // completed, irreversible act as a failure, and the caller — reasonably —
 // retries it. An uncounted write is a small accounting loss; a second email is
 // not. So the act is logged and returned, and the counter absorbs the undercount.
@@ -135,15 +131,9 @@ func (r *Registry) charge(ctx context.Context, spec mcp.ToolSpec, c agentvolume.
 	}
 	slog.ErrorContext(ctx, "recording what an answer spent against its quota failed",
 		"tool", spec.Name, "counter", string(c), "amount", n, "read_only", spec.ReadOnly(), "err", err)
-	if !spec.ReadOnly() || spec.Egress {
+	if !spec.ReadOnly() {
 		// The effect already happened. Reporting it as a failure is worse than
 		// an uncounted write.
-		//
-		// Egress is named separately rather than assumed to imply a write:
-		// CounterFor admits a READ-scoped egress tool, and for one of those the
-		// send has already left the workspace by the time this runs. Withholding
-		// its answer would invite exactly the retry this branch exists to
-		// prevent, on the one call where a retry costs the most.
 		return nil
 	}
 	return fmt.Errorf(
@@ -230,9 +220,9 @@ func (r *Registry) ChargeRedeemedCall(ctx context.Context, spec mcp.ToolSpec) {
 	_ = r.chargeCall(ctx, spec, anApprovalWasConsumed)
 }
 
-// ChargeEffect records a completed mutating REST call against the counter its
-// kind names: one act, or the records a bulk change said it changed. A
-// read-only tool's act is a call, which ChargeAdmittedCall already paid.
+// ChargeEffect records a completed mutating REST call against the write
+// counter: one act, or the records a bulk change said it changed. Calls and
+// sends were reserved before the handler ran.
 //
 // It never fails the caller. By the time it runs the effect has committed —
 // the handler has already answered — so an uncounted write is a small
@@ -243,7 +233,7 @@ func (r *Registry) ChargeEffect(ctx context.Context, spec mcp.ToolSpec) {
 		return
 	}
 	act := agentvolume.CounterFor(spec)
-	if act == agentvolume.Calls {
+	if act != agentvolume.Writes {
 		return
 	}
 	if err := r.volume.Consume(ctx, act, agentvolume.ActsCharged(ctx)); err != nil {
