@@ -6,7 +6,9 @@ package closing
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"log/slog"
+	"net"
 	"strings"
 	"testing"
 )
@@ -51,5 +53,21 @@ func TestAFailedCloseIsLoggedAtDebug(t *testing.T) {
 	}
 	if line := logged.String(); !strings.Contains(line, "level=DEBUG") || !strings.Contains(line, "already gone") {
 		t.Errorf("log = %q, want one debug line with the close error", line)
+	}
+}
+
+func TestAnAlreadyClosedConnectionLogsNothing(t *testing.T) {
+	logged := captureLog(t)
+	Logged(&countingCloser{err: fmt.Errorf("close tcp: %w", net.ErrClosed)})
+	if logged.Len() != 0 {
+		t.Errorf("a second close logged %q", logged)
+	}
+}
+
+func TestALongCloseErrorIsCutInTheLog(t *testing.T) {
+	logged := captureLog(t)
+	Logged(&countingCloser{err: errors.New("server said " + strings.Repeat("ü", 900_000))})
+	if line := logged.String(); len(line) > 2*loggedErrorBytes || !strings.Contains(line, "server said ü") || !strings.Contains(line, "…") {
+		t.Errorf("the log line holds %d bytes, want the opening of the error and a cut mark", len(line))
 	}
 }

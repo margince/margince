@@ -296,7 +296,7 @@ func fetchCIMD(ctx context.Context, client *http.Client, clientID string) (cimdD
 	if err != nil {
 		return cimdDocument{}, 0, fmt.Errorf("identity: fetching the client's metadata document: %w", err)
 	}
-	defer closing.Logged(resp.Body)
+	defer func() { closing.Logged(resp.Body) }()
 	if resp.StatusCode != http.StatusOK {
 		// A redirect lands here too, by construction: CheckRedirect stops at the
 		// first response, so a 30x is a status this server does not accept

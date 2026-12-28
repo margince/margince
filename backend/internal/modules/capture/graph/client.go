@@ -396,7 +396,7 @@ func (a *httpAPI) GetMIME(ctx context.Context, accessToken, folderID, msgID stri
 	if err != nil {
 		return nil, fmt.Errorf("graph: message %s: %w", msgID, ErrUnreachable)
 	}
-	defer closing.Logged(resp.Body)
+	defer func() { closing.Logged(resp.Body) }()
 	// Read one byte past the cap so an oversized message is detected, not
 	// silently truncated: LimitReader alone returns EOF exactly at the cap,
 	// which would parse and persist a body missing its tail (the same

@@ -341,7 +341,7 @@ func (c *anthropicClient) send(ctx context.Context, req model.Request, schema js
 		return nil, fmt.Errorf("ai: anthropic: %w", err)
 	}
 	if resp.StatusCode != http.StatusOK {
-		defer closing.Logged(resp.Body)
+		defer func() { closing.Logged(resp.Body) }()
 		return nil, anthropicError(ctx, resp)
 	}
 	return resp.Body, nil

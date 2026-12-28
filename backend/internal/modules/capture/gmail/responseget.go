@@ -40,7 +40,7 @@ func (a *httpAPI) getOnce(ctx context.Context, accessToken, path string, q url.V
 	if err != nil {
 		return 0, fmt.Errorf("gmail: %s: %w", path, ErrUnreachable)
 	}
-	defer closing.Logged(resp.Body)
+	defer func() { closing.Logged(resp.Body) }()
 	limit := maxBytes
 	knownLength := resp.StatusCode == http.StatusOK && resp.ContentLength >= 0
 	if knownLength {

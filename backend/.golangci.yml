@@ -250,8 +250,8 @@ linters:
       - path: '^tools/'
         linters: [forbidigo]
         text: 'use slog, not fmt\.Print'
-      # Every key in these files is one a provider's API fixes. A file beside them that
-      # tags a saved cursor, a credential or a receipt is left out and keeps the check.
+      # Every key tagged in these files is one a provider fixes. A file beside them that
+      # also tags a key of our own, such as a saved cursor or an option, keeps the check.
       - path: 'internal/modules/capture/gmail/(backfill|client|headers|sendas)\.go$'
         linters: [tagliatelle]
       - path: 'internal/modules/capture/gcal/(calendars|client|event|scheduling|scheduling_lookup)\.go$'
@@ -262,7 +262,7 @@ linters:
         linters: [tagliatelle]
       - path: 'internal/modules/capture/graphcal/(calendars|client|event|invitation|scheduling|scheduling_lookup)\.go$'
         linters: [tagliatelle]
-      - path: 'internal/modules/chatlinks/teams/(bot|botroots|client|conversations|messages|resolveperson|teamdetails|watch|watchlookup)\.go$'
+      - path: 'internal/modules/chatlinks/teams/(bot|botpost|botroots|client|conversations|messages|resolveperson|teamdetails|watch|watchlookup)\.go$'
         linters: [tagliatelle]
       - path: 'internal/modules/chatlinks/teams/(botpost|client|watch)_test\.go$'
         linters: [tagliatelle]

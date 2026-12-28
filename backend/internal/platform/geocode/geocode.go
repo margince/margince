@@ -187,7 +187,7 @@ func (n *Nominatim) search(ctx context.Context, params url.Values) ([]nominatimR
 	if err != nil {
 		return nil, fmt.Errorf("geocode: asking the provider: %w", err)
 	}
-	defer closing.Logged(resp.Body)
+	defer func() { closing.Logged(resp.Body) }()
 	if resp.StatusCode != http.StatusOK {
 		// A 429 or a 403 means this installation is being rate-limited or
 		// blocked — a condition to surface rather than absorb, and one that

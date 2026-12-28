@@ -82,7 +82,7 @@ func Get(ctx context.Context, client *http.Client, base, accessToken, path strin
 	if err != nil {
 		return 0, fmt.Errorf("googleconn: %s: %w", path, ErrUnreachable)
 	}
-	defer closing.Logged(resp.Body)
+	defer func() { closing.Logged(resp.Body) }()
 	body, readErr := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
 	// A throttled provider is weather, not a bad credential: honor Retry-After
 	// and let the registry back off rather than parking the connection. Google

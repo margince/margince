@@ -161,7 +161,7 @@ func Do(hc *http.Client, req *http.Request, limit int64) (Response, error) {
 	if err != nil {
 		return Response{}, ErrTransport
 	}
-	defer closing.Logged(resp.Body)
+	defer func() { closing.Logged(resp.Body) }()
 	data, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
 	if err != nil {
 		return Response{}, ErrTransport

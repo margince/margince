@@ -433,7 +433,7 @@ func (c *ollamaClient) post(ctx context.Context, path string, payload []byte) (i
 		return nil, fmt.Errorf("ai: ollama: %w", err)
 	}
 	if resp.StatusCode != http.StatusOK {
-		defer closing.Logged(resp.Body)
+		defer func() { closing.Logged(resp.Body) }()
 		raw, readErr := io.ReadAll(io.LimitReader(resp.Body, 4096))
 		if readErr != nil {
 			return nil, providerRefusal(resp, "", &ollamaStatusError{code: resp.StatusCode})

@@ -437,7 +437,7 @@ func (a *httpAPI) watchOnce(ctx context.Context, accessToken, topic string) (str
 	if err != nil {
 		return "", time.Time{}, fmt.Errorf("gmail: watch: %w", ErrUnreachable)
 	}
-	defer closing.Logged(resp.Body)
+	defer func() { closing.Logged(resp.Body) }()
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if err := classifyStatus(resp, watchOp, body); err != nil {
 		return "", time.Time{}, err

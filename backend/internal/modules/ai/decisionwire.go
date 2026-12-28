@@ -109,7 +109,7 @@ func (c *decisionClient) Decide(ctx context.Context, req decision.Request) (deci
 	if err != nil {
 		return decision.Response{}, fmt.Errorf("ai: decision: %w", err)
 	}
-	defer closing.Logged(resp.Body)
+	defer func() { closing.Logged(resp.Body) }()
 	if resp.StatusCode != http.StatusOK {
 		return decision.Response{}, decisionError(ctx, resp)
 	}

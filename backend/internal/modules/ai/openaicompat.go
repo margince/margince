@@ -480,7 +480,7 @@ func (c *openAICompatClient) postFor(ctx context.Context, deployment, path strin
 		return nil, fmt.Errorf("ai: openai-compat: %w", err)
 	}
 	if resp.StatusCode != http.StatusOK {
-		defer closing.Logged(resp.Body)
+		defer func() { closing.Logged(resp.Body) }()
 		return nil, openAICompatError(ctx, resp)
 	}
 	return resp.Body, nil

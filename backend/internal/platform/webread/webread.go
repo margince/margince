@@ -308,7 +308,7 @@ func (f *Fetcher) getBytes(ctx context.Context, rawURL, accept string, limit int
 	if err != nil {
 		return fetched{}, err
 	}
-	defer closing.Logged(resp.Body)
+	defer func() { closing.Logged(resp.Body) }()
 	body, err := io.ReadAll(io.LimitReader(resp.Body, limit))
 	if err != nil {
 		return fetched{}, err
@@ -404,7 +404,7 @@ func (f *Fetcher) fetchRobots(ctx context.Context, origin string) (robotsPolicy,
 	if err != nil {
 		return robotsPolicy{}, fmt.Errorf("webread: robots.txt unreachable (refusing to guess what %s permits): %w", origin, err)
 	}
-	defer closing.Logged(resp.Body)
+	defer func() { closing.Logged(resp.Body) }()
 
 	switch {
 	case resp.StatusCode == http.StatusOK:

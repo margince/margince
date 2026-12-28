@@ -187,7 +187,7 @@ func (c *CrtSh) Hostnames(ctx context.Context, domain string) ([]string, bool, e
 	if err != nil {
 		return nil, false, fmt.Errorf("certlog: asking the certificate log: %w", err)
 	}
-	defer closing.Logged(resp.Body)
+	defer func() { closing.Logged(resp.Body) }()
 	if resp.StatusCode != http.StatusOK {
 		return nil, false, &LogRefusedError{
 			Status:     resp.StatusCode,

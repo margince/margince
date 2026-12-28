@@ -285,7 +285,7 @@ func (a *httpAPI) get(ctx context.Context, accessToken, fullURL string, events, 
 	if err != nil {
 		return fmt.Errorf("graphcal: request: %w", ErrUnreachable)
 	}
-	defer closing.Logged(resp.Body)
+	defer func() { closing.Logged(resp.Body) }()
 
 	body, readErr := io.ReadAll(io.LimitReader(resp.Body, int64(limit)+1))
 	// Classify on status first: a 429/401 must be honored even if the body read

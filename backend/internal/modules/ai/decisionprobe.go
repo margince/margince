@@ -212,7 +212,7 @@ func (c *decisionClient) wireProbe(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("ai: decision probe: %w", err)
 	}
-	defer closing.Logged(resp.Body)
+	defer func() { closing.Logged(resp.Body) }()
 	// 200 is not a pass: a Jev server cannot answer an empty request, so a
 	// 200 is something else at that address — a landing page, a catch-all —
 	// that checked no key at all.

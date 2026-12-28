@@ -225,7 +225,7 @@ func (v *VIES) Check(ctx context.Context, vatNumber, requesterVAT string) (Resul
 	if err != nil {
 		return Result{}, fmt.Errorf("vatcheck: asking the service: %w", err)
 	}
-	defer closing.Logged(resp.Body)
+	defer func() { closing.Logged(resp.Body) }()
 	if resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode == http.StatusForbidden {
 		return Result{}, &ProviderRefusedError{
 			Status:     resp.StatusCode,

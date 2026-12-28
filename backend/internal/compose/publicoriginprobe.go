@@ -138,10 +138,7 @@ func (p *publicOriginProbe) probe(ctx context.Context) PublicOriginStatus {
 		status.Detail = "the origin did not answer"
 		return status
 	}
-	// The STATUS is the answer here, not the body — so both of these
-	// discard a result that cannot change the verdict, and neither may
-	// turn a reachable origin into an error.
-	defer closing.Logged(resp.Body)
+	defer func() { closing.Logged(resp.Body) }()
 	//craft:ignore swallowed-errors the body is drained to reuse the connection; its content is not the answer
 	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, originProbeReadLimit))
 

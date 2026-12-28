@@ -5,8 +5,9 @@
 
 package gates
 
-// Under internal/, a function that takes only an io.Closer and returns nothing is
-// declared once, in shared/kernel/closing. It cannot see a copy that takes a wider type.
+// In the backend module, a function that takes only an io.Closer and returns nothing is
+// declared once, in shared/kernel/closing. It cannot see an inline discard, a function
+// literal, or a copy that takes a wider type.
 
 import (
 	"go/ast"
@@ -17,43 +18,56 @@ import (
 
 var quietCloseScope = gatekit.Scope{
 	Roots:   []string{"internal/shared/kernel/closing"},
-	Subject: declaresAQuietClose,
+	Subject: func(_ string, file *ast.File) bool { return quietCloses(file) > 0 },
 	Exempt:  gatekit.Waive(map[string]string{}),
 }
 
 func TestTheQuietCloseIsWrittenOnce(t *testing.T) {
 	t.Parallel()
-	if inside := quietCloseScope.Files(t); len(inside) != 1 {
-		t.Errorf("%d files in shared/kernel/closing declare a quiet close, want 1", len(inside))
+	declared := 0
+	for _, inside := range quietCloseScope.Files(t) {
+		declared += quietCloses(inside.File)
+	}
+	if declared != 1 {
+		t.Errorf("shared/kernel/closing declares %d quiet closes, want 1", declared)
 	}
 }
 
-func declaresAQuietClose(_ string, file *ast.File) bool {
+func quietCloses(file *ast.File) int {
+	qualifier, dotImported := gatekit.ImportedAs(file, "io")
+	declared := 0
 	for _, decl := range file.Decls {
 		fn, ok := decl.(*ast.FuncDecl)
 		if !ok || fn.Type.Results.NumFields() != 0 || fn.Type.Params.NumFields() != 1 {
 			continue
 		}
-		param, ok := fn.Type.Params.List[0].Type.(*ast.SelectorExpr)
-		if !ok || param.Sel.Name != "Closer" {
-			continue
-		}
-		if pkg, ok := param.X.(*ast.Ident); ok && pkg.Name == "io" {
-			return true
+		switch param := fn.Type.Params.List[0].Type.(type) {
+		case *ast.SelectorExpr:
+			if pkg, named := param.X.(*ast.Ident); named && qualifier != "" && pkg.Name == qualifier && param.Sel.Name == "Closer" {
+				declared++
+			}
+		case *ast.Ident:
+			if dotImported && param.Name == "Closer" {
+				declared++
+			}
 		}
 	}
-	return false
+	return declared
 }
 
-func TestTheQuietCloseCensusSeesASecondCopy(t *testing.T) {
+func TestTheQuietCloseCensusCountsEachDeclaration(t *testing.T) {
 	t.Parallel()
-	for src, want := range map[string]bool{
-		"package p\nfunc closeQuietly(c io.Closer) { _ = c.Close() }":         true,
-		"package p\nfunc closeStream(c io.Closer) error { return c.Close() }": false,
-		"package p\nfunc keep(c io.Closer, name string) {}":                   false,
+	for src, want := range map[string]int{
+		`import "io"; func closeQuietly(c io.Closer) { _ = c.Close() }`:            1,
+		`import stream "io"; func closeQuietly(c stream.Closer) { _ = c.Close() }`: 1,
+		`import . "io"; func closeQuietly(c Closer) { _ = c.Close() }`:             1,
+		`import "io"; func one(c io.Closer) {}; func two(c io.Closer) {}`:          2,
+		`import "io"; func closeStream(c io.Closer) error { return c.Close() }`:    0,
+		`import "io"; func keep(c io.Closer, name string) {}`:                      0,
+		`import io "example.test/door"; func shut(d io.Closer) {}`:                 0,
 	} {
-		if got := declaresAQuietClose("x.go", parseGateFixture(t, src)); got != want {
-			t.Errorf("declaresAQuietClose = %v, want %v for:\n%s", got, want, src)
+		if got := quietCloses(parseGateFixture(t, "package p; "+src)); got != want {
+			t.Errorf("quietCloses = %d, want %d for:\n%s", got, want, src)
 		}
 	}
 }

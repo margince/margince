@@ -148,7 +148,7 @@ func (f vendorCatalogueFetcher) Fetch(ctx context.Context) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("ai model catalogue: %s unreachable: %w", f.vendor, err)
 	}
-	defer closing.Logged(resp.Body)
+	defer func() { closing.Logged(resp.Body) }()
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("ai model catalogue: %s answered %d", f.vendor, resp.StatusCode)
 	}

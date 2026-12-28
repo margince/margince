@@ -86,7 +86,7 @@ func getListBody(
 	if err != nil {
 		return nil, fmt.Errorf("ai: %s: %w", vendor, err)
 	}
-	defer closing.Logged(resp.Body)
+	defer func() { closing.Logged(resp.Body) }()
 	if resp.StatusCode != http.StatusOK {
 		// The status and one structured code, never the body's words. A
 		// vendor's error body on this endpoint is frequently HTML from a proxy,

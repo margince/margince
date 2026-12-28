@@ -201,7 +201,7 @@ func (r *GoogleGroupsReader) groupsPage(ctx context.Context, token, userKey, pag
 	if err != nil {
 		return nil, "", transportFailure(ctx, err)
 	}
-	defer closing.Logged(resp.Body)
+	defer func() { closing.Logged(resp.Body) }()
 	if reason := directoryStatusFailure(resp.StatusCode); reason != "" {
 		return nil, "", DirectoryError{reason}
 	}

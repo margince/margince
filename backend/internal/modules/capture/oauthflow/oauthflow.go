@@ -393,7 +393,7 @@ func (c *Client) token(ctx context.Context, form url.Values) (tokenResponse, err
 	if err != nil {
 		return tokenResponse{}, fmt.Errorf("%s: token endpoint: %w", c.cfg.Provider, c.cfg.Unreachable)
 	}
-	defer closing.Logged(resp.Body)
+	defer func() { closing.Logged(resp.Body) }()
 	body, readErr := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	// A throttled token endpoint is weather, not a bad credential: honor
 	// Retry-After and let the registry back off, rather than parking the

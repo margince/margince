@@ -71,7 +71,7 @@ func (a *httpAPI) SendMIME(ctx context.Context, accessToken string, rfc822 []byt
 	if err != nil {
 		return fmt.Errorf("graph: %s: %w", op, ErrUnreachable)
 	}
-	defer closing.Logged(resp.Body)
+	defer func() { closing.Logged(resp.Body) }()
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, maxErrorBodyLen))
 	return classifyStatus(resp, op, body)
 }

@@ -270,7 +270,7 @@ func (a *httpAPI) postJSONOnce(ctx context.Context, accessToken, path string, pa
 	if err != nil {
 		return fmt.Errorf("gmail: %s: %w", path, ErrUnreachable)
 	}
-	defer closing.Logged(resp.Body)
+	defer func() { closing.Logged(resp.Body) }()
 	// A read fault mid-body is a real reachability failure, distinct from the
 	// size cap (LimitReader signals the cap with EOF, not an error). Surface it
 	// as such rather than letting a truncated body fail the decode with a

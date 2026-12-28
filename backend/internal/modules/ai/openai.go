@@ -383,7 +383,7 @@ func (c *openaiClient) postRaw(ctx context.Context, path string, payload []byte)
 		return nil, fmt.Errorf("ai: openai: %w", err)
 	}
 	if resp.StatusCode != http.StatusOK {
-		defer closing.Logged(resp.Body)
+		defer func() { closing.Logged(resp.Body) }()
 		return nil, openaiError(ctx, resp)
 	}
 	return resp.Body, nil

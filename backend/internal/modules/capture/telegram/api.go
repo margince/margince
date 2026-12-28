@@ -355,7 +355,7 @@ func (a *httpAPI) verdict(client *http.Client, req *http.Request, method string,
 		// perfect and Telegram simply unreachable.
 		return fmt.Errorf("telegram: %s: %w", method, ErrUnreachable)
 	}
-	defer closing.Logged(resp.Body)
+	defer func() { closing.Logged(resp.Body) }()
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes+1))
 	if err != nil {
 		// LimitReader signals the cap with EOF, not an error, so a genuine

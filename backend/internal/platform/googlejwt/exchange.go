@@ -76,7 +76,7 @@ func Exchange(ctx context.Context, client *http.Client, tokenURL, assertion stri
 	if err != nil {
 		return Token{}, fmt.Errorf("googlejwt: token exchange: %w", err)
 	}
-	defer closing.Logged(resp.Body)
+	defer func() { closing.Logged(resp.Body) }()
 	var body struct {
 		AccessToken string      `json:"access_token"`
 		ExpiresIn   json.Number `json:"expires_in"`
