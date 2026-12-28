@@ -206,3 +206,18 @@ func TestTextSizeCoversTheEncodedPart(t *testing.T) {
 		}
 	}
 }
+
+func TestOversizedStoredHeadersAreReplaced(t *testing.T) {
+	stored := func(padding int) *wmsg {
+		return &wmsg{
+			subject: "s", plain: "x", senderEmail: "ann@example.test", sender: "Ann",
+			transport: "From: relay@example.test\r\nX-Pad: " + strings.Repeat("p", padding) + "\r\n\r\n",
+		}
+	}
+	for want, m := range map[string]*wmsg{"From: relay@example.test": stored(1000), "<ann@example.test>": stored(maxHeaderText)} {
+		got, err := walkOne(t, m, Limits{})
+		if err != nil || !bytes.Contains(got, []byte(want)) || len(got) > 10_000 {
+			t.Errorf("want %q in a small message, got %d bytes, err %v", want, len(got), err)
+		}
+	}
+}

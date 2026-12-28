@@ -160,7 +160,7 @@ func (r *Reader) message(f folderInfo, nid uint32) (Message, error) {
 	m := &parts{seed: nid}
 	m.subject = cleanSubject(bud.text(p, propSubject, cpid))
 	m.messageID = strings.TrimSpace(bud.text(p, propMessageID, cpid))
-	m.headers = bud.text(p, propTransportHdrs, cpid)
+	m.headers = bud.optional(p, propTransportHdrs, cpid, maxHeaderText)
 	m.plain = bud.body(p, propBody, cpid)
 	m.html = bud.body(p, propHTML, cpid)
 	if m.plain == "" && m.html == "" {
@@ -205,6 +205,23 @@ func (b *budget) take(n int64) error {
 // charges its decoded size. A failure is kept in the property context.
 func (b *budget) text(p *pc, id uint16, cpid int) string {
 	s := p.text(id, cpid, b.left)
+	if p.err == nil {
+		p.err = b.take(int64(len(s)))
+	}
+	return s
+}
+
+// optional reads a property the message can do without. A value over limit is
+// treated as absent.
+func (b *budget) optional(p *pc, id uint16, cpid int, limit int64) string {
+	if p.err != nil {
+		return ""
+	}
+	s := p.text(id, cpid, min(limit, b.left))
+	if errors.Is(p.err, ErrTooLarge) {
+		p.err = nil
+		return ""
+	}
 	if p.err == nil {
 		p.err = b.take(int64(len(s)))
 	}
