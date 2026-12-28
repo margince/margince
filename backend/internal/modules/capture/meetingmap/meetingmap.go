@@ -30,6 +30,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/shared/kernel/calendarevent"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/credentialmask"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
@@ -286,7 +287,7 @@ func classifyAttendees(attendees []Actor, ownerDom string) (emails []string, ext
 // masked before the cut, so a key the cut would split is still found whole.
 // masked says the mask changed the body.
 func buildBody(ev Event, attendeeEmails []string) (body string, masked bool) {
-	header := "Organizer: " + orDash(strings.TrimSpace(ev.Organizer.Email))
+	header := calendarevent.OrganizerLabel + orDash(strings.TrimSpace(ev.Organizer.Email))
 	if len(attendeeEmails) > 0 {
 		header += "\nAttendees: " + strings.Join(attendeeEmails, ", ")
 	}

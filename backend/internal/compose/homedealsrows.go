@@ -169,8 +169,18 @@ func homeRowFor(f homeFacts, d deals.HomeDeal) (commonapi.HomeDealRow, dealstatu
 			row.Action.TaskSubject = source.TaskTitle
 		}
 	}
+	row.Source.Excerpt = homeExcerpt(f, row.Source)
 	row.UnchangedSinceBrief = new(homeUnchanged(f, row))
 	return row, shown, read
+}
+
+// homeExcerpt quotes the record a finished source cites, unless the source
+// already carries its words.
+func homeExcerpt(f homeFacts, source commonapi.HomeDealSource) *string {
+	if source.Ref == nil || source.Kind == commonapi.HomeDealSourceKindNone || source.EmailExcerpt != nil || source.TaskTitle != nil {
+		return nil
+	}
+	return f.sources[ids.UUID(source.Ref.Id)].Excerpt
 }
 
 func citeDealAdvice(f homeFacts, row *commonapi.HomeDealRow) {

@@ -894,7 +894,7 @@ The 27 tables owned by `capture`, as the migrations build them. [Back to the ent
 
 ## capture_thread_verdict
 
-16 columns · primary key `(id)` · referenced by 0 foreign keys
+17 columns · primary key `(id)` · referenced by 0 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -907,6 +907,7 @@ The 27 tables owned by `capture`, as the migrations build them. [Back to the ent
 | `first_activity_id` | `uuid` |  | Points at `activity.id`. |
 | `kind` | `text` |  |  |
 | `next_attempt_at` | `timestamp with time zone` |  |  |
+| `reader_refreshed_at` | `timestamp with time zone` |  |  |
 | `resolved_at` | `timestamp with time zone` |  |  |
 | `seen_addresses` | `text[]`, default `'{}'::text[]` | yes |  |
 | `status` | `text`, default `'pending'::text` | yes | One of `pending`, `cleared`, `held`, `unsure`, `shared_by_owner`, `held_by_owner`. |

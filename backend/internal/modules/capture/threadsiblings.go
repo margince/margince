@@ -141,10 +141,7 @@ func (s *ThreadVerdictStore) RecordOutcomeOnWholeThreadTx(
 			whole.Reopened, whole.onlyBarredLeft = pass.Reopened, pass.onlyBarredLeft
 		}
 		if len(pass.Stamped) < threadSiblingBatch {
-			if MailQueueEnabled(ctx) && whole.refreshesReader(status) && threadKey != "" && user != ids.Nil {
-				return whole, refreshOwnerMailTx(ctx, tx, threadKey, user)
-			}
-			return whole, nil
+			return whole, settleReaderRefreshTx(ctx, tx, threadKey, user, whole, status)
 		}
 	}
 }

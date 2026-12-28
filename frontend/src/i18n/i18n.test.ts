@@ -59,6 +59,8 @@ const KEPT_IN_ENGLISH = new Set<string>([
   "compose.aboutWhen",
   "product.candidatePrice",
   "sendPermission.recipientLine",
+  "sched.recipientAt",
+  "sched.recipientAddressed",
   "privacynotice.purposeLine",
   "changes.check.outcome",
   "captureConcern.title",

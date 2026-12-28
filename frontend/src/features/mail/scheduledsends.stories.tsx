@@ -5,6 +5,15 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
 import { en } from "../../i18n/en";
 import {
+  type PreviewFor,
+  type Row,
+  scheduledRoutes,
+} from "../../testing/scheduledsends.answers";
+import {
+  allowedPreview,
+  refusedPreview,
+} from "../../testing/sendpermission.testkit";
+import {
   installFetchStub,
   jsonResponse,
   StoryProviders,
@@ -60,6 +69,16 @@ const held = {
   held_reason: "consent_withdrawn",
   subject: "The follow-up",
   to: ["ops@acme.example", "cfo@acme.example", "legal@acme.example"],
+  recipient_contacts: [
+    {
+      address: "ops@acme.example",
+      contact: {
+        id: "contact-1",
+        name: "Lena Fischer",
+        company_name: "Brandt GmbH",
+      },
+    },
+  ],
 };
 
 // Picked in another zone, which the row NAMES. A rep who scheduled 09:00 from
@@ -101,9 +120,9 @@ const MAILBOX = {
   ],
 };
 
-function stubQueue(rows: unknown[], mailbox = true): void {
+function stubQueue<R extends Row>(rows: readonly R[], mailbox = true): void {
   installFetchStub({
-    "GET /scheduled-sends": () => jsonResponse(rows),
+    ...scheduledRoutes(() => rows),
     "GET /connectors": () => jsonResponse(mailbox ? MAILBOX : { data: [] }),
   });
 }
@@ -264,6 +283,55 @@ export const OneMessage: Story = {
   },
 };
 
+/** Every message sent or deleted: the tabs stay, and the page is not the first-run one. */
+export const FinishedOnly: Story = {
+  render: () => {
+    stubQueue(settled);
+    return <Screen />;
+  },
+};
+
+const checkedQueue = [
+  waiting,
+  { ...laterThisWeek, to: ["stopped@acme.example"] },
+  { ...crossZone, to: ["unproven@acme.example"] },
+  {
+    ...waiting,
+    id: storyId(300),
+    subject: "The one not checked",
+    to: ["unchecked@acme.example"],
+  },
+];
+
+const checkedAnswer: PreviewFor = ([address = ""]) => {
+  if (address.startsWith("unchecked")) return undefined;
+  if (address.startsWith("stopped")) {
+    return refusedPreview(address, {
+      reason_code: "marketing_objection",
+      decided_by: "subject",
+    });
+  }
+  if (address.startsWith("unproven")) {
+    return refusedPreview(address, {
+      reason_code: "no_compatible_evidence",
+      decided_by: "machine",
+      can_be_overruled: true,
+    });
+  }
+  return allowedPreview([address]);
+};
+
+/** One check for the list: allowed says nothing, a stop and a gap say so, and so does no answer. */
+export const SendChecks: Story = {
+  render: () => {
+    installFetchStub({
+      ...scheduledRoutes(() => checkedQueue, checkedAnswer),
+      "GET /connectors": () => jsonResponse(MAILBOX),
+    });
+    return <Screen />;
+  },
+};
+
 export const LongQueue: Story = {
   render: () => {
     stubQueue(longQueue());
@@ -366,6 +434,12 @@ export const NeedsAttention: Story = {
   },
 };
 
+async function openHistory(canvasElement: HTMLElement) {
+  await userEvent.click(
+    await within(canvasElement).findByRole("button", { name: /^History/ }),
+  );
+}
+
 // History: what was sent or deleted.
 export const History: Story = {
   render: () => {
@@ -374,10 +448,38 @@ export const History: Story = {
   },
   play: async ({ canvasElement }) => {
     // state: the tab is local state that no prop reaches.
-    await userEvent.click(
-      await within(canvasElement).findByRole("button", { name: /History/ }),
-    );
+    await openHistory(canvasElement);
   },
+};
+
+/** A log longer than one page ends in Load more. */
+export const HistoryPaged: Story = {
+  render: () => {
+    stubQueue([
+      waiting,
+      ...Array.from({ length: 60 }, (_, n) => ({
+        ...held,
+        id: storyId(400 + n),
+        status: "sent",
+        held_reason: undefined,
+        sent_at: inDays(-n, 9),
+        subject: `Weekly summary ${n + 1}`,
+      })),
+    ]);
+    return <Screen />;
+  },
+  play: async ({ canvasElement }) => {
+    // state: the tab is local state that no prop reaches.
+    await openHistory(canvasElement);
+    await within(canvasElement).findByRole("button", {
+      name: en["list.loadMore"],
+    });
+  },
+};
+export const HistoryPagedPhone: Story = {
+  ...HistoryPaged,
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
 };
 
 const rowProps = {

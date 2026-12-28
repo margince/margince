@@ -15,7 +15,6 @@ import {
 import { Callout } from "../../design-system/callout";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { CalendarClock, Clock } from "../../design-system/icons";
-import { PanelRow } from "../../design-system/panel";
 import { QueryStates, WriteRefused } from "../../design-system/querystates";
 import { VisibilityBadge } from "../../design-system/visibility";
 import { formatDateTimeAbbrev, formatNumber } from "../../format/format";
@@ -36,17 +35,21 @@ import { useViewerZone } from "../../lib/viewerzone";
 import "./scheduledsends.css";
 import {
   type QueueTab,
+  type ScheduledHistory,
   type ScheduledSend,
   sendTitle,
+  useHistoryFollowsList,
+  useScheduledHistory,
   useScheduledSends,
 } from "./scheduledqueue";
 import { useQueueSelection } from "./scheduledsends.bulk";
-import { DaySurface } from "./scheduledsends.days";
+import { useSendChecks } from "./scheduledsends.checks";
+import { GhostDay } from "./scheduledsends.days";
 import { EditComposer } from "./scheduledsends.edit";
 import { rowOf } from "./scheduledsends.focus";
 import { QueueSkewNotice } from "./scheduledsends.notices";
 import { isParkedRelease } from "./scheduledsends.parked";
-import { recipientLine } from "./scheduledsends.row";
+import { addressedRecipientLine } from "./scheduledsends.recipient";
 import { QueueView } from "./scheduledsends.view";
 import { useQueueWrites } from "./scheduledsends.writes";
 import { nearMoment, readQueue, timelineGroups } from "./scheduledtimeline";
@@ -165,25 +168,7 @@ function QueueLoading() {
     <div className="scheduledsends-page scheduledsends-loading">
       <PendingBody label={t("sched.loading")} lines={0} />
       <Skeleton width="20rem" height="var(--controlHeight)" />
-      <div className="scheduledsends-day" aria-hidden="true">
-        <Skeleton width="10rem" />
-        <DaySurface>
-          {(["first", "second", "third"] as const).map((row) => (
-            <li key={row}>
-              <PanelRow className="scheduledsends-send">
-                <span className="scheduledsends-rail" />
-                <Skeleton width="2.5rem" />
-                <span className="scheduledsends-head">
-                  <Skeleton width="60%" />
-                </span>
-                <span className="scheduledsends-caption">
-                  <Skeleton width="35%" />
-                </span>
-              </PanelRow>
-            </li>
-          ))}
-        </DaySurface>
-      </div>
+      <GhostDay />
     </div>
   );
 }
@@ -238,7 +223,7 @@ function RemovalSubject({
         {send.channel_provider
           ? t("sched.confirmChannel", { when })
           : t("sched.confirmTo", {
-              recipient: recipientLine(send, t, locale),
+              recipient: addressedRecipientLine(send, t, locale),
               when,
             })}
       </span>
@@ -260,6 +245,50 @@ function rowMenuTrigger(
   );
 }
 
+type Face = "tabs" | "empty";
+
+function knownFace(
+  openCount: number | undefined,
+  { query, sends }: ScheduledHistory,
+): Face | undefined {
+  if (openCount === undefined) return undefined;
+  if (openCount > 0 || sends.length > 0) return "tabs";
+  if (query.isPending || query.isFetching) return undefined;
+  // A History that did not load is no proof that nothing was ever scheduled.
+  return query.isError ? "tabs" : "empty";
+}
+
+/** A page that has shown its tabs keeps them, as something was scheduled. */
+function useFace(
+  openCount: number | undefined,
+  history: ScheduledHistory,
+): Face | undefined {
+  const [last, setLast] = useState<Face>();
+  // While a read decides, the page keeps the face it had.
+  const face = last === "tabs" ? last : (knownFace(openCount, history) ?? last);
+  if (face !== last) setLast(face);
+  return face;
+}
+
+/** What the page reads for the tab in view, and what the reads say together. */
+function useQueueReads(view: QueueTab) {
+  const query = useScheduledSends();
+  const queue = readQueue(query.data ?? []);
+  const openCount =
+    query.data && queue.counts.upcoming + queue.counts.attention;
+  // With nothing open, History alone tells a first visit from a finished queue.
+  const history = useScheduledHistory(view === "history" || openCount === 0);
+  useHistoryFollowsList(
+    query.data,
+    view === "history",
+    history.query.isFetching,
+  );
+  const face = useFace(openCount, history);
+  const checkOf = useSendChecks(queue.upcoming, query.isFetching);
+  const shown = view === "history" ? history.sends : queue[view];
+  return { query, queue, history, face, checkOf, shown };
+}
+
 // The queue behind "send later": without it, "send later" is a one-way door.
 // It lists only what the caller scheduled, since an unsent body
 // is not workspace-readable, so it has no owner column and no sharing control.
@@ -276,7 +305,7 @@ export function ScheduledSendsScreen() {
   // Re-read each minute so "today" and the presets stay true on a page left open.
   const now = new Date(useNow(60_000));
 
-  const query = useScheduledSends();
+  const { query, queue, history, face, checkOf, shown } = useQueueReads(view);
   const queryClient = useQueryClient();
 
   const writes = useQueueWrites(query.data ?? [], readerZone, () =>
@@ -285,9 +314,6 @@ export function ScheduledSendsScreen() {
   const { remove, skew, failedMove, forget } = writes;
   const tabsRef = useRef<HTMLDivElement>(null);
 
-  const queue = readQueue(query.data ?? []);
-  const rows: Record<QueueTab, readonly ScheduledSend[]> = queue;
-  const shown = rows[view];
   const days = timelineGroups(shown, readerZone, view, weekStart(locale));
   const picks = useQueueSelection(shown, view, readerZone);
   // A failed move, an arrival and the ticks belong to the rows in view; another tab drops them.
@@ -315,7 +341,7 @@ export function ScheduledSendsScreen() {
           message={failedMove.banner}
         />
       )}
-      {query.isPending ? (
+      {query.isPending || (query.data && !face) ? (
         <QueueLoading />
       ) : (
         // A refresh that failed keeps the queue it had: only a first read failing is one.
@@ -328,10 +354,7 @@ export function ScheduledSendsScreen() {
           }}
           pendingLabel={t("sched.loading")}
         >
-          {queue.counts.upcoming +
-            queue.counts.attention +
-            queue.counts.history ===
-          0 ? (
+          {face === "empty" ? (
             <EmptyQueue />
           ) : (
             <div className="scheduledsends-page">
@@ -378,6 +401,8 @@ export function ScheduledSendsScreen() {
                 readerZone={readerZone}
                 picks={picks}
                 writes={writes}
+                checkOf={checkOf}
+                history={history}
                 onEdit={setEditing}
                 onDelete={setDeleting}
               />

@@ -14,6 +14,7 @@ import (
 	"context"
 	"maps"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -159,6 +160,16 @@ func TestHomeDealsGivesTheFixtureRunOneInStateAndOrder(t *testing.T) {
 	}) {
 		t.Error("the small deal does not cite its buyer's mail")
 	}
+	h.assertQuotes(t, out, shapeSmall, h.words.smallAsk)
+}
+
+// assertQuotes checks that a row's source quotes the start of words.
+func (h *homeFixture) assertQuotes(t *testing.T, out briefapi.HomeDeals, shape, words string) {
+	t.Helper()
+	source := h.rowsByShape(out)[shape].Source
+	if source.Excerpt == nil || *source.Excerpt == "" || !strings.HasPrefix(words, strings.TrimSuffix(*source.Excerpt, "…")) {
+		t.Errorf("%s quotes %v of a %s source, want the start of %q", shape, source.Excerpt, source.Kind, words)
+	}
 }
 
 func TestHomeDealsMasksTheTeammatesAmountAndKeepsTheSmallDealFirst(t *testing.T) {
@@ -188,6 +199,7 @@ func TestHomeDealsGivesTheFixtureRunTwoInStateAndOrder(t *testing.T) {
 	}
 	h.assertHomeOrder(t, out, nil, []string{shapeSmall})
 	h.assertRowStates(t, out, dealstatus.StateSuggested)
+	h.assertQuotes(t, out, shapeSmall, h.words.readyLegal)
 }
 
 // A delivery notice alone is dropped by capture. Only the send's own record
@@ -246,6 +258,9 @@ func TestHomeShowsTheGermanBuyersWordsAndVerifiedSendFailures(t *testing.T) {
 	rows = h.rowsByShape(out)
 	for shape, want := range map[string]commonapi.HomeDealSourceDeliveryIssue{shapeBounce: commonapi.HomeDealSourceDeliveryIssueBounced, shapeOwnMail: commonapi.HomeDealSourceDeliveryIssueUnsent} {
 		row := rows[shape]
+		if row.Source.Excerpt != nil {
+			t.Errorf("%s quotes %q, which its reader never got", shape, *row.Source.Excerpt)
+		}
 		if row.Source.DeliveryIssue == nil || *row.Source.DeliveryIssue != want || row.State != commonapi.HomeDealRowStateReview || row.CountsForToday || row.Sentence.MadeBy != commonapi.HomeDealSentenceMadeByRule {
 			t.Errorf("%s: want %s, got %+v", shape, want, row)
 		}
@@ -318,6 +333,13 @@ func (h *homeFixture) checkPrivateMail(t *testing.T, mail ...ids.UUID) {
 			t.Errorf("rolling back the private mail test: %v", err)
 		}
 	}()
+	open, err := activities.HomeSourcesTx(ctx, tx, mail, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if src, ok := open[mail[0]]; !ok || src.Excerpt == nil {
+		t.Fatalf("a teammate reads no quote of an open mail: %+v", src)
+	}
 	if _, err := tx.Exec(ctx, `UPDATE activity SET audience='participants' WHERE id=ANY($1)`, mail); err != nil {
 		t.Fatal(err)
 	}
@@ -326,7 +348,7 @@ func (h *homeFixture) checkPrivateMail(t *testing.T, mail ...ids.UUID) {
 		t.Fatal(err)
 	}
 	for _, src := range sources {
-		if src.EmailExcerpt != nil || src.DeliveryIssue != nil {
+		if src.EmailExcerpt != nil || src.Excerpt != nil || src.DeliveryIssue != nil {
 			t.Error("a teammate outside the audience saw the email")
 		}
 	}

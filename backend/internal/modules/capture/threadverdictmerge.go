@@ -134,11 +134,15 @@ func foldVerdictPairs(ctx context.Context, tx pgx.Tx, from, to string) error {
 	}
 	for _, p := range pairs {
 		keepFrom, reopen := mergedVerdict(p.fromStatus, p.toStatus)
-		drop := p.fromID
+		keep, drop := p.toID, p.fromID
 		if keepFrom {
-			drop = p.toID
+			keep, drop = drop, keep
 		}
-		if _, err := tx.Exec(ctx, `DELETE FROM capture_thread_verdict WHERE id = $1`, drop); err != nil {
+		// A refresh the retired half still waited for passes to the survivor.
+		if _, err := tx.Exec(ctx, `
+			WITH dropped AS (DELETE FROM capture_thread_verdict WHERE id = $1 RETURNING reader_refreshed_at)
+			UPDATE capture_thread_verdict kept SET reader_refreshed_at = NULL
+			  FROM dropped WHERE kept.id = $2 AND dropped.reader_refreshed_at IS NULL`, drop, keep); err != nil {
 			return fmt.Errorf("capture: retiring the weaker of two thread verdicts: %w", err)
 		}
 		if !reopen {

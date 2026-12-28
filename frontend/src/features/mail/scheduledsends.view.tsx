@@ -10,15 +10,21 @@ import {
 } from "../../design-system/icons";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
-import type { QueueTab, ScheduledSend } from "./scheduledqueue";
+import type {
+  QueueTab,
+  ScheduledHistory,
+  ScheduledSend,
+} from "./scheduledqueue";
 import {
   pickFor,
   QueueBulkBar,
   type QueueSelection,
   useQueueKeys,
 } from "./scheduledsends.bulk";
+import type { CheckOf } from "./scheduledsends.checks";
 import { TimelineDays } from "./scheduledsends.days";
 import { useFocusAfterMove } from "./scheduledsends.focus";
+import { HistoryPages } from "./scheduledsends.history";
 import { SendRow } from "./scheduledsends.row";
 import type { useQueueWrites } from "./scheduledsends.writes";
 import { type Day, groupingOf } from "./scheduledtimeline";
@@ -42,6 +48,8 @@ export function QueueView({
   readerZone,
   picks,
   writes,
+  checkOf,
+  history,
   onEdit,
   onDelete,
 }: Readonly<{
@@ -55,6 +63,8 @@ export function QueueView({
     QueueWrites,
     "movingIds" | "moveWithUndo" | "failedMove" | "arrivedId"
   >;
+  checkOf: CheckOf;
+  history: ScheduledHistory;
   onEdit: (send: ScheduledSend) => void;
   onDelete: (send: ScheduledSend) => void;
 }>) {
@@ -80,6 +90,7 @@ export function QueueView({
       moveWaiting={rowMoving || picks.bulk.running}
       arrived={send.id === writes.arrivedId}
       error={send.id === failedMove?.id ? failedMove.line : null}
+      check={checkOf(send)}
       onMove={writes.moveWithUndo}
       onEdit={onEdit}
       onDelete={onDelete}
@@ -89,6 +100,18 @@ export function QueueView({
     />
   );
   const empty = EMPTY_TAB[view];
+  const rows =
+    days.length === 0 ? (
+      <EmptyState glyph={empty.glyph}>{t(empty.words)}</EmptyState>
+    ) : (
+      <TimelineDays
+        days={days}
+        by={groupingOf(view)}
+        now={now}
+        zone={readerZone}
+        renderRow={row}
+      />
+    );
   return (
     <section
       className={
@@ -104,16 +127,10 @@ export function QueueView({
         readerZone={readerZone}
         rowMoving={rowMoving}
       />
-      {days.length === 0 ? (
-        <EmptyState glyph={empty.glyph}>{t(empty.words)}</EmptyState>
+      {view === "history" ? (
+        <HistoryPages history={history}>{rows}</HistoryPages>
       ) : (
-        <TimelineDays
-          days={days}
-          by={groupingOf(view)}
-          now={now}
-          zone={readerZone}
-          renderRow={row}
-        />
+        rows
       )}
     </section>
   );

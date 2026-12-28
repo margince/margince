@@ -170,7 +170,7 @@ func (s *ThreadVerdictStore) ClaimDue(ctx context.Context, limit int) ([]Pending
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	p := func(v any) string { return "$" + strconv.Itoa(arg(v)) }
 	var out []PendingThread
-	if err := s.moveBarredQuestions(ctx, at, limit); err != nil {
+	if err := s.settleBarredQuestions(ctx, at, limit); err != nil {
 		return nil, err
 	}
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
@@ -267,7 +267,7 @@ func (s *ThreadVerdictStore) ResolveAs(
 		   SET status = $2, kind = NULLIF($3, ''), confidence = $4,
 		       seen_addresses = (SELECT coalesce(array_agg(DISTINCT x), '{}')
 		                           FROM unnest(seen_addresses || $5::text[]) AS x),
-		       disposition_reason = NULLIF($6, ''),
+		       disposition_reason = NULLIF($6, ''), reader_refreshed_at = NULL,
 		       resolved_at = now(), next_attempt_at = NULL,
 		       claimed_until = NULL, claimed_by = NULL, updated_at = now()
 		 WHERE id = $1 AND status = 'pending' AND claimed_by = $7`,
