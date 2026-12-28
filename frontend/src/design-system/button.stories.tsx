@@ -415,7 +415,7 @@ function SendsOnce() {
 export const RefusedByItsOwnPress: Story = {
   render: () => <SendsOnce />,
   play: async ({ canvasElement }) => {
-    // browser: focus, the swapped node drops it to the page and gets it back
+    // browser: keys, Enter refuses the button and leaves the focus on it
     const send = () =>
       within(canvasElement).getByRole("button", { name: "Send" });
     send().focus();
