@@ -57,20 +57,61 @@ func (h Handlers) WithHeldNotifier(notifier HeldNotifier) Handlers {
 
 // ListScheduledSends answers with the caller's own waiting messages.
 func (h Handlers) ListScheduledSends(w http.ResponseWriter, r *http.Request, params activitiesapi.ListScheduledSendsParams) {
-	status := ""
+	var filter ScheduledSendFilter
 	if params.Status != nil {
-		status = string(*params.Status)
+		filter.Status = string(*params.Status)
 	}
-	rows, err := h.store.ListScheduledSends(r.Context(), status)
+	if params.Open != nil {
+		filter.OpenOnly = *params.Open
+	}
+	if params.ActivityId != nil {
+		filter.ActivityID = ids.UUID(*params.ActivityId)
+	}
+	rows, err := h.store.ListScheduledSends(r.Context(), filter)
 	if err != nil {
 		writeStoreErr(w, r, err)
 		return
 	}
+	httperr.WriteJSON(w, http.StatusOK, scheduledSendResponses(rows))
+}
+
+// ListScheduledSendHistory answers with one page of the caller's finished messages.
+func (h Handlers) ListScheduledSendHistory(w http.ResponseWriter, r *http.Request, params activitiesapi.ListScheduledSendHistoryParams) {
+	rows, page, err := h.store.ScheduledSendHistory(r.Context(), params.Cursor, params.Limit)
+	if err != nil {
+		writeStoreErr(w, r, err)
+		return
+	}
+	httperr.WriteJSON(w, http.StatusOK, activitiesapi.ScheduledSendHistoryResponse{
+		Data: scheduledSendResponses(rows), Page: pageInfo(page),
+	})
+}
+
+// ListScheduledSendChecks answers what the engine would decide now about each
+// of the caller's waiting messages.
+func (h Handlers) ListScheduledSendChecks(w http.ResponseWriter, r *http.Request) {
+	checks, err := h.store.CheckWaitingSends(r.Context(), h.preview, sendCheckBudget)
+	if err != nil {
+		writeStoreErr(w, r, err)
+		return
+	}
+	out := activitiesapi.ScheduledSendChecksResponse{Data: make([]activitiesapi.ScheduledSendCheck, 0, len(checks))}
+	for _, check := range checks {
+		entry := activitiesapi.ScheduledSendCheck{Id: openapi_types.UUID(check.ID), Version: &check.Version}
+		if check.Preview != nil {
+			entry.Preview = new(previewResponse(*check.Preview))
+		}
+		out.Data = append(out.Data, entry)
+	}
+	httperr.WriteJSON(w, http.StatusOK, out)
+}
+
+func scheduledSendResponses(rows []ScheduledSend) []commonapi.ScheduledSend {
 	out := make([]commonapi.ScheduledSend, 0, len(rows))
 	for _, row := range rows {
 		out = append(out, ScheduledSendResponse(row))
 	}
-	httperr.WriteJSON(w, http.StatusOK, out)
+	return out
 }
 
 // GetScheduledSend answers with one of the caller's waiting messages. Its files
@@ -152,6 +193,7 @@ func ScheduledSendResponse(row ScheduledSend) commonapi.ScheduledSend {
 		UpdatedAt: row.UpdatedAt,
 		Timed:     new(!row.BornHeld),
 	}
+	out.RecipientContacts = recipientContactsOnWire(row)
 	// The route back to the work that would unstop a held message. Omitted
 	// rather than sent as a zero uuid when no review stands over it: a caller
 	// reading an id of nobody would follow it and be told it does not exist.

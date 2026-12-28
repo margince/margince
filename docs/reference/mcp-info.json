@@ -10,16 +10,16 @@
   "totals": {
     "tools": 48,
     "resources": 14,
-    "tool_catalog_bytes": 253389,
+    "tool_catalog_bytes": 253537,
     "resource_catalog_bytes": 5618,
-    "approx_wire_tokens_total": 64751,
-    "largest_tool_bytes": 16603,
+    "approx_wire_tokens_total": 64788,
+    "largest_tool_bytes": 16751,
     "largest_tool": "read_details",
     "tool_catalog_composition": {
       "description_bytes": 52807,
-      "input_schema_bytes": 155350,
+      "input_schema_bytes": 155498,
       "output_schema_bytes": 33370,
-      "description_plus_input_schema_bytes": 208157
+      "description_plus_input_schema_bytes": 208305
     }
   },
   "tools": {
@@ -6442,6 +6442,11 @@
               ],
               "type": "string"
             },
+            "activity_id": {
+              "description": "scheduled_sends only",
+              "format": "uuid",
+              "type": "string"
+            },
             "actor_type": {
               "description": "field_history only",
               "enum": [
@@ -6521,6 +6526,10 @@
                 "type": "string"
               },
               "type": "array"
+            },
+            "open": {
+              "description": "scheduled_sends only",
+              "type": "boolean"
             },
             "project_id": {
               "description": "company_brief only",
@@ -26102,6 +26111,15 @@
           "action": "scheduled_sends",
           "does": "The caller's own messages waiting to be sent.",
           "query": [
+            {
+              "format": "uuid",
+              "name": "activity_id",
+              "type": "string"
+            },
+            {
+              "name": "open",
+              "type": "boolean"
+            },
             {
               "enum": [
                 "scheduled",

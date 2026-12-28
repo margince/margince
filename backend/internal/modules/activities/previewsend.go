@@ -188,3 +188,11 @@ func (in PreviewSendInput) asSend() SendEmailInput {
 		MarketingPurpose: in.MarketingPurpose, OperatorReason: in.OperatorReason, Evidence: in.Evidence,
 	}
 }
+
+func previewInputOf(in SendEmailInput) PreviewSendInput {
+	return PreviewSendInput{
+		Recipients: in.Recipients, Subject: in.Subject, Body: in.Body, HTMLBody: in.HTMLBody,
+		AttachmentIDs: in.AttachmentIDs, LegacyPurposeKey: in.ConsentPurpose, Context: in.Context,
+		MarketingPurpose: in.MarketingPurpose, OperatorReason: in.OperatorReason, Evidence: in.Evidence,
+	}
+}

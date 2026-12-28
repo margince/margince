@@ -11975,6 +11975,21 @@ paths:
           required: false
           schema: { type: string, enum: [scheduled, released, sent, cancelled, held] }
           description: Omit for every state; supply one to filter.
+        - name: open
+          in: query
+          required: false
+          schema: { type: boolean }
+          description: >-
+            `true` leaves out finished messages, those with status `sent` or `cancelled`. A message
+            still being delivered stays, and so does one whose delivery gave up. `false`, like no
+            value, lists every message.
+        - name: activity_id
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+          description: >-
+            Only the message that produced this sent copy, whatever its status: the entry whose
+            `activity_id` is this one. No match is an empty list.
       responses:
         '200':
           description: The caller's scheduled messages, soonest first.
@@ -11984,6 +11999,58 @@ paths:
                 type: array
                 items: { $ref: '#/components/schemas/ScheduledSend' }
         '422': { $ref: '#/components/responses/ValidationError' }
+
+  /scheduled-sends/history:
+    get:
+      tags: [Activities]
+      operationId: listScheduledSendHistory
+      security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: covered   # an agent reads the same messages through list_scheduled_sends
+      summary: The caller's sent and deleted scheduled messages, one page at a time.
+      description: |
+        The messages with status `sent` or `cancelled`, the ones closed last first. A sent message
+        closed when the provider confirmed it (`sent_at`), a deleted one when it was deleted
+        (`updated_at`). A message nobody gave a send time (`timed` false) is not listed.
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of finished messages.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ScheduledSendHistoryResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /scheduled-sends/send-checks:
+    get:
+      tags: [Activities]
+      operationId: listScheduledSendChecks
+      security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: covered   # an agent lists the messages with list_scheduled_sends and checks one with preview_send_authorization
+      summary: Would each of the caller's waiting messages be allowed now, in one read.
+      description: |
+        The answer `POST /activities/{id}/send-email:preview` or `POST /emails:preview` gives, for
+        every message with status `scheduled`, soonest first. Channel replies are not listed.
+
+        At most 50 are checked, and fewer when the checks take long. A message that was not reached,
+        and one whose check failed, is listed with no `preview`: it was not checked, which is not a
+        permission to send. One failed check never fails the request.
+
+        It authorizes nothing and records nothing. Each send asks again when it fires. The caller
+        needs the grant the preview needs.
+      responses:
+        '200':
+          description: The waiting messages and what the engine would decide about each.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ScheduledSendChecksResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
 
   /scheduled-sends/{id}:
     parameters:
@@ -71542,6 +71609,13 @@ components:
           description: |
             Visible to the SENDER, who is the only contact this record is readable by. A scheduled
             message's blind-copy list is not company-readable the way a sent activity is.
+        recipient_contacts:
+          type: array
+          items: { $ref: '#/components/schemas/ScheduledSendRecipientContact' }
+          description: |
+            The contact behind each `to` address, where the caller may read that contact. Any other
+            address has no entry, so show the address itself. `cc` and `bcc` addresses are never named
+            here. Present on the list, history and detail reads.
         body: { type: string }
         html_body:
           type: string
@@ -71724,6 +71798,43 @@ components:
         version: { type: integer, format: int64 }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+
+    ScheduledSendRecipientContact:
+      type: object
+      required: [address, contact]
+      properties:
+        address: { type: string, format: email, description: The address as `to` spells it. }
+        contact:
+          type: object
+          required: [id, name]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            company_name:
+              type: string
+              description: The contact's current primary employer. Absent without one, or when the caller may not read it.
+
+    ScheduledSendHistoryResponse:
+      type: object
+      required: [data, page]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/ScheduledSend' } }
+        page: { $ref: '#/components/schemas/PageInfo' }
+
+    ScheduledSendChecksResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/ScheduledSendCheck' } }
+    ScheduledSendCheck:
+      type: object
+      required: [id]
+      properties:
+        id: { type: string, format: uuid, description: The scheduled message. }
+        version: { type: integer, format: int64, description: The version of the message that was checked. }
+        preview:
+          allOf: [{ $ref: '#/components/schemas/SendAuthorizationPreview' }]
+          description: Absent when this message was not checked.
 
     MailDraftAnchorType:
       type: string
@@ -93601,6 +93712,14 @@ components:
           allOf: [{ $ref: '#/components/schemas/HomeDealParty' }]
         at: { type: [string, 'null'], format: date-time }
         email_excerpt: { type: string, description: 'Short text from the latest visible incoming email on a quiet deal. This is source evidence, not generated advice.' }
+        excerpt:
+          type: string
+          description: |
+            A quote from the record in `ref`, at most about 120 characters. For a mail or message it
+            is the sender's own first words, without quoted or forwarded text, else the subject. For
+            a meeting, note or call it is the subject, else the first line of the text. Absent when
+            the reader may not open the source, when `email_excerpt` or `task_title` already carries
+            the words, and when the only text is a title Margince wrote.
         delivery_issue:
           type: string
           enum: [bounced, unsent]

@@ -9,8 +9,8 @@ Counting what another tool covers, it is 79.3%. Once every pending operation ope
 
 | Counted over | Operations | Open to an agent | Parity |
 |---|---:|---:|---:|
-| Every operation in the contract | 1269 | 899 | 70.8% |
-| Operations a signed-in user reaches | 1214 | 899 | 74.0% |
+| Every operation in the contract | 1271 | 899 | 70.7% |
+| Operations a signed-in user reaches | 1216 | 899 | 73.9% |
 | Operations the web app calls for a signed-in user | 1075 | 801 | 74.5% |
 
 The last count answers the question of parity with the web app, so it leads this page. The first adds pages for visitors with no account, where no agent acts because no signed-in user does. The second adds routes where the scan found no web app call: 98 of those are open, so an agent can do them.
@@ -46,7 +46,7 @@ Each operation is in one group. Ask first is a part of Open, so leave it out of 
 
 | Group | Passport area | Operations | Open | Ask first | Pending | Security | Covered | Web app calls | Parity (web app) | Parity (signed-in) |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| [Business operations](#business-operations) | Sales work | 652 | 570 | 45 | 0 | 47 | 35 | 562 | 87.7% | 87.4% |
+| [Business operations](#business-operations) | Sales work | 654 | 570 | 45 | 0 | 47 | 37 | 562 | 87.7% | 87.1% |
 | [Compliance and privacy](#compliance-and-privacy) | Compliance and privacy | 77 | 51 | 22 | 0 | 26 | 0 | 67 | 64.1% | 66.2% |
 | [Capture and connectors](#capture-and-connectors) | Email and calendar capture | 133 | 48 | 12 | 0 | 61 | 24 | 123 | 37.3% | 36.0% |
 | [Workspace settings a non-admin can reach](#workspace-settings-a-non-admin-can-reach) | Company settings | 89 | 69 | 5 | 0 | 13 | 7 | 76 | 82.8% | 77.5% |
@@ -72,7 +72,7 @@ Passport area: Sales work.
 | Deal rooms | 24 | 23 | 11 | 0 | 1 | 0 | 22 | 95.4% | 95.8% |
 | Legal reviews | 6 | 6 | 0 | 0 | 0 | 0 | 6 | 100.0% | 100.0% |
 | Leads | 20 | 18 | 0 | 0 | 0 | 2 | 19 | 89.4% | 90.0% |
-| Activities, mail and tasks | 63 | 47 | 3 | 0 | 12 | 4 | 60 | 73.3% | 74.6% |
+| Activities, mail and tasks | 65 | 47 | 3 | 0 | 12 | 6 | 60 | 73.3% | 72.3% |
 | Scheduling and bookings | 21 | 15 | 2 | 0 | 5 | 1 | 19 | 78.9% | 71.4% |
 | Offers | 15 | 15 | 2 | 0 | 0 | 0 | 15 | 100.0% | 100.0% |
 | Contracts | 8 | 8 | 2 | 0 | 0 | 0 | 7 | 100.0% | 100.0% |

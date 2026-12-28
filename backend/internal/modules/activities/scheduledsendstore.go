@@ -3,10 +3,9 @@
 
 package activities
 
-// Reading and changing a message that is waiting to be sent: the rep's own
-// list, one message's detail, moving its moment, and withdrawing it. The
-// scheduling decision itself lives beside this; firing lives in
-// scheduledsendfire.go.
+// Reading and changing a message that is waiting to be sent: its detail,
+// moving its moment, and withdrawing it. The list is in scheduledsendlist.go,
+// and firing in scheduledsendfire.go.
 
 import (
 	"context"
@@ -36,10 +35,13 @@ const scheduledSendStatusExpr = `
 	                    WHERE o.id = ` + currentDeliverySQL + ` AND o.status = 'sent')
 	     THEN 'sent' ELSE status END`
 
-// scheduledSendColumns is the read shape. The list and the detail read both
-// call it, so they scan the same columns. sendAgain is a
-// boolean expression: the caller may send the parked delivery again.
-func scheduledSendColumns(sendAgain string) string {
+// scheduledSendColumns is the read shape. The list, the history and the detail
+// read all call it, so they scan the same columns.
+func scheduledSendColumns(ctx context.Context, arg func(any) int) (string, error) {
+	recipients, err := recipientContactsSQL(ctx, arg)
+	if err != nil {
+		return "", err
+	}
 	return `
 	id,
 	-- 'released' is where the fire transaction leaves the row: the message has
@@ -54,64 +56,17 @@ func scheduledSendColumns(sendAgain string) string {
 	-- the delivery's own status cannot drift from it.
 	` + scheduledSendStatusExpr + ` AS status,
 	` + scheduleInstantSQL + ` AS scheduled_at, scheduled_tz, scheduled_wall, origin_kind,
-	anchor_activity_id, payload, scheduled_by, ` + deliveryActivityExpr + `,
+	anchor_activity_id, payload, scheduled_by, ` + deliveryActivitySQL + ` AS activity_id,
 	held_reason, version, created_at, updated_at, origin_links, also_links, payload_version, principal_kind, born_held,
 	` + deliveryStateExpr + `,
 	` + deliveryOutcomeExpr + `,
-	` + deliverySentAtExpr + `,
-	` + sendAgain + ` AS can_send_again, delivery_id,
+	` + deliverySentAtSQL + ` AS sent_at,
+	` + sendAgainSQL(ctx, arg) + ` AS can_send_again, delivery_id,
 	` + deliveryAttemptsExpr + `,
 	` + deliveryHandoverExpr + `,
 	` + deliveryFaultExpr + `,
-	` + currentDeliverySQL + ` AS current_delivery_id`
-}
-
-// ListScheduledSends returns the caller's pending and held messages.
-func (s *Store) ListScheduledSends(ctx context.Context, status string) ([]ScheduledSend, error) {
-	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
-		return nil, err
-	}
-	var args []any
-	arg := func(v any) int { args = append(args, v); return len(args) }
-	// The surrounding transaction only requires a workspace; this predicate is
-	// what narrows the read to the author.
-	own, err := ScheduledSendReadableSQL(ctx, "scheduled_send", arg)
-	if err != nil {
-		return nil, err
-	}
-	statusAt := arg(status)
-	sendAgain := sendAgainSQL(ctx, arg)
-	var out []ScheduledSend
-	err = s.tx(ctx, func(tx pgx.Tx) error {
-		// The columns go outside Sprintf: the send-again rule holds a LIKE '%'.
-		rows, err := tx.Query(ctx, `
-			SELECT`+scheduledSendColumns(sendAgain)+fmt.Sprintf(`
-			  FROM scheduled_send
-			 WHERE %s AND ($%[2]d = '' OR `+scheduledSendStatusExpr+` = $%[2]d)
-			 ORDER BY scheduled_at ASC`, own, statusAt),
-			args...)
-		if err != nil {
-			return fmt.Errorf("scheduled send: listing: %w", err)
-		}
-		defer rows.Close()
-		for rows.Next() {
-			row, err := scanScheduledSend(rows)
-			if err != nil {
-				return err
-			}
-			out = append(out, row)
-		}
-		if err := rows.Err(); err != nil {
-			return fmt.Errorf("scheduled send: reading the list: %w", err)
-		}
-		return nil
-	})
-	if err != nil {
-		return nil, err
-	}
-	s.stampReviews(ctx, out)
-	s.stampLadder(out)
-	return out, nil
+	` + currentDeliverySQL + ` AS current_delivery_id,
+	` + recipients + ` AS recipient_contacts`, nil
 }
 
 // stampLadder tells each fired row how long its delivery's ladder is.
@@ -210,8 +165,12 @@ func readScheduledSendTx(ctx context.Context, tx pgx.Tx, id ids.UUID) (Scheduled
 	if err != nil {
 		return ScheduledSend{}, err
 	}
+	columns, err := scheduledSendColumns(ctx, arg)
+	if err != nil {
+		return ScheduledSend{}, err
+	}
 	query := `
-		SELECT` + scheduledSendColumns(sendAgainSQL(ctx, arg)) + fmt.Sprintf(`
+		SELECT` + columns + fmt.Sprintf(`
 		  FROM scheduled_send
 		 WHERE id = $%d AND %s`, arg(id), own)
 	rows, err := tx.Query(ctx, query, args...)
@@ -432,6 +391,7 @@ func scanScheduledSend(rows pgx.Rows) (ScheduledSend, error) {
 		&anchor, &payloadRaw, &row.ScheduledBy, &activityID,
 		&heldReason, &row.Version, &row.CreatedAt, &row.UpdatedAt, &originLinks, &additionalLinks, &row.PayloadVersion, &row.PrincipalKind, &row.BornHeld,
 		&delivery, &outcome, &sentAt, &row.CanSendAgain, &deliveryID, &attempts, &handover, &fault, &current,
+		&row.recipientContacts,
 	); err != nil {
 		return ScheduledSend{}, fmt.Errorf("scheduled send: reading a row: %w", err)
 	}

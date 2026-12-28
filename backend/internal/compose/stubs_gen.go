@@ -4425,6 +4425,14 @@ func (stubs) ListScheduledSends(w nethttp.ResponseWriter, r *nethttp.Request, pa
 	httperr.NotImplemented(w, r, "ListScheduledSends")
 }
 
+func (stubs) ListScheduledSendHistory(w nethttp.ResponseWriter, r *nethttp.Request, params activitiesapi.ListScheduledSendHistoryParams) {
+	httperr.NotImplemented(w, r, "ListScheduledSendHistory")
+}
+
+func (stubs) ListScheduledSendChecks(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "ListScheduledSendChecks")
+}
+
 func (stubs) GetScheduledSend(w nethttp.ResponseWriter, r *nethttp.Request, id commonapi.Id) {
 	httperr.NotImplemented(w, r, "GetScheduledSend")
 }

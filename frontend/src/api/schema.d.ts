@@ -8049,6 +8049,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/scheduled-sends/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The caller's sent and deleted scheduled messages, one page at a time.
+         * @description The messages with status `sent` or `cancelled`, the ones closed last first. A sent message
+         *     closed when the provider confirmed it (`sent_at`), a deleted one when it was deleted
+         *     (`updated_at`). A message nobody gave a send time (`timed` false) is not listed.
+         */
+        get: operations["listScheduledSendHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scheduled-sends/send-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Would each of the caller's waiting messages be allowed now, in one read.
+         * @description The answer `POST /activities/{id}/send-email:preview` or `POST /emails:preview` gives, for
+         *     every message with status `scheduled`, soonest first. Channel replies are not listed.
+         *
+         *     At most 50 are checked, and fewer when the checks take long. A message that was not reached,
+         *     and one whose check failed, is listed with no `preview`: it was not checked, which is not a
+         *     permission to send. One failed check never fails the request.
+         *
+         *     It authorizes nothing and records nothing. Each send asks again when it fires. The caller
+         *     needs the grant the preview needs.
+         */
+        get: operations["listScheduledSendChecks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/scheduled-sends/{id}": {
         parameters: {
             query?: never;
@@ -51425,6 +51475,12 @@ export interface components {
              *     message's blind-copy list is not company-readable the way a sent activity is.
              */
             bcc?: string[];
+            /**
+             * @description The contact behind each `to` address, where the caller may read that contact. Any other
+             *     address has no entry, so show the address itself. `cc` and `bcc` addresses are never named
+             *     here. Present on the list, history and detail reads.
+             */
+            recipient_contacts?: components["schemas"]["ScheduledSendRecipientContact"][];
             body?: string;
             /** @description The frozen markup beside `body`, so an edit keeps the formatting. Absent on a plain message. */
             html_body?: string;
@@ -51599,6 +51655,41 @@ export interface components {
             created_at: string;
             /** Format: date-time */
             updated_at: string;
+        };
+        ScheduledSendRecipientContact: {
+            /**
+             * Format: email
+             * @description The address as `to` spells it.
+             */
+            address: string;
+            contact: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @description The contact's current primary employer. Absent without one, or when the caller may not read it. */
+                company_name?: string;
+            };
+        };
+        ScheduledSendHistoryResponse: {
+            data: components["schemas"]["ScheduledSend"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        ScheduledSendChecksResponse: {
+            data: components["schemas"]["ScheduledSendCheck"][];
+        };
+        ScheduledSendCheck: {
+            /**
+             * Format: uuid
+             * @description The scheduled message.
+             */
+            id: string;
+            /**
+             * Format: int64
+             * @description The version of the message that was checked.
+             */
+            version?: number;
+            /** @description Absent when this message was not checked. */
+            preview?: components["schemas"]["SendAuthorizationPreview"];
         };
         /**
          * @description What the composer opened against: `activity` for a reply to that message, `forward`
@@ -69125,6 +69216,14 @@ export interface components {
             /** @description Short text from the latest visible incoming email on a quiet deal. This is source evidence, not generated advice. */
             email_excerpt?: string;
             /**
+             * @description A quote from the record in `ref`, at most about 120 characters. For a mail or message it
+             *     is the sender's own first words, without quoted or forwarded text, else the subject. For
+             *     a meeting, note or call it is the subject, else the first line of the text. Absent when
+             *     the reader may not open the source, when `email_excerpt` or `task_title` already carries
+             *     the words, and when the only text is a title Margince wrote.
+             */
+            excerpt?: string;
+            /**
              * @description Confirmed failure of the cited outbound email after accounting for successful resends.
              * @enum {string}
              */
@@ -85143,6 +85242,10 @@ export interface operations {
             query?: {
                 /** @description Omit for every state; supply one to filter. */
                 status?: "scheduled" | "released" | "sent" | "cancelled" | "held";
+                /** @description `true` leaves out finished messages, those with status `sent` or `cancelled`. A message still being delivered stays, and so does one whose delivery gave up. `false`, like no value, lists every message. */
+                open?: boolean;
+                /** @description Only the message that produced this sent copy, whatever its status: the entry whose `activity_id` is this one. No match is an empty list. */
+                activity_id?: string;
             };
             header?: never;
             path?: never;
@@ -85160,6 +85263,66 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+        };
+    };
+    listScheduledSendHistory: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
+                 *     effective `sort` of the originating request (field + direction) plus the last row's keyset
+                 *     (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
+                 *     under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+                 *     to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
+                 *     together with a `sort` that differs from the one the cursor was minted under returns
+                 *     `422 code: cursor_param_mismatch`; re-issue the query without the cursor. Filters are
+                 *     **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
+                 *     remaining pages see, so re-issue the query without the cursor when changing filters.
+                 */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Max items in the page. A value below 1 is refused with `422`; a value above 200 is served as 200. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of finished messages. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduledSendHistoryResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    listScheduledSendChecks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The waiting messages and what the engine would decide about each. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduledSendChecksResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     getScheduledSend: {
