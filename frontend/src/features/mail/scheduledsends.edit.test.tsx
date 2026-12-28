@@ -255,8 +255,8 @@ it("holds Send now and Reschedule while a recipient line keeps text that is not 
   const reschedule = screen.getByRole("button", {
     name: englishCopy["compose.reschedule"],
   });
-  expect(sendNow).toBeDisabled();
-  expect(reschedule).toBeDisabled();
+  expect(sendNow).toHaveAttribute("aria-disabled", "true");
+  expect(reschedule).toHaveAttribute("aria-disabled", "true");
   expect(
     screen.getAllByText(englishCopy["compose.sendWaitsForAddress"]).length,
   ).toBeGreaterThan(0);
@@ -565,7 +565,7 @@ it("refuses Edit for an operator reason, says why and still deletes the message"
     { ...MARKETING, ...reason },
   ]);
   const edit = await openEdit(user, "The renewal quote");
-  expect(edit).toBeDisabled();
+  expect(edit).toHaveAttribute("aria-disabled", "true");
   expect(edit).toHaveAccessibleDescription(
     "Not editable: an edit would drop the reason you gave when scheduling it. Delete the message and schedule a new one.",
   );

@@ -394,8 +394,10 @@ function FreshPressButton({
   children: string;
 }>) {
   const begun = useRef<"pointer" | "key" | "repeat" | null>(null);
+  // A refused press ends unheard, so it must not count as one begun here.
+  const refused = reason !== undefined;
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    if (event.key === "Enter" || event.key === " ") {
+    if (!refused && (event.key === "Enter" || event.key === " ")) {
       begun.current = event.repeat ? "repeat" : "key";
     }
   };
@@ -415,7 +417,7 @@ function FreshPressButton({
       pending={pending}
       onMouseDown={(event) => {
         // A second or third click of one burst is the burst that pressed Send.
-        begun.current = event.detail > 1 ? null : "pointer";
+        begun.current = refused || event.detail > 1 ? null : "pointer";
       }}
       onKeyDown={onKeyDown}
       onClick={onClick}

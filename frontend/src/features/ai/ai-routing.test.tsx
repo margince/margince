@@ -151,7 +151,7 @@ describe("AiRoutingCard", () => {
     const start = await screen.findByRole("button", {
       name: /start from google gemini/i,
     });
-    expect(start).toBeDisabled();
+    expect(start).toHaveAttribute("aria-disabled", "true");
     expect(start).toHaveAccessibleDescription(
       "Set by ai.routing in /etc/margince/margince.yaml. Change it there.",
     );

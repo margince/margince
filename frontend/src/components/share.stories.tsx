@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { takesPress } from "../design-system/pressable";
 import { useT } from "../i18n";
 import { en as englishCopy } from "../i18n/en";
 import type { GrantSpec } from "../testing/mefixture";
@@ -277,7 +278,7 @@ export const HolderPicked: Story = {
     const canvas = within(canvasElement);
     await pickHolder(canvas);
     await waitFor(() =>
-      expect(canvas.getByTestId("share-grant-submit")).toBeEnabled(),
+      expect(takesPress(canvas.getByTestId("share-grant-submit"))).toBe(true),
     );
   },
 };

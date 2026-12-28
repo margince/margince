@@ -80,6 +80,7 @@
 }
 /* Link: every press that opens more of the row, one style wherever it is. */
 .timeline .tl-body :is(.tl-text-toggle, .tl-expander, .tl-line .btn) {
+  --btnInk: var(--accentText);
   font: var(--fontBodySmall);
   color: var(--accentText);
 }
@@ -319,6 +320,7 @@
 .timeline
   .tl-actions:not(.tl-actions-inview)
   .btn:not(.btn-primary, .btn-danger) {
+  --btnFill: transparent;
   border-color: transparent;
   background: transparent;
   box-shadow: none;
@@ -410,6 +412,7 @@
   margin-inline-end: var(--space-1);
 }
 .timeline .tl-line .btn {
+  --btnFill: transparent;
   border-color: transparent;
   background: transparent;
   box-shadow: none;

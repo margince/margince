@@ -4,6 +4,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { stubClipboard } from "../../design-system/clipboard-testing";
+import { takesPress } from "../../design-system/pressable";
 import { en } from "../../i18n/en";
 import {
   button,
@@ -114,7 +115,7 @@ describe("connecting a WhatsApp number", () => {
     expect(
       screen.queryByRole("button", { name: en["connectors.whatsapp.signup"] }),
     ).not.toBeInTheDocument();
-    expect(nextButton()).toBeDisabled();
+    expect(nextButton()).toHaveAttribute("aria-disabled", "true");
     expect(
       screen.getByText(en["addChannel.whatsapp.connectFirst"]),
     ).toBeInTheDocument();
@@ -140,7 +141,7 @@ describe("connecting a WhatsApp number", () => {
       expect.stringContaining(en["connectors.whatsapp.pairMatched"]),
       expect.stringContaining(en["connectors.whatsapp.platformCloudApi"]),
     ]);
-    expect(nextButton()).toBeEnabled();
+    expect(takesPress(nextButton())).toBe(true);
     await user.click(button("connectors.check.again"));
     await waitFor(() =>
       expect(server.writes).toContain(
@@ -152,18 +153,18 @@ describe("connecting a WhatsApp number", () => {
         en["connectors.whatsapp.subscribedAlready"],
       ),
     ).toBeVisible();
-    expect(nextButton()).toBeEnabled();
+    expect(takesPress(nextButton())).toBe(true);
   });
 
   it("holds the way on when the check again is refused", async () => {
     const server = fakeServer({ whatsappSetup: 502 });
     const { user } = await connectWhatsApp(server);
-    expect(nextButton()).toBeEnabled();
+    expect(takesPress(nextButton())).toBe(true);
     await user.click(button("connectors.check.again"));
     expect(
       await screen.findByText(en["channelLink.refused.providerUnreachable"]),
     ).toBeVisible();
-    expect(nextButton()).toBeDisabled();
+    expect(nextButton()).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByText(en["addChannel.fixFirst"])).toBeInTheDocument();
   });
 
@@ -189,7 +190,7 @@ describe("connecting a WhatsApp number", () => {
         }),
       ),
     ).toBeVisible();
-    expect(nextButton()).toBeDisabled();
+    expect(nextButton()).toHaveAttribute("aria-disabled", "true");
     updateAccount(server, "whatsapp", {
       lastReceivedAt: "2026-03-04T09:30:00Z",
       lastProcessedAt: "2026-03-04T09:30:05Z",
@@ -271,7 +272,7 @@ describe("connecting a Zalo OA", () => {
     expect(clipboard.written).toEqual(["crm.example", `${WEBHOOK}/zalo-oa`]);
 
     await user.click(nextButton());
-    expect(nextButton()).toBeDisabled();
+    expect(nextButton()).toHaveAttribute("aria-disabled", "true");
     // The single-use refresh token is fetched right before the connect.
     const explorer = screen.getByRole("link", {
       name: new RegExp(en["addChannel.zalo.explorerLink"]),

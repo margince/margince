@@ -235,7 +235,7 @@ describe("choosing a date and time to send", () => {
     const confirm = screen.getByRole("button", {
       name: englishCopy["compose.scheduleSend"],
     });
-    expect(confirm).toHaveProperty("disabled", true);
+    expect(confirm.getAttribute("aria-disabled")).toBe("true");
     const line = screen.getByText(englishCopy["compose.schedulePast"]);
     expect(confirm.getAttribute("aria-describedby")).toContain(line.id);
     await user.click(confirm);
@@ -290,8 +290,10 @@ describe("choosing a date and time to send", () => {
     await openPicker(AFTERNOON, { sendAt: "2026-09-14T09:00" });
 
     expect(
-      screen.getByRole("button", { name: englishCopy["compose.scheduleSend"] }),
-    ).toHaveProperty("disabled", true);
+      screen
+        .getByRole("button", { name: englishCopy["compose.scheduleSend"] })
+        .getAttribute("aria-disabled"),
+    ).toBe("true");
     expect(screen.getByText(englishCopy["compose.schedulePast"])).toBeTruthy();
   });
 

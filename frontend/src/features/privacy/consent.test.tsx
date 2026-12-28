@@ -12,6 +12,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { takesPress } from "../../design-system/pressable";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { ConsentSection } from "./consent";
@@ -737,7 +738,7 @@ describe("asking a contact to confirm their details", () => {
     render(<ConsentSection contactId="contact-1" contact={writableContact} />);
 
     const ask = await screen.findByTestId("confirm-details-ask");
-    expect(ask).toBeDisabled();
+    expect(ask).toHaveAttribute("aria-disabled", "true");
     // The reason travels with the control rather than sitting in a tooltip the
     // keyboard never reaches, which is what Button.reason is for.
     expect(
@@ -757,7 +758,7 @@ describe("asking a contact to confirm their details", () => {
     render(<ConsentSection contactId="contact-1" contact={writableContact} />);
 
     const ask = await screen.findByTestId("confirm-details-ask");
-    expect(ask).toBeDisabled();
+    expect(ask).toHaveAttribute("aria-disabled", "true");
     expect(await screen.findByText(/not known yet/i)).toBeInTheDocument();
     expect(screen.queryByText(/system mail is not set up/i)).toBeNull();
   });
@@ -766,7 +767,9 @@ describe("asking a contact to confirm their details", () => {
     stubRoutes({ "GET /me": () => jsonResponse(MAY_WRITE) });
     render(<ConsentSection contactId="contact-1" contact={writableContact} />);
 
-    expect(await screen.findByTestId("confirm-details-ask")).toBeEnabled();
+    expect(takesPress(await screen.findByTestId("confirm-details-ask"))).toBe(
+      true,
+    );
   });
 
   it("reports the address it went to, which the caller never chose", async () => {
@@ -879,7 +882,7 @@ describe("asking a contact to confirm their details", () => {
       within(dialog).getByRole("button", {
         name: en["controllerMail.confirmSend"],
       }),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
     expect(sent.some((one) => one.key.startsWith("POST"))).toBe(false);
     expect(
       screen.queryByTestId("confirm-details-sent"),

@@ -80,7 +80,7 @@ export const ExampleAdded: Story = {
     await userEvent.keyboard("{Enter}");
     await expect(
       named(en["aiInstructions.example.newsletters"]),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
     await userEvent.tab();
     await expect(named(en["aiInstructions.example.recruiting"])).toHaveFocus();
   },

@@ -110,7 +110,10 @@ describe("the deal list's commercial filters", () => {
   it("refuses to apply a range with neither end", async () => {
     renderBar({});
     await openAttribute("Total we bill over the whole contract");
-    expect(screen.getByRole("button", { name: "Apply" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Apply" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     expect(
       screen.getByText(englishCopy["deals.rangeEmpty"]),
     ).toBeInTheDocument();

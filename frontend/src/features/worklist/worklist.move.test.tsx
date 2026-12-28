@@ -353,7 +353,7 @@ describe("a move the server refused this reader", () => {
     const reply = await screen.findByRole("button", {
       name: en["worklist.verb.draft_reply_now"],
     });
-    expect(reply).toBeDisabled();
+    expect(reply).toHaveAttribute("aria-disabled", "true");
     expect(reply).toHaveAccessibleDescription(SEND);
   });
 
@@ -372,7 +372,7 @@ describe("a move the server refused this reader", () => {
     renderWorklist();
 
     const refused = await screen.findByRole("button", { description: SEND });
-    expect(refused).toBeDisabled();
+    expect(refused).toHaveAttribute("aria-disabled", "true");
     expect(
       screen.queryByRole("link", { name: refused.textContent ?? "" }),
       "the refused move still links to the composer",

@@ -7,7 +7,9 @@ import { ActionGlyph, type ActionKey } from "./actionicons";
 import { AppLink } from "./applink";
 import { Button } from "./atoms";
 import { OffsiteLink } from "./offsitelink";
-import { type TipSide, useTooltip } from "./tooltip";
+import { tipText } from "./refusalsentence";
+import { useTooltip } from "./tooltip";
+import type { TipSide } from "./tooltipframe";
 import "./iconaction.css";
 
 type IconActionFace = {
@@ -48,14 +50,10 @@ type IconActionPress = {
   reason?: string;
   /**
    * The id of a sentence ALREADY on the page saying why — for a surface where
-   * one fact refuses several verbs, as `Button.reasonId` is for.
+   * one fact refuses several verbs, as `Button.reasonId` is for. The tip shows
+   * it beside the glyph, and the description points at the page's copy.
    */
   reasonId?: string;
-  /**
-   * The sentence `reasonId` names, shown in the tip beside the glyph. The
-   * description keeps pointing at the page's copy, so it is heard once.
-   */
-  reasonTip?: string;
   /**
    * A precondition this verb is waiting on, with no sentence to go with it —
    * the third refusal `Button` already draws and the one a glyph most often
@@ -121,10 +119,12 @@ export function IconAction(
   const { label, hint, inline, word } = props;
   const hintId = useId();
   const ownReasonId = useId();
-  const refusal = refusalWords(props);
+  const refusedBy =
+    props.reasonId ?? (props.reason === undefined ? undefined : ownReasonId);
   const { ref, trigger, tip } = useTooltip<HTMLSpanElement>(
-    tipText(label, refusal.tip ?? hint),
+    refusedBy === undefined ? tipText(label, hint) : label,
     props.tipSide,
+    refusedBy,
   );
   // Not through a local: the dialog census follows `props.icon` to where it
   // renders, and loses a prop handed on through a computed local.
@@ -154,7 +154,8 @@ export function IconAction(
         <Button
           iconOnly
           variant={props.variant}
-          reasonId={refusal.own === undefined ? props.reasonId : ownReasonId}
+          reasonId={refusedBy}
+          reasonShown
           disabled={props.disabled}
           pending={props.pending}
           aria-label={verbName(word, label)}
@@ -194,22 +195,13 @@ export function IconAction(
       )}
       {tip}
       <SpokenSentence id={hintId} text={hint} />
-      <SpokenSentence id={ownReasonId} text={refusal.own} />
+      {/* A sentence the page already carries is pointed at, never spoken twice. */}
+      <SpokenSentence
+        id={ownReasonId}
+        text={props.reasonId === undefined ? props.reason : undefined}
+      />
     </span>
   );
-}
-
-// A sentence the page already carries is pointed at, never spoken twice.
-function refusalWords({
-  reason,
-  reasonId,
-  reasonTip,
-}: Readonly<
-  Pick<IconActionPress, "reason" | "reasonId" | "reasonTip">
->): Readonly<{ own: string | undefined; tip: string | undefined }> {
-  return reasonId === undefined
-    ? { own: reason, tip: reason }
-    : { own: undefined, tip: reasonTip };
 }
 
 // Hidden from sight because the tip already shows it, unclipped by the panel.
@@ -222,14 +214,6 @@ function SpokenSentence({
       {text}
     </span>
   );
-}
-
-/**
- * What a verb's hover shows: its name, then the one sentence beside it. A
- * worded verb whose hover is its `title` uses it for the same text.
- */
-export function tipText(label: string, sentence?: string): string {
-  return sentence ? `${label}. ${sentence}` : label;
 }
 
 /**

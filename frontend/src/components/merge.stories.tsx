@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
+import { takesPress } from "../design-system/pressable";
 import {
   installFetchStub,
   meRoute,
@@ -71,7 +72,7 @@ export const TargetPicked: Story = {
     await userEvent.type(screen.getByPlaceholderText("Search…"), "otto");
     await userEvent.click(await screen.findByText("Otto Fischer"));
     await waitFor(() =>
-      expect(screen.getByTestId("merge-confirm")).toBeEnabled(),
+      expect(takesPress(screen.getByTestId("merge-confirm"))).toBe(true),
     );
   },
 };

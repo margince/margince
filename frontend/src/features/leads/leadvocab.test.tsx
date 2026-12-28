@@ -372,7 +372,7 @@ describe("LeadOriginsCard", () => {
     );
     await openMenu(user, "Created manually");
     const remove = screen.getByRole("button", { name: "Remove" });
-    expect(remove).toBeDisabled();
+    expect(remove).toHaveAttribute("aria-disabled", "true");
     const reason = screen.getByText(en["leadOrigins.builtInKept"]);
     expect(remove.getAttribute("aria-describedby")).toContain(reason.id);
   });
@@ -541,7 +541,10 @@ describe("LeadDisqualifyReasonsCard", () => {
     expect(within(timing).getByText("Bad timing")).toBeTruthy();
     expect(within(timing).queryByText("r1")).toBeNull();
     await openMenu(user, "Bad timing");
-    expect(screen.getByRole("button", { name: "Remove" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Remove" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     expect(screen.getByText(en["leadReasons.builtInKept"])).toBeTruthy();
   });
 
@@ -671,7 +674,10 @@ it.each([
     await user.keyboard("{Escape}");
     await openMenu(user, "Referral");
     expect(screen.getByText(many + suffix)).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Remove" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Remove" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
   },
 );
 

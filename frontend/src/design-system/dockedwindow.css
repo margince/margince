@@ -65,6 +65,7 @@
 /* Bare glyphs on the dark bar: a ghost button's own fill and edge are drawn
    for a light page and read as grey boxes here. */
 .docked-head .icon-action > .btn {
+  --btnFill: transparent;
   border-color: transparent;
   background: transparent;
   color: inherit;

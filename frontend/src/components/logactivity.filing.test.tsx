@@ -11,6 +11,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../api/schema";
+import { takesPress } from "../design-system/pressable";
 import { en } from "../i18n/en";
 import {
   installFetchStub,
@@ -106,10 +107,9 @@ function mount(options: FilingOptions, returnedDeal?: string) {
 
 async function save(user: ReturnType<typeof userEvent.setup>) {
   await waitFor(() =>
-    expect(screen.getByRole("button", { name: en["log.save"] })).toHaveProperty(
-      "disabled",
-      false,
-    ),
+    expect(
+      takesPress(screen.getByRole("button", { name: en["log.save"] })),
+    ).toBe(true),
   );
   await user.click(screen.getByRole("button", { name: en["log.save"] }));
 }
@@ -169,10 +169,11 @@ describe("filing a logged call from its contact", () => {
       "General call",
     );
     await screen.findAllByText(en["log.dealChoice"]);
-    expect(screen.getByRole("button", { name: en["log.save"] })).toHaveProperty(
-      "disabled",
-      true,
-    );
+    expect(
+      screen
+        .getByRole("button", { name: en["log.save"] })
+        .getAttribute("aria-disabled"),
+    ).toBe("true");
     const form = screen.getByLabelText(en["log.subject"]).closest("form");
     if (form === null) throw new Error("The log form is missing");
     await act(async () => {

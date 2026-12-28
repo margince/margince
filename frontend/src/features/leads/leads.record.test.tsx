@@ -14,6 +14,7 @@ import {
 } from "vitest";
 // Loaded while the file is collected, so no case times the form's first import.
 import "../../components/logactivity";
+import { takesPress } from "../../design-system/pressable";
 import { pickOption } from "../../design-system/select-testing";
 import { translate } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
@@ -245,7 +246,7 @@ describe("LeadScreen — disqualify (P-3)", () => {
     const confirm = dialog.getByRole("button", {
       name: "Disqualify",
     }) as HTMLButtonElement;
-    expect(confirm.disabled).toBe(true);
+    expect(confirm.getAttribute("aria-disabled")).toBe("true");
     await pickOption(user, screen.getByLabelText("Reason *"), "Bad timing");
     expect(screen.queryByRole("option", { name: "Retired" })).toBeNull();
     await user.type(
@@ -285,10 +286,10 @@ describe("LeadScreen — arriving to log a call", () => {
 
     await waitFor(() =>
       expect(
-        screen
-          .getByRole("button", { name: englishCopy["log.title"] })
-          .hasAttribute("disabled"),
-      ).toBe(false),
+        takesPress(
+          screen.getByRole("button", { name: englishCopy["log.title"] }),
+        ),
+      ).toBe(true),
     );
     await userEvent.click(
       screen.getByRole("button", { name: englishCopy["log.title"] }),
@@ -308,7 +309,7 @@ describe("LeadScreen — arriving to log a call", () => {
     const meet = await screen.findByRole("button", {
       name: `${englishCopy["record.verb.meet"]}, ${englishCopy["scheduling.bookContact"]}`,
     });
-    expect(meet).toBeDisabled();
+    expect(meet).toHaveAttribute("aria-disabled", "true");
     expect(meet).toHaveAccessibleDescription(
       englishCopy["lead.meetNeedsContact"],
     );
@@ -359,7 +360,7 @@ describe("LeadScreen — status control (P-12)", () => {
     );
     // The fixture lead is already contacted; the next rung up is the click.
     await waitFor(() =>
-      expect(screen.getByTestId("lead-step-engaged")).toBeEnabled(),
+      expect(takesPress(screen.getByTestId("lead-step-engaged"))).toBe(true),
     );
     // Where the lead stands is a marker, not a control. The ladder offers no
     // way to set a lead to the step it is already on, rather than offering one
@@ -392,7 +393,7 @@ describe("LeadScreen — status control (P-12)", () => {
       const control = screen.getByTestId(
         `lead-step-${step}`,
       ) as HTMLButtonElement;
-      expect(control.disabled).toBe(true);
+      expect(control.getAttribute("aria-disabled")).toBe("true");
     }
     // The step it is ON draws no control at all, so there is nothing to freeze.
     const here = document.querySelector("[aria-current='step']");
@@ -878,7 +879,7 @@ describe("LeadScreen — the header's Email verb", () => {
     render(<LeadScreen id="l-1" />);
     const verb = await screen.findByRole("button", { name: "Email" });
     expect(verb.querySelector("[data-icon='mail']")).toBeTruthy();
-    await waitFor(() => expect(verb.hasAttribute("disabled")).toBe(false));
+    await waitFor(() => expect(takesPress(verb)).toBe(true));
   });
 
   it("opens the composer on the lead from its address in About, already addressed", async () => {

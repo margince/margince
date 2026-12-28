@@ -352,7 +352,7 @@ describe("DealPipelineBoard", () => {
       expect(panel.getByText(reason)).toBeTruthy();
       for (const name of ["Move to stage", "Mark lost"]) {
         const item = panel.getByRole("button", { name });
-        expect(item).toHaveProperty("disabled", true);
+        expect(item.getAttribute("aria-disabled")).toBe("true");
         expect(item.getAttribute("aria-describedby")).toBe(
           panel.getByText(reason).id,
         );

@@ -281,15 +281,18 @@ button.chip:disabled {
 }
 .segbar-step-0,
 .btn.btn-link.segbar-step-0 {
-  background: var(--accentText);
+  --btnFill: var(--accentText);
+  background: var(--btnFill);
 }
 .segbar-step-1,
 .btn.btn-link.segbar-step-1 {
-  background: color-mix(in srgb, var(--accentText) 55%, var(--bgField));
+  --btnFill: color-mix(in srgb, var(--accentText) 55%, var(--bgField));
+  background: var(--btnFill);
 }
 .segbar-step-2,
 .btn.btn-link.segbar-step-2 {
-  background: color-mix(in srgb, var(--accentText) 20%, var(--bgField));
+  --btnFill: color-mix(in srgb, var(--accentText) 20%, var(--bgField));
+  background: var(--btnFill);
 }
 /* Not yet counted: an outline in the parts' hue, so it reads as the same kind
    of value that has not happened yet. */
@@ -367,6 +370,7 @@ button.chip:disabled {
 }
 
 .btn.btn-link.barlist-action {
+  --btnInk: currentColor;
   display: grid;
   grid-column: 1 / -1;
   grid-template-columns: subgrid;

@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { takesPress } from "../../design-system/pressable";
 import { en } from "../../i18n/en";
 import { SEEDED_ASSIGNABLE_ROLES } from "../../testing/roles.testkit";
 import {
@@ -67,7 +68,7 @@ export const DuplicateRefused: Story = {
     // state: the warning shows only for a typed group, so no arg reaches it
     const canvas = within(canvasElement);
     const add = await canvas.findByRole("button", { name: /add group/i });
-    await waitFor(() => expect(add).toBeEnabled());
+    await waitFor(() => expect(takesPress(add)).toBe(true));
     await userEvent.click(add);
     const groups = await canvas.findAllByRole("textbox", {
       name: en["groupRoles.group"],
@@ -95,7 +96,7 @@ export const SaveRefused: Story = {
     // state: the refusal answers only a save, so no arg reaches it
     const canvas = within(canvasElement);
     const add = await canvas.findByRole("button", { name: /add group/i });
-    await waitFor(() => expect(add).toBeEnabled());
+    await waitFor(() => expect(takesPress(add)).toBe(true));
     await userEvent.click(add);
     const groups = await canvas.findAllByRole("textbox", {
       name: en["groupRoles.group"],

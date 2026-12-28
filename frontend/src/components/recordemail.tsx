@@ -25,7 +25,7 @@ import type { RelinkKind } from "../lib/recordtargets";
  * `label` is therefore the NAME rather than visible text: `IconAction` speaks
  * it through `aria-label` and shows it on hover, so a transport-specific verb
  * ("Send a WhatsApp") still reaches both readers. The refusals pass straight
- * through: a header with nothing to write to says why on hover.
+ * through: a header with nothing to write to says why in the tip.
  */
 export function EmailVerb({
   label,
@@ -33,7 +33,6 @@ export function EmailVerb({
   disabled,
   reason,
   reasonId,
-  reasonTip,
   word,
   action = "writeEmail",
   keyShortcuts,
@@ -48,7 +47,6 @@ export function EmailVerb({
   disabled?: boolean;
   reason?: string;
   reasonId?: string;
-  reasonTip?: string;
   keyShortcuts?: string;
 }>) {
   const t = useT();
@@ -60,7 +58,6 @@ export function EmailVerb({
       disabled={disabled}
       reason={reason}
       reasonId={reasonId}
-      reasonTip={reasonTip}
       keyShortcuts={keyShortcuts}
       onClick={onClick}
     />
@@ -92,7 +89,6 @@ export function RecordEmailVerb({
   contactId,
   recordAddress,
   disabledReasonId,
-  reasonTip,
   disabled,
   keyShortcuts,
   open,
@@ -104,8 +100,6 @@ export function RecordEmailVerb({
   /** The record's own address, for a first message to it. */
   recordAddress?: string;
   disabledReasonId?: string;
-  /** The sentence `disabledReasonId` names, for the verb's tooltip. */
-  reasonTip?: string;
   disabled?: boolean;
   keyShortcuts?: string;
 }> &
@@ -126,7 +120,6 @@ export function RecordEmailVerb({
       <EmailVerb
         disabled={disabled}
         reasonId={disabledReasonId}
-        reasonTip={reasonTip}
         keyShortcuts={keyShortcuts}
         onClick={() => setComposing(true)}
       />

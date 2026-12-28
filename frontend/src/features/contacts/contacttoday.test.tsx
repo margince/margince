@@ -10,6 +10,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
+import { takesPress } from "../../design-system/pressable";
 import { wholeEnd } from "../../design-system/voiceend";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
@@ -740,8 +741,10 @@ it.each([false, undefined])(
     show({ ...VIEW, contact: { ...VIEW.contact, attachable } }, THIN);
     expect(await screen.findByText(en["contact.attachRefused"])).toBeTruthy();
     expect(
-      screen.getByRole("button", { name: "Log an interaction" }),
-    ).toHaveProperty("disabled", true);
+      screen
+        .getByRole("button", { name: "Log an interaction" })
+        .getAttribute("aria-disabled"),
+    ).toBe("true");
   },
 );
 
@@ -763,15 +766,17 @@ describe("the drafting verb on a contact the reader may only read", () => {
       show({ ...VIEW, contact: { ...VIEW.contact, attachable } }, draft);
       expect(await screen.findByText(en["contact.attachRefused"])).toBeTruthy();
       expect(
-        screen.getByRole("button", { name: "Draft a follow-up" }),
-      ).toHaveProperty("disabled", true);
+        screen
+          .getByRole("button", { name: "Draft a follow-up" })
+          .getAttribute("aria-disabled"),
+      ).toBe("true");
     },
   );
 
   it("stays live on a contact the reader may attach to", async () => {
     show(VIEW, draft);
     const verb = screen.getByRole("button", { name: "Draft a follow-up" });
-    await waitFor(() => expect(verb).toHaveProperty("disabled", false));
+    await waitFor(() => expect(takesPress(verb)).toBe(true));
     expect(screen.queryByText(en["contact.attachRefused"])).toBeNull();
   });
 });

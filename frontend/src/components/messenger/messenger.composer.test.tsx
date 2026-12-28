@@ -1,4 +1,5 @@
 /** @vitest-environment happy-dom */
+import { takesPress } from "../../design-system/pressable";
 import { en as englishCopy } from "../../i18n/en";
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -152,7 +153,10 @@ it("keeps uncertain delivery and its request across a close and prevents a blind
   view.unmount();
   mount();
   expect(screen.getByRole("textbox")).toHaveValue("Approval requested");
-  expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Send" })).toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
   expect(requests).toHaveLength(1);
 });
 it("keeps independent destination drafts and preserves a definitely failed message for editing", async () => {
@@ -182,7 +186,10 @@ it("keeps a provider cooldown while editing and enables sending only when it end
   await act(async () => {
     await vi.advanceTimersByTimeAsync(0);
   });
-  expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Send" })).toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
   fireEvent.change(screen.getByRole("textbox"), {
     target: { value: "Please confirm the date" },
   });
@@ -190,7 +197,7 @@ it("keeps a provider cooldown while editing and enables sending only when it end
   await act(async () => {
     await vi.advanceTimersByTimeAsync(2000);
   });
-  expect(screen.getByRole("button", { name: "Send" })).toBeEnabled();
+  expect(takesPress(screen.getByRole("button", { name: "Send" }))).toBe(true);
   expect(requests).toHaveLength(0);
 });
 
@@ -261,7 +268,10 @@ it("keeps delivery uncertain when an accepted receipt belongs to another request
     name: englishCopy["messenger.checkReceipt"],
   });
   expect(screen.getByRole("textbox")).toHaveValue("Keep this draft");
-  expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Send" })).toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
 });
 
 it("restores an unresolved server receipt after reconnect and requires explicit review", async () => {

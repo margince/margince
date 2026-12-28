@@ -64,7 +64,7 @@ export const WriteVerbOnAnotherTransport: Story = {
     ),
 };
 
-// Refused with its own sentence, which the tip shows on hover.
+// Refused with its own sentence, which the tip shows on hover, focus and tap.
 export const WriteVerbRefused: Story = {
   render: () =>
     withClient(
@@ -85,7 +85,6 @@ export const WriteVerbRefusedByThePage: Story = {
           entityType="deal"
           entityId="deal-1"
           disabledReasonId="deal-log-refused"
-          reasonTip="You do not have permission to log activities on this record."
         />
         <p id="deal-log-refused" className="t-caption">
           You do not have permission to log activities on this record.

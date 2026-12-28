@@ -14,6 +14,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { takesPress } from "../../design-system/pressable";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { useShortcutDispatcher } from "../../lib/shortcuts";
@@ -56,7 +57,7 @@ describe("the project's record keys", () => {
   ])("open on %s the drawer its verb opens: %s", async (key, verb) => {
     const user = userEvent.setup();
     const log = await mountProject();
-    await waitFor(() => expect(log?.hasAttribute("disabled")).toBe(false));
+    await waitFor(() => expect(log && takesPress(log)).toBe(true));
     expect(log?.getAttribute("aria-keyshortcuts")).toBe("n");
 
     await user.keyboard(key);
@@ -67,7 +68,7 @@ describe("the project's record keys", () => {
   it("bind no M: a project has no Email verb", async () => {
     const user = userEvent.setup();
     const log = await mountProject();
-    await waitFor(() => expect(log?.hasAttribute("disabled")).toBe(false));
+    await waitFor(() => expect(log && takesPress(log)).toBe(true));
 
     await user.keyboard("m");
     expect(screen.queryByRole("dialog")).toBeNull();

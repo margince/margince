@@ -6,11 +6,11 @@
 // confirms it like any other bulk change.
 
 import { type ReactNode, useMemo, useState } from "react";
-import { useActionGlyph } from "../design-system/button";
 import {
   ListPopover,
   type ListPopoverOption,
 } from "../design-system/listpopover";
+import { useActionGlyph } from "../design-system/menurows";
 import { useCloseOverflowMenu } from "../design-system/overflowmenu";
 import { TagPill } from "../design-system/tagpill";
 import { useT } from "../i18n";

@@ -718,7 +718,7 @@ it("keeps a refused head verb in the head and the reason under it", () => {
   const create = screen.getByRole("button", { name: /Neues Unternehmen/ });
   const head = container.querySelector(".lt-head");
 
-  expect(create).toBeDisabled();
+  expect(create).toHaveAttribute("aria-disabled", "true");
   expect(create).toHaveAccessibleDescription(/Leseplatz/);
   expect(head?.contains(create)).toBe(true);
   expect(head?.textContent).not.toMatch(/Leseplatz/);

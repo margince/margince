@@ -5,6 +5,7 @@
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { takesPress } from "../design-system/pressable";
 import { messageText, writeMessage } from "../design-system/richtext-testing";
 import { de } from "../i18n/de";
 import { en } from "../i18n/en";
@@ -169,9 +170,10 @@ describe("Polish wording in Log activity", () => {
 
     await userEvent.click(polishButton());
 
-    const reason = await screen.findByText(en["log.polishNoModel"]);
-    expect(reason).toBeTruthy();
-    expect(polishButton()).toHaveProperty("disabled", true);
+    expect((await screen.findByRole("tooltip")).textContent).toBe(
+      en["log.polishNoModel"],
+    );
+    expect(polishButton().getAttribute("aria-disabled")).toBe("true");
     expect(messageText("Details")).toBe(OWN_BODY);
     expect(screen.queryByText("AI-assisted")).toBeNull();
     expect(polishAsks()).toHaveLength(1);
@@ -188,8 +190,10 @@ describe("Polish wording in Log activity", () => {
 
     await userEvent.click(polishButton());
 
-    expect(await screen.findByText(en["log.polishRestricted"])).toBeTruthy();
-    expect(polishButton()).toHaveProperty("disabled", true);
+    expect((await screen.findByRole("tooltip")).textContent).toBe(
+      en["log.polishRestricted"],
+    );
+    expect(polishButton().getAttribute("aria-disabled")).toBe("true");
   });
 });
 
@@ -218,12 +222,14 @@ describe("Polish wording over text too long for one answer", () => {
 
     await userEvent.click(polishButton());
 
-    expect(await screen.findByText(en["log.polishTooLong"])).toBeTruthy();
-    expect(polishButton()).toHaveProperty("disabled", true);
+    expect((await screen.findByRole("tooltip")).textContent).toBe(
+      en["log.polishTooLong"],
+    );
+    expect(polishButton().getAttribute("aria-disabled")).toBe("true");
 
     await userEvent.type(screen.getByLabelText("Subject *"), "!");
 
-    expect(polishButton()).toHaveProperty("disabled", false);
+    expect(takesPress(polishButton())).toBe(true);
   });
 });
 

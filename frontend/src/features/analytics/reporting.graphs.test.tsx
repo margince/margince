@@ -154,7 +154,8 @@ it("keeps the quarter's cards and Shared links on a week, and says why Share vie
     }),
   ).toBeVisible();
   expect(screen.getByRole("button", { name: "Share view" })).toHaveAttribute(
-    "disabled",
+    "aria-disabled",
+    "true",
   );
   expect(
     screen.getAllByText(englishCopy["analytics.share.quarterOnly"]).length,

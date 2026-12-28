@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
+import { takesPress } from "../../design-system/pressable";
 import { en as englishCopy } from "../../i18n/en";
 import { feature } from "../../testing/ai-admin.testkit";
 import { type GrantSpec, meFixture } from "../../testing/mefixture";
@@ -484,7 +485,7 @@ export const TaskConflict: Story = {
       name: /Thinking level/,
     });
     // The control stays disabled until the stored overrides load.
-    await waitFor(() => expect(thinking).toBeEnabled());
+    await waitFor(() => expect(takesPress(thinking)).toBe(true));
     await userEvent.click(thinking);
     await userEvent.click(await body.findByRole("option", { name: "low" }));
     await userEvent.click(

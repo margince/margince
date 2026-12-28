@@ -11,6 +11,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { takesPress } from "../../design-system/pressable";
 import { pickOption } from "../../design-system/select-testing";
 import { LocaleProvider, translate } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
@@ -341,7 +342,7 @@ describe("AgentAllowancesCard", () => {
     const edit = await screen.findByRole("button", {
       name: translate("en", "agentAllowances.edit"),
     });
-    expect(edit).toBeDisabled();
+    expect(edit).toHaveAttribute("aria-disabled", "true");
     expect(screen.getAllByText(reason)).toHaveLength(1);
   });
 
@@ -389,10 +390,12 @@ describe("AgentAllowancesCard", () => {
     render(<AgentAllowancesCard />);
 
     expect(
-      await screen.findByRole("button", {
-        name: translate("en", "agentAllowances.edit"),
-      }),
-    ).toBeEnabled();
+      takesPress(
+        await screen.findByRole("button", {
+          name: translate("en", "agentAllowances.edit"),
+        }),
+      ),
+    ).toBe(true);
   });
 
   it("offers no Edit button to a seat without the update grant", async () => {

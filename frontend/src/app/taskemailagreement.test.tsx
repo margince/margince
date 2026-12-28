@@ -6,6 +6,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import type { components } from "../api/schema";
 import { TimelineActions } from "../components/timelineactions";
+import { takesPress } from "../design-system/pressable";
 import { TaskDetailModal } from "../features/worklist/taskdetailmodal";
 import { en } from "../i18n/en";
 import { WriteToProvider } from "../lib/writeto";
@@ -125,15 +126,15 @@ test.each([
     if (offered)
       await waitFor(() =>
         expect(
-          screen
-            .getByRole("button", { name: en["task.next.draftEmail"] })
-            .hasAttribute("disabled"),
-        ).toBe(false),
+          takesPress(
+            screen.getByRole("button", { name: en["task.next.draftEmail"] }),
+          ),
+        ).toBe(true),
       );
     const draft = screen.queryByRole("button", {
       name: en["task.next.draftEmail"],
     });
-    const inDialog = draft !== null && !draft.hasAttribute("disabled");
+    const inDialog = draft !== null && takesPress(draft);
 
     expect(onTimeline).toBe(offered);
     expect(inDialog).toBe(offered);

@@ -110,7 +110,9 @@ describe.each(LISTS)(
         const button = await screen.findByRole("button", {
           name: new RegExp(verb),
         });
-        await waitFor(() => expect(button).toBeDisabled());
+        await waitFor(() =>
+          expect(button).toHaveAttribute("aria-disabled", "true"),
+        );
         expect(button).toHaveAccessibleDescription(en["record.roleReadsOnly"]);
       }
       expect(screen.queryByRole("dialog")).toBeNull();
