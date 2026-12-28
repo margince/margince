@@ -193,6 +193,30 @@ done
 reset; lines $'scripts/a\tb.sh' 2
 refuses "control character" "a tab in a name"
 
+# 22. A script that grew with its baseline line fails.
+reset; lines scripts/old.sh 15; echo "15 scripts/old.sh" >>"$BASELINE"; branch
+lines scripts/old.sh 16; echo "16 scripts/old.sh" >"$BASELINE"
+refuses "scripts/old.sh: this branch raises its line in .* from 15 to 16.*split the script" "both numbers raised" main
+
+# 23. A new script does not join the baseline, not even for a line whose script stays.
+reset; lines scripts/old.sh 15; echo "15 scripts/old.sh" >>"$BASELINE"; branch
+lines scripts/new.sh 12; echo "12 scripts/new.sh" >>"$BASELINE"
+refuses "scripts/new.sh: this branch adds a line for 12 to .*split the script" "a new script with a new line" main
+lines scripts/old.sh 9; echo "12 scripts/new.sh" >"$BASELINE"
+refuses "scripts/new.sh: this branch adds a line" "a new line paid by a script that stays" main
+
+# 24. A renamed script keeps its number, and one renamed script pays for one line.
+reset; lines scripts/old.sh 15; echo "15 scripts/old.sh" >>"$BASELINE"; branch
+git -C "$REPO" mv scripts/old.sh scripts/moved.sh; echo "15 scripts/moved.sh" >"$BASELINE"
+passes "a renamed script at its number was refused" main
+lines scripts/new.sh 12; echo "12 scripts/new.sh" >>"$BASELINE"
+refuses "scripts/new.sh: this branch adds a line for 12" "one renamed script, two new lines" main
+
+# 25. A script that was renamed and grew fails.
+reset; lines scripts/old.sh 15; echo "15 scripts/old.sh" >>"$BASELINE"; branch
+git -C "$REPO" mv scripts/old.sh scripts/moved.sh; lines scripts/moved.sh 16; echo "16 scripts/moved.sh" >"$BASELINE"
+refuses "scripts/moved.sh: this branch adds a line for 16" "a renamed script that grew" main
+
 if [[ "$FAILURES" -ne 0 ]]; then
   echo "check-sh-file-length.test.sh: $FAILURES case(s) failed" >&2
   exit 1

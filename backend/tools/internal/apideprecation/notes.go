@@ -16,8 +16,9 @@ var (
 	markdownHeading = regexp.MustCompile(`^ {0,3}(#{1,6})[ \t]+(.*?)[ \t#]*$`)
 	setextUnderline = regexp.MustCompile(`^ {0,3}(=+|-+)[ \t]*$`)
 	notASetextTitle = regexp.MustCompile(`^\s*(?:$|[-*+>|]|\d+[.)]|#{1,6}(?:\s|$))`)
-	codeFence       = regexp.MustCompile("^ {0,3}(`{3,}|~{3,})([^`]*)$")
-	codeOrComment   = regexp.MustCompile("`+[^`]*`+|<!--.*?-->|<!--.*$")
+	// The rest of an opening line may hold a backtick only after tildes.
+	codeFence     = regexp.MustCompile("^ {0,3}(?:(`{3,})([^`]*)|(~{3,})(.*))$")
+	codeOrComment = regexp.MustCompile("`+[^`]*`+|<!--.*?-->|<!--.*$")
 )
 
 // announcement is what the notes hold under AnnouncementHeading. A line elsewhere,
@@ -80,11 +81,11 @@ func writtenLines(notes string) []string {
 			line, inComment = after, false
 		}
 		if mark := codeFence.FindStringSubmatch(line); fence == "" && mark != nil {
-			fence = mark[1]
+			fence = mark[1] + mark[3]
 			written = append(written, "")
 			continue
 		} else if fence != "" {
-			if mark != nil && strings.HasPrefix(mark[1], fence) && strings.TrimSpace(mark[2]) == "" {
+			if mark != nil && strings.HasPrefix(mark[1]+mark[3], fence) && strings.TrimSpace(mark[2]+mark[4]) == "" {
 				fence = ""
 			}
 			continue
@@ -103,8 +104,10 @@ func writtenLines(notes string) []string {
 // announces needs the route and the operationId on one line: a note such as
 // "`GET /v1/digest` answers 501" names a route and announces no deprecation.
 func announces(lines []string, op Operation) bool {
-	route := regexp.MustCompile(regexp.QuoteMeta(op.String()) + `(?:[^\w/{}-]|$)`)
-	id := regexp.MustCompile(`\b` + regexp.QuoteMeta(op.ID) + `\b`)
+	// A dot or a colon goes on with a name, as in `/old.csv` and `/old:preview`, or ends the sentence.
+	const end = `(?:$|[^\w/{}.:-]|[.:](?:$|\W))`
+	route := regexp.MustCompile(`(?:^|\W)` + regexp.QuoteMeta(op.String()) + end)
+	id := regexp.MustCompile(`(?:^|[^\w.:/-])` + regexp.QuoteMeta(op.ID) + end)
 	return slices.ContainsFunc(lines, func(line string) bool {
 		return route.MatchString(line) && id.MatchString(line)
 	})

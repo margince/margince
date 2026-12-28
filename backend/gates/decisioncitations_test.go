@@ -15,7 +15,7 @@ package gates
 //
 // A count below its line passes here with a notice. Two branches that lower one
 // count alike merge to such a gap, and that must not turn main red.
-// decisioncitationsbase_test.go fails the branch that opens one.
+// decisioncitationsbase_test.go fails the branch that opens one, and one that raises the ledger.
 //
 // What this cannot see:
 //   - a file that grows back up to the count a merge left above it;

@@ -228,6 +228,24 @@ func TestOnlyTheAnnouncementHeadingDatesAnOperation(t *testing.T) {
 			notes:   "```\n### Deprecated API operations\n\n" + listed,
 			refusal: `have no heading "Deprecated API operations"`,
 		},
+		"a tilde block whose opening line holds a backtick": {
+			notes:   "### Deprecated API operations\n\n~~~sh `x`\n" + listed + "~~~\n",
+			refusal: `under "Deprecated API operations"`,
+		},
+		"a line after such a tilde block": {
+			notes: "### Deprecated API operations\n\n~~~sh `x`\n# a comment\n~~~\n" + listed, dated: "getOld",
+		},
+		"a longer route and a longer operationId": {
+			notes:   "### Deprecated API operations\n\n- `GET /v1/old.csv` (`getOld.csv`) still works.\n",
+			refusal: `under "Deprecated API operations"`,
+		},
+		"a longer operationId": {
+			notes:   "### Deprecated API operations\n\n- `GET /v1/old` (`getOld.csv`) still works.\n",
+			refusal: `under "Deprecated API operations"`,
+		},
+		"a route at the end of a sentence": {
+			notes: "### Deprecated API operations\n\nUse getOld no more, nor GET /v1/old.\n", dated: "getOld",
+		},
 		"the heading's words in a sentence": {
 			notes:   "Deprecated API operations\n\n" + listed,
 			refusal: `have no heading "Deprecated API operations"`,

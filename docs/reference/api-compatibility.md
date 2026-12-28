@@ -93,7 +93,7 @@ publication time in `x-deprecation`. It dates an operation when both hold:
 - One line under the heading "Deprecated API operations" in the release notes names its method,
   its path with `/v1` and its operationId. The heading has one to six `#`. What it covers ends at
   the next heading of the same or a higher level, or where the generated half of the notes starts.
-  Text in an HTML comment or a code block does not count.
+  Text in an HTML comment or a fenced code block does not count.
 
 The command names every other pending operation and leaves it without a notice. Notes without
 that heading date nothing. The command refuses a draft and a pre-release. A pre-release page

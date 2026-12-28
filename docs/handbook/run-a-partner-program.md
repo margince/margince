@@ -104,9 +104,9 @@ won?"** (**Verbally, in person or by phone**, **On a purchase order**, and so on
 question, not a commission one. Any answer lets the win through; **Other** also
 asks for **Details**.
 
-Check the box that opens and press **Confirm**. If it asks when the work starts,
-fill that in, or press **Skip for now**. Winning the deal is what earns the
-partner their share.
+If the box also asks when the work starts, fill that in. Then press **Confirm**.
+To fill it in later, press **Skip for now** instead. Winning the deal is what
+earns the partner their share.
 
 If **Win review** opens next, answer its questions and press **Save review**, or
 press **Cancel** to leave it out. It does not change the win or the share. You

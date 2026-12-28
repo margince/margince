@@ -3,6 +3,7 @@
 #
 # No file may pass its count. A change that removes a citation lowers its count too, from backend/:
 #   go test ./gates -run TheDecisionCitationPopulation -update-decision-citations
+# No count rises and no line is added, except that a renamed file takes its line along.
 # A migration that has shipped is never edited, so its line stays.
 
 .claude/hooks/finish-review.sh 3
