@@ -94,6 +94,9 @@ func TestCompanyLeadsUseConfirmedLinksAndKeepTheReadersScope(t *testing.T) {
 	if view.Leads == nil || len(view.Leads.Data) != 5 || !view.Leads.Page.HasMore || view.Leads.Page.NextCursor == nil {
 		t.Fatalf("company leads page=%+v", view.Leads)
 	}
+	if total := view.Leads.Page.Total; total == nil || *total != 7 {
+		t.Fatalf("company leads total=%v, want the 7 linked leads and not the 5 listed", total)
+	}
 	limited := principal.WithActor(e.Admin(), principal.Principal{Type: principal.PrincipalHuman, ID: "human:" + e.AdminUser.String(), UserID: e.AdminUser, Permissions: principal.Permissions{Objects: map[string]principal.ObjectGrant{"company": {Read: true}}, RowScope: principal.RowScopeAll}})
 	hidden, err := service.Assemble(limited, company)
 	if err != nil {

@@ -13,6 +13,7 @@ import (
 	"go/ast"
 	"go/printer"
 	"go/token"
+	"slices"
 	"strings"
 	"testing"
 
@@ -26,6 +27,13 @@ const (
 	useNonEmpty = "optional.NonEmpty"
 	useUUIDCast = "(*openapi_types.UUID)(id), which keeps nil, or the same cast to *ids.UUID"
 	usePageInfo = "storekit.Page.PageInfo"
+)
+
+const (
+	contractUUIDPkg = "github.com/oapi-codegen/runtime/types"
+	commonAPIPkg    = modulePath + "/internal/contracts/common"
+	kernelIDsPkg    = modulePath + "/internal/shared/kernel/ids"
+	storePagePkg    = modulePath + "/internal/platform/database/storekit"
 )
 
 var mappingHelperScope = gatekit.Scope{
@@ -63,42 +71,45 @@ func mappingHelpers(file *ast.File) map[string]string {
 			fn.Type.Params.NumFields() != 1 || len(fn.Type.Params.List[0].Names) != 1 || fn.Type.Results.NumFields() != 1 {
 			continue
 		}
-		if replacement := sharedMapping(fn); replacement != "" {
+		if replacement := sharedMapping(file, fn); replacement != "" {
 			found[fn.Name.Name] = replacement
 		}
 	}
 	return found
 }
 
-// textMappingBodies are the bodies that carry a mapping of text, $ standing for the parameter.
-var textMappingBodies = map[string][]string{
-	useOrEmpty:  {`{ if $ == nil { return "" } return *$ }`, `{ if $ != nil { return *$ } return "" }`},
-	useNonEmpty: {`{ if $ == "" { return nil } return &$ }`, `{ if $ != "" { return &$ } return nil }`},
+// textMappings are the bodies that carry a mapping of text, $ standing for the parameter.
+var textMappings = []struct {
+	replacement, from, to string
+	bodies                []string
+}{
+	{useOrEmpty, "*string", "string", []string{`{ if $ == nil { return "" } return *$ }`, `{ if $ != nil { return *$ } return "" }`}},
+	{useNonEmpty, "string", "*string", []string{`{ if $ == "" { return nil } return &$ }`, `{ if $ != "" { return &$ } return nil }`}},
 }
 
-func sharedMapping(fn *ast.FuncDecl) string {
+func sharedMapping(file *ast.File, fn *ast.FuncDecl) string {
 	param := fn.Type.Params.List[0]
-	signature := printedNode(param.Type) + " to " + printedNode(fn.Type.Results.List[0].Type)
-	body := printedNode(fn.Body)
-	spelled := func(replacement string) string {
-		for _, want := range textMappingBodies[replacement] {
-			if body == strings.ReplaceAll(want, "$", param.Names[0].Name) {
-				return replacement
-			}
-		}
-		return ""
-	}
-	switch signature {
-	case "storekit.Page to commonapi.PageInfo":
+	from, to := param.Type, fn.Type.Results.List[0].Type
+	switch {
+	case callsPackageFunc(file, from, storePagePkg, "Page") && callsPackageFunc(file, to, commonAPIPkg, "PageInfo"):
 		return usePageInfo
-	case "*string to string":
-		return spelled(useOrEmpty)
-	case "string to *string":
-		return spelled(useNonEmpty)
-	case "*ids.UUID to *openapi_types.UUID", "*openapi_types.UUID to *ids.UUID":
+	case pointsToUUID(file, from, kernelIDsPkg) && pointsToUUID(file, to, contractUUIDPkg),
+		pointsToUUID(file, from, contractUUIDPkg) && pointsToUUID(file, to, kernelIDsPkg):
 		return useUUIDCast
 	}
+	body := printedNode(fn.Body)
+	for _, text := range textMappings {
+		spelled := func(want string) bool { return body == strings.ReplaceAll(want, "$", param.Names[0].Name) }
+		if printedNode(from) == text.from && printedNode(to) == text.to && slices.ContainsFunc(text.bodies, spelled) {
+			return text.replacement
+		}
+	}
 	return ""
+}
+
+func pointsToUUID(file *ast.File, typ ast.Expr, pkg string) bool {
+	pointer, ok := typ.(*ast.StarExpr)
+	return ok && callsPackageFunc(file, pointer.X, pkg, "UUID")
 }
 
 // printedNode is node's source on one line, comments left out.
@@ -112,19 +123,29 @@ func printedNode(node ast.Node) string {
 
 func TestTheMappingHelperCensusSeesACopyUnderAnyName(t *testing.T) {
 	t.Parallel()
+	const (
+		kernel   = `import "` + kernelIDsPkg + `"; `
+		contract = `import openapi_types "` + contractUUIDPkg + `"; `
+		store    = `import "` + storePagePkg + `"; `
+		wire     = `import commonapi "` + commonAPIPkg + `"; `
+	)
 	for src, want := range map[string]string{
-		`func anyName(v *string) string { if v == nil { return "" }; return *v }`:                             useOrEmpty,
-		`func inverse(v *string) string { if v != nil { return *v }; return "" }`:                             useOrEmpty,
-		`func blank(v string) *string { if v == "" { return nil }; return &v }`:                               useNonEmpty,
-		`func wire(id *ids.UUID) *openapi_types.UUID { if id == nil { return nil }; o := T(*id); return &o }`: useUUIDCast,
-		`func page(p storekit.Page) commonapi.PageInfo { return commonapi.PageInfo{HasMore: p.HasMore} }`:     usePageInfo,
-		`func shown(v *string) string { if v == nil { return "<nil>" }; return *v }`:                          "",
-		`func trimmed(v *string) string { if v == nil { return "" }; return strings.TrimSpace(*v) }`:          "",
-		`func (s store) method(v *string) string { if v == nil { return "" }; return *v }`:                    "",
-		`func two(v *string, w string) string { if v == nil { return "" }; return *v }`:                       "",
+		`func anyName(v *string) string { if v == nil { return "" }; return *v }`:                                  useOrEmpty,
+		`func inverse(r *string) string { if r != nil { return *r }; return "" }`:                                  useOrEmpty,
+		`func blank(v string) *string { if v == "" { return nil }; return &v }`:                                    useNonEmpty,
+		kernel + contract + `func out(id *ids.UUID) *openapi_types.UUID { return nil }`:                            useUUIDCast,
+		kernel + contract + `func in(id *openapi_types.UUID) *ids.UUID { return nil }`:                             useUUIDCast,
+		`import key "` + kernelIDsPkg + `"; import . "` + contractUUIDPkg + `"; func f(id *key.UUID) *UUID {}`:     useUUIDCast,
+		store + wire + `func page(p storekit.Page) commonapi.PageInfo { return commonapi.PageInfo{} }`:             usePageInfo,
+		`import sk "` + storePagePkg + `"; import "` + commonAPIPkg + `"; func f(p sk.Page) commonapi.PageInfo {}`: usePageInfo,
+		`import ids "example.test/ids"; ` + contract + `func f(id *ids.UUID) *openapi_types.UUID {}`:               "",
+		`func shown(v *string) string { if v == nil { return "<nil>" }; return *v }`:                               "",
+		`func trimmed(v *string) string { if v == nil { return "" }; return strings.TrimSpace(*v) }`:               "",
+		`func (s store) method(v *string) string { if v == nil { return "" }; return *v }`:                         "",
+		`func two(v *string, w string) string { if v == nil { return "" }; return *v }`:                            "",
 	} {
 		got := ""
-		for _, replacement := range mappingHelpers(parseGateFixture(t, "package p\n"+src)) {
+		for _, replacement := range mappingHelpers(parseGateFixture(t, "package p; "+src)) {
 			got = replacement
 		}
 		if got != want {
@@ -135,18 +156,16 @@ func TestTheMappingHelperCensusSeesACopyUnderAnyName(t *testing.T) {
 
 // mappingHelperCopies are the copies left in place, keyed by file and function.
 var mappingHelperCopies = gatekit.Waive(map[string]string{
-	"internal/compose/approvalinbox.go:decisionReason":                 ownCopy,
-	"internal/compose/approvalinbox.go:optionalID":                     ownCopy,
-	"internal/compose/attention/handled.go:optionalText":               ownCopy,
-	"internal/compose/briefs/briefhandlers.go:nullableText":            ownCopy,
-	"internal/compose/briefs/briefhandlers.go:reopenRefToWire":         ownCopy,
-	"internal/compose/bulkhandlers.go:bulkOwner":                       ownCopy,
-	"internal/compose/bulkskip.go:wireOwner":                           ownCopy,
-	"internal/compose/chatsync/deliverypreview.go:optionalPreviewRoot": ownCopy,
-	"internal/compose/company.go:nonEmptyString":                       ownCopy,
-	"internal/compose/company360/suggestioncites.go:nonEmpty":          ownCopy,
-	"internal/compose/company360/wire.go:pageInfo": "the lead section's read counts its rows and this " +
-		"response states no total, so the shared mapper would add a field to it",
+	"internal/compose/approvalinbox.go:decisionReason":                  ownCopy,
+	"internal/compose/approvalinbox.go:optionalID":                      ownCopy,
+	"internal/compose/attention/handled.go:optionalText":                ownCopy,
+	"internal/compose/briefs/briefhandlers.go:nullableText":             ownCopy,
+	"internal/compose/briefs/briefhandlers.go:reopenRefToWire":          ownCopy,
+	"internal/compose/bulkhandlers.go:bulkOwner":                        ownCopy,
+	"internal/compose/bulkskip.go:wireOwner":                            ownCopy,
+	"internal/compose/chatsync/deliverypreview.go:optionalPreviewRoot":  ownCopy,
+	"internal/compose/company.go:nonEmptyString":                        ownCopy,
+	"internal/compose/company360/suggestioncites.go:nonEmpty":           ownCopy,
 	"internal/compose/company360/workattention.go:namedOrNobody":        ownCopy,
 	"internal/compose/companyscan/write.go:nonEmpty":                    ownCopy,
 	"internal/compose/contact360/lasttouch.go:wireActivityID":           ownCopy,
