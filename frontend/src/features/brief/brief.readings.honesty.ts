@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { Worklist } from "../worklist/worklist.queries";
+import type { Worklist } from "../../lib/worklisttypes";
 
 // What the day's card may claim: whether the rows the day carries
 // are the whole of it. Each is a question about the day's data that a test can

@@ -18,7 +18,7 @@ import {
   useAnswerCommitment,
   useTeammateWeeklyPlan,
   type WeeklyPlanCommitment,
-} from "./weeklyplan.queries";
+} from "../../lib/weeklyplan.queries";
 
 export function TeamPlanReview({
   owner,

@@ -42,8 +42,8 @@ import { problemCodeOf } from "../../lib/problem";
 import { navigate } from "../../lib/router";
 import { settingsHref } from "../../lib/settingsrouting";
 import { displayedBody, displayedSubject } from "../../lib/systemdisplay";
+import { worklistKey } from "../../lib/workkeys";
 import { ActivityFollowUps } from "../records/activityfollowups";
-import { worklistKey } from "../worklist/worklist.queries";
 import {
   AttendeesLine,
   answersOf,

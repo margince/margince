@@ -4,12 +4,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
 import { en as englishCopy } from "../../i18n/en";
+import type { WorklistItem } from "../../lib/worklisttypes";
 import {
   jsonResponse,
   StoryProviders,
   stubWithSession,
 } from "../../testing/story-utils";
-import type { WorklistItem } from "../worklist/worklist.queries";
 import { mailPreview } from "./controllermail.fixtures";
 import { NoticeDuty } from "./noticeduty";
 
