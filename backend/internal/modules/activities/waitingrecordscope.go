@@ -129,7 +129,7 @@ func appendWaitingReplyClause(ctx context.Context, in ListActivitiesInput, arg f
 	if recordWaitingRead(in) {
 		readersOwn = readerResponsibilitySQL(ctx, in, arg)
 	}
-	clause, err := waitingReplyExistsClause(ctx, arg, *in.WaitingReplyAsOf, in.EntityType, in.EntityID, in.ownDomains, in.waitingAccess, in.horizonDays, readersOwn, neverRelaxed)
+	clause, err := waitingReplyExistsClause(ctx, arg, *in.WaitingReplyAsOf, in.EntityType, in.EntityID, in.ownDomains, in.waitingAccess, in.horizonDays, readersOwn, reviewDeclines)
 	if err != nil {
 		return nil, err
 	}

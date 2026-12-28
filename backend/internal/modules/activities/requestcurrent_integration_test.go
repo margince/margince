@@ -128,6 +128,11 @@ func TestCurrentRequestsKeepEachReadersDispositionAndReplyWake(t *testing.T) {
 		t.Fatal(err)
 	}
 	at = at.Add(time.Minute)
+	e.exec(t, `INSERT INTO workspace_email_domain(domain,verified) VALUES('team.test',true)`)
+	copyID := e.mailAt(t, *source.ThreadKey, "inbound", "rep@team.test", at)
+	e.exec(t, `INSERT INTO activity_participant(id,activity_id,role,address,address_domain_folded) VALUES($1,$2,'from','rep@team.test','team.test')`, ids.NewV7(), copyID)
+	assertCurrent(false)
+	at = at.Add(time.Minute)
 	direction, subject := "inbound", "Re: Please send prices"
 	if _, _, err := store.LogActivity(reader, LogActivityInput{
 		Kind: "email", Source: "manual", Direction: &direction, Subject: &subject,

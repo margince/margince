@@ -26,7 +26,7 @@ func settleDisposition(ctx context.Context, tx pgx.Tx, in ResolveDomainTriageInp
 		       -- evidence. Leaving the marker would keep a settled domain in
 		       -- the "needs a human" list for ever.
 		       pending_reason = NULL, candidate_company_id = NULL, site_unreadable = false,
-		       next_attempt_at = NULL, updated_at = now()
+		       next_attempt_at = NULL, decided_at=now(), updated_at = now()
 		 WHERE domain = $1 AND status = 'pending'`,
 		in.Domain, in.Status, in.Source, in.Evidence, companyID, readID); err != nil {
 		return fmt.Errorf("contacts: settling the disposition of %s: %w", in.Domain, err)

@@ -49,6 +49,7 @@ const (
 )
 
 type reviewStamp struct {
+	readAt                     time.Time
 	attempt                    reviewAttempt
 	proof                      savedReview
 	reader, passport, revision ids.UUID
@@ -147,6 +148,7 @@ func (r *Read) Queue(ctx context.Context, batch *pgx.Batch, now time.Time, withR
 		if err := r.scan(row); err != nil {
 			return err
 		}
+		r.stamp.readAt = now
 		r.stamp.canQualify = auth.Allows(ctx, "lead", principal.ActionUpdate) && auth.Allows(ctx, "contact", principal.ActionCreate) && auth.Allows(ctx, "deal", principal.ActionCreate)
 		return nil
 	})
@@ -234,6 +236,9 @@ func (r Read) Result() (homereview.Result, bool, error) {
 	saved, ok, err := r.publication()
 	if !ok || saved.Access != r.stamp.proof.Access {
 		return homereview.Result{}, false, err
+	}
+	if !r.Current() && !r.stamp.readAt.Before(saved.At.Add(72*time.Hour)) {
+		return homereview.Result{}, false, nil
 	}
 	if !r.stamp.canQualify {
 		for i := range saved.Decisions {

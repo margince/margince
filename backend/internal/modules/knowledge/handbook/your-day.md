@@ -6,7 +6,7 @@
 - **Prepare my priorities on Home** starts on for eligible members unless you turn it off in **Settings** under **Account**, **Review access**. The reviewer can read visible work and messages but cannot edit records or send mail. Margince checks overnight in your time zone and up to 8 times during working hours, at least an hour apart. Choose **Refresh AI review**, the refresh mark beside **Prepared at**, to update the review without hiding advice you can still read.
 - Margince tracks **AI review** costs for each reader by month in UTC, including refreshes and retries. The $3 monthly goal does not stop reviews or checks of older history. Your team’s AI budget still applies. If a call cannot run, you can still use the Worklist and read advice you have access to.
 - Home shows what your task asks you to do on a deal or lead. You can also open the task in the Worklist. If you need to check something with a colleague on the same deal, that check and your task count as separate steps. When Home lists a quiet lead for its next task, it shows the title and due date you can see.
-- A priority can open its record even when it falls outside the cards on Home. If Home cannot show a priority, start with promises due today in the Worklist, then messages that need a reply. Home keeps the last review and its time when the app archives mail the review did not use. If access changes hide the reasons, **Previous priorities** shows current details for the records you can still open. Check the activity before you act. **AI review** counts only items with advice and leaves out the ones it could not check.
+- A priority can open its record even when it falls outside the cards on Home. If Home cannot show a priority, start with promises due today in the Worklist, then messages that need a reply. Home keeps the last review and its time when the app archives mail the review did not use. If a refresh fails for three days or access changes hide the reasons, **Previous priorities** shows current details for the records you can still open. Check the activity before you act. **AI review** counts only items with advice and leaves out the ones it could not check.
 - You share 3 extra attempts a day with automatic retries, at least 10 minutes apart. The last one is yours alone. Outside working hours, Home can use the next available hourly check to bring back a missing review. You can also use one of today’s checks to request it after the extra attempts run out. If records change during a review and Home has no advice to show, it can try again after 10 minutes, once in 24 hours. **Next slot from** shows the earliest time the limit allows.
 - The **Worklist** puts buyers to answer, tasks due, promises made, deals at risk and items to check in order. On **Home**, the tabs at the top go to **Deals**, **Leads** and **Meetings**. **Open Worklist** opens the first item. Press a task to see its details. A task that asks you to write, call or book a meeting shows that step, such as **Email**, beside **Done**.
 - A confirmed send can finish an automatic deal review, even from the original email thread, unless you edited or reassigned the task. Email can finish a task to reply or reach someone, and a booking can finish a task to meet or reach them. Bulk mail and Bcc alone do not count. If two tasks fit and the evidence does not point to one, both stay open. In **Done for you**, choose **Undo** to reopen a task and stop email from closing it again. For a website request, you can also choose **Mark handled**.
@@ -39,7 +39,7 @@ To snooze a customer who is waiting for a reply in Margince, press **More action
 
 A task's **More actions** has no snooze. In its details, press the due date and choose **Snooze 1 day**, which moves the due date for everyone. A task with no date uses **Move to** ([How do I complete a task?](#how-do-i-complete-a-task)).
 
-Snoozing a deal also hides its at-risk row until the snooze ends. Its tasks remain separate work. A snooze changes your list only. A reply that came in before you snoozed does not end it. Also called: remind me later, postpone, hide for now.
+Snoozing a deal also hides its at-risk row until the snooze ends. Its tasks remain separate work. A snooze changes your list only. A reply that came in before you snoozed does not end it. **Until they reply** has no time limit. Also called: remind me later, postpone, hide for now.
 
 ### How do I pin an item to the top of my worklist?
 To pin a Worklist item in Margince, press **More actions** on its row and choose **Pin**. It moves to the top of your Worklist.
@@ -376,7 +376,7 @@ Your brief and digest stay personal. **Team**, **All**, and teammate views show 
 - **Too old for the Worklist**: no one decided this; the sender wrote months back and nobody answered
 - **Not linked to a record**
 - **From your company’s domains**
-- **Marked not sales work**
+- **Marked not sales work**. The choice covers the old messages. New mail on the thread can return for review 14 days after you marked it.
 - **Set aside by you**
 
 When nothing is held back, it says: "Nothing is hidden. Every waiting customer reaches a Worklist." A line such as "2 private emails not checked by AI" counts waiting mail the AI may not read. That mail stays in the Worklist, ranked without the AI reading it.

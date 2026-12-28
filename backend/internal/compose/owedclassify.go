@@ -254,8 +254,6 @@ func (c *OwedClassifier) judgeBatch(ctx context.Context, batch []owedCandidate, 
 			c.log.WarnContext(ctx, "owed classify: the models declined one message, which stays unjudged", "activity_id", msg.ID, "recorded", recorded, "err", cause)
 			return recorded, nil
 		},
-		// An answer below the floor takes the decline stamp: the row stays
-		// unjudged, and this prompt would only be unsure about it again.
 		unsure: func(ctx context.Context, msg owedCandidate) (bool, error) {
 			return c.store.MarkOwedVerdictDeclined(ctx, msg.ID, owedverdict.Ruleset, msg.Version)
 		},

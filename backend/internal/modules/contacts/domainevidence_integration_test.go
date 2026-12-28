@@ -357,3 +357,23 @@ func TestNewMailReopensADomainWithheldForStaleEvidence(t *testing.T) {
 		t.Fatalf("last_evidence_at = %v, want today's mail recorded as the newest evidence", at)
 	}
 }
+
+func TestFreshMailReopensAnOldAutomatedNoSiteDecision(t *testing.T) {
+	t.Parallel()
+	e := setupDedupe(t)
+	ctx := e.as()
+	const domain = "later.test"
+	var at time.Time
+	if err := e.store.tx(ctx, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `INSERT INTO company_domain_disposition(domain,status,source,decided_at) VALUES($1,'no_site','site_read',now()-interval '91 days') RETURNING now()`, domain).Scan(&at)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	in := e.datedEnsureInput(ctx, t, "buyer@later.test", domain, at)
+	if _, err := e.store.EnsureCounterparty(ctx, in); err != nil {
+		t.Fatal(err)
+	}
+	if status, _, _, _, _ := e.dispositionRow(ctx, t, domain); status != DomainPending {
+		t.Fatalf("domain still %s", status)
+	}
+}

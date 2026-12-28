@@ -127,6 +127,7 @@ func settlementAnswersSQL(private bool) string {
 	return `SELECT reply.id, reply.occurred_at FROM activity reply
    WHERE (` + ourOutboundInThisThread("reply", "a") + `
      OR (` + correspondentInThisThread("reply", "a") + ` AND ` + CapturedInboundSQL("reply") + `))
+     AND ` + storekit.DeliveredSQL("reply") + `
      AND ` + judgeableAudienceSQL("reply", private) + `
      AND ` + occurredday.BegunSQL("reply", "$1") + `
      AND ` + occurredday.AnswersSQL("reply", "a") + ` AND reply.id <> a.id

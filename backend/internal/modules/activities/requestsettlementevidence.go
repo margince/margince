@@ -136,7 +136,7 @@ func reopenSettledReminder(ctx context.Context, tx pgx.Tx, in RequestSettlementI
 // SettlementThreadSQL keeps a thread row under row that the settlement pass reads after the request under request.
 // That is an answer (occurredday.AnswersSQL), or their own mail at the request's stored instant, read as context only.
 func SettlementThreadSQL(row, request string) string {
-	return `(` + occurredday.AnswersSQL(row, request) + ` OR ` + tiedContextSQL(row, request) + `)`
+	return storekit.DeliveredSQL(row) + ` AND (` + occurredday.AnswersSQL(row, request) + ` OR ` + tiedContextSQL(row, request) + `)`
 }
 
 func tiedContextSQL(row, request string) string {

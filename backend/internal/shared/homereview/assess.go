@@ -36,6 +36,7 @@ const (
 
 // Review holds the temporary aliases for one private assessment.
 type Review struct {
+	dependencies   map[string][]string
 	fillingHistory bool
 	leadOffset     int
 	dealEvidence   map[string]string
@@ -87,14 +88,12 @@ func Prepare(in Input, now time.Time) (*Review, error) {
 		}
 		r.dealEvidence = nil
 	}
+	r.checkDealEvidence(rows)
 	for i := range rows {
 		r.hasLeads = r.hasLeads || rows[i].Kind == leadKind
 		full := r.facts[rows[i].ID]
 		if full.Kind == leadKind && r.leadEvidence[full.ID] == "" {
 			r.leadEvidence[full.ID] = timelineOnly + r.leadDigest(full)
-		}
-		if r.dealEvidence[full.ID] != "" && !slices.EqualFunc(full.Entries, rows[i].Entries, func(a, b Entry) bool { return a.Text == b.Text }) {
-			delete(r.dealEvidence, full.ID)
 		}
 		rows[i].ID = r.ids.For(rows[i].ID)
 		if rows[i].Thread != "" {
@@ -268,6 +267,7 @@ func (r *Review) resolveDecisions(out *Result, first string, decisions []modelDe
 				out.First = id
 			}
 		}
+		d.JudgedDay = r.input.Day
 		d.ID, seen[id] = id, true
 		out.Decisions = append(out.Decisions, d)
 	}

@@ -57,7 +57,7 @@ func (in Input) VerifyLeadReads(ctx context.Context, now time.Time, check func(c
 // The seller's local day and sync timestamps are not sales evidence. The
 // scheduler discards previous advice when the reader's authority changes.
 func (r *Review) leadDigest(f Fact) string {
-	return fmt.Sprintf("%x", sha256.Sum256(fmt.Appendf(nil, "%q/%q/%t/%#v", r.input.Policy, r.input.Language, r.dueReached(f), f)))
+	return fmt.Sprintf("%x", sha256.Sum256(fmt.Appendf(nil, "%q/%q/%t/%#v/%q", r.input.Policy, r.input.Language, r.dueReached(f), f, r.dependencies[f.ID])))
 }
 
 func (r *Review) reuseLead(f Fact, prior *Decision) bool {
@@ -75,18 +75,27 @@ func (r *Review) reuseLead(f Fact, prior *Decision) bool {
 		r.leadEvidence[f.ID] = timelineOnly + digest
 		return false
 	}
+	d := *prior
+	if !r.withinAdviceAge(d) {
+		return false
+	}
+	if d.Review != "" && d.Review <= r.input.Day {
+		if d.Action != waitAction {
+			return false
+		}
+		d.Action, d.Review = checkFirst, ""
+		d.NextStep = langcopy.For(r.input.Language).Say(handoffWords.FollowUp)
+		d.fitLeadReason(r.input.Language)
+	}
+	if d.JudgedDay != r.input.Day && d.relative() {
+		return false
+	}
 	r.leadEvidence[f.ID] = batchEvidence(digest, reads)
 	if len(r.inheritedReads) == 0 {
 		r.inheritedReads = reads
 	} else if len(reads) > 0 && !slices.Equal(r.inheritedReads, reads) {
 		// Both slots are needed. Preserve alias order for replay.
 		r.inheritedReads = r.input.verifiedLeadReads
-	}
-	d := *prior
-	if d.Action == waitAction && d.Review != "" && d.Review <= r.input.Day {
-		d.Action, d.Review = checkFirst, ""
-		d.NextStep = langcopy.For(r.input.Language).Say(handoffWords.FollowUp)
-		d.fitLeadReason(r.input.Language)
 	}
 	r.reused = append(r.reused, d)
 	return true

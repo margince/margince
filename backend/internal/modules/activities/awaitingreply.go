@@ -308,7 +308,7 @@ func awaitingTheirAnswerSQL(asOf, sentByReader, laterContent, kinds string) stri
 	                      AND later.thread_key = a.thread_key
 	                      AND later.kind = a.kind
 	                      AND later.channel_provider IS NOT DISTINCT FROM a.channel_provider
-	                      AND (later.direction = 'inbound' AND NOT ` + occurredday.AnswersSQL("a", "later") + `
+	                      AND (later.direction = 'inbound' AND NOT ` + colleagueInboundSQL("later") + ` AND NOT ` + occurredday.AnswersSQL("a", "later") + `
 	                        OR later.direction IS DISTINCT FROM 'inbound' AND (later.occurred_at, later.id) > (a.occurred_at, a.id))
 	                      AND ` + occurredday.BegunSQL("later", asOf) + `
 	                      AND EXISTS (SELECT 1 FROM (SELECT heard.contact_id, heard.company_id FROM activity_link heard
@@ -428,7 +428,7 @@ var awaitingHeardSinceSQL = followUpHeardSince + ` AS MATERIALIZED (
 	   AND later.archived_at IS NULL
 	   AND %[7]s
 	   AND %[8]s
-	   AND (later.direction = 'inbound' AND NOT ` + occurredday.AnswersSQL("c", "later") + `
+	   AND (later.direction = 'inbound' AND NOT ` + colleagueInboundSQL("later") + ` AND NOT ` + occurredday.AnswersSQL("c", "later") + `
 	     OR later.direction IS DISTINCT FROM 'inbound'
 	       AND later.occurred_at > c.occurred_at) -- occurred_at raw: a touch of ours counts only once our mail was out, an ordering of rows
 	   AND ` + occurredday.BegunSQL("later", "$%[1]d") + `)`
