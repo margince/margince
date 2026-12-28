@@ -63,5 +63,9 @@ func (r *Review) reusableBrief(f Fact, d Decision) bool {
 	if proof := r.dealEvidence[f.ID]; proof == "" || proof != p.DealEvidence[f.ID] || !p.ActivitySources[d.Evidence] {
 		return false
 	}
-	return d.Action == routineAction && d.Review == "" && d.Why != "" && !d.relative() && f.cites(d.Evidence)
+	if d.Why == "" || d.relative() || !f.cites(d.Evidence) {
+		return false
+	}
+	return d.Action == routineAction && d.Review == "" ||
+		(d.Action == routineAction || d.Action == waitAction) && d.Review > r.input.Day
 }

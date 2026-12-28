@@ -290,3 +290,27 @@ func TestSharedQuietMailBindsBothDealBriefs(t *testing.T) {
 		t.Fatalf("reused advice across a linked change: %v", err)
 	}
 }
+
+func TestQuietDealWaitEndsOnItsReviewDay(t *testing.T) {
+	in, now := reviewedDeal(t)
+	in.Prior = nil
+	first, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved, err := first.Accept(json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"wait","review":"2026-06-17","why":"Buyer paused spending.","evidence":"r2"}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	in.Prior = &saved
+	in.Day = "2026-06-16"
+	quiet, err := Prepare(in, now.AddDate(0, 0, 1))
+	if err != nil || quiet.NeedsModel() {
+		t.Fatalf("unchanged wait required another call: %v", err)
+	}
+	in.Day = "2026-06-17"
+	due, err := Prepare(in, now.AddDate(0, 0, 2))
+	if err != nil || !due.NeedsModel() {
+		t.Fatalf("wait survived its review date: %v", err)
+	}
+}
