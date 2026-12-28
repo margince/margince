@@ -11,6 +11,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../api/schema";
+import { takesPress } from "../design-system/pressable";
 import { LocaleProvider } from "../i18n";
 import { en } from "../i18n/en";
 import { ProjectFilingAction } from "./projectfiling";
@@ -275,16 +276,14 @@ describe("ProjectFilingAction", () => {
     await user.type(await within(dialog).findByRole("textbox"), "   ");
     const confirm = within(dialog).getByRole("button", { name: "Undo filing" });
     // One mechanism: the native attribute, with the sentence it is described by.
-    expect(confirm.hasAttribute("disabled")).toBe(true);
+    expect(confirm.getAttribute("aria-disabled")).toBe("true");
     const sentence = within(dialog).getByText(/Write why the filing is wrong/);
     expect(confirm.getAttribute("aria-describedby")).toBe(sentence.id);
 
     await user.type(within(dialog).getByRole("textbox"), "x");
     expect(
-      within(dialog)
-        .getByRole("button", { name: "Undo filing" })
-        .hasAttribute("disabled"),
-    ).toBe(false);
+      takesPress(within(dialog).getByRole("button", { name: "Undo filing" })),
+    ).toBe(true);
   });
 
   it("sends one undo however often the confirm is pressed, and cannot be dismissed mid-flight", async () => {

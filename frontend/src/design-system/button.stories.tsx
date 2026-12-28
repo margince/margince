@@ -396,4 +396,5 @@ export const RefusedWithASentenceDark: Story = {
 export const RefusedWithASentencePhone: Story = {
   ...RefusedWithASentence,
   globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
 };

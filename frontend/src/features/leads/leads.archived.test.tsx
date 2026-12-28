@@ -3,6 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { takesPress } from "../../design-system/pressable";
 import { pickOption } from "../../design-system/select-testing";
 import { en } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
@@ -133,9 +134,9 @@ describe("LeadScreen — archived/terminal is read-only (P-3)", () => {
         continue;
       }
       expect(
-        (button as HTMLButtonElement).disabled,
+        button.getAttribute("aria-disabled"),
         `"${name}" is still live on a terminal lead`,
-      ).toBe(true);
+      ).toBe("true");
     }
   });
 
@@ -217,7 +218,7 @@ describe("LeadScreen — archived/terminal is read-only (P-3)", () => {
     await openLeadActions();
     for (const testId of ["lead-disqualify"]) {
       const control = screen.getByTestId(testId) as HTMLButtonElement;
-      expect(control.disabled).toBe(true);
+      expect(control.getAttribute("aria-disabled")).toBe("true");
       const describedBy = control.getAttribute("aria-describedby");
       expect(describedBy).toBeTruthy();
       expect(document.getElementById(describedBy as string)?.textContent).toBe(
@@ -373,7 +374,7 @@ describe("LeadScreen — archived/terminal is read-only (P-3)", () => {
     );
     // The link stays, refused with the page's one sentence.
     const add = screen.getByRole("button", { name: en["lead.card.knowAdd"] });
-    expect(add).toBeDisabled();
+    expect(add).toHaveAttribute("aria-disabled", "true");
     expect(
       document.getElementById(add.getAttribute("aria-describedby") ?? "")
         ?.textContent,
@@ -617,7 +618,7 @@ describe("LeadScreen — an archived lead does not ask for what the server refus
     // Offered on the live lead, so the refusal below is the closure's.
     const shortlist = { name: en["lists.addToShortlist"] as string };
     for (const add of screen.getAllByRole("button", shortlist)) {
-      expect(add).toBeEnabled();
+      expect(takesPress(add)).toBe(true);
     }
     await user.click(screen.getByTestId("lead-disqualify"));
     await pickOption(user, screen.getByLabelText("Reason *"), "Bad timing");
@@ -642,7 +643,7 @@ describe("LeadScreen — an archived lead does not ask for what the server refus
     const offered = screen.getAllByRole("button", shortlist);
     expect(offered.length).toBeGreaterThan(0);
     for (const add of offered) {
-      expect(add).toBeDisabled();
+      expect(add).toHaveAttribute("aria-disabled", "true");
     }
   });
 

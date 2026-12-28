@@ -14,6 +14,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
+import { takesPress } from "../../design-system/pressable";
 import { RecordDetails } from "../../design-system/recorddetails";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
@@ -215,16 +216,20 @@ describe("The signature’s company on the Company card", () => {
     stubApi();
     mount(contactView());
 
-    expect(await screen.findByRole("button", { name: "Link" })).toBeEnabled();
+    expect(
+      takesPress(await screen.findByRole("button", { name: "Link" })),
+    ).toBe(true);
     expect(screen.getByText(PROPOSAL)).toBeInTheDocument();
     expect(
       screen.getByText(englishCopy["contact.proposal.ask"]),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", {
-        name: englishCopy["contact.proposal.create"],
-      }),
-    ).toBeEnabled();
+      takesPress(
+        screen.getByRole("button", {
+          name: englishCopy["contact.proposal.create"],
+        }),
+      ),
+    ).toBe(true);
     expect(screen.getByRole("button", { name: "Dismiss" })).toBeEnabled();
   });
 
@@ -405,12 +410,15 @@ describe("The signature’s company on the Company card", () => {
     const reason = await screen.findByText(
       englishCopy["contact.proposal.linkDenied"],
     );
-    expect(screen.getByRole("button", { name: "Link" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Link" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     expect(
       screen.getByRole("button", {
         name: englishCopy["contact.proposal.create"],
       }),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByRole("button", { name: "Link" })).toHaveAttribute(
       "aria-describedby",
       expect.stringContaining(reason.id),
@@ -435,7 +443,7 @@ describe("The signature’s company on the Company card", () => {
       screen.getByRole("button", {
         name: englishCopy["contact.proposal.create"],
       }),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByRole("button", { name: "Link" })).toBeEnabled();
   });
 

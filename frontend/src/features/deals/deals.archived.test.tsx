@@ -98,7 +98,7 @@ describe("DealScreen — an archived deal does not ask for what the server refus
 
     expect(await screen.findByText(en["deal.offersEmpty"])).toBeTruthy();
     const newOffer = screen.getByRole("button", { name: en["deal.newOffer"] });
-    expect(newOffer.hasAttribute("disabled")).toBe(true);
+    expect(newOffer.getAttribute("aria-disabled")).toBe("true");
     expect(
       screen.queryByRole("button", { name: en["rel.addStakeholder"] }),
     ).toBeNull();

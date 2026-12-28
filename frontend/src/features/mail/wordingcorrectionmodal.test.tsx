@@ -8,6 +8,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
+import { takesPress } from "../../design-system/pressable";
 import { en as englishCopy } from "../../i18n/en";
 import { WordingCorrectionModal } from "./wordingcorrectionmodal";
 
@@ -55,15 +56,15 @@ it("requires an edit and an attestation about the final wording", async () => {
   });
   expect(confirmation).not.toBeChecked();
   await user.click(confirmation);
-  expect(save()).toBeDisabled();
+  expect(save()).toHaveAttribute("aria-disabled", "true");
   await user.type(screen.getByRole("textbox", { name: "Subject" }), ".");
   expect(confirmation).not.toBeChecked();
-  expect(save()).toBeDisabled();
+  expect(save()).toHaveAttribute("aria-disabled", "true");
   await user.click(confirmation);
-  expect(save()).not.toBeDisabled();
+  expect(takesPress(save())).toBe(true);
   await user.type(screen.getByRole("textbox", { name: "Subject" }), "!");
   expect(confirmation).not.toBeChecked();
-  expect(save()).toBeDisabled();
+  expect(save()).toHaveAttribute("aria-disabled", "true");
 });
 
 it("sends both corrected alternatives with the observed approval fingerprint and version", async () => {
@@ -155,8 +156,10 @@ it("corrects a channel reply's body with no subject", async () => {
     }),
   );
   expect(
-    screen.getByRole("button", {
-      name: englishCopy["directSend.correctionSave"],
-    }),
-  ).not.toBeDisabled();
+    takesPress(
+      screen.getByRole("button", {
+        name: englishCopy["directSend.correctionSave"],
+      }),
+    ),
+  ).toBe(true);
 });

@@ -11,6 +11,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
+import { takesPress } from "../../design-system/pressable";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { removeStored, STORAGE_KEYS } from "../../lib/storage";
@@ -536,7 +537,7 @@ describe("the contact's files tab", () => {
       new File(["…"], "cv.pdf", { type: "application/pdf" }),
     );
     const submit = screen.getByRole("button", { name: "Upload" });
-    await waitFor(() => expect(submit.hasAttribute("disabled")).toBe(false));
+    await waitFor(() => expect(takesPress(submit)).toBe(true));
     await user.click(submit);
 
     await waitFor(() => expect(uploads).toHaveLength(1));

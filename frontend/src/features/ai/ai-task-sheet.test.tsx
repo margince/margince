@@ -538,7 +538,7 @@ describe("TaskSheet under a boot source", () => {
       within(sheet).getByRole("button", {
         name: englishCopy["aiTaskSheet.save"],
       }),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
   });
 });
 

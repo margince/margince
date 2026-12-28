@@ -4,6 +4,7 @@ import type { QueryClient } from "@tanstack/react-query";
 
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { takesPress } from "../../design-system/pressable";
 import { en } from "../../i18n/en";
 import { AddCustomerChannel } from "./connectors.addchannel";
 import {
@@ -120,10 +121,10 @@ describe("choosing how customers reach you", () => {
         screen.getByRole("radio", { name: new RegExp(name) }),
       ).toBeEnabled();
     }
-    expect(nextButton()).toBeDisabled();
+    expect(nextButton()).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByText(en["addChannel.pick"])).toBeInTheDocument();
     await user.click(screen.getByRole("radio", { name: new RegExp(cards[2]) }));
-    expect(nextButton()).toBeEnabled();
+    expect(takesPress(nextButton())).toBe(true);
   });
 
   it("says who reads each channel and where staff reply", async () => {
@@ -192,7 +193,7 @@ describe("choosing how customers reach you", () => {
     expect(
       await screen.findByText(en["channelLink.refused.providerUnreachable"]),
     ).toBeVisible();
-    expect(nextButton()).toBeDisabled();
+    expect(nextButton()).toHaveAttribute("aria-disabled", "true");
     expect(
       screen.getByText(en["addChannel.checkingChannel"]),
     ).toBeInTheDocument();
@@ -204,13 +205,13 @@ describe("choosing how customers reach you", () => {
     await user.click(
       await screen.findByRole("radio", { name: new RegExp(cards[3]) }),
     );
-    await waitFor(() => expect(nextButton()).toBeEnabled());
+    await waitFor(() => expect(takesPress(nextButton())).toBe(true));
     server.zalo = 500;
     await poll();
     expect(
       await screen.findByText(en["channelLink.refused.providerUnreachable"]),
     ).toBeVisible();
-    expect(nextButton()).toBeDisabled();
+    expect(nextButton()).toHaveAttribute("aria-disabled", "true");
   });
 
   it("walks into the chosen channel and back out of it", async () => {
@@ -218,7 +219,7 @@ describe("choosing how customers reach you", () => {
     await user.click(
       await screen.findByRole("radio", { name: new RegExp(cards[3]) }),
     );
-    await waitFor(() => expect(nextButton()).toBeEnabled());
+    await waitFor(() => expect(takesPress(nextButton())).toBe(true));
     await user.click(nextButton());
     const heading = await screen.findByRole("heading", { name: cards[3] });
     expect(heading).toHaveFocus();

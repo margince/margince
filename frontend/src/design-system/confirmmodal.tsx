@@ -1,5 +1,5 @@
 import type { KeyboardEvent, MouseEvent, ReactNode, Ref } from "react";
-import { Children, useCallback, useId, useRef } from "react";
+import { Children, useId, useRef } from "react";
 import { flushSync } from "react-dom";
 import { useT } from "../i18n";
 import { isParagraphCommit } from "../lib/fieldcommit";
@@ -10,6 +10,7 @@ import { ErrorLine } from "./errorline";
 import { refuseUnreadableField } from "./formvalidity";
 import { Heading } from "./heading";
 import type { ModalIntent } from "./modal";
+import { useSharedRef } from "./sharedref";
 import { AutonomyDot } from "./trust";
 
 type DotTier = Parameters<typeof AutonomyDot>[0]["tier"];
@@ -98,11 +99,10 @@ export function ConfirmModal({
   // this dialog only promises the seam is drawn as one control.
   confirmMenu?: ReactNode;
   // Why the confirm is refused, when the reason is a sentence rather than a
-  // state. `Button`'s own `reason` does the work — it disables the control,
+  // state. `Button`'s own `reason` does the work — it refuses the press,
   // prints the sentence beside it and points `aria-describedby` at it — which
   // `confirmDisabled` alone cannot: a dialog whose confirm is dead with no
-  // explanation is a dead end, and a `title` on a disabled button reaches
-  // nobody. Pass this instead of `confirmDisabled`, not as well.
+  // explanation is a dead end. Pass this instead of `confirmDisabled`, not as well.
   confirmReason?: string;
   onConfirm: () => void;
   pending?: boolean;
@@ -134,13 +134,7 @@ export function ConfirmModal({
   };
   const confirmButton = useRef<HTMLButtonElement | null>(null);
   // The key shortcut presses this button, and a caller may focus it too.
-  const holdConfirm = useCallback(
-    (node: HTMLButtonElement | null) => {
-      confirmButton.current = node;
-      handOn(confirmRef, node);
-    },
-    [confirmRef],
-  );
+  const holdConfirm = useSharedRef(confirmButton, confirmRef);
   // Enter is a new line in a note, so ⌘/Ctrl+Enter there presses Confirm.
   const confirmFromKey = (event: KeyboardEvent<HTMLDivElement>) => {
     const commit =
@@ -230,15 +224,4 @@ export function ConfirmModal({
       </div>
     </Modal>
   );
-}
-
-function handOn(
-  ref: Ref<HTMLButtonElement> | undefined,
-  node: HTMLButtonElement | null,
-) {
-  if (typeof ref === "function") {
-    ref(node);
-  } else if (ref) {
-    ref.current = node;
-  }
 }

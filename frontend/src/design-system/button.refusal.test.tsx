@@ -3,7 +3,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { type ReactElement, type SyntheticEvent, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -125,7 +131,7 @@ describe.each(FACES)("%s", (_name, face, said) => {
   // unless the button holds focus.
   it("takes focus from a click that moved none", () => {
     const { button } = draw();
-    button.click();
+    fireEvent.click(button, { detail: 1 });
     expect(button).toHaveFocus();
   });
 
@@ -181,6 +187,9 @@ describe("a refused submit", () => {
     const field = screen.getByRole("textbox", { name: "Address" });
     await user.type(field, "{Enter}");
     expect(onSubmit).not.toHaveBeenCalled();
+    // The reader is still typing, so neither focus nor a tip leaves the field.
+    expect(field).toHaveFocus();
+    expect(screen.queryByRole("tooltip")).toBeNull();
 
     rerender(form());
     await user.type(field, "{Enter}");
@@ -228,6 +237,41 @@ describe("where the sentence is already a line", () => {
     // The page's own, and the panel's line for a page it covers.
     expect(screen.getAllByText(WHY)).toHaveLength(2);
     expect(screen.queryByRole("tooltip")).toBeNull();
+  });
+});
+
+describe("a sentence the page prints", () => {
+  const draw = (line: Partial<DOMRect>) => {
+    render(
+      <>
+        <p id="page-why">{WHY}</p>
+        <Button reasonId="page-why">Send</Button>
+      </>,
+    );
+    vi.spyOn(screen.getByText(WHY), "getBoundingClientRect").mockReturnValue(
+      new DOMRect(line.x, line.y, line.width, line.height),
+    );
+    vi.spyOn(
+      screen.getByRole("button", { name: "Send" }),
+      "getBoundingClientRect",
+    ).mockReturnValue(new DOMRect(0, 400, 96, 32));
+  };
+
+  it("is not repeated in a tip over the line right beside the button", async () => {
+    const user = userEvent.setup();
+    draw({ x: 0, y: 376, width: 200, height: 18 });
+    await user.tab();
+    expect(screen.queryByRole("tooltip")).toBeNull();
+  });
+
+  it.each([
+    ["up in the page's head", { x: 0, y: 40, width: 200, height: 18 }],
+    ["for a screen reader alone", { x: 0, y: 399, width: 1, height: 1 }],
+  ])("is repeated when it stands %s", async (_where, line) => {
+    const user = userEvent.setup();
+    draw(line);
+    await user.tab();
+    expect(screen.getByRole("tooltip")).toHaveTextContent(WHY);
   });
 });
 

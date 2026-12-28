@@ -13,6 +13,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { stubClipboard } from "../../design-system/clipboard-testing";
+import { takesPress } from "../../design-system/pressable";
 import { formatDate, formatDateTime } from "../../format/format";
 import { browserZone } from "../../format/timezone";
 import { LocaleProvider } from "../../i18n";
@@ -107,13 +108,13 @@ describe("sharing a forecast view", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: "Share view" }));
     const create = () => screen.getByRole("button", { name: "Create link" });
-    expect(create()).toBeEnabled();
+    expect(takesPress(create())).toBe(true);
 
     rerender(onPage("Sharing covers a quarter."));
-    expect(create()).toBeDisabled();
+    expect(create()).toHaveAttribute("aria-disabled", "true");
 
     rerender(onPage());
-    expect(create()).toBeEnabled();
+    expect(takesPress(create())).toBe(true);
   });
 
   it("says the frozen kind is unavailable when nothing has been frozen", async () => {

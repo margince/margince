@@ -183,7 +183,7 @@ type Tooltip<T extends HTMLElement> = Readonly<{
     onPointerLeave: () => void;
     onFocus: (event: ReactFocusEvent<HTMLElement>) => void;
     onBlur: () => void;
-    onClickCapture?: () => void;
+    onClickCapture?: (event: Readonly<{ detail: number }>) => void;
   }>;
   /** Render inside the same element; it portals to the body regardless. */
   tip: ReactNode;
@@ -273,7 +273,8 @@ export function tipText(label: string, sentence?: string): string {
  *
  * It listens on the button itself, so a control gains and loses its refusal
  * without a wrapper that would remount it. The sentence is read off the page
- * by id. A dialog prints it as a line, so there no tip repeats it.
+ * by id. A dialog prints it as a line, and a page may print it right beside
+ * the button, so there no tip repeats it.
  */
 export function useRefusalTooltip(
   button: RefObject<HTMLElement | null>,
@@ -282,8 +283,11 @@ export function useRefusalTooltip(
   const says = useCallback(() => sentenceOf(sentenceId), [sentenceId]);
   const worthShowing = useCallback(
     (anchor: HTMLElement | null) =>
-      anchor?.closest(".modal") === null && says() !== "",
-    [says],
+      anchor !== null &&
+      anchor.closest(".modal") === null &&
+      says() !== "" &&
+      !printedBeside(anchor, sentenceId),
+    [says, sentenceId],
   );
   const { trigger, tip } = useTip<HTMLElement>(undefined, worthShowing, false, {
     onPress: true,
@@ -312,12 +316,34 @@ export function useRefusalTooltip(
   return tip;
 }
 
+function sentencesAt(ids: string): HTMLElement[] {
+  return ids.split(/\s+/).flatMap((id) => document.getElementById(id) ?? []);
+}
+
 function sentenceOf(ids: string): string {
-  return ids
-    .split(/\s+/)
-    .map((id) => document.getElementById(id)?.textContent?.trim() ?? "")
+  return sentencesAt(ids)
+    .map((element) => element.textContent?.trim())
     .filter(Boolean)
     .join(" ");
+}
+
+// How near a printed sentence stands to read as the button's own line. A tip
+// raised over one this near would cover it.
+const BESIDE = 48;
+
+// A sentence hidden from sight, or drawn for a screen reader alone, has no box
+// or a 1px one, so it stands beside nothing.
+function printedBeside(anchor: HTMLElement, ids: string): boolean {
+  const own = anchor.getBoundingClientRect();
+  return sentencesAt(ids).every((element) => {
+    const line = element.getBoundingClientRect();
+    return (
+      line.width > 1 &&
+      line.height > 1 &&
+      Math.max(own.left - line.right, line.left - own.right) <= BESIDE &&
+      Math.max(own.top - line.bottom, line.top - own.bottom) <= BESIDE
+    );
+  });
 }
 
 /**
@@ -531,6 +557,19 @@ function useTip<T extends HTMLElement>(
   );
   const revealForPointer = useCallback(() => reveal("pointer"), [reveal]);
   const revealForFocus = useCallback(() => reveal("focus"), [reveal]);
+  // A pointer's press, or a key's on the control itself. Enter in a field of
+  // the form presses it too, and a tip raised there has no blur to close it.
+  const revealForPress = useCallback(
+    (event: Readonly<{ detail: number }>) => {
+      if (
+        event.detail > 0 ||
+        anchor.current?.contains(document.activeElement)
+      ) {
+        reveal("pointer");
+      }
+    },
+    [reveal, anchor],
+  );
   // Pointer reveal waits for intent; focus does not. A reader who tabbed here
   // has said what they want outright, and there is no pointer to measure.
   // A tip the anchor's focus still asks for outlasts the pointer leaving it;
@@ -563,14 +602,14 @@ function useTip<T extends HTMLElement>(
       tabIndex: earnsTabStop && reachable ? 0 : undefined,
       // Styled in tooltip.css: a tab stop made here is no control, so it has
       // no ring of its own.
-      "data-tooltip-stop": earnsTabStop && reachable ? "" : undefined,
+      "data-tooltip-stop":
+        earnsTabStop && reachable ? ("" as const) : undefined,
       onPointerEnter: hover.onPointerEnter,
       onPointerLeave: hover.onPointerLeave,
       onFocus: revealForFocus,
       onBlur: close,
-      // Asked for outright, as by a pointer. Capture, since the control stops
-      // the press it refuses.
-      onClickCapture: onPress ? revealForPointer : undefined,
+      // Capture, since the control stops the press it refuses.
+      onClickCapture: onPress ? revealForPress : undefined,
     },
     tip: open
       ? createPortal(

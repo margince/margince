@@ -11,6 +11,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import { takesPress } from "../../../design-system/pressable";
 import { LocaleProvider } from "../../../i18n";
 /** @vitest-environment happy-dom */
 import { en as englishCopy } from "../../../i18n/en";
@@ -168,7 +169,7 @@ it("asks only for work start when product lines already price the deal", async (
     }),
   ).toBeNull();
   const confirm = screen.getByRole("button", { name: "Confirm" });
-  await waitFor(() => expect(confirm.hasAttribute("disabled")).toBe(false));
+  await waitFor(() => expect(takesPress(confirm)).toBe(true));
   await userEvent.setup().click(confirm);
   expect(onConfirm).toHaveBeenCalledWith(
     expect.objectContaining({ workStartsOn: "2026-03-01" }),
@@ -190,7 +191,7 @@ it("asks for duration and billing and sends the server's previewed total", async
     "Monthly",
   );
   const confirm = screen.getByRole("button", { name: "Confirm" });
-  await waitFor(() => expect(confirm.hasAttribute("disabled")).toBe(false));
+  await waitFor(() => expect(takesPress(confirm)).toBe(true));
   await userEvent.setup().click(confirm);
   expect(onConfirm).toHaveBeenCalledWith(
     expect.objectContaining({
@@ -206,8 +207,10 @@ it("asks for the missing contract total before opening a billing preview", async
   mount(false, null);
   await screen.findByText(englishCopy["deals.winBillingMissingTotal"]);
   expect(
-    screen.getByRole("button", { name: "Confirm" }).hasAttribute("disabled"),
-  ).toBe(true);
+    screen
+      .getByRole("button", { name: "Confirm" })
+      .getAttribute("aria-disabled"),
+  ).toBe("true");
 });
 
 it("lets a win skip all billing answers, including a missing price", async () => {
@@ -238,7 +241,7 @@ it("asks for billing on a qualifying open stage and sends its answers", async ()
     "Monthly",
   );
   const button = screen.getByRole("button", { name: "Confirm" });
-  await waitFor(() => expect(button.hasAttribute("disabled")).toBe(false));
+  await waitFor(() => expect(takesPress(button)).toBe(true));
   await userEvent.setup().click(button);
   expect(confirm).toHaveBeenCalledWith(
     expect.objectContaining({
@@ -260,7 +263,7 @@ it("offers a document reading on open and saves only on confirmation", async () 
   const submit = screen.getByRole("button", {
     name: englishCopy["record.save"],
   });
-  await waitFor(() => expect(submit.hasAttribute("disabled")).toBe(false));
+  await waitFor(() => expect(takesPress(submit)).toBe(true));
   expect(save).not.toHaveBeenCalled();
   await userEvent.setup().click(submit);
   await waitFor(() =>

@@ -3,9 +3,7 @@ import {
   createContext,
   type MouseEvent,
   type ReactNode,
-  type Ref,
   type RefObject,
-  useCallback,
   useContext,
   useId,
   useRef,
@@ -14,6 +12,7 @@ import { ActionGlyph, type ActionKey } from "./actionicons";
 import { describedByIds } from "./describedby";
 import { LoaderCircle } from "./icons";
 import { swallowWhileBusy, useSinglePress } from "./presslatch";
+import { useSharedRef } from "./sharedref";
 import { SparksMark } from "./sparksmark";
 import { useRefusalTooltip } from "./tooltip";
 import { atRegionVolume, useQuietVerbs } from "./verbvolume";
@@ -154,7 +153,7 @@ export function Button({
    * same sentence beside every control states it as many times as there are
    * buttons. Naming it once and pointing every control at it says it once
    * and still reaches a screen reader from each of them. The tip repeats it
-   * at the button, since the page's copy may be hidden or out of view.
+   * at the button, unless the page prints it right beside.
    */
   reasonId?: string;
   /**
@@ -346,26 +345,6 @@ function RefusalTip({
   return useContext(MenuRowsGlyphs) === null ? tip : null;
 }
 
-// Both the component and its caller hold the node. A caller's own cleanup runs
-// where it returned one.
-function useSharedRef<T>(
-  own: RefObject<T | null>,
-  callers: Ref<T> | undefined,
-) {
-  return useCallback(
-    (node: T | null) => {
-      own.current = node;
-      if (typeof callers === "function") {
-        return callers(node);
-      }
-      if (callers) {
-        callers.current = node;
-      }
-    },
-    [own, callers],
-  );
-}
-
 type Held = "refused" | "busy" | "waiting";
 
 function pressHandler(
@@ -379,10 +358,13 @@ function pressHandler(
 }
 
 // Safari focuses no button on a click or a tap. The tip follows focus, so it
-// would close again as the finger lifts.
+// would close again as the finger lifts. A press that no pointer made, such as
+// Enter in a field of the form, leaves the reader where they type.
 function refusePress(event: MouseEvent<HTMLButtonElement>) {
   swallowWhileBusy(event);
-  event.currentTarget.focus();
+  if (event.detail > 0) {
+    event.currentTarget.focus();
+  }
 }
 
 // Why a control refuses the press while keeping focus. A sentence outranks the

@@ -64,7 +64,7 @@ export const WriteVerbOnAnotherTransport: Story = {
     ),
 };
 
-// Refused with its own sentence, which the tip shows on hover.
+// Refused with its own sentence, which the tip shows on hover, focus and tap.
 export const WriteVerbRefused: Story = {
   render: () =>
     withClient(

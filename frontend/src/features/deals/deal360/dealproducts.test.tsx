@@ -263,7 +263,7 @@ describe("the deal's products", () => {
       name: englishCopy["deal.products.edit"],
     });
     expect(edit.getAttribute("aria-describedby")).toContain("deal-refused");
-    expect(edit.hasAttribute("disabled")).toBe(true);
+    expect(edit.getAttribute("aria-disabled")).toBe("true");
     await userEvent.setup().click(edit);
     expect(screen.queryByRole("dialog")).toBeNull();
   });

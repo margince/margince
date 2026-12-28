@@ -203,7 +203,7 @@ describe("whether a row is about the deal", () => {
     const fileUnder = await screen.findByRole("button", {
       name: en["email.fileUnder"],
     });
-    expect(fileUnder).toBeDisabled();
+    expect(fileUnder).toHaveAttribute("aria-disabled", "true");
     expect(screen.getAllByText(en["activity.notYoursToChange"])).toHaveLength(
       1,
     );

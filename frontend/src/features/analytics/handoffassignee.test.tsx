@@ -5,6 +5,7 @@ import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
+import { takesPress } from "../../design-system/pressable";
 import { en as englishCopy } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
 import { WaitingRow } from "./analytics.outcomes.sdr";
@@ -97,7 +98,7 @@ it("keeps the chosen receiver after refusal and retries with the current version
     screen.getByRole("button", {
       name: englishCopy["analytics.handoffReassign"],
     });
-  expect(confirm()).toBeDisabled();
+  expect(confirm()).toHaveAttribute("aria-disabled", "true");
   await waitFor(() => expect(screen.getByRole("combobox")).not.toBeDisabled());
   await waitFor(() =>
     expect(confirm()).toHaveAccessibleDescription(
@@ -106,10 +107,10 @@ it("keeps the chosen receiver after refusal and retries with the current version
   );
   await user.click(screen.getByRole("combobox"));
   await user.click(await screen.findByRole("option", { name: "Dana Example" }));
-  await waitFor(() => expect(confirm()).not.toBeDisabled());
+  await waitFor(() => expect(takesPress(confirm())).toBe(true));
   await user.click(confirm());
   await waitFor(() => expect(writes).toHaveLength(1));
-  await waitFor(() => expect(confirm()).not.toBeDisabled());
+  await waitFor(() => expect(takesPress(confirm())).toBe(true));
   expect(closed).not.toHaveBeenCalled();
   expect(screen.getByRole("combobox")).toHaveTextContent("Dana Example");
   await user.click(confirm());
@@ -145,7 +146,7 @@ it("prevents reassignment once the server says the handoff was answered", async 
     screen.getByRole("button", {
       name: englishCopy["analytics.handoffReassign"],
     }),
-  ).toBeDisabled();
+  ).toHaveAttribute("aria-disabled", "true");
   await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
   await act(() => Promise.all(fetch.mock.results.map(({ value }) => value)));
   expect(

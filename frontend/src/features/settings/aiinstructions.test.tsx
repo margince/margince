@@ -6,6 +6,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import { takesPress } from "../../design-system/pressable";
 import {
   ToastProvider,
   ToastRegion,
@@ -260,22 +261,22 @@ it.each([
 it("refuses an example the box already holds, and offers it again once it is gone", async () => {
   const user = userEvent.setup();
   const { box } = await showMailCard(`${invoices}\n${recruiting}`);
-  expect(addButton(invoices)).toBeDisabled();
+  expect(addButton(invoices)).toHaveAttribute("aria-disabled", "true");
   expect(addButton(invoices)).toHaveAccessibleDescription(
     en["aiInstructions.exampleInNotes"],
   );
   await user.clear(box);
-  expect(addButton(invoices)).toBeEnabled();
+  expect(takesPress(addButton(invoices))).toBe(true);
 });
 
 it("counts the line break against the 600 characters", async () => {
   // An emoji is one character to the server and two UTF-16 units here.
   const room = 600 - 1 - invoices.length;
   await showMailCard(`😀${"x".repeat(room - 1)}`);
-  expect(addButton(invoices)).toBeEnabled();
+  expect(takesPress(addButton(invoices))).toBe(true);
   cleanup();
   await showMailCard("x".repeat(room + 1));
-  expect(addButton(invoices)).toBeDisabled();
+  expect(addButton(invoices)).toHaveAttribute("aria-disabled", "true");
   expect(addButton(invoices)).toHaveAccessibleDescription(
     en["aiInstructions.exampleNoRoom"],
   );

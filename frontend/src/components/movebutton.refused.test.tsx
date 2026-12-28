@@ -10,6 +10,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import { takesPress } from "../design-system/pressable";
 import { en as englishCopy } from "../i18n/en";
 import { sessionOptions } from "../lib/session";
 import { meFixture } from "../testing/mefixture";
@@ -36,7 +37,7 @@ it("draws a refused task move with the server's reason and writes no task", asyn
   const button = await screen.findByRole("button", {
     name: englishCopy["deal360.createTask"],
   });
-  expect(button).toBeDisabled();
+  expect(button).toHaveAttribute("aria-disabled", "true");
   expect(button).toHaveAccessibleDescription(reason);
   await userEvent.click(button);
   expect(writes).toEqual([]);
@@ -56,7 +57,7 @@ it("draws a refused follow-up with the server's reason", async () => {
   const button = await screen.findByRole("button", {
     name: /draft follow-up/i,
   });
-  expect(button).toBeDisabled();
+  expect(button).toHaveAttribute("aria-disabled", "true");
   expect(button).toHaveAccessibleDescription(reason);
 });
 
@@ -80,7 +81,7 @@ it("offers a task move the server did not refuse", async () => {
   const button = await screen.findByRole("button", {
     name: englishCopy["deal360.createTask"],
   });
-  expect(button).toBeEnabled();
+  expect(takesPress(button)).toBe(true);
   expect(button).not.toHaveAccessibleDescription();
 });
 
@@ -94,7 +95,7 @@ it("draws a refused bring-in-the-manager move with the server's reason and write
   const button = await screen.findByRole("button", {
     name: /bring in manager/i,
   });
-  expect(button).toBeDisabled();
+  expect(button).toHaveAttribute("aria-disabled", "true");
   expect(button).toHaveAccessibleDescription(reason);
   await userEvent.click(button);
   expect(writes).toEqual([]);

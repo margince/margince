@@ -238,7 +238,7 @@ describe("CaptureExclusionsCard", () => {
     const submit = screen.getByRole("button", {
       name: en["captureExclusions.add"],
     }) as HTMLButtonElement;
-    expect(submit.disabled).toBe(true);
+    expect(submit.getAttribute("aria-disabled")).toBe("true");
     await user.click(submit);
     expect(calls.some((call) => call.method === "POST")).toBe(false);
   });

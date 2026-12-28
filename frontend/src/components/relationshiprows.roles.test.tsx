@@ -5,6 +5,7 @@
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { takesPress } from "../design-system/pressable";
 import { type Locale, LocaleProvider, translate } from "../i18n";
 import { renderWithQueryClient } from "../testing/queryrender";
 import { jsonResponse, stubWithSession } from "../testing/story-utils";
@@ -349,9 +350,7 @@ describe("the panel's verbs", () => {
   it("offers Add, Edit and Remove to a reader who may change the record", async () => {
     showTab({});
     for (const verb of VERBS)
-      expect((await screen.findByTestId(verb)).hasAttribute("disabled")).toBe(
-        false,
-      );
+      expect(takesPress(await screen.findByTestId(verb))).toBe(true);
     expect(screen.getByRole("columnheader", actionsHead)).toBeTruthy();
   });
 
@@ -372,7 +371,7 @@ describe("the panel's verbs", () => {
     showTab({ refusedReasonId: "archived" });
     for (const verb of VERBS) {
       const button = await screen.findByTestId(verb);
-      expect(button.hasAttribute("disabled")).toBe(true);
+      expect(button.getAttribute("aria-disabled")).toBe("true");
       expect(button.getAttribute("aria-describedby")).toBe("archived");
     }
   });

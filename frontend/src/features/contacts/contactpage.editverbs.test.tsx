@@ -60,7 +60,9 @@ describe("a reader the server does not let archive this contact", () => {
     mount("overview", notTheirs, [], {}, { contact: ["read", "update"] });
     await openRecordMenu();
     const verb = await screen.findByTestId("archive-record");
-    await waitFor(() => expect(verb.hasAttribute("disabled")).toBe(true));
+    await waitFor(() =>
+      expect(verb.getAttribute("aria-disabled")).toBe("true"),
+    );
     expect(
       document.getElementById(verb.getAttribute("aria-describedby") ?? "")
         ?.textContent,

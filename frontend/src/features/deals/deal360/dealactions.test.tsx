@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { takesPress } from "../../../design-system/pressable";
 import { ShellWindows } from "../../../testing/shellwindows";
 import "@testing-library/jest-dom/vitest";
 
@@ -108,7 +109,7 @@ describe("the deal header's Meet verb", () => {
     await waitFor(() =>
       expect(meet()).toHaveAccessibleDescription(en["deal.meetNeedsCompany"]),
     );
-    expect(meet()).toBeDisabled();
+    expect(meet()).toHaveAttribute("aria-disabled", "true");
     const host = meet().closest(".icon-action");
     if (!(host instanceof HTMLElement)) {
       throw new Error("the Meet verb lost its tooltip host");
@@ -128,14 +129,14 @@ describe("the deal header's Meet verb", () => {
         en["deal.meetCompanyWithheld"],
       ),
     );
-    expect(meet()).toBeDisabled();
+    expect(meet()).toHaveAttribute("aria-disabled", "true");
     expect(meet()).not.toHaveAccessibleDescription(en["deal.meetNeedsCompany"]);
   });
 
   it("offers Meet with no refusal on a deal with a company", async () => {
     mount(grants, { company_id: "01a02000-0000-7000-8000-000000000001" });
 
-    await waitFor(() => expect(meet()).toBeEnabled());
+    await waitFor(() => expect(takesPress(meet())).toBe(true));
     expect(meet()).not.toHaveAccessibleDescription(en["deal.meetNeedsCompany"]);
   });
 });
@@ -150,7 +151,7 @@ describe("the deal's record keys", () => {
     renderHook(() => useShortcutDispatcher());
     mount(grants);
     const log = await screen.findByRole("button", { name: en["log.title"] });
-    await waitFor(() => expect(log).toBeEnabled());
+    await waitFor(() => expect(takesPress(log)).toBe(true));
     return log;
   }
 
@@ -302,7 +303,9 @@ describe("the deal header's overflow menu", () => {
     const reopen = await screen.findByRole("button", {
       name: en["deal.reopen"],
     });
-    await waitFor(() => expect(reopen).toBeDisabled());
+    await waitFor(() =>
+      expect(reopen).toHaveAttribute("aria-disabled", "true"),
+    );
     expect(reopen).toHaveAttribute("aria-describedby", "deal-archived");
   });
 
@@ -367,7 +370,9 @@ describe("the deal header's overflow menu", () => {
     await user.click(stage);
     expect(stage).toHaveAttribute("aria-pressed", "true");
     expect(
-      within(dialog).getByRole("button", { name: en["deal.reopen"] }),
-    ).toBeEnabled();
+      takesPress(
+        within(dialog).getByRole("button", { name: en["deal.reopen"] }),
+      ),
+    ).toBe(true);
   });
 });

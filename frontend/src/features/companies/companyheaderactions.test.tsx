@@ -17,6 +17,7 @@ import type { components } from "../../api/schema";
 import { useActivityGate, writableTarget } from "../../components/activitygate";
 import { SEARCH_DEBOUNCE_MS } from "../../design-system/debouncedsearch";
 import { armHoverIntent } from "../../design-system/hoverintent-testing";
+import { takesPress } from "../../design-system/pressable";
 import { UTC_ZONE } from "../../format/timezone";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
@@ -303,8 +304,8 @@ describe("Log activity and Add task, gated on the create grant", () => {
 
     const log = await screen.findByRole("button", { name: en["log.title"] });
     const task = await findAddTask(user);
-    expect(log.hasAttribute("disabled")).toBe(false);
-    expect(task.hasAttribute("disabled")).toBe(false);
+    expect(takesPress(log)).toBe(true);
+    expect(takesPress(task)).toBe(true);
   });
 
   // A guard that has not answered yet refuses nothing: while /me is still in
@@ -472,7 +473,7 @@ describe("Book a meeting from the account", () => {
     // The picker is drawn once `/me` allows it; before that the face is a
     // disabled stand-in.
     const book = () => screen.getByRole("button", { name: BOOK_NAME });
-    await waitFor(() => expect(book().hasAttribute("disabled")).toBe(false));
+    await waitFor(() => expect(takesPress(book())).toBe(true));
     await user.click(book());
     await user.type(
       await screen.findByRole("combobox", {
@@ -499,7 +500,7 @@ describe("Book a meeting from the account", () => {
     renderInApp(<ActionsHost view={TWO_CONTACTS} />);
 
     const book = () => screen.getByRole("button", { name: BOOK_NAME });
-    await waitFor(() => expect(book().hasAttribute("disabled")).toBe(false));
+    await waitFor(() => expect(takesPress(book())).toBe(true));
     vi.useFakeTimers();
     fireEvent.click(book());
     await act(() => vi.advanceTimersByTimeAsync(SEARCH_DEBOUNCE_MS));
@@ -529,7 +530,7 @@ describe("the record keys", () => {
     renderHook(() => useShortcutDispatcher());
     renderActions();
     const log = await screen.findByRole("button", { name: en["log.title"] });
-    await waitFor(() => expect(log.hasAttribute("disabled")).toBe(false));
+    await waitFor(() => expect(takesPress(log)).toBe(true));
 
     await user.keyboard(key);
     const drawer = await screen.findByRole("dialog");
@@ -543,7 +544,7 @@ describe("the record keys", () => {
     const onComposerOpen = vi.fn();
     renderInApp(<ActionsHost onComposerOpen={onComposerOpen} />);
     const log = await screen.findByRole("button", { name: en["log.title"] });
-    await waitFor(() => expect(log.hasAttribute("disabled")).toBe(false));
+    await waitFor(() => expect(takesPress(log)).toBe(true));
     expect(log.getAttribute("aria-keyshortcuts")).toBe("n");
     expect(
       screen

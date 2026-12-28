@@ -14,6 +14,7 @@ import {
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SEARCH_DEBOUNCE_MS } from "../design-system/debouncedsearch";
+import { takesPress } from "../design-system/pressable";
 import { LocaleProvider } from "../i18n";
 import { en as englishCopy } from "../i18n/en";
 import { AddDocumentDialog } from "./adddocument";
@@ -124,7 +125,7 @@ async function chooseLink(user: UserEvent, address: string) {
 
 async function pressAdd(user: UserEvent) {
   const submit = screen.getByRole("button", { name: "Add link" });
-  await waitFor(() => expect(submit.hasAttribute("disabled")).toBe(false));
+  await waitFor(() => expect(takesPress(submit)).toBe(true));
   await user.click(submit);
 }
 

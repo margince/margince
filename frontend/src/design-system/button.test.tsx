@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { en as englishCopy } from "../i18n/en";
 import { Button } from "./atoms";
 import { Send } from "./icons";
+import { takesPress } from "./pressable";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -183,7 +184,7 @@ describe("Button", () => {
       );
       const button = screen.getByRole("button", { name: "Send" });
       expect(button.getAttribute("aria-describedby")).toBe("hint");
-      expect(button).not.toHaveAttribute("disabled");
+      expect(takesPress(button)).toBe(true);
     });
   });
 
