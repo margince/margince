@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # test-testdb-redis.sh — prove both integration entry points settle on the SAME
-# Redis address, and that an override reaches either of them.
+# Redis address and MinIO settings, and that an override reaches either of them.
 #
 # The failure this replaces: test-integration-one.sh, invoked the way its own
 # usage block invites, left MARGINCE_TEST_REDIS unset. The Redis-using fixtures
@@ -77,6 +77,25 @@ check "$(from_make 26379)" "$(resolved 26379)" \
 check "present" "${script_default:+present}" \
     "the resolved address is not empty"
 
+echo "the two integration entry points agree on the MinIO address and keys"
+blobstore_resolved() { # VARIABLE [MINIO_PORT]
+    env -u "$1" ${2:+MINIO_PORT="$2"} \
+        bash -c "source '$root/scripts/lib-testdb.sh'; resolve_test_blobstore; echo \"\$$1\""
+}
+blobstore_from_make() { # VARIABLE [MINIO_PORT]
+    ( cd "$root/backend" \
+        && env -u "$1" make -s --no-print-directory ${2:+MINIO_PORT="$2"} \
+             -f Makefile -f <(printf 'margince-test-blobstore:;@echo $(%s)\n' "$1") \
+             margince-test-blobstore )
+}
+for variable in MARGINCE_TEST_BLOBSTORE_ENDPOINT MARGINCE_TEST_BLOBSTORE_ACCESS_KEY MARGINCE_TEST_BLOBSTORE_SECRET_KEY; do
+    script_value="$(blobstore_resolved "$variable")"
+    check "$(blobstore_from_make "$variable")" "$script_value" "the script route resolves the make route's $variable"
+    check present "${script_value:+present}" "the resolved $variable is not empty"
+done
+check "$(blobstore_from_make MARGINCE_TEST_BLOBSTORE_ENDPOINT 29123)" \
+    "$(blobstore_resolved MARGINCE_TEST_BLOBSTORE_ENDPOINT 29123)" "MINIO_PORT reaches both routes"
+
 source "$root/scripts/lib-testdb.sh"
 batch_fixture="$(mktemp -d)"
 trap 'rm -rf "$batch_fixture"' EXIT
@@ -113,4 +132,4 @@ if [[ "$failures" -ne 0 ]]; then
     echo "FAIL: $failures check(s) failed" >&2
     exit 1
 fi
-echo "OK: both entry points resolve one Redis address"
+echo "OK: both entry points resolve one Redis address and one MinIO address"
