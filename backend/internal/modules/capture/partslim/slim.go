@@ -211,14 +211,13 @@ func splicesFor(raw []byte, copies []StoredPart) ([]splice, error) {
 				part.Ordinal, got, part.Sha256)
 		}
 	}
-	encoded, width, eol, err := locateEncodedTimes(raw, copies[0].Body, len(copies))
+	body, err := locateEncoded(raw, copies[0].Body, len(copies))
 	if err != nil {
 		return nil, err
 	}
 	splices := make([]splice, 0, len(copies))
-	from := 0
-	for _, part := range copies {
-		at := from + bytes.Index(raw[from:], encoded)
+	for i, part := range copies {
+		at := body.at[i]
 		header, err := headerBlockBefore(raw, at)
 		if err != nil {
 			return nil, err
@@ -228,35 +227,36 @@ func splicesFor(raw []byte, copies []StoredPart) ([]splice, error) {
 			// cut in the place of a real part.
 			return nil, ErrPartNotLocated
 		}
-		stanza := stanzaFields(part, encoded, width, eol, header.eol)
+		stanza := stanzaFields(part, body.encoded, body.width, body.eol, header.eol)
 		splices = append(splices, splice{
 			start: header.fieldsEnd,
-			end:   at + len(encoded),
+			end:   at + len(body.encoded),
 			// The region becomes the new fields, the header block's blank line
 			// in that block's terminator, then the substitute body. The body
 			// keeps the terminator the removed body used.
 			with: concat(stanza, header.eol,
 				wrapBase64WithEOL([]byte(base64.StdEncoding.EncodeToString([]byte(partStoredNotice))),
-					base64WrapWidth, eol)),
+					base64WrapWidth, body.eol)),
 		})
-		from = at + len(encoded)
 	}
 	return splices, nil
 }
 
-// locateEncoded finds the one encoding of body that appears in raw once,
-// returning it, the width it was wrapped at, and the terminator it used.
-//
-// The terminator is returned rather than assumed because both are tried: a
-// restore that rebuilt an LF-wrapped body with CRLF would produce different
-// bytes and fail the digest this same call recorded.
-func locateEncoded(raw, body []byte) ([]byte, int, []byte, error) {
-	return locateEncodedTimes(raw, body, 1)
+// encodedBody is one body as a message carries it.
+type encodedBody struct {
+	encoded []byte
+	// width is the line length it was wrapped at.
+	width int
+	// eol is returned rather than assumed because both are tried. A restore with
+	// the other one would give different bytes and fail the recorded digest.
+	eol []byte
+	// at is where each occurrence starts, in message order.
+	at []int
 }
 
-// locateEncodedTimes finds the encoding of body that appears in raw `times`
-// times, no more and no fewer.
-func locateEncodedTimes(raw, body []byte, times int) ([]byte, int, []byte, error) {
+// locateEncoded finds the encoding of body that appears in raw `times` times,
+// no more and no fewer. A search that costs too much finds nothing.
+func locateEncoded(raw, body []byte, times int) (encodedBody, error) {
 	b64 := make([]byte, base64.StdEncoding.EncodedLen(len(body)))
 	base64.StdEncoding.Encode(b64, body)
 	// Sized for the narrowest candidate with CRLF, so no candidate grows it.
@@ -266,13 +266,16 @@ func locateEncodedTimes(raw, body []byte, times int) ([]byte, int, []byte, error
 			// One buffer serves every candidate, so a large attachment is held
 			// twice while it is located, not once per width tried.
 			folded = foldInto(folded[:0], b64, width, eol)
-			if bytes.Count(raw, folded) == times {
-				at := bytes.Index(raw, folded)
-				return raw[at : at+len(folded)], width, eol, nil
+			at, settled := occurrences(raw, folded, times+1)
+			if !settled {
+				return encodedBody{}, ErrPartNotLocated
+			}
+			if len(at) == times {
+				return encodedBody{encoded: raw[at[0] : at[0]+len(folded)], width: width, eol: eol, at: at}, nil
 			}
 		}
 	}
-	return nil, 0, nil, ErrPartNotLocated
+	return encodedBody{}, ErrPartNotLocated
 }
 
 // foldInto appends b64 folded as wrapBase64WithEOL folds it to dst.
