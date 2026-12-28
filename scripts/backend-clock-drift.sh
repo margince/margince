@@ -6,11 +6,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# The suites, one name per line. scheduled.yml runs each slice as its own job,
-# because a hosted runner whose clock is moved 200 days stops renewing its job
-# lock; clock-drift-host.sh says how long it lasts. At 32 slices the slowest
-# tenth took 9.5 minutes at the moved clock, past where runners start to drop,
-# so there are 40. The names live here, beside what runs them.
+# The suites, one name per line. scheduled.yml runs each slice as its own job, and
+# the slowest must fit clock-drift-host.sh's SLICE_BUDGET.
 INTEGRATION_SLICES=40
 slices() {
 	# The unit legs are the prerequisites of `test:` in backend/Makefile, read
@@ -30,28 +27,51 @@ slice_key() {
 	printf '%s' "$1" | tr ':/' '--'
 }
 
-# matrix is the slice list as scheduled.yml's job matrix reads it.
+# matrix is the named slices as scheduled.yml's job matrix reads them.
 matrix() {
 	local slice sep=''
 	printf '['
-	for slice in $(slices); do
+	for slice in "$@"; do
 		printf '%s{"slice":"%s","key":"%s"}' "$sep" "$slice" "$(slice_key "$slice")"
 		sep=','
 	done
 	printf ']\n'
 }
 
-# verdict combines the per-slice verdict files in $1, one per slice key holding
-# `pass` or `calendar`. A slice with no file never reached a verdict.
+# verdict_of prints the verdict directory $1 holds for slice $2: `pass`,
+# `calendar`, or nothing when the slice never reached one.
+verdict_of() {
+	local got
+	got=$(cat "$1/$(slice_key "$2")" 2>/dev/null || true)
+	case "$got" in
+	pass | calendar) printf '%s' "$got" ;;
+	esac
+}
+
+# retry_matrix is the matrix of the slices with no verdict in $1. Past a quarter
+# of them it is empty: a cause that wide would likely stop the second run too.
+retry_matrix() {
+	local slice total=0 missing=()
+	for slice in $(slices); do
+		total=$((total + 1))
+		[[ -n "$(verdict_of "$1" "$slice")" ]] || missing+=("$slice")
+	done
+	echo "backend-clock-drift: ${#missing[@]} of $total slices gave no verdict: ${missing[*]-}" >&2
+	if ((${#missing[@]} * 4 > total)); then
+		echo "backend-clock-drift: more than a quarter are missing, so none runs again" >&2
+		missing=()
+	fi
+	matrix ${missing[@]+"${missing[@]}"}
+}
+
+# verdict combines the per-slice verdicts in directory $1.
 # Exit 0: every slice passed. 1: a suite failed at the moved clock. 3: a slice
 # gave no verdict. A calendar red wins over a missing slice, because it is
 # the one finding about the tree.
 verdict() {
-	local dir="$1" slice file got calendar=0 missing=0
+	local dir="$1" slice calendar=0 missing=0
 	for slice in $(slices); do
-		file="$dir/$(slice_key "$slice")"
-		got=$(cat "$file" 2>/dev/null || true)
-		case "$got" in
+		case "$(verdict_of "$dir" "$slice")" in
 		pass) echo "backend-clock-drift: $slice passed at the moved clock" ;;
 		calendar)
 			echo "backend-clock-drift: $slice failed at the moved clock"
@@ -73,7 +93,12 @@ slices)
 	exit 0
 	;;
 matrix)
-	matrix
+	matrix $(slices)
+	exit 0
+	;;
+retry-matrix)
+	[[ $# -eq 2 ]] || { echo "usage: $0 retry-matrix <dir>" >&2; exit 2; }
+	retry_matrix "$2"
 	exit 0
 	;;
 verdict)

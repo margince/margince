@@ -58,7 +58,9 @@ func ownerEvidence(e activities.MailEvidence) ownerInput {
 }
 
 type ownerPass struct {
-	input      ownerInput
+	input ownerInput
+	// read holds the guidance a request really carried. It can be less than the input offers.
+	read       *ai.Guidance
 	authored   string
 	clause     string
 	preference string
@@ -71,13 +73,14 @@ func runOwnerAssessmentFor(ctx context.Context, brain completer, s activities.Ma
 		return uncertainMail(mailBlocked), errors.New("mail decision client unavailable")
 	}
 	pass, rank, err := rankOwnerMail(ctx, client, s, id, now, check, guidance)
-	if errors.Is(err, errUnsafeMail) {
-		return uncertainMail(mailAccepted), nil
-	}
-	if err != nil {
+	result := uncertainMail(mailAccepted)
+	if err == nil {
+		result = pass.assessment(s, rank, now)
+	} else if !errors.Is(err, errUnsafeMail) {
 		return uncertainMail(mailFailed), err
 	}
-	return pass.assessment(s, rank, now), nil
+	stampGuidance(&result.Assessment, pass.input.guidance, pass.read)
+	return result, nil
 }
 
 // Certification and the worker must ask the same questions.
@@ -100,6 +103,9 @@ func rankOwnerMail(ctx context.Context, client ownerModel, s activities.MailSnap
 			response, err := client.DecideMail(ctx, ownerSite(stage, purpose), q, subjects)
 			if err != nil {
 				return maileval.OwnerVote{}, err
+			}
+			if asked := guidanceAsked(q, pass.input.guidance); asked != nil {
+				pass.read = asked
 			}
 			return refusedAnswer(pass.readDecision(stage, q, response, parts))
 		default:

@@ -37,8 +37,9 @@ type SettledThread struct {
 // verdict takes, restated here rather than approximated. A selector that
 // offered rows its writer refuses would return the same page every tick and
 // starve everything behind it. Archived and restricted messages are excluded
-// on both sides. Opened messages under a closing verdict are the thread-hold
-// data task's to find.
+// on both sides. Hidden mail under an owner's share is left out until it returns,
+// because the writer neither stamps it nor reopens the question. Opened messages
+// under a closing verdict are the thread-hold data task's to find.
 func (s *ThreadVerdictStore) ThreadsWithUndecidedMessages(
 	ctx context.Context, limit int,
 ) ([]SettledThread, error) {
@@ -55,7 +56,8 @@ func (s *ThreadVerdictStore) ThreadsWithUndecidedMessages(
 			          WHERE i.user_id = v.user_id
 			            AND a.thread_key = v.thread_key
 			            AND a.archived_at IS NULL AND a.restricted_at IS NULL
-			            AND (i.verdict_status IS NULL OR i.verdict_status = $7))
+			            AND (i.verdict_status IS NULL OR i.verdict_status = $7)
+			            AND NOT (v.status = $5 AND a.hidden_at IS NOT NULL))
 			 ORDER BY v.updated_at
 			 LIMIT $1`,
 			limit, VerdictCleared, VerdictHeld, VerdictUnsure,

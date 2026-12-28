@@ -35,7 +35,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
 
-const frontendAudienceReasons = "../frontend/src/features/lists/audiencemembers.tsx"
+const frontendAudienceReasons = "../frontend/src/components/audiencemembers.tsx"
 
 // tsReasonEntry reads one `token: "catalog.key"` pair out of the map, in either
 // spelling an object literal admits.

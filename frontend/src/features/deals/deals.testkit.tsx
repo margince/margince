@@ -9,6 +9,7 @@ import { type Locale, LocaleProvider } from "../../i18n";
 import { ViewerZoneProvider } from "../../lib/viewerzone";
 import { carryCard } from "../../testing/boardcarry";
 import { meFixture } from "../../testing/mefixture";
+import { ShellWindows } from "../../testing/shellwindows";
 
 export function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -25,16 +26,18 @@ export const render = (
   return rtlRender(
     <QueryClientProvider client={client}>
       <LocaleProvider initial={locale}>
-        {/* The region is the shell's in the running app (`main.tsx`); a suite whose
+        <ShellWindows>
+          {/* The region is the shell's in the running app (`main.tsx`); a suite whose
           subject is what a write says mounts it the same way. */}
-        {/* The reader's zone is named, so a date does not move with the
+          {/* The reader's zone is named, so a date does not move with the
           machine the suite runs on. */}
-        <ViewerZoneProvider zone={UTC_ZONE}>
-          <ToastProvider>
-            {ui}
-            <ToastRegion />
-          </ToastProvider>
-        </ViewerZoneProvider>
+          <ViewerZoneProvider zone={UTC_ZONE}>
+            <ToastProvider>
+              {ui}
+              <ToastRegion />
+            </ToastProvider>
+          </ViewerZoneProvider>
+        </ShellWindows>
       </LocaleProvider>
     </QueryClientProvider>,
   );

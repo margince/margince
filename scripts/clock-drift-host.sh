@@ -113,7 +113,7 @@ assert() {
 # Each failure returns its own status: run from an exit trap, a bare `return`
 # reports the status from before the trap in bash 5.
 restore() {
-	local days short
+	local days short drift
 	days=$(days "$1")
 	if [[ ! -r "$BASELINE" ]]; then
 		echo "clock-drift-host: no baseline, so the clock was never moved — leaving it where it is."
@@ -122,13 +122,18 @@ restore() {
 	fi
 	short=$(shortfall "$days") || return $?
 	if [[ "$short" -gt "$SHORTFALL_TOLERANCE_SECONDS" ]]; then
-		echo "clock-drift-host: the clock is already back (${short}s short of the offset) — leaving it alone."
-		sudo timedatectl set-ntp true || return $?
-		rm -f "$BASELINE" || return $?
-		return 0
+		echo "clock-drift-host: the clock is no longer at the offset (${short}s short of it), so nothing is subtracted."
+	else
+		sudo date -s "-${days} days" >/dev/null || return $?
 	fi
-	sudo date -s "-${days} days" >/dev/null || return $?
 	sudo timedatectl set-ntp true || return $?
+	# Half a day separates the two clocks: no run lasts that long, and the
+	# smallest offset is a day.
+	drift=$(($(date -u +%s) - $(cat "$BASELINE"))) || return $?
+	if [[ "$drift" -lt "-$SHORTFALL_TOLERANCE_SECONDS" || "$drift" -gt 43200 ]]; then
+		echo "clock-drift-host: the clock still reads ${drift}s from the real instant it left." >&2
+		return 1
+	fi
 	rm -f "$BASELINE" || return $?
 	echo "clock-drift-host: clock restored, time sync back on."
 }
@@ -145,13 +150,8 @@ finish_run() {
 	exit "$status"
 }
 
-# The most one slice may run at the moved clock. Each slice is its own job, and
-# a runner whose clock is moved stops renewing its job lock: the first renewal
-# that fails retries only until the lock's expiry plus five minutes, read
-# against the moved local clock, which is already 200 days past. Slices that
-# finished inside nine minutes kept their runner; none lasted past eighteen,
-# and most were dropped near fifteen. A slice over this budget stops while its
-# runner still answers, so its job log says it ran out of time.
+# The most one slice may run at the moved clock. A slice over it stops and says
+# so in its job log, so it reads apart from a runner lost during its slice.
 SLICE_BUDGET=10m
 
 # keep_build_cache dates Go's last build-cache trim at the moved instant.

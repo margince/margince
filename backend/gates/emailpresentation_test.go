@@ -133,7 +133,7 @@ var emailPassthroughs = gatekit.Waive(map[string]string{
 	"design-system/recordtimeline.ts":               "reads an email summary's delivery state to read the timeline again while a send is still pending; it draws no part of the message",
 	"design-system/timelineentry.tsx":               "declares the TimelineEntry shape, its emailSummary field included, and small row parts that read no message; timeline.tsx and timelinethread.tsx draw the message",
 	"lib/channelreply.tsx":                          "declares the reply action's props, an email summary's calendar_invitation among them, which the reply action answers with an RSVP; it draws no part of the message",
-	"features/records/timelineactions.tsx":          "hands a timeline row's calendar_invitation to the reply action, which offers an RSVP; it draws no part of the message",
+	"components/timelineactions.tsx":                "hands a timeline row's calendar_invitation to the reply action, which offers an RSVP; it draws no part of the message",
 	"features/worklist/worklist.reply.tsx":          "hands a worklist row's calendar_invitation to the reply action, which offers an RSVP; it draws no part of the message",
 	"features/worklist/worklistask.ts":              "reads whether a row is an invitation to pick the sentence asking for an RSVP; it draws no part of the message",
 	"lib/worklisteyebrow.ts":                        "reads whether a row is an invitation to name it one; it draws no part of the message",

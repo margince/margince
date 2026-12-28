@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { ShellWindows } from "../../../testing/shellwindows";
 import "@testing-library/jest-dom/vitest";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -68,14 +69,16 @@ function mount(
   render(
     <QueryClientProvider client={new QueryClient()}>
       <LocaleProvider initial="en">
-        <ToastProvider>
-          <DealActions
-            deal={deal("d-1", "Fleet telematics rollout", over)}
-            openStages={[]}
-            onEditDetails={() => undefined}
-          />
-          <ToastRegion />
-        </ToastProvider>
+        <ShellWindows>
+          <ToastProvider>
+            <DealActions
+              deal={deal("d-1", "Fleet telematics rollout", over)}
+              openStages={[]}
+              onEditDetails={() => undefined}
+            />
+            <ToastRegion />
+          </ToastProvider>
+        </ShellWindows>
       </LocaleProvider>
     </QueryClientProvider>,
   );

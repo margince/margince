@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/settings/aiinstructions.tsx backend/internal/modules/ai/taskinstruction.go backend/internal/modules/ai/taskinstructionstore.go backend/internal/modules/ai/handlers_taskinstruction.go backend/internal/compose/ownerinstructionprompt.go -->
+<!-- describes: frontend/src/features/settings/aiinstructions.tsx frontend/src/features/settings/aiinstructions.examples.tsx frontend/src/features/mail/mailattention.tsx backend/internal/modules/activities/mailinstructions.go backend/internal/modules/ai/taskinstruction.go backend/internal/modules/ai/taskinstructionstore.go backend/internal/modules/ai/handlers_taskinstruction.go backend/internal/compose/ownerinstructionprompt.go -->
 # Your own mail notes
 
 Margince decides for each mail in your mailbox whether it is work for you. You can add your own notes on top of that one decision.
@@ -10,6 +10,8 @@ Open Settings → **Account** and find the **Your notes for mail decisions** car
 
 Write a short note of up to 600 characters, for example "the weekly vendor bulletin is not work for me". You can also tick kinds of mail to include or exclude. A kind can be on one side only.
 **Delivered work** means finished work or material someone asked for. A notice that a package is on its way belongs under **Notification**.
+
+Not sure what to write? Under **Examples to start from** the card shows four notes. **Add** puts one on a new line in your text, and never replaces what you wrote. Change it as you like: it is your own note now. Nothing is saved until you press **Save**. **Add** is locked when your text already has that example, or when the example does not fit in the 600 characters.
 
 The AI does not see the address a mail came from. Describe what the mail is about, not who sent it.
 Press **Save**. **Clear my notes** removes them again. The card shows when you last changed them.
@@ -24,8 +26,12 @@ Your matching note takes precedence over a kind you ticked. Your own matching ru
 
 Your notes apply to your own mailbox only. A colleague who reads the same mail keeps their own decision. A note never changes who may read a mail, and it never turns off the checks for private mail. Your note only says what you want, so a sentence that tries to give Margince orders has no effect.
 
-Mail Margince already decided stays as it is until it is read again.
 Also called: my own rules for mail, what counts as work.
+
+### What happens to mail Margince already decided?
+A new note changes no old decision. The mail keeps its category, so a newsletter you no longer see does not come back.
+
+If your admin enables **My email category**, open the mail to check. It says "This category was chosen under earlier instructions" when your notes or your company's changed since then. Margince decides again only when it reads the mail again. To change the category now, choose another one there.
 
 ## Your notes for drafts
 <!-- opens: settings/account -->
@@ -36,3 +42,11 @@ Write up to 600 characters on how you like the drafts Margince writes for you, f
 Your notes apply to the reply drafts and the other drafts written in your name. A colleague's drafts keep their own notes. If your workspace added notes of its own, they come first and yours come after them.
 
 Your note only says what you want. It never changes the answer format, the language rules or a check, so a sentence that tries to give Margince orders has no effect. A draft you already have stays as it is until you ask for a new one.
+
+## Your notes for rewriting
+<!-- opens: settings/account -->
+Open Settings → **Account** and find the **Your notes for rewriting** card. It has text only, like the card for drafts.
+
+Write up to 600 characters on how the wording should sound, for example "short sentences and plain words". Press **Save**. **Clear my notes** removes them again.
+
+Margince reads these notes when you press **Polish**, **Shorter**, **Warmer**, **More formal** or **Add a deadline** on a mail you write. **Polish wording** on a task or a note reads them too. They shape the wording only. They never add content, such as a greeting or a sign-off. For those, use **Your notes for drafts**.

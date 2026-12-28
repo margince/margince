@@ -47,6 +47,7 @@ type adoptableMessage struct {
 	threadKey    string
 	counterparty string
 	direction    string
+	hidden       bool
 }
 
 // adoptMailForNewIdentityTx is the sink's door onto adoption: it resolves the
@@ -148,7 +149,7 @@ func adoptableMessagesTx(
 ) ([]adoptableMessage, error) {
 	rows, err := tx.Query(ctx, `
 		SELECT a.id, COALESCE(a.thread_key, ''), COALESCE(a.counterparty_email, ''),
-		       COALESCE(a.direction, '')
+		       COALESCE(a.direction, ''), a.hidden_at IS NOT NULL
 		  FROM activity a
 		  JOIN activity_participant p ON p.activity_id = a.id
 		 WHERE p.address = $3
@@ -169,7 +170,7 @@ func adoptableMessagesTx(
 	var out []adoptableMessage
 	for rows.Next() {
 		var m adoptableMessage
-		if err := rows.Scan(&m.id, &m.threadKey, &m.counterparty, &m.direction); err != nil {
+		if err := rows.Scan(&m.id, &m.threadKey, &m.counterparty, &m.direction, &m.hidden); err != nil {
 			return nil, fmt.Errorf("capture: reading the mail an alias claim adopts: %w", err)
 		}
 		out = append(out, m)
@@ -250,7 +251,8 @@ func adoptOneMessageTx(
 // message was already there, judged or not, and re-opening on it would spend a
 // model call to re-answer a question about mail the seat has had all along. An
 // opening answer it cannot inherit becomes no answer, and the posture decides.
-// A message carrying a document the verdict never read cannot inherit one.
+// A message that is hidden, or carries a document, was never read. It cannot
+// inherit an opening answer.
 func settledVerdictForTx(ctx context.Context, tx pgx.Tx, seat ids.UUID, msg adoptableMessage) (string, error) {
 	threadKey := msg.threadKey
 	if threadKey == "" {
@@ -272,7 +274,7 @@ func settledVerdictForTx(ctx context.Context, tx pgx.Tx, seat ids.UUID, msg adop
 	}
 	switch status {
 	case VerdictCleared, VerdictSharedByOwner:
-		if CheckMailRevisions(ctx) || !addressWasSeen(msg.counterparty, seen) {
+		if CheckMailRevisions(ctx) || msg.hidden || !addressWasSeen(msg.counterparty, seen) {
 			return "", nil
 		}
 		carries, err := activityCarriesDocumentTx(ctx, tx, msg.id.UUID)

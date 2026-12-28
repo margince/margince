@@ -42,7 +42,7 @@ const (
 	// The per-message classify shape: the truncated body in tokens, the batch
 	// system/schema prompt amortized per message, and one short verdict out.
 	classifySystemTokens  = 160 // classifySystem prompt (~640 chars) in tokens
-	classifyVerdictTokens = 8   // one {id,label,confidence} verdict per message
+	ClassifyVerdictTokens = 8   // one {id,label,confidence} verdict per message
 
 	// The per-contact enrich shape: the signature lines plus the extraction
 	// prompt in, a small field bundle out.
@@ -54,7 +54,7 @@ const (
 	// kind: a sender's address and snippets, or a thread's subject and snippets.
 	senderVerdictInTokens = 300
 	threadVerdictInTokens = 400
-	verdictOutTokens      = 12
+	VerdictOutTokens      = 12
 
 	// The per-entity embeddings shape: input-only (no output, no cache). Unlike
 	// classify — which truncates each body to classifyBodyLimit (1500 chars)

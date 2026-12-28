@@ -605,9 +605,21 @@ export const en = {
   "homeRepair.apply_one": "Apply {count} reviewed change",
   "homeRepair.apply_other": "Apply {count} reviewed changes",
   "homeRepair.settlements": "Answered requests",
+  "homeRepair.replies": "Reply results",
+  "homeRepair.reply.positive": "Positive",
+  "homeRepair.reply.negative": "Negative",
+  "homeRepair.reply.neutral": "Neutral",
+  "homeRepair.labels": "Attention labels",
+  "homeRepair.label.commitment": "Commitment",
+  "homeRepair.label.meeting": "Meeting",
+  "homeRepair.label.other": "Other",
+  "homeRepair.replySinceHint":
+    "The review reads received emails that already have a reply result, from this day on.",
+  "homeRepair.labelSinceHint":
+    "The review reads emails that already have an attention label, from this day on.",
   "homeRepair.correctDeal": "Correct the deal",
   "homeRepair.deals": "Deal dates",
-  "homeRepair.dealSince": "Mail received on or after (UTC)",
+  "homeRepair.mailSince": "Mail since (UTC)",
   "homeRepair.dealSinceHint":
     "The review reads your own mail on your open deals from this day on.",
   "homeRepair.configuration":
@@ -5955,6 +5967,8 @@ export const en = {
   "mailAttention.cleared": "Your choice was cleared.",
   "mailAttention.stale":
     "The message or its context changed. Review the category.",
+  "mailAttention.instructionsChanged":
+    "This category was chosen under earlier instructions. It stays until Margince reads the email again.",
   "mailAttention.request": "A request may still need your reply.",
   "mailAttention.promise": "You may still owe a promised action.",
   "mailAttention.layers": "Decided with:",
@@ -18978,6 +18992,7 @@ export const en = {
   "aicalls.fact.cached": "Cached tokens",
   "aicalls.fact.source": "Model reported by",
   "aicalls.fact.context": "Company context",
+  "aicalls.fact.override": "Extension override",
   "aicalls.fact.none": "None",
   "aicalls.fact.exactTime": "Exact time (UTC)",
   "aicalls.fact.taskKey": "Task key",
@@ -18985,6 +19000,7 @@ export const en = {
   "aicalls.fact.logicalId": "Logical call ID",
   "aicalls.fact.correlationId": "Correlation ID",
   "aicalls.fact.configHash": "Config hash",
+  "aicalls.fact.overrideHash": "Override hash",
   "aicalls.fact.errorCode": "Error code",
   "aicalls.badge.cacheHit": "Cache hit",
   "aicalls.badge.degraded": "Budget degraded",
@@ -19804,6 +19820,25 @@ export const en = {
     "Add your own notes on top of the standard reply drafter. They apply to the drafts written for you only. They never change the answer format, the language rules or a safety rule.",
   "aiInstructions.draftHint":
     "Up to 600 characters. Write how you like your drafts, for example how to greet or sign off.",
+  "aiInstructions.rewriteTitle": "Your notes for rewriting",
+  "aiInstructions.rewriteHelp":
+    "Add your own notes on top of the standard rewrite. They shape the wording when you press “Polish”, “Shorter”, “Warmer”, “More formal” or “Add a deadline”. They never add content, such as a greeting or a sign-off.",
+  "aiInstructions.rewriteHint":
+    "Up to 600 characters. Write how the wording should sound, for example short sentences and plain words.",
+  "aiInstructions.examples": "Examples to start from",
+  "aiInstructions.example.newsletters":
+    "Newsletters and event invitations are not work for me, unless someone asks me to speak or confirm.",
+  "aiInstructions.example.recruiting":
+    "Recruiting agencies offering candidates are not work for me.",
+  "aiInstructions.example.reports":
+    "Automatic reports and status updates are not work for me, unless something failed.",
+  "aiInstructions.example.invoices":
+    "Invoices and payment reminders are work for me.",
+  "aiInstructions.exampleAdd": "Add",
+  "aiInstructions.exampleAddNamed": "Add example: {example}",
+  "aiInstructions.exampleAdded": "Added to your notes: {example}",
+  "aiInstructions.exampleInNotes": "Already in your notes",
+  "aiInstructions.exampleNoRoom": "Does not fit within 600 characters",
   "aiInstructions.kind.business": "Business",
   "aiInstructions.kind.schedule": "Schedule",
   "aiInstructions.kind.delivered": "Delivered work",

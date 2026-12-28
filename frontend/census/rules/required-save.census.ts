@@ -201,7 +201,7 @@ const WAIVED: ReadonlyMap<string, string> = new Map([
     "Holds Save while no choice is kept, a selection count.",
   ],
   [
-    "src/features/records/timelineactions.tsx",
+    "src/components/timelineactions.tsx",
     "Holds the change while the audience is unchanged or no member is picked.",
   ],
   [

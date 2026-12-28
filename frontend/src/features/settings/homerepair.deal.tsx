@@ -2,8 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { components } from "../../api/schema";
-import { DateInput, isoOrBlank } from "../../design-system/dateinput";
-import { Field } from "../../design-system/field";
 import { SettingRow } from "../../design-system/settingrow";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
@@ -21,16 +19,6 @@ const correctionLabels: Record<Correction["correction"], MessageKey> = {
   stage_move: "homeRepair.correction.stage",
 };
 
-/** The mail bound a deal review needs: from the chosen day on, else none. */
-export function dealScope(source: string, since: string) {
-  return source === "deal" ? { occurred_from: `${since}T00:00:00Z` } : {};
-}
-
-/** Whether Preview waits: an activation runs, or a deal review lacks its day. */
-export function previewWaits(source: string, since: string, running: boolean) {
-  return running || (source === "deal" && !since);
-}
-
 /** The AI configuration a review judged under, when it names one. */
 export function ReviewConfiguration({
   configuration,
@@ -38,34 +26,6 @@ export function ReviewConfiguration({
   const t = useT();
   if (!configuration) return null;
   return <p>{t("homeRepair.configuration", configuration)}</p>;
-}
-
-/** The day the review starts reading mail from; only a deal review needs one. */
-export function DealSinceField({
-  source,
-  value,
-  onChange,
-}: Readonly<{
-  source: string;
-  value: string;
-  onChange: (day: string) => void;
-}>) {
-  const t = useT();
-  if (source !== "deal") return null;
-  return (
-    <Field
-      label={t("homeRepair.dealSince")}
-      hint={t("homeRepair.dealSinceHint")}
-    >
-      {(control) => (
-        <DateInput
-          {...control}
-          value={isoOrBlank(value)}
-          onChange={(event) => onChange(event.target.value)}
-        />
-      )}
-    </Field>
-  );
 }
 
 /**

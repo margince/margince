@@ -11,6 +11,7 @@ import type { components } from "../../api/schema";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
 import { meFixture } from "../../testing/mefixture";
+import { ShellWindows } from "../../testing/shellwindows";
 import { WriteToHost } from "../settings/writetohost";
 
 export { loadComposer } from "../settings/writetohost";
@@ -88,14 +89,16 @@ export function render(
   return rtlRender(
     <QueryClientProvider client={client}>
       <LocaleProvider initial={locale}>
-        {/* The region is the shell's in the running app (`main.tsx`); a suite whose
+        <ShellWindows>
+          {/* The region is the shell's in the running app (`main.tsx`); a suite whose
           subject is what a write says mounts it the same way. */}
-        <ToastProvider>
-          {/* The composer host is the shell's too (`App.tsx`): the header's
+          <ToastProvider>
+            {/* The composer host is the shell's too (`App.tsx`): the header's
               address is a button into it. */}
-          <WriteToHost>{ui}</WriteToHost>
-          <ToastRegion />
-        </ToastProvider>
+            <WriteToHost>{ui}</WriteToHost>
+            <ToastRegion />
+          </ToastProvider>
+        </ShellWindows>
       </LocaleProvider>
     </QueryClientProvider>,
   );

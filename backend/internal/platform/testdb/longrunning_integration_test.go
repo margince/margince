@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgproto3"
 )
 
 func connectForProbe(t *testing.T) *pgx.Conn {
@@ -125,5 +127,66 @@ func TestTheLongestRunningStatementIsSeenFromInsideATransaction(t *testing.T) {
 	}
 	if err := <-blocked; err != nil {
 		t.Fatal(err)
+	}
+}
+
+// streamWAL answers the pid of a WAL sender it starts in this test's database.
+func streamWAL(t *testing.T, from string) int32 {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), ProbeBudget)
+	defer cancel()
+	cfg, err := pgconn.ParseConfig(For(t).OwnerDSN)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.RuntimeParams["replication"] = "database"
+	conn, err := pgconn.ConnectConfig(ctx, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := conn.Close(context.Background()); err != nil {
+			t.Errorf("closing the replication stream: %v", err)
+		}
+	})
+	conn.Frontend().SendQuery(&pgproto3.Query{String: "START_REPLICATION PHYSICAL " + from})
+	if err := conn.Frontend().Flush(); err != nil {
+		t.Fatal(err)
+	}
+	for {
+		msg, err := conn.ReceiveMessage(ctx)
+		if err != nil {
+			t.Fatalf("starting the replication stream: %v", err)
+		}
+		switch msg := msg.(type) {
+		case *pgproto3.CopyBothResponse:
+			return int32(conn.PID())
+		case *pgproto3.ErrorResponse:
+			t.Fatalf("starting the replication stream: %s", msg.Message)
+		}
+	}
+}
+
+// A WAL sender is active for as long as it lives, as an autovacuum worker is.
+// Only a sender can be started on demand: a worker comes on the launcher's schedule.
+func TestAServerProcessIsNoLongRunningStatement(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	probe := connectForProbe(t)
+	var from string
+	if err := probe.QueryRow(ctx, `SELECT pg_current_wal_flush_lsn()::text`).Scan(&from); err != nil {
+		t.Fatal(err)
+	}
+	sender := streamWAL(t, from)
+	var kind, state string
+	if err := probe.QueryRow(ctx, `SELECT backend_type, state FROM pg_stat_activity
+		WHERE pid = $1 AND datname = current_database()`, sender).Scan(&kind, &state); err != nil {
+		t.Fatalf("looking for the sender in this database: %v", err)
+	}
+	if kind != "walsender" || state != "active" {
+		t.Fatalf("the stream runs on a %q that is %q, want an active walsender", kind, state)
+	}
+	if found, err := LongestRunning(ctx, probe, 0); !errors.Is(err, pgx.ErrNoRows) {
+		t.Fatalf("a database running only a server process answered %+v and %v, want no statement", found, err)
 	}
 }

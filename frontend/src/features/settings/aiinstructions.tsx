@@ -15,11 +15,13 @@ import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
+import { ExampleNotes, withExample } from "./aiinstructions.examples";
 
 type Saved = components["schemas"]["MyAiTaskInstruction"];
 
 const MAIL_TASK = "mail_assessment";
 const DRAFT_TASK = "draft_reply";
+const REWRITE_TASK = "rewrite";
 const MAX_LENGTH = 600;
 const queryKey = (task: string) => ["me", "ai-task-instructions", task];
 
@@ -106,7 +108,13 @@ function InstructionForm({
   saved,
   toast,
   task,
-}: Readonly<{ saved: Saved; toast: Toast; task: string }>) {
+  hintKey,
+}: Readonly<{
+  saved: Saved;
+  toast: Toast;
+  task: string;
+  hintKey: MessageKey;
+}>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
@@ -117,12 +125,7 @@ function InstructionForm({
   const [notBusiness, setNotBusiness] = useState(saved.count_as_not_business);
   return (
     <form className="form-stack" onSubmit={(e) => e.preventDefault()}>
-      <Field
-        label={t("aiInstructions.textLabel")}
-        hint={t(
-          withKinds ? "aiInstructions.textHint" : "aiInstructions.draftHint",
-        )}
-      >
+      <Field label={t("aiInstructions.textLabel")} hint={t(hintKey)}>
         {(control) => (
           <Textarea
             {...control}
@@ -134,6 +137,13 @@ function InstructionForm({
       </Field>
       {withKinds && (
         <>
+          <ExampleNotes
+            text={text}
+            maxLength={MAX_LENGTH}
+            onAdd={(example) =>
+              setText((current) => withExample(current, example))
+            }
+          />
           <KindList
             legend="aiInstructions.businessLegend"
             chosen={business}
@@ -195,11 +205,13 @@ function InstructionCard({
   task,
   titleKey,
   helpKey,
+  hintKey,
 }: Readonly<{
   toast: Toast;
   task: string;
   titleKey: MessageKey;
   helpKey: MessageKey;
+  hintKey: MessageKey;
 }>) {
   const t = useT();
   const query = useQuery({
@@ -222,6 +234,7 @@ function InstructionCard({
               saved={query.data}
               toast={toast}
               task={task}
+              hintKey={hintKey}
             />
           )}
         </QueryStates>
@@ -239,6 +252,7 @@ export function AiInstructionsPanel({ toast }: Readonly<{ toast: Toast }>) {
       task={MAIL_TASK}
       titleKey="aiInstructions.title"
       helpKey="aiInstructions.help"
+      hintKey="aiInstructions.textHint"
     />
   );
 }
@@ -252,6 +266,21 @@ export function AiDraftNotesPanel({ toast }: Readonly<{ toast: Toast }>) {
       task={DRAFT_TASK}
       titleKey="aiInstructions.draftTitle"
       helpKey="aiInstructions.draftHelp"
+      hintKey="aiInstructions.draftHint"
+    />
+  );
+}
+
+/** Account page card: your own words on how a rewrite is worded. They apply to your
+ *  rewrites only and never add content. */
+export function AiRewriteNotesPanel({ toast }: Readonly<{ toast: Toast }>) {
+  return (
+    <InstructionCard
+      toast={toast}
+      task={REWRITE_TASK}
+      titleKey="aiInstructions.rewriteTitle"
+      helpKey="aiInstructions.rewriteHelp"
+      hintKey="aiInstructions.rewriteHint"
     />
   );
 }

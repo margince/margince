@@ -91,7 +91,7 @@ type mailVote struct {
 
 func localMail(s activities.MailSnapshot, now time.Time) mailResult {
 	e := s.Evidence
-	if s.Version > 0 && (s.Decision.Fresh || s.Decision.Origin != mailMachine) {
+	if s.Version > 0 && (s.Decision.UpToDate() || s.Decision.Origin != mailMachine) {
 		return mailResult{Assessment: s.Decision, Stop: "reuse"}
 	}
 	local := s.LocalAssessment(now)

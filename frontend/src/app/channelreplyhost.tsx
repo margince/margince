@@ -4,6 +4,7 @@
 import { type ReactNode, Suspense } from "react";
 import { useWritingVerbOffered } from "../components/activitygate";
 import { Button } from "../design-system/atoms";
+import { ComposeModal } from "../features/mail/composedock";
 import { lazy } from "../i18n/lazy";
 import {
   type ChannelReplyProps,
@@ -20,9 +21,6 @@ const ChannelReplyAction = lazy<ChannelReplyProps>(async () => ({
 }));
 const RelinkModal = lazy<RelinkProps>(async () => ({
   default: (await import("../features/mail/compose")).RelinkModal,
-}));
-const ComposeModal = lazy(async () => ({
-  default: (await import("../features/mail/compose")).ComposeModal,
 }));
 
 function WaitingReply(props: ChannelReplyProps) {
@@ -56,10 +54,10 @@ const HOSTED: HostedComposer = {
       <RelinkModal {...props} />
     </Suspense>
   ),
+  // Not lazy: a wait here would delay the first press, and lose it if the page
+  // goes away.
   compose: (props: HostedComposeProps) => (
-    <Suspense fallback={null}>
-      <ComposeModal {...props} kind="email" />
-    </Suspense>
+    <ComposeModal {...props} kind="email" />
   ),
 };
 
