@@ -27,7 +27,7 @@ type ScheduledSendFilter struct {
 }
 
 // scheduledSendFinishedSQL holds for a message nothing more happens to: sent,
-// deleted, or stopped for privacy. It is never NULL, so NOT keeps the rest.
+// deleted, or stopped for privacy. It is never null, so its negation keeps the rest.
 const scheduledSendFinishedSQL = `((` + scheduledSendStatusExpr + `) IN ('` + ScheduledStatusSent + `', '` + ScheduledStatusCancelled + `')
 	OR ` + deliveryStateSQL + ` IS NOT DISTINCT FROM 'privacy_stopped')`
 
