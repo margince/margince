@@ -46,14 +46,14 @@ func TestPreviewRefusesAScopeItCannotHonour(t *testing.T) {
 	}
 }
 
-type fakeOwedEstimator struct {
+type fakeReviewPricer struct {
 	cost costestimate.BackfillCost
 	err  error
 	// asked holds the last call shape priced, when set.
 	asked *costestimate.ReviewCall
 }
 
-func (f fakeOwedEstimator) EstimateReview(_ context.Context, call costestimate.ReviewCall, _ int64) (costestimate.BackfillCost, error) {
+func (f fakeReviewPricer) EstimateReview(_ context.Context, call costestimate.ReviewCall, _ int64) (costestimate.BackfillCost, error) {
 	if f.asked != nil {
 		*f.asked = call
 	}
@@ -64,17 +64,17 @@ func TestHomeRepairEstimateAddsThePriceToTheCount(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	if got := homeRepairEstimate(ctx, nil, costestimate.ReviewCall{}, 7); got.Activities != 7 || got.EstimatedCostMinor != nil {
-		t.Errorf("without an estimator: %+v, want the count alone", got)
+		t.Errorf("without a pricer: %+v, want the count alone", got)
 	}
-	if got := homeRepairEstimate(ctx, fakeOwedEstimator{err: errors.New("read fault")}, costestimate.ReviewCall{}, 7); got.Activities != 7 || got.EstimatedCostMinor != nil {
+	if got := homeRepairEstimate(ctx, fakeReviewPricer{err: errors.New("read fault")}, costestimate.ReviewCall{}, 7); got.Activities != 7 || got.EstimatedCostMinor != nil {
 		t.Errorf("on a fault: %+v, want the count alone", got)
 	}
-	priced := fakeOwedEstimator{cost: costestimate.BackfillCost{CostMinor: 42, Currency: "USD", HasCost: true, InputTokens: 900, Quality: costestimate.QualityHeuristic}}
+	priced := fakeReviewPricer{cost: costestimate.BackfillCost{CostMinor: 42, Currency: "USD", HasCost: true, InputTokens: 900, Quality: costestimate.QualityHeuristic}}
 	got := homeRepairEstimate(ctx, priced, costestimate.ReviewCall{}, 7)
 	if got.Activities != 7 || *got.EstimatedCostMinor != 42 || *got.Currency != "USD" || *got.EstimatedAiTokens != 900 || string(*got.EstimateQuality) != "heuristic" {
 		t.Errorf("priced: %+v", got)
 	}
-	unpriced := fakeOwedEstimator{cost: costestimate.BackfillCost{InputTokens: 900, Quality: costestimate.QualityHeuristic}}
+	unpriced := fakeReviewPricer{cost: costestimate.BackfillCost{InputTokens: 900, Quality: costestimate.QualityHeuristic}}
 	if got := homeRepairEstimate(ctx, unpriced, costestimate.ReviewCall{}, 7); got.EstimatedCostMinor != nil || got.Currency != nil || *got.EstimatedAiTokens != 900 {
 		t.Errorf("unpriced: %+v, want tokens and no cost", got)
 	}

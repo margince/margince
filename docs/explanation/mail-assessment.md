@@ -204,7 +204,9 @@ choice made by hand, a local decision and a decision without a stored configurat
 Neither is mail read by an agent that may not read the notes.
 
 The mail is judged again when something else queues it, such as a settled privacy decision. The
-worker then asks once under the present instructions and replaces the old decision.
+worker then asks once under the present instructions and replaces the old decision. If that pass
+fails after dispatch, the old decision and its mark stay until the evidence or the instructions
+change again.
 
 ## Control the pass
 
@@ -303,11 +305,11 @@ these attempts with the provider bill before you count any savings.
 Check worker results and the queue for deferrals and missing answers. A request
 deferred before inference leaves no usage record.
 
-The worker reserves one model pass per reader, evidence revision and offered instructions
-before dispatch.
+The worker reserves a model pass before dispatch, under a key made of the evidence revision and
+the offered instructions.
 A missing binding, budget deferral or processing restriction before the first call
-returns that slot. Once a call may have gone out, another claim on the same revision and
-instructions cannot pay for it again. A failed pass can therefore leave mail without a prediction.
+returns that slot. Once a call may have gone out, another claim with the same key as the last
+reservation cannot pay for it again. A failed pass can therefore leave mail without a prediction.
 A new evidence revision, or changed instructions, can be assessed again. A payload that fails the safety check
 stays unresolved. If only the privacy question fails that check, the message counts as private. File names contribute topic cues locally and stay out of prompts.
 
@@ -324,8 +326,8 @@ returns the reservation even if a thread refresh has replaced the lease.
 Deleting an import
 removes that reader’s assessment with it. Reconnecting cannot restore that choice.
 A settled privacy decision can change which earlier messages explain a reply.
-Once no sibling needs another verdict, the queue revisits that reader's machine
-assessments and unfinished claims in the thread. A late checkpoint cannot cancel
+Once no visible sibling needs another verdict, the queue revisits that reader's machine
+assessments and unfinished claims in the thread. Hidden mail that still waits does not delay this. A late checkpoint cannot cancel
 the new pass. Imports that never entered the queue stay out.
 Individual failures log an error and leave other messages running. A checkpoint error stops the pass.
 A completed assessment survives a lost acknowledgement. The next pass reuses it while its

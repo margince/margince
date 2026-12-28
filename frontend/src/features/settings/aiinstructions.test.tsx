@@ -235,6 +235,18 @@ it("adds an example to an empty box, says so, keeps focus and sends nothing", as
   expect(writes).not.toHaveBeenCalled();
 });
 
+it("announces an example again when it is added after a delete", async () => {
+  const user = userEvent.setup();
+  const { box } = await showMailCard("");
+  const said = `Added to your notes: ${invoices}`;
+  await user.click(addButton(invoices));
+  expect(screen.getByRole("status")).toHaveTextContent(said);
+  await user.clear(box);
+  expect(screen.getByRole("status")).toBeEmptyDOMElement();
+  await user.click(addButton(invoices));
+  expect(screen.getByRole("status")).toHaveTextContent(said);
+});
+
 it.each([
   ["My own words.", `My own words.\n${invoices}`],
   ["My own words.\n", `My own words.\n${invoices}`],

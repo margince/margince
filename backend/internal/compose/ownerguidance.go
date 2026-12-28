@@ -55,24 +55,18 @@ func mailReviewKey(digest string, offered *ai.Guidance) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// guidanceAsked keeps the layers that q puts to the model, and nil for none.
+// guidanceAsked answers g when q asks the model about it, and nil when q left it out.
 func guidanceAsked(q decision.Request, g *ai.Guidance) *ai.Guidance {
-	if g == nil {
-		return nil
-	}
-	_, kinds := q.Questions[preferenceKind]
-	var asked []ai.Layer
-	for _, layer := range g.Layers {
-		_, note := q.Questions[layer.Source]
-		if note || kinds && len(layer.CountAsBusiness)+len(layer.CountAsNotBusiness) > 0 {
-			asked = append(asked, layer)
+	for name := range q.Questions {
+		if ai.OptionalMailQuestion(name) {
+			return g
 		}
 	}
-	return ai.NewGuidance(asked...)
+	return nil
 }
 
 // stampGuidance names the instructions offered for the mail and the layers the model read.
-// Not one from the other: mail whose request left guidance out would look outdated forever.
+// A request can leave them out, so the layers alone would always make that mail look outdated.
 func stampGuidance(a *activities.MailAssessment, offered, read *ai.Guidance) {
 	a.Configuration, a.Layers = offered.Fingerprint(), read.Sources()
 }

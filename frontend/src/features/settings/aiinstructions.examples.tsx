@@ -74,7 +74,10 @@ export function ExampleNotes({
         })}
       </SettingList>
       <span className="sr-only" role="status">
-        {added && t("aiInstructions.exampleAdded", { example: added })}
+        {/* Empties once the example leaves the notes, so adding it again is announced. */}
+        {added &&
+          text.includes(added) &&
+          t("aiInstructions.exampleAdded", { example: added })}
       </span>
     </fieldset>
   );

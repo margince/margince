@@ -29,6 +29,7 @@ function serve(
   mayRetire = true,
   mayReclassify = true,
   mayArchive = true,
+  finishActivation: Promise<unknown> = Promise.resolve(),
 ) {
   const writes: unknown[] = [];
   vi.stubGlobal(
@@ -63,6 +64,7 @@ function serve(
       }
       if (request.url.endsWith("/activate")) {
         writes.push(await request.json());
+        await finishActivation;
         return status === 204
           ? new Response(null, { status })
           : jsonResponse(
@@ -557,4 +559,35 @@ it("reads the next page from the same day, and drops the review when the day or 
   await screen.findByRole("button", { name: "Apply 1 reviewed change" });
   press(englishCopy["homeRepair.replies"]);
   expect(screen.queryByRole("button", { name: /^Apply/ })).toBeNull();
+});
+
+it("holds the kind and the day while an activation runs, and frees them after", async () => {
+  const user = userEvent.setup();
+  let finish: (value?: unknown) => void = () => {};
+  const running = new Promise((resolve) => {
+    finish = resolve;
+  });
+  const payload = resultRepairReview("reply", "negative", "positive");
+  const writes = serve(204, payload, [], true, true, true, running);
+  render(<HomeRepairControls version={7} canActivate />);
+  press(englishCopy["homeRepair.replies"]);
+  await chooseDay(user, "2026-05-01");
+  press(englishCopy["homeRepair.preview"]);
+  await user.click(
+    await screen.findByRole("button", { name: "Apply 1 reviewed change" }),
+  );
+  await waitFor(() => expect(writes).toHaveLength(1));
+  const other = screen.getByRole("button", {
+    name: englishCopy["homeRepair.labels"],
+  });
+  const day = screen.getByLabelText(englishCopy["homeRepair.mailSince"]);
+  expect(other).toBeDisabled();
+  expect(day).toBeDisabled();
+
+  finish();
+  expect(
+    await screen.findByText(englishCopy["homeRepair.started"]),
+  ).toBeInTheDocument();
+  expect(other).toBeEnabled();
+  expect(day).toBeEnabled();
 });

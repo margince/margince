@@ -34,10 +34,12 @@ export function previewWaits(source: string, since: string, running: boolean) {
 export function MailSinceField({
   source,
   value,
+  disabled,
   onChange,
 }: Readonly<{
   source: string;
   value: string;
+  disabled?: boolean;
   onChange: (day: string) => void;
 }>) {
   const t = useT();
@@ -49,6 +51,7 @@ export function MailSinceField({
         <DateInput
           {...control}
           value={isoOrBlank(value)}
+          disabled={disabled}
           onChange={(event) => onChange(event.target.value)}
         />
       )}

@@ -97,8 +97,8 @@ context is withheld, is counted and then protected, so the figure is an upper bo
 
 The same preview takes `source` set to `reply` for the reply verdict the capture classifier
 judged on inbound mail. It re-asks that classifier about the stored text only, and a confident
-answer that differs from the stored one is offered as a rewrite. It must name chosen mail
-with `activity_ids`, `occurred_from` or `occurred_to`, so it is never a walk over every judged
+answer that differs from the stored one is offered as a rewrite. It must narrow the mail with
+`activity_ids`, `occurred_from`, `occurred_to` or `reader_id`, so it is never a walk over every judged
 message. One lower bound alone is allowed and can select a long range; page it with `after`, 25
 messages at a time.
 

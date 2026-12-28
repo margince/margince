@@ -64,7 +64,7 @@ func TestReviewedClassificationEstimatesAndNarrowsByReader(t *testing.T) {
 	}
 	e.WsExec(t, `INSERT INTO capture_import(activity_id,user_id,posture_at_import) VALUES (@id,@reader,'classified')`, pgx.NamedArgs{"id": mail[1], "reader": e.Rep1})
 	var asked costestimate.ReviewCall
-	server := &Server{dataTaskHandlers: dataTaskHandlers{pool: e.Pool, clock: func() time.Time { return now }, replyBrain: unaskedBrain{t}, owedEstimator: fakeOwedEstimator{asked: &asked, cost: costestimate.BackfillCost{Currency: "USD", Quality: costestimate.QualityHeuristic}}}}
+	server := &Server{dataTaskHandlers: dataTaskHandlers{pool: e.Pool, clock: func() time.Time { return now }, replyBrain: unaskedBrain{t}, reviewPricer: fakeReviewPricer{asked: &asked, cost: costestimate.BackfillCost{Currency: "USD", Quality: costestimate.QualityHeuristic}}}}
 	preview := func(body string) identityapi.HomeRepairReview {
 		response := httptest.NewRecorder()
 		server.PreviewHomeRepair(response, httptest.NewRequest(http.MethodPost, "/v1/admin/home-repair/preview", bytes.NewBufferString(body)).WithContext(operator))

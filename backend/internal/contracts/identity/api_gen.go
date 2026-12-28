@@ -6493,14 +6493,14 @@ type PreviewHomeRepairJSONBody struct {
 	ActivityIds *[]openapi_types.UUID `json:"activity_ids,omitempty"`
 	After       *openapi_types.UUID   `json:"after,omitempty"`
 
-	// EstimateOnly Count the mail the review would read and price the model calls, then stop. No model is asked and no preview token is issued. Only for sources `verdict` and `reply`. Source `reply` still needs one of its three bounds.
+	// EstimateOnly Count the mail the review would read and price the model calls, then stop. No model is asked and no preview token is issued. Only for sources `verdict` and `reply`. Source `reply` still needs a bound or a `reader_id`.
 	EstimateOnly *bool `json:"estimate_only,omitempty"`
 	Limit        int   `json:"limit" maximum:"1000" minimum:"1"`
 
 	// OccurredFrom Review only mail that occurred at or after this time. Only for sources `verdict`, `reply`, `label` and `deal`.
 	OccurredFrom *time.Time `json:"occurred_from,omitempty"`
 
-	// OccurredTo Review only mail that occurred before this time. Only for sources `verdict`, `reply`, `label` and `deal`. Sources `reply`, `label` and `deal` need one of the three bounds.
+	// OccurredTo Review only mail that occurred before this time. Only for sources `verdict`, `reply`, `label` and `deal`. Sources `reply` and `label` need `activity_ids`, `occurred_from`, `occurred_to` or `reader_id`. Source `deal` needs one of the first three.
 	OccurredTo *time.Time `json:"occurred_to,omitempty"`
 
 	// ReaderId Review only mail that this colleague's mailbox imported. Only for sources `verdict`, `reply` and `label`.

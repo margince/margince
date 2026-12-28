@@ -20,8 +20,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
 )
 
-// owedVerdictEstimator prices a review's model calls like a history import.
-type owedVerdictEstimator interface {
+// reviewPricer prices a review's model calls like a history import.
+type reviewPricer interface {
 	EstimateReview(ctx context.Context, call costestimate.ReviewCall, messages int64) (costestimate.BackfillCost, error)
 }
 
@@ -36,12 +36,12 @@ func reviewEstimateFor(source string) (reviewEstimate, bool) {
 	switch source {
 	case repairSourceVerdict:
 		return reviewEstimate{activities.OwedReviewCountTx, costestimate.ReviewCall{
-			Task: ai.TaskOwedVerdict, BatchSize: owedBatchSize, AnswerTokens: 12,
+			Task: ai.TaskOwedVerdict, BatchSize: owedBatchSize, AnswerTokens: costestimate.VerdictOutTokens,
 			SystemChars: len(owedverdict.SystemFor(promptfence.New())), MessageChars: owedBodyLimit + owedPriorBodyLimit,
 		}}, true
 	case repairSourceReply:
 		return reviewEstimate{activities.ReplyReviewCountTx, costestimate.ReviewCall{
-			Task: ai.TaskCaptureClassify, BatchSize: classifyBatchSize, AnswerTokens: 8,
+			Task: ai.TaskCaptureClassify, BatchSize: classifyBatchSize, AnswerTokens: costestimate.ClassifyVerdictTokens,
 			SystemChars: len(capturelabel.SystemFor(promptfence.New())), MessageChars: classifyBodyLimit,
 		}}, true
 	}
@@ -71,18 +71,18 @@ func (h dataTaskHandlers) writeReviewEstimate(ctx context.Context, w http.Respon
 		httperr.Write(w, r, err)
 		return
 	}
-	out.Estimate = homeRepairEstimate(ctx, h.owedEstimator, estimate.call, count)
+	out.Estimate = homeRepairEstimate(ctx, h.reviewPricer, estimate.call, count)
 	httperr.WriteJSON(w, http.StatusOK, out)
 }
 
 // homeRepairEstimate adds the price to the count. Cost is transparency, never a
-// gate: with no estimator or on a read fault the count still stands alone.
-func homeRepairEstimate(ctx context.Context, estimator owedVerdictEstimator, call costestimate.ReviewCall, count int64) *identityapi.HomeRepairEstimate {
+// gate: with no pricer or on a read fault the count still stands alone.
+func homeRepairEstimate(ctx context.Context, pricer reviewPricer, call costestimate.ReviewCall, count int64) *identityapi.HomeRepairEstimate {
 	out := &identityapi.HomeRepairEstimate{Activities: int(count)}
-	if estimator == nil {
+	if pricer == nil {
 		return out
 	}
-	cost, err := estimator.EstimateReview(ctx, call, count)
+	cost, err := pricer.EstimateReview(ctx, call, count)
 	if err != nil {
 		slog.ErrorContext(ctx, "classification review cost estimate", "err", err)
 		return out

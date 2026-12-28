@@ -183,7 +183,7 @@ func (s *ThreadVerdictStore) ClaimDue(ctx context.Context, limit int) ([]Pending
 			      AND next_attempt_at <= `+p(at)+`
 			      AND (capture_thread_verdict.first_activity_id IS NULL
 			           OR NOT `+auth.ActivityRestrictedSQL("capture_thread_verdict.first_activity_id")+`)
-			      -- A thread with only hidden mail waits unclaimed, and spends no attempt, until mail returns.
+			      -- A question about hidden mail spends no attempt until the mail returns or the question moves to visible mail.
 			      AND NOT EXISTS (SELECT 1 FROM activity hid
 			                       WHERE hid.id = capture_thread_verdict.first_activity_id AND hid.hidden_at IS NOT NULL)
 			      AND (claimed_until IS NULL OR claimed_until <= `+p(at)+`)

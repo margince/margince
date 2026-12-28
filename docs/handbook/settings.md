@@ -231,11 +231,9 @@ The AI group in Settings has the pages **AI models**, **AI tool access**, **AI u
 
 **Model routing**, on **AI models**, shows which model does each kind of work, listed by activity. What you see is the current setting; **AI call log** shows what ran. Settings that several kinds of work share sit under **Advanced**, and changing one can move several kinds of work at once. Prices show the cost of the text sent in and the text that comes back, per million tokens. To know where data goes and what it costs, check the model and provider shown on each row, not the tier name.
 
-An extension can change the text a call sends to the model. The call in **AI call log** then shows **Extension override**, with the extension's name and its reason. **Technical details** there holds the **Override hash**, a code for the exact text.
-
 Each row in **AI tasks** names its tier. Its name opens what it does, the key it runs under, its state, what it does when the provider is down, and **View calls**. The task's sheet, **AI usage** and **AI call log** name a task the same way. Opening the row sets how hard it reasons, and its time limits. Search and retrieval has neither: set its model under **Model tiers**.
 
-Changes start to work in about 60 seconds; a call already running keeps its old setting.
+Changes start to work in about 60 seconds; a call already running keeps its old setting. An extension can change the text a call sends to the model. The call in **AI call log** then shows **Extension override**, with the extension's name and its reason. **Technical details** there holds the **Override hash**, a code for the exact text.
 
 **Providers** lists each provider's key, and where Margince reaches it: a host, OpenRouter hosts, or a Vertex place. A second badge shows when a provider is not answering. See [AI providers](ai-providers.md).
 
@@ -347,20 +345,11 @@ A canceled run is not a failed run. Deleted runs do not prove the work is done. 
   **Not mine** counts a task moved to someone else; a rejected request is not Not mine. Over 10% on at least 10 items shows **needs a look**, and changes nothing. The same readers as Background jobs see it.
 - **Restore drills**: when a restore was tested, if it passed, and how long it took against the targets. Whoever runs the installation records each test. Margince does not see backups; the card says "Not observed by Margince". The same readers as Background jobs see it.
 - **Table space**: below **Restore drills**. It lists each table where at least 20% of the file, and at least 100 MB, holds no live row. It shows the command to run and the role that must run it. Margince never runs the command: it holds a lock on the table until it ends, so run it in a set window.
-- **Reset data**: takes an installation back to how it was on its first start.
-  It deletes every record and setting, but keeps the company and its users, so everyone can still sign in.
-  It appears only where whoever runs the installation has turned it on.
+- **Reset data**: takes an installation back to how it was on its first start. It deletes every record and setting, but keeps the company and its users, so everyone can still sign in. It appears only where whoever runs the installation has turned it on.
 
 ### Review automatic Home work
 
-In **Data updates**, choose the kind of work, such as **Tasks** or **Message results**, then open **Preview items**.
-
-**Deal dates**, **Reply results** and **Attention labels** read mail from a day you set. Enter it under **Mail since (UTC)**; **Preview items** stays locked until you do. A new day or another choice clears the review on the screen, so you never apply one you no longer see.
-
-- **Reply results** checks again if an answer you received was **Positive**, **Negative** or **Neutral**.
-- **Attention labels** checks again if a mail holds a **Commitment** or a **Meeting**. **Other** means neither.
-
-Each row shows the result now and the one proposed. Margince changes only results it can prove it wrote itself.
+In **Data updates**, choose the kind of work, such as **Tasks** or **Message results**, then open **Preview items**. **Deal dates**, **Reply results** and **Attention labels** read mail from the day you set under **Mail since (UTC)**. A new day or choice clears the review. **Reply results** checks again if an answer you received was **Positive**, **Negative** or **Neutral**. **Attention labels** checks for a **Commitment** or a **Meeting**, and **Other** means neither. Margince changes only results it can prove it wrote itself.
 
 Answered requests that Margince closed before it recorded what it read are judged again; a reminder it closed reopens only if work is still owed. Each item shows its name, proposed action and reason. **Inspect** opens the
 evidence you can read. Only work you can currently read is included. Use **Review next page** to continue.

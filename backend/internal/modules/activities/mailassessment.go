@@ -53,14 +53,17 @@ type MailAssessment struct {
 	Confidence           int
 	Suggestions          MailSuggestions
 	Fresh                bool
-	// Configuration and Layers name the instructions a machine decision ran under, and
-	// never their text. Both are empty for a human choice or a decision stored before.
+	// Layers names what the model read, and Configuration what was in force for the mail.
+	// Neither holds text. Both are empty for a human choice or an older decision.
 	Configuration string
 	Layers        []string
 	// InstructionsChanged marks a machine decision made under other instructions than the
 	// present ones. It stays in force, and only the next queued pass judges the mail again.
 	InstructionsChanged bool
 }
+
+// UpToDate reports a decision about the present evidence under the present instructions.
+func (a MailAssessment) UpToDate() bool { return a.Fresh && !a.InstructionsChanged }
 
 func readMailDecisionTx(ctx context.Context, tx pgx.Tx, args pgx.StrictNamedArgs, s *MailSnapshot) error {
 	d := &s.Decision
@@ -189,7 +192,7 @@ func (s MailSnapshot) admit(key MailDecisionKey, next MailAssessment) (bool, err
 		if s.Decision.Origin != mailMachine {
 			return false, apperrors.ErrConflict
 		}
-		if s.Decision.Fresh && !s.Decision.InstructionsChanged {
+		if s.Decision.UpToDate() {
 			return false, nil
 		}
 	}

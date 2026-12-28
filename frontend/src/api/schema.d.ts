@@ -73220,7 +73220,7 @@ export interface operations {
                     occurred_from?: string;
                     /**
                      * Format: date-time
-                     * @description Review only mail that occurred before this time. Only for sources `verdict`, `reply`, `label` and `deal`. Sources `reply`, `label` and `deal` need one of the three bounds.
+                     * @description Review only mail that occurred before this time. Only for sources `verdict`, `reply`, `label` and `deal`. Sources `reply` and `label` need `activity_ids`, `occurred_from`, `occurred_to` or `reader_id`. Source `deal` needs one of the first three.
                      */
                     occurred_to?: string;
                     /**
@@ -73229,7 +73229,7 @@ export interface operations {
                      */
                     reader_id?: string;
                     /**
-                     * @description Count the mail the review would read and price the model calls, then stop. No model is asked and no preview token is issued. Only for sources `verdict` and `reply`. Source `reply` still needs one of its three bounds.
+                     * @description Count the mail the review would read and price the model calls, then stop. No model is asked and no preview token is issued. Only for sources `verdict` and `reply`. Source `reply` still needs a bound or a `reader_id`.
                      * @default false
                      */
                     estimate_only?: boolean;

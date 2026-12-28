@@ -71,9 +71,9 @@ func NewGuidance(layers ...Layer) *Guidance {
 	return &Guidance{Layers: kept}
 }
 
-// Fingerprint names the configuration a call ran under. It is stable for equal
-// layers, differs for any change of text or kind, and is CoreConfiguration for
-// none. A reviewed re-run folds it into its review token.
+// Fingerprint names one set of layers. It is stable for equal layers, differs
+// for any change of text or kind, and is CoreConfiguration for none. A reviewed
+// re-run folds it into its review token.
 func (g *Guidance) Fingerprint() string {
 	if g == nil {
 		return CoreConfiguration

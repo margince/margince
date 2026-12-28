@@ -44,6 +44,8 @@ type ThreadOutcome struct {
 	// else's mail; the thread goes back to pending pointing at it, and the
 	// classifier reads it next.
 	Reopened ids.UUID
+	// onlyHiddenLeft says that Reopened is hidden and no visible mail waits.
+	onlyHiddenLeft bool
 }
 
 // Touched lists the messages whose audience the outcome may have changed.
@@ -94,13 +96,15 @@ func (s *ThreadVerdictStore) RecordOutcomeOnThreadTx(
 		// A holding verdict takes every message: "this conversation is
 		// private" is true of the whole conversation whoever wrote which part.
 		// An opening one takes only what the verdict actually read, and it never
-		// read the documents on a message other than the one it judged.
-		if ClosesOpenMessages(status) || (!separate && addressWasSeen(sib.from, seen) && !sib.carriesDocument) {
+		// read the documents on a message other than the one it judged. Hidden
+		// mail is never read, so it waits for its own check.
+		if ClosesOpenMessages(status) ||
+			(!separate && !sib.hidden && addressWasSeen(sib.from, seen) && !sib.carriesDocument) {
 			out.Stamped = append(out.Stamped, sib.id)
 			continue
 		}
 		if out.Reopened == ids.Nil {
-			out.Reopened = sib.id
+			out.Reopened, out.onlyHiddenLeft = sib.id, sib.hidden
 		}
 	}
 	if len(out.Stamped) > 0 {
@@ -133,15 +137,26 @@ func (s *ThreadVerdictStore) RecordOutcomeOnWholeThreadTx(
 		}
 		whole.Stamped = append(whole.Stamped, pass.Stamped...)
 		if whole.Reopened == ids.Nil {
-			whole.Reopened = pass.Reopened
+			whole.Reopened, whole.onlyHiddenLeft = pass.Reopened, pass.onlyHiddenLeft
 		}
 		if len(pass.Stamped) < threadSiblingBatch {
-			if MailQueueEnabled(ctx) && whole.Reopened == ids.Nil && threadKey != "" && user != ids.Nil {
+			if MailQueueEnabled(ctx) && whole.refreshesReader(status) && threadKey != "" && user != ids.Nil {
 				return whole, refreshOwnerMailTx(ctx, tx, threadKey, user)
 			}
 			return whole, nil
 		}
 	}
+}
+
+// refreshesReader reports whether the reader's mail in the thread is assessed
+// again. Undecided visible mail holds that back; hidden mail does not.
+func (o ThreadOutcome) refreshesReader(status string) bool {
+	if o.Reopened == ids.Nil {
+		return true
+	}
+	// An owner's decision is never reopened, so each settled-thread pass meets
+	// it again. Without a stamp, that pass would wake the queue every time.
+	return o.onlyHiddenLeft && (status == VerdictCleared || len(o.Stamped) > 0)
 }
 
 // openedVerdicts are the import statuses a closing verdict overwrites besides
@@ -171,11 +186,12 @@ func siblingStatusesTaken(status string) []string {
 const threadSiblingBatch = 500
 
 // sibling is one already-imported message of the thread, who wrote it, and
-// whether it carries a document an opening verdict has not read.
+// whether it is hidden or carries a document an opening verdict has not read.
 type sibling struct {
 	id              ids.UUID
 	from            string
 	carriesDocument bool
+	hidden          bool
 }
 
 // undecidedMailSQL is the messages of a thread that one seat imported and whose
@@ -189,8 +205,7 @@ func undecidedMailSQL(threadKey, user, taken string) string {
 		   AND (i.verdict_status IS NULL OR i.verdict_status = ANY(` + taken + `))`
 }
 
-// siblingsTx reads the messages of this thread that this seat imported and
-// whose import status is NULL or one of taken.
+// siblingsTx reads one page of undecidedMailSQL.
 //
 // `pending` counts as undecided alongside NULL: a message that inherited a
 // pending verdict carries the word but no answer, and the derivation reads the
@@ -198,7 +213,8 @@ func undecidedMailSQL(threadKey, user, taken string) string {
 //
 // byID orders a closing verdict's page by activity id. The thread-hold data
 // task pages the same rows by activity id, so each page it hands over is the
-// front of this one.
+// front of this one. An opening verdict's page has visible mail first, so a
+// question reopens at hidden mail only when no visible mail waits.
 //
 // Archived and restricted rows are excluded, matching the writer below and the
 // owner's own decision path. A selector that reached rows its writer refuses
@@ -207,9 +223,9 @@ func siblingsTx(
 	ctx context.Context, tx pgx.Tx, threadKey string, user ids.UUID, taken []string, byID bool,
 ) ([]sibling, error) {
 	rows, err := tx.Query(ctx, `
-		SELECT a.id, lower(btrim(coalesce(a.counterparty_email, ''))), `+storedFilesSQL("a.id", "$5")+
+		SELECT a.id, lower(btrim(coalesce(a.counterparty_email, ''))), a.hidden_at IS NOT NULL, `+storedFilesSQL("a.id", "$5")+
 		undecidedMailSQL("$1", "$2", "$3")+`
-		 ORDER BY CASE WHEN $6 THEN a.id END, a.occurred_at, a.id
+		 ORDER BY CASE WHEN $6 THEN a.id END, a.hidden_at IS NOT NULL, a.occurred_at, a.id
 		 LIMIT $4`, threadKey, user, taken, threadSiblingBatch, maxStoredFiles+1, byID)
 	if err != nil {
 		return nil, fmt.Errorf("capture: reading a thread's undecided messages: %w", err)
@@ -219,7 +235,7 @@ func siblingsTx(
 	for rows.Next() {
 		var s sibling
 		var files []ThreadDocument
-		if err := rows.Scan(&s.id, &s.from, &files); err != nil {
+		if err := rows.Scan(&s.id, &s.from, &s.hidden, &files); err != nil {
 			return nil, fmt.Errorf("capture: reading a thread's undecided messages: %w", err)
 		}
 		s.carriesDocument = hasThreadDocument(files)

@@ -475,9 +475,8 @@ is full" and "one domain is filling it" are never read as the same thing.
 Every decision above can be read, per user, in **Settings → Connections → Activity**.
 
 The tab holds two things. First, **Keep out of capture**: the addresses and domains whose mail never
-comes into the CRM. It lives here instead of under the admin's **Mail capture** settings. Blocking a sender is
-how the reader answers what this page reports. It is no setting for the whole
-installation.
+comes into the CRM. Blocking a sender is how the reader answers what this page reports. It is no
+setting for the whole installation, so the admin's **Mail capture** settings do not hold it.
 
 Then the last 24 hours of the connections the reader owns: a count per result, and a section titled
 **Messages** that the reader opens. In it is a row per message that says when it reached the CRM, which
@@ -485,15 +484,13 @@ connector carried it and what the pipeline decided. Where the decision needs it,
 reason that changes what the decision means. A deferred message shows what later happened to its
 sender, read from the ledger of decisions.
 
-The log is closed by default. It answers a question about one message. Someone who is fixing the pipeline
-asks that, but a user who opens the page is there for something else. Every seat can still reach it; it
-does not move behind the `capture_trace` grant. A user's own trace rows answer to their owner, and
-no grant opens them to more users. So a gate here would make up a rule the API does not have.
+The log is closed by default, because it answers a question about one message. Every seat can reach it
+without the `capture_trace` grant. A user's own trace rows answer to their owner, and no grant opens
+them to more users.
 
 That last column is **for mail rows only**. The ledger belongs to the mail ladder and keys on an
-address. Without the guard, a direct message would take on whatever verdict is open for the same
-human's mail. It would tell a user that a conversation they already answered is "waiting on a
-verdict". A channel record has no ladder verdict, which is not the same as having one that is open.
+address. A direct message has no ladder verdict, so it never shows one that is open for the same
+human's mail.
 
 | | |
 |---|---|
@@ -502,12 +499,10 @@ verdict". A channel record has no ladder verdict, which is not the same as havin
 | Scope | Captured messages. Lead capture has its own results, which this tab does not list |
 | Retention | 24 hours, deleted by a sweep every hour |
 
-The trace **names the sender** and keeps a short subject: one address and one subject line, kept to
-320 and 300 characters, never a body. It covers mail dropped as internal, which the CRM otherwise
-stores nothing about. That is what someone looks for when a message is missing.
+The trace **names the sender** and keeps a short subject: one address and one subject line, kept to 320 and 300
+characters, never a body. It covers mail dropped as internal, which the CRM otherwise stores nothing about.
 
-This is on by default. A trace of decisions that names nobody cannot answer the question the page
-exists for: it cannot tell a user what the pipeline dropped. The risk has three limits:
+This is on by default: a trace that names nobody cannot tell a user what was dropped. The risk has three limits:
 
 - the payload is an address and a subject, never the message;
 - the hourly sweep deletes it with its row inside a day;
@@ -515,17 +510,14 @@ exists for: it cannot tell a user what the pipeline dropped. The risk has three 
 
 `capture.trace_payloads: false` in `margince.yaml` turns it off, for an installation whose works
 agreement requires that. The trace then keeps a record of every decision and names nobody. One note
-above the list says so, once, about the installation; a note on each row would read as a fact about
-that message.
+above the list says so, once, about the installation.
 
-You can **set it only in that file**, with no API and no switch in the app. So
-neither choice is one user's to change for their colleagues. The address of an erased subject is never
-written, whatever the setting says. A request to erase that comes inside the window reaches what is
-already there.
+You can **set it only in that file**, with no API and no switch in the app. The address of an erased
+subject is never written, whatever the setting says. A request to erase that comes inside the window
+reaches what is already there.
 
 Operators also get `margince_capture_outcomes_total` on `/metrics`, counted per result since the
-process started. Take a change like "every message from that mailbox was dropped as internal since someone
-registered a domain". It shows up as a turn in the line, which an operator can watch for.
+process started. A mailbox whose mail is all dropped as internal shows up as a turn in the line.
 
 ## 8. Cases
 
@@ -606,20 +598,18 @@ held for its owner to review. Capture does not record whether a stored image was
 A reopened thread keeps the message that caused the new question, even while its mailbox is shared
 or held. It stays pending without a model call until the mailbox is classified again.
 
-The thread check never reads hidden mail. While every mail of a thread is hidden, the question waits, with
-no model call. When the same mailbox also has a visible mail there that needs an answer, the next
-check asks about the oldest one instead. An answer that holds the thread
-also holds the hidden mail. After any other answer the hidden mail gets its own check when it
-returns. With `capture.check_mail_revisions` off, an answer that opens the thread also covers hidden
-mail from the same sender without a document.
+The thread check never reads hidden mail. While every mail of a thread is hidden, the question waits with no
+model call. If the same mailbox has visible mail there that needs an answer, the next check asks about the first
+one. An answer that holds the thread also holds the hidden mail. After any other answer, hidden mail gets its
+own check when it returns.
 
-Mail that arrived after the last try starts with all its tries. Any other mail shares the tries
-already spent, so hiding mails in turn does not buy more model calls. A question about a chat does not move.
+Mail that came in after the question last changed starts with all its tries. Other mail shares the tries already
+spent, so hiding mails in turn buys no more model calls. Once every try is spent, the question stays and the
+thread is held as `unsure`. A question about a chat does not move.
 
 Capture counts invited members and members who cannot sign in, so imported mail still belongs to the company.
 It does not match new mail to retired members. A revoked invite still counts as a member who cannot sign in.
 That state cannot be told apart from an imported member.
-
 
 ### Other pages
 

@@ -7,6 +7,7 @@ package capture
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"testing"
 	"time"
@@ -90,6 +91,16 @@ func (h *hiddenQuestions) ask(thread string, about ids.UUID) {
 func (h *hiddenQuestions) hide(mail ids.UUID) {
 	h.t.Helper()
 	h.exec(`UPDATE activity SET hidden_at = now() WHERE id = $1`, mail)
+}
+
+// restrictContactOf links the mail to a contact under a processing restriction.
+func (h *hiddenQuestions) restrictContactOf(mail ids.UUID) {
+	h.t.Helper()
+	contact := ids.NewV7()
+	h.exec(`INSERT INTO contact (id, full_name, source, captured_by) VALUES ($1, 'Restricted Contact', 'manual', 'human:test')`, contact)
+	h.exec(`INSERT INTO activity_link (activity_id, entity_type, contact_id) VALUES ($1, 'contact', $2)`, mail, contact)
+	h.exec(`INSERT INTO communication_suppression (contact_id, kind, source, captured_by, decided_by_level)
+		VALUES ($1, 'processing_restriction', 'manual', 'human:test', 'subject')`, contact)
 }
 
 func (h *hiddenQuestions) restore(mail ids.UUID) {
@@ -236,6 +247,58 @@ func TestAQuestionNeverMovesToMailThatIsNotTheSeatsToAskAbout(t *testing.T) {
 				t.Fatalf("the question moved to %s, want it to wait at %s", about, first)
 			}
 		})
+	}
+}
+
+func TestAQuestionSkipsMailAboutARestrictedContact(t *testing.T) {
+	t.Parallel()
+	h := newHiddenQuestions(t)
+	first := h.mail(hiddenThread, "First", h.seat)
+	h.ask(hiddenThread, first)
+	h.hide(first)
+	h.restrictContactOf(h.mail(hiddenThread, "Restricted", h.seat))
+
+	h.wantNoneAsked("only mail about a restricted contact is visible")
+	if about, _ := h.question(hiddenThread); about != first {
+		t.Fatalf("the question moved to %s, want it to wait at %s", about, first)
+	}
+	h.wantAsked("a later mail is about nobody restricted", h.mail(hiddenThread, "Third", h.seat))
+}
+
+func TestAFailedMoveLeavesTheOtherQuestionsToBeAsked(t *testing.T) {
+	t.Parallel()
+	h := newHiddenQuestions(t)
+	blocked := h.mail(hiddenThread, "First", h.seat)
+	h.ask(hiddenThread, blocked)
+	h.hide(blocked)
+	h.mail(hiddenThread, "Second", h.seat)
+	const movable, plain = "movable@thread.example", "plain@thread.example"
+	hidden := h.mail(movable, "First", h.seat)
+	h.ask(movable, hidden)
+	h.hide(hidden)
+	want := []ids.UUID{h.mail(movable, "Second", h.seat), h.mail(plain, "Visible", h.seat)}
+	h.ask(plain, want[1])
+	if _, err := ownerConn(t).Exec(t.Context(), `ALTER TABLE capture_thread_verdict ADD CONSTRAINT test_refuses_the_move
+		CHECK (thread_key <> '`+hiddenThread+`' OR first_activity_id = '`+blocked.String()+`')`); err != nil {
+		t.Fatal(err)
+	}
+
+	claimed, err := h.store.ClaimDue(t.Context(), 10)
+	if err != nil {
+		t.Fatalf("a move that failed stopped the pass: %v", err)
+	}
+	got := map[ids.UUID]bool{}
+	for _, c := range claimed {
+		got[c.ActivityID] = true
+	}
+	if len(got) != len(want) || !got[want[0]] || !got[want[1]] {
+		t.Fatalf("asked about %v, want %v", got, want)
+	}
+
+	ended, end := context.WithCancel(t.Context())
+	end()
+	if _, err := h.store.ClaimDue(ended, 10); !errors.Is(err, context.Canceled) {
+		t.Fatalf("an ended pass returned %v, want the cancellation", err)
 	}
 }
 

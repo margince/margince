@@ -35,6 +35,16 @@ func (b *promptRecorder) Complete(ctx context.Context, req model.Request) (model
 // held and unread, and it is asked about once it returns.
 func TestAVisibleReplyOpensWhileTheHiddenMailWaitsForItsOwnAnswer(t *testing.T) {
 	t.Parallel()
+	for name, separate := range map[string]string{"one check a mail": "true", "one check a thread": "false"} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			hiddenMailWaitsForItsOwnAnswer(t, separate)
+		})
+	}
+}
+
+func hiddenMailWaitsForItsOwnAnswer(t *testing.T, separate string) {
+	t.Helper()
 	env := newCaptureEnv(t)
 	e := env.e
 	allowSharedPosture(t, e)
@@ -59,7 +69,7 @@ func TestAVisibleReplyOpensWhileTheHiddenMailWaitsForItsOwnAnswer(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg, err := config.Load(reg, config.Sources{})
+	cfg, err := config.Load(reg, config.Sources{Environ: []string{capturemod.RequireMailRevision.Env() + "=" + separate}})
 	if err != nil {
 		t.Fatal(err)
 	}

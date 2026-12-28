@@ -343,6 +343,7 @@ export function HomeRepairControls({
           { value: "label", label: t("homeRepair.labels") },
         ]}
         label={t("homeRepair.kind")}
+        disabled={activate.isPending}
         onChange={(next) => {
           setSource(next);
           dropReview();
@@ -351,6 +352,7 @@ export function HomeRepairControls({
       <MailSinceField
         source={source}
         value={since}
+        disabled={activate.isPending}
         onChange={(day) => {
           setSince(day);
           dropReview();

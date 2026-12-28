@@ -10,10 +10,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -27,6 +29,7 @@ var movableQuestionSQL = `
 	       SELECT a.id AS mail_id, i.imported_at` +
 	undecidedMailSQL("capture_thread_verdict.thread_key", "capture_thread_verdict.user_id", "@undecided") + `
 	          AND a.kind = 'email' AND a.hidden_at IS NULL
+	          AND NOT ` + auth.ActivityRestrictedSQL("a.id") + `
 	        ORDER BY a.occurred_at, a.id
 	        LIMIT 1) visible
 	 WHERE ` + threadOwedAnswerSQL + `
@@ -35,7 +38,8 @@ var movableQuestionSQL = `
 	                WHERE hid.id = first_activity_id AND hid.kind = 'email' AND hid.hidden_at IS NOT NULL)`
 
 // moveHiddenQuestions points up to limit questions about hidden mail at visible
-// mail of the same thread and seat.
+// mail of the same thread and seat. A move that fails is logged and waits for
+// the next pass. Only an ended context is returned.
 func (s *ThreadVerdictStore) moveHiddenQuestions(ctx context.Context, at time.Time, limit int) error {
 	type waiting struct {
 		ID        ids.UUID
@@ -53,7 +57,11 @@ func (s *ThreadVerdictStore) moveHiddenQuestions(ctx context.Context, at time.Ti
 		return err
 	})
 	if err != nil {
-		return fmt.Errorf("capture: listing the questions about hidden mail: %w", err)
+		if ctx.Err() != nil {
+			return fmt.Errorf("capture: listing the questions about hidden mail: %w", err)
+		}
+		slog.WarnContext(ctx, "capture: listing the questions about hidden mail failed", "err", err)
+		return nil
 	}
 	for _, q := range questions {
 		if err := storekit.RetryLockCycles(ctx, func() error {
@@ -65,7 +73,10 @@ func (s *ThreadVerdictStore) moveHiddenQuestions(ctx context.Context, at time.Ti
 				return moveHiddenQuestionTx(ctx, tx, q.ID, q.ThreadKey, at)
 			})
 		}); err != nil {
-			return fmt.Errorf("capture: moving a question off hidden mail: %w", err)
+			if ctx.Err() != nil {
+				return fmt.Errorf("capture: moving a question off hidden mail: %w", err)
+			}
+			slog.WarnContext(ctx, "capture: moving a question off hidden mail failed", "thread", q.ID.String(), "err", err)
 		}
 	}
 	return nil
@@ -74,8 +85,8 @@ func (s *ThreadVerdictStore) moveHiddenQuestions(ctx context.Context, at time.Ti
 // moveHiddenQuestionTx moves one question, unless it stopped needing it since
 // the listing.
 //
-// Mail imported after the question's last try was never asked about, so it gets
-// the full schedule. Other mail keeps the count and the wait: hiding and
+// Mail imported after the question last changed was never asked about, so it
+// gets the full schedule. Other mail keeps the count and the wait: hiding and
 // restoring two mails in turn would otherwise buy tries without end.
 func moveHiddenQuestionTx(ctx context.Context, tx pgx.Tx, question ids.UUID, threadKey string, at time.Time) error {
 	var mail ids.UUID
