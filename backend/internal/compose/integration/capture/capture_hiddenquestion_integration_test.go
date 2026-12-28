@@ -74,7 +74,7 @@ func hiddenMailWaitsForItsOwnAnswer(t *testing.T, separate string) {
 		t.Fatal(err)
 	}
 	ctx := config.WithBound(t.Context(), cfg)
-	brain := &promptRecorder{medicalDocumentBrain: medicalDocumentBrain{kind: "ordinary"}}
+	brain := &promptRecorder{kind: "ordinary"}
 	engine := compose.NewConfidentialityVerdictEngine(e.Pool, brain, slog.Default())
 	pass := func(step string, wantCalls int, wantFirst, wantSecond string) {
 		t.Helper()
