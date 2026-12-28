@@ -636,3 +636,56 @@ describe("the redirect disclosure", () => {
     expect(screen.getByText(/address on this computer/)).toBeInTheDocument();
   });
 });
+
+describe("OAuthConsent after a stale sign-in refusal", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("asks for a new proof, then re-enters authorize for a fresh nonce", async () => {
+    const assign = vi.fn<(url: string) => void>();
+    vi.stubGlobal(
+      "location",
+      locationDouble({
+        hash: hashWithError("recent_sign_in_required"),
+        assign,
+      }),
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 204 })),
+    );
+    render(<OAuthConsent />);
+    const user = userEvent.setup();
+
+    expect(
+      screen.queryByRole("button", { name: /authorize/i }),
+    ).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", {
+        name: englishCopy["consent.reproveAction"],
+      }),
+    );
+    await user.type(
+      await screen.findByLabelText(
+        englishCopy["password.current"],
+        { exact: false, selector: "input" },
+      ),
+      "a password",
+    );
+    await user.click(
+      screen.getByRole("button", { name: englishCopy["reauth.confirm"] }),
+    );
+
+    await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+    const target = new URL(
+      String(assign.mock.calls[0]?.[0]),
+      "https://test.local",
+    );
+    expect(target.pathname).toBe("/oauth/authorize");
+    expect([...target.searchParams.keys()].sort(stable)).toEqual(
+      [...AUTHORIZE_KEYS].sort(stable),
+    );
+  });
+});

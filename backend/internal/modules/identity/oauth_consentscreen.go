@@ -14,6 +14,8 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+
+	"github.com/margince/margince/backend/internal/platform/auth"
 )
 
 // ConsentScreenPath is the SPA route the authorization flow hands a browser to.
@@ -35,8 +37,8 @@ const ConsentScreenPath = "/consent#/oauth-consent"
 // each into one sentence in the human's language, which is why the marker
 // travels alone and the server's client-facing description does not follow it.
 //
-// Both are terminal: nothing the human clicks fixes them, so the screen ends
-// the flow and asks the human to start again from their client.
+// Each hands back no nonce. Only the stale sign-in has a way forward on the
+// screen: prove again, then re-enter /oauth/authorize for a fresh nonce.
 const (
 	consentScreenParamError = "error"
 	// consentScreenParamNonce is the screen's half of the double-submit pair.
@@ -57,6 +59,9 @@ const (
 	// registered. TERMINAL until an admin turns it back on or registers the
 	// tool by hand.
 	consentErrorMethodOff = "method_off"
+	// consentErrorReprove: the session proved its member too long ago to grant
+	// an agent standing authority.
+	consentErrorReprove = auth.RecentSignInRequiredCode
 )
 
 // authorizeScreenParams is the parameter set the consent screen carries and

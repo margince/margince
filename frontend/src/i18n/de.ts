@@ -22167,6 +22167,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Diese Verbindungsanfrage konnte nicht abgeschlossen werden",
   "consent.invalidBody":
     "Diese Verbindungsanfrage ist ungültig. Starte sie in der anderen App neu.",
+  "consent.reproveTitle": "Bestätige, dass du es bist",
+  "consent.reproveBody":
+    "Deine Anmeldung ist eine Weile her. Bestätige, dass du es bist, und autorisiere dann erneut.",
+  "consent.reproveAction": "Bestätigen und fortfahren",
   "consent.methodOffTitle": "Dieses KI-Tool kann sich nicht verbinden",
   "consent.methodOffTool": "Tool: {client}",
   "consent.methodOffReturn": "Würde zurückkehren zu: {host}",
