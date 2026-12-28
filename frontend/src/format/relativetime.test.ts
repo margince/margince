@@ -20,6 +20,15 @@ describe("formatRelativeTime", () => {
     );
   });
 
+  it("uses vừa xong for the last minute in Vietnamese", () => {
+    expect(formatRelativeTime("2026-10-05T11:59:00.001Z", "vi", now)).toBe(
+      "vừa xong",
+    );
+    expect(formatRelativeTime("2026-10-05T11:59:00Z", "vi", now)).toBe(
+      "1 phút trước",
+    );
+  });
+
   it("reads under a minute as this minute", () => {
     expect(formatRelativeTime("2026-10-05T11:59:40Z", "en", now)).toBe(
       "this minute",

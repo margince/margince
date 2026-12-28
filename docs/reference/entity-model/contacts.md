@@ -1114,7 +1114,7 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 
 ## conversation_claim
 
-18 columns · primary key `(id)` · referenced by 0 foreign keys
+19 columns · primary key `(id)` · referenced by 0 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -1124,6 +1124,7 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 | `corrected_at` | `timestamp with time zone` |  | When a human typed over the machine. |
 | `due_at` | `timestamp with time zone` |  |  |
 | `evidence_fingerprint` | `text` | yes |  |
+| `invitees` | `text[]` |  |  |
 | `kind` | `text` | yes | One of `commitment_ours`, `commitment_theirs`, `open_question`, `decision`, `priority`, `objection` and 2 more. |
 | `source_activity_id` | `uuid` | yes | Points at `activity.id`. |
 | `source_quote` | `text` | yes | The verbatim excerpt this was read from, never a summary of it, so the reader can check the claim against what was written. |
@@ -1162,8 +1163,8 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 
 **Triggers**
 
-- `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"body": 20000, "kind": 20000, "source": 20000, "status": 20000, "captured_by": 20000, "source_quote": 20000, "evidence_fingerprint": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"body":20000,"captured_by":20000,"evidence_fingerprint":20000,"kind":20000,"source":20000,"source_quote":20000,"status":20000}')`
-- `text_bound_update`: `AFTER UPDATE FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"body": 20000, "kind": 20000, "source": 20000, "status": 20000, "captured_by": 20000, "source_quote": 20000, "evidence_fingerprint": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"body":20000,"captured_by":20000,"evidence_fingerprint":20000,"kind":20000,"source":20000,"source_quote":20000,"status":20000}')`
+- `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"body": 20000, "kind": 20000, "source": 20000, "status": 20000, "invitees": 20000, "captured_by": 20000, "source_quote": 20000, "evidence_fingerprint": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"body":20000,"captured_by":20000,"evidence_fingerprint":20000,"invitees":20000,"kind":20000,"source":20000,"source_quote":20000,"status":20000}')`
+- `text_bound_update`: `AFTER UPDATE FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"body": 20000, "kind": 20000, "source": 20000, "status": 20000, "invitees": 20000, "captured_by": 20000, "source_quote": 20000, "evidence_fingerprint": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"body":20000,"captured_by":20000,"evidence_fingerprint":20000,"invitees":20000,"kind":20000,"source":20000,"source_quote":20000,"status":20000}')`
 - `trg_conversation_claim_updated`: `BEFORE UPDATE FOR EACH ROW EXECUTE FUNCTION set_updated_at_bump_version()`
 
 ## dedupe_candidate

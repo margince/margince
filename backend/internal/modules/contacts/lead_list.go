@@ -327,7 +327,7 @@ func leadNarrowing(ctx context.Context, in ListLeadsInput, policy leadSLAPolicy,
 		where = append(where, clause)
 	}
 	if in.LeadFlow != nil {
-		where = append(where, storekit.SQLf(leadFlowSQL(ctx)+" = $%d", arg(*in.LeadFlow)))
+		where = append(where, leadFlowSQL(ctx)+storekit.SQLf(" = $%d", arg(*in.LeadFlow)))
 	}
 	if in.Origin != nil {
 		where = append(where, leadOriginClause(*in.Origin, arg))

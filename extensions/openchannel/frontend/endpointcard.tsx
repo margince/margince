@@ -16,7 +16,7 @@ import {
   Row,
   SectionHeader,
   Stack,
-  TextInput,
+  Switch, TextInput,
 } from "@margince/frontend/design-system";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -161,7 +161,8 @@ function EndpointControls({ endpoint }: Readonly<{ endpoint: Endpoint }>) {
   return (
     <>
       <SigningSecret endpointId={endpoint.id} />
-      <PauseResume enabled={endpoint.enabled} />
+      <MessageTasks checked={endpoint.create_tasks===true}/>
+ <PauseResume enabled={endpoint.enabled} />
       <OutboundUrlForm
         key={endpoint.url}
         endpointId={endpoint.id}
@@ -341,4 +342,17 @@ function OutboundUrlForm({
       ) : null}
     </>
   );
+}
+
+function MessageTasks({checked}:Readonly<{checked:boolean}>){
+ const t=useT();
+ const refresh=useRefreshEverything();
+ const change=useMutation({
+ mutationFn:async(next:boolean)=>{
+ const {error,response}=await api.PUT("/ext/openchannel/endpoint/tasks",{body:{create_tasks:next}});
+ if(error||!response.ok) throwProblem(error);
+ },onSettled:refresh,
+ });
+ return <Stack gap="4"><Switch label={t("extOpenchannel.endpoint.tasks")} checked={checked} pending={change.isPending} onChange={next=>change.mutate(next)}/>
+ {change.isError?<ErrorLine>{t("extOpenchannel.endpoint.enabledFailed")}</ErrorLine>:null}</Stack>
 }

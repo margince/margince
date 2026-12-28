@@ -209,3 +209,23 @@ export const FoldedGroup: Story = {
     }),
   },
 };
+
+export const HiddenMembers: Story = {
+  render: ({ item }) => <BatchMembers item={item} />,
+  args: {
+    item: row({
+      id: "duplicates",
+      source: "batch",
+      category: "decisions",
+      level: 6,
+      consequence: "data_drifts",
+      because: [{ kind: "routine" }],
+      actions: [],
+      batch: {
+        key: "duplicates",
+        count: 24,
+        sample: [],
+      },
+    }),
+  },
+};

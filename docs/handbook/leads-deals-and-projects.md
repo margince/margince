@@ -228,7 +228,7 @@ Also called: change a won deal, fix a lost deal.
 
 ### How do I add a contact to a deal?
 To add a contact to a deal in Margince as a stakeholder, open the deal. Choose **Add stakeholder** in its **Committee** card on the **Contacts** tab.
-1. Search for and pick the **Contact** (required). It must already exist.
+1. Open **Contact** to see people at the deal's company who are not on the deal yet. Type part of a name, a company or both to search all contacts. People at the deal's company come first. Pick an existing contact.
 2. You may type a **Role**, such as economic buyer, and a **Started** date.
 3. Choose **Create**.
 Anyone who may edit the deal changes a contact from their row in the **Committee** card. Point at the row to see **Edit stakeholder** and **Take … off the deal** (the ✕). Taking a contact off asks you to confirm in **Remove stakeholder?**, and there is no undo. A contact with several roles shows once, with an Edit and a Remove for each role. An **End** date ends that role; a contact with no other role then leaves the card and its count.

@@ -30,6 +30,7 @@ const maxDealLines = 200
 
 // AddDealLineInput is one line to add. Decimals are exact strings.
 type AddDealLineInput struct {
+	fromAllocation   bool
 	ExpectedRevision int64
 	ReplaceEstimate  bool
 	Currency         *string

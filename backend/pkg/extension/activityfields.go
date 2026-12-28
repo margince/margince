@@ -34,6 +34,8 @@ type ActivityFields struct {
 	// The assignee is any live colleague the unit names. The core refuses an
 	// agent seat or a retired one. A task with no due date is on nobody's
 	// Worklist, so a unit that wants the assignee to see it sets DueAt too.
-	AssigneeID UserID
-	DueAt      time.Time
+	AssigneeID       UserID
+	SourceActivityID string
+	NextWorkday      bool
+	DueAt            time.Time
 }

@@ -466,6 +466,19 @@ kinds:
       the backlog index makes a caught-up tenant one cheap probe.
 
 
+  task_comparison:
+    role: worker
+    go_type: TaskComparisonArgs
+    queue: default
+    timeout: 3m
+    opts_owner: args
+    args:
+      ActivityID: id
+      Stamp: {scalar: true, reason: "A digest of the tied row IDs and versions guards against edits. No message text is stored."}
+    reason: >-
+      Compare a sent email with equally good task matches after the receipt
+      commits. Recheck the receipt and every task before recording completion.
+
   owed_verdict:
     role: worker
     fleet: true
@@ -1382,6 +1395,18 @@ kinds:
   # Enqueued by the approval-notify consumer, in the same transaction as the
   # notice it is about — so a notice that rolls back stages no message, and a
   # message is never staged about a line nobody can see.
+  deal_room_updates:
+    role: worker
+    go_type: RoomUpdatesArgs
+    queue: default
+    timeout: 2m
+    opts_owner: args
+    args:
+      RoomID: id
+      SeatID: id
+      ChangeID: id
+    reason: Mail a buyer the changes since the first event of a fifteen minute window.
+
   notification_email:
     role: worker
     go_type: SendNotificationEmailArgs

@@ -16,6 +16,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 
@@ -23,12 +24,14 @@ import (
 	"github.com/margince/margince/backend/internal/compose/chatclarify"
 	"github.com/margince/margince/backend/internal/compose/whatsappedge"
 	"github.com/margince/margince/backend/internal/compose/zaloedge"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/modules/capture/zalo"
 	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // addGmailCaptureJobs registers every worker that reaches a Google mailbox,
@@ -97,6 +100,11 @@ func addStoredObjectJobs(reg *jobRegistry, pool *pgxpool.Pool, cfg JobRunnerConf
 }
 
 func addCapturePipelineJobs(reg *jobRegistry, pool *pgxpool.Pool, cfg JobRunnerConfig, log *slog.Logger) {
+	refile := newCapturedDealRefileWorker(pool, cfg.ClassifyBrain)
+	if cfg.Blobstore != nil {
+		refile.documents = activities.NewStore(InstallationDB(pool)).WithBlobstore(cfg.Blobstore)
+	}
+	addDeclaredWorker[CapturedDealRefileArgs](reg, refile)
 	addDeclaredWorker[CaptureBackfillReconcileArgs](reg, &captureBackfillReconcileWorker{
 		pool: pool, registry: cfg.GmailRegistry, log: log, enrichEnabled: cfg.EnrichBrain != nil,
 	})
@@ -149,6 +157,7 @@ func addCapturePipelineJobs(reg *jobRegistry, pool *pgxpool.Pool, cfg JobRunnerC
 	// judge a request the owed pass had not yet recognised. Nil without a model
 	// configured for it, and then the pass does what it did before — recognise
 	// requests and settle none.
+	addDeclaredWorker[TaskComparisonArgs](reg, &taskComparisonWorker{settler: NewRequestSettler(pool, cfg.SettlementBrain, nil, log)})
 	addDeclaredWorker[OwedVerdictArgs](reg, &owedVerdictWorker{
 		pool:       pool,
 		classifier: NewOwedClassifier(pool, cfg.OwedBrain, nil, log),
@@ -316,4 +325,72 @@ func (w *captureSyncWorker) Work(ctx context.Context, job *river.Job[CaptureSync
 			"provider", job.Args.Provider, "err", err, rateLimitAttr(err))
 	}
 	return nil
+}
+
+// TaskComparisonArgs pins the evidence so a later edit invalidates the verdict.
+type TaskComparisonArgs struct {
+	ActivityID ids.UUID `json:"activity_id"`
+	Stamp      string   `json:"stamp"`
+}
+
+// Kind gives ambiguous matches a queue separate from request settlement.
+func (TaskComparisonArgs) Kind() string { return "task_comparison" }
+
+// InsertOpts coalesces retries only for the same evidence.
+func (TaskComparisonArgs) InsertOpts() river.InsertOpts {
+	return *jobs.QueuedAs[TaskComparisonArgs](&river.InsertOpts{MaxAttempts: 3, UniqueOpts: river.UniqueOpts{ByArgs: true}})
+}
+
+func enqueueTaskComparison(ctx context.Context, tx pgx.Tx, mail ids.ActivityID, stamp string) error {
+	q, err := callerTxJobs()
+	if err != nil {
+		return err
+	}
+	return q.EnqueueTx(ctx, tx, TaskComparisonArgs{ActivityID: mail.UUID, Stamp: stamp}, nil)
+}
+
+type taskComparisonWorker struct{ settler *RequestSettler }
+
+func (w *taskComparisonWorker) Work(ctx context.Context, job *river.Job[TaskComparisonArgs]) error {
+	if w.settler.brain == nil {
+		return nil
+	}
+	ctx = principal.WithActor(ctx, principal.Principal{Type: principal.PrincipalSystem, ID: activities.RequestSettlementActor, Permissions: principal.Permissions{RowScope: principal.RowScopeAll}})
+	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
+	mail := ids.From[ids.ActivityKind](job.Args.ActivityID)
+	return jobs.FaultContext(ctx, w.settler.store.CompareAnswers(ctx, mail, job.Args.Stamp, func(rows []activities.ComparisonRow) (map[ids.UUID]bool, error) {
+		return w.settler.compareTasks(ctx, rows)
+	}))
+}
+
+func (s *RequestSettler) compareTasks(ctx context.Context, rows []activities.ComparisonRow) (map[ids.UUID]bool, error) {
+	mail := rows[0]
+	if len([]rune(mail.Body)) > extractBodyLimit {
+		return map[ids.UUID]bool{}, nil
+	}
+	answer := threadMessage{ID: mail.ID, Subject: mail.Subject, Body: mail.Body, Direction: ownerOutbound, Attachments: mail.Files}
+	done := map[ids.UUID]bool{}
+	for tasks := rows[1:]; len(tasks) > 0; {
+		n := min(len(tasks), settleBatchSize)
+		batch := make([]settleCandidate, 0, n)
+		for _, task := range tasks[:n] {
+			request := threadMessage{ID: task.ID, Direction: ownerInbound, Body: task.Subject + "\n" + task.Body}
+			batch = append(batch, settleCandidate{Request: activities.RepliedRequest{RequestID: task.ID, NewestAnswerID: mail.ID}, Messages: []threadMessage{request, answer}})
+		}
+		verdicts, err := s.ask(ctx, batch)
+		if err != nil {
+			return nil, err
+		}
+		for _, v := range verdicts.results {
+			if v.Verdict == activities.RequestSettled && v.Confidence >= settleConfidenceFloor {
+				for _, task := range tasks[:n] {
+					if task.ID.String() == v.ID {
+						done[task.ID] = true
+					}
+				}
+			}
+		}
+		tasks = tasks[n:]
+	}
+	return done, nil
 }

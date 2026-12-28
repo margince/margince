@@ -71,9 +71,17 @@ func (s *Store) CompleteContactTasksAnsweredByTx(ctx context.Context, tx pgx.Tx,
 	if guard != nil {
 		return s.completeGuardedReviewTx(ctx, tx, email, human, guard)
 	}
-	task, err := mailAnswerTx(ctx, tx, email, human, nil)
+	var tied []ids.UUID
+	task, err := mailAnswerTx(ctx, tx, email, human, nil, &tied)
 	if err != nil {
 		return 0, err
+	}
+	if len(tied) > 1 && s.enqueueTie != nil {
+		snapshot, err := readTieTx(ctx, tx, email, tied)
+		if err != nil || len(snapshot) == 0 {
+			return 0, err
+		}
+		return 0, s.enqueueTie(ctx, tx, email, tieStamp(snapshot))
 	}
 	return s.completeAnswerTx(ctx, tx, email, task, UpdateActivityInput{})
 }
@@ -184,7 +192,7 @@ func reopenedAfterAnswerSQL(task string) string {
  WHERE answered.entity_type='activity' AND answered.entity_id=` + task + `.id AND answered.evidence ? '` + taskAnsweredBy + `')`
 }
 
-func mailAnswerTx(ctx context.Context, tx pgx.Tx, email ids.ActivityID, human string, recheck *ids.UUID) (ids.UUID, error) {
+func mailAnswerTx(ctx context.Context, tx pgx.Tx, email ids.ActivityID, human string, recheck *ids.UUID, tie ...*[]ids.UUID) (ids.UUID, error) {
 	args := schedulingArgs{}
 	query := `JOIN activity sent ON sent.id=` + args.add(email) + mailAnswersTaskSQL("task", "sent", args.add(human))
 	// A colleague-only reply can settle its own task. Protect partial buyer
@@ -196,7 +204,7 @@ func mailAnswerTx(ctx context.Context, tx pgx.Tx, email ids.ActivityID, human st
 	}
 	query += ` AND (NOT offer.matches OR ` + edited + ` OR ` + reviewBuyersSQL("task", "sent", "bool_or") + `)`
 	veto := `offer.matches AND (` + edited + ` OR NOT ` + reviewBuyersSQL("task", "sent", "bool_and") + `)`
-	return uniqueAnswerTx(ctx, tx, "sent", query, veto, args, recheck)
+	return uniqueAnswerTx(ctx, tx, "sent", query, veto, args, recheck, tie...)
 }
 
 // answerableTaskSQL is the task side the meeting and chat doors share. It is

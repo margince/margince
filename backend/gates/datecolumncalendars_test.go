@@ -77,6 +77,7 @@ var dateColumnCalendars = map[string]dateColumnCalendar{
 	"contract.ends_on":                     {calendar: installationDay},
 	"contract.fx_rate_date":                {calendar: installationDay},
 	"contract.renewal_on":                  {calendar: installationDay},
+	"attachment.signed_on":                 {calendar: utcDay, why: "An envelope has one completion day across receiving mailboxes."},
 	"contract.signed_on":                   {calendar: installationDay},
 	"contract.starts_on":                   {calendar: installationDay},
 	"deal.expected_close_date":             {calendar: installationDay},

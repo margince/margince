@@ -59,6 +59,7 @@ func New() extension.Extension {
 			{Name: "openchannel_open", Handle: open},
 			{Name: "openchannel_read_endpoint", Handle: readEndpoint},
 			{Name: "openchannel_mint_secret", Handle: mintSecret},
+			{Name: "openchannel_set_tasks", Handle: setTasks},
 			{Name: "openchannel_set_enabled", Handle: setEnabled},
 			{Name: "openchannel_register_url", Handle: registerURL},
 			{Name: "openchannel_list_inbound", Handle: listInbound},

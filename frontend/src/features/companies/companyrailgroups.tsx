@@ -9,6 +9,7 @@ import { OwnerName } from "../../components/entityref";
 import type { RailEdit } from "../../components/railfield";
 import { useSectionEdit } from "../../components/sectionedit";
 import { useTagsFlow, useTagsRow } from "../../components/tagsflow";
+import { RecordedDate } from "../../design-system/readonlyvalue";
 import type {
   DetailRow,
   DetailSection,
@@ -123,7 +124,11 @@ export function useMoreSection(
     {
       key: "created",
       term: t("list.created"),
-      value: formatDateAbbrev(company.created_at, locale, zone),
+      value: (
+        <RecordedDate>
+          {formatDateAbbrev(company.created_at, locale, zone)}
+        </RecordedDate>
+      ),
     },
     {
       key: "vat",

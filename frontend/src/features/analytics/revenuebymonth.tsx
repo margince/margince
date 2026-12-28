@@ -6,6 +6,7 @@ import { useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { ActionRow } from "../../design-system/actionrow";
+import { AppLink } from "../../design-system/applink";
 import { Button, Field } from "../../design-system/atoms";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
 import { DateInput, isoOrBlank } from "../../design-system/dateinput";
@@ -21,7 +22,8 @@ import {
 import { useLocale, useT } from "../../i18n";
 import { downloadBytes } from "../../lib/download";
 import { unwrap } from "../../lib/problem";
-import { navigate } from "../../lib/router";
+import { navigate, routeHash } from "../../lib/router";
+import { hashWithParams } from "../../lib/urlstate";
 
 import { type AnalyticsScope, scopeQuery } from "./analytics.context";
 
@@ -210,7 +212,21 @@ function RevenueTable({ report }: Readonly<{ report: Report }>) {
                 key: "reason",
                 header: t("revenue.reason"),
                 render: (row) =>
-                  row.reason ? t(`revenue.reason.${row.reason}`) : "",
+                  row.reason === "no_lines" && row.writable ? (
+                    <AppLink
+                      href={hashWithParams(
+                        routeHash({ screen: "deals", id: row.deal_id }),
+                        new Map([["edit", "products"]]),
+                      )}
+                      onClick={(event) => event.stopPropagation()}
+                    >
+                      {t("revenue.reason.no_lines")}
+                    </AppLink>
+                  ) : row.reason ? (
+                    t(`revenue.reason.${row.reason}`)
+                  ) : (
+                    ""
+                  ),
               },
             ]}
           />

@@ -14,7 +14,7 @@ import (
 
 // PreviewWinBilling returns the rounded contract billing proposal.
 func (h Handlers) PreviewWinBilling(w http.ResponseWriter, r *http.Request, id commonapi.Id, params dealsapi.PreviewWinBillingParams) {
-	out, err := h.store.PreviewWinBilling(r.Context(), pathID[ids.DealKind](id), BillingPreviewInput{Months: params.Months, Model: string(params.BillingModel), AmountMinor: params.AmountMinor, Currency: params.Currency})
+	out, err := h.store.PreviewWinBilling(r.Context(), pathID[ids.DealKind](id), BillingPreviewInput{SingleLine: params.SingleLine != nil && *params.SingleLine, Months: params.Months, Model: string(params.BillingModel), AmountMinor: params.AmountMinor, Currency: params.Currency})
 	if err != nil {
 		writeStoreErr(w, r, err)
 		return

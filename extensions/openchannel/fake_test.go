@@ -403,7 +403,7 @@ func (e errScripted) Error() string {
 // added to the projection is ONE edit in the fixtures rather than one per
 // scripted row.
 func endpointRow(id, userID, url string, enabled bool) []any {
-	return []any{id, userID, inboundSlug, ownerRef, url, enabled, int64(0), int64(0), nil, nil, 1}
+	return []any{id, userID, inboundSlug, ownerRef, url, enabled, false, int64(0), int64(0), nil, nil, 1}
 }
 
 // jsonOf decodes a handler's answer, failing the test rather than the caller.

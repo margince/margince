@@ -9,6 +9,7 @@ package contacts
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
@@ -186,4 +187,17 @@ func readContactEmployers(ctx context.Context, tx pgx.Tx, contactIDs []ids.UUID)
 		}
 	}
 	return out, rows.Err()
+}
+
+func employerMatch(ctx context.Context, q string, arg func(any) int) (string, error) {
+	from, visible, err := currentEmployerFrom(ctx, "rel.contact_id=contact.id", arg)
+	if err != nil || !visible {
+		return "", err
+	}
+	var words []string
+	for word := range strings.FieldsSeq(q) {
+		pattern := "'%' || " + storekit.EscapeLikeSQL(storekit.SQLf("f_fold_apostrophes(lower($%d))", arg(word))) + " || '%'"
+		words = append(words, "(f_fold_apostrophes(lower(company.display_name)) LIKE "+pattern+" OR f_fold_apostrophes(lower(contact.full_name)) LIKE "+pattern+")")
+	}
+	return "EXISTS (SELECT 1" + from + " AND NOT company.is_anchor AND " + strings.Join(words, " AND ") + ")", nil
 }

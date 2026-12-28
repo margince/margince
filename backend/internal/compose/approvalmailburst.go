@@ -69,7 +69,11 @@ func approvalMailMessage(items []approvalMailItem, base string, words mailcopy.C
 	body.Paragraph(words.NotificationIntro)
 	for _, item := range items {
 		writeNoticeSection(&body, item.attempt.Notice, item.facts)
-		body.Append(approvalMailAction(item.attempt, base, words))
+		if item.attempt.Notice.Kind == notices.KindRoomBuyerWrote {
+			body.Action(words.NotificationOpen, mailcopy.Destination(base, noticeMailFragment(item.attempt.Notice)))
+		} else {
+			body.Append(approvalMailAction(item.attempt, base, words))
+		}
 	}
 	body.Action(words.MailReview, mailcopy.Destination(base, mailcopy.WorklistFragment))
 	subject := words.NotificationSubject + fmt.Sprintf(words.MailBurstCount, len(items))

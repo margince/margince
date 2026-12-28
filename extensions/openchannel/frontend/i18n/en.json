@@ -1,4 +1,5 @@
 {
+  "extOpenchannel.endpoint.tasks": "Create a task for me for each message",
   "extOpenchannel.endpoint.absent": "No endpoint open",
   "extOpenchannel.endpoint.enabled": "Accepting requests",
   "extOpenchannel.endpoint.enabledFailed": "The endpoint may not have changed. Check its state above before you retry.",

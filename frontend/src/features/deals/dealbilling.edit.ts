@@ -28,6 +28,7 @@ export function billingEditFields(
   return [
     {
       key: "billing_months",
+      showWhen: (values) => values.billing_model !== "one_time",
       label: "deals.winBillingMonths",
       type: "number",
       hint: t("deals.billingOptional"),
@@ -53,6 +54,14 @@ export function billingEditFields(
         { value: "recurring", label: t("deals.winBillingMonthly") },
       ],
       requiredWhen: (values) => Boolean(values.billing_months),
+      validate: (value) => {
+        if (value !== "one_time") return undefined;
+        if (!state.canPrice) return t("deals.billingTotalNeeded");
+        if (state.failed) return t("deals.winCommercialFailed");
+        return state.loading || !state.preview
+          ? t("deals.winCommercialLoading")
+          : undefined;
+      },
     },
     {
       key: "confirmed_billing_total_minor",
@@ -116,7 +125,10 @@ export function useBillingEditFields(
       ? typedAmountText(deal.amount_minor, deal.currency, locale)
       : "");
   const amount = typedMinorOrNaN(amountText, currency, locale);
-  const months = Number(formValues.billing_months);
+  const months =
+    formValues.billing_model === "one_time"
+      ? 1
+      : Number(formValues.billing_months);
   const model = formValues.billing_model;
   const canPrice =
     Number.isSafeInteger(amount) && amount >= 0 && Boolean(currency);

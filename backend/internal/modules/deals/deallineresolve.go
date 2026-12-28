@@ -40,7 +40,8 @@ func (s *Store) resolveNewDealLine(ctx context.Context, tx pgx.Tx, currency stri
 	if in.DiscountPct != nil {
 		line.DiscountPct = *in.DiscountPct
 	}
-	if in.ProductID != nil {
+	// A saved allocation already fixes the product, even after archival.
+	if in.ProductID != nil && !in.fromAllocation {
 		var err error
 		if defaults, err = resolveProductSnapshot(ctx, tx, in.ProductID, currency, "", defaults); err != nil {
 			if errors.Is(err, apperrors.ErrNotFound) {
@@ -48,6 +49,8 @@ func (s *Store) resolveNewDealLine(ctx context.Context, tx pgx.Tx, currency stri
 			}
 			return dealLineRow{}, err
 		}
+	}
+	if in.ProductID != nil {
 		product := in.ProductID.UUID
 		line.ProductID = &product
 		if err := tx.QueryRow(ctx, `SELECT name, sku, component_kind FROM product WHERE id = $1`, product).

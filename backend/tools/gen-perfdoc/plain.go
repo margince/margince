@@ -69,6 +69,7 @@ var questions = []question{
 	}},
 	{"How fast does a record with a long history open?", []moment{
 		{"history_company_360", "A company's whole page", recorded},
+		{"history_conversation_suggestions", "Recipients copied on a contact’s mail", recorded},
 		{"history_contact_360", "A contact's whole story", recorded},
 		{"history_search_to_deal", "Search, then open the deal", recorded},
 		{"history_thread", "One long mail conversation", recorded},

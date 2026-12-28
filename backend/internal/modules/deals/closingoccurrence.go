@@ -103,6 +103,9 @@ func currentClosingOccurrence(ctx context.Context, tx pgx.Tx, dealID ids.DealID)
 // attachClosingOccurrence puts the deal's current closing on the wire shape,
 // leaving it absent where the deal is open or its history cannot say.
 func attachClosingOccurrence(ctx context.Context, tx pgx.Tx, id ids.DealID, d *commonapi.Deal) error {
+	if d.Status == commonapi.DealStatusOpen {
+		return nil
+	}
 	occurrence, found, err := currentClosingOccurrence(ctx, tx, id)
 	if err != nil {
 		return err

@@ -119,9 +119,9 @@ function mount(
             },
           ],
         };
-      else if (path === "/v1/search")
+      else if (path === "/v1/contacts")
         body = {
-          data: [{ type: "contact", id: "contact-b", title: "Other buyer" }],
+          data: [{ id: "contact-b", full_name: "Other buyer" }],
         };
       else if (path.endsWith("/360"))
         body = {

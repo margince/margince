@@ -883,3 +883,26 @@ describe("the buyer's own withheld conversations", () => {
     expect(screen.queryByText(WITHHELD)).toBeNull();
   });
 });
+
+it("requires a press to stop room mail and never exchanges the stop token", async () => {
+  globalThis.location.hash = "#/room?stop=stop-token";
+  const sent = stubRoom({
+    "POST /public/rooms/stop-updates": () =>
+      new Response(null, { status: 204 }),
+  });
+  render(<BuyerRoomScreen />);
+  const button = await screen.findByRole("button", {
+    name: englishCopy["buyerRoom.stopUpdates"],
+  });
+  expect(sent).toHaveLength(0);
+  await userEvent.setup().click(button);
+  expect(
+    await screen.findByText(englishCopy["buyerRoom.stoppedUpdates"]),
+  ).toBeVisible();
+  expect(sent).toMatchObject([
+    {
+      key: "POST /public/rooms/stop-updates",
+      body: { credential: "stop-token" },
+    },
+  ]);
+});

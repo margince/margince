@@ -280,3 +280,9 @@ archive the old room names something the app does not offer.
 
 **Every dead link shows the same page.** A link that was already used
 looks the same as one that never worked.
+
+## Who gets an email
+
+A buyer’s comment goes to the deal owner, the contact for the room and each colleague who wrote there. Only those who can still open the room get a notice. In **Settings**, open **Notifications** and choose **Deal Rooms** to get an email, an in-app notice, a daily email or no notice.
+
+When a colleague writes or adds a document, buyers who have signed in get one email for changes in 15 minutes. It leaves out the text of comments. To stop these emails for this room, follow the link in the email and press **Stop update emails**. You can still request a link to the room.

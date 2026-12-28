@@ -81,6 +81,7 @@ function editor(state: DealCommercial, typedAmount: string | null) {
   return (
     <StoryProviders>
       <DealLinesEditor
+        products={[]}
         dealId="d-1"
         state={state}
         typedAmount={typedAmount}

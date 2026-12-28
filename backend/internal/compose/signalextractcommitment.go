@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/commitmentparty"
+	"github.com/margince/margince/backend/internal/compose/promiseaction"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -204,6 +205,7 @@ func (x *SignalExtractor) emailCommitment(
 		return Commitment{}, false, err
 	}
 	c := Commitment{
+		Invitees:         promiseaction.Guests(event.Summary, event.Quote),
 		Meaning:          event.Meaning,
 		AsOf:             asOf,
 		ReadMessages:     fullyReadMessages(thread.Messages),

@@ -177,10 +177,14 @@ func New(pool *pgxpool.Pool, log *slog.Logger, exts *Extensions, opts ...Option)
 	// not yet capped (before LimitBodies).
 	// TraceContract sits outside the panic guard, so every /v1 answer (its 500
 	// and a mux redirect included) carries X-Request-Id and an access line.
-	return servingConfig(srv.config, originalStorageHTTP(pool, srv.blob, httpserver.TraceContract(log, httpserver.RecoverPanics(log, instrument.HTTP(
+	settingsPolicy := identity.NewInstallationSettings(InstallationDB(pool), NewSettingsStore(pool), StoredConfig(pool))
+	handler := servingConfig(srv.config, originalStorageHTTP(pool, srv.blob, httpserver.TraceContract(log, httpserver.RecoverPanics(log, instrument.HTTP(
 		httpserver.ResolveClientIP(srv.trustedProxies,
 			httpserver.LimitBodies(ceiling,
 				httpserver.SecureHeaders(countingOwnSends(srv.ownSendCounts, capture.NewZaloDomainFile(InstallationDB(pool), noStoreOnCredentialPaths(mux)))))))))))
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		handler.ServeHTTP(w, r.WithContext(httpserver.WithAccessPolicy(r.Context(), settingsPolicy.LogRequests)))
+	})
 }
 
 // newServer assembles the module handler sets. Every cross-module edge is

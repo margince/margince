@@ -15,6 +15,7 @@ import (
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/approvals"
+	"github.com/margince/margince/backend/internal/modules/dealrooms"
 	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -39,6 +40,10 @@ func refreshApprovalNotice(
 	ctx context.Context, pool *pgxpool.Pool, attempt notices.EmailAttempt, now time.Time, use approvalNoticeUse,
 ) (notices.EmailAttempt, approvalMailFacts, bool, error) {
 	var facts approvalMailFacts
+	if attempt.Notice.Kind == notices.KindRoomBuyerWrote {
+		ok, err := dealrooms.NewStore(InstallationDB(pool)).CanReadDealRoom(ctx, attempt.Notice.Target.ID)
+		return attempt, facts, ok, err
+	}
 	if attempt.TeamRequestPage != nil {
 		refreshed, current, err := refreshTeamRequest(ctx, pool, attempt)
 		return refreshed, facts, current, err

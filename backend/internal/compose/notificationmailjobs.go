@@ -143,6 +143,7 @@ const notificationMailActor = "system:notification-mail"
 // one unconfigured worker beside an armed one is a deployment somebody can
 // actually assemble. Work says so at Warn when it happens.
 func addNotificationMailJobs(reg *jobRegistry, pool *pgxpool.Pool, cfg JobRunnerConfig, log *slog.Logger) {
+	addDeclaredWorker[RoomUpdatesArgs](reg, &roomUpdatesWorker{pool: pool, mail: cfg.NotificationMail})
 	addDeclaredWorker[SendNotificationEmailArgs](reg, newNotificationMailWorker(pool, cfg.NotificationMail, log))
 }
 
@@ -251,7 +252,7 @@ func (w *notificationMailWorker) deliver(ctx context.Context, attempt notices.Em
 		return nil
 	}
 	sent := []approvalMailItem{{attempt: attempt, facts: facts}}
-	if attempt.ApprovalID != nil {
+	if attempt.ApprovalID != nil || attempt.Notice.Kind == notices.KindRoomBuyerWrote {
 		sent = append(sent, w.approvalBurst(ctx, seatCtx, attempt)...)
 	}
 	if sent = w.reserveApprovalMail(ctx, seatCtx, sent, words); len(sent) == 0 {
@@ -407,6 +408,9 @@ func notificationMessage(notice notices.Notice, facts approvalMailFacts, base st
 
 // noticeMailFragment is where the message's button answers the notice.
 func noticeMailFragment(notice notices.Notice) string {
+	if notice.Kind == notices.KindRoomBuyerWrote {
+		return mailcopy.DealRecordFragment + notice.Target.ID.String() + "/room"
+	}
 	if notice.Kind == notices.KindWebsiteLead || notice.Kind == notices.KindLeadSLA {
 		return mailcopy.RecordFragment(notice.Target.Type, notice.Target.ID.String())
 	}

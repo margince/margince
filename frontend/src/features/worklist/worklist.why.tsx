@@ -65,25 +65,20 @@ export function BatchMembers({ item }: Readonly<{ item: WorklistItem }>) {
   const { locale } = useLocale();
   const members = namedMembers(item);
   const { count = 0, at_least } = item.batch ?? {};
+  if (!members.length) return <BatchReviewButton item={item} />;
   const rest = count - members.length;
   return (
     <>
-      {members.length > 0 && (
-        <WhySection heading={t("worklist.why.batch_members")}>
-          <Lines lines={members} />
-          {rest > 0 && (
-            <p>
-              {plural("worklist.why.batch_more", rest, {
-                count: floorFigure(
-                  formatNumber(rest, locale),
-                  !!at_least,
-                  rest,
-                ),
-              })}
-            </p>
-          )}
-        </WhySection>
-      )}
+      <WhySection heading={t("worklist.why.batch_members")}>
+        <Lines lines={members} />
+        {rest > 0 && (
+          <p>
+            {plural("worklist.why.batch_more", rest, {
+              count: floorFigure(formatNumber(rest, locale), !!at_least, rest),
+            })}
+          </p>
+        )}
+      </WhySection>
       <WorkDetailVerbs>
         <BatchReviewButton item={item} />
       </WorkDetailVerbs>

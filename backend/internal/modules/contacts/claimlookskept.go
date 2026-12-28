@@ -123,10 +123,21 @@ func FindKeptEvidence(ctx context.Context, tx pgx.Tx, open []ids.UUID) (map[ids.
 		  JOIN activity_participant ap ON ap.activity_id = m.id AND ap.role = 'attendee'
 		   AND ap.response = 'accepted' AND ap.contact_id IS NOT NULL AND `+auth.ParticipantStandsSQL("ap", "m")+`
 		  JOIN contact g ON g.id = ap.contact_id AND g.archived_at IS NULL AND (%[2]s)
-		 WHERE c.id = ANY($%[4]d) AND c.body ~* '\yinvit'
+		 WHERE c.id = ANY($%[4]d) AND (cardinality(c.invitees)>0 OR (c.invitees IS NULL AND c.body ~* '\yinvit'))
 		   AND (EXISTS (SELECT 1 FROM activity_participant mine WHERE mine.activity_id = m.id AND mine.contact_id = c.contact_id)
 		        OR EXISTS (SELECT 1 FROM activity_link mine WHERE mine.activity_id = m.id AND mine.contact_id = c.contact_id))
-		   AND (g.id = c.contact_id
+		   AND ((cardinality(c.invitees)>0 AND lower(trim(g.full_name)) IN (SELECT lower(trim(guest_name)) FROM unnest(c.invitees) guest_name)
+ AND NOT EXISTS (SELECT 1 FROM unnest(c.invitees) guest_name
+ WHERE trim(guest_name)='' OR (SELECT count(*)=1 AND bool_and(EXISTS (
+ SELECT 1 FROM activity_participant accepted WHERE accepted.activity_id=m.id
+ AND accepted.contact_id=named.id AND accepted.role='attendee' AND accepted.response='accepted'
+ AND `+auth.ParticipantStandsSQL("accepted", "m")+`))
+ FROM contact named WHERE named.archived_at IS NULL AND (%[5]s)
+ AND (named.id=c.contact_id OR `+worksWithClaimContactSQL("named")+`)
+ AND lower(trim(named.full_name))=lower(trim(guest_name))) IS NOT TRUE))
+ OR (c.invitees IS NULL AND ((g.id = c.contact_id AND
+                (c.body ~* '\yinvit(e|ation)s?([[:space:]]+for[[:space:]]+(a |the )?(call|meeting|demo))?[.!]?[[:space:]]*$'
+                 OR (`+nameInBodySQL("g")+` AND c.body !~* '\y(and|also|with)\y')))
 		        OR (`+nameInBodySQL("g")+`
 		            AND `+worksWithClaimContactSQL("g")+`
 		            AND NOT EXISTS (SELECT 1 FROM contact other
@@ -136,7 +147,7 @@ func FindKeptEvidence(ctx context.Context, tx pgx.Tx, open []ids.UUID) (map[ids.
 		        WHERE named.id <> c.contact_id AND named.archived_at IS NULL AND (%[5]s)
 		          AND `+nameInBodySQL("named")+` AND (g.id = c.contact_id OR `+worksWithClaimContactSQL("named")+`)
 		          AND NOT EXISTS (SELECT 1 FROM activity_participant there WHERE there.activity_id = m.id
-		               AND there.contact_id = named.id AND there.role = 'attendee' AND there.response = 'accepted'))
+		               AND there.contact_id = named.id AND there.role = 'attendee' AND there.response = 'accepted'))))
 		 ORDER BY c.id, m.occurred_at, m.id`, meetingScope, scopes[0], scopes[1], claimPos, scopes[2]), args...)
 	if err != nil {
 		return nil, fmt.Errorf("find the promises that look kept: %w", err)

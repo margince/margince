@@ -19,16 +19,20 @@ package dealrooms
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
 	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
+
+const stopTokenArg = "token"
 
 // linkRequestPrincipal is the actor a self-service reissue is attributed to.
 // No human acted on the seller's side, and the buyer is not yet authenticated
@@ -213,4 +217,28 @@ func stampLinkRequest(ctx context.Context, tx pgx.Tx, email string) ([]linkReque
 		return nil, fmt.Errorf("note a deal room link request: %w", err)
 	}
 	return seats, nil
+}
+
+// StopUpdates limits the bearer to ending notices for one seat.
+func (s *Store) StopUpdates(ctx context.Context, token ids.UUID) error {
+	actor, err := storekit.Actor(ctx)
+	if err != nil {
+		return err
+	}
+	if actor.ID != linkRequestPrincipal.ID {
+		return apperrors.ErrPermissionDenied
+	}
+	return s.tx(ctx, func(tx pgx.Tx) error {
+		var seat ids.UUID
+		var stopped time.Time
+		err := tx.QueryRow(ctx, `UPDATE deal_room_participant SET updates_stopped_at=now(),stop_token=NULL WHERE stop_token=@token AND NOT preview AND revoked_at IS NULL AND updates_stopped_at IS NULL RETURNING id,updates_stopped_at`, pgx.StrictNamedArgs{stopTokenArg: token}).Scan(&seat, &stopped)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		_, err = storekit.Audit(ctx, tx, "update", participantObject, seat, map[string]any{"updates_stopped_at": nil}, map[string]any{"updates_stopped_at": stopped})
+		return err
+	})
 }

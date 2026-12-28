@@ -214,7 +214,9 @@ describe("the deal's committee card", () => {
     );
     expect(forGap).toBeDefined();
     if (forGap) {
-      await user.click(forGap);
+      const icon = forGap.querySelector(".dc-face-open");
+      if (!icon) throw new Error("The add icon must belong to its button");
+      await user.click(icon);
     }
     const dialog = await screen.findByRole("dialog");
     expect(

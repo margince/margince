@@ -6,7 +6,7 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useCallback, useId, useState } from "react";
+import { type ReactNode, useCallback, useId, useState } from "react";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { Button, Field, Modal, TextInput } from "../design-system/atoms";
@@ -30,7 +30,11 @@ import {
   type RoleVocabulary,
   roleFromTyped,
 } from "../lib/recordlabels";
-import { type Candidate, searchByEntity } from "../lib/relationshipcandidates";
+import {
+  type Candidate,
+  searchByEntity,
+  searchContactCandidates,
+} from "../lib/relationshipcandidates";
 import { KIND_LABELS } from "../lib/relationshipkinds";
 import { SEARCH_HIT_KIND_KEY } from "../lib/searchkinds";
 import type { CreateField } from "./create";
@@ -198,6 +202,9 @@ export function AddRelationshipAction({
   variant,
   seatRole,
   describedBy,
+  icon,
+  dealCompany,
+  seated,
 }: Readonly<{
   scope: RelationshipScope;
   // The id of the anchor page's sentence about why its record takes no
@@ -219,6 +226,9 @@ export function AddRelationshipAction({
   seatRole?: string;
   // The id of the words that say which seat this verb fills.
   describedBy?: string;
+  icon?: ReactNode;
+  dealCompany?: string | null;
+  seated?: readonly string[];
 }>) {
   const t = useT();
   const queryClient = useQueryClient();
@@ -250,8 +260,12 @@ export function AddRelationshipAction({
   const contactId = "contact_id" in scope ? scope.contact_id : undefined;
   const employerUnavailableMessage = t("rel.employerUnavailable");
   const nameLoadFailed = t("ref.nameLoadFailed");
+  const preferredCompany = entity === "contact" ? dealCompany : undefined;
   const searchTargets = useCallback(
-    async (query: string) => {
+    async (query: string): Promise<Candidate[]> => {
+      if (preferredCompany) {
+        return searchUnseatedContacts(query, preferredCompany, seated);
+      }
       let companyIds: string[] = [];
       if (entity === "deal" && contactId) {
         let employers: string[] | undefined;
@@ -292,6 +306,8 @@ export function AddRelationshipAction({
     },
     [
       contactId,
+      preferredCompany,
+      seated,
       employmentZone,
       entity,
       queryClient,
@@ -360,6 +376,7 @@ export function AddRelationshipAction({
         onClick={() => setOpen(true)}
         data-testid="add-relationship"
       >
+        {icon}
         {t(addLabel)}
       </Button>
       <Modal open={open} onClose={close} labelledBy={headingId} intent="form">
@@ -397,7 +414,9 @@ export function AddRelationshipAction({
                 key={kind}
                 placeholder={t("merge.searchPlaceholder")}
                 searchTargets={searchTargets}
-                searchOnFocus={entity === "deal"}
+                searchOnFocus={
+                  entity === "deal" || (entity === "contact" && !!dealCompany)
+                }
                 unavailableReason={(candidate) =>
                   pickRefusal(endpoint, candidate, t)
                 }
@@ -470,4 +489,21 @@ export const relationshipEditFields: CreateField[] = [
 export function orNull(value: unknown): string | null {
   const text = typeof value === "string" ? value.trim() : "";
   return text.length > 0 ? text : null;
+}
+
+async function searchUnseatedContacts(
+  query: string,
+  dealCompany: string,
+  seated?: readonly string[],
+) {
+  const [own, all] = await Promise.all([
+    searchContactCandidates(query, dealCompany),
+    query.trim() ? searchContactCandidates(query) : [],
+  ]);
+  const skip = new Set(query.trim() ? [] : seated);
+  return [...own, ...all].filter((contact) => {
+    if (skip.has(contact.id)) return false;
+    skip.add(contact.id);
+    return true;
+  });
 }

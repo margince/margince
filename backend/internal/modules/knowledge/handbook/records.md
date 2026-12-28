@@ -99,7 +99,7 @@ A title read from a signature also fills the current main job's role when it is 
 A contact also holds an owner, a consent record for each purpose, a relationship strength and when they were last active. If they started as a lead, it holds a link back to that lead. **Communication permissions** names the fact on record for each purpose, such as **Recent business contact recorded** or **Marketing opt-out recorded**. It is not permission for every message: each one is checked when it is sent. Open **Manage consent and proof history** to read the recorded proof, its source and date.
 
 ### How do I merge duplicate contacts?
-To merge two duplicate contacts in Margince, open the contact you want to remove, choose **More actions**, then **Merge contact**.
+A shared number suggests a duplicate only if the names could match. A shared office line or a role such as “Sales” is not enough. To merge two duplicate contacts in Margince, open the contact you want to remove, choose **More actions**, then **Merge contact**.
 1. Search for the other contact and pick it under **Select record to keep**.
 2. Read the question. It says what the record you keep takes over, and that a merge cannot be undone. Each name carries its company, title and email, so two contacts with one name stay apart.
 3. Choose **Merge**. Margince opens the contact you kept and says "{source} was merged into {target}." The contact you merged away is archived, not deleted. The band at the top of its page says so and links the contact you kept: "Merged into {target}."

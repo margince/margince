@@ -119,9 +119,9 @@ func TestTheEmploymentRepairReadsTheWorkspaceConsumerMailList(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	holds(mergeTestContact(t, e, "Ola Berg"), "ola")
+	holds(mergeTestContact(t, e, "Zoe Berg"), "zberg")
 	holds(mergeTestContact(t, e, "Kim Lund"), "kim")
-	contact := unresolvedNewerEmployment(t, e, "repaired-role")
+	contact := unresolvedNewerEmployment(t, e, "zoe")
 	holds(contact, "zoe")
 	openPairs := func() int {
 		return e.WsCount(t, `SELECT count(*) FROM dedupe_candidate WHERE disposition = 'open' AND $1 IN (left_contact_id, right_contact_id)`, contact)

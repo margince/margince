@@ -8,8 +8,10 @@ package identity
 
 import (
 	"context"
+	"slices"
 
 	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
+	"github.com/margince/margince/backend/internal/platform/releasefeed"
 )
 
 // InstallationBrand reads the anchor company's name and marks for the caller
@@ -45,6 +47,7 @@ func (h Handlers) WithRefusedLeadFilters(refused RefusedFilters) Handlers {
 // are read as the caller, so each answers for this caller's own grants.
 func (h Handlers) me(ctx context.Context, id Identity) (identityapi.MeResponse, error) {
 	resp := h.meResponse(ctx, id)
+	resp.SecurityRelease = securityRelease(id, releasefeed.Current())
 	asCaller := actorCtx(ctx, id)
 	var err error
 	if resp.RoleNames, err = h.svc.heldRoleNames(asCaller, id.Roles); err != nil {
@@ -78,4 +81,11 @@ func refusedFilters(asCaller context.Context, refused RefusedFilters) (*[]string
 		return nil, err
 	}
 	return &names, nil
+}
+
+func securityRelease(id Identity, notice *releasefeed.Release) *identityapi.SecurityRelease {
+	if notice == nil || !slices.Contains(id.Roles, roleAdmin) {
+		return nil
+	}
+	return &identityapi.SecurityRelease{Version: notice.Version, Severity: notice.Severity, Advisory: notice.Advisory}
 }

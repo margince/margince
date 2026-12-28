@@ -33,6 +33,7 @@ import { useMemberName } from "../../../lib/membernames";
 import { useViewerZone } from "../../../lib/viewerzone";
 import {
   type AddSeat,
+  AddSeatIcon,
   CommitteeReading,
   committeeFoot,
   type SeatExtras,
@@ -58,6 +59,7 @@ type DealCoverage = components["schemas"]["DealCoverage"];
  */
 export function DealCommitteeCard({
   dealId,
+  companyId,
   ownerId,
   coverage,
   withheld,
@@ -67,6 +69,7 @@ export function DealCommitteeCard({
   roleLabel,
 }: Readonly<{
   dealId: string;
+  companyId?: string | null;
   ownerId?: string | null;
   coverage?: DealCoverage;
   withheld: boolean;
@@ -126,8 +129,11 @@ export function DealCommitteeCard({
     ? (gap, describedBy) => (
         <AddRelationshipAction
           scope={{ deal_id: dealId }}
+          dealCompany={companyId}
+          seated={coverage?.stakeholders.map((seat) => seat.contact_id)}
           refusedReasonId={refusedReasonId}
           variant="link"
+          icon={<AddSeatIcon />}
           seatRole={gap?.role}
           describedBy={describedBy}
         />
@@ -158,6 +164,7 @@ export function DealCommitteeCard({
               reasonId={refusedReasonId}
               onClick={() => setNaming(true)}
             >
+              <AddSeatIcon />
               {t("deal.committee.addColleague")}
             </Button>
           ) : undefined

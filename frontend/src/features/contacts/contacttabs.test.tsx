@@ -964,7 +964,7 @@ describe("the meetings tab", () => {
         evidence_fingerprint: "fp-1",
         rule: "meeting_prep",
         headline: "Prepare for Contract review",
-        why_now: "Prepare before the meeting, not after.",
+        why_now: "You meet tomorrow.",
         confidence: "observed_fact",
         evidence: [],
         recommended_action: {
@@ -984,7 +984,7 @@ describe("the meetings tab", () => {
       />,
     );
     expect(screen.getByText("Upcoming")).toBeTruthy();
-    expect(screen.getByText(/Prepare before the meeting/)).toBeTruthy();
+    expect(screen.getByText(/You meet tomorrow/)).toBeTruthy();
     const draft = screen.getByRole("button", { name: "Draft agenda" });
     expect(draft.classList.contains("btn-aiQuiet")).toBe(true);
     expect(draft.querySelector(".sparks-mark")).not.toBeNull();

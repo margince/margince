@@ -560,6 +560,10 @@ paths:
         Default view excludes archived rows and contacts carrying a
         `relationship_mark`. A text search (`q`) still finds a marked contact. Leads never appear here.
       parameters:
+        - name: with_employees
+          in: query
+          description: Also match words in the contact's name and visible current primary employer. The installation's own company is excluded from employer matches.
+          schema: {type: boolean, default: false}
         - name: salutation
           in: query
           schema: {type: string, enum: [mr, ms, none, unset]}
@@ -5005,6 +5009,7 @@ paths:
       security: [{bearerAuth: []}]
       summary: Set a deal's products by hand, replacing every allocation it had.
       description: |-
+        A split set by `set_deal_products` does not feed Revenue by month. Use `add_deal_line` to supply billing.
         A deal in `lines` mode takes its products from its lines and refuses a hand-set list (422 `deal_has_lines`).
         `expected_tag` is the `tag` the caller last read; a set that changed since answers 409 `version_skew`.
         The write does not change the deal's `version`.
@@ -5034,8 +5039,9 @@ paths:
       tags: [Deals]
       operationId: previewWinBilling
       security: [{bearerAuth: []}]
-      summary: Preview the line and rounded contract total before recording billing.
+      summary: Preview the lines and rounded contract total before recording billing.
       parameters:
+        - {name: single_line, in: query, schema: {type: boolean}, description: Price one proposed line without applying the deal product split.}
         - {name: amount_minor, in: query, schema: {type: integer, format: int64, minimum: 0}, description: A typed contract total to preview before saving the edit.}
         - {name: currency, in: query, schema: {type: string, pattern: '^[A-Z]{3}$'}, description: The typed total's currency.}
         - {name: months, in: query, required: true, schema: {type: integer, minimum: 1, maximum: 1200}}
@@ -5049,7 +5055,7 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
         '422': {$ref: '#/components/responses/ValidationError'}
-      description: Preview the line and rounded contract total before recording billing.
+      description: Preview the lines and rounded contract total before recording billing.
   /deals/{id}/lines:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -26153,6 +26159,23 @@ paths:
               schema: {$ref: '#/components/schemas/BriefDelivery'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+  /me/draft-notes:
+    get:
+      tags: [AI]
+      operationId: getDraftNotes
+      security: [{bearerAuth: []}]
+      summary: Read the workspace and personal notes for drafts in your name.
+      description: |-
+        Read these preferences before writing a draft yourself. A connected assistant
+        reads only the notes for the user whose passport it uses.
+      responses:
+        '200':
+          description: Draft preferences for the caller.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MyAiTaskInstruction'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
   /me/notification-preferences:
     get:
       tags: [Identity]
@@ -33477,7 +33500,7 @@ components:
         than the notice kinds: a reader who muted "an automation fired" has not muted "somebody
         is waiting on your approval", so the choice is made per class and every kind the product
         raises is placed in one of them.
-      enum: [automation, lead_sla, approval_pending, website_lead, customer_chat, meeting_booking, capture, coach, system, project_health]
+      enum: [automation, lead_sla, approval_pending, website_lead, customer_chat, meeting_booking, deal_room, capture, coach, system, project_health]
     NotificationDelivery:
       type: string
       description: |-
@@ -34292,6 +34315,10 @@ components:
           readOnly: true
           description: >-
             Whether this caller may attach an activity or meeting to this live contact. Computed with the same row-scope and write-share predicate the attach gate uses. A read-only share grants no attach right. Activity creation also needs its own object permission. Absent means no attach right; the server rechecks every write.
+        write_refusal:
+          type: string
+          readOnly: true
+          description: Why editing is unavailable (archived, seat_read_only, role or no_grant). Absent when writable.
         writable:
           type: boolean
           readOnly: true
@@ -34847,6 +34874,10 @@ components:
           readOnly: true
           description: >-
             Who this record is for. `workspace` is every seat that holds the read grant. `owner` is capture privacy: a connector made this record from a message nothing had judged yet, and it belongs to the mailbox owner alone until something does (not to their team, their manager, or an admin). You are only ever sent a row you may already read, so this discloses nothing new; it says WHY you can see it, which is what lets a page tell "private to you" from "shared with everybody" instead of leaving the owner to guess. An `owner` row reaches your company through a sender result, or through `visibility` on `PATCH /companies/{id}`, which moves it BOTH ways for anybody the write gate admits. Read-only HERE, on the read schema, the same as the contact column beside it: the update request carries the writable copy.
+        write_refusal:
+          type: string
+          readOnly: true
+          description: Why editing is unavailable (archived, seat_read_only, role or no_grant). Absent when writable.
         writable:
           type: boolean
           readOnly: true
@@ -38756,6 +38787,10 @@ components:
         another. A review Margince set, a step the buyer agreed and a booked meeting are three
         facts. An absent field means the records show none, within the mail that was captured.
       properties:
+        signed_documents:
+          type: array
+          items: {type: string}
+          description: Signed deal files with their completion dates.
         review:
           allOf: [{$ref: '#/components/schemas/DealAdviceTask'}]
           description: |-
@@ -39907,6 +39942,27 @@ components:
           items:
             type: string
             enum: [stakeholders, our_side, risks]
+    MyAiTaskInstruction:
+      type: object
+      additionalProperties: false
+      required: [task, instruction, count_as_business, count_as_not_business, configuration, layers]
+      properties:
+        task: {type: string, maxLength: 80}
+        instruction: {type: string, maxLength: 600}
+        count_as_business: {type: array, items: {type: string, maxLength: 40}}
+        count_as_not_business: {type: array, items: {type: string, maxLength: 40}}
+        configuration:
+          type: string
+          maxLength: 64
+          description: |-
+            The configuration the task runs under for this member. `core` with nothing added,
+            otherwise a fingerprint that changes with any change of text or kinds. A reviewed
+            re-run names it and folds it into its review version.
+        layers:
+          type: array
+          items: {type: string, maxLength: 20}
+          description: The layers that apply, core first. A decision can show them as the reason it went this way.
+        updated_at: {type: [string, 'null'], format: date-time, description: When the member last changed it.}
     EmailSignature:
       type: object
       required: [body, html, title, phone, template_active]
@@ -41044,6 +41100,7 @@ components:
       properties:
         deal_id: {type: string, format: uuid}
         mode: {type: string, enum: [estimate, lines, legacy], description: '`estimate` is a value a human typed, `lines` the sum of the lines, `legacy` a deal from before deals had lines.'}
+        unallocated_minor: {type: integer, format: int64, readOnly: true, description: Remainder for the one unpriced product or an extra line when converting a split.}
         amount_basis: {type: [string, 'null'], enum: [lines_net_committed, offer_net, offer_gross, estimate, unknown, null], description: 'What the deal''s amount means. `offer_net` is an accepted offer''s figure without tax. `offer_gross` is an older amount that took an accepted offer''s gross with tax. Null while the deal has no amount.'}
         commercial_revision: {type: integer, format: int64, description: Counts the accepted changes to the lines. Send it back as `expected_revision`.}
         currency: {type: [string, 'null'], pattern: '^[A-Z]{3}$'}
@@ -41234,6 +41291,13 @@ components:
       description: A deal. Mirrors the `deal` table.
       required: [id, name, pipeline_id, stage_id, status, source, captured_by, created_at, updated_at]
       properties:
+        stage_median_days:
+          type: number
+          format: double
+          readOnly: true
+          description: Median days in this stage across at least ten visible deals won in the same pipeline in the past twelve months. Only on an individual open deal.
+        billing_model: {type: string, readOnly: true, enum: [one_time, recurring, mixed], description: Billing shared by the product lines or mixed when they differ.}
+        billing_months: {type: integer, readOnly: true, description: Length in months when all lines have the same recurring term.}
         work_starts_on: {type: [string, 'null'], format: date, description: The day work and billing start.}
         legal_hold:
           type: boolean
@@ -41311,6 +41375,10 @@ components:
             The business channel this opportunity came from, as an administered key from `/acquisition-sources` (referral, inbound, partner, event...). Deliberately NOT the technical `source` field beside it: `source` records how the RECORD reached Margince (a connector, an import, a crawl), while this records how the OPPORTUNITY reached the business. A deal typed in by hand can be a referral; an imported one can be outbound. Null means unclassified, which is different from the explicit `other` key.
         project_id: {type: [string, 'null'], format: uuid, description: 'The body of work this deal belongs to. A deal has at most one project; a project carries several deals over time. The deal and the project must name the same company: a cross-company pointer is refused 422. Null when the caller may not read that project, in which case `masked_fields` names it.'}
         owner_id: {type: [string, 'null'], format: uuid}
+        write_refusal:
+          type: string
+          readOnly: true
+          description: Why editing is unavailable (archived, seat_read_only, role or no_grant). Absent when writable.
         writable:
           type: boolean
           readOnly: true
@@ -41577,6 +41645,7 @@ components:
         deal_id: {type: string, format: uuid}
         name: {type: string}
         status: {type: string, enum: [open, won]}
+        writable: {type: boolean, readOnly: true, description: Whether the reader can edit this deal.}
         close_date_used: {type: boolean}
         amounts: {type: array, items: {type: integer, format: int64}}
         amount_minor: {type: [integer, 'null'], format: int64, description: Contract total in base currency; absent when masked or no FX rate exists.}
@@ -41948,6 +42017,10 @@ components:
           description: >-
             The project's customer: the first company attached with that role, or null when the caller may not read it (in which case `masked_fields` names it) or when the project has no customer. It is a view of `companies`, kept because a project's client is the one company most readers mean; the full picture is the list.
         owner_id: {type: [string, 'null'], format: uuid}
+        write_refusal:
+          type: string
+          readOnly: true
+          description: Why editing is unavailable (archived, seat_read_only, role or no_grant). Absent when writable.
         writable:
           type: boolean
           readOnly: true
@@ -44672,6 +44745,10 @@ components:
         title:
           type: [string, 'null']
           description: A display name distinct from the filename, showing what a reader looks for rather than what arrived.
+        signed_on:
+          type: string
+          readOnly: true
+          description: Calendar date of a verified signature completion, in YYYY-MM-DD form.
         doc_state:
           type: string
           enum: [draft, current, final, superseded]
@@ -45473,11 +45550,12 @@ components:
             whose delivery gave up, both under Needs attention.
         delivery_status:
           type: [string, 'null']
-          enum: [in_progress, sent, parked, null]
+          enum: [in_progress, sent, parked, privacy_stopped, null]
           description: |-
             Where the delivery stands once the message fired, null before. `in_progress`: handed to the
             delivery machinery, not yet accepted by the provider. `sent`: the provider confirmed it.
             `parked`: delivery gave up and the message did not leave; `delivery_outcome` says why.
+            `privacy_stopped`: erasure or a processing restriction stopped delivery permanently.
             After `sendScheduledSendAgain` it is the state of the repeat.
         delivery_outcome:
           type: [string, 'null']
@@ -46201,6 +46279,10 @@ components:
         score_computed: {type: [integer, 'null'], readOnly: true, description: 'Server-derived.'}
         owner_id: {type: [string, 'null'], format: uuid}
         product_id: {type: [string, 'null'], format: uuid, description: 'The product the lead is interested in, set by hand or by the web form that captured it. Product reports count the lead under it.'}
+        write_refusal:
+          type: string
+          readOnly: true
+          description: Why editing is unavailable (archived, seat_read_only, role or no_grant). Absent when writable.
         writable:
           type: boolean
           readOnly: true

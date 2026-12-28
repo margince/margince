@@ -4,7 +4,6 @@
 package draftcheck
 
 import (
-	"regexp"
 	"slices"
 	"strings"
 
@@ -15,10 +14,6 @@ import (
 )
 
 const neutralSalutation = "none"
-
-var familiarOpening = regexp.MustCompile(`(?i)^(?:hi|hey|hallo|moin|servus|liebe[r]?|grüß dich|grüss dich|xin chào|chào|thân gửi)(?:$|[^\p{L}])`)
-
-var formalOpening = regexp.MustCompile(`(?i)^(?:sehr\s+geehrt|kính\s+(?:gửi|thưa))`)
 
 // MatchesGreetingChoices enforces explicit choices; absent choices permit the sender’s own titles.
 // Model-only title invention is checked separately by wrongSalutation.
@@ -41,13 +36,13 @@ func MatchesGreetingChoices(opening string, envelope draftfloor.Envelope, to Gro
 }
 
 func matchesFamiliarOpening(opening string, greeting salutation.Greeting, envelope draftfloor.Envelope, to Grounds) bool {
-	return greetingSalutation(opening) == "" && !formalOpening.MatchString(opening) && len(greeting.Titles) == 0 &&
+	return greetingSalutation(opening) == "" && !greeting.Formal && len(greeting.Titles) == 0 &&
 		(envelope.Salutation != neutralSalutation || !genderedOpening.MatchString(opening)) &&
 		!misaddressed(greeting, Grounds{FirstName: to.FirstName})
 }
 
 func matchesFormalOpening(opening string, greeting salutation.Greeting, to Grounds) bool {
-	if familiarOpening.MatchString(opening) && greetingSalutation(opening) == "" && !formalOpening.MatchString(opening) && len(greeting.Titles) == 0 {
+	if greeting.Familiar && greetingSalutation(opening) == "" && !greeting.Formal && len(greeting.Titles) == 0 {
 		return false
 	}
 	for name := range strings.FieldsSeq(salutation.FoldName(to.LastName)) {

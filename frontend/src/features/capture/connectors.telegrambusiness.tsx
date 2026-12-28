@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useId, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
+import { useAccountAttention } from "../../components/accountattention";
 import { isTeam, VISIBILITY_LABEL } from "../../components/readerteam";
 import { RosterFailedLine, useRoster } from "../../components/roster";
 import { Button } from "../../design-system/atoms";
@@ -63,10 +64,6 @@ import {
   BusinessVisibilityDialog,
 } from "./connectors.telegrambusiness.dialogs";
 import "./connectors.css";
-
-// The Telegram Business accounts whose owners linked the workspace's bot inside
-// Telegram. A link waits here until an admin approves it as a company account;
-// nothing from it is stored before that.
 
 type BusinessConnection = components["schemas"]["TelegramBusinessConnection"];
 type ChannelConnection = components["schemas"]["ChannelConnection"];
@@ -225,8 +222,19 @@ function BusinessRow({
     );
   }
   const pause = toggle && capturing;
+  const needsAttention =
+    gap.length > 0 || handling.unavailable === true || onRetry !== undefined;
+  const anchor = useAccountAttention(
+    connection.ownerLabel,
+    status.tone === "warning" || status.tone === "danger" || needsAttention,
+  );
   return (
-    <div data-testid="telegram-business-connection" {...row.rowProps}>
+    <div
+      id={anchor}
+      tabIndex={-1}
+      data-testid="telegram-business-connection"
+      {...row.rowProps}
+    >
       <ProviderRow
         mark={<ProviderMark providerKey="telegram" />}
         name={connection.ownerLabel}
@@ -237,12 +245,7 @@ function BusinessRow({
           ...gap,
         ])}
         notice={retryOutcome}
-        // Chats nobody handles and failed work keep the badge green.
-        attention={
-          gap.length > 0 ||
-          handling.unavailable === true ||
-          onRetry !== undefined
-        }
+        attention={needsAttention}
         action={action}
         menu={
           <MessagingRowMenu
@@ -322,8 +325,6 @@ export function TelegramBusinessRows({
     },
   });
   const connections = query.data ?? [];
-  // One primary in the panel: a refused bot token leads, as the bot row's
-  // Replace token, so no account's Approve is filled beside it.
   const firstPending =
     bot.status === "reauth_required"
       ? undefined
@@ -412,7 +413,6 @@ export function TelegramBusinessRows({
           onClose={() => setApproving(null)}
           returnFocusTo={focus.target}
           onDone={(approved) => {
-            // An approved row has no Approve button left to take focus back.
             focus.landed();
             setApproving(null);
             void updateCachedConnection(

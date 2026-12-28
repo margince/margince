@@ -16,6 +16,8 @@ import (
 	"strings"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
+	"github.com/margince/margince/backend/internal/shared/kernel/promptlang"
+	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 	"github.com/margince/margince/backend/internal/shared/schema"
 )
@@ -34,8 +36,11 @@ The universal anti-AI baseline always forbids parenthetical em dashes, abstract 
 Return only the requested JSON object.`
 
 // voiceSystemPromptFor names THIS call's data boundary; see promptfence.Fence.Rule.
-func voiceSystemPromptFor(fence promptfence.Fence) string {
-	return voiceSystemPrompt + "\n" + fence.Rule("corpus")
+func voiceSystemPromptFor(fence promptfence.Fence, lang textlang.Lang) string {
+	return voiceSystemPrompt + "\n" + promptlang.Rule(string(lang)) + `
+Apply the reader's language to identity_summary, thinking_pattern, observed_obsessions, directness, structure, register_notes and signature_moves[].move.
+Keep signature_moves[].quote verbatim. Keep openings, closings and vocabulary in the language of the samples. In avoid preserve the author's phrases exactly and explain them in the reader's language. The profile describes style and never determines the language of a draft.
+` + fence.Rule("corpus")
 }
 
 type voiceBrain interface {
@@ -74,18 +79,19 @@ type VoiceSignatureMove struct {
 
 // VoiceInference is the validated model judgment stored in profile_json.
 type VoiceInference struct {
-	IdentitySummary    string               `json:"identity_summary"`
-	ThinkingPattern    string               `json:"thinking_pattern"`
-	ObservedObsessions []string             `json:"observed_obsessions"`
-	Directness         string               `json:"directness"`
-	Structure          string               `json:"structure"`
-	Openings           []string             `json:"openings"`
-	Closings           []string             `json:"closings"`
-	Vocabulary         []string             `json:"vocabulary"`
-	Avoid              []string             `json:"avoid"`
-	SignatureMoves     []VoiceSignatureMove `json:"signature_moves"`
-	RegisterNotes      []string             `json:"register_notes"`
-	Evidence           []string             `json:"evidence"`
+	DescriptionLanguage textlang.Lang        `json:"description_language,omitempty"`
+	IdentitySummary     string               `json:"identity_summary"`
+	ThinkingPattern     string               `json:"thinking_pattern"`
+	ObservedObsessions  []string             `json:"observed_obsessions"`
+	Directness          string               `json:"directness"`
+	Structure           string               `json:"structure"`
+	Openings            []string             `json:"openings"`
+	Closings            []string             `json:"closings"`
+	Vocabulary          []string             `json:"vocabulary"`
+	Avoid               []string             `json:"avoid"`
+	SignatureMoves      []VoiceSignatureMove `json:"signature_moves"`
+	RegisterNotes       []string             `json:"register_notes"`
+	Evidence            []string             `json:"evidence"`
 }
 
 // VoiceArtifact is one complete, validated builder result. ModelName is the
@@ -104,9 +110,8 @@ type VoiceArtifact struct {
 // DeriveVoice creates a bounded request and validates the response against the
 // exact corpus snapshot. sourceHash is supplied by the store that took it.
 //
-//promptlang:exempt the reply describes how ONE contact writes, and its exemplars are quoted from that contact's own samples — validateVoiceInference checks them against the corpus, so a language instruction would both fail that check and describe a voice in a language its owner does not write in.
 //promptvoice:exempt the reply describes how ONE contact writes and quotes their own samples back; a voice of ours would describe the wrong voice.
-func DeriveVoice(ctx context.Context, brain voiceBrain, personality, sourceHash string, samples []VoiceSample) (VoiceArtifact, error) {
+func DeriveVoice(ctx context.Context, lang textlang.Lang, brain voiceBrain, personality, sourceHash string, samples []VoiceSample) (VoiceArtifact, error) {
 	if brain == nil {
 		return VoiceArtifact{}, errors.New("voice build has no model path — configure AI routing or the explicit fake model")
 	}
@@ -128,7 +133,7 @@ func DeriveVoice(ctx context.Context, brain voiceBrain, personality, sourceHash 
 		return validateVoiceInference(candidate, selected)
 	}
 	resp, err := completeVoiceInference(ctx, brain, model.Request{
-		System:   voiceSystemPromptFor(fence),
+		System:   voiceSystemPromptFor(fence, lang),
 		Messages: []model.Message{{Role: roleUser, Content: prompt}},
 		// The shared reasoning cap: a routed reasoning model spends output
 		// tokens on thinking first, and a tighter cap truncates the JSON.
@@ -144,6 +149,7 @@ func DeriveVoice(ctx context.Context, brain voiceBrain, personality, sourceHash 
 	if err := json.Unmarshal([]byte(Unfence(resp.Text)), &inference); err != nil {
 		return VoiceArtifact{}, fmt.Errorf("voice build returned invalid JSON: %w", err)
 	}
+	inference.DescriptionLanguage = lang
 	inference.Evidence = knownEvidenceOnly(inference.Evidence, selected)
 	exemplars := SelectExemplars(selected, stats)
 	return VoiceArtifact{

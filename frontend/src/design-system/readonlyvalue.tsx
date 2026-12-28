@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { type ReactNode, useId } from "react";
+import { useT } from "../i18n";
+import { Clock, Lock } from "./icons";
 import "./readonlyvalue.css";
 import { useDetailTooltip } from "./tooltip";
 
@@ -16,6 +18,7 @@ import { useDetailTooltip } from "./tooltip";
  */
 export function ReadOnlyValue({
   reason,
+  automatic = false,
   className,
   describedBy,
   testId,
@@ -23,6 +26,7 @@ export function ReadOnlyValue({
   children,
 }: Readonly<{
   reason?: string;
+  automatic?: boolean;
   /** False for a value in every row of a list, where a stop per row costs a keyboard reader a press each. */
   tabStop?: boolean;
   className?: string;
@@ -57,6 +61,13 @@ export function ReadOnlyValue({
         aria-describedby={describedBy ?? reasonId}
       >
         {children}
+        {tabStop &&
+          !describedBy &&
+          (automatic ? (
+            <Clock aria-hidden="true" />
+          ) : (
+            <Lock aria-hidden="true" />
+          ))}
         {tip}
       </span>
       {describedBy === undefined && (
@@ -65,5 +76,15 @@ export function ReadOnlyValue({
         </span>
       )}
     </>
+  );
+}
+
+export function RecordedDate({ children }: Readonly<{ children: ReactNode }>) {
+  const t = useT();
+  if (!children) return null;
+  return (
+    <ReadOnlyValue automatic reason={t("record.createdAutomatically")}>
+      {children}
+    </ReadOnlyValue>
   );
 }

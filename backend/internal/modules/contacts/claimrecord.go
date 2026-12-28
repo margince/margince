@@ -27,6 +27,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
+const claimBodyArg = "body"
+
 // A withheld promise remains history without appearing as current work.
 // unplacedPromiseSQL holds a promise the scan could not place. Its admission
 // records no current work: no task was written, and the finding waits under
@@ -92,7 +94,7 @@ func (s *Store) RecordConversationClaimTx(
 // caller's own omission is not reported as a permission problem.
 func validateClaim(in ClaimInput) error {
 	if !values.HasVisibleText(in.Body) {
-		return httperr.Validation("body", "required",
+		return httperr.Validation(claimBodyArg, "required",
 			"a claim says something; an empty one is not a claim")
 	}
 	// An omitted id decodes to the zero UUID with no error, so without this
@@ -132,13 +134,15 @@ func recordClaimInTx(
 	err := tx.QueryRow(ctx, `
 		INSERT INTO conversation_claim
 			(contact_id, kind, body, source_activity_id, source_quote,
-			 due_at, evidence_fingerprint, source, captured_by)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+			 due_at, evidence_fingerprint, source, captured_by,invitees)
+		VALUES (@contact,@kind,@body,@activity,@quote,@due,@fingerprint,@source,@by,@invitees)
 		ON CONFLICT DO NOTHING
 		RETURNING id`,
-		in.ContactID, in.Kind, in.Body,
-		in.ActivityID, in.Quote, in.DueAt,
-		fingerprint, in.Source, by).Scan(&id)
+		pgx.StrictNamedArgs{
+			contactKey: in.ContactID, acquisitionKindField: in.Kind, claimBodyArg: in.Body,
+			string(AcquisitionSourceActivity): in.ActivityID, "quote": in.Quote, "due": in.DueAt, "fingerprint": fingerprint,
+			auditKeySource: in.Source, "by": by, "invitees": in.Invitees,
+		}).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		existing, err := filedClaim(ctx, tx, in, fingerprint)
 		if err == nil && in.Renewal {
@@ -241,7 +245,7 @@ func (s *Store) SetClaimTaskTx(ctx context.Context, tx pgx.Tx, claimID, taskID i
 	if err := auth.Require(ctx, "contact", principal.ActionUpdate); err != nil {
 		return err
 	}
-	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
+	if err := auth.Require(ctx, string(AcquisitionSourceActivity), principal.ActionRead); err != nil {
 		return err
 	}
 	if err := auth.EnsureActivityContentVisibleLive(ctx, tx, taskID); err != nil {

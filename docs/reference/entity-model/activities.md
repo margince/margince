@@ -1047,7 +1047,7 @@ The 34 tables owned by `activities`, as the migrations build them. [Back to the 
 
 ## attachment
 
-35 columns · primary key `(id)` · referenced by 6 foreign keys
+36 columns · primary key `(id)` · referenced by 6 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -1076,6 +1076,7 @@ The 34 tables owned by `activities`, as the migrations build them. [Back to the 
 | `owner_unkeyed` | `boolean`, default `false` | yes |  |
 | `pinned` | `boolean`, default `false` | yes | Held at the top of the account's library. |
 | `project_id` | `uuid` |  |  |
+| `signed_on` | `date` |  | Calendar date of a verified signature completion, in YYYY-MM-DD form. |
 | `storage_key` | `text` | yes |  |
 | `stored_for_send` | `boolean`, default `false` | yes |  |
 | `supersedes_id` | `uuid` |  | The document this one replaces. |

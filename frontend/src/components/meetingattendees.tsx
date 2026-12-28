@@ -8,8 +8,6 @@
 // relationship with those contacts the way a captured calendar meeting does.
 
 import { useCallback } from "react";
-import { api } from "../api/client";
-import type { components } from "../api/schema";
 import { Field } from "../design-system/atoms";
 import {
   RecordPicker,
@@ -21,7 +19,6 @@ import { useT } from "../i18n";
 import type { MeetingAttendees } from "../lib/activitybody";
 import type { EntityKind } from "../lib/entity";
 import { useMemberNames } from "../lib/membernames";
-import { unwrap } from "../lib/problem";
 import { useMe } from "../lib/session";
 import { useAssignableUserOptions } from "./assigneepicker";
 import {
@@ -30,48 +27,13 @@ import {
   useRosterPartialHint,
 } from "./entityref";
 
-type Contact = components["schemas"]["Contact"];
-
 const SEARCH_LIMIT = 20;
 
 // The server's cap on one activity's links and on its named colleagues
 // (`maxActivityLinks`, `maxItems` of `attendee_user_ids` in crm.yaml).
 export const MAX_MEETING_NAMES = 25;
 
-async function readContacts(
-  q: string,
-  limit: number,
-  companyID?: string,
-): Promise<readonly Contact[]> {
-  const data = unwrap(
-    await api.GET("/contacts", {
-      params: {
-        query: {
-          q,
-          limit,
-          ...(companyID ? { company_id: companyID } : {}),
-        },
-      },
-    }),
-  );
-  return data.data;
-}
-
-const asCandidate = (contact: Contact): RecordPickerCandidate => ({
-  id: contact.id,
-  // The employer tells two contacts of one name apart once the search
-  // crosses companies.
-  name: contact.employer
-    ? `${contact.full_name} · ${contact.employer.company_name}`
-    : contact.full_name,
-});
-
-async function searchContacts(
-  q: string,
-  companyID?: string,
-): Promise<RecordPickerCandidate[]> {
-  return (await readContacts(q, SEARCH_LIMIT, companyID)).map(asCandidate);
-}
+import { searchContactCandidates as searchContacts } from "../lib/relationshipcandidates";
 
 // The bookable contacts are picked out of a longer read, so the ones this
 // reader may only view do not use up the list.
@@ -86,10 +48,15 @@ export async function searchBookableContacts(
   companyID: string,
   q: string,
 ): Promise<RecordPickerCandidate[]> {
-  return (await readContacts(q, BOOKABLE_READ_LIMIT, companyID))
+  const found = await searchContacts(
+    q,
+    companyID,
+    undefined,
+    BOOKABLE_READ_LIMIT,
+  );
+  return found
     .filter((contact) => contact.attachable === true)
-    .slice(0, SEARCH_LIMIT)
-    .map(asCandidate);
+    .slice(0, SEARCH_LIMIT);
 }
 
 // Every contact the reader may see, with the open company's own contacts first:
