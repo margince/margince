@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 )
 
@@ -29,7 +30,7 @@ func TestOnlyCapturedAuthenticatedMailOpensAThreadForAReply(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			e := setupResolve(t)
-			anchor := e.inboundFrom(t, "their-thread", e.address, time.Now().Add(-time.Hour))
+			anchor := e.inboundFrom(t, "their-thread", e.address, clocktest.Now(t).Add(-time.Hour))
 			if _, err := e.owner.Exec(context.Background(),
 				`UPDATE activity SET captured_by = $2, inbound_sender_authenticated = $3 WHERE id = $1`,
 				anchor, row.capturedBy, row.authenticated); err != nil {

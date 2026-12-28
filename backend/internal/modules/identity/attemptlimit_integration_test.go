@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 )
 
 func TestASignInWaitsForTheFailureThatLocksTheAccount(t *testing.T) {
@@ -69,7 +70,7 @@ func TestConcurrentWrongPasswordsCannotOutrunTheLockout(t *testing.T) {
 	if count, lockedUntil := lockoutColumns(t, e); count != lockoutThreshold || lockedUntil == nil {
 		t.Errorf("after a burst: count=%d locked_until=%v, want %d and a lock", count, lockedUntil, lockoutThreshold)
 	}
-	e.atInstant(time.Now().Add(lockoutDuration + time.Minute))
+	e.atInstant(clocktest.Now(t).Add(lockoutDuration + time.Minute))
 	if _, session, err := e.svc.Login(e.wsOnlyCtx(), e.member.Email, memberPassword, noDevice); err != nil || session.Token == "" {
 		t.Fatalf("right password after the lock lapsed: %v", err)
 	}

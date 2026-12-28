@@ -10,13 +10,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 func TestABulkDismissalNamesBetweenOneAndFiftyContacts(t *testing.T) {
-	store := &Store{clock: time.Now}
+	store := &Store{clock: func() time.Time { return clocktest.Now(t) }}
 	ctx := principal.WithActor(context.Background(), principal.Principal{
 		Type: principal.PrincipalHuman, UserID: ids.NewV7(),
 		Permissions: principal.Permissions{Objects: map[string]principal.ObjectGrant{"contact": {Read: true}}},

@@ -13,13 +13,14 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
 
 func TestAConfirmLinkDiesWithTheAddressItWasMailedTo(t *testing.T) {
 	t.Parallel()
 	e := setupResolve(t)
-	token := e.issueLinkRow(t, LinkRecordConfirmation, time.Now().Add(72*time.Hour), nil).String()
+	token := e.issueLinkRow(t, LinkRecordConfirmation, clocktest.Now(t).Add(72*time.Hour), nil).String()
 	spend := func() error {
 		return e.store.db.Tx(e.ctx, func(tx pgx.Tx) error {
 			_, _, _, err := e.store.subjectOfConfirmTokenTx(e.ctx, tx, token)

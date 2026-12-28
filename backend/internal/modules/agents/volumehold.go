@@ -10,11 +10,15 @@ package agents
 import (
 	"context"
 	"log/slog"
+	"time"
 
 	"github.com/margince/margince/backend/internal/platform/agentvolume"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/ports/mcp"
 )
+
+// settleBudget bounds the counter write that settles a finished send.
+const settleBudget = 5 * time.Second
 
 // EgressHold is one send's reserved allowance. The zero value holds nothing.
 type EgressHold struct {
@@ -63,7 +67,8 @@ func (h EgressHold) Settle(ctx context.Context, ran bool) {
 	if ran {
 		acts = agentvolume.ActsCharged(ctx)
 	}
-	ctx = context.WithoutCancel(ctx)
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), settleBudget)
+	defer cancel()
 	var err error
 	switch {
 	case acts == 0:
