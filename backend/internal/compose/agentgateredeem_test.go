@@ -440,3 +440,19 @@ func TestARestSendWithoutAllowanceNeverReachesItsHandler(t *testing.T) {
 		}
 	}
 }
+
+func TestARestSendThatChangedNothingReturnsItsAllowance(t *testing.T) {
+	spec := mcp.ToolSpec{Name: "send_email", RequiredScope: principal.ScopeSend, Egress: true}
+	charger := &countingCharges{spent: map[agentvolume.Counter]int{}}
+	reg := agents.NewRegistry(nil, auth.NewGate(fullSeat{}), agents.WithVolumeCharger(charger))
+	r := httptest.NewRequest(http.MethodPost, "/v1/emails", nil)
+
+	// What a replayed idempotency key does: it answers and notes no effect.
+	runAutoExecuted(httptest.NewRecorder(), r.WithContext(agentRequestCtx(r.Context())),
+		http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { agentvolume.NoteEffects(r.Context(), 0) }),
+		admissionOutcome{spec: spec, registry: reg})
+
+	if got := charger.spent[agentvolume.Egress]; got != 0 {
+		t.Errorf("a send that changed nothing spent %d of egress", got)
+	}
+}

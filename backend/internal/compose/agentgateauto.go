@@ -48,7 +48,8 @@ func runAutoExecuted(w http.ResponseWriter, r *http.Request, next http.Handler, 
 		return
 	}
 	ran := false
-	defer func(ctx context.Context) { hold.Settle(ctx, ran) }(r.Context())
+	// Read at the end, so the settle sees the handler's own effect tally.
+	defer func() { hold.Settle(r.Context(), ran) }() //nolint:contextcheck // r's context is derived from the request's own
 	redemption, redeemed, ok := consumePresentedToken(w, r, outcome.staging, outcome.pol, outcome.body)
 	if redeemed && !ok {
 		return
