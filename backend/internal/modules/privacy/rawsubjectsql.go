@@ -58,8 +58,9 @@ func rawAddressPatterns(emails []string) []string {
 	return patterns
 }
 
+// Both sides are lowered by the database, which folds more letters than a case-blind match does.
 func rawEmailMatchSQL(payload, pattern string) string {
-	return `(` + payload + `)::text ~* ` + pattern
+	return `lower((` + payload + `)::text) ~ lower(` + pattern + `)`
 }
 
 // unheldOriginalSQL is true when no activity under a legal hold was read from original r.

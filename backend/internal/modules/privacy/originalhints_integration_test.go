@@ -21,7 +21,7 @@ func TestOriginalHintSQLNeverExcludesAnExistingContentMatch(t *testing.T) {
 	e := setupSARIdentifiers(t)
 	ctx := originalstore.Bind(e.ctx, e.db, blobstore.NewMemory())
 	mentions := []string{"a@b", "sam@example.test", "A.CASE@EXAMPLE.TEST", "long.name+tag@other.example.test", "Kate@example.test", "İbrahim@example.test", "søren@example.test"}
-	payload, err := json.Marshal(map[string]string{"text": strings.Join(mentions, " ") + strings.Repeat("padding ", originalstore.InlineLimit/5)})
+	payload, err := json.Marshal(map[string]string{"text": strings.Join(mentions, " ") + strings.Repeat(" padding", originalstore.InlineLimit/5)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,6 +43,7 @@ func TestOriginalHintSQLNeverExcludesAnExistingContentMatch(t *testing.T) {
 			if err := tx.QueryRow(ctx, "SELECT "+externalOriginalCandidateSQL(rawSubjectScope{contact: e.contact, emails: []string{email}}, args)+" FROM (SELECT @object::jsonb AS payload_object,@source::text AS source_system) original", args).Scan(&candidate); err != nil {
 				return err
 			}
+			t.Log("DBG", email, matched, candidate, args["email_patterns"])
 			if matched {
 				positives++
 				if !candidate {

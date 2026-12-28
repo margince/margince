@@ -106,7 +106,7 @@ func TestErasureKeepsAnOriginalUnderALegalHold(t *testing.T) {
 	company, activity := ids.NewV7(), ids.NewV7()
 	for _, original := range []ids.UUID{held, free} {
 		mustExec(ctx, t, env.owner, `INSERT INTO raw_capture (id, source_system, source_id, payload)
-			VALUES ($1, 'email', $1::text, jsonb_build_object('from', $2::text))`, original, address)
+			VALUES ($1::uuid, 'email', $1::uuid::text, jsonb_build_object('from', $2::text))`, original, address)
 	}
 	mustExec(ctx, t, env.owner, `INSERT INTO company (id, display_name, legal_hold, source, captured_by)
 		VALUES ($1, 'Held Co', true, 'manual', 'system:test')`, company)
