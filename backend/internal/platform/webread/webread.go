@@ -177,6 +177,9 @@ func newFetcher(transport http.RoundTripper) *Fetcher {
 			if len(via) >= 5 {
 				return errors.New("webread: too many redirects")
 			}
+			if err := checkURLLength(req.URL); err != nil {
+				return err
+			}
 			if err := RedirectAllowed(req.Context(), req.URL); err != nil {
 				return err
 			}
@@ -348,6 +351,9 @@ func (f *Fetcher) getBytes(ctx context.Context, rawURL, accept string, limit int
 // pathAllowed resolves the host's robots policy (cached per host) and asks it
 // about the path.
 func (f *Fetcher) pathAllowed(ctx context.Context, page *url.URL) (bool, error) {
+	if err := checkURLLength(page); err != nil {
+		return false, err
+	}
 	// OUR policy first, and the ordering is the point: asking a denied
 	// platform for its robots.txt is itself a request to that platform.
 	if decision := MayFetch(page.String()); !decision.Allowed {

@@ -159,7 +159,7 @@ func cookieNames(header http.Header) []string {
 // technology the page does load.
 func extractStackMarkers(rawHTML string, base *url.URL) (scriptSrcs []string, generator string) {
 	tokenizer := html.NewTokenizer(strings.NewReader(rawHTML))
-	seen := map[string]bool{}
+	var harvest urlHarvest
 	for {
 		tokenType := tokenizer.Next()
 		if tokenType == html.ErrorToken {
@@ -173,8 +173,7 @@ func extractStackMarkers(rawHTML string, base *url.URL) (scriptSrcs []string, ge
 		}
 		switch string(name) {
 		case tagScript:
-			if src, ok := absoluteAttr(tagAttrs(tokenizer)["src"], base); ok && !seen[src] {
-				seen[src] = true
+			if src, ok := absoluteAttr(tagAttrs(tokenizer)["src"], base); ok && harvest.admit(src) {
 				scriptSrcs = append(scriptSrcs, src)
 			}
 		case "meta":
