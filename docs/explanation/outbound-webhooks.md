@@ -371,7 +371,8 @@ the rep owns must not receive an event about a deal they could never read in the
    is never row scope alone. This gate runs **when the delivery joins the queue**. If the owner no
    longer has the read grant or the row scope at the event, delivery stops.
 3. **`enqueueForSubscriptions(visible)`**: create a `pending` delivery for each subscription that
-   passed. Doing it twice adds nothing. Then make the first attempt for each one at once.
+   passed. Doing it twice adds nothing. Then queue its first attempt (`deliverylanes.go`): 16 at a
+   time, 8 for slow receivers, one for each. With no room, or after 10 seconds, the sweep has it.
 
 An owner who has left sees nothing, so nothing is delivered, and the read says so (`owner_active`).
 In step 2, say a resolver or visibility check fails for one owner for a short time. That owner is
@@ -465,9 +466,8 @@ Delivery is a background capability, gated on the installation signing key:
   River runner. So trying a parked delivery again needs the worker role (`cmd/worker`), and the line
   the API logs at start says so.
 
-  An installation that runs only the API makes the first attempt of each delivery and never tries
-  again what failed. A failed delivery stays `retrying` with no end, never uses up its budget of 6
-  attempts, and never reaches `dead_lettered`.
+  An installation that runs only the API never tries a failed delivery again. It stays `retrying`
+  and never reaches `dead_lettered`. One that waited too long for its first attempt stays `pending`.
 - Either lane carries the `authz.Resolver`, backed by identity, for the owner-scope gate. One
   deliverer, with the HTTP transport, serves **replay only**. It needs no resolver: replay sends
   again a delivery that is already checked, and never fans out.
