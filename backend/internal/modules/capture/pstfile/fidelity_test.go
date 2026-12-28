@@ -78,8 +78,8 @@ func TestAnOversizedAttachmentBecomesANoteInTheHeapAndInASubnode(t *testing.T) {
 }
 
 func TestNotesAreChargedTheirWholePart(t *testing.T) {
-	if noteSize("") != 0 || noteSize("abc") < 3*3+100 {
-		t.Errorf("a note costs its quoted-printable text and part headers: %d, %d", noteSize(""), noteSize("abc"))
+	if textSize("") != 0 || textSize("abc") < 3+100 {
+		t.Errorf("a note costs its quoted-printable text and part headers: %d, %d", textSize(""), textSize("abc"))
 	}
 	var atts []watt
 	for range 10 {

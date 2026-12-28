@@ -28,13 +28,15 @@ func walkAll(t *testing.T, msgs []*wmsg, o wopts, lim Limits) ([]Message, error)
 	return got, err
 }
 
+// walkOne walks a folder that holds m and then a sound message. It returns what
+// m came out as, and requires that the walk went on to the second message.
 func walkOne(t *testing.T, m *wmsg, lim Limits) ([]byte, error) {
 	t.Helper()
-	got, err := walkAll(t, []*wmsg{m}, wopts{}, lim)
-	if len(got) == 0 {
-		return nil, err
+	got, err := walkAll(t, []*wmsg{m, {subject: "next", plain: "y"}}, wopts{}, lim)
+	if err != nil || len(got) != 2 || got[1].Damaged != nil {
+		t.Fatalf("the walk must pass both messages: %d messages, err %v", len(got), err)
 	}
-	return got[len(got)-1].MIME, err
+	return got[0].MIME, got[0].Damaged
 }
 
 // bodyOf walks a message with a plain body and no attachments, requires that
@@ -141,8 +143,10 @@ func TestWalkFromLimitStopsBeforeDecodingTheNextMessage(t *testing.T) {
 	if err := r.WalkFrom(context.Background(), inbox, 0, 1, count); err != nil || n != 1 {
 		t.Fatalf("limit 1: %d messages, err %v", n, err)
 	}
-	if err := r.WalkFrom(context.Background(), inbox, 1, 1, count); !errors.Is(err, ErrTooLarge) {
-		t.Errorf("the oversized message must still be refused when it is wanted: %v", err)
+	var wanted error
+	note := func(m Message) error { wanted = m.Damaged; return nil }
+	if err := r.WalkFrom(context.Background(), inbox, 1, 1, note); err != nil || !errors.Is(wanted, ErrTooLarge) {
+		t.Errorf("the oversized message must come out as failed when it is wanted: %v, err %v", wanted, err)
 	}
 }
 
@@ -177,5 +181,28 @@ func TestFolderNamesAndPathsAreBounded(t *testing.T) {
 	}
 	if _, err := folders(long, maxPathBytes/(10*maxFolderText)+1); !errors.Is(err, ErrTooLarge) {
 		t.Errorf("paths over the limit together: err = %v, want ErrTooLarge", err)
+	}
+}
+
+// Text outside ASCII takes three bytes for one in the built message. The
+// attachment that no longer fits beside it becomes a note.
+func TestABodyIsChargedAtItsEncodedSize(t *testing.T) {
+	const limit = 1_000_000
+	m := &wmsg{subject: "s", plain: strings.Repeat("é", 100_000), atts: []watt{{"scan.bin", "application/octet-stream", 1, make([]byte, 500_000)}}}
+	got, err := walkOne(t, m, Limits{MaxMessageBytes: limit})
+	if err != nil || len(got) > limit || !bytes.Contains(got, []byte("attachment not imported: scan.bin")) {
+		t.Errorf("want the text and a note within %d bytes, got %d bytes, err %v", limit, len(got), err)
+	}
+}
+
+func TestTextSizeCoversTheEncodedPart(t *testing.T) {
+	for _, s := range []string{strings.Repeat("a", 5000), strings.Repeat("é", 5000), strings.Repeat("a\n", 5000), strings.Repeat("\r\n", 5000), strings.Repeat("= \t\n", 5000), strings.Repeat("ab=", 5000)} {
+		part, err := textEntity("plain", s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if charged := textSize(s); charged < int64(len(part)) || charged > 3*int64(len(part)) {
+			t.Errorf("%.6q: charged %d for a part of %d bytes", s, charged, len(part))
+		}
 	}
 }

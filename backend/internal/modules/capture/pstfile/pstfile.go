@@ -44,7 +44,8 @@ const (
 
 // Limits bounds one reader. A zero field takes the package default above.
 // MaxMessageBytes caps one assembled message. Attachments that do not fit
-// become a note, and a message whose text alone does not fit gets ErrTooLarge. MemoryBudget caps what is held in memory at once: the
+// become a note, and a message whose text alone does not fit is passed as
+// Damaged with ErrTooLarge. MemoryBudget caps what is held in memory at once: the
 // page cache and any single node's data. DecodeBudget caps the block bytes one
 // reader decodes, because nodes may share blocks, so the file's size does not
 // bound the work. Past it no further message or folder is decoded.
