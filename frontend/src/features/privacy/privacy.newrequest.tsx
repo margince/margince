@@ -56,19 +56,7 @@ const CONTACT_KIND_HINT: Partial<Record<DsrKind, MessageKey>> = {
   access: "privacy.accessPicksContact",
 };
 
-async function searchContactCandidates(
-  q: string,
-): Promise<RecordPickerCandidate[]> {
-  const data = unwrap(
-    await api.GET("/contacts", {
-      params: { query: { q, limit: 10 } },
-    }),
-  );
-  return data.data.map((contact) => ({
-    id: contact.id,
-    name: contact.full_name,
-  }));
-}
+import { searchContactCandidates } from "../../lib/relationshipcandidates";
 
 type DsrDraft = Readonly<{
   kind: DsrKind;

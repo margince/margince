@@ -11,7 +11,6 @@ import { problemMessageOf } from "../lib/problem";
 import { SearchField } from "./atoms";
 import { SEARCH_DEBOUNCE_MS } from "./debouncedsearch";
 import { ErrorLine } from "./errorline";
-import { Check } from "./icons";
 import { ResultStatus, useInlineListbox } from "./inlinelistbox";
 import { spokenLabel } from "./spokenlabel";
 import { SuggestOption } from "./suggestlist";
@@ -161,7 +160,7 @@ export function RecordPicker<
   "aria-invalid"?: boolean;
   // The hint inside a field a `Field` names; a `label` is its own hint.
   placeholder?: string;
-  // Announced, not native: the field empties once a candidate is picked.
+  // Announced, not native: typed text alone cannot satisfy a required choice.
   required?: boolean;
   searchTargets: (q: string) => Promise<T[]>;
   onPick: (candidate: T) => void;
@@ -207,13 +206,18 @@ export function RecordPicker<
       disabled: disabled || !!unavailable,
     };
   });
+  const [editing, setEditing] = useState(initialTerm !== "");
+  const restore = () => {
+    setOpen(false);
+    setTerm("");
+    setEditing(false);
+  };
   const pick = (row: (typeof rows)[number]) => {
     if (row.disabled) {
       return;
     }
     onPick(row.candidate);
-    setOpen(false);
-    setTerm("");
+    restore();
   };
   const listbox = useInlineListbox({
     rows,
@@ -233,12 +237,13 @@ export function RecordPicker<
       // Inside a form, Enter would submit the record picked before this search.
       event.preventDefault();
     }
-    if (event.key === "Escape" && listbox.listed) {
+    if (event.key === "Escape" && (listbox.listed || (selected && editing))) {
       // Stopped for the layer around it, and prevented because the browser
       // empties a search field on Escape.
       event.preventDefault();
       event.stopPropagation();
-      setOpen(false);
+      if (selected) restore();
+      else setOpen(false);
     }
   };
 
@@ -260,12 +265,21 @@ export function RecordPicker<
         autoComplete="off"
         {...listbox.fieldAria}
         type="search"
-        value={term}
-        // Not closed on blur: the page would shift under the press that blurs.
-        onFocus={() => setOpen(true)}
-        onClick={() => setOpen(true)}
+        value={editing ? term : (selected?.name ?? "")}
+        onFocus={(event) => {
+          if (selected && !editing) event.currentTarget.select();
+          setOpen(true);
+        }}
+        onClick={(event) => {
+          if (selected && !editing) event.currentTarget.select();
+          setOpen(true);
+        }}
+        onBlur={() => {
+          if (selected) restore();
+        }}
         disabled={disabled}
         onChange={(event) => {
+          setEditing(true);
           setTerm(event.target.value);
           setOpen(true);
           listbox.setActive(-1);
@@ -276,20 +290,7 @@ export function RecordPicker<
       {searchFailure !== null && (
         <ErrorLine>{problemMessageOf(searchFailure.cause, t)}</ErrorLine>
       )}
-      {/* The current selection stays visible on its own line, independent of
-          the search results — a picked record used to vanish the moment its
-          candidate list closed, so nothing on screen said what was chosen. */}
-      {selected && (
-        <p className="recordpicker-selected" aria-live="polite">
-          <Check className="recordpicker-selected-check" aria-hidden />
-          <span className="recordpicker-selected-text">
-            <span>{selected.name}</span>
-            {selected.detail && (
-              <span className="t-caption">{selected.detail}</span>
-            )}
-          </span>
-        </p>
-      )}
+      {selected?.detail && <p className="t-caption">{selected.detail}</p>}
       <ResultStatus
         status={
           answered && candidates.length === 0 && term.trim() !== ""

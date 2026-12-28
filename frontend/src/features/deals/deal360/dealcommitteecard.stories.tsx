@@ -163,6 +163,7 @@ const aGap = view({
 });
 
 export const AGapPhone: Story = {
+  name: "Add a missing stakeholder from the plus or its label on a phone",
   ...PHONE,
   render: () => <Card coverage={aGap} />,
   play: async ({ canvasElement }) => {

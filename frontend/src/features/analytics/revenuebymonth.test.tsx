@@ -40,6 +40,15 @@ const report = {
       amount_minor: 40000,
       reason: "no_lines",
     },
+    {
+      deal_id: "editable",
+      name: "With products",
+      status: "open",
+      writable: true,
+      close_date_used: false,
+      amounts: [],
+      reason: "no_lines",
+    },
   ],
 };
 afterEach(() => {
@@ -83,8 +92,13 @@ it("reads billing on request, shows the fallback and missing lines, and download
     within(table).getByText(englishCopy["revenue.closeUsed"], { exact: false }),
   ).toBeTruthy();
   expect(within(table).getByText("Total")).toBeTruthy();
-  expect(screen.getByText(englishCopy["revenue.reason.no_lines"])).toBeTruthy();
-  expect(screen.getByText(/Showing 1 of 250/)).toBeTruthy();
+  const reasons = screen.getAllByText(englishCopy["revenue.reason.no_lines"]);
+  expect(reasons).toHaveLength(2);
+  expect(reasons[0]?.closest("a")).toBeNull();
+  expect(reasons[1]?.closest("a")?.getAttribute("href")).toContain(
+    "editable?edit=products",
+  );
+  expect(screen.getByText(/Showing 2 of 250/)).toBeTruthy();
   await userEvent
     .setup()
     .click(screen.getByRole("button", { name: englishCopy["revenue.csv"] }));

@@ -20,8 +20,8 @@ import (
 // all hold the number, and answers the third.
 func (e *dedupeEnv) colleagues(ctx context.Context, t *testing.T, domain string, phones ...string) (first, third ids.ContactID) {
 	t.Helper()
-	first = e.seedContact(ctx, t, "Ola Berg", []string{"ola@" + domain}, phones)
-	e.seedContact(ctx, t, "Kim Lund", []string{"kim@" + domain}, phones)
+	first = e.seedContact(ctx, t, "Zoe", []string{"ola@" + domain}, phones)
+	e.seedContact(ctx, t, "Zoe Berg", []string{"kim@" + domain}, phones)
 	third = e.seedContact(ctx, t, "Zoe Quinn", []string{"zoe@" + domain}, phones)
 	return first, third
 }
@@ -53,8 +53,8 @@ func TestTheCreatePreviewOffersNoReviewForACompanyLine(t *testing.T) {
 	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
-	e.seedContact(ctx, t, "Ola Berg", []string{"ola@companyline-b.example"}, []string{"+49305550213"})
-	e.seedContact(ctx, t, "Kim Lund", []string{"kim@companyline-b.example"}, []string{"+49305550213"})
+	e.seedContact(ctx, t, "Zoe", []string{"ola@companyline-b.example"}, []string{"+49305550213"})
+	e.seedContact(ctx, t, "Zoe Berg", []string{"kim@companyline-b.example"}, []string{"+49305550213"})
 	actor, ok := principal.Actor(ctx)
 	if !ok {
 		t.Fatal("missing actor")
@@ -166,8 +166,8 @@ func TestTheRecheckPointsAKeptPairAtTheNumberThatKeepsIt(t *testing.T) {
 	e := setupDedupe(t)
 	ctx := e.as()
 	const lineNumber, ownNumber = "+49305550215", "+49305550216"
-	e.seedContact(ctx, t, "Ola Berg", []string{"ola@companyline-d.example"}, []string{lineNumber, ownNumber})
-	e.seedContact(ctx, t, "Kim Lund", []string{"kim@companyline-d.example"}, []string{lineNumber, ownNumber})
+	e.seedContact(ctx, t, "Zoe", []string{"ola@companyline-d.example"}, []string{lineNumber, ownNumber})
+	e.seedContact(ctx, t, "Zoe Berg", []string{"kim@companyline-d.example"}, []string{lineNumber, ownNumber})
 	e.seedContact(ctx, t, "Zoe Quinn", []string{"zoe@companyline-d.example"}, []string{lineNumber})
 	if got := e.recheck(t); got.Closed != 0 {
 		t.Fatalf("a pair with a number of its own was closed: %+v", got)
@@ -194,7 +194,7 @@ func TestTheRecheckKeepsANamePairThatNowSharesANumber(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	renamed := "Evan Karl"
+	renamed := "Mia"
 	if _, err := e.store.UpdateContact(ctx, right, UpdateContactInput{FullName: &renamed}); err != nil {
 		t.Fatal(err)
 	}

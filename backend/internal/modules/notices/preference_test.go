@@ -237,7 +237,7 @@ func callsInOrder(t *testing.T, file, fn string) []string {
 	return calls
 }
 
-func TestOnlyApprovalsBookingsAndWaitingLeadsLeaveTheProductByDefault(t *testing.T) {
+func TestOnlyApprovalsBookingsRoomsAndWaitingLeadsDefaultToEmail(t *testing.T) {
 	t.Parallel()
 	if got := DefaultDelivery(ClassApprovalPending); got != DeliveryEmail {
 		t.Fatalf("an unchosen approval defaults to %q — the one notice that blocks a colleague has to leave the screen", got)
@@ -252,7 +252,7 @@ func TestOnlyApprovalsBookingsAndWaitingLeadsLeaveTheProductByDefault(t *testing
 		t.Fatalf("an unchosen lead reminder defaults to %q, want mail: the customer still waits past the deadline", got)
 	}
 	for _, class := range noticeClasses {
-		if class == ClassApprovalPending || class == ClassMeetingBooking || class == ClassWebsiteLead || class == ClassLeadSLA {
+		if class == ClassApprovalPending || class == ClassDealRoom || class == ClassMeetingBooking || class == ClassWebsiteLead || class == ClassLeadSLA {
 			continue
 		}
 		if got := DefaultDelivery(class); got != DeliveryInApp {
@@ -309,7 +309,7 @@ func TestOnlyClassesWithASendingLegTakeImmediateMail(t *testing.T) {
 	t.Parallel()
 	for _, class := range noticeClasses {
 		err := checkPreference(class, DeliveryEmail)
-		if class == ClassApprovalPending || class == ClassWebsiteLead || class == ClassLeadSLA || class == ClassMeetingBooking {
+		if class == ClassApprovalPending || class == ClassWebsiteLead || class == ClassLeadSLA || class == ClassDealRoom || class == ClassMeetingBooking {
 			if err != nil {
 				t.Errorf("a class with a sending leg refuses email: %v", err)
 			}

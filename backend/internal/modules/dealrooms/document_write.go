@@ -89,7 +89,7 @@ func addDocumentTx(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID, in Add
 	if err != nil {
 		return dealsapi.DealRoomDocument{}, fmt.Errorf("audit deal room document add: %w", err)
 	}
-	if err := emitRoomChanged(ctx, tx, roomID, room.DealId, auditID, "documents"); err != nil {
+	if err := emitRoomChanged(ctx, tx, roomID, room.DealId, auditID, "documents", id.UUID); err != nil {
 		return dealsapi.DealRoomDocument{}, err
 	}
 	return readDocument(ctx, tx, roomID, id)
@@ -284,10 +284,13 @@ func (s *Store) RemoveDocument(ctx context.Context, roomID ids.DealRoomID, id id
 // it is exactly the fact deal_room.updated already carries for the room's own
 // wording — one event for "what the buyer sees is different now", rather than
 // three document-shaped types saying the same thing to the same subscribers.
-func emitRoomChanged(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID, dealID openapi_types.UUID, auditID ids.UUID, field string) error {
+func emitRoomChanged(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID, dealID openapi_types.UUID, auditID ids.UUID, field string, added ...ids.UUID) error {
 	changed := eventsapi.PublicEventDealRoomUpdated{
 		DealId:        dealID,
 		ChangedFields: []string{field},
+	}
+	if len(added) > 0 {
+		changed.AddedDocumentId = new(openapi_types.UUID(added[0]))
 	}
 	if err := storekit.EmitEvent(ctx, tx, auditID, roomID.UUID, changed); err != nil {
 		return fmt.Errorf("emit deal_room.updated: %w", err)

@@ -88,7 +88,7 @@ func maskProjects(
 	// affordances from without guessing.
 	if _, err := auth.StampWritable(ctx, tx, "project", projects,
 		func(p projectsapi.Project) ids.UUID { return ids.UUID(p.Id) },
-		func(p *projectsapi.Project, may bool) { p.Writable = &may }); err != nil {
+		func(p *projectsapi.Project, may bool) { p.Writable = &may }, func(row *projectsapi.Project, reason *string) { row.WriteRefusal = reason }); err != nil {
 		return err
 	}
 	projectIDs := make([]ids.ProjectID, 0, len(projects))

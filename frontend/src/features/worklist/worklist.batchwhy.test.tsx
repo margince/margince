@@ -62,6 +62,7 @@ describe("a group in the detail pane", () => {
     const { container } = open(group({ key: "duplicates", sample: [] }));
     expect(screen.getByRole("button", { name: "Review" })).toBeVisible();
     expect(container.querySelector("ul")).toBeNull();
+    expect(container.querySelector(".work-detail-verbs")).toBeNull();
   });
 
   it("opens the domain list from a domain group", async () => {

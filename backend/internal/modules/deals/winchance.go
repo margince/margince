@@ -90,6 +90,9 @@ func (s *Store) finishDealStamped(ctx context.Context, tx pgx.Tx, d commonapi.De
 }
 
 func (s *Store) stampOne(ctx context.Context, tx pgx.Tx, d commonapi.Deal) (commonapi.Deal, error) {
+	if err := attachStageMedian(ctx, tx, &d); err != nil {
+		return commonapi.Deal{}, err
+	}
 	one := []commonapi.Deal{d}
 	if err := s.stampWinChances(ctx, tx, one); err != nil {
 		return commonapi.Deal{}, err

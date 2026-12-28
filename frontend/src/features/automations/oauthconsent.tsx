@@ -4,7 +4,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useState } from "react";
 import { api } from "../../api/client";
-import type { components } from "../../api/schema";
 import {
   AuthCardTitle,
   AuthExperience,
@@ -22,7 +21,8 @@ import { Button, Card, SegmentedControl } from "../../design-system/atoms";
 import { ChoiceList } from "../../design-system/choicelist";
 import { Eyebrow } from "../../design-system/eyebrow";
 import { QueryGate } from "../../design-system/querystates";
-import { useT } from "../../i18n";
+import { formatDateTime, formatNumber } from "../../format/format";
+import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { unwrap } from "../../lib/problem";
 import {
@@ -31,6 +31,14 @@ import {
 } from "../../lib/reauthentication";
 import { navigate } from "../../lib/router";
 import { useMe } from "../../lib/session";
+import { useViewerZone } from "../../lib/viewerzone";
+import {
+  type ConsentRequest,
+  PRESETS,
+  presetOf,
+  presetScopes,
+  type Scope,
+} from "./oauthconsent.presets";
 import "./oauthconsent.css";
 
 // The human hands an agent their own authority here — the one screen where
@@ -96,9 +104,6 @@ function HiddenAuthorizeFields({
   );
 }
 
-type ConsentRequest = components["schemas"]["ConsentRequest"];
-type Scope = ConsentRequest["scopes"][number];
-
 // A refusal with no forward action of its own — the recovery lives back at
 // the client, not on this screen — so it gets the one thing every other
 // state here already has: a way out of a rail-less screen that would
@@ -153,40 +158,6 @@ function ConsentFrame({
   );
 }
 
-// The two common grants, offered as one choice above the boxes. "Read and
-// draft" lets an assistant look and prepare without changing or sending
-// anything; "Full assistant" is every scope offered. Any other set is custom.
-const PRESETS = ["readDraft", "full", "custom"] as const;
-type Preset = (typeof PRESETS)[number];
-const READ_AND_DRAFT: readonly Scope[] = ["read", "draft"];
-
-function presetOf(
-  granted: ReadonlySet<Scope>,
-  offered: readonly Scope[],
-): Preset {
-  const readDraft = offered.filter((scope) => READ_AND_DRAFT.includes(scope));
-  const exactly = (set: readonly Scope[]) =>
-    set.length === granted.size && set.every((scope) => granted.has(scope));
-  if (exactly(offered)) return "full";
-  if (exactly(readDraft)) return "readDraft";
-  return "custom";
-}
-
-function presetScopes(
-  preset: Preset,
-  offered: readonly Scope[],
-  current: ReadonlySet<Scope>,
-): ReadonlySet<Scope> {
-  switch (preset) {
-    case "full":
-      return new Set(offered);
-    case "readDraft":
-      return new Set(offered.filter((scope) => READ_AND_DRAFT.includes(scope)));
-    case "custom":
-      return current;
-  }
-}
-
 // The ordinary path: every scope the client could ask for, ticked by default.
 // `consent` is a real nonce here, never "": OAuthConsent renders this only past
 // its own no-nonce guard.
@@ -203,6 +174,10 @@ function ConsentSelector({
   // Ticked by default: a connection that can only read is not what someone
   // connecting an assistant is asking for, and the first thing they try would
   // fail in a way that reads as the product being broken.
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const [choice, choose] = useState("add");
+  const replace = data.connections?.find((c) => c.grant_id === choice);
   const [granted, setGranted] = useState<ReadonlySet<Scope>>(
     () => new Set(data.scopes),
   );
@@ -216,6 +191,28 @@ function ConsentSelector({
       <p>{t("consent.asks", { client: data.client_name })}</p>
       <div className="oauthconsent-form">
         <div className="oauthconsent-section">
+          {!!data.connections?.length && (
+            <ChoiceList<string>
+              legend={t("consent.connection")}
+              value={replace?.grant_id ?? "add"}
+              onChange={choose}
+              choices={[
+                { value: "add", label: t("consent.add") },
+                ...data.connections.map((c, i) => ({
+                  value: c.grant_id,
+                  label: t("consent.replace", {
+                    number: formatNumber(i + 1, locale),
+                    date: formatDateTime(c.connected_at, locale, zone),
+                  }),
+                  description: c.last_used_at
+                    ? t("consent.used", {
+                        date: formatDateTime(c.last_used_at, locale, zone),
+                      })
+                    : undefined,
+                })),
+              ]}
+            />
+          )}
           <Eyebrow>{t("consent.preset.label")}</Eyebrow>
           <SegmentedControl
             options={PRESETS}
@@ -263,6 +260,13 @@ function ConsentSelector({
             </form>
             <form method="post" action="/oauth/authorize">
               <HiddenAuthorizeFields params={params} consent={consent} />
+              {replace && (
+                <input
+                  type="hidden"
+                  name="replace_grant"
+                  value={replace.grant_id}
+                />
+              )}
               <input type="hidden" name="scopes" value={scopeList} />
               <input type="hidden" name="areas" value={areasFormValue(areas)} />
               <Button

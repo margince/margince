@@ -1599,6 +1599,10 @@ paths:
         tier: auto_execute
         scope: read
       parameters:
+        - name: with_employees
+          in: query
+          description: Also match words in the contact's name and visible current primary employer. The installation's own company is excluded from employer matches.
+          schema: { type: boolean, default: false }
         - name: salutation
           in: query
           schema: { type: string, enum: [mr, ms, none, unset] }
@@ -7655,6 +7659,7 @@ paths:
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       summary: Set a deal's products by hand, replacing every allocation it had.
       description: |
+        A split set by `set_deal_products` does not feed Revenue by month. Use `add_deal_line` to supply billing.
         A deal in `lines` mode takes its products from its lines and refuses a hand-set list (422 `deal_has_lines`).
         `expected_tag` is the `tag` the caller last read; a set that changed since answers 409 `version_skew`.
         The write does not change the deal's `version`.
@@ -7682,8 +7687,9 @@ paths:
       operationId: previewWinBilling
       x-mcp-tool: { verb: preview_win_billing, router: read_details, action: win_billing, tier: auto_execute, scope: read, served_by: route }
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
-      summary: Preview the line and rounded contract total before recording billing.
+      summary: Preview the lines and rounded contract total before recording billing.
       parameters:
+        - { name: single_line, in: query, schema: { type: boolean }, description: Price one proposed line without applying the deal product split. }
         - { name: amount_minor, in: query, schema: { type: integer, format: int64, minimum: 0 }, description: A typed contract total to preview before saving the edit. }
         - { name: currency, in: query, schema: { type: string, pattern: '^[A-Z]{3}$' }, description: The typed total's currency. }
         - { name: months, in: query, required: true, schema: { type: integer, minimum: 1, maximum: 1200 } }
@@ -13643,6 +13649,22 @@ paths:
         '429':
           description: Rate-limited.
           content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+
+  /public/rooms/stop-updates:
+    post:
+      tags: [Public]
+      operationId: stopDealRoomUpdates
+      security: []
+      x-agent-access: human-only
+      summary: Stop update emails for one buyer with the token from their email.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DealRoomCredentialRequest' }
+      responses:
+        '204': { description: The request was received. }
+        '422': { $ref: '#/components/responses/ValidationError' }
 
   /public/rooms/link-request:
     post:
@@ -42050,6 +42072,25 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
+  /me/draft-notes:
+    get:
+      tags: [AI]
+      operationId: getDraftNotes
+      security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
+      x-mcp-tool: { verb: read_draft_notes, router: read_workspace, action: draft_notes, tier: auto_execute, scope: read, served_by: route }
+      summary: Read the workspace and personal notes for drafts in your name.
+      description: |
+        Read these preferences before writing a draft yourself. A connected assistant
+        reads only the notes for the user whose passport it uses.
+      responses:
+        '200':
+          description: Draft preferences for the caller.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MyAiTaskInstruction' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
   /me/ai-task-instructions/{task}:
     parameters:
       - name: task
@@ -42160,7 +42201,7 @@ paths:
         housekeeping: dropping them silently would leave the lead who wrote them believing they
         had been read.
 
-        `email` is accepted for `approval_pending`, `website_lead` and `meeting_booking`. Other
+        `email` is accepted for `approval_pending`, `website_lead`, `lead_sla`, `deal_room` and `meeting_booking`. Other
         classes answer `422` and can reach a mailbox through `digest`.
       requestBody:
         required: true
@@ -47320,6 +47361,9 @@ components:
         changed only by admin/ops.
       required: [name, timezone, base_currency, base_language, fiscal_year_start_month, dead_work_banner_hours, oauth_access_token_ttl_minutes, forecast_forward_measure, base_currency_locked, max_upload_bytes, sign_in_providers, operations, agent_allowances, call_whatsapp, call_telegram, call_zalo, individual_performance, forecast_self_correcting, forecast_likely_threshold]
       properties:
+        security_monitoring:
+          type: boolean
+          description: Record sign-ins, session addresses and browsers, and HTTP access lines. Defaults to true.
         payment_long_overdue_days:
           type: integer
           minimum: 1
@@ -47532,6 +47576,9 @@ components:
       type: object
       description: A sparse installation-settings patch (admin/ops, human-only).
       properties:
+        security_monitoring:
+          type: boolean
+          description: Record sign-ins, session addresses and browsers, and HTTP access lines. Defaults to true.
         payment_long_overdue_days:
           type: integer
           minimum: 1
@@ -55748,7 +55795,7 @@ components:
         than the notice kinds: a reader who muted "an automation fired" has not muted "somebody
         is waiting on your approval", so the choice is made per class and every kind the product
         raises is placed in one of them.
-      enum: [automation, lead_sla, approval_pending, website_lead, customer_chat, meeting_booking, capture, coach, system, project_health]
+      enum: [automation, lead_sla, approval_pending, website_lead, customer_chat, meeting_booking, deal_room, capture, coach, system, project_health]
       x-extensible-enum: true
     NotificationDelivery:
       type: string
@@ -55757,7 +55804,7 @@ components:
 
         `in_app` is the notification center, the Worklist's lane and the unread badge. `email`
         sends a message as each one lands for `approval_pending`, `website_lead` and
-        `meeting_booking`.
+        `meeting_booking` and `deal_room`.
         A `meeting_booking` notice is mailed only while its reader may open the guest it names,
         checked when it is written and again when it is sent; one written for a reader who may
         not is kept in the app without the guest and is never mailed on its own.
@@ -56908,6 +56955,10 @@ components:
             Computed with the same row-scope and write-share predicate the attach gate uses.
             A read-only share grants no attach right. Activity creation also needs its own
             object permission. Absent means no attach right; the server rechecks every write.
+        write_refusal:
+          type: string
+          readOnly: true
+          description: Why editing is unavailable (archived, seat_read_only, role or no_grant). Absent when writable.
         writable:
           type: boolean
           readOnly: true
@@ -57759,6 +57810,10 @@ components:
             result, or through `visibility` on `PATCH /companies/{id}`, which moves it BOTH ways
             for anybody the write gate admits. Read-only HERE, on the read schema, the same as
             the contact column beside it: the update request carries the writable copy.
+        write_refusal:
+          type: string
+          readOnly: true
+          description: Why editing is unavailable (archived, seat_read_only, role or no_grant). Absent when writable.
         writable:
           type: boolean
           readOnly: true
@@ -63021,6 +63076,10 @@ components:
         another. A review Margince set, a step the buyer agreed and a booked meeting are three
         facts. An absent field means the records show none, within the mail that was captured.
       properties:
+        signed_documents:
+          type: array
+          items: { type: string }
+          description: Signed deal files with their completion dates.
         review:
           allOf: [{ $ref: '#/components/schemas/DealAdviceTask' }]
           description: |
@@ -65669,6 +65728,7 @@ components:
       properties:
         deal_id: { type: string, format: uuid }
         mode: { type: string, enum: [estimate, lines, legacy], x-extensible-enum: true, description: '`estimate` is a value a human typed, `lines` the sum of the lines, `legacy` a deal from before deals had lines.' }
+        unallocated_minor: { type: integer, format: int64, readOnly: true, description: Remainder for the one unpriced product or an extra line when converting a split. }
         amount_basis: { type: [string, 'null'], enum: [lines_net_committed, offer_net, offer_gross, estimate, unknown, null], x-extensible-enum: true, description: 'What the deal''s amount means. `offer_net` is an accepted offer''s figure without tax. `offer_gross` is an older amount that took an accepted offer''s gross with tax. Null while the deal has no amount.' }
         commercial_revision: { type: integer, format: int64, description: Counts the accepted changes to the lines. Send it back as `expected_revision`. }
         currency: { type: [string, 'null'], pattern: '^[A-Z]{3}$' }
@@ -65896,6 +65956,13 @@ components:
       description: A deal. Mirrors the `deal` table.
       required: [id, name, pipeline_id, stage_id, status, source, captured_by, created_at, updated_at]
       properties:
+        stage_median_days:
+          type: number
+          format: double
+          readOnly: true
+          description: Median days in this stage across at least ten visible deals won in the same pipeline in the past twelve months. Only on an individual open deal.
+        billing_model: { type: string, readOnly: true, enum: [one_time, recurring, mixed], x-extensible-enum: true, description: Billing shared by the product lines or mixed when they differ. }
+        billing_months: { type: integer, readOnly: true, description: Length in months when all lines have the same recurring term. }
         work_starts_on: { type: [string, 'null'], format: date, description: The day work and billing start. }
         legal_hold:
           type: boolean
@@ -66027,6 +66094,10 @@ components:
             Null means unclassified, which is different from the explicit `other` key.
         project_id: { type: [string, 'null'], format: uuid, description: 'The body of work this deal belongs to. A deal has at most one project; a project carries several deals over time. The deal and the project must name the same company: a cross-company pointer is refused 422. Null when the caller may not read that project, in which case `masked_fields` names it.' }
         owner_id: { type: [string, 'null'], format: uuid }
+        write_refusal:
+          type: string
+          readOnly: true
+          description: Why editing is unavailable (archived, seat_read_only, role or no_grant). Absent when writable.
         writable:
           type: boolean
           readOnly: true
@@ -66405,6 +66476,7 @@ components:
         deal_id: { type: string, format: uuid }
         name: { type: string }
         status: { type: string, enum: [open, won], x-extensible-enum: true }
+        writable: { type: boolean, readOnly: true, description: Whether the reader can edit this deal. }
         close_date_used: { type: boolean }
         amounts: { type: array, items: { type: integer, format: int64 } }
         amount_minor: { type: [integer, 'null'], format: int64, description: Contract total in base currency; absent when masked or no FX rate exists. }
@@ -66854,6 +66926,10 @@ components:
             no customer. It is a view of `companies`, kept because a project's client is the
             one company most readers mean; the full picture is the list.
         owner_id: { type: [string, 'null'], format: uuid }
+        write_refusal:
+          type: string
+          readOnly: true
+          description: Why editing is unavailable (archived, seat_read_only, role or no_grant). Absent when writable.
         writable:
           type: boolean
           readOnly: true
@@ -70511,6 +70587,10 @@ components:
         title:
           type: [string, 'null']
           description: A display name distinct from the filename, showing what a reader looks for rather than what arrived.
+        signed_on:
+          type: string
+          readOnly: true
+          description: Calendar date of a verified signature completion, in YYYY-MM-DD form.
         doc_state:
           type: string
           enum: [draft, current, final, superseded]
@@ -71663,12 +71743,13 @@ components:
             whose delivery gave up, both under Needs attention.
         delivery_status:
           type: [string, 'null']
-          enum: [in_progress, sent, parked, null]
+          enum: [in_progress, sent, parked, privacy_stopped, null]
           x-extensible-enum: true
           description: |
             Where the delivery stands once the message fired, null before. `in_progress`: handed to the
             delivery machinery, not yet accepted by the provider. `sent`: the provider confirmed it.
             `parked`: delivery gave up and the message did not leave; `delivery_outcome` says why.
+            `privacy_stopped`: erasure or a processing restriction stopped delivery permanently.
             After `sendScheduledSendAgain` it is the state of the repeat.
         delivery_outcome:
           type: [string, 'null']
@@ -72777,6 +72858,10 @@ components:
         score_computed: { type: [integer, 'null'], readOnly: true, description: 'Server-derived. The latest machine-computed §3 score, retained ONLY while an override is in force (else null, because score itself is the machine value).' }
         owner_id: { type: [string, 'null'], format: uuid }
         product_id: { type: [string, 'null'], format: uuid, description: 'The product the lead is interested in, set by hand or by the web form that captured it. Product reports count the lead under it.' }
+        write_refusal:
+          type: string
+          readOnly: true
+          description: Why editing is unavailable (archived, seat_read_only, role or no_grant). Absent when writable.
         writable:
           type: boolean
           readOnly: true
@@ -78465,6 +78550,8 @@ components:
           $ref: '#/components/schemas/Authorization'
         settings_availability:
           $ref: '#/components/schemas/SettingsAvailability'
+        security_release:
+          $ref: '#/components/schemas/SecurityRelease'
         installation_brand:
           $ref: '#/components/schemas/InstallationBrand'
         passport:
@@ -80831,6 +80918,14 @@ components:
             may not read lists. Computed by the list resolution and clauses the list runs, so a
             client withholds exactly the dials the list would refuse. Absent from a server that
             does not compute it, and empty when nothing is refused.
+
+    SecurityRelease:
+      type: object
+      required: [version, severity, advisory]
+      properties:
+        version: { type: string }
+        severity: { type: string }
+        advisory: { type: string }
 
     InstallationBrand:
       type: object
@@ -90211,6 +90306,14 @@ components:
         data: { type: array, items: { $ref: '#/components/schemas/StandingOverride' } }
         page: { $ref: '#/components/schemas/PageInfo' }
 
+    ConsentConnection:
+      type: object
+      required: [grant_id, connected_at]
+      properties:
+        grant_id: { type: string, format: uuid }
+        connected_at: { type: string, format: date-time }
+        last_used_at: { type: string, format: date-time }
+
     ConsentRequest:
       type: object
       description: |
@@ -90223,6 +90326,9 @@ components:
         the consent cookie is `Path=/oauth/authorize` and never arrives at this endpoint.
       required: [client_name, offline, scopes, areas]
       properties:
+        connections:
+          type: array
+          items: { $ref: '#/components/schemas/ConsentConnection' }
         client_name: { type: string }
         offline:
           type: boolean

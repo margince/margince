@@ -98,8 +98,10 @@ type ActivityFields struct {
 	// AssigneeID and DueAt are the task a unit filed for a colleague; zero for
 	// every other record. They are stored as the task's own columns, so the
 	// assignee's Worklist shows it.
-	AssigneeID ids.UUID
-	DueAt      time.Time
+	SourceActivityID string
+	NextWorkday      bool
+	AssigneeID       ids.UUID
+	DueAt            time.Time
 
 	// Envelope is what the mail parser read about addressing and links; nil
 	// for anything not parsed from a mail, and for list mail.

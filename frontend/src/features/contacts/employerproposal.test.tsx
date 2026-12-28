@@ -308,7 +308,7 @@ describe("The signature’s company on the Company card", () => {
     );
     const dialog = await screen.findByRole("dialog");
     expect(
-      within(dialog).getByText("Nordlicht Logistik AG"),
+      within(dialog).getByDisplayValue("Nordlicht Logistik AG"),
     ).toBeInTheDocument();
     expect(sent.map((write) => write.path)).toEqual([
       `/contacts/${CONTACT_ID}/employer`,

@@ -86,6 +86,9 @@ const composerThreadPage = 12
 // dailyHistoryFlows open each long-history record the way its daily flow opens
 // the corpus's own. Only the contact read is bounded.
 var dailyHistoryFlows = []dailyFlow{
+	{Name: "history_conversation_suggestions", ID: "PERF-7", Budget: search.Perf7Budget, Calls: func(in dailyInput) []dailyCall {
+		return []dailyCall{{Path: "/v1/contacts/" + in.ContactID + "/conversation-suggestions"}}
+	}},
 	{Name: "history_contact_360", ID: "PERF-7", Budget: search.Perf7Budget, Calls: contact360Calls},
 	{Name: "history_company_360", ID: "PERF-7", Budget: search.Perf7Budget, Recorded: true, Calls: company360Calls},
 	{Name: "history_search_to_deal", Journey: true, Recorded: true, Calls: searchToDealCalls},
@@ -151,6 +154,12 @@ func (s dailySeeder) longHistory(e *apptest.AppEnv, c DailyCorpus, sizes history
 	s.insertActivities()
 	s.captureImports()
 	s.participants()
+	s.exec("history captured mail", `UPDATE activity a SET captured_by='connector:google:' || h.rep_id
+ FROM daily_seed_activity h WHERE a.id=h.id AND h.direction='inbound'`)
+	s.exec("history party sources", `INSERT INTO capture_party_source(activity_id,user_id,provider,sent_by_owner,containers,containers_known,recipients,policy_addresses,admission_blocked,admission_pending)
+ SELECT id,rep_id,'google',false,'{}',true,'{}','{}',false,false FROM daily_seed_activity WHERE direction='inbound'`)
+	s.exec("history unknown recipients", `INSERT INTO activity_participant(activity_id,address,role)
+ SELECT id,'guest-' || i || '@buyer.example','cc' FROM daily_seed_activity WHERE direction='inbound'`)
 	s.interactionEdges()
 	s.links()
 	s.exec("history last activity", `SELECT move_last_activity('company'::regclass, $1::uuid),
@@ -261,7 +270,11 @@ func TestLongContactHistoryUsesTheDailyPageBudget(t *testing.T) {
 		t.Fatal("the long contact history must meet the record budget")
 	}
 	for i, f := range dailyHistoryFlows {
-		if i != contact && (!f.Recorded || f.note() != dailyRecordedNote) {
+		if f.Name == "history_conversation_suggestions" {
+			if f.Recorded || f.Budget != search.Perf7Budget {
+				t.Fatal("suggestions must meet the record budget")
+			}
+		} else if i != contact && (!f.Recorded || f.note() != dailyRecordedNote) {
 			t.Errorf("%s: recorded %v, note %q; a history row is recorded beside its budget until its reader is bounded", f.Name, f.Recorded, f.note())
 		}
 		if slices.ContainsFunc(dailyFlows, func(g dailyFlow) bool { return g.Name == f.Name }) {

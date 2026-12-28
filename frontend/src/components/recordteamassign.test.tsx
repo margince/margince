@@ -219,7 +219,7 @@ it("keeps an existing invited holder editable without offering them as a new cho
       existing={invitedAssignment}
     />,
   );
-  expect(await screen.findByText("Jonas Reed")).toBeTruthy();
+  expect(await screen.findByDisplayValue("Jonas Reed")).toBeTruthy();
   await screen.findByText("Account manager");
   await user.click(screen.getByRole("button", { name: "Save change" }));
   await waitFor(() => expect(patches).toHaveLength(1));
@@ -319,7 +319,7 @@ it("leaves the next opening alone when an earlier save lands late", async () => 
   await waitFor(() => expect(settled).toHaveBeenCalled());
   await waitFor(() => expect(client.isMutating()).toBe(0));
   expect(onClose).not.toHaveBeenCalled();
-  expect(screen.getByText("Mara Feld")).toBeTruthy();
+  expect(screen.getByDisplayValue("Mara Feld")).toBeTruthy();
 });
 
 it("closes once the save it is waiting for lands", async () => {

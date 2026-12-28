@@ -141,3 +141,54 @@ func TestTheSignaturePhoneTaskRollsBackWithItsProgressAndRejectsBadCursors(t *te
 		t.Error("a malformed cursor was accepted")
 	}
 }
+
+func TestTheTrunkRepairNeedsEvidenceAndPreservesTheMainNumber(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	ctx := principal.SystemActing(e.Admin(), "system:datatask-test")
+	const printed = "+49 (0) 30 1234567"
+	const wrong = "+490301234567"
+	const right = "+49301234567"
+	seed := func(label string) ids.UUID {
+		contact := seedEnrichContact(t, e, label+"@phone.example", "Bob Contact\n"+printed)
+		applySignature(t, e, contact, onlyMailOf(t, e, contact), phoneField(printed))
+		args := pgx.StrictNamedArgs{"id": contact, "wrong": wrong}
+		e.WsExec(t, `UPDATE contact_phone SET phone=@wrong WHERE contact_id=@id`, args)
+		e.WsExec(t, `UPDATE field_provenance SET value_key=@wrong,value=@wrong WHERE object_type='contact' AND object_id=@id AND field_name='phone' AND value IS NOT NULL`, args)
+		return contact
+	}
+	lone, twin, manual, corrected, unproven := seed("lone"), seed("twin"), seed("manual"), seed("corrected"), seed("unproven")
+	e.WsExec(t, `INSERT INTO contact_phone(contact_id,phone,phone_type,is_primary,position,source,captured_by)
+ SELECT contact_id,@right,phone_type,false,position+1,source,captured_by FROM contact_phone WHERE contact_id=@id`, pgx.StrictNamedArgs{"right": right, "id": twin})
+	e.WsExec(t, `UPDATE contact_phone SET source='manual' WHERE contact_id=@id`, pgx.StrictNamedArgs{"id": manual})
+	e.WsExec(t, `UPDATE field_provenance SET evidence_snippet='Tel: +39 06 1234567' WHERE object_id=@id AND field_name='phone' AND value IS NOT NULL`, pgx.StrictNamedArgs{"id": unproven})
+	if err := ai.NewFeedbackStore(InstallationDB(e.Pool)).Record(e.Admin(), ai.RecordInput{SubjectType: "contact", SubjectID: corrected, ClaimKind: ai.ClaimProfileField, ClaimPath: ai.ProfileFieldClaimPath("phone"), Verdict: ai.VerdictCorrected, CorrectedValue: new(wrong)}); err != nil {
+		t.Fatal(err)
+	}
+	task := signatureTrunkDataTask()
+	task.Steps[0].Limit, task.Steps[0].MinLimit = 1, 1
+	runMachineAddressTask(ctx, t, e, task)
+	runMachineAddressTask(ctx, t, e, signaturePhonesDataTask())
+	for _, id := range []ids.UUID{lone, twin} {
+		if got := liveNumbers(t, e, id); !slices.Equal(got, []string{right}) {
+			t.Errorf("after repair: %v", got)
+		}
+		if e.WsCount(t, `SELECT count(*) FROM contact_phone WHERE contact_id=@id AND archived_at IS NULL AND is_primary AND phone=@right`, pgx.StrictNamedArgs{"id": id, "right": right}) != 1 {
+			t.Error("main number lost")
+		}
+	}
+	for _, id := range []ids.UUID{manual, corrected, unproven} {
+		if got := liveNumbers(t, e, id); !slices.Equal(got, []string{wrong}) {
+			t.Errorf("unproven change: %v", got)
+		}
+	}
+	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
+		out, err := task.Steps[0].Batch(ctx, tx, datatask.BatchIn{Limit: 100, RunID: ids.NewV7()})
+		if out.Changed != 0 {
+			t.Errorf("replay changed %d rows", out.Changed)
+		}
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+}

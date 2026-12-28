@@ -69,7 +69,7 @@ func getDealInTx(ctx context.Context, tx pgx.Tx, id ids.DealID, archived storeki
 // before-image from it, and an audit diff taken against a withheld null would
 // record a change nobody made.
 func readDealForCaller(ctx context.Context, tx pgx.Tx, id ids.DealID, archived storekit.ArchivedFilter, active []fieldcatalog.Column) (commonapi.Deal, error) {
-	d, err := readDeal(ctx, tx, id, archived, active)
+	d, err := readDealRow(ctx, tx, id, archived, active, true)
 	if err != nil {
 		return commonapi.Deal{}, err
 	}
@@ -78,9 +78,6 @@ func readDealForCaller(ctx context.Context, tx pgx.Tx, id ids.DealID, archived s
 	// correlated subquery in dealColumns would run once per row on every page
 	// of every deal list, to answer a question only a record page asks.
 	if err := attachClosingOccurrence(ctx, tx, id, &d); err != nil {
-		return commonapi.Deal{}, err
-	}
-	if err := attachModelWritten(ctx, tx, id, &d); err != nil {
 		return commonapi.Deal{}, err
 	}
 	out, err := finishDealForCaller(ctx, tx, d)

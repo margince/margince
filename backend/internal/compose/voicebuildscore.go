@@ -181,12 +181,24 @@ func voiceDriftAgainst(candidate ai.VoiceInference, predecessor *ai.VoiceProfile
 		// decides whether the candidate may auto-activate.
 		return voiceDrift{identity: 1, signature: 1, unreadablePredecessor: predecessor != nil}
 	}
+	if candidate.DescriptionLanguage != prior.DescriptionLanguage {
+		// Descriptions and rule names can change in translation. The author's words stay comparable.
+		return voiceDrift{identity: jaccard(wordSet(candidate.Vocabulary), wordSet(prior.Vocabulary)), signature: jaccard(quotedMoves(candidate), quotedMoves(prior))}
+	}
 	return voiceDrift{
 		identity:        jaccard(wordSet(append(candidate.Vocabulary, candidate.IdentitySummary)), wordSet(append(prior.Vocabulary, prior.IdentitySummary))),
 		signature:       jaccard(moveSet(candidate.SignatureMoves), moveSet(prior.SignatureMoves)),
 		removedAvoid:    missingCount(prior.Avoid, candidate.Avoid),
 		removedRegister: missingCount(prior.RegisterNotes, candidate.RegisterNotes),
 	}
+}
+
+func quotedMoves(inference ai.VoiceInference) map[string]bool {
+	quotes := make([]string, 0, len(inference.SignatureMoves))
+	for _, move := range inference.SignatureMoves {
+		quotes = append(quotes, move.Quote)
+	}
+	return wordSet(quotes)
 }
 
 func predecessorInference(predecessor *ai.VoiceProfileVersion) (ai.VoiceInference, bool) {

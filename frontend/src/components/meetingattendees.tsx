@@ -8,7 +8,6 @@
 // relationship with those contacts the way a captured calendar meeting does.
 
 import { useCallback } from "react";
-import { api } from "../api/client";
 import { Field } from "../design-system/atoms";
 import {
   RecordPicker,
@@ -20,7 +19,6 @@ import { useT } from "../i18n";
 import type { MeetingAttendees } from "../lib/activitybody";
 import type { EntityKind } from "../lib/entity";
 import { useMemberNames } from "../lib/membernames";
-import { unwrap } from "../lib/problem";
 import { useMe } from "../lib/session";
 import { useAssignableUserOptions } from "./assigneepicker";
 import {
@@ -35,30 +33,7 @@ const SEARCH_LIMIT = 20;
 // (`maxActivityLinks`, `maxItems` of `attendee_user_ids` in crm.yaml).
 export const MAX_MEETING_NAMES = 25;
 
-async function searchContacts(
-  q: string,
-  companyID?: string,
-): Promise<RecordPickerCandidate[]> {
-  const data = unwrap(
-    await api.GET("/contacts", {
-      params: {
-        query: {
-          q,
-          limit: SEARCH_LIMIT,
-          ...(companyID ? { company_id: companyID } : {}),
-        },
-      },
-    }),
-  );
-  return data.data.map((contact) => ({
-    id: contact.id,
-    // The employer tells two contacts of one name apart once the search
-    // crosses companies.
-    name: contact.employer
-      ? `${contact.full_name} · ${contact.employer.company_name}`
-      : contact.full_name,
-  }));
-}
+import { searchContactCandidates as searchContacts } from "../lib/relationshipcandidates";
 
 // The company's own contacts, for a verb that acts on one of them.
 export function searchCompanyContacts(

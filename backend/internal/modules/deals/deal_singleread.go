@@ -13,7 +13,6 @@ package deals
 import (
 	"context"
 	"errors"
-	"fmt"
 	"slices"
 	"time"
 
@@ -49,13 +48,27 @@ var dealColumns = `id, name, amount_minor, expected_arr_minor, arr_source_offer_
 // to carry alongside the core ones — nil for internal decision reads
 // whose result never reaches the wire.
 func readDeal(ctx context.Context, tx pgx.Tx, id ids.DealID, archived storekit.ArchivedFilter, active []fieldcatalog.Column) (commonapi.Deal, error) {
-	q := `SELECT ` + dealColumns + storekit.SelectSuffix(active) + ` FROM deal WHERE id = $1`
+	return readDealRow(ctx, tx, id, archived, active, false)
+}
+
+func readDealRow(ctx context.Context, tx pgx.Tx, id ids.DealID, archived storekit.ArchivedFilter, active []fieldcatalog.Column, withOrigin bool) (commonapi.Deal, error) {
+	q := `SELECT ` + dealColumns + storekit.SelectSuffix(active)
+	var fields []string
+	var extra []any
+	if withOrigin {
+		q += ", " + storekit.AgentWrittenFieldsSQL(dealTable, "deal.id")
+		extra = append(extra, &fields)
+	}
+	q += ` FROM deal WHERE id = $1`
 	if archived == storekit.LiveOnly {
 		q += liveRowsClause
 	}
-	d, err := scanDeal(tx.QueryRow(ctx, q, id), active)
+	d, err := scanDeal(tx.QueryRow(ctx, q, id), active, extra...)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return commonapi.Deal{}, apperrors.ErrNotFound
+	}
+	if len(fields) > 0 {
+		d.AiWrittenFields = &fields
 	}
 	return d, err
 }
@@ -162,19 +175,6 @@ func setDealEnums(d *commonapi.Deal, wonReason, lossBasis, motion, priority *str
 		pr := commonapi.DealPriority(*priority)
 		d.Priority = &pr
 	}
-}
-
-// attachModelWritten names the deal's fields a model wrote and nobody edited
-// since, for the ONE-deal read: the record page is where a rep checks them.
-func attachModelWritten(ctx context.Context, tx pgx.Tx, id ids.DealID, d *commonapi.Deal) error {
-	var fields []string
-	if err := tx.QueryRow(ctx, `SELECT `+storekit.AgentWrittenFieldsSQL(dealTable, "$1::uuid"), id).Scan(&fields); err != nil {
-		return fmt.Errorf("deals: reading which fields a model wrote: %w", err)
-	}
-	if len(fields) > 0 {
-		d.AiWrittenFields = &fields
-	}
-	return nil
 }
 
 // withholdModelWritten drops the fields the reader's mask withholds, so the

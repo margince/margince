@@ -18,6 +18,11 @@ import (
 
 // ClassMeetingBooking holds what a guest did on a booking page: booked, moved
 // or canceled a meeting with the reader.
+const ClassDealRoom = "deal_room"
+
+// KindRoomBuyerWrote lets sellers choose how to receive buyer comments.
+const KindRoomBuyerWrote = "deal_room_buyer_wrote"
+
 const ClassMeetingBooking = "meeting_booking"
 
 // The three changes a guest makes on a booking page. Each is told to the host
@@ -30,7 +35,7 @@ const (
 
 // mailedAsTheyLand is the classes a seat may have mailed one notice at a time.
 // They are mailed until the seat chooses otherwise.
-var mailedAsTheyLand = []string{ClassApprovalPending, ClassWebsiteLead, ClassLeadSLA, ClassMeetingBooking}
+var mailedAsTheyLand = []string{ClassApprovalPending, ClassWebsiteLead, ClassLeadSLA, ClassMeetingBooking, ClassDealRoom}
 
 // IsBooking distinguishes guest changes from team invitations that need a decision.
 func IsBooking(kind string) bool {

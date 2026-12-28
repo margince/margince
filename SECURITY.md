@@ -34,6 +34,9 @@ We check the risk and fix security holes without waiting.
 
 ### How we share a fix
 
+We [check every security fix](docs/how-to/cut-a-release.md#check-security-fixes) for a GitHub Security Advisory.
+
+
 We agree a date to make the report public. We make an advisory public when the fix ships.
 We may wait while users install the fix. We must record why a public report could put them at risk.
 The advisory names the versions with the hole, the fixed versions, the harm, how serious it is, and what users must do.

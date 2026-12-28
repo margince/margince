@@ -46,7 +46,7 @@ func (s *Service) currentMoveFacts(ctx context.Context, tx pgx.Tx, dealIDs []ids
 
 func (s *Service) moveDeals(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, now time.Time) (map[ids.UUID]facts, error) {
 	limit := 200
-	in := deals.ListDealsInput{IDs: dealIDs, Limit: &limit}
+	in := deals.ListDealsInput{IDs: dealIDs, Limit: &limit, FactsOnly: true}
 	out := map[ids.UUID]facts{}
 	for {
 		page, next, err := s.deals.ListDealsTx(ctx, tx, in, deals.CustomColumns{})

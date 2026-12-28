@@ -31,9 +31,9 @@
   "catalog": {
     "tools": 48,
     "system_frame_tokens": 730,
-    "tokens": 54811,
+    "tokens": 54854,
     "median_tool_tokens": 808,
-    "mean_tool_tokens": 1141
+    "mean_tool_tokens": 1142
   },
   "agents": [
     {
@@ -47,11 +47,11 @@
         "read_record"
       ],
       "of_served_tools": 48,
-      "tokens": 4537,
-      "listing_tokens": 2111,
-      "step_schema_tokens": 1696,
+      "tokens": 4555,
+      "listing_tokens": 2120,
+      "step_schema_tokens": 1704,
       "percent_of_ceiling": 13,
-      "headroom_tokens": 11847,
+      "headroom_tokens": 11829,
       "dangling_cross_references": [],
       "temptation_weight": 4
     },
@@ -68,11 +68,11 @@
         "whats_slipping_this_week"
       ],
       "of_served_tools": 48,
-      "tokens": 6620,
-      "listing_tokens": 3266,
-      "step_schema_tokens": 2622,
+      "tokens": 6637,
+      "listing_tokens": 3275,
+      "step_schema_tokens": 2631,
       "percent_of_ceiling": 20,
-      "headroom_tokens": 9764,
+      "headroom_tokens": 9747,
       "dangling_cross_references": [],
       "temptation_weight": 5
     }
@@ -80,7 +80,7 @@
   "tool_cost": [
     {
       "name": "read_details",
-      "tokens": 4831
+      "tokens": 4847
     },
     {
       "name": "read_reports",
@@ -96,7 +96,7 @@
     },
     {
       "name": "read_workspace",
-      "tokens": 3019
+      "tokens": 3023
     },
     {
       "name": "change_state",
@@ -104,7 +104,7 @@
     },
     {
       "name": "find_records",
-      "tokens": 2160
+      "tokens": 2169
     },
     {
       "name": "change_reports",
@@ -195,12 +195,12 @@
       "tokens": 617
     },
     {
-      "name": "schedule_meeting",
-      "tokens": 526
+      "name": "draft_outbound",
+      "tokens": 537
     },
     {
-      "name": "draft_outbound",
-      "tokens": 523
+      "name": "schedule_meeting",
+      "tokens": 526
     },
     {
       "name": "decide_approvals",

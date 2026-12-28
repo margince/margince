@@ -487,6 +487,28 @@ projection, which has its own rules for how it stays current; see
 | Agent access | `/v1/search` is a 🟢 `search_records` read under a passport; the context walk and all three reindex endpoints are `x-agent-access: human-only` |
 | Settings (embed binding, `dimensions`, reindex endpoints, provider notes) | [../reference/configuration.md](../reference/configuration.md) |
 
+## When access checks cost time
+
+Search checks access on each read. Giving and taking away access both take effect at once.
+Keep that rule until a measured request misses its budget because of these checks.
+Before storing access keys, show that each change to access updates them in the same
+transaction. Compare answers for every reader before and after each change.
+
+The [access test](../../backend/internal/compose/integration/accesskeys_bench_test.go)
+checks discovery and content for four readers. On 500,500 test activities all
+answers agreed. The test stores one audience key per row. The table and index took
+43 MiB and 429 ms to build.
+
+Full content counts took 46 to 108 ms with keys. The test uses records with no owner.
+It cannot show the cost of writes or the effect of a change to a team, a grant or a linked record.
+
+The [vector test](../../backend/internal/compose/integration/similarity_bench_test.go)
+ranks candidates before checking access and stops only after enough visible matches.
+With 1,536 numbers per vector on the `mid_market` seed, `p95` for 20 reads fell
+from 8,111 to 711 ms for mail. For records it fell from 2,574 to 241 ms.
+These figures use freshly written vectors. The storage setting leaves existing rows in
+place until a write. A reader with few visible matches can need more checks.
+
 ## Query plan hops
 
 A query plan may take one hop from the record it searches to a related record. The hops are derived;

@@ -3,13 +3,25 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import "@testing-library/jest-dom/vitest";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { type ReactNode, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../i18n";
 import { stubClipboard, stubDeferredClipboard } from "./clipboard-testing";
-import { CopyableRow, CopyableText, useClipboardCopy } from "./clipboardcopy";
+import {
+  CopyAction,
+  CopyableRow,
+  CopyableText,
+  useClipboardCopy,
+} from "./clipboardcopy";
 
 const LABELS = {
   copy: "Copy link",
@@ -459,4 +471,27 @@ it("clears the old report when another read of the same report fails", async () 
   await user.click(screen.getByRole("button", { name: "Copy link" }));
   await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
   expect(screen.queryByRole("textbox", { name: "Prepared report" })).toBeNull();
+});
+
+it("copies the visible field on touch hold and preserves the mouse menu", async () => {
+  const clipboard = stubClipboard("accepts");
+  render(
+    <LocaleProvider initial="en">
+      <CopyAction text="Design" labels={LABELS}>
+        <span>Design</span>
+      </CopyAction>
+    </LocaleProvider>,
+  );
+  const field = screen.getByText("Design");
+  const menu = (pointerType: string) =>
+    new PointerEvent("contextmenu", {
+      pointerType,
+      bubbles: true,
+      cancelable: true,
+    });
+  expect(fireEvent(field, menu("mouse"))).toBe(true);
+  expect(clipboard.written).toEqual([]);
+  expect(fireEvent(field, menu("touch"))).toBe(false);
+  expect(await screen.findByRole("button", { name: "Copied" })).toBeTruthy();
+  expect(clipboard.written).toEqual(["Design"]);
 });

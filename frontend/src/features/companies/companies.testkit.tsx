@@ -10,7 +10,7 @@ import type { ReactNode } from "react";
 import { expect } from "vitest";
 import { LocaleProvider } from "../../i18n";
 import { ShellWindows } from "../../testing/shellwindows";
-import { WriteToHost } from "../settings/writetohost";
+import { WriteToHost } from "../../testing/writetohost";
 
 export function render(ui: ReactNode): RenderResult {
   const client = new QueryClient({

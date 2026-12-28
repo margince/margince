@@ -315,6 +315,8 @@ jobs:
   # moment this job pushes them, which is why every check above runs first.
   build:
     name: Build the images and the server bundles
+    env:
+      SECURITY_FEED_PUBLIC_KEY: ${{ vars.SECURITY_FEED_PUBLIC_KEY }}
     needs: [version, draft]
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 90

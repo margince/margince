@@ -300,3 +300,28 @@ func flagsAddressee(body string, to draftcheck.Grounds) bool {
 	}
 	return false
 }
+
+func TestVietnameseGreetingKeepsOneOpeningAndUsesTheSavedAddress(t *testing.T) {
+	recipient := draftcheck.Grounds{FirstName: "Anh"}
+	const message = "Em gửi báo giá."
+	for _, tc := range []struct{ salutation, opening, want string }{
+		{"", "Em chào chị Lan Anh,", "Chào anh/chị Anh,"},
+		{"", "Dạ em chào chị Lan Anh,", "Chào anh/chị Anh,"},
+		{"", "Em chào anh/chị,", "Em chào anh/chị,"},
+		{"", "Chào chị Lan Anh,", "Chào anh/chị Anh,"},
+		{"", "Cháu chào anh/chị,", "Cháu chào anh/chị,"},
+		{"", "Tôi chào anh/chị,", "Tôi chào anh/chị,"},
+		{"", "Mình chào anh/chị,", "Mình chào anh/chị,"},
+		{"", "Em kính chào anh/chị,", "Em kính chào anh/chị,"},
+		{"mr", "", "Chào anh Anh,"},
+		{"ms", "", "Chào chị Anh,"},
+		{"none", "", "Chào Anh,"},
+		{"", "", "Chào anh/chị Anh,"},
+	} {
+		envelope := draftfloor.Envelope{Language: "vi", Salutation: tc.salutation}
+		body := strings.TrimSpace(tc.opening + "\n\n" + message)
+		if got := draftcheck.EnsureGreeting(body, envelope, recipient); got != tc.want+"\n\n"+message {
+			t.Errorf("%q, %q: %q", tc.salutation, body, got)
+		}
+	}
+}

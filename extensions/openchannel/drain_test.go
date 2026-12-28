@@ -25,7 +25,7 @@ const (
 // queuedRow scripts one row of queuedColumns, in that order, so a column added
 // to the projection is ONE edit in the fixtures rather than one per row.
 func queuedRow(id string, attempts int, body string) []any {
-	return []any{id, ownerUserID, ownerRef, []byte(body), signedAt, attempts}
+	return []any{id, ownerUserID, ownerRef, []byte(body), signedAt, attempts, false}
 }
 
 // draining is the Runtime a tick meets: nobody behind it, which is what the core
@@ -458,5 +458,25 @@ func TestAFaultTheRequestOwnsStillSpendsItsBudget(t *testing.T) {
 				t.Fatalf("a fault the request owns spent %v of its budget, want 1", args[4])
 			}
 		})
+	}
+}
+
+func TestRequestedTaskUsesTheMessageAsItsReplayKey(t *testing.T) {
+	row := queuedRow(firstRequestID, 0, landable(t, "m-1"))
+	row[len(row)-1] = true
+	rt := draining(row)
+	rt.results = []extension.Result{accepted(), accepted()}
+	if err := drain(context.Background(), rt); err != nil {
+		t.Fatal(err)
+	}
+	if len(rt.ingested) != 2 {
+		t.Fatal("missing task")
+	}
+	task := rt.ingested[1]
+	if task.Key != "task:"+landedActivity || task.Activity.SourceActivityID != landedActivity || !task.Activity.NextWorkday || task.Activity.AssigneeID != ownerUserID {
+		t.Fatalf("task=%+v", task.Activity)
+	}
+	if err := task.Validate(); err != nil {
+		t.Fatal(err)
 	}
 }

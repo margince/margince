@@ -271,6 +271,10 @@ func (s *Service) recordFailedLogin(ctx context.Context, tx pgx.Tx, email string
 			outcome = "lockout" // the lock transition is its own audited fact
 		}
 	}
+	// Asked only after the count above, so the account locks with monitoring off.
+	if enabled, err := securityMonitoring(ctx, tx); err != nil || !enabled {
+		return err
+	}
 	// The fact lands in system_log, since a login mutates no record.
 	// It is written directly because a failed login has no principal.
 	// The address is logged as a keyed hash, never as plain text.

@@ -1,7 +1,8 @@
 {
   "verb": "use_deal_estimate",
   "checks": [
-    "deal.update"
+    "deal.update",
+    "product.read"
   ],
   "takes": [
     "deal"

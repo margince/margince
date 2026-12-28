@@ -168,9 +168,12 @@ it("asks only for work start when product lines already price the deal", async (
       name: englishCopy["deals.winBillingMonths"],
     }),
   ).toBeNull();
-  const confirm = screen.getByRole("button", { name: "Confirm" });
-  await waitFor(() => expect(takesPress(confirm)).toBe(true));
-  await userEvent.setup().click(confirm);
+  const enabled = await waitFor(() => {
+    const current = screen.getByRole("button", { name: "Confirm" });
+    expect(takesPress(current)).toBe(true);
+    return current;
+  });
+  await userEvent.setup().click(enabled);
   expect(onConfirm).toHaveBeenCalledWith(
     expect.objectContaining({ workStartsOn: "2026-03-01" }),
   );
@@ -180,19 +183,28 @@ it("asks only for work start when product lines already price the deal", async (
 it("asks for duration and billing and sends the server's previewed total", async () => {
   const onConfirm = mount(false);
   await enterStart();
-  const months = await screen.findByRole("spinbutton", {
-    name: englishCopy["deals.winBillingMonths"],
-  });
-  fireEvent.change(months, { target: { value: "36" } });
+  expect(
+    screen.queryByRole("spinbutton", {
+      name: englishCopy["deals.winBillingMonths"],
+    }),
+  ).toBeNull();
   const { pickOption } = await import("../../../design-system/select-testing");
   await pickOption(
     userEvent.setup(),
     screen.getByRole("combobox", { name: "Billing" }),
     "Monthly",
   );
-  const confirm = screen.getByRole("button", { name: "Confirm" });
-  await waitFor(() => expect(takesPress(confirm)).toBe(true));
-  await userEvent.setup().click(confirm);
+  const months = await screen.findByRole("spinbutton", {
+    name: englishCopy["deals.winBillingMonths"],
+  });
+  fireEvent.change(months, { target: { value: "36" } });
+
+  const enabled = await waitFor(() => {
+    const current = screen.getByRole("button", { name: "Confirm" });
+    expect(takesPress(current)).toBe(true);
+    return current;
+  });
+  await userEvent.setup().click(enabled);
   expect(onConfirm).toHaveBeenCalledWith(
     expect.objectContaining({
       workStartsOn: "2026-03-01",
@@ -228,21 +240,30 @@ it("lets a win skip all billing answers, including a missing price", async () =>
 it("asks for billing on a qualifying open stage and sends its answers", async () => {
   const confirm = mount(false, 360000, "open");
   await enterStart();
-  fireEvent.change(
-    await screen.findByRole("spinbutton", {
+  expect(
+    screen.queryByRole("spinbutton", {
       name: englishCopy["deals.winBillingMonths"],
     }),
-    { target: { value: "24" } },
-  );
+  ).toBeNull();
   const { pickOption } = await import("../../../design-system/select-testing");
   await pickOption(
     userEvent.setup(),
     screen.getByRole("combobox", { name: "Billing" }),
     "Monthly",
   );
-  const button = screen.getByRole("button", { name: "Confirm" });
-  await waitFor(() => expect(takesPress(button)).toBe(true));
-  await userEvent.setup().click(button);
+  fireEvent.change(
+    await screen.findByRole("spinbutton", {
+      name: englishCopy["deals.winBillingMonths"],
+    }),
+    { target: { value: "24" } },
+  );
+
+  const enabled = await waitFor(() => {
+    const current = screen.getByRole("button", { name: "Confirm" });
+    expect(takesPress(current)).toBe(true);
+    return current;
+  });
+  await userEvent.setup().click(enabled);
   expect(confirm).toHaveBeenCalledWith(
     expect.objectContaining({
       toStage: expect.objectContaining({ semantic: "open" }),

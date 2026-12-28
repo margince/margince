@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { type ReactNode, useState } from "react";
+import { AccountAttention } from "../../components/accountattention";
 import { Button } from "../../design-system/atoms";
 import { Chapter } from "../../design-system/chapter";
 import { ProviderRowFolds } from "../../design-system/providerrow";
@@ -27,36 +28,38 @@ export function MessagingAccountGroups({
   const t = useT();
   const [all, setAll] = useState({ round: 0, open: false });
   return (
-    <ProviderRowFolds
-      round={all.round}
-      open={all.open}
-      label={(name, open) =>
-        t(open ? "messenger.rowHide" : "messenger.rowShow", { name })
-      }
-    >
-      <Chapter
-        id="team-messaging"
-        title={t("messenger.serviceTitle")}
-        answer={t("messenger.teamGroupAnswer")}
-        action={
-          <Button
-            variant="link"
-            onClick={() => setAll({ round: all.round + 1, open: !all.open })}
-          >
-            {t(all.open ? "messenger.collapseAll" : "messenger.expandAll")}
-          </Button>
+    <AccountAttention>
+      <ProviderRowFolds
+        round={all.round}
+        open={all.open}
+        label={(name, open) =>
+          t(open ? "messenger.rowHide" : "messenger.rowShow", { name })
         }
       >
-        <MessagingProvidersPanel dispactBot={dispactBot} />
-      </Chapter>
-      <Chapter
-        id="customer-messaging"
-        title={t("messenger.customerGroup")}
-        answer={t("messenger.customerGroupAnswer")}
-        action={addCustomerChannel}
-      >
-        {customerPanels}
-      </Chapter>
-    </ProviderRowFolds>
+        <Chapter
+          id="team-messaging"
+          title={t("messenger.serviceTitle")}
+          answer={t("messenger.teamGroupAnswer")}
+          action={
+            <Button
+              variant="link"
+              onClick={() => setAll({ round: all.round + 1, open: !all.open })}
+            >
+              {t(all.open ? "messenger.collapseAll" : "messenger.expandAll")}
+            </Button>
+          }
+        >
+          <MessagingProvidersPanel dispactBot={dispactBot} />
+        </Chapter>
+        <Chapter
+          id="customer-messaging"
+          title={t("messenger.customerGroup")}
+          answer={t("messenger.customerGroupAnswer")}
+          action={addCustomerChannel}
+        >
+          {customerPanels}
+        </Chapter>
+      </ProviderRowFolds>
+    </AccountAttention>
   );
 }

@@ -21,6 +21,7 @@ export type Endpoint = {
   ref: string;
   url: string;
   enabled: boolean;
+  create_tasks?: boolean;
   inbound_received: number;
   outbound_sent: number;
   last_inbound_at?: string;

@@ -8,7 +8,7 @@ Margince decides for each mail in your mailbox whether it is work for you. You c
 <!-- opens: settings/account -->
 Open Settings → **Account** and find the **Your notes for mail decisions** card.
 
-Write a short note of up to 600 characters, for example "the weekly vendor bulletin is not work for me". You can also tick kinds of mail to include or exclude. A kind can be on one side only.
+Write a short note of up to 600 characters, for example "the weekly vendor bulletin is not work for me". For each kind of mail, choose **Business** to include it or **Not business** to exclude it. With **Margince decides**, Margince judges each message on its own.
 **Delivered work** means finished work or material someone asked for. A notice that a package is on its way belongs under **Notification**.
 
 Not sure what to write? Under **Examples to start from** the card shows four notes. **Add** puts one on a new line in your text, and never replaces what you wrote. Change it as you like: it is your own note now. Nothing is saved until you press **Save**. **Add** is locked when your text already has that example, or when the example does not fit in the 600 characters.
@@ -22,7 +22,7 @@ If a mail has a file with it or is long, Margince may not see all of it. Your no
 
 Calendar copies and routine file shares keep their automatic labels.
 
-Your matching note takes precedence over a kind you ticked. Your own matching rules take precedence over workspace rules. If Margince cannot use the notes for a message, it uses the usual rules alone. If you have already corrected the decision, your choice stands.
+Your matching note takes precedence over the choice for a kind of mail. Your own matching rules take precedence over workspace rules. If Margince cannot use the notes for a message, it uses the usual rules alone. If you have already corrected the decision, your choice stands.
 
 Your notes apply to your own mailbox only. A colleague who reads the same mail keeps their own decision. A note never changes who may read a mail, and it never turns off the checks for private mail. Your note only says what you want, so a sentence that tries to give Margince orders has no effect.
 
@@ -39,7 +39,7 @@ Open Settings → **Account** and find the **Your notes for drafts** card. It wo
 
 Write up to 600 characters on how you like the drafts Margince writes for you, for example "greet by first name and sign off with Best". Press **Save**. **Clear my notes** removes them again.
 
-Your notes apply to the reply drafts and the other drafts written in your name. A colleague's drafts keep their own notes. If your workspace added notes of its own, they come first and yours come after them.
+Your notes apply to the reply drafts and the other drafts written in your name. A connected assistant can read your draft notes and the workspace draft notes. Drafts it asks Margince to write for you use both. It cannot read your mail decision notes or change either kind of note. A colleague's drafts keep their own notes. If your workspace added notes of its own, they come first and yours come after them.
 
 Your note only says what you want. It never changes the answer format, the language rules or a check, so a sentence that tries to give Margince orders has no effect. A draft you already have stays as it is until you ask for a new one.
 

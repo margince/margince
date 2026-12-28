@@ -10,6 +10,7 @@ package deals
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
@@ -44,7 +45,7 @@ const maskObject = fieldmask.Deal
 //nolint:goconst // wire field names against column names, each its own vocabulary
 var dealWithholders = map[string]func(*commonapi.Deal){
 	"work_starts_on":     func(d *commonapi.Deal) { d.WorkStartsOn = nil },
-	"amount_minor":       func(d *commonapi.Deal) { d.AmountMinor = nil },
+	"amount_minor":       func(d *commonapi.Deal) { d.AmountMinor, d.BillingMonths, d.BillingModel = nil, nil, nil },
 	"expected_arr_minor": func(d *commonapi.Deal) { d.ExpectedArrMinor = nil },
 	"currency":           func(d *commonapi.Deal) { d.Currency = nil },
 	// The three references. They are withheld by the same mechanism as a role
@@ -63,6 +64,9 @@ var dealWithholders = map[string]func(*commonapi.Deal){
 // the main contact and dates the newest email on each card. The lists and the
 // single read share it, so a pass added here reaches all three.
 func finishDealPage(ctx context.Context, tx pgx.Tx, page []commonapi.Deal) error {
+	if err := attachDealBilling(ctx, tx, page); err != nil {
+		return err
+	}
 	if err := maskDeals(ctx, tx, page); err != nil {
 		return err
 	}
@@ -100,7 +104,7 @@ func maskDeals(ctx context.Context, tx pgx.Tx, deals []commonapi.Deal) error {
 	dealID := func(d commonapi.Deal) ids.UUID { return ids.UUID(d.Id) }
 	writable, err := auth.StampRecordAffordances(ctx, tx, auth.DealArchive, deals, dealID,
 		func(d *commonapi.Deal, may bool) { d.Writable = &may },
-		func(d *commonapi.Deal, may bool) { d.Archivable = &may })
+		func(d *commonapi.Deal, may bool) { d.Archivable = &may }, func(row *commonapi.Deal, reason *string) { row.WriteRefusal = reason })
 	if err != nil {
 		return err
 	}
@@ -187,6 +191,48 @@ func refuseMaskedSort(ctx context.Context, sort *string) error {
 		if err := auth.RefuseMaskedSort(ctx, maskObject, &input, withholdable); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+func attachDealBilling(ctx context.Context, tx pgx.Tx, deals []commonapi.Deal) error {
+	if len(deals) == 0 {
+		return nil
+	}
+	keys := make([]ids.UUID, len(deals))
+	for i, d := range deals {
+		keys[i] = ids.UUID(d.Id)
+	}
+	visible, err := auth.VisibleSubset(ctx, tx, dealTable, keys)
+	if err != nil {
+		return err
+	}
+	var allowed []ids.UUID
+	for _, id := range keys {
+		if visible[id] {
+			allowed = append(allowed, id)
+		}
+	}
+	rows, err := tx.Query(ctx, `SELECT deal_id, billing_model, billing_interval_months, interval_count
+ FROM deal_line_item WHERE deal_id=ANY(@deals)`, pgx.StrictNamedArgs{"deals": allowed})
+	if err != nil {
+		return fmt.Errorf("read deal billing: %w", err)
+	}
+	defer rows.Close()
+	byDeal := make(map[ids.UUID][]DealLineInput)
+	for rows.Next() {
+		var id ids.UUID
+		var line DealLineInput
+		if err := rows.Scan(&id, &line.BillingModel, &line.IntervalMonths, &line.IntervalCount); err != nil {
+			return fmt.Errorf("scan deal billing: %w", err)
+		}
+		byDeal[id] = append(byDeal[id], line)
+	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("read deal billing rows: %w", err)
+	}
+	for i, id := range keys {
+		deals[i].BillingModel, deals[i].BillingMonths = dealBilling(byDeal[id])
 	}
 	return nil
 }

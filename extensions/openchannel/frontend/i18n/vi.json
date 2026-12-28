@@ -1,4 +1,5 @@
 {
+  "extOpenchannel.endpoint.tasks": "Tạo một việc cho tôi mỗi khi có tin nhắn",
   "extOpenchannel.endpoint.absent": "Chưa mở endpoint",
   "extOpenchannel.endpoint.enabled": "Đang nhận yêu cầu",
   "extOpenchannel.endpoint.enabledFailed": "Endpoint có thể chưa thay đổi. Kiểm tra trạng thái ở trên trước khi thử lại.",

@@ -83,7 +83,6 @@ function show(state: DealCommercial, posted: unknown[] = []) {
     <DealProductsCard
       canWrite
       dealId={DEAL}
-      currency="EUR"
       typedAmount={state.mode === "lines" ? null : "€1,000.00"}
     />,
   );
@@ -97,9 +96,6 @@ describe("a deal priced from its lines", () => {
     expect(
       screen.getByRole("button", { name: englishCopy["deal.lines.edit"] }),
     ).toBeTruthy();
-    expect(
-      screen.queryByRole("button", { name: englishCopy["deal.products.edit"] }),
-    ).toBeNull();
   });
 
   it("says what is still missing beside the part already known", async () => {
@@ -129,7 +125,7 @@ describe("a deal priced from its lines", () => {
     const user = userEvent.setup();
     await user.click(
       await screen.findByRole("button", {
-        name: englishCopy["deal.lines.start"],
+        name: englishCopy["deal.lines.edit"],
       }),
     );
     const dialog = await screen.findByRole("dialog");
@@ -147,7 +143,7 @@ describe("a deal priced from its lines", () => {
     );
     await user.click(
       within(dialog).getByRole("button", {
-        name: englishCopy["deal.products.save"],
+        name: englishCopy["deal.lines.save"],
       }),
     );
     await waitFor(() => expect(posted).toHaveLength(1));
@@ -166,7 +162,7 @@ describe("a deal priced from its lines", () => {
     const user = userEvent.setup();
     await user.click(
       await screen.findByRole("button", {
-        name: englishCopy["deal.lines.start"],
+        name: englishCopy["deal.lines.edit"],
       }),
     );
     const dialog = await screen.findByRole("dialog");
@@ -213,13 +209,13 @@ describe("a deal priced from its lines", () => {
     });
     await user.click(
       await screen.findByRole("button", {
-        name: englishCopy["deal.lines.start"],
+        name: englishCopy["deal.lines.edit"],
       }),
     );
     const dialog = await screen.findByRole("dialog");
     await user.type(
       within(dialog).getByRole("combobox", {
-        name: englishCopy["deal.products.add"],
+        name: englishCopy["deal.lines.addProduct"],
       }),
       "Ban",
     );
@@ -238,7 +234,7 @@ describe("a deal priced from its lines", () => {
     await user.type(price, "1.80");
     await user.click(
       within(dialog).getByRole("button", {
-        name: englishCopy["deal.products.save"],
+        name: englishCopy["deal.lines.save"],
       }),
     );
     await waitFor(() => expect(posted).toHaveLength(1));
@@ -277,13 +273,13 @@ describe("a deal priced from its lines", () => {
     });
     await user.click(
       await screen.findByRole("button", {
-        name: englishCopy["deal.lines.start"],
+        name: englishCopy["deal.lines.edit"],
       }),
     );
     const dialog = await screen.findByRole("dialog");
     await user.type(
       within(dialog).getByRole("combobox", {
-        name: englishCopy["deal.products.add"],
+        name: englishCopy["deal.lines.addProduct"],
       }),
       "Ban",
     );
@@ -297,7 +293,7 @@ describe("a deal priced from its lines", () => {
     ).toHaveProperty("value", "2.00");
     await user.click(
       within(dialog).getByRole("button", {
-        name: englishCopy["deal.products.save"],
+        name: englishCopy["deal.lines.save"],
       }),
     );
     await waitFor(() => expect(posted).toHaveLength(1));
@@ -332,16 +328,11 @@ describe("a deal priced from its lines", () => {
       },
     });
     renderWithQueryClient(
-      <DealProductsCard
-        canWrite
-        dealId={DEAL}
-        currency=""
-        typedAmount={null}
-      />,
+      <DealProductsCard canWrite dealId={DEAL} typedAmount={null} />,
     );
     await user.click(
       await screen.findByRole("button", {
-        name: englishCopy["deal.lines.start"],
+        name: englishCopy["deal.lines.edit"],
       }),
     );
     const dialog = await screen.findByRole("dialog");
@@ -349,7 +340,7 @@ describe("a deal priced from its lines", () => {
     await pickOption(user, currency, "EUR");
     await user.type(
       within(dialog).getByRole("combobox", {
-        name: englishCopy["deal.products.add"],
+        name: englishCopy["deal.lines.addProduct"],
       }),
       "Ban",
     );
@@ -366,7 +357,7 @@ describe("a deal priced from its lines", () => {
     expect(price()).toHaveProperty("value", "");
     // Saved with no price, the line would take a euro rate card price.
     const save = within(dialog).getByRole("button", {
-      name: englishCopy["deal.products.save"],
+      name: englishCopy["deal.lines.save"],
     });
     expect(save).toHaveProperty("disabled", true);
     expect(
@@ -387,7 +378,7 @@ describe("a deal priced from its lines", () => {
     const user = userEvent.setup();
     await user.click(
       await screen.findByRole("button", {
-        name: englishCopy["deal.lines.start"],
+        name: englishCopy["deal.lines.edit"],
       }),
     );
     const dialog = await screen.findByRole("dialog");
@@ -406,7 +397,7 @@ describe("a deal priced from its lines", () => {
     );
     await user.click(
       within(dialog).getByRole("button", {
-        name: englishCopy["deal.products.save"],
+        name: englishCopy["deal.lines.save"],
       }),
     );
     await waitFor(() => expect(posted).toHaveLength(1));
@@ -434,12 +425,7 @@ describe("a deal priced from its lines", () => {
       },
     });
     renderWithQueryClient(
-      <DealProductsCard
-        dealId={DEAL}
-        currency="EUR"
-        typedAmount={null}
-        canWrite
-      />,
+      <DealProductsCard dealId={DEAL} typedAmount={null} canWrite />,
     );
     const user = userEvent.setup();
     await user.click(
@@ -454,7 +440,7 @@ describe("a deal priced from its lines", () => {
     await user.type(tax, "19");
     await user.click(
       within(dialog).getByRole("button", {
-        name: englishCopy["deal.products.save"],
+        name: englishCopy["deal.lines.save"],
       }),
     );
     await waitFor(() => expect(patched).toHaveLength(1));
@@ -493,13 +479,13 @@ describe("a deal priced from its lines", () => {
     });
     await user.click(
       await screen.findByRole("button", {
-        name: englishCopy["deal.lines.start"],
+        name: englishCopy["deal.lines.edit"],
       }),
     );
     const dialog = await screen.findByRole("dialog");
     await user.type(
       within(dialog).getByRole("combobox", {
-        name: englishCopy["deal.products.add"],
+        name: englishCopy["deal.lines.addProduct"],
       }),
       "Wid",
     );
@@ -530,12 +516,7 @@ describe("a deal priced from its lines", () => {
         ),
     });
     renderWithQueryClient(
-      <DealProductsCard
-        dealId={DEAL}
-        currency="EUR"
-        typedAmount={null}
-        canWrite
-      />,
+      <DealProductsCard dealId={DEAL} typedAmount={null} canWrite />,
     );
     const user = userEvent.setup();
     await user.click(
@@ -556,7 +537,7 @@ describe("a deal priced from its lines", () => {
     await user.click(within(dialog).getByRole("button", { name: "Add item" }));
     await user.click(
       within(dialog).getByRole("button", {
-        name: englishCopy["deal.products.save"],
+        name: englishCopy["deal.lines.save"],
       }),
     );
     expect(

@@ -101,7 +101,7 @@ actions:
                   # of.
                   type: object
                   additionalProperties: false
-                  required: [id, user_id, slug, ref, url, enabled, inbound_received, outbound_sent, version]
+                  required: [id, user_id, slug, ref, url, enabled, create_tasks, inbound_received, outbound_sent, version]
                   description: >-
                     One member's inbound endpoint: which anonymous path it is, who owns
                     it, where this connector talks back to, and what has passed through
@@ -142,6 +142,7 @@ actions:
                         Whether the edge is currently accepting. A paused endpoint keeps
                         its owner and its sealed secret, so pausing and resuming are
                         inverses of each other.
+                    create_tasks: { type: boolean }
                     inbound_received: { type: integer, format: int64 }
                     outbound_sent: { type: integer, format: int64 }
                     last_inbound_at: { type: string, format: date-time }
@@ -189,7 +190,7 @@ actions:
                     endpoint:
                       type: object
                       additionalProperties: false
-                      required: [id, user_id, slug, ref, url, enabled, inbound_received, outbound_sent, version]
+                      required: [id, user_id, slug, ref, url, enabled, create_tasks, inbound_received, outbound_sent, version]
                       description: >-
                         See the open operation for what each member means.
                       properties:
@@ -199,6 +200,7 @@ actions:
                         ref: { type: string }
                         url: { type: string }
                         enabled: { type: boolean }
+                        create_tasks: { type: boolean }
                         inbound_received: { type: integer, format: int64 }
                         outbound_sent: { type: integer, format: int64 }
                         last_inbound_at: { type: string, format: date-time }
@@ -270,7 +272,7 @@ actions:
                     endpoint:
                       type: object
                       additionalProperties: false
-                      required: [id, user_id, slug, ref, url, enabled, inbound_received, outbound_sent, version]
+                      required: [id, user_id, slug, ref, url, enabled, create_tasks, inbound_received, outbound_sent, version]
                       description: >-
                         The endpoint this secret admits requests to. See the open
                         operation for what each member means — in particular that `ref`
@@ -282,6 +284,7 @@ actions:
                         ref: { type: string }
                         url: { type: string }
                         enabled: { type: boolean }
+                        create_tasks: { type: boolean }
                         inbound_received: { type: integer, format: int64 }
                         outbound_sent: { type: integer, format: int64 }
                         last_inbound_at: { type: string, format: date-time }
@@ -337,7 +340,7 @@ actions:
                 schema:
                   type: object
                   additionalProperties: false
-                  required: [id, user_id, slug, ref, url, enabled, inbound_received, outbound_sent, version]
+                  required: [id, user_id, slug, ref, url, enabled, create_tasks, inbound_received, outbound_sent, version]
                   description: >-
                     See the open operation for what each member means.
                   properties:
@@ -347,6 +350,62 @@ actions:
                     ref: { type: string }
                     url: { type: string }
                     enabled: { type: boolean }
+                    create_tasks: { type: boolean }
+                    inbound_received: { type: integer, format: int64 }
+                    outbound_sent: { type: integer, format: int64 }
+                    last_inbound_at: { type: string, format: date-time }
+                    last_outbound_at: { type: string, format: date-time }
+                    version: { type: integer }
+          '401': { $ref: '#/components/responses/Unauthorized' }
+          '403': { $ref: '#/components/responses/Forbidden' }
+          '404': { $ref: '#/components/responses/NotFound' }
+
+  - target: $.paths['/ext/openchannel/endpoint/tasks']
+    update:
+      put:
+        operationId: openchannelSetTasks
+        summary: Choose whether incoming messages create tasks.
+        tags: [Extensions]
+        x-rbac-object: ext_openchannel_endpoint
+        x-rbac-action: update
+        x-agent-access:
+          access: human-only
+          verb: openchannel_set_tasks
+          version: 1.0.0
+          title: Create a task for each message
+          description: Choose whether each new message creates a task for the endpoint owner.
+        requestBody:
+          required: true
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [create_tasks]
+                # No user member, deliberately. See the header.
+                properties:
+                  create_tasks:
+                    type: boolean
+                    description: Whether new messages create tasks.
+        responses:
+          '200':
+            description: The endpoint in its new state.
+            content:
+              application/json:
+                schema:
+                  type: object
+                  additionalProperties: false
+                  required: [id, user_id, slug, ref, url, enabled, create_tasks, inbound_received, outbound_sent, version]
+                  description: >-
+                    See the open operation for what each member means.
+                  properties:
+                    id: { type: string, format: uuid }
+                    user_id: { type: string, format: uuid }
+                    slug: { type: string }
+                    ref: { type: string }
+                    url: { type: string }
+                    enabled: { type: boolean }
+                    create_tasks: { type: boolean }
                     inbound_received: { type: integer, format: int64 }
                     outbound_sent: { type: integer, format: int64 }
                     last_inbound_at: { type: string, format: date-time }
@@ -405,7 +464,7 @@ actions:
                 schema:
                   type: object
                   additionalProperties: false
-                  required: [id, user_id, slug, ref, url, enabled, inbound_received, outbound_sent, version]
+                  required: [id, user_id, slug, ref, url, enabled, create_tasks, inbound_received, outbound_sent, version]
                   description: >-
                     See the open operation for what each member means.
                   properties:
@@ -415,6 +474,7 @@ actions:
                     ref: { type: string }
                     url: { type: string }
                     enabled: { type: boolean }
+                    create_tasks: { type: boolean }
                     inbound_received: { type: integer, format: int64 }
                     outbound_sent: { type: integer, format: int64 }
                     last_inbound_at: { type: string, format: date-time }

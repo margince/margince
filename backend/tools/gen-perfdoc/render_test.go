@@ -52,7 +52,7 @@ func TestTheBudgetsTableListsTheDailyBudgetsWithTheWorstStoredVerdict(t *testing
 		"| `PERF-2` | List/table view (50 rows, filtered) | < 150 ms server | 7.0 ms | within budget | 2026-10-07 |",
 		"| `PERF-9` | Analytics screen | < 300 ms |  | no data | 2026-10-07 |",
 		"| `LOAD-1` | A cheap request while the team starts at once | < 150 ms | 240 ms | over budget (#7068) | 2026-10-07 |",
-		"| `PERF-10` | Search as the screen calls it | < 1 s | 420 ms | within budget | 2026-10-07 |",
+		"| `PERF-10` | Search on screen and similarity by mail or record | < 1 s | 420 ms | within budget | 2026-10-07 |",
 	} {
 		if !strings.Contains(page, want) {
 			t.Errorf("the budgets table lacks the row\n%s", want)

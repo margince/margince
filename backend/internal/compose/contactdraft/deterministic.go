@@ -20,6 +20,7 @@ import (
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
+	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/mailsubject"
 )
 
@@ -70,6 +71,10 @@ func deterministicSubject(in Input) string {
 // No sign-off: the composer knows who is signed in and adds their name, and a
 // server that guessed would sometimes sign with the wrong one.
 func deterministicBody(in Input) string {
+	if in.Booked() {
+		lang := in.Envelope.Lang()
+		return draftfloor.Body(lang, greeting(in), "", meetingWords.Agenda.In(lang), meetingWords.Ask.In(lang))
+	}
 	phrases := draftfloor.For(in.Envelope.Lang(), in.Envelope.Band())
 
 	return draftfloor.Body(in.Envelope.Lang(), greeting(in), phrases.Opener, deterministicOpener(in), phrases.Ask)
@@ -219,4 +224,9 @@ func deterministicReasons(in Input) []Reason {
 		})
 	}
 	return reasons
+}
+
+var meetingWords = struct{ Agenda, Ask langcopy.Phrase }{
+	Agenda: langcopy.Phrase{En: "Suggested meeting agenda: review open questions, agree on priorities and decide who will take each next step.", De: "Für unseren Termin schlage ich vor, dass wir offene Fragen klären, Prioritäten setzen und die nächsten Schritte verteilen.", Vi: "Nội dung đề xuất cho cuộc họp sắp tới gồm giải đáp các câu hỏi còn lại, thống nhất thứ tự ưu tiên và phân công các bước tiếp theo."},
+	Ask:    langcopy.Phrase{En: "What would you like to add?", De: "Welche Punkte fehlen noch?", Vi: "Có nội dung nào cần bổ sung không?"},
 }

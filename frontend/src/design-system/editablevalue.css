@@ -36,6 +36,8 @@
   min-inline-size: 0;
   padding: var(--space-1) var(--space-2);
   border-radius: var(--r-sm);
+  background: var(--editableFill);
+  user-select: text;
   overflow-wrap: anywhere;
   transition: background-color var(--dur-state);
 }
@@ -53,7 +55,7 @@
   inline-size: calc(1lh + 2 * var(--space-1));
   block-size: calc(1lh + 2 * var(--space-1));
   color: var(--textSecondary);
-  opacity: 0;
+  opacity: 1;
   transition:
     opacity var(--dur-state),
     color var(--dur-state);
@@ -90,13 +92,6 @@
   .editable-value:hover .editable-value-bubble {
     opacity: 1;
     color: var(--textPrimary);
-  }
-}
-
-/* No hover to find it by, so the bubble is the sign at rest. */
-@media (hover: none) {
-  .editable-value-bubble {
-    opacity: 1;
   }
 }
 

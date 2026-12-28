@@ -23,6 +23,7 @@ const currentDeliverySQL = `COALESCE(
 const deliveryStateExpr = `(SELECT CASE
 	WHEN o.status = 'sent' THEN 'sent'
 	WHEN o.status = 'parked' AND o.parked_at IS NOT NULL THEN 'parked'
+	WHEN o.status = 'parked' THEN 'privacy_stopped'
 	ELSE 'in_progress' END
 	FROM comms_outbound o WHERE o.id = ` + currentDeliverySQL + `) AS delivery_status`
 

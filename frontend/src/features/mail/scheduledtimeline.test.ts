@@ -100,11 +100,18 @@ describe("relativeDay", () => {
 describe("readQueue", () => {
   const delivery = (
     id: string,
-    state: "in_progress" | "sent" | "parked",
+    state: "in_progress" | "sent" | "parked" | "privacy_stopped",
   ): ScheduledSend => ({
     ...send(id, "2026-10-19T09:00:00Z", state === "sent" ? "sent" : "released"),
     delivery_status: state,
     delivery_outcome: state === "parked" ? "the mailbox refused it" : undefined,
+  });
+
+  it("keeps privacy stops in history with no retry due", () => {
+    const stopped = delivery("private", "privacy_stopped");
+    const queue = readQueue([stopped]);
+    expect(queue.history).toEqual([stopped]);
+    expect(queue.next).toBeFalsy();
   });
 
   it("cuts the queue into the three tabs and names the message that goes next", () => {
