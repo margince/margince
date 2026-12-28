@@ -95,7 +95,7 @@ func TestHomeReviewKeepsAdviceBeyondTheQuietCardWindow(t *testing.T) {
 	re := setupRunner(t)
 	setReviewHours(t, re)
 	owner := re.sessionUser(t).String()
-	now := time.Date(2026, 1, 9, 18, 33, 0, 0, time.UTC)
+	now := recentKolkataMidnight(t, 0)
 	create := func(name, email string) string {
 		t.Helper()
 		return re.created(t, "/v1/leads", integration.AnyMap{"owner_id": owner, "source": "manual", "email": email, "full_name": name})

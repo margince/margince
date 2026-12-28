@@ -253,7 +253,7 @@ func TestWebsitePitchLeavesPersonalWorklistAfterReview(t *testing.T) {
 		t.Fatalf("grant: %d", status)
 	}
 	re.brain.Script(`{"final":{"first":"","decisions":[{"id":"f1","action":"skip","why":"This is a vendor offer.","review":"","lead_intent":"vendor"}]}}`)
-	midnight := time.Date(2026, time.January, 4, 18, 30, 0, 0, time.UTC)
+	midnight := recentKolkataMidnight(t, 0)
 	// The form checks live browser time. Move its receipt to the scheduler's test day.
 	if _, err := re.Owner.Exec(re.wsCtx, `UPDATE activity SET created_at=$1,occurred_at=$1 WHERE source_system='web_form'`, midnight.Add(-time.Hour)); err != nil {
 		t.Fatal(err)
