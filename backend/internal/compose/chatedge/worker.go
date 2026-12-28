@@ -236,6 +236,10 @@ func (w *Worker[T]) change(ctx context.Context, connection, rawID ids.UUID, deco
 	live, err := capture.FileThroughLiveChatLink(actorCtx, w.Pool, connection.String(), rawID, func(tx pgx.Tx, link capture.LiveChatLink) error {
 		binding := decoded.Binding(link.ChatLink)
 		outcome, err := capture.ChangeChatMessage(actorCtx, sink, binding, decoded.Change)
+		if errors.Is(err, connector.ErrSkip) {
+			w.Log.InfoContext(actorCtx, w.Name+": refused a change to a message that may not be filed")
+			return capture.ErrDiscardOriginal
+		}
 		if err != nil {
 			return fmt.Errorf("%s: changing a message: %w", w.Name, err)
 		}
