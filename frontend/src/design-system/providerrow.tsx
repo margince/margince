@@ -297,11 +297,24 @@ function useRowFold(
  */
 export function ProviderList({
   headingLevel = "h3",
+  verbsAtEnd = false,
   children,
-}: Readonly<{ headingLevel?: ProviderHeadingLevel; children: ReactNode }>) {
+}: Readonly<{
+  headingLevel?: ProviderHeadingLevel;
+  /** On a phone too, a row's verbs end at the right edge: beside the text
+   *  where both fit, else under it. For rows whose verbs are short. */
+  verbsAtEnd?: boolean;
+  children: ReactNode;
+}>) {
   return (
     <ListHeadingLevel.Provider value={headingLevel}>
-      <div className="provider-list">{children}</div>
+      <div
+        className={
+          verbsAtEnd ? "provider-list provider-list-verbs-end" : "provider-list"
+        }
+      >
+        {children}
+      </div>
     </ListHeadingLevel.Provider>
   );
 }

@@ -183,6 +183,22 @@ describe("ProviderRow", () => {
     );
   });
 
+  it("keeps the verbs at the right edge on a phone only for a list that asks", () => {
+    const { container } = render(
+      <>
+        <ProviderList>
+          <ProviderRow mark={null} name="Google" />
+        </ProviderList>
+        <ProviderList verbsAtEnd>
+          <ProviderRow mark={null} name="Zalo" />
+        </ProviderList>
+      </>,
+    );
+    const asked = container.querySelectorAll(".provider-list-verbs-end");
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toHaveTextContent("Zalo");
+  });
+
   it("heads a row at h5 in a list under a group head", () => {
     render(
       <ProviderList headingLevel="h5">

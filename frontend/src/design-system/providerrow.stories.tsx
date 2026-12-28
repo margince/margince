@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { cloneElement, useState } from "react";
+import { expect, within } from "storybook/test";
 import { Button, Card, OverflowMenu } from "./atoms";
 import { Calendar, Mail, Server } from "./icons";
 import { ProviderMark } from "./provider-mark";
@@ -253,6 +254,58 @@ export const AtPhoneWidth: Story = {
       </Card>
     </div>
   ),
+  parameters: { layout: "fullscreen" },
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+};
+
+/**
+ * `verbsAtEnd` at 390px: a short verb stays beside the name, and a pair too
+ * wide for that line goes under the text. Both end at the right edge.
+ */
+export const VerbsAtEndOnPhone: Story = {
+  render: () => (
+    <div style={{ padding: "var(--padCard)" }}>
+      <Card title="Chat accounts">
+        <ProviderList verbsAtEnd>
+          <ProviderRow
+            mark={<ProviderMark providerKey="whatsapp" />}
+            name="WhatsApp"
+            status={{ tone: "success", label: "Confirmed" }}
+            account="…4567"
+            action={<Button variant="ghost">Remove</Button>}
+          />
+          <ProviderRow
+            mark={<ProviderMark providerKey="telegram" />}
+            name="Telegram"
+            status={{ tone: "default", label: "Waiting for code", live: true }}
+            facts="Send the code from your Telegram by 14:32, or get a new one."
+            action={
+              <>
+                <Button variant="ghost">Get new code</Button>
+                <Button variant="ghost">Cancel</Button>
+              </>
+            }
+          />
+          <ProviderRow
+            mark={<ProviderMark providerKey="zalo" />}
+            name="Zalo"
+            action={<Button variant="ghost">Get code</Button>}
+          />
+        </ProviderList>
+      </Card>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: layout, every row's last verb ends where the row ends
+    for (const row of canvasElement.querySelectorAll<HTMLElement>(
+      ".provider-row",
+    )) {
+      const verbs = within(row).getAllByRole("button");
+      const end = verbs.at(-1)?.getBoundingClientRect().right ?? 0;
+      await expect(end).toBeCloseTo(row.getBoundingClientRect().right, 0);
+    }
+  },
   parameters: { layout: "fullscreen" },
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],

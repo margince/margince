@@ -13,8 +13,9 @@
 }
 
 .provider-row {
+  --providerRowTile: 40px;
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) auto;
+  grid-template-columns: var(--providerRowTile) minmax(0, 1fr) auto;
   align-items: center;
   column-gap: var(--space-3);
   row-gap: var(--space-3);
@@ -33,8 +34,9 @@
   --providerMarkSize: 20px;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: var(--providerRowTile);
+  height: var(--providerRowTile);
+  flex: none;
   border: 1px solid var(--borderSubtle);
   border-radius: var(--r-control);
   background: var(--bgField);
@@ -134,5 +136,24 @@
   .provider-row-actions-menu {
     grid-column: 3;
     align-self: start;
+  }
+
+  /* A flex line breaks by itself, so the verbs leave the name's line only
+   * when the text's longest word and they do not fit on it together. */
+  .provider-list-verbs-end .provider-row {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .provider-list-verbs-end .provider-row-text {
+    flex: 1 1 auto;
+    width: min-content;
+  }
+  .provider-list-verbs-end .provider-row-actions {
+    margin-inline-start: auto;
+    justify-content: flex-end;
+  }
+  .provider-list-verbs-end :is(.provider-row-body, .provider-row-fold) {
+    flex: 1 0 100%;
+    padding-inline-start: calc(var(--providerRowTile) + var(--space-3));
   }
 }

@@ -406,7 +406,7 @@ export function ChatIdentitiesPanel({ toast }: Readonly<{ toast: Toast }>) {
         <PanelIntro>{t("account.chatGroupHelp")}</PanelIntro>
         {/* `keep`: a failed refresh leaves a code being confirmed on screen. */}
         <QueryStates query={query} pendingLabel={t("account.chatGroup")} keep>
-          <ProviderList>
+          <ProviderList verbsAtEnd>
             {NETWORKS.map((entry) => (
               <ChatIdentityRow
                 key={entry.network}
