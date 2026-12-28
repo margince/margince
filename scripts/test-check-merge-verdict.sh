@@ -118,6 +118,69 @@ else
 	echo "ok: a missing commit sha is refused"
 fi
 
+# --- which pull request carried the commit ----------------------------------------
+#
+# scripts/merge-pull-request.sh, over a fake `gh` whose answers are files.
+fake="$(mktemp -d)"
+trap 'rm -rf "$fake"' EXIT
+mkdir "$fake/bin"
+cat >"$fake/bin/gh" <<'STUB'
+#!/usr/bin/env bash
+set -euo pipefail
+[[ "$1" == api ]]
+case "$2" in
+repos/owner/repo/commits/abc1234/pulls)
+	echo link >>"$FAKE/reads"
+	[[ "$LINK" != fail ]] || { echo '{"status":"502"}'; echo 'gh: Bad Gateway (HTTP 502)' >&2; exit 1; }
+	answer='[]'
+	if [[ "$LINK" != never ]] && (( $(grep -c link "$FAKE/reads") >= LINK )); then
+		answer='[{"number":31,"merged_at":"2026-08-24T02:48:19Z","head":{"sha":"head31"}},{"number":30,"merged_at":"2026-08-24T02:48:19Z","head":{"sha":"head30"}}]'
+	fi
+	jq -c "$4" <<<"$answer"
+	;;
+repos/owner/repo/pulls/40)
+	jq -nc --argjson merged "${MERGED:-true}" --arg sha "${MERGED_AS:-abc1234}" \
+		'{number: 40, merged: $merged, merged_at: "2026-08-24T02:48:19Z", merge_commit_sha: $sha, head: {sha: "head40"}}'
+	;;
+repos/owner/repo/pulls/500) echo '{"status":"500"}'; echo 'gh: Server Error (HTTP 500)' >&2; exit 1 ;;
+repos/owner/repo/pulls/*) echo '{"status":"404"}'; echo 'gh: Not Found (HTTP 404)' >&2; exit 1 ;;
+*) echo "unexpected gh call: $*" >&2; exit 90 ;;
+esac
+STUB
+printf '#!/bin/sh\n' >"$fake/bin/sleep"
+chmod +x "$fake/bin/gh" "$fake/bin/sleep"
+
+# carried_by <name> <expected-exit> <expected number and head> <commit message> [env...]
+carried_by() {
+	local name="$1" want_status="$2" want="$3" message="$4" out status=0
+	shift 4
+	: >"$fake/reads"
+	out="$(env PATH="$fake/bin:$PATH" FAKE="$fake" LINK=never GH_TOKEN=stub REPO=owner/repo COMMIT_SHA=abc1234 \
+		COMMIT_MESSAGE="$message" "$@" "$root/scripts/merge-pull-request.sh" 2>"$fake/err")" || status=$?
+	if [[ "$status" -eq 0 ]]; then out="$(jq -r 'map("\(.number) \(.head_sha)") | join(",")' <<<"$out")"; fi
+	if [[ "$status" -ne "$want_status" || "$out" != "$want" ]]; then
+		echo "FAIL: $name — want exit $want_status '$want', got exit $status '$out'" >&2
+		cat "$fake/err" >&2
+		failures=$((failures + 1))
+		return
+	fi
+	echo "ok: $name"
+}
+carried_by "the link names the pull request, the oldest of several" 0 "30 head30" "fix: a thing (#40)" LINK=1
+carried_by "a link written between two reads is found" 0 "30 head30" "fix: a thing" LINK=3
+carried_by "a squash subject answers for a link GitHub has not written" 0 "40 head40" $'fix: a thing (#40)\n\nbody (#77)'
+carried_by "a merge commit's subject answers too" 0 "40 head40" "Merge pull request #40 from owner/branch"
+carried_by "a revert is carried by its own number" 0 "40 head40" 'Revert "fix: a thing (#77)" (#40)'
+carried_by "a number whose pull request merged as another commit names none" 0 "" "fix: a thing (#40)" MERGED_AS=def5678
+carried_by "a number whose pull request is not merged names none" 0 "" "fix: a thing (#40)" MERGED=false
+carried_by "a number that is no pull request names none" 0 "" "fix: a thing (#99)"
+carried_by "a number inside the subject is no claim" 0 "" "fix: what #40 broke"
+carried_by "a number in the body is no claim" 0 "" $'fix: a thing\n\nas in (#40)'
+carried_by "a subject is text, never a command" 0 "" 'fix: $(touch '"$fake"'/ran) `touch '"$fake"'/ran` (#x)'
+[[ ! -e "$fake/ran" ]] || { echo "FAIL: the commit subject ran as a command" >&2; failures=$((failures + 1)); }
+carried_by "a failed link read is no answer" 1 "" "fix: a thing (#40)" LINK=fail
+carried_by "a failed pull request read is no answer" 1 "" "fix: a thing (#500)"
+
 if [[ "$failures" -ne 0 ]]; then
 	echo "test-check-merge-verdict: $failures case(s) failed" >&2
 	exit 1

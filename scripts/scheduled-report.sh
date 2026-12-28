@@ -16,6 +16,7 @@ set -euo pipefail
 : "${REPO:?REPO must name the repository to file against}"
 : "${RUN_URL:?RUN_URL must link the run that produced this verdict}"
 : "${GITHUB_REF:?GITHUB_REF must name the ref this run measured}"
+: "${GITHUB_SHA:?GITHUB_SHA must name the commit this run measured}"
 : "${DEFAULT_BRANCH:?DEFAULT_BRANCH must name the branch whose issues this files}"
 
 # Every issue here is about the default branch. A run on any other ref measured
@@ -41,7 +42,7 @@ fi
 open_issues="$(mktemp)"
 trap 'rm -f "$open_issues"' EXIT
 gh api --paginate "repos/$REPO/issues?state=open&per_page=100" |
-  jq -sc '[.[][] | select(has("pull_request") | not) | {number, title}]' >"$open_issues"
+  jq -sc '[.[][] | select(has("pull_request") | not) | {number, title, author: .user.login}]' >"$open_issues"
 
 # lookup <title> — the number of the OLDEST open issue under this EXACT title,
 # or nothing.
@@ -115,16 +116,60 @@ resolve() {
   if [[ -z "$existing" ]]; then
     return
   fi
-  echo "green again — closing #$existing"
+  close_green "$existing" "Closed by the lane that filed it, which re-ran and passed."
+}
+
+# close_green <number> <why>
+close_green() {
+  echo "green again — closing #$1"
   # A failed close is counted, not raised: under `set -e` a bare failure here
   # would end the run before the arms below it file what they measured.
-  gh issue close "$existing" --repo "$REPO" --reason completed \
+  gh issue close "$1" --repo "$REPO" --reason completed \
     --comment "Green on the $(date -u +%Y-%m-%d) run: $RUN_URL
 
-Closed by the lane that filed it, which re-ran and passed. If this issue was
+$2 If this issue was
 about something the run does not measure, reopen it — the close means the check
 is green, not that every question on the thread was answered." ||
     unreported=1
+}
+
+# merge_red_title <lane> <pull request> — for the arm that files a red merge and
+# for resolve_red_merges, which finds those issues again by it.
+merge_red_title() {
+  printf 'main is red: `%s` failed on the tree merged by #%s' "$1" "$2"
+}
+
+# measured_merge <pull request> — succeeds when the commit this run measured
+# contains the merge. A failed read is counted and answers no.
+measured_merge() {
+  local merge status
+  if ! merge="$(gh api "repos/$REPO/pulls/$1" --jq 'select(.merged) | .merge_commit_sha')"; then
+    echo "could not read the merge commit of #$1" >&2
+    unreported=1
+    return 1
+  fi
+  [[ -n "$merge" ]] || return 1
+  if ! status="$(gh api "repos/$REPO/compare/$merge...$GITHUB_SHA?per_page=1" --jq .status)"; then
+    echo "could not read whether $GITHUB_SHA contains $merge" >&2
+    unreported=1
+    return 1
+  fi
+  [[ "$status" = "ahead" || "$status" = "identical" ]]
+}
+
+# resolve_red_merges — close each red-merge issue whose merge this run measured.
+# Only the bot's own: a person can write the same title.
+resolve_red_merges() {
+  local number title lane pr
+  while IFS=$'\t' read -r number title; do
+    pr="${title##*#}"
+    lane="${title#*\`}"
+    lane="${lane%%\`*}"
+    [[ "$pr" =~ ^[0-9]+$ && "$title" == "$(merge_red_title "$lane" "$pr")" ]] || continue
+    if measured_merge "$pr"; then
+      close_green "$number" "Every lane of the health check passed on $GITHUB_SHA, which contains the merge of #$pr."
+    fi
+  done < <(jq -r '.[] | select(.author == "github-actions[bot]") | [.number, .title] | @tsv' "$open_issues")
 }
 
 # Each report is attempted independently. Under `set -e` a bare call would abort
@@ -779,6 +824,13 @@ elif [[ "${MAIN_SONAR_RESULT:-}" = "success" ]]; then
   resolve "main's SonarCloud analysis was not published"
 fi
 
+# A skipped or cancelled lane is no verdict, so each one must have passed.
+if [[ "${MAIN_GATES_RESULT:-}" = "success" && "${MAIN_INTEGRATION_RESULT:-}" = "success" &&
+  "${MAIN_FRONTEND_RESULT:-}" = "success" && "${MAIN_UAT_RESULT:-}" = "success" &&
+  "${MAIN_SONAR_RESULT:-}" = "success" ]]; then
+  resolve_red_merges
+fi
+
 # The model lane, same two-findings shape and for the same reason. A missing
 # CLI, a stack that will not boot, a seed that fails, or a credential the MCP
 # endpoint rejects all arrive as `failure` — and "the assistant is answering
@@ -931,7 +983,7 @@ if [[ "${MERGE_VERDICT_RESULT:-}" = "failure" ]]; then
   # would describe a check that never ran — and the two are told apart by
   # exactly the thing the title would otherwise name, the pull request number.
   if [[ -n "${MERGE_VERDICT_PR:-}" ]]; then
-    merge_title="main is red: \`${MERGE_VERDICT_LANE:-the required check}\` failed on the tree merged by #$MERGE_VERDICT_PR"
+    merge_title="$(merge_red_title "${MERGE_VERDICT_LANE:-the required check}" "$MERGE_VERDICT_PR")"
   else
     # NOT "main is red": no verdict ever ran, so this says the tree is
     # unverified rather than that it is known bad. The two are different facts

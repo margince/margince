@@ -473,6 +473,8 @@ jobs:
       # To find this workflow's last GREEN run, which is what bounds the suspect
       # range. Without it the report can say "main is red" but not "since when".
       actions: read
+      # To find the merge commit an open red-merge issue is about.
+      pull-requests: read
     defaults:
       run:
         working-directory: .

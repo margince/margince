@@ -70,7 +70,9 @@ minutes, and to reach that limit is not a finding.
 
 It reports two things:
 
-- a commit no pull request names;
+- a commit no pull request names. GitHub can write the link from a commit to its pull request late.
+  So [`scripts/merge-pull-request.sh`](../../scripts/merge-pull-request.sh) also reads the pull request
+  the commit subject names, and accepts it only if it merged as that commit;
 - a required check that reported a failing result, which means the tree on `main` fails its own
   required check.
 
@@ -84,6 +86,8 @@ To stop such merges is a decision about branch rules ([#2496](https://github.com
 [`scripts/check-merge-verdict.sh`](../../scripts/check-merge-verdict.sh) makes the call. It reads its
 evidence from the environment, so a fixture can drive every case (`make test-merge-verdict`). Each
 finding goes in one issue per pull request that caused it, through the reporter the health check uses.
+The next `main-health.yml` run with every lane green closes the issue of each red merge its commit
+contains. Nothing closes the issue of a commit with no pull request but a person.
 
 ## `review-coverage.yml`
 
