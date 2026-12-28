@@ -15,7 +15,7 @@ import { useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
 import { throwProblem, unwrap } from "../../lib/problem";
 import { useMe } from "../../lib/session";
-import { worklistKey } from "../worklist/worklist.queries";
+import { worklistKey } from "../../lib/workkeys";
 
 type FollowUpSettings = components["schemas"]["FollowUpSettings"];
 

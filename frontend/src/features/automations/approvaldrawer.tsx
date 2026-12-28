@@ -7,11 +7,12 @@ import { Heading } from "../../design-system/heading";
 import { Stamp } from "../../design-system/icons";
 import { WriteRefused } from "../../design-system/querystates";
 import { useT } from "../../i18n";
+import { useApproval } from "../../lib/approvalread";
 import { isGone } from "../../lib/problem";
 import { useUrlParams } from "../../lib/urlstate";
+import { worklistKey } from "../../lib/workkeys";
 import { worklistHistoryHref } from "../../lib/worklistrouting";
 import { ApprovalBundleReview } from "../worklist/worklist.bundle";
-import { useApproval, worklistKey } from "../worklist/worklist.queries";
 import { ApprovalProposal } from "./approvalproposal";
 import { ApprovalRow } from "./approvalrow";
 

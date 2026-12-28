@@ -3,6 +3,10 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Panel } from "../../design-system/panel";
+import type {
+  WeeklyPlan,
+  WeeklyPlanCommitment,
+} from "../../lib/weeklyplan.queries";
 import {
   installFetchStub,
   jsonResponse,
@@ -10,10 +14,6 @@ import {
   type RouteMap,
   StoryProviders,
 } from "../../testing/story-utils";
-import type {
-  WeeklyPlan,
-  WeeklyPlanCommitment,
-} from "../worklist/weeklyplan.queries";
 import { PlanSection } from "./brief.plan";
 import { AddCommitment } from "./brief.plan.add";
 

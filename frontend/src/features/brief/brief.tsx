@@ -11,7 +11,7 @@ import { useCan } from "../../lib/capability";
 import { useMe } from "../../lib/session";
 import { TASK_PARAM } from "../../lib/taskreminders";
 import { useAddressWriters, useUrlParams } from "../../lib/urlstate";
-import type { WorklistItem } from "../worklist/worklist.queries";
+import type { WorklistItem } from "../../lib/worklisttypes";
 import { Quiet, WeeklyPage, WeekStepper } from "./brief.deferred";
 import { BriefDials } from "./brief.dials";
 import { DoneForYou } from "./brief.doneforyou";

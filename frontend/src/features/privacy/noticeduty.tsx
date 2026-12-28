@@ -30,7 +30,7 @@ import {
 } from "../../lib/noticeacquisition";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
-import type { WorklistItem } from "../worklist/worklist.queries";
+import type { WorklistItem } from "../../lib/worklisttypes";
 import {
   ControllerMailDialog,
   type ControllerMailIssued,

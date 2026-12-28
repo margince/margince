@@ -18,7 +18,7 @@ import {
 import { useNow } from "../../format/now";
 import { startOfDayInZone } from "../../format/timezone";
 import { useLocale, useT } from "../../i18n";
-import type { Worklist } from "../worklist/worklist.queries";
+import type { Worklist } from "../../lib/worklisttypes";
 import type { WeeklyReview } from "./brief.queries";
 import type { BriefSentence } from "./brief.sentence";
 import type { BriefView } from "./brief.view";
