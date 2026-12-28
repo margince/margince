@@ -8,6 +8,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -115,6 +116,34 @@ func TestTheReadOnlyPeriodRefusesChangesLikeTheLock(t *testing.T) {
 	for _, path := range []string{"/v1/exports", "/v1/installation/license/check"} {
 		if err := h.refuseWhenLocked(context.Background(), httptest.NewRequest(http.MethodPost, path, nil)); err != nil {
 			t.Errorf("POST %s: refuseWhenLocked = %v, want nil", path, err)
+		}
+	}
+}
+
+// A signed-in member may take access away under the lock, and may not give any.
+func TestOnlyRequestsThatEndAccessPassTheLock(t *testing.T) {
+	const id = "0190a000-0000-7000-8000-000000000001"
+	for request, want := range map[string]bool{
+		"POST /v1/users/" + id + "/deactivate":                          true,
+		"DELETE /v1/users/" + id + "/sessions/" + id:                    true,
+		"DELETE /v1/passports/" + id:                                    true,
+		"POST /v1/deal-rooms/" + id + "/participants/" + id + "/revoke": true,
+		"DELETE /v1/forecast/shares/" + id:                              true,
+		"POST /v1/users/" + id + "/reactivate":                          false,
+		"POST /v1/users/" + id + "/password-link":                       false,
+		"POST /v1/users/invite":                                         false,
+		"PATCH /v1/users/" + id:                                         false,
+		"DELETE /v1/users/" + id + "/mfa":                               false,
+		"DELETE /v1/users/" + id:                                        false,
+		"POST /v1/passports":                                            false,
+		"DELETE /v1/passports/" + id + "/app-binding":                   false,
+		"POST /v1/deal-rooms/" + id + "/participants":                   false,
+		"POST /v1/forecast/shares":                                      false,
+		"DELETE /v1/companies/" + id:                                    false,
+	} {
+		method, path, _ := strings.Cut(request, " ")
+		if got := endsAccess(httptest.NewRequest(method, path, nil)); got != want {
+			t.Errorf("%s: ends access = %v, want %v", request, got, want)
 		}
 	}
 }
