@@ -80,6 +80,24 @@ func (s *Store) privateMailAttention(ctx context.Context, tx pgx.Tx, id ids.UUID
 	if mail.needsLocalAssessment() {
 		d = mail.LocalAssessment(asOf)
 	}
+	out := mailAttentionOf(mail, d)
+	if config.Enabled(ctx, ShowMailSuggestions) && d.Fresh && mail.canShowMailSuggestions(asOf) {
+		out.Requests = d.Suggestions.Requests
+		out.Promises = d.Suggestions.Promises
+	}
+	if err := auth.Require(ctx, "activity", principal.ActionUpdate); err == nil {
+		err = auth.EnsureActivityWritable(ctx, tx, id)
+		if err != nil && !errors.Is(err, apperrors.ErrNotFound) && !errors.Is(err, apperrors.ErrPermissionDenied) {
+			return err
+		}
+		out.CanCorrect = err == nil
+	}
+	presentation.MailAttention = out
+	return nil
+}
+
+// mailAttentionOf shows a decision about mail, with the instructions it was made under.
+func mailAttentionOf(mail MailSnapshot, d MailAssessment) *activitiesapi.MailAttention {
 	out := &activitiesapi.MailAttention{
 		Category: activitiesapi.MailAttentionCategory(d.Work), Reason: activitiesapi.MailAttentionReason(d.Reason),
 		Origin: activitiesapi.MailAttentionOrigin(d.Origin), Fresh: d.Fresh, Digest: mail.Evidence.Digest, Version: mail.Version,
@@ -95,19 +113,7 @@ func (s *Store) privateMailAttention(ctx context.Context, tx pgx.Tx, id ids.UUID
 		out.Layers = &layers
 		out.Configuration = &d.Configuration
 	}
-	if config.Enabled(ctx, ShowMailSuggestions) && d.Fresh && mail.canShowMailSuggestions(asOf) {
-		out.Requests = d.Suggestions.Requests
-		out.Promises = d.Suggestions.Promises
-	}
-	if err := auth.Require(ctx, "activity", principal.ActionUpdate); err == nil {
-		err = auth.EnsureActivityWritable(ctx, tx, id)
-		if err != nil && !errors.Is(err, apperrors.ErrNotFound) && !errors.Is(err, apperrors.ErrPermissionDenied) {
-			return err
-		}
-		out.CanCorrect = err == nil
-	}
-	presentation.MailAttention = out
-	return nil
+	return out
 }
 
 func (s MailSnapshot) canShowMailSuggestions(asOf time.Time) bool {

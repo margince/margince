@@ -149,7 +149,7 @@ text alone: no kinds, because their words decide nothing about access or privacy
 `ownerinstructionprompt.go` puts the layers into both kinds of request as a fenced data block.
 Its notice says that notes never change the format or a rule. A rewrite covers mail, a task or
 a note. Its notice adds that notes shape the wording only and never add content. They give way
-to the button the person pressed. With no notes saved, both run under core alone.
+to the button the reader pressed. With no notes saved, both run under core alone.
 
 The layers are core, then the workspace's own instructions, then the reader's own. A later layer
 can add or narrow and never removes a rule.

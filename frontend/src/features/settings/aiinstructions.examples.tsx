@@ -21,7 +21,7 @@ export function withExample(text: string, example: string): string {
     : `${text}\n${example}`;
 }
 
-/** Notes a person can start from. Each is added to their own text, which
+/** Notes a member can start from. Each is added to their own text, which
  *  only the form's Save writes. */
 export function ExampleNotes({
   text,

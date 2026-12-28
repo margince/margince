@@ -19,21 +19,30 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
+const (
+	limitArg    = "limit"
+	questionArg = "question"
+	threadArg   = "thread"
+)
+
 // movableQuestionSQL pairs each unclaimed question about barred mail with the
 // seat's oldest other mail that still needs an answer. Mail with an answer is
 // never picked, or one thread could be asked about it on every pass.
-var movableQuestionSQL = `
+func movableQuestionSQL() string {
+	return `
 	  FROM capture_thread_verdict
 	 CROSS JOIN LATERAL (
 	       SELECT a.id AS mail_id, i.imported_at` +
-	undecidedMailSQL("capture_thread_verdict.thread_key", "capture_thread_verdict.user_id", "@undecided") + `
+		undecidedMailSQL("capture_thread_verdict.thread_key", "capture_thread_verdict.user_id", "@undecided") + `
 	          AND a.kind = 'email' AND NOT ` + barredMailSQL("a") + `
 	        ORDER BY a.occurred_at, a.id
 	        LIMIT 1) askable
 	 WHERE ` + threadOwedAnswerSQL + `
 	   AND (claimed_until IS NULL OR claimed_until <= @at)
 	   AND EXISTS (SELECT 1 FROM activity asked
-	                WHERE asked.id = first_activity_id AND asked.kind = 'email' AND ` + barredMailSQL("asked") + `)`
+	                WHERE asked.id = first_activity_id AND asked.kind = 'email'
+	                  AND asked.restricted_at IS NULL AND ` + barredMailSQL("asked") + `)`
+}
 
 // moveBarredQuestions points up to limit questions about barred mail at other
 // mail of the same thread and seat. A move that fails is logged and retried at
@@ -45,9 +54,9 @@ func (s *ThreadVerdictStore) moveBarredQuestions(ctx context.Context, at time.Ti
 	}
 	var questions []waiting
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `SELECT id, thread_key`+movableQuestionSQL+`
+		rows, err := tx.Query(ctx, `SELECT id, thread_key`+movableQuestionSQL()+`
 		 ORDER BY next_attempt_at, id LIMIT @limit`,
-			pgx.StrictNamedArgs{"at": at, "undecided": siblingStatusesTaken(VerdictCleared), "limit": limit})
+			pgx.StrictNamedArgs{"at": at, "undecided": siblingStatusesTaken(VerdictCleared), limitArg: limit})
 		if err != nil {
 			return err
 		}
@@ -89,11 +98,11 @@ func (s *ThreadVerdictStore) moveBarredQuestions(ctx context.Context, at time.Ti
 func moveBarredQuestionTx(ctx context.Context, tx pgx.Tx, question ids.UUID, threadKey string, at time.Time) error {
 	var mail ids.UUID
 	var neverAsked bool
-	err := tx.QueryRow(ctx, `SELECT mail_id, imported_at >= updated_at`+movableQuestionSQL+`
+	err := tx.QueryRow(ctx, `SELECT mail_id, imported_at >= updated_at`+movableQuestionSQL()+`
 		   AND capture_thread_verdict.id = @question AND thread_key = @thread
 		   FOR UPDATE OF capture_thread_verdict`,
 		pgx.StrictNamedArgs{
-			"at": at, "undecided": siblingStatusesTaken(VerdictCleared), "question": question, "thread": threadKey,
+			"at": at, "undecided": siblingStatusesTaken(VerdictCleared), questionArg: question, threadArg: threadKey,
 		}).Scan(&mail, &neverAsked)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
@@ -102,12 +111,12 @@ func moveBarredQuestionTx(ctx context.Context, tx pgx.Tx, question ids.UUID, thr
 		return err
 	}
 	// Clearing the claim is what refuses a late answer about the barred mail.
-	set, args := `claimed_until = NULL, claimed_by = NULL`, pgx.StrictNamedArgs{"question": question, "mail": mail}
+	set, args := `claimed_until = NULL, claimed_by = NULL`, pgx.StrictNamedArgs{questionArg: question, "mail": mail}
 	if neverAsked {
 		set, args["at"] = threadReopenSQL("@at"), at
 	}
 	_, err = tx.Exec(ctx, `UPDATE capture_thread_verdict SET `+set+`,
 		       first_activity_id = @mail, updated_at = now()
-		 WHERE id = @question`, args)
+		 WHERE id = @question AND status = 'pending'`, args)
 	return err
 }
