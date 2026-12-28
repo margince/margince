@@ -20,7 +20,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/margince/margince/backend/internal/shared/kernel/retryafter"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
@@ -109,6 +108,14 @@ const httpTimeout = 30 * time.Second
 // (a Bot, one batch of updates, a sent-message id); the cap exists so a compromised or
 // misconfigured host cannot exhaust memory by answering with an endless body.
 const maxResponseBytes = 1 << 20
+
+// errResponseTooLong marks an answer longer than maxResponseBytes.
+var errResponseTooLong = fmt.Errorf("the response is over the read bound: %w", ErrUnreachable)
+
+// updateLimits are the batch sizes a poll asks for, each smaller than the last.
+// Anyone may message a bot, and a batch too long to read would be asked for
+// again at the same offset forever. One update alone is far under the bound.
+var updateLimits = []int{100, 25, 5, 1}
 
 // httpAPI is the real Bot API client.
 type httpAPI struct {
@@ -208,7 +215,15 @@ func (a *httpAPI) GetUpdates(ctx context.Context, token string, offset int64, ti
 	defer cancel()
 
 	var batch []json.RawMessage
-	if err := a.callWith(pollCtx, a.clientWithBudget(budget), token, "getUpdates", body, &batch); err != nil {
+	var err error
+	for _, limit := range updateLimits {
+		body["limit"] = limit
+		err = a.callWith(pollCtx, a.clientWithBudget(budget), token, "getUpdates", body, &batch)
+		if !errors.Is(err, errResponseTooLong) {
+			break
+		}
+	}
+	if err != nil {
 		return nil, 0, err
 	}
 	return batch, HighestUpdateID(batch), nil
@@ -341,7 +356,7 @@ func (a *httpAPI) verdict(client *http.Client, req *http.Request, method string,
 	}
 	//craft:ignore swallowed-errors best-effort close of the response body — the decoded envelope is what matters
 	defer func() { _ = resp.Body.Close() }()
-	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes))
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes+1))
 	if err != nil {
 		// LimitReader signals the cap with EOF, not an error, so a genuine
 		// read fault here is a reachability failure and is reported as one
@@ -355,6 +370,9 @@ func (a *httpAPI) verdict(client *http.Client, req *http.Request, method string,
 	decodeErr := json.Unmarshal(raw, &env)
 	if err := classify(resp.StatusCode, method, env.Description, retryAfterOf(resp, env)); err != nil {
 		return err
+	}
+	if len(raw) > maxResponseBytes {
+		return fmt.Errorf("telegram: %s: %w", method, errResponseTooLong)
 	}
 	if decodeErr != nil {
 		return fmt.Errorf("telegram: decoding the %s response: %w", method, ErrUnreachable)
@@ -404,28 +422,6 @@ func (a *httpAPI) request(ctx context.Context, token, method string, body map[st
 	}
 	req.Header.Set("Content-Type", "application/json")
 	return req, nil
-}
-
-// maxRetryAfter caps a throttle interval this package will report. Telegram's
-// real values are seconds to about a minute; the cap exists because the send
-// path SNOOZES a delivery for whatever interval comes back, so one malformed or
-// hostile response must not be able to take a message out of circulation for
-// longer than the retry ladder that bounds it.
-const maxRetryAfter = 5 * time.Minute
-
-// retryAfterOf reads how long Telegram says to wait before the next request.
-// The Bot API states it in the envelope's `parameters.retry_after` (seconds);
-// the standard Retry-After header is read only as a fallback, for a 429
-// answered by something in front of the Bot API that carries no envelope.
-//
-// Zero means neither named an interval, and the caller falls back to its own
-// backoff — which is the one case where guessing is better than waiting
-// forever.
-func retryAfterOf(resp *http.Response, env envelope) time.Duration {
-	if seconds := env.Parameters.RetryAfter; seconds > 0 {
-		return min(time.Duration(seconds)*time.Second, maxRetryAfter)
-	}
-	return min(retryafter.Of(resp), maxRetryAfter)
 }
 
 // classify is the ONE status verdict for every Bot API call, so the connect

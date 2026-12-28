@@ -25,7 +25,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
 
-// homeReadSources are the files whose SQL builds Home's rows.
+// homeReadSources are the files whose SQL builds Home's rows. The live win
+// chance is not here: the tag's clock step covers the evidence it reads.
 var homeReadSources = []string{
 	"internal/compose/home*.go",
 	"internal/compose/attention/home*.go",

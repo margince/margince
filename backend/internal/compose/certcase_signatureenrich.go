@@ -5,11 +5,10 @@ package compose
 
 // The certification case for enrich/signature.
 //
-// It certifies the shipped path rather than a description of it: the request
-// comes from signatureEnrichRequest, the same builder the pass calls, the window
-// comes from signatureBlock, the same derivation the pass shows the model, and
-// the reply is judged by gateEvidence and the §2.9 acceptance floor, the same
-// two rules the pass applies before it writes anything. A case that rebuilt any
+// It certifies the shipped path rather than a description of it. The request
+// comes from signatureEnrichRequest and the window from signatureBlockFor, as
+// in the pass. The reply is judged by gateEvidence and the acceptance
+// floor, the two rules the pass applies before it writes anything. A case that rebuilt any
 // of them would measure a copy, and a copy stays green through the change that
 // breaks the original.
 //

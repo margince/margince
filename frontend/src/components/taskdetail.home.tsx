@@ -52,6 +52,8 @@ type Subject = components["schemas"]["AttentionSubject"];
 
 /** What Home's queue already says about the task, so the detail reads alike. */
 export type TaskHomeLook = Readonly<{
+  /** Home's paper: the task's words are the title, and the story and the reasons stay in sight. */
+  print?: boolean;
   title?: ReactNode;
   /** The queue's words for the deadline, and the deadline they were said of. */
   when?: Readonly<{ text?: string; urgent: boolean; at?: string | null }>;
@@ -60,7 +62,10 @@ export type TaskHomeLook = Readonly<{
   /** That record's company, where the row holds it too. */
   company?: Readonly<{ id: string; name: string }>;
   /** The head of a pane that opens on a record of its own, and whom it names. */
-  record?: Readonly<{ head: ReactNode; ids: readonly string[] }>;
+  record?: Readonly<{
+    head: (due: WorkDue | undefined) => ReactNode;
+    ids: readonly string[];
+  }>;
   /** The line under the task's words, such as a signal from the buyer. */
   meta?: ReactNode;
   /** The host's verbs, after the task's own. */
@@ -69,7 +74,7 @@ export type TaskHomeLook = Readonly<{
   under?: ReactNode;
   /** Draws the task's facts among the host's; alone they are the grid. */
   facts?: (own: readonly Fact[]) => ReactNode;
-  /** The host's own reasons, first in the fold. */
+  /** The host's own reasons, first in the fold unless in sight. */
   reasons?: ReactNode;
   /** One or two sentences: what changed last, and what to do about it. */
   story?: ReactNode;
@@ -137,34 +142,87 @@ export function TaskHomeHead({
 }>) {
   const t = useT();
   const { first, company } = useTaskRecords(task, look);
+  const due = useTaskHomeDue(task, look.when);
   const words = look.title ?? (task && <TaskSubject task={task} />);
   const headed = first !== undefined || look.record !== undefined;
   const bubble = words && <Voice kind="suggestion">{words}</Voice>;
-  const said = headed ? bubble : look.story;
+  const over = company && (
+    <EntityRef kind="company" id={company.id} name={company.name} />
+  );
+  if (look.print)
+    return (
+      <TaskPrintHead
+        look={look}
+        due={due}
+        titleId={titleId}
+        words={words}
+        records={
+          headed && (
+            <>
+              {over}
+              {first && <RecordName record={first} />}
+            </>
+          )
+        }
+      />
+    );
   return (
     <>
-      {look.record?.head ?? (
+      <WorkDetailHead
+        titleId={titleId}
+        above={over}
+        title={
+          first ? <RecordName record={first} /> : (words ?? t("tasks.detail"))
+        }
+      />
+      <SayWithDue due={due} meta={look.meta}>
+        {headed ? bubble : look.story}
+      </SayWithDue>
+    </>
+  );
+}
+
+/**
+ * The head on Home's paper. The task's words are the title under its records,
+ * or the lead sentence under a deal's own head, and the story follows.
+ */
+function TaskPrintHead({
+  look,
+  due,
+  titleId,
+  words,
+  records,
+}: Readonly<{
+  look: TaskHomeLook;
+  due: WorkDue | undefined;
+  titleId?: string;
+  words: ReactNode;
+  records: ReactNode;
+}>) {
+  const t = useT();
+  return (
+    <>
+      {look.record ? (
+        <>
+          {look.record.head(due)}
+          {words && (
+            <div className="home-lead-say">
+              <Voice kind="suggestion">{words}</Voice>
+            </div>
+          )}
+        </>
+      ) : (
         <WorkDetailHead
+          said
           titleId={titleId}
-          above={
-            company && (
-              <EntityRef kind="company" id={company.id} name={company.name} />
-            )
-          }
-          title={
-            first ? <RecordName record={first} /> : (words ?? t("tasks.detail"))
-          }
+          above={records}
+          due={due}
+          title={words ? <Voice inline>{words}</Voice> : t("tasks.detail")}
         />
       )}
-      {task ? (
-        <TaskHomeSay task={task} look={look}>
-          {said}
-        </TaskHomeSay>
-      ) : (
-        <SayWithDue due={queuedDue(look.when)} meta={look.meta}>
-          {said}
-        </SayWithDue>
-      )}
+      {look.story && <div className="task-home-story">{look.story}</div>}
+      {look.meta && <div className="t-caption">{look.meta}</div>}
+      {look.reasons}
     </>
   );
 }
@@ -175,10 +233,6 @@ function RecordName({ record }: Readonly<{ record: Subject }>) {
   if (type === "activity") return label;
   if (!label) return <EntityRef kind={type} id={id} />;
   return <AppLink href={subjectHref({ subject: record })}>{label}</AppLink>;
-}
-
-function queuedDue(when: TaskHomeLook["when"]): WorkDue | undefined {
-  return when?.text ? { text: when.text, late: when.urgent } : undefined;
 }
 
 function SayWithDue({
@@ -216,28 +270,24 @@ function taskLate(task: Activity, dayZone: string, now: number) {
   return Date.parse(due) < now;
 }
 
-/** The words under the task's own deadline, or under Done once it is done. */
-function TaskHomeSay({
-  task,
-  look,
-  children,
-}: Readonly<{ task: Activity; look: TaskHomeLook; children: ReactNode }>) {
+/** The task's deadline, or Done once it is done. Until the task is read, the queue's words. */
+function useTaskHomeDue(
+  task: Activity | undefined,
+  when: TaskHomeLook["when"],
+): WorkDue | undefined {
   const t = useT();
-  const own = useTaskDueWords(task);
+  const own = useTaskDueWords(task ?? {});
   const now = useNow(60_000);
-  const { day } = useTaskDueClocks()(task.due_has_time, task.due_intent);
-  const { when } = look;
-  const queued = when && queueWordsHold(when, task.due_at) ? when : undefined;
-  const text = task.is_done ? t("tasks.isDone") : (queued?.text ?? own);
-  const late = queued ? queued.urgent : taskLate(task, day, now);
-  return (
-    <SayWithDue
-      due={text ? { text, late: !task.is_done && late } : undefined}
-      meta={look.meta}
-    >
-      {children}
-    </SayWithDue>
-  );
+  const { day } = useTaskDueClocks()(task?.due_has_time, task?.due_intent);
+  if (task?.is_done) return { text: t("tasks.isDone"), late: false };
+  const queued =
+    when && (!task || queueWordsHold(when, task.due_at)) ? when : undefined;
+  const text = queued?.text ?? own;
+  if (!text) return undefined;
+  return {
+    text,
+    late: queued ? queued.urgent : !!task && taskLate(task, day, now),
+  };
 }
 
 /** What kind of work it is, who holds it when that is not the reader, and what else it is filed on. */

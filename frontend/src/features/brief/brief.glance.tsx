@@ -4,7 +4,6 @@
 import type { ReactNode } from "react";
 import { Heading } from "../../design-system/heading";
 import { Voice } from "../../design-system/voice";
-import { VoiceBlock } from "../../design-system/voiceblock";
 import { isoWeekOf } from "../../format/calendarday";
 import {
   calendarDaysBetween,
@@ -263,12 +262,13 @@ function GlanceOpening({
   // One shape with or without the sentence, so the stepper keeps its focus
   // while a week loads.
   return (
-    <VoiceBlock label={children}>
+    <div className="glance-opening">
+      {children}
       {sentence && (
-        <Voice kind="summary" data-testid="glance-sentence">
-          {t(sentence.key, sentence.values)}
-        </Voice>
+        <p className="glance-sentence" data-testid="glance-sentence">
+          <Voice inline>{t(sentence.key, sentence.values)}</Voice>
+        </p>
       )}
-    </VoiceBlock>
+    </div>
   );
 }

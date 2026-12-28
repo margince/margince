@@ -19,6 +19,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/generatedsummary"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -32,7 +33,10 @@ func (RoutineDueArgs) Kind() string { return "routine_due" }
 // FleetWide keeps the check independent of an individual seat.
 func (RoutineDueArgs) FleetWide() {}
 
-type routineDueWorker struct{ pool *pgxpool.Pool }
+type routineDueWorker struct {
+	pool     *pgxpool.Pool
+	standing bool
+}
 
 func (w *routineDueWorker) Work(ctx context.Context, _ *river.Job[RoutineDueArgs]) error {
 	return jobs.FaultContext(ctx, runInstallationPass(ctx, w.pool, func(ctx context.Context, _ ids.UUID) error {
@@ -43,9 +47,10 @@ func (w *routineDueWorker) Work(ctx context.Context, _ *river.Job[RoutineDueArgs
 // Check for candidates in one snapshot. The worker owns the exact deadline,
 // locks and authorization, so a concurrent edit can only cause an extra wake.
 func (w *routineDueWorker) dispatch(ctx context.Context, insert insertManyFunc) error {
-	var history, imports, replies, proposals, voice, budget bool
+	var history, imports, replies, proposals, voice, budget, lines bool
 	err := database.WithTx(ctx, w.pool, func(tx pgx.Tx) error {
 		params := ai.VoiceRecoveryParams(time.Now().UTC())
+		params["standing"] = w.standing
 		params["csv"] = migration.ConnectorCSV
 		params["kinds"] = approvals.SortedAutoApplyKinds()
 		err := tx.QueryRow(ctx, `SELECT
@@ -57,8 +62,9 @@ func (w *routineDueWorker) dispatch(ctx context.Context, insert insertManyFunc) 
  EXISTS (SELECT FROM voice_build WHERE `+ai.VoiceRecoverySQL+`),
  EXISTS (SELECT FROM site_read WHERE `+contacts.BudgetDeferredSiteReads+`)
  OR EXISTS (SELECT FROM company_scan WHERE `+companyscan.BudgetDeferredScans+`)
- OR EXISTS (SELECT FROM voice_build WHERE `+ai.BudgetDeferredVoiceBuilds+`)`,
-			params).Scan(&history, &imports, &replies, &proposals, &voice, &budget)
+ OR EXISTS (SELECT FROM voice_build WHERE `+ai.BudgetDeferredVoiceBuilds+`),
+ @standing AND EXISTS(SELECT FROM standing_line WHERE `+generatedsummary.DueStandingLineSQL+`)`,
+			params).Scan(&history, &imports, &replies, &proposals, &voice, &budget, &lines)
 		if err != nil || !history {
 			return err
 		}
@@ -81,6 +87,9 @@ func (w *routineDueWorker) dispatch(ctx context.Context, insert insertManyFunc) 
 		if candidate.ready {
 			due = append(due, river.InsertManyParams{Args: candidate.args, InsertOpts: periodicInsertOpts(candidate.args)})
 		}
+	}
+	if lines {
+		due = append(due, river.InsertManyParams{Args: StandingLineCheckArgs{}, InsertOpts: standingLineCheckInsertOpts()})
 	}
 	if len(due) == 0 {
 		return nil

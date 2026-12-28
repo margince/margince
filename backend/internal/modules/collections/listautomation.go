@@ -78,16 +78,26 @@ func (s *Store) ObservedChanges(ctx context.Context, id ids.ListID, version int6
 	if err := auth.Require(ctx, listObject, principal.ActionRead); err != nil {
 		return nil, 0, err
 	}
+	var l listRow
+	if err := s.db.Tx(ctx, func(tx pgx.Tx) (err error) {
+		l, err = readVisibleList(ctx, tx, id)
+		return err
+	}); err != nil {
+		return nil, 0, err
+	}
+	var withheld []string
+	if !kindRemoved(l.EntityType) {
+		var err error
+		if withheld, err = s.withheldFilterFields(ctx, l.EntityType); err != nil {
+			return nil, 0, err
+		}
+	}
 	var out []ObservedChange
 	total := 0
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		l, err := readVisibleList(ctx, tx, id)
-		if err != nil {
-			return err
-		}
 		var args []any
 		arg := func(v any) int { args = append(args, v); return len(args) }
-		visible, err := observedVisibleClause(ctx, l.EntityType, arg)
+		visible, err := listEventClause(ctx, tx, l, withheld, arg)
 		if err != nil {
 			return err
 		}

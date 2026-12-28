@@ -321,7 +321,7 @@ func (h *homeFixture) checkPrivateMail(t *testing.T, mail ...ids.UUID) {
 	if _, err := tx.Exec(ctx, `UPDATE activity SET audience='participants' WHERE id=ANY($1)`, mail); err != nil {
 		t.Fatal(err)
 	}
-	sources, err := activities.HomeSourcesTx(ctx, tx, mail)
+	sources, err := activities.HomeSourcesTx(ctx, tx, mail, false)
 	if err != nil {
 		t.Fatal(err)
 	}

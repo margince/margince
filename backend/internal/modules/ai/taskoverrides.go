@@ -131,20 +131,30 @@ func TaskDefaults(task Task, rungs []boundModel) EffectiveTask {
 	out := EffectiveTask{DecisionTimeout: DecisionCallTimeout, AttemptTimeout: CallCeiling}
 	// Home pays for reasoning and its whole portfolio from one allowance.
 	if task == TaskHomeReview {
-		out.Thinking = effortLow
-		if len(rungs) == 1 {
-			lead := rungs[0]
-			if lead.thinking != "" {
-				out.Thinking = lead.thinking
-			} else if lead.provider == providerAnthropic && lead.model == claudeSonnet55 {
-				out.Thinking = effortHigh
-			}
-		}
+		out.Thinking = homeThinking(rungs)
 	}
 	if limit, ok := interactiveLimit(task, rungs); ok {
 		out.AttemptTimeout, out.WalkTimeout = limit, walkBound(limit)
 	}
 	return out
+}
+
+func homeThinking(rungs []boundModel) string {
+	if len(rungs) != 1 {
+		return effortLow
+	}
+	lead := rungs[0]
+	// A tier-wide high setting can exhaust Hydrogen's allowance before it writes the review.
+	if (lead.provider == providerGemini || lead.provider == providerGeminiVertex) && path.Base(lead.model) == geminiHydrogen {
+		return effortLow
+	}
+	if lead.thinking != "" {
+		return lead.thinking
+	}
+	if lead.provider == providerAnthropic && lead.model == claudeSonnet55 {
+		return effortHigh
+	}
+	return effortLow
 }
 
 // Effective is what task's calls on rungs are sent with. An override stored for

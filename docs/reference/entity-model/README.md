@@ -30,9 +30,9 @@ module to put a change in, read [modules.md](../modules.md).
 
 | | |
 |---|--:|
-| Tables | 380 |
-| Columns | 4651 |
-| Foreign keys | 671 |
+| Tables | 381 |
+| Columns | 4661 |
+| Foreign keys | 672 |
 | Owning areas | 40 |
 
 ## The 12 records everything else hangs off
@@ -41,8 +41,8 @@ Ranked by how many foreign keys point at them.
 
 | Record | Lives in | Columns | Foreign keys pointing at it |
 |---|---|--:|--:|
-| [`app_user`](identity.md#app_user) | [identity](identity.md) | 53 | 163 |
-| [`activity`](activities.md#activity) | [activities](activities.md) | 102 | 56 |
+| [`app_user`](identity.md#app_user) | [identity](identity.md) | 53 | 164 |
+| [`activity`](activities.md#activity) | [activities](activities.md) | 104 | 56 |
 | [`company`](contacts.md#company) | [contacts](contacts.md) | 46 | 51 |
 | [`contact`](contacts.md#contact) | [contacts](contacts.md) | 50 | 51 |
 | [`deal`](deals.md#deal) | [deals](deals.md) | 62 | 33 |
@@ -99,7 +99,7 @@ erDiagram
 |---|--:|
 | [activities](activities.md) | 34 |
 | [agents](agents.md) | 3 |
-| [ai](ai.md) | 15 |
+| [ai](ai.md) | 16 |
 | [aiactivity](aiactivity.md) | 1 |
 | [approvals](approvals.md) | 3 |
 | [assignments](assignments.md) | 2 |
@@ -142,7 +142,7 @@ erDiagram
 
 | Table | Area | Columns | Referenced by |
 |---|---|--:|--:|
-| [`activity`](activities.md#activity) | activities | 102 | 56 |
+| [`activity`](activities.md#activity) | activities | 104 | 56 |
 | [`activity_audience_member`](activities.md#activity_audience_member) | activities | 5 | 0 |
 | [`activity_calendar_method_backfill`](activities.md#activity_calendar_method_backfill) | activities | 5 | 0 |
 | [`activity_commitment_admission`](activities.md#activity_commitment_admission) | activities | 13 | 0 |
@@ -166,7 +166,7 @@ erDiagram
 | [`activity_retention_evidence`](activities.md#activity_retention_evidence) | activities | 12 | 0 |
 | [`activity_review_response`](activities.md#activity_review_response) | activities | 14 | 0 |
 | [`activity_review_template`](activities.md#activity_review_template) | activities | 13 | 0 |
-| [`activity_sales_state`](activities.md#activity_sales_state) | activities | 3 | 0 |
+| [`activity_sales_state`](activities.md#activity_sales_state) | activities | 4 | 0 |
 | [`agent_run`](agents.md#agent_run) | agents | 15 | 0 |
 | [`agent_standing_grant`](agents.md#agent_standing_grant) | agents | 7 | 1 |
 | [`agent_task`](compose.md#agent_task) | compose | 14 | 0 |
@@ -180,7 +180,7 @@ erDiagram
 | [`ai_usage`](ai.md#ai_usage) | ai | 7 | 0 |
 | [`ai_workspace_instruction`](ai.md#ai_workspace_instruction) | ai | 4 | 0 |
 | [`analytics_share`](compose.md#analytics_share) | compose | 14 | 0 |
-| [`app_user`](identity.md#app_user) | identity | 53 | 163 |
+| [`app_user`](identity.md#app_user) | identity | 53 | 164 |
 | [`approval`](approvals.md#approval) | approvals | 38 | 6 |
 | [`approval_autonomy_policy`](approvals.md#approval_autonomy_policy) | approvals | 10 | 0 |
 | [`approval_preference`](approvals.md#approval_preference) | approvals | 3 | 0 |
@@ -255,7 +255,7 @@ erDiagram
 | [`company`](contacts.md#company) | contacts | 46 | 51 |
 | [`company_address_country`](contacts.md#company_address_country) | contacts | 3 | 0 |
 | [`company_domain`](contacts.md#company_domain) | contacts | 11 | 0 |
-| [`company_domain_disposition`](contacts.md#company_domain_disposition) | contacts | 23 | 0 |
+| [`company_domain_disposition`](contacts.md#company_domain_disposition) | contacts | 24 | 0 |
 | [`company_fact_legacy`](contacts.md#company_fact_legacy) | contacts | 18 | 0 |
 | [`company_fact_revision`](contacts.md#company_fact_revision) | contacts | 2 | 0 |
 | [`company_geocode_state`](contacts.md#company_geocode_state) | contacts | 10 | 0 |
@@ -299,7 +299,7 @@ erDiagram
 | [`deal_line_item`](deals.md#deal_line_item) | deals | 23 | 0 |
 | [`deal_loss_reason`](deals.md#deal_loss_reason) | deals | 12 | 3 |
 | [`deal_loss_reason_mapping`](deals.md#deal_loss_reason_mapping) | deals | 6 | 0 |
-| [`deal_move_dismissal`](compose.md#deal_move_dismissal) | compose | 5 | 0 |
+| [`deal_move_dismissal`](compose.md#deal_move_dismissal) | compose | 6 | 0 |
 | [`deal_product`](deals.md#deal_product) | deals | 9 | 0 |
 | [`deal_risk_day`](deals.md#deal_risk_day) | deals | 7 | 1 |
 | [`deal_risk_verdict`](deals.md#deal_risk_verdict) | deals | 2 | 0 |
@@ -355,6 +355,7 @@ erDiagram
 | [`home_read_forgotten`](compose.md#home_read_forgotten) | compose | 2 | 0 |
 | [`home_review`](compose.md#home_review) | compose | 8 | 0 |
 | [`home_review_pending_mail`](compose.md#home_review_pending_mail) | compose | 2 | 0 |
+| [`home_review_spend`](ai.md#home_review_spend) | ai | 3 | 0 |
 | [`home_review_validation`](ai.md#home_review_validation) | ai | 10 | 0 |
 | [`idempotency_key`](compose.md#idempotency_key) | compose | 10 | 0 |
 | [`import_record_map`](migration.md#import_record_map) | migration | 7 | 0 |
@@ -422,7 +423,7 @@ erDiagram
 | [`provider_run`](integrations.md#provider_run) | integrations | 25 | 5 |
 | [`provider_run_category`](integrations.md#provider_run_category) | integrations | 4 | 0 |
 | [`provider_run_reservation`](integrations.md#provider_run_reservation) | integrations | 4 | 0 |
-| [`raw_capture`](capture.md#raw_capture) | capture | 23 | 2 |
+| [`raw_capture`](capture.md#raw_capture) | capture | 24 | 2 |
 | [`record_assignment`](assignments.md#record_assignment) | assignments | 13 | 0 |
 | [`record_grant`](identity.md#record_grant) | identity | 16 | 0 |
 | [`record_link`](recordlinks.md#record_link) | recordlinks | 8 | 0 |
@@ -470,7 +471,7 @@ erDiagram
 | [`site_read_proposal`](contacts.md#site_read_proposal) | contacts | 3 | 0 |
 | [`stage`](deals.md#stage) | deals | 11 | 6 |
 | [`stage_exit_criterion`](deals.md#stage_exit_criterion) | deals | 12 | 1 |
-| [`standing_line`](platform.md#standing_line) | platform | 7 | 0 |
+| [`standing_line`](platform.md#standing_line) | platform | 8 | 0 |
 | [`stored_object_intent`](platform.md#stored_object_intent) | platform | 5 | 0 |
 | [`suggestion_dismissal`](compose.md#suggestion_dismissal) | compose | 4 | 0 |
 | [`system_log`](platform.md#system_log) | platform | 8 | 0 |

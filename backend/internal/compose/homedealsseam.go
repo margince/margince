@@ -303,6 +303,7 @@ func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []i
 	if len(dealIDs) == 0 {
 		return
 	}
+	part("win_chances", func() error { return f.priorities.ReadLiveChances(ctx, tx, f.now, f.deals, chances.WinChances) })
 	f.reviewed = true
 	part(homeHoldersPart, func() (err error) {
 		if f.withheld, err = activities.HomeWithheldSourcesTx(ctx, tx, homeWithheld(*f)); err != nil {

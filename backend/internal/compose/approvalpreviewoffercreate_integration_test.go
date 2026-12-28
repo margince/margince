@@ -69,7 +69,7 @@ func TestOfferCreationApprovalMatchesTheWriter(t *testing.T) {
 			var raw json.RawMessage
 			var hash string
 			if rest {
-				raw, hash, err = canonicalRESTCall("createOffer", "/v1/deals/"+deal.Id.String()+"/offers", nil, body, keyBindsTheRetry)
+				raw, hash, err = canonicalRESTCall("createOffer", "/v1/deals/"+deal.Id.String()+"/offers", nil, body)
 			} else {
 				fields["deal_id"] = deal.Id
 				encoded, marshalErr := json.Marshal(map[string]any{"record_type": "offer", "fields": fields})

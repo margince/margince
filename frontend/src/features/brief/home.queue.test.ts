@@ -433,3 +433,59 @@ it.each(["account_owner", "deal_owner"] as const)(
     ]);
   },
 );
+
+it("a dated rank keeps the current reply available only for the linked buyer request", () => {
+  const task: ReturnType<typeof taskRow> = {
+    ...taskRow("reply", "Send quote"),
+    task_type: "reply",
+    subject: { type: "deal", id: "quote" },
+    source_record: { type: "activity", id: "mail" },
+  };
+  const deal = dealRow("quote", "act_now", {
+    counts_for_today: true,
+    action: {
+      kind: "open_task",
+      task_id: "reply",
+      label: { verb: "open_task" },
+    },
+    source: { kind: "request", ref: task.source_record },
+  });
+  const home = homeDeals([deal], [task], {
+    plan: {
+      mode: "dated",
+      as_of: "2026-09-01T10:00:00Z",
+      items: [
+        {
+          obligation: "activity:reply",
+          why: "Check latest",
+          action: "check",
+          priority_only: true,
+        },
+      ],
+    },
+  });
+  expect(taskContactMode(home, "reply")).toBeUndefined();
+  expect(
+    taskContactMode(
+      { ...home, deals: [{ ...deal, separate_task: false }] },
+      "reply",
+    ),
+  ).toBe("none");
+  expect(
+    taskContactMode(
+      { ...home, deals: [{ ...deal, private_check: true }] },
+      "reply",
+    ),
+  ).toBe("none");
+  expect(
+    taskContactMode(
+      {
+        ...home,
+        other_work: [
+          { ...task, source_record: { type: "activity", id: "other" } },
+        ],
+      },
+      "reply",
+    ),
+  ).toBe("none");
+});

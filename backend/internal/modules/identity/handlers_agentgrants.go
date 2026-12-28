@@ -182,6 +182,10 @@ func (h Handlers) SetMyAgentGrant(w http.ResponseWriter, r *http.Request, spec a
 		return
 	}
 	answer, found, err := h.answerAgentGrant(r, id, string(spec), req)
+	if errors.Is(err, errMintingSessionEnded) {
+		httperr.Unauthorized(w, r, "your session ended before the answer was saved; sign in again")
+		return
+	}
 	if err != nil {
 		if badScope, ok := errors.AsType[*InvalidScopeError](err); ok {
 			httperr.Write(w, r, httperr.Validation("scopes", "invalid_scope", badScope.Error()))

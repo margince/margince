@@ -150,6 +150,7 @@ class Seed:
                     owner_id=k[f"seat{c['account'] % 8}"],
                     company_id=k["account" + str(c["account"])],
                     emails=[dict(email=c["email"], is_primary=True)],
+                    phones=[dict(phone="+12025550141", is_primary=True)] if n == 41 else [],
                     source="api",
                 ),
             )

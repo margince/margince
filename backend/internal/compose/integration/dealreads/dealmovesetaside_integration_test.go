@@ -252,3 +252,42 @@ func TestAReasonGivenForOlderAdviceStopsHoldingAfterAPlainSetAside(t *testing.T)
 		t.Errorf("after the old replica's write the mark is %+v, counted %d, want the new fingerprint and no reason", got, counts())
 	}
 }
+
+func TestTooEarlyCanBeRenewedAfterAWeek(t *testing.T) {
+	t.Parallel()
+	e := recordfixture.Setup(t)
+	pipelineID, stage, _ := recordfixture.DealFixture(t, e)
+	deal := e.SeedDeal(t, "Turbinenbau Old Replica", pipelineID, stage, &e.Rep1)
+	now := clocktest.Now(t)
+	first := "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+
+	svc := dealstatus.NewService(e.Pool, e.Deals, e.Activities, dealrooms.NewStore(e.DB()), func() time.Time { return now }).
+		WithHomeRow(func(context.Context, ids.UUID) (*commonapi.HomeDealRow, error) {
+			return &commonapi.HomeDealRow{RecommendationId: &first}, nil
+		})
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
+	if err := svc.DismissMove(rep, ids.From[ids.DealKind](deal), first, dealstatus.ReasonTooEarly); err != nil {
+		t.Fatal(err)
+	}
+	marks := func() dealstatus.SetAsideMark {
+		var out map[ids.UUID]dealstatus.SetAsideMark
+		if err := e.DB().Tx(rep, func(tx pgx.Tx) (err error) {
+			out, _, err = dealstatus.MovePreferencesTx(rep, tx, []ids.UUID{deal})
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+		return out[deal]
+	}
+
+	e.WsExec(t, `UPDATE deal_move_dismissal SET dismissed_at=now()-interval '7 days' WHERE deal_id=$1`, deal)
+	if marks().Fingerprint != "" {
+		t.Fatal("too early held beyond a week")
+	}
+	if err := svc.DismissMove(rep, ids.From[ids.DealKind](deal), first, dealstatus.ReasonTooEarly); err != nil {
+		t.Fatal(err)
+	}
+	if marks().Reason != dealstatus.ReasonTooEarly {
+		t.Fatal("renewed dismissal already expired")
+	}
+}

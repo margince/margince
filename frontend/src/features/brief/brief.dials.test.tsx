@@ -11,8 +11,10 @@ import {
   waitingRow,
 } from "../../testing/brief.fixtures";
 import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
+import { stubPhoneViewport } from "../../testing/shellharness";
 import type { Worklist } from "../worklist/worklist.queries";
 import { BriefScreen } from "./brief";
+import { DAILY_PAGE_PARAM } from "./daily.pages";
 import "../../testing/homepieces";
 
 // The dials, on the rendered page.
@@ -30,21 +32,15 @@ beforeEach(() => {
   globalThis.location.hash = "#/home";
 });
 
-// One waiting customer, under the scopes this case is about. Built on the shared
-// day so the whole answer stays in one spelling: the strip, the sentence and Do
-// next are all drawn from it, and a hand-built copy here would drift from theirs
-// one edited field at a time.
+// One waiting customer, under the scopes this case is about. It stands on the
+// shared day, so every part of the page reads the same answer.
 function worklist(
   scopeOptions: Worklist["scope_options"],
   teamWeek: Worklist["team_week"],
 ) {
-  // The row is marked CHANGED and a source is marked UNAVAILABLE, so all three
-  // morning elements above the work column actually draw. The default fixture
-  // leaves both empty, and both of those elements return null on an empty one —
-  // so a weekly case built on it would assert their absence over elements that
-  // were never going to appear, and would keep passing if the guard broke.
-  // A meeting too, so the schedule panel draws rows. An empty panel would let
-  // "keeps the rail on the morning" pass over a rail that says nothing.
+  // A changed row and an unavailable source draw every morning element above the
+  // work column. On the default fixture those elements draw nothing, so a weekly
+  // case would pass without its guard. The meeting fills the schedule panel.
   const day = readingsDay({}, [
     { ...waitingRow(), changed_since_brief: true },
     meetingRow("m1", false),
@@ -104,17 +100,9 @@ describe("the Brief's dials", () => {
     );
   });
 
-  // And it REPLACES the entry rather than pushing one.
-  //
-  // Back is the key a reader presses to get out of where they are. A reader
-  // turns several dials to reach one view, so pushing per turn would bury the
-  // screen they arrived from under a stack of near-identical entries and Back
-  // would walk them through it one dial at a time instead of out.
-  //
-  // app/addressstate.test.ts holds this for replaceParams itself. That proves
-  // the mechanism, not that the Brief's dials go through it — a screen writing
-  // location.hash directly would satisfy every other assertion in this file
-  // while quietly pushing an entry per press.
+  // Back leaves the screen, so turning several dials must not add an entry each.
+  // app/addressstate.test.ts holds this for replaceParams alone. This case holds
+  // that the dials go through it.
   it("turns a dial without adding a history entry to press Back through", async () => {
     const user = userEvent.setup();
     stubBrief(["mine", "team"]);
@@ -137,15 +125,77 @@ describe("the Brief's dials", () => {
     expect(globalThis.history.length).toBe(before);
   });
 
-  // The rail belongs to the view it is beside.
-  //
-  // Every panel in it answers a question about TODAY — what the day is booked
-  // with, what is owed now, what arrived overnight. Under the weekly they sit
-  // beside a week that closed, so the page shows a rep "Today's schedule" next
-  // to a retrospective and reads as two screens overlaid.
-  //
-  // The work column already switches on the view. The rail did not, because it
-  // is drawn once outside that branch and nothing asserted otherwise.
+  // The name of the paper stands alone, and the controls frame its sections.
+  it("sets the pair and Add task at the two ends of the sections", async () => {
+    stubBrief(["mine"]);
+    render(<BriefScreen />);
+    const pair = await screen.findByRole("group", {
+      name: en["brief.view.label"],
+    });
+    const sections = screen.getByRole("group", { name: en["daily.sections"] });
+    const row = sections.closest(".daily-bar");
+    expect(row?.contains(pair)).toBe(true);
+    expect(pair.closest(".daily-plate")).toBeNull();
+    expect(
+      pair.compareDocumentPosition(sections) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  // A phone shows one way on instead of the pair: the report from Today, and
+  // Today from the report.
+  it("leads a phone to the weekly report and back", async () => {
+    stubPhoneViewport();
+    const user = userEvent.setup();
+    stubBrief(["mine"]);
+    render(<BriefScreen />);
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: en["brief.view.weeklyReport"],
+      }),
+    );
+    await waitFor(() =>
+      expect(globalThis.location.hash).toContain("view=weekly"),
+    );
+    expect(
+      screen.queryByRole("button", { name: en["brief.view.weeklyReport"] }),
+    ).toBeNull();
+    await user.click(
+      screen.getByRole("button", { name: en["brief.view.morning"] }),
+    );
+    await waitFor(() =>
+      expect(globalThis.location.hash).not.toContain("view=weekly"),
+    );
+    expect(
+      await screen.findByRole("button", {
+        name: en["brief.view.weeklyReport"],
+      }),
+    ).toBeTruthy();
+  });
+
+  // The section a reader left is the one Today leads back to.
+  it("keeps a phone reader's section across the weekly report", async () => {
+    stubPhoneViewport();
+    globalThis.location.hash = `#/home?${DAILY_PAGE_PARAM}=deals`;
+    const user = userEvent.setup();
+    stubBrief(["mine"]);
+    render(<BriefScreen />);
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: en["brief.view.weeklyReport"],
+      }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: en["brief.view.morning"] }),
+    );
+    await waitFor(() =>
+      expect(globalThis.location.hash).toBe(`#/home?${DAILY_PAGE_PARAM}=deals`),
+    );
+  });
+
+  // The morning's panels answer questions about today, so they do not stand
+  // beside a week that has closed.
   it("gives the weekly its own rail, without the morning's", async () => {
     globalThis.location.hash = "#/home?view=weekly";
     stubBrief(["mine"], "none", firstWeek);
@@ -183,14 +233,7 @@ describe("the Brief's dials", () => {
     expect(screen.queryByRole("complementary")).toBeNull();
   });
 
-  // THE READINGS AND THE LINE UNDER THEM BELONG TO THE MORNING TOO.
-  //
-  // The same defect as the rail, one layer up and missed when the rail was
-  // fixed: the readings strip and the coverage line are drawn ABOVE the view
-  // branch, so they render whatever the dial says. Both read the worklist —
-  // today's queue — and the worklist is fetched unconditionally, so under the
-  // weekly a rep saw today's urgent count stacked on top of a week that had
-  // closed.
+  // Both read today's queue, which the page fetches on either view.
   it("leaves the morning's readings and coverage line off the weekly", async () => {
     globalThis.location.hash = "#/home?view=weekly";
     stubBrief(["mine"]);

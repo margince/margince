@@ -616,3 +616,18 @@ func TestCompletingAnOvernightReviewDoesNotSettleUnansweredMail(t *testing.T) {
 		t.Fatal("a completed review hid the unanswered proposal")
 	}
 }
+
+func TestColleagueCopyCannotEndAnExternalFollowUp(t *testing.T) {
+	t.Parallel()
+	e := setupLoad(t)
+	s := storeAddressing(e, readerAddress)
+	contact := e.customerAt(t, "prospect")
+	mail, thread := e.sentTo(t, contact, "", 3*24*time.Hour)
+	e.afterwards(t, contact, "email", "inbound", thread)
+	e.exec(t, `INSERT INTO workspace_email_domain(domain,verified) VALUES('inside.test',true)`)
+	e.exec(t, `INSERT INTO activity_participant(id,activity_id,role,address,address_domain_folded)
+ SELECT $1,id,'from','rep@inside.test','inside.test' FROM activity WHERE thread_key=$2 AND direction='inbound'`, ids.NewV7(), thread)
+	if !awaited(t, s, e, mail) {
+		t.Fatal("a colleague copy removed the follow-up")
+	}
+}

@@ -110,3 +110,20 @@ func TestOnlyAFullySettledRelistRetiresWhatItLeftOut(t *testing.T) {
 		})
 	}
 }
+
+// A list too large to remember retires nothing, and is not taken again on the
+// next pull.
+func TestAListPastItsBoundRetiresNothing(t *testing.T) {
+	page := make([][]byte, maxListedEvents+1)
+	for i := range page {
+		page[i] = []byte(`{"id":"e"}`)
+	}
+	listed := &listing{}
+	listed.add(page)
+	sink := &retiringSink{}
+
+	settled, err := retireUnlisted(context.Background(), sink, listed, time.Unix(0, 0), time.Unix(1, 0))
+	if err != nil || !settled || len(sink.listings) != 0 || len(listed.ids) != maxListedEvents {
+		t.Errorf("settled = %v, err = %v, retire calls = %d, ids = %d", settled, err, len(sink.listings), len(listed.ids))
+	}
+}

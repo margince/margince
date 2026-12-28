@@ -64,8 +64,11 @@ func newStandingLineCheckWorker(pool *pgxpool.Pool, cfg JobRunnerConfig) *standi
 }
 
 func (w *standingLineCheckWorker) Work(ctx context.Context, job *river.Job[StandingLineCheckArgs]) error {
-	wsCtx := ctx
-	err := w.refresher.Refresh(principal.SystemActing(wsCtx, standingLineActor),
+	ctx = principal.SystemActing(ctx, standingLineActor)
+	if job.Args.ActivityID.IsZero() {
+		return jobs.FaultContext(ctx, snoozeWhileRestricted(w.refresher.RefreshDue(ctx)))
+	}
+	err := w.refresher.Refresh(ctx,
 		ids.From[ids.ActivityKind](job.Args.ActivityID))
 	return jobs.FaultContext(ctx, snoozeWhileRestricted(err))
 }

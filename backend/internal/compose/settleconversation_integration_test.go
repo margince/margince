@@ -144,3 +144,15 @@ func TestTheSettlementWindowRefusesAnUnattestedOutbound(t *testing.T) {
 		t.Fatalf("the window read an outbound the provider never filed as sent; it read:\n%s", read)
 	}
 }
+
+// requestConversation is the settle pass's read of one request, in time order.
+func requestConversation(ctx context.Context, tx pgx.Tx, requestID ids.UUID,
+	counterparty string, asOf time.Time,
+) ([]threadMessage, error) {
+	messages, err := conversationRows(ctx, tx, requestID, counterparty, asOf, nil, settleThreadMessages)
+	if err != nil {
+		return nil, err
+	}
+	inTimeOrder(messages)
+	return messages, nil
+}

@@ -3,13 +3,13 @@
 
 import type { Locale, Translator } from "../../i18n";
 import { dealTaskInstructions, readersOwn } from "../../lib/homedealrow";
-import type { HomeDeals } from "../../lib/homedeals";
-import { dueToday } from "../../lib/homerows";
-import { germanReviewDates, reviewCopy } from "../../lib/reviewcopy";
+import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
+import { dueToday, isFullRow } from "../../lib/homerows";
+import { reviewCopy, reviewDates } from "../../lib/reviewcopy";
 import { itemTitle } from "../../lib/worklistcopy";
 import { titleByMargince } from "../../lib/worklistvoice";
 import type { DailyFront, Recommendation } from "./daily.model";
-import { currentRows, homePriorities } from "./home.queue";
+import { currentRows, homePriorities, type QueueEntry } from "./home.queue";
 
 type Task = HomeDeals["other_work"][number];
 
@@ -95,24 +95,49 @@ export function groupDealStories(rows: Recommendation[], tasks: DealTasks) {
   return [...new Set(rows.map((row) => paired.get(row) ?? row))];
 }
 
+export function displayedTask(row: HomeDealRow, tasks?: DealTasks) {
+  if (
+    !row.counts_for_today ||
+    row.pause_ends_at ||
+    !isFullRow(row.state) ||
+    row.source.task_assignee_id ||
+    row.private_check ||
+    !readersOwn(row)
+  )
+    return;
+  return tasks?.get(row.id)?.id ?? row.action?.task_id;
+}
+
+function queueTask(entry: QueueEntry | undefined) {
+  if (entry?.kind === "other" && entry.item.source === "task")
+    return entry.item.id;
+  if (
+    entry?.kind === "deal" &&
+    entry.reviewAction !== "check" &&
+    entry.deal.action?.kind === "open_task"
+  )
+    return displayedTask(entry.deal);
+}
+
 export function featuredTasks(front: DailyFront, lead?: string) {
   const { advice } = front;
+  const pending =
+    advice.state === "pending" && advice.next?.key === lead
+      ? queueTask(advice.next)
+      : undefined;
   const rows =
     advice.state === "reviewed" ? [advice.first, ...advice.upNext] : [];
-  return new Set([
-    ...(advice.state === "pending" &&
-    advice.next?.kind === "other" &&
-    advice.next.key === lead &&
-    advice.next.item.source === "task"
-      ? [advice.next.item.id]
-      : []),
-    ...rows.flatMap((row) =>
-      row?.item?.source === "task" ? [row.item.id] : [],
-    ),
-    ...front.urgent
-      .filter(({ item }) => item.source === "task")
-      .map(({ item }) => item.id),
-  ]);
+  return new Set(
+    [
+      pending,
+      ...rows.map((row) =>
+        row?.item?.source === "task" ? row.item.id : queueTask(row?.entry),
+      ),
+      ...front.urgent
+        .filter(({ item }) => item.source === "task")
+        .map(({ item }) => item.id),
+    ].filter((id) => id != null),
+  );
 }
 
 function taskWords(rec: Recommendation) {
@@ -129,13 +154,24 @@ function taskWords(rec: Recommendation) {
 export function storyWords(rec: Recommendation, t: Translator, locale: Locale) {
   const instructions = taskWords(rec);
   if (!instructions) return;
-  if (rec.deal?.source.kind !== "request" || !rec.item?.title)
-    return { ...rec, title: instructions, more: "", named: true, step: true };
+  if (rec.deal?.source.kind !== "request" || !rec.item?.title) {
+    const explanation =
+      !rec.priorityOnly && reviewCopy(rec.more, rec.deal?.name);
+    const more = explanation ? reviewDates(explanation, locale) : explanation;
+    return {
+      ...rec,
+      title: instructions,
+      more: more && !instructions.includes(more) ? more : "",
+      named: true,
+      task: true,
+      step: true,
+    };
+  }
   const title = itemTitle(rec.item, t, locale, true);
   const request = reviewCopy(rec.deal.sentence.text);
   const context =
-    request && locale === "de" && rec.deal.sentence.made_by === "model"
-      ? germanReviewDates(request)
+    request && rec.deal.sentence.made_by === "model"
+      ? reviewDates(request, locale)
       : request;
   return {
     ...rec,
@@ -143,6 +179,7 @@ export function storyWords(rec: Recommendation, t: Translator, locale: Locale) {
     more: context === instructions ? "" : (context ?? ""),
     plain: instructions === title ? undefined : instructions,
     named: !titleByMargince(rec.item, title),
+    task: true,
     step: true,
   };
 }

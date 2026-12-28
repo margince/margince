@@ -22,7 +22,6 @@ import { systemTask } from "../../testing/systemtext.fixture";
 import { NewTask } from "./brief.newtask";
 import { DailyEdition } from "./daily";
 import { ActivityExcerpt } from "./daily.activityexcerpt";
-import { DailyPlate } from "./daily.art";
 import { DailyCalendar } from "./daily.calendar";
 import { DailyCity } from "./daily.city";
 import { DailyDeals } from "./daily.deals";
@@ -79,6 +78,29 @@ export default meta;
 type Story = StoryObj<{ day: HomeDeals }>;
 
 export const FrontPage: Story = {};
+
+export const QuietProspects: Story = {
+  args: {
+    day: {
+      ...dailyDay,
+      leads: {
+        rows: [],
+        folded: {
+          count: 2,
+          entries: [
+            {
+              id: "team",
+              name: "Other seller",
+              score: 25,
+              lead_engagement: "colleague",
+            },
+            { id: "new", name: "Ali Example", title: "Procurement", score: 15 },
+          ],
+        },
+      },
+    },
+  },
+};
 
 export const CachedLeadWithoutArrival: Story = {
   render: () => {
@@ -320,6 +342,12 @@ export const NoActionDue: Story = {
 const read = { pending: false, refreshFailed: false, onRetry: () => {} };
 
 export const PartialRefresh: Story = {
+  args: {
+    day: {
+      ...dailyDay,
+      review: dailyDay.review && { ...dailyDay.review, coverage: "partial" },
+    },
+  },
   render: ({ day }) => (
     <div className="daily">
       <DailyPriority
@@ -355,7 +383,7 @@ export const MorningStrip: Story = {
         <div className="daily-plate">
           <DailyCity />
           <DailyWordmark />
-          <NewTask />
+          <NewTask variant="link" />
         </div>
       </header>
       <DailyWeek
@@ -486,10 +514,7 @@ export const Later: Story = {
 export const ClearWithArtwork: Story = {
   render: () => (
     <div className="daily">
-      <DailyClearDay
-        checkedAt={dailyQuiet.as_of}
-        aside={<DailyPlate scene="bridge" />}
-      />
+      <DailyClearDay checkedAt={dailyQuiet.as_of} />
     </div>
   ),
 };

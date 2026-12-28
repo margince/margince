@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { isUrgent, whenText } from "../../lib/homedealrow";
+import type { Translator } from "../../i18n";
+import { dealOverdue, isUrgent, whenText } from "../../lib/homedealrow";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { useRowWords } from "../../lib/rowwords";
+import { checkLabel } from "./home.check";
 import { useWhen } from "./home.otherdue";
 import type { QueueEntry } from "./home.queue";
-import { leadDueText, replyOverdue } from "./homeleadrow";
+import { leadDueText, leadOpenLabel, replyOverdue } from "./homeleadrow";
 
 /** An entry's deadline as one line of words, and whether it has passed. */
 export function useEntryWhen() {
@@ -24,6 +26,7 @@ export function useEntryWhen() {
       return {
         text: due ? whenText(due.at, due.has_time, words) : undefined,
         urgent: !!due && isUrgent(entry.deal, now),
+        overdue: dealOverdue(entry.deal, now),
       };
     }
     // An undated task has no deadline to show, so the line leaves it out.
@@ -36,6 +39,25 @@ export function useEntryWhen() {
     };
   };
 }
+
+/** The words on the button that opens a recommendation's Worklist entry. */
+export function openWords(entry: QueueEntry, t: Translator): string {
+  if (entry.kind === "lead") return leadOpenLabel(entry.lead, t);
+  if (entry.kind === "deal") {
+    if (entry.reviewAction === "check") return checkLabel(entry.deal, t);
+    const kind = entry.deal.action?.kind;
+    return kind === "call" || kind === "email"
+      ? t("daily.priority.followUp")
+      : t("daily.priority.open");
+  }
+  if (entry.item.source === "awaiting_reply")
+    return t("daily.priority.followUp");
+  return t("daily.priority.open");
+}
+
+/** A passed deadline says since when, unless it is today's. */
+export const lateWords = (when: string, t: Translator) =>
+  when === t("home.due.today") ? when : t("daily.overdueSince", { when });
 
 export function dealAbout({ name, company }: HomeDealRow, headline: string) {
   if (name === headline) return company?.name;

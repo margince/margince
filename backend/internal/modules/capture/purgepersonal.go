@@ -21,6 +21,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/retentionscope"
 )
 
 // PersonalPurgeWindows is how long a personal verdict waits before its mail is
@@ -82,6 +83,7 @@ func PersonalPurgeScope(seatCol string) string {
 		   -- An obligation the installation owes somebody else outranks a
 		   -- verdict about a sender.
 		   AND a.restricted_at IS NULL
+		   AND NOT ` + retentionscope.HeldThroughAnyLink("a.id") + `
 		   -- Mail already filed against a contact is somebody's work, and the
 		   -- filing is independent evidence the address is a real correspondent
 		   -- whatever the classifier said.

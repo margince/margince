@@ -90,10 +90,8 @@ func replyWindowOf(provider string) time.Duration {
 	return 0
 }
 
-// Sweep sends everything members are owed. The acknowledgements go last, so no set
-// is told that a question comes after it was asked. One failure stops no other send.
+// Sweep sends everything members are owed. One failure stops no other send.
 func (a *ChatAsker) Sweep(ctx context.Context) error {
-	noticed := a.sendNotices(ctx)
 	var due []ClarifyBatch
 	err := a.DB.Tx(ctx, func(tx pgx.Tx) error {
 		if _, err := FormClarifyBatchesTx(ctx, tx); err != nil {
@@ -104,15 +102,17 @@ func (a *ChatAsker) Sweep(ctx context.Context) error {
 		return err
 	})
 	if err != nil {
-		return errors.Join(noticed, err)
+		return errors.Join(err, a.sendNotices(ctx))
 	}
-	failed := noticed
+	// Batches form first, so no set is told that a question comes after it was
+	// asked. Acknowledgements go before an early answer's note about the same set.
+	failed := errors.Join(a.sendAcks(ctx), a.sendNotices(ctx))
 	for _, batch := range due {
 		if err := a.ask(ctx, batch); err != nil {
 			failed = errors.Join(failed, err)
 		}
 	}
-	return errors.Join(failed, a.sendFollowUps(ctx), a.sendHints(ctx), a.sendAcks(ctx))
+	return errors.Join(failed, a.sendFollowUps(ctx), a.sendHints(ctx))
 }
 
 // recipient is the member's verified account, read at the moment of sending.
@@ -139,15 +139,15 @@ func (a *ChatAsker) ask(ctx context.Context, batch ClarifyBatch) error {
 	if err := connector.AllowChannelSend(connector.PurposeClarification, batch.Provider, batch.ThreadKey, connector.SendStanding{RecipientIsVerifiedMember: verified}); err != nil {
 		return nil //nolint:nilerr // a refused conversation is left unasked, not retried
 	}
-	var claimed bool
+	var claimed ClaimedBatch
 	if err := a.DB.Tx(ctx, func(tx pgx.Tx) (err error) {
 		claimed, err = ClaimClarifyBatchTx(ctx, tx, batch.ID)
 		return err
-	}); err != nil || !claimed {
+	}); err != nil || claimed.Count == 0 {
 		return err
 	}
 	attempt := batch.Attempts
-	receipt, sendErr := a.send(ctx, batch.Provider, batch.Connection, account, clarifyQuestion(account.Locale, batch.Provider), "ask:"+batch.ID.String(), attempt)
+	receipt, sendErr := a.send(ctx, batch.Provider, batch.Connection, account, clarifyQuestion(account.Locale, batch.Provider, claimed.Count, claimed.First), "ask:"+batch.ID.String(), attempt)
 	messageID := receipt.ProviderMessageID
 	if messageID != "" {
 		messageID = clarifyMessageKey(batch.Provider, batch.ThreadKey, messageID)

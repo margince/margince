@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { useChangeWords } from "../../components/changelist";
 import { ReceiptDetail } from "../../components/receiptdetail";
 import { ReceiptVerbs } from "../../components/receiptverbs";
 import { Voice } from "../../design-system/voice";
@@ -13,6 +14,7 @@ import {
   formatTimeOfDay,
 } from "../../format/format";
 import { type Locale, useLocale, useT } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
 import type { Receipt } from "../../lib/handled";
 import { headlineUnder, receiptReason } from "../../lib/receiptcopy";
 import { isOpenReceipt } from "../../lib/receiptstate";
@@ -99,6 +101,15 @@ function toldByHeadline(receipt: Receipt): boolean {
   );
 }
 
+/** The one field each kind of change is about, as the audit names it. */
+const MOVED: Readonly<
+  Record<string, Readonly<{ field: string; label: MessageKey }>>
+> = {
+  deal_amount: { field: "amount_minor", label: "daily.lead.value" },
+  deal_probability: { field: "win_probability", label: "daily.deals.chance" },
+  stage_move: { field: "stage_id", label: "daily.lead.stage" },
+};
+
 /** What one change moved, without the deal it moved it on. */
 export function ChangeWhat({
   receipt,
@@ -107,13 +118,20 @@ export function ChangeWhat({
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
+  const moved = useChangeWords();
+  // The server writes its headline in English. Where the values came with it,
+  // the reader's own language words them.
+  const about = MOVED[receipt.kind];
+  const change =
+    about && receipt.changes?.find((c) => c.field.startsWith(about.field));
+  if (about && change?.type) {
+    return `${t(about.label)} ${moved(change).moved}`;
+  }
   if (receipt.kind === CLOSE_LOST && receipt.headline) {
-    return inline
-      ? t("brief.done.markedLostInline")
-      : t("brief.done.markedLost");
+    return t("brief.done.markedLost");
   }
   const headline = headlineUnder(receipt, t, locale, zone);
-  return inline ? <>· {headline}</> : wholeEnd(headline);
+  return inline ? headline : wholeEnd(headline);
 }
 
 // The dot a change wears on the deal's line: it stands, was undone, or a
@@ -125,7 +143,7 @@ function changeState(receipt: Receipt): string {
 
 // The hour for a change from today, the day for an older one: the list spans
 // as many days as changes have waited.
-function changeWhen(
+export function changeWhen(
   iso: string,
   asOf: string | undefined,
   locale: Locale,

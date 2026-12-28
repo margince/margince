@@ -10,22 +10,22 @@ An area with no inbound key is a candidate for a separate module. Its outbound k
 
 | Area | Tables | Columns | Inbound keys | Outbound keys | Outbound cascades |
 |---|--:|--:|--:|--:|--:|
-| [activities](activities.md) | 34 | 459 | 35 | 49 | 26 |
+| [activities](activities.md) | 34 | 462 | 35 | 49 | 26 |
 | [agents](agents.md) | 3 | 29 | 1 | 5 | 1 |
-| [ai](ai.md) | 15 | 212 | 0 | 3 | 1 |
+| [ai](ai.md) | 16 | 215 | 0 | 4 | 2 |
 | [aiactivity](aiactivity.md) | 1 | 24 | 0 | 2 | 0 |
 | [approvals](approvals.md) | 3 | 51 | 6 | 8 | 2 |
 | [assignments](assignments.md) | 2 | 27 | 0 | 5 | 3 |
 | [assurance](assurance.md) | 9 | 83 | 0 | 7 | 5 |
 | [automation](automation.md) | 3 | 32 | 1 | 2 | 0 |
-| [capture](capture.md) | 27 | 321 | 9 | 32 | 16 |
+| [capture](capture.md) | 27 | 322 | 9 | 32 | 16 |
 | [chatlinks](chatlinks.md) | 11 | 150 | 0 | 9 | 6 |
 | [collections](collections.md) | 13 | 101 | 1 | 9 | 6 |
 | [commissions](commissions.md) | 1 | 18 | 0 | 2 | 2 |
 | [comms](comms.md) | 1 | 54 | 5 | 7 | 1 |
-| [compose](compose.md) | 49 | 426 | 12 | 35 | 31 |
+| [compose](compose.md) | 49 | 427 | 12 | 35 | 31 |
 | [consent](consent.md) | 23 | 314 | 2 | 44 | 20 |
-| [contacts](contacts.md) | 50 | 717 | 80 | 37 | 14 |
+| [contacts](contacts.md) | 50 | 718 | 80 | 37 | 14 |
 | [continuity](continuity.md) | 1 | 7 | 0 | 0 | 0 |
 | [contracts](contracts.md) | 1 | 29 | 2 | 3 | 0 |
 | [customfields](customfields.md) | 1 | 19 | 0 | 1 | 0 |
@@ -33,14 +33,14 @@ An area with no inbound key is a candidate for a separate module. Its outbound k
 | [deals](deals.md) | 26 | 391 | 28 | 18 | 2 |
 | [finance](finance.md) | 5 | 74 | 0 | 3 | 0 |
 | [forecasting](forecasting.md) | 4 | 87 | 1 | 2 | 0 |
-| [identity](identity.md) | 21 | 212 | 165 | 7 | 5 |
+| [identity](identity.md) | 21 | 212 | 166 | 7 | 5 |
 | [initiatives](initiatives.md) | 5 | 39 | 0 | 2 | 1 |
 | [integrations](integrations.md) | 5 | 59 | 3 | 3 | 0 |
 | [introductions](introductions.md) | 1 | 31 | 0 | 6 | 1 |
 | [knowledge](knowledge.md) | 3 | 38 | 0 | 0 | 0 |
 | [migration](migration.md) | 2 | 42 | 0 | 0 | 0 |
 | [notices](notices.md) | 3 | 26 | 0 | 3 | 3 |
-| [platform](platform.md) | 17 | 120 | 1 | 13 | 9 |
+| [platform](platform.md) | 17 | 121 | 1 | 13 | 9 |
 | [privacy](privacy.md) | 2 | 14 | 0 | 0 | 0 |
 | [projects](projects.md) | 3 | 43 | 12 | 3 | 0 |
 | [recordlinks](recordlinks.md) | 1 | 8 | 0 | 0 | 0 |
@@ -56,6 +56,7 @@ An area with no inbound key is a candidate for a separate module. Its outbound k
 ### ai
 
 - `ai_task_instruction.ai_task_instruction_user_id_fkey`: `FOREIGN KEY (user_id) REFERENCES app_user(id) ON DELETE CASCADE`
+- `home_review_spend.home_review_spend_reader_id_fkey`: `FOREIGN KEY (reader_id) REFERENCES app_user(id) ON DELETE CASCADE`
 - `voice_build.voice_build_requester_fkey`: `FOREIGN KEY (requested_by) REFERENCES app_user(id) ON DELETE SET NULL (requested_by)`
 - `voice_profile.voice_profile_owner_fkey`: `FOREIGN KEY (owner_id) REFERENCES app_user(id) ON DELETE RESTRICT`
 

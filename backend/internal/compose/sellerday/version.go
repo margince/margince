@@ -37,7 +37,7 @@ const homeDayCounterSQL = `(SELECT COALESCE(sum(v.version), 0) FROM home_day_ver
 // Bump the first tag field when a cached Home would lack fields the screen needs.
 func homeVersionSQL(arg func(any) int) string {
 	return `
-SELECT concat_ws('-', '9', $1::uuid::text,
+SELECT concat_ws('-', '10', $1::uuid::text,
     (SELECT encode(sha256(convert_to(jsonb_agg((source,row_id) ORDER BY source,row_id)::text,'UTF8')),'hex')
        FROM ` + auth.EffectiveWorklistPinsSQL(arg) + ` pins WHERE pins.reader_id=g.user_id),
     (SELECT concat_ws('/',o.revision,extract(epoch FROM o.reviewed_at),jsonb_array_length(o.choices))

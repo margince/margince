@@ -64,7 +64,8 @@ func parseOpenRouterCatalogue(body []byte) ([]openRouterModel, error) {
 // whose price will not parse is dropped rather than shown broken or free:
 // better a shorter list than a wrong number.
 func rankedAvailableModels(models []openRouterModel, top int) ([]AvailableModel, string) {
-	entries := make([]AvailableModel, 0, top)
+	// top is the caller's number; the catalogue bounds what can be answered.
+	entries := make([]AvailableModel, 0, min(top, len(models)))
 	for _, m := range rankOpenRouterModels(models) {
 		entry, priced := toRankedModel(m)
 		if !priced {

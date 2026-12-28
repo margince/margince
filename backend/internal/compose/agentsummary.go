@@ -195,19 +195,11 @@ func actParts(said approvalSummaryCopy, pol agentPolicy, method, path string) (s
 	return fmt.Sprintf("%s %s", upperFirst(verb), noun), nil
 }
 
-// opPhrases names the acts whose VERB is not enough to tell them apart.
-//
-// Deliberately keyed by operation rather than by route: the operation is what
-// the contract declares and what the policy carries, and a route pattern would
-// be a second spelling of it. Held by TestNoTwoStageableActsShareAHeadline,
-// which fails when a new pair collides.
-var opPhrases = systemtext.ActWords(textlang.English, "operations")
-
 // The operations whose headline this file names.
 //
-// A typo here leaves an act sharing a headline with its sibling, which is the
-// exact defect opPhrases exists to prevent — so the names are checked against
-// the generated policy table rather than trusted.
+// A typo here leaves an act sharing a headline with its sibling, the defect the
+// operations words exist to prevent. So the names are checked against the
+// generated policy table.
 // Held by: TestNoTwoStageableActsShareAHeadline (this package).
 const (
 	opScrapeCompany          = "scrapeCompany"

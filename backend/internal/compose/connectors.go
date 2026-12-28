@@ -117,9 +117,6 @@ type connectorHandlers struct {
 	picture        connectPicture
 }
 
-// wired reports whether the Gmail OAuth app is composed for this role.
-func (h connectorHandlers) wired() bool { return h.registry != nil && h.oauth != nil }
-
 func (h connectorHandlers) callbackURL(provider string) string {
 	return connectorCallbackURL(h.apiBaseURL, h.publicBaseURL, provider)
 }

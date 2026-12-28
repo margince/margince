@@ -41,6 +41,21 @@ const termsRunes = 240
 // newestKept is how far down a history received words and notes count as new.
 const newestKept = 3
 
+// Retain ordering only. Prior prose can describe sources the reader lost.
+func (r *Review) previous() []string {
+	p := r.input.Prior
+	if p == nil || p.Reader != r.input.Reader || p.Day != r.input.Day || p.Partial {
+		return nil
+	}
+	var order []string
+	for _, d := range p.Decisions {
+		if ref, ok := r.ids.RefOf(d.ID); ok {
+			order = append(order, ref)
+		}
+	}
+	return order
+}
+
 func (r *Review) priorAdvice() map[string]*Decision {
 	if !r.input.priorEligible(r.now) {
 		return nil
@@ -68,7 +83,8 @@ func (r *Review) reuse(f Fact, d *Decision) bool {
 }
 
 func (r *Review) selectFacts(in Input) ([]Fact, error) {
-	r.dealEvidence = in.dealProofs()
+	r.dependencies = in.linkedEvidence()
+	r.dealEvidence = in.dealProofs(r.dependencies)
 	prior := r.priorAdvice()
 	r.input.Facts = slices.Clone(in.Facts)
 	r.reused = make([]Decision, 0, min(len(prior), len(in.Facts)))
@@ -84,27 +100,60 @@ func (r *Review) selectFacts(in Input) ([]Fact, error) {
 		if r.reuse(f, prior[f.ID]) {
 			continue
 		}
-		delete(prior, f.ID)
 		if f.Kind == leadKind && !f.Obligation && f.Due == "" {
 			quiet = append(quiet, f.ID)
 		}
+	}
+	if r.historyOnlyUpdate(prior, quiet) {
+		r.fillingHistory = true
+		r.reused = in.Prior.Decisions
+		r.dealEvidence = nil
+	}
+	reused := make(map[string]bool, len(r.reused))
+	for _, d := range r.reused {
+		reused[d.ID] = true
 	}
 	r.limitLeads(quiet)
 	// Only materialise the admitted prompt, even when every prior fact changed.
 	rows := make([]Fact, 0, len(r.input.Facts)-len(r.reused))
 	for _, f := range r.input.Facts {
-		if prior[f.ID] == nil {
+		if !reused[f.ID] {
 			rows = append(rows, f)
 		}
 	}
 	return rows, nil
 }
 
+// An unchanged day can finish an import without re-ranking work. Only past
+// notes may remain: they cannot create priorities or change another decision.
+func (r *Review) historyOnlyUpdate(prior map[string]*Decision, quiet []string) bool {
+	in, p := r.input, r.input.Prior
+	if in.Partial || p == nil || !p.Partial || len(p.Unassessed) > 0 || !p.Next.After(r.now) || !in.CanDisplay(r.now, nil) {
+		return false
+	}
+	if len(quiet) == 0 || len(prior)+len(quiet) != len(in.Facts) {
+		return false
+	}
+	for _, id := range quiet {
+		if !r.facts[id].HistoryOnly || prior[id] != nil {
+			return false
+		}
+	}
+	for _, d := range p.Decisions {
+		if _, ok := r.facts[d.ID]; !ok || d.Action == unknownAction {
+			return false
+		}
+	}
+	return len(prior) == len(p.Decisions)
+}
+
 // Keep priority and incoming order for most slots. Rotate four slots through
 // the full stable roster so edits and reuse cannot keep resetting the queue.
 func (r *Review) limitLeads(quiet []string) {
-	const limit = 24
-	if len(quiet) <= limit {
+	const batch = 24
+	// Let short histories share a review with live work. The evidence fitter
+	// sheds old notes first if they would crowd out a buyer's request.
+	if len(quiet) <= batch {
 		return
 	}
 	r.input.Partial = true
@@ -112,11 +161,17 @@ func (r *Review) limitLeads(quiet []string) {
 	for _, id := range quiet {
 		pending[id] = true
 	}
-	left := limit
+	left := batch
 	take := func(id string) {
 		if left > 0 && pending[id] {
 			delete(pending, id)
 			left--
+		}
+	}
+	current := 0
+	for _, id := range quiet {
+		if !r.facts[id].HistoryOnly {
+			current++
 		}
 	}
 	reserved := 0
@@ -127,8 +182,16 @@ func (r *Review) limitLeads(quiet []string) {
 			}
 		}
 		if p.Partial {
-			reserved = 4
+			reserved = batch - min(current, batch-4)
 			r.leadOffset = max(0, p.LeadOffset)
+		}
+	}
+	for _, id := range quiet {
+		if left <= reserved {
+			break
+		}
+		if !r.facts[id].HistoryOnly {
+			take(id)
 		}
 	}
 	for _, id := range quiet {
@@ -175,6 +238,13 @@ func (f Fact) labelSavings() int {
 // Cut again after a drop so another copy gets the text of a dropped message.
 func (r *Review) fit(rows []Fact) ([]Fact, error) {
 	limit := EvidenceLimit
+	// Bound the link index before allocating labels. A fact label is no
+	// longer than the six bytes already allowed for its record alias.
+	index := linkedWork(rows)
+	limit -= len(`"LinkedWork":{},`)
+	for _, links := range index {
+		limit -= 12 + 9*len(links)
+	}
 	for _, f := range rows {
 		limit += f.labelSavings()
 	}
@@ -248,7 +318,22 @@ func entryRoom(f Fact, j int, space room, beside map[string]bool) int {
 	switch {
 	case e.Open:
 		return space.open
-	case e.Keep && j < newestKept, j == 0 && f.Kind != leadKind:
+	case f.HistoryOnly:
+		return min(space.rest, 320)
+	case e.Keep && j < newestKept:
+		return space.newest
+	case e.Archived && space != rooms[0] && !beside[f.ID] && !f.Obligation && f.Due == "" && f.ReaderRole != "" && f.WaitingUntil == "":
+		if f.ReaderRole == "account_owner" {
+			if j == 0 {
+				return min(space.newest, 360)
+			}
+			return min(space.rest, 120)
+		}
+		if j < newestKept {
+			return min(space.newest, 800)
+		}
+		return min(space.rest, termsRunes)
+	case j == 0 && f.Kind != leadKind:
 		return space.newest
 	case beside[f.ID] && j < newestKept:
 		return max(space.rest, termsRunes)
@@ -336,4 +421,34 @@ func (f Fact) checkDates() error {
 		}
 	}
 	return nil
+}
+
+// Tell the reviewer where a record's work appears, without deciding whether
+// the same buyer is asking for two different things. Only use admitted labels.
+func linkedWork(rows []Fact) map[string][]string {
+	byRecord := map[string][]string{}
+	for _, f := range rows {
+		if f.Kind == dealKind || f.Kind == leadKind {
+			continue
+		}
+		for _, key := range []string{f.Record, f.SourceActivity} {
+			if key != "" {
+				byRecord[key] = append(byRecord[key], f.ID)
+			}
+		}
+	}
+	links := map[string][]string{}
+	for _, f := range rows {
+		if f.Kind != dealKind && f.Kind != leadKind {
+			continue
+		}
+		for _, key := range f.sources() {
+			for _, id := range byRecord[key] {
+				if !slices.Contains(links[f.ID], id) {
+					links[f.ID] = append(links[f.ID], id)
+				}
+			}
+		}
+	}
+	return links
 }

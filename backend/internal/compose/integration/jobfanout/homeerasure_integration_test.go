@@ -9,6 +9,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -331,5 +332,129 @@ func TestHomeReviewScopesErasureOfRequestReminders(t *testing.T) {
 			want = hiddenAdvice
 		}
 		checkAdvice(t, re, now, want, 1)
+	}
+}
+
+func TestRiskHistoryExpiryKeepsHomeAndItsPriorityOrder(t *testing.T) {
+	t.Parallel()
+	re, now, _, used, _ := reviewedMail(t)
+	write := reviewWriter(t, re)
+	write(`INSERT INTO deal_risk_day (id, local_day, day_start, day_end, judged_at, captured_by)
+		VALUES (@id, @day, @start, @end, @start, 'system:test')`,
+		pgx.NamedArgs{
+			"id": ids.NewV7(), "day": now.AddDate(0, 0, -100),
+			"start": now.AddDate(0, 0, -100), "end": now.AddDate(0, 0, -99),
+		})
+	svc := compose.NewRetentionServiceFor(re.DB(), nil, slog.Default())
+	if err := svc.EvaluateInstallation(principal.SystemActing(re.wsCtx, "system")); err != nil {
+		t.Fatal(err)
+	}
+	var expired, ordered bool
+	if err := re.Owner.QueryRow(re.wsCtx, `SELECT NOT EXISTS (SELECT FROM deal_risk_day),
+		EXISTS (SELECT FROM home_priority_order WHERE jsonb_array_length(choices)=1)`).Scan(&expired, &ordered); err != nil || !expired || !ordered {
+		t.Errorf("risk history expired=%t, priority kept=%t: %v", expired, ordered, err)
+	}
+	checkAdvice(t, re, now, currentAdvice, 1)
+	purgeActivity(t, re, used, privacy.PurgeMailboxDeletion)
+	checkAdvice(t, re, now, hiddenAdvice, 1)
+}
+
+func TestHomeScrubsUnknownAndUnprovenErasures(t *testing.T) {
+	t.Parallel()
+	re, _, _ := reviewFixture(t)
+	const certificate = `{"retention_action":"erase","policy":"scheduled"}`
+	for _, tc := range []struct {
+		entity, action, actor, proof string
+		scrub                        bool
+	}{
+		{"raw_capture", "erase", "system", certificate, false},
+		{"ai_call_payload", "erase", "system", certificate, false},
+		{"report_edition", "erase", "system", certificate, false},
+		{"activity", "erase", "system", certificate, true},
+		{"unknown", "erase", "system", certificate, true},
+		{"deal_risk_day", "erase", "system", "{}", true},
+		{"deal_risk_day", "erase", "system", "", true},
+		{"deal_risk_day", "erase", "system", `{"retention_action":"erase"}`, true},
+		{"deal_risk_day", "erase", "human", certificate, true},
+		{"deal_risk_day", "restrict", "system", certificate, true},
+		{"deal_risk_day", "anonymize", "system", certificate, true},
+	} {
+		var scrub bool
+		err := re.Owner.QueryRow(re.wsCtx, `SELECT home_scrub_required(@action,@entity,@actor,NULLIF(@proof,'')::jsonb)`,
+			pgx.NamedArgs{"action": tc.action, "entity": tc.entity, "actor": tc.actor, "proof": tc.proof}).Scan(&scrub)
+		if err != nil || scrub != tc.scrub {
+			t.Errorf("%+v: scrub=%t: %v", tc, scrub, err)
+		}
+	}
+}
+
+func TestHomeKeepsTheOtherDealWhenMailIsErased(t *testing.T) {
+	t.Parallel()
+	re := setupRunner(t)
+	re.svc = re.newService(re.scriptedPath, compose.WithHomeReviewer(re.scriptedPath.HomeReview))
+	setReviewHours(t, re)
+	if status := re.Call(t, http.MethodPut, homeGrantPath, integration.AnyMap{"granted": true}, nil, nil); status != http.StatusOK {
+		t.Fatalf("grant: %d", status)
+	}
+	now := time.Date(2026, 1, 9, 18, 33, 0, 0, time.UTC)
+	stages := apptest.DiscoverSeededPipeline(t, re.AppEnv)
+	deal := apptest.CreateOpenDeal(t, re.AppEnv, stages)
+	secondReviewDeal(t, re, stages)
+	mail := createPrivateMail(t, re, false)
+	write := reviewWriter(t, re)
+	write(`UPDATE activity SET audience='workspace', created_at=@at, occurred_at=@at WHERE id=@id`, pgx.NamedArgs{"at": now.Add(-time.Hour), "id": mail})
+	write(`INSERT INTO activity_link(activity_id,entity_type,deal_id) VALUES (@id,'deal',@deal)`, pgx.NamedArgs{"id": mail, "deal": deal})
+	re.brain.Script(`{"final":{"first":"f1","decisions":[{"id":"f1","action":"act","why":"Call about the first deal.","review":""},{"id":"f2","action":"act","why":"Call about the second deal.","review":""}]}}`)
+	if err := re.svc.Tick(re.wsCtx, now); err != nil {
+		t.Fatal(err)
+	}
+	read := func() *briefapi.HomeReview {
+		t.Helper()
+		var day briefapi.HomeDeals
+		if status := re.Call(t, http.MethodGet, "/v1/home/deals", nil, nil, &day); status != http.StatusOK || day.Review == nil {
+			t.Fatalf("Home returned %d with review %+v", status, day.Review)
+		}
+		return day.Review
+	}
+	if before := read(); len(before.Decisions) != 2 {
+		t.Fatalf("expected both deals: %+v", before)
+	}
+	// A review published before separate priority storage has only its own references.
+	write("DELETE FROM home_priority_order")
+	purgeActivity(t, re, mail, privacy.PurgeMailboxDeletion)
+	after := read()
+	if after.AsOf == nil || !after.AsOf.Equal(now) || len(after.Decisions) != 1 || after.First == nil || *after.First == "deal:"+deal || *after.First != after.Decisions[0].Obligation || len(re.brain.Calls()) != 1 {
+		t.Fatalf("expected the other deal without regeneration: %+v", after)
+	}
+}
+
+func TestMailErasureLeavesAnotherReadersReviewIntact(t *testing.T) {
+	t.Parallel()
+	re, now, _, used, _ := reviewedMail(t)
+	re.DescribeCompany(t)
+	const email, password = "other-sales@example.test", "another-seller-password"
+	seat := re.created(t, "/v1/users", integration.AnyMap{"email": email, "display_name": "Other seller", "role": "rep"})
+	apptest.SetPasswordByLink(t, re.AppEnv, seat, password)
+	other := re.AsSecondSeat(t, email, password)
+	if status := other.Call(t, http.MethodPut, homeGrantPath, integration.AnyMap{"granted": true}, nil, nil); status != http.StatusOK {
+		t.Fatalf("grant: %d", status)
+	}
+	stages := apptest.DiscoverSeededPipeline(t, re.AppEnv)
+	re.created(t, "/v1/deals", integration.AnyMap{"name": "Renewal", "owner_id": seat, "pipeline_id": stages.PipelineID, "stage_id": stages.Open, "source": "manual"})
+	if err := re.svc.Tick(re.wsCtx, now.Add(time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	read := func() string {
+		t.Helper()
+		var body string
+		if err := re.Owner.QueryRow(re.wsCtx, `SELECT result::text FROM home_review WHERE user_id=@seller AND result->'Decisions'->0 IS NOT NULL`, pgx.NamedArgs{"seller": seat}).Scan(&body); err != nil {
+			t.Fatal(err)
+		}
+		return body
+	}
+	before := read()
+	purgeActivity(t, re, used, privacy.PurgeMailboxDeletion)
+	if read() != before {
+		t.Fatal("purging another reader's mail changed this review")
 	}
 }

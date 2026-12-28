@@ -244,3 +244,25 @@ func TestQuietDealRequiresOlderUnsharedWorkByOthers(t *testing.T) {
 		t.Fatal("reader-owned deal omitted")
 	}
 }
+
+func TestAgeAloneCannotMakeMailBackground(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 6, 15, 12, 0, 0, 0, time.UTC)
+	mail := touchAt(commonapi.ActivityKindEmail, commonapi.ActivityDirectionInbound, now.AddDate(0, 0, -31), "Can you deliver?")
+	if backgroundTouch(mail, now) {
+		t.Fatal("unclassified mail shortened")
+	}
+	mail.Voice = &commonapi.ActivityVoice{Author: &commonapi.ActivityAuthor{}}
+	mail.EmailSummary = &commonapi.EmailSummary{Move: commonapi.EmailSummaryMoveNeedsReply}
+	if backgroundTouch(mail, now) {
+		t.Fatal("still waiting for our answer")
+	}
+	mail.EmailSummary.Move = commonapi.EmailSummaryMoveNone
+	if !backgroundTouch(mail, now) {
+		t.Fatal("old quiet mail took space from current work")
+	}
+	mail.EmailSummary.Move = commonapi.EmailSummaryMoveWaitingForThem
+	if backgroundTouch(mail, now) {
+		t.Fatal("still waiting for their reply")
+	}
+}

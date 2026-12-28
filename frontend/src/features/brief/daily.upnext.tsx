@@ -6,8 +6,6 @@ import { AppLink } from "../../design-system/applink";
 import { Heading } from "../../design-system/heading";
 import { ArrowRight } from "../../design-system/icons";
 import { Voice } from "../../design-system/voice";
-import { VoiceBlock } from "../../design-system/voiceblock";
-import { wholeEnd } from "../../design-system/voiceend";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { dealHref } from "../../lib/homedealrow";
@@ -16,8 +14,10 @@ import { taskHref } from "../../lib/taskreminders";
 import { waitingMessageHref } from "../../lib/worklistrouting";
 import { openQueue } from "./brief.queue";
 import { ActivityExcerpt, VisibleExcerpt } from "./daily.activityexcerpt";
-import { dealAbout, entryAbout, useEntryWhen } from "./daily.entry";
+import { dealAbout, entryAbout } from "./daily.entry";
 import type { NextRow } from "./daily.model";
+import { reviewEmail } from "./daily.review";
+import { EntryDue } from "./daily.storyfacts";
 import { leadExcerpt, leadHref } from "./homeleadrow";
 
 /** Where an Up next row's work sits, worded as the Worklist words its entry. */
@@ -30,33 +30,21 @@ function contextOf(rec: NextRow): string | undefined {
 /** Titles past this length take two lines in the list, so only three are shown. */
 const LONG_TITLE = 60;
 
-function NextText({ rec, meta }: Readonly<{ rec: NextRow; meta: ReactNode }>) {
+function NextText({ rec }: Readonly<{ rec: NextRow }>) {
   const message = rec.named && leadExcerpt(rec.lead);
   const reason = rec.more && <Voice inline>{rec.more}</Voice>;
   const beside = rec.quote ?? rec.plain;
   return (
-    <VoiceBlock
-      as="span"
-      label={rec.named && <span className="daily-entry-name">{rec.title}</span>}
-      meta={meta}
-    >
-      {!rec.named ? (
-        <span className="daily-entry-name">
-          <Voice inline>
-            {rec.more ? (
-              <>
-                <strong>{rec.title}</strong>
-                <span className="daily-next-reason">{wholeEnd(rec.more)}</span>
-              </>
-            ) : (
-              rec.title
-            )}
-          </Voice>
+    <>
+      <span className="daily-entry-name">
+        {rec.named && !rec.task ? rec.title : <Voice inline>{rec.title}</Voice>}
+      </span>
+      {message ? (
+        <span className="daily-next-reason">
+          <VisibleExcerpt key={message} id={message} fallback={reason} />
         </span>
-      ) : message ? (
-        <VisibleExcerpt key={message} id={message} fallback={reason} />
       ) : (
-        reason
+        reason && <span className="daily-next-reason">{reason}</span>
       )}
       {beside ? (
         <span className="daily-next-reason">{beside}</span>
@@ -70,19 +58,16 @@ function NextText({ rec, meta }: Readonly<{ rec: NextRow; meta: ReactNode }>) {
           className="daily-next-reason"
         />
       ) : null}
-    </VoiceBlock>
+    </>
   );
 }
 
 /**
  * The reason stays with its headline even when there is no matching Worklist row.
  */
-function UpNextRow({
-  rec,
-  when,
-}: Readonly<{ rec: NextRow; when: ReturnType<typeof useEntryWhen> }>) {
+function UpNextRow({ rec }: Readonly<{ rec: NextRow }>) {
   const t = useT();
-  const due = rec.entry ? when(rec.entry) : undefined;
+  const openSource = useOpenSource();
   const label = rec.worklist
     ? t("nav.worklist")
     : rec.action === "act"
@@ -93,23 +78,26 @@ function UpNextRow({
     .filter(Boolean)
     .join(" · ");
   const title = (
-    <NextText
-      rec={rec}
-      meta={
-        <span className="daily-entry-meta">
-          <span>{context}</span>
-          {due?.text && (
-            <span
-              className="daily-entry-due t-num"
-              data-urgent={due.urgent || undefined}
-            >
-              {due.text}
-            </span>
-          )}
-        </span>
-      }
-    />
+    <>
+      <NextText rec={rec} />
+      <span className="daily-entry-meta">
+        <span>{context}</span>
+        <EntryDue entry={rec.entry} className="daily-entry-due" />
+      </span>
+    </>
   );
+  const email = reviewEmail(rec);
+  if (openSource && email)
+    return (
+      <button
+        type="button"
+        className="daily-next-row"
+        aria-haspopup="dialog"
+        onClick={() => openSource(email)}
+      >
+        {title}
+      </button>
+    );
   if (rec.entry) {
     const { key } = rec.entry;
     return (
@@ -169,7 +157,6 @@ export function UpNext({ recs }: Readonly<{ recs: readonly NextRow[] }>) {
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
-  const when = useEntryWhen();
   const titleId = useId();
   const listId = useId();
   const [open, setOpen] = useState(false);
@@ -222,7 +209,7 @@ export function UpNext({ recs }: Readonly<{ recs: readonly NextRow[] }>) {
       >
         {(open ? recs : recs.slice(0, limit)).map((rec) => (
           <li key={rec.obligation}>
-            <UpNextRow rec={rec} when={when} />
+            <UpNextRow rec={rec} />
           </li>
         ))}
       </ol>

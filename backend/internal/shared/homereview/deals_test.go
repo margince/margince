@@ -229,3 +229,88 @@ func TestQuietImportRetainsOnlyTheProvenLeadFromAMixedReview(t *testing.T) {
 		}
 	}
 }
+
+func TestQuietDealKeepsItsCitedReasonWithoutCreatingWork(t *testing.T) {
+	in, now := reviewedDeal(t)
+	in.Prior = nil
+	review, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := review.Accept(json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"skip","why":"Buyer paused spending.","evidence":"r2"}]}`))
+	if err != nil || out.Partial || out.First != "" || len(out.Decisions) != 1 || out.Decisions[0].Action != routineAction || out.Decisions[0].Why != "Buyer paused spending." || out.Decisions[0].Evidence != in.Facts[0].Entries[0].Record {
+		t.Fatalf("quiet deal: %+v %v", out, err)
+	}
+}
+
+func TestDailyCopiesNeverRenewAQuietDeal(t *testing.T) {
+	in, start := reviewedDeal(t)
+	for day := 1; day <= 7; day++ {
+		at := start.AddDate(0, 0, day)
+		in.Day = at.Format(time.DateOnly)
+		r, err := Prepare(in, at)
+		if err != nil || r.NeedsModel() != (day == 7) {
+			t.Fatalf("day %d: review %v, error %v", day, r, err)
+		}
+		if day < 7 {
+			saved, err := r.Accept(json.RawMessage(`{"first":"","decisions":[]}`))
+			if err != nil {
+				t.Fatal(err)
+			}
+			in.Prior = &saved
+		}
+	}
+}
+
+func TestSharedQuietMailBindsBothDealBriefs(t *testing.T) {
+	in, now := reviewedDeal(t)
+	second := ids.NewV7()
+	sibling := in.Facts[0]
+	sibling.ID, sibling.Record = "deal:b", second.String()
+	in.Subjects.Deals = append(in.Subjects.Deals, second)
+	in.Facts = append(in.Facts, sibling)
+	in.QuietDeals[sibling.ID] = "other"
+	in.Prior = nil
+	r, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved, err := r.Accept(json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"routine","why":"Buyer paused spending.","evidence":"r2"},{"id":"f2","action":"routine","why":"Buyer paused spending.","evidence":"r2"}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	in.Prior = &saved
+	next, err := Prepare(in, now)
+	if err != nil || next.NeedsModel() {
+		t.Fatalf("unchanged shared mail needed another read: %v", err)
+	}
+	in.Facts[1].Summary = "Budget approved"
+	changed, err := Prepare(in, now)
+	if err != nil || len(changed.reused) != 0 {
+		t.Fatalf("reused advice across a linked change: %v", err)
+	}
+}
+
+func TestQuietDealWaitEndsOnItsReviewDay(t *testing.T) {
+	in, now := reviewedDeal(t)
+	in.Prior = nil
+	first, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved, err := first.Accept(json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"wait","review":"2026-06-17","why":"Buyer paused spending.","evidence":"r2"}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	in.Prior = &saved
+	in.Day = "2026-06-16"
+	quiet, err := Prepare(in, now.AddDate(0, 0, 1))
+	if err != nil || quiet.NeedsModel() {
+		t.Fatalf("unchanged wait required another call: %v", err)
+	}
+	in.Day = "2026-06-17"
+	due, err := Prepare(in, now.AddDate(0, 0, 2))
+	if err != nil || !due.NeedsModel() {
+		t.Fatalf("wait survived its review date: %v", err)
+	}
+}

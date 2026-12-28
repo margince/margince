@@ -12,7 +12,7 @@ import {
 } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { workKey } from "../../lib/homerows";
-import { germanReviewDates, reviewCopy } from "../../lib/reviewcopy";
+import { reviewCopy, reviewDates } from "../../lib/reviewcopy";
 import { isUuid } from "../../lib/uuid";
 import { itemTitle } from "../../lib/worklistcopy";
 import { detailWords, titleByMargince } from "../../lib/worklistvoice";
@@ -68,6 +68,8 @@ export type Recommendation = Readonly<
     quote?: string;
     /** The title is a record's own name or a typed subject, which is no step to say. */
     named?: boolean;
+    /** The title is a task's own text. Margince puts it forward, so it is print. */
+    task?: boolean;
     suggestDeal: boolean;
   }
 >;
@@ -215,7 +217,9 @@ function adviceOf(
       publishedFirst !== first.obligation,
     upNext: active.slice(1),
     previous: mode === "dated" ? (plan?.as_of ?? review?.as_of) : undefined,
-    partial: mode === "personal" && review?.coverage === "partial",
+    partial:
+      review?.coverage === "partial" &&
+      (!plan?.as_of || plan.as_of === review.as_of),
     stale,
   };
 }
@@ -251,7 +255,10 @@ export type NextRow = Pick<
   "kind" | "id" | "obligation" | "title" | "entry" | "deal" | "lead" | "item"
 > &
   (
-    | (Pick<Recommendation, "more" | "plain" | "quote" | "named" | "action"> & {
+    | (Pick<
+        Recommendation,
+        "more" | "plain" | "quote" | "named" | "task" | "action"
+      > & {
         worklist?: false;
       })
     | {
@@ -260,6 +267,7 @@ export type NextRow = Pick<
         plain?: never;
         quote?: never;
         named?: never;
+        task?: never;
         action?: never;
       }
   );
@@ -274,10 +282,9 @@ export function priorityWords(
   if (story) return story;
   const name = rec.lead?.name ?? rec.deal?.name;
   const reviewed = (text: string) => {
-    const copy = reviewCopy(text, name);
-    return copy && locale === "de" && !rec.priorityOnly
-      ? germanReviewDates(copy)
-      : copy;
+    if (rec.item?.source === "task" && text === rec.item.title) return text;
+    const copy = reviewCopy(text, name, rec.deal?.company?.name);
+    return copy && !rec.priorityOnly ? reviewDates(copy, locale) : copy;
   };
   const title = reviewed(rec.title);
   if (!rec.priorityOnly) {
@@ -313,13 +320,14 @@ function currentWords(
       : (name ?? reviewCopy(rec.title) ?? t("daily.review.title"));
   const { said, step, plain, quote }: DealWords = item?.detail
     ? detailWords(item, item.detail, t)
-    : recordWords(rec, t);
+    : recordWords(rec, t, locale);
   return {
     ...rec,
     title,
     named: item
       ? !titleByMargince(item, title)
       : !sender && (name !== undefined || !!rec.priorityOnly),
+    task: item?.source === "task",
     more: said && said !== title ? said : "",
     step,
     plain,
@@ -331,9 +339,10 @@ function currentWords(
 export function recordWords(
   { deal, lead }: Readonly<{ deal?: HomeDealRow; lead?: HomeLeadRow }>,
   t: Translator,
+  locale: Locale,
 ): DealWords {
-  if (lead) return leadWords(lead, t);
-  return deal ? dealWords(deal, t) : {};
+  if (lead) return leadWords(lead, t, locale);
+  return deal ? dealWords(deal, t, locale) : {};
 }
 
 export function nextRows(

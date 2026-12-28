@@ -58,6 +58,7 @@ const productAdapter: HomeWalkAdapter = {
   outcomeGroup: (detail, label) => detail.getByRole("group", { name: label }),
   field: (detail, name) => detail.getByRole("textbox", { name, exact: true }),
   content: (page) => page.locator(".daily").first(),
+  look: { serif: /Newsreader/, mainHeight: 40 },
 };
 
 // W2 and W3 walk the classic Deals filters, which the Daily front page has not.

@@ -88,13 +88,13 @@ func TestOwnerMailChecksEveryDispatchAndRequiresOriginalEvidence(t *testing.T) {
 			}
 			client := &ownerFixture{id: ids.NewV7(), incomplete: tc.malformed}
 			checks := 0
-			result, err := runOwnerAssessment(t.Context(), client, s, client.id, now, func() error {
+			result, err := runOwnerAssessmentFor(t.Context(), client, s, client.id, now, func() error {
 				checks++
 				if tc.revoke && checks == 2 {
 					return context.Canceled
 				}
 				return nil
-			})
+			}, nil)
 			if client.calls != tc.calls || (err != nil) != (tc.revoke || tc.malformed) {
 				t.Fatalf("calls %d, error %v", client.calls, err)
 			}

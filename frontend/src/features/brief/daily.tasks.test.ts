@@ -91,3 +91,91 @@ it("never replaces a warning about missing evidence with a task", () => {
   };
   expect(dealTasks(homeDeals([missing], [own]), "me").size).toBe(0);
 });
+
+it.each(["working", "personal"] as const)(
+  "counts the seller task opened by the %s queue headline even without a pipeline",
+  (mode) => {
+    const row = dealRow(deal, "act_now", {
+      counts_for_today: true,
+      source: { kind: "task", task_instructions: own.why.text },
+      action: { kind: "open_task", task_id: task, label: { verb: "Open" } },
+    });
+    const obligation = `deal:${deal}`;
+    const day = homeDeals([row], [own], {
+      plan:
+        mode === "working"
+          ? { mode, items: [] }
+          : { mode, items: [{ obligation, action: "act", why: own.why.text }] },
+    });
+    const front = dailyFront(day, false, dealTasks(day, "me"));
+    expect(front.advice).toMatchObject(
+      mode === "working"
+        ? { state: "pending", next: { kind: "deal" } }
+        : { state: "reviewed", first: { deal: row } },
+    );
+    expect(featuredTasks(front, leadKey(day, front, false))).toEqual(
+      new Set([task]),
+    );
+    if (mode === "working")
+      expect(featuredTasks(front, leadKey(day, front, true))).toEqual(
+        new Set(),
+      );
+  },
+);
+
+it("keeps a task visible when the headline only opens the buyer request", () => {
+  const obligation = `deal:${deal}`;
+  const day = homeDeals([request], [own], {
+    plan: {
+      mode: "personal",
+      items: [{ obligation, action: "act", why: "Review the request." }],
+    },
+    priority_order: [{ obligation, origin: "reviewed" }],
+  });
+  const front = dailyFront(day, false, dealTasks(day, "me"));
+  expect(front.advice).toMatchObject({
+    state: "reviewed",
+    first: { deal: request },
+  });
+  expect(featuredTasks(front, leadKey(day, front, false)).has(task)).toBe(
+    false,
+  );
+});
+
+it("localizes the review next to the task without rewriting the seller's words", () => {
+  const text = "Angebot vom 3 Mar prüfen";
+  const item = { ...own, why: { text } };
+  const shown = priorityWords(
+    {
+      item,
+      id: task,
+      obligation: `activity:${task}`,
+      kind: "activity",
+      action: "act",
+      title: "Angebot prüfen",
+      more: "Die Anfrage kam am 2 Mar 2026.",
+      suggestDeal: false,
+    },
+    (key, params) => translate("de", key, params),
+    "de",
+  );
+  expect(shown).toMatchObject({
+    title: text,
+    more: "Die Anfrage kam am 2. März 2026.",
+  });
+});
+
+it("keeps a recorded task title when a check has no linked activity", () => {
+  const title = "Call Ana 2 Dec 2026";
+  const saved = {
+    obligation: `activity:${task}`,
+    kind: "activity" as const,
+    id: task,
+    action: "check" as const,
+    title,
+    more: "",
+    item: taskRow(task, title),
+    suggestDeal: false,
+  };
+  expect(priorityWords(saved, (key) => key, "vi").title).toBe(title);
+});

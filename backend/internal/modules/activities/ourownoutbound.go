@@ -34,6 +34,7 @@ func splitAnswersSQL(private bool) string {
      AND reply.kind = a.kind AND reply.archived_at IS NULL
      AND reply.counterparty_email = a.counterparty_email
      AND ` + correspondence.OurOutboundSQL("reply") + `
+     AND ` + storekit.DeliveredSQL("reply") + `
      AND ` + judgeableAudienceSQL("reply", private) + `
      AND ` + occurredday.BegunSQL("reply", "$1") + `
      AND ` + occurredday.AnswersSQL("reply", "a")

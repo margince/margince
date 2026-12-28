@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { instantAgo } from "../format/activitywhen";
 import { calendarDay, taskDueZone } from "../format/calendarday";
 import { calendarDaysUntil } from "../format/daysuntil";
 import {
@@ -10,13 +11,12 @@ import {
 } from "../format/format";
 import { relativeTimeFormat } from "../format/formatters";
 import { shortNameOf } from "../format/nametitle";
-import { formatRelativeTime } from "../format/relativetime";
 import type { Locale, Translator } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { looksLikeEmail } from "./emailshape";
 import { recordRoute } from "./entity";
 import type { HomeDealRow, HomeDealState } from "./homedeals";
-import { reviewCopy } from "./reviewcopy";
+import { dealReviewWords } from "./reviewcopy";
 import { routeHash } from "./router";
 
 export type HomeMark =
@@ -125,6 +125,10 @@ export function dueText(row: HomeDealRow, words: RowWords): string | undefined {
   if (due.owner === "margince") return t("home.due.margince", { when });
   return when;
 }
+
+/** Whether a deal's deadline has passed. */
+export const dealOverdue = ({ due }: HomeDealRow, now: number) =>
+  !!due && due.owner !== "margince" && Date.parse(due.at) < now;
 
 export function isUrgent(row: HomeDealRow, now: number): boolean {
   return (
@@ -265,8 +269,9 @@ export type DealWords = Readonly<{
 export function dealSentence(
   row: HomeDealRow,
   t: Translator,
+  locale: Locale = "en",
 ): string | undefined {
-  const { said, plain, quote } = dealWords(row, t);
+  const { said, plain, quote } = dealWords(row, t, locale);
   return [said, plain, quote].filter(Boolean).join(" · ") || undefined;
 }
 
@@ -276,7 +281,11 @@ export function dealTaskInstructions(row: HomeDealRow) {
   return row.source.task_instructions?.trim();
 }
 
-export function dealWords(row: HomeDealRow, t: Translator): DealWords {
+export function dealWords(
+  row: HomeDealRow,
+  t: Translator,
+  locale: Locale = "en",
+): DealWords {
   const instructions = dealTaskInstructions(row);
   if (instructions) return { said: instructions, step: true };
   const { text, made_by } = row.sentence;
@@ -285,7 +294,7 @@ export function dealWords(row: HomeDealRow, t: Translator): DealWords {
     const quote = t("commitment.quote", { quote: excerpt });
     return row.pause_ends_at ? { said: text, quote } : { quote };
   }
-  const words = ownWords(row);
+  const words = dealReviewWords(row, locale);
   if (words === text && isPlainFact(row)) return { plain: words };
   return { said: words, step: asksForAStep(row, words) };
 }
@@ -307,37 +316,6 @@ function asksForAStep(row: HomeDealRow, words: string | undefined): boolean {
       row.state === "review" ||
       row.due?.window_passed === true)
   );
-}
-
-function ownWords(row: HomeDealRow): string | undefined {
-  const { sentence } = row;
-  const text =
-    sentence.made_by === "model" ? reviewCopy(sentence.text) : sentence.text;
-  if (!text) return row.source.task_title;
-  // The live due time outlasts the relative date written in the brief.
-  if (
-    row.state === "scheduled" &&
-    row.due &&
-    row.source.kind === "meeting" &&
-    row.sentence.made_by === "rule" &&
-    !row.pause_ends_at
-  )
-    return undefined;
-  // The dated source and Review chip already explain the action.
-  if (
-    row.state === "review" &&
-    row.source.kind === "review" &&
-    row.source.at &&
-    row.source.activity_kind &&
-    !row.pause_ends_at &&
-    row.sentence.made_by === "rule"
-  )
-    return undefined;
-  const task = row.source.task_title;
-  if (!task || task === text) return text;
-  return row.pause_ends_at || row.sentence.made_by === "model"
-    ? `${task} · ${text}`
-    : task;
 }
 
 // The task already gives the due date. Keep only additional context.
@@ -389,16 +367,17 @@ export function colleagueNotes(
 /** What a colleague has done on the deal, said without their content. */
 export function exchangeNotes(
   row: HomeDealRow,
-  { t, locale, now }: RowWords,
+  words: RowWords,
 ): HomeRowNote[] {
   const notes: HomeRowNote[] = [];
+  const { t } = words;
   const last = row.colleague?.last_contact;
   if (last) {
     notes.push({
       tone: "info",
       text: t(CONTACT_KIND[last.kind] ?? "home.colleague.contacted", {
         name: colleagueName(row, last.by) ?? t("deal.facts.colleague"),
-        when: formatRelativeTime(last.at, locale, new Date(now)),
+        when: instantAgo(last.at, words),
       }),
     });
   }
@@ -408,7 +387,7 @@ export function exchangeNotes(
       tone: "info",
       text: t("home.colleague.holder", {
         name: colleagueName(row, holder.by) ?? t("magic.by.colleague"),
-        when: formatRelativeTime(holder.at, locale, new Date(now)),
+        when: instantAgo(holder.at, words),
       }),
     });
   }

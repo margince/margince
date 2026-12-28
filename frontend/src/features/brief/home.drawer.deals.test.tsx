@@ -11,6 +11,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import { wholeEnd } from "../../design-system/voiceend";
 import { formatTimeOfDay } from "../../format/format";
 import { formatDateTime } from "../../format/format.dates";
 import { browserZone } from "../../format/timezone";
@@ -63,9 +64,10 @@ async function dealWithDetails(name: string) {
   );
   if (!row) throw new Error(`no row for ${name}`);
   const details = within(row).queryByRole("button", {
-    name: en["daily.deals.details"],
+    name: en["daily.deals.detailsOf"].replace("{name}", name),
   });
-  expect(details).toBeNull();
+  if (!details) throw new Error(`nothing behind Details for ${name}`);
+  fireEvent.click(details);
   return within(row);
 }
 
@@ -312,9 +314,10 @@ it("shows a shared account's deadline and task without assigning the reader work
           activity_kind: "task",
           task_title: "Check delivery dates",
           task_assignee: "Sam May",
+          task_assignee_id: "sam",
           at: "2026-09-15T15:40:00Z",
         },
-        due: { owner: "seller", at: "2026-12-03T12:30:00Z", has_time: false },
+        due: { owner: "seller", at: "2099-12-03T12:30:00Z", has_time: false },
       }),
     ]),
   );
@@ -336,8 +339,12 @@ it("shows a shared account's deadline and task without assigning the reader work
   expect(
     shared.queryByText(/Act now|Your follow-up|is answering|Mail is captured/),
   ).toBeNull();
-  // No entry of the reader's Worklist stands for it.
-  expect(shared.queryByRole("button", { name: /Deal team/ })).toBeNull();
+  // No entry of the reader's Worklist stands for it: only its details open here.
+  expect(
+    shared
+      .getAllByRole("button", { name: /Deal team/ })
+      .map((button) => button.getAttribute("aria-label")),
+  ).toEqual([en["daily.deals.detailsOf"].replace("{name}", "Deal team")]);
 });
 
 it("dates the review from its email even if it predates the brief", async () => {
@@ -617,7 +624,9 @@ it("keeps another holder’s task read-only even when the reader may update acti
   render(<BriefScreen />);
   const drawer = within(await screen.findByRole("dialog"));
   expect(
-    await drawer.findByRole("heading", { name: "Confirm revised scope" }),
+    await drawer.findByRole("heading", {
+      name: wholeEnd("Confirm revised scope"),
+    }),
   ).toBeTruthy();
   expect(
     drawer.queryByRole("button", { name: en["tasks.complete"] }),

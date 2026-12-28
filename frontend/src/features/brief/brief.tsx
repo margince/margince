@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { type ReactNode, useEffect, useState } from "react";
+import { VoicePaper } from "../../design-system/voice";
 import { greetingNameOf } from "../../format/greetingname";
 import { loadLocale, useLocale } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
@@ -19,7 +20,7 @@ import { useWeeklyReview } from "./brief.queries";
 import { BriefQueue, loadHomeDrawer, openQueue } from "./brief.queue";
 import { shownAddress } from "./brief.teamselect";
 import { addressFrom, paramsFor } from "./brief.view";
-import { DailyEdition, DailyHead } from "./daily";
+import { DailyColophon, DailyEdition, DailyHead } from "./daily";
 import { DAILY_PAGE_PARAM } from "./daily.pages";
 import { focusKey, useLinkedFocus } from "./home.focuslink";
 import { rowKey } from "./home.otherdue";
@@ -47,31 +48,36 @@ export function BriefScreen() {
     <div className="wrap">
       {/* A link to one decision, from a notice or a receipt, opens it here. */}
       <LinkedApprovalDrawer />
-      <div className="brief-frame arrive-stack">
-        {morning ? (
-          <HomeMorning dials={dials} firstName={firstName} />
-        ) : (
-          <>
-            {/* The period dial keeps its place on the masthead. */}
-            <div className="daily" data-surface="daily">
-              <DailyHead
-                page="front"
+      <VoicePaper>
+        <div className="brief-frame arrive-stack">
+          {morning ? (
+            <HomeMorning dials={dials} firstName={firstName} />
+          ) : (
+            <>
+              {/* The period dial keeps its place on the masthead. */}
+              <div className="daily" data-surface="daily">
+                <DailyHead
+                  page="front"
+                  firstName={firstName}
+                  dials={dials}
+                  weekly
+                />
+              </div>
+              <BriefGlance
+                view={address.view}
+                day={undefined}
+                week={address.team ? undefined : review.data}
                 firstName={firstName}
-                dials={dials}
-                weekly
+                titleAside={address.team ? undefined : <WeekStepper />}
               />
-            </div>
-            <BriefGlance
-              view={address.view}
-              day={undefined}
-              week={address.team ? undefined : review.data}
-              firstName={firstName}
-              titleAside={address.team ? undefined : <WeekStepper />}
-            />
-            <WeeklyPage team={address.team} />
-          </>
-        )}
-      </div>
+              <WeeklyPage team={address.team} />
+              <div className="daily">
+                <DailyColophon firstName={firstName} />
+              </div>
+            </>
+          )}
+        </div>
+      </VoicePaper>
       <BriefQueue />
       {item && (
         <FocusDetails item={item} onClose={() => setPicked(undefined)} />

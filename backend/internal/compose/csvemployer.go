@@ -248,6 +248,3 @@ func (w *csvWriters) brokenLink(row migration.Row, column, value string, why mig
 	problem = problem.Because(why.WithoutTheLink())
 	return rowLink{problem: &problem}
 }
-
-// relationshipKindEmployment is the edge a company column means.
-const relationshipKindEmployment = "employment"

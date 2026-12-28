@@ -105,3 +105,16 @@ func TestTheFailureSeriesBoundIsWhatTheVocabulariesAllow(t *testing.T) {
 		t.Errorf("rendered %d series, want %d — the case is no longer exercising the whole vocabulary", got, want)
 	}
 }
+
+// failureSeriesBound is the most series margince_job_failures can publish for a
+// set of failing kinds: each kind times every declared class plus the reserved one.
+//
+// It over-counts, since one kind's rows carry only the core vocabulary and its
+// own unit's. So a fleet that stayed under it proves the bound.
+func failureSeriesBound(table jobs.Composed, kinds int) int {
+	classes := len(jobs.CoreFailureClasses()) + 1
+	for _, kind := range table.FailureKinds() {
+		classes += len(table.FailureClasses(kind))
+	}
+	return kinds * classes
+}

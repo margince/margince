@@ -482,7 +482,7 @@ var shapeCensus = map[string]int{
 	"cannot-drift":   138,
 	"once":           139,
 	"one-of-a-kind":  129,
-	"is-every-named": 80,
+	"is-every-named": 79,
 	"only-noun":      9,
 	"no-second":      9,
 	"never-twice":    6,

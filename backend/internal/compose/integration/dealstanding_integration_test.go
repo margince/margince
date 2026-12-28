@@ -350,6 +350,34 @@ func (x *storedEnv) snapshot(t *testing.T, deal ids.UUID) dealRow {
 	}
 }
 
+func TestCheckingTheSameBuyerRequestLaterLeavesHomeCurrent(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	seeded := seedThirtyDeals(t, e)
+	x := newStoredEnv(t, e, seeded.now)
+	var deals []ids.UUID
+	for _, d := range seeded.fixture {
+		deals = append(deals, d.id)
+	}
+	x.recompute(t, deals)
+	later := newStoredEnv(t, e, seeded.now.Add(time.Minute))
+	checked := 0
+	for _, deal := range deals {
+		doc := x.document(t, deal)
+		if doc.Move == nil || doc.Move.Basis == nil {
+			continue
+		}
+		checked++
+		before := x.snapshot(t, deal)
+		if changed := later.recompute(t, []ids.UUID{deal}); changed != 0 || before != x.snapshot(t, deal) {
+			t.Errorf("checking the same request again wrote deal %s", deal)
+		}
+	}
+	if checked == 0 {
+		t.Fatal("no stored move cited a timed request")
+	}
+}
+
 func TestARecomputeIsIdempotentAndLeavesTheDealsWriteShapeAlone(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)

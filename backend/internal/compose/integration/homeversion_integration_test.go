@@ -407,12 +407,12 @@ func TestAnIdleHomeAnswers304FromOneStatementAndACapturedMailChangesTheTag(t *te
 	if first.Code != http.StatusOK || tag == "" {
 		t.Fatalf("the first read answered %d with the tag %q", first.Code, tag)
 	}
-	counters, ok := strings.CutPrefix(tag, `W/"home-9-`)
+	counters, ok := strings.CutPrefix(tag, `W/"home-10-`)
 	if !ok {
 		t.Fatalf("missing Home version in %q", tag)
 	}
-	// Earlier pages can lack lead arrival dates or the last readable priorities.
-	for _, prefix := range []string{`W/"home-3-`, `W/"home-4-`, `W/"home-5-`, `W/"home-6-`, `W/"home-7-`, `W/"home-8-`} {
+	// Earlier pages can lack lead arrival dates, the last readable priorities or a win chance.
+	for _, prefix := range []string{`W/"home-3-`, `W/"home-4-`, `W/"home-5-`, `W/"home-6-`, `W/"home-7-`, `W/"home-8-`, `W/"home-9-`} {
 		if refreshed := get(reader, prefix+counters); refreshed.Code != http.StatusOK || refreshed.Header().Get("ETag") != tag {
 			t.Fatalf("cached Home %q got %d, want a fresh response", prefix, refreshed.Code)
 		}

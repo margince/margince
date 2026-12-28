@@ -115,7 +115,7 @@ func TestEveryStageableAgentActHasItsWordsInEveryLanguage(t *testing.T) {
 				t.Errorf("%s's frame for %s must hold exactly one record noun: %q", lang, pol.Tool, frame)
 			}
 		}
-		for op := range opPhrases {
+		for op := range agentActsEnglish.operations {
 			if acts.operations[op] == "" {
 				t.Errorf("%s does not name %s, so its headline collapses into its sibling's", lang, op)
 			}
@@ -123,7 +123,7 @@ func TestEveryStageableAgentActHasItsWordsInEveryLanguage(t *testing.T) {
 		assertEveryWordIsReached(t, lang, "verb", acts.verbs, reachedVerbs)
 		assertEveryWordIsReached(t, lang, "frame", acts.recordFrames, reachedFrames)
 		namedOps := map[string]bool{}
-		for op := range opPhrases {
+		for op := range agentActsEnglish.operations {
 			namedOps[op] = true
 		}
 		assertEveryWordIsReached(t, lang, "operation", acts.operations, namedOps)

@@ -266,8 +266,8 @@ func TestNoTwoStageableActsShareAHeadline(t *testing.T) {
 			continue
 		}
 		for op := range ops {
-			if _, named := opPhrases[op]; !named {
-				t.Errorf("%s covers %d stageable acts and %q is not named in opPhrases — its headline cannot identify it", act, len(ops), op)
+			if _, named := agentActsEnglish.operations[op]; !named {
+				t.Errorf("%s covers %d stageable acts and %q is not named in the operations words — its headline cannot identify it", act, len(ops), op)
 			}
 		}
 	}

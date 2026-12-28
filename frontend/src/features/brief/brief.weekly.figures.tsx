@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import type { ReactNode } from "react";
 import { PartialMark } from "../../components/partialmark";
 import { Badge } from "../../design-system/atoms";
 import { DataTable } from "../../design-system/datatable";
@@ -218,6 +219,20 @@ export function HeadlineFigures({
 }
 
 /**
+ * The lines under a figure. Counted, only the reading's qualifier; not counted,
+ * its words, then the reason.
+ */
+function linesUnder(
+  reading: ReturnType<typeof figureReading>,
+  state: WeeklyFigures[WeeklyFigure],
+  counted: boolean,
+): readonly [ReactNode, ReactNode?] {
+  return counted || (state.kind === "unrecorded" && !state.since)
+    ? [reading.detail]
+    : [reading.value, reading.detail];
+}
+
+/**
  * One headline figure: its name, and the count with what it is out of or, for
  * deals won, their worth. Under it come the share as a bar and the change.
  */
@@ -246,10 +261,7 @@ function HeadlineTile({
     count !== undefined;
   const delta = counted ? difference(figure, review) : undefined;
   const pipeline = figure.key === "won" ? review.pipeline : undefined;
-  // Counted, the reading's qualifier goes under the figure; not counted, its
-  // words do, then the reason.
-  const first = counted ? reading.detail : reading.value;
-  const second = counted ? undefined : reading.detail;
+  const [first, second] = linesUnder(reading, state, counted);
   return (
     <div className="brief-report-tile">
       <span className="brief-report-tile-label">{figure.label}</span>
@@ -289,7 +301,7 @@ function HeadlineTile({
       )}
       {delta !== undefined && (
         <span className="brief-report-figure-delta">
-          <Badge tone={deltaTone(delta)} wrap>
+          <Badge job="status" tone={deltaTone(delta)} wrap>
             {t("brief.report.vsPrior", {
               delta: formatSignedNumber(delta, locale),
             })}

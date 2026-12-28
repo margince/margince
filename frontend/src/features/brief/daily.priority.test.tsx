@@ -2,15 +2,16 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { activityDay } from "../../format/activitywhen";
 import { formatDateAbbrev } from "../../format/format.dates";
 import { browserZone } from "../../format/timezone";
 import { en } from "../../i18n/en";
+import { OpenSourceProvider } from "../../lib/opensource";
 import { render } from "../../testing/brief.testkit";
 import { dailyQuiet } from "../../testing/daily.fixtures";
-import { leadRow } from "../../testing/home.fixtures";
+import { dealRow, leadRow } from "../../testing/home.fixtures";
 import type { DailyFront, Recommendation } from "./daily.model";
 import { dailyFront } from "./daily.model";
 import { DailyPriority } from "./daily.priority";
@@ -22,14 +23,14 @@ afterEach(() => {
 
 const arrivedAt = "2026-08-24T08:00:00Z";
 
-function frontWith(rec: Recommendation): DailyFront {
+function frontWith(rec: Recommendation, partial = false): DailyFront {
   return {
     advice: {
       state: "reviewed",
       first: rec,
       nextAvailable: false,
       upNext: [],
-      partial: false,
+      partial,
       stale: false,
     },
     priorities: new Map(),
@@ -83,11 +84,11 @@ it("tells a website form lead's source and arrival day, and marks the advice as 
   expect(kicker).toContain(
     activityDay(arrivedAt, "instant", "en", browserZone(), formatDateAbbrev),
   );
-  // The title's bubble marks it; a badge beside the record would say it twice.
-  expect(screen.getByText(en["daily.priority.suggestedByAi"]).className).toBe(
-    "sr-only",
+  // The paper draws no bubble, so this plain label is the one mark of the AI.
+  expect(screen.getAllByText(en["daily.priority.suggestedByAi"])).toHaveLength(
+    1,
   );
-  expect(document.querySelectorAll(".daily-lead .badge-ai")).toHaveLength(1);
+  expect(document.querySelector(".daily-lead .badge-ai")).toBeNull();
   expect(screen.queryByText(en["trust.agentUnnamed"])).toBeNull();
 });
 
@@ -122,6 +123,35 @@ it("keeps a verified task on the front page even outside every list", () => {
       .getAttribute("href"),
   ).toContain(task);
   expect(screen.getByText(/AI review from/)).toBeTruthy();
+});
+
+it("prints a task's own text as a headline, and a record's name as a name", () => {
+  const story = (words: Partial<Recommendation>) => {
+    cleanup();
+    render(
+      <DailyPriority
+        data={dailyQuiet}
+        front={frontWith({
+          kind: "deal",
+          id: "a",
+          obligation: "deal:a",
+          action: "act",
+          title: "Compare both deliveries",
+          more: "",
+          named: true,
+          suggestDeal: false,
+          ...words,
+        })}
+        stale={false}
+        pending={false}
+      />,
+    );
+    return screen
+      .getByRole("heading", { level: 3 })
+      .querySelector("[data-voice]");
+  };
+  expect(story({ task: true })).toBeTruthy();
+  expect(story({})).toBeNull();
 });
 
 it("keeps a working plan during the first read without inventing a review", () => {
@@ -161,4 +191,121 @@ it("dates the last review separately from the working steps", () => {
   expect(screen.getByText(en["homeReview.pending"])).toBeTruthy();
   expect(screen.getByText(/AI review from/)).toBeTruthy();
   expect(screen.queryByText(en["daily.priority.suggestedByAi"])).toBeNull();
+});
+
+it("opens the reviewed deal email in its reply drawer and keeps the coverage warning", () => {
+  const row = dealRow("deal", "act_now", {
+    action: undefined,
+    source: {
+      kind: "exchange",
+      activity_kind: "email",
+      ref: { type: "activity", id: "letter" },
+    },
+  });
+  const front = frontWith(
+    {
+      obligation: "deal:deal",
+      kind: "deal",
+      id: row.id,
+      action: "act",
+      title: "Reply about delivery",
+      more: "The buyer needs dates by noon.",
+      deal: row,
+      suggestDeal: false,
+    },
+    true,
+  );
+  const opened: string[] = [];
+  render(
+    <OpenSourceProvider openSource={(id) => opened.push(id)}>
+      <DailyPriority
+        data={undefined}
+        front={front}
+        pending={false}
+        stale={false}
+      />
+    </OpenSourceProvider>,
+  );
+  expect(screen.getByText(en["homeReview.partial"])).toBeTruthy();
+  fireEvent.click(
+    screen.getByRole("button", { name: en["deal.standing.next.openMessage"] }),
+  );
+  expect(opened).toEqual(["letter"]);
+});
+
+it("sets the AI review's headline large, and a task that leads by itself light", () => {
+  const drawn = (rec: Partial<Recommendation>) => {
+    render(
+      <DailyPriority
+        data={undefined}
+        front={frontWith({
+          obligation: "activity:t1",
+          kind: "activity",
+          id: "t1",
+          action: "act",
+          title: "Send the delivery options",
+          more: "",
+          suggestDeal: false,
+          ...rec,
+        })}
+        pending={false}
+        stale={false}
+      />,
+    );
+    const title = document.querySelector(".daily-lead-title")?.classList;
+    const look = title && [...title].slice(-1)[0];
+    cleanup();
+    return look;
+  };
+  expect(drawn({})).toBe("daily-lead-headline");
+  expect(
+    drawn({
+      priorityOnly: true,
+      live: true,
+      deal: dealRow("d1", "act_now", {
+        action: {
+          kind: "open_task",
+          label: { verb: "open_task" },
+          task_id: "t1",
+        },
+        source: {
+          kind: "task",
+          task_instructions: "Compare two part deliveries.",
+        },
+      }),
+    }),
+  ).toBe("t-editorial");
+});
+
+it("shows a lead's potential on the lead story", () => {
+  renderLeadPriority(
+    leadRow("lead-1", { score: 90, score_reason: "Asked for prices." }),
+  );
+  expect(screen.getByText("90")).toBeTruthy();
+});
+
+it("says on the lead story since when its deal is overdue", () => {
+  const deal = dealRow("late", "act_now", {
+    due: { owner: "seller", at: "2020-01-06T09:00:00Z", has_time: false },
+  });
+  render(
+    <DailyPriority
+      data={undefined}
+      front={frontWith({
+        obligation: "o1",
+        kind: "deal",
+        id: deal.id,
+        action: "act",
+        title: "Send the offer",
+        more: "",
+        deal,
+        entry: { kind: "deal", key: "deal:late", deal },
+        suggestDeal: false,
+      })}
+      pending={false}
+      stale={false}
+    />,
+  );
+  const due = screen.getByText(/^overdue since /);
+  expect(due.closest("[data-urgent]")).not.toBeNull();
 });

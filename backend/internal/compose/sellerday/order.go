@@ -19,6 +19,20 @@ import (
 // PriorityOrderTx can recover the reader's choices after the publication
 // has been scrubbed. It never grants a worker access to a previous run.
 func PriorityOrderTx(ctx context.Context, tx pgx.Tx, now time.Time) (homereview.Result, error) {
+	out, err := savedOrder(ctx, tx)
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return out, err
+	}
+	// The first worker confirmation backfills the separate order on upgrade.
+	read, err := HomeReviewTx(ctx, tx, now)
+	if err != nil {
+		return out, err
+	}
+	result, _, err := read.dated(ctx, tx)
+	return result, err
+}
+
+func savedOrder(ctx context.Context, tx pgx.Tx) (homereview.Result, error) {
 	var out homereview.Result
 	actor, ok := principal.Actor(ctx)
 	if !ok || actor.Type != principal.PrincipalHuman || actor.Areas.Limited || actor.UserID.IsZero() {
@@ -35,15 +49,6 @@ func PriorityOrderTx(ctx context.Context, tx pgx.Tx, now time.Time) (homereview.
  JOIN passport p ON p.id=g.passport_id AND p.on_behalf_of=g.user_id
  WHERE o.user_id=@seller AND g.agent_spec='home_review' AND g.state='granted'
  AND p.revoked_at IS NULL AND 'read'=ANY(p.scopes)`, pgx.NamedArgs{"seller": actor.UserID}).Scan(&revision, &at, &choices)
-	if errors.Is(err, pgx.ErrNoRows) {
-		// The first worker confirmation backfills the separate order on upgrade.
-		read, err := HomeReviewTx(ctx, tx, now)
-		if err != nil {
-			return out, err
-		}
-		result, _, err := read.dated(ctx, tx)
-		return result, err
-	}
 	if err != nil {
 		return out, err
 	}

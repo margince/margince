@@ -105,9 +105,9 @@ const (
 	OpenerPolicyPopup    = "unsafe-none"
 )
 
-// SecureHeaders sets the browser-facing response headers on everything —
-// UI and API alike. SameSite=Strict on the session cookie covers CSRF;
-// these close what it does not: framing (clickjacking), MIME sniffing,
+// SecureHeaders sets the browser-facing response headers on everything, UI and
+// API alike. The session middleware refuses cross-origin cookie writes; these
+// close what that does not: framing (clickjacking), MIME sniffing,
 // and referrer leakage. Public record cards use same-origin external scripts;
 // inline scripts remain blocked. Inline styles support the app on this origin.
 func SecureHeaders(next http.Handler) http.Handler {

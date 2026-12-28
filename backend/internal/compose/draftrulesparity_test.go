@@ -549,7 +549,7 @@ func TestTheReplyPayloadStaysAFlatStringMap(t *testing.T) {
 func TestADrafterWithNoLoggerSurvivesItsDegradePaths(t *testing.T) {
 	drafter := replyDrafter{}
 
-	if got, surname := drafter.recipientName(context.Background(), ids.New[ids.ActivityKind]()); got != "" || surname != "" {
+	if got, surname := drafter.recipientFor(context.Background(), ids.New[ids.ActivityKind]()).GreetingNames(); got != "" || surname != "" {
 		t.Errorf("a drafter with no store should resolve no recipient, got %q %q", got, surname)
 	}
 	if drafter.logger() == nil {

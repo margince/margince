@@ -345,7 +345,7 @@ func (s *Store) waitingStatement(
 		mailSeatAddressesSQL(identities, fmt.Sprintf("$%d::uuid", arg(relax.reader))),
 		informsUs,
 		noKeyset, bookedDiscover,
-		setAside, neverRelaxed, requestTaskDiscover, withheld), nil
+		setAside, reviewDeclines, requestTaskDiscover, withheld), nil
 }
 
 // countWaiting is the statement above asked for how many, and how many of

@@ -1,17 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import {
-  type ReactNode,
-  type RefObject,
-  Suspense,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, Suspense, useEffect, useMemo, useState } from "react";
 import { Heading } from "../../design-system/heading";
 import { ArrowRight, Printer } from "../../design-system/icons";
 import { RecordTabs } from "../../design-system/recordtabs";
@@ -25,24 +15,25 @@ import { markJourney, useFirstScreenSettled } from "../../lib/journeymarks";
 import { useViewerId } from "../../lib/session";
 import { useAddressWriters, useUrlParams } from "../../lib/urlstate";
 import { useViewerZone } from "../../lib/viewerzone";
+import { usePhoneViewport, useViewportUnder } from "../../lib/viewport";
 import { NewTask } from "./brief.newtask";
 import { CustomerPaymentsCard } from "./brief.payments";
 import { openQueue } from "./brief.queue";
-import { DailyCalendar } from "./daily.calendar";
+import { DailyCalendar, TodayCount } from "./daily.calendar";
 import { DailyDeals } from "./daily.deals";
 import { DailyClearDay, DailyStrip } from "./daily.empty";
 import { DailyLeads } from "./daily.leads";
 import { dailyFront, isClearDay } from "./daily.model";
+import { DailyMoved, DailyMovedAlone } from "./daily.moved";
 import { DailyOther } from "./daily.other";
 import { DAILY_PAGE_PARAM } from "./daily.pages";
 import { DailyPriority } from "./daily.priority";
 import { leadKey } from "./daily.quiet";
 import { DailyPreparation } from "./daily.refresh";
-import { SectionHead } from "./daily.section";
 import { type DealTasks, dealTasks, featuredTasks } from "./daily.tasks";
 import { DailyWeek } from "./daily.week";
-import { diaryNote, useCalendarRange } from "./daily.week.range";
-import { DailyMoved, DailyWin } from "./daily.win";
+import { diaryNote, meetingsToday, useCalendarRange } from "./daily.week.range";
+import { DailyWin } from "./daily.win";
 import { DailyWordmark } from "./daily.wordmark";
 import { useSectionView } from "./home.currency";
 import { HomeMeetings } from "./home.meetings";
@@ -145,6 +136,7 @@ export function DailyEdition({
         firstName={firstName}
         data={data}
         stale={read.refreshFailed}
+        review={page !== "front"}
       />
     </div>
   );
@@ -193,11 +185,7 @@ function FrontPage({
         ),
         win: <DailyWin data={data} />,
         work_queue: quiet ? (
-          <DailyClearDay
-            checkedAt={data.as_of}
-            reviewedAt={data.plan?.as_of}
-            aside={null}
-          />
+          <DailyClearDay checkedAt={data.as_of} reviewedAt={data.plan?.as_of} />
         ) : (
           <DailyPriority
             data={data}
@@ -207,7 +195,7 @@ function FrontPage({
           />
         ),
         pipeline: quiet ? (
-          aside
+          <div className="daily-clear-side">{aside}</div>
         ) : (
           <DailyDeals
             data={data}
@@ -218,16 +206,21 @@ function FrontPage({
           />
         ),
         leads: quiet ? null : <DailyLeads data={data} read={read} />,
-        other_work: quiet ? null : (
-          <DailyOther
-            tasks={tasks}
-            data={data}
-            read={read}
-            featured={featuredTasks(
-              front,
-              leadKey(data, front, read.refreshFailed),
+        other_work: (
+          <>
+            {!quiet && (
+              <DailyOther
+                tasks={tasks}
+                data={data}
+                read={read}
+                featured={featuredTasks(
+                  front,
+                  leadKey(data, front, read.refreshFailed),
+                )}
+              />
             )}
-          />
+            <DailyMovedAlone data={data} />
+          </>
         ),
       }}
     />
@@ -245,88 +238,55 @@ function MeetingsPage({
   onOpenMeeting: (activityId: string) => void;
 }>) {
   const t = useT();
-  const titleId = useId();
   const { replaceDial } = useAddressWriters();
   const meetings = data?.meetings ?? [];
   const view = useSectionView(data?.sections.meetings, meetings.length, read);
   const zone = useViewerZone();
   const now = useNow(60_000);
-  const range = useCalendarRange(
-    calendarDay(new Date(now), zone),
-    zone,
-    data !== undefined,
-  );
+  const today = calendarDay(new Date(now), zone);
+  const range = useCalendarRange(today, zone, data !== undefined);
   // The calendar is clear only when the reader's own calendar says so.
   const clear =
     range !== "failed" && range?.diary === "connected" && !range.stale
       ? t("daily.empty.meetingsNote")
       : diaryNote(range, t);
+  if (view.currency === "confirmed_empty")
+    return (
+      <DailyStrip
+        title={t("daily.empty.meetings")}
+        words={{ plain: clear }}
+        action={
+          <button
+            type="button"
+            className="link-button daily-arrow-link"
+            onClick={() => replaceDial(DAILY_PAGE_PARAM, undefined)}
+          >
+            {t("daily.page.back")}
+            <ArrowRight aria-hidden="true" />
+          </button>
+        }
+      />
+    );
   return (
-    <section className="daily-section" aria-labelledby={titleId}>
-      <SectionHead id={titleId} title={t("daily.page.meetings")} />
-      {view.currency === "confirmed_empty" ? (
-        <DailyStrip
-          title={t("daily.empty.meetings")}
-          words={{ plain: clear }}
-          action={
-            <button
-              type="button"
-              className="link-button daily-arrow-link"
-              onClick={() => replaceDial(DAILY_PAGE_PARAM, undefined)}
-            >
-              {t("daily.page.back")}
-              <ArrowRight aria-hidden="true" />
-            </button>
-          }
-        />
-      ) : (
-        <HomeMeetings
-          items={meetings}
-          section={data?.sections.meetings}
-          read={read}
-          onOpenMeeting={onOpenMeeting}
-        />
-      )}
-    </section>
+    <div className="daily-meetings">
+      <TodayCount count={meetingsToday(range, today, zone, meetings)} />
+      <HomeMeetings
+        items={meetings}
+        section={data?.sections.meetings}
+        read={read}
+        onOpenMeeting={onOpenMeeting}
+      />
+    </div>
   );
 }
 
-/** The least room the wordmark keeps between the tools and their mirror. */
-const WORDMARK_ROOM_REM = 15;
+/** Up to this width a long weekday would push the preparation time off its line. */
+const SHORT_WEEKDAY_MAX_WIDTH = 379;
 
 /**
- * Sizes the nameplate's two side tracks to the tools' width, so the wordmark
- * stays centred however long the labels run. Once the middle would fall below
- * its least room, the tools stack under it.
- */
-function useBalancedPlate(
-  plate: RefObject<HTMLDivElement | null>,
-  tools: RefObject<HTMLDivElement | null>,
-) {
-  useLayoutEffect(() => {
-    const host = plate.current;
-    const side = tools.current;
-    if (!host || !side || typeof ResizeObserver === "undefined") return;
-    const balance = () => {
-      const rem = Number.parseFloat(getComputedStyle(host).fontSize) || 16;
-      const gap = Number.parseFloat(getComputedStyle(host).columnGap) || 0;
-      const width = Math.ceil(side.getBoundingClientRect().width);
-      host.style.setProperty("--daily-side", `${width}px`);
-      const room = host.clientWidth - 2 * (width + gap);
-      host.toggleAttribute("data-stack", room < WORDMARK_ROOM_REM * rem);
-    };
-    balance();
-    const observer = new ResizeObserver(balance);
-    observer.observe(host);
-    observer.observe(side);
-    return () => observer.disconnect();
-  }, [plate, tools]);
-}
-
-/**
- * The nameplate, the dateline and the section tabs. The period dial and New
- * task stand beside the wordmark, outside the dateline. So folding the
- * dateline on a section page moves nothing a reader can press. On Weekly the
+ * The nameplate, the dateline and the section tabs. The name stands alone. The
+ * period dial and Add task stand at the two ends of the tabs' row. A phone has
+ * no room there, so they take a row of their own under the name. On Weekly the
  * nameplate stays as the page's masthead, without the day's dateline or
  * sections.
  */
@@ -349,13 +309,13 @@ export function DailyHead({
   const zone = useViewerZone();
   const now = useNow(60_000);
   const { replaceDial } = useAddressWriters();
+  const phone = usePhoneViewport();
+  const narrow = useViewportUnder(SHORT_WEEKDAY_MAX_WIDTH);
   const folded = weekly || page !== "front";
-  const plate = useRef<HTMLDivElement>(null);
-  const tools = useRef<HTMLDivElement>(null);
-  useBalancedPlate(plate, tools);
+  const add = <NewTask variant="link" />;
   return (
     <header className="daily-head" data-compact={folded || undefined}>
-      <div className="daily-plate" ref={plate}>
+      <div className="daily-plate">
         {weekly ? (
           <div className="daily-plate-name">
             <span className="sr-only">{t("daily.name")}</span>
@@ -367,16 +327,23 @@ export function DailyHead({
             <DailyWordmark />
           </Heading>
         )}
-        <div className="daily-tools" ref={tools}>
-          {dials}
-          {!weekly && <NewTask />}
-        </div>
+        {phone && (
+          <div className="daily-tools">
+            {dials}
+            {add}
+          </div>
+        )}
       </div>
       <div className="daily-dateline" inert={folded}>
         <div className="daily-dateline-fold">
           <p className="daily-dateline-row">
             <span>
-              {formatDayLong(new Date(now).toISOString(), locale, zone)}
+              {formatDayLong(
+                new Date(now).toISOString(),
+                locale,
+                zone,
+                narrow ? "short" : "long",
+              )}
             </span>
             <span className="daily-edition">
               {firstName
@@ -391,23 +358,32 @@ export function DailyHead({
           </p>
         </div>
       </div>
-      {!weekly && (
-        <div className="daily-tabs">
-          <RecordTabs
-            align="center"
-            label={t("daily.sections")}
-            options={PAGES}
-            value={page}
-            onChange={(next) =>
-              replaceDial(DAILY_PAGE_PARAM, next === "front" ? undefined : next)
-            }
-            labels={{
-              front: t("daily.page.front"),
-              deals: t("daily.page.deals"),
-              leads: t("daily.page.leads"),
-              meetings: t("daily.page.meetings"),
-            }}
-          />
+      {(!weekly || !phone) && (
+        <div className="daily-bar">
+          {!phone && dials}
+          {!weekly && (
+            <div className="daily-tabs">
+              <RecordTabs
+                align="center"
+                label={t("daily.sections")}
+                options={PAGES}
+                value={page}
+                onChange={(next) =>
+                  replaceDial(
+                    DAILY_PAGE_PARAM,
+                    next === "front" ? undefined : next,
+                  )
+                }
+                labels={{
+                  front: t("daily.page.front"),
+                  deals: t("daily.page.deals"),
+                  leads: t("daily.page.leads"),
+                  meetings: t("daily.page.meetings"),
+                }}
+              />
+            </div>
+          )}
+          {!phone && <div className="daily-bar-add">{add}</div>}
         </div>
       )}
     </header>
@@ -420,14 +396,18 @@ const DailyPress = lazy(async () => ({
 }));
 
 /** The foot of the paper: the edition's end, the ways on from it, and its PDF. */
-function DailyColophon({
+export function DailyColophon({
   firstName,
   data,
-  stale,
+  stale = false,
+  review = false,
 }: Readonly<{
   firstName: string | null;
-  data: HomeDeals | undefined;
-  stale: boolean;
+  /** Today's read, for the printed edition; the weekly page has none. */
+  data?: HomeDeals;
+  stale?: boolean;
+  /** The section pages fold the dateline away, so their foot renews the review. */
+  review?: boolean;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -451,6 +431,15 @@ function DailyColophon({
         {" · "}
         {formatDayLong(new Date(now).toISOString(), locale, zone)}
       </p>
+      {review && data && (
+        <p className="daily-colophon-meta">
+          <span className="daily-prepared">
+            <DailyPreparation data={data} folded={false} />
+          </span>
+        </p>
+      )}
+      {/* The paper marks no text by itself, so its foot says once who writes. */}
+      <p className="daily-colophon-meta">{t("daily.end.byline")}</p>
       <p className="daily-colophon-links">
         <button
           type="button"
@@ -463,15 +452,13 @@ function DailyColophon({
         >
           {t("daily.end.top")}
         </button>
-        {data && (
-          <button
-            type="button"
-            className="link-button"
-            onClick={() => openQueue(undefined, "focus")}
-          >
-            {t("daily.end.worklist")}
-          </button>
-        )}
+        <button
+          type="button"
+          className="link-button"
+          onClick={() => openQueue(undefined, "focus")}
+        >
+          {t("daily.end.worklist")}
+        </button>
         {data && (
           <button
             type="button"

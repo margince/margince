@@ -118,7 +118,7 @@ func (s *Store) waitingQueueSlots(
 		readerAddresses,
 		neverRelaxed,
 		noKeyset, bookedDiscover,
-		neverRelaxed, neverRelaxed, requestTaskDiscover,
+		neverRelaxed, reviewDeclines, requestTaskDiscover,
 		withheld,
 	}
 	return waitingSlots{identities: identities, values: values}, nil

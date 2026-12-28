@@ -34,6 +34,15 @@
   font: var(--fontDailyMeta);
   text-align: center;
 }
+/* Today says when nothing is on. A day not read says so, and does not look
+   free. The words cover the axis, as a chip does. */
+.daily-cal-unread {
+  position: relative;
+  padding: 0 var(--space-1);
+  background: var(--ground);
+  color: var(--textSecondary);
+  white-space: nowrap;
+}
 .daily-cal-day[data-busy] {
   flex: 1.65 0 13.5rem;
 }
@@ -156,12 +165,24 @@
   text-overflow: ellipsis;
 }
 .daily-cal-extra {
+  display: inline-flex;
   flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
   min-inline-size: 1.5rem;
   padding: 0 var(--space-1);
   border-radius: var(--r-xs);
   background: var(--infoBg);
   font-weight: var(--fontWeightBold);
+}
+.daily-cal-extra[data-clash] {
+  background: var(--warningBg);
+  color: var(--warningText);
+}
+.daily-cal-extra svg {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
 }
 .daily-cal-chip[aria-expanded="true"] .daily-cal-extra {
   background: var(--infoText);

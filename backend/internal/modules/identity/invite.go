@@ -88,7 +88,7 @@ func (s *Service) InviteMember(ctx context.Context, actor Identity, in InviteUse
 		return userRow{}, "", err
 	}
 	in.GreetingName = greetingNameColumn(greeting)
-	raw, tokenHash, err := mintSessionToken()
+	raw, tokenHash, err := mintIssuedLinkToken(actor.UserID)
 	if err != nil {
 		return userRow{}, "", err
 	}

@@ -186,42 +186,18 @@ func (s *RequestSettler) candidates(ctx context.Context, limit int) ([]settleCan
 	return out, nil
 }
 
-// requestConversation reads the request and the messages that followed it.
+// conversationRows reads the request and then the newest limit-1 messages
+// after it. When only is set it reads that one message instead. Rows come back
+// request first and newest next; callers put them in time order. After it means
+// activities.SettlementThreadSQL, the rows the completeness check covers.
 //
-// ITS OWN READ, and not signal extraction's window, which was the first attempt
-// and was wrong in a way that would have been hard to see. That window takes the
-// NEWEST messages of a thread — it walks a long history backwards, which is
-// right for "what has this conversation ever stated" — so on a thread with six
-// messages after the request, the request itself falls out of the window while
-// this prompt goes on saying the first message is the request. The model would
-// then read a later exchange, find it answered, and close an ask nobody had
-// done. The two callers want opposite ends of the same thread, and one function
-// cannot honestly serve both.
+// Signal extraction's window takes the newest messages of a thread. On a long
+// thread the request falls out, while the prompt still calls the first message
+// the request. Anchoring the request loses the middle of a long
+// thread, never the question and never the last word.
 //
-// So this anchors the request itself, always first, and then reads the NEWEST
-// messages after it: a thread past the cap loses its middle, never the
-// question and never the last word, which is where a re-ask or the answer the
-// verdict is recorded through sits.
-//
-// asOf bounds it above, the same instant the trigger set used. Without it a
-// scheduled send — a message written but not yet delivered — would reach the
-// model as though the customer had already read it, and the whole point of the
-// bound in the candidate query is that such a message has settled nothing.
-func requestConversation(ctx context.Context, tx pgx.Tx, requestID ids.UUID,
-	counterparty string, asOf time.Time,
-) ([]threadMessage, error) {
-	messages, err := conversationRows(ctx, tx, requestID, counterparty, asOf, nil, settleThreadMessages)
-	if err != nil {
-		return nil, err
-	}
-	inTimeOrder(messages)
-	return messages, nil
-}
-
-// conversationRows is requestConversation's read: the request and then the
-// NEWEST limit-1 messages after it, or only the one message only names when it
-// is set. Rows come back request first and newest next; callers put them in
-// time order. After it means activities.SettlementThreadSQL, the rows the completeness check covers.
+// asOf bounds it above, the instant the trigger set used. Without it a
+// scheduled send not yet delivered would reach the model as already read.
 func conversationRows(ctx context.Context, tx pgx.Tx, requestID ids.UUID,
 	counterparty string, asOf time.Time, only *ids.UUID, limit int,
 ) ([]threadMessage, error) {

@@ -91,18 +91,3 @@ func failureClassOf(table jobs.Composed, f jobs.FailureCount) string {
 	}
 	return unclassifiedFailureClass
 }
-
-// failureSeriesBound is the most series margince_job_failures can publish for a
-// given set of failing kinds: every class any vocabulary declares, plus the
-// reserved one, for each kind.
-//
-// It is deliberately an over-count — one kind's rows can only carry the core
-// vocabulary and its own unit's, never another unit's — so a fleet that stayed
-// under it proves the bound rather than merely agreeing with it.
-func failureSeriesBound(table jobs.Composed, kinds int) int {
-	classes := len(jobs.CoreFailureClasses()) + 1
-	for _, kind := range table.FailureKinds() {
-		classes += len(table.FailureClasses(kind))
-	}
-	return kinds * classes
-}

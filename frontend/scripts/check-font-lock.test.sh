@@ -66,9 +66,10 @@ REFUSED=(
   # about which text is Margince's voice.
   "screens/a.css|.foo { font-family: \"Aleo\"; }"
   "screens/a.css|.foo { font-family: \"Aleo\", serif; }"
+  "screens/a.css|.foo { font-family: \"Newsreader\", serif; }"
   "screens/a.css|.foo { font-family: serif; }"
   "screens/a.tsx|const face = { fontFamily: 'Aleo' };"
-  # The four-family arm. A fourth family fails however it is spelled — and the
+  # The family arm. Another family fails however it is spelled — and the
   # second of these is the one the var() stripping could hide: a fallback is what
   # a document that never defined the token actually renders in, so it is held to
   # the rule exactly like a bare family name.
@@ -98,6 +99,7 @@ CLEAN="$TMP/clean"
 plant "$CLEAN" design-system/tokens.css ':root {
   --fontFamilyMono: "Geist Mono", ui-monospace, monospace;
   --fontFamilySerif: "Aleo", ui-serif, serif;
+  --fontFamilyPaper: "Newsreader", ui-serif, serif;
 }'
 plant "$CLEAN" design-system/base.css 'code,
 pre,

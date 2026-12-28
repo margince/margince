@@ -6,7 +6,8 @@ import { AppLink } from "../../design-system/applink";
 import { Button, Textarea } from "../../design-system/atoms";
 import { useClipboardCopy } from "../../design-system/clipboardcopy";
 import { type Translator, useT } from "../../i18n";
-import { dealHref } from "../../lib/homedealrow";
+import { openDealTab } from "../../lib/dealtab";
+import { dealHref, readersOwn } from "../../lib/homedealrow";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { conciseDealName } from "./daily.pipeline";
 import { colleague } from "./home.check";
@@ -15,6 +16,13 @@ import type { QueueEntry } from "./home.queue";
 
 function question(row: HomeDealRow, name: string, t: Translator) {
   const deal = conciseDealName(row.name);
+  if (row.sentence.made_by === "model") {
+    const question = row.sentence.text
+      .split("\n", 2)[1]
+      ?.trim()
+      .match(/^[“"„«]([^“”"„«»]+\?)[”"“»]/u)?.[1];
+    if (question) return [deal, question.trim()].join(" — ");
+  }
   const task = row.source.task_title?.trim();
   if (task && row.source.task_assignee_id)
     return t("daily.check.task", { name, deal, task });
@@ -115,7 +123,15 @@ export function PrivateCheck({
     <>
       {!draft && (
         <div className="home-verbs">
-          <DealTasks key={row.id} row={row} open={onOpenTask} check />
+          <Button onClick={() => openDealTab(row.id, "history")}>
+            {t("daily.check.history")}
+          </Button>
+          <DealTasks
+            key={row.id}
+            row={row}
+            open={onOpenTask}
+            check={!readersOwn(row)}
+          />
         </div>
       )}
       {draft && (

@@ -93352,9 +93352,9 @@ components:
         expected_close_date: { type: string, format: date, description: 'Confirmed forecast only. A task deadline is separate.' }
         expected_close_past: { type: boolean, description: 'Whether the confirmed close day has passed for the deal owner. Omitted without a visible confirmed date.' }
         stage_label: { type: [string, 'null'] }
-        win_probability_source: { type: string, enum: [stage, human, margince], x-extensible-enum: true, description: 'Source of the forecast at review time.' }
+        win_probability_source: { type: string, enum: [stage, human, margince], x-extensible-enum: true, description: 'Where `win_probability` comes from: `stage` while the deal follows its stage, `human` when a colleague set it, `margince` when Margince set it. Absent when a saved review holds the figure without its source.' }
         win_chance: { $ref: '#/components/schemas/DealWinChance' }
-        win_probability: { type: integer, minimum: 0, maximum: 100, description: 'The Deals forecast at review.as_of. Absent without a reviewed forecast. A later change can make the live Deals figure differ.' }
+        win_probability: { type: integer, minimum: 0, maximum: 100, description: 'The chance this deal is won, in percent. A saved review gives the Deals figure at `review.as_of`, and a later change can make the live figure differ. A deal the review holds no figure for gets the live Deals figure at this read. Absent when that read failed.' }
         amount:
           description: The deal amount. Null with `amount_masked` true when the reader may not see it.
           allOf: [{ $ref: '#/components/schemas/Money' }]

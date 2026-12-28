@@ -3,8 +3,8 @@
 
 import { WorkDetailHead } from "../../components/workdetail";
 import { Voice } from "../../design-system/voice";
-import { VoiceBlock } from "../../design-system/voiceblock";
 import { colleagueNotes, dealStateWord } from "../../lib/homedealrow";
+import { dealText } from "../../lib/reviewcopy";
 import { useRowWords } from "../../lib/rowwords";
 import type { LiveEntry, Pinned } from "./home.pinned";
 import { leadSentence } from "./homeleadrow";
@@ -22,15 +22,15 @@ export function HomePinnedFocus({
   const { t } = words;
   const reads =
     live?.kind === "deal"
-      ? live.deal.sentence.text || dealStateWord(live.deal, t)
-      : live && leadSentence(live.lead, t);
+      ? dealText(live.deal, words.locale) || dealStateWord(live.deal, t)
+      : live && leadSentence(live.lead, t, words.locale);
   const notes = live?.kind === "deal" ? colleagueNotes(live.deal, words) : [];
   return (
     <>
       <WorkDetailHead above={pinned.contact} title={pinned.target.name} />
-      <VoiceBlock>
+      <div className="home-lead-say">
         <Voice kind="insight">{pinned.said}</Voice>
-      </VoiceBlock>
+      </div>
       <div className="work-detail-captions" role="status">
         <p className="home-row-held">
           {reads

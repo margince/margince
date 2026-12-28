@@ -203,10 +203,21 @@ function closesFence(line: string, open: string): boolean {
   );
 }
 
+/** A heading's text without its closing `#` run. A regex for this backtracks
+ *  quadratically over a long run of spaces, so it walks from the end. */
+function withoutClosingHashes(text: string): string {
+  const trimmed = text.trimEnd();
+  let start = trimmed.length;
+  while (trimmed[start - 1] === "#") start--;
+  const closes = start < trimmed.length && /\s/.test(trimmed[start - 1] ?? "");
+  return closes ? trimmed.slice(0, start).trimEnd() : text;
+}
+
 function takeHeading(lines: string[], i: number, first: number): Taken {
   const match = HEADING.exec(lineAt(lines, i));
   const level = match?.[1]?.length ?? 1;
-  const text = match?.[2]?.replace(/\s+#+\s*$/, "") ?? lineAt(lines, i);
+  const raw = match?.[2];
+  const text = raw === undefined ? lineAt(lines, i) : withoutClosingHashes(raw);
   return {
     block: {
       kind: "heading",

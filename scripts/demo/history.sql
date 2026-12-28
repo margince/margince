@@ -32,4 +32,14 @@ UPDATE lead l SET created_at = a.arrived,
 FROM arrivals a WHERE a.id=l.id;
 UPDATE contact c SET created_at=l.promoted_at
  FROM lead l WHERE l.status='promoted' AND c.id=l.promoted_contact_id;
+-- Import cannot set the read-only message reference. Restore it only for
+-- reply tasks whose buyer message is linked to the same deal.
+UPDATE activity t SET source_activity_id=m.id
+FROM (VALUES ('task710','email0'),('task712','email1128'),('task2','email1129'),
+             ('task705','email1130'),('task706','email1131')) AS pair(task,mail)
+JOIN activity m ON m.source_system='edition' AND m.source_id=pair.mail AND m.kind='email' AND m.direction='inbound'
+JOIN activity_link buyer ON buyer.activity_id=m.id
+JOIN activity_link seller ON seller.deal_id=buyer.deal_id
+WHERE t.source_system='edition' AND t.source_id=pair.task AND t.kind='task'
+ AND t.id=seller.activity_id AND t.source_activity_id IS NULL;
 COMMIT;

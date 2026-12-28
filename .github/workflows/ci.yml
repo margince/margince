@@ -522,9 +522,8 @@ jobs:
         with:
           persist-credentials: false
           # Every commit and ref, for the gates that diff against the merge base
-          # with origin/main (contract-breaking, migration-versions,
-          # style-baseline-shrinks, pkg-freeze, citations) and the RBAC gate
-          # that reads a fixture at an old commit.
+          # with origin/main (contract-breaking, migration-versions, pkg-freeze,
+          # citations) and the RBAC gate that reads a fixture at an old commit.
           # Blobless: only HEAD's files come down, and git fetches an old file
           # the first time a gate asks for it.
           fetch-depth: 0
@@ -573,7 +572,6 @@ jobs:
           # In CI a missing base ref is a broken checkout, never a skip.
           CONTRACT_BREAKING_REQUIRE_BASE: "1"
           MIGRATION_VERSIONS_REQUIRE_BASE: "1"
-          STYLE_BASELINE_REQUIRE_BASE: "1"
           GATES_REQUIRE_BASE: "1"
           # A migration baseline consolidation reuses a namespace's lowest
           # versions under new names, which check-migration-versions.sh cannot
@@ -587,8 +585,10 @@ jobs:
           # rather than waiting for somebody to remember to delete this line.
           MIGRATION_VERSIONS_BASELINE_RESET: "1"
           # The gates leg has this runner to itself, so collection need not
-          # hold the package to the limit a laptop running every leg wants.
+          # hold the package to the limit a laptop running every leg wants, nor
+          # split it in two to fit under that limit.
           GATES_GOMEMLIMIT: 6GiB
+          GATES_PARTS: all
           # The unit coverage the integration lane used to run as a job of its
           # own, from the run that decides the verdict. Empty when Sonar merges
           # no Go coverage on this run (`unit_coverage`).

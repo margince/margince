@@ -95,7 +95,7 @@ func (s *Service) moveActivities(ctx context.Context, tx pgx.Tx, dealIDs []ids.U
 		return err
 	}
 	open, err := activities.OpenTasksByDealTx(ctx, tx, dealIDs, activities.ListOpenTasksInput{
-		AsOf: now, Limit: limit, ExcludeSystemMinted: true, AssignedToDealOwner: true,
+		ExcludePastSuggestions: includesClosedDeal(out), AsOf: now, Limit: limit, ExcludeSystemMinted: true, AssignedToDealOwner: true,
 	})
 	if err != nil {
 		return err
@@ -160,4 +160,14 @@ func dealOwner(deal commonapi.Deal) *ids.UUID {
 	}
 	owner := ids.UUID(*deal.OwnerId)
 	return &owner
+}
+
+// Open portfolios need no extra joins to check tasks against closed deals.
+func includesClosedDeal(rows map[ids.UUID]facts) bool {
+	for _, row := range rows {
+		if row.deal.Status != commonapi.DealStatusOpen {
+			return true
+		}
+	}
+	return false
 }

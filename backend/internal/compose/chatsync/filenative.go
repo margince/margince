@@ -8,6 +8,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"slices"
 	"strings"
 
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
@@ -38,7 +39,8 @@ func (f *Filer) fileNativeMessage(ctx context.Context, session chatlinks.Session
 	if err != nil {
 		return commonapi.Activity{}, err
 	}
-	messages, err := chosenNativeMessages(original, location, wholeThread)
+	// Filing reads through the link's window, as the recurring pull does.
+	messages, err := chosenNativeMessages(eligibleNativeMessages(link, slices.Clone(original)), location, wholeThread)
 	if err != nil {
 		return commonapi.Activity{}, err
 	}

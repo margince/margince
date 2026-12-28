@@ -545,11 +545,12 @@ The 49 tables owned by `compose`, as the migrations build them. [Back to the ent
 
 ## deal_move_dismissal
 
-5 columns · primary key `(user_id, deal_id)` · referenced by 0 foreign keys
+6 columns · primary key `(user_id, deal_id)` · referenced by 0 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
 | `deal_id` | `uuid` | yes | Points at `deal.id`. |
+| `dismissed_at` | `timestamp with time zone`, default `now()` | yes |  |
 | `fingerprint` | `text` | yes |  |
 | `reason` | `text` |  | One of `wrong_contact`, `already_done`, `too_early`, `not_a_request`. |
 | `reason_fingerprint` | `text` |  |  |

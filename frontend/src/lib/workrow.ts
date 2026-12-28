@@ -48,6 +48,8 @@ export type WorkRowWords = Readonly<{
   /** What to do or what happened, without the company `what` adds. */
   step?: string;
   what?: string;
+  /** The company `what` adds to the step. */
+  beside?: string;
   mark?: WorkMark;
   time?: WorkTime;
 }>;
@@ -94,7 +96,10 @@ export const isNewMessage = ({ source }: HomeDealRow): boolean =>
   !source.delivery_issue &&
   (source.activity_kind === "email" || source.activity_kind === "message");
 
-function dealStep(deal: HomeDealRow, { t }: WorkWords): string | undefined {
+function dealStep(
+  deal: HomeDealRow,
+  { t, locale }: WorkWords,
+): string | undefined {
   const { source } = deal;
   if (source.delivery_issue || deal.pause_ends_at)
     return dealStateWord(deal, t);
@@ -102,7 +107,7 @@ function dealStep(deal: HomeDealRow, { t }: WorkWords): string | undefined {
   if (task) return task;
   if (source.kind === "readiness") return t("workRow.deal.readiness");
   if (isNewMessage(deal)) return t("workRow.deal.message");
-  return dealSentence(deal, t);
+  return dealSentence(deal, t, locale);
 }
 
 /** The next attempt's subject when somebody typed it. An older server does not say. */
@@ -338,12 +343,14 @@ export function itemWorkWords(
   const mark = whoOf(item);
   if (mark) {
     const step = stepOf(item, words);
-    const what = joined(step, companyBeside(item));
+    const beside = companyBeside(item);
+    const what = joined(step, beside);
     return {
       who: mark.name,
       recordId: mark.identity,
       step: step === mark.name ? undefined : step,
       what: what === mark.name ? undefined : what,
+      beside,
       mark: companyMark(item, mark) ?? mark,
       time,
     };

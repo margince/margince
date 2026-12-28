@@ -32,6 +32,61 @@ type Item struct {
 	Body []byte
 }
 
+// maxRepeatedBytes bounds what every item of a change carries a copy of: the
+// entry's account id and the change's metadata. Without it a delivery costs its
+// item count times their size.
+const maxRepeatedBytes = 4 << 10
+
+// Named is a business number and account that a delivery speaks of.
+type Named struct{ PhoneNumberID, WABAID string }
+
+// namedPayload reads no more of a delivery than the numbers it names. The item
+// lists hold empty structs, so their length costs no memory.
+type namedPayload struct {
+	Object string `json:"object"`
+	Entry  []struct {
+		ID      string `json:"id"`
+		Changes []struct {
+			Field string `json:"field"`
+			Value struct {
+				Metadata      wireMetadata `json:"metadata"`
+				Messages      []struct{}   `json:"messages"`
+				MessageEchoes []struct{}   `json:"message_echoes"`
+				Statuses      []struct{}   `json:"statuses"`
+			} `json:"value"`
+		} `json:"changes"`
+	} `json:"entry"`
+}
+
+// NamedNumbers lists each number that a body's items name, once. It is what an
+// unverified body may be read for. A body that is no payload names nothing.
+func NamedNumbers(body []byte) []Named {
+	var payload namedPayload
+	if err := json.Unmarshal(body, &payload); err != nil || payload.Object != objectWABA {
+		return nil
+	}
+	var out []Named
+	seen := map[Named]bool{}
+	for _, entry := range payload.Entry {
+		for _, change := range entry.Changes {
+			value := change.Value
+			if change.Field != fieldMessages && change.Field != fieldEchoes {
+				continue
+			}
+			if len(value.Messages)+len(value.MessageEchoes)+len(value.Statuses) == 0 {
+				continue
+			}
+			name := Named{PhoneNumberID: value.Metadata.PhoneNumberID, WABAID: entry.ID}
+			if len(name.PhoneNumberID) > maxRepeatedBytes || len(name.WABAID) > maxRepeatedBytes || seen[name] {
+				continue
+			}
+			seen[name] = true
+			out = append(out, name)
+		}
+	}
+	return out
+}
+
 // Split is what Items cut out of one webhook POST.
 type Split struct {
 	Items []Item
@@ -109,6 +164,10 @@ func (s *Split) splitChange(path, wabaID string, raw json.RawMessage) {
 		return
 	}
 	if err := json.Unmarshal(change.Value, &rawValue); err != nil {
+		s.itemError(path + ".value")
+		return
+	}
+	if len(wabaID) > maxRepeatedBytes || len(rawValue.Metadata) > maxRepeatedBytes {
 		s.itemError(path + ".value")
 		return
 	}

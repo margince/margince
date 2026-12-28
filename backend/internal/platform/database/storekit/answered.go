@@ -59,7 +59,7 @@ func offThreadAnswerArms(inbound, until string) []answerArm {
 	       AND ` + later("answer_mail") + `
 	       AND ` + sameSubject
 	ourMailBeyondIndexed := `answer_mail.channel_provider IS NOT DISTINCT FROM ` + inbound + `.channel_provider
-	    AND ` + deliveredSQL("answer_mail")
+	    AND ` + DeliveredSQL("answer_mail")
 	ourMail := ourMailIndexed + `
 	    AND ` + ourMailBeyondIndexed
 	asker := `answer_asker.activity_id = ` + inbound + `.id AND answer_asker.role = 'from'`
@@ -156,7 +156,7 @@ func ourReplySQL(row, inbound, until string) string {
 	return row + `.kind = ` + inbound + `.kind
 	    AND ` + row + `.kind IN ('email', 'message')
 	    AND ` + row + `.channel_provider IS NOT DISTINCT FROM ` + inbound + `.channel_provider
-	    AND ` + deliveredSQL(row) + `
+	    AND ` + DeliveredSQL(row) + `
 	    AND (` + inbound + `.counterparty_email IS NULL
 	      OR (` + row + `.counterparty_email IN (` + sender + `)
 	        AND NOT EXISTS (SELECT 1 FROM activity_participant answer_blind
@@ -168,10 +168,10 @@ func ourReplySQL(row, inbound, until string) string {
 	    AND ` + answerLater(row, inbound, until)
 }
 
-// deliveredSQL holds unless our send of the row is still pending, was parked
+// DeliveredSQL holds unless our send of the row is still pending, was parked
 // or bounced: mail that never reached them answers nothing. Captured mail has
 // no send row and stands.
-func deliveredSQL(row string) string {
+func DeliveredSQL(row string) string {
 	return `NOT EXISTS (SELECT 1 FROM comms_outbound undelivered
 	     WHERE undelivered.activity_id = ` + row + `.id
 	       AND (undelivered.status <> 'sent' OR undelivered.bounced_at IS NOT NULL))`

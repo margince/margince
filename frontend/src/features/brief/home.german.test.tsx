@@ -204,8 +204,6 @@ it("labels a sentence the fixed rules wrote as such, in German", async () => {
   await user.click(await screen.findByRole("button", { name: "Deal w" }));
   const dialog = await screen.findByRole("dialog");
   expect(await within(dialog).findByText(de["home.pane.why"])).toBeTruthy();
-  expect(dialog.querySelector("details")?.open).toBe(false);
-  await user.click(within(dialog).getByText(de["home.pane.why"]));
   expect(within(dialog).getByText(/^Aus dem Datensatz · /)).toBeTruthy();
   expect(within(dialog).queryByText(/By a fixed rule/)).toBeNull();
 });
@@ -230,7 +228,9 @@ it("sends nothing to the buyer when Enter ends a German note in an outcome", asy
   });
   const user = userEvent.setup();
   renderGerman(<BriefScreen />);
-  await user.click(await screen.findByRole("button", { name: "Liste öffnen" }));
+  await user.click(
+    await screen.findByRole("button", { name: de["home.workThrough"] }),
+  );
   await user.click(
     await screen.findByRole("button", { name: de["home.outcome.reached"] }),
   );

@@ -245,18 +245,19 @@ func (s *Service) CreatePasswordReset(ctx context.Context, email string) (string
 // account. Unknown, used, and expired tokens all answer
 // apperrors.ErrNotFound — the caller writes one neutral refusal.
 func (s *Service) RedeemPasswordReset(ctx context.Context, rawToken, newPassword string) error {
-	_, live, err := s.liveCompany(ctx)
-	if err != nil {
+	if err := s.requireLiveCompany(ctx); err != nil {
 		return err
-	}
-	if !live {
-		return apperrors.ErrNotFound
 	}
 	hash, err := password.Hash(newPassword)
 	if err != nil {
 		return err
 	}
 	return s.db.Tx(ctx, func(tx pgx.Tx) error {
+		// First, as every issuer takes it, so the issuer's authority holds still
+		// between the check below and the password it admits.
+		if err := lockAuthorization(ctx, tx); err != nil {
+			return err
+		}
 		var tokenID ids.UUID
 		var userID ids.UserID
 		lookupErr := tx.QueryRow(ctx,
@@ -270,6 +271,9 @@ func (s *Service) RedeemPasswordReset(ctx context.Context, rawToken, newPassword
 		}
 		if lookupErr != nil {
 			return lookupErr
+		}
+		if err := s.refuseUnlessIssuerStillOutranks(ctx, tx, rawToken, userID); err != nil {
+			return err
 		}
 		if err := s.rejectEmailPassword(ctx, tx, userID, "new_password", newPassword); err != nil {
 			return err
@@ -367,6 +371,16 @@ func (s *Service) RedeemPasswordReset(ctx context.Context, rawToken, newPassword
 		return storekit.EmitEvent(selfActorCtx(ctx, userID), tx, auditID, userID.UUID,
 			userActivatedPayload(userID))
 	})
+}
+
+// requireLiveCompany answers ErrNotFound where no company is live, the same
+// neutral refusal an unusable token gets.
+func (s *Service) requireLiveCompany(ctx context.Context) error {
+	_, live, err := s.liveCompany(ctx)
+	if err == nil && !live {
+		return apperrors.ErrNotFound
+	}
+	return err
 }
 
 // userActivatedPayload builds user.activated's typed payload. No `by`:

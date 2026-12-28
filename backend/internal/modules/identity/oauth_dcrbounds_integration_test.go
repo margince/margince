@@ -117,7 +117,7 @@ func TestAFullCapMakesRoomByRemovingTheOldestUnusedClient(t *testing.T) {
 			e.consent(t, registered[0])
 		}
 		if i == 2 {
-			e.ageSelfMade(t, 2*selfMadeClientSignInWindow)
+			e.ageSelfMade(t, 2*SelfMadeClientSignInWindow)
 		}
 	}
 	if got := e.unusedSelfMade(t); got != 2 {
@@ -140,7 +140,7 @@ func TestADocumentClientMakesRoomUnderTheSameCap(t *testing.T) {
 	e := setupCIMD(t, "cimd-cap")
 	h := Handlers{svc: e.svc}.WithUnusedDynamicClientCap(1)
 	_, registered := e.selfRegister(t, h, "Tool")
-	e.ageSelfMade(t, 2*selfMadeClientSignInWindow)
+	e.ageSelfMade(t, 2*SelfMadeClientSignInWindow)
 	clientID := e.docs.URL + "/client.json"
 	if err := e.svc.resolveCIMDClient(e.ctx, clientID, 1); err != nil {
 		t.Fatal(err)
@@ -173,7 +173,7 @@ func TestAClientStillSigningInIsNotEvictedAtTheCap(t *testing.T) {
 		t.Errorf("kept signing-in = %v, flood = %v; want both, as neither is past the sign-in window",
 			e.clientExists(t, signingIn), e.clientExists(t, flood))
 	}
-	e.ageSelfMade(t, 2*selfMadeClientSignInWindow)
+	e.ageSelfMade(t, 2*SelfMadeClientSignInWindow)
 	_, next := e.selfRegister(t, h, "Next")
 	if e.clientExists(t, signingIn) || !e.clientExists(t, next) {
 		t.Errorf("past the window: kept oldest = %v, newest = %v; want false, true",
@@ -331,14 +331,14 @@ func TestYoungUnusedClientsStopAtTwiceTheCap(t *testing.T) {
 		default:
 			t.Fatalf("a registration answered %d: %s", rec.Code, rec.Body.String())
 		}
-		if got := e.unusedSelfMade(t); got > selfMadeClientCeiling*limit {
-			t.Fatalf("unused self-made clients = %d, above the ceiling %d", got, selfMadeClientCeiling*limit)
+		if got := e.unusedSelfMade(t); got > SelfMadeClientCeiling*limit {
+			t.Fatalf("unused self-made clients = %d, above the ceiling %d", got, SelfMadeClientCeiling*limit)
 		}
 	}
-	if want := burst - selfMadeClientCeiling*limit; refused != want {
+	if want := burst - SelfMadeClientCeiling*limit; refused != want {
 		t.Errorf("refused %d of %d registrations inside the window, want %d", refused, burst, want)
 	}
-	e.ageSelfMade(t, 2*selfMadeClientSignInWindow)
+	e.ageSelfMade(t, 2*SelfMadeClientSignInWindow)
 	if code, _ := e.selfRegister(t, h, "After the window"); code != http.StatusCreated {
 		t.Fatalf("a registration after the window answered %d, want 201", code)
 	}

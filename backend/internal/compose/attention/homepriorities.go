@@ -4,10 +4,13 @@
 package attention
 
 import (
+	"context"
 	"log/slog"
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
@@ -22,11 +25,13 @@ import (
 // HomePriorities keeps the review and the deal rows in the same order.
 type HomePriorities struct {
 	workVersions  map[string]string
+	deferred      map[string]string
 	Review        briefapi.HomeReview
 	position      map[string]int
 	evidence      map[string]ids.UUID
 	chances       map[string]winprobability.Chance
 	probabilities map[string]int
+	live          map[ids.UUID]winprobability.Chance
 }
 
 // PersonalPriorities leaves unassessed work visible when a review is missing or partial.
@@ -49,6 +54,7 @@ func PersonalPriorities(result homereview.Result, found bool) HomePriorities {
 		p.Review.Coverage = briefapi.HomeReviewCoveragePartial
 	}
 	p.position = make(map[string]int, len(result.Decisions))
+	p.deferred = make(map[string]string)
 	p.evidence = make(map[string]ids.UUID)
 	for _, d := range result.Decisions {
 		action := briefapi.HomeDecisionAction(d.Action)
@@ -68,6 +74,9 @@ func PersonalPriorities(result homereview.Result, found bool) HomePriorities {
 			if source, err := ids.Parse(d.Evidence); err == nil {
 				p.evidence[d.ID] = source
 			}
+		}
+		if d.Review != "" && (action == briefapi.HomeDecisionActionWait || action == briefapi.HomeDecisionActionRoutine) {
+			p.deferred[d.ID] = d.Review
 		}
 		decision := briefapi.HomeDecision{Obligation: d.ID, Action: action, Why: d.Why}
 		if d.PriorityOnly {
@@ -117,7 +126,7 @@ func (p HomePriorities) CheckSources() []ids.UUID {
 				out = append(out, id)
 			}
 		}
-		if source, ok := p.evidence[decision.Obligation]; ok && decision.Action == briefapi.HomeDecisionActionCheck {
+		if source, ok := p.evidence[decision.Obligation]; ok && actionable(decision) {
 			out = append(out, source)
 		}
 	}
@@ -155,7 +164,7 @@ func (p HomePriorities) ReviewedDeals() []ids.UUID {
 }
 
 // ReconcileChecks retires tasks finished between reviews, including manual tasks without a version.
-func (p *HomePriorities) ReconcileChecks(sources map[ids.UUID]activities.HomeSource) {
+func (p *HomePriorities) ReconcileChecks(sources map[ids.UUID]activities.HomeSource, now time.Time) {
 	for i := range p.Review.Decisions {
 		d := &p.Review.Decisions[i]
 		if raw, task := strings.CutPrefix(d.Obligation, "activity:"); task {
@@ -167,12 +176,22 @@ func (p *HomePriorities) ReconcileChecks(sources map[ids.UUID]activities.HomeSou
 				p.retire(d, "task_unavailable")
 			case source.TaskDone:
 				p.retire(d, "task_completed")
+			case source.PastDealSuggestion:
+				p.retire(d, "deal_closed")
 			case version != "" && activities.ReviewVersion(source.FollowUpMove) != version:
 				p.retire(d, "task_evidence_changed")
 			}
 		}
-		if id, ok := p.evidence[d.Obligation]; ok && d.Action == briefapi.HomeDecisionActionCheck && sources[id].TaskDone {
-			p.retire(d, "linked_task_completed")
+		if id, ok := p.evidence[d.Obligation]; ok && actionable(*d) {
+			source := sources[id]
+			switch {
+			case source.AnsweredBy(now):
+				p.retire(d, "reply_settled")
+			case source.PastDealSuggestion:
+				p.retire(d, "deal_closed")
+			case source.TaskDone:
+				p.retire(d, "linked_task_completed")
+			}
 		}
 	}
 }
@@ -193,8 +212,44 @@ func reviewKey(row commonapi.HomeDealRow) string {
 	return "deal:" + row.Id.String()
 }
 
+func singleBuyerRequest(row *commonapi.HomeDealRow) bool {
+	return row.Source.Kind == commonapi.HomeDealSourceKindRequest && row.Source.Ref != nil &&
+		row.Action != nil && row.Action.Kind == commonapi.HomeDealActionKindCreateTask && row.Action.TaskId == nil &&
+		row.Due != nil && row.Due.Owner == commonapi.HomeDealDueOwnerBuyer && row.MoreRequests == 0 && !row.MoreRequestsAtLeast &&
+		row.NotRight == nil && row.Source.DeliveryIssue == nil && row.PauseEndsAt == nil
+}
+
+// A buyer asking us to wait can also look like a fresh request. Only defer
+// that exact message when both decisions agree and no other work is due.
+func (p HomePriorities) deferRequest(row *commonapi.HomeDealRow, today string) bool {
+	if !singleBuyerRequest(row) {
+		return false
+	}
+	key := reviewKey(*row)
+	until := p.deferred[key]
+	if until <= today || until != p.deferred["mail:"+row.Source.Ref.Id.String()] {
+		return false
+	}
+	d := p.Review.Decisions[p.position[key]-1]
+	if d.Action != briefapi.HomeDecisionActionWait || !hasReviewReason(d) {
+		return false
+	}
+	applyReviewAction(row, d.Action)
+	row.Due = nil
+	row.Sentence = commonapi.HomeDealSentence{Text: d.Why, MadeBy: commonapi.HomeDealSentenceMadeByModel, MadeAt: *p.Review.AsOf}
+	return true
+}
+
 // Order ranks the surviving advice after Describe has checked every deal.
 func (p HomePriorities) Order(entries []dealstatus.HomeEntry, now time.Time, loc *time.Location) []commonapi.HomeDealRow {
+	if p.Review.Coverage == briefapi.HomeReviewCoverageComplete && len(p.deferred) != 0 {
+		today := now.In(loc).Format(time.DateOnly)
+		for i := range entries {
+			if p.deferRequest(entries[i].Row, today) {
+				entries[i].Shown.State, entries[i].Shown.DueAt = dealstatus.StateWaiting, nil
+			}
+		}
+	}
 	if ranks := ReviewedRanks(&p.Review); len(ranks) != 0 {
 		for i := range entries {
 			entries[i].ReviewRank = ranks[reviewKey(*entries[i].Row)]
@@ -266,16 +321,45 @@ func (p *HomePriorities) Describe(row *commonapi.HomeDealRow, received time.Time
 	return p.describeDecision(row, received)
 }
 
-func (p HomePriorities) describeChance(row *commonapi.HomeDealRow) {
-	if chance, ok := p.chances[row.Id.String()]; ok {
-		row.WinProbability = &chance.Percent
-		source := commonapi.HomeDealRowWinProbabilitySource(chance.Source)
-		if source.Valid() {
-			row.WinProbabilitySource = &source
-			row.WinChance = deals.WireWinChance(chance)
+// ReadLiveChances reads, in one call, the win chance the Deals screens show now
+// for each deal the review holds none for. The caller has admitted the deals.
+func (p *HomePriorities) ReadLiveChances(ctx context.Context, tx pgx.Tx, now time.Time, open []deals.HomeDeal, read deals.WinChanceReader) error {
+	var unreviewed []ids.UUID
+	for _, deal := range open {
+		key := deal.ID.String()
+		_, explained := p.chances[key]
+		_, bare := p.probabilities[key]
+		if !explained && !bare {
+			unreviewed = append(unreviewed, deal.ID)
 		}
-	} else if percent, ok := p.probabilities[row.Id.String()]; ok {
-		row.WinProbability = &percent
+	}
+	if len(unreviewed) == 0 {
+		return nil
+	}
+	live, err := read(ctx, tx, now, unreviewed)
+	if err != nil {
+		return err
+	}
+	p.live = live
+	return nil
+}
+
+func (p HomePriorities) describeChance(row *commonapi.HomeDealRow) {
+	chance, ok := p.chances[row.Id.String()]
+	if !ok {
+		if percent, reviewed := p.probabilities[row.Id.String()]; reviewed {
+			row.WinProbability = &percent
+			return
+		}
+		if chance, ok = p.live[ids.UUID(row.Id)]; !ok {
+			return
+		}
+	}
+	row.WinProbability = &chance.Percent
+	source := commonapi.HomeDealRowWinProbabilitySource(chance.Source)
+	if source.Valid() {
+		row.WinProbabilitySource = &source
+		row.WinChance = deals.WireWinChance(chance)
 	}
 }
 

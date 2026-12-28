@@ -32,8 +32,8 @@ import {
 } from "../../testing/home.fixtures";
 import { CONNECTED_ROSTER } from "../../testing/mailroster.testkit";
 import { BriefScreen } from "./brief";
+import { DailyMoved } from "./daily.moved";
 import { beginRound, focusRound } from "./daily.round";
-import { DailyMoved } from "./daily.win";
 // The drawer loads on first open; a module transform outlasts the fake clock's wait.
 import "./home.drawer";
 
@@ -339,6 +339,10 @@ it("offers no customer draft for a recommendation to check a deal", async () => 
   expect(
     within(drawer).queryByRole("button", { name: en["daily.draft.self"] }),
   ).toBeNull();
+  await user.click(
+    within(drawer).getByRole("button", { name: en["daily.check.history"] }),
+  );
+  expect(window.location.hash).toContain(`/deals/${A}?tab=history`);
   expect(modelAsks(calls)).toEqual([]);
 });
 
@@ -488,7 +492,9 @@ it("offers a combined private note only for checks naming the same colleague", a
       name: rank ? "Second opportunity" : "First opportunity",
       rank,
       sentence: {
-        text: rank ? "Ask Pat Reed for scope." : "Ask Pat Reed for timing.",
+        text: rank
+          ? "Ask Pat Reed for scope.\n“Did Alex confirm the scope or should we pause?”"
+          : 'Ask Pat Reed for timing.\n"Did Alex agree to a March start?" Our last call was in January.',
         made_by: "model",
         made_at: "2026-08-31T05:00:00Z",
       },
@@ -531,7 +537,7 @@ it("offers a combined private note only for checks naming the same colleague", a
   const first = drawer.getByRole("textbox", { name: en["daily.check.copy"] });
   expect(first).toHaveProperty(
     "value",
-    "Pat Reed, any update on “Confirm timing” for First opportunity? What’s the next step?",
+    "First opportunity — Did Alex agree to a March start?",
   );
   await user.clear(first);
   await user.type(first, "Any news yet?");
@@ -540,27 +546,28 @@ it("offers a combined private note only for checks naming the same colleague", a
   });
   await user.click(both);
   expect(clipboard.written).toEqual([
-    "Any news yet?\n\nPat Reed, where do things stand on Second opportunity? What’s the next step?",
+    "Any news yet?\n\nSecond opportunity — Did Alex confirm the scope or should we pause?",
   ]);
 });
 
+const sent = {
+  ...sentFollowUp(),
+  email_summary: {
+    activity_id: S,
+    subject: "Service quote",
+    preview: "See attached",
+    occurred_at: "2026-08-23T06:30:00Z",
+    occurred_precision: "instant",
+    direction: "outbound",
+    counterparty: "Ana",
+    attachment_count: 1,
+    move: "waiting_for_them",
+    display_status: "team",
+    version: 1,
+  },
+} as const;
+
 it("keeps a verified deal attachment separate from milestones and active follow-ups", () => {
-  const sent = {
-    ...sentFollowUp(),
-    email_summary: {
-      activity_id: S,
-      subject: "Service quote",
-      preview: "See attached",
-      occurred_at: "2026-08-23T06:30:00Z",
-      occurred_precision: "instant",
-      direction: "outbound",
-      counterparty: "Ana",
-      attachment_count: 1,
-      move: "waiting_for_them",
-      display_status: "team",
-      version: 1,
-    },
-  } as const;
   const day = homeDeals([], [sent, sent]);
   const { rerender } = render(<DailyMoved data={day} />);
   expect(screen.getAllByText("Service quote")).toHaveLength(1);
@@ -590,4 +597,26 @@ it("keeps a verified deal attachment separate from milestones and active follow-
     );
     expect(screen.queryByText("Service quote")).toBeNull();
   }
+});
+
+it("keeps what waits for an answer beside a milestone, and opens the rows past three", async () => {
+  const day = homeDeals([], [sent], {
+    progress: [1, 2, 3, 4].map((n) => ({
+      record_type: "deal" as const,
+      record_id: "won-1",
+      record_name: "Fleet renewal",
+      kind: "won" as const,
+      event_id: `m-${n}`,
+      occurred_at: `2026-08-2${n}T09:00:00Z`,
+    })),
+  });
+  render(<DailyMoved data={day} />);
+  const moved = screen.getByRole("region", { name: en["daily.moved.title"] });
+  expect(within(moved).getAllByRole("listitem")).toHaveLength(3);
+  await userEvent.click(within(moved).getByRole("button"));
+  expect(within(moved).getAllByRole("listitem")).toHaveLength(4);
+  const awaiting = screen.getByRole("region", {
+    name: en["daily.moved.awaiting"],
+  });
+  expect(within(awaiting).getByText("Service quote")).toBeTruthy();
 });

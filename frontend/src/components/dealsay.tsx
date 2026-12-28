@@ -8,6 +8,10 @@ import { VoiceBlock } from "../design-system/voiceblock";
 import type { DealWords } from "../lib/homedealrow";
 import "./dealsay.css";
 
+/** On the paper an absence is print too, so a row's one line keeps one face. */
+export const inPrint = (words: DealWords): DealWords =>
+  words.said ? words : { ...words, said: words.plain, plain: undefined };
+
 /**
  * What a row or a detail says. Margince's words are in the bubble and the buyer's
  * own are quoted as plain text. An absence, a fault or a source is quiet text.

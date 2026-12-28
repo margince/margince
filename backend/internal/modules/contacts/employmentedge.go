@@ -179,6 +179,16 @@ func (s *Store) deferCompanyToTriage(ctx context.Context, tx pgx.Tx, in EnsureCo
 	if err != nil {
 		return err
 	}
+	if known && !prior.Suppressed() && (prior.Status == DomainNoSite || prior.Status == DomainPersonal) {
+		reopened, err := reconsiderDomain(ctx, tx, base, in)
+		if err != nil {
+			return err
+		}
+		if reopened {
+			res.TriagePending, res.TriageDomain = true, base
+			return nil
+		}
+	}
 	if known && prior.Settled() {
 		if err := attachToSettledVerdict(ctx, tx, in, base, prior, res, s.consumerMailMatcher); err != nil || res.CompanyID == nil {
 			return err
@@ -257,3 +267,26 @@ const employmentKind = "employment"
 // auditKeyOrigin names what wrote an employment edge, on the audit row and in
 // the event delta.
 const auditKeyOrigin = "origin"
+
+// A new message after a quarter may reflect a change of ownership. A
+// historical import or a human decision must never trigger a fresh crawl.
+func reconsiderDomain(ctx context.Context, tx pgx.Tx, domain string, in EnsureCounterpartyInput) (bool, error) {
+	at := newestEvidenceFor(ctx, tx, domain, in.ActivityID)
+	if at == nil {
+		return false, nil
+	}
+	tag, err := tx.Exec(ctx, `UPDATE company_domain_disposition
+ SET status='pending', decided_at=NULL, source=NULL, site_read_id=NULL, evidence=NULL, attempts=0,
+ next_attempt_at=now(), last_evidence_at=@evidence_at, owner_id=coalesce(owner_id,@question_owner), updated_at=now()
+ WHERE domain=@email_domain AND source IN (@site_source,@heuristic_source)
+ AND @evidence_at::timestamptz >= coalesce(decided_at,updated_at) + interval '90 days'
+ AND (last_evidence_at IS NULL OR @evidence_at > last_evidence_at)`,
+		pgx.NamedArgs{
+			"email_domain": domain, "evidence_at": at, "question_owner": domainQuestionOwner(in.OwnerID),
+			"site_source": DomainSourceSiteRead, "heuristic_source": DomainSourceHeuristic,
+		})
+	if err != nil {
+		return false, fmt.Errorf("contacts: reconsidering the domain: %w", err)
+	}
+	return tag.RowsAffected() > 0, nil
+}

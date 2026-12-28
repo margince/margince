@@ -32,7 +32,7 @@ func TestAKindTheRescuerNeverReachesCanStillBeTakenBack(t *testing.T) {
 			continue
 		}
 		unrescued++
-		if _, locked := wired.args.(sessionLocked); locked || outsideTheRescuer.Waived(t, kind) {
+		if _, locked := wired.args.(jobs.SessionLocked); locked || outsideTheRescuer.Waived(t, kind) {
 			continue
 		}
 		t.Errorf("%s declares no timeout and holds no session lock, so a row its killed worker "+

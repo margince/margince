@@ -19,7 +19,7 @@ export function MovedCount({ count }: Readonly<{ count: number }>) {
   const plural = usePlural();
   const { locale } = useLocale();
   return (
-    <Badge dot>
+    <Badge job="count" dot>
       {plural("brief.report.movedCount", count, {
         count: formatNumber(count, locale),
       })}
@@ -50,7 +50,11 @@ export function ClosedTotal({ review }: Readonly<{ review: WeeklyReview }>) {
   if (!pipeline) return null;
   return (
     // Green only for a week with no loss; a mixed result reads neutral.
-    <Badge tone={pipeline.lost_minor === 0 ? "success" : undefined} dot>
+    <Badge
+      job="status"
+      tone={pipeline.lost_minor === 0 ? "success" : undefined}
+      dot
+    >
       {t("brief.report.closedTotal", {
         won: formatMoney(pipeline.won_minor, pipeline.currency, locale),
         lost: formatMoney(pipeline.lost_minor, pipeline.currency, locale),
@@ -145,7 +149,7 @@ export function MovedDeals({ deals }: Readonly<{ deals: readonly Deal[] }>) {
                 <span className="brief-report-stage">
                   {t("brief.weekly.outcome.moved")}
                   <ArrowRight aria-hidden="true" size={14} />
-                  <Badge>{deal.to_stage_label}</Badge>
+                  <Badge job="status">{deal.to_stage_label}</Badge>
                 </span>
               )}
             </span>

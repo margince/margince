@@ -104,6 +104,19 @@ it("shows payment totals and opens the invoice list with a route to company fina
   expect(within(drawer).getByRole("link", { name: "Acme" })).toBeTruthy();
 });
 
+it("reads the figures again on a press while the sync is healthy", async () => {
+  const calls = servePayments();
+  render(<CustomerPaymentsCard />);
+  await findOverdueRow("EUR");
+  const reads = () =>
+    calls.filter((call) => call.path.includes("customer-payments")).length;
+  const before = reads();
+  await userEvent.click(
+    screen.getByRole("button", { name: en["payments.refresh"] }),
+  );
+  await waitFor(() => expect(reads()).toBe(before + 1));
+});
+
 it("gives each currency its own labelled row and never sums across them", async () => {
   servePayments(
     customerPayments({

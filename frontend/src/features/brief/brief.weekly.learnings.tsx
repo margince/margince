@@ -62,7 +62,7 @@ function LearningItem({ learning }: Readonly<{ learning: Learning }>) {
   return (
     <PanelRow>
       <div className="brief-weekly-learning">
-        <Badge>{t(labelFor(KIND_LABEL, learning.kind))}</Badge>
+        <Badge job="category">{t(labelFor(KIND_LABEL, learning.kind))}</Badge>
         <p>{learning.text}</p>
         <ul className="weekly-learnings-citations">
           {learning.citations.map((c) => (

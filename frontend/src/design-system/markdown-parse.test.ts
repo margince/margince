@@ -16,4 +16,17 @@ describe("a body's lines as a reader sees them", () => {
     const [line] = markdownLines(deep);
     expect(line?.endsWith("still here")).toBe(true);
   });
+
+  it("drops a heading's closing run of marks and keeps one glued to a word", () => {
+    expect(markdownLines("# Plan ##  \n\n# C#\n\n# a # b #")).toEqual([
+      "Plan",
+      "C#",
+      "a # b",
+    ]);
+  });
+
+  it("reads a heading padded with a very long run of spaces", () => {
+    const [line] = markdownLines(`# a${" ".repeat(500_000)}b`);
+    expect(line?.endsWith("b")).toBe(true);
+  });
 });

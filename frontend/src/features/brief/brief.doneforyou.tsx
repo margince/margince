@@ -24,8 +24,10 @@ import {
 import { Heading } from "../../design-system/heading";
 import { useJumpTo } from "../../design-system/jumpbar";
 import { SurfaceState } from "../../design-system/surfacestate";
+import { VoicePaper } from "../../design-system/voice";
 import { stable } from "../../format/collate";
 import { formatDateTime, formatNumber } from "../../format/format";
+import { calendarDaysBetween } from "../../format/format.dates";
 import { useLocale, usePlural, useT } from "../../i18n";
 import {
   type HomeDone,
@@ -59,18 +61,33 @@ export function DoneForYou({
   );
 }
 
+// Keep undo bundles intact. The Deals page and history still include older changes.
+function recentChanges(data: HomeDone, zone: string): HomeDone {
+  const today = new Date(data.as_of);
+  const recent = (stamp: string) =>
+    calendarDaysBetween(new Date(stamp), today, zone) < 7;
+  return {
+    ...data,
+    deals: data.deals.filter((row) => recent(row.latest_at)),
+    other_deal_changes: data.other_deal_changes?.filter((row) =>
+      recent(row.occurred_at),
+    ),
+  };
+}
+
 function DoneSection({ compact }: Readonly<{ compact: boolean }>) {
   const t = useT();
   const { locale } = useLocale();
   const query = useHomeDone();
-  const data = query.data;
+  const zone = useViewerZone();
+  const data =
+    compact && query.data ? recentChanges(query.data, zone) : query.data;
   const sources = useSourceNames(
     data?.sources_unavailable.map((entry) => entry.source) ?? [],
   );
   // The last Undo of many keeps the section up after it emptied the list.
   const lastRun = useRememberedUndoRun() !== null;
   const state = doneState(query.isError, query.isRefetchError, data);
-  const zone = useViewerZone();
   if (query.isPending || (state === "empty" && (compact || !lastRun)))
     return null;
   const content = state !== "empty" && (
@@ -95,9 +112,9 @@ function DoneSection({ compact }: Readonly<{ compact: boolean }>) {
   return (
     <DailyDone>
       {content}
-      {data && data.deals_total > 0 && (!compact || data.truncated) && (
-        <AllChanges data={data} />
-      )}
+      {query.data &&
+        query.data.deals_total > 0 &&
+        (!compact || query.data.truncated) && <AllChanges data={query.data} />}
       {state === "empty" && <BundleUndo bundles={[]} remember label="" />}
     </DailyDone>
   );
@@ -288,65 +305,69 @@ function AllChangesDrawer({
       returnFocusTo={() => document.getElementById(triggerId)}
       onClose={() => replaceDial(DONE_REVIEW_PARAM, undefined)}
     >
-      <DrawerHead>
-        <Heading id={titleId} size="medium" as="h2" className="modal-title">
-          {snap.truncated
-            ? plural("brief.done.drawerSome", snap.deals.length, {
-                count: formatNumber(snap.deals.length, locale),
-                total: formatNumber(count, locale),
-              })
-            : plural("brief.done.drawerTitle", count, {
-                count: formatNumber(count, locale),
-              })}
-        </Heading>
-      </DrawerHead>
-      <DrawerBody>
-        {changedSince(snap.deals, data.deals) && (
-          <Button
-            variant="link"
-            onClick={() => {
-              setChosen(undoableBundles(data.deals));
-              setSnap(data);
-            }}
-          >
-            {t("brief.done.showNew")}
-          </Button>
-        )}
-        <DealChangeList
-          deals={snap.deals}
-          currency={snap.base_currency}
-          asOf={snap.as_of}
-          pick={(dealId) =>
-            offered.has(dealId)
-              ? { on: !left.has(dealId), onChange: (on) => tick(dealId, on) }
-              : undefined
-          }
-        />
-        {snap.truncated && (
-          <p className="t-caption">{t("worklist.handled.truncated")}</p>
-        )}
-      </DrawerBody>
-      {(chosen.length > 0 || remembered) && (
-        <DrawerFoot className="brief-done-foot">
-          {chosen.length > 1 && (
-            <Checkbox
-              label={t("bulk.selectAll")}
-              checked={ticked.length === chosen.length}
-              indeterminate={ticked.length > 0 && ticked.length < chosen.length}
-              onChange={(event) =>
-                setLeft(event.target.checked ? new Set() : offered)
-              }
-            />
+      <VoicePaper>
+        <DrawerHead>
+          <Heading id={titleId} size="medium" as="h2" className="modal-title">
+            {snap.truncated
+              ? plural("brief.done.drawerSome", snap.deals.length, {
+                  count: formatNumber(snap.deals.length, locale),
+                  total: formatNumber(count, locale),
+                })
+              : plural("brief.done.drawerTitle", count, {
+                  count: formatNumber(count, locale),
+                })}
+          </Heading>
+        </DrawerHead>
+        <DrawerBody>
+          {changedSince(snap.deals, data.deals) && (
+            <Button
+              variant="link"
+              onClick={() => {
+                setChosen(undoableBundles(data.deals));
+                setSnap(data);
+              }}
+            >
+              {t("brief.done.showNew")}
+            </Button>
           )}
-          <BundleUndo
-            bundles={ticked}
-            remember
-            label={plural("changes.undoDeals", ticked.length, {
-              count: formatNumber(ticked.length, locale),
-            })}
+          <DealChangeList
+            deals={snap.deals}
+            currency={snap.base_currency}
+            asOf={snap.as_of}
+            pick={(dealId) =>
+              offered.has(dealId)
+                ? { on: !left.has(dealId), onChange: (on) => tick(dealId, on) }
+                : undefined
+            }
           />
-        </DrawerFoot>
-      )}
+          {snap.truncated && (
+            <p className="t-caption">{t("worklist.handled.truncated")}</p>
+          )}
+        </DrawerBody>
+        {(chosen.length > 0 || remembered) && (
+          <DrawerFoot className="brief-done-foot">
+            {chosen.length > 1 && (
+              <Checkbox
+                label={t("bulk.selectAll")}
+                checked={ticked.length === chosen.length}
+                indeterminate={
+                  ticked.length > 0 && ticked.length < chosen.length
+                }
+                onChange={(event) =>
+                  setLeft(event.target.checked ? new Set() : offered)
+                }
+              />
+            )}
+            <BundleUndo
+              bundles={ticked}
+              remember
+              label={plural("changes.undoDeals", ticked.length, {
+                count: formatNumber(ticked.length, locale),
+              })}
+            />
+          </DrawerFoot>
+        )}
+      </VoicePaper>
     </Modal>
   );
 }

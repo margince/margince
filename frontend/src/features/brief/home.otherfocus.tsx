@@ -3,7 +3,7 @@
 
 import { DealSay } from "../../components/dealsay";
 import { useItemHead } from "../../components/itemhead";
-import { WorkDetailDue, WorkDetailHead } from "../../components/workdetail";
+import { WorkDetailHead } from "../../components/workdetail";
 import { useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
 import type { DealWords } from "../../lib/homedealrow";
@@ -54,11 +54,10 @@ export function OtherItemFocus({
     title !== who && !(wait && item.email_summary) ? title : undefined;
   return (
     <>
-      <WorkDetailHead {...head} />
-      <DealSay
-        words={titleWords(item, title, said)}
-        label={due && <WorkDetailDue due={due} />}
-      />
+      <WorkDetailHead {...head} due={due} />
+      <div className="home-lead-say">
+        <DealSay words={titleWords(item, title, said)} />
+      </div>
       <WorklistDetailPane item={item} beside={aside} />
     </>
   );

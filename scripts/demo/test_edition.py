@@ -20,6 +20,19 @@ from mail import addresses, seller_seat, timestamp
 
 
 class Editions(unittest.TestCase):
+    def test_promises_follow_the_local_business_calendar(self):
+        for locale in LOCALES:
+            for day in (date(2028, 3, 3), date(2028, 3, 4), date(2028, 3, 5)):
+                with self.subTest(locale=locale, day=day):
+                    events = {f"{e['kind']}{e['index']}": e for e in history(build(locale, day))}
+                    self.assertEqual(events["task711"]["day"], "2028-03-06")
+                    self.assertIn(events["task711"]["day"], events["email7"]["body"])
+                    self.assertIn(events["meeting8"]["day"], events["task2"]["body"])
+                    for task, mail in ((710, 0), (712, 1128), (2, 1129), (705, 1130), (706, 1131)):
+                        request = events[f"email{mail}"]
+                        self.assertFalse(request["outbound"])
+                        self.assertEqual(request["links"], events[f"task{task}"]["links"])
+
     def test_rehearsals(self):
         groups = dict(H=15, L=17, R=16, E=32, M=8, D=23, P=14, O=9, F=10, Q=11, X=10, A=22, T=13)
         ids = [f"{group}{n:02}" for group, size in groups.items() for n in range(1, size + 1)]

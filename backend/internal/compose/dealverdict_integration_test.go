@@ -591,3 +591,23 @@ func TestTheInstallationSwitchStopsTheVerdictWrites(t *testing.T) {
 		t.Fatal("the verdict wrote with the installation switch off")
 	}
 }
+
+func TestUnchangedOverdueDealReturnsAfterTwoWeeks(t *testing.T) {
+	t.Parallel()
+	v := setupDealVerdict(t)
+	v.WsExec(t, `UPDATE deal SET expected_close_date=$2 WHERE id=$1`, v.deal, v.now.AddDate(0, 0, -1))
+	v.note = v.logBuyerMessage(t, "Our budget is 40,000 GBP a year.")
+	v.lane.quote = "40,000 GBP"
+	v.run(t)
+	calls := v.lane.calls
+	v.now = v.now.AddDate(0, 0, 13)
+	v.run(t)
+	if v.lane.calls != calls {
+		t.Fatal("early reassessment")
+	}
+	v.now = v.now.AddDate(0, 0, 1)
+	v.run(t)
+	if v.lane.calls != calls+1 {
+		t.Fatal("unchanged overdue deal not reassessed")
+	}
+}

@@ -35,3 +35,6 @@ export function VoiceWords({
   const spoken = useContext(InVoice);
   return spoken && typeof children === "string" ? wholeEnd(children) : children;
 }
+
+/** Whether a `Voice` stands on the paper, where it is print and no bubble. */
+export const OnPaper = createContext(false);

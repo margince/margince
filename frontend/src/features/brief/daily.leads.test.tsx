@@ -51,11 +51,14 @@ function show(writes: boolean) {
   return closed;
 }
 
-const card = () =>
-  screen.getByRole("button", {
-    name: /Jonas Petersen/,
-    description: en["daily.priority.inquiry"],
-  });
+/** The card is one button, so everything on it opens the lead. */
+function card() {
+  const button = screen
+    .getByText("Jonas Petersen")
+    .closest<HTMLElement>("button.daily-lead-card");
+  if (!button) throw new Error("the card is not drawn");
+  return button;
+}
 
 it("names the lead on Spam, beside the card's button and never inside it", async () => {
   const closed = show(true);
@@ -63,7 +66,7 @@ it("names the lead on Spam, beside the card's button and never inside it", async
     name: "Mark Jonas Petersen as spam",
   });
   expect(card().contains(spam)).toBe(false);
-  expect(card().closest(".daily-lead-shell")?.contains(spam)).toBe(true);
+  expect(card().closest("li")?.contains(spam)).toBe(true);
   await userEvent.setup().click(spam);
   await waitFor(() => expect(closed).toHaveBeenCalledOnce());
   expect(window.location.hash).toBe("");
@@ -77,8 +80,21 @@ it("opens the lead from the card", async () => {
 
 it("keeps the source and the way in on a card without Spam", async () => {
   show(false);
-  const shell = card().closest<HTMLElement>(".daily-lead-shell");
-  if (!shell) throw new Error("the card is not drawn");
-  expect(within(shell).getByText(en["home.lead.source.webform"])).toBeTruthy();
+  expect(within(card()).getByText(en["home.lead.source.webform"])).toBeTruthy();
+  expect(within(card()).getByText(en["daily.priority.inquiry"])).toBeTruthy();
   expect(screen.queryByText(en["lead.spam"])).toBeNull();
+});
+
+it("counts the leads without an owner beside the title", () => {
+  render(
+    <DailyLeads
+      data={withLeads(homeDeals(), [
+        lead,
+        leadRow("lead-2", { unassigned: true }),
+        leadRow("lead-3", { unassigned: true }),
+      ])}
+      read={{ pending: false, refreshFailed: false, onRetry: () => {} }}
+    />,
+  );
+  expect(screen.getByText("2 unassigned")).toBeTruthy();
 });
