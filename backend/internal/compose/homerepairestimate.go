@@ -10,24 +10,51 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/compose/capturelabel"
 	"github.com/margince/margince/backend/internal/compose/costestimate"
+	"github.com/margince/margince/backend/internal/compose/owedverdict"
 	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/httperr"
+	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
 )
 
 // owedVerdictEstimator prices a review's model calls like a history import.
 type owedVerdictEstimator interface {
-	EstimateOwedVerdicts(ctx context.Context, messages int64) (costestimate.BackfillCost, error)
+	EstimateReview(ctx context.Context, call costestimate.ReviewCall, messages int64) (costestimate.BackfillCost, error)
 }
 
-// writeVerdictEstimate answers an estimate-only preview: the count and price of
+// reviewEstimate is what an estimate needs to know of one review.
+type reviewEstimate struct {
+	count func(context.Context, pgx.Tx, activities.OwedReviewScope) (int64, error)
+	call  costestimate.ReviewCall
+}
+
+// reviewEstimateFor answers false for a source whose review has no estimate.
+func reviewEstimateFor(source string) (reviewEstimate, bool) {
+	switch source {
+	case repairSourceVerdict:
+		return reviewEstimate{activities.OwedReviewCountTx, costestimate.ReviewCall{
+			Task: ai.TaskOwedVerdict, BatchSize: owedBatchSize, AnswerTokens: 12,
+			SystemChars: len(owedverdict.SystemFor(promptfence.New())), MessageChars: owedBodyLimit + owedPriorBodyLimit,
+		}}, true
+	case repairSourceReply:
+		return reviewEstimate{activities.ReplyReviewCountTx, costestimate.ReviewCall{
+			Task: ai.TaskCaptureClassify, BatchSize: classifyBatchSize, AnswerTokens: 8,
+			SystemChars: len(capturelabel.SystemFor(promptfence.New())), MessageChars: classifyBodyLimit,
+		}}, true
+	}
+	return reviewEstimate{}, false
+}
+
+// writeReviewEstimate answers an estimate-only preview: the count and price of
 // the chosen scope, with no model asked and nothing sealed for activation.
-func (h dataTaskHandlers) writeVerdictEstimate(ctx context.Context, w http.ResponseWriter, r *http.Request, scope activities.OwedReviewScope) {
+func (h dataTaskHandlers) writeReviewEstimate(ctx context.Context, w http.ResponseWriter, r *http.Request, scope activities.OwedReviewScope, estimate reviewEstimate) {
 	var count int64
 	err := InstallationDB(h.pool).Tx(ctx, func(tx pgx.Tx) error {
 		var err error
-		count, err = activities.OwedReviewCountTx(ctx, tx, scope)
+		count, err = estimate.count(ctx, tx, scope)
 		return err
 	})
 	if err != nil {
@@ -44,18 +71,18 @@ func (h dataTaskHandlers) writeVerdictEstimate(ctx context.Context, w http.Respo
 		httperr.Write(w, r, err)
 		return
 	}
-	out.Estimate = homeRepairEstimate(ctx, h.owedEstimator, count)
+	out.Estimate = homeRepairEstimate(ctx, h.owedEstimator, estimate.call, count)
 	httperr.WriteJSON(w, http.StatusOK, out)
 }
 
 // homeRepairEstimate adds the price to the count. Cost is transparency, never a
 // gate: with no estimator or on a read fault the count still stands alone.
-func homeRepairEstimate(ctx context.Context, estimator owedVerdictEstimator, count int64) *identityapi.HomeRepairEstimate {
+func homeRepairEstimate(ctx context.Context, estimator owedVerdictEstimator, call costestimate.ReviewCall, count int64) *identityapi.HomeRepairEstimate {
 	out := &identityapi.HomeRepairEstimate{Activities: int(count)}
 	if estimator == nil {
 		return out
 	}
-	cost, err := estimator.EstimateOwedVerdicts(ctx, count)
+	cost, err := estimator.EstimateReview(ctx, call, count)
 	if err != nil {
 		slog.ErrorContext(ctx, "classification review cost estimate", "err", err)
 		return out

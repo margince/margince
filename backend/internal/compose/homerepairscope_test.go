@@ -31,7 +31,9 @@ func TestPreviewRefusesAScopeItCannotHonour(t *testing.T) {
 	for name, body := range map[string]string{
 		"a narrowed scope on another source": `{"source":"task","limit":25,"activity_ids":[` + oneID + `]}`,
 		"an estimate on another source":      `{"source":"task","limit":25,"estimate_only":true}`,
-		"an estimate on the reply source":    `{"source":"reply","limit":25,"estimate_only":true,"reader_id":"` + ids.NewV7().String() + `"}`,
+		"an estimate on the label source":    `{"source":"label","limit":25,"estimate_only":true,"reader_id":"` + ids.NewV7().String() + `"}`,
+		"an estimate on the deal source":     `{"source":"deal","limit":25,"estimate_only":true,"activity_ids":[` + oneID + `]}`,
+		"an unbounded reply estimate":        `{"source":"reply","limit":25,"estimate_only":true}`,
 		"a reader on another source":         `{"source":"task","limit":25,"reader_id":"` + ids.NewV7().String() + `"}`,
 		"an empty id list":                   `{"source":"verdict","limit":25,"activity_ids":[]}`,
 		"more ids than one page":             `{"source":"verdict","limit":25,"activity_ids":[` + tooMany + `]}`,
@@ -47,28 +49,33 @@ func TestPreviewRefusesAScopeItCannotHonour(t *testing.T) {
 type fakeOwedEstimator struct {
 	cost costestimate.BackfillCost
 	err  error
+	// asked holds the last call shape priced, when set.
+	asked *costestimate.ReviewCall
 }
 
-func (f fakeOwedEstimator) EstimateOwedVerdicts(context.Context, int64) (costestimate.BackfillCost, error) {
+func (f fakeOwedEstimator) EstimateReview(_ context.Context, call costestimate.ReviewCall, _ int64) (costestimate.BackfillCost, error) {
+	if f.asked != nil {
+		*f.asked = call
+	}
 	return f.cost, f.err
 }
 
 func TestHomeRepairEstimateAddsThePriceToTheCount(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	if got := homeRepairEstimate(ctx, nil, 7); got.Activities != 7 || got.EstimatedCostMinor != nil {
+	if got := homeRepairEstimate(ctx, nil, costestimate.ReviewCall{}, 7); got.Activities != 7 || got.EstimatedCostMinor != nil {
 		t.Errorf("without an estimator: %+v, want the count alone", got)
 	}
-	if got := homeRepairEstimate(ctx, fakeOwedEstimator{err: errors.New("read fault")}, 7); got.Activities != 7 || got.EstimatedCostMinor != nil {
+	if got := homeRepairEstimate(ctx, fakeOwedEstimator{err: errors.New("read fault")}, costestimate.ReviewCall{}, 7); got.Activities != 7 || got.EstimatedCostMinor != nil {
 		t.Errorf("on a fault: %+v, want the count alone", got)
 	}
 	priced := fakeOwedEstimator{cost: costestimate.BackfillCost{CostMinor: 42, Currency: "USD", HasCost: true, InputTokens: 900, Quality: costestimate.QualityHeuristic}}
-	got := homeRepairEstimate(ctx, priced, 7)
+	got := homeRepairEstimate(ctx, priced, costestimate.ReviewCall{}, 7)
 	if got.Activities != 7 || *got.EstimatedCostMinor != 42 || *got.Currency != "USD" || *got.EstimatedAiTokens != 900 || string(*got.EstimateQuality) != "heuristic" {
 		t.Errorf("priced: %+v", got)
 	}
 	unpriced := fakeOwedEstimator{cost: costestimate.BackfillCost{InputTokens: 900, Quality: costestimate.QualityHeuristic}}
-	if got := homeRepairEstimate(ctx, unpriced, 7); got.EstimatedCostMinor != nil || got.Currency != nil || *got.EstimatedAiTokens != 900 {
+	if got := homeRepairEstimate(ctx, unpriced, costestimate.ReviewCall{}, 7); got.EstimatedCostMinor != nil || got.Currency != nil || *got.EstimatedAiTokens != 900 {
 		t.Errorf("unpriced: %+v, want tokens and no cost", got)
 	}
 }

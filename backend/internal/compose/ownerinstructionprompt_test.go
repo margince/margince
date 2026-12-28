@@ -6,6 +6,7 @@ package compose
 import (
 	"context"
 	"errors"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -78,8 +79,25 @@ func TestOwnInstructionsLeaveOtherCallsAlone(t *testing.T) {
 		t.Fatalf("a nil provider must pass the request through: %v", err)
 	}
 	empty := &companyContextProvider{instructions: &ownLayersStub{}}
-	if got, err := empty.withOwnInstructions(context.Background(), ai.TaskDraftReply, draftRequest()); err != nil || got.System != "Draft a reply." {
-		t.Fatalf("no notes must leave the request as it was: %v", err)
+	for _, task := range []ai.Task{ai.TaskDraftReply, ai.TaskRewrite} {
+		if got, err := empty.withOwnInstructions(context.Background(), task, draftRequest()); err != nil || !reflect.DeepEqual(got, draftRequest()) {
+			t.Fatalf("%s: no notes must leave the request as it was: %v", task, err)
+		}
+	}
+}
+
+func TestOnlyRewriteNotesAreHeldToWording(t *testing.T) {
+	p := &companyContextProvider{instructions: &ownLayersStub{layers: []ai.Layer{{Source: ai.LayerMember, Instruction: "Sign off with Best."}}}}
+	for task, held := range map[ai.Task]bool{ai.TaskRewrite: true, ai.TaskDraftReply: false} {
+		got, err := p.withOwnInstructions(context.Background(), task, draftRequest())
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, rule := range []string{"never add a greeting, sign-off, line, fact, name or date", "the ask wins over a note"} {
+			if strings.Contains(got.Messages[0].Content, rule) != held {
+				t.Errorf("%s: carries %q = %t, want %t", task, rule, !held, held)
+			}
+		}
 	}
 }
 
@@ -106,8 +124,8 @@ func TestOwnInstructionsRefusalAndFailure(t *testing.T) {
 	}
 }
 
-func TestDraftReplyTakesInstructionsAndOfferDraftDoesNot(t *testing.T) {
-	if !ai.TakesInstructions(ai.TaskDraftReply) || ai.TakesInstructions(ai.TaskOfferDraft) || ai.TakesInstructions(ai.TaskCaptureConfidentialityVerdict) {
-		t.Fatal("only mail assessment and reply drafting take notes")
+func TestWritingTasksTakeInstructionsAndOfferDraftDoesNot(t *testing.T) {
+	if !ai.TakesInstructions(ai.TaskDraftReply) || !ai.TakesInstructions(ai.TaskRewrite) || ai.TakesInstructions(ai.TaskOfferDraft) || ai.TakesInstructions(ai.TaskCaptureConfidentialityVerdict) {
+		t.Fatal("only mail assessment, reply drafting and rewriting take notes")
 	}
 }

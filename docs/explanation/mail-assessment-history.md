@@ -1,4 +1,4 @@
-<!-- describes: backend/internal/compose/homerepairdeal.go backend/internal/compose/homerepairdealapply.go backend/internal/compose/aiconfiguration.go backend/internal/compose/maileval backend/internal/compose/mailevalcmd backend/internal/compose/homerepairplan.go backend/internal/compose/homerepairverdict.go backend/internal/compose/homerepairreply.go backend/internal/modules/activities/owedreview.go backend/internal/modules/activities/replyreview.go backend/internal/compose/homerepairlabel.go backend/internal/modules/activities/labelreview.go backend/internal/modules/ai/pricing.go scripts/mail-assessment-inventory.sql -->
+<!-- describes: backend/internal/compose/homerepairdeal.go backend/internal/compose/homerepairdealapply.go backend/internal/compose/aiconfiguration.go backend/internal/compose/maileval backend/internal/compose/mailevalcmd backend/internal/compose/homerepairplan.go backend/internal/compose/homerepairverdict.go backend/internal/compose/homerepairestimate.go backend/internal/compose/homerepairreply.go backend/internal/modules/activities/owedreview.go backend/internal/modules/activities/replyreview.go backend/internal/compose/homerepairlabel.go backend/internal/modules/activities/labelreview.go backend/internal/modules/ai/pricing.go scripts/mail-assessment-inventory.sql -->
 # Should a new mail classifier change old decisions?
 
 Leave existing decisions alone. A reviewed proposal for a narrow class of machine mistakes could
@@ -101,6 +101,9 @@ answer that differs from the stored one is offered as a rewrite. It must name ch
 with `activity_ids`, `occurred_from` or `occurred_to`, so it is never a walk over every judged
 message. One lower bound alone is allowed and can select a long range; page it with `after`, 25
 messages at a time.
+
+`estimate_only` works here as for the owed verdict, and still needs one of the bounds or a
+`reader_id`. It counts the mail this review pages over and prices the capture classifier's calls.
 
 A verdict is rewritten only while its history and audit show a machine as the last author. Any
 human correction or an earlier reviewed rewrite, and a mail with an incomplete body, stays
