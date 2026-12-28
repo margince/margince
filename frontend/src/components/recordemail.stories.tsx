@@ -85,7 +85,6 @@ export const WriteVerbRefusedByThePage: Story = {
           entityType="deal"
           entityId="deal-1"
           disabledReasonId="deal-log-refused"
-          reasonTip="You do not have permission to log activities on this record."
         />
         <p id="deal-log-refused" className="t-caption">
           You do not have permission to log activities on this record.

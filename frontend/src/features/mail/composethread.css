@@ -134,6 +134,7 @@
    a two-line row, stacked and as wide as the list. Two classes, so it outranks
    .btn and .btn-ghost in any sheet order. */
 .btn.compose-choice {
+  --btnFill: transparent;
   display: flex;
   flex-direction: column;
   align-items: stretch;

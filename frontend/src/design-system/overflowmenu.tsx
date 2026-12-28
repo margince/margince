@@ -52,7 +52,9 @@ function isSetting(item: Element): boolean {
 // those sentences itself. A sentence already inside the panel is left alone.
 function borrowedReasons(panel: HTMLElement): string[] {
   const reasons = new Set<string>();
-  for (const item of panel.querySelectorAll("[aria-describedby]:disabled")) {
+  for (const item of panel.querySelectorAll(
+    '[aria-describedby]:is(:disabled, [aria-disabled="true"]:not([aria-busy="true"]))',
+  )) {
     for (const id of item.getAttribute("aria-describedby")?.split(/\s+/) ??
       []) {
       const sentence = id ? document.getElementById(id) : null;
@@ -65,7 +67,8 @@ function borrowedReasons(panel: HTMLElement): string[] {
   return [...reasons];
 }
 
-// Up and Down walk the panel's own buttons and links; a field inside it keeps
+// Up and Down walk the panel's own buttons and links, a refused row included,
+// so a reader reaches the one whose reason the panel prints; a field inside it keeps
 // its arrows for itself. A dialog an item opened bubbles here through the
 // portal, so a key from outside the panel's DOM is not the menu's.
 function walkItems(event: ReactKeyboardEvent<HTMLDivElement>) {
@@ -254,7 +257,7 @@ export function OverflowMenu({
     watch.observe(items, {
       subtree: true,
       childList: true,
-      attributeFilter: ["disabled", "aria-describedby"],
+      attributeFilter: ["disabled", "aria-disabled", "aria-describedby"],
     });
     return () => watch.disconnect();
   }, [open, glyphs, label]);

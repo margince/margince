@@ -183,6 +183,7 @@ type Tooltip<T extends HTMLElement> = Readonly<{
     onPointerLeave: () => void;
     onFocus: (event: ReactFocusEvent<HTMLElement>) => void;
     onBlur: () => void;
+    onClickCapture?: () => void;
   }>;
   /** Render inside the same element; it portals to the body regardless. */
   tip: ReactNode;
@@ -237,12 +238,86 @@ export function useTruncationTooltipAround<T extends HTMLElement = HTMLElement>(
  *
  * `aria-describedby`, never the name: the control owns its name already, and a
  * tip that repeated it would make the control announce itself twice.
+ *
+ * `refusedBy` is the id of the sentence that refuses the control. The tip then
+ * says it after `text`, read off the page, and a press raises the tip too,
+ * since a finger has no hover.
  */
 export function useTooltip<T extends HTMLElement = HTMLElement>(
   text: string,
   side: TipSide = "above",
+  refusedBy?: string,
 ): Tooltip<T> {
-  return useTip<T>(text, always, false, side);
+  const says = useCallback(
+    () => tipText(text, refusedBy && sentenceOf(refusedBy)),
+    [text, refusedBy],
+  );
+  const refused = refusedBy !== undefined;
+  return useTip<T>(refused ? undefined : text, always, false, {
+    side,
+    onPress: refused,
+    says,
+  });
+}
+
+/**
+ * What a verb's hover shows: its name, then the one sentence beside it. A
+ * worded verb whose hover is its `title` uses it for the same text.
+ */
+export function tipText(label: string, sentence?: string): string {
+  return sentence ? `${label}. ${sentence}` : label;
+}
+
+/**
+ * The sentence that refuses `button`, raised by hover, focus and a press.
+ *
+ * It listens on the button itself, so a control gains and loses its refusal
+ * without a wrapper that would remount it. The sentence is read off the page
+ * by id. A dialog prints it as a line, so there no tip repeats it.
+ */
+export function useRefusalTooltip(
+  button: RefObject<HTMLElement | null>,
+  sentenceId: string,
+): ReactNode {
+  const says = useCallback(() => sentenceOf(sentenceId), [sentenceId]);
+  const worthShowing = useCallback(
+    (anchor: HTMLElement | null) =>
+      anchor?.closest(".modal") === null && says() !== "",
+    [says],
+  );
+  const { trigger, tip } = useTip<HTMLElement>(undefined, worthShowing, false, {
+    onPress: true,
+    anchoredTo: button,
+    says,
+  });
+  // Layout effect, so a dialog or panel that focuses the button as it opens
+  // is already heard.
+  useLayoutEffect(() => {
+    const listening = new AbortController();
+    const { signal } = listening;
+    const control = button.current;
+    control?.addEventListener("pointerenter", trigger.onPointerEnter, {
+      signal,
+    });
+    control?.addEventListener("pointerleave", trigger.onPointerLeave, {
+      signal,
+    });
+    control?.addEventListener("focus", trigger.onFocus, { signal });
+    control?.addEventListener("blur", trigger.onBlur, { signal });
+    if (trigger.onClickCapture) {
+      control?.addEventListener("click", trigger.onClickCapture, { signal });
+    }
+    return () => listening.abort();
+  });
+  return tip;
+}
+
+function sentenceOf(ids: string): string {
+  return ids
+    .split(/\s+/)
+    .map((id) => document.getElementById(id)?.textContent?.trim() ?? "")
+    .filter(Boolean)
+    .join(" ");
 }
 
 /**
@@ -336,6 +411,34 @@ export function useEscapeDismisses(
   }, [open, anchor, raisedBy, close]);
 }
 
+// A tap on bare page moves no focus in iOS Safari, so blur alone would leave
+// a tapped tip up.
+function usePressElsewhereCloses(
+  open: boolean,
+  anchor: RefObject<HTMLElement | null>,
+  close: () => void,
+): void {
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const onPress = (event: PointerEvent) => {
+      if (
+        event.target instanceof Node &&
+        !anchor.current?.contains(event.target)
+      ) {
+        close();
+      }
+    };
+    globalThis.addEventListener("pointerdown", onPress, true);
+    return () => globalThis.removeEventListener("pointerdown", onPress, true);
+  }, [open, anchor, close]);
+}
+
+function ownWords(anchor: HTMLElement | null): string {
+  return anchor?.textContent ?? "";
+}
+
 /**
  * The tip itself: what opens it, what closes it, and where it is drawn.
  *
@@ -343,14 +446,28 @@ export function useEscapeDismisses(
  * the same string is clipped at one window width and whole at the next and no
  * render happens in between. `earnsTabStop` says whether the anchor needs a tab
  * stop of its own — a truncated heading does, and a button already has one.
+ *
+ * `onPress` lets a press raise the tip, `anchoredTo` hangs it on an element the
+ * caller holds, and `says` gives the words where `text` does not.
  */
 function useTip<T extends HTMLElement>(
   text: string | undefined,
   worthShowing: (anchor: T | null) => boolean,
   earnsTabStop: boolean,
-  side: TipSide = "above",
-): Tooltip<T> {
-  const anchor = useRef<T | null>(null);
+  {
+    side = "above",
+    onPress = false,
+    anchoredTo,
+    says = ownWords,
+  }: Readonly<{
+    side?: TipSide;
+    onPress?: boolean;
+    anchoredTo?: RefObject<T | null>;
+    says?: (anchor: T | null) => string;
+  }> = {},
+) {
+  const ownAnchor = useRef<T | null>(null);
+  const anchor = anchoredTo ?? ownAnchor;
   const box = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
   const [drawn, setDrawn] = useState("");
@@ -395,7 +512,7 @@ function useTip<T extends HTMLElement>(
       globalThis.removeEventListener("resize", measure);
       boxResized?.disconnect();
     };
-  }, [earnsTabStop, worthShowing]);
+  }, [earnsTabStop, worthShowing, anchor]);
 
   // Which of the two ways the tip is up matters to the Escape key alone.
   const raisedBy = useRef<"pointer" | "focus">("focus");
@@ -406,11 +523,11 @@ function useTip<T extends HTMLElement>(
       const shown = worth && !hasOpenPopup(anchor.current);
       if (shown) {
         raisedBy.current = by;
-        setDrawn(anchor.current?.textContent ?? "");
+        setDrawn(says(anchor.current));
       }
       setOpen(shown);
     },
-    [worthShowing],
+    [worthShowing, says, anchor],
   );
   const revealForPointer = useCallback(() => reveal("pointer"), [reveal]);
   const revealForFocus = useCallback(() => reveal("focus"), [reveal]);
@@ -422,12 +539,19 @@ function useTip<T extends HTMLElement>(
     if (!anchor.current?.contains(document.activeElement)) {
       setOpen(false);
     }
-  }, []);
+  }, [anchor]);
   const hover = useHoverIntent(revealForPointer, closeForPointer, {
     ownsState: true,
   });
+  // The words change under an open tip when a live control is refused.
+  useLayoutEffect(() => {
+    if (open) {
+      setDrawn(says(anchor.current));
+    }
+  }, [open, says, anchor]);
   useEscapeDismisses(open, anchor, raisedBy, close);
   useClosesWithPopup(open, anchor, close);
+  usePressElsewhereCloses(open, anchor, close);
 
   return {
     ref: anchor,
@@ -444,6 +568,9 @@ function useTip<T extends HTMLElement>(
       onPointerLeave: hover.onPointerLeave,
       onFocus: revealForFocus,
       onBlur: close,
+      // Asked for outright, as by a pointer. Capture, since the control stops
+      // the press it refuses.
+      onClickCapture: onPress ? revealForPointer : undefined,
     },
     tip: open
       ? createPortal(

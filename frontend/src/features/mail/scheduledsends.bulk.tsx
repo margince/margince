@@ -13,6 +13,7 @@ import {
   useSelectAll,
 } from "../../design-system/listselection";
 import { Popover } from "../../design-system/popover";
+import { takesPress } from "../../design-system/pressable";
 import { SelectionBar, SelectionCount } from "../../design-system/selectionbar";
 import { stable } from "../../format/collate";
 import { formatNumber } from "../../format/format";
@@ -108,7 +109,7 @@ export function useQueueKeys(
     rowKey: sendKey,
     onOpen: (send) => {
       const trigger = rescheduleTriggerOf(send.id);
-      if (!trigger || trigger.matches(':disabled, [aria-disabled="true"]')) {
+      if (!trigger || !takesPress(trigger)) {
         return;
       }
       keyOpened.current = send.id;

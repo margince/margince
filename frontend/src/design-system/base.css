@@ -125,8 +125,10 @@
   gap: var(--controlGap);
   white-space: nowrap;
   text-decoration: none;
-  /* The paint `waiting` fades. Set here so a variant with none never inherits
-     an ancestor's; a variant that paints sets both. */
+  /* The paint a refused or waiting button fades, and how much of it stays. Set
+     here so a variant with none never inherits an ancestor's; a variant that
+     paints sets both. */
+  --btnFade: 50%;
   --btnFill: transparent;
   --btnInk: currentColor;
 }
@@ -364,10 +366,10 @@
  * honest here.
  *
  * BOTH spellings of refusal are excluded, because this product uses both: a
- * barred control is `:disabled`, and a BUSY or WAITING one is `[aria-disabled="true"]`,
- * which stays focusable so a reader can still reach the control that is not
- * answering yet. Either way the control is refusing the press and is
- * therefore at rest — a button that travels while the write it is already
+ * control barred without a word is `:disabled`, and one refused with a sentence,
+ * BUSY or WAITING is `[aria-disabled="true"]`, which stays focusable so a reader
+ * can still reach the control that is not answering. Either way the control is
+ * refusing the press and is therefore at rest — a button that travels while the write it is already
  * running has not come back says it took a second press it did not take.
  * Naming them is not optional here: `:active` and `:disabled` tie on
  * specificity and this rule is the later one, so it wins by default.
@@ -398,21 +400,30 @@
   transform: none;
   filter: none;
 }
-/* `waiting` (`aria-disabled` without `aria-busy`) fades the paint, not the box:
-   opacity would fade the focus ring this state keeps. */
+/* Refused with a sentence, or `waiting` (`aria-disabled` without `aria-busy`),
+   fades the paint, not the box: opacity would fade the focus ring both keep. */
 .btn[aria-disabled="true"]:not([aria-busy="true"]) {
-  background-color: color-mix(in srgb, var(--btnFill) 50%, transparent);
-  color: color-mix(in srgb, var(--btnInk) 50%, transparent);
+  --ghostEdge: color-mix(
+    in srgb,
+    var(--borderSubtle) var(--btnFade),
+    transparent
+  );
+  background-color: color-mix(
+    in srgb,
+    var(--btnFill) var(--btnFade),
+    transparent
+  );
+  color: color-mix(in srgb, var(--btnInk) var(--btnFade), transparent);
   cursor: not-allowed;
   transform: none;
   filter: none;
 }
 .btn-aiQuiet[aria-disabled="true"]:not([aria-busy="true"]) .sparks-mark {
-  color: color-mix(in srgb, var(--aiText) 50%, transparent);
+  color: color-mix(in srgb, var(--aiText) var(--btnFade), transparent);
 }
 /* Another company's mark is faded, never recoloured. */
 .btn-federated[aria-disabled="true"]:not([aria-busy="true"]) > .provider-mark {
-  opacity: 0.5;
+  opacity: var(--btnFade);
 }
 /* `unavailable`: advertised, and not coming back within this visit. Deeper than
    the dim above because that one is a pause the reader waits out and this is a
@@ -433,8 +444,11 @@
    whatever the theme put behind it. And `filter: grayscale()` would recolour
    another company's logo, which is precisely what `provider-mark.tsx`'s named
    exception in the colour gates exists to protect. Fading is not recolouring. */
+.btn-unavailable {
+  --btnFade: 40%;
+}
 .btn-unavailable:disabled {
-  opacity: 0.4;
+  opacity: var(--btnFade);
 }
 /* An unfilled control IS its border, so a dead one gives up the strong one:
    otherwise the box still reads as a live control, merely behind a veil. Scoped
@@ -446,7 +460,7 @@
    `.btn-unavailable` is a state Button cannot emit, so a rule that drew it would
    be drawing a lie — and if the prop ever stopped refusing the press, the pale
    border would arrive without the fade that says the door is shut. */
-.btn-federated.btn-unavailable:disabled {
+.btn-federated.btn-unavailable:is(:disabled, [aria-disabled="true"]) {
   border-color: var(--borderSubtle);
 }
 /* A busy button refuses a second press, so it fades like a refused one, but
@@ -515,37 +529,20 @@
   align-items: flex-start;
   gap: var(--space-1);
 }
-/* Outside a dialog the sentence is a tip under the refused control, shown on
-   hover or focus, so a card's verbs keep one height. A dialog keeps it as a
-   line: there the reason is what the reader must act on before going on. */
+/* Outside a dialog the sentence is a tip (`RefusalTip` in button.tsx), so a
+   card's verbs keep one height, and the element here only describes the button
+   to a screen reader. A dialog keeps it as a line: there the reason is what the
+   reader must act on before going on. */
 .btn-with-reason:not(.modal .btn-with-reason) {
   position: relative;
 }
 .btn-with-reason:not(.modal .btn-with-reason) > .btn-reason {
   position: absolute;
-  inset-block-start: calc(100% + var(--space-1));
-  inset-inline-start: 0;
-  z-index: 2;
-  inline-size: max-content;
-  max-inline-size: 18rem;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--r-sm);
-  background: var(--textPrimary);
-  color: var(--bgInset);
-  font: var(--fontBodySmall);
-  white-space: normal;
-  box-shadow: var(--shadow-pop);
-  pointer-events: none;
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    opacity var(--dur-state) var(--ease-out),
-    visibility var(--dur-state);
-}
-.btn-with-reason:not(.modal .btn-with-reason):is(:hover, :focus-within)
-  > .btn-reason {
-  opacity: 1;
-  visibility: visible;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* A link in prose, and nothing else.
@@ -812,8 +809,7 @@ kbd {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .btn,
-  .btn-with-reason:not(.modal .btn-with-reason) > .btn-reason {
+  .btn {
     transition: none;
   }
   .iconbtn {

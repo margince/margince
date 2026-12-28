@@ -62,8 +62,8 @@ function emailReasons(
   const { archived, refusal, writeRefusalId } = state;
   if (archived) return { reasonId: archived };
   if (!refusal) return {};
-  if (writeRefusalId) return { reasonId: writeRefusalId, reasonTip: refusal };
-  return { reason: refusal, reasonTip: refusal };
+  if (writeRefusalId) return { reasonId: writeRefusalId };
+  return { reason: refusal };
 }
 
 /** Why the Email verb may not be pressed, for the page's footnote. */

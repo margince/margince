@@ -52,7 +52,6 @@ type Stage = components["schemas"]["Stage"];
 function DealEmailVerb({
   deal,
   disabledReasonId,
-  reasonTip,
   disabled,
   keyShortcuts,
   open,
@@ -60,7 +59,6 @@ function DealEmailVerb({
 }: Readonly<{
   deal: Deal;
   disabledReasonId?: string;
-  reasonTip?: string;
   disabled?: boolean;
   keyShortcuts?: string;
   open: boolean;
@@ -80,7 +78,6 @@ function DealEmailVerb({
       // over what the reader typed.
       recordAddress={recordAddress}
       disabledReasonId={disabledReasonId}
-      reasonTip={reasonTip}
       disabled={disabled}
       keyShortcuts={keyShortcuts}
       open={open}
@@ -400,7 +397,6 @@ function DealBookMeeting({
   allowed,
   pending,
   reasonId,
-  reasonTip,
 }: Readonly<{
   dealId: string;
   companyId?: string;
@@ -408,8 +404,6 @@ function DealBookMeeting({
   allowed: boolean;
   pending: boolean;
   reasonId?: string;
-  /** The sentence `reasonId` names, for the verb's tooltip. */
-  reasonTip?: string;
 }>) {
   const t = useT();
   // Held across renders, because a new search function drops the answer the
@@ -439,7 +433,6 @@ function DealBookMeeting({
         disabled={pending || !companyId}
         reasonId={reasonId}
         reason={why}
-        reasonTip={reasonTip}
       />
     );
   }

@@ -30,12 +30,13 @@ import {
 } from "react";
 import { toastStops } from "./dialogfocus";
 import { focusableStandIn, focusTrigger, inClosedPart } from "./fold";
+import { takesPress } from "./pressable";
 
 // What a reader can land on. A CSS selector rather than a rule, but it is read
 // by all three behaviours below and a panel whose first stop and last stop were
 // found by two different selectors would be a panel that lets go of focus at
-// one end and not the other. A refused control is no stop: `focus()` on it does
-// nothing, so a panel opening on one would leave the reader on the trigger.
+// one end and not the other. A natively disabled control is no stop: `focus()`
+// on it does nothing. One refused through `aria-disabled` is.
 const FOCUSABLE =
   'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
 
@@ -81,9 +82,10 @@ export function usePortalPanelFocus({
     if (!open || openedBy === "hover") {
       return;
     }
-    (
-      landing?.current ?? panel.current?.querySelector<HTMLElement>(FOCUSABLE)
-    )?.focus();
+    // On the first control that does something. A panel where every one is
+    // refused still takes focus, so the reader reaches the sentences.
+    const stops = stopsIn(panel.current);
+    (landing?.current ?? stops.find(takesPress) ?? stops[0])?.focus();
   }, [open, openedBy, panel, landing]);
 
   // The panel closed. If it took focus down with it, hand it back.

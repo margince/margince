@@ -1,15 +1,21 @@
 import {
   type ComponentPropsWithRef,
   createContext,
+  type MouseEvent,
   type ReactNode,
+  type Ref,
+  type RefObject,
+  useCallback,
   useContext,
   useId,
+  useRef,
 } from "react";
 import { ActionGlyph, type ActionKey } from "./actionicons";
 import { describedByIds } from "./describedby";
 import { LoaderCircle } from "./icons";
 import { swallowWhileBusy, useSinglePress } from "./presslatch";
 import { SparksMark } from "./sparksmark";
+import { useRefusalTooltip } from "./tooltip";
 import { atRegionVolume, useQuietVerbs } from "./verbvolume";
 
 // `federated` is the door into another company's sign-in: full-width,
@@ -110,12 +116,14 @@ export function Button({
   className,
   reason,
   reasonId,
+  reasonShown,
   unavailable,
   pending,
   waiting,
   busyLabel,
   disabled,
   action,
+  ref,
   ...rest
   // `ComponentPropsWithRef`, not the bare attribute set, for the same reason
   // `TextInput` takes it. A caller that has to move focus to this control
@@ -129,11 +137,11 @@ export function Button({
    */
   action?: ActionKey;
   /**
-   * Why this action is unavailable. Passing it disables the button and points
-   * the control at the explanation with `aria-describedby`. No screen reader
-   * announces a `title` on a disabled button, and a disabled button cannot be
-   * focused. So a reason living only in `title` reaches nobody who needed it.
-   * `Switch.reason` carries the same contract.
+   * Why this action is unavailable. Passing it refuses the press and points
+   * the control at the explanation with `aria-describedby`. The refusal is
+   * `aria-disabled`, so the button keeps its tab stop: a keyboard or touch
+   * reader has to reach it to read why. The sentence is a tip on hover, focus
+   * and press, or a printed line in a dialog and in a menu.
    *
    * STATE-4a decides when to use it. A control blocked by state rather than
    * permission (an archived record, a frozen setting) stays visible and says
@@ -145,9 +153,15 @@ export function Button({
    * a surface where several controls are refused by one fact. Printing the
    * same sentence beside every control states it as many times as there are
    * buttons. Naming it once and pointing every control at it says it once
-   * and still reaches a screen reader from each of them.
+   * and still reaches a screen reader from each of them. The tip repeats it
+   * at the button, since the page's copy may be hidden or out of view.
    */
   reasonId?: string;
+  /**
+   * The caller shows the sentence in a tip of its own, as `IconAction` does
+   * with the verb's name before it, so this button raises none.
+   */
+  reasonShown?: boolean;
   /**
    * A control the installation advertises and cannot complete.
    *
@@ -159,8 +173,8 @@ export function Button({
    * end up drawn over a live control.
    *
    * It carries no sentence of its own; a caller that has one passes `reason`
-   * as well and gets both. The surface that needs this state may have nothing
-   * it is allowed to say. The federated sign-in button is named by the
+   * as well, and the button then keeps its tab stop as any refused one does.
+   * The surface that needs this state may have nothing it is allowed to say. The federated sign-in button is named by the
    * installation's own label, and a provider it advertises is not ours to
    * explain. So the drawing is the whole claim, which is why it is a deeper
    * fade than `disabled` rather than the same one.
@@ -186,10 +200,7 @@ export function Button({
    *
    * `reason` and `disabled` both outrank it. A control nobody may press cannot
    * also be mid-press, and drawing the mark there would claim a write nobody
-   * started. That precedence is not cosmetic: a button carrying both
-   * `disabled` and `pending` would be natively disabled. That drops the focus
-   * this whole prop exists to keep, while it announces itself busy to a reader
-   * who is no longer on it.
+   * started.
    */
   pending?: boolean;
   /**
@@ -228,33 +239,16 @@ export function Button({
   const drawn = atRegionVolume(variant, useQuietVerbs());
   const marked = drawn === "ai" || drawn === "aiQuiet";
   const refused = reason !== undefined || reasonId !== undefined;
-  const classes = [
-    "btn",
-    faceClass(drawn),
-    iconOnly ? "btn-icon" : "",
-    unavailable ? "btn-unavailable" : "",
-    className ?? "",
-  ]
-    .filter(Boolean)
-    .join(" ");
-  // Every way this control can be barred, in one value, because `disabled` and
-  // `busy` both have to agree about it. Refusal beats busy in all its
-  // spellings, `disabled` included. Otherwise a caller passing both gets a
-  // natively disabled button with focus gone. It announces itself busy and
-  // draws the dimmed refused chrome with a spinner turning inside it, the
-  // failure `pending` exists to prevent. `unavailable` joins them for the same
-  // reason: a door with nothing behind it cannot also be mid-press. `Switch`
-  // reads the same way.
-  const barred = refused || disabled === true || unavailable === true;
-  const held = heldBy(barred, pending, waiting);
+  // Barred with no sentence to read, so nothing is lost with the tab stop.
+  const barred = !refused && (disabled === true || unavailable === true);
+  const held = heldBy({ refused, barred, pending, waiting });
   const busy = held === "busy";
   // Everything this component computes for itself is destructured out of
   // `rest`, so a caller's props cannot land on top of it. That is not tidiness.
-  // A `disabled={false}` passed alongside `reason` would re-enable a control
-  // the reason contract promises is refused. A caller's `aria-describedby`
-  // would drop the pointer to the sentence saying why. An `onClick` surviving
-  // `pending` would let a second press through a button that is already
-  // writing. `aria-busy` and `aria-disabled` join them because this component
+  // A caller's `aria-describedby` would drop the pointer to the sentence saying
+  // why, and its `title` would stand beside the tip that shows it. An `onClick`
+  // surviving `pending` would let a second press through a button that is
+  // already writing. `aria-busy` and `aria-disabled` join them because this component
   // owns that state. A caller setting either by hand describes something
   // Button already describes, and the two can only disagree.
   const {
@@ -273,17 +267,20 @@ export function Button({
     ownReasonId,
     busyLabelId: busy && busyLabel !== undefined ? busyLabelId : undefined,
   });
+  const drawnAt = useRef<HTMLButtonElement | null>(null);
   const button = (
     <button
       type="button"
       {...attrs}
-      className={classes}
+      title={refused ? undefined : attrs.title}
+      ref={useSharedRef(drawnAt, ref)}
+      className={buttonClasses(drawn, { iconOnly, unavailable, className })}
       data-align={align === "start" ? "start" : undefined}
       disabled={barred}
       aria-disabled={held !== undefined || undefined}
       aria-busy={busy || undefined}
       aria-describedby={describedBy}
-      onClick={held ? swallowWhileBusy : singlePress(onClick)}
+      onClick={pressHandler(held, singlePress(onClick))}
     >
       {busy && <BusyMark />}
       {marked && <SparksMark />}
@@ -306,17 +303,105 @@ export function Button({
       busy={busy}
     >
       {button}
+      {refused && !reasonShown && (
+        <RefusalTip button={drawnAt} sentenceId={reasonId ?? ownReasonId} />
+      )}
     </ButtonSentences>
   );
 }
 
-// Why a live control refuses the press while keeping focus. A bar outranks
-// both, and a write this button started outranks a wait on its data.
-function heldBy(
-  barred: boolean,
-  pending?: boolean,
-  waiting?: boolean,
-): "busy" | "waiting" | undefined {
+function buttonClasses(
+  drawn: ButtonVariant | "bare",
+  {
+    iconOnly,
+    unavailable,
+    className,
+  }: Readonly<{
+    iconOnly?: boolean;
+    unavailable?: boolean;
+    className?: string;
+  }>,
+): string {
+  return [
+    "btn",
+    faceClass(drawn),
+    iconOnly && "btn-icon",
+    unavailable && "btn-unavailable",
+    className,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+// A menu prints its rows' sentences as lines, so there a tip would be a second
+// copy.
+function RefusalTip({
+  button,
+  sentenceId,
+}: Readonly<{
+  button: RefObject<HTMLButtonElement | null>;
+  sentenceId: string;
+}>) {
+  const tip = useRefusalTooltip(button, sentenceId);
+  return useContext(MenuRowsGlyphs) === null ? tip : null;
+}
+
+// Both the component and its caller hold the node. A caller's own cleanup runs
+// where it returned one.
+function useSharedRef<T>(
+  own: RefObject<T | null>,
+  callers: Ref<T> | undefined,
+) {
+  return useCallback(
+    (node: T | null) => {
+      own.current = node;
+      if (typeof callers === "function") {
+        return callers(node);
+      }
+      if (callers) {
+        callers.current = node;
+      }
+    },
+    [own, callers],
+  );
+}
+
+type Held = "refused" | "busy" | "waiting";
+
+function pressHandler(
+  held: Held | undefined,
+  press: (event: MouseEvent<HTMLButtonElement>) => void,
+) {
+  if (held === undefined) {
+    return press;
+  }
+  return held === "refused" ? refusePress : swallowWhileBusy;
+}
+
+// Safari focuses no button on a click or a tap. The tip follows focus, so it
+// would close again as the finger lifts.
+function refusePress(event: MouseEvent<HTMLButtonElement>) {
+  swallowWhileBusy(event);
+  event.currentTarget.focus();
+}
+
+// Why a control refuses the press while keeping focus. A sentence outranks the
+// rest, a bar has no focus to keep, and a write this button started outranks a
+// wait on its data.
+function heldBy({
+  refused,
+  barred,
+  pending,
+  waiting,
+}: Readonly<{
+  refused: boolean;
+  barred: boolean;
+  pending?: boolean;
+  waiting?: boolean;
+}>): Held | undefined {
+  if (refused) {
+    return "refused";
+  }
   if (barred) {
     return undefined;
   }
@@ -454,7 +539,8 @@ function ButtonSentences({
       {children}
       {/* `t-caption` is the supporting line's role: one size and one ink for
           every refusal, and the class atoms.css's dialog rule selects.
-          `btn-reason` makes it a tip outside a dialog or a menu. */}
+          Outside a dialog or a menu `btn-reason` hides the line from sight, and
+          `RefusalTip` shows it. */}
       {reason !== undefined && (
         <span
           id={reasonId}

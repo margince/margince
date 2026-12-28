@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 import { onTestFinished, vi } from "vitest";
 import type { components } from "../api/schema";
 import { ChannelReplyHost } from "../app/channelreplyhost";
+import { takesPress } from "../design-system/pressable";
 import { writeMessage } from "../design-system/richtext-testing";
 import { pickOption } from "../design-system/select-testing";
 import { ComposeWindow } from "../features/mail/composewindow";
@@ -306,7 +307,7 @@ export function footSendButton(name = "Send") {
     const found = screen
       .queryAllByRole("button", { name })
       .find((button) => !button.closest(".compose-sendmenu"));
-    if (!found || found.hasAttribute("disabled")) {
+    if (!found || !takesPress(found)) {
       throw new Error(`${name} is not ready`);
     }
     return found;

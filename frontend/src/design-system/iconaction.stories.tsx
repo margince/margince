@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
+import { expect, screen, userEvent, within } from "storybook/test";
 import { Button } from "./atoms";
 import { IconAction } from "./iconaction";
 import {
@@ -84,13 +85,28 @@ export const OffsiteLink: Story = {
   },
 };
 
-// Refused, and saying why: faded, the sentence in the tip on hover and in the
-// description a screen reader reads.
+// Refused, and saying why: faded, still a tab stop, the sentence in the tip on
+// hover, focus and tap, and in the description a screen reader reads.
 export const Refused: Story = {
   args: {
     label: "Call",
     icon: <Phone size={15} aria-hidden="true" />,
     reason: "This contact has no phone number.",
+  },
+};
+
+// The refused glyph with the focus on it: its name, then why.
+export const RefusedWithFocus: Story = {
+  args: Refused.args,
+  play: async ({ canvasElement }) => {
+    // browser: css-visibility, the ring stays whole beside the open tip
+    await userEvent.tab();
+    const call = within(canvasElement).getByRole("button", { name: "Call" });
+    await expect(call).toHaveFocus();
+    await expect(getComputedStyle(call).opacity).toBe("1");
+    await expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "Call. This contact has no phone number.",
+    );
   },
 };
 
@@ -103,7 +119,6 @@ export const RefusedByThePage: Story = {
         label="Write"
         icon={<Mail aria-hidden="true" />}
         reasonId="refused-by-page"
-        reasonTip="No address and no thread to reply to."
       />
       <p id="refused-by-page" className="t-caption">
         No address and no thread to reply to.

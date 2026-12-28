@@ -107,7 +107,6 @@ export function CompanyHeaderActions({
           open={composerOpen}
           onOpen={onComposerOpen}
           disabledReasonId={archived}
-          reasonTip={ownArchived}
           disabled={logPending}
           keyShortcuts={writeKeys}
         />
@@ -127,7 +126,6 @@ export function CompanyHeaderActions({
             allowed={!logPending && !archived}
             pending={logPending}
             reasonId={archived}
-            reasonTip={ownArchived}
           />
           <IconAction
             label={t("log.title")}
@@ -135,7 +133,6 @@ export function CompanyHeaderActions({
             action="logActivity"
             disabled={logPending}
             reasonId={archived}
-            reasonTip={ownArchived}
             keyShortcuts={logKeys}
             onClick={() => onDrawer("log")}
           />
@@ -194,15 +191,12 @@ function CompanyBookMeeting({
   allowed,
   pending,
   reasonId,
-  reasonTip,
 }: Readonly<{
   companyId: string;
   view?: Company360;
   allowed: boolean;
   pending: boolean;
   reasonId?: string;
-  /** The sentence `reasonId` names, for the verb's tooltip. */
-  reasonTip?: string;
 }>) {
   const t = useT();
   const opening = useMemo(() => openingContacts(view), [view]);
@@ -225,7 +219,6 @@ function CompanyBookMeeting({
         action="bookMeeting"
         disabled={pending}
         reasonId={reasonId}
-        reasonTip={reasonTip}
       />
     );
   }
@@ -262,7 +255,6 @@ function CompanyWriteEmail({
   open,
   onOpen,
   disabledReasonId,
-  reasonTip,
   disabled,
   keyShortcuts,
 }: Readonly<{
@@ -270,7 +262,6 @@ function CompanyWriteEmail({
   open: boolean;
   onOpen: (open: boolean) => void;
   disabledReasonId?: string;
-  reasonTip?: string;
   disabled?: boolean;
   keyShortcuts?: string;
 }>) {
@@ -287,7 +278,6 @@ function CompanyWriteEmail({
       <EmailVerb
         disabled={disabled}
         reasonId={disabledReasonId}
-        reasonTip={reasonTip}
         keyShortcuts={keyShortcuts}
         onClick={() => onOpen(true)}
       />

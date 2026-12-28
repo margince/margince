@@ -3,7 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type CSSProperties, useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { Button, TextInput } from "./atoms";
 import { Bell, Plus, RefreshCw, Trash2 } from "./icons";
 import { ProviderMark } from "./provider-mark";
@@ -290,37 +290,38 @@ export const Toggles: Story = { render: () => <ToggleRows /> };
 
 export const TogglesDark: Story = { ...Toggles, globals: { theme: "dark" } };
 
-function EveryVariant({ waiting }: Readonly<{ waiting: boolean }>) {
+type EachState = Readonly<{
+  waiting?: boolean;
+  disabled?: boolean;
+  reason?: string;
+}>;
+
+function EveryVariant({ name, ...state }: EachState & { name: string }) {
   return (
-    <section style={row} aria-label={waiting ? "Waiting" : "Live"}>
-      <Button variant="primary" waiting={waiting}>
+    <section style={row} aria-label={name}>
+      <Button variant="primary" {...state}>
         Save
       </Button>
-      <Button variant="ghost" waiting={waiting}>
+      <Button variant="ghost" {...state}>
         Cancel
       </Button>
-      <Button variant="danger" waiting={waiting}>
+      <Button variant="danger" {...state}>
         Delete
       </Button>
-      <Button variant="ai" waiting={waiting}>
+      <Button variant="ai" {...state}>
         Draft a reply
       </Button>
-      <Button variant="aiQuiet" waiting={waiting}>
+      <Button variant="aiQuiet" {...state}>
         Shorter
       </Button>
-      <Button variant="link" waiting={waiting}>
+      <Button variant="link" {...state}>
         Make private
       </Button>
-      <Button
-        variant="bare"
-        iconOnly
-        waiting={waiting}
-        aria-label="Notifications"
-      >
+      <Button variant="bare" iconOnly {...state} aria-label="Notifications">
         <Bell aria-hidden />
       </Button>
       <div style={{ inlineSize: "16rem" }}>
-        <Button variant="federated" waiting={waiting}>
+        <Button variant="federated" {...state}>
           <ProviderMark providerKey="google" />
           Continue with Google
         </Button>
@@ -335,9 +336,9 @@ export const WaitingOnItsData: Story = {
   render: () => (
     <div style={stack}>
       <span className="t-label">Live</span>
-      <EveryVariant waiting={false} />
+      <EveryVariant name="Live" />
       <span className="t-label">Waiting</span>
-      <EveryVariant waiting />
+      <EveryVariant name="Waiting" waiting />
       <span className="t-label">Waiting, with a write this button started</span>
       <div style={row}>
         <Button variant="primary" waiting pending busyLabel="Saving…">
@@ -360,4 +361,39 @@ export const WaitingOnItsData: Story = {
       getComputedStyle(live).backgroundColor,
     );
   },
+};
+
+/** A sentence refuses the button: the fade of `disabled`, and still a tab stop.
+ *  Hover, focus or a tap shows the sentence; here the first has the focus. */
+export const RefusedWithASentence: Story = {
+  render: () => (
+    <div style={stack}>
+      <span className="t-label">Refused with a sentence</span>
+      <EveryVariant name="Refused" reason="Connect an inbox first." />
+      <span className="t-label">Disabled without one</span>
+      <EveryVariant name="Disabled" disabled />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: css-visibility, the ring stays whole and the tip stands on top
+    const refused = within(
+      within(canvasElement).getByRole("region", { name: "Refused" }),
+    ).getByRole("button", { name: "Save" });
+    await userEvent.tab();
+    await expect(refused).toHaveFocus();
+    await expect(getComputedStyle(refused).opacity).toBe("1");
+    const tip = await screen.findByRole("tooltip");
+    await expect(tip).toHaveTextContent("Connect an inbox first.");
+    await waitFor(() => expect(getComputedStyle(tip).opacity).toBe("1"));
+  },
+};
+
+export const RefusedWithASentenceDark: Story = {
+  ...RefusedWithASentence,
+  globals: { theme: "dark" },
+};
+
+export const RefusedWithASentencePhone: Story = {
+  ...RefusedWithASentence,
+  globals: { viewport: { value: "phone" } },
 };
