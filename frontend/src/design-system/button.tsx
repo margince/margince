@@ -273,7 +273,12 @@ export function Button({
       {...attrs}
       title={refused ? undefined : attrs.title}
       ref={useSharedRef(drawnAt, ref)}
-      className={buttonClasses(drawn, { iconOnly, unavailable, className })}
+      className={buttonClasses(drawn, {
+        iconOnly,
+        unavailable,
+        refused,
+        className,
+      })}
       data-align={align === "start" ? "start" : undefined}
       disabled={barred}
       aria-disabled={held !== undefined || undefined}
@@ -314,10 +319,12 @@ function buttonClasses(
   {
     iconOnly,
     unavailable,
+    refused,
     className,
   }: Readonly<{
     iconOnly?: boolean;
     unavailable?: boolean;
+    refused: boolean;
     className?: string;
   }>,
 ): string {
@@ -326,6 +333,7 @@ function buttonClasses(
     faceClass(drawn),
     iconOnly && "btn-icon",
     unavailable && "btn-unavailable",
+    refused && "btn-refused",
     className,
   ]
     .filter(Boolean)

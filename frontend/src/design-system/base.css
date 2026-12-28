@@ -125,10 +125,11 @@
   gap: var(--controlGap);
   white-space: nowrap;
   text-decoration: none;
-  /* The paint a refused or waiting button fades, and how much of it stays. Set
-     here so a variant with none never inherits an ancestor's; a variant that
-     paints sets both. */
+  /* The paint a refused or waiting button fades, how much of it stays, and what
+     its ink fades into. Set here so a variant with none never inherits an
+     ancestor's; a variant that paints sets its fill and ink. */
   --btnFade: 50%;
+  --btnInkUnder: transparent;
   --btnFill: transparent;
   --btnInk: currentColor;
 }
@@ -413,10 +414,23 @@
     var(--btnFill) var(--btnFade),
     transparent
   );
-  color: color-mix(in srgb, var(--btnInk) var(--btnFade), transparent);
+  color: color-mix(in srgb, var(--btnInk) var(--btnFade), var(--btnInkUnder));
   cursor: not-allowed;
   transform: none;
   filter: none;
+}
+/* Refused, it looks as `disabled` does. There the ink fades into the page and
+   not into the button's own fill, so a word on a filled button stays legible. */
+.btn-refused {
+  --btnInkUnder: var(--ground);
+}
+.btn-refused.btn-federated,
+.btn-refused.btn-ghost[aria-pressed="true"] {
+  border-color: color-mix(
+    in srgb,
+    var(--borderControl) var(--btnFade),
+    transparent
+  );
 }
 .btn-aiQuiet[aria-disabled="true"]:not([aria-busy="true"]) .sparks-mark {
   color: color-mix(in srgb, var(--aiText) var(--btnFade), transparent);
@@ -535,6 +549,10 @@
    reader must act on before going on. */
 .btn-with-reason:not(.modal .btn-with-reason) {
   position: relative;
+}
+/* The door keeps the full width it takes on its own. */
+.btn-with-reason:has(> .btn-federated) {
+  inline-size: 100%;
 }
 .btn-with-reason:not(.modal .btn-with-reason) > .btn-reason {
   position: absolute;

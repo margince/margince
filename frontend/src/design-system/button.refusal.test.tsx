@@ -241,7 +241,9 @@ describe("where the sentence is already a line", () => {
 });
 
 describe("a sentence the page prints", () => {
-  const draw = (line: Partial<DOMRect>) => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const draw = (words: DOMRect, box: DOMRect = words) => {
     render(
       <>
         <p id="page-why">{WHY}</p>
@@ -249,8 +251,9 @@ describe("a sentence the page prints", () => {
       </>,
     );
     vi.spyOn(screen.getByText(WHY), "getBoundingClientRect").mockReturnValue(
-      new DOMRect(line.x, line.y, line.width, line.height),
+      box,
     );
+    vi.spyOn(Range.prototype, "getBoundingClientRect").mockReturnValue(words);
     vi.spyOn(
       screen.getByRole("button", { name: "Send" }),
       "getBoundingClientRect",
@@ -259,17 +262,26 @@ describe("a sentence the page prints", () => {
 
   it("is not repeated in a tip over the line right beside the button", async () => {
     const user = userEvent.setup();
-    draw({ x: 0, y: 376, width: 200, height: 18 });
+    draw(new DOMRect(0, 376, 200, 18));
     await user.tab();
     expect(screen.queryByRole("tooltip")).toBeNull();
   });
 
   it.each([
-    ["up in the page's head", { x: 0, y: 40, width: 200, height: 18 }],
-    ["for a screen reader alone", { x: 0, y: 399, width: 1, height: 1 }],
-  ])("is repeated when it stands %s", async (_where, line) => {
+    ["up in the page's head", new DOMRect(0, 40, 200, 18), undefined],
+    [
+      "across the row, in a paragraph that runs on to the button",
+      new DOMRect(-900, 376, 200, 18),
+      new DOMRect(-900, 376, 1200, 18),
+    ],
+    [
+      "for a screen reader alone",
+      new DOMRect(0, 399, 200, 18),
+      new DOMRect(0, 399, 1, 1),
+    ],
+  ])("is repeated when it stands %s", async (_where, words, box) => {
     const user = userEvent.setup();
-    draw(line);
+    draw(words, box);
     await user.tab();
     expect(screen.getByRole("tooltip")).toHaveTextContent(WHY);
   });

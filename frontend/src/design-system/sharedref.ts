@@ -13,14 +13,18 @@ export function useSharedRef<T>(
 ) {
   return useCallback(
     (node: T | null) => {
-      own.current = node;
-      if (typeof callers === "function") {
-        return callers(node);
-      }
-      if (callers) {
-        callers.current = node;
-      }
+      handOn(own, node);
+      return handOn(callers, node);
     },
     [own, callers],
   );
+}
+
+function handOn<T>(ref: Ref<T> | undefined, node: T | null) {
+  if (typeof ref === "function") {
+    return ref(node);
+  }
+  if (ref) {
+    ref.current = node;
+  }
 }

@@ -289,17 +289,22 @@ export function useRefusalTooltip(
       !printedBeside(anchor, sentenceId),
     [says, sentenceId],
   );
-  const { trigger, tip } = useTip<HTMLElement>(undefined, worthShowing, false, {
-    onPress: true,
-    anchoredTo: button,
-    says,
-  });
+  const { ref, trigger, tip } = useTip<HTMLElement>(
+    undefined,
+    worthShowing,
+    false,
+    {
+      onPress: true,
+      says,
+    },
+  );
   // Layout effect, so a dialog or panel that focuses the button as it opens
   // is already heard.
   useLayoutEffect(() => {
     const listening = new AbortController();
     const { signal } = listening;
     const control = button.current;
+    ref.current = control;
     control?.addEventListener("pointerenter", trigger.onPointerEnter, {
       signal,
     });
@@ -331,15 +336,18 @@ function sentenceOf(ids: string): string {
 // raised over one this near would cover it.
 const BESIDE = 48;
 
-// A sentence hidden from sight, or drawn for a screen reader alone, has no box
-// or a 1px one, so it stands beside nothing.
+// The words are measured, since their paragraph may run on to the button. A
+// sentence hidden from sight has no box, and one drawn for a screen reader alone
+// sits in a 1px one, so neither stands beside anything.
 function printedBeside(anchor: HTMLElement, ids: string): boolean {
   const own = anchor.getBoundingClientRect();
   return sentencesAt(ids).every((element) => {
-    const line = element.getBoundingClientRect();
+    const words = document.createRange();
+    words.selectNodeContents(element);
+    const line = words.getBoundingClientRect();
     return (
-      line.width > 1 &&
-      line.height > 1 &&
+      line.width > 0 &&
+      element.getBoundingClientRect().width > 1 &&
       Math.max(own.left - line.right, line.left - own.right) <= BESIDE &&
       Math.max(own.top - line.bottom, line.top - own.bottom) <= BESIDE
     );
@@ -473,8 +481,8 @@ function ownWords(anchor: HTMLElement | null): string {
  * render happens in between. `earnsTabStop` says whether the anchor needs a tab
  * stop of its own — a truncated heading does, and a button already has one.
  *
- * `onPress` lets a press raise the tip, `anchoredTo` hangs it on an element the
- * caller holds, and `says` gives the words where `text` does not.
+ * `onPress` lets a press raise the tip, and `says` gives the words where `text`
+ * does not.
  */
 function useTip<T extends HTMLElement>(
   text: string | undefined,
@@ -483,17 +491,14 @@ function useTip<T extends HTMLElement>(
   {
     side = "above",
     onPress = false,
-    anchoredTo,
     says = ownWords,
   }: Readonly<{
     side?: TipSide;
     onPress?: boolean;
-    anchoredTo?: RefObject<T | null>;
     says?: (anchor: T | null) => string;
   }> = {},
 ) {
-  const ownAnchor = useRef<T | null>(null);
-  const anchor = anchoredTo ?? ownAnchor;
+  const anchor = useRef<T | null>(null);
   const box = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
   const [drawn, setDrawn] = useState("");
@@ -538,7 +543,7 @@ function useTip<T extends HTMLElement>(
       globalThis.removeEventListener("resize", measure);
       boxResized?.disconnect();
     };
-  }, [earnsTabStop, worthShowing, anchor]);
+  }, [earnsTabStop, worthShowing]);
 
   // Which of the two ways the tip is up matters to the Escape key alone.
   const raisedBy = useRef<"pointer" | "focus">("focus");
@@ -553,7 +558,7 @@ function useTip<T extends HTMLElement>(
       }
       setOpen(shown);
     },
-    [worthShowing, says, anchor],
+    [worthShowing, says],
   );
   const revealForPointer = useCallback(() => reveal("pointer"), [reveal]);
   const revealForFocus = useCallback(() => reveal("focus"), [reveal]);
@@ -568,7 +573,7 @@ function useTip<T extends HTMLElement>(
         reveal("pointer");
       }
     },
-    [reveal, anchor],
+    [reveal],
   );
   // Pointer reveal waits for intent; focus does not. A reader who tabbed here
   // has said what they want outright, and there is no pointer to measure.
@@ -578,7 +583,7 @@ function useTip<T extends HTMLElement>(
     if (!anchor.current?.contains(document.activeElement)) {
       setOpen(false);
     }
-  }, [anchor]);
+  }, []);
   const hover = useHoverIntent(revealForPointer, closeForPointer, {
     ownsState: true,
   });
@@ -587,7 +592,7 @@ function useTip<T extends HTMLElement>(
     if (open) {
       setDrawn(says(anchor.current));
     }
-  }, [open, says, anchor]);
+  }, [open, says]);
   useEscapeDismisses(open, anchor, raisedBy, close);
   useClosesWithPopup(open, anchor, close);
   usePressElsewhereCloses(open, anchor, close);

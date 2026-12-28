@@ -368,10 +368,10 @@ export const WaitingOnItsData: Story = {
 export const RefusedWithASentence: Story = {
   render: () => (
     <div style={stack}>
-      <span className="t-label">Refused with a sentence</span>
-      <EveryVariant name="Refused" reason="Connect an inbox first." />
-      <span className="t-label">Disabled without one</span>
+      <span className="t-label">Disabled without a sentence</span>
       <EveryVariant name="Disabled" disabled />
+      <span className="t-label">Refused with one</span>
+      <EveryVariant name="Refused" reason="Connect an inbox first." />
     </div>
   ),
   play: async ({ canvasElement }) => {

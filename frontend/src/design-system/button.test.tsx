@@ -124,7 +124,10 @@ describe("Button", () => {
         );
       expect(marksOf("Draft a reply")).toEqual(marksOf("Draft"));
       expect(marksOf("Send")).toHaveLength(1);
-      expect(classesOf("Draft a reply")).toEqual(classesOf("Draft"));
+      expect(classesOf("Draft a reply")).toEqual([
+        ...classesOf("Draft"),
+        "btn-refused",
+      ]);
     });
 
     it("stays refused when the caller passes disabled={false}", () => {
@@ -608,7 +611,7 @@ describe("base.css draws the federated door without touching the mark", () => {
       /background-color:\s*color-mix\(\s*in srgb,\s*var\(--btnFill\) var\(--btnFade\),\s*transparent\s*\)/,
     );
     expect(body).toMatch(
-      /(^|;)\s*color:\s*color-mix\(in srgb, var\(--btnInk\) var\(--btnFade\), transparent\)/,
+      /(^|;)\s*color:\s*color-mix\(in srgb, var\(--btnInk\) var\(--btnFade\), var\(--btnInkUnder\)\)/,
     );
     for (const [selector, , ruleBody] of waiting) {
       expect(selector).not.toContain(":focus-visible");
