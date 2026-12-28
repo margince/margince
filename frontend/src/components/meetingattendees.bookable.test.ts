@@ -31,6 +31,22 @@ it("reads past a page of contacts the reader may only view", async () => {
   ]);
 });
 
+it("matches a typed term against the employer's name too", async () => {
+  const asked: (string | null)[] = [];
+  installFetchStub({
+    "GET /contacts": (_body, url) => {
+      asked.push(url.searchParams.get("with_employees"));
+      return jsonResponse({
+        data: [contact("own", true)],
+        page: { has_more: false, next_cursor: null },
+      });
+    },
+  });
+  await searchBookableContacts("o-1", "Own Automotive");
+  await searchBookableContacts("o-1", " ");
+  expect(asked).toEqual(["true", null]);
+});
+
 it("stops reading once the list is full", async () => {
   let reads = 0;
   installFetchStub({

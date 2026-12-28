@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { SEARCH_DEBOUNCE_MS } from "../design-system/debouncedsearch";
 import { type Locale, LocaleProvider, translate } from "../i18n";
 import { renderWithQueryClient } from "../testing/queryrender";
 import { jsonResponse, stubWithSession } from "../testing/story-utils";
@@ -44,6 +45,7 @@ function seat(role: string, kind: RoleKind = "deal_stakeholder") {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -413,7 +415,8 @@ describe("the panel's verbs", () => {
   const BOTH = [translate("en", "rel.edit"), translate("en", "rel.remove")];
 
   async function openAdd() {
-    const user = userEvent.setup();
+    vi.useFakeTimers({ shouldAdvanceTime: true, advanceTimeDelta: 5 });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     await user.click(await screen.findByTestId("add-relationship"));
     return { user, dialog: within(await screen.findByRole("dialog")) };
   }
@@ -471,6 +474,9 @@ describe("the panel's verbs", () => {
       dialog.queryByRole("combobox", { name: translate("en", "rel.kind") }),
     ).toBeNull();
     await user.type(dialog.getByRole("combobox", { name: /^Contact/ }), "mai");
+    act(() => {
+      vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
+    });
 
     const theirs = await dialog.findByRole("option", { name: /^Mai Lê/ });
     expect(theirs.getAttribute("aria-disabled")).toBe("true");

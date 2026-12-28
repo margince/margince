@@ -47,6 +47,7 @@ export async function searchBookableContacts(
   companyID: string,
   q: string,
 ): Promise<RecordPickerCandidate[]> {
+  const term = q.trim() || undefined;
   const bookable: RecordPickerCandidate[] = [];
   let cursor: string | undefined;
   do {
@@ -54,7 +55,9 @@ export async function searchBookableContacts(
       await api.GET("/contacts", {
         params: {
           query: {
-            q: q.trim() || undefined,
+            q: term,
+            // A term may mix the contact's words with the employer's.
+            with_employees: term ? true : undefined,
             company_id: companyID,
             limit: 200,
             cursor,

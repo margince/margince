@@ -463,7 +463,8 @@ describe("adding a relationship", () => {
       { relationship: ["read", "create"] },
     );
     const every = edgeOptions(companyScope);
-    const user = userEvent.setup();
+    vi.useFakeTimers({ shouldAdvanceTime: true, advanceTimeDelta: 5 });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const { rerender } = renderWithQueryClient(
       <AddRelationshipAction
         scope={companyScope}
@@ -473,6 +474,9 @@ describe("adding a relationship", () => {
     await user.click(screen.getByTestId("add-relationship"));
     const dialog = within(screen.getByRole("dialog"));
     await user.type(dialog.getByRole("combobox"), "acme");
+    act(() => {
+      vi.advanceTimersByTime(250);
+    });
     await user.click(await dialog.findByRole("option", { name: "Acme Corp" }));
     expect(screen.getByTestId("add-relationship-submit")).toBeEnabled();
 

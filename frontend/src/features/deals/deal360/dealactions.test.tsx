@@ -7,6 +7,7 @@ import "@testing-library/jest-dom/vitest";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
+  act,
   cleanup,
   render,
   renderHook,
@@ -17,6 +18,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../../api/schema";
+import { SEARCH_DEBOUNCE_MS } from "../../../design-system/debouncedsearch";
 import { armHoverIntent } from "../../../design-system/hoverintent-testing";
 import { LocaleProvider } from "../../../i18n";
 import { en } from "../../../i18n/en";
@@ -30,6 +32,7 @@ type Stage = components["schemas"]["Stage"];
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -143,7 +146,10 @@ describe("the deal header's Meet verb", () => {
     expect(meet()).not.toHaveAccessibleDescription(en["deal.meetNeedsCompany"]);
   });
 
+  // The picker waits for typing to stop, so the clock is the test's own.
   async function openMeet(attachable: boolean) {
+    vi.useFakeTimers({ shouldAdvanceTime: true, advanceTimeDelta: 5 });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     mount(
       { ...grants, contact: ["read"] },
       { company_id: "01a02000-0000-7000-8000-000000000001" },
@@ -161,8 +167,14 @@ describe("the deal header's Meet verb", () => {
       },
     );
     await waitFor(() => expect(meet()).toBeEnabled());
-    await userEvent.setup().click(meet());
+    await user.click(meet());
+    settleSearch();
+    return user;
   }
+  const settleSearch = () =>
+    act(() => {
+      vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
+    });
 
   it("lists the company's contacts this reader may book with, and no other", async () => {
     await openMeet(true);
@@ -171,11 +183,12 @@ describe("the deal header's Meet verb", () => {
   });
 
   it("says so when the reader may book with none of them", async () => {
-    await openMeet(false);
+    const user = await openMeet(false);
     expect(await screen.findByText(en["scheduling.bookNobody"])).toBeVisible();
     expect(screen.queryByRole("option")).toBeNull();
     // A typed name that finds no one is about that name, not about them all.
-    await userEvent.setup().type(screen.getByRole("combobox"), "Zoe");
+    await user.type(screen.getByRole("combobox"), "Zoe");
+    settleSearch();
     expect(await screen.findByText(en["scheduling.bookNoMatch"])).toBeVisible();
   });
 });
