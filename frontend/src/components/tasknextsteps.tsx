@@ -17,6 +17,7 @@ import { salesActions, taskPanel } from "../lib/salesactions";
 import { useTaskContact } from "../lib/taskcontact";
 import { type TaskType, taskTypeOf } from "../lib/tasktype";
 import { useWriteTo } from "../lib/writeto";
+import { useWritingVerbOffered } from "./activitygate";
 import { HOLDER_REVIEW, heldConversationParts } from "./heldconversation";
 import "./tasknextsteps.css";
 import {
@@ -93,6 +94,7 @@ export function useTaskNextSteps(
   menuOnly = false,
 ): Steps {
   const { contact, pending } = useTaskContact(task);
+  const books = useWritingVerbOffered("schedule_meeting", contact);
   const writeTo = useWriteTo();
   if (!task || task.source_system === "business_chat_reply") return NO_STEP;
   if (task.source_system === HOLDER_REVIEW) {
@@ -104,6 +106,7 @@ export function useTaskNextSteps(
     offerOpen,
     folded,
     composes: writeTo !== null,
+    books,
   });
   const shown: readonly Way[] = menuOnly ? [] : shownWays(ways);
   const target = task.email_target;
@@ -137,13 +140,9 @@ function taskWays(
     offerOpen,
     folded,
     composes,
-  }: Readonly<{
-    contact: Contact | undefined;
-    pending: boolean;
-    offerOpen: boolean;
-    folded: boolean;
-    composes: boolean;
-  }>,
+    books,
+  }: Readonly<{ contact: Contact | undefined }> &
+    Pick<Ways, "pending" | "offerOpen" | "folded" | "composes" | "books">,
 ): Ways {
   const reachable = contact && !contact.archived_at ? contact : undefined;
   const target = task.email_target;
@@ -156,6 +155,7 @@ function taskWays(
     mailFills: Boolean(target && (composes || target.refusal)),
     mailWorks: Boolean(target && composes && !target.refusal),
     composes,
+    books,
     phone: reachable && primaryPhone(reachable.phones) ? reachable : undefined,
   };
 }
@@ -217,12 +217,12 @@ function reachOutWays(ways: Ways): readonly Way[] {
 }
 
 function typedSteps(ways: Ways): TypedStep {
-  const { task, reachable } = ways;
+  const { task, reachable, books } = ways;
   switch (taskPanel(taskTypeOf(task))) {
     case "conversation":
       return conversationSteps(ways);
     case "appointment":
-      return reachable?.attachable
+      return reachable && books
         ? { steps: <MeetStep contactId={reachable.id} />, fills: true }
         : NO_STEP;
     case "work": {
@@ -272,6 +272,7 @@ type Ways = Readonly<{
   // A refused mail still holds its slot, but Call is then the verb that works.
   mailWorks: boolean;
   composes: boolean;
+  books: boolean;
   phone: Contact | undefined;
 }>;
 

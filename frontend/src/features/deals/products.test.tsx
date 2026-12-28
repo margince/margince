@@ -387,7 +387,8 @@ describe("ProductsAdmin", () => {
       await screen.findByRole("button", { name: englishCopy["product.edit"] }),
     ).toBeTruthy();
     expect(screen.getByRole("columnheader", { name: "Actions" })).toBeTruthy();
-    expect(newButton()).toBeNull();
+    expect(newButton()?.hasAttribute("disabled")).toBe(true);
+    expect(screen.getByText(englishCopy["record.actionRefused"])).toBeTruthy();
     expect(archiveButton()).toBeNull();
     expect(postureLine()).toBeNull();
   });
@@ -401,7 +402,7 @@ describe("ProductsAdmin", () => {
         name: englishCopy["product.archive"],
       }),
     ).toBeTruthy();
-    expect(newButton()).toBeNull();
+    expect(newButton()?.hasAttribute("disabled")).toBe(true);
     expect(editButton()).toBeNull();
     expect(postureLine()).toBeNull();
   });

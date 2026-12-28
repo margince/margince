@@ -19,9 +19,8 @@ import {
 } from "./installation-settings.testkit";
 
 // Settings → Installation: the company's name, reporting zone and base
-// currency. Every role READS them as three rows showing what is set; only
-// installation_settings:update opens the dialog that changes them, so everyone
-// else gets the rows without the verb, and one sentence saying why.
+// currency. Every role reads them as three rows. Without
+// installation_settings:update they carry no verb, and one sentence says why.
 //
 // The base currency's lock: the row and the field both carry the server's
 // reason. So nobody types a value they cannot save.

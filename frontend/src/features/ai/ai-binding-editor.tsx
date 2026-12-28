@@ -156,7 +156,7 @@ export function BindingEditor({
         <Heading size="large" id={headingId} className="t-h2 modal-title">
           {base.binding === undefined
             ? addTitle(draft, t)
-            : t("aiRouting.editTitle", { lane: label })}
+            : boundTitle(label, canManage, t)}
         </Heading>
       </DrawerHead>
       <DrawerBody>
@@ -371,6 +371,15 @@ function addTitle(value: SliceValue, t: ReturnType<typeof useT>): string {
   return value.kind === "decisions" && value.tier === "premium"
     ? t("aiRouting.decisions.addPremium")
     : t("aiRouting.decisions.add");
+}
+
+/** The title of an editor opened on a bound lane; a reader only looks at it. */
+function boundTitle(
+  label: string,
+  canManage: boolean,
+  t: ReturnType<typeof useT>,
+): string {
+  return canManage ? t("aiRouting.editTitle", { lane: label }) : label;
 }
 
 function DecisionFields({

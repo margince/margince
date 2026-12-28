@@ -132,8 +132,7 @@ function ProjectRecordCard({ project }: Readonly<{ project: Project }>) {
 }
 
 // The card with its Change verb under it, or the empty line a lead with no
-// project gets instead, with Attach as its verb. A closed lead keeps the verb,
-// refused by the page's sentence.
+// project gets instead, with Attach as its verb.
 function LeadProjectBody({
   lead,
   writer,
@@ -141,13 +140,12 @@ function LeadProjectBody({
 }: Readonly<{ lead: Lead; writer: LeadWriter; reasonId?: string }>) {
   const t = useT();
   const { project, isEmpty } = useLeadProjectLink(lead.project_id);
-  const pickOffered = Boolean(lead.archived_at) || !writer.readOnly;
   if (isEmpty) {
     return (
       <EmptyState
         glyph={Briefcase}
         action={
-          pickOffered && (
+          writer.verbsShown && (
             <LeadProjectPick
               lead={lead}
               writer={writer}
@@ -164,7 +162,7 @@ function LeadProjectBody({
   return (
     <>
       {project && <ProjectRecordCard project={project} />}
-      {pickOffered && (
+      {writer.verbsShown && (
         <div className="card-actions">
           <LeadProjectPick lead={lead} writer={writer} reasonId={reasonId} />
         </div>

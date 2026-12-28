@@ -188,7 +188,11 @@ export function TiersTable({
                 align: "end" as const,
                 fold: "end" as const,
                 render: (row: Row) => (
-                  <OpenVerb row={row} onOpen={opener(row)} />
+                  <OpenVerb
+                    row={row}
+                    canManage={canManage}
+                    onOpen={opener(row)}
+                  />
                 ),
               },
             ]
@@ -330,8 +334,13 @@ function failure(
 
 function OpenVerb({
   row,
+  canManage,
   onOpen,
-}: Readonly<{ row: Row; onOpen: (() => void) | undefined }>) {
+}: Readonly<{
+  row: Row;
+  canManage: boolean;
+  onOpen: (() => void) | undefined;
+}>) {
   const t = useT();
   if (!onOpen) return null;
   return (
@@ -339,7 +348,9 @@ function OpenVerb({
       label={
         row.onAdd
           ? addLabel(row.lane.name, t)
-          : t("aiRouting.editNamed", { name: tierLabel(row.lane.name, t) })
+          : t(canManage ? "aiRouting.editNamed" : "aiRouting.openNamed", {
+              name: tierLabel(row.lane.name, t),
+            })
       }
       opensDialog
       onOpen={onOpen}

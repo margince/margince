@@ -83,8 +83,7 @@ export function CaptureExclusionsCard() {
     null,
   );
   const rules = query.data?.data ?? [];
-  // Named only when a row on this card lacks its menu: a standing sentence
-  // about a permission with nothing behind it is a claim no row bears out.
+  // The sentence is drawn only when a row on this card lacks its menu.
   const withholdsARow =
     mayNotManage && rules.some((rule) => bindsEveryone(rule));
 

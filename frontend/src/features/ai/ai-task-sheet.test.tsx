@@ -470,7 +470,9 @@ describe("TaskSheet", () => {
 
     const sheet = await screen.findByRole("dialog");
     expect(
-      within(sheet).getByRole("combobox", { name: /Thinking level/ }),
+      within(sheet).getByRole("combobox", {
+        name: new RegExp(englishCopy["aiTaskSheet.thinking"]),
+      }),
     ).toBeDisabled();
     expect(
       within(sheet).getAllByText(englishCopy["aiRouting.adminOnly"]),

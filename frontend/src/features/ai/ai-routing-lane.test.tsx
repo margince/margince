@@ -55,4 +55,37 @@ describe("TiersTable", () => {
       screen.queryByRole("columnheader", { name: en["table.actions"] }),
     ).toBeNull();
   });
+
+  it.each([
+    [true, en["aiRouting.editNamed"]],
+    [false, en["aiRouting.openNamed"]],
+  ])(
+    "names a lane's verb by what it does, canManage %s",
+    async (canManage, verb) => {
+      const { fetchMock } = backendFor(ROUTING_READER);
+      vi.stubGlobal("fetch", fetchMock);
+      render(
+        <TiersTable
+          lanes={[
+            {
+              name: "premium",
+              lane: "chat",
+              binding: { provider: "anthropic", model: "claude-opus-4-8" },
+              onEdit: () => undefined,
+            },
+          ]}
+          health={undefined}
+          features={undefined}
+          catalogue={undefined}
+          canManage={canManage}
+        />,
+      );
+
+      expect(
+        await screen.findByRole("button", {
+          name: verb.replace("{name}", en["aiTier.premium"]),
+        }),
+      ).toBeInTheDocument();
+    },
+  );
 });

@@ -38,6 +38,9 @@ export function useLeadPatch(lead: Lead, id: string, onChanged: () => void) {
   // with the answer, so each refused control can say which fact it was.
   const readOnlyReason = useKindWriteRefusal("lead", lead);
   const readOnly = Boolean(readOnlyReason);
+  // A closed lead keeps its verbs on show, refused by the page's sentence. One
+  // the reader may never change draws none.
+  const verbsShown = Boolean(lead.archived_at) || !readOnly;
   const send = async ({ body, version, archived }: LeadWrite) => {
     // The last word on a terminal lead, in one place rather than per control.
     // The server refuses every one of these writes, and a later control would
@@ -101,5 +104,14 @@ export function useLeadPatch(lead: Lead, id: string, onChanged: () => void) {
   const unassign = (from: LeadAsOpened) =>
     reassign.mutateAsync(write({ owner_id: null }, from));
 
-  return { patch, claim, readOnly, readOnlyReason, save, assign, unassign };
+  return {
+    patch,
+    claim,
+    readOnly,
+    readOnlyReason,
+    verbsShown,
+    save,
+    assign,
+    unassign,
+  };
 }

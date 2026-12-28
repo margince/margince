@@ -140,7 +140,6 @@ export function LeadActions({
   // A closed lead keeps its verbs, refused by the page's sentence. A verb this
   // reader may not use is left out.
   const logOffered = Boolean(archived) || !activity.refusalKey;
-  const recordOffered = Boolean(archived) || !writer.readOnly;
   const logPending = !archived && activity.pending;
   const { drawer, setDrawer } = useActivityDrawer();
   const logOpen = logOffered && !logPending && !archived;
@@ -166,7 +165,7 @@ export function LeadActions({
           where a reader looks for the verb (ADR-0108). Ineligibility is stated
           on the control itself: a disabled button whose reason is elsewhere is
           a dead button. */}
-      {!lead.archived_at && recordOffered && (
+      {!lead.archived_at && writer.verbsShown && (
         <PromoteVerb lead={lead} onQualify={onQualify} />
       )}
       {/* The shared Email verb every record header carries. Its open state is
@@ -260,7 +259,7 @@ export function LeadActions({
           {lead.promoted_contact_id && <DemoteAction id={lead.id} />}
         </MenuGroup>
         <MenuGroup>
-          {recordOffered && (
+          {writer.verbsShown && (
             <ShareAction
               recordType="lead"
               recordId={lead.id}
@@ -279,7 +278,7 @@ export function LeadActions({
           {/* Last and in ink, not red: closing a lead is ordinary work, and
               Reopen walks it back. It asks why, in its own dialog. A terminal
               lead keeps the control, disabled with the page's one reason. */}
-          {recordOffered && (
+          {writer.verbsShown && (
             <Button
               action="disqualify"
               data-testid="lead-disqualify"

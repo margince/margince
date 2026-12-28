@@ -290,7 +290,7 @@ export const ChatNotShared: Story = {
 
 // A role that may change the contact but not log activity: Email, Meet and Log
 // are left out of the row.
-export const LogRefused: Story = {
+export const LogWithheld: Story = {
   render: () => {
     installFetchStub({
       ...ROUTES,
@@ -330,8 +330,8 @@ export const Archived: Story = {
   },
 };
 
-// The page's own gate on a contact this reader may only view: they may log on a
-// deal of theirs, so Log stays, and Meet, which names no deal, is left out.
+// A contact this reader may only view. They may log on a deal of theirs, so
+// Log stays. Meet names no deal, so it is left out.
 function ViewOnlyHeader() {
   const contact = { ...VIEW.contact, writable: false, attachable: false };
   const activity = useActivityGate("contact", contactOnSight(contact));

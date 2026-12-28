@@ -114,6 +114,32 @@ function supersededBase(shown: boolean): PluralBase {
   return shown ? "docs.superseded.shown" : "docs.superseded.hidden";
 }
 
+function SupersededFoot({
+  count,
+  shown,
+  onToggle,
+}: Readonly<{ count: number; shown: boolean; onToggle: () => void }>) {
+  const t = useT();
+  const plural = usePlural();
+  const { locale } = useLocale();
+  return (
+    <>
+      <span>
+        {plural(supersededBase(shown), count, {
+          count: formatNumber(count, locale),
+        })}
+      </span>
+      <Button
+        className="rec-foot-action"
+        aria-pressed={shown}
+        onClick={onToggle}
+      >
+        {t(shown ? "docs.superseded.hide" : "docs.superseded.show")}
+      </Button>
+    </>
+  );
+}
+
 export function CompanyDocumentsCard({
   companyId,
   writable,
@@ -145,8 +171,6 @@ export function CompanyDocumentsCard({
   const listRegion = useRef<HTMLDivElement | null>(null);
   const focusLanding = useCallback(() => listRegion.current, []);
   const t = useT();
-  const plural = usePlural();
-  const { locale } = useLocale();
   const [category, setCategory] = useState<Category | "">("");
   // History is off by default. Three uploads of one agreement's terms are one
   // document to a rep, and listing every replaced version beside the live one
@@ -208,24 +232,11 @@ export function CompanyDocumentsCard({
       // is a puzzle; a control with no count is a guess.
       footer={
         present && superseded.length > 0 ? (
-          <>
-            <span>
-              {plural(supersededBase(showSuperseded), superseded.length, {
-                count: formatNumber(superseded.length, locale),
-              })}
-            </span>
-            <Button
-              className="rec-foot-action"
-              aria-pressed={showSuperseded}
-              onClick={() => setShowSuperseded(!showSuperseded)}
-            >
-              {t(
-                showSuperseded
-                  ? "docs.superseded.hide"
-                  : "docs.superseded.show",
-              )}
-            </Button>
-          </>
+          <SupersededFoot
+            count={superseded.length}
+            shown={showSuperseded}
+            onToggle={() => setShowSuperseded(!showSuperseded)}
+          />
         ) : undefined
       }
     >

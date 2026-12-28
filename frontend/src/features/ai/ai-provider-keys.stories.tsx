@@ -18,11 +18,8 @@ import { AiProviderKeysCard } from "./ai-provider-keys";
 // pixels. The server never sends one back, and the field a reader could paste
 // into is always empty — a story is where that stays visible to a human.
 //
-// /me decides which of the card's two shapes renders: the grant is
-// `ai_routing:update`, the same one the binding carries, because a seat that
-// may not re-point a model may not reach the credential that model would call
-// with. A reader who can look but not change gets the form DISABLED rather
-// than hidden, so they can see which providers are keyed.
+// `ai_routing:update` decides which of the card's two shapes renders. A reader
+// without it sees which providers are keyed, and one sentence instead of verbs.
 const MANAGER: GrantSpec = { ai_routing: ["read", "update"] };
 const READER: GrantSpec = { ai_routing: ["read"] };
 // Reaches the AI tab on another grant and holds no ai_routing at all.

@@ -3723,8 +3723,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "partner.marginTier": "Mức hoa hồng đối tác",
   "partner.marginTierHint":
     "Tỷ lệ đối tác nhận trên mỗi deal thắng do đối tác mang về. Giới thiệu: đối tác chỉ giới thiệu khách hàng. Hợp tác tích cực: hai bên cùng làm deal. Đối tác tự chốt: đối tác tự bán. Để trống khi thỏa thuận với đối tác trả theo cách khác.",
-  "partner.writeRefused":
-    "Vai trò của bạn không thể thay đổi chương trình đối tác của công ty này. Liên hệ quản trị viên.",
   "partner.marginTierRefused":
     "Vai trò của bạn không được đặt mức hoa hồng đối tác. Liên hệ quản trị viên.",
   "partner.stage": "Giai đoạn quan hệ",
@@ -13138,6 +13136,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "pipeline.new": "Pipeline mới",
   "pipeline.createRefused":
     "Vai trò của bạn không có quyền tạo pipeline. Liên hệ quản trị viên.",
+  "pipeline.createAllRefused":
+    "Vai trò của bạn không có quyền tạo pipeline hoặc thêm giai đoạn. Liên hệ quản trị viên.",
   "pipeline.defaultTaken":
     "Một pipeline khác đang là mặc định. Tạo pipeline này với “Không mặc định”, rồi dùng “Đặt làm mặc định” cho nó.",
   "pipeline.nameTaken": "Đã có pipeline mang tên này.",

@@ -172,10 +172,10 @@ describe("PipelinesCard: a refusal that lands mid-edit", () => {
       );
     });
     await waitFor(() => expect(screen.queryByLabelText(/Name/)).toBeNull());
-    expect(screen.queryByRole("button", { name: /New pipeline/ })).toBeNull();
     expect(
-      screen.getByText("Your role cannot create pipelines. Ask an admin."),
-    ).toBeTruthy();
+      screen.queryByRole("button", { name: en["pipeline.new"] }),
+    ).toBeNull();
+    expect(screen.getByText(en["pipeline.createRefused"])).toBeTruthy();
   });
 
   it("closes the New stage dialog when the update grant is withdrawn", async () => {
@@ -192,9 +192,7 @@ describe("PipelinesCard: a refusal that lands mid-edit", () => {
     });
     await waitFor(() => expect(screen.queryByLabelText("Name *")).toBeNull());
     expect(screen.queryByTestId("new-stage-pl")).toBeNull();
-    expect(
-      screen.getByText("Your role cannot add stages. Ask an admin."),
-    ).toBeTruthy();
+    expect(screen.getByText(en["stage.createRefused"])).toBeTruthy();
   });
 });
 
@@ -204,26 +202,29 @@ describe("PipelinesCard: a read seat", () => {
   it("names the seat once, not the role, for the missing create verbs", async () => {
     server(TWO_PIPELINES, { seat: "read" });
     render(<PipelinesCard />);
-    expect(
-      await screen.findAllByText(
-        "Your seat is read-only. Ask an admin for a full seat.",
-      ),
-    ).toHaveLength(1);
+    expect(await screen.findAllByText(en["settings.seatRefused"])).toHaveLength(
+      1,
+    );
     await screen.findByRole("heading", { name: "Sales" });
-    expect(screen.queryByRole("button", { name: /New pipeline/ })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: en["pipeline.new"] }),
+    ).toBeNull();
     expect(screen.queryByTestId("new-stage-pl")).toBeNull();
   });
 });
 
 describe("PipelinesCard: a role that may only retire", () => {
-  it("says once that the role only reads, and offers no create verb", async () => {
+  it("names both missing verbs once, and offers neither", async () => {
     server(TWO_PIPELINES, { allow: { pipeline: ["read", "delete"] } });
     render(<PipelinesCard />);
-    expect(await screen.findAllByText(en["record.roleReadsOnly"])).toHaveLength(
-      1,
-    );
+    expect(
+      await screen.findAllByText(en["pipeline.createAllRefused"]),
+    ).toHaveLength(1);
     await screen.findByRole("heading", { name: "Sales" });
-    expect(screen.queryByRole("button", { name: /New pipeline/ })).toBeNull();
+    expect(screen.queryByText(en["record.roleReadsOnly"])).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: en["pipeline.new"] }),
+    ).toBeNull();
     expect(screen.queryByTestId("new-stage-pl")).toBeNull();
   });
 });

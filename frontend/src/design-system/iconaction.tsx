@@ -121,10 +121,9 @@ export function IconAction(
   const { label, hint, inline, word } = props;
   const hintId = useId();
   const ownReasonId = useId();
-  const ownReason = props.reasonId === undefined ? props.reason : undefined;
-  const why = props.reasonId === undefined ? props.reason : props.reasonTip;
+  const refusal = refusalWords(props);
   const { ref, trigger, tip } = useTooltip<HTMLSpanElement>(
-    tipText(label, why ?? hint),
+    tipText(label, refusal.tip ?? hint),
     props.tipSide,
   );
   // Not through a local: the dialog census follows `props.icon` to where it
@@ -155,7 +154,7 @@ export function IconAction(
         <Button
           iconOnly
           variant={props.variant}
-          reasonId={ownReason === undefined ? props.reasonId : ownReasonId}
+          reasonId={refusal.own === undefined ? props.reasonId : ownReasonId}
           disabled={props.disabled}
           pending={props.pending}
           aria-label={verbName(word, label)}
@@ -195,9 +194,22 @@ export function IconAction(
       )}
       {tip}
       <SpokenSentence id={hintId} text={hint} />
-      <SpokenSentence id={ownReasonId} text={ownReason} />
+      <SpokenSentence id={ownReasonId} text={refusal.own} />
     </span>
   );
+}
+
+// A sentence the page already carries is pointed at, never spoken twice.
+function refusalWords({
+  reason,
+  reasonId,
+  reasonTip,
+}: Readonly<
+  Pick<IconActionPress, "reason" | "reasonId" | "reasonTip">
+>): Readonly<{ own: string | undefined; tip: string | undefined }> {
+  return reasonId === undefined
+    ? { own: reason, tip: reason }
+    : { own: undefined, tip: reasonTip };
 }
 
 // Hidden from sight because the tip already shows it, unclipped by the panel.

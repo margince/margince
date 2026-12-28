@@ -254,8 +254,6 @@ function OverriddenNote({
 }: Readonly<{ lead: Lead; writer: LeadWriter; terminalReasonId: string }>) {
   const t = useT();
   const { locale } = useLocale();
-  // A closed lead keeps the verb, refused by the page's sentence.
-  const clearOffered = Boolean(lead.archived_at) || !writer.readOnly;
   return (
     <div className="lead-stack">
       <p>
@@ -270,7 +268,7 @@ function OverriddenNote({
           })}
         </p>
       )}
-      {clearOffered && (
+      {writer.verbsShown && (
         <Button
           disabled={writer.patch.isPending || writer.readOnly}
           reasonId={writer.readOnly ? terminalReasonId : undefined}

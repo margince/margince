@@ -212,13 +212,14 @@ function InstallationSettingsForm({
 
   // The denial is said once, and every control it refuses points at it: the
   // switches, and the open fields when /me's refetch withdraws the grant.
-  const denialId = useId();
   const readOnly = useGrantRefused({
     object: "installation_settings",
     action: "update",
   });
+  const sentenceId = useId();
+  const denialId = readOnly ? sentenceId : undefined;
   const describe = (control: FieldControl): string | undefined =>
-    describedByIds(control["aria-describedby"], !canManage && denialId);
+    describedByIds(control["aria-describedby"], denialId);
 
   // A 422 names the value it refused, so each sentence goes on its field,
   // keyed by the wire name the sparse patch also sends.

@@ -3722,8 +3722,6 @@ export const en = {
   "partner.marginTier": "Margin tier",
   "partner.marginTierHint":
     "The share the partner earns on each won deal they sourced. Intro: they only introduced the client. Active collaboration: the deal was worked together. Partner closed: they sold it themselves. Leave it unset when their agreement pays differently.",
-  "partner.writeRefused":
-    "Your role cannot change this company’s partner program. Ask an admin.",
   "partner.marginTierRefused":
     "Your role cannot set the margin tier. Ask an admin.",
   "partner.stage": "Relationship stage",
@@ -13381,6 +13379,8 @@ export const en = {
   "retention.scopeExtension": "Records kept by extensions",
   "pipeline.new": "New pipeline",
   "pipeline.createRefused": "Your role cannot create pipelines. Ask an admin.",
+  "pipeline.createAllRefused":
+    "Your role cannot create pipelines or add stages. Ask an admin.",
   "pipeline.defaultTaken":
     "Another pipeline is the default. Create this one as Not default, then use Make default on it.",
   "pipeline.nameTaken": "A pipeline with this name already exists.",

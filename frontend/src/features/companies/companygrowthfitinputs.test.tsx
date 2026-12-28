@@ -12,6 +12,7 @@ import {
   jsonResponse,
   meRoute,
   StoryProviders,
+  storyQueryClient,
 } from "../../testing/story-utils";
 import { GrowthFitInputs } from "./companygrowthfitinputs";
 
@@ -63,14 +64,16 @@ function show(industry?: Company["industry"], writable = true) {
         ],
       }),
   });
+  const client = storyQueryClient();
   render(
-    <StoryProviders>
+    <StoryProviders client={client}>
       <GrowthFitInputs
         company={{ ...company, industry, writable }}
         completeness={completeness}
       />
     </StoryProviders>,
   );
+  return client;
 }
 
 it("shows the industry the site read when the record has none, and names the two gaps", async () => {
@@ -97,7 +100,10 @@ it("offers Add on the missing size to a reader who may edit the company", async 
 });
 
 it("shows the gap and no Add to a reader who may not", async () => {
-  show("automotive", false);
+  const client = show("automotive", false);
+  await waitFor(() =>
+    expect(client.getQueryState(["me"])?.status).toBe("success"),
+  );
   await waitFor(() => expect(screen.getByText("Automotive")).toBeVisible());
   expect(screen.getAllByText("Missing")).toHaveLength(2);
   expect(screen.queryByRole("button", addSize)).toBeNull();

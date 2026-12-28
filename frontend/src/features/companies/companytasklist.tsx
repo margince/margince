@@ -40,7 +40,7 @@ export function CompanyTaskList({
   renderTick?: (step: NextStep) => ReactNode;
   renderAction?: (step: NextStep) => ReactNode;
   onPrepareMeeting: (activityId: string) => void;
-  onDraftTo: (contactId: string) => void;
+  onDraftTo?: (contactId: string) => void;
   onOpenRecord: (entityType: string, entityId: string) => void;
   onOpenReceipt: OpenReceipt;
   onOpenEmail: (activityId: string) => void;

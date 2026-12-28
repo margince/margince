@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { within } from "storybook/test";
+import { company } from "../../testing/company.fixtures";
 import { READS_RECORDS } from "../../testing/mefixture";
 import {
   installFetchStub,
@@ -46,7 +47,7 @@ export const NotYetPartner: Story = {
     });
     return (
       <StoryProviders>
-        <PartnerTab companyId="o-1" />
+        <PartnerTab company={company} />
       </StoryProviders>
     );
   },
@@ -114,7 +115,7 @@ export const ExistingPartner: Story = {
     });
     return (
       <StoryProviders>
-        <PartnerTab companyId="o-1" />
+        <PartnerTab company={company} />
       </StoryProviders>
     );
   },
@@ -130,10 +131,36 @@ export const ExistingPartnerReadOnly: Story = {
     });
     return (
       <StoryProviders>
-        <PartnerTab companyId="o-1" />
+        <PartnerTab company={company} />
       </StoryProviders>
     );
   },
+};
+
+function onCompany(record: Partial<typeof company>) {
+  installFetchStub({
+    "GET /me": meRoute({
+      ...READS_RECORDS,
+      company: ["read", "update"],
+      activity: ["read", "create"],
+    }),
+    ...existingPartnerRoutes,
+  });
+  return (
+    <StoryProviders>
+      <PartnerTab company={{ ...company, ...record }} />
+    </StoryProviders>
+  );
+}
+
+// A colleague's company: the verbs are left out, and one sentence says why.
+export const ExistingPartnerViewOnly: Story = {
+  render: () => onCompany({ writable: false }),
+};
+
+// Archived: the verbs stay, refused, since a restore frees them.
+export const ExistingPartnerArchived: Story = {
+  render: () => onCompany({ archived_at: "2026-06-02T08:00:00Z" }),
 };
 
 // A seat that reads partners but not their commercial terms. The tier arrives
@@ -155,7 +182,7 @@ export const WithheldMarginTier: Story = {
     });
     return (
       <StoryProviders>
-        <PartnerTab companyId="o-1" />
+        <PartnerTab company={company} />
       </StoryProviders>
     );
   },

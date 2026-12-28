@@ -42,8 +42,7 @@ describe("CaptureExclusionsCard", () => {
     expect(screen.getByText("Whole company · Domain")).toBeTruthy();
   });
 
-  // The permission split, on the row: a reader may take back their own rule and
-  // may not take back the company's, and the card says so once.
+  // A reader may take back their own rule but not the company's.
   it("offers no menu on the company-wide rule to a seat without the update grant", async () => {
     const user = userEvent.setup();
     const { fetchMock } = backend(READER);

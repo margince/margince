@@ -3843,8 +3843,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "partner.marginTier": "Margenstaffel",
   "partner.marginTierHint":
     "Der Anteil, den der Partner an jedem gewonnenen Deal erhält, den er gebracht hat. Intro: Er hat den Kunden nur vorgestellt. Aktive Zusammenarbeit: Der Deal wurde gemeinsam bearbeitet. Abschluss durch Partner: Er hat ihn selbst verkauft. Leer lassen, wenn die Vereinbarung mit ihm anders vergütet.",
-  "partner.writeRefused":
-    "Deine Rolle darf das Partnerprogramm dieses Unternehmens nicht ändern. Frage einen Admin.",
   "partner.marginTierRefused":
     "Deine Rolle darf die Margenstaffel nicht festlegen. Frage einen Admin.",
   "partner.stage": "Beziehungsphase",
@@ -13530,6 +13528,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "pipeline.new": "Neue Pipeline",
   "pipeline.createRefused":
     "Deine Rolle darf keine Pipelines erstellen. Frage einen Admin.",
+  "pipeline.createAllRefused":
+    "Deine Rolle darf weder Pipelines erstellen noch Phasen hinzufügen. Frage einen Admin.",
   "pipeline.defaultTaken":
     "Eine andere Pipeline ist schon der Standard. Erstelle diese mit „Kein Standard“ und nutze danach „Zum Standard machen“.",
   "pipeline.nameTaken": "Eine Pipeline mit diesem Namen gibt es schon.",

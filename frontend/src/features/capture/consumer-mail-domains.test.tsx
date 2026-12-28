@@ -136,8 +136,7 @@ describe("ConsumerMailDomainsCard", () => {
     expect(removeButton()).toBeNull();
   });
 
-  // The rep posture: create without update adds a NEW consumer domain, and
-  // nothing else — remove is not offered, mirroring the server's split.
+  // The server splits the two: create adds a domain, update removes one.
   it("offers add but not remove on capture_settings:create alone", async () => {
     vi.stubGlobal("fetch", backend({ capture_settings: ["read", "create"] }));
     render(
@@ -241,7 +240,9 @@ describe("ConsumerMailDomainsCard", () => {
         </Providers>,
       );
       await waitFor(() => expect(screen.getByText("gmx.test")).toBeTruthy());
-      await user.click(addButton());
+      await user.click(
+        screen.getByRole("button", { name: en["consumerMail.addOpen"] }),
+      );
       await user.type(screen.getByTestId("consumer-mail-domain-input"), domain);
       await user.click(
         within(screen.getByRole("dialog")).getByRole("button", {
@@ -260,7 +261,9 @@ describe("ConsumerMailDomainsCard", () => {
         </Providers>,
       );
       await waitFor(() => expect(screen.getByText("gmx.test")).toBeTruthy());
-      await user.click(addButton());
+      await user.click(
+        screen.getByRole("button", { name: en["consumerMail.addOpen"] }),
+      );
       await user.click(
         within(screen.getByRole("dialog")).getByRole("button", {
           name: en["consumerMail.add"],

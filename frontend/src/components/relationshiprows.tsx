@@ -150,9 +150,8 @@ export function RelationshipRows({
     dateRange(rel, t, locale, zone, employmentZone);
   // The object half of each verb's gate, asked as the server asks it
   // (relationship:create on an add, :update on an edit, :delete on a
-  // removal). A verb the role holds no grant for is withheld outright — there
-  // is no fact about the record to report — where an archived anchor keeps
-  // the verb and says why.
+  // removal). A verb the role holds no grant for is left out. An archived
+  // anchor keeps the verb and says why.
   const canUpdate = useCanWrite("relationship", "update") && offered;
   // The server answers per edge, by the rule the archive itself applies.
   const mayRemove = (rel: Relationship) => offered && rel.can_archive === true;

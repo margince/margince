@@ -1,7 +1,7 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
@@ -146,6 +146,11 @@ it("prevents reassignment once the server says the handoff was answered", async 
       name: englishCopy["analytics.handoffReassign"],
     }),
   ).toBeDisabled();
+  await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+  await act(() => Promise.all(fetch.mock.results.map(({ value }) => value)));
+  expect(
+    screen.getAllByText(englishCopy["analytics.handoffReassignUnavailable"]),
+  ).toHaveLength(1);
   expect(
     fetch.mock.calls.every(
       ([input]) => input instanceof Request && input.method === "GET",

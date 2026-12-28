@@ -119,8 +119,7 @@ export function Modal({
    * It refuses the close control, stands as a line under it, and is what its
    * `aria-describedby` names. A dialog whose door is simply dead is a dead end,
    * and a `title` on a disabled button reaches nobody. Escape and the backdrop
-   * are unaffected: this refuses the one control that would otherwise look
-   * available, not the reader's way out of a surface covering their page.
+   * are unaffected, so the reader keeps a way out.
    */
   closeReason?: string;
   /** Holds the X, Escape and the backdrop while a write the dialog started is out. */

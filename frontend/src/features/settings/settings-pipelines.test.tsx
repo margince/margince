@@ -277,8 +277,9 @@ function GrantsAnswered() {
   return useMe().isSuccess ? <p>Grants answered</p> : null;
 }
 
-const NO_PIPELINES = "Your role cannot create pipelines. Ask an admin.";
-const NO_STAGES = "Your role cannot add stages. Ask an admin.";
+const NEW_PIPELINE = { name: en["pipeline.new"] };
+const NO_PIPELINES = en["pipeline.createRefused"];
+const NO_STAGES = en["stage.createRefused"];
 
 describe("PipelinesCard: who is shown what", () => {
   it("shows create controls for an admin", async () => {
@@ -303,7 +304,7 @@ describe("PipelinesCard: who is shown what", () => {
     renderPage();
     await screen.findByRole("table", { name: "Stages" });
     await screen.findByText("Grants answered");
-    expect(screen.queryByRole("button", { name: /New pipeline/ })).toBeNull();
+    expect(screen.queryByRole("button", NEW_PIPELINE)).toBeNull();
     expect(screen.queryByTestId("new-stage-pl")).toBeNull();
     expect(screen.queryByText(NO_PIPELINES)).toBeNull();
     expect(screen.queryByText(NO_STAGES)).toBeNull();
@@ -319,14 +320,14 @@ describe("PipelinesCard: who is shown what", () => {
       screen.getByRole("button", { name: "Move Proposal, step 2 of 2" }),
     ).toBeTruthy();
     expect(await screen.findAllByText(NO_PIPELINES)).toHaveLength(1);
-    expect(screen.queryByRole("button", { name: /New pipeline/ })).toBeNull();
+    expect(screen.queryByRole("button", NEW_PIPELINE)).toBeNull();
     expect(screen.queryByText(NO_STAGES)).toBeNull();
   });
 
   it("offers the create affordance on create alone, without stage editing or ordering", async () => {
     server({ allow: { pipeline: ["create"] } });
     renderPage();
-    const create = await screen.findByRole("button", { name: /New pipeline/ });
+    const create = await screen.findByRole("button", NEW_PIPELINE);
     expect((create as HTMLButtonElement).disabled).toBe(false);
     expect(await screen.findAllByText(NO_STAGES)).toHaveLength(1);
     expect(screen.queryByTestId("new-stage-pl")).toBeNull();
@@ -413,9 +414,7 @@ describe("PipelinesCard: the catalog", () => {
     renderPage();
     const sales = await screen.findByRole("region", { name: "Sales" });
     expect(await screen.findByText(NO_PIPELINES)).toBeTruthy();
-    expect(
-      within(sales).queryByRole("button", { name: /New pipeline/ }),
-    ).toBeNull();
+    expect(within(sales).queryByRole("button", NEW_PIPELINE)).toBeNull();
   });
 
   it("draws no grip and no order hint while one pipeline is in use", async () => {

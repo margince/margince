@@ -426,7 +426,7 @@ describe("the decision model lane", () => {
     );
     render(<AiRoutingCard />);
 
-    const lane = await openEditor(user, "ai-routing-decisions");
+    const lane = await openEditor(user, "ai-routing-decisions", /^open\b/i);
     expect(
       within(lane).getAllByText(englishCopy["aiRouting.adminOnly"]),
     ).toHaveLength(1);

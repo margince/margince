@@ -102,9 +102,6 @@ export function HandoffAssigneeModal({
           }
         />
       )}
-      {current.data && !current.data.can_reassign && (
-        <p>{t("analytics.handoffReassignUnavailable")}</p>
-      )}
       <Field label={t("users.handover.receiver")} hint={rosterHint}>
         {(control) => (
           <Select

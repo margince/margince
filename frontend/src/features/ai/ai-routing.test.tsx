@@ -247,7 +247,11 @@ describe("AiRoutingCard", () => {
       // to see which vendor their installation's text goes to.
       expect(await screen.findByText("gemini-3.5-flash")).toBeTruthy();
       const user = userEvent.setup();
-      const dialog = await openEditor(user, "ai-routing-tier-premium");
+      const dialog = await openEditor(
+        user,
+        "ai-routing-tier-premium",
+        /^open\b/i,
+      );
       expect(
         within(dialog).getAllByText(englishCopy["aiRouting.adminOnly"]),
       ).toHaveLength(1);

@@ -77,7 +77,7 @@ export const PopulatedPhone: Story = {
 export const Adding: Story = {
   render: story([ADDED, CARVED_OUT], OPS),
   play: async ({ canvasElement }) => {
-    // state: the add dialog opens only on a press, enabled once /me has answered
+    // state: the add dialog opens only on a press, and its button draws once /me has answered
     const body = within(canvasElement.ownerDocument.body);
     const open = await body.findByRole("button", { name: "Add domain" });
     await userEvent.click(open);

@@ -13,10 +13,8 @@ import {
 } from "../../testing/story-utils";
 import { ContactFilesTab } from "./contactfiles";
 
-// The contact's own file library — its own fetch, distinct from the 360's
-// composite read, so its own set of stories: rows present, an unfiltered
-// empty library, a read that failed and can be retried, and the upload the
-// header band offers in every one of those states to a reader who may write.
+// The contact's file library has its own fetch, apart from the 360's composite
+// read, so its empty and failed states are its own.
 
 const meta: Meta = {
   title: "Records/Contact 360/Files tab",

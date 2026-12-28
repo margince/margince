@@ -102,11 +102,11 @@ export const Empty: Story = { render: story([], OPS) };
 
 // A seat that may change its own rules and not the company's: that row has no
 // menu, and a sentence under the list says why.
-export const CompanyRuleRefused: Story = {
+export const CompanyRuleWithheld: Story = {
   render: story([MINE, EVERYONE], READER),
 };
 
-export const CompanyRuleRefusedDark: Story = {
+export const CompanyRuleWithheldDark: Story = {
   globals: { theme: "dark" },
   render: story([MINE, EVERYONE], READER),
 };

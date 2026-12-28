@@ -117,7 +117,7 @@ export function CompanyProfileForm({
           tone="info"
           kind="standing"
           // The sentence carries the id a refused control below points at, so
-          // the heading IS the description rather than a copy of it.
+          // the heading is the description rather than a copy of it.
           title={<span id={reasonId}>{reason}</span>}
         />
       )}

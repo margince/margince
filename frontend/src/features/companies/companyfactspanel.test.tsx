@@ -20,9 +20,8 @@ import { en } from "../../i18n/en";
 import { CompanyFactsPanel } from "./companyfactspanel";
 
 // Stating a fact and taking one away, from the reader's side of the screen.
-// What these hold is the two things the panel exists for and one thing it must
-// not do: every stored row is drawn (so a removal cannot uncover a row nobody
-// saw), and a reader who may not write is shown no verb their save would reject.
+// Every stored row is drawn, so a removal cannot uncover a row nobody saw. A
+// reader who may not write is shown no verb their save would reject.
 
 type FactSeed = Readonly<{
   field: string;

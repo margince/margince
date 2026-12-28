@@ -142,10 +142,6 @@ export function OwnDomainsCard() {
   return (
     <Panel
       title={t("ownDomains.title")}
-      // A create form behind one verb, so the rows below stay answers — and the
-      // verb rides in the header rather than in a row of its own, because a row
-      // states a setting and its answer while a row whose label repeats its own
-      // button says the same thing twice a hand apart.
       titleAction={
         canManage && (
           <Button ref={addVerb} onClick={() => setAdding(true)}>
