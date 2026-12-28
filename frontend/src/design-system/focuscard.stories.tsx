@@ -242,7 +242,7 @@ export const ReadOnly: Story = {
 };
 export const ReadOnlyPhone: Story = { ...ReadOnly, ...PHONE };
 
-/** A reader who may not change the record: the verb is locked, and the
+/** A reader who may not change the record: the verb is refused, and the
  *  set-aside says on hover and focus that it hides the step for them alone. */
 export const SetAsideForMe: Story = {
   args: {

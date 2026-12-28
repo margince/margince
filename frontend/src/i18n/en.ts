@@ -3663,7 +3663,8 @@ export const en = {
   "rollup.period.quarter": "Quarter",
   "rollup.period.month": "Month",
   "rollup.period.show": "Show {period}",
-  "rollup.period.nextNotBegun": "The next period has not begun",
+  "rollup.period.next": "Next period",
+  "rollup.period.nextNotBegun": "It has not begun yet.",
 
   "nav.partners": "Partners",
   "deal.partnerAttribution": "Partner attribution",

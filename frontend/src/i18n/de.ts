@@ -3781,7 +3781,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "rollup.period.quarter": "Quartal",
   "rollup.period.month": "Monat",
   "rollup.period.show": "{period} anzeigen",
-  "rollup.period.nextNotBegun": "Der nächste Zeitraum hat noch nicht begonnen",
+  "rollup.period.next": "Nächster Zeitraum",
+  "rollup.period.nextNotBegun": "Er hat noch nicht begonnen.",
 
   "nav.partners": "Partner",
   "deal.partnerAttribution": "Partner-Attribution",

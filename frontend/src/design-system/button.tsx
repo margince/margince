@@ -7,7 +7,7 @@ import {
 } from "react";
 import { ActionGlyph, type ActionKey } from "./actionicons";
 import { describedByIds } from "./describedby";
-import { LoaderCircle, Lock } from "./icons";
+import { LoaderCircle } from "./icons";
 import { swallowWhileBusy, useSinglePress } from "./presslatch";
 import { SparksMark } from "./sparksmark";
 import { atRegionVolume, useQuietVerbs } from "./verbvolume";
@@ -266,7 +266,6 @@ export function Button({
     ...attrs
   } = rest;
   const glyph = useActionMark(action, iconOnly === true, busy);
-  const leading = useLeadingMark(refused, marked);
   const describedBy = describedByFor({
     callerDescribedBy,
     reason,
@@ -287,7 +286,7 @@ export function Button({
       onClick={held ? swallowWhileBusy : singlePress(onClick)}
     >
       {busy && <BusyMark />}
-      {leading}
+      {marked && <SparksMark />}
       {glyph}
       {/* The children stay, always. An icon-only control has no room for two
           16px marks side by side, so the glyph is hidden, but in CSS, by the
@@ -345,9 +344,8 @@ export function MenuRows({
 }
 
 /**
- * Ends a menu's rows for what an item opened. A dialog's buttons are buttons
- * again, with their lock and their own glyphs. React's context still runs on
- * through the portal.
+ * Ends a menu's rows for what an item opened. React's context runs on through
+ * the portal, and a dialog's buttons are no rows.
  */
 export function OutsideMenu({ children }: Readonly<{ children: ReactNode }>) {
   return (
@@ -383,16 +381,6 @@ function useActionMark(
     return null;
   }
   return <ActionGlyph action={action} />;
-}
-
-// The mark before the label. A refused control gets a lock, which base.css
-// keys its locked face on. Otherwise an AI verb gets its ✦.
-function useLeadingMark(refused: boolean, marked: boolean): ReactNode {
-  const asLine = useContext(MenuRowsGlyphs) !== null;
-  if (refused) {
-    return asLine ? null : <Lock aria-hidden="true" className="btn-lock" />;
-  }
-  return marked ? <SparksMark /> : null;
 }
 
 /**

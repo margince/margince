@@ -3663,7 +3663,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "rollup.period.quarter": "Quý",
   "rollup.period.month": "Tháng",
   "rollup.period.show": "Xem {period}",
-  "rollup.period.nextNotBegun": "Kỳ tiếp theo chưa bắt đầu",
+  "rollup.period.next": "Kỳ tiếp theo",
+  "rollup.period.nextNotBegun": "Kỳ này chưa bắt đầu.",
 
   "nav.partners": "Đối tác",
   "deal.partnerAttribution": "Ghi công đối tác",

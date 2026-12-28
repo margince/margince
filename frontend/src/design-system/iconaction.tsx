@@ -44,7 +44,7 @@ type IconActionFace = {
 
 type IconActionPress = {
   href?: undefined;
-  /** Why this verb is unavailable; refuses the press, as on `Button`, and is the tip. */
+  /** Why this verb is unavailable; refuses the press, as on `Button`, and shows in the tip alone. */
   reason?: string;
   /**
    * The id of a sentence ALREADY on the page saying why — for a surface where
@@ -120,6 +120,8 @@ export function IconAction(
 ) {
   const { label, hint, inline, word } = props;
   const hintId = useId();
+  const ownReasonId = useId();
+  const ownReason = props.reasonId === undefined ? props.reason : undefined;
   const why = props.reasonId === undefined ? props.reason : props.reasonTip;
   const { ref, trigger, tip } = useTooltip<HTMLSpanElement>(
     tipText(label, why ?? hint),
@@ -153,8 +155,7 @@ export function IconAction(
         <Button
           iconOnly
           variant={props.variant}
-          reason={props.reason}
-          reasonId={props.reasonId}
+          reasonId={ownReason === undefined ? props.reasonId : ownReasonId}
           disabled={props.disabled}
           pending={props.pending}
           aria-label={verbName(word, label)}
@@ -193,14 +194,20 @@ export function IconAction(
         </AppLink>
       )}
       {tip}
-      {/* The description a screen reader reads AFTER the name, and the one a
-          pointer gets from the tip above. Visually hidden because the row has
-          no space for it — the tip is where a sighted reader meets it. */}
-      {hint !== undefined && (
-        <span id={hintId} className="sr-only">
-          {hint}
-        </span>
-      )}
+      <SpokenSentence id={hintId} text={hint} />
+      <SpokenSentence id={ownReasonId} text={ownReason} />
+    </span>
+  );
+}
+
+// Hidden from sight because the tip already shows it, unclipped by the panel.
+function SpokenSentence({
+  id,
+  text,
+}: Readonly<{ id: string; text: string | undefined }>) {
+  return text === undefined ? null : (
+    <span id={id} className="sr-only">
+      {text}
     </span>
   );
 }
