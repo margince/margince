@@ -292,6 +292,9 @@ func rtfBody(p *pc, bud *budget, cpid int) (plain, html string) {
 const (
 	maxRecipients  = 2048
 	maxAttachments = 512
+	// maxAttachmentText bounds an attachment's media type and content id. The
+	// type parser keeps a map for each parameter, far larger than its text.
+	maxAttachmentText = 4 << 10
 )
 
 func firstTime(ts ...time.Time) time.Time {
@@ -403,8 +406,8 @@ func (r *Reader) attachments(n *node, m *parts, cpid int, bud *budget) error {
 			return err
 		}
 		a := attachment{name: attachName(ap, bud, cpid)}
-		a.ctype = strings.TrimSpace(bud.text(ap, propAttachMime, cpid))
-		a.cid = strings.TrimSpace(bud.text(ap, propAttachContent, cpid))
+		a.ctype = strings.TrimSpace(bud.optional(ap, propAttachMime, cpid, maxAttachmentText))
+		a.cid = strings.TrimSpace(bud.optional(ap, propAttachContent, cpid, maxAttachmentText))
 		if ap.err != nil {
 			return ap.err
 		}

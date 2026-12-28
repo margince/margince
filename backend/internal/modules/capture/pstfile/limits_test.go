@@ -221,3 +221,15 @@ func TestOversizedStoredHeadersAreReplaced(t *testing.T) {
 		}
 	}
 }
+
+func TestAnOversizedAttachmentTypeIsNotParsed(t *testing.T) {
+	for want, ctype := range map[string]string{
+		"Content-Type: text/csv; name=a.bin":                 "text/csv; charset=utf-8",
+		"Content-Type: application/octet-stream; name=a.bin": "text/csv" + strings.Repeat(";a*=x", maxAttachmentText/4),
+	} {
+		got, err := walkOne(t, &wmsg{subject: "s", plain: "x", atts: []watt{{"a.bin", ctype, 1, []byte("1,2")}}}, Limits{})
+		if err != nil || !bytes.Contains(got, []byte(want)) {
+			t.Errorf("want %q, err %v, got\n%.600s", want, err, got)
+		}
+	}
+}
