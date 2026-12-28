@@ -20,7 +20,7 @@ type edgeVerbs struct{ update, archive bool }
 // listedVerbs reads one edge's two answers off a company's list.
 func (e *edgeAnchorEnv) listedVerbs(ctx context.Context, t *testing.T, company ids.CompanyID, edge ids.UUID) edgeVerbs {
 	t.Helper()
-	rows, _, err := e.store.ListRelationships(ctx, ListRelationshipsInput{CompanyID: &company})
+	rows, _, err := e.store.ListRelationships(ctx, ListRelationshipsInput{CompanyID: &company, IncludeArchived: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -131,5 +131,23 @@ func TestTheUpdateAnswerDoesNotFollowTheDeleteGrant(t *testing.T) {
 	})
 	if got := e.listedVerbs(reader, t, *edge.CompanyID, edge.ID); got != (edgeVerbs{}) {
 		t.Errorf("verbs without a relationship write grant = %+v, want none", got)
+	}
+}
+
+// An archived edge takes no patch, even on a contact the caller owns.
+func TestAnArchivedEdgeIsListedAsNotUpdatable(t *testing.T) {
+	t.Parallel()
+	e := setupEdgeAnchor(t)
+	me := e.as(e.me)
+	edge := e.seedEdgeAsMe(me, t)
+	if _, err := e.store.ArchiveRelationship(me, edge.ID, nil); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.listedVerbs(me, t, *edge.CompanyID, edge.ID); got.update {
+		t.Error("an archived edge is listed with can_update, and its patch is refused")
+	}
+	_, err := e.store.UpdateRelationship(me, edge.ID, UpdateRelationshipInput{Role: new("advisor")})
+	if !errors.Is(err, apperrors.ErrArchived) {
+		t.Errorf("patching an archived edge = %v, want ErrArchived", err)
 	}
 }

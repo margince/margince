@@ -457,7 +457,8 @@ function DealBookMeeting({
         searchLabel={t("scheduling.bookPickContact")}
         search={search}
         listOnOpen
-        empty={t("scheduling.bookNobody")}
+        none={t("scheduling.bookNobody")}
+        empty={t("scheduling.bookNoMatch")}
         onPick={(contact, done) => {
           done();
           navigate(

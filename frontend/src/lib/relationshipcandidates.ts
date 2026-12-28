@@ -47,7 +47,6 @@ export async function searchContactCandidates(
   companyId?: string,
   describe: (contact: Contact) => string | undefined = (contact) =>
     contact.employer?.company_name,
-  limit = 20,
 ) {
   const term = q.trim();
   if (!term && !companyId) return [];
@@ -58,7 +57,7 @@ export async function searchContactCandidates(
           query: {
             q: term || undefined,
             company_id: companyId,
-            limit,
+            limit: 20,
             with_employees: employees || undefined,
           },
         },
@@ -78,7 +77,6 @@ export async function searchContactCandidates(
         name: contact.full_name,
         detail: describe(contact),
         writable: contact.writable,
-        attachable: contact.attachable,
       },
     ];
   });

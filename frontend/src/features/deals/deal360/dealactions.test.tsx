@@ -174,6 +174,9 @@ describe("the deal header's Meet verb", () => {
     await openMeet(false);
     expect(await screen.findByText(en["scheduling.bookNobody"])).toBeVisible();
     expect(screen.queryByRole("option")).toBeNull();
+    // A typed name that finds no one is about that name, not about them all.
+    await userEvent.setup().type(screen.getByRole("combobox"), "Zoe");
+    expect(await screen.findByText(en["scheduling.bookNoMatch"])).toBeVisible();
   });
 });
 

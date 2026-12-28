@@ -173,24 +173,45 @@ describe("an ended seat on the deals tab", () => {
 
   // The seat hangs on the deal, so a colleague's deal withholds its Edit.
   it("offers no Edit on a seat the server says the reader may not change", async () => {
-    let read = false;
     stubWithSession(
       {
         "GET /deals/d-1": () => jsonResponse(DEAL),
-        "GET /relationships": () => {
-          read = true;
-          return jsonResponse({
-            data: [{ ...EDGE, can_update: false }],
+        "GET /deals/d-2": () =>
+          jsonResponse({ ...DEAL, id: "d-2", name: "Own expansion" }),
+        "GET /relationships": () =>
+          jsonResponse({
+            data: [
+              { ...EDGE, can_update: false },
+              { ...EDGE, id: "r-2", deal_id: "d-2" },
+            ],
             page: {},
-          });
-        },
+          }),
       },
       { relationship: ["read", "update"] },
     );
-    drawTab(viewWithSeat(false));
-    await screen.findByRole("link", { name: /Fleet renewal 2026/ });
-    await vi.waitFor(() => expect(read).toBe(true));
-    expect(screen.queryByRole("button", { name: /Edit role on/ })).toBeNull();
+    const view = viewWithSeat(false);
+    const theirs = view.deal_roles?.data ?? [];
+    drawTab({
+      ...view,
+      deal_roles: {
+        data: [
+          ...theirs,
+          {
+            relationship_id: "r-2",
+            deal_id: "d-2",
+            deal_title: "Own expansion",
+            role: "user",
+            seat_current: false,
+          },
+        ],
+        page: { has_more: false },
+      },
+    });
+    // Both seats share one read, so the reader's own Edit shows it has landed.
+    await screen.findByRole("button", { name: "Edit role on Own expansion" });
+    expect(
+      screen.queryByRole("button", { name: "Edit role on Fleet renewal 2026" }),
+    ).toBeNull();
   });
 
   // The seat's edge is already cached, so only the missing grant withholds it.

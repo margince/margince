@@ -451,6 +451,42 @@ describe("adding a relationship", () => {
     expect(posted[0]).toMatchObject({ role: "Người ủng hộ nội bộ" });
   });
 
+  it("drops the picked record when its kind is no longer offered", async () => {
+    stubWithSession(
+      {
+        "GET /companies": () =>
+          jsonResponse({
+            data: [{ id: "o-9", display_name: "Acme Corp" }],
+            page: { next_cursor: null },
+          }),
+      },
+      { relationship: ["read", "create"] },
+    );
+    const every = edgeOptions(companyScope);
+    const user = userEvent.setup();
+    const { rerender } = renderWithQueryClient(
+      <AddRelationshipAction
+        scope={companyScope}
+        edges={every.filter((edge) => edge.kind === "partner_of")}
+      />,
+    );
+    await user.click(screen.getByTestId("add-relationship"));
+    const dialog = within(screen.getByRole("dialog"));
+    await user.type(dialog.getByRole("combobox"), "acme");
+    await user.click(await dialog.findByRole("option", { name: "Acme Corp" }));
+    expect(screen.getByTestId("add-relationship-submit")).toBeEnabled();
+
+    // The reader's right to change the company is withdrawn under the form.
+    rerender(
+      <AddRelationshipAction
+        scope={companyScope}
+        edges={every.filter((edge) => edge.kind === "employment")}
+      />,
+    );
+    expect(dialog.getByRole("combobox", { name: /^Contact/ })).toBeVisible();
+    expect(screen.getByTestId("add-relationship-submit")).toBeDisabled();
+  });
+
   it("names the search by the kind it picks and marks it required", async () => {
     stubWithSession({}, { relationship: ["read", "create"] });
     const user = userEvent.setup();

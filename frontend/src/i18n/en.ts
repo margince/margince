@@ -2131,6 +2131,7 @@ export const en = {
   "scheduling.bookContact": "Book a meeting",
   "scheduling.bookPickContact": "Search this company’s contacts",
   "scheduling.bookNobody": "No contact you can book a meeting with",
+  "scheduling.bookNoMatch": "No matching contact you can book with",
   "scheduling.setupCalendar": "Choose your booking calendar",
 
   "scheduling.chooseProvider": "Choose a calendar provider",

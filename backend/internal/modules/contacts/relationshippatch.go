@@ -56,11 +56,14 @@ func refusePatch(ctx context.Context, tx pgx.Tx, current relationshipRow, in Upd
 	return refusePatchedFormerEndingAhead(ctx, tx, current, in)
 }
 
-// requireRelationshipPatch asks both halves UpdateRelationship asks of a caller:
-// the relationship grant it takes at its entry, then the edge itself.
+// requireRelationshipPatch asks what UpdateRelationship asks of a caller, in its
+// order: the relationship grant, a live edge, then the right to change it.
 func requireRelationshipPatch(ctx context.Context, tx pgx.Tx, current relationshipRow) error {
 	if err := auth.Require(ctx, "relationship", principal.ActionUpdate); err != nil {
 		return err
+	}
+	if current.ArchivedAt != nil {
+		return apperrors.ErrArchived
 	}
 	return requirePatchableEdge(ctx, tx, current)
 }

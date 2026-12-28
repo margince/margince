@@ -145,6 +145,16 @@ export function roleSent(
     : typed.trim();
 }
 
+// The kind is held with the record, because the offered kinds can change under an
+// open form. A company picked for one kind is never sent as another's contact.
+type PickedEnd = Readonly<{
+  kind: CreatableRelationshipKind;
+  candidate: Candidate;
+}>;
+
+const pickedFor = (kind: CreatableRelationshipKind, pick: PickedEnd | null) =>
+  pick?.kind === kind ? pick.candidate : null;
+
 // The kinds the form chooses between. With one, it draws no kind picker, which
 // would ask a question with one answer.
 function formEdges(
@@ -216,7 +226,10 @@ export function AddRelationshipAction({
       ? (seatRole ?? "")
       : roleSent(kind, typedRole, t, seatRole ? [seatRole] : []);
   const [startedAt, setStartedAt] = useState<ISODate | "">("");
-  const [target, setTarget] = useState<Candidate | null>(null);
+  const [pick, setPick] = useState<PickedEnd | null>(null);
+  const target = pickedFor(kind, pick);
+  const setTarget = (candidate: Candidate | null) =>
+    setPick(candidate && { kind, candidate });
 
   const contactId = "contact_id" in scope ? scope.contact_id : undefined;
   const employerUnavailableMessage = t("rel.employerUnavailable");
