@@ -75,7 +75,7 @@ func (s *Service) DismissMove(ctx context.Context, dealID ids.DealID, fingerprin
 		INSERT INTO deal_move_dismissal (user_id, deal_id, fingerprint, reason, reason_fingerprint)
 		VALUES ($1, $2, $3, NULLIF($4, ''), CASE WHEN $4 = '' THEN NULL ELSE $3 END)
 		ON CONFLICT (user_id, deal_id)
-		DO UPDATE SET fingerprint = EXCLUDED.fingerprint, reason = EXCLUDED.reason,
+		DO UPDATE SET dismissed_at = EXCLUDED.dismissed_at, fingerprint = EXCLUDED.fingerprint, reason = EXCLUDED.reason,
 		              reason_fingerprint = EXCLUDED.reason_fingerprint`, reason)
 }
 

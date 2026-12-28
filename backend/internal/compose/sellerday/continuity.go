@@ -117,7 +117,7 @@ var datedWords = struct{ Priority langcopy.Phrase }{Priority: langcopy.Phrase{
 // Priorities keeps a pending review from deferring work on either Home or Leads.
 func (r Read) Priorities(ctx context.Context, tx pgx.Tx) (attention.HomePriorities, error) {
 	result, found, err := r.Result()
-	if !r.stamp.readable() {
+	if err == nil && !found {
 		result, found, err = r.dated(ctx, tx)
 		if err == nil && !found && r.Granted() && len(r.body) > 0 && !r.stamp.proof.Advice {
 			result, err = savedOrder(ctx, tx)

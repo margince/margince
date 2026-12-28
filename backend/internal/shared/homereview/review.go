@@ -80,6 +80,7 @@ type Entry struct {
 
 // Decision links advice to a source without granting authority to act.
 type Decision struct {
+	JudgedDay    string `json:"judged_day,omitempty"`
 	PriorityOnly bool   `json:"priority_only,omitempty"`
 	Engagement   string `json:"lead_engagement,omitempty"`
 	Happened     string `json:"what_happened,omitempty"`

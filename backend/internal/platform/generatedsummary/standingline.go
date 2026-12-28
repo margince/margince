@@ -31,16 +31,36 @@ type StandingLine struct {
 	Language    string
 	Fingerprint string
 	WrittenAt   time.Time
+	Expired     bool
+}
+
+const expiredLineSQL = "written_at <= now() - interval '7 days'"
+
+// DueStandingLineSQL gates both the scheduler and the claim.
+const DueStandingLineSQL = expiredLineSQL + " AND (retry_after IS NULL OR retry_after <= now())"
+
+// ClaimStandingLineTx gives failed or empty reads a day before another attempt.
+// A successful publication resets the deadline, including after a concurrent edit.
+func ClaimStandingLineTx(ctx context.Context, tx pgx.Tx) (StandingRecord, bool, error) {
+	var record StandingRecord
+	err := tx.QueryRow(ctx, `UPDATE standing_line SET retry_after=now()+interval '1 day'
+ WHERE (entity_type,entity_id)=(SELECT entity_type,entity_id FROM standing_line
+ WHERE `+DueStandingLineSQL+` ORDER BY written_at,entity_type,entity_id LIMIT 1 FOR UPDATE SKIP LOCKED)
+ RETURNING entity_type, entity_id`).Scan(&record.EntityType, &record.EntityID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return StandingRecord{}, false, nil
+	}
+	return record, err == nil, err
 }
 
 // ReadStandingLineTx is the record's line, and false when none was written.
 func ReadStandingLineTx(ctx context.Context, tx pgx.Tx, record StandingRecord) (StandingLine, bool, error) {
 	var line StandingLine
 	err := tx.QueryRow(ctx, `
-		SELECT text, evidence, language, fingerprint, written_at
+		SELECT text, evidence, language, fingerprint, written_at, `+expiredLineSQL+`
 		  FROM standing_line WHERE entity_type = $1 AND entity_id = $2`,
 		record.EntityType, record.EntityID).Scan(
-		&line.Text, &line.Evidence, &line.Language, &line.Fingerprint, &line.WrittenAt)
+		&line.Text, &line.Evidence, &line.Language, &line.Fingerprint, &line.WrittenAt, &line.Expired)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return StandingLine{}, false, nil
 	}
@@ -66,12 +86,19 @@ func saveStandingLineTx(ctx context.Context, tx pgx.Tx, record StandingRecord, l
 		VALUES ($1, $2, $3, $4, $5, $6, $7)
 		ON CONFLICT (entity_type, entity_id) DO UPDATE
 		SET text = EXCLUDED.text, evidence = EXCLUDED.evidence, language = EXCLUDED.language,
-		    fingerprint = EXCLUDED.fingerprint, written_at = EXCLUDED.written_at`,
+		    fingerprint = EXCLUDED.fingerprint, written_at = EXCLUDED.written_at, retry_after=NULL`,
 		record.EntityType, record.EntityID, line.Text, line.Evidence, line.Language,
 		line.Fingerprint, line.WrittenAt); err != nil {
 		return fmt.Errorf("store the status line of a record: %w", err)
 	}
 	return nil
+}
+
+// RetireExpiredLineTx removes only the stale copy. A newer publication
+// can win while the worker is waiting for an answer.
+func RetireExpiredLineTx(ctx context.Context, tx pgx.Tx, record StandingRecord) error {
+	_, err := tx.Exec(ctx, `DELETE FROM standing_line WHERE entity_type=$1 AND entity_id=$2 AND `+expiredLineSQL, record.EntityType, record.EntityID)
+	return err
 }
 
 // TouchStandingLineTx keeps the line and records that it was read against a

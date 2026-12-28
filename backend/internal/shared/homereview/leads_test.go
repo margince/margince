@@ -485,3 +485,40 @@ func TestShortHistoriesShareTheReviewWithActiveWork(t *testing.T) {
 		t.Fatalf("sent %d of %d records", len(prompt.Facts), len(in.Facts))
 	}
 }
+
+func TestLeadAdviceExpiresOnTheFirstRelevantBoundary(t *testing.T) {
+	now := time.Date(2026, 6, 15, 10, 0, 0, 0, time.UTC)
+	for _, tc := range []struct {
+		name, why, review string
+		days              int
+		linked, refresh   bool
+	}{
+		{"quiet", "No open question.", "", 6, false, false},
+		{"week", "No open question.", "", 7, false, true},
+		{"routine date", "No open question.", "2026-06-16", 1, false, true},
+		{"relative", "Try Friday.", "", 1, false, true},
+		{"Vietnamese weekday", "Gọi thứ tư.", "", 1, false, true},
+		{"linked", "No open question.", "", 1, true, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			in := Input{Reader: "rep", Day: now.Format(time.DateOnly), Revision: "one", Language: "en", Facts: []Fact{{ID: "lead:casey", Kind: leadKind, Thread: "quote"}}}
+			r, err := Prepare(in, now)
+			if err != nil {
+				t.Fatal(err)
+			}
+			saved, err := r.Accept(json.RawMessage(fmt.Sprintf(`{"first":"","decisions":[{"id":"f1","action":"routine","why":%q,"review":%q}]}`, tc.why, tc.review)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			at := now.AddDate(0, 0, tc.days)
+			in.Prior, in.Day = &saved, at.Format(time.DateOnly)
+			if tc.linked {
+				in.Facts = append(in.Facts, Fact{ID: "deal:x", Kind: dealKind, Thread: "quote"})
+			}
+			next, err := Prepare(in, at)
+			if err != nil || (len(next.reused) == 0) != tc.refresh {
+				t.Fatalf("refresh %v: %v", tc.refresh, err)
+			}
+		})
+	}
+}

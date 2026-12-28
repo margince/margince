@@ -152,6 +152,7 @@ func dueVerdictCandidates(ctx context.Context, tx pgx.Tx, now time.Time) ([]verd
 		SELECT d.id, d.owner_id, `+dealVerdictChecksumSQL()+`, r.verdict_input_checksum,
 		       r.verdict_basis_digest,
 		       r.verdict_next_due_at <= $1
+ OR (d.expected_close_date < $1::timestamptz::date AND r.verdict_assessed_at <= $1 - interval '14 days')
 		         OR (`+verdictActionsSQL("r.verdict_actions")+` @> $2::jsonb
 		             AND `+deals.RateStoredSinceSQL("r.verdict_assessed_at")+`),
 		       r.verdict_actions

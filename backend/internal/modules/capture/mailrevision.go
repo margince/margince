@@ -18,7 +18,7 @@ import (
 // RequireMailRevision prevents a previous verdict or contact from clearing unread mail.
 var RequireMailRevision = config.Define(config.Spec[bool]{
 	Key: "capture.check_mail_revisions", Env: "MARGINCE_CAPTURE_CHECK_MAIL_REVISIONS",
-	Roles: []config.Role{config.RoleAPI, config.RoleWorker}, Type: config.Bool, Default: config.Some(false),
+	Roles: []config.Role{config.RoleAPI, config.RoleWorker}, Type: config.Bool, Default: config.Some(true),
 	Doc: "Require a separate privacy check for each new classified email, including replies from known senders.",
 })
 

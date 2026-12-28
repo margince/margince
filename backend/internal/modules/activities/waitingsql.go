@@ -257,7 +257,7 @@ const waitingInboundSQL = `a.kind IN ('email', 'message')
 	   AND a.direction = 'inbound'
 	   AND a.archived_at IS NULL`
 
-const incomingReplySQL = `back.direction = 'inbound'`
+var incomingReplySQL = `back.direction = 'inbound' AND NOT ` + colleagueInboundSQL("back")
 
 // waitingEligibleFromSQL is waitingEligibleSQL past its select list, so a
 // caller can draw other columns of the same messages.

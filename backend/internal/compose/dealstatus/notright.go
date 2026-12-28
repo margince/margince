@@ -46,6 +46,9 @@ type SetAsideMark struct {
 	Reason      string
 }
 
+const activeDismissalSQL = ` AND NOT (m.reason IS NOT DISTINCT FROM '` + ReasonTooEarly + `' AND m.reason_fingerprint IS NOT DISTINCT FROM m.fingerprint
+ AND m.dismissed_at <= now() - interval '7 days')`
+
 // MovePreferencesTx keeps the answer after a grant ends so stale cards cannot revive outreach.
 func MovePreferencesTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID) (map[ids.UUID]SetAsideMark, bool, error) {
 	out := map[ids.UUID]SetAsideMark{}
@@ -60,7 +63,8 @@ func MovePreferencesTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID) (map[
 		SELECT p.answered, m.deal_id, coalesce(m.fingerprint,''),
 		       CASE WHEN m.reason_fingerprint=m.fingerprint THEN coalesce(m.reason, '') ELSE '' END
 		FROM (SELECT EXISTS (SELECT 1 FROM agent_standing_grant WHERE user_id=$1 AND agent_spec=$3) AS answered) p
-		LEFT JOIN deal_move_dismissal m ON m.user_id=$1 AND m.deal_id=ANY($2)`, userID, dealIDs, runner.HomeReviewSpec().Name)
+		LEFT JOIN deal_move_dismissal m ON m.user_id=$1 AND m.deal_id=ANY($2)
+ `+activeDismissalSQL, userID, dealIDs, runner.HomeReviewSpec().Name)
 	if err != nil {
 		return nil, true, fmt.Errorf("read deal preferences: %w", err)
 	}
@@ -86,8 +90,8 @@ func MovePreferencesTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID) (map[
 // workspace's own scrape reads it, so it ignores the caller's row scope.
 func ReasonCountsTx(ctx context.Context, tx pgx.Tx) (map[string]int64, error) {
 	rows, err := tx.Query(ctx, `
-		SELECT reason, count(*) FROM deal_move_dismissal
-		WHERE reason IS NOT NULL AND reason_fingerprint = fingerprint GROUP BY reason`)
+		SELECT reason, count(*) FROM deal_move_dismissal m
+		WHERE reason IS NOT NULL AND reason_fingerprint = fingerprint `+activeDismissalSQL+` GROUP BY reason`)
 	if err != nil {
 		return nil, fmt.Errorf("count the not-right reasons: %w", err)
 	}

@@ -65,3 +65,29 @@ func TestClassifyBodyPreservesMiddleAndClosingRequests(t *testing.T) {
 		t.Fatal("zero budget sent text")
 	}
 }
+
+func TestInlineAnswersRequireMatchingVisibleOutbound(t *testing.T) {
+	const intro = "See my answers below."
+	const ask = "100 seats. Can you send an updated quote?"
+	msg := OwedCandidate{Kind: kindEmail, Body: intro + "\n\nFrom: Sales <sales@example.test>\nSent: Monday\nSubject: Quote\n\nWhat volume?\n" + ask}
+	if got := msg.classifierBody(1500, 400); got != "" {
+		t.Fatalf("unverified quote leaked: %q", got)
+	}
+	msg.PriorOutbound = &PriorOutbound{Body: "What volume?"}
+	if got := msg.classifierBody(1500, 400); got != intro+"\n"+ask {
+		t.Fatalf("inline evidence: %q", got)
+	}
+}
+
+func TestOnlyInterleavedAnswersSurviveACompleteOutlookQuote(t *testing.T) {
+	const prior = "What volume?\r\n\r\nWhen?"
+	const body = "See below.\n\nFrom: Sales\nSent: Friday\nSubject: Offer\n\nWhat volume?\n100 seats.\n\nWhen?\nJune 15."
+	msg := OwedCandidate{Kind: kindEmail, Body: body, PriorOutbound: &PriorOutbound{Body: prior}}
+	if got := msg.classifierBody(1500, 400); got != "See below.\n100 seats.\nJune 15." {
+		t.Fatalf("inline answers: %q", got)
+	}
+	msg.PriorOutbound.Body = "What volume?"
+	if got := msg.classifierBody(1500, 12); got != "" {
+		t.Fatalf("truncated quote: %q", got)
+	}
+}

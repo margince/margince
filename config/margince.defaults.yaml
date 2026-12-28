@@ -103,7 +103,7 @@ capture:
   assess_mail: false
   auto_enrich: true
   auto_enrich_daily_cap: 500
-  check_mail_revisions: false
+  check_mail_revisions: true
   classify_pass_cap: 500
   confidentiality_pass_cap: 40
   freemail_extra: null

@@ -30,7 +30,7 @@ const (
 func ReadTx(ctx context.Context, tx pgx.Tx, kind string, id ids.UUID) (commonapi.StandingLine, bool, error) {
 	line, found, err := generatedsummary.ReadStandingLineTx(ctx, tx,
 		generatedsummary.StandingRecord{EntityType: kind, EntityID: id})
-	if err != nil || !found {
+	if err != nil || !found || line.Expired {
 		return commonapi.StandingLine{}, false, err
 	}
 	// The object grant first: the row gate below asks only about the row.

@@ -183,8 +183,8 @@ fingerprints before and after, never the text.
 
 ## Control the pass
 
-All switches start off. See [configuration](../reference/configuration.md) for their values.
-Keep them off during offline evaluation. Apply the same configuration to every participating process.
+Each new message gets its own privacy check by default. The other switches start off. See [configuration](../reference/configuration.md) for their values.
+Keep the queue and model calls off during offline evaluation. Apply the same configuration to every participating process.
 
 | Switch | Effect when enabled |
 | --- | --- |

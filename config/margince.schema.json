@@ -626,7 +626,7 @@
             "boolean",
             "null"
           ],
-          "default": false
+          "default": true
         },
         "classify_pass_cap": {
           "description": "Captured messages one labeling run may handle; the rest wait for the next run.",

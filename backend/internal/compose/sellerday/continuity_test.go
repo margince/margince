@@ -136,3 +136,25 @@ func TestPendingReviewCannotDeferAnUnansweredLead(t *testing.T) {
 	stamp.valid = false
 	check(briefapi.HomeReviewCoveragePending, lead)
 }
+
+func TestPendingReviewDropsOriginalWordsAtThreeDays(t *testing.T) {
+	at := time.Date(2026, 1, 10, 9, 0, 0, 0, time.UTC)
+	stamp := reviewStamp{reader: ids.NewV7(), passport: ids.NewV7(), revision: ids.NewV7()}
+	stamp.access[0] = 1
+	stamp.proof = savedReview{Access: stamp.access, Advice: true}
+	saved := homereview.Result{
+		Reader: stamp.reader.String(), Revision: stamp.revision.String(), At: at, LeadSources: true,
+		Decisions: []homereview.Decision{{ID: "lead:one", Action: "check", Why: "Old advice"}},
+	}
+	body, err := json.Marshal(publication{Access: stamp.access, Result: saved})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, age := range []time.Duration{71 * time.Hour, 72 * time.Hour} {
+		stamp.readAt = at.Add(age)
+		_, found, err := (Read{stamp: stamp, body: body}).Result()
+		if err != nil || found != (age < 72*time.Hour) {
+			t.Fatalf("age %v found %v: %v", age, found, err)
+		}
+	}
+}

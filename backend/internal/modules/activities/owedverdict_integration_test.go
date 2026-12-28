@@ -333,3 +333,45 @@ func candidate(t *testing.T, e *loadEnv, id ids.UUID) OwedCandidate {
 	t.Fatalf("the seeded message is absent from %d candidates", len(rows))
 	return OwedCandidate{}
 }
+
+func TestDeclinedBuyerMailRemainsReviewableWithOneRetry(t *testing.T) {
+	t.Parallel()
+	e := setupLoad(t)
+	s := storeKnowing(e)
+	id := e.waitingFromToRep(t, "Quote request", "buyer@customer.test", e.buyer(t))
+	e.exec(t, `UPDATE activity SET captured_by='connector:mail' WHERE id=$1`, id)
+	if _, ok := present(t, s, e, id); ok {
+		t.Fatal("pending mail entered the queue")
+	}
+	for attempt := range 2 {
+		msg := candidate(t, e, id)
+		if ok, err := s.MarkOwedVerdictDeclined(asClassifier(e), id, rulesetNew, msg.Version); err != nil || !ok {
+			t.Fatalf("decline %d: %v %v", attempt, ok, err)
+		}
+		if unjudged(t, e)[id] {
+			t.Fatal("immediate retry")
+		}
+		if row, ok := present(t, s, e, id); !ok || row.OwedVerdict != "" {
+			t.Fatalf("missing unconfirmed mail: %v %+v", ok, row)
+		}
+		e.exec(t, `UPDATE activity SET owed_verdict_declined_at=now()-interval '4 days' WHERE id=$1`, id)
+	}
+	if unjudged(t, e)[id] {
+		t.Fatal("retried more than once")
+	}
+}
+
+func TestDismissalOnlyCoversTheOriginalConversation(t *testing.T) {
+	t.Parallel()
+	e := setupLoad(t)
+	id := e.waitingFrom(t, "New project", "buyer@customer.test", e.buyer(t))
+	thread := threadKeyOf(t, e, id)
+	e.exec(t, `INSERT INTO activity_sales_state(thread_key,kind) VALUES($1,'email')`, thread)
+	if unjudged(t, e)[id] {
+		t.Fatal("ignored a current dismissal")
+	}
+	e.exec(t, `UPDATE activity_sales_state SET set_at=now()-interval '17 days' WHERE thread_key=$1`, thread)
+	if !unjudged(t, e)[id] {
+		t.Fatal("new mail was suppressed by the old dismissal")
+	}
+}
