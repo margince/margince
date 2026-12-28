@@ -31,6 +31,11 @@ export const SaidAndQuoted: Story = { args: { words: { said, quote } } };
 
 export const InARow: Story = { args: { words: { said, quote }, inline: true } };
 
+/** The passage a sentence rests on, small and muted under it. */
+export const InARowWithAQuietQuote: Story = {
+  args: { words: { said, quote }, inline: true, quietQuote: true },
+};
+
 export const InARowWithItsSource: Story = {
   args: {
     words: { said: "Send the revised scope", step: true },

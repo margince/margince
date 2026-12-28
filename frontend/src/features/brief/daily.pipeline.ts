@@ -103,6 +103,35 @@ function reviewedSentence(
   return { ...sentence, said: `${lead}${separator}${local(why)}` };
 }
 
+const bareWords = (text: string) =>
+  ` ${text
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, " ")
+    .trim()} `;
+
+/** The cited record's own words, unless the row already shows them. */
+function sourceQuote(
+  row: HomeDealRow,
+  { t }: RowWords,
+  shown: readonly (string | null | undefined)[],
+): string | undefined {
+  const { excerpt, email_excerpt, delivery_issue } = row.source;
+  const quote = excerpt?.trim();
+  if (
+    !quote ||
+    email_excerpt ||
+    delivery_issue ||
+    row.sentence.made_by !== "rule" ||
+    row.pause_ends_at ||
+    row.private_check ||
+    row.assessment_pending ||
+    shown.some((text) => text && bareWords(text).includes(bareWords(quote)))
+  )
+    return undefined;
+  return t("commitment.quote", { quote });
+}
+
 /** The server leaves the holder's id out when the reader holds the task. */
 const holdsTask = ({ source }: HomeDealRow) =>
   !!source.task_assignee && !source.task_assignee_id;
@@ -144,13 +173,21 @@ export function dealCopy(
   );
   // The dated source stays current when a meeting's relative date has expired.
   const speaks = sentence.said || sentence.plain || sentence.quote;
+  const said =
+    instructions && !repeated ? { ...sentence, plain: instructions } : sentence;
+  const bare = speaks ? undefined : details.shift();
+  const quote = sourceQuote(row, words, [
+    said.said,
+    said.plain,
+    instructions,
+    row.name,
+    ...(bare ?? []),
+  ]);
   return {
     related,
-    said:
-      instructions && !repeated
-        ? { ...sentence, plain: instructions }
-        : sentence,
-    bare: speaks ? undefined : details.shift(),
+    said: quote ? { ...said, quote } : said,
+    quietQuote: !!quote,
+    bare,
     details,
   };
 }

@@ -8,7 +8,6 @@ import type { Locale } from "../../i18n";
 import {
   partitionQueue,
   type QueueTab,
-  queueCounts,
   type ScheduledSend,
 } from "./scheduledqueue";
 
@@ -106,26 +105,20 @@ export function relativeWeek(
 }
 
 /**
- * The queue cut the way the page reads it, and the message that goes next.
+ * The open messages cut the way the page reads them, and the one that goes next.
  *
  * Only a waiting message can be next: one already handed to delivery has gone.
- * History reads newest first by the moment a row closed: the delivery's time
- * for a sent message, else its last change. So the message just sent is the
- * first row, whatever time it was scheduled for.
  */
 export function readQueue(sends: readonly ScheduledSend[]) {
-  const { upcoming, attention, history } = partitionQueue(sends);
+  const { upcoming, attention } = partitionQueue(sends);
   const waiting = upcoming.filter((send) => send.status === "scheduled");
   return {
     upcoming,
     attention,
-    history: [...history].sort(
-      (a, b) => Date.parse(closedMoment(b)) - Date.parse(closedMoment(a)),
-    ),
     next: [...waiting].sort(
       (a, b) => Date.parse(a.scheduled_at) - Date.parse(b.scheduled_at),
     )[0],
-    counts: queueCounts(sends),
+    counts: { upcoming: upcoming.length, attention: attention.length },
   };
 }
 

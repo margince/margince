@@ -9,7 +9,6 @@ package activities
 import (
 	"context"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -17,9 +16,7 @@ import (
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
-	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/mailquote"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -30,9 +27,12 @@ type HomeSource struct {
 	taskSource, taskKey string
 	version             int64
 	EmailExcerpt        *string
-	DeliveryIssue       *commonapi.HomeDealSourceDeliveryIssue
-	TaskDone            bool
-	PastDealSuggestion  bool
+	// Excerpt quotes the source, whichever way it went. A mail with a standing
+	// delivery issue has none: nobody read those words.
+	Excerpt            *string
+	DeliveryIssue      *commonapi.HomeDealSourceDeliveryIssue
+	TaskDone           bool
+	PastDealSuggestion bool
 
 	RepliedAt    *time.Time
 	TaskTitle    *string
@@ -72,8 +72,8 @@ func HomeSourcesTx(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID, check
 	}
 	rows, err := tx.Query(ctx, `SELECT a.id, a.kind, a.version, coalesce(a.source_system,''), coalesce(a.source_id,''), a.occurred_at, COALESCE(a.direction = 'inbound', false), a.source_author_id,
             CASE WHEN a.kind = 'email' AND a.direction = 'outbound' THEN (`+deliveryIssueSQL("a", confirmedPark)+`) END,
-            CASE WHEN a.kind = 'email' AND a.direction = 'inbound' THEN left(a.body, 2048) END,
-            CASE WHEN a.kind = 'email' AND a.direction = 'inbound' THEN a.subject END, a.body_completeness,
+            CASE WHEN a.kind <> 'task' THEN left(a.body, 2048) END,
+            CASE WHEN a.kind <> 'task' THEN a.subject END, a.body_completeness, a.system_text,
             a.kind = 'task' AND a.is_done IS TRUE, `+pastDealSuggestionSQL(ctx)+`, `+replyAt+`,
             CASE WHEN a.kind = 'task' AND a.is_done IS NOT TRUE THEN a.subject END,
             CASE WHEN a.kind = 'task' AND a.is_done IS NOT TRUE THEN a.assignee_id END,
@@ -89,52 +89,22 @@ func HomeSourcesTx(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID, check
 	defer rows.Close()
 	for rows.Next() {
 		var s HomeSource
-		var body, subject *string
-		var completeness string
-		if err := rows.Scan(&s.ID, &s.Kind, &s.version, &s.taskSource, &s.taskKey, &s.OccurredAt, &s.Inbound, &s.AuthorID, &s.DeliveryIssue, &body, &subject, &completeness, &s.TaskDone, &s.PastDealSuggestion, &s.RepliedAt, &s.TaskTitle, &s.TaskAssignee, &s.ContactID, &s.BookedByBuyer, &s.CreatedAt, &s.IsReply); err != nil {
+		var text homeText
+		if err := rows.Scan(&s.ID, &s.Kind, &s.version, &s.taskSource, &s.taskKey, &s.OccurredAt, &s.Inbound, &s.AuthorID, &s.DeliveryIssue, &text.body, &text.subject, &text.completeness, &text.system, &s.TaskDone, &s.PastDealSuggestion, &s.RepliedAt, &s.TaskTitle, &s.TaskAssignee, &s.ContactID, &s.BookedByBuyer, &s.CreatedAt, &s.IsReply); err != nil {
 			return nil, err
 		}
-		s.EmailExcerpt = homeEmailExcerpt(body, subject, completeness)
+		if s.Inbound && s.Kind == string(commonapi.ActivityKindEmail) {
+			s.EmailExcerpt = homeEmailExcerpt(text.body, text.subject, text.completeness)
+		}
+		if s.DeliveryIssue == nil {
+			s.Excerpt = homeSourceExcerpt(ctx, s.Kind, text)
+		}
 		out[s.ID] = s
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
 	return out, keepReadable(ctx, tx, out)
-}
-
-// Keep the sender's own text. A forwarded message or quoted history alone
-// cannot establish what the sender said about the next step.
-func homeEmailExcerpt(body, subject *string, completeness string) *string {
-	// Only a body read in full or in part is known to be the sender's. A forwarded,
-	// unreadable or unchecked one may hold another author's words.
-	if body == nil || completeness != "complete" && completeness != "partial" {
-		return nil
-	}
-	title := ""
-	if subject != nil {
-		title = *subject
-	}
-	_, text := mailquote.Preamble(*body)
-	lines := strings.Split(text, "\n")
-	end := mailquote.OwnTextEnd(lines, title)
-	if blocks := mailquote.ForwardedBlocks(lines, title); len(blocks) > 0 {
-		end = min(end, blocks[0].Header)
-	}
-	for _, line := range lines[:end] {
-		if strings.HasPrefix(strings.TrimSpace(line), ">") {
-			return nil
-		}
-	}
-	own := strings.TrimSpace(strings.Join(lines[:end], "\n"))
-	if own == "" {
-		return nil
-	}
-	excerpt := mailcopy.WordSnippet(EmailSummaryText(own, title), 180)
-	if excerpt == "" {
-		return nil
-	}
-	return &excerpt
 }
 
 // HomeHolder names who holds an activity and when it happened, and nothing of

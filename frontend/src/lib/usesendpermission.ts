@@ -7,11 +7,8 @@ import { throwProblem, throwProblemOr } from "./problem";
 // Asking the engine whether a message would be allowed, before anybody presses
 // Send.
 //
-// ONE hook for every surface that stages a send. The composer, the scheduled
-// send and the held-draft approval card each ask the same question about the
-// same message, and each having its own fetch is how two surfaces come to
-// disagree about one message — one saying it will go, the other that it will
-// not, with no way to tell which is right.
+// The approval card asks through this hook. The scheduled queue asks about all
+// its messages in one request, and the server gives it the same answer.
 //
 // It asks the SERVER rather than reasoning from the record it has on screen.
 // The answer depends on evidence a composer cannot see — a suppression row, a
@@ -182,10 +179,11 @@ export function useSendPermission(args: {
 // An answer is one this build can draw only when it names each addressee
 // once, names no one else, and states `would_refuse` for each. A missing
 // recipient would read as allowed; an unasked one could drive the status.
-function answersEveryone(
+export function answersEveryone(
   preview: Preview | undefined,
-  asked: readonly string[],
+  addresses: readonly string[],
 ): preview is Preview {
+  const asked = distinctAddresses(addresses);
   if (!preview || !Array.isArray(preview.recipients)) return false;
   const answered = new Set<string>();
   const wire: readonly unknown[] = preview.recipients;

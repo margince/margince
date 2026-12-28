@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strconv"
 
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
@@ -35,22 +36,21 @@ func (r approvalPreviewReader) scheduledApprovalPreview(ctx context.Context, app
 		out.State = previewStaleState
 		return out, nil
 	}
-	input, additional, err := message.PreviewMessage()
+	input, origin, err := message.PreviewMessage()
 	if err != nil {
 		return out, nil //nolint:nilerr // Invalid persisted mail input leaves the held decision incomplete.
 	}
-	links, origin := message.Links, activities.FromAccount(message.Links)
+	links := origin.Named()
 	if !message.Anchor.IsZero() {
-		origin = activities.FromActivity(message.Anchor)
-		links, err = origin.Resolve(ctx, r.activities)
+		inherited, err := activities.FromActivity(message.Anchor).Resolve(ctx, r.activities)
 		if previewUnavailable(err) {
 			return out, nil
 		}
 		if err != nil {
 			return nil, err
 		}
+		links = slices.Concat(inherited, links)
 	}
-	links = append(links, additional...)
 	if err := r.populateFrozenMessage(ctx, input, links, out); err != nil {
 		if previewUnavailable(err) {
 			return out, nil

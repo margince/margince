@@ -1,4 +1,4 @@
-<!-- describes: backend/internal/modules/activities/classifybody.go backend/internal/modules/activities/mailservicerequest.go backend/internal/compose/owedverdict/prompt.go backend/internal/compose/mailworker.go backend/internal/compose/ownerassessment.go backend/internal/compose/ownerprompts.go backend/internal/compose/ownervotes.go backend/internal/modules/ai/mailbinding.go backend/internal/modules/ai/maildispatch.go backend/internal/compose/mailroute.go backend/internal/compose/ownerguidance.go backend/internal/compose/ownerinstructionprompt.go backend/internal/compose/mailguidancekinds.go backend/internal/compose/certcase_ownermail.go backend/internal/modules/ai/taskinstruction.go backend/internal/modules/ai/taskinstructionstore.go backend/internal/modules/ai/taskinstructionworkspace.go backend/internal/compose/maileval backend/internal/compose/mailevalcmd backend/internal/modules/activities/mailassessment.go backend/internal/modules/activities/mailassessmentsource.go backend/internal/modules/activities/mailevidence.go backend/internal/modules/activities/mailattention.go backend/internal/modules/activities/mailinstructions.go backend/internal/modules/activities/mailselection.go backend/internal/modules/capture/mailrevision.go backend/internal/modules/capture/mailqueue.go -->
+<!-- describes: backend/internal/modules/activities/classifybody.go backend/internal/modules/activities/mailservicerequest.go backend/internal/compose/owedverdict/prompt.go backend/internal/compose/mailworker.go backend/internal/compose/ownerassessment.go backend/internal/compose/ownerprompts.go backend/internal/compose/ownervotes.go backend/internal/modules/ai/mailbinding.go backend/internal/modules/ai/maildispatch.go backend/internal/compose/mailroute.go backend/internal/compose/ownerguidance.go backend/internal/compose/ownerinstructionprompt.go backend/internal/compose/mailguidancekinds.go backend/internal/compose/certcase_ownermail.go backend/internal/modules/ai/taskinstruction.go backend/internal/modules/ai/taskinstructionstore.go backend/internal/modules/ai/taskinstructionworkspace.go backend/internal/compose/maileval backend/internal/compose/mailevalcmd backend/internal/modules/activities/mailassessment.go backend/internal/modules/activities/mailassessmentsource.go backend/internal/modules/activities/mailevidence.go backend/internal/modules/activities/mailattention.go backend/internal/modules/activities/mailinstructions.go backend/internal/modules/activities/mailselection.go backend/internal/modules/capture/mailrevision.go backend/internal/modules/capture/mailqueue.go backend/internal/modules/capture/threadwakehidden.go -->
 # How Margince assesses email for one reader
 
 A salary negotiation can deserve a reply and still belong to its participants. An invitation
@@ -328,9 +328,13 @@ removes that reader’s assessment with it. Reconnecting cannot restore that cho
 A settled privacy decision can change which earlier messages explain a reply.
 Once no sibling still needs a verdict, the queue revisits that reader's machine assessments and
 unfinished claims in the thread. A verdict does not count mail that is hidden at that time, or mail
-about a contact with a processing restriction. If the last sibling is hidden only after that
-verdict, the queue waits until that mail returns and gets its own. A late checkpoint cannot cancel
-the new pass. Imports that never entered the queue stay out.
+about a contact with a processing restriction. The last sibling may be hidden or restricted only
+after that verdict. The next confidentiality pass then queues the reader's mail in the thread again,
+once. The same holds when that sibling is erased, archived or put under a legal hold and its
+question ends without a verdict. Hiding a sibling again starts no new pass until the thread's
+answer reaches more mail, or an owner decides about the thread.
+While the mail queue is off, the thread waits, and it gets its pass once the queue is on.
+A late checkpoint cannot cancel the new pass. Imports that never entered the queue stay out.
 Individual failures log an error and leave other messages running. A checkpoint error stops the pass.
 A completed assessment survives a lost acknowledgement. The next pass reuses it while its
 instructions are the present ones. Watch the
