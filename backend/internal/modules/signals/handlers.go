@@ -50,7 +50,7 @@ func (h Handlers) ListSignals(w http.ResponseWriter, r *http.Request, params sig
 		httperr.Write(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, signalsapi.SignalListResponse{Data: signals, Page: pageInfo(page)})
+	httperr.WriteJSON(w, http.StatusOK, signalsapi.SignalListResponse{Data: signals, Page: page.PageInfo()})
 }
 
 // CreateSignal implements POST /signals.
@@ -183,12 +183,4 @@ func (h Handlers) GetSignalIntroPath(w http.ResponseWriter, r *http.Request, id 
 // entity, so the assertion lives here, not in the store).
 func pathID[K ids.EntityKind](id commonapi.Id) ids.ID[K] {
 	return ids.From[K](ids.UUID(id))
-}
-
-func pageInfo(p storekit.Page) commonapi.PageInfo {
-	info := commonapi.PageInfo{HasMore: p.HasMore}
-	if p.NextCursor != "" {
-		info.NextCursor = &p.NextCursor
-	}
-	return info
 }

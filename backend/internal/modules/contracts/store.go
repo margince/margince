@@ -223,10 +223,10 @@ func scanContract(row pgx.Row, active []fieldcatalog.Column) (commonapi.Contract
 		c.AdditionalProperties = values
 	}
 	c.Id = openapi_types.UUID(id)
-	c.CompanyId = uuidPtr(&companyID)
-	c.DealId = uuidPtr(dealID)
-	c.ProjectId = uuidPtr(projectID)
-	c.SupersededById = uuidPtr(supersededBy)
+	c.CompanyId = new(openapi_types.UUID(companyID))
+	c.DealId = (*openapi_types.UUID)(dealID)
+	c.ProjectId = (*openapi_types.UUID)(projectID)
+	c.SupersededById = (*openapi_types.UUID)(supersededBy)
 	c.CapturedBy = &capturedBy
 	c.ValueBasis = commonapi.ContractValueBasis(basis)
 	contractStatus := commonapi.ContractStatus(status)
@@ -264,14 +264,6 @@ func anchorOf(c commonapi.Contract) (ids.UUID, error) {
 		return ids.UUID{}, fmt.Errorf("contracts: a write reached contract %s with its counterparty withheld", ids.UUID(c.Id))
 	}
 	return ids.UUID(*c.CompanyId), nil
-}
-
-func uuidPtr(id *ids.UUID) *openapi_types.UUID {
-	if id == nil {
-		return nil
-	}
-	converted := openapi_types.UUID(*id)
-	return &converted
 }
 
 // GetContract reads one agreement.

@@ -46,7 +46,7 @@ func (h Handlers) ListProjects(w http.ResponseWriter, r *http.Request, params pr
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, projectsapi.ProjectListResponse{Data: projects, Page: pageInfo(page)})
+	httperr.WriteJSON(w, http.StatusOK, projectsapi.ProjectListResponse{Data: projects, Page: page.PageInfo()})
 }
 
 // CreateProject opens a body of work on a company.

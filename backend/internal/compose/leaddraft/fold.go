@@ -21,6 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/convstate"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
 
@@ -37,7 +38,7 @@ func FromLead(
 	req Request,
 	envelope draftfloor.Envelope,
 ) contactdraft.Input {
-	titles, _, _ := contactdraft.NamesForGreeting(deref(lead.FullName))
+	titles, _, _ := contactdraft.NamesForGreeting(optional.OrEmpty(lead.FullName))
 	return contactdraft.Input{
 		Intent:    strings.TrimSpace(req.Intent),
 		Subject:   strings.TrimSpace(req.Subject),
@@ -50,7 +51,7 @@ func FromLead(
 
 // recipientOf is who the draft is addressed to, off the lead's own columns.
 func recipientOf(lead commonapi.Lead, activities []commonapi.Activity) contactdraft.RecipientIn {
-	full := deref(lead.FullName)
+	full := optional.OrEmpty(lead.FullName)
 	_, first, last := contactdraft.NamesForGreeting(full)
 	out := contactdraft.RecipientIn{
 		ID:        lead.Id.String(),
@@ -62,7 +63,7 @@ func recipientOf(lead commonapi.Lead, activities []commonapi.Activity) contactdr
 		// lead rather than a company link — the contract says so where
 		// the column is declared — so this is what they called themselves and
 		// never a record we hold about them.
-		Employer: deref(lead.CompanyName),
+		Employer: optional.OrEmpty(lead.CompanyName),
 	}
 	if lead.Email != nil {
 		out.Email = string(*lead.Email)
@@ -122,11 +123,4 @@ func lastEachWay(rows []commonapi.Activity) (inbound, outbound occurredday.Momen
 func ConversationState(activities []commonapi.Activity, now time.Time, zone *time.Location, logged ...commonapi.Activity) convstate.State {
 	inbound, outbound := lastEachWay(activities)
 	return draftcore.ClassifyWithLogged(now, zone, inbound, outbound, append(slices.Clone(activities), logged...))
-}
-
-func deref(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
 }

@@ -26,9 +26,5 @@ func (h Handlers) ListContactOverrides(w http.ResponseWriter, r *http.Request, i
 		writeConsentErr(w, r, err)
 		return
 	}
-	info := commonapi.PageInfo{HasMore: page.HasMore}
-	if page.NextCursor != "" {
-		info.NextCursor = &page.NextCursor
-	}
-	httperr.WriteJSON(w, http.StatusOK, complianceapi.StandingOverridesPage{Data: rows, Page: info})
+	httperr.WriteJSON(w, http.StatusOK, complianceapi.StandingOverridesPage{Data: rows, Page: page.PageInfo()})
 }

@@ -89,14 +89,6 @@ func (h Handlers) SeedWorkspacePipelineTx(ctx context.Context, tx pgx.Tx, name s
 	return h.store.SeedPipelineTx(ctx, tx, name, open)
 }
 
-func pageInfo(p storekit.Page) commonapi.PageInfo {
-	info := commonapi.PageInfo{HasMore: p.HasMore, Total: p.Total}
-	if p.NextCursor != "" {
-		info.NextCursor = &p.NextCursor
-	}
-	return info
-}
-
 // WriteOfferError maps a deals.Store error onto the wire the SAME way
 // every offer handler in this package does — exported so compose's
 // regenerateOffer shadow (arc 4b: it calls Store.RegenerateOffer directly

@@ -15,7 +15,6 @@ import (
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
-	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -54,16 +53,6 @@ func TestAccountStrengthToWireLeavesTheContributorNullWithoutContacts(t *testing
 	}
 	if wire.ContactCount != 0 {
 		t.Errorf("contact_count = %d, want 0", wire.ContactCount)
-	}
-}
-
-func TestPageInfoOmitsACursorItDoesNotHave(t *testing.T) {
-	if got := pageInfo(storekit.Page{}); got.HasMore || got.NextCursor != nil {
-		t.Errorf("pageInfo(zero) = %+v, want has_more false and no cursor", got)
-	}
-	got := pageInfo(storekit.Page{HasMore: true, NextCursor: "abc"})
-	if !got.HasMore || got.NextCursor == nil || *got.NextCursor != "abc" {
-		t.Errorf("pageInfo = %+v, want has_more true carrying the cursor", got)
 	}
 }
 
