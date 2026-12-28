@@ -103,6 +103,9 @@ var ownPools = gatekit.Waive(map[string]string{
 		"between a move's commit and the next connection, which only an acquire hook on the pool config can " +
 		"time, and the shared pool must not carry one. Bounded by testdb.OwnPoolFromConfig, per-test and " +
 		"closed with the test.",
+	"internal/modules/identity/companylookup_integration_test.go": "a pool of one connection is what shows that a " +
+		"credential check never asks the pool again inside its transaction, and the shared pool is wider. Bounded by " +
+		"testdb.OwnPoolFromConfig, per-test and closed with the test.",
 	"internal/modules/identity/authcost_integration_test.go": "it counts the protocol round trips of one " +
 		"sign-in, which only a connection hook on the pool config can see, and the shared pool must not carry one. " +
 		"Bounded by testdb.OwnPoolFromConfig, per-test and closed with the test.",
