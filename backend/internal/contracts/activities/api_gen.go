@@ -4600,8 +4600,8 @@ type ScheduledSendCheck struct {
 	// Preview Absent when this message was not checked.
 	Preview *SendAuthorizationPreview `json:"preview,omitempty"`
 
-	// Version The version of the message that was checked.
-	Version *int64 `json:"version,omitempty"`
+	// Version The message's version when it was listed.
+	Version int64 `json:"version"`
 }
 
 // ScheduledSendChecksResponse defines model for ScheduledSendChecksResponse.

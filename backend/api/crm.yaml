@@ -71827,12 +71827,13 @@ components:
       required: [data]
       properties:
         data: { type: array, items: { $ref: '#/components/schemas/ScheduledSendCheck' } }
+
     ScheduledSendCheck:
       type: object
-      required: [id]
+      required: [id, version]
       properties:
         id: { type: string, format: uuid, description: The scheduled message. }
-        version: { type: integer, format: int64, description: The version of the message that was checked. }
+        version: { type: integer, format: int64, description: The message's version when it was listed. }
         preview:
           allOf: [{ $ref: '#/components/schemas/SendAuthorizationPreview' }]
           description: Absent when this message was not checked.

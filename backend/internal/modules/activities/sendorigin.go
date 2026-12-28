@@ -85,6 +85,15 @@ func FromAccount(links []ActivityLinkInput) SendOrigin {
 	return SendOrigin{links: links}
 }
 
+// Named are the records the sender named themselves. A reply also inherits its
+// anchor's, which Resolve reads.
+func (o SendOrigin) Named() []ActivityLinkInput {
+	if o.isReply() {
+		return o.also
+	}
+	return o.links
+}
+
 // isReply reports whether this origin continues an existing conversation.
 func (o SendOrigin) isReply() bool { return o.reply }
 

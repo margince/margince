@@ -107,23 +107,61 @@ func TestASendCheckAnswersWhatThePreviewOfThatMessageAnswers(t *testing.T) {
 	assertParity(false)
 }
 
-func TestSendChecksListEveryWaitingMailAndCheckTheSoonest(t *testing.T) {
+func TestAFailedSendCheckLeavesTheOthersChecked(t *testing.T) {
 	t.Parallel()
 	p := setupPreflight(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
 	id := p.scheduleFor(t, clocktest.Now(t).Add(2*time.Hour))
 	p.cloneScheduled(t, id, 2, activities.ScheduledStatusCancelled, p.user, false)
-	p.cloneScheduled(t, id, 52, activities.ScheduledStatusScheduled, p.user, false)
+	p.cloneScheduled(t, id, 2, activities.ScheduledStatusScheduled, p.user, false)
 	// A payload this build did not write cannot be asked about.
 	if _, err := p.Owner.Exec(t.Context(), `UPDATE scheduled_send SET payload_version = 1 WHERE id = $1`, id); err != nil {
 		t.Fatal(err)
 	}
 	checks := p.sendChecks(t)
-	if len(checks) != 53 || checks[0].ID != id.String() {
-		t.Fatalf("%d checks starting at %s, want 53 starting at the soonest", len(checks), checks[0].ID)
+	if len(checks) != 3 || checks[0].ID != id.String() {
+		t.Fatalf("the checks are %+v, want the three waiting messages, the soonest first", checks)
 	}
 	for i, check := range checks {
-		if want := i > 0 && i < 50; (check.Preview != nil) != want {
+		if want := i > 0; (check.Preview != nil) != want {
+			t.Errorf("message %d is checked: %t, want %t", i, check.Preview != nil, want)
+		}
+	}
+}
+
+// countingPreviewer answers every question at once and counts them.
+type countingPreviewer struct{ asked int }
+
+func (c *countingPreviewer) Preview(context.Context, commsauthz.Request) (commsauthz.DecisionSet, error) {
+	c.asked++
+	return commsauthz.DecisionSet{}, nil
+}
+
+func (c *countingPreviewer) PreviewTx(ctx context.Context, _ pgx.Tx, req commsauthz.Request) (commsauthz.DecisionSet, error) {
+	return c.Preview(ctx, req)
+}
+
+func TestSendChecksAskAboutTheFiftySoonestAndListTheRest(t *testing.T) {
+	t.Parallel()
+	p := setupPreflight(t)
+	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
+	id := p.scheduleFor(t, clocktest.Now(t).Add(2*time.Hour))
+	p.cloneScheduled(t, id, 52, activities.ScheduledStatusScheduled, p.user, false)
+	reader, engine := p.scheduledReader(t, uuidOf(t, p.user), nil), &countingPreviewer{}
+	store := activities.NewStore(p.DB())
+	waiting, err := store.ListScheduledSends(reader, activities.ScheduledSendFilter{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	checks, err := store.CheckWaitingSends(reader, engine, time.Hour)
+	if err != nil || len(checks) != 53 || len(waiting) != 53 || engine.asked != 50 {
+		t.Fatalf("%d of %d messages listed and %d asked about: %v; want all 53 and 50", len(checks), len(waiting), engine.asked, err)
+	}
+	for i, check := range checks {
+		if check.ID != waiting[i].ID || i > 0 && waiting[i].ScheduledAt.Before(waiting[i-1].ScheduledAt) {
+			t.Errorf("message %d is %s, want %s, the next soonest", i, check.ID, waiting[i].ID)
+		}
+		if want := i < 50; (check.Preview != nil) != want {
 			t.Errorf("message %d is checked: %t, want %t", i, check.Preview != nil, want)
 		}
 	}
@@ -155,13 +193,13 @@ func TestSendChecksStopWithTheRequestAndNeedTheSendGrant(t *testing.T) {
 	ctx, cancel := context.WithCancel(p.scheduledReader(t, uuidOf(t, p.user), nil))
 	defer cancel()
 	engine := &cancellingPreviewer{cancel: cancel}
-	if _, err := store.CheckWaitingSends(ctx, engine, time.Minute); !errors.Is(err, context.Canceled) || engine.asked != 1 {
+	if _, err := store.CheckWaitingSends(ctx, engine, time.Hour); !errors.Is(err, context.Canceled) || engine.asked != 1 {
 		t.Errorf("an ended request asked %d times and answered %v, want one question and the cancellation", engine.asked, err)
 	}
-	if _, err := store.CheckWaitingSends(p.scheduledReader(t, uuidOf(t, p.user), nil, "activity"), engine, time.Minute); !errors.Is(err, apperrors.ErrPermissionDenied) {
+	if _, err := store.CheckWaitingSends(p.scheduledReader(t, uuidOf(t, p.user), nil, "activity"), engine, time.Hour); !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Errorf("a seat that may not send reads %v, want a refusal", err)
 	}
-	if checks, err := store.CheckWaitingSends(p.scheduledReader(t, ids.NewV7(), nil), engine, time.Minute); err != nil || len(checks) != 0 {
+	if checks, err := store.CheckWaitingSends(p.scheduledReader(t, ids.NewV7(), nil), engine, time.Hour); err != nil || len(checks) != 0 {
 		t.Errorf("another seat reads %d checks: %v", len(checks), err)
 	}
 	asked := engine.asked

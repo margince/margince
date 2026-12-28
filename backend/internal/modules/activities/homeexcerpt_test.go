@@ -8,6 +8,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
+	"github.com/margince/margince/backend/internal/shared/kernel/calendarevent"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 )
 
@@ -29,8 +30,8 @@ func TestAHomeRowQuotesTheAuthorsWordsOfItsSource(t *testing.T) {
 		"a mail with neither":                  {"email", "", "> Call today.", "complete", nil, ""},
 		"a chat message":                       {"message", "", "Is Friday fine?", "complete", nil, "Is Friday fine?"},
 		"a meeting by its subject":             {"meeting", "Rollout plan", "Agenda", "complete", nil, "Rollout plan"},
-		"a meeting with a description only":    {"meeting", "", "Organizer: a@b.test\nAttendees: c@d.test\n\nFirst look at the line.", "complete", nil, "First look at the line."},
-		"a meeting with a calendar header":     {"meeting", " ", "Organizer: a@b.test\nAttendees: c@d.test", "complete", nil, ""},
+		"a meeting with a description only":    {"meeting", "", calendarevent.OrganizerLabel + "a@b.test\nAttendees: c@d.test\n\nFirst look at the line.", "complete", nil, "First look at the line."},
+		"a meeting with a calendar header":     {"meeting", " ", calendarevent.OrganizerLabel + "a@b.test\nAttendees: c@d.test", "complete", nil, ""},
 		"a note by its first line":             {"note", "", "\n---\n## **Decision**: go\nThen more.", "complete", nil, "Decision: go"},
 		"a call titled by a model":             {"call", "Budget call summary", "They have budget.\nMore.", "complete", generated, "They have budget."},
 		"a meeting titled from the catalog":    {"meeting", "This message was also sent as HTML.", "", "complete", template, ""},

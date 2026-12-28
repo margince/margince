@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -55,7 +56,7 @@ func (s *Store) CheckWaitingSends(ctx context.Context, previewer SendPreviewer, 
 				return nil, ctx.Err()
 			}
 			if err != nil {
-				slog.WarnContext(ctx, "waiting message listed without its send check", "err", err, "scheduled_send", message.ID)
+				logUncheckedSend(ctx, message.ID, err)
 			} else {
 				check.Preview = &preview
 			}
@@ -65,15 +66,26 @@ func (s *Store) CheckWaitingSends(ctx context.Context, previewer SendPreviewer, 
 	return out, nil
 }
 
-// previewWaiting asks about the frozen message what its fire will ask.
+// logUncheckedSend logs a refusal by its code alone, because its words can quote
+// a private file name.
+func logUncheckedSend(ctx context.Context, id ids.UUID, err error) {
+	cause := slog.Any("err", err)
+	if fault, refused := httperr.Classify(err); refused {
+		code := fault.Code
+		if len(fault.Fields) > 0 {
+			code = fault.Fields[0].Code
+		}
+		cause = slog.String("cause", code)
+	}
+	slog.WarnContext(ctx, "waiting message listed without its send check", cause, "scheduled_send", id)
+}
+
+// previewWaiting asks the frozen message's question as the preview endpoints do.
+// The fire may also spend a recorded exception, which this does not look for.
 func (s *Store) previewWaiting(ctx context.Context, message ScheduledSend, previewer SendPreviewer) (SendPreview, error) {
-	in, also, err := message.PreviewMessage()
+	in, origin, err := message.PreviewMessage()
 	if err != nil {
 		return SendPreview{}, err
-	}
-	origin := FromAccount(message.Links)
-	if message.OriginKind == originKindReply {
-		origin = FromActivity(message.Anchor).AlsoFiledUnder(also)
 	}
 	return s.PreviewSend(ctx, origin, previewInputOf(in), previewer)
 }

@@ -51686,9 +51686,9 @@ export interface components {
             id: string;
             /**
              * Format: int64
-             * @description The version of the message that was checked.
+             * @description The message's version when it was listed.
              */
-            version?: number;
+            version: number;
             /** @description Absent when this message was not checked. */
             preview?: components["schemas"]["SendAuthorizationPreview"];
         };

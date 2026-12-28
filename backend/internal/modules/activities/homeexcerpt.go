@@ -9,6 +9,7 @@ import (
 
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
+	"github.com/margince/margince/backend/internal/shared/kernel/calendarevent"
 	"github.com/margince/margince/backend/internal/shared/kernel/mailquote"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 )
@@ -17,9 +18,6 @@ const (
 	homeEmailExcerptChars  = 180
 	homeSourceExcerptChars = 120
 )
-
-// calendarHeader opens the block calendar capture writes above a meeting's description.
-const calendarHeader = "Organizer: "
 
 // homeText is the text of one activity a Home row may quote.
 type homeText struct {
@@ -99,7 +97,7 @@ func bodyBySystem(message *systemtext.Message) bool {
 
 // firstPlainLine is the first line that says something, without its Markdown marks.
 func firstPlainLine(body string) string {
-	if strings.HasPrefix(body, calendarHeader) {
+	if strings.HasPrefix(body, calendarevent.OrganizerLabel) {
 		_, body, _ = strings.Cut(body, "\n\n")
 	}
 	for line := range strings.Lines(body) {

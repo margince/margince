@@ -20,10 +20,10 @@ import (
 // ScheduledSendFilter narrows the caller's list. The zero value lists everything.
 type ScheduledSendFilter struct {
 	Status string
-	// OpenOnly leaves out the messages the history lists.
+	// OpenOnly leaves out finished messages.
 	OpenOnly bool
-	// ActivityID keeps the message that produced this sent copy.
-	ActivityID ids.UUID
+	// ActivityID keeps the message that produced this sent copy. Nil keeps all.
+	ActivityID *ids.UUID
 }
 
 // scheduledSendFinishedSQL holds for a message nothing more happens to.
@@ -52,8 +52,8 @@ func (s *Store) ListScheduledSends(ctx context.Context, filter ScheduledSendFilt
 		if filter.OpenOnly {
 			where = append(where, "NOT ("+scheduledSendFinishedSQL+")")
 		}
-		if !filter.ActivityID.IsZero() {
-			where = append(where, fmt.Sprintf("%s = $%d", deliveryActivitySQL, arg(filter.ActivityID)))
+		if filter.ActivityID != nil {
+			where = append(where, fmt.Sprintf("%s = $%d", deliveryActivitySQL, arg(*filter.ActivityID)))
 		}
 		return where, "ORDER BY scheduled_at ASC, id"
 	})

@@ -65,7 +65,7 @@ func (h Handlers) ListScheduledSends(w http.ResponseWriter, r *http.Request, par
 		filter.OpenOnly = *params.Open
 	}
 	if params.ActivityId != nil {
-		filter.ActivityID = ids.UUID(*params.ActivityId)
+		filter.ActivityID = new(ids.UUID(*params.ActivityId))
 	}
 	rows, err := h.store.ListScheduledSends(r.Context(), filter)
 	if err != nil {
@@ -97,7 +97,7 @@ func (h Handlers) ListScheduledSendChecks(w http.ResponseWriter, r *http.Request
 	}
 	out := activitiesapi.ScheduledSendChecksResponse{Data: make([]activitiesapi.ScheduledSendCheck, 0, len(checks))}
 	for _, check := range checks {
-		entry := activitiesapi.ScheduledSendCheck{Id: openapi_types.UUID(check.ID), Version: &check.Version}
+		entry := activitiesapi.ScheduledSendCheck{Id: openapi_types.UUID(check.ID), Version: check.Version}
 		if check.Preview != nil {
 			entry.Preview = new(previewResponse(*check.Preview))
 		}
