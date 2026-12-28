@@ -27,7 +27,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/ratelimit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/fieldcatalog"
 	"github.com/margince/margince/backend/pkg/extension"
@@ -111,6 +110,13 @@ func pageLimit(n int) *int {
 		return nil
 	}
 	return &n
+}
+
+func optional(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
 }
 
 // idFilter parses an id filter, where empty means no filter.
@@ -245,9 +251,9 @@ func dealInput(q extension.DealQuery) (deals.ListDealsInput, error) {
 		return deals.ListDealsInput{}, err
 	}
 	return deals.ListDealsInput{
-		Cursor: optional.NonEmpty(q.Cursor), Limit: limit, Query: optional.NonEmpty(q.Search),
-		StageID: stage, OwnerID: owner, CompanyID: company, Status: optional.NonEmpty(q.Status),
-		SourceSystem: optional.NonEmpty(q.SourceSystem), SourceID: optional.NonEmpty(q.SourceID),
+		Cursor: optional(q.Cursor), Limit: limit, Query: optional(q.Search),
+		StageID: stage, OwnerID: owner, CompanyID: company, Status: optional(q.Status),
+		SourceSystem: optional(q.SourceSystem), SourceID: optional(q.SourceID),
 		CustomFilters: q.CustomFields, IncludeArchived: q.IncludeArchived,
 	}, nil
 }
@@ -299,9 +305,9 @@ func (c extensionCompanies) List(ctx context.Context, q extension.CompanyQuery) 
 		return extension.Page[crm.Company]{}, portRefusal(err)
 	}
 	rows, page, err := c.store().ListCompaniesTx(ctx, c.core.tx, contacts.ListCompaniesInput{
-		Cursor: optional.NonEmpty(q.Cursor), Limit: limit, Query: optional.NonEmpty(q.Search), OwnerID: owner,
-		Domain: optional.NonEmpty(q.Domain), Status: contacts.OneStatus(optional.NonEmpty(q.Status)),
-		SourceSystem: optional.NonEmpty(q.SourceSystem), SourceID: optional.NonEmpty(q.SourceID),
+		Cursor: optional(q.Cursor), Limit: limit, Query: optional(q.Search), OwnerID: owner,
+		Domain: optional(q.Domain), Status: contacts.OneStatus(optional(q.Status)),
+		SourceSystem: optional(q.SourceSystem), SourceID: optional(q.SourceID),
 		CustomFilters: q.CustomFields, IncludeArchived: q.IncludeArchived,
 	}, cols)
 	if err != nil {
@@ -348,8 +354,8 @@ func (s extensionSignals) List(ctx context.Context, q extension.SignalQuery) (ex
 		return extension.Page[crm.Signal]{}, err
 	}
 	in := signals.ListSignalsInput{
-		Cursor: optional.NonEmpty(q.Cursor), Limit: limit, Kind: optional.NonEmpty(q.Kind), Status: optional.NonEmpty(q.Status),
-		ResolutionState: optional.NonEmpty(q.ResolutionState), IncludeArchived: q.IncludeArchived,
+		Cursor: optional(q.Cursor), Limit: limit, Kind: optional(q.Kind), Status: optional(q.Status),
+		ResolutionState: optional(q.ResolutionState), IncludeArchived: q.IncludeArchived,
 	}
 	if company != nil {
 		in.CompanyID = &company.UUID
@@ -400,8 +406,8 @@ func (a extensionActivities) List(ctx context.Context, q extension.ActivityQuery
 		return extension.Page[crm.Activity]{}, err
 	}
 	in := activities.ListActivitiesInput{
-		Cursor: optional.NonEmpty(q.Cursor), Limit: limit, Kind: optional.NonEmpty(q.Kind), Query: optional.NonEmpty(q.Search),
-		EntityType: optional.NonEmpty(q.EntityType), CustomFilters: q.CustomFields, IncludeArchived: q.IncludeArchived,
+		Cursor: optional(q.Cursor), Limit: limit, Kind: optional(q.Kind), Query: optional(q.Search),
+		EntityType: optional(q.EntityType), CustomFilters: q.CustomFields, IncludeArchived: q.IncludeArchived,
 	}
 	if q.EntityID != "" {
 		entity, err := ids.Parse(q.EntityID)

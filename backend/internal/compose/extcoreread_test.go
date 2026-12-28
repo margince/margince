@@ -98,6 +98,9 @@ func TestTheReadHelpersTreatEmptyAsNoFilterAndRefuseWhatIsMalformed(t *testing.T
 	if pageLimit(0) != nil || *pageLimit(7) != 7 {
 		t.Error("pageLimit: zero must be nil and a count must be kept")
 	}
+	if optional("") != nil || *optional("x") != "x" {
+		t.Error("optional: empty must be nil and a value must be kept")
+	}
 	if got, err := idFilter[ids.DealKind](""); got != nil || err != nil {
 		t.Errorf("idFilter(empty) = %v, %v; want no filter", got, err)
 	}

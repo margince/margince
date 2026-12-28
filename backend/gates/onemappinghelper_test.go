@@ -17,8 +17,6 @@ import (
 	"strings"
 	"testing"
 
-	openapi_types "github.com/oapi-codegen/runtime/types"
-
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/gatekit"
@@ -57,10 +55,10 @@ var (
 	}
 )
 
-// These stop compiling when a shared form is renamed, or a contract name leaves that one type.
+// These stop compiling when a name this gate reads is renamed.
 var (
 	_ func(storekit.Page) commonapi.PageInfo = storekit.Page.PageInfo
-	_ *openapi_types.UUID                    = (*commonapi.Id)(nil)
+	_ commonapi.Id
 )
 
 var mappingHelperScope = gatekit.Scope{
@@ -208,22 +206,24 @@ func TestTheMappingHelperCensusSeesACopyUnderAnyName(t *testing.T) {
 
 // mappingHelperCopies are the copies left in place, keyed by file and function.
 var mappingHelperCopies = gatekit.Waive(map[string]string{
-	"internal/compose/approvalinbox.go:decisionReason":                  ownCopy,
-	"internal/compose/approvalinbox.go:optionalID":                      ownCopy,
-	"internal/compose/attention/handled.go:optionalText":                ownCopy,
-	"internal/compose/briefs/briefhandlers.go:nullableText":             ownCopy,
-	"internal/compose/briefs/briefhandlers.go:reopenRefToWire":          ownCopy,
-	"internal/compose/bulkhandlers.go:bulkOwner":                        ownCopy,
-	"internal/compose/bulkskip.go:wireOwner":                            ownCopy,
-	"internal/compose/chatsync/deliverypreview.go:optionalPreviewRoot":  ownCopy,
-	"internal/compose/company.go:nonEmptyString":                        ownCopy,
-	"internal/compose/company360/suggestioncites.go:nonEmpty":           ownCopy,
-	"internal/compose/company360/workattention.go:namedOrNobody":        ownCopy,
-	"internal/compose/companyscan/write.go:nonEmpty":                    ownCopy,
-	"internal/compose/contact360/lasttouch.go:wireActivityID":           ownCopy,
-	"internal/compose/contact360/providerclaimfold.go:emptyToNil":       ownCopy,
-	"internal/compose/csvimportdraft.go:optionalText":                   ownCopy,
-	"internal/compose/csvimportvalidate.go:sentText":                    ownCopy,
+	"internal/compose/approvalinbox.go:decisionReason":                 ownCopy,
+	"internal/compose/approvalinbox.go:optionalID":                     ownCopy,
+	"internal/compose/attention/handled.go:optionalText":               ownCopy,
+	"internal/compose/briefs/briefhandlers.go:nullableText":            ownCopy,
+	"internal/compose/briefs/briefhandlers.go:reopenRefToWire":         ownCopy,
+	"internal/compose/bulkhandlers.go:bulkOwner":                       ownCopy,
+	"internal/compose/bulkskip.go:wireOwner":                           ownCopy,
+	"internal/compose/chatsync/deliverypreview.go:optionalPreviewRoot": ownCopy,
+	"internal/compose/company.go:nonEmptyString":                       ownCopy,
+	"internal/compose/company360/suggestioncites.go:nonEmpty":          ownCopy,
+	"internal/compose/company360/workattention.go:namedOrNobody":       ownCopy,
+	"internal/compose/companyscan/write.go:nonEmpty":                   ownCopy,
+	"internal/compose/contact360/lasttouch.go:wireActivityID":          ownCopy,
+	"internal/compose/contact360/providerclaimfold.go:emptyToNil":      ownCopy,
+	"internal/compose/csvimportdraft.go:optionalText":                  ownCopy,
+	"internal/compose/csvimportvalidate.go:sentText":                   ownCopy,
+	"internal/compose/extcoreread.go:optional": "the certification check of transcript_propose/next_steps digests this source, because the " +
+		"case names a variable optional too: an edit marks that site's paid records stale",
 	"internal/compose/extingresscrm.go:nonEmpty":                        ownCopy,
 	"internal/compose/handlers_ai_routing.go:optionalString":            ownCopy,
 	"internal/compose/handlers_connectorapp.go:sent":                    ownCopy,
