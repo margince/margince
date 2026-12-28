@@ -74,7 +74,7 @@ func readerOrNobody(ctx context.Context) ids.UUID {
 	return actor.UserID
 }
 
-// Repeating a dismissal starts its protection window again for the whole thread.
+// SetThreadNotSales renews the whole thread’s protection when the seller dismisses it again.
 func (s *Store) SetThreadNotSales(ctx context.Context, id ids.ActivityID) error {
 	return s.judgeMessage(ctx, id, func(ctx context.Context, tx pgx.Tx, _ string) error {
 		thread, err := threadOf(ctx, tx, id)
