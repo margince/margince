@@ -25,6 +25,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/platform/netguard"
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 )
 
 var (
@@ -160,8 +161,7 @@ func Do(hc *http.Client, req *http.Request, limit int64) (Response, error) {
 	if err != nil {
 		return Response{}, ErrTransport
 	}
-	//craft:ignore swallowed-errors best-effort close of the response body — the status and bytes already read are what matter
-	defer func() { _ = resp.Body.Close() }()
+	defer func() { closing.Logged(resp.Body) }()
 	data, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
 	if err != nil {
 		return Response{}, ErrTransport

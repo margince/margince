@@ -136,6 +136,13 @@ function namingElements(root: HTMLElement): Element[] {
 const drawnNames = (root: HTMLElement) =>
   new Set(namingElements(root).map(visibleText));
 
+// A provider row names a network or an account someone set up. Only the page
+// knows which, so a row's name counts where search offers it.
+const providerNames = (root: HTMLElement, offered: readonly string[]) =>
+  [...root.querySelectorAll(".provider-row-head > :first-child")]
+    .map(visibleText)
+    .filter((name) => offered.includes(name));
+
 async function healthNames(Story: (typeof pageStories)[number]) {
   navigate(settingsHref("system-health"));
   const user = userEvent.setup();
@@ -247,14 +254,13 @@ async function expectTabDraws(
       ).not.toBeNull();
       drawn.add(t(action));
     }
+    const offered = drawnSections(page, tab);
+    for (const name of providerNames(view.container, offered)) drawn.add(name);
     // Sorted lists rather than sets, so a failure names the odd one out.
     expect([...drawn].sort(stable), address).toEqual(
-      [
-        ...new Set([
-          ...drawnSections(page, tab),
-          ...notOffered.map(({ key }) => t(key)),
-        ]),
-      ].sort(stable),
+      [...new Set([...offered, ...notOffered.map(({ key }) => t(key))])].sort(
+        stable,
+      ),
     );
   });
   const filters = notOffered

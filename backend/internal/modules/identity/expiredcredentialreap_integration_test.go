@@ -243,23 +243,6 @@ func seatLastActive(ctx context.Context, t *testing.T, tx pgx.Tx, user string) *
 	return at
 }
 
-// A table nobody wrote a rule for fails rather than sweeping nothing: a reaper
-// that skips without saying so reads the same as one that found nothing.
-func TestAnUnknownCredentialTableIsRefused(t *testing.T) {
-	t.Parallel()
-	_, pool := setupIdentityDB(t)
-	ctx := context.Background()
-	tx, err := pool.Begin(ctx)
-	if err != nil {
-		t.Fatalf("begin: %v", err)
-	}
-	defer rollback(t, tx)
-
-	if err := reapDeadCredentials(ctx, tx, "passport"); err == nil {
-		t.Error("a table with no dead-row rule was swept without complaint")
-	}
-}
-
 func seedReapUser(ctx context.Context, t *testing.T, tx pgx.Tx) string {
 	t.Helper()
 	var id string

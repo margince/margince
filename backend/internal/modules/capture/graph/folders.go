@@ -33,13 +33,13 @@ const folderDepthLimit = 5
 type foldersPage struct {
 	Value []struct {
 		ID          string `json:"id"`
-		DisplayName string `json:"displayName"` //nolint:tagliatelle // Microsoft's wire format; must match to decode
+		DisplayName string `json:"displayName"`
 		// ChildFolderCount saves a request per leaf: a folder that says it has
 		// no children is not asked for them.
-		ChildFolderCount int `json:"childFolderCount"` //nolint:tagliatelle // Microsoft's wire format; must match to decode
-		TotalItemCount   int `json:"totalItemCount"`   //nolint:tagliatelle // Microsoft's wire format; must match to decode
+		ChildFolderCount int `json:"childFolderCount"`
+		TotalItemCount   int `json:"totalItemCount"`
 	} `json:"value"`
-	NextLink string `json:"@odata.nextLink"` //nolint:tagliatelle // Microsoft's wire format; must match to decode
+	NextLink string `json:"@odata.nextLink"`
 }
 
 // FolderNode is one folder of the walk, exported because API returns it. Parent is "" for a top-level folder.

@@ -66,7 +66,6 @@ func TestChannelWatchReconcilesCreationRenewsAndVerifiesBeforeRemoval(t *testing
 			response = current
 		case "PATCH /subscriptions/SUB":
 			renewals++
-			//nolint:tagliatelle // Microsoft's provider protocol fixes these JSON field names.
 			var change struct {
 				Expires time.Time `json:"expirationDateTime"`
 			}

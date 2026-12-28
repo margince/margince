@@ -29,8 +29,6 @@ type WatchRequest struct {
 const WatchMaxLifetime = 72 * time.Hour
 
 // Subscription retains the provider lease identity and expiry needed for renewal.
-//
-//nolint:tagliatelle // Microsoft's provider protocol fixes these JSON field names.
 type Subscription struct {
 	ID              string    `json:"id,omitempty"`
 	Resource        string    `json:"resource"`
@@ -119,7 +117,6 @@ func (b *Bot) renewWatch(ctx context.Context, in WatchRequest, current Subscript
 	if !in.Reauthorize && current.Expires.After(in.Now.Add(12*time.Hour)) {
 		return current, nil
 	}
-	//nolint:tagliatelle // Microsoft's provider protocol fixes these JSON field names.
 	raw, err := json.Marshal(struct {
 		Expires time.Time `json:"expirationDateTime"`
 	}{in.Now.Add(48 * time.Hour)})

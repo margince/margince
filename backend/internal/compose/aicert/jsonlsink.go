@@ -21,6 +21,8 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 )
 
 // jsonlSink is an open JSONL file plus the lock serializing writes to it. A nil
@@ -62,13 +64,11 @@ func openJSONLSink(dir, name, announce string, flags int) (*jsonlSink, error) {
 		// A resolvable path failing to absolutize is a real filesystem fault,
 		// not a caller input — fail the run rather than print a path nothing
 		// can be trusted to find again.
-		//craft:ignore swallowed-errors close-then-report on the error path
-		_ = f.Close()
+		closing.Logged(f)
 		return nil, fmt.Errorf("aicert: absolute %s path for %s: %w", announce, path, err)
 	}
 	if _, err := fmt.Fprintf(os.Stdout, "aicert: %s → %s\n", announce, abs); err != nil {
-		//craft:ignore swallowed-errors close-then-report on the error path
-		_ = f.Close()
+		closing.Logged(f)
 		return nil, fmt.Errorf("aicert: announce %s path %s: %w", announce, abs, err)
 	}
 	return &jsonlSink{w: f, enc: json.NewEncoder(f), Path: abs}, nil

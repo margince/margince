@@ -19,6 +19,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/capture/mailmap"
 	"github.com/margince/margince/backend/internal/modules/capture/oauthflow"
 	"github.com/margince/margince/backend/internal/platform/mailwire"
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 	"github.com/margince/margince/backend/pkg/extension"
 )
@@ -269,8 +270,7 @@ func (a *httpAPI) postJSONOnce(ctx context.Context, accessToken, path string, pa
 	if err != nil {
 		return fmt.Errorf("gmail: %s: %w", path, ErrUnreachable)
 	}
-	//craft:ignore swallowed-errors best-effort close of the response body — the decoded result/status is what matters
-	defer func() { _ = resp.Body.Close() }()
+	defer func() { closing.Logged(resp.Body) }()
 	// A read fault mid-body is a real reachability failure, distinct from the
 	// size cap (LimitReader signals the cap with EOF, not an error). Surface it
 	// as such rather than letting a truncated body fail the decode with a

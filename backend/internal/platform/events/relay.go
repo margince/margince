@@ -25,6 +25,7 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -47,8 +48,7 @@ func NewClient(ctx context.Context, addr, password string) (*redis.Client, error
 	}
 	rdb := redis.NewClient(opts)
 	if err := rdb.Ping(ctx).Err(); err != nil {
-		//craft:ignore swallowed-errors best-effort close of a client whose ping already failed — the unreachable-bus error is the one to report
-		_ = rdb.Close()
+		closing.Logged(rdb)
 		return nil, fmt.Errorf("bus: redis at %s unreachable: %w", addr, err)
 	}
 	return rdb, nil

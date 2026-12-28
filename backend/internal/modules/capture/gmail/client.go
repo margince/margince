@@ -24,6 +24,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/modules/capture/googleconn"
 	"github.com/margince/margince/backend/internal/modules/capture/oauthflow"
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
@@ -245,8 +246,8 @@ func NewAPIWithQuota(client *http.Client, base string, mailbox, project int) API
 
 func (a *httpAPI) Profile(ctx context.Context, accessToken string) (string, string, error) {
 	var out struct {
-		EmailAddress string `json:"emailAddress"` //nolint:tagliatelle // Google's wire format (camelCase); must match to decode
-		HistoryID    string `json:"historyId"`    //nolint:tagliatelle // Google's wire format (camelCase); must match to decode
+		EmailAddress string `json:"emailAddress"`
+		HistoryID    string `json:"historyId"`
 	}
 	if _, err := a.get(ctx, accessToken, "/profile", nil, &out, maxJSONResponseBytes); err != nil {
 		return "", "", err
@@ -278,7 +279,7 @@ type historyPage struct {
 			Message struct {
 				ID string `json:"id"`
 			} `json:"message"`
-		}] `json:"messagesAdded"` //nolint:tagliatelle // Google's wire format (camelCase); must match to decode
+		}] `json:"messagesAdded"`
 		// MessagesDeleted is the mailbox owner getting rid of their own copy.
 		// It names the message and nothing else — there is nothing to fetch for
 		// one, which is why it travels beside the added ids rather than among
@@ -287,18 +288,18 @@ type historyPage struct {
 			Message struct {
 				ID string `json:"id"`
 			} `json:"message"`
-		}] `json:"messagesDeleted"` //nolint:tagliatelle // Google's wire format (camelCase); must match to decode
+		}] `json:"messagesDeleted"`
 		// LabelsAdded carries the moment a scheduled message goes: Gmail files
 		// the message it already listed under SENT, and adds no new message.
 		LabelsAdded boundedJSONList[struct {
 			Message struct {
 				ID string `json:"id"`
 			} `json:"message"`
-			LabelIDs []string `json:"labelIds"` //nolint:tagliatelle // Google's wire format (camelCase); must match to decode
-		}] `json:"labelsAdded"` //nolint:tagliatelle // Google's wire format (camelCase); must match to decode
+			LabelIDs []string `json:"labelIds"`
+		}] `json:"labelsAdded"`
 	}] `json:"history"`
-	HistoryID     string `json:"historyId"`     //nolint:tagliatelle // Google's wire format (camelCase); must match to decode
-	NextPageToken string `json:"nextPageToken"` //nolint:tagliatelle // Google's wire format (camelCase); must match to decode
+	HistoryID     string `json:"historyId"`
+	NextPageToken string `json:"nextPageToken"`
 }
 
 func (a *httpAPI) History(ctx context.Context, accessToken, startHistoryID string) ([]string, []string, string, error) {
@@ -358,8 +359,8 @@ func (a *httpAPI) History(ctx context.Context, accessToken, startHistoryID strin
 func (a *httpAPI) GetRaw(ctx context.Context, accessToken, msgID string) (Message, error) {
 	var out struct {
 		Raw          webSafeRFC822 `json:"raw"`
-		LabelIDs     messageLabels `json:"labelIds"`     //nolint:tagliatelle // Google's wire format (camelCase); must match to decode
-		InternalDate string        `json:"internalDate"` //nolint:tagliatelle // Google's wire format (camelCase); must match to decode
+		LabelIDs     messageLabels `json:"labelIds"`
+		InternalDate string        `json:"internalDate"`
 	}
 	q := url.Values{paramFormat: {formatRaw}}
 	status, err := a.get(ctx, accessToken, "/messages/"+url.PathEscape(msgID), q, &out, maxRawMessageBytes)
@@ -436,14 +437,13 @@ func (a *httpAPI) watchOnce(ctx context.Context, accessToken, topic string) (str
 	if err != nil {
 		return "", time.Time{}, fmt.Errorf("gmail: watch: %w", ErrUnreachable)
 	}
-	//craft:ignore swallowed-errors best-effort close of the watch response body — the decoded result/status is what matters
-	defer func() { _ = resp.Body.Close() }()
+	defer func() { closing.Logged(resp.Body) }()
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if err := classifyStatus(resp, watchOp, body); err != nil {
 		return "", time.Time{}, err
 	}
 	var out struct {
-		HistoryID  string `json:"historyId"`  //nolint:tagliatelle // Google's wire format (camelCase); must match to decode
+		HistoryID  string `json:"historyId"`
 		Expiration string `json:"expiration"` // ms since epoch, as a string
 	}
 	if err := json.Unmarshal(body, &out); err != nil {

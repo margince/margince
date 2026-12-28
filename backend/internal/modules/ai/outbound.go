@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
@@ -70,8 +71,7 @@ func openAIWireEmbed(ctx context.Context, post func(context.Context, string, []b
 	if err != nil {
 		return model.Embeddings{}, err
 	}
-	//craft:ignore swallowed-errors best-effort close of a response body already read to completion — the decode result decides the outcome
-	defer func() { _ = body.Close() }()
+	defer closing.Logged(body)
 	var out struct {
 		Data []struct {
 			Embedding []float32 `json:"embedding"`

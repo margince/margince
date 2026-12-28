@@ -146,8 +146,8 @@ func (t vertexTransport) readModelPage(raw []byte) ([]model.Info, string, error)
 	var page struct {
 		Models []struct {
 			Name string `json:"name"`
-		} `json:"publisherModels"` //nolint:tagliatelle // Google's wire format (camelCase)
-		NextPageToken string `json:"nextPageToken"` //nolint:tagliatelle // Google's wire format (camelCase)
+		} `json:"publisherModels"`
+		NextPageToken string `json:"nextPageToken"`
 	}
 	if err := json.Unmarshal(raw, &page); err != nil {
 		return nil, "", fmt.Errorf("ai: gemini_vertex: decode model list: %w", err)
@@ -177,7 +177,7 @@ type vertexEmbedInstance struct {
 }
 
 type vertexEmbedParams struct {
-	OutputDimensionality int `json:"outputDimensionality"` //nolint:tagliatelle // Google's wire format (camelCase)
+	OutputDimensionality int `json:"outputDimensionality"`
 }
 
 func (c *geminiClient) predictEmbedding(ctx context.Context, t vertexTransport, embedModel, input string, dims int) ([]float32, error) {

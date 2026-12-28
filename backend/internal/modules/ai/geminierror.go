@@ -34,8 +34,8 @@ func geminiError(ctx context.Context, resp *http.Response) error {
 			// wrong, and is the one detail that says the request is malformed.
 			Details []struct {
 				Type            string                 `json:"@type"`
-				RetryDelay      string                 `json:"retryDelay"`      //nolint:tagliatelle // Google's wire format (camelCase)
-				FieldViolations []geminiFieldViolation `json:"fieldViolations"` //nolint:tagliatelle // Google's wire format (camelCase)
+				RetryDelay      string                 `json:"retryDelay"`
+				FieldViolations []geminiFieldViolation `json:"fieldViolations"`
 			} `json:"details"`
 		} `json:"error"`
 	}

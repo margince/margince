@@ -53,6 +53,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
 	"github.com/margince/margince/backend/internal/modules/ai"
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 )
 
 // resumeWindow is how long a journaled run may stand in for a fresh one.
@@ -121,10 +122,7 @@ func binaryIdentity() (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("aicert: reading this binary to identify what scored a run: %w", err)
 	}
-	defer func() {
-		//craft:ignore swallowed-errors a read-only handle already fully consumed; nothing it could report changes the digest
-		_ = f.Close()
-	}()
+	defer closing.Logged(f)
 	sum := sha256.New()
 	if _, err := io.Copy(sum, f); err != nil {
 		return "", fmt.Errorf("aicert: digesting this binary to identify what scored a run: %w", err)

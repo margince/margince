@@ -250,6 +250,27 @@ linters:
       - path: '^tools/'
         linters: [forbidigo]
         text: 'use slog, not fmt\.Print'
+      # Every key tagged in these files is one a provider fixes. A file beside them that
+      # also tags a key of our own, such as a saved cursor or an option, keeps the check.
+      - path: 'internal/modules/capture/gmail/(backfill|client|headers|sendas)\.go$'
+        linters: [tagliatelle]
+      - path: 'internal/modules/capture/gcal/(calendars|client|event|scheduling|scheduling_lookup)\.go$'
+        linters: [tagliatelle]
+      - path: 'internal/modules/capture/gdocs/document\.go$'
+        linters: [tagliatelle]
+      - path: 'internal/modules/capture/graph/(backfill|client|deletionsclient|folders|subscription)\.go$'
+        linters: [tagliatelle]
+      - path: 'internal/modules/capture/graphcal/(calendars|client|event|invitation|scheduling|scheduling_lookup)\.go$'
+        linters: [tagliatelle]
+      - path: 'internal/modules/chatlinks/teams/(bot|botpost|botroots|client|conversations|messages|teamdetails|watch|watchlookup)\.go$'
+        linters: [tagliatelle]
+      - path: 'internal/modules/chatlinks/teams/(botpost|client|watch)_test\.go$'
+        linters: [tagliatelle]
+      - path: 'internal/modules/ai/(geminierror|geminithinking|modellist|vertexdiscovery|vertextransport)\.go$'
+        linters: [tagliatelle]
+      # The Teams app manifest and the claude CLI's JSON result.
+      - path: 'internal/compose/(teamsapp/package|aicert/claudecliresult)\.go$'
+        linters: [tagliatelle]
       # The tools read keys other files fix (OpenAPI, npm, Gmail, jobs.yaml), and
       # run commands that no request can cancel.
       - path: '^tools/'
