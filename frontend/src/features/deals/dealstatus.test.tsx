@@ -362,7 +362,7 @@ describe("Deal360's signal chips state their trigger", () => {
 
 describe("Deal360's brief discloses the machine that wrote it", () => {
   // The panel the fold lives in, which is the brief. The day's work above it has
-  // the violet band too. A page-wide query for "the first .panel-ai" would answer
+  // the indigo band too. A page-wide query for "the first .panel-ai" would answer
   // about the wrong panel.
   function briefPanel(container: HTMLElement): HTMLElement {
     const fold = container.querySelector("details.deal360-fold");
@@ -391,7 +391,7 @@ describe("Deal360's brief discloses the machine that wrote it", () => {
   });
 
   it("sets a composition in the voice, on a plain panel that says it was assembled", async () => {
-    // The bubble is Margince's voice; the violet head and the chip claim a
+    // The bubble is Margince's voice; the indigo head and the chip claim a
     // model, so a rule's brief has neither. The foot names the writer.
     serve({ writer: "deterministic" });
     const { container } = renderCard();

@@ -11,7 +11,7 @@ import {
 import { ladderText, lists, TYPE } from "../../scripts/lib/surface-sheets";
 
 // Joining or leaving the ladder is a decision, so it moves these numbers too.
-const LADDER_SIZE = { surfaces: 73, overlays: 20 };
+const LADDER_SIZE = { surfaces: 74, overlays: 20 };
 
 describe("the ladder's lists", () => {
   it("are one list each, copied into every depth", () => {
@@ -85,6 +85,7 @@ describe("a pane's ground is its depth", () => {
     ".record-card",
     ".page-pane",
     '.stat-strip[data-density="plate"]',
+    ".voice:not([data-paper]) > .voice-bubble",
   ];
   const sheet = ladderSheet(
     lists.surfaces.filter(
@@ -204,6 +205,28 @@ describe("a pane's ground is its depth", () => {
         <section class="panel"><div class="lt" id="band"></div></section>
         <section class="page-pane"><div class="lt" id="box"></div></section>`),
     ).toEqual({ band: one, box: two });
+  });
+
+  it("sets a Voice one step under its host, and print on a paper on the host's", () => {
+    const voice = (id: string, paper = "") =>
+      `<span class="voice"${paper}><span class="voice-bubble" id="${id}"></span></span>`;
+    expect(
+      groundsOf(`
+        ${voice("page")}
+        <section class="panel">${voice("v2")}${voice("print", ' data-paper="true"')}
+          <div class="card">${voice("v3")}
+            <div class="card"><div class="card">${voice("v4")}</div></div>
+          </div>
+        </section>
+        <div class="modal">${voice("dialog")}</div>`),
+    ).toEqual({
+      page: one,
+      v2: two,
+      print: one,
+      v3: three,
+      v4: four,
+      dialog: two,
+    });
   });
 
   // Built by hand, not as HTML: the parser closes a <p> around a nested <div>.

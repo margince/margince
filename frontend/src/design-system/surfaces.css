@@ -84,7 +84,8 @@
   .vcard-import-card-plate,
   .daily,
   .rail-schedule-next,
-  .brief-report-tile
+  .brief-report-tile,
+  .voice:not([data-paper]) > .voice-bubble
 ) {
   --ground: var(--ladder1Solid);
   --groundEdge: var(--ladder1Edge);
@@ -174,7 +175,8 @@
     .vcard-import-card-plate,
     .daily,
     .rail-schedule-next,
-    .brief-report-tile
+    .brief-report-tile,
+    .voice:not([data-paper]) > .voice-bubble
   )
   :where(
     .panel-plate,
@@ -249,7 +251,8 @@
     .vcard-import-card-plate,
     .daily,
     .rail-schedule-next,
-    .brief-report-tile
+    .brief-report-tile,
+    .voice:not([data-paper]) > .voice-bubble
   ) {
   --ground: var(--ladder2);
   --groundEdge: var(--ladder2Edge);
@@ -339,7 +342,8 @@
     .vcard-import-card-plate,
     .daily,
     .rail-schedule-next,
-    .brief-report-tile
+    .brief-report-tile,
+    .voice:not([data-paper]) > .voice-bubble
   )
   :where(
     .panel-plate,
@@ -414,7 +418,8 @@
     .vcard-import-card-plate,
     .daily,
     .rail-schedule-next,
-    .brief-report-tile
+    .brief-report-tile,
+    .voice:not([data-paper]) > .voice-bubble
   )
   :where(
     .panel-plate,
@@ -489,7 +494,8 @@
     .vcard-import-card-plate,
     .daily,
     .rail-schedule-next,
-    .brief-report-tile
+    .brief-report-tile,
+    .voice:not([data-paper]) > .voice-bubble
   ) {
   --ground: var(--ladder3);
   --groundEdge: var(--ladder3Edge);
@@ -579,7 +585,8 @@
     .vcard-import-card-plate,
     .daily,
     .rail-schedule-next,
-    .brief-report-tile
+    .brief-report-tile,
+    .voice:not([data-paper]) > .voice-bubble
   )
   :where(
     .panel-plate,
@@ -654,7 +661,8 @@
     .vcard-import-card-plate,
     .daily,
     .rail-schedule-next,
-    .brief-report-tile
+    .brief-report-tile,
+    .voice:not([data-paper]) > .voice-bubble
   )
   :where(
     .panel-plate,
@@ -729,7 +737,8 @@
     .vcard-import-card-plate,
     .daily,
     .rail-schedule-next,
-    .brief-report-tile
+    .brief-report-tile,
+    .voice:not([data-paper]) > .voice-bubble
   )
   :where(
     .panel-plate,
@@ -804,7 +813,8 @@
     .vcard-import-card-plate,
     .daily,
     .rail-schedule-next,
-    .brief-report-tile
+    .brief-report-tile,
+    .voice:not([data-paper]) > .voice-bubble
   ) {
   --ground: var(--ladder4);
   --groundEdge: var(--ladder4Edge);
@@ -953,7 +963,8 @@
     .vcard-import-card-plate,
     .daily,
     .rail-schedule-next,
-    .brief-report-tile
+    .brief-report-tile,
+    .voice:not([data-paper]) > .voice-bubble
   ) {
   --ground: var(--ladder2);
   --groundEdge: var(--ladder2Edge);
@@ -1065,7 +1076,8 @@
     .vcard-import-card-plate,
     .daily,
     .rail-schedule-next,
-    .brief-report-tile
+    .brief-report-tile,
+    .voice:not([data-paper]) > .voice-bubble
   )
   :where(
     .panel-plate,
@@ -1140,7 +1152,8 @@
     .vcard-import-card-plate,
     .daily,
     .rail-schedule-next,
-    .brief-report-tile
+    .brief-report-tile,
+    .voice:not([data-paper]) > .voice-bubble
   ) {
   --ground: var(--ladder3);
   --groundEdge: var(--ladder3Edge);
@@ -1252,7 +1265,8 @@
     .vcard-import-card-plate,
     .daily,
     .rail-schedule-next,
-    .brief-report-tile
+    .brief-report-tile,
+    .voice:not([data-paper]) > .voice-bubble
   )
   :where(
     .panel-plate,
@@ -1327,7 +1341,8 @@
     .vcard-import-card-plate,
     .daily,
     .rail-schedule-next,
-    .brief-report-tile
+    .brief-report-tile,
+    .voice:not([data-paper]) > .voice-bubble
   )
   :where(
     .panel-plate,
@@ -1402,7 +1417,8 @@
     .vcard-import-card-plate,
     .daily,
     .rail-schedule-next,
-    .brief-report-tile
+    .brief-report-tile,
+    .voice:not([data-paper]) > .voice-bubble
   ) {
   --ground: var(--ladder4);
   --groundEdge: var(--ladder4Edge);
@@ -1561,7 +1577,8 @@
     .vcard-import-card-plate,
     .daily,
     .rail-schedule-next,
-    .brief-report-tile
+    .brief-report-tile,
+    .voice:not([data-paper]) > .voice-bubble
   ) {
   background-color: var(--ground);
 }

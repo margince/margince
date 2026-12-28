@@ -125,7 +125,7 @@ export const Entries: Story = {
 };
 
 // The same change list in dark. The agent-actor line reads "on behalf of" through
-// the same violet provenance token as light. So this story shows whether that
+// the same indigo provenance token as light. So this story shows whether that
 // tint still passes against the dark panel.
 export const EntriesDark: Story = {
   ...Entries,

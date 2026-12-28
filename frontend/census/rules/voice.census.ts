@@ -12,6 +12,9 @@ import type { CensusRule } from "../tree";
 
 export const TOKENS = "src/design-system/tokens.css";
 export const VOICE_SHEET = "src/design-system/voice.css";
+// The bubble is a pane on the surface ladder, whose generated sheet names its members.
+export const LADDER_SHEET = "src/design-system/surfaces.css";
+export const LADDER_BUBBLE = ".voice:not([data-paper]) > .voice-bubble";
 export const EDITORIAL = "src/design-system/base.css";
 // The @font-face rules that load the serif name it; they dress nothing.
 export const FACES = "src/fonts.css";
@@ -44,6 +47,15 @@ const lineOf = (text: string, index: number) =>
 
 const at = (file: string, text: string, match: RegExpMatchArray) =>
   `${file}:${lineOf(text, match.index ?? 0)}`;
+
+/** A sheet with the ladder's own entry for the bubble blanked, where that entry stands whole. */
+const withoutLadderBubble = (sheet: string) =>
+  sheet.replaceAll(LADDER_BUBBLE, (entry, index: number) =>
+    /[(,]\s*$/.test(sheet.slice(0, index)) &&
+    /^\s*[),]/.test(sheet.slice(index + entry.length))
+      ? " ".repeat(entry.length)
+      : entry,
+  );
 
 /** Every selector on the Voice in one stylesheet, in source order. */
 function voiceSelectors(sheet: string): { name: string; index: number }[] {
@@ -85,7 +97,9 @@ export function voiceViolations(file: string, text: string): string[] {
         );
   const selectors =
     file.endsWith(".css") && file !== VOICE_SHEET
-      ? voiceSelectors(body).map(
+      ? voiceSelectors(
+          file === LADDER_SHEET ? withoutLadderBubble(body) : body,
+        ).map(
           ({ name, index }) =>
             `${file}:${lineOf(body, index)} selects ${name}: a Voice changes only through its props`,
         )

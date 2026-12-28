@@ -2,9 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { ReactNode } from "react";
 import { expect, userEvent, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
 import { Button } from "./atoms";
+import { Panel, PanelBody } from "./panel";
 import { Voice, type VoiceKind, VoicePaper } from "./voice";
 
 const meta: Meta<typeof Voice> = {
@@ -473,7 +475,7 @@ export const LongLine: Story = {
   },
 };
 
-// The bubble keeps its violet on a selected, a warned and a refused ground.
+// The bubble stays a pane of its own on a hovered, a selected, a warned and a refused row.
 export const OnTintedGrounds: Story = {
   render: () => (
     <div style={{ display: "grid", gap: "var(--space-2)" }}>
@@ -505,6 +507,63 @@ export const OnTintedGrounds: Story = {
 
 export const OnTintedGroundsDark: Story = {
   ...OnTintedGrounds,
+  globals: { theme: "dark" },
+};
+
+function Level({
+  name,
+  children,
+}: Readonly<{ name: string; children?: ReactNode }>) {
+  return (
+    <Panel title={name}>
+      <PanelBody>
+        <div style={{ display: "grid", gap: "var(--space-3)" }}>
+          <Voice kind="insight">Tomas leads procurement.</Voice>
+          <span>
+            <Voice inline>Ask for the signed scope</Voice>
+          </span>
+          {children}
+        </div>
+      </PanelBody>
+    </Panel>
+  );
+}
+
+// A bubble is a pane one level deeper than its host, and level 4 is the last.
+export const OnEachLevel: Story = {
+  render: () => (
+    <Level name="Level 1">
+      <Level name="Level 2">
+        <Level name="Level 3">
+          <Level name="Level 4" />
+        </Level>
+      </Level>
+    </Level>
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: resolved-value, a bubble takes the ground, edge and corner of the pane beside it
+    const look = (element: Element | null) => {
+      if (!element) throw new Error("no bubble drawn");
+      const style = getComputedStyle(element);
+      return [
+        style.backgroundColor,
+        style.borderTopColor,
+        style.borderTopWidth,
+        style.borderTopLeftRadius,
+      ];
+    };
+    const panes = [...canvasElement.querySelectorAll("section.panel")];
+    await expect(panes).toHaveLength(4);
+    for (const [at, pane] of panes.entries()) {
+      await expect(look(pane.querySelector(".voice-bubble"))).toEqual(
+        look(panes[at + 1] ?? pane),
+      );
+    }
+  },
+};
+
+export const OnEachLevelDark: Story = {
+  ...OnEachLevel,
   globals: { theme: "dark" },
 };
 

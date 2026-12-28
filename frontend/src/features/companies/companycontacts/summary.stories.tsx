@@ -246,7 +246,7 @@ export const SeatsHidden: Story = {
  * A seat the product read out of the contact's own messages, beside one a
  * colleague typed.
  *
- * The two must contrast. Dashed violet says a machine decided this and nobody has
+ * The two must contrast. Dashed indigo says a machine decided this and nobody has
  * confirmed it. The seat next to it carries no marking, because a contact already
  * answered. Only the read one offers Confirm and Change role: agreeing with a
  * colleague on their behalf is not a verb this page has.

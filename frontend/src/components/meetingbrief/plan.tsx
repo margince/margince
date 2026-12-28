@@ -53,7 +53,7 @@ function Claim({
   );
 }
 
-// A part's small label. Violet with the ✦ where the model wrote the part, so the
+// A part's small label. Indigo with the ✦ where the model wrote the part, so the
 // claim of authorship rides the label instead of a tinted box around it.
 export function Mark({
   children,
