@@ -4,6 +4,7 @@
 package apideprecation
 
 import (
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -179,6 +180,32 @@ func TestOnlyTheAnnouncementHeadingDatesAnOperation(t *testing.T) {
 			notes:   "### Deprecated API operations\n\nNone.\n\n# Fixes\n\n" + listed,
 			refusal: `under "Deprecated API operations"`,
 		},
+		"the generated half under a top-level heading": {
+			notes:   "# Deprecated API operations\n\nNone.\n\n" + generatedMarker + "\r\n\n## Changes\n\n" + listed,
+			refusal: `under "Deprecated API operations"`,
+		},
+		"the section inside a comment": {
+			notes:   "Notes.\n<!-- draft\n### Deprecated API operations\n\n" + listed + "-->\n",
+			refusal: `have no heading "Deprecated API operations"`,
+		},
+		"a listed line inside a comment": {
+			notes:   "### Deprecated API operations\n\nNone. <!-- " + listed + "-->\n<!-- " + strings.TrimSpace(listed) + " -->\n",
+			refusal: `under "Deprecated API operations"`,
+		},
+		"a line after an underlined heading": {
+			notes:   "### Deprecated API operations\n\nNone.\n\nFixes\n-----\n\n" + listed,
+			refusal: `under "Deprecated API operations"`,
+		},
+		"an underlined heading that names the operation": {
+			notes:   "### Deprecated API operations\n\nNone.\n\n`GET /v1/old` (`getOld`) is faster\n===\n",
+			refusal: `under "Deprecated API operations"`,
+		},
+		"a comment that closes above the line": {
+			notes: "### Deprecated API operations\n<!-- check\nthese -->\n" + listed, dated: "getOld",
+		},
+		"a rule under a list": {
+			notes: "### Deprecated API operations\n\n- Read the policy.\n---\n" + listed, dated: "getOld",
+		},
 		"the heading's words in a sentence": {
 			notes:   "Deprecated API operations\n\n" + listed,
 			refusal: `have no heading "Deprecated API operations"`,
@@ -234,5 +261,15 @@ func TestOnlyAPublishedStableReleaseIsRead(t *testing.T) {
 				t.Fatalf("error %v, want %q", err, tc.want)
 			}
 		})
+	}
+}
+
+func TestTheReleaseWorkflowWritesTheMarkerTheNotesEndAt(t *testing.T) {
+	workflow, err := os.ReadFile("../../../../.github/workflows/release-tag.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(workflow), "marker='"+generatedMarker+"'") {
+		t.Errorf("release-tag.yml does not write %q, so the generated half would be read as the announcement", generatedMarker)
 	}
 }

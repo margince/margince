@@ -2,15 +2,18 @@
 # Shell file-length gate: every tracked .sh file has at most 500 lines, a test 1000.
 # A script over its cap is held at its count in the baseline.
 #
-# A count below the baseline only warns: two branches that lower one count alike
-# merge to a baseline above the tree. So a script may grow back up to its count.
+# A count below the baseline fails when this branch changed either number since
+# its merge base, and warns when the base already had it. Two branches that lower
+# one count alike merge to such a gap, and that must not turn main red. The script
+# may grow back up to its count until a branch closes the gap.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+lib="$PWD/scripts"
 
 CAP="${SH_FILE_LINE_CAP:-500}"
 TEST_CAP="${SH_TEST_FILE_LINE_CAP:-1000}"
 ROOT="${SH_FILE_LENGTH_ROOT:-.}"
-BASELINE="${SH_FILE_LENGTH_BASELINE:-scripts/sh-file-length-baseline.txt}"
+BASELINE="scripts/sh-file-length-baseline.txt"
 # Near 85% of the tracked scripts, so a listing that stops early fails.
 FLOOR="${SH_FILE_LENGTH_FLOOR:-220}"
 
@@ -19,37 +22,50 @@ refuse() {
   exit 1
 }
 
-[[ -f "$BASELINE" ]] || refuse "the baseline $BASELINE is missing"
+[[ -f "$ROOT/$BASELINE" ]] || refuse "the baseline $BASELINE is missing"
 
-listed="$(git -C "$ROOT" -c core.quotepath=off ls-files -- '*.sh')" ||
+listed="$(mktemp)"
+trap 'rm -f "$listed"' EXIT
+git -C "$ROOT" ls-files -z -- '*.sh' >"$listed" ||
   refuse "git cannot list the tracked files of $ROOT"
 census=""
 files=0
-while IFS= read -r path; do
+while IFS= read -r -d '' path; do
+  # The census has one line for each path.
+  [[ "$path" != *[[:cntrl:]]* ]] || refuse "$(printf '%q' "$path") has a control character in its name — rename it"
   # A tracked file deleted in the working tree has no lines to count.
   [[ -f "$ROOT/$path" ]] || continue
   lines="$(wc -l <"$ROOT/$path")"
   census+="$((lines)) $path"$'\n'
   files=$((files + 1))
-done <<<"$listed"
+done <"$listed"
 ((files >= FLOOR)) ||
   refuse "read $files tracked .sh file(s) in $ROOT, under the floor of $FLOOR, so this census is short; lower FLOOR only when that many scripts are gone"
 
-printf '%s' "$census" | awk -v cap="$CAP" -v testcap="$TEST_CAP" -v baseline="$BASELINE" '
+# branch_caused answers whether the script's length or its baseline line differs from the merge base.
+branch_caused() {
+  local path="$1" lines="$2" pinned="$3" lines_then pinned_then
+  lines_then="$(git -C "$ROOT" show "$base:$path" 2>/dev/null | wc -l)"
+  pinned_then="$(git -C "$ROOT" show "$base:$BASELINE" 2>/dev/null | awk -v path="$path" '$2 == path { print $1 + 0 }')"
+  [[ $((lines_then)) -ne "$lines" || "$pinned_then" != "$pinned" ]]
+}
+
+fail=0
+verdict="$(printf '%s' "$census" | awk -v cap="$CAP" -v testcap="$TEST_CAP" -v baseline="$BASELINE" -v ledger="$ROOT/$BASELINE" '
 # early-pipe-ok: this program exits only in END, after it has read all its input
 function refuse(msg) {
   print "FAIL: " msg
   fail = 1
 }
 function lower(path, lines, how) {
-  print "WARN: sh-file-length — " path " is " lines " lines and " baseline " says " pinned[path] "; " how
+  print "LOWER", lines, pinned[path], path, how
 }
 function istest(path,   name) {
   name = path
   sub(/.*\//, "", name)
   return name ~ /^test[-_].*\.sh$/ || name ~ /\.test\.sh$/
 }
-FILENAME == baseline {
+FILENAME == ledger {
   if ($0 ~ /^[ \t]*(#|$)/) next
   if (NF != 2 || $1 !~ /^[0-9]+$/) refuse(baseline " line " FNR " is not \"<lines> <path>\": " $0)
   else if ($2 in pinned) refuse(baseline " lists " $2 " twice")
@@ -67,17 +83,42 @@ FILENAME == baseline {
   }
   seen[path] = 1
   held++
-  if (lines <= limit) lower(path, lines, "within the " limit " cap: remove its line")
+  if (lines <= limit) lower(path, lines, "remove its line, the script is within the " limit " cap")
   else if (lines > pinned[path]) refuse(path " grew to " lines " lines, past its " pinned[path] " in " baseline " — it may not grow")
   else if (lines < pinned[path]) lower(path, lines, "write " lines " on its line")
 }
 END {
   for (path in pinned)
     if (!(path in seen)) refuse(path " is in " baseline " but is not a tracked .sh file — remove its line")
-  if (fail) {
-    printf "FAIL: sh-file-length — the %d-LOC cap (%d for a test)\n", cap, testcap
-    exit 1
-  }
+  if (fail) exit 1
   printf "OK: sh-file-length — %d script(s) within %d LOC (%d for a test), %d of them held by the baseline\n", files, cap, testcap, held
 }
-' "$BASELINE" -
+' "$ROOT/$BASELINE" -)" || fail=1
+
+base=""
+passed=""
+while IFS= read -r line; do
+  case "$line" in
+  "LOWER "*)
+    if [[ -z "$base" ]]; then
+      base_ref="${CHECK_BASE_REF:-$(cd "$ROOT" && "$lib/check-base-ref.sh")}"
+      base="$(git -C "$ROOT" merge-base "$base_ref" HEAD 2>/dev/null)" || base="none"
+    fi
+    read -r _ lines pinned path how <<<"$line"
+    gap="$path is $lines lines and $BASELINE says $pinned; $how"
+    if [[ "$base" != none ]] && branch_caused "$path" "$lines" "$pinned"; then
+      echo "FAIL: $gap"
+      fail=1
+    else
+      echo "WARN: sh-file-length — $gap"
+    fi
+    ;;
+  "OK: "*) passed="$line" ;;
+  ?*) echo "$line" ;;
+  esac
+done <<<"$verdict"
+if ((fail)); then
+  echo "FAIL: sh-file-length — the $CAP-LOC cap ($TEST_CAP for a test)"
+  exit 1
+fi
+echo "$passed"

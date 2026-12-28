@@ -108,6 +108,10 @@ Check the box that opens and press **Confirm**. If it asks when the work starts,
 fill that in, or press **Skip for now**. Winning the deal is what earns the
 partner their share.
 
+If **Win review** opens next, answer its questions and press **Save review**, or
+press **Cancel** to leave it out. It does not change the win or the share. You
+can also [write it later](the-pipeline.md#the-outcome-review).
+
 ## 4. See what they earned
 
 Back on the partner's company page, the **Partner** tab now has two more parts

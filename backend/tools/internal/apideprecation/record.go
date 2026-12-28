@@ -9,8 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"regexp"
-	"slices"
 	"strings"
 	"time"
 
@@ -45,41 +43,6 @@ func ReadRelease(r io.Reader, tag string) (Release, error) {
 		return Release{}, fmt.Errorf("%s is not a stable release such as v1.1.0; announce the operations in the next stable release and record that one", tag)
 	}
 	return release, nil
-}
-
-var markdownHeading = regexp.MustCompile(`^ {0,3}(#{1,6})[ \t]+(.*?)[ \t#]*$`)
-
-// announcement is what the notes hold under AnnouncementHeading. A line elsewhere,
-// such as a bug fix, can name the same route and operationId and announces nothing.
-func (r Release) announcement() (lines []string, found bool) {
-	level := 0
-	for line := range strings.Lines(r.Notes) {
-		line = strings.TrimRight(line, "\r\n")
-		if heading := markdownHeading.FindStringSubmatch(line); heading != nil {
-			depth := len(heading[1])
-			if depth <= level {
-				level = 0
-			}
-			if level == 0 && heading[2] == AnnouncementHeading {
-				level, found = depth, true
-				continue
-			}
-		}
-		if level > 0 {
-			lines = append(lines, line)
-		}
-	}
-	return lines, found
-}
-
-// announces needs the route and the operationId on one line: a note such as
-// "`GET /v1/digest` answers 501" names a route and announces no deprecation.
-func announces(lines []string, op Operation) bool {
-	route := regexp.MustCompile(regexp.QuoteMeta(op.String()) + `(?:[^\w/{}-]|$)`)
-	id := regexp.MustCompile(`\b` + regexp.QuoteMeta(op.ID) + `\b`)
-	return slices.ContainsFunc(lines, func(line string) bool {
-		return route.MatchString(line) && id.MatchString(line)
-	})
 }
 
 // Recording is a contract with a release's notices, and what became of each pending operation.

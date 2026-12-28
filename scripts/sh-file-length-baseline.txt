@@ -1,5 +1,5 @@
 # Shell scripts over the cap of scripts/check-sh-file-length.sh, as "<lines> <path>".
-# No script may pass its count. When a count falls, write the new count here.
+# No script may pass its count. A change that cuts a script writes its new count here.
 # Remove the line of a script that is within its cap or gone, and add no new script.
 1572 e2e/llm/seed-llm-fixtures.sh
 527 scripts/check-migration-versions.sh

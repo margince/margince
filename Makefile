@@ -1755,9 +1755,9 @@ test-go-file-length:
 
 ## sh-file-length — every tracked .sh file stays within 500 LOC (1000 for a
 ## test). A script over it may not pass its count in
-## scripts/sh-file-length-baseline.txt.
+## scripts/sh-file-length-baseline.txt, and a change that cuts it lowers that count.
 sh-file-length:
-	@./scripts/check-sh-file-length.sh
+	@CHECK_BASE_REF="$(CHECK_BASE_REF)" ./scripts/check-sh-file-length.sh
 
 ## test-sh-file-length — the shell length gate's own test, over planted trees.
 test-sh-file-length:

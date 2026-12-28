@@ -271,8 +271,8 @@ kinds:
       answer, and a fanned-out capture sweep must not be able to queue ahead
       of it.
 
-  # One job, not a dispatcher and a child. opts_owner is `args` so the cap below
-  # stays declared: the periodic insert supplies uniqueness and no attempt policy.
+  # opts_owner is `args` so the cap below stays declared: the periodic insert
+  # supplies uniqueness and no attempt policy.
   agent_scheduler:
     role: worker
     go_type: AgentSchedulerArgs
@@ -310,9 +310,8 @@ kinds:
       installation already carries is enriched on the first start rather than a
       day into it.
 
-      ONE declaration. The pass walks the live workspaces itself and enqueues
-      no child per workspace, so the five minutes has to bound the work, not
-      only an enumeration and an insert.
+      The pass runs once, over the installation's live company, and does the
+      work in this process, so the five minutes bounds the work itself.
 
       Database-only: the pass reserves a budget slot and queues a deep read per
       due company, and never crawls anything itself. autoEnrichDailyCap bounds it at
@@ -336,12 +335,11 @@ kinds:
       staleness threshold is set against — a mirror that has missed four passes
       is what it calls stale.
 
-      ONE declaration. It walks the live workspaces itself and enqueues no
-      child per workspace. So the five minutes bounds a first backfill of
-      eighteen months across every linked customer, not only an enumeration
-      and an insert.
+      The pass runs once, over the installation's live company, and does the
+      work in this process. So the five minutes bounds a first backfill of
+      eighteen months across every linked customer.
 
-      Each workspace's pass reads the source's customers and the ledger of each
+      The pass reads the source's customers and the ledger of each
       linked one, and writes only what changed. The hash covers the source's own
       values, so a pass over an unchanged ledger writes nothing.
 
@@ -922,8 +920,8 @@ kinds:
       seeds no binding marker for the sweep to compare a row against, and
       registers this kind not at all.
 
-      ONE declaration. It walks the live workspaces itself and enqueues no
-      child per workspace, so its deadline is unbounded: see timeout above.
+      The pass runs once, over the installation's live company, and does the
+      work in this process, with no deadline: see timeout above.
 
   knowledge_ingest:
     role: worker
@@ -1267,8 +1265,6 @@ kinds:
       do not hide later notices. At the end of the scan the job completes, so
       the next periodic pass starts from the beginning.
 
-  # One job, not a dispatcher and a child: one indexed scan over
-  # an installation-wide table, so there is nothing to fan out over.
   approval_expiry:
     role: worker
     go_type: ApprovalExpiryArgs
@@ -1447,8 +1443,7 @@ kinds:
       which point the claims already taken make the retry a no-op for everyone
       who was already served.
 
-  # One job, not a dispatcher and a child. agent_task has no tenant column, so
-  # the delete is table-wide and a child per workspace would repeat it.
+  # agent_task has no tenant column, so the delete is table-wide.
   agent_task_retention:
     role: worker
     go_type: AgentTaskRetentionArgs
@@ -1725,9 +1720,8 @@ kinds:
       unstamped message is still read whole, so a late pass costs speed only.
 
 
-  # One job, not a dispatcher and a child. The pass covers EVERY workspace,
-  # archived ones included, because archiving does not un-store the subject data
-  # inside one.
+  # The pass reads every stored original, an earlier company's included. The kind
+  # is not in compose's cleanupKinds, so it runs only while one company is live.
   capture_part_slim:
     role: worker
     go_type: CapturePartSlimArgs
@@ -2603,10 +2597,8 @@ kinds:
       A lost worker releases its session lock. The next minute scan re-offers
       abandoned builds while preserving budget deferral deadlines.
 
-  # One job, not a dispatcher and a child. opts_owner is `args` rather than
-  # `caller` so the cap stays declared: the periodic insert supplies uniqueness
-  # and no attempt policy. A caller-owned job would trade three attempts for
-  # River's 25-rung default against a 26-minute timeout.
+  # opts_owner is `args` for the reason agent_scheduler gives. River's default
+  # would allow 25 attempts against a 26-minute timeout.
   webhook_retry:
     role: worker
     go_type: WebhookRetryArgs

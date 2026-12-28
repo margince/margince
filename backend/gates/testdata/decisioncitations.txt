@@ -1,7 +1,7 @@
 # Every file outside the public contract that cites a decision record by number, with its count.
 # Held by gates/decisioncitations_test.go.
 #
-# No file may pass its count. After you remove a citation, run from backend/:
+# No file may pass its count. A change that removes a citation lowers its count too, from backend/:
 #   go test ./gates -run TheDecisionCitationPopulation -update-decision-citations
 # A migration that has shipped is never edited, so its line stays.
 

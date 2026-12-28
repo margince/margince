@@ -137,8 +137,14 @@ The customer signs a purchase order.
    **Billing**.
 4. Press **Confirm**. To fill in the fields of step 3 later, press
    **Skip for now** instead.
+5. If **Win review** opens, answer its questions and press **Save review**. To
+   leave it out, press **Cancel**.
 
-The deal is now won. [How to mark a deal as won](the-pipeline.md#how-do-i-mark-a-deal-as-won)
+The deal is won with or without the review. It opens when your role may log
+activities and questions for won deals are set up. You can also
+[write it later](the-pipeline.md#the-outcome-review).
+
+[How to mark a deal as won](the-pipeline.md#how-do-i-mark-a-deal-as-won)
 explains why Margince asks. Click the project under the deal's name.
 
 The project's phase reads **Delivering**. You did not press anything on the
@@ -158,13 +164,14 @@ Delivery runs for months. You follow it on the project page:
 - **Deals** lists every deal on this project, won and open, with its value.
   **New deal** there starts another deal on the same project and company.
 - **Open tasks** lists the open tasks filed under the project, soonest due
-  first, with **Overdue** where it applies.
+  first. A late one shows how many days late it is, or **Overdue** until a full
+  day has passed.
 - **Contracts** and **Documents** fill in as contracts name the project and
   files are added to it.
 - **More actions** → **Full history** shows the mail and activity filed under
-  the project, and its changes. **All**, **Changes** and **Threads** choose what
-  you see. **Activity kind**, **Search this timeline**, **From** and **To**
-  make the list shorter.
+  the project, and its changes. **All** and **Changes** choose what you see.
+  Under **All**, **Activity kind**, **Search this timeline**, **From** and
+  **To** make the list shorter.
 
 [What is on a project page](leads-deals-and-projects.md#what-is-on-a-project-page)
 tells the rest.
@@ -248,15 +255,20 @@ file the message with **File under another record…**.
 
 ### Writing to a customer from the company page
 
-Open **Companies**, open `Nordwind Logistik` and press **Email**. Beside the
-**Subject** is one list. It holds **Nothing specific**, the company's live
-projects and its open deals. With only one live project, it starts on that one.
-Choose the project, and its key goes into the **Subject**.
+1. Open **Companies**, open `Nordwind Logistik` and press **Email**.
+2. In **To**, add your contact at the company.
+3. In the list beside the **Subject**, choose the project. Its key goes into the
+   **Subject**.
+4. In **Purpose of the email**, say what the email is for.
+5. Press **Draft email**. It stays off until steps 2 and 4 are done.
 
-**What the AI reads.** Press **Draft email**. The draft uses only what is
-filed under this project or under no project at all. Mail filed under a
-*different* project of the same company is left out. **Why this draft** lists
-what the draft used, after **Based on:**.
+The list also holds **Nothing specific** and the company's open deals. With only
+one live project, it starts on that one.
+
+**What the AI reads.** The draft uses only what is filed under this project or
+under no project at all. Mail filed under a *different* project of the same
+company is left out. **Why this draft** lists what the draft used, after
+**Based on:**.
 
 The sent message is also filed under the project, so it shows on the project
 straight away.
