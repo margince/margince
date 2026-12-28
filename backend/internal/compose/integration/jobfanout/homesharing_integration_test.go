@@ -719,7 +719,8 @@ func TestHomeKeepsIndependentPrioritiesDuringAnAccessCheck(t *testing.T) {
 
 func TestHomeRecoversTheOriginalWordsBesideNewWork(t *testing.T) {
 	t.Parallel()
-	re, now, _ := reviewFixture(t)
+	re, _, _ := reviewFixture(t)
+	now := recentKolkataMidnight(t, 0)
 	if err := re.svc.Tick(re.wsCtx, now); err != nil {
 		t.Fatal(err)
 	}
@@ -757,7 +758,8 @@ func TestAnArchivedMessageCanStillSupportADatedDealPriority(t *testing.T) {
 
 func TestHomeOrderSurvivesLossOfSharedProseAndEndsWithGrant(t *testing.T) {
 	t.Parallel()
-	re, now, deal := reviewFixture(t)
+	re, _, deal := reviewFixture(t)
+	now := recentKolkataMidnight(t, 0)
 	if err := re.svc.Tick(re.wsCtx, now); err != nil {
 		t.Fatal(err)
 	}
@@ -855,7 +857,8 @@ func readHomePlan(t *testing.T, re *runnerEnv) *briefapi.HomePlan {
 
 func TestHomeKeepsExplanationsAcrossExternalDomainChanges(t *testing.T) {
 	t.Parallel()
-	re, now, deal := reviewFixture(t)
+	re, _, deal := reviewFixture(t)
+	now := recentKolkataMidnight(t, 0)
 	secondReviewDeal(t, re, apptest.DiscoverSeededPipeline(t, re.AppEnv))
 	domains := func(name string) []integration.AnyMap {
 		return []integration.AnyMap{{"domain": name, "is_primary": true}}

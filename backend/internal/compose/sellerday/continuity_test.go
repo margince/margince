@@ -151,8 +151,7 @@ func TestPendingReviewDropsOriginalWordsAtThreeDays(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, age := range []time.Duration{71 * time.Hour, 72 * time.Hour} {
-		stamp.readAt = at.Add(age)
-		_, found, err := (Read{stamp: stamp, body: body}).Result()
+		_, found, err := (Read{stamp: stamp, body: body, at: at.Add(age)}).Result()
 		if err != nil || found != (age < 72*time.Hour) {
 			t.Fatalf("age %v found %v: %v", age, found, err)
 		}
