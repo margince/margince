@@ -155,7 +155,7 @@ func endOfDollarQuoted(statement string, i int, tag string) int {
 	return body + closes + len(tag)
 }
 
-// endOfLineComment stops AT the newline rather than past it, so the line break
+// endOfLineComment stops AT the \n or \r rather than past it, so the line break
 // stays in the stream. It is whitespace, and removing it fuses the comment's
 // line to the next one.
 func endOfLineComment(statement string, i int) int {
@@ -299,6 +299,10 @@ func TestTheRenameDetectorReadsSQLAndNotProse(t *testing.T) {
 		{
 			"a semicolon inside a line comment", "UPDATE company -- ;\n SET legal_name = $1", true,
 			"same, with the comment spelled the other way",
+		},
+		{
+			"a line comment ended by a bare carriage return", "UPDATE company -- c\rSET legal_name = $1", true,
+			"the comment ran on to the next newline and took the rename with it",
 		},
 		{
 			"a semicolon inside a dollar-quoted body", "UPDATE company SET legal_name = $tag$ ; $tag$", true,

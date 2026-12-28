@@ -21,17 +21,29 @@ if git rev-parse --verify -q --end-of-options "$base^{commit}" >/dev/null 2>&1; 
 else
 	missing="there is no $base in this clone"
 fi
-deepen=""
-if [[ "$(git rev-parse --is-shallow-repository 2>/dev/null)" == true ]]; then
-	deepen="--unshallow "
-fi
 
 remote="${base%%/*}"
-branch="${base#*/}"
 if [[ "$base" == */* ]] && git remote get-url "$remote" >/dev/null 2>&1; then
-	fetch="git fetch $deepen$remote +refs/heads/$branch:refs/remotes/$base"
+	into="$(printf '%q %q' "$remote" "+refs/heads/${base#*/}:refs/remotes/$base")"
 else
-	fetch="git fetch $deepen<remote> +refs/heads/<branch>:refs/remotes/<remote>/<branch>"
+	remote=""
+	into="<remote> +refs/heads/<branch>:refs/remotes/<remote>/<branch>"
+fi
+fetch="git fetch $into"
+
+# The base's remote may lack the commits HEAD is cut off at, so HEAD's own remote deepens it.
+if [[ "$(git rev-parse --is-shallow-repository 2>/dev/null)" == true ]]; then
+	own="$(git config "branch.$(git symbolic-ref --quiet --short HEAD).remote" || true)"
+	if [[ -z "$own" || "$own" == . ]]; then
+		own="$(git remote)"
+		[[ "$own" != *$'\n'* ]] || own=origin
+	fi
+	if [[ "$own" == "$remote" ]]; then
+		fetch="git fetch --unshallow $into"
+	else
+		fetch="git fetch --unshallow $(printf %q "$own")
+    $fetch"
+	fi
 fi
 
 cat >&2 <<MESSAGE

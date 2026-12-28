@@ -31,6 +31,13 @@ git -C "$ORIGIN" checkout --quiet -b feature
 commit "$ORIGIN" feature
 git -C "$ORIGIN" checkout --quiet main
 commit "$ORIGIN" two
+git -C "$ORIGIN" branch 'release(2026)'
+
+# The fork's feature branch holds commits that the origin lacks.
+FORK="$TMP/fork"
+git clone --quiet --branch feature "file://$ORIGIN" "$FORK"
+commit "$FORK" fork-one
+commit "$FORK" fork-two
 
 # expect_pass / expect_refusal CLONE BASE [TEXT...] run the guard in one clone.
 expect_pass() {
@@ -47,12 +54,12 @@ expect_refusal() {
     [[ "$OUT" == *"$text"* ]] || fail "$clone with '$base': the message does not say '$text': $OUT"
   done
 }
-# expect_repair runs the fetch command the last refusal printed.
+# expect_repair runs every fetch command the last refusal printed, in order.
 expect_repair() {
   local fetch
   fetch="$(sed -n 's/^ *\(git fetch .*\)$/\1/p' <<<"$OUT")"
   [[ -n "$fetch" ]] || { fail "$1: the refusal prints no fetch command: $OUT"; return; }
-  (cd "$TMP/$1" && bash -c "$fetch" >/dev/null 2>&1) || fail "$1: the printed command fails: $fetch"
+  (cd "$TMP/$1" && bash -ec "$fetch" >/dev/null 2>&1) || fail "$1: the printed commands fail: $fetch"
   expect_pass "$1" "$2"
 }
 
@@ -66,11 +73,24 @@ expect_refusal full --octopus "there is no --octopus in this clone"
 git clone --quiet --single-branch --branch feature "file://$ORIGIN" "$TMP/onebranch"
 expect_refusal onebranch origin/main "there is no origin/main in this clone"
 expect_repair onebranch origin/main
+expect_refusal onebranch 'origin/release(2026)' "there is no origin/release(2026) in this clone"
+expect_repair onebranch 'origin/release(2026)'
 
 git clone --quiet --depth=1 --no-single-branch --branch feature "file://$ORIGIN" "$TMP/shallow"
 git -C "$TMP/shallow" rev-parse --verify -q origin/main >/dev/null || fail "shallow: the fixture holds no origin/main, so it does not test a base that resolves"
-expect_refusal shallow origin/main "origin/main and HEAD share no commit in this clone" "--unshallow"
+expect_refusal shallow origin/main "origin/main and HEAD share no commit in this clone" "git fetch --unshallow origin +refs/heads/main:"
 expect_repair shallow origin/main
+
+git clone --quiet --depth=1 --branch feature --origin mine "file://$FORK" "$TMP/tracked"
+git -C "$TMP/tracked" remote add origin "file://$ORIGIN"
+expect_refusal tracked origin/main "git fetch --unshallow mine" "git fetch origin +refs/heads/main:"
+expect_repair tracked origin/main
+
+git clone --quiet --depth=1 --branch feature "file://$FORK" "$TMP/detached"
+git -C "$TMP/detached" checkout --quiet --detach
+git -C "$TMP/detached" remote add upstream "file://$ORIGIN"
+expect_refusal detached upstream/main "git fetch --unshallow origin" "git fetch upstream +refs/heads/main:"
+expect_repair detached upstream/main
 
 # The shipped recipe, over a scripts/ folder where every other step leaves a trace.
 RECIPE="$TMP/onerecipe"
