@@ -459,8 +459,8 @@ elif [[ "${CLOCK_RESULT:-}" = "success" ]]; then
 fi
 
 # Split two ways like the growth arms below: BACKEND_CLOCK_OUTCOME is "calendar"
-# only when the suites failed with the shift proven still in force. A hosted runner
-# lost while its clock is moved fails the job with no verdict about the tree.
+# only when the suites failed with the shift proven still in force. A runner
+# lost during a slice fails the job with no verdict about the tree.
 if [[ "${BACKEND_CLOCK_RESULT:-}" = "failure" ]] && [[ "${BACKEND_CLOCK_OUTCOME:-}" != "calendar" ]]; then
   report "the backend clock-drift lane could not complete" "priority: normal,area: ci-tests,bug" \
 "\`make backend-clock-drift\` failed on the scheduled run of \`main\` WITHOUT reaching a
@@ -468,9 +468,9 @@ verdict about the tree: $RUN_URL
 
 No backend test is known to depend on the calendar, and none is known not to. The
 \`backend clock drift (main, +200 days)\` job names each slice that gave no verdict.
-That slice's own job says why it stopped: its annotations show a runner that lost
-its connection while its clock was moved, and the end of its step log shows a slice
-over its shifted-clock budget or \`scripts/clock-drift-host.sh\` finding the shift no
+That slice's own job says how it stopped: a lost runner's job ends as cancelled at
+its time limit, and the end of its step log shows a slice over its shifted-clock
+budget or \`scripts/clock-drift-host.sh\` finding the shift no
 longer in force.
 
 Reproduce the suites locally with \`BACKEND_CLOCK_SKEW=database:200 make backend-clock-drift\`."\

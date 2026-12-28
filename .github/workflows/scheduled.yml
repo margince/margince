@@ -291,9 +291,8 @@ jobs:
   # scripts/clock-drift-host.sh says why no other shift reaches both Go and
   # Postgres.
   #
-  # One job per suite slice. A runner whose clock is moved stops renewing its
-  # job lock, and GitHub drops it about fifteen minutes after the move, so no
-  # slice may run that long; scripts/clock-drift-host.sh says why.
+  # One job per suite slice. A runner is sometimes lost during a slice, for a
+  # cause not known, so the slices left without a verdict run once more.
   backend-clock-drift-slices:
     # The DAILY cadence, spelled per job: a job with no `if` runs on every
     # trigger the workflow has, so the weekly perf cron would run this too.
@@ -333,12 +332,12 @@ jobs:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.backend-clock-drift-slices.outputs.matrix) }}
-    env:
+    env: &clock-drift-env
       BACKEND_CLOCK_SKEW: machine:200
-    defaults:
+    defaults: &clock-drift-defaults
       run:
         working-directory: .
-    steps:
+    steps: &clock-drift-steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -412,11 +411,71 @@ jobs:
           path: ${{ runner.temp }}/clock-drift-verdict/
           if-no-files-found: ignore
           retention-days: 1
+      # Evidence about lost runners, and never part of the verdict.
+      - name: When the runner renewed its job lock
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 1
+        run: ./scripts/clock-drift-host.sh renewals
+
+  # A lost job ends as cancelled, and `!cancelled()` asks about the whole run:
+  # this still runs after one, and not after a person cancels the workflow.
+  backend-clock-drift-missing:
+    needs: [backend-clock-drift-slices, backend-clock-drift-slice]
+    if: >-
+      !cancelled()
+      && (github.event.schedule == '0 1 * * *' || (github.event_name == 'workflow_dispatch' && !inputs.stories_only))
+    name: backend clock drift slices to run again (main)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      matrix: ${{ steps.list.outputs.matrix }}
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - &clock-drift-verdicts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: clock-drift-verdict-*
+          path: ${{ runner.temp }}/clock-drift-verdict
+          merge-multiple: true
+      - name: List the slices with no verdict
+        id: list
+        run: |
+          matrix="$(./scripts/backend-clock-drift.sh retry-matrix "$RUNNER_TEMP/clock-drift-verdict")"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  # An empty output means the list was not made; the verdict then rests on the
+  # first round.
+  backend-clock-drift-retry:
+    needs: backend-clock-drift-missing
+    if: >-
+      !cancelled()
+      && needs.backend-clock-drift-missing.outputs.matrix != ''
+      && needs.backend-clock-drift-missing.outputs.matrix != '[]'
+    name: backend clock drift ${{ matrix.slice }} again (main, +200 days)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.backend-clock-drift-missing.outputs.matrix) }}
+    env: *clock-drift-env
+    defaults: *clock-drift-defaults
+    steps: *clock-drift-steps
 
   # One verdict for the report: every slice passed, a suite failed at the moved
-  # clock (outcome=calendar), or a slice gave none.
+  # clock (outcome=calendar), or a slice gave none in either round.
   backend-clock-drift:
-    needs: [backend-clock-drift-slices, backend-clock-drift-slice]
+    needs: [backend-clock-drift-slices, backend-clock-drift-slice, backend-clock-drift-missing, backend-clock-drift-retry]
     if: >-
       !cancelled()
       && (github.event.schedule == '0 1 * * *' || (github.event_name == 'workflow_dispatch' && !inputs.stories_only))
@@ -434,11 +493,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: clock-drift-verdict-*
-          path: ${{ runner.temp }}/clock-drift-verdict
-          merge-multiple: true
+      - *clock-drift-verdicts
       - name: Combine the slice verdicts
         id: verdict
         run: |
@@ -1156,7 +1211,7 @@ jobs:
   # fails, so it is guarded on !cancelled() rather than needs alone.
   report:
     name: report
-    needs: [vuln, quality-gate, renovate-liveness, backend-clock-drift-slices, backend-clock-drift-slice, backend-clock-drift, fe-clock-drift, fe-all-stories-shard, fe-all-stories, fe-secondary-browsers, perf-budgets, perf-mid-market, perf-mobile, records, reap-caches, slop-trend, role-sweep, home-growth, read-plans]
+    needs: [vuln, quality-gate, renovate-liveness, backend-clock-drift-slices, backend-clock-drift-slice, backend-clock-drift-missing, backend-clock-drift-retry, backend-clock-drift, fe-clock-drift, fe-all-stories-shard, fe-all-stories, fe-secondary-browsers, perf-budgets, perf-mid-market, perf-mobile, records, reap-caches, slop-trend, role-sweep, home-growth, read-plans]
     # Every result, not only the failures — see the same condition in
     # main-health.yml for why. In short: the reporter now retracts a finding
     # whose check came back green, and a job gated on a failure is never reached

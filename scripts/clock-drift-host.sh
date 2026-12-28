@@ -26,7 +26,7 @@ BASELINE="${CLOCK_DRIFT_BASELINE:-${RUNNER_TEMP:-${TMPDIR:-/tmp}}/clock-drift-ba
 SHORTFALL_TOLERANCE_SECONDS=600
 
 usage() {
-	echo "usage: $0 move <days> | assert <days> | restore <days> | run <days> <slice>" >&2
+	echo "usage: $0 move <days> | assert <days> | restore <days> | run <days> <slice> | renewals" >&2
 	exit 2
 }
 
@@ -113,7 +113,7 @@ assert() {
 # Each failure returns its own status: run from an exit trap, a bare `return`
 # reports the status from before the trap in bash 5.
 restore() {
-	local days short
+	local days short drift
 	days=$(days "$1")
 	if [[ ! -r "$BASELINE" ]]; then
 		echo "clock-drift-host: no baseline, so the clock was never moved — leaving it where it is."
@@ -123,12 +123,17 @@ restore() {
 	short=$(shortfall "$days") || return $?
 	if [[ "$short" -gt "$SHORTFALL_TOLERANCE_SECONDS" ]]; then
 		echo "clock-drift-host: the clock is already back (${short}s short of the offset) — leaving it alone."
-		sudo timedatectl set-ntp true || return $?
-		rm -f "$BASELINE" || return $?
-		return 0
+	else
+		sudo date -s "-${days} days" >/dev/null || return $?
 	fi
-	sudo date -s "-${days} days" >/dev/null || return $?
 	sudo timedatectl set-ntp true || return $?
+	# Half a day separates the two clocks: no run lasts that long, and the
+	# smallest offset is a day.
+	drift=$(($(date -u +%s) - $(cat "$BASELINE"))) || return $?
+	if [[ "$drift" -lt "-$SHORTFALL_TOLERANCE_SECONDS" || "$drift" -gt 43200 ]]; then
+		echo "clock-drift-host: the clock still reads ${drift}s from the real instant it left." >&2
+		return 1
+	fi
 	rm -f "$BASELINE" || return $?
 	echo "clock-drift-host: clock restored, time sync back on."
 }
@@ -145,13 +150,8 @@ finish_run() {
 	exit "$status"
 }
 
-# The most one slice may run at the moved clock. Each slice is its own job, and
-# a runner whose clock is moved stops renewing its job lock: the first renewal
-# that fails retries only until the lock's expiry plus five minutes, read
-# against the moved local clock, which is already 200 days past. Slices that
-# finished inside nine minutes kept their runner; none lasted past eighteen,
-# and most were dropped near fifteen. A slice over this budget stops while its
-# runner still answers, so its job log says it ran out of time.
+# The most one slice may run at the moved clock. A slice over it stops and says
+# so in its job log, so it reads apart from a runner lost during its slice.
 SLICE_BUDGET=10m
 
 # keep_build_cache dates Go's last build-cache trim at the moved instant.
@@ -195,10 +195,40 @@ run_shifted() {
 	exit "$status"
 }
 
+# renewals prints when the runner renewed its job lock, or the type of the error
+# it met. Never a whole line: the runner's log can hold tokens, and this is public.
+renewals() {
+	local pid=$$ diag lines
+	local at='[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9:]{8}Z' kind='[A-Za-z0-9_.]+Exception'
+	while [[ "${pid:-0}" -gt 1 && "$(cat "/proc/$pid/comm" 2>/dev/null)" != Runner.Listener ]]; do
+		pid="$(sed -n 's/^PPid:[[:space:]]*//p' "/proc/$pid/status" 2>/dev/null)"
+	done
+	diag="$(dirname "$(dirname "$(readlink "/proc/${pid:-0}/exe")")")/_diag"
+	if [[ "${pid:-0}" -le 1 ]] || ! lines="$(LC_ALL=C sed -nE "
+		/^\[$at INFO JobDispatcher\] Successfully renew job [^,]*, job is valid till [0-9]/ {
+			s/^\[($at)[^,]*, job is valid till ([0-9/-]+ [0-9:]+)([^0-9A-Za-z]{1,3}([AP]M))?.*/\1 renewed, valid until \2 \4/
+			s/ \$//
+			p
+		}
+		/^\[$at ERR  (JobDispatcher|RunServer)\] Catch exception during (renew|request)/ {
+			n
+			s/^\[($at) ERR  [A-Za-z]+\] ($kind)[^A-Za-z0-9_.].*/\1 error \2/p
+			n
+			s/^ ---> ($kind)[^A-Za-z0-9_.].*/  caused by \1/p
+		}" "$diag"/Runner_*.log 2>/dev/null)"; then
+		echo "clock-drift-host: the runner's own log cannot be read here."
+	elif [[ -z "$lines" ]]; then
+		echo "clock-drift-host: the runner's own log names no renewal of its job lock."
+	else
+		echo "$lines"
+	fi
+}
+
 case "${1:-}" in
 move) [[ $# -eq 2 ]] || usage; move "$2" ;;
 assert) [[ $# -eq 2 ]] || usage; assert "$2" ;;
 restore) [[ $# -eq 2 ]] || usage; restore "$2" ;;
 run) [[ $# -eq 3 ]] || usage; run_shifted "$2" "$3" ;;
+renewals) [[ $# -eq 1 ]] || usage; renewals || true ;;
 *) usage ;;
 esac
