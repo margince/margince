@@ -31,9 +31,9 @@ export type HostedEmailProps = Readonly<{
 }>;
 
 /**
- * The windows the shell draws for a shared part, which imports no feature.
- * Each is a render function: the caller draws the window in its own place and
- * keeps its state. Drawn while closed, its code is there before the first press.
+ * The windows the shell draws for a page or a shared part, which do not import
+ * the feature that owns them. Each is a render function: the caller draws the
+ * window in its own place and keeps its state. Drawn closed, its code loads.
  * The host is `WindowHost` in `app/windowhost.tsx`.
  */
 export type HostedWindows = Readonly<{

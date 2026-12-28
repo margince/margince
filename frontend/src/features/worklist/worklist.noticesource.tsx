@@ -165,13 +165,15 @@ function SourceDrawer({
   const zone = useViewerZone();
   return (
     <>
-      <HostedEmail
-        activityId={answered && email ? activityId : null}
-        zone={zone}
-        onClose={onClose}
-        onReplySent={onReplySent}
-        activity={read.data}
-      />
+      {email && (
+        <HostedEmail
+          activityId={activityId}
+          zone={zone}
+          onClose={onClose}
+          onReplySent={onReplySent}
+          activity={read.data}
+        />
+      )}
       <OpenActivityDrawer
         activityIsLive
         activityId={answered && !email ? activityId : null}
