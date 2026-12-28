@@ -14812,6 +14812,13 @@ type HomeDealSource struct {
 	// EmailExcerpt Short text from the latest visible incoming email on a quiet deal. This is source evidence, not generated advice.
 	EmailExcerpt *string `json:"email_excerpt,omitempty"`
 
+	// Excerpt A quote from the record in `ref`, at most about 120 characters. For a mail or message it
+	// is the sender's own first words, without quoted or forwarded text, else the subject. For
+	// a meeting, note or call it is the subject, else the first line of the text. Absent when
+	// the reader may not open the source, when `email_excerpt` or `task_title` already carries
+	// the words, and when the only text is a title Margince wrote.
+	Excerpt *string `json:"excerpt,omitempty"`
+
 	// IsReply True when the cited activity is a buyer mail that answers a mail the seller sent. It shares that mail's thread and comes from the address it went to. The drawer then says the buyer replied, and otherwise says they wrote.
 	IsReply *bool              `json:"is_reply,omitempty"`
 	Kind    HomeDealSourceKind `json:"kind"`
@@ -18672,6 +18679,11 @@ type ScheduledSend struct {
 	// sender reads this row.
 	OperatorReason *string `json:"operator_reason,omitempty"`
 
+	// RecipientContacts The contact behind each `to` address, where the caller may read that contact. Any other
+	// address has no entry, so show the address itself. `cc` and `bcc` addresses are never named
+	// here. Present on the list, history and detail reads.
+	RecipientContacts *[]ScheduledSendRecipientContact `json:"recipient_contacts,omitempty"`
+
 	// RecipientCountries The countries the sender stated for recipients, frozen with the message. Absent when none
 	// was stated.
 	RecipientCountries *[]RecipientCountry `json:"recipient_countries,omitempty"`
@@ -18719,11 +18731,23 @@ type ScheduledSend struct {
 	// Timed Someone gave this message a send time. False for a refused message that was held so
 	// "Send anyway" could resume it, until someone picks a time for it. The Scheduled messages
 	// screen lists timed messages. Of the untimed ones it lists only those still held and those
-	// whose delivery gave up, both under Needs attention.
+	// whose delivery gave up, both under Needs attention. A failed one moves to History once discarded.
 	Timed     *bool                 `json:"timed,omitempty"`
 	To        []openapi_types.Email `json:"to"`
 	UpdatedAt time.Time             `json:"updated_at"`
 	Version   int64                 `json:"version"`
+}
+
+// ScheduledSendRecipientContact defines model for ScheduledSendRecipientContact.
+type ScheduledSendRecipientContact struct {
+	// Address The address as `to` spells it.
+	Address openapi_types.Email `json:"address"`
+	Contact struct {
+		// CompanyName The contact's current primary employer. Absent without one, or when the caller may not read it.
+		CompanyName *string            `json:"company_name,omitempty"`
+		Id          openapi_types.UUID `json:"id"`
+		Name        string             `json:"name"`
+	} `json:"contact"`
 }
 
 // SendRefusal A problem body whose `details` describe a refused send and the review it opened.

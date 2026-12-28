@@ -23020,6 +23020,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.recipientsUnknown":
     "Tin nh\u1eafn n\u00e0y kh\u00f4ng c\u00f3 ng\u01b0\u1eddi nh\u1eadn",
   "sched.recipientsMore": "{first} và {count} người khác",
+  "sched.recipientAt": "{name}, {company}",
+  "sched.recipientAddressed": "{recipient} ({address})",
   "sched.move": "Đổi giờ gửi",
   "sched.moveSave": "Lưu giờ mới",
   "sched.delete": "X\u00f3a",

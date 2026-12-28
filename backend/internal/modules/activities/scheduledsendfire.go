@@ -312,30 +312,20 @@ func (c claimedSend) replay() (SendOrigin, SendEmailInput, error) {
 	if err != nil {
 		return SendOrigin{}, SendEmailInput{}, err
 	}
-	if c.OriginKind == originKindReply {
-		if c.Anchor == nil {
-			return SendOrigin{}, SendEmailInput{}, errors.New("scheduled send: a reply with no anchor")
-		}
-		origin := FromActivity(ids.ActivityID{UUID: *c.Anchor})
-		if len(c.AlsoLinks) == 0 {
-			return origin, in, nil
-		}
-		var also []ActivityLinkInput
-		if err := json.Unmarshal(c.AlsoLinks, &also); err != nil {
-			return SendOrigin{}, SendEmailInput{}, fmt.Errorf(
-				"scheduled send: reading the frozen added record links: %w", err)
-		}
-		// Re-probed at fire by resolve, like every other link on this path: a
-		// record the scheduler could read when they composed may be one they
-		// cannot read now, and a scheduled send runs the whole guard sequence
-		// again for exactly that reason.
-		return origin.AlsoFiledUnder(also), in, nil
-	}
 	links, err := thawOriginLinks(c.OriginLinks)
 	if err != nil {
 		return SendOrigin{}, SendEmailInput{}, err
 	}
-	return FromAccount(links), in, nil
+	also, err := thawOriginLinks(c.AlsoLinks)
+	if err != nil {
+		return SendOrigin{}, SendEmailInput{}, err
+	}
+	var anchor ids.UUID
+	if c.Anchor != nil {
+		anchor = *c.Anchor
+	}
+	origin, err := frozenOrigin(c.OriginKind, anchor, links, also)
+	return origin, in, err
 }
 
 // claimForFire locks one scheduled row for this transaction, or reports that

@@ -4,7 +4,8 @@
   font: var(--fontBody);
   overflow-wrap: anywhere;
 }
-.deal-say-plain {
+.deal-say-plain,
+.deal-say-quote[data-quiet] {
   font: var(--fontBodySmall);
   color: var(--textSecondary);
 }

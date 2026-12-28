@@ -20,18 +20,18 @@ const currentDeliverySQL = `COALESCE(
 // The delivery's state, read where the delivery keeps it. A parked row counts
 // as a failure only with parked_at set. An erasure or a restriction parks a
 // send too, and that is not a message that went wrong.
-const deliveryStateExpr = `(SELECT CASE
+const deliveryStateSQL = `(SELECT CASE
 	WHEN o.status = 'sent' THEN 'sent'
 	WHEN o.status = 'parked' AND o.parked_at IS NOT NULL THEN 'parked'
 	WHEN o.status = 'parked' THEN 'privacy_stopped'
 	ELSE 'in_progress' END
-	FROM comms_outbound o WHERE o.id = ` + currentDeliverySQL + `) AS delivery_status`
+	FROM comms_outbound o WHERE o.id = ` + currentDeliverySQL + `)`
 
 const deliveryOutcomeExpr = `(SELECT o.reason FROM comms_outbound o
 	WHERE o.id = ` + currentDeliverySQL + ` AND o.status = 'parked' AND o.parked_at IS NOT NULL) AS delivery_outcome`
 
-const deliverySentAtExpr = `(SELECT o.sent_at FROM comms_outbound o
-	WHERE o.id = ` + currentDeliverySQL + ` AND o.status = 'sent') AS sent_at`
+const deliverySentAtSQL = `(SELECT o.sent_at FROM comms_outbound o
+	WHERE o.id = ` + currentDeliverySQL + ` AND o.status = 'sent')`
 
 // How far the current delivery got. Every attempt commits handover_at before
 // it calls the provider. A provider whose retries cannot detect a prior send
@@ -47,13 +47,16 @@ const deliveryFaultExpr = `(SELECT o.reason FROM comms_outbound o
 	WHERE o.id = ` + currentDeliverySQL + ` AND o.status = 'pending') AS delivery_last_fault`
 
 // The saved copy of the message on its current delivery.
-const deliveryActivityExpr = `COALESCE((SELECT o.activity_id FROM comms_outbound o
-	WHERE o.id = ` + currentDeliverySQL + `), activity_id) AS activity_id`
+const deliveryActivitySQL = `COALESCE((SELECT o.activity_id FROM comms_outbound o
+	WHERE o.id = ` + currentDeliverySQL + `), scheduled_send.activity_id)`
+
+// deliveryGaveUpSQL is true when the message's current delivery was given up on.
+const deliveryGaveUpSQL = `EXISTS (SELECT 1 FROM comms_outbound o
+	WHERE o.id = ` + currentDeliverySQL + ` AND o.status = 'parked' AND o.parked_at IS NOT NULL)`
 
 // deliveryParkedSQL is true for a fired message whose current delivery was
 // given up on. Nothing is left in flight, so it may be discarded.
-const deliveryParkedSQL = `status = 'released' AND EXISTS (SELECT 1 FROM comms_outbound o
-	WHERE o.id = ` + currentDeliverySQL + ` AND o.status = 'parked' AND o.parked_at IS NOT NULL)`
+const deliveryParkedSQL = `status = 'released' AND ` + deliveryGaveUpSQL
 
 func derefString(s *string) string {
 	if s == nil {

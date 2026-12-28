@@ -59,17 +59,13 @@ function failureWords({ id, failure }: FailedMove, t: Translator) {
   };
 }
 
-/** The row changed after the read that said "not moved", so that is out of date. */
+/** The row changed or left after the read that said "not moved", so that is out of date. */
 function movedSince(
   { id, failure }: FailedMove,
   sends: readonly ScheduledSend[],
 ): boolean {
   const row = sends.find((send) => send.id === id);
-  return (
-    failure.kind === "notMoved" &&
-    row !== undefined &&
-    row.version !== failure.version
-  );
+  return failure.kind === "notMoved" && row?.version !== failure.version;
 }
 
 /** The queue's two writes, and what the page says of `sends` when one fails. */

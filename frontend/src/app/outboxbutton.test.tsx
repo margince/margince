@@ -5,7 +5,7 @@
 import { browserZone } from "../format/timezone";
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../i18n";
@@ -25,7 +25,7 @@ const base = {
   updated_at: "2026-08-20T09:00:00Z",
 };
 
-function mount(rows: unknown[], status = 200) {
+function mount(rows: unknown, status = 200) {
   vi.stubGlobal(
     "fetch",
     vi.fn(
@@ -98,6 +98,26 @@ it("opens the queue", async () => {
     }),
   );
   expect(globalThis.location.hash).toBe("#/scheduled");
+});
+
+it("reads the open messages only, and asks no send check", async () => {
+  mount([{ ...base, id: "a", status: "scheduled" }]);
+  await screen.findByRole("button", { name: /1 waiting/ });
+  const asked = vi
+    .mocked(globalThis.fetch)
+    .mock.calls.map(([input]) =>
+      input instanceof Request ? new URL(input.url) : null,
+    );
+  expect(asked.map((url) => `${url?.pathname}${url?.search}`)).toEqual([
+    "/v1/scheduled-sends?open=true",
+  ]);
+});
+
+it("draws nothing when the answer is not a list", async () => {
+  mount({ data: [] });
+  await vi.waitFor(() => expect(globalThis.fetch).toHaveBeenCalled());
+  await act(async () => {});
+  expect(screen.queryByRole("button")).toBeNull();
 });
 
 it("draws nothing when the queue cannot be read", async () => {

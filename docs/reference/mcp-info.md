@@ -15,10 +15,10 @@ input and output schema in folds below it. What a tool may do and whether a huma
 |---|---:|
 | Tools | 48 |
 | Resources | 14 |
-| Tool catalog | 247.6 KB |
+| Tool catalog | 247.7 KB |
 | Resource catalog | 5.5 KB |
-| Approx. wire tokens | 64778 |
-| Largest tool | `read_details` (16.2 KB) |
+| Approx. wire tokens | 64815 |
+| Largest tool | `read_details` (16.4 KB) |
 | Scopes rendered | `read`, `draft`, `write`, `send`, `enrich` |
 
 Those are the bytes on the wire: they carry each tool's output schema and the
@@ -34,9 +34,9 @@ tool adds to that listing, and what it costs each scheduled agent, agent by agen
 |---|---:|---:|---|
 | Output schemas | 32.6 KB | 13% | **No**: a result's shape, never listed to a model |
 | Descriptions (incl. governance clause) | 51.6 KB | 20% | Yes, every step |
-| Input schemas | 151.8 KB | 61% | Yes, every step |
+| Input schemas | 151.9 KB | 61% | Yes, every step |
 | _Names, annotations, punctuation_ | 11.6 KB | 4% | Partly |
-| **Description + input schema** | **203.4 KB** | **82%** | **the recurring cost** |
+| **Description + input schema** | **203.5 KB** | **82%** | **the recurring cost** |
 
 Output schemas count in the total but are never sent to a model;
 descriptions and input schemas are what each step pays for.
@@ -95,7 +95,7 @@ descriptions and input schemas are what each step pays for.
 | [`read_approval`](#read_approval) | Read one staged action in full | yes | [`ui://margince/approval.html`](#approval_view) | 153 |
 | [`read_attention`](#read_attention) | See what needs attention | yes | [`ui://margince/attention.html`](#attention_view) | 368 |
 | [`read_context`](#read_context) | Get the story so far | yes | [`ui://margince/context.html`](#context_view) | 412 |
-| [`read_details`](#read_details) | Read a record's panels and the day's lists | yes |  | 4847 |
+| [`read_details`](#read_details) | Read a record's panels and the day's lists | yes |  | 4884 |
 | [`read_forecast`](#read_forecast) | Read the forecast and how it moved | yes | [`ui://margince/forecast.html`](#forecast_view) | 978 |
 | [`read_import`](#read_import) | Read an import run or the import format | yes |  | 235 |
 | [`read_lists`](#read_lists) | Find and read lists | yes |  | 796 |
@@ -7147,6 +7147,11 @@ from its number alone, and reads it itself.
       ],
       "type": "string"
     },
+    "activity_id": {
+      "description": "scheduled_sends only",
+      "format": "uuid",
+      "type": "string"
+    },
     "actor_type": {
       "description": "field_history only",
       "enum": [
@@ -7226,6 +7231,10 @@ from its number alone, and reads it itself.
         "type": "string"
       },
       "type": "array"
+    },
+    "open": {
+      "description": "scheduled_sends only",
+      "type": "boolean"
     },
     "project_id": {
       "description": "company_brief only",

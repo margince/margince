@@ -111,7 +111,7 @@ func (l *MailLease) Claim(ctx context.Context, tx pgx.Tx) error {
 }
 
 func (l MailLease) args() pgx.StrictNamedArgs {
-	return pgx.StrictNamedArgs{"mailID": l.Activity, "reader": l.Reader, "lease": l.Until}
+	return pgx.StrictNamedArgs{"mailID": l.Activity, readerArg: l.Reader, "lease": l.Until}
 }
 
 // MailDisposition distinguishes a timer from a wait for new evidence.
@@ -148,7 +148,7 @@ func refreshOwnerMailTx(ctx context.Context, tx pgx.Tx, thread string, reader id
  AND (i.mail_due_at>now() OR (i.mail_due_at IS NULL AND EXISTS (
      SELECT 1 FROM activity_mail_assessment m WHERE m.activity_id=a.id
        AND m.reader_id=i.user_id AND m.work_origin='machine')))`,
-		pgx.StrictNamedArgs{"mailThread": thread, "reader": reader})
+		pgx.StrictNamedArgs{"mailThread": thread, readerArg: reader})
 	return err
 }
 

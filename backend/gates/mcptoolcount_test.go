@@ -144,7 +144,9 @@ const publishedToolCeiling = 48
 // Raised by 100 bytes for the undo_mark_all_notices_read action of
 // change_attention, which takes back what one mark_all_notices_read settled.
 // Draft preferences add a read action and company matching adds a contact filter.
-const publishedCatalogByteCeiling = 253_507
+// Raised by 200 bytes for read_details open and activity_id. A client can ask for
+// the unfinished scheduled messages, or for the one behind a sent mail.
+const publishedCatalogByteCeiling = 253_707
 
 type mcpInfoFile struct {
 	Totals struct {

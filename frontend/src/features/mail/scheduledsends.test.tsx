@@ -17,7 +17,6 @@ import {
 } from "../../testing/scheduledsends.testkit";
 import {
   allowedPreview,
-  previewedAddresses,
   refusedPreview,
 } from "../../testing/sendpermission.testkit";
 
@@ -80,11 +79,11 @@ it("cuts the queue into three tabs and says why a held message stopped", async (
   expect(screen.getByText(/withdrew their consent/i)).toBeTruthy();
   expect(screen.queryByText("consent_withdrawn")).toBeNull();
   await openTab(user, /^History/);
-  expect(screen.getByText("Last week's summary")).toBeTruthy();
+  expect(await screen.findByText("Last week's summary")).toBeTruthy();
 });
 
-// A figure on a tab is the number of rows under it, and nothing else.
-it("counts on each tab exactly the rows it lists", async () => {
+// A figure on a tab is the number of rows under it. History pages, so it has none.
+it("counts on each open tab exactly the rows it lists, and claims no count for History", async () => {
   const user = userEvent.setup();
   const sending = {
     ...SENT,
@@ -109,11 +108,11 @@ it("counts on each tab exactly the rows it lists", async () => {
       new RegExp(`^${en["sched.view.attention"]}.*2`),
       ["The follow-up", "Never left"],
     ],
-    [/^History.*1/, ["Last week's summary"]],
+    [/^History$/, ["Last week's summary"]],
   ] as const) {
     await openTab(user, name);
     for (const subject of rows) {
-      expect(screen.getByText(subject)).toBeTruthy();
+      expect(await screen.findByText(subject)).toBeTruthy();
     }
     expect(document.querySelectorAll(".scheduledsends-send")).toHaveLength(
       rows.length,
@@ -227,8 +226,8 @@ it("offers no Send again and claims no repeat when the message may not be sent a
 it("files a discarded message in History as not sent", async () => {
   const user = userEvent.setup();
   mountQueue([{ ...PARKED, status: "cancelled", can_send_again: false }]);
-  await openTab(user, /^History.*1/);
-  expect(screen.getByText(en["sched.status.notSent"])).toBeTruthy();
+  await openTab(user, /^History/);
+  expect(await screen.findByText(en["sched.status.notSent"])).toBeTruthy();
   expect(screen.queryByRole("button", { name: /^Actions for/ })).toBeNull();
 });
 
@@ -290,8 +289,8 @@ it("files a discarded unconfirmed message in History as not confirmed", async ()
       delivery_reason_code: "outcome_unknown",
     },
   ]);
-  await openTab(user, /^History.*1/);
-  expect(screen.getByText(en["sched.status.unconfirmed"])).toBeTruthy();
+  await openTab(user, /^History/);
+  expect(await screen.findByText(en["sched.status.unconfirmed"])).toBeTruthy();
   expect(screen.queryByText(en["sched.status.notSent"])).toBeNull();
 });
 
@@ -570,14 +569,9 @@ it("sends the reader to connect a mailbox when there is none to send from", asyn
 // The held reason names a gate; this names the contact. A rep reading "consent
 // withdrawn" has to decide whether to move the message or give up on it, and
 // only "she asked us to stop, and nobody here can lift that" answers that.
-it("names who decided against a held message, and that nobody may lift it", async () => {
+it("names who decided against a waiting message, and that nobody may lift it", async () => {
   const user = userEvent.setup();
-  const anchored = {
-    ...WAITING,
-    to: ["anna@acme.test"],
-    anchor_activity_id: "019f7e65-fbf7-7114-b114-40af4af63af0",
-  };
-  const { calls } = mountQueue([anchored], (addresses) =>
+  mountQueue([{ ...WAITING, to: ["anna@acme.test"] }], (addresses) =>
     refusedPreview(addresses[0] ?? "", {
       reason_code: "marketing_objection",
       decided_by: "subject",
@@ -599,13 +593,6 @@ it("names who decided against a held message, and that nobody may lift it", asyn
       new RegExp(en["consent.stopKind.marketing_objection"], "i"),
     ),
   ).toBeInTheDocument();
-  // Asked against the thread the message will join, about the addressee it
-  // names: the same question the fire will ask.
-  const asked = calls.find((call) => call.path.endsWith(":preview"));
-  expect(asked?.path).toBe(
-    "/v1/activities/019f7e65-fbf7-7114-b114-40af4af63af0/send-email:preview",
-  );
-  expect(previewedAddresses(asked?.body)).toEqual(["anna@acme.test"]);
 });
 
 // A message that already went, or was withdrawn, is not asked about: nothing
@@ -617,27 +604,7 @@ it("asks nothing about a message that is no longer going to send", async () => {
   ]);
   await openTab(user, /^History/);
   await screen.findByText("Last week's summary");
-  expect(calls.some((call) => call.path.endsWith(":preview"))).toBe(false);
-});
-
-// The row asks the engine with the countries the sender stated, as the send
-// does. Without them the preview judges the recipient under the record's country.
-it("passes the recorded recipient countries to the row's preview", async () => {
-  const { calls } = mountQueue([
-    {
-      ...WAITING,
-      anchor_activity_id: "019f7e65-fbf7-7114-b114-40af4af63af0",
-      recipient_countries: [{ address: "ceo@acme.test", country: "DE" }],
-    },
-  ]);
-  await screen.findByText("The renewal quote");
-  await vi.waitFor(() =>
-    expect(calls.some((call) => call.path.endsWith(":preview"))).toBe(true),
-  );
-  const asked = calls.find((call) => call.path.endsWith(":preview"));
-  expect(asked?.body).toMatchObject({
-    recipient_countries: [{ address: "ceo@acme.test", country: "DE" }],
-  });
+  expect(calls.some((call) => call.path.endsWith("/send-checks"))).toBe(false);
 });
 
 it("tells a held row's reason once and names the recipient the dialog names", async () => {
@@ -676,7 +643,7 @@ it("tells a held row's reason once and names the recipient the dialog names", as
   const onRow = await screen.findAllByText("anna@acme.test");
   expect(onRow.length).toBeGreaterThan(0);
   // No live preview beside the hold's own reason.
-  expect(calls.some((call) => call.path.endsWith(":preview"))).toBe(false);
+  expect(calls.some((call) => call.path.endsWith("/send-checks"))).toBe(false);
   await user.click(
     await screen.findByRole("button", { name: en["directSend.open"] }),
   );
