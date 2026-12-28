@@ -280,7 +280,7 @@ func TestTooEarlyCanBeRenewedAfterAWeek(t *testing.T) {
 		return out[deal]
 	}
 
-	e.WsExec(t, `UPDATE deal_move_dismissal SET dismissed_at=now()-interval '7 days' WHERE deal_id=$1`, deal)
+	e.WsExec(t, `UPDATE deal_move_dismissal SET dismissed_at=$2 WHERE deal_id=$1`, deal, now.AddDate(0, 0, -7))
 	if marks().Fingerprint != "" {
 		t.Fatal("too early held beyond a week")
 	}
