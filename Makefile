@@ -38,8 +38,8 @@ ROOT_SCRIPT_GATES := demo-check check-craft-doc test-dev-isolation test-dev-dsn 
   test-review-coverage test-home-budget-compare test-repeat-changed-tests \
   test-laneorder test-fetch-integration-timing test-shardqueue test-lane-binaries test-integration-artifacts test-merge-go-coverage check-image-pins check-early-pipe-readers check-host-ports ci-doc-parity \
   make-target-parity test-make-target-parity contract-breaking-check \
-  test-contract-frontend-drift migration-versions test-migration-versions \
-  test-lanes test-census-changed-packages env-reads gofmt go-file-length fe-file-length test-fe-file-length test-test-budget rls-store-path \
+  test-contract-frontend-drift test-api-notice migration-versions test-migration-versions \
+  test-lanes test-census-changed-packages env-reads gofmt go-file-length test-go-file-length fe-file-length test-fe-file-length sh-file-length test-sh-file-length test-test-budget rls-store-path \
   comment-budget test-comment-budget comment-density test-keep-unchanged-mtimes test-phase-timer test-check-lane-end test-slow-statements \
   check-extension-modules go-work-sum \
   no-jurisdiction test-no-jurisdiction \
@@ -95,7 +95,7 @@ MINIO_PORT ?= 29000
 .PHONY: gate-timings preflight
 .PHONY: repeat-changed-tests test-repeat-changed-tests
 .PHONY: test-ci-scope-touched
-.PHONY: help help-all install dev-fresh prod prod-stop check check-config check-all check-backend check-root-gates check-release check-lane-craft check-lane-gates check-lane-backend check-lane-fe check-lane-generators check-q check-go check-gates check-fe test-gate-slot test-check-width dev dev-stop dev-sweep dev-snapshot dev-restore dev-logs dev-tunnel test-dev-tunnel infra-up seed-dev seed-analytics verify-boot frontend-check frontend-e2e test-offer-browser bench-mobile bench-mobile-check bench-home home-budget test-home-budget-compare e2e-company e2e-brief e2e-llm e2e-llm-guards e2e-llm-report fe-install fe-typecheck fe-typecheck-composed fe-lint fe-compiler-lint fe-build fe-preview fe-format fe-test fe-test-ext fe-ds-gates fe-drift fe-unit fe-unit-ci fe-census fe-unit-merge fe-clock-drift backend-clock-drift fe-edge-padding fe-quality fe-bundle fe-storybook ds-purity font-lock icon-lint ds-spacing ds-spacing-roles space-tokens native-controls ext-imports action-rows storybook fe-uat fe-plays craft-static craft-review test-craft-review craft-residue craft-prose check-craft-doc test-craft-pin test-golangci-guard test-scheduled-report test-clock-drift-host test-renovate-liveness test-pace-workflow test-ci-verdict test-ci-integration-proven test-ci-gates-passed-before test-ci-test-budget test-merge-verdict test-review-coverage test-laneorder test-fetch-integration-timing test-shardqueue test-lane-binaries test-integration-artifacts test-merge-go-coverage secret-scan test-secret-scan test-sbom-sign release-sign test-sbom-census embedded-binary-licenses test-embedded-binary-licenses test-dev-dsn test-dev-env-local test-testdb-redis test-lane-timeout-report test-dev-isolation test-dev-cleanup test-disk-headroom test-dev-ready test-composed-units test-compose-recreate-guard test-api-entrypoint check-image-pins check-early-pipe-readers check-host-ports ci-doc-parity make-target-parity test-make-target-parity check-ext-migrations check-extension-modules go-work-sum contract-breaking-check messaging-rules-drift policy-refresh contract-frontend-drift test-contract-frontend-drift migration-versions test-migration-versions test-lanes env-reads gofmt lint-modules go-file-length fe-file-length test-fe-file-length test-budget test-input-census test-input-census-judge test-strict-lint-packages test-test-budget comment-budget test-comment-budget comment-density test-keep-unchanged-mtimes test-check-lane-end test-slow-statements test-phase-timer comment-stats comment-stats-pin slop-trend rls-store-path no-jurisdiction test-no-jurisdiction pkg-freeze test-pkg-freeze test-release-tag-version test-release-dist-version test-release-license-stamped test-release-policy-sources-fresh test-release-version-file test-build-revision test-release-tag-on-main test-release-tag-go-proxy test-release-notes test-release-bundle test-release-compose test-release-version-stamped test-closing-declaration test-ci-change-base test-require-check-base test-release-patch-base test-release-changelog docs-describing test-docs-describing test-dev-postgres-container test-e2e-llm-check hooks sbom sbom-normalize sbom-supplement sbom-parity sbom-census sbom-validate sbom-sign release-sign sbom-check sbom-gate e2e-secondary
+.PHONY: help help-all install dev-fresh prod prod-stop check check-config check-all check-backend check-root-gates check-release check-lane-craft check-lane-gates check-lane-backend check-lane-fe check-lane-generators check-q check-go check-gates check-fe test-gate-slot test-check-width dev dev-stop dev-sweep dev-snapshot dev-restore dev-logs dev-tunnel test-dev-tunnel infra-up seed-dev seed-analytics verify-boot frontend-check frontend-e2e test-offer-browser bench-mobile bench-mobile-check bench-home home-budget test-home-budget-compare e2e-company e2e-brief e2e-llm e2e-llm-guards e2e-llm-report fe-install fe-typecheck fe-typecheck-composed fe-lint fe-compiler-lint fe-build fe-preview fe-format fe-test fe-test-ext fe-ds-gates fe-drift fe-unit fe-unit-ci fe-census fe-unit-merge fe-clock-drift backend-clock-drift fe-edge-padding fe-quality fe-bundle fe-storybook ds-purity font-lock icon-lint ds-spacing ds-spacing-roles space-tokens native-controls ext-imports action-rows storybook fe-uat fe-plays craft-static craft-review test-craft-review craft-residue craft-prose check-craft-doc test-craft-pin test-golangci-guard test-scheduled-report test-clock-drift-host test-renovate-liveness test-pace-workflow test-ci-verdict test-ci-integration-proven test-ci-gates-passed-before test-ci-test-budget test-merge-verdict test-review-coverage test-laneorder test-fetch-integration-timing test-shardqueue test-lane-binaries test-integration-artifacts test-merge-go-coverage secret-scan test-secret-scan test-sbom-sign release-sign test-sbom-census embedded-binary-licenses test-embedded-binary-licenses test-dev-dsn test-dev-env-local test-testdb-redis test-lane-timeout-report test-dev-isolation test-dev-cleanup test-disk-headroom test-dev-ready test-composed-units test-compose-recreate-guard test-api-entrypoint check-image-pins check-early-pipe-readers check-host-ports ci-doc-parity make-target-parity test-make-target-parity check-ext-migrations check-extension-modules go-work-sum contract-breaking-check messaging-rules-drift policy-refresh contract-frontend-drift test-contract-frontend-drift migration-versions test-migration-versions test-lanes env-reads gofmt lint-modules go-file-length test-go-file-length fe-file-length test-fe-file-length sh-file-length test-sh-file-length test-budget test-input-census test-input-census-judge test-strict-lint-packages test-test-budget comment-budget test-comment-budget comment-density test-keep-unchanged-mtimes test-check-lane-end test-slow-statements test-phase-timer comment-stats comment-stats-pin slop-trend rls-store-path no-jurisdiction test-no-jurisdiction pkg-freeze test-pkg-freeze test-release-tag-version test-release-dist-version test-release-license-stamped test-release-policy-sources-fresh test-release-version-file test-build-revision test-release-tag-on-main test-release-tag-go-proxy test-release-notes api-deprecations api-notice test-api-notice test-release-bundle test-release-compose test-release-version-stamped test-closing-declaration test-ci-change-base test-require-check-base test-release-patch-base test-release-changelog docs-describing test-docs-describing test-dev-postgres-container test-e2e-llm-check hooks sbom sbom-normalize sbom-supplement sbom-parity sbom-census sbom-validate sbom-sign release-sign sbom-check sbom-gate e2e-secondary
 # Bare `make` lists every command instead of running the first target.
 .DEFAULT_GOAL := help
 
@@ -177,10 +177,10 @@ endif
 	@bash scripts/phase-timer.sh report
 
 ## preflight — the gates a few added lines turn red, in seconds: the file-length
-## caps, the comment budget and density, and the root compose size ceiling.
+## caps, the comment budget and density, and the root compose file ledger.
 ## Optional, before a gate run; `make check` runs every one of them again.
 preflight:
-	$(MAKE) -k go-file-length fe-file-length comment-budget comment-density preflight-gates
+	$(MAKE) -k go-file-length fe-file-length sh-file-length comment-budget comment-density preflight-gates
 
 ## check-root-gates — the root deterministic script gates, side by side.
 ##
@@ -1744,9 +1744,24 @@ test-strict-lint-packages:
 test-golangci-guard:
 	@./scripts/test-run-golangci.sh
 
-## go-file-length — hard 500-LOC cap on hand-written Go files.
+## go-file-length — hard 500-LOC cap on hand-written Go files. A file over 450
+## lines that this change touches gets a warning.
 go-file-length:
-	@./scripts/check-go-file-length.sh
+	@CHECK_BASE_REF="$(CHECK_BASE_REF)" ./scripts/check-go-file-length.sh
+
+## test-go-file-length — the Go length gate's own test, over planted trees.
+test-go-file-length:
+	@./scripts/check-go-file-length.test.sh
+
+## sh-file-length — every tracked .sh file stays within 500 LOC (1000 for a
+## test). A script over it may not pass its count in
+## scripts/sh-file-length-baseline.txt, and a change that cuts it lowers that count.
+sh-file-length:
+	@CHECK_BASE_REF="$(CHECK_BASE_REF)" ./scripts/check-sh-file-length.sh
+
+## test-sh-file-length — the shell length gate's own test, over planted trees.
+test-sh-file-length:
+	@./scripts/check-sh-file-length.test.sh
 
 ## fe-file-length — the same cap on frontend sources (1000 for a test or a
 ## story). Its counterpart
@@ -1982,6 +1997,20 @@ test-build-revision:
 ## Its one caller is a tag push, like the tag reader's.
 test-release-notes:
 	@./scripts/release-notes.test.sh
+
+## api-deprecations — list the deprecated API operations that no release has
+## announced.
+api-deprecations:
+	@./scripts/api-notice.sh list
+
+## api-notice — after the release RELEASE is published, write its date on those
+## operations in backend/api/crm.yaml: make api-notice RELEASE=<tag>
+api-notice:
+	@./scripts/api-notice.sh record "$(RELEASE)"
+
+## test-api-notice — the own test of the deprecation notice script.
+test-api-notice:
+	@./scripts/api-notice.test.sh
 
 ## test-release-bundle — the server bundle packer's own test: what each Linux
 ## tarball holds (programs, VERSION, a web.conf off the api's port), and the

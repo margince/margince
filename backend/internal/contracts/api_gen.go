@@ -3175,7 +3175,7 @@ type ServerInterface interface {
 	// The fields a record create or update may write, for each record type.
 	// (GET /record-fields)
 	DescribeRecordFields(w http.ResponseWriter, r *http.Request)
-	// List manual per-record grants, filtered by record or by subject (ADR-0039).
+	// List manual per-record grants, filtered by record or by subject.
 	// (GET /record-grants)
 	ListRecordGrants(w http.ResponseWriter, r *http.Request, params accessapi.ListRecordGrantsParams)
 	// Share one record with a user or team.
@@ -10094,7 +10094,7 @@ func (_ Unimplemented) DescribeRecordFields(w http.ResponseWriter, r *http.Reque
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// List manual per-record grants, filtered by record or by subject (ADR-0039).
+// List manual per-record grants, filtered by record or by subject.
 // (GET /record-grants)
 func (_ Unimplemented) ListRecordGrants(w http.ResponseWriter, r *http.Request, params accessapi.ListRecordGrantsParams) {
 	w.WriteHeader(http.StatusNotImplemented)

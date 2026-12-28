@@ -3,7 +3,7 @@
 
 **Do you only use the product?** The [handbook](handbook/README.md) answers questions
 about how to use the app. **Ask your documents** in the app also reads its answers from the handbook.
-Step-by-step guides for sales and delivery teams are in [user-guide/README.md](../user-guide/README.md). The rest of this tree is for the developer who changes or runs the code.
+It also has step-by-step guides for sales and delivery teams. The rest of this tree is for the developer who changes or runs the code.
 
 It is a CRM with one company per installation, and the server refuses a second one. The backend is a Go API under `/v1`, and the React web app ships
 on its own. The docs follow the four kinds of [Diátaxis](https://diataxis.fr/), and the pages in

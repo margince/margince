@@ -1123,7 +1123,7 @@ type LeadDisqualifyReasonListResponse struct {
 
 // LeadManualSignal A human-provided scoring factor (S-E13.6). A row whose `superseded_at` is set was
 // replaced by an auto-fetched value and is RETAINED for the rep to see, never deleted
-// by enrichment (ADR-0105 §4).
+// by enrichment.
 type LeadManualSignal struct {
 	// Band The band picked for this factor; validated per factor.
 	Band       string   `json:"band"`
@@ -1236,7 +1236,7 @@ type LeadScoreExplanation struct {
 	// Current One point in the retained series: what the score was, and why.
 	Current *LeadScoreEntry `json:"current,omitempty"`
 
-	// Explained False when no retained entry exists yet: the first recompute fills it. No backfill fabricates one (ADR-0105 §1).
+	// Explained False when no retained entry exists yet: the first recompute fills it. No backfill fabricates one.
 	Explained bool `json:"explained"`
 
 	// History Present only when `history=true`.
@@ -1277,7 +1277,7 @@ type LeadScoreFactor struct {
 	// SourceActivities The same receipts, named. In the order they were counted, and omitting an id this reader cannot discover at all, so the list can be SHORTER than `source_activity_ids`, which stays the count. A number that shrank to what one reader may open would tell two readers different things about one score.
 	SourceActivities *[]commonapi.ActivityReference `json:"source_activities,omitempty"`
 
-	// SourceActivityIds The activities behind a behavioral factor, re-read through the CALLER's scope (ADR-0105 §3).
+	// SourceActivityIds The activities behind a behavioral factor, re-read through the CALLER's scope.
 	SourceActivityIds *[]openapi_types.UUID `json:"source_activity_ids,omitempty"`
 }
 
@@ -1343,7 +1343,7 @@ type LinkLeadCompanyRequest struct {
 	CompanyId openapi_types.UUID `json:"company_id"`
 }
 
-// PromoteLeadPreview What POST /leads/{id}/promote would do, computed without writing (ADR-0119).
+// PromoteLeadPreview What POST /leads/{id}/promote would do, computed without writing.
 type PromoteLeadPreview struct {
 	// CompanyId The visible employer this promotion resolves.
 	CompanyId *openapi_types.UUID `json:"company_id,omitempty"`
@@ -2049,8 +2049,8 @@ type ListLeadsParams struct {
 	// CapturedByKind Filter by WHO created the record, matched on the `captured_by` prefix
 	// (`human:<uuid>` | `agent:<id>` | `connector:<name>` | `system:<id>`).
 	//
-	// `captured_by_kind=agent` is the **review list for records an AI created**
-	// (ADR-0075). Every record already carries its creator (the field is
+	// `captured_by_kind=agent` is the **review list for records an AI created**.
+	// Every record already carries its creator (the field is
 	// server-stamped from the authenticated principal and read-only on every
 	// response), but until this parameter there was no way to *ask* for them,
 	// so "which of these did a model decide existed?" had no answer short of
@@ -2070,7 +2070,7 @@ type ListLeadsParams struct {
 	// AiWritten `true` returns only records an AI **wrote into**; `false` only records it
 	// did not touch. Omit for both.
 	//
-	// This is the review list for AI-generated content (ADR-0075 §3a),
+	// This is the review list for AI-generated content,
 	// and it is deliberately a different question from `captured_by_kind`.
 	// `captured_by` names who CREATED the row and is never restamped. In the
 	// connector path the AI does not create the record: Gmail capture mints
