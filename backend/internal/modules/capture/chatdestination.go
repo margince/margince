@@ -37,10 +37,10 @@ func ChatDestinations(ctx context.Context, db *database.DB) ([]ChatDestination, 
 			SELECT provider, channel_label
 			  FROM channel_connection
 			 WHERE archived_at IS NULL AND btrim(channel_label) <> ''
-			   AND ((provider = @bot AND status = @connected AND `+botConnectionRow+`)
+			   AND ((provider = @provider AND status = @status AND `+botConnectionRow+`)
 			     OR (provider = ANY(@accounts) AND `+connectedChatAccount+` AND capture_enabled))
 			 ORDER BY created_at, id`, pgx.StrictNamedArgs{
-			"bot": telegram.Provider, "connected": channelStatusConnected,
+			sqlArgProvider: telegram.Provider, columnStatus: channelStatusConnected,
 			"accounts": []string{whatsapp.Provider, zalo.Provider},
 		})
 		if err != nil {
