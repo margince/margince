@@ -262,7 +262,7 @@ linters:
         linters: [tagliatelle]
       - path: 'internal/modules/capture/graphcal/(calendars|client|event|invitation|scheduling|scheduling_lookup)\.go$'
         linters: [tagliatelle]
-      - path: 'internal/modules/chatlinks/teams/(bot|botpost|botroots|client|conversations|messages|resolveperson|teamdetails|watch|watchlookup)\.go$'
+      - path: 'internal/modules/chatlinks/teams/(bot|botpost|botroots|client|conversations|messages|teamdetails|watch|watchlookup)\.go$'
         linters: [tagliatelle]
       - path: 'internal/modules/chatlinks/teams/(botpost|client|watch)_test\.go$'
         linters: [tagliatelle]
