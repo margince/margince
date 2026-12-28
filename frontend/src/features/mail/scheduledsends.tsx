@@ -269,6 +269,25 @@ function useFace(
   return known ?? last;
 }
 
+/** What the page reads for the tab in view, and what the reads say together. */
+function useQueueReads(view: QueueTab) {
+  const query = useScheduledSends();
+  const queue = readQueue(query.data ?? []);
+  const openCount =
+    query.data && queue.counts.upcoming + queue.counts.attention;
+  // With nothing open, History alone tells a first visit from a finished queue.
+  const history = useScheduledHistory(view === "history" || openCount === 0);
+  useHistoryFollowsList(
+    query.data,
+    view === "history",
+    history.query.isFetching,
+  );
+  const face = useFace(openCount, history);
+  const checkOf = useSendChecks(queue.upcoming, query.isFetching);
+  const shown = view === "history" ? history.sends : queue[view];
+  return { query, queue, history, face, checkOf, shown };
+}
+
 // The queue behind "send later": without it, "send later" is a one-way door.
 // It lists only what the caller scheduled, since an unsent body
 // is not workspace-readable, so it has no owner column and no sharing control.
@@ -285,7 +304,7 @@ export function ScheduledSendsScreen() {
   // Re-read each minute so "today" and the presets stay true on a page left open.
   const now = new Date(useNow(60_000));
 
-  const query = useScheduledSends();
+  const { query, queue, history, face, checkOf, shown } = useQueueReads(view);
   const queryClient = useQueryClient();
 
   const writes = useQueueWrites(query.data ?? [], readerZone, () =>
@@ -294,19 +313,6 @@ export function ScheduledSendsScreen() {
   const { remove, skew, failedMove, forget } = writes;
   const tabsRef = useRef<HTMLDivElement>(null);
 
-  const queue = readQueue(query.data ?? []);
-  const openCount =
-    query.data && queue.counts.upcoming + queue.counts.attention;
-  // With nothing open, History alone tells a first visit from a finished queue.
-  const history = useScheduledHistory(view === "history" || openCount === 0);
-  useHistoryFollowsList(
-    query.data,
-    view === "history",
-    history.query.isFetching,
-  );
-  const face = useFace(openCount, history);
-  const checkOf = useSendChecks(queue.upcoming, query.isFetching);
-  const shown = view === "history" ? history.sends : queue[view];
   const days = timelineGroups(shown, readerZone, view, weekStart(locale));
   const picks = useQueueSelection(shown, view, readerZone);
   // A failed move, an arrival and the ticks belong to the rows in view; another tab drops them.

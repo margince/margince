@@ -44,15 +44,16 @@ export function DealSay({
 }>) {
   const Quiet = inline ? "span" : "p";
   const Block = inline ? "span" : "div";
-  if (!said && !plain && !quote && !source && !label)
-    return meta ? <Block className="t-caption">{meta}</Block> : null;
+  const kind = step ? "suggestion" : "insight";
+  const speaks = [said, plain, quote, source, label].some(Boolean);
+  if (!speaks) return meta ? <Block className="t-caption">{meta}</Block> : null;
   return (
     <VoiceBlock as={Block} label={label} meta={meta}>
       {said &&
         (inline ? (
           <Voice inline>{children || said}</Voice>
         ) : (
-          <Voice kind={step ? "suggestion" : "insight"} follows={follows}>
+          <Voice kind={kind} follows={follows}>
             {children || said}
           </Voice>
         ))}
