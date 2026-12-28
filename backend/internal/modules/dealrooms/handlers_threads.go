@@ -19,7 +19,7 @@ import (
 
 // ListDealRoomThreads returns the room's conversation.
 func (h Handlers) ListDealRoomThreads(w http.ResponseWriter, r *http.Request, id commonapi.Id, params dealsapi.ListDealRoomThreadsParams) {
-	threads, err := h.store.ListThreads(r.Context(), pathID(id), optionalUUID(params.DocumentId))
+	threads, err := h.store.ListThreads(r.Context(), pathID(id), (*ids.UUID)(params.DocumentId))
 	if err != nil {
 		httperr.Write(w, r, err)
 		return
@@ -59,7 +59,7 @@ func (h Handlers) ReplyDealRoomThread(w http.ResponseWriter, r *http.Request, id
 		httperr.Write(w, r, err)
 		return
 	}
-	thread, err := h.store.Reply(r.Context(), pathID(id), ids.UUID(threadID), body, source, optionalUUID(req.RequestId))
+	thread, err := h.store.Reply(r.Context(), pathID(id), ids.UUID(threadID), body, source, (*ids.UUID)(req.RequestId))
 	if err != nil {
 		httperr.Write(w, r, err)
 		return
@@ -77,14 +77,6 @@ func (h Handlers) ResolveDealRoomThread(w http.ResponseWriter, r *http.Request, 
 	httperr.WriteJSON(w, http.StatusOK, thread)
 }
 
-func optionalUUID(id *openapi_types.UUID) *ids.UUID {
-	if id == nil {
-		return nil
-	}
-	u := ids.UUID(*id)
-	return &u
-}
-
 // openThreadInput validates a thread opening for either side. The seller's
 // transport requires a provenance source like every other seller write; the
 // buyer's edge has no source to state and records the credential's.
@@ -97,7 +89,7 @@ func openThreadInput(req commonapi.OpenDealRoomThreadRequest, sellerSide bool) (
 	if err != nil {
 		return OpenThreadInput{}, err
 	}
-	in := OpenThreadInput{DocumentID: optionalUUID(req.DocumentId), Body: body, Source: source}
+	in := OpenThreadInput{DocumentID: (*ids.UUID)(req.DocumentId), Body: body, Source: source}
 	if req.RequiredChange != nil {
 		in.RequiredChange = *req.RequiredChange
 	}
@@ -105,7 +97,7 @@ func openThreadInput(req commonapi.OpenDealRoomThreadRequest, sellerSide bool) (
 	// dropped would be the contract promising something that does not happen —
 	// and neither openDealRoomThread nor replyDealRoomThread appears in
 	// replayableOperations, so the transport does not cover that side either.
-	in.RequestID = optionalUUID(req.RequestId)
+	in.RequestID = (*ids.UUID)(req.RequestId)
 	return in, nil
 }
 

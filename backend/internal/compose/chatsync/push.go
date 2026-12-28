@@ -26,6 +26,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -128,7 +129,7 @@ func (r *Receiver) receiveNotice(ctx context.Context, d chatlinks.Delivery) (con
 		return none, err
 	}
 	isCheck := notice.Type == connectorsapi.DispactChannelEventTypeUrlVerification
-	if !isCheck && deref(notice.WorkspaceId) != bot.TeamID {
+	if !isCheck && optional.OrEmpty(notice.WorkspaceId) != bot.TeamID {
 		return none, fmt.Errorf("%w: the notice is for another team", chatlinks.ErrEventRejected)
 	}
 	key := "dispact-notice|" + bot.ConnectionID.String() + "|" + d.ID
@@ -168,10 +169,10 @@ func parseNotice(body []byte) (connectorsapi.DispactChannelEvent, error) {
 	case !notice.Type.Valid():
 		return notice, fmt.Errorf("%w: unknown type %q", chatlinks.ErrEventMalformed, notice.Type)
 	case notice.Type == connectorsapi.DispactChannelEventTypeUrlVerification:
-		if deref(notice.Challenge) == "" {
+		if optional.OrEmpty(notice.Challenge) == "" {
 			return notice, fmt.Errorf("%w: a URL check with no challenge", chatlinks.ErrEventMalformed)
 		}
-	case deref(notice.WorkspaceId) == "" || deref(notice.ChannelSlug) == "":
+	case optional.OrEmpty(notice.WorkspaceId) == "" || optional.OrEmpty(notice.ChannelSlug) == "":
 		return notice, fmt.Errorf("%w: a notice names its workspace_id and channel_slug", chatlinks.ErrEventMalformed)
 	}
 	return notice, nil
@@ -228,9 +229,9 @@ func (r *Receiver) act(ctx context.Context, connection ids.UUID, notice connecto
 	if err := r.Marks.Mark(ctx, noticeKey(connection), r.Now(), PushFresh); err != nil {
 		r.Log.WarnContext(ctx, "chat links: the notice was not marked; the sweep keeps reading every minute", "err", err)
 	}
-	channel := deref(notice.ChannelId)
+	channel := optional.OrEmpty(notice.ChannelId)
 	if channel == "" {
-		channel = deref(notice.ChannelSlug)
+		channel = optional.OrEmpty(notice.ChannelSlug)
 	}
 	_, found, err := r.linkOf(ctx, connection, channel)
 	if err != nil {
@@ -278,10 +279,10 @@ func (r *Receiver) pauseArchivedChannel(ctx context.Context, connection ids.UUID
 // invalidateNoticeRoot invalidates the native thread root a message notice
 // names, under the notice's event id or else a fresh revision.
 func (r *Receiver) invalidateNoticeRoot(ctx context.Context, connection ids.UUID, channel string, notice connectorsapi.DispactChannelEvent) error {
-	if r.Roots == nil || deref(notice.ChannelId) == "" || deref(notice.RootMessageId) == "" {
+	if r.Roots == nil || optional.OrEmpty(notice.ChannelId) == "" || optional.OrEmpty(notice.RootMessageId) == "" {
 		return nil
 	}
-	root := chatwire.RootRef{ID: deref(notice.RootMessageId), Revision: deref(notice.EventId), Deleted: notice.Type == connectorsapi.DispactChannelEventTypeMessageDeleted && deref(notice.MessageId) == deref(notice.RootMessageId)}
+	root := chatwire.RootRef{ID: optional.OrEmpty(notice.RootMessageId), Revision: optional.OrEmpty(notice.EventId), Deleted: notice.Type == connectorsapi.DispactChannelEventTypeMessageDeleted && optional.OrEmpty(notice.MessageId) == optional.OrEmpty(notice.RootMessageId)}
 	if root.Revision == "" {
 		root.Revision = ids.NewV7().String()
 	}
@@ -305,13 +306,6 @@ func (r *Receiver) linkOf(ctx context.Context, connection ids.UUID, slug string)
 
 func receipt(status connectorsapi.DispactChannelEventReceiptStatus) connectorsapi.DispactChannelEventReceipt {
 	return connectorsapi.DispactChannelEventReceipt{Status: &status}
-}
-
-func deref(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
 }
 
 // SweepDue decides whether chat_pull_sweep reads a connection now. A

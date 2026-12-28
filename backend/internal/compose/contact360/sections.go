@@ -150,10 +150,7 @@ func (s *Service) employmentsSection(ctx context.Context, tx pgx.Tx, contactID i
 		// over-fetches by one to know this exactly, and guessing it would
 		// report has_more on a contact holding exactly 25 employments and send
 		// the client to a page that does not exist.
-	}{Data: data, Page: commonapi.PageInfo{HasMore: page.HasMore}}
-	if page.NextCursor != "" {
-		out.Employments.Page.NextCursor = &page.NextCursor
-	}
+	}{Data: data, Page: page.PageInfo()}
 	return nil
 }
 

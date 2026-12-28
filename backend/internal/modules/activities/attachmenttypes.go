@@ -12,6 +12,8 @@ import (
 	"path"
 	"slices"
 	"strings"
+
+	"github.com/margince/margince/backend/pkg/extension"
 )
 
 // attachmentType pairs an extension with the media type stored for it, and the
@@ -108,6 +110,20 @@ func resolveAttachmentType(declared, typedName, shownName string) (string, error
 	default:
 		return kind.mediaType, nil
 	}
+}
+
+// nameForType keeps a download from opening as a kind the table does not hold.
+// An unlisted extension gets the stored type's own extension after it.
+func nameForType(filename, mediaType string) string {
+	ending := strings.ToLower(path.Ext(filename))
+	if _, listed := kindForExtension(ending); listed || ending == "" {
+		return filename
+	}
+	kind, known := kindForMediaType(mediaType)
+	if !known {
+		return filename
+	}
+	return extension.SafeFilename(filename+kind.extension, 0)
 }
 
 // normalizeMediaType lowercases a declared type and drops its parameters; an

@@ -351,6 +351,14 @@ func deleteIdentifyingSatellites(ctx context.Context, tx pgx.Tx, id ids.UUID) er
 	// "Erased Subject" record.
 	_, err := tx.Exec(ctx, `DELETE FROM contact_social WHERE contact_id = $1`, id)
 	if err == nil {
+		// One live link stays: unsetting their addresses would collide two on one contact.
+		_, err = tx.Exec(ctx, `
+			UPDATE preference_token SET revoked_at = now(), revoked_reason = 'rotated'
+			 WHERE contact_id = $1 AND revoked_at IS NULL AND id <> (
+			   SELECT id FROM preference_token WHERE contact_id = $1 AND revoked_at IS NULL
+			    ORDER BY (contact_email_id IS NULL) DESC, created_at DESC, id DESC LIMIT 1)`, id)
+	}
+	if err == nil {
 		_, err = tx.Exec(ctx, `DELETE FROM contact_email WHERE contact_id = $1`, id)
 	}
 	if err == nil {

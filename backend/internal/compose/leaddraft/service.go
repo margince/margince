@@ -25,6 +25,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
@@ -140,10 +141,10 @@ func (s *Service) Draft(
 	if err != nil {
 		return commonapi.CompanyEmailDraft{}, nil, err
 	}
-	_, first, last := contactdraft.NamesForGreeting(deref(lead.FullName))
+	_, first, last := contactdraft.NamesForGreeting(optional.OrEmpty(lead.FullName))
 	envelope := s.envelope.Resolve(ctx,
 		draftfloor.Written{
-			Recipient:  draftfloor.GreetingRecipient{RecordType: "lead", ID: leadID.UUID, Name: deref(lead.FullName), FirstName: first, LastName: last},
+			Recipient:  draftfloor.GreetingRecipient{RecordType: "lead", ID: leadID.UUID, Name: optional.OrEmpty(lead.FullName), FirstName: first, LastName: last},
 			Salutation: draftfloor.SalutationValue(lead.Salutation),
 			Chosen:     req.Language, Thread: draftcore.LanguageEvidenceOf(activities, s.envelope.Now(), zone),
 			Rewrite: req.RewriteOf, Purpose: req.Intent, DraftSubject: req.Subject,

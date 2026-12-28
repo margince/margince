@@ -287,7 +287,10 @@ and it holds that human's own seat, grants and row scope. To answer a staged pro
 human answering. That holds from the chat the call was staged in, as well as from the web app.
 
 What bounds the answer is what bounds the human. That is the RBAC the staged action itself needs, row
-scope visibility of its target, the seat limit, and the end date. The caps the human set on the passport
+scope over its target, the seat limit, and the end date. A change to an activity or a relationship needs
+write access to it; a proposal that only adds to a conversation needs read access.
+
+The caps the human set on the passport
 bound it too, because a decision spends what the release spends. A `read` passport lists the queue and is refused
 the decision; releasing a held message spends `send`. No passport answers its own step up in volume, the
 one decision that `on_behalf_of` cannot make safe. An agent never goes past the current rights of the

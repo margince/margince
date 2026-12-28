@@ -480,3 +480,22 @@ func latestContactEvent(t *testing.T, e *dedupeEnv, contact ids.ContactID) (stri
 	}
 	return eventType, action
 }
+
+func TestARepeatedContactIsDismissedOnce(t *testing.T) {
+	t.Parallel()
+	e := setupDedupe(t)
+	contact := aContact(t, e)
+
+	if err := e.store.DismissRelationshipNudges(e.as(), []ids.ContactID{contact, contact}, NudgeSpan{Days: 3}); err != nil {
+		t.Fatalf("dismissing: %v", err)
+	}
+	var n int
+	if err := e.store.db.Pool().QueryRow(e.as(), `SELECT count(*) FROM audit_log
+		WHERE entity_type = 'contact' AND entity_id = $1 AND action = 'update'
+		  AND after ? 'nudge_dismissal'`, contact.UUID).Scan(&n); err != nil {
+		t.Fatalf("counting the audit rows: %v", err)
+	}
+	if n != 1 {
+		t.Errorf("one repeated contact wrote %d dismissal audit rows, want 1", n)
+	}
+}

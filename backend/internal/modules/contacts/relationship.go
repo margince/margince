@@ -28,8 +28,8 @@ import (
 // annotates — the entity whose .updated event a mutation emits and
 // whose RBAC object gates it.
 //
-// The four anchor objects are named here because this is what produces them:
-// every switch that reads an anchor is reading one of these four answers.
+// The anchor objects are named here because every switch that reads an anchor
+// is reading one of auth.RelationshipAnchor's answers.
 const (
 	anchorContact     = "contact"
 	anchorDeal        = "deal"
@@ -37,16 +37,7 @@ const (
 )
 
 func relationshipAnchor(kind string) (object, column string) {
-	switch kind {
-	case employmentKind, worksWithKind:
-		return anchorContact, "contact_id"
-	case dealStakeholderKind:
-		return anchorDeal, "deal_id"
-	case ProjectStakeholderKind, ProjectCompanyKind:
-		return projectObjectName, "project_id"
-	default: // partner_of, referred_by, co_sell_with, billing_contact
-		return anchorCompanyKind, "company_id"
-	}
+	return auth.RelationshipAnchor(kind)
 }
 
 // relationshipEndpoints is the set of records an edge hangs on, in the one

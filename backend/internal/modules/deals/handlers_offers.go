@@ -87,7 +87,7 @@ func (h Handlers) ListDealOffers(w http.ResponseWriter, r *http.Request, id comm
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, offersapi.OfferListResponse{Data: offers, Page: pageInfo(page)})
+	httperr.WriteJSON(w, http.StatusOK, offersapi.OfferListResponse{Data: offers, Page: page.PageInfo()})
 }
 
 // CreateOffer implements POST /deals/{id}/offers.

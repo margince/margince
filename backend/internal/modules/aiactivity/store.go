@@ -14,6 +14,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/textbounds"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // Actor scopes. 'personal' with a zero user means the contact is GONE and the
@@ -216,12 +217,12 @@ func (c Change) args() []any {
 	c.DegradeReason = textbounds.Fit(degradeReasonColumn, c.DegradeReason)
 	c.SubjectLabel = textbounds.Fit(subjectLabelColumn, c.SubjectLabel)
 	return []any{
-		c.Source, c.OccurrenceKey, c.Kind, textOrNil(c.AITask), c.Attempt,
+		c.Source, c.OccurrenceKey, c.Kind, optional.NonEmpty(c.AITask), c.Attempt,
 		c.ActorScope, uuidOrNil(c.ActorUserID), uuidOrNil(c.PassportID),
 		c.State, c.QueuedAt, c.StartedAt, c.FinishedAt, c.StaleAfter,
-		textOrNil(c.SubjectType), uuidOrNil(c.SubjectID), textOrNil(c.SubjectLabel),
-		c.Quantity, textOrNil(c.QuantityUnit),
-		textOrNil(c.DegradeReason), textOrNil(c.Summary),
+		optional.NonEmpty(c.SubjectType), uuidOrNil(c.SubjectID), optional.NonEmpty(c.SubjectLabel),
+		c.Quantity, optional.NonEmpty(c.QuantityUnit),
+		optional.NonEmpty(c.DegradeReason), optional.NonEmpty(c.Summary),
 		c.Processed, c.Total,
 	}
 }
@@ -301,16 +302,6 @@ func (s *Store) retain(ctx context.Context, batch func(pgx.Tx) (int64, error)) (
 			return total, nil
 		}
 	}
-}
-
-// textOrNil maps an empty string to SQL NULL: an absent kind, task or reason is
-// absent, and an empty string in the column would satisfy every `IS NOT NULL`
-// the read later writes.
-func textOrNil(s string) *string {
-	if s == "" {
-		return nil
-	}
-	return &s
 }
 
 // uuidOrNil maps a zero UUID to SQL NULL — a foreign key has no zero value that

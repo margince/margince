@@ -253,10 +253,17 @@ func writeRunNarrative(
 	return err
 }
 
+// maxAnnotatedItems is the contract's maxItems for items.
+const maxAnnotatedItems = 20
+
 // validate bounds what a model may write before any of it reaches a statement.
 func (a Annotation) validate() error {
 	if err := httperr.RequireWithin("narrative", a.Narrative, values.TextNoteCharacters); err != nil {
 		return err
+	}
+	if len(a.Items) > maxAnnotatedItems {
+		return httperr.Validation("items", "out_of_range",
+			fmt.Sprintf("an annotation names at most %d items", maxAnnotatedItems))
 	}
 	seen := make(map[ids.UUID]bool, len(a.Items))
 	for _, item := range a.Items {

@@ -21810,6 +21810,10 @@ export const en = {
   "consent.invalidTitle": "This connection request could not be completed",
   "consent.invalidBody":
     "This connection request is invalid. Start again from the other app.",
+  "consent.reproveTitle": "Confirm it is you",
+  "consent.reproveBody":
+    "You signed in a while ago. Confirm it is you, then authorize again.",
+  "consent.reproveAction": "Confirm and continue",
   "consent.methodOffTitle": "This AI tool cannot connect",
   "consent.methodOffTool": "Tool: {client}",
   "consent.methodOffReturn": "Would return to: {host}",

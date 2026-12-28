@@ -16,6 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -71,9 +72,9 @@ type callListRead struct {
 // enum and a window that ends before it starts, which would match nothing.
 func callListOf(params aiapi.ListAiCallsParams) (callListRead, error) {
 	filter := CallListFilter{
-		Task: deref(params.Task), Provider: deref(params.Provider), Model: deref(params.Model),
-		ServedModel: deref(params.ServedModel), ServedProvider: deref(params.ServedProvider), Tier: deref(params.Tier),
-		Query: deref(params.Q), From: params.From, To: params.To,
+		Task: optional.OrEmpty(params.Task), Provider: optional.OrEmpty(params.Provider), Model: optional.OrEmpty(params.Model),
+		ServedModel: optional.OrEmpty(params.ServedModel), ServedProvider: optional.OrEmpty(params.ServedProvider), Tier: optional.OrEmpty(params.Tier),
+		Query: optional.OrEmpty(params.Q), From: params.From, To: params.To,
 	}
 	if params.Outcome != nil {
 		if !params.Outcome.Valid() {
@@ -176,11 +177,11 @@ func wireAiCall(detail CallDetail) aiapi.AiCall {
 func wireAiCallAttempt(attempt CallAttempt) aiapi.AiCallAttempt {
 	out := aiapi.AiCallAttempt{
 		Attempt: attempt.Attempt, IsTerminal: attempt.IsTerminal, Kind: attempt.Kind,
-		Tier: optionalText(attempt.Tier), Provider: optionalText(attempt.Provider),
-		ModelId:       optionalText(attempt.ModelID),
+		Tier: optional.NonEmpty(attempt.Tier), Provider: optional.NonEmpty(attempt.Provider),
+		ModelId:       optional.NonEmpty(attempt.ModelID),
 		AttemptReason: attempt.AttemptReason, ErrorSentinel: attempt.ErrorSentinel,
-		ServedModel:    optionalText(attempt.ServedModel),
-		ServedProvider: optionalText(attempt.ServedProvider),
+		ServedModel:    optional.NonEmpty(attempt.ServedModel),
+		ServedProvider: optional.NonEmpty(attempt.ServedProvider),
 		TokensIn:       int(attempt.TokensIn), TokensOut: int(attempt.TokensOut),
 		LatencyMs: int(attempt.LatencyMS), OccurredAt: attempt.OccurredAt,
 	}
@@ -189,23 +190,6 @@ func wireAiCallAttempt(attempt CallAttempt) aiapi.AiCallAttempt {
 		out.DecisionChoice, out.DecisionConfidence = &choice, &confidence
 	}
 	return out
-}
-
-// optionalText is an optional wire field from a column that stores "" for
-// "none": a failed walk that never reached a rung names no tier, and the wire
-// says so by omitting it rather than by sending an empty string.
-func optionalText(value string) *string {
-	if value == "" {
-		return nil
-	}
-	return &value
-}
-
-func deref(v *string) string {
-	if v == nil {
-		return ""
-	}
-	return *v
 }
 
 // defaultStatsWindow is the window a figures read takes when it names none.
@@ -224,7 +208,7 @@ func (h Handlers) GetAiCallStats(w http.ResponseWriter, r *http.Request, params 
 	}
 	rows, err := h.calls.CallStats(r.Context(), CallStatsQuery{
 		Window: span, GroupBy: CallStatsGroup(group),
-		Filter: CallStatsFilter{Provider: deref(params.Provider), Model: deref(params.Model), Tier: deref(params.Tier), Task: Task(deref(params.Task))},
+		Filter: CallStatsFilter{Provider: optional.OrEmpty(params.Provider), Model: optional.OrEmpty(params.Model), Tier: optional.OrEmpty(params.Tier), Task: Task(optional.OrEmpty(params.Task))},
 	})
 	if err != nil {
 		httperr.Write(w, r, err)
@@ -235,7 +219,7 @@ func (h Handlers) GetAiCallStats(w http.ResponseWriter, r *http.Request, params 
 		out.Rows = append(out.Rows, aiapi.AiCallStatsRow{
 			Key: row.Key, Calls: row.Calls, Failed: row.Failed, Timeouts: row.Timeouts, P50Ms: row.P50Ms, P95Ms: row.P95Ms,
 			TokensIn: row.TokensIn, TokensOut: row.TokensOut, CostMicrousd: row.CostMicroUSD, Unpriced: row.Unpriced,
-			Switched: row.Switched, SwitchedTo: optionalText(row.SwitchedTo),
+			Switched: row.Switched, SwitchedTo: optional.NonEmpty(row.SwitchedTo),
 		})
 	}
 	httperr.WriteJSON(w, http.StatusOK, out)
@@ -267,7 +251,7 @@ func (h Handlers) GetAiTaskFlow(w http.ResponseWriter, r *http.Request, params a
 		wire := aiapi.AiFlowStep{
 			Decision: step.Decision, Tier: string(step.Tier), Provider: step.Provider, Model: step.Model,
 			Attempts: step.Attempts, Answered: step.Answered, P50Ms: step.P50Ms, GaveUp: step.GaveUp,
-			Switched: step.Switched, SwitchedTo: optionalText(step.SwitchedTo),
+			Switched: step.Switched, SwitchedTo: optional.NonEmpty(step.SwitchedTo),
 		}
 		// A decision lane needs no certification record, so its switch is not graded.
 		if step.Switched > 0 && step.SwitchedTo != "" && !step.Decision && routing != nil {

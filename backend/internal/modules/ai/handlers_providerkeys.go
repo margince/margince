@@ -19,6 +19,7 @@ import (
 	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -52,7 +53,7 @@ func (h Handlers) ListAiProviderKeys(w http.ResponseWriter, r *http.Request) {
 			EnvVar:         s.EnvVar,
 			Optional:       s.Optional,
 			CredentialKind: aiapi.AiProviderKeyStatusCredentialKind(s.CredentialKind),
-			PricedBy:       optionalPricedBy(s.PricedBy),
+			PricedBy:       optional.NonEmpty(s.PricedBy),
 			SentBy:         optionalSentBy(s.SentBy),
 			Usable:         s.Usable(),
 		})
@@ -104,7 +105,8 @@ func (h Handlers) SetAiProviderKey(w http.ResponseWriter, r *http.Request, provi
 		httperr.Write(w, r, h.providerKeys.LockFirst(r.Context(), provider, refused))
 		return
 	}
-	sent := ProviderCredential{APIKey: writtenKey(body.ApiKey), ServiceAccountJSON: writtenKey(body.ServiceAccountJson)}
+	// An absent credential travels as empty, which the store refuses by name.
+	sent := ProviderCredential{APIKey: optional.OrEmpty(body.ApiKey), ServiceAccountJSON: optional.OrEmpty(body.ServiceAccountJson)}
 	if err := h.providerKeys.Set(r.Context(), provider, sent); err != nil {
 		// A missing vault is the operator's to fix and nothing the caller sent,
 		// so it reads as unavailable rather than as their bad request.
@@ -116,27 +118,6 @@ func (h Handlers) SetAiProviderKey(w http.ResponseWriter, r *http.Request, provi
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
-}
-
-// writtenKey reads the credential the caller sent.
-//
-// A pointer because the schema marks both credential fields writeOnly, which
-// keeps them out of every generated response type — the guarantee the
-// description makes. Absent becomes empty, and the store refuses empty BY NAME
-// ("remove the credential instead of storing nothing") rather than sealing a
-// zero-length key that would authenticate nothing while reading as configured.
-//
-// Not shared with the several other nil-deref helpers this tree already carries
-// (compose's `derefString` among them): a module may not import compose
-// (ADR-0054 §3), so that one is unreachable from here regardless. A single
-// generic home for all of them would be `shared/`, the stdlib-only leaf tier —
-// worth doing as its own change across every twin, and not worth reaching for
-// while adding the next one in isolation.
-func writtenKey(sent *string) string {
-	if sent == nil {
-		return ""
-	}
-	return *sent
 }
 
 // DeleteAiProviderKey implements (DELETE /ai/provider-keys/{provider}).
@@ -158,13 +139,4 @@ func optionalSentBy(providers []string) *[]string {
 		return nil
 	}
 	return &providers
-}
-
-// optionalPricedBy leaves the field off for a provider that borrows no prices,
-// rather than sending an empty name a client would have to read as absent.
-func optionalPricedBy(provider string) *string {
-	if provider == "" {
-		return nil
-	}
-	return &provider
 }

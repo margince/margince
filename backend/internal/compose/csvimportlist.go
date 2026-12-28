@@ -6,7 +6,6 @@ package compose
 import (
 	"net/http"
 
-	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -36,10 +35,7 @@ func (h importHandlers) ListImportRuns(w http.ResponseWriter, r *http.Request, p
 	}
 	out := importapi.ImportRunList{
 		Data: make([]importapi.ImportRun, 0, len(runs)),
-		Page: commonapi.PageInfo{HasMore: page.HasMore},
-	}
-	if page.NextCursor != "" {
-		out.Page.NextCursor = &page.NextCursor
+		Page: page.PageInfo(),
 	}
 	for _, run := range runs {
 		out.Data = append(out.Data, toContractImportRun(run))

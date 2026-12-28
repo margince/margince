@@ -174,7 +174,7 @@ func assembleRecordAccess(
 ) (commonapi.RecordAccess, error) {
 	out := commonapi.RecordAccess{
 		Visibility: f.subject.visibility,
-		OwnerId:    ownerWire(f.subject.ownerID),
+		OwnerId:    (*commonapi.Id)(f.subject.ownerID),
 		Archived:   f.subject.archived,
 		Detail:     f.detail,
 		You:        you,
@@ -237,14 +237,6 @@ func countGroup(counts *commonapi.RecordAccessGroupCounts, group commonapi.Recor
 	case commonapi.RecordAccessMemberGroupEveryone:
 		counts.Everyone++
 	}
-}
-
-func ownerWire(owner *ids.UUID) *commonapi.Id {
-	if owner == nil {
-		return nil
-	}
-	id := commonapi.Id(*owner)
-	return &id
 }
 
 func earliestExpiry(shares []identity.AccessShare) *time.Time {
