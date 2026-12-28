@@ -232,7 +232,9 @@ it("adds an example to an empty box, says so, keeps focus and sends nothing", as
   expect(screen.getByRole("status")).toHaveTextContent(
     `Added to your notes: ${invoices}`,
   );
-  expect(screen.getByText(en["aiInstructions.examples"])).toHaveFocus();
+  // The pressed button now refuses, and keeps the focus to say why.
+  expect(addButton(invoices)).toHaveFocus();
+  expect(addButton(invoices)).toHaveAttribute("aria-disabled", "true");
   expect(writes).not.toHaveBeenCalled();
 });
 

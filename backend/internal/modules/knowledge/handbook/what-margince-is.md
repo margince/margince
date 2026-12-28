@@ -125,7 +125,7 @@ A part of Margince missing from the sidebar for everyone was turned off by whoev
 Also called: leads page gone, deals menu missing, feature turned off.
 
 ### Why can I not press a button?
-A button you cannot press at the moment looks pale, and Margince says why. Point at the button, tap it, or move to it with the Tab key, and a small box shows the reason, such as "This deal is archived and takes no changes." In a dialog or a menu the reason is a line of text instead. Most actions that your role never allows are not shown at all.
+A button you cannot press at the moment looks lighter than the others, and Margince says why. Point at the button, press it, or move to it with the Tab key. A small box then shows the reason, such as "This deal is archived and takes no changes." In a dialog or a menu the reason is a line of text instead. Most actions that your role never allows are not shown at all.
 Also called: greyed out button, button does nothing, disabled button, action turned off.
 
 ### How do I see the last message on a contact, company or deal?
