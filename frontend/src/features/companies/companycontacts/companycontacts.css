@@ -15,7 +15,7 @@
 /* Who read the seat out of the messages, over the name it proposes. */
 .cp-seat-mark {
   margin: 0 0 var(--space-1);
-  color: var(--ai);
+  color: var(--aiText);
 }
 
 /* The switcher and the reading verb in one row.

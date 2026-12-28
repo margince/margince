@@ -198,6 +198,9 @@ const NATURE_LABELS: Record<
   recommendation: "co.brief.nature.recommendation",
 };
 
+/** Where a list of sentences draws its sources. */
+export type CitationMode = "per-sentence" | "collected" | "none";
+
 /**
  * SentenceList renders grounded prose. The standing brief, the deal's status
  * card and the answers to prepared questions read identically. They are the
@@ -243,7 +246,7 @@ export function SentenceList({
   // The contact's brief names the transport each cited conversation was
   // carried on, which a citation chip cannot know. That caller owes the
   // chips; this mode keeps the list from drawing a second, blinder set.
-  citations?: "per-sentence" | "collected" | "none";
+  citations?: CitationMode;
   // Whether the block's own judgement is pulled out and set as its opening
   // claim. The facts under it are already on the cards above, so what the
   // block adds is what the agent makes of them. Four sentences at one volume

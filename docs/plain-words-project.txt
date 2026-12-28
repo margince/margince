@@ -737,6 +737,7 @@ inc
 include
 indents
 indicators
+indigo
 industry
 inert
 inference
@@ -1668,7 +1669,6 @@ view
 viewer's
 viewport
 violation
-violet
 visible
 visit
 visual

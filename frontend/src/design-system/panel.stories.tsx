@@ -392,16 +392,16 @@ export const StateTones: Story = {
 };
 
 // tone="ai": a panel a machine wrote or read. It has the lead geometry again, in
-// the --ai family. It is no third accent: violet has one meaning across the
+// the --ai family. It is no third accent: indigo has one meaning across the
 // product, so a panel takes it only when a machine did the work inside.
 //
-// The head shows both halves of the violet vocabulary, which answer different
+// The head shows both halves of the indigo vocabulary, which answer different
 // questions. `tone="ai"` says a machine wrote the body. The `Badge tone="ai"` in
 // the band says this panel offers an AI verb. The verb is `aiQuiet` and not
 // `ai`, since a filled control reads as the call to action and this is a footnote.
 //
-// Check it in both themes. --ai lifts on dark, and --aiLight and --aiMed take a
-// larger share of theirs. Look twice at the contrast of the title and the badge
+// Check it in both themes. --aiText lifts on dark, while --aiLight and --aiMed
+// stay as they are. Look twice at the contrast of the title and the badge
 // against the band.
 export const AiTone: Story = {
   args: {

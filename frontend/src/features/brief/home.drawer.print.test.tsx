@@ -58,7 +58,7 @@ async function openDay(
   return { drawer, pane };
 }
 
-/** Every sentence of Margince's is print, with no chip, no mark and no violet badge. */
+/** Every sentence of Margince's is print, with no chip, no mark and no indigo badge. */
 function expectPrint(drawer: HTMLElement) {
   const said = [...drawer.querySelectorAll("[data-voice]")];
   expect(said.length).toBeGreaterThan(0);

@@ -12,7 +12,7 @@ import type { IntroRequest } from "./introrequests";
 //
 // One thing here is not a fact about the relationship: who wrote the note to
 // forward. It changes what the colleague decides, since they send those words
-// under their own name. So the mark is violet when a model drafted them and absent
+// under their own name. So the mark is indigo when a model drafted them and absent
 // when a contact wrote them. The two frames below are the whole difference.
 //
 // EVERY INSTANT IS FIXED. `make fe-clock-drift` runs the suite at +200 days and
@@ -86,7 +86,7 @@ const meta: Meta<typeof IntroDecisionDrawer> = {
 export default meta;
 type Story = StoryObj<typeof IntroDecisionDrawer>;
 
-// A note Margince drafted. The mark above the quotation is violet, which says "a
+// A note Margince drafted. The mark above the quotation is indigo, which says "a
 // machine wrote this" everywhere in the product. The colleague would sign this
 // sentence.
 export const ModelDraftedNote: Story = { render: drawer({}) };
@@ -97,7 +97,7 @@ export const HumanWrittenNote: Story = {
   render: drawer({ note_generated_by: "human", note_ai_generated: false }),
 };
 
-// Dark, on the drafted note: `--ai` on the soft badge's own ground is the
+// Dark, on the drafted note: `--aiText` on the soft badge's own ground is the
 // pair the dark accent lift moves first.
 export const ModelDraftedNoteDark: Story = {
   globals: { theme: "dark" },
