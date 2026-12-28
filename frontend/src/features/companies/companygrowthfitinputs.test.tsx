@@ -92,11 +92,11 @@ it("names the record's own industry from the list", async () => {
 
 // The buying center is a profile field with an editor of its own, so the bare
 // Add belongs to the missing size.
-const addSize = { name: en["co.narrative.add"] };
+const addSize = en["co.narrative.add"];
 
 it("offers Add on the missing size to a reader who may edit the company", async () => {
   show("automotive");
-  expect(await screen.findByRole("button", addSize)).toBeEnabled();
+  expect(await screen.findByRole("button", { name: addSize })).toBeEnabled();
 });
 
 it("shows the gap and no Add to a reader who may not", async () => {
@@ -106,5 +106,5 @@ it("shows the gap and no Add to a reader who may not", async () => {
   );
   await waitFor(() => expect(screen.getByText("Automotive")).toBeVisible());
   expect(screen.getAllByText("Missing")).toHaveLength(2);
-  expect(screen.queryByRole("button", addSize)).toBeNull();
+  expect(screen.queryByRole("button", { name: addSize })).toBeNull();
 });
