@@ -13,6 +13,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { type ReactElement, type SyntheticEvent, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { useArrivalFocus } from "./arrivalfocus";
 import { Button, Modal } from "./atoms";
 import { Heading } from "./heading";
 import { armHoverIntent } from "./hoverintent-testing";
@@ -298,6 +299,33 @@ describe("a refusal that changes under the reader", () => {
     rerender(<Button reason={is}>Send</Button>);
     expect(screen.getByRole("button", { name: "Send" })).toHaveFocus();
     expect(screen.queryAllByRole("tooltip")).toHaveLength(is ? 1 : 0);
+  });
+
+  it("leaves the focus to what the same change moved it to", async () => {
+    const user = userEvent.setup();
+    const Arrived = () => (
+      <p ref={useArrivalFocus<HTMLParagraphElement>()} tabIndex={-1}>
+        Sent
+      </p>
+    );
+    const view = (done: boolean) => (
+      <>
+        {done && <Arrived />}
+        <Button reason={done ? undefined : WHY}>Send</Button>
+      </>
+    );
+    const { rerender } = render(view(false));
+    await user.tab();
+    rerender(view(true));
+    expect(screen.getByText("Sent")).toHaveFocus();
+  });
+
+  it("hands no focus to another verb drawn in its place", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Button busyLabel="Sending">Send</Button>);
+    await user.tab();
+    rerender(<Button>Done</Button>);
+    expect(document.body).toHaveFocus();
   });
 
   it("takes no focus the reader had elsewhere", () => {

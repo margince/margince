@@ -398,3 +398,32 @@ export const RefusedWithASentencePhone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
 };
+
+function SendsOnce() {
+  const [sent, setSent] = useState(false);
+  return (
+    <Button
+      reason={sent ? "Already sent." : undefined}
+      onClick={() => setSent(true)}
+    >
+      Send
+    </Button>
+  );
+}
+
+/** Its own press refuses it: the focus stays, and the sentence shows at once. */
+export const RefusedByItsOwnPress: Story = {
+  render: () => <SendsOnce />,
+  play: async ({ canvasElement }) => {
+    // browser: focus, the swapped node drops it to the page and gets it back
+    const send = () =>
+      within(canvasElement).getByRole("button", { name: "Send" });
+    send().focus();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(send()).toHaveAttribute("aria-disabled"));
+    await waitFor(() => expect(send()).toHaveFocus());
+    await expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "Already sent.",
+    );
+  },
+};
