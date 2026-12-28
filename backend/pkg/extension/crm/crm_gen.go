@@ -1002,6 +1002,27 @@ func (e CreateActivityRequestMeetingStatus) Valid() bool {
 	}
 }
 
+// Defines values for DealBillingModel.
+const (
+	Mixed     DealBillingModel = "mixed"
+	OneTime   DealBillingModel = "one_time"
+	Recurring DealBillingModel = "recurring"
+)
+
+// Valid indicates whether the value is a known member of the DealBillingModel enum.
+func (e DealBillingModel) Valid() bool {
+	switch e {
+	case Mixed:
+		return true
+	case OneTime:
+		return true
+	case Recurring:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DealCommercialMotion.
 const (
 	CrossSell        DealCommercialMotion = "cross_sell"
@@ -2873,7 +2894,10 @@ type Company struct {
 	WebsiteUrl *string `json:"website_url,omitempty"`
 
 	// Writable Whether THIS caller may change THIS row: the same question the server's write gate answers on a mutation (the owner, the owner's team where the role is team-scoped, a live `write` record grant, or an unbounded seat). Server-computed per row, per caller. It is a UX signal, never the enforcement. A client uses it to draw or withhold edit affordances so a reader is not offered a control the save would refuse; the server refuses an unauthorized write with 403 whatever this said. Absent means NOT writable, so a client reading a response from a server too old to send it fails closed.
-	Writable             *bool                  `json:"writable,omitempty"`
+	Writable *bool `json:"writable,omitempty"`
+
+	// WriteRefusal Why editing is unavailable (archived, seat_read_only, role or no_grant). Absent when writable.
+	WriteRefusal         *string                `json:"write_refusal,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
@@ -3105,6 +3129,12 @@ type Deal struct {
 	// It does not replace `captured_by`, and a reader needs both. `captured_by` is who recorded the row in THIS installation: the authenticated principal, server-stamped, the value every trust decision reads. `author` is who created it in the system it was migrated out of. On an imported row those are different colleagues, and showing only the first is how a migration comes to claim one colleague entered a decade of everybody else's records.
 	Author *SourceAuthor `json:"author,omitempty"`
 
+	// BillingModel Billing shared by the product lines or mixed when they differ.
+	BillingModel *DealBillingModel `json:"billing_model,omitempty"`
+
+	// BillingMonths Length in months when all lines have the same recurring term.
+	BillingMonths *int `json:"billing_months,omitempty"`
+
 	// CapturedBy Server-stamped from the authenticated principal (human:<uuid> | agent:<id> | connector:<name>); never client-supplied.
 	CapturedBy *string `json:"captured_by,omitempty"`
 
@@ -3202,6 +3232,9 @@ type Deal struct {
 	// StageId The deal's current stage; must belong to pipeline_id.
 	StageId *string `json:"stage_id"`
 
+	// StageMedianDays Median days in this stage across at least ten visible deals won in the same pipeline in the past twelve months. Only on an individual open deal.
+	StageMedianDays *float64 `json:"stage_median_days,omitempty"`
+
 	// StageWinProbability The probability of the deal's current stage, so a client can show it beside a probability set on the deal.
 	StageWinProbability *int `json:"stage_win_probability,omitempty" maximum:"100" minimum:"0"`
 
@@ -3248,9 +3281,15 @@ type Deal struct {
 	WorkStartsOn *string `json:"work_starts_on,omitempty"`
 
 	// Writable Whether THIS caller may change THIS row: the same question the server's write gate answers on a mutation (the owner, the owner's team where the role is team-scoped, a live `write` record grant, or an unbounded seat). Server-computed per row, per caller. It is a UX signal, never the enforcement. A client uses it to draw or withhold edit affordances so a reader is not offered a control the save would refuse; the server refuses an unauthorized write with 403 whatever this said. Absent means NOT writable, so a client reading a response from a server too old to send it fails closed.
-	Writable             *bool                  `json:"writable,omitempty"`
+	Writable *bool `json:"writable,omitempty"`
+
+	// WriteRefusal Why editing is unavailable (archived, seat_read_only, role or no_grant). Absent when writable.
+	WriteRefusal         *string                `json:"write_refusal,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
+
+// DealBillingModel Billing shared by the product lines or mixed when they differ.
+type DealBillingModel string
 
 // DealCommercialMotion Why this deal exists commercially: `new_business` (first purchase by this customer), `renewal` (continuing an agreement, when that is the primary purpose), `upsell` (more capacity or a higher tier of something they already have), `cross_sell` (a different offering to an existing customer), `expansion` (growth spanning offerings, or outside the more specific choices), `existing_business` (the relationship is known, the motion is not). A combined renewal-and-growth deal takes its PRIMARY purpose: one value is a reporting classification, not revenue split across motions. Null means unknown, which is different from `existing_business`: unknown has not been asked, `existing_business` has been asked and answered "not more precisely than this".
 type DealCommercialMotion string
@@ -6343,6 +6382,14 @@ func (a *Company) UnmarshalJSON(b []byte) error {
 		delete(object, "writable")
 	}
 
+	if raw, found := object["write_refusal"]; found {
+		err = json.Unmarshal(raw, &a.WriteRefusal)
+		if err != nil {
+			return fmt.Errorf("error reading 'write_refusal': %w", err)
+		}
+		delete(object, "write_refusal")
+	}
+
 	if len(object) != 0 {
 		a.AdditionalProperties = make(map[string]interface{})
 		for fieldName, fieldBuf := range object {
@@ -6697,6 +6744,13 @@ func (a Company) MarshalJSON() ([]byte, error) {
 		object["writable"], err = json.Marshal(a.Writable)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'writable': %w", err)
+		}
+	}
+
+	if a.WriteRefusal != nil {
+		object["write_refusal"], err = json.Marshal(a.WriteRefusal)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'write_refusal': %w", err)
 		}
 	}
 
@@ -7493,6 +7547,22 @@ func (a *Deal) UnmarshalJSON(b []byte) error {
 		delete(object, "author")
 	}
 
+	if raw, found := object["billing_model"]; found {
+		err = json.Unmarshal(raw, &a.BillingModel)
+		if err != nil {
+			return fmt.Errorf("error reading 'billing_model': %w", err)
+		}
+		delete(object, "billing_model")
+	}
+
+	if raw, found := object["billing_months"]; found {
+		err = json.Unmarshal(raw, &a.BillingMonths)
+		if err != nil {
+			return fmt.Errorf("error reading 'billing_months': %w", err)
+		}
+		delete(object, "billing_months")
+	}
+
 	if raw, found := object["captured_by"]; found {
 		err = json.Unmarshal(raw, &a.CapturedBy)
 		if err != nil {
@@ -7781,6 +7851,14 @@ func (a *Deal) UnmarshalJSON(b []byte) error {
 		delete(object, "stage_id")
 	}
 
+	if raw, found := object["stage_median_days"]; found {
+		err = json.Unmarshal(raw, &a.StageMedianDays)
+		if err != nil {
+			return fmt.Errorf("error reading 'stage_median_days': %w", err)
+		}
+		delete(object, "stage_median_days")
+	}
+
 	if raw, found := object["stage_win_probability"]; found {
 		err = json.Unmarshal(raw, &a.StageWinProbability)
 		if err != nil {
@@ -7917,6 +7995,14 @@ func (a *Deal) UnmarshalJSON(b []byte) error {
 		delete(object, "writable")
 	}
 
+	if raw, found := object["write_refusal"]; found {
+		err = json.Unmarshal(raw, &a.WriteRefusal)
+		if err != nil {
+			return fmt.Errorf("error reading 'write_refusal': %w", err)
+		}
+		delete(object, "write_refusal")
+	}
+
 	if len(object) != 0 {
 		a.AdditionalProperties = make(map[string]interface{})
 		for fieldName, fieldBuf := range object {
@@ -8003,6 +8089,20 @@ func (a Deal) MarshalJSON() ([]byte, error) {
 		object["author"], err = json.Marshal(a.Author)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'author': %w", err)
+		}
+	}
+
+	if a.BillingModel != nil {
+		object["billing_model"], err = json.Marshal(a.BillingModel)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'billing_model': %w", err)
+		}
+	}
+
+	if a.BillingMonths != nil {
+		object["billing_months"], err = json.Marshal(a.BillingMonths)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'billing_months': %w", err)
 		}
 	}
 
@@ -8244,6 +8344,13 @@ func (a Deal) MarshalJSON() ([]byte, error) {
 		return nil, fmt.Errorf("error marshaling 'stage_id': %w", err)
 	}
 
+	if a.StageMedianDays != nil {
+		object["stage_median_days"], err = json.Marshal(a.StageMedianDays)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'stage_median_days': %w", err)
+		}
+	}
+
 	if a.StageWinProbability != nil {
 		object["stage_win_probability"], err = json.Marshal(a.StageWinProbability)
 		if err != nil {
@@ -8356,6 +8463,13 @@ func (a Deal) MarshalJSON() ([]byte, error) {
 		object["writable"], err = json.Marshal(a.Writable)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'writable': %w", err)
+		}
+	}
+
+	if a.WriteRefusal != nil {
+		object["write_refusal"], err = json.Marshal(a.WriteRefusal)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'write_refusal': %w", err)
 		}
 	}
 

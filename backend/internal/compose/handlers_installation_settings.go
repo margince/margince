@@ -186,6 +186,7 @@ func (h installationSettingsHandlers) UpdateInstallationSettings(w http.Response
 	// Same again: the entry's own validator holds the 1..168 bound and names
 	// this field when it refuses, so a second check here would say less.
 	patch.DeadWorkBannerHours = req.DeadWorkBannerHours
+	patch.SecurityMonitoring = req.SecurityMonitoring
 	patch.PaymentLongOverdueDays = req.PaymentLongOverdueDays
 	patch.OAuthAccessTokenTTLMinutes = req.OauthAccessTokenTtlMinutes
 	// Same reasoning as the month above: the entry validates against the shared
@@ -258,14 +259,14 @@ func (h installationSettingsHandlers) UpdateInstallationSettings(w http.Response
 // reason, or one off the contract's enum, tells a client nothing.
 func (h installationSettingsHandlers) toContract(ctx context.Context, s identity.InstallationSettings) identityapi.InstallationSettings {
 	out := identityapi.InstallationSettings{
-		Name:                   s.Name,
-		Timezone:               s.Timezone,
-		BaseCurrency:           s.BaseCurrency,
-		BaseLanguage:           identityapi.InstallationSettingsBaseLanguage(s.BaseLanguage),
-		MemberLanguages:        memberLanguages(s.MemberLanguages),
-		FiscalYearStartMonth:   s.FiscalYearStartMonth,
-		DeadWorkBannerHours:    s.DeadWorkBannerHours,
-		PaymentLongOverdueDays: new(s.PaymentLongOverdueDays),
+		Name:                 s.Name,
+		Timezone:             s.Timezone,
+		BaseCurrency:         s.BaseCurrency,
+		BaseLanguage:         identityapi.InstallationSettingsBaseLanguage(s.BaseLanguage),
+		MemberLanguages:      memberLanguages(s.MemberLanguages),
+		FiscalYearStartMonth: s.FiscalYearStartMonth,
+		DeadWorkBannerHours:  s.DeadWorkBannerHours,
+		SecurityMonitoring:   new(s.SecurityMonitoring), PaymentLongOverdueDays: new(s.PaymentLongOverdueDays),
 		ForecastForwardMeasure: identityapi.InstallationSettingsForecastForwardMeasure(
 			s.ForecastForwardMeasure,
 		),

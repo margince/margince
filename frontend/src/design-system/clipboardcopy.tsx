@@ -167,16 +167,18 @@ export function CopyableText({
  * lands, and its failure notice follows it.
  */
 export function CopyAction({
+  children,
   text,
   labels,
   onCopied,
 }: Readonly<{
+  children?: ReactNode;
   text: string;
   labels: Readonly<{ copy: string; copied: string; remedy: string }>;
   onCopied?: () => void;
 }>) {
   const copy = useClipboardCopy(text, labels, onCopied);
-  return (
+  const action = (
     <span className="copy-action">
       <IconAction
         inline
@@ -191,6 +193,24 @@ export function CopyAction({
         onClick={copy.copy}
       />
       {copy.notice}
+    </span>
+  );
+  if (!children) return action;
+  return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: touch shortcut for the adjacent keyboard-accessible copy button
+    <span
+      onContextMenu={(event) => {
+        if (
+          !("pointerType" in event.nativeEvent) ||
+          event.nativeEvent.pointerType !== "touch"
+        )
+          return;
+        event.preventDefault();
+        copy.copy();
+      }}
+    >
+      {children}
+      {action}
     </span>
   );
 }

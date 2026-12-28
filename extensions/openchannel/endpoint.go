@@ -26,7 +26,7 @@ import (
 
 // endpointColumns is the projection every read and every write returns, in one
 // place so a column added to the table is one edit rather than five.
-const endpointColumns = `id::text, user_id::text, slug, ref, coalesce(url, ''), enabled,
+const endpointColumns = `id::text, user_id::text, slug, ref, coalesce(url, ''), enabled,create_tasks,
 	inbound_received, outbound_sent, last_inbound_at, last_outbound_at, version`
 
 // endpoint is one member's edge, as this unit reads and renders it.
@@ -45,8 +45,9 @@ type endpoint struct {
 	Ref  string `json:"ref"`
 	// URL is where this connector talks back to, empty until a member registers
 	// one. Empty is the ordinary state of an endpoint that only receives.
-	URL     string `json:"url"`
-	Enabled bool   `json:"enabled"`
+	URL         string `json:"url"`
+	Enabled     bool   `json:"enabled"`
+	CreateTasks bool   `json:"create_tasks"`
 	// InboundReceived and OutboundSent are what a screen renders about traffic.
 	// The queue table holds the individual requests, so anything finer is a
 	// query over it rather than a counter that could disagree with one.
@@ -69,7 +70,7 @@ func scanEndpoint(scan func(...any) error) (endpoint, error) {
 		e                         endpoint
 		lastInbound, lastOutbound *time.Time
 	)
-	err := scan(&e.ID, &e.UserID, &e.Slug, &e.Ref, &e.URL, &e.Enabled,
+	err := scan(&e.ID, &e.UserID, &e.Slug, &e.Ref, &e.URL, &e.Enabled, &e.CreateTasks,
 		&e.InboundReceived, &e.OutboundSent, &lastInbound, &lastOutbound, &e.Version)
 	if err != nil {
 		return endpoint{}, err
@@ -381,4 +382,18 @@ func readEndpoint(ctx context.Context, rt extension.Runtime, in json.RawMessage)
 		Opened   bool      `json:"opened"`
 		Endpoint *endpoint `json:"endpoint,omitempty"`
 	}{Opened: found != nil, Endpoint: found})
+}
+
+func setTasks(ctx context.Context, rt extension.Runtime, in json.RawMessage) (json.RawMessage, error) {
+	args, err := extension.DecodeArgs[struct {
+		CreateTasks bool `json:"create_tasks"`
+	}](in)
+	if err != nil {
+		return nil, err
+	}
+	stored, err := updateOwnEndpoint(ctx, rt, "", "tasks_changed", "create_tasks = $2", args.CreateTasks, func(before endpoint) bool { return before.CreateTasks == args.CreateTasks })
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(stored)
 }

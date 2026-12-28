@@ -19,18 +19,23 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
+const billingMonthsField = "billing_months"
+
 func winBillingLine(total int64, months int, model string) (AddDealLineInput, int64, error) {
 	if total < 0 {
 		return AddDealLineInput{}, 0, &BillingShapeError{Field: amountField, Reason: "Enter the total for the whole contract."}
 	}
+	if model == BillingOneTime && months > 1 {
+		return AddDealLineInput{}, 0, &BillingShapeError{Field: billingMonthsField, Reason: "One-time billing has no contract length. Remove the number of months."}
+	}
 	if months < 1 || months > 1200 {
-		return AddDealLineInput{}, 0, &BillingShapeError{Field: "billing_months", Reason: "Choose a contract length from 1 to 1200 months."}
+		return AddDealLineInput{}, 0, &BillingShapeError{Field: billingMonthsField, Reason: "Choose a contract length from 1 to 1200 months."}
 	}
 	line := AddDealLineInput{Description: new("Contract"), Quantity: new("1"), UnitPriceMinor: &total, BillingModel: &model, TaxRate: new("0")}
 	switch model {
 	case BillingOneTime:
 	case BillingRecurring:
-		rounded, err := minorFromBig(roundHalfUp(new(big.Rat).SetFrac(big.NewInt(total), big.NewInt(int64(months)))), "unit_price_minor", amountField, "billing_months")
+		rounded, err := minorFromBig(roundHalfUp(new(big.Rat).SetFrac(big.NewInt(total), big.NewInt(int64(months)))), "unit_price_minor", amountField, billingMonthsField)
 		if err != nil {
 			return AddDealLineInput{}, 0, err
 		}
@@ -47,6 +52,7 @@ func winBillingLine(total int64, months int, model string) (AddDealLineInput, in
 
 // BillingPreviewInput describes the proposed contract total and billing schedule.
 type BillingPreviewInput struct {
+	SingleLine  bool
 	Months      int
 	Model       string
 	AmountMinor *int64
@@ -87,11 +93,17 @@ func (s *Store) PreviewWinBilling(ctx context.Context, id ids.DealID, in Billing
 		if head.AmountMinor == nil || head.Currency == nil {
 			return &BillingShapeError{Field: amountField, Reason: "Enter a contract total and currency first."}
 		}
-		line, total, err := winBillingLine(*head.AmountMinor, in.Months, in.Model)
+		answer := commercialBillingInput{BillingMonths: &in.Months, BillingModel: &in.Model}
+		var plan billingPlan
+		if in.SingleLine {
+			plan, err = allocateBilling(*head.AmountMinor, *head.Currency, nil, answer)
+		} else {
+			plan, err = planWinBilling(ctx, tx, id, head, answer)
+		}
 		if err != nil {
 			return err
 		}
-		out = dealsapi.WinBillingPreview{UnitPriceMinor: *line.UnitPriceMinor, ContractTotalMinor: total, DifferenceMinor: total - *head.AmountMinor, Currency: *head.Currency}
+		out = dealsapi.WinBillingPreview{UnitPriceMinor: plan.unit, ContractTotalMinor: plan.total, DifferenceMinor: plan.total - *head.AmountMinor, Currency: *head.Currency}
 		return nil
 	})
 	return out, err
@@ -126,7 +138,7 @@ func (s *Store) prepareWinCommercial(ctx context.Context, tx pgx.Tx, id ids.Deal
 	if len(lines) > 0 {
 		return &BillingShapeError{Field: missingBillingModel, Reason: "Change billing on the existing product lines."}
 	}
-	input, _, err := plannedWinLine(head, *in)
+	plan, err := confirmedWinBilling(ctx, tx, id, head, *in)
 	if err != nil {
 		return err
 	}
@@ -137,16 +149,24 @@ func (s *Store) prepareWinCommercial(ctx context.Context, tx pgx.Tx, id ids.Deal
 	if err != nil {
 		return err
 	}
-	input.Description = &current.Name
-	line, err := s.resolveNewDealLine(ctx, tx, *head.Currency, input)
-	if err != nil {
-		return err
+	changes := make([]lineChange, 0, len(plan.lines))
+	position := nextDealLinePosition(open.Lines)
+	for _, input := range plan.lines {
+		if input.ProductID == nil {
+			input.Description = &current.Name
+		}
+		line, err := s.resolveNewDealLine(ctx, tx, *head.Currency, input)
+		if err != nil {
+			return err
+		}
+		line.Position = position
+		position++
+		if err := insertDealLine(ctx, tx, id, line); err != nil {
+			return err
+		}
+		changes = append(changes, lineChange{Kind: "added", After: &line})
 	}
-	line.Position = nextDealLinePosition(open.Lines)
-	if err := insertDealLine(ctx, tx, id, line); err != nil {
-		return err
-	}
-	if err := s.settleDealLines(ctx, tx, open, lineChange{Kind: "added", After: &line}); err != nil {
+	if err := s.settleDealLines(ctx, tx, open, changes...); err != nil {
 		return err
 	}
 	*current, err = readDeal(ctx, tx, id, storekit.LiveOnly, nil)
@@ -155,21 +175,80 @@ func (s *Store) prepareWinCommercial(ctx context.Context, tx pgx.Tx, id ids.Deal
 	return err
 }
 
-func plannedWinLine(head dealCommercialHead, in commercialBillingInput) (AddDealLineInput, int64, error) {
-	if in.BillingMonths == nil || in.BillingModel == nil {
-		return AddDealLineInput{}, 0, &BillingShapeError{Field: "billing_months", Reason: "Choose the contract length and billing."}
-	}
-	if head.AmountMinor == nil || head.Currency == nil {
-		return AddDealLineInput{}, 0, &BillingShapeError{Field: amountField, Reason: "Enter a contract total and currency first."}
-	}
-	input, total, err := winBillingLine(*head.AmountMinor, *in.BillingMonths, *in.BillingModel)
+type billingPlan struct {
+	lines       []AddDealLineInput
+	unit, total int64
+}
+
+func confirmedWinBilling(ctx context.Context, tx pgx.Tx, id ids.DealID, head dealCommercialHead, in commercialBillingInput) (billingPlan, error) {
+	plan, err := planWinBilling(ctx, tx, id, head, in)
 	if err != nil {
-		return AddDealLineInput{}, 0, err
+		return billingPlan{}, err
 	}
-	if total != *head.AmountMinor && (in.ConfirmedBillingTotalMinor == nil || *in.ConfirmedBillingTotalMinor != total) {
-		return AddDealLineInput{}, 0, &BillingShapeError{Field: "confirmed_billing_total_minor", Reason: "Preview and confirm the rounded contract total before saving."}
+	if plan.total != *head.AmountMinor && (in.ConfirmedBillingTotalMinor == nil || *in.ConfirmedBillingTotalMinor != plan.total) {
+		return billingPlan{}, &BillingShapeError{Field: "confirmed_billing_total_minor", Reason: "Preview and confirm the rounded contract total before saving."}
 	}
-	return input, total, nil
+	return plan, nil
+}
+
+func planWinBilling(ctx context.Context, tx pgx.Tx, id ids.DealID, head dealCommercialHead, in commercialBillingInput) (billingPlan, error) {
+	if head.AmountMinor == nil || head.Currency == nil {
+		return billingPlan{}, &BillingShapeError{Field: amountField, Reason: "Enter a contract total and currency first."}
+	}
+	products, err := readDealProducts(ctx, tx, id)
+	if err != nil {
+		return billingPlan{}, err
+	}
+	if len(products) > 0 {
+		if err := auth.Require(ctx, "product", principal.ActionRead); err != nil {
+			return billingPlan{}, err
+		}
+	}
+	return allocateBilling(*head.AmountMinor, *head.Currency, products, in)
+}
+
+func allocateBilling(amount int64, currency string, products []dealsapi.DealProduct, in commercialBillingInput) (billingPlan, error) {
+	if in.BillingModel == nil || (in.BillingMonths == nil && *in.BillingModel != BillingOneTime) {
+		return billingPlan{}, &BillingShapeError{Field: billingMonthsField, Reason: "Choose the contract length and billing."}
+	}
+	months := 1
+	if in.BillingMonths != nil {
+		months = *in.BillingMonths
+	}
+	remaining, missing, err := allocationRemainder(amount, currency, products)
+	if err != nil {
+		return billingPlan{}, err
+	}
+	plan := billingPlan{}
+	total, unit := new(big.Int), new(big.Int)
+	count := len(products)
+	if missing < 0 && (remaining != 0 || count == 0) {
+		count++
+	}
+	for i := 0; i < count; i++ {
+		share := remaining
+		if i < len(products) && i != missing {
+			share = *products[i].AmountMinor
+		}
+		line, rounded, err := winBillingLine(share, months, *in.BillingModel)
+		if err != nil {
+			return billingPlan{}, err
+		}
+		if i < len(products) {
+			line.Description = &products[i].ProductName
+			line.ProductID = new(ids.From[ids.ProductKind](ids.UUID(products[i].ProductId)))
+			line.fromAllocation = true
+		}
+		plan.lines = append(plan.lines, line)
+		total.Add(total, big.NewInt(rounded))
+		unit.Add(unit, big.NewInt(*line.UnitPriceMinor))
+	}
+	plan.total, err = minorFromBig(total, "contract_total_minor", amountField, billingMonthsField)
+	if err != nil {
+		return billingPlan{}, err
+	}
+	plan.unit, err = minorFromBig(unit, "unit_price_minor", amountField, billingMonthsField)
+	return plan, err
 }
 
 func previewWinCommercial(ctx context.Context, tx pgx.Tx, id ids.DealID, current *commonapi.Deal, in AdvanceDealInput) (bool, error) {
@@ -190,11 +269,11 @@ func previewWinCommercial(ctx context.Context, tx pgx.Tx, id ids.DealID, current
 	if err != nil {
 		return false, err
 	}
-	_, total, err := plannedWinLine(head, billingFromAdvance(in))
+	plan, err := confirmedWinBilling(ctx, tx, id, head, billingFromAdvance(in))
 	if err != nil {
 		return false, err
 	}
-	current.AmountMinor = &total
+	current.AmountMinor = &plan.total
 	return true, nil
 }
 
@@ -246,4 +325,24 @@ func requireBillingReadable(ctx context.Context, tx pgx.Tx, id ids.DealID) error
 		return apperrors.ErrPermissionDenied
 	}
 	return nil
+}
+
+func allocationRemainder(amount int64, currency string, products []dealsapi.DealProduct) (int64, int, error) {
+	remaining := amount
+	missing := -1
+	for i, product := range products {
+		if product.AmountMinor == nil {
+			if missing >= 0 {
+				return 0, -1, &BillingShapeError{Field: amountField, Reason: "Enter the amounts for the products before choosing billing."}
+			}
+			missing = i
+			continue
+		}
+		if *product.AmountMinor < 0 || *product.AmountMinor > remaining || (product.Currency != nil && *product.Currency != currency) {
+			return 0, -1, &BillingShapeError{Field: amountField, Reason: "Check the product amounts and currency against the contract total."}
+		}
+		remaining -= *product.AmountMinor
+	}
+
+	return remaining, missing, nil
 }

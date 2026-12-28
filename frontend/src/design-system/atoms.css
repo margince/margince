@@ -1241,30 +1241,6 @@
   border: 1px solid var(--borderStrong);
   border-radius: var(--r-sm);
 }
-.recordpicker-selected {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--borderStrong);
-  border-radius: var(--r-sm);
-  background: var(--bgInset);
-  color: var(--textPrimary);
-}
-.recordpicker-selected-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.recordpicker-selected-check {
-  color: var(--accentText);
-  width: 15px;
-  height: 15px;
-  flex: none;
-}
-
 /* Repeatable-row form group (repeatablerowsfield.tsx RepeatableRowsField): label → rows →
  * "Add" button at 8px rhythm — a distinct wrapper from bare .field's tighter
  * 5px, since a row group needs more breathing room than a single input. */

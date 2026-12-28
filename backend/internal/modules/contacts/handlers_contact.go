@@ -40,6 +40,7 @@ func (h Handlers) ListContacts(w http.ResponseWriter, r *http.Request, params co
 		Offset:          params.Offset,
 		Limit:           params.Limit,
 		Query:           params.Q,
+		WithEmployees:   params.WithEmployees != nil && *params.WithEmployees,
 		IncludeArchived: params.IncludeArchived != nil && *params.IncludeArchived,
 		CapturedByKind:  capturedByKindArg(params.CapturedByKind),
 		AiWritten:       params.AiWritten,

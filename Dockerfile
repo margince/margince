@@ -95,12 +95,14 @@ FROM gobase AS worker-build
 # recorded and exits rather than run half of one release beside half of another.
 # The revision only names the commit for `--version`; the worker compares none.
 ARG MARGINCE_BUILD_REVISION=""
+ARG SECURITY_FEED_PUBLIC_KEY
 ARG MARGINCE_RELEASE_VERSION=dev
 ARG TARGETARCH
 RUN --mount=type=cache,id=margince-gobuild,target=/root/.cache/go-build \
     GOWORK=/src/build/composition/go.work CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH \
         go build -ldflags="-s -w \
             -X github.com/margince/margince/backend/internal/shared/buildinfo.Revision=$MARGINCE_BUILD_REVISION \
+            -X github.com/margince/margince/backend/internal/platform/releasefeed.PublicKey=$SECURITY_FEED_PUBLIC_KEY \
             -X github.com/margince/margince/backend/internal/shared/buildinfo.ReleaseVersion=$MARGINCE_RELEASE_VERSION" \
         -o /bin/margince-worker ./cmd/worker
 
@@ -298,6 +300,7 @@ ARG MARGINCE_BUILD_REVISION=""
 # different one — the run-time answer to a torn tag pull the registry cannot
 # refuse. Absent (a plain `docker build`) it stays "dev", which disables the
 # comparison; see internal/shared/buildinfo.
+ARG SECURITY_FEED_PUBLIC_KEY
 ARG MARGINCE_RELEASE_VERSION=dev
 ARG TARGETARCH
 # The view digests the web build above wrote, linked into the api so it serves
@@ -311,6 +314,7 @@ RUN --mount=type=cache,id=margince-gobuild,target=/root/.cache/go-build \
     digests="$(cat /tmp/mcp-app-digests.json)" \
     && stamp="-s -w \
         -X github.com/margince/margince/backend/internal/shared/buildinfo.Revision=$MARGINCE_BUILD_REVISION \
+        -X github.com/margince/margince/backend/internal/platform/releasefeed.PublicKey=$SECURITY_FEED_PUBLIC_KEY \
         -X github.com/margince/margince/backend/internal/shared/buildinfo.ReleaseVersion=$MARGINCE_RELEASE_VERSION \
         -X 'github.com/margince/margince/backend/internal/modules/agents/apps.ViewDigests=$digests'" \
     && GOWORK=/src/build/composition/go.work CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH \

@@ -4092,7 +4092,10 @@ type Company struct {
 	WebsiteUrl *string `json:"website_url,omitempty"`
 
 	// Writable Whether THIS caller may change THIS row: the same question the server's write gate answers on a mutation (the owner, the owner's team where the role is team-scoped, a live `write` record grant, or an unbounded seat). Server-computed per row, per caller. It is a UX signal, never the enforcement. A client uses it to draw or withhold edit affordances so a reader is not offered a control the save would refuse; the server refuses an unauthorized write with 403 whatever this said. Absent means NOT writable, so a client reading a response from a server too old to send it fails closed.
-	Writable             *bool                  `json:"writable,omitempty"`
+	Writable *bool `json:"writable,omitempty"`
+
+	// WriteRefusal Why editing is unavailable (archived, seat_read_only, role or no_grant). Absent when writable.
+	WriteRefusal         *string                `json:"write_refusal,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
@@ -4521,6 +4524,14 @@ func (a *Company) UnmarshalJSON(b []byte) error {
 		delete(object, "writable")
 	}
 
+	if raw, found := object["write_refusal"]; found {
+		err = json.Unmarshal(raw, &a.WriteRefusal)
+		if err != nil {
+			return fmt.Errorf("error reading 'write_refusal': %w", err)
+		}
+		delete(object, "write_refusal")
+	}
+
 	if len(object) != 0 {
 		a.AdditionalProperties = make(map[string]interface{})
 		for fieldName, fieldBuf := range object {
@@ -4875,6 +4886,13 @@ func (a Company) MarshalJSON() ([]byte, error) {
 		object["writable"], err = json.Marshal(a.Writable)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'writable': %w", err)
+		}
+	}
+
+	if a.WriteRefusal != nil {
+		object["write_refusal"], err = json.Marshal(a.WriteRefusal)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'write_refusal': %w", err)
 		}
 	}
 

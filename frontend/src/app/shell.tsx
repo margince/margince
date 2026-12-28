@@ -44,6 +44,7 @@ import { usePagePath, withoutRecord } from "./pagemeta";
 import { isRecordPage, readingColumn } from "./readingcolumn";
 import { ReauthenticationPrompt } from "./reauthprompt";
 import { usePublishedScrollerHeight } from "./scrollerheight";
+import { SecurityReleaseBanner } from "./securityreleasebanner";
 import { TopBar } from "./topbar";
 import "./shell.css";
 
@@ -301,6 +302,7 @@ function ShellBanners({
       <CaptureHealthBanner />
       <EconomyBanner />
       <EmbedReindexBanner />
+      <SecurityReleaseBanner />
       <LicenseBanner />
       <InstallHint scroller={scroller} />
     </>

@@ -79,7 +79,7 @@ same row on the daily corpus.
 | `PERF-7` | Context-graph assembly | < 300 ms at mid-market |  | **not measured** |  |
 | `PERF-8` | Worklist and Home, as the screen calls them | < 1 s | 3100 ms | over budget (#4912) | 2026-10-07 |
 | `PERF-9` | Analytics screen | < 300 ms |  | no data | 2026-10-07 |
-| `PERF-10` | Search as the screen calls it | < 1 s | 420 ms | within budget | 2026-10-07 |
+| `PERF-10` | Search on screen and similarity by mail or record | < 1 s | 420 ms | within budget | 2026-10-07 |
 | `PERF-11` | System health compact overview | < 750 ms |  | **not measured** |  |
 | `PERF-12` | System health diagnostic reads | < 1 s |  | **not measured** |  |
 | `LOAD-1` | A cheap request while the team starts at once | < 150 ms | 240 ms | over budget (#7068) | 2026-10-07 |

@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/margince/margince/backend/internal/platform/mailrole"
+	"github.com/margince/margince/backend/internal/platform/namematch"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 )
 
@@ -89,4 +90,23 @@ func roleNameOnlyEvidence(evidence []map[string]any) bool {
 		}
 	}
 	return named
+}
+
+func phoneNamesAgree(left, right string) bool {
+	if isRoleName(left) || isRoleName(right) {
+		return false
+	}
+	if contactNamesCollide(left, right) {
+		return true
+	}
+	givenA, familyA := namematch.SplitName(left)
+	givenB, familyB := namematch.SplitName(right)
+	// SplitName puts a single word in the family slot, leaving the given name empty.
+	if givenA == "" {
+		return familyA != "" && (strings.EqualFold(familyA, givenB) || strings.EqualFold(familyA, familyB))
+	}
+	if givenB == "" {
+		return familyB != "" && (strings.EqualFold(familyB, givenA) || strings.EqualFold(familyB, familyA))
+	}
+	return namematch.CorroborateSplit(givenA, familyA, givenB, familyB)
 }

@@ -53,3 +53,43 @@ func (c Copy) RoomMessage(title, inviter, company, link string, expires time.Tim
 	content.Footnote(c.RoomIgnore)
 	return content.Message(c.RoomSubject+" · "+OneLine(title), string(c.Language), c.RoomPreview)
 }
+
+// RoomChangeLine names the author without copying private comments into email.
+func (c Copy) RoomChangeLine(author string, document bool) string {
+	var comment, added string
+	switch c.Language {
+	case "de":
+		comment, added = "Kommentar", "Dokument hinzugefügt"
+	case "vi":
+		comment, added = "Bình luận", "Đã thêm tài liệu"
+	default:
+		comment, added = "Comment", "Document added"
+	}
+	if document {
+		comment = added
+	}
+	if author == "" {
+		return comment
+	}
+	return OneLine(author) + " · " + comment
+}
+
+// RoomChanges keeps the opt-out separate from room access.
+func (c Copy) RoomChanges(title string, lines []string, base, token string) (string, emailview.Message) {
+	var body emailview.Content
+	subject := OneLine(title)
+	body.Heading(subject)
+	for _, line := range lines {
+		body.Paragraph(OneLine(line))
+	}
+	body.Action(c.RoomAction, Destination(base, "/#/room"))
+	stop := "Stop update emails"
+	switch c.Language {
+	case "de":
+		stop = "E-Mail-Updates abbestellen"
+	case "vi":
+		stop = "Ngừng nhận email cập nhật"
+	}
+	body.Action(stop, Destination(base, "/#/room?stop="+token))
+	return subject, body.Message(subject, string(c.Language), subject)
+}

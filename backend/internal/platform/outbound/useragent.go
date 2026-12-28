@@ -8,6 +8,9 @@ package outbound
 // version is one number for one product. A remote operator reading two versions
 // in their log would reasonably conclude they were seeing two pieces of
 // software, and the component already tells them which part of this one called.
+// Release checks carry no product or version identifier.
+const ReleaseCheckHeader = ""
+
 const version = "1.0"
 
 // Every identity is a CONSTANT, and its header is a constant expression built

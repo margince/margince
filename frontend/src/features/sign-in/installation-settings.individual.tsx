@@ -18,7 +18,10 @@ import { useT } from "../../i18n";
 type InstallationSettings = components["schemas"]["InstallationSettings"];
 type Patch = components["schemas"]["UpdateInstallationSettingsRequest"];
 
-type SwitchKey = "individual_performance" | "forecast_self_correcting";
+type SwitchKey =
+  | "security_monitoring"
+  | "individual_performance"
+  | "forecast_self_correcting";
 
 type SwitchCopy = Readonly<{
   title: string;
@@ -91,7 +94,7 @@ function InstallationSwitchRows({
   const t = useT();
   const refusalId = useId();
   const name = copy.name;
-  const checked = settings[settingKey];
+  const checked = settings[settingKey] ?? settingKey === "security_monitoring";
   return (
     <>
       <PanelGroupHead title={copy.title} level="h3" />
@@ -137,5 +140,23 @@ function InstallationSwitchRows({
         }
       />
     </>
+  );
+}
+
+export function MonitoringRows(props: SwitchRowsProps) {
+  const t = useT();
+  if (props.settings.security_monitoring === undefined) return null;
+  return (
+    <InstallationSwitchRows
+      {...props}
+      settingKey="security_monitoring"
+      copy={{
+        title: t("installationSettings.monitorTitle"),
+        name: t("installationSettings.monitorName"),
+        hint: t("installationSettings.monitorHint"),
+        on: t("installationSettings.monitorOn"),
+        off: t("installationSettings.monitorOff"),
+      }}
+    />
   );
 }

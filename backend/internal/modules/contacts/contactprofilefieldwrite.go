@@ -251,7 +251,7 @@ func writeContactProfileField(ctx context.Context, tx pgx.Tx, contactID ids.Cont
 // on to write a contact COLUMN takes the same row next, so the order is
 // contact-then-contact and no new deadlock edge is introduced.
 func writeProfileFieldRow(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, row contactProfileFieldRow, precedence contactProfileFieldPrecedence) (bool, error) {
-	if err := auth.LockSubjectLive(ctx, tx, "contact", contactID.UUID); err != nil {
+	if err := auth.LockSubjectLive(ctx, tx, contactKey, contactID.UUID); err != nil {
 		if errors.Is(err, apperrors.ErrNotFound) {
 			// Not an error to THIS writer, whose whole contract is to report
 			// whether the row landed. "The subject went" is one more reason it
@@ -315,7 +315,7 @@ func fillEmptyLinkedinSlot(ctx context.Context, tx pgx.Tx, contactID ids.Contact
 	value = normalized
 	// Probed here, not inherited, so a future caller cannot reach the slot
 	// ungated. An unwritable subject skips the fill; the evidence row stands.
-	if err := auth.HoldWritableLive(ctx, tx, "contact", contactID.UUID); err != nil {
+	if err := auth.HoldWritableLive(ctx, tx, contactKey, contactID.UUID); err != nil {
 		if errors.Is(err, apperrors.ErrNotFound) {
 			return nil
 		}
@@ -410,4 +410,14 @@ func markStreetSupportTx(ctx context.Context, tx pgx.Tx, contactID ids.ContactID
 		return fmt.Errorf("contacts: recording the mail that states an employer's street: %w", err)
 	}
 	return nil
+}
+
+func rekeySignaturePhone(ctx context.Context, tx pgx.Tx, contact ids.ContactID, old, corrected string) error {
+	args := pgx.StrictNamedArgs{contactKey: contact, "correct": corrected, "wrong": old}
+	if _, err := tx.Exec(ctx, `DELETE FROM field_provenance f WHERE object_type='contact' AND object_id=@contact AND field_name='phone' AND value_key=@wrong
+ AND EXISTS (SELECT 1 FROM field_provenance other WHERE other.object_type=f.object_type AND other.object_id=f.object_id AND other.field_name=f.field_name AND other.value_key=@correct AND other.value IS NOT NULL)`, args); err != nil {
+		return err
+	}
+	_, err := tx.Exec(ctx, `UPDATE field_provenance SET value=@correct,value_key=@correct WHERE object_type='contact' AND object_id=@contact AND field_name='phone' AND value_key=@wrong AND value IS NOT NULL`, args)
+	return err
 }

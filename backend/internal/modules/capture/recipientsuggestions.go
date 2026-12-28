@@ -126,13 +126,6 @@ func (s *Sink) recipientSuggestionsTx(ctx context.Context, tx pgx.Tx, seat strin
 		if len(row.Recipients) == 0 {
 			continue
 		}
-		allowed, err := s.maySuggestActivityTx(ctx, tx, row.Activity)
-		if err != nil {
-			return err
-		}
-		if !allowed {
-			continue
-		}
 		out.Data = append(out.Data, row)
 		if len(out.Data) == RecipientSuggestionLimit {
 			out.ScanLimited = out.ScanLimited || index < len(mail)-1

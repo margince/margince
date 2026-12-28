@@ -67,7 +67,7 @@ AI, compliance and system settings in Margince each have one page.
 - Rules that do an action when something happens: **Automations**.
 - The monthly AI allowance and what was used: **AI usage**. Each call that ran: **AI call log**.
 - Consent purposes, how long records are kept, and privacy requests: **Privacy and retention**.
-- Who did what, and when: **Audit log**.
+- Who did what, and when: **Audit log**. An admin can turn off `Security monitoring` in the installation settings. It starts on. When off, new sign-ins and requests leave no log and new sessions keep neither address nor browser. Old entries, locks and records of changes to credentials and settings stay.
 - Jobs that run in the background, and building the search index again: **System health**.
 - Add-ons and what they may reach: **Extensions**.
 

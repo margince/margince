@@ -17,7 +17,7 @@ func TestTheNightlyScanReopensAPhonePairAfterANumberIsRevived(t *testing.T) {
 	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
-	e.seedContact(ctx, t, "Ola Berg", []string{"ola@phone.example"}, []string{"+49305550101"})
+	e.seedContact(ctx, t, "Kim", []string{"ola@phone.example"}, []string{"+49305550101"})
 	right := e.seedContact(ctx, t, "Kim Lund", []string{"kim@phone.example"}, []string{"+49305550101"})
 	var phoneID ids.UUID
 	if err := e.store.tx(ctx, func(tx pgx.Tx) error {

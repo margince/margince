@@ -31,6 +31,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
+const consentClientArg = "client"
+
 // parseConsentedScopes reads the human's ticks off the consent form and answers
 // with them in vocabulary order.
 //
@@ -72,8 +74,9 @@ func parseConsentedScopes(raw string) ([]string, error) {
 
 // consentChoice is what the human posted: the scopes ticked and the areas chosen.
 type consentChoice struct {
-	scopes string
-	areas  principal.WorkAreas
+	replace string
+	scopes  string
+	areas   principal.WorkAreas
 }
 
 // mintConsentedAuthorizationCode writes the single-use code the client will
@@ -93,6 +96,14 @@ func (s *Service) mintConsentedAuthorizationCode(
 	scopes, err := parseConsentedScopes(choice.scopes)
 	if err != nil {
 		return "", err
+	}
+	var replace *ids.UUID
+	if choice.replace != "" {
+		grant, parseErr := ids.Parse(choice.replace)
+		if parseErr != nil {
+			return "", apperrors.ErrInvalidArgument
+		}
+		replace = &grant
 	}
 	areas := choice.areas
 	code, err = randomToken()
@@ -115,14 +126,23 @@ func (s *Service) mintConsentedAuthorizationCode(
 		if err := reapDeadCredentials(ctx, tx, "oauth_authorization_code"); err != nil {
 			return err
 		}
+		if replace != nil {
+			if err := lockReplacement(ctx, tx, *replace, id.UserID, req.ClientID); err != nil {
+				if errors.Is(err, errCodeSpent) {
+					return apperrors.ErrInvalidArgument
+				}
+				return err
+			}
+		}
 		var codeID ids.UUID
 		if err := tx.QueryRow(ctx, `
 			INSERT INTO oauth_authorization_code
-			  (code_hash, client_id, user_id, scopes, code_challenge, redirect_uri, resource, expires_at, work_areas)
-			VALUES ($1, $2, $3, $4, $5, $6, NULLIF($7, ''), now() + $8::interval, $9)
-			RETURNING id`,
-			codeHash, req.ClientID, id.UserID, storedScopes, req.CodeChallenge,
-			req.RedirectURI, req.Resource, authCodeTTL.String(), areasColumn(areas)).Scan(&codeID); err != nil {
+			  (code_hash, client_id, user_id, scopes, code_challenge, redirect_uri, resource, expires_at, work_areas, replace_grant_id)
+ VALUES (@hash,@client,@user,@scopes,@challenge,@redirect,NULLIF(@resource,''),now()+@ttl::interval,@areas,@replace)
+ RETURNING id`, pgx.StrictNamedArgs{
+			"hash": codeHash, consentClientArg: req.ClientID, grantSubjectUser: id.UserID, "scopes": storedScopes, "challenge": req.CodeChallenge,
+			"redirect": req.RedirectURI, "resource": req.Resource, "ttl": authCodeTTL.String(), "areas": areasColumn(areas), "replace": replace,
+		}).Scan(&codeID); err != nil {
 			return err
 		}
 		// Audit the consent: what scopes the human ticked, for what client, with

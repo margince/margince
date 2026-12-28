@@ -76,6 +76,7 @@ var mutatingStatement = regexp.MustCompile(
 // function takes first. That is a claim about privacy/erasure.go, so write down
 // which rows and why the eraser never holds them.
 var locksBeforeTheSubject = gatekit.Waive(map[string]string{
+	"internal/modules/activities:Store.FileCompletedEnvelope":       "The discovery transaction releases its mail locks before fileSignature opens a separate transaction and locks the deal first.",
 	"internal/modules/contacts:Store.EnsureHeldChannelCounterparty": "Takes the subject first, through storekit.LockSubjectKeys on the channel identity and address the eraser locks, and only then locks the one held forward row. A held forward is linked to no record, so no erasure of the customer reaches it before the link this call writes.",
 	"internal/modules/contacts:Store.ensureCapturedCounterparty":    "SeatAddressesFor takes the seat-address advisory mutex before resolution, not an erasure-owned child row. Resolution either inserts a private new contact or holds the incumbent before filling it; the later employer hold repeats that subject lock.",
 	"internal/modules/contacts:Store.SetProjectStakeholder":         "UpdateRelationship and CreateRelationship each open and finish their own transaction. The earlier update branch and the later create branch never hold locks in one transaction.",

@@ -28,6 +28,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/providerwait"
+	"github.com/margince/margince/backend/internal/shared/ports/authz"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
@@ -196,11 +197,28 @@ func (w *voiceBuildWorker) build(ctx, work context.Context, job *river.Job[Voice
 		}
 	}
 	claimedAt := claimTime(input)
-	said := voiceCopyFor(identity.BaseLanguageForPrompt(ctx, w.pool))
 	if work == nil {
+		said := voiceCopyFor(identity.BaseLanguageForPrompt(ctx, w.pool))
 		return jobs.FaultContext(ctx, w.fail(ctx, buildID, claimedAt, "internal",
 			ai.SafeVoiceBuildFailure(apperrors.ErrNotFound, said.Lang())))
 	}
+	actor, ok := principal.Actor(work)
+	if !ok {
+		return errors.New("voice build has no requester")
+	}
+	language := actor.Locale
+	if owner := input.Profile.OwnerID; owner != nil && owner.UUID != actor.UserID {
+		member, err := authz.MemberPrincipal(ctx, w.users, owner.UUID)
+		if err != nil {
+			return err
+		}
+		lang, err := w.users.ReadingLanguage(ctx, member)
+		if err != nil {
+			return err
+		}
+		language = string(lang)
+	}
+	said := voiceCopyFor(language)
 	if w.brain == nil {
 		return jobs.FaultContext(ctx, w.fail(ctx, buildID, claimedAt, "model_unavailable",
 			ai.VoiceBuildUnavailable(said.Lang())))
@@ -318,7 +336,7 @@ func (w *voiceBuildWorker) run(books, work context.Context, buildID ids.UUID, in
 	if err := w.advance(books, buildID, claimTime(input), "extract"); err != nil {
 		return err
 	}
-	artifact, err := ai.DeriveVoice(work, w.brain, input.Personality, input.Build.SourceHash, buildSamples)
+	artifact, err := ai.DeriveVoice(work, said.Lang(), w.brain, input.Personality, input.Build.SourceHash, buildSamples)
 	if err != nil {
 		return err
 	}

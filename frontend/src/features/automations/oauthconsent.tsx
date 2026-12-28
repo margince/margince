@@ -22,11 +22,13 @@ import { Button, Card, SegmentedControl } from "../../design-system/atoms";
 import { ChoiceList } from "../../design-system/choicelist";
 import { Eyebrow } from "../../design-system/eyebrow";
 import { QueryGate } from "../../design-system/querystates";
-import { useT } from "../../i18n";
+import { formatDateTime, formatNumber } from "../../format/format";
+import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { unwrap } from "../../lib/problem";
 import { navigate } from "../../lib/router";
 import { useMe } from "../../lib/session";
+import { useViewerZone } from "../../lib/viewerzone";
 import "./oauthconsent.css";
 
 // The human hands an agent their own authority here — the one screen where
@@ -203,6 +205,10 @@ function ConsentSelector({
   // Ticked by default: a connection that can only read is not what someone
   // connecting an assistant is asking for, and the first thing they try would
   // fail in a way that reads as the product being broken.
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const [choice, choose] = useState("add");
+  const replace = data.connections?.find((c) => c.grant_id === choice);
   const [granted, setGranted] = useState<ReadonlySet<Scope>>(
     () => new Set(data.scopes),
   );
@@ -216,6 +222,28 @@ function ConsentSelector({
       <p>{t("consent.asks", { client: data.client_name })}</p>
       <div className="oauthconsent-form">
         <div className="oauthconsent-section">
+          {!!data.connections?.length && (
+            <ChoiceList<string>
+              legend={t("consent.connection")}
+              value={replace?.grant_id ?? "add"}
+              onChange={choose}
+              choices={[
+                { value: "add", label: t("consent.add") },
+                ...data.connections.map((c, i) => ({
+                  value: c.grant_id,
+                  label: t("consent.replace", {
+                    number: formatNumber(i + 1, locale),
+                    date: formatDateTime(c.connected_at, locale, zone),
+                  }),
+                  description: c.last_used_at
+                    ? t("consent.used", {
+                        date: formatDateTime(c.last_used_at, locale, zone),
+                      })
+                    : undefined,
+                })),
+              ]}
+            />
+          )}
           <Eyebrow>{t("consent.preset.label")}</Eyebrow>
           <SegmentedControl
             options={PRESETS}
@@ -263,6 +291,13 @@ function ConsentSelector({
             </form>
             <form method="post" action="/oauth/authorize">
               <HiddenAuthorizeFields params={params} consent={consent} />
+              {replace && (
+                <input
+                  type="hidden"
+                  name="replace_grant"
+                  value={replace.grant_id}
+                />
+              )}
               <input type="hidden" name="scopes" value={scopeList} />
               <input type="hidden" name="areas" value={areasFormValue(areas)} />
               <Button

@@ -44,7 +44,7 @@ Each cell counts the calls in the group that ran for the role, and those a gate 
 | [Capture and connectors](#capture-and-connectors) | 44 | 44✓ 0✗ | 38✓ 6✗ | 38✓ 6✗ | 44✓ 0✗ | 28✓ 16✗ | 37✓ 7✗ |
 | [Workspace settings a non-admin can reach](#workspace-settings-a-non-admin-can-reach) | 40 | 40✓ 0✗ | 40✓ 0✗ | 40✓ 0✗ | 40✓ 0✗ | 35✓ 5✗ | 40✓ 0✗ |
 | [Admin settings](#admin-settings) | 115 | 115✓ 0✗ | 10✓ 105✗ | 0✓ 115✗ | 81✓ 34✗ | 0✓ 115✗ | 0✓ 115✗ |
-| [The user's own account and security](#the-users-own-account-and-security) | 18 | 18✓ 0✗ | 18✓ 0✗ | 18✓ 0✗ | 18✓ 0✗ | 17✓ 1✗ | 18✓ 0✗ |
+| [The user's own account and security](#the-users-own-account-and-security) | 19 | 19✓ 0✗ | 19✓ 0✗ | 19✓ 0✗ | 19✓ 0✗ | 18✓ 1✗ | 19✓ 0✗ |
 | [Agent governance](#agent-governance) | 4 | 4✓ 0✗ | 4✓ 0✗ | 4✓ 0✗ | 4✓ 0✗ | 3✓ 1✗ | 4✓ 0✗ |
 | [Operator and system](#operator-and-system) | 16 | 16✓ 0✗ | 0✓ 16✗ | 0✓ 16✗ | 16✓ 0✗ | 0✓ 16✗ | 0✓ 16✗ |
 | [Tools no one operation serves](#tools-no-one-operation-serves) | 16 | 16✓ 0✗ | 16✓ 0✗ | 16✓ 0✗ | 16✓ 0✗ | 5✓ 11✗ | 16✓ 0✗ |
@@ -1008,6 +1008,7 @@ Each cell counts the calls in the group that ran for the role, and those a gate 
 | `change_my_settings.save_working_hours` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `change_settings.save_my_linkedin` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `read_details.my_linkedin_reach` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `read_workspace.draft_notes` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `read_workspace.my_ai_activity` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `read_workspace.my_brief_delivery` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `read_workspace.my_email_signature` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -1177,7 +1178,7 @@ A check is `object.action`, or `object.a|b` for any one of them. `*.action` is t
 | Deals | `change_offers.remove_deal_line` | `remove_deal_line` | `deal.update` |
 | Deals | `change_offers.set_deal_products` | `replace_deal_products` | `deal.read` `deal.update` `product.read` |
 | Deals | `change_offers.update_deal_line` | `update_deal_line` | `deal.update` |
-| Deals | `change_offers.use_deal_estimate` | `use_deal_estimate` | `deal.update` |
+| Deals | `change_offers.use_deal_estimate` | `use_deal_estimate` | `deal.update` `product.read` |
 | Deals | `change_state.correct_close_day` | `correct_deal_close_day` | `company.read` `contact.read` `deal.read` `deal.update` `installation_settings.read` `project.read` `relationship.read` |
 | Deals | `change_state.move_deal` | `progress_deal` | `company.read` `contact.read` `deal.read` `deal.update` `project.read` `relationship.read` |
 | Deals | `change_state.move_deal_pipeline` | `move_deal_pipeline` | `company.read` `contact.read` `deal.read` `deal.update` `project.read` `relationship.read` |
@@ -1185,7 +1186,7 @@ A check is `object.action`, or `object.a|b` for any one of them. `*.action` is t
 | Deals | `draft_outbound.slipping_deals` | `draft_follow_ups_for` | `company.read` `deal.read` `project.read` |
 | Deals | `read_attention.at_risk` | `at_risk_relationships` | `company.read` `contact.read` `deal.read` `project.read` `relationship.read` |
 | Deals | `read_attention.slipping` | `whats_slipping_this_week` | `company.read` `deal.read` `project.read` |
-| Deals | `read_details.deal_lines` | `read_deal_lines` | `deal.read` |
+| Deals | `read_details.deal_lines` | `read_deal_lines` | `deal.read` `product.read` |
 | Deals | `read_details.deal_margince_changes` | `list_deal_margince_changes` | `deal.read` |
 | Deals | `read_details.deal_products` | `list_deal_products` | `deal.read` `product.read` |
 | Deals | `read_details.deal_suggestion` | `get_deal_suggestion` | `company.read` `deal.read` |
@@ -1793,6 +1794,7 @@ A check is `object.action`, or `object.a|b` for any one of them. `*.action` is t
 | Profile and preferences | `change_my_settings.save_working_hours` | `save_my_working_hours` |  |
 | Profile and preferences | `change_settings.save_my_linkedin` | `save_my_linked_in_account` |  |
 | Profile and preferences | `read_details.my_linkedin_reach` | `get_my_linked_in_reach` | `company.read` |
+| Profile and preferences | `read_workspace.draft_notes` | `read_draft_notes` |  |
 | Profile and preferences | `read_workspace.my_ai_activity` | `get_my_ai_activity` |  |
 | Profile and preferences | `read_workspace.my_brief_delivery` | `read_my_brief_delivery` |  |
 | Profile and preferences | `read_workspace.my_email_signature` | `get_my_email_signature` |  |

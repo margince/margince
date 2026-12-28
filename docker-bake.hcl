@@ -38,6 +38,10 @@ variable "VERSION" {
 
 # The core release an instance pins, set only by an instance's package script.
 # Empty marks a core-only build, so its SPA shows one release line.
+variable "SECURITY_FEED_PUBLIC_KEY" {
+  default = ""
+}
+
 variable "CORE_VERSION" {
   default = ""
 }
@@ -88,6 +92,7 @@ target "role" {
   platforms  = PLATFORMS == "" ? [] : split(",", PLATFORMS)
   args = {
     MARGINCE_BUILD_REVISION  = MARGINCE_BUILD_REVISION
+    SECURITY_FEED_PUBLIC_KEY = SECURITY_FEED_PUBLIC_KEY
     MARGINCE_RELEASE_VERSION = VERSION
     MARGINCE_CORE_VERSION    = CORE_VERSION
   }

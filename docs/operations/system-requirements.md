@@ -17,7 +17,7 @@ bound, the rest of the product works as normal.
 | What you need | Notes |
 |---|---|
 | **Postgres 16** with **pgvector** ≥ 0.7.0 and `ICU` support | Postgres does not trust the `vector` extension. A superuser must install it one time (`scripts/deploy/db-bootstrap.sql`). Search vectors are stored as `halfvec`, a type that version 0.7.0 added. On a database made with an older version, a superuser runs `ALTER EXTENSION vector UPDATE` before the upgrade. Subject words use `und-x-icu` for letter case and word breaks. The supported database image supplies it. |
-| **Redis 7.0 to 7.2** | It needs streams with consumer groups. **Valkey** works too, but we do not test it. |
+| **Redis 7.0 to 7.2** | It needs streams with consumer groups. Allow the Margince user to run `EVAL` and `XADD`. **Valkey** works too, but we do not test it. |
 | **A proxy in front that ends TLS** | Serve the API and the web under one host name. |
 | **A correct system clock** | Retention, automation triggers and job schedules use the system time. |
 | **An object store** that works with the `S3` API | Files attached to records, company images, offer PDF files, file custom fields and CSV import keep their data in it. |

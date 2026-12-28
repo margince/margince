@@ -355,3 +355,5 @@ the environment the container gets:
   keys it does not know. A key with a typing error would be dropped. The run would then report the
   default numbers under the name of a run with its own preferences.
 - The field set, and the measures behind the default, are in [openrouter-upstream-choice.md](../explanation/openrouter-upstream-choice.md).
+
+Set `MARGINCE_BENCH_ACCESS_KEYS=1` for the access check trial on the search benchmark data. It runs in a transaction that rolls back.

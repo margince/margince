@@ -108,7 +108,7 @@ const bookedView: components["schemas"]["Contact360"] = {
     evidence_fingerprint: "fp-meeting-1",
     rule: "meeting_prep",
     headline: "Nina's weekly call is tomorrow.",
-    why_now: "Prepare before the meeting, not after.",
+    why_now: "You meet tomorrow.",
     confidence: "observed_fact",
     evidence: [
       {

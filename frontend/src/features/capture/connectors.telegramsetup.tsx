@@ -131,7 +131,9 @@ async function checkTelegramSetup(id: string): Promise<TelegramBotSetup> {
 
 /** Asks Telegram about the bot, then reads the bots once it has answered: a
  *  token Telegram accepts ends the row's refusal, and the row says so. */
-function useRunTelegramSetupCheck(id: string): () => Promise<TelegramBotSetup> {
+export function useRunTelegramSetupCheck(
+  id: string,
+): () => Promise<TelegramBotSetup> {
   const qc = useQueryClient();
   return async () => {
     try {

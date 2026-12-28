@@ -111,7 +111,7 @@ func TestASecondCreateSharingAPhoneStillRecordsTheReviewPair(t *testing.T) {
 
 	first, firstID, pid := e.beginHeldPhoneCreate(ctx, t, "Ada Vorreiter", switchboard)
 	second := e.createInBackground(ctx, CreateContactInput{
-		FullName: "Bruno Kellerwald", Source: "manual",
+		FullName: "Ada", Source: "manual",
 		Emails: []ContactEmailInput{{Email: "bruno@kellerwald.test", EmailType: "work", IsPrimary: true}},
 		Phones: []ContactPhoneInput{{Phone: switchboard, PhoneType: "work", IsPrimary: true}},
 	})

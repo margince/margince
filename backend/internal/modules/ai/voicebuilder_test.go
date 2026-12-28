@@ -22,12 +22,14 @@ type stubVoiceBrain struct {
 	inference VoiceInference
 	err       error
 	prompt    string
+	system    string
 }
 
 func (s *stubVoiceBrain) Complete(_ context.Context, req model.Request) (model.Response, error) {
 	if s.err != nil {
 		return model.Response{}, s.err
 	}
+	s.system = req.System
 	s.prompt = req.Messages[0].Content
 	payload, err := json.Marshal(s.inference)
 	if err != nil {
@@ -63,9 +65,22 @@ func validInference() VoiceInference {
 	}
 }
 
+func TestVoiceDescriptionUsesTheReaderLanguageAndKeepsQuotes(t *testing.T) {
+	inference := validInference()
+	inference.IdentitySummary = "Viết ngắn gọn và rõ ràng."
+	brain := &stubVoiceBrain{inference: inference}
+	artifact, err := DeriveVoice(context.Background(), textlang.Vietnamese, brain, "", "hash-1", builderSamples())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(brain.system, "Vietnamese") || !strings.Contains(brain.system, "signature_moves[].quote") || artifact.Inference.DescriptionLanguage != textlang.Vietnamese || !strings.Contains(artifact.Markdown, inference.IdentitySummary) || !strings.Contains(artifact.Markdown, "We ship on Monday, no excuses.") {
+		t.Fatal("the description and the sample lost their separate languages")
+	}
+}
+
 func TestDeriveVoiceBuildsAValidatedArtifact(t *testing.T) {
 	brain := &stubVoiceBrain{inference: validInference()}
-	artifact, err := DeriveVoice(context.Background(), brain, "Prefers German directness.", "hash-1", builderSamples())
+	artifact, err := DeriveVoice(context.Background(), textlang.English, brain, "Prefers German directness.", "hash-1", builderSamples())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -135,7 +150,7 @@ func (s *validatedStubBrain) CompleteValidated(ctx context.Context, req model.Re
 
 func TestDeriveVoicePrefersTheValidatedPipeline(t *testing.T) {
 	brain := &validatedStubBrain{inference: validInference()}
-	artifact, err := DeriveVoice(context.Background(), brain, "", "hash-1", builderSamples())
+	artifact, err := DeriveVoice(context.Background(), textlang.English, brain, "", "hash-1", builderSamples())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -161,7 +176,7 @@ func TestDeriveVoiceRejectsFabricatedEvidence(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			inference := validInference()
 			corrupt(&inference)
-			_, err := DeriveVoice(context.Background(), &stubVoiceBrain{inference: inference}, "", "h", builderSamples())
+			_, err := DeriveVoice(context.Background(), textlang.English, &stubVoiceBrain{inference: inference}, "", "h", builderSamples())
 			if err == nil {
 				t.Fatal("a corrupted inference must be rejected, never persisted")
 			}
@@ -170,11 +185,11 @@ func TestDeriveVoiceRejectsFabricatedEvidence(t *testing.T) {
 }
 
 func TestDeriveVoiceEnforcesTheWordFloorAndModelPath(t *testing.T) {
-	if _, err := DeriveVoice(context.Background(), &stubVoiceBrain{inference: validInference()}, "", "h",
+	if _, err := DeriveVoice(context.Background(), textlang.English, &stubVoiceBrain{inference: validInference()}, "", "h",
 		[]VoiceSample{{ID: "tiny", Kind: "other", Register: "general", Text: "too short", WordCount: 2}}); err == nil {
 		t.Fatal("a sub-floor corpus must refuse to build")
 	}
-	if _, err := DeriveVoice(context.Background(), nil, "", "h", builderSamples()); err == nil {
+	if _, err := DeriveVoice(context.Background(), textlang.English, nil, "", "h", builderSamples()); err == nil {
 		t.Fatal("a nil brain must be an explicit configuration error")
 	}
 }
@@ -201,7 +216,7 @@ func TestFabricatedEvidenceCitationsAreDroppedNotFatal(t *testing.T) {
 	inference := validInference()
 	inference.Evidence = []string{"s-email", "a prose sentence pretending to be a citation"}
 	brain := &stubVoiceBrain{inference: inference}
-	artifact, err := DeriveVoice(context.Background(), brain, "", "h", builderSamples())
+	artifact, err := DeriveVoice(context.Background(), textlang.English, brain, "", "h", builderSamples())
 	if err != nil {
 		t.Fatalf("a fabricated supplementary citation must not fail the build: %v", err)
 	}
@@ -212,7 +227,7 @@ func TestFabricatedEvidenceCitationsAreDroppedNotFatal(t *testing.T) {
 
 func TestVoicePromptNamesTheValidSampleIDs(t *testing.T) {
 	brain := &stubVoiceBrain{inference: validInference()}
-	if _, err := DeriveVoice(context.Background(), brain, "", "h", builderSamples()); err != nil {
+	if _, err := DeriveVoice(context.Background(), textlang.English, brain, "", "h", builderSamples()); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(brain.prompt, "Valid sample ids: s-email, s-spoken") {

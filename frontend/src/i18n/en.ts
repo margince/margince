@@ -2640,6 +2640,7 @@ export const en = {
   "systemJob.dead_work_banner_read": "Job health check",
   "systemJob.deal_key_names": "Deal key fill-in",
   "systemJob.deal_owner_follow": "Handing tasks to a deal’s new owner",
+  "systemJob.deal_room_updates": "Deal Room updates",
   "systemJob.deal_room_link_request": "Deal Room link request",
   "systemJob.deal_room_timeline": "Deal Room timeline",
   "systemJob.chat_links": "Chat channels",
@@ -3542,6 +3543,10 @@ export const en = {
     "You cannot edit this company. Ask its owner to hand it over or share it, or ask an administrator.",
   "record.actionRefused":
     "Your role does not include this action. Ask an administrator for the right.",
+  "record.createdAutomatically":
+    "Margince records this date when the record is created.",
+  "record.askNamedOwner":
+    "You can only read this record. Ask {name} for edit access.",
   "record.roleReadsOnly":
     "Your role can only read. Ask an administrator for another role.",
   "record.archiveRefused": "Only its owner or a manager can archive this.",
@@ -3795,6 +3800,7 @@ export const en = {
   "partnerStages.removeBody":
     "“{label}” is not used by any partner and is removed from the list.",
   "partnerStages.meaning.candidate": "Candidate",
+  "documents.signedOn": "Signed {date}",
   "partnerStages.meaning.signed": "Signed",
   "partnerStages.meaning.ready": "Ready",
   "partnerStages.meaning.active": "Active",
@@ -5116,27 +5122,14 @@ export const en = {
   "co.next.title": "Tasks",
   "co.next.empty": "No open tasks for this company.",
   "co.next.overdue": "Overdue",
-  "deal.products.emptyTakesOffer":
-    "Saving an empty list takes the products from an accepted offer, if there is one.",
   "deal.products.title": "Products",
   "deal.products.denied": "You may not see the products on this deal.",
   "deal.products.empty":
     "No products yet. The accepted offer sets them, or you can set them by hand.",
-  "deal.products.edit": "Set products",
-  "deal.products.editTitle": "Set the products this deal sells",
-  "deal.products.save": "Save products",
-  "deal.products.replacesOffer":
-    "The accepted offer set these products. Saving replaces them, and a later accepted offer leaves your list as it is.",
-  "deal.products.amount": "Amount for {name}",
-  "deal.products.remove": "Remove {name}",
-  "deal.products.add": "Add a product",
-  "deal.products.alreadyListed": "Already listed",
-  "deal.products.changedWhileEditing":
-    "Someone saved this deal’s products while you edited them. The list now shows their version; make your change again and save.",
   "deal.products.fromOffer": "From the offer",
   "deal.products.setByHand": "Set by hand",
+  "deal.lines.remainder": "Unallocated amount",
   "deal.lines.edit": "Edit products",
-  "deal.lines.start": "Price from products",
   "deal.lines.notWritable": "You cannot change this deal’s products.",
   "deal.lines.withheld": "Your role does not show this deal’s value.",
   "deal.lines.committedNet": "Net value: {amount}, without tax",
@@ -5178,7 +5171,8 @@ export const en = {
   "revenue.cannotSpread": "Cannot be spread",
   "revenue.reason.billing_withheld": "Billing dates are not available to you",
   "revenue.reason": "Reason",
-  "revenue.reason.no_lines": "No product lines",
+  "revenue.reason.no_lines": "Billing is not filled in yet",
+  "deals.billingVaries": "Varies by product",
   "revenue.reason.missing_start": "Work start is missing",
   "revenue.reason.incomplete_lines": "Line pricing or billing is incomplete",
   "revenue.reason.money_withheld": "Amount is not available to you",
@@ -12303,6 +12297,7 @@ export const en = {
   "jobs.failingSince": "failing since {when}",
   "jobs.reasonVetted":
     "Reasons, classes and remedies come from the job layer, never the worker’s raw cause. A failure it cannot phrase shows a fixed substitute and no class.",
+  "jobs.kind.task_comparison": "Match replies to tasks",
   "jobs.kind.account_scan": "Company analysis",
   "jobs.kind.agent_task_retention": "Agent task cleanup",
   "jobs.kind.ai_price_sync_sweep": "Model price update",
@@ -19231,6 +19226,14 @@ export const en = {
   "installationSettings.callWhatsApp": "WhatsApp chat",
   "installationSettings.callTelegram": "Telegram chat",
   "installationSettings.callZalo": "Zalo chat",
+  "installationSettings.monitorTitle": "Security monitoring",
+  "installationSettings.monitorName": "Record sign-ins and requests",
+  "installationSettings.monitorHint":
+    "Account locks, the audit trail and records of credential changes always stay on.",
+  "installationSettings.monitorOn":
+    "Margince records sign-ins, request lines and the address and browser of each new session.",
+  "installationSettings.monitorOff":
+    "Margince keeps earlier entries and stops collecting these details.",
   "installationSettings.individualTitle": "Individual performance",
   "installationSettings.individualPerformance": "Show individual performance",
   "installationSettings.individualHint":
@@ -19806,10 +19809,18 @@ export const en = {
   "aiInstructions.textLabel": "Your notes",
   "aiInstructions.textHint":
     "Up to 600 characters. The kinds below still apply when this is empty.",
-  "aiInstructions.businessLegend": "Count these kinds of mail as business",
-  "aiInstructions.notBusinessLegend":
-    "Count these kinds of mail as not business",
-  "aiInstructions.configuration": "Configuration in use: {configuration}",
+  "aiInstructions.decides": "Margince decides",
+  "aiInstructions.business": "Business",
+  "aiInstructions.notBusiness": "Not business",
+  "aiInstructions.choices":
+    "Choose how each kind of mail counts for you. With “Margince decides”, each mail is judged on its own.",
+  "aiInstructions.sender":
+    "The AI does not see who sent a mail. Describe what the mail is about.",
+  "aiInstructions.draftTextLabel": "Your notes",
+  "aiInstructions.draftClear": "Clear my notes",
+  "aiInstructions.draftSaved": "Notes saved",
+  "aiInstructions.draftCleared": "Notes cleared",
+  "aiInstructions.draftFailed": "Your notes could not be saved",
   "aiInstructions.changed": "Last changed {when}",
   "aiInstructions.neverChanged": "Not changed yet",
   "aiInstructions.save": "Save",
@@ -19841,7 +19852,7 @@ export const en = {
   "aiInstructions.exampleAdded": "Added to your notes: {example}",
   "aiInstructions.exampleInNotes": "Already in your notes",
   "aiInstructions.exampleNoRoom": "Does not fit within 600 characters",
-  "aiInstructions.kind.business": "Business",
+  "aiInstructions.kind.business": "Other business mail",
   "aiInstructions.kind.schedule": "Schedule",
   "aiInstructions.kind.delivered": "Delivered work",
   "aiInstructions.kind.assignment": "Assignment",
@@ -20854,6 +20865,12 @@ export const en = {
   "notifications.class.customer_chat.label": "Customer chats handed to you",
   "notifications.class.customer_chat.help":
     "A conversation plan gave you a WhatsApp, Zalo or Telegram chat to answer.",
+  "jobs.kind.deal_room_updates": "Deal Room updates",
+  "buyerRoom.stopUpdates": "Stop update emails",
+  "buyerRoom.stoppedUpdates": "Update emails are off for this room.",
+  "notifications.class.deal_room.label": "Deal Rooms",
+  "notifications.class.deal_room.help":
+    "A buyer posts a comment or requests a change.",
   "notifications.class.meeting_booking.label":
     "Bookings on booking pages and team links",
   "notifications.class.meeting_booking.help":
@@ -21726,6 +21743,9 @@ export const en = {
   "webhooks.event.audit.appended.label": "Audit entry added",
   "webhooks.event.audit.appended.when": "Never sent today.",
   "reindexbanner.needed": "Reindex needed",
+  "securityRelease.title": "Security update",
+  "securityRelease.upgrade": "Upgrade",
+  "securityRelease.deploy": "Deploy",
   "reindexbanner.link": "Review in settings",
 
   "embedreindex.title": "Search index",
@@ -21770,6 +21790,10 @@ export const en = {
   "embedreindex.impact.queued": "Would be queued",
 
   "consent.title": "Authorize access",
+  "consent.connection": "Connection",
+  "consent.add": "Add another",
+  "consent.replace": "Replace connection {number} from {date}",
+  "consent.used": "Last used {date}",
   "consent.asks":
     "{client} will be able to act in Margince as you, with the access checked below.",
   "consent.redirectsTo": "Margince will send the authorization back to {host}.",
@@ -23335,6 +23359,7 @@ export const en = {
   "sched.sending": "On its way out. The provider has not confirmed it yet.",
   "sched.parked": "Not sent. {outcome}",
   "sched.unconfirmed": "Not confirmed. {outcome}",
+  "sched.status.privacyStopped": "Stopped for privacy",
   "sched.status.notSent": "Not sent",
   "sched.notSentYet":
     "Not sent yet. Margince will try again ({attempt} of {max} attempts made).",
@@ -26086,6 +26111,7 @@ export const en = {
   "deal.focus.noMeeting": "None booked",
   "deal.focus.engaged": "Engaged",
   "deal.focus.engagedOf": "{engaged} of {named}",
+  "deal.focus.stageMedian": "Median for wins: {days} d",
   "deal.focus.inStage_one": "{count} day in this stage",
   "deal.focus.inStage_other": "{count} days in this stage",
   "deal.focus.closed": "Closed on",
@@ -27213,6 +27239,9 @@ export const en = {
   "messenger.customerGroup": "Customer messaging",
   "messenger.customerGroupAnswer":
     "Accounts customers write to. Messages arrive as customer conversations.",
+  "messenger.needsAttention_one": "{count} account needs attention",
+  "messenger.needsAttention_other": "{count} accounts need attention",
+  "messenger.checkAll": "Check all",
   "messenger.expandAll": "Expand all",
   "messenger.collapseAll": "Collapse all",
   "messenger.rowShow": "Show details for {name}",

@@ -253,6 +253,9 @@ func (s *Service) recordFailedLogin(ctx context.Context, email string) error {
 				outcome = "lockout" // §27: the lock transition is its own audited fact
 			}
 		}
+		if enabled, err := securityMonitoring(ctx, tx); err != nil || !enabled {
+			return err
+		}
 		// The failed/lockout login fact lands in system_log — a login mutates
 		// no record, so it belongs in the non-entity operational ledger, not
 		// the audit_log record-mutation spine. Written directly (not via

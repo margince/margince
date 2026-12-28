@@ -55,6 +55,7 @@ type Store struct {
 	// the write is what the caller asked for, the reading is what this
 	// installation can offer (WithTranscriptEnqueue).
 	transcriptEnqueue TranscriptReadEnqueue
+	enqueueTie        TieEnqueue
 	// workingHours answers when a host is bookable. Nil in a deployment that
 	// has not wired it, and then every host keeps the fallback hours in UTC —
 	// see hoursOf, which degrades rather than refusing because the public

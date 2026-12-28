@@ -196,8 +196,8 @@ func (e OwnerEvidence) listCorrespondence() bool {
 
 func (e OwnerEvidence) broadcast() bool { return e.Flags["bulk"] || e.Role == roleList }
 
-// privacyCue reports wording that calls for the privacy question. It protects
-// the mail until a model answers, and never outweighs that answer.
+// Ordinary votes cannot clear a privacy cue. Only the dedicated privacy
+// check in routeOwnerStages can lift that protection.
 func (e OwnerEvidence) privacyCue() bool {
 	f := e.Flags
 	return e.accessNotice() || f["privateListReply"] || !e.broadcast() && !f[marketingCue] &&

@@ -110,6 +110,8 @@ To stop an agent, open **Settings → AI assistants**. For a passport, open **Fo
 A passport the Dispact chat made for you keeps that chat user out after you revoke it. To let them in
 again, show the revoked passports and choose **Allow again** on its row. Their next call gets a new
 passport.
+When the same tool connects again, **Add another** keeps each connection separate. Choose **Replace** to end one when the new connection starts.
+
 For a connected AI tool, open the **…** menu on its row under **Your connections** and choose **Disconnect**, which ends the whole connection. Turning off a user revokes all their passports at once.
 
 A disconnected tool then leaves the list. The link below it that counts the disconnected tools shows them again.

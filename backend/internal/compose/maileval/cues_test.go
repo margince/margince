@@ -11,6 +11,15 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 )
 
+func TestOrdinaryVoteCannotClearPrivacyCue(t *testing.T) {
+	for _, flags := range []Signals{{"confidential": true}, {"security": true}, {"legal": true, "reply": true}} {
+		mail := OwnerEvidence{Flags: flags, Decision: &OwnerVote{Protection: "no"}}
+		if got := mail.protection(); got != labelYes {
+			t.Errorf("flags %v: protection %q", flags, got)
+		}
+	}
+}
+
 func TestAPrivacyCueAsksTheModelAndTakesItsAnswer(t *testing.T) {
 	inbound := OwnerEvidence{Readable: true, Direction: labelInbound, Role: roleDirect, Flags: Signals{"authenticated": true, "reply": true, "personnel": true}}
 	sent := OwnerEvidence{Readable: true, Direction: labelOutbound, Role: roleAuthor, Flags: Signals{"sent": true}}

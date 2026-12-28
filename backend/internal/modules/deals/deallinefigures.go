@@ -11,6 +11,8 @@ package deals
 import (
 	"math/big"
 	"slices"
+
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // The reasons a deal's value is not complete yet, as the contract names them.
@@ -214,4 +216,39 @@ func setCompleteSum(figure **int64, sum *big.Int, complete bool, name string) er
 	}
 	*figure = &v
 	return nil
+}
+
+func dealBilling(lines []DealLineInput) (*commonapi.DealBillingModel, *int) {
+	if len(lines) == 0 {
+		return nil, nil
+	}
+	var model commonapi.DealBillingModel
+	var term *int
+	for i, line := range lines {
+		var current commonapi.DealBillingModel
+		if line.BillingModel != nil {
+			current = commonapi.DealBillingModel(*line.BillingModel)
+		}
+		if i == 0 {
+			model = current
+		} else if current != model {
+			return new(commonapi.DealBillingModel("mixed")), nil
+		}
+		if current != BillingRecurring {
+			continue
+		}
+		var months *int
+		if line.IntervalMonths != nil && line.IntervalCount != nil {
+			months = new(*line.IntervalMonths * *line.IntervalCount)
+		}
+		if i == 0 {
+			term = months
+		} else if term == nil || months == nil || *months != *term {
+			term = nil
+		}
+	}
+	if model == "" {
+		return nil, nil
+	}
+	return &model, term
 }

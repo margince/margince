@@ -464,6 +464,10 @@ components:
         deal_id:
           type: string
           format: uuid
+        added_document_id:
+          type: string
+          format: uuid
+          description: Present only when a document first enters the room.
         changed_fields:
           type: array
           description: >-

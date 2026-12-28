@@ -223,7 +223,7 @@ func TestTheNightlyScanFilesAPairAMergeMadeByMovingANumber(t *testing.T) {
 	e := setupDedupe(t)
 	ctx := e.as()
 	shared := "+49 30 1234567"
-	holder := e.seedContact(ctx, t, "Ola Berg", []string{"ola@first.example"}, []string{shared})
+	holder := e.seedContact(ctx, t, "Kim", []string{"ola@first.example"}, []string{shared})
 	survivor := e.seedContact(ctx, t, "Kim Lund", []string{"kim@second.example"}, nil)
 	retired := e.seedContact(ctx, t, "Kim Lund", []string{"kim@third.example"}, []string{shared})
 	ageAllScannedRows(t)
@@ -248,7 +248,7 @@ func TestTheDuplicateScanFilesASharedNumber(t *testing.T) {
 	e := setupDedupe(t)
 	ctx := e.as()
 	shared := "+49 30 7654321"
-	first := e.seedContact(ctx, t, "Ola Berg", []string{"ola@one.example"}, []string{shared})
+	first := e.seedContact(ctx, t, "Kim", []string{"ola@one.example"}, []string{shared})
 	second := e.seedContact(ctx, t, "Kim Lund", []string{"kim@two.example"}, []string{shared})
 	e.forgetFiledPairs(ctx, t)
 

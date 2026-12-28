@@ -193,6 +193,8 @@ export function useCanWriteRecord(
  * the lifecycle stamp, which is the pair every refusal below reads.
  */
 export type WritableRecord = {
+  readonly owner_id?: string | null;
+  readonly write_refusal?: string;
   readonly writable?: boolean;
   readonly archived_at?: string | null;
 };
@@ -258,7 +260,16 @@ export function useRecordWriteRefusal(
       role: reasons.readOnlyRole,
     }[block];
   }
-  return reasons.notYours;
+  switch (record?.write_refusal) {
+    case "seat_read_only":
+      return reasons.seat;
+    case "role":
+      return reasons.readOnlyRole;
+    case "archived":
+      return reasons.archived;
+    default:
+      return reasons.notYours;
+  }
 }
 
 /**

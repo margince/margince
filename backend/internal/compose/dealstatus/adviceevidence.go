@@ -35,6 +35,11 @@ const (
 // proposals come from a separate read and can fail independently.
 func (s *Service) withAdviceEvidence(ctx context.Context, dealID ids.DealID, f facts, card dealsapi.DealStatusCard) dealsapi.DealStatusCard {
 	evidence := adviceEvidenceOf(f, viewerOf(ctx))
+	if signed, err := s.activities.SignedDealFiles(ctx, dealID.UUID); err != nil {
+		slog.WarnContext(ctx, "cannot read signed deal files", "err", err)
+	} else if len(signed) > 0 {
+		evidence.SignedDocuments = &signed
+	}
 	proposals, err := s.sentProposals(ctx, dealID)
 	if err != nil {
 		slog.WarnContext(ctx, "deal proposal evidence could not be read", "deal_id", dealID.String(), "reason", err)

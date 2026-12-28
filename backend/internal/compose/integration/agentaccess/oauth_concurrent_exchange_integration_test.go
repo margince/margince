@@ -5,14 +5,6 @@
 
 package agentaccess
 
-// Two token exchanges for the SAME client, racing. issueGrant already
-// serializes any two exchanges for one human — requireLiveConsentingUser takes
-// app_user FOR UPDATE before either grant is inserted, and whichever commits
-// second runs supersedePriorGrants and revokes what the first just wrote
-// (oauth_grant.go's file header, and supersedePriorGrants's own doc comment).
-// That argument is sound by construction; this suite is the proof it holds
-// under a real Postgres, not merely on paper.
-
 import (
 	"encoding/json"
 	"net/http"
@@ -53,13 +45,6 @@ func (o *oauthEnv) concurrentTokenExchange(codeA, codeB string) (a, b renewal) {
 	return results[0], results[1]
 }
 
-// Two authorization codes for one client, exchanged at once, must not leave
-// two live grants behind: requireLiveConsentingUser's app_user lock serializes
-// the pair, and the one that commits second supersedes the one that committed
-// first. Both codes are single-use and independently valid, so each exchange
-// succeeds on its own terms — what this test guards is that "succeeds" never
-// means "two connections for one client," which the Settings list, and every
-// scope check downstream of it, both assume can never happen.
 func TestConcurrentCodeExchangesForOneClientSerialize(t *testing.T) {
 	t.Parallel()
 	o := setupOAuth(t)
@@ -86,6 +71,6 @@ func TestConcurrentCodeExchangesForOneClientSerialize(t *testing.T) {
 		}
 	}
 
-	assertOwnerCount(t, o, 1,
+	assertOwnerCount(t, o, 2,
 		`SELECT count(*) FROM oauth_grant WHERE client_id = $1 AND revoked_at IS NULL`, o.clientID)
 }

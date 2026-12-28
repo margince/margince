@@ -34,7 +34,7 @@ const (
 // transaction. The deal row goes through the patch seam, so its forecast move
 // is recorded. Then come the product split, the audit row and deal.updated. A
 // failure anywhere rolls the line write back with it.
-func (s *Store) settleDealLines(ctx context.Context, tx pgx.Tx, open openedDealLines, change lineChange) error {
+func (s *Store) settleDealLines(ctx context.Context, tx pgx.Tx, open openedDealLines, changes ...lineChange) error {
 	lines, err := readDealLineRows(ctx, tx, open.DealID)
 	if err != nil {
 		return err
@@ -64,7 +64,12 @@ func (s *Store) settleDealLines(ctx context.Context, tx pgx.Tx, open openedDealL
 	if err != nil {
 		return err
 	}
-	return recordDealLineWrite(ctx, tx, open, p, productMove{Before: before, After: products}, change.evidence(), change.event())
+	for _, change := range changes {
+		if err := recordDealLineWrite(ctx, tx, open, p, productMove{Before: before, After: products}, change.evidence(), change.event()); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // setLineMoney writes the deal's amount, recurring value and currency from
