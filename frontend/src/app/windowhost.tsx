@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { type ReactNode, Suspense } from "react";
-import { lazyWhenAsked } from "../components/lazywhenasked";
-import { lazy } from "../i18n/lazy";
+import type { ReactNode } from "react";
+import { lazyBehindPage } from "../components/lazywhenasked";
 import {
   type HostedEmailProps,
   type HostedTaskProps,
@@ -11,25 +10,31 @@ import {
   HostedWindowsProvider,
 } from "../lib/hostedwindows";
 
-const OpenEmailDrawer = lazyWhenAsked<HostedEmailProps>(
+const OpenEmailDrawer = lazyBehindPage<HostedEmailProps>(
   async () => ({
     default: (await import("../features/mail/openemaildrawer")).OpenEmailDrawer,
   }),
-  (props) => Boolean(props.activityId),
+  (props) => props.activityId !== null,
 );
-const TaskDetailModal = lazy<HostedTaskProps>(async () => ({
-  default: (await import("../features/worklist/taskdetailmodal"))
-    .TaskDetailModal,
-}));
+const TaskDetailModal = lazyBehindPage<HostedTaskProps>(
+  async () => {
+    const { TaskDetailModal: Modal } = await import(
+      "../features/worklist/taskdetailmodal"
+    );
+    return {
+      default: ({ activityId, ...props }) =>
+        activityId === null ? null : (
+          <Modal {...props} activityId={activityId} />
+        ),
+    };
+  },
+  (props) => props.activityId !== null,
+);
 
 // Render functions the caller calls, not components it draws, so they hold no
 // hooks; the lazy windows hold them.
 const HOSTED: HostedWindows = {
-  task: (props) => (
-    <Suspense fallback={null}>
-      <TaskDetailModal {...props} />
-    </Suspense>
-  ),
+  task: (props) => <TaskDetailModal {...props} />,
   email: (props) => <OpenEmailDrawer {...props} />,
 };
 

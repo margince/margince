@@ -23,9 +23,9 @@ import { useLocale, useT } from "../../i18n";
 import { entityTimelineKeys } from "../../lib/activitykeys";
 import { fileListKeys } from "../../lib/attachmentkeys";
 import { proposalEmailBody } from "../../lib/booking-proposal-message";
+import { HostedCompose } from "../../lib/channelreply";
 import { unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
-import { ComposeModal } from "../mail/compose";
 import { contactFirstName } from "./contactfirstname";
 
 type Proposal = components["schemas"]["MeetingProposal"];
@@ -214,7 +214,7 @@ function ResendComposer({
     readerZone,
   );
   return (
-    <ComposeModal
+    <HostedCompose
       key={proposal.id}
       entityType="contact"
       entityId={contact.id}
