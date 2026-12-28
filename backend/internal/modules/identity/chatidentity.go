@@ -194,7 +194,7 @@ func (s *Service) CancelChatVerification(ctx context.Context, network ChatNetwor
 	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
 		var account *string
 		var waiting bool
-		err := tx.QueryRow(ctx, `SELECT `+cols.identity+`, `+cols.verifiedAt+`, `+cols.codeHash+` IS NOT NULL
+		err := tx.QueryRow(ctx, `SELECT `+cols.identity+`, `+cols.verifiedAt+`, coalesce(`+cols.codeExpires+` > now(), false)
 			FROM app_user WHERE id = $1 AND `+workforce.LiveMemberSQL("")+` FOR UPDATE`, self).
 			Scan(&account, &left.VerifiedAt, &waiting)
 		if errors.Is(err, pgx.ErrNoRows) {

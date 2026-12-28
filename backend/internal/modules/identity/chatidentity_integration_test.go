@@ -141,7 +141,16 @@ func TestCancelDropsTheCodeAndKeepsAnAccountConfirmedJustBefore(t *testing.T) {
 	if _, found := e.chatMember(t, ChatTelegram, "5001"); !found {
 		t.Error("the late cancel removed the confirmation")
 	}
+	if _, _, err := e.svc.StartChatVerification(ctx, ChatZalo); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.owner.Exec(context.Background(), `UPDATE app_user SET chat_zalo_code_expires_at = now() - interval '1 minute' WHERE id = $1`, member.UserID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.svc.CancelChatVerification(ctx, ChatZalo); err != nil {
+		t.Fatalf("canceling an expired code: %v", err)
+	}
 	if n := audits(); n != 1 {
-		t.Errorf("%d cancels were audited, want only the one that dropped a code", n)
+		t.Errorf("%d cancels were audited, want only the one that dropped a waiting code", n)
 	}
 }

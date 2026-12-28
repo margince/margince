@@ -220,20 +220,21 @@ func TestACodeSentFromAnAccountVerifiesItForTheMemberWhoAskedAndFilesNothing(t *
 	}
 }
 
-func TestACodeFromTheBotsStartLinkVerifiesTheAccount(t *testing.T) {
+// A t.me link can carry a value its reader never sees. A code taken from one
+// would let a member confirm the account of whoever opens their link.
+func TestACodeInTheBotsStartLinkConfirmsNoAccount(t *testing.T) {
 	t.Parallel()
 	e := newCaptureEnv(t).e
-	svc := identity.NewServiceFor(compose.InstallationDB(e.Pool))
-	code, _, err := svc.StartChatVerification(humanCtx(e.Rep1), identity.ChatTelegram)
+	code, _, err := identity.NewServiceFor(compose.InstallationDB(e.Pool)).StartChatVerification(humanCtx(e.Rep1), identity.ChatTelegram)
 	if err != nil {
 		t.Fatal(err)
 	}
 	sink := compose.NewCaptureSink(e.Pool, compose.CaptureConfig{})
-	if _, err := capturemod.FileChatMessage(workspaceConnectorCtx(), sink, forwardBinding, chatFrom("5001", "start", "/start "+code, nil)); !errors.Is(err, capturemod.ErrChatCodeRedeemed) {
-		t.Fatalf("filing the start command = %v, want its code redeemed", err)
+	if _, err := capturemod.FileChatMessage(workspaceConnectorCtx(), sink, forwardBinding, chatFrom("5001", "start", "/start "+code, nil)); err != nil {
+		t.Fatalf("a start command is an ordinary message: %v", err)
 	}
-	if n := wsCount(t, e, `SELECT count(*) FROM app_user WHERE id = $1 AND chat_telegram_user_id = '5001'`, e.Rep1); n != 1 {
-		t.Fatal("the code in the start command did not verify the account")
+	if n := wsCount(t, e, `SELECT count(*) FROM app_user WHERE chat_telegram_user_id IS NOT NULL`); n != 0 {
+		t.Fatal("a code its sender never saw confirmed their account")
 	}
 }
 

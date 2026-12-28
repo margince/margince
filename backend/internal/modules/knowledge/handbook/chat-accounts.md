@@ -10,7 +10,7 @@ To confirm your own chat account in Margince, open **Settings**, then **Account*
 2. Margince shows a short code. It works for 10 minutes, and the row shows the end time.
 3. Send that code as a message from your own account to an account the row names. The row can open the chat for you:
    - **Open WhatsApp** opens the chat with the code filled in. Send it.
-   - **Open Telegram** opens the company's bot. Press **Start** there to send the code.
+   - **Open Telegram** opens the company's bot. Choose **Copy code** first, then paste it into the chat.
    - For Zalo, or to send from your phone, choose **Copy code**. Then paste it into the chat.
 
 Margince files nothing for that message. While the code waits, the row reads **Waiting for code**. Click **Cancel** to drop the code. If the code arrived just before you canceled, your account stays confirmed.
@@ -33,7 +33,7 @@ Send it to an account your network's row names. Every member sees these names, a
 
 An account that is disconnected or paused is not named, because it does not read your code. If none is left, the row reads **No company WhatsApp account yet** (or Telegram, or Zalo) and offers no code. An administrator can add one.
 
-A Telegram bot you have never written to shows only a **Start** button. Use **Open Telegram** for it. If you find the bot by hand, **Start** sends it the word "/start". Margince files that as a customer message from you.
+A Telegram bot you have never written to shows only a **Start** button. Press it, then send the code. **Start** also sends the bot the word "/start". Margince files that as a customer message from you.
 Also called: company WhatsApp number, where to send the code, no company account yet.
 
 ### What happens when I pass on a customer's message?

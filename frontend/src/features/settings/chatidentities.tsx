@@ -304,7 +304,7 @@ function ChatIdentityRow({
                   <>
                     <OpenMessenger
                       name={name}
-                      href={chatWithCode(network, accounts, code)}
+                      href={chatForCode(network, accounts, code)}
                     />
                     {cancel}
                   </>
@@ -377,9 +377,10 @@ function useStepLine({
 
 const BOT_USERNAME = /^@(\w+)$/;
 
-/** The chat with a company account that takes the code, with the code filled
- *  in. Zalo has no such address, and a label may not be one. */
-function chatWithCode(
+/** The chat with a company account that takes the code. WhatsApp shows the code
+ *  before it is sent. Telegram would send it unseen, so its address holds none.
+ *  Zalo has no such address, and a label may not be one. */
+function chatForCode(
   network: Network,
   accounts: readonly string[],
   code: string,
@@ -391,7 +392,7 @@ function chatWithCode(
     }
     const bot = BOT_USERNAME.exec(account)?.[1];
     if (network === "telegram" && bot) {
-      return `https://t.me/${bot}?start=${encodeURIComponent(code)}`;
+      return `https://t.me/${bot}`;
     }
   }
   return undefined;

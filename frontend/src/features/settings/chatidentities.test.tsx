@@ -632,18 +632,21 @@ it("keeps Remove on a confirmed account with no company account", async () => {
 
 it.each([
   ["WhatsApp", "https://wa.me/49301234567?text=K7M2QX9A"],
-  ["Telegram", "https://t.me/acme_bot?start=K7M2QX9A"],
-])("opens %s at the company account with the code", async (name, href) => {
-  const user = await open();
-  await user.click(button("account.chatGetCode", name));
-  await pass(0);
+  ["Telegram", "https://t.me/acme_bot"],
+])(
+  "opens %s at the company account, with the code only where it is seen",
+  async (name, href) => {
+    const user = await open();
+    await user.click(button("account.chatGetCode", name));
+    await pass(0);
 
-  expect(
-    row(name).getByRole("link", {
-      name: new RegExp(say("account.chatOpen", { network: name })),
-    }),
-  ).toHaveAttribute("href", href);
-});
+    expect(
+      row(name).getByRole("link", {
+        name: new RegExp(say("account.chatOpen", { network: name })),
+      }),
+    ).toHaveAttribute("href", href);
+  },
+);
 
 it.each([
   ["Zalo, which takes no code in an address", COMPANY, "Zalo"],

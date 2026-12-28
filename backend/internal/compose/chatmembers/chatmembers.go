@@ -14,7 +14,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/modules/capture"
-	"github.com/margince/margince/backend/internal/modules/capture/telegram"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -61,9 +60,6 @@ func (m Members) RedeemCodeTx(ctx context.Context, tx pgx.Tx, provider, scope, a
 	n, ok := network(provider, scope)
 	if !ok {
 		return ids.Nil, false, nil
-	}
-	if provider == telegram.Provider {
-		text = telegram.StartPayload(text)
 	}
 	member, redeemed, err := identity.RedeemChatCodeTx(ctx, tx, n, scope, account, text)
 	if errors.Is(err, identity.ErrChatIdentityTaken) {
