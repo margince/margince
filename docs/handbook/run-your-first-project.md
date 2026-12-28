@@ -75,7 +75,7 @@ may do, not yet something you work on. The project exists before you know whethe
 
 ## 3. The key it was given
 
-Look beside the project's name. There is a short mark such as **NER**. You did
+Look beside the project's name. There is a short mark such as `NER`. You did
 not type it here: Margince made it from the project's name. It never changes.
 Keep your mouse on it, and it says what it is for:
 
@@ -99,7 +99,7 @@ For all the key rules, see
 
 Two things are worth knowing now, because both come up later:
 
-- **No two live projects share a key, whatever the capital letters.** `ner` and
+- No two live projects share a key, whatever the capital letters. `ner` and
   `NER` are the same key.
 - **Archiving a project frees its key.** So Margince never puts an archived
   project's key into a subject line: by then the key may belong to another
@@ -246,7 +246,7 @@ file the message with **File under another record…**.
 
 Open **Companies**, open `Nordwind Logistik` and press **Write email**. A new
 email there has one **Related to** list: the company's live projects and its
-open deals. Choose the project, and the composer shows **Scoped to NER**.
+open deals. Choose the project, and the composer shows **Scoped to** and the key.
 
 **What the AI reads.** Press **Draft email**. The draft uses only what is
 filed under this project or under no project at all. Mail filed under a
@@ -264,7 +264,7 @@ project an answer belongs to. It removes any word in square brackets that looks
 like a key, without checking whether that project exists. So `[FYI]` is removed
 too. A group that could never be a key, like `[2026]`, stays.
 
-> **Filing under a project can keep an email for years.** Under the German set
+> Filing under a project can keep an email for years. Under the German set
 > of rules it is kept as business mail, and removing it from the project later
 > does not undo that. Read
 > [how long filed email is kept](capture.md#filing-under-a-project-starts-a-retention-clock).

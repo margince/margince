@@ -8,11 +8,12 @@ sign-in and the app.
 Start at [What Margince is](what-margince-is.md) and read on. Each page stands on
 its own, so you can also come straight to the one you need.
 
-To learn by doing, follow one of these two pages from start to end.
-[Run your first project](run-your-first-project.md) takes one project from the
-first talk to the day it closes.
-[Partner programs](run-a-partner-program.md) takes one deal from the partner who
-brought it to the money they earn.
+To learn by doing, follow one of these two pages from start to end:
+
+- [Run your first project](run-your-first-project.md): one project, from the
+  first talk to the day it closes.
+- [Partner programs](run-a-partner-program.md): one deal, from the partner who
+  brought it to the money they earn.
 
 To ask this handbook a question inside Margince, type it into the top bar's
 **Search or ask Margince** field and press Enter. The answer comes from the

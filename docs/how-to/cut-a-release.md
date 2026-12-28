@@ -202,8 +202,8 @@ second time, and the dist jobs fail. The GitHub release does not wait for them, 
 ## Record the API notices
 
 Do this when the release is public and its notes list an operation under **Deprecated API operations**. The clock of
-[the notice window](../reference/api-compatibility.md#the-notice-window) starts when the release is published, but
-the check that lets an operation be removed reads only what the contract records.
+[the notice window](../reference/api-compatibility.md#the-notice-window) starts when the release is published.
+The check that lets an operation be removed reads only what the contract records.
 
 1. Fetch the tag with `git fetch origin tag v1.1.0`, and make a new branch from `main`.
 2. Run `make api-notice RELEASE=v1.1.0`. It writes the release and its time into `backend/api/crm.yaml`.
