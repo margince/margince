@@ -79,7 +79,7 @@ Look beside the project's name. There is a short mark such as `NER`. You did
 not type it here: Margince made it from the project's name. It never changes.
 Keep your mouse on it, and it says what it is for:
 
-> "Each project gets a short key. Put [NER] in an email subject to file the mail
+> "Each project gets a short key. Put `[NER]` in an email subject to file the mail
 > under this project."
 
 **How the key is built.** A name of several words gives its first letters. A
