@@ -3,11 +3,13 @@ import type { components } from "../../api/schema";
 import { useActivityGate } from "../../components/activitygate";
 import type { BriefMeeting } from "../../components/meetingbrief/facts";
 import { RecordMeetings } from "../../components/recordmeetings";
+import { useViewOnlyShown } from "../../components/viewonly";
 import { Button } from "../../design-system/atoms";
 import { Link } from "../../design-system/icons";
 import { useT } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
 import { useCopyBookingLink } from "../../lib/bookinglinkcopy";
-import { useCan } from "../../lib/capability";
+import { useCan, useGrantRefused } from "../../lib/capability";
 import { navigate } from "../../lib/router";
 import { useSchedulingProfile } from "../../lib/scheduling-profile-query";
 import { useKnownContacts } from "./contactmeetings.names";
@@ -101,6 +103,7 @@ export function ContactMeetingsTab({
   const meetingPrep =
     view?.moment?.rule === "meeting_prep" ? view.moment : undefined;
   const bookingLink = useBookingLink(copied);
+  const booking = useBookingOffer(view);
   const known = useKnownContacts(view?.contact.id, view?.contact.full_name);
   return (
     <RecordMeetings
@@ -112,36 +115,40 @@ export function ContactMeetingsTab({
       onBriefMeeting={onBriefMeeting}
       knownContacts={known}
       name={view?.contact.full_name}
-      emptyNote={t(
-        bookingLink.url
-          ? "contact.meetings.emptyNote.contact"
-          : "contact.meetings.emptyNote.contactNoLink",
-      )}
+      emptyNote={t(emptyNoteKey(booking.offered, Boolean(bookingLink.url)))}
       booking={{
-        verbs: (lead) => (
-          <>
-            <BookMeeting
-              view={view}
-              loading={loading}
-              lead={lead}
-              ref={bookRef}
-            />
-            {bookingLink.url && (
-              <Button onClick={bookingLink.copy.copy}>
-                <Link aria-hidden="true" />
-                {t(
-                  copied.url === bookingLink.url
-                    ? "scheduling.copied"
-                    : "contact.meetings.copyBookingLink",
-                )}
-              </Button>
-            )}
-          </>
-        ),
-        notice: bookingLink.copy.notice && (
+        verbs: (lead) =>
+          (booking.offered || bookingLink.url) && (
+            <>
+              {booking.offered && (
+                <BookMeeting
+                  view={view}
+                  disabled={loading || !view || booking.pending}
+                  lead={lead}
+                  ref={bookRef}
+                />
+              )}
+              {bookingLink.url && (
+                <Button onClick={bookingLink.copy.copy}>
+                  <Link aria-hidden="true" />
+                  {t(
+                    copied.url === bookingLink.url
+                      ? "scheduling.copied"
+                      : "contact.meetings.copyBookingLink",
+                  )}
+                </Button>
+              )}
+            </>
+          ),
+        notice: (booking.refusal || bookingLink.copy.notice) && (
           <div className="pe-copy-notice">
-            {bookingLink.copy.notice}
-            <p className="pe-copy-url">{bookingLink.url}</p>
+            {booking.refusal && <p className="t-caption">{booking.refusal}</p>}
+            {bookingLink.copy.notice && (
+              <>
+                {bookingLink.copy.notice}
+                <p className="pe-copy-url">{bookingLink.url}</p>
+              </>
+            )}
           </div>
         ),
       }}
@@ -171,27 +178,56 @@ export function ContactMeetingsTab({
   );
 }
 
+// Whether this reader may book this contact at all. `refusal` is the sentence
+// for it, given only where the page's View only chip does not say it.
+function useBookingOffer(view: Contact360 | undefined) {
+  const t = useT();
+  const gate = useActivityGate("contact", view?.contact ?? null);
+  const pageSaysIt = useViewOnlyShown("contact", view?.contact);
+  const unsaid = !gate.pending && !pageSaysIt;
+  // The chip shows for every lapsed license and read seat, so without it a
+  // refused grant is the role's.
+  const roleLacksBooking = useGrantRefused({
+    object: "activity",
+    action: "create",
+  });
+  return {
+    offered: gate.refusalKey === undefined,
+    pending: gate.pending,
+    refusal:
+      gate.refusalKey && unsaid
+        ? t(roleLacksBooking ? "contact.meetings.bookRefused" : gate.refusalKey)
+        : undefined,
+  };
+}
+
+// An empty tab names the ways to start a meeting that this reader has.
+function emptyNoteKey(mayBook: boolean, hasLink: boolean): MessageKey {
+  if (!mayBook) return "contact.meetings.noneBooked";
+  return hasLink
+    ? "contact.meetings.emptyNote.contact"
+    : "contact.meetings.emptyNote.contactNoLink";
+}
+
 // The tab's own verb: a meeting with this contact, from the booking flow.
 // Filled only while nothing is booked; then it is the tab's next move.
 function BookMeeting({
   view,
-  loading,
+  disabled,
   lead,
   ref,
 }: Readonly<{
   view?: Contact360;
-  loading: boolean;
+  disabled: boolean;
   lead: boolean;
   ref: Ref<HTMLButtonElement>;
 }>) {
   const t = useT();
-  const gate = useActivityGate("contact", view?.contact ?? null);
   return (
     <Button
       ref={ref}
       variant={lead ? "primary" : undefined}
-      disabled={loading || !view || gate.pending}
-      reason={gate.refusalKey ? t(gate.refusalKey) : undefined}
+      disabled={disabled}
       onClick={() => {
         if (view)
           navigate({ screen: "book", id: `contact-${view.contact.id}` });

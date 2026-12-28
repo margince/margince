@@ -55,6 +55,6 @@ func (a *assembly) readTimeline() error {
 	if err != nil {
 		return err
 	}
-	a.out.Activities = &commonapi.ActivityListResponse{Data: data, Page: pageInfo(page)}
+	a.out.Activities = &commonapi.ActivityListResponse{Data: data, Page: page.PageInfo()}
 	return nil
 }

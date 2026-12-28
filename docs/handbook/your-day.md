@@ -134,7 +134,7 @@ Every task has a type, and the type decides its one step. The type shows as a ch
 
 A task filed on no record has no one to write to and offers none. **Draft email** is refused with the reason for a closed lead with no linked company, and for a lead or contact with no email address. An archived contact is refused too. A task linked to one contact also offers **Open contact**, under **More** in its details. The task's row on a timeline offers **Write email** to the same contact, lead or company.
 
-**Call** and **Book a meeting** go to the first contact the task is filed on, and an archived contact gets neither. **Call** dials. If you may log activity, it also opens **Log activity** on **Call** under the task, which does not complete the task. A done or read-only task offers the same steps. In the Worklist panel, the step is the colour button and **Done** is a plain one. A **Do** task, or one whose step has nothing to act on, keeps **Done** as the colour button.
+**Call** and **Book a meeting** go to the first contact the task is filed on, and an archived contact gets neither. **Book a meeting** also needs the right to log activity and a contact you may change. **Call** dials and, if you may log activity, opens **Log activity** on **Call** under the task, which does not complete the task. A done or read-only task offers the same steps. In the Worklist panel, the step is the colour button and **Done** is a plain one. A **Do** task, or one whose step has nothing to act on, keeps **Done** as the colour button.
 
 ### How do I plan my week?
 To plan your week in Margince, open **Home**, switch the view to **Weekly** and add commitments to the week's plan card.

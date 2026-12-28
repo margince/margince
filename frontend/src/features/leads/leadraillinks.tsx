@@ -69,12 +69,12 @@ function DealRecordCard({
 // The card, or the empty line an unqualified lead gets instead. Its verb is
 // `lead.promote`, the header's own key: qualifying is one action wherever it
 // is reached from, so it carries one word everywhere. It is offered while there
-// is still a deal to earn.
+// is still a deal to earn, to a reader who may change the lead.
 function LeadDealBody({
   lead,
+  writer,
   onQualify,
-  reasonId,
-}: Readonly<{ lead: Lead; onQualify: () => void; reasonId?: string }>) {
+}: Readonly<{ lead: Lead; writer: LeadWriter; onQualify: () => void }>) {
   const t = useT();
   const { dealId, name, isEmpty } = useLeadDealLink(lead.qualified_deal_id);
   if (dealId && name) {
@@ -83,13 +83,14 @@ function LeadDealBody({
   if (!isEmpty) {
     return null;
   }
-  const earnable = !lead.qualified_deal_id && !lead.archived_at;
+  const earnable =
+    !lead.qualified_deal_id && !lead.archived_at && !writer.readOnly;
   return (
     <EmptyState
       glyph={Handshake}
       action={
         earnable && (
-          <Button variant="link" reasonId={reasonId} onClick={onQualify}>
+          <Button variant="link" onClick={onQualify}>
             {t("lead.promote")}
           </Button>
         )
@@ -144,12 +145,14 @@ function LeadProjectBody({
       <EmptyState
         glyph={Briefcase}
         action={
-          <LeadProjectPick
-            lead={lead}
-            writer={writer}
-            reasonId={reasonId}
-            variant="link"
-          />
+          writer.verbsShown && (
+            <LeadProjectPick
+              lead={lead}
+              writer={writer}
+              reasonId={reasonId}
+              variant="link"
+            />
+          )
         }
       >
         {t("lead.rail.project.empty")}
@@ -159,9 +162,11 @@ function LeadProjectBody({
   return (
     <>
       {project && <ProjectRecordCard project={project} />}
-      <div className="card-actions">
-        <LeadProjectPick lead={lead} writer={writer} reasonId={reasonId} />
-      </div>
+      {writer.verbsShown && (
+        <div className="card-actions">
+          <LeadProjectPick lead={lead} writer={writer} reasonId={reasonId} />
+        </div>
+      )}
     </>
   );
 }
@@ -274,7 +279,7 @@ export function LeadDealsTab({
     <div className="record-stack">
       <Panel title={t("tab.deals")}>
         <PanelBody>
-          <LeadDealBody lead={lead} onQualify={onQualify} reasonId={reasonId} />
+          <LeadDealBody lead={lead} writer={writer} onQualify={onQualify} />
         </PanelBody>
       </Panel>
       <Panel title={t("lead.rail.project.title")}>

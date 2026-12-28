@@ -10,7 +10,6 @@ import { ConfirmModal } from "../../design-system/confirmmodal";
 import { DialogCancel } from "../../design-system/dialogcancel";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { QueryGate, QueryStates } from "../../design-system/querystates";
-import { serviceAccountProblem } from "../../design-system/serviceaccountkeyfield";
 import { type FieldLock, lockFor } from "../../format/settinglocks";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
@@ -23,6 +22,8 @@ import {
   type CredentialKind,
   credentialKindOf,
   KeyEntryDialog,
+  keyEntryVerb,
+  keyProblem,
   keyStateLabel,
   keyStateTone,
   SaveFailure,
@@ -53,11 +54,8 @@ import "./ai-settings.css";
 // value would be worse than none — it implies the real one is retrievable, and
 // invites someone to screenshot it.
 //
-// Admin/ops only, on the same `ai_routing` grant the binding carries: a seat
-// that may not re-point a model may not reach the credential that model would
-// call with. A reader without the grant never gets here, and the form is
-// disabled rather than hidden for one who can look but not change — the same
-// shape the routing card uses.
+// Admin/ops only, on the same `ai_routing` grant the binding carries. A reader
+// who can look but not change finds one sentence in place of the sheet's verbs.
 
 type ProviderStatus = components["schemas"]["AiProviderKeyStatus"];
 type KeyList = components["schemas"]["AiProviderKeyList"];
@@ -154,6 +152,9 @@ export function AiProviderKeysCard() {
             }
             connection={
               <>
+                {!canManage && (
+                  <p className="t-caption">{t("aiProviderKeys.adminOnly")}</p>
+                )}
                 <ProviderConnection
                   status={openStatus}
                   canManage={canManage}
@@ -329,7 +330,7 @@ function ProviderConnection({
   const keyless = status.env_var === "";
 
   const entryHint = keyEntryHint(status, t);
-  const adminOnly = canManage ? undefined : t("aiProviderKeys.adminOnly");
+  const testable = status.configured || status.optional;
   const closeEntry = () => {
     // Closing drops what was typed. A credential left in state would come back
     // when the dialog opens again.
@@ -347,12 +348,7 @@ function ProviderConnection({
     // The other mutation's failure is no longer the current story; without
     // this its Callout stays under the row it did not come from.
     remove.reset();
-    const problem =
-      trimmed === ""
-        ? "record.fieldRequired"
-        : kind === "service_account"
-          ? serviceAccountProblem(trimmed)
-          : undefined;
+    const problem = keyProblem(kind, trimmed);
     if (problem) {
       save.reset();
       setRefusal(problem);
@@ -419,19 +415,19 @@ function ProviderConnection({
           <Badge tone={keyStateTone(status, keyless)}>
             {t(keyStateLabel(status, keyless, kind))}
           </Badge>
-          {!keyless && (
+          {!keyless && (testable || canManage) && (
             <span className="ai-lane-open">
-              {(status.configured || status.optional) && (
+              {testable && (
                 <KeyTestButton provider={status.provider} test={test} />
               )}
-              <Button
-                onClick={() => setEditing(true)}
-                reason={lock.disabled ? lock.reason : adminOnly}
-              >
-                {status.configured
-                  ? t("aiProviderKeys.replace")
-                  : t("aiProviderKeys.add")}
-              </Button>
+              {canManage && (
+                <Button
+                  onClick={() => setEditing(true)}
+                  reason={lock.disabled ? lock.reason : undefined}
+                >
+                  {t(keyEntryVerb(status))}
+                </Button>
+              )}
             </span>
           )}
         </div>

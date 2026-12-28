@@ -414,9 +414,9 @@ func scanSignal(row pgx.Row) (signalsapi.Signal, json.RawMessage, error) {
 		converted := signalsapi.SignalEntityType(*entityType)
 		sig.EntityType = &converted
 	}
-	sig.EntityId = uuidPtr(entityID)
-	sig.ResolvedCompanyId = uuidPtr(resolvedCompanyID)
-	sig.ResolvedContactId = uuidPtr(resolvedContactID)
+	sig.EntityId = (*openapi_types.UUID)(entityID)
+	sig.ResolvedCompanyId = (*openapi_types.UUID)(resolvedCompanyID)
+	sig.ResolvedContactId = (*openapi_types.UUID)(resolvedContactID)
 	if confidence != nil {
 		converted := float32(*confidence)
 		sig.ResolutionConfidence = &converted
@@ -424,14 +424,6 @@ func scanSignal(row pgx.Row) (signalsapi.Signal, json.RawMessage, error) {
 	sig.CapturedBy = &capturedBy
 	sig.Version = &version
 	return sig, params, nil
-}
-
-func uuidPtr(id *ids.UUID) *openapi_types.UUID {
-	if id == nil {
-		return nil
-	}
-	converted := openapi_types.UUID(*id)
-	return &converted
 }
 
 func archiveSignalTx(ctx context.Context, tx pgx.Tx, id ids.UUID) error {

@@ -101,12 +101,11 @@ function stubServer(
 }
 
 function show(writable: boolean | undefined = true) {
-  return render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
         <ContactFilesTab
           contactId="p-1"
@@ -116,6 +115,7 @@ function show(writable: boolean | undefined = true) {
       </LocaleProvider>
     </QueryClientProvider>,
   );
+  return client;
 }
 
 it("deletes an uploaded document after a confirm", async () => {
@@ -193,6 +193,32 @@ it("shows no verbs when the contact row is not writable", async () => {
 
   await screen.findByText("scan.pdf");
   expect(screen.queryByRole("button", { name: /Actions for/ })).toBeNull();
+});
+
+const UPLOAD_VERBS = [en["chatCapture.action"], en["docs.add.action"]];
+
+it("offers both uploads in the tab's head to a reader who may write the contact", async () => {
+  stubServer([UPLOAD]);
+  show();
+
+  for (const name of UPLOAD_VERBS)
+    expect(await screen.findByRole("button", { name })).toBeEnabled();
+});
+
+it.each([
+  ["the seat may not write contacts", false, true],
+  ["the contact row is not writable", true, false],
+])("leaves both uploads out when %s", async (_why, mayUpdate, writable) => {
+  stubServer([UPLOAD], mayUpdate);
+  const client = show(writable);
+
+  await screen.findByText("scan.pdf");
+  // Until /me answers, the verbs are absent for every reader.
+  await waitFor(() =>
+    expect(client.getQueryState(["me"])?.status).toBe("success"),
+  );
+  for (const name of UPLOAD_VERBS)
+    expect(screen.queryByRole("button", { name })).toBeNull();
 });
 
 async function openEdit(user: ReturnType<typeof userEvent.setup>) {

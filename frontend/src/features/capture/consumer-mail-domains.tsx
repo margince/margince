@@ -28,7 +28,11 @@ import { useToast } from "../../design-system/toast";
 import { formatNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
-import { useCanUpsert, useCanWrite } from "../../lib/capability";
+import {
+  useCanUpsert,
+  useCanWrite,
+  useGrantRefused,
+} from "../../lib/capability";
 import { captureValueMessage } from "../../lib/capturevalue";
 import { labelFor } from "../../lib/labelfor";
 import { isOption } from "../../lib/options";
@@ -51,7 +55,7 @@ import "./consumer-mail-domains.css";
 // whose mail it governs. The write split mirrors the server's: any seat with
 // capture_settings:create adds a consumer domain the baseline missed (`extra`),
 // while `never` carve-outs and removal stay on capture_settings:update
-// (admin/ops) — those controls are refused rather than hidden.
+// (admin/ops).
 
 // The two things an entry can say, as ONE list: the type is derived from it and
 // the control's options are built from it, so the offered choices, their labels
@@ -219,20 +223,15 @@ export function ConsumerMailDomainsCard() {
   const query = useConsumerMailDomains();
   const remove = useRemoveConsumerMailDomain();
   const [adding, setAdding] = useState(false);
-  // The denial, said once and POINTED AT — `Button`'s `reasonId` refuses the
-  // control and names the one sentence already on the page, so several refused
-  // verbs say it once instead of printing it beside each of them.
-  //
-  // Two grants, so two sentences, and a reader gets exactly one of them: no
-  // create at all means nothing on this card writes, while create-without-
-  // update means the carve-out and removal are what is refused. The id is
-  // minted unconditionally, because a hook may not depend on a permission.
-  const denialId = useId();
-  const denial = !canAdd
-    ? t("consumerMail.adminOnly")
-    : canManage
-      ? undefined
-      : t("consumerMail.addOnly");
+  const mayNotManage = useGrantRefused({
+    object: "capture_settings",
+    action: "update",
+  });
+  // Without create nothing on this card writes. Create alone leaves only the
+  // carve-out and removal refused, so the sentence names those.
+  const denial =
+    mayNotManage &&
+    t(canAdd ? "consumerMail.addOnly" : "consumerMail.adminOnly");
 
   return (
     <Panel
@@ -241,15 +240,12 @@ export function ConsumerMailDomainsCard() {
       // lives behind this verb, and the verb rides in the header rather than in
       // a row of its own: a row states a setting and its answer, and a row whose
       // label repeats its own button says the same thing twice a hand apart.
-      // Refused, never hidden — `reasonId` names the sentence under the rows,
-      // which is the one that knows WHICH of the two grants is missing.
       titleAction={
-        <Button
-          reasonId={canAdd ? undefined : denialId}
-          onClick={() => setAdding(true)}
-        >
-          {t("consumerMail.addOpen")}
-        </Button>
+        canAdd && (
+          <Button onClick={() => setAdding(true)}>
+            {t("consumerMail.addOpen")}
+          </Button>
+        )
       }
     >
       <QueryGate query={query} pendingLabel={t("consumerMail.title")}>
@@ -273,16 +269,17 @@ export function ConsumerMailDomainsCard() {
                     label={entry.domain}
                     description={t(labelFor(kindLabel, entry.kind))}
                     control={
-                      <IconAction
-                        variant="ghost"
-                        label={t("consumerMail.remove", {
-                          domain: entry.domain,
-                        })}
-                        icon={<Trash2 aria-hidden />}
-                        disabled={remove.isPending}
-                        reasonId={canManage ? undefined : denialId}
-                        onClick={() => remove.mutate(entry.id)}
-                      />
+                      canManage && (
+                        <IconAction
+                          variant="ghost"
+                          label={t("consumerMail.remove", {
+                            domain: entry.domain,
+                          })}
+                          icon={<Trash2 aria-hidden />}
+                          disabled={remove.isPending}
+                          onClick={() => remove.mutate(entry.id)}
+                        />
+                      )
                     }
                   />
                 ))}
@@ -300,7 +297,7 @@ export function ConsumerMailDomainsCard() {
       </Disclosure>
       {(denial || remove.isError) && (
         <PanelBody className="form-stack">
-          {denial && <p id={denialId}>{denial}</p>}
+          {denial && <p>{denial}</p>}
           {remove.isError && (
             <Callout
               tone="danger"

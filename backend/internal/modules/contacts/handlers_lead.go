@@ -82,7 +82,7 @@ func (h Handlers) ListLeads(w http.ResponseWriter, r *http.Request, params leads
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, commonapi.LeadListResponse{Data: leads, Page: pageInfo(page)})
+	httperr.WriteJSON(w, http.StatusOK, commonapi.LeadListResponse{Data: leads, Page: page.PageInfo()})
 }
 
 // CreateLead implements POST /leads.

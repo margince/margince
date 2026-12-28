@@ -69,6 +69,22 @@ describe("the individual performance switch", () => {
     expect(control.getAttribute("aria-describedby") ?? "").toContain(reason.id);
   });
 
+  it("is described by no refusal while the session is unanswered", async () => {
+    const { fetchMock } = backendFor({});
+    vi.stubGlobal("fetch", (request: Request) =>
+      new URL(request.url).pathname.endsWith("/me")
+        ? new Promise<Response>(() => undefined)
+        : fetchMock(request),
+    );
+    render(<InstallationSettingsCard part="forecast" />);
+
+    const control = await screen.findByRole("switch", { name: SWITCH });
+    const ids = control.getAttribute("aria-describedby")?.split(" ") ?? [];
+    expect(ids.filter((id) => document.getElementById(id) === null)).toEqual(
+      [],
+    );
+  });
+
   it("is locked when a boot source sets it", async () => {
     const { fetchMock } = backendFor(SETTINGS_EDITOR, {
       locks: [

@@ -100,16 +100,13 @@ export const RowMenu: Story = {
 // grey slab in the middle of the card.
 export const Empty: Story = { render: story([], OPS) };
 
-// The state the seeded demo cannot show: a seat that may keep its own
-// correspondent out and may not touch the rule binding everyone. The
-// company row's verb refuses and points at the one sentence under the list;
-// the reader's own row stays live beside it. That per-ROW split is what this card
-// has and the other capture cards do not.
-export const CompanyRuleRefused: Story = {
+// A seat that may change its own rules and not the company's: that row has no
+// menu, and a sentence under the list says why.
+export const CompanyRuleWithheld: Story = {
   render: story([MINE, EVERYONE], READER),
 };
 
-export const CompanyRuleRefusedDark: Story = {
+export const CompanyRuleWithheldDark: Story = {
   globals: { theme: "dark" },
   render: story([MINE, EVERYONE], READER),
 };

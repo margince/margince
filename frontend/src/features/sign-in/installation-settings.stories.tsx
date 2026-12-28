@@ -139,9 +139,8 @@ export const BaseCurrencyLockedPhone: Story = {
   render: story(RATE_SHEET_LOCK, MANAGER),
 };
 
-// A permission, not a lock. Every Edit verb is refused together and the reason
-// is stated ONCE, with each refused button pointing at it — printing it beside
-// three buttons would say one fact three times.
+// A permission, not a lock: no row has an Edit verb, and one sentence above them
+// says why.
 export const ReadOnly: Story = { render: story(SETTINGS, READER) };
 
 // The locked dialog in dark, because that is the pairing dark gets wrong: a

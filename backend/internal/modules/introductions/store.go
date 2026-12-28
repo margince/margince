@@ -22,6 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
@@ -223,7 +224,7 @@ func (s *Store) Decide(
 			       decided_at = $5, version = version + 1, updated_at = now(),
 			       closed_at = CASE WHEN $2 IN ('declined','suggest_other') THEN $5 ELSE closed_at END
 			 WHERE id = $1 AND version = $6`,
-			id, string(answer), nullIfEmpty(reason), suggested, s.now(), version)
+			id, string(answer), optional.NonEmpty(reason), suggested, s.now(), version)
 	}, func(cur *Request) events.Payload {
 		return eventsapi.PublicEventIntroRequestDecided{
 			IntroRequestId:   openapi_types.UUID(id),
@@ -377,11 +378,4 @@ func tooLong(field, text string, limit int) error {
 		Field: field, Code: "too_long", Max: limit,
 		Message: fmt.Sprintf("%s is at most %d characters; shorten it", field, limit),
 	}
-}
-
-func nullIfEmpty(s string) *string {
-	if s == "" {
-		return nil
-	}
-	return &s
 }

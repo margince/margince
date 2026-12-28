@@ -518,7 +518,7 @@ describe("AiProviderKeysCard", () => {
     expect(asked.some((u) => u.includes("/ai/provider-keys"))).toBe(false);
   });
 
-  it("disables the controls for a reader who may look but not change", async () => {
+  it("offers no key verb to a reader who may look but not change, and says why once", async () => {
     vi.stubGlobal("fetch", backendFor(KEY_READER).fetchMock);
     render(<AiProviderKeysCard />);
     within(await screen.findByTestId("ai-provider-row-gemini")).getByRole(
@@ -526,23 +526,21 @@ describe("AiProviderKeysCard", () => {
       { name: /^(Edit|Open) / },
     );
 
-    // Refused, not hidden: an operator who must ask somebody else to rotate a
-    // key still reads which vendors hold one, off the rows themselves. What is
-    // refused is the verb that would change one — and unlike a lane row, there
-    // is nothing behind it to read: an empty password box states no fact.
+    // An operator who must ask somebody else to rotate a key still reads which
+    // vendors hold one, off the rows themselves.
     const user = userEvent.setup();
     const held = await openSheet(user, "gemini");
-    expect(
-      within(held).getByRole("button", { name: /^replace$/i }),
-    ).toBeDisabled();
     expect(within(held).getByText(/^configured$/i)).toBeTruthy();
-    expect(within(held).queryByRole("button", { name: /remove/i })).toBeNull();
+    expect(
+      screen.getAllByText(englishCopy["aiProviderKeys.adminOnly"]),
+    ).toHaveLength(1);
+    expect(
+      within(held).queryByRole("button", { name: /^(replace|remove)/i }),
+    ).toBeNull();
     await user.keyboard("{Escape}");
     const absent = await openSheet(user, "openai");
-    expect(
-      within(absent).getByRole("button", { name: /^add$/i }),
-    ).toBeDisabled();
     expect(within(absent).getByText(/^not set$/i)).toBeTruthy();
+    expect(within(absent).queryByRole("button", { name: /^add$/i })).toBeNull();
   });
 
   it("refuses every write to a key the environment sets, and shows no value", async () => {

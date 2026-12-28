@@ -124,7 +124,7 @@ func nextMeetingSection(
 	}
 	meeting.ActivityId = openapi_types.UUID(id)
 	meeting.StartsAt = *occurred
-	meeting.LinkedDealId = uuidPtr(scanned.LinkedDealID)
+	meeting.LinkedDealId = (*openapi_types.UUID)(scanned.LinkedDealID)
 	meeting.Participants = make([]companiesapi.Company360MeetingParticipant, 0, len(scanned.Attendees))
 	for _, attendee := range scanned.Attendees {
 		meeting.Participants = append(meeting.Participants, companiesapi.Company360MeetingParticipant{

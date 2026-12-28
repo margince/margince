@@ -141,6 +141,7 @@ it("lists the activity's files and offers an upload while it is live", async () 
         subject: "Kickoff",
         occurred_at: "2026-07-01T09:00:00Z",
         content_state: "available",
+        writable: true,
         links: [],
       }),
     "GET /attachments": () =>

@@ -24,57 +24,49 @@ export function isDecisionTier(value: string): value is DecisionTier {
   return value === "default" || value === "premium";
 }
 
-/** The picker; refusal is why the routing document may not change here. */
+/** The picker; `refusedBy` is the id of the sentence saying why it may not change. */
 export function DecisionTierField({
   tier,
-  refusal,
+  refusedBy,
   busy,
   onChange,
 }: Readonly<{
   tier: DecisionTier;
-  refusal: string | undefined;
+  refusedBy: string | undefined;
   busy: boolean;
   onChange: (tier: DecisionTier) => void;
 }>) {
   const t = useT();
-  const reasonId = useRefusalId(refusal);
   return (
-    <>
-      {reasonId ? (
-        <p id={reasonId} className="t-caption">
-          {refusal}
-        </p>
-      ) : null}
-      <Field
-        label={t("aiTaskSheet.decisionTier")}
-        hint={t("aiTaskSheet.decisionTierHelp")}
-      >
-        {(control) => (
-          <Select
-            {...control}
-            aria-describedby={describedByIds(
-              control["aria-describedby"],
-              reasonId,
-            )}
-            value={tier}
-            disabled={busy || refusal !== undefined}
-            options={[
-              {
-                value: "default",
-                label: t("aiTaskSheet.decisionTier.default"),
-              },
-              {
-                value: "premium",
-                label: t("aiTaskSheet.decisionTier.premium"),
-              },
-            ]}
-            onChange={(value) => {
-              if (isDecisionTier(value)) onChange(value);
-            }}
-          />
-        )}
-      </Field>
-    </>
+    <Field
+      label={t("aiTaskSheet.decisionTier")}
+      hint={t("aiTaskSheet.decisionTierHelp")}
+    >
+      {(control) => (
+        <Select
+          {...control}
+          aria-describedby={describedByIds(
+            control["aria-describedby"],
+            refusedBy,
+          )}
+          value={tier}
+          disabled={busy || refusedBy !== undefined}
+          options={[
+            {
+              value: "default",
+              label: t("aiTaskSheet.decisionTier.default"),
+            },
+            {
+              value: "premium",
+              label: t("aiTaskSheet.decisionTier.premium"),
+            },
+          ]}
+          onChange={(value) => {
+            if (isDecisionTier(value)) onChange(value);
+          }}
+        />
+      )}
+    </Field>
   );
 }
 
@@ -141,22 +133,32 @@ export function useTaskDecisionTier(
 export function TaskTierChoice({
   tier,
   routing,
-  notManaging,
+  refusedBy,
   busy,
 }: Readonly<{
   tier: ReturnType<typeof useTaskDecisionTier>;
   routing: RoutingRead["routing"] | undefined;
-  notManaging: string | undefined;
+  /** The id of the sheet's sentence, where it refuses the tier too. */
+  refusedBy: string | undefined;
   busy: boolean;
 }>) {
   const t = useT();
+  const lock = lockReasonOr(routing?.locks, "ai.routing", t, undefined);
+  const lockId = useRefusalId(refusedBy ? undefined : lock);
   if (!tier.asked) return null;
   return (
-    <DecisionTierField
-      tier={tier.tier}
-      refusal={lockReasonOr(routing?.locks, "ai.routing", t, notManaging)}
-      busy={busy || routing === undefined}
-      onChange={tier.setTier}
-    />
+    <>
+      {lockId && (
+        <p id={lockId} className="t-caption">
+          {lock}
+        </p>
+      )}
+      <DecisionTierField
+        tier={tier.tier}
+        refusedBy={refusedBy ?? lockId}
+        busy={busy || routing === undefined}
+        onChange={tier.setTier}
+      />
+    </>
   );
 }

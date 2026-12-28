@@ -15,7 +15,7 @@ import { ClosesWithPage } from "../lib/pageleave";
 import { useShortcutHandler } from "../lib/shortcuts";
 import { UnsavedContext, useUnsavedRegistry } from "../lib/unsavedclaims";
 import { useBackdropDismiss } from "./backdrop";
-import { OutsideMenu } from "./button";
+import { Button, OutsideMenu } from "./button";
 import { ConfirmModal } from "./confirmmodal";
 import { useDialogFocus } from "./dialogfocus";
 import { submitDialogForm } from "./dialogsubmit";
@@ -116,12 +116,10 @@ export function Modal({
    * Why the dialog cannot be left YET — an unfinished field edit, a choice the
    * reader has started and not landed.
    *
-   * It rides the close control's own `reason`, which refuses the press, prints
-   * the sentence beside it and points `aria-describedby` at it. A dialog whose
-   * door is simply dead is a dead end, and a `title` on a disabled button
-   * reaches nobody. Escape and the backdrop are unaffected: this refuses the
-   * one control that would otherwise look available, not the reader's way out
-   * of a surface covering their page.
+   * It refuses the close control, stands as a line under it, and is what its
+   * `aria-describedby` names. A dialog whose door is simply dead is a dead end,
+   * and a `title` on a disabled button reaches nobody. Escape and the backdrop
+   * are unaffected, so the reader keeps a way out.
    */
   closeReason?: string;
   /** Holds the X, Escape and the backdrop while a write the dialog started is out. */
@@ -276,12 +274,10 @@ export function Modal({
               onClick={() => onSpanChange(wide ? "intent" : "window")}
             />
           )}
-          <IconAction
-            label={t("common.close")}
-            icon={<X aria-hidden="true" />}
+          <CloseControl
             reason={closeReason}
             disabled={closeDisabled}
-            onClick={requestClose}
+            onClose={requestClose}
           />
         </div>
       </div>
@@ -298,6 +294,29 @@ export function Modal({
       />
     </div>,
     document.body,
+  );
+}
+
+// Refused, it draws no tip: `Button` prints the reason under it, and a tip
+// opening downwards at the top of the window would cover that line.
+function CloseControl({
+  reason,
+  disabled,
+  onClose,
+}: Readonly<{ reason?: string; disabled?: boolean; onClose: () => void }>) {
+  const t = useT();
+  const glyph = <X aria-hidden="true" />;
+  return reason === undefined ? (
+    <IconAction
+      label={t("common.close")}
+      icon={glyph}
+      disabled={disabled}
+      onClick={onClose}
+    />
+  ) : (
+    <Button iconOnly aria-label={t("common.close")} reason={reason}>
+      {glyph}
+    </Button>
   );
 }
 

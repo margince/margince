@@ -13,6 +13,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 )
 
 // sendingEntityOf is the legal entity whoever acts in ctx sends for, through
@@ -60,9 +61,9 @@ func sendingEntityFactsTx(ctx context.Context, tx pgx.Tx, entity ids.UUID) (send
 		return sendingEntityFacts{}, fmt.Errorf("consent: reading the sending legal entity: %w", err)
 	}
 	out.found = true
-	out.country, out.jurisdiction, out.legalName = deref(country), deref(law), deref(legalName)
-	out.address = joinStated("\n", deref(line1), deref(line2),
-		joinStated(" ", deref(postalCode), deref(city)), deref(region), strings.ToUpper(out.country))
+	out.country, out.jurisdiction, out.legalName = optional.OrEmpty(country), optional.OrEmpty(law), optional.OrEmpty(legalName)
+	out.address = joinStated("\n", optional.OrEmpty(line1), optional.OrEmpty(line2),
+		joinStated(" ", optional.OrEmpty(postalCode), optional.OrEmpty(city)), optional.OrEmpty(region), strings.ToUpper(out.country))
 	return out, nil
 }
 

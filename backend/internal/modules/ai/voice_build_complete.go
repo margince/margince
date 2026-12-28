@@ -23,6 +23,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
@@ -119,7 +120,7 @@ func (s *VoiceStore) CompleteBuild(ctx context.Context, buildID ids.UUID, claime
 			    status_code = $4, status_detail = NULL, completed_at = $5, version = version + 1, updated_at = $5
 			WHERE id = $1
 			RETURNING %s`, voiceBuildColumns), build.ID, result.ProfileVersion, outcome.Action,
-			nullIfEmpty(outcome.StatusCode), now))
+			optional.NonEmpty(outcome.StatusCode), now))
 		if err != nil {
 			return err
 		}

@@ -102,22 +102,16 @@ export function ContactFilesTab({
   contactId,
   contactName,
   writable,
-  refusedReasonId,
   onOpenEmail,
 }: Readonly<{
   contactId: string;
-  // The contact's own `writable`: Edit and Delete on a file run through the
-  // contact's write gate, like the upload.
+  // The contact's own `writable`: every verb on this tab goes through the
+  // contact's write gate, the uploads and a file's Edit and Delete alike.
   writable?: boolean;
   // Named in the warning when a pasted chat shows someone else.
   contactName: string;
   /** Opens a mail in the page's drawer, from the line naming a file's mail. */
   onOpenEmail?: (activityId: string) => void;
-  // The id of the page's sentence about why this contact takes no changes,
-  // while it does not. The upload hangs a file on the contact through the
-  // contact's own write gate. The same fact refuses it as every other write
-  // on the page.
-  refusedReasonId?: string;
 }>) {
   const t = useT();
   const [adding, setAdding] = useState(false);
@@ -142,23 +136,23 @@ export function ContactFilesTab({
       )}
       <Panel
         title={t("tab.documents")}
-        // Offered in every state. An empty library is what the upload exists to
-        // leave. Withholding it on an empty or failed read would hide the
-        // control when it is wanted.
+        // Offered on an empty or failed read too: an empty library is what the
+        // upload exists to leave.
         titleAction={
-          <>
-            <Button
-              variant="aiQuiet"
-              reasonId={refusedReasonId}
-              disabled={capturing}
-              onClick={() => setCapturing(true)}
-            >
-              {t("chatCapture.action")}
-            </Button>
-            <Button reasonId={refusedReasonId} onClick={() => setAdding(true)}>
-              {t("docs.add.action")}
-            </Button>
-          </>
+          mayWrite ? (
+            <>
+              <Button
+                variant="aiQuiet"
+                disabled={capturing}
+                onClick={() => setCapturing(true)}
+              >
+                {t("chatCapture.action")}
+              </Button>
+              <Button onClick={() => setAdding(true)}>
+                {t("docs.add.action")}
+              </Button>
+            </>
+          ) : undefined
         }
         // Passed only where another page exists: the band draws itself whenever
         // it is given anything.

@@ -21,7 +21,7 @@ import {
   useLocale,
   useT,
 } from "../../i18n";
-import { useCanWrite } from "../../lib/capability";
+import { useCanWrite, useGrantRefused } from "../../lib/capability";
 // Installation facts are readable by every role; only admin/ops may change them.
 // Each row opens the shared sparse-patch form with its own field focused.
 import {
@@ -213,10 +213,15 @@ function InstallationSettingsForm({
   }, [settings]);
 
   // The denial is said once, and every control it refuses points at it: the
-  // Edit verbs, and the fields when /me's refetch withdraws the grant.
-  const denialId = useId();
+  // switches, and the open fields when /me's refetch withdraws the grant.
+  const readOnly = useGrantRefused({
+    object: "installation_settings",
+    action: "update",
+  });
+  const sentenceId = useId();
+  const denialId = readOnly ? sentenceId : undefined;
   const describe = (control: FieldControl): string | undefined =>
-    describedByIds(control["aria-describedby"], !canManage && denialId);
+    describedByIds(control["aria-describedby"], denialId);
 
   // A 422 names the value it refused, so each sentence goes on its field,
   // keyed by the wire name the sparse patch also sends.
@@ -281,6 +286,7 @@ function InstallationSettingsForm({
   };
 
   const editVerb = (fact: EditedFact, field: string) => {
+    if (!canManage) return null;
     const lock = lockFor(settings.locks, `installation.${fact}`, t);
     return (
       <Button
@@ -289,7 +295,6 @@ function InstallationSettingsForm({
         // identically-named buttons make a screen reader's user count them.
         aria-label={t("installationSettings.editField", { field })}
         reason={lock.disabled ? lock.reason : undefined}
-        reasonId={canManage || lock.disabled ? undefined : denialId}
         onClick={() => setEditing(fact)}
       >
         {t("installationSettings.edit")}
@@ -306,7 +311,7 @@ function InstallationSettingsForm({
           : "installationSettings.companyTitle",
       )}
     >
-      {!canManage && (
+      {readOnly && (
         <PanelBody>
           <p id={denialId}>{t("installationSettings.readOnly")}</p>
         </PanelBody>

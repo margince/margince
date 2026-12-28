@@ -21,7 +21,7 @@ Also called: add a partner, onboard a reseller, start a partner programme.
 
 ### Who may set up a partner program?
 In Margince, anyone who may change the company may set up its partner program and change its terms. The **Margin tier** is the one part that needs more. It decides commission on every later deal, so only a role that may change partners sets it. Without that role the field shows "Your role cannot set the margin tier", and the program starts with no tier.
-**Set up partner program** is turned off for a role that cannot see partner programs, with the reason beside it.
+**Set up partner program** is not shown to a role that cannot see partner programs.
 Also called: partner permissions, who can add a partner, margin tier rights.
 
 ### Can an AI assistant set up a partner?

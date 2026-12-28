@@ -114,6 +114,32 @@ function supersededBase(shown: boolean): PluralBase {
   return shown ? "docs.superseded.shown" : "docs.superseded.hidden";
 }
 
+function SupersededFoot({
+  count,
+  shown,
+  onToggle,
+}: Readonly<{ count: number; shown: boolean; onToggle: () => void }>) {
+  const t = useT();
+  const plural = usePlural();
+  const { locale } = useLocale();
+  return (
+    <>
+      <span>
+        {plural(supersededBase(shown), count, {
+          count: formatNumber(count, locale),
+        })}
+      </span>
+      <Button
+        className="rec-foot-action"
+        aria-pressed={shown}
+        onClick={onToggle}
+      >
+        {t(shown ? "docs.superseded.hide" : "docs.superseded.show")}
+      </Button>
+    </>
+  );
+}
+
 export function CompanyDocumentsCard({
   companyId,
   writable,
@@ -127,9 +153,9 @@ export function CompanyDocumentsCard({
   writable?: boolean;
   /** Opens a mail in the page's drawer, from the line naming a file's mail. */
   onOpenEmail?: (activityId: string) => void;
-  // The id of the page's sentence about why this account takes no changes,
-  // while it does not. The upload hangs a file on the account through the
-  // account's own write gate, so it is refused by the same fact as Edit.
+  // The id of the page's sentence that an archived account takes no changes.
+  // Given only for one: it keeps Add on show, refused. A reader who may not
+  // edit a live account gets no Add, and the page's head says why.
   refusedReasonId?: string;
   // That sentence's words, drawn in this panel too. The page states it far
   // from the greyed Add button, where a reader of this tab does not look.
@@ -145,8 +171,6 @@ export function CompanyDocumentsCard({
   const listRegion = useRef<HTMLDivElement | null>(null);
   const focusLanding = useCallback(() => listRegion.current, []);
   const t = useT();
-  const plural = usePlural();
-  const { locale } = useLocale();
   const [category, setCategory] = useState<Category | "">("");
   // History is off by default. Three uploads of one agreement's terms are one
   // document to a rep, and listing every replaced version beside the live one
@@ -197,33 +221,22 @@ export function CompanyDocumentsCard({
       // library is the state this verb exists to leave, and hiding it there
       // would withhold the control exactly when it is wanted.
       titleAction={
-        <Button reasonId={refusedReasonId} onClick={() => setAdding(true)}>
-          {t("docs.add.action")}
-        </Button>
+        mayWrite || refusedReasonId ? (
+          <Button reasonId={refusedReasonId} onClick={() => setAdding(true)}>
+            {t("docs.add.action")}
+          </Button>
+        ) : undefined
       }
       // The history that is being held back, said in the footer where the
       // control that holds it back also lives. A count with no way to act on it
       // is a puzzle; a control with no count is a guess.
       footer={
         present && superseded.length > 0 ? (
-          <>
-            <span>
-              {plural(supersededBase(showSuperseded), superseded.length, {
-                count: formatNumber(superseded.length, locale),
-              })}
-            </span>
-            <Button
-              className="rec-foot-action"
-              aria-pressed={showSuperseded}
-              onClick={() => setShowSuperseded(!showSuperseded)}
-            >
-              {t(
-                showSuperseded
-                  ? "docs.superseded.hide"
-                  : "docs.superseded.show",
-              )}
-            </Button>
-          </>
+          <SupersededFoot
+            count={superseded.length}
+            shown={showSuperseded}
+            onToggle={() => setShowSuperseded(!showSuperseded)}
+          />
         ) : undefined
       }
     >

@@ -175,6 +175,7 @@ export function stub(
             allow: {
               ...READS_RECORDS,
               company: ["read", "update"],
+              deal: ["read", "create"],
               partner: ["read"],
             },
           }),
@@ -257,18 +258,22 @@ export function overviewReading(
 export function renderSuggestions(
   three60: Company360,
   onPerform: (action: SuggestionAction) => void = () => {},
+  head: ReactNode = null,
 ) {
   render(
-    <CompanyTaskList
-      companyId={three60.company.id}
-      view={three60}
-      onPrepareMeeting={() => {}}
-      onDraftTo={() => {}}
-      onOpenRecord={() => {}}
-      onOpenReceipt={() => {}}
-      onOpenEmail={() => {}}
-      onPerform={onPerform}
-    />,
+    <>
+      {head}
+      <CompanyTaskList
+        companyId={three60.company.id}
+        view={three60}
+        onPrepareMeeting={() => {}}
+        onDraftTo={() => {}}
+        onOpenRecord={() => {}}
+        onOpenReceipt={() => {}}
+        onOpenEmail={() => {}}
+        onPerform={onPerform}
+      />
+    </>,
   );
 }
 

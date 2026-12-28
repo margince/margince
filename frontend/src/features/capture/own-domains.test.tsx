@@ -211,7 +211,7 @@ describe("OwnDomainsCard", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
-  it("refuses both verbs for a role that cannot change the list, and says why once", async () => {
+  it("offers neither verb to a role that cannot change the list, and says why once", async () => {
     const { fetchMock } = backendFor(
       {},
       { domains: [{ domain: "brandt.de", source: "admin", verified: true }] },
@@ -220,21 +220,13 @@ describe("OwnDomainsCard", () => {
 
     render(<OwnDomainsCard />);
 
-    // Refused, not hidden: a rep who cannot find a thread should be able to
+    // The list still reads: a rep who cannot find a thread should be able to
     // see which domains explain that.
-    const remove = await screen.findByRole("button", {
-      name: /remove brandt\.de/i,
-    });
-    const add = screen.getByRole("button", { name: en["ownDomains.addOpen"] });
-    expect(remove.hasAttribute("disabled")).toBe(true);
-    expect(add.hasAttribute("disabled")).toBe(true);
-    // One sentence, and both refused verbs point at it — a reason a screen
-    // reader only reaches by wandering into the paragraph is no reason at all.
-    const denial = screen.getByText(
-      /only an administrator or operations user/i,
-    );
-    expect(remove.getAttribute("aria-describedby")).toBe(denial.id);
-    expect(add.getAttribute("aria-describedby")).toBe(denial.id);
+    expect(await screen.findByText("brandt.de")).toBeTruthy();
+    expect(
+      await screen.findAllByText(/only an administrator or operations user/i),
+    ).toHaveLength(1);
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   // Adding a confirmed domain again restores it, so its removal runs at once
@@ -356,7 +348,7 @@ describe("OwnDomainsCard", () => {
     expect(screen.getByText(en["ownDomains.candidate"])).toBeTruthy();
   });
 
-  it("refuses confirming a candidate for a role that cannot change the list", async () => {
+  it("does not offer confirming a candidate to a role that cannot change the list", async () => {
     const { fetchMock } = backendFor(
       {},
       { domains: [{ domain: "seen.de", source: "mailbox", verified: false }] },
@@ -365,10 +357,9 @@ describe("OwnDomainsCard", () => {
 
     render(<OwnDomainsCard />);
 
-    const confirm = await screen.findByRole("button", {
-      name: en["ownDomains.confirmLabel"].replace("{domain}", "seen.de"),
-    });
-    expect(confirm.hasAttribute("disabled")).toBe(true);
+    expect(await screen.findByText(en["ownDomains.candidate"])).toBeTruthy();
+    await screen.findByText(en["captureSettings.adminOnly"]);
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("marks only an unconfirmed domain, since confirmed is the normal state", async () => {

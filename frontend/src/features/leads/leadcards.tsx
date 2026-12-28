@@ -263,9 +263,17 @@ function KnowRow({
  */
 export function LeadKnowCard({
   id,
+  offered = true,
   readOnlyReason,
   reasonId,
-}: Readonly<{ id: string; readOnlyReason?: string; reasonId?: string }>) {
+}: Readonly<{
+  id: string;
+  // False for a reader who may not change the lead. A closed lead keeps the
+  // verb, refused by the sentence at `reasonId`.
+  offered?: boolean;
+  readOnlyReason?: string;
+  reasonId?: string;
+}>) {
   const t = useT();
   const titleId = useId();
   const [adding, setAdding] = useState(false);
@@ -275,13 +283,15 @@ export function LeadKnowCard({
     <OverviewCard
       title={t("lead.card.know")}
       action={
-        <Button
-          variant="link"
-          reasonId={reasonId}
-          onClick={() => setAdding(true)}
-        >
-          {t("lead.card.knowAdd")}
-        </Button>
+        offered ? (
+          <Button
+            variant="link"
+            reasonId={reasonId}
+            onClick={() => setAdding(true)}
+          >
+            {t("lead.card.knowAdd")}
+          </Button>
+        ) : undefined
       }
     >
       {(signals.isPending || catalog.isPending) && (

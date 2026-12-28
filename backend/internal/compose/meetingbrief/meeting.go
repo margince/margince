@@ -26,6 +26,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/employment"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
@@ -194,8 +195,8 @@ func (s *Service) readMeeting(ctx context.Context, tx pgx.Tx, activityID ids.UUI
 	}
 	if dealID != nil {
 		deal.ID = *dealID
-		deal.Stage = deref(stage)
-		deal.Currency = deref(currency)
+		deal.Stage = optional.OrEmpty(stage)
+		deal.Currency = optional.OrEmpty(currency)
 		out.Deal = &deal
 	}
 	full, err := decodeAttendees(attendees)
@@ -455,13 +456,6 @@ func decodeAttendees(raw []byte) ([]attendeeRow, error) {
 		return nil, fmt.Errorf("decode the meeting attendees: %w", err)
 	}
 	return decoded, nil
-}
-
-func deref(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
 }
 
 // opensAt is when a meeting opens: its start. A day meeting opens when its date

@@ -45,7 +45,7 @@ func (h Handlers) writeStakeholderList(w http.ResponseWriter, r *http.Request, i
 	for _, rel := range rels {
 		data = append(data, wireRelationship(rel))
 	}
-	httperr.WriteJSON(w, http.StatusOK, commonapi.RelationshipListResponse{Data: data, Page: pageInfo(page)})
+	httperr.WriteJSON(w, http.StatusOK, commonapi.RelationshipListResponse{Data: data, Page: page.PageInfo()})
 }
 
 // ListRelationships implements GET /relationships.
@@ -73,7 +73,7 @@ func (h Handlers) ListRelationships(w http.ResponseWriter, r *http.Request, para
 	for _, rel := range rels {
 		data = append(data, wireRelationship(rel))
 	}
-	httperr.WriteJSON(w, http.StatusOK, commonapi.RelationshipListResponse{Data: data, Page: pageInfo(page)})
+	httperr.WriteJSON(w, http.StatusOK, commonapi.RelationshipListResponse{Data: data, Page: page.PageInfo()})
 }
 
 func (h Handlers) CreateRelationship(w http.ResponseWriter, r *http.Request) {
@@ -218,7 +218,7 @@ func (h Handlers) ListPartners(w http.ResponseWriter, r *http.Request, params pa
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, map[string]any{"data": partners, "page": pageInfo(page)})
+	httperr.WriteJSON(w, http.StatusOK, map[string]any{"data": partners, "page": page.PageInfo()})
 }
 
 // EndPartnerProgram retires a company's partner extension and keeps the company.
