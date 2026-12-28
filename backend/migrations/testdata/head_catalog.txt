@@ -6671,9 +6671,15 @@ public.delivery_clears_reply_settled() secdef=false cfg=- acl=-
 DECLARE
     sent record;
 BEGIN
-    SELECT thread_key, occurred_at INTO sent FROM activity WHERE id = NEW.activity_id;
+    SELECT reply.thread_key, reply.occurred_at, request.thread_key AS original INTO sent
+      FROM activity reply
+      LEFT JOIN activity request ON request.id = NEW.answers_activity_id
+     WHERE reply.id = NEW.activity_id;
     IF sent.thread_key IS NOT NULL THEN
         PERFORM clear_reply_settled(ARRAY[sent.thread_key], sent.occurred_at);
+    END IF;
+    IF sent.original IS NOT NULL AND sent.original IS DISTINCT FROM sent.thread_key THEN
+        PERFORM clear_reply_settled(ARRAY[sent.original], sent.occurred_at);
     END IF;
     RETURN NULL;
 END
