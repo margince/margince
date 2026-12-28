@@ -69,7 +69,7 @@ describe("a reply into a linked business chat", () => {
       draw(CHAT.id, { anchor_id: CHAT.id, refusal });
 
       const reply = await screen.findByRole("button", { name: "Reply" });
-      expect(reply.hasAttribute("disabled")).toBe(true);
+      expect(reply.getAttribute("aria-disabled")).toBe("true");
       expect(
         screen.getByText(englishCopy[`compose.businessReply.${refusal}`]),
       ).toBeTruthy();

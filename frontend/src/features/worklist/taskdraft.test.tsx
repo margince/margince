@@ -137,7 +137,7 @@ test.each([
   openTask(vi.fn());
 
   const email = await draftEmail();
-  expect(email.hasAttribute("disabled")).toBe(true);
+  expect(email.getAttribute("aria-disabled")).toBe("true");
   expect(screen.getByText(reason)).toBeTruthy();
 });
 

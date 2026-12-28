@@ -465,7 +465,7 @@ describe("the decision model lane", () => {
       englishCopy["aiRouting.saveBinding"],
     ]) {
       const verb = within(lane).getByRole("button", { name });
-      expect(verb).toBeDisabled();
+      expect(verb).toHaveAttribute("aria-disabled", "true");
       expect(verb).toHaveAccessibleDescription(
         "Set by ai.routing in /etc/margince/margince.yaml. Change it there.",
       );

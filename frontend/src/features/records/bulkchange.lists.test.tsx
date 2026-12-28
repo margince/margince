@@ -186,7 +186,7 @@ describe.each(cases)("the $screen list's bulk bar", (entry) => {
       en["bulk.archive"],
     ]) {
       const button = await screen.findByRole("button", { name: verb });
-      expect(button).toBeDisabled();
+      expect(button).toHaveAttribute("aria-disabled", "true");
       expect(button).toHaveAccessibleDescription(en["record.roleReadsOnly"]);
       sentences.add(button.getAttribute("aria-describedby"));
     }

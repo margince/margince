@@ -11,6 +11,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { takesPress } from "../../design-system/pressable";
 import { type Locale, LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { type GrantSpec, meFixture } from "../../testing/mefixture";
@@ -403,8 +404,8 @@ describe("AiProviderKeysCard", () => {
     const sheet = await screen.findByTestId("ai-provider-key-openai");
     await waitFor(() =>
       expect(
-        within(sheet).getByRole("button", { name: /^add$/i }),
-      ).toBeEnabled(),
+        takesPress(within(sheet).getByRole("button", { name: /^add$/i })),
+      ).toBe(true),
     );
     expect(screen.queryByPlaceholderText(/paste/i)).toBeNull();
     await user.click(within(sheet).getByRole("button", { name: /^add$/i }));
@@ -562,7 +563,7 @@ describe("AiProviderKeysCard", () => {
     const held = await openSheet(user, "gemini");
     expect(
       within(held).getByRole("button", { name: /^replace$/i }),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
     expect(
       within(held).getByText(
         "Set by GEMINI_API_KEY (environment). Change it there.",
@@ -579,8 +580,8 @@ describe("AiProviderKeysCard", () => {
     // The other vendor's key stays the administrator's to add.
     const absent = await openSheet(user, "openai");
     expect(
-      within(absent).getByRole("button", { name: /^add$/i }),
-    ).toBeEnabled();
+      takesPress(within(absent).getByRole("button", { name: /^add$/i })),
+    ).toBe(true);
   });
 
   // A credential must not survive the fold. Closing the editor DROPS what was

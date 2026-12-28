@@ -7,6 +7,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
+import { takesPress } from "../../design-system/pressable";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { en } from "../../i18n/en";
 import { HIDE_RULE_MAX, type HideRule } from "../../lib/hiderules";
@@ -93,7 +94,7 @@ const user = () => userEvent.setup();
 // The verb is refused until the session says what the reader may do.
 async function readyVerb(name: string) {
   const verb = await screen.findByRole("button", { name });
-  await waitFor(() => expect(verb).toBeEnabled());
+  await waitFor(() => expect(takesPress(verb)).toBe(true));
   return verb;
 }
 
@@ -323,7 +324,7 @@ describe("the standing hide rules", () => {
       name: en["hideRules.add"],
     });
     await waitFor(() => expect(add).toHaveAccessibleDescription(fullSentence));
-    expect(add).toBeDisabled();
+    expect(add).toHaveAttribute("aria-disabled", "true");
     expect(await readyVerb(removeName(FULL[0]))).toBeEnabled();
   });
 

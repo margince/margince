@@ -15,6 +15,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { UnsavedGuard, useHasUnsavedChanges } from "../../components/unsaved";
+import { takesPress } from "../../design-system/pressable";
 import { PageSaveBar, SavePageProvider } from "../../design-system/savepage";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
@@ -647,8 +648,10 @@ it("offers to reload the values when the allowance changed under the editor", as
   expect(field).toHaveFocus();
   expect(screen.queryByText(englishCopy["aiAdmin.stale"])).toBeNull();
   expect(
-    screen.getByRole("button", { name: englishCopy["aiAdmin.preview"] }),
-  ).not.toBeDisabled();
+    takesPress(
+      screen.getByRole("button", { name: englishCopy["aiAdmin.preview"] }),
+    ),
+  ).toBe(true);
 });
 
 it("holds no draft when another admin saves under an untouched editor", async () => {

@@ -8,6 +8,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import type { components } from "../../../api/schema";
 import { holdExits } from "../../../design-system/presence-testing";
+import { takesPress } from "../../../design-system/pressable";
 import { pickOption } from "../../../design-system/select-testing";
 import { LocaleProvider } from "../../../i18n";
 import { en as englishCopy } from "../../../i18n/en";
@@ -109,9 +110,9 @@ it("holds the dialog through a write and closes it on the answer", async () => {
   );
   // Confirm waits for the deal's task read before it takes a press.
   await waitFor(() =>
-    expect(
-      screen.getByRole("button", { name: "Confirm" }).hasAttribute("disabled"),
-    ).toBe(false),
+    expect(takesPress(screen.getByRole("button", { name: "Confirm" }))).toBe(
+      true,
+    ),
   );
   await user.click(screen.getByRole("button", { name: "Confirm" }));
   await user.keyboard("{Escape}");
@@ -154,9 +155,9 @@ it("lets go of the dialog when the write rejects instead of holding it busy", as
   );
   // Confirm waits for the deal's task read before it takes a press.
   await waitFor(() =>
-    expect(
-      screen.getByRole("button", { name: "Confirm" }).hasAttribute("disabled"),
-    ).toBe(false),
+    expect(takesPress(screen.getByRole("button", { name: "Confirm" }))).toBe(
+      true,
+    ),
   );
   await user.click(screen.getByRole("button", { name: "Confirm" }));
   await act(async () => {

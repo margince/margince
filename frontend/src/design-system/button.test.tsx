@@ -1,6 +1,6 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
-import { readFileSync } from "node:fs";
+import { globSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { cleanup, render, screen } from "@testing-library/react";
@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { en as englishCopy } from "../i18n/en";
 import { Button } from "./atoms";
 import { Send } from "./icons";
+import { takesPress } from "./pressable";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -85,18 +86,14 @@ describe("Button", () => {
     );
   });
 
-  // The reason contract promises two things at once: the control is refused,
-  // and the sentence saying why is announced from it. Both were defeatable,
-  // because `{...rest}` was spread AFTER the computed attributes — so a caller
-  // passing `disabled={false}` re-enabled a button the contract had refused,
-  // and a caller passing its own `aria-describedby` dropped the pointer to the
-  // explanation. A disabled control cannot be focused and a `title` on one is
-  // announced by nobody, so losing that pointer loses the reason entirely.
+  // A refused control stays refused and is announced with its sentence. Neither
+  // a caller's `disabled={false}` nor its own `aria-describedby` can undo that.
   describe("the refusal contract survives the caller's props", () => {
-    it("disables the button and points it at the sentence", () => {
+    it("refuses the button and points it at the sentence", () => {
       render(<Button reason="Connect an inbox first.">Send</Button>);
       const button = screen.getByRole("button", { name: "Send" });
-      expect(button.hasAttribute("disabled")).toBe(true);
+      expect(button).toHaveAttribute("aria-disabled", "true");
+      expect(button).not.toHaveAttribute("disabled");
       const describedBy = button.getAttribute("aria-describedby");
       expect(describedBy).toBeTruthy();
       expect(document.getElementById(describedBy ?? "")?.textContent).toBe(
@@ -132,9 +129,10 @@ describe("Button", () => {
           Send
         </Button>,
       );
-      expect(
-        screen.getByRole("button", { name: "Send" }).hasAttribute("disabled"),
-      ).toBe(true);
+      expect(screen.getByRole("button", { name: "Send" })).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
     });
 
     it("keeps its own description when the caller passes one too", () => {
@@ -168,7 +166,7 @@ describe("Button", () => {
       );
       for (const name of ["Send", "Schedule"]) {
         const button = screen.getByRole("button", { name });
-        expect(button.hasAttribute("disabled")).toBe(true);
+        expect(button).toHaveAttribute("aria-disabled", "true");
         expect(button.getAttribute("aria-describedby")).toBe("seat-note");
       }
     });
@@ -182,7 +180,7 @@ describe("Button", () => {
       );
       const button = screen.getByRole("button", { name: "Send" });
       expect(button.getAttribute("aria-describedby")).toBe("hint");
-      expect(button).not.toHaveAttribute("disabled");
+      expect(takesPress(button)).toBe(true);
     });
   });
 
@@ -274,7 +272,7 @@ describe("Button", () => {
         </Button>,
       );
       const button = screen.getByRole("button", { name: "Send" });
-      expect(button.hasAttribute("disabled")).toBe(true);
+      expect(button).toHaveAttribute("aria-disabled", "true");
       expect(button).not.toHaveAttribute("aria-busy");
     });
 
@@ -457,7 +455,7 @@ describe("Button", () => {
       expect(container.querySelector(".busy-mark")).not.toBeNull();
     });
 
-    it("yields to a reason and to disabled, which bar the control natively", () => {
+    it("yields to a reason, which is still read, and to disabled, which leaves", () => {
       render(
         <>
           <Button waiting reason="Open a deal first.">
@@ -468,11 +466,12 @@ describe("Button", () => {
           </Button>
         </>,
       );
-      for (const name of ["Suggest roles", "Change role"]) {
-        const button = screen.getByRole("button", { name });
-        expect(button).toBeDisabled();
-        expect(button).not.toHaveAttribute("aria-disabled");
-      }
+      const refused = screen.getByRole("button", { name: "Suggest roles" });
+      expect(refused).toHaveAttribute("aria-disabled", "true");
+      expect(refused).toHaveAccessibleDescription("Open a deal first.");
+      expect(
+        screen.getByRole("button", { name: "Change role" }),
+      ).toBeDisabled();
     });
 
     // A sentence the button carries keeps its wrapper in every state, so
@@ -584,11 +583,13 @@ describe("base.css draws the federated door without touching the mark", () => {
     // Equal specificity, so the deeper fade wins by POSITION or not at all.
     expect((dead?.index ?? 0) > (pale?.index ?? 0)).toBe(true);
     expect(pale?.[1]).toMatch(/opacity:\s*0\.5/);
-    expect(dead?.[1]).toMatch(/opacity:\s*0\.4/);
+    expect(dead?.[1]).toMatch(/opacity:\s*var\(--btnFade\)/);
+    expect(css).toMatch(/\n\.btn-unavailable\s*\{\s*--btnFade:\s*40%;/);
   });
 
-  // Opacity would fade the focus ring a waiting button keeps; only paint fades.
-  it("fades a waiting button's fill and ink, never the whole box", () => {
+  // Opacity would fade the focus ring a refused or waiting button keeps; only
+  // paint fades.
+  it("fades a refused or waiting button's fill and ink, never the whole box", () => {
     const css = stripComments(readFileSync(join(here, "base.css"), "utf8"));
     const waiting = [...css.matchAll(/([^{}]*)\{([^}]*)\}/g)].filter(
       ([, selector]) =>
@@ -600,10 +601,10 @@ describe("base.css draws the federated door without touching the mark", () => {
     expect(onTheBox).toHaveLength(1);
     const body = onTheBox[0][2];
     expect(body).toMatch(
-      /background-color:\s*color-mix\(in srgb, var\(--btnFill\) 50%, transparent\)/,
+      /background-color:\s*color-mix\(\s*in srgb,\s*var\(--btnFill\) var\(--btnFade\),\s*transparent\s*\)/,
     );
     expect(body).toMatch(
-      /(^|;)\s*color:\s*color-mix\(in srgb, var\(--btnInk\) 50%, transparent\)/,
+      /(^|;)\s*color:\s*color-mix\(in srgb, var\(--btnInk\) var\(--btnFade\), var\(--btnInkUnder\)\)/,
     );
     for (const [selector, , ruleBody] of waiting) {
       expect(selector).not.toContain(":focus-visible");
@@ -653,6 +654,52 @@ describe("base.css draws the federated door without touching the mark", () => {
     }
   });
 
+  // The fade is a mix of these two. A screen that repaints a button without
+  // them gets the variant's own fill back on a refused one.
+  it("is fed the paint of every screen rule that repaints a button", () => {
+    const rules = globSync("**/*.css", { cwd: join(here, "..") }).flatMap(
+      (sheet) => {
+        const css = stripComments(
+          readFileSync(join(here, "..", sheet), "utf8"),
+        );
+        return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(
+          ([, selector, body]) => ({
+            where: `${sheet} ${selector.trim()}`,
+            subjects: selector.split(/,(?![^(]*\))/),
+            body,
+          }),
+        );
+      },
+    );
+    // At rest: a hover, a press and an open popup belong to a live control.
+    const repaints = rules.filter(({ subjects }) =>
+      subjects.some(
+        (subject) =>
+          /\.btn(?![\w-])[^\s>+~]*$/.test(subject.trim()) &&
+          !/:hover|:active|:focus|:disabled|aria-(disabled|busy|expanded)/.test(
+            subject,
+          ),
+      ),
+    );
+    expect(repaints.length).toBeGreaterThan(20);
+    const unfed = repaints
+      .filter(
+        ({ body, where }) =>
+          // `link` and `bare` have no fill to begin with.
+          (/(^|;)\s*background(-color)?:/.test(body) &&
+            !(
+              /\.btn-(link|bare)/.test(where) &&
+              /background: transparent;/.test(body)
+            ) &&
+            !body.includes("--btnFill")) ||
+          (/(^|;)\s*color:/.test(body) &&
+            !/(^|;)\s*color:\s*inherit/.test(body) &&
+            !body.includes("--btnInk")),
+      )
+      .map(({ where }) => where);
+    expect(unfed).toEqual([]);
+  });
+
   // The dead door is drawn by TWO rules — the fade and the border it gives up —
   // and they have to agree about when they apply. An enabled `.btn-unavailable`
   // is a state Button cannot emit, so neither may key on the class alone: the
@@ -664,7 +711,9 @@ describe("base.css draws the federated door without touching the mark", () => {
       css,
     );
     expect(border).not.toBeNull();
-    expect(border?.[1].trim()).toBe(".btn-federated.btn-unavailable:disabled");
+    expect(border?.[1].trim()).toBe(
+      '.btn-federated.btn-unavailable:is(:disabled, [aria-disabled="true"])',
+    );
   });
 
   it("floors the door at the touch target on a fine pointer too", () => {

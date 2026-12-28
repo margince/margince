@@ -14,7 +14,7 @@ import {
 import { createPortal } from "react-dom";
 import { ACTION_ICONS, isActionKey } from "./actionicons";
 import { useAnchoredToTrigger } from "./anchored";
-import { Button, type MenuGlyphs, MenuRows } from "./button";
+import { Button } from "./button";
 import { ChipFace, chipClass } from "./chipface";
 import {
   coveredByDialog,
@@ -25,6 +25,7 @@ import {
 } from "./dialogfocus";
 import { verbName } from "./iconaction";
 import { type LineIcon, MoreHorizontal } from "./icons";
+import { type MenuGlyphs, MenuRows } from "./menurows";
 import { useTooltip } from "./tooltip";
 
 // Whether an item sets something rather than doing something (a toggle, or a
@@ -52,7 +53,9 @@ function isSetting(item: Element): boolean {
 // those sentences itself. A sentence already inside the panel is left alone.
 function borrowedReasons(panel: HTMLElement): string[] {
   const reasons = new Set<string>();
-  for (const item of panel.querySelectorAll("[aria-describedby]:disabled")) {
+  for (const item of panel.querySelectorAll(
+    "[aria-describedby]:is(:disabled, [data-refused])",
+  )) {
     for (const id of item.getAttribute("aria-describedby")?.split(/\s+/) ??
       []) {
       const sentence = id ? document.getElementById(id) : null;
@@ -65,8 +68,8 @@ function borrowedReasons(panel: HTMLElement): string[] {
   return [...reasons];
 }
 
-// Up and Down walk the panel's own buttons and links; a field inside it keeps
-// its arrows for itself. A dialog an item opened bubbles here through the
+// Up and Down walk the panel's own buttons and links. A refused row is a stop,
+// since the panel prints its reason. A field inside keeps its arrows for itself. A dialog an item opened bubbles here through the
 // portal, so a key from outside the panel's DOM is not the menu's.
 function walkItems(event: ReactKeyboardEvent<HTMLDivElement>) {
   const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
@@ -254,7 +257,7 @@ export function OverflowMenu({
     watch.observe(items, {
       subtree: true,
       childList: true,
-      attributeFilter: ["disabled", "aria-describedby"],
+      attributeFilter: ["disabled", "aria-disabled", "aria-describedby"],
     });
     return () => watch.disconnect();
   }, [open, glyphs, label]);
@@ -420,8 +423,8 @@ export function OverflowMenu({
             // A control was pressed, not merely the panel. The caller also puts
             // prose in here: the one sentence saying why an archived record
             // refuses these verbs. A click landing on a paragraph has chosen
-            // nothing. A refused item never arrives at all: `reason` and
-            // `reasonId` disable the button natively.
+            // nothing. A refused item never arrives at all: `Button` stops the
+            // press it refuses.
             // Focus moves to the trigger inside the press, before any dialog
             // the item opened mounts, so that dialog hands focus back to it.
             const item = event.target.closest("button, a");

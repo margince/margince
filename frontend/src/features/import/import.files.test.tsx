@@ -7,6 +7,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { takesPress } from "../../design-system/pressable";
 import { en as englishCopy } from "../../i18n/en";
 import { ImportDropzone } from "./import.files";
 import {
@@ -47,7 +48,10 @@ describe("the files step", () => {
       screen.getByRole("combobox", { name: "Record type for contacts.csv" }),
     );
     await user.click(screen.getByRole("option", { name: "Companies" }));
-    expect(screen.getByRole("button", { name: /Next/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Next/ })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     expect(
       screen.getByText(/companies\.csv and contacts\.csv are both Companies/),
     ).toBeVisible();
@@ -135,7 +139,10 @@ describe("the files step", () => {
         screen.getByRole("option", { name: englishCopy["import.files.skip"] }),
       );
     }
-    expect(screen.getByRole("button", { name: /Next/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Next/ })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     expect(
       screen.getByText(englishCopy["import.files.noneTyped"]),
     ).toBeVisible();
@@ -180,11 +187,16 @@ describe("the files step of a single CSV", () => {
     expect(field).toHaveAccessibleDescription(
       /The source name holds a character that is not allowed/,
     );
-    expect(screen.getByRole("button", { name: /Next: map/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Next: map/ })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     await user.clear(field);
     await user.type(field, "crm export_2026-11.v2");
     expect(field).not.toHaveAttribute("aria-invalid");
-    expect(screen.getByRole("button", { name: /Next: map/ })).toBeEnabled();
+    expect(takesPress(screen.getByRole("button", { name: /Next: map/ }))).toBe(
+      true,
+    );
   });
 });
 

@@ -7,6 +7,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import type { components } from "../../../api/schema";
+import { takesPress } from "../../../design-system/pressable";
 import { LocaleProvider } from "../../../i18n";
 import { en } from "../../../i18n/en";
 import { ProblemError } from "../../../lib/problem";
@@ -96,9 +97,9 @@ it("names what the server's refusal says is missing, over the earlier read", asy
     throw refusal;
   });
   await waitFor(() =>
-    expect(
-      screen.getByRole("button", { name: "Confirm" }).hasAttribute("disabled"),
-    ).toBe(false),
+    expect(takesPress(screen.getByRole("button", { name: "Confirm" }))).toBe(
+      true,
+    ),
   );
   await user.click(screen.getByRole("button", { name: "Confirm" }));
   expect(

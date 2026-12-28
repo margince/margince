@@ -146,7 +146,7 @@ describe("a channel with nothing connected", () => {
     const why = en["connectors.channel.businessLocked"];
     mountRow({ lockedBy: why });
     const setUp = screen.getByRole("button", { name: setUpLabel });
-    expect(setUp).toBeDisabled();
+    expect(setUp).toHaveAttribute("aria-disabled", "true");
     expect(setUp).toHaveAccessibleDescription(why);
   });
 

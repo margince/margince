@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../../api/schema";
+import { takesPress } from "../../../design-system/pressable";
 import { en as englishCopy } from "../../../i18n/en";
 import { ProblemError } from "../../../lib/problem";
 import {
@@ -188,7 +189,9 @@ export const ClosingWon: Story = {
     // state: Confirm enables once the contract read answers
     const dialog = within(await screen.findByRole("dialog"));
     await waitFor(() =>
-      expect(dialog.getByRole("button", { name: "Confirm" })).toBeEnabled(),
+      expect(takesPress(dialog.getByRole("button", { name: "Confirm" }))).toBe(
+        true,
+      ),
     );
   },
 };
@@ -297,7 +300,9 @@ async function askedHowItWasWon() {
   const dialog = within(await screen.findByRole("dialog"));
   // Confirm takes a press once the deal's open tasks have been read.
   await waitFor(() =>
-    expect(dialog.getByRole("button", { name: "Confirm" })).toBeEnabled(),
+    expect(takesPress(dialog.getByRole("button", { name: "Confirm" }))).toBe(
+      true,
+    ),
   );
   await userEvent.click(dialog.getByRole("button", { name: "Confirm" }));
   await dialog.findByText(/Record how the deal was won/);

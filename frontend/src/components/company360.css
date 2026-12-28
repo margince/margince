@@ -1069,6 +1069,7 @@
    for the thing it wants done. Two classes, so it outranks .btn-ghost in any
    sheet order. */
 .btn.co-move-defer {
+  --btnFill: transparent;
   border-color: transparent;
   background: none;
 }

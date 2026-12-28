@@ -290,7 +290,7 @@ describe("a board nobody may write to", () => {
       name: englishCopy["threads.askAbout"],
     });
     // Refused, not absent: the affordance is on the page and cannot be used.
-    expect(ask).toBeDisabled();
+    expect(ask).toHaveAttribute("aria-disabled", "true");
     // And the reason reaches a screen reader from the control itself, rather
     // than living only in prose somewhere below it.
     const describedBy = ask.getAttribute("aria-describedby");
@@ -317,7 +317,7 @@ describe("a board nobody may write to", () => {
       </LocaleProvider>,
     );
     const start = screen.getByRole("button", { name: "New thread" });
-    expect(start).toBeDisabled();
+    expect(start).toHaveAttribute("aria-disabled", "true");
     const reason = document.getElementById(
       start.getAttribute("aria-describedby") as string,
     );

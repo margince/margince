@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
+import { takesPress } from "../../design-system/pressable";
 import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
@@ -202,7 +203,7 @@ function dialog() {
 // is chosen in an effect as the list lands, and a press before that is refused.
 async function pressAsk() {
   const submit = await dialog().findByRole("button", { name: "Ask" });
-  await waitFor(() => expect(submit).not.toHaveAttribute("disabled"));
+  await waitFor(() => expect(takesPress(submit)).toBe(true));
   await userEvent.click(submit);
   return submit;
 }

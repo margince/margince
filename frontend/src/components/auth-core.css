@@ -382,6 +382,7 @@
   margin-top: auto;
 }
 .auth-footer .btn-link[aria-pressed="true"] {
+  --btnInk: var(--textPrimary);
   color: var(--textPrimary);
 }
 /* The sign-in links sit in a label row and a stacked column sized for bare

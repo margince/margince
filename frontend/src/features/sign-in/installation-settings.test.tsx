@@ -372,7 +372,7 @@ describe("InstallationSettingsCard", () => {
     const languageEdit = await screen.findByRole<HTMLButtonElement>("button", {
       name: /edit base language/i,
     });
-    expect(languageEdit.disabled).toBe(true);
+    expect(languageEdit.getAttribute("aria-disabled")).toBe("true");
     expect(screen.getByText(reason)).toBeTruthy();
 
     const dialog = await openFrom(user, /edit company time zone/i);

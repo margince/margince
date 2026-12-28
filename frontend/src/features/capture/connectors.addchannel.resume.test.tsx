@@ -3,6 +3,7 @@ import "@testing-library/jest-dom/vitest";
 
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { takesPress } from "../../design-system/pressable";
 import { en } from "../../i18n/en";
 import { hashWithParams, replaceDial } from "../../lib/urlstate";
 import { AddChannelDialog } from "./connectors.addchannel";
@@ -169,7 +170,7 @@ describe("a flow the address names", () => {
     // Asking Meta again can subscribe the app, so it waits for the press.
     const checkAgain = await findButton("connectors.check.again");
     expect(server.writes).toEqual([]);
-    expect(nextButton()).toBeEnabled();
+    expect(takesPress(nextButton())).toBe(true);
     await user.click(checkAgain);
     await waitFor(() =>
       expect(server.writes).toEqual([
@@ -282,7 +283,7 @@ describe("a Telegram flow the address names", () => {
     });
     expect(await findButton("addChannel.bot.paste")).toBeVisible();
     expect(trailState(en["addChannel.step.token"])).toBe("current");
-    expect(nextButton()).toBeDisabled();
+    expect(nextButton()).toHaveAttribute("aria-disabled", "true");
   });
 
   it("goes back to the token when another bot replaced the one a later step names", async () => {

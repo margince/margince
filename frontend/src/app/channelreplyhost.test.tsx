@@ -134,7 +134,7 @@ describe("the shell's Reply to a chat message", () => {
     const reply = await screen.findByRole("button", {
       name: en["compose.reply"],
     });
-    expect(reply.hasAttribute("disabled")).toBe(true);
+    expect(reply.getAttribute("aria-disabled")).toBe("true");
   });
 
   it("offers nothing to a surface outside any host", () => {
@@ -158,7 +158,7 @@ describe("the shell's Reply to a chat message", () => {
       { name: en["compose.reply"] },
       { timeout: 10_000 },
     );
-    expect(reply.hasAttribute("disabled")).toBe(true);
+    expect(reply.getAttribute("aria-disabled")).toBe("true");
   });
 });
 

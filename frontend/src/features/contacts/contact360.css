@@ -361,6 +361,7 @@
   padding: 0;
 }
 .pe-card-open.btn.btn-link {
+  --btnInk: var(--textPrimary);
   min-block-size: 0;
   padding: 0;
   color: var(--textPrimary);

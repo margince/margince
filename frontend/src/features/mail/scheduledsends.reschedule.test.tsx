@@ -6,6 +6,7 @@ import "@testing-library/jest-dom/vitest";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { takesPress } from "../../design-system/pressable";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import {
@@ -351,13 +352,10 @@ it("refuses to move a message to a moment already past", async () => {
   await user.type(day, "02/09/2020");
   await user.tab();
   const save = screen.getByRole("button", { name: en["sched.moveSave"] });
-  expect(
-    save.hasAttribute("disabled") ||
-      save.getAttribute("aria-disabled") === "true",
-  ).toBe(true);
+  expect(takesPress(save)).toBe(false);
   await user.click(save);
   expect(calls.some((call) => call.method === "PATCH")).toBe(false);
-  expect(screen.getByText(en["compose.schedulePast"])).toBeTruthy();
+  expect(picker().getByText(en["compose.schedulePast"])).toBeTruthy();
 });
 
 it("tells the reader to read the list again when the row is not the row on the server", async () => {

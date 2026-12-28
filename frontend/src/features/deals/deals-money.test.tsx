@@ -220,7 +220,7 @@ describe("an offer cannot be created in a currency nobody chose", () => {
     // explanation to aria-describedby.
     // The native attribute rather than a jest-dom matcher: this suite registers
     // none, and the attribute IS Button's refusal contract.
-    expect(button.hasAttribute("disabled")).toBe(true);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
     const describedBy = button.getAttribute("aria-describedby");
     expect(describedBy).toBeTruthy();
     expect(

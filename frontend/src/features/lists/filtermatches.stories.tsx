@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { takesPress } from "../../design-system/pressable";
 import { en as englishCopy } from "../../i18n/en";
 import { useFilterPreview, type VocabularyField } from "../../lib/filterdata";
 import { newGroup, newLeaf } from "../../lib/segmentpredicate";
@@ -181,7 +182,7 @@ export const Exporting: Story = {
     const exportButton = await canvas.findByRole("button", {
       name: "Export CSV",
     });
-    await waitFor(() => expect(exportButton).toBeEnabled());
+    await waitFor(() => expect(takesPress(exportButton)).toBe(true));
     await user.click(exportButton);
     await canvas.findByText("Exporting…");
   },

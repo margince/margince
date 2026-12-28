@@ -1,6 +1,7 @@
 /** @vitest-environment happy-dom */
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { takesPress } from "../../design-system/pressable";
 import { en as englishCopy } from "../../i18n/en";
 import { render, stubRoutes } from "../../testing/compose.testkit";
 import type { WorklistItem } from "./worklist.queries";
@@ -43,7 +44,7 @@ describe("the reply task of a linked business chat", () => {
     render(<WorklistRow owner="" item={replyTask({ anchor_id: "a-chat" })} />);
 
     const reply = await screen.findByRole("button", { name: "Reply" });
-    expect(reply.hasAttribute("disabled")).toBe(false);
+    expect(takesPress(reply)).toBe(true);
   });
 
   it("keeps Reply, disabled with the reason, where the window has closed", async () => {
@@ -56,7 +57,7 @@ describe("the reply task of a linked business chat", () => {
     );
 
     const reply = await screen.findByRole("button", { name: "Reply" });
-    expect(reply.hasAttribute("disabled")).toBe(true);
+    expect(reply.getAttribute("aria-disabled")).toBe("true");
     expect(
       screen.getByText(englishCopy["compose.businessReply.window_closed"]),
     ).toBeTruthy();

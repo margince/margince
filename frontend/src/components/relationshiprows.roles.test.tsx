@@ -460,7 +460,7 @@ describe("the panel's verbs", () => {
       "remove-relationship",
     ]) {
       for (const button of screen.getAllByTestId(verb)) {
-        expect(button.hasAttribute("disabled")).toBe(true);
+        expect(button.getAttribute("aria-disabled")).toBe("true");
         expect(button.getAttribute("aria-describedby")).toBe("archived");
       }
     }

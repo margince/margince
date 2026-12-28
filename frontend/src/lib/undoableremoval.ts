@@ -3,6 +3,7 @@
 
 import { useLayoutEffect, useRef } from "react";
 import { useFocusHandoff } from "../design-system/focushandoff";
+import { takesPress } from "../design-system/pressable";
 import { useToast } from "../design-system/toast";
 import { useT } from "../i18n";
 import { problemMessageOf } from "./problem";
@@ -59,7 +60,11 @@ export function useUndoableRemoval<Handle>(
 export function neighbourVerb(control: Element | null): HTMLElement | null {
   const row = control?.closest(".settingrow");
   const sibling = row?.nextElementSibling ?? row?.previousElementSibling;
-  return sibling?.querySelector<HTMLElement>("button:not(:disabled)") ?? null;
+  return (
+    [...(sibling?.querySelectorAll<HTMLElement>("button") ?? [])].find(
+      takesPress,
+    ) ?? null
+  );
 }
 
 // A removal unmounts the row holding focus; a neighbour takes it, else `fallback`.

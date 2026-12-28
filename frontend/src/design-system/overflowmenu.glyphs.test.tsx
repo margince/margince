@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en } from "../i18n/en";
 import { Button } from "./atoms";
-import { type MenuGlyphs, MenuRows } from "./button";
+import { type MenuGlyphs, MenuRows } from "./menurows";
 import { Modal } from "./modal";
 import { MenuGroup, menuFaults, OverflowMenu } from "./overflowmenu";
 

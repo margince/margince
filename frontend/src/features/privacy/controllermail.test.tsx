@@ -279,7 +279,7 @@ describe("the preview of a mail the installation sends for a rep", () => {
       within(dialog).getByRole("button", {
         name: en["controllerMail.confirmSend"],
       }),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
     expect(
       within(dialog).getByText(en["controllerMail.noPreview"]),
     ).toBeVisible();
@@ -301,7 +301,7 @@ describe("the preview of a mail the installation sends for a rep", () => {
     ).toBeVisible();
     expect(
       within(dialog).getByRole("button", { name: en["notice.sendConfirm"] }),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
     expect(posts(requests)).toEqual([]);
   });
 

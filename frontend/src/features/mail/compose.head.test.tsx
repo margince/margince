@@ -12,6 +12,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { takesPress } from "../../design-system/pressable";
 import { messageBox, writeMessage } from "../../design-system/richtext-testing";
 import { pickOption } from "../../design-system/select-testing";
 import { browserZone } from "../../format/timezone";
@@ -421,13 +422,13 @@ describe("an address line pasted or typed as a list", () => {
     const send = () =>
       screen.getByRole<HTMLButtonElement>("button", { name: "Send" });
 
-    expect(send().disabled).toBe(true);
+    expect(send().getAttribute("aria-disabled")).toBe("true");
     expect(
       screen.getByText(englishCopy["compose.sendWaitsForAddress"]),
     ).toBeTruthy();
 
     await user.clear(to);
-    expect(send().disabled).toBe(false);
+    expect(takesPress(send())).toBe(true);
     await fillAndSend(user);
     await waitFor(() => expect(sentMail(sent)).toBeTruthy());
     expect(sentMail(sent)?.to).toEqual(["dana@brandt.example"]);

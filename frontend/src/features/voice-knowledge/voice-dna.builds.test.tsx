@@ -6,6 +6,7 @@ import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
+import { takesPress } from "../../design-system/pressable";
 import { en as englishCopy } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
 import { renderWithQueryClient as render } from "../../testing/queryrender";
@@ -310,7 +311,7 @@ describe("what the build button is called", () => {
     const build = await within(hero).findByRole("button", {
       name: new RegExp(englishCopy["settings.voice.buildFirst"]),
     });
-    expect(build.hasAttribute("disabled")).toBe(false);
+    expect(takesPress(build)).toBe(true);
     expect(
       screen.getAllByRole("button", {
         name: new RegExp(englishCopy["settings.voice.buildFirst"]),
@@ -341,8 +342,8 @@ describe("what the build button is called", () => {
         .getByRole("button", {
           name: new RegExp(englishCopy["settings.voice.buildFirst"]),
         })
-        .hasAttribute("disabled"),
-    ).toBe(true);
+        .getAttribute("aria-disabled"),
+    ).toBe("true");
     expect(
       within(hero).getByRole("button", { name: /Add writing/ }),
     ).toBeTruthy();

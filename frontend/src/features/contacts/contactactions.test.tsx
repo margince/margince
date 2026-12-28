@@ -215,7 +215,7 @@ describe("a refused verb on a contact with nowhere to write to", () => {
     const write = screen.getByRole("button", {
       name: en["contact.action.write"],
     });
-    expect(write).toHaveProperty("disabled", true);
+    expect(write.getAttribute("aria-disabled")).toBe("true");
     expect(write.getAttribute("aria-describedby")).toBe("write-refused");
     expect(screen.getAllByText(WHY)).toHaveLength(1);
 

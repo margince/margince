@@ -751,7 +751,7 @@ describe("a card's menu in the states a deal can be in", () => {
 
     expect(
       await menu.findByRole("button", { name: "Mark lost" }),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
     expect(menu.getByText(englishCopy["deal.card.closedReopen"])).toBeVisible();
     expect(
       menu.queryByRole("button", {

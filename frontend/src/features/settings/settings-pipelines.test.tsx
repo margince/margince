@@ -709,7 +709,7 @@ describe("PipelinesCard: the ladder", () => {
       await screen.findByRole("button", { name: "Actions for Qualify" }),
     );
     const remove = screen.getByRole("button", { name: "Remove" });
-    expect(remove.hasAttribute("disabled")).toBe(true);
+    expect(remove.getAttribute("aria-disabled")).toBe("true");
     expect(screen.getByText("2 deals are in this stage")).toBeTruthy();
   });
 
@@ -912,7 +912,7 @@ describe("PipelinesCard: the pipeline's own verbs", () => {
     const reason = await screen.findByText(/Make another one the default/);
     expect(reason.closest(".settingrow-description")).not.toBeNull();
     const retire = screen.getByRole("button", { name: "Retire" });
-    expect(retire.hasAttribute("disabled")).toBe(true);
+    expect(retire.getAttribute("aria-disabled")).toBe("true");
     expect(retire.getAttribute("aria-describedby")).toBe(reason.id);
   });
 

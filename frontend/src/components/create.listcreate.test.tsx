@@ -261,7 +261,7 @@ describe("a list's create the seat may not take", () => {
     mount({ client });
 
     const verb = await screen.findByRole("button", { name: /New contact/ });
-    expect(verb.hasAttribute("disabled")).toBe(true);
+    expect(verb.getAttribute("aria-disabled")).toBe("true");
     expect(screen.getByText(en["settings.seatRefused"])).toBeTruthy();
   });
 

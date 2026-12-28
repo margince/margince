@@ -3,6 +3,7 @@ import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
+import { takesPress } from "../../design-system/pressable";
 import { en } from "../../i18n/en";
 import { mount, view } from "../../testing/contactpage.testkit";
 import { jsonResponse } from "../../testing/story-utils";
@@ -202,7 +203,7 @@ describe("a contact with little context", () => {
       contact: { ...sparse.contact, primary_email: null, emails: [] },
     });
     const ask = await screen.findByTestId("confirm-details-ask");
-    expect(ask).toHaveProperty("disabled", true);
+    expect(ask.getAttribute("aria-disabled")).toBe("true");
     expect(
       screen.getAllByText(en["contact.rail.noEmailAddress"]).length,
     ).toBeGreaterThan(0);
@@ -275,9 +276,8 @@ it("does not predict a confirmation destination when multiple addresses have no 
       ],
     },
   });
-  expect(await screen.findByTestId("confirm-details-ask")).toHaveProperty(
-    "disabled",
-    false,
+  expect(takesPress(await screen.findByTestId("confirm-details-ask"))).toBe(
+    true,
   );
   expect(screen.queryByText(/Send to /)).toBeNull();
 });

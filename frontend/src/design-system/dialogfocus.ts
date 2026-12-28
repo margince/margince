@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { focusableStandIn, inClosedPart } from "./fold";
+import { takesPress } from "./pressable";
 
 // What a dialog owes the keyboard, in one place: Escape closes it, Tab stays
 // inside it, and focus goes in when it opens and back where it came from when
@@ -31,9 +32,9 @@ import { focusableStandIn, inClosedPart } from "./fold";
 /**
  * The tab stops inside a container, in document order.
  *
- * Disabled controls and anything explicitly removed from the tab order are not
- * stops; a negative tabindex (a dialog's own) is reachable by script but not by
- * Tab, so it is deliberately excluded here.
+ * A natively disabled control is no stop, and one refused through
+ * `aria-disabled` is. A negative tabindex (a dialog's own) is reachable by
+ * script but not by Tab, so it is left out.
  */
 const FOCUSABLE =
   'a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])';
@@ -77,6 +78,9 @@ const WAY_OUT = "[data-dialog-close]";
  * Escape and the dialog stayed open. One press doing nothing, in front of a
  * surface covering the page, is a keyboard trap however briefly it lasts.
  *
+ * Nor is a refused control, which would greet the reader with what they may not
+ * do.
+ *
  * Nothing to land on is an honest answer: the box itself takes focus, which is
  * what its `tabIndex={-1}` is for, and the reader's first Tab reaches the door
  * from there.
@@ -86,8 +90,9 @@ function firstControlIn(dialog: HTMLElement | null): HTMLElement | null {
     return null;
   }
   return (
-    focusableWithin(dialog).find((stop) => stop.closest(WAY_OUT) === null) ??
-    null
+    focusableWithin(dialog).find(
+      (stop) => stop.closest(WAY_OUT) === null && takesPress(stop),
+    ) ?? null
   );
 }
 

@@ -14,6 +14,7 @@ import { DataTable, type DataTableColumn } from "../../design-system/datatable";
 import { IconAction } from "../../design-system/iconaction";
 import { X } from "../../design-system/icons";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
+import { takesPress } from "../../design-system/pressable";
 import { Select, type SelectOption } from "../../design-system/select";
 import type { FieldLock } from "../../format/settinglocks";
 import { useT } from "../../i18n";
@@ -199,7 +200,7 @@ export function GroupRoleGrants({
     handBack.current = false;
     if (!dirty && document.activeElement === document.body) {
       const add = addButton.current;
-      (add && !add.disabled ? add : firstGroup.current)?.focus();
+      (add && takesPress(add) ? add : firstGroup.current)?.focus();
     }
   }, [dirty, save.isPending]);
   const editRow = (id: number, edit: Partial<GrantRow>) =>

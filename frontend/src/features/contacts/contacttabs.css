@@ -114,6 +114,7 @@
   margin-inline-start: auto;
 }
 .ct-seat-edit .btn {
+  --btnFill: transparent;
   border-color: transparent;
   background: none;
   box-shadow: none;

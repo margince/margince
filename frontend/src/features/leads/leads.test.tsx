@@ -698,7 +698,7 @@ describe("LeadsScreen + LeadScreen (B-EP09.10b, §3.5 segregation)", () => {
     );
     const confirm = () =>
       screen.getByRole("button", { name: "Reverse" }) as HTMLButtonElement;
-    expect(confirm().disabled).toBe(true);
+    expect(confirm().getAttribute("aria-disabled")).toBe("true");
     await user.type(
       screen.getByLabelText("Reason (recorded in the audit trail) *"),
       "Initial reason",
@@ -707,7 +707,7 @@ describe("LeadsScreen + LeadScreen (B-EP09.10b, §3.5 segregation)", () => {
       "Reason (recorded in the audit trail) *",
     );
     await user.clear(reason);
-    expect(confirm().disabled).toBe(true);
+    expect(confirm().getAttribute("aria-disabled")).toBe("true");
     await user.type(reason, "  Promoted the wrong prospect  ");
     await user.click(confirm());
     await waitFor(() => expect(demoteBody).not.toBeNull());
@@ -911,7 +911,9 @@ describe("LeadsScreen + LeadScreen (B-EP09.10b, §3.5 segregation)", () => {
     stubFetch(async () => jsonResponse({ ...lead, email: null }));
     render(<LeadScreen id="l-1" />);
     const button = await screen.findByTestId("lead-qualify");
-    await waitFor(() => expect(button).toBeDisabled());
+    await waitFor(() =>
+      expect(button).toHaveAttribute("aria-disabled", "true"),
+    );
     // The reason is wired to the control with aria-describedby, not stuffed
     // into a title a screen reader never announces on a disabled button.
     expect(button).toHaveAccessibleDescription(

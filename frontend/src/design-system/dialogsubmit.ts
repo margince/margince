@@ -3,6 +3,7 @@
 
 import { faceClass } from "./button";
 import { liveDialogs } from "./dialogfocus";
+import { takesPress } from "./pressable";
 
 type Submitter = HTMLButtonElement | HTMLInputElement;
 
@@ -56,8 +57,7 @@ export function submitDialogForm(dialog: HTMLElement): void {
   if (
     form === null ||
     submit === null ||
-    submit.disabled ||
-    submit.getAttribute("aria-disabled") === "true" ||
+    !takesPress(submit) ||
     submit.classList.contains(faceClass("danger"))
   ) {
     return;

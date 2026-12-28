@@ -1,4 +1,5 @@
 /** @vitest-environment happy-dom */
+import { takesPress } from "../../design-system/pressable";
 import { en } from "../../i18n/en";
 import "@testing-library/jest-dom/vitest";
 import type { QueryClient } from "@tanstack/react-query";
@@ -167,7 +168,7 @@ describe("with no service chosen", () => {
     const user = userEvent.setup();
     const dialog = await openChooser(user);
     expect(picker(dialog)).toHaveTextContent(en["messenger.pickService"]);
-    expect(confirmOf(dialog)).toBeDisabled();
+    expect(confirmOf(dialog)).toHaveAttribute("aria-disabled", "true");
     expect(confirmOf(dialog)).toHaveAccessibleDescription(
       en["messenger.pickService"],
     );
@@ -206,7 +207,7 @@ describe("with no service chosen", () => {
       }),
     ).toBeNull();
     await pickOption(user, picker(dialog), "Slack");
-    expect(confirmOf(dialog)).toBeDisabled();
+    expect(confirmOf(dialog)).toHaveAttribute("aria-disabled", "true");
     expect(confirmOf(dialog)).toHaveAccessibleDescription(
       en["messenger.chooseSlackPlan"],
     );
@@ -217,7 +218,7 @@ describe("with no service chosen", () => {
       }),
       en["channelProfile.internal"],
     );
-    expect(confirmOf(dialog)).toBeEnabled();
+    expect(takesPress(confirmOf(dialog))).toBe(true);
     await user.click(confirmOf(dialog));
     await waitFor(() =>
       expect(choices).toEqual([
@@ -249,7 +250,7 @@ describe("with no service chosen", () => {
     expect(choices).toEqual([]);
     const again = await openChooser(user);
     expect(picker(again)).toHaveTextContent(en["messenger.pickService"]);
-    expect(confirmOf(again)).toBeDisabled();
+    expect(confirmOf(again)).toHaveAttribute("aria-disabled", "true");
   });
 
   it("starts empty again once a confirmed choice is disconnected", async () => {
@@ -348,7 +349,7 @@ describe("with one service in use", () => {
     const user = userEvent.setup();
     const dialog = await openChange(user);
     expect(picker(dialog)).toHaveTextContent("Dispact");
-    expect(confirmOf(dialog)).toBeDisabled();
+    expect(confirmOf(dialog)).toHaveAttribute("aria-disabled", "true");
     expect(confirmOf(dialog)).toHaveAccessibleDescription(
       fill(en["messenger.alreadyInUse"], "Dispact"),
     );
@@ -356,7 +357,7 @@ describe("with one service in use", () => {
     expect(
       within(dialog).getByText(fill(en["messenger.switchServiceBody"], TEAMS)),
     ).toBeVisible();
-    expect(confirmOf(dialog)).toBeEnabled();
+    expect(takesPress(confirmOf(dialog))).toBe(true);
     expect(confirmOf(dialog)).toHaveClass("btn-danger");
     await user.click(confirmOf(dialog));
     await waitFor(() => expect(choices).toEqual([{ provider: "teams" }]));
@@ -577,7 +578,7 @@ describe("with two services in use", () => {
         fill(en["messenger.switchServiceBody"], "Dispact"),
       ),
     ).toBeVisible();
-    expect(confirmOf(dialog)).toBeEnabled();
+    expect(takesPress(confirmOf(dialog))).toBe(true);
     await user.click(confirmOf(dialog));
     await waitFor(() => expect(writes).toEqual([{ provider: "dispact" }]));
   });

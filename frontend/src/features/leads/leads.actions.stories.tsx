@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
+import { takesPress } from "../../design-system/pressable";
 import { en } from "../../i18n/en";
 import {
   installFetchStub,
@@ -82,7 +83,7 @@ export const Live: Story = {
     const log = await within(canvasElement).findByRole("button", {
       name: en["log.title"],
     });
-    await waitFor(() => expect(log).toBeEnabled());
+    await waitFor(() => expect(takesPress(log)).toBe(true));
     await userEvent.click(log);
     const drawer = await within(document.body).findByRole("dialog", {
       name: en["log.title"],

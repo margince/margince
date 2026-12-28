@@ -168,7 +168,7 @@ describe("an edge row in a record's history", () => {
     render(<RecordHistory kind="contact" id="p1" restore={RESTORE} />);
 
     const button = await screen.findByRole("button", { name: /^undo$/i });
-    expect(button.hasAttribute("disabled")).toBe(true);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
     expect(screen.getByText(/add the link again on this record/i)).toBeTruthy();
   });
 

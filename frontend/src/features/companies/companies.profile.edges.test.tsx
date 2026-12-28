@@ -9,6 +9,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import { takesPress } from "../../design-system/pressable";
 import { en } from "../../i18n/en";
 import { company360, companyBackstop } from "../../testing/company.fixtures";
 import { stubFetch } from "../../testing/company.testkit";
@@ -72,9 +73,9 @@ async function openProfile(company: Partial<typeof company360.company>) {
 }
 
 it("keeps a contact's job live on a colleague's company", async () => {
-  expect(await openProfile({ writable: false })).toBeEnabled();
-  expect(screen.getByTestId("edit-record")).toBeEnabled();
-  expect(screen.getByTestId("add-relationship")).toBeEnabled();
+  expect(takesPress(await openProfile({ writable: false }))).toBe(true);
+  expect(takesPress(screen.getByTestId("edit-record"))).toBe(true);
+  expect(takesPress(screen.getByTestId("add-relationship"))).toBe(true);
 });
 
 it("disables the same job on an archived company, by the page's sentence", async () => {
@@ -87,7 +88,7 @@ it("disables the same job on an archived company, by the page's sentence", async
     screen.getByTestId("edit-record"),
     screen.getByTestId("add-relationship"),
   ]) {
-    expect(verb).toBeDisabled();
+    expect(verb).toHaveAttribute("aria-disabled", "true");
     expect(verb).toHaveAccessibleDescription(en["record.archivedReadOnly"]);
   }
 });

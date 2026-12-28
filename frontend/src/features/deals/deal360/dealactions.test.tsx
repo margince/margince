@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { takesPress } from "../../../design-system/pressable";
 import { ShellWindows } from "../../../testing/shellwindows";
 import "@testing-library/jest-dom/vitest";
 
@@ -94,7 +95,7 @@ describe("the deal header's Email verb", () => {
     mount({ deal: ["read"], activity: ["create"] });
 
     const email = await screen.findByRole("button", { name: "Email" });
-    await expect.poll(() => email.hasAttribute("disabled")).toBe(false);
+    await expect.poll(() => takesPress(email)).toBe(true);
   });
 });
 
@@ -115,7 +116,7 @@ describe("the deal header's Meet verb", () => {
     await waitFor(() =>
       expect(meet()).toHaveAccessibleDescription(en["deal.meetNeedsCompany"]),
     );
-    expect(meet()).toBeDisabled();
+    expect(meet()).toHaveAttribute("aria-disabled", "true");
     const host = meet().closest(".icon-action");
     if (!(host instanceof HTMLElement)) {
       throw new Error("the Meet verb lost its tooltip host");
@@ -135,14 +136,14 @@ describe("the deal header's Meet verb", () => {
         en["deal.meetCompanyWithheld"],
       ),
     );
-    expect(meet()).toBeDisabled();
+    expect(meet()).toHaveAttribute("aria-disabled", "true");
     expect(meet()).not.toHaveAccessibleDescription(en["deal.meetNeedsCompany"]);
   });
 
   it("offers Meet with no refusal on a deal with a company", async () => {
     mount(grants, { company_id: "01a02000-0000-7000-8000-000000000001" });
 
-    await waitFor(() => expect(meet()).toBeEnabled());
+    await waitFor(() => expect(takesPress(meet())).toBe(true));
     expect(meet()).not.toHaveAccessibleDescription(en["deal.meetNeedsCompany"]);
   });
 
@@ -166,7 +167,7 @@ describe("the deal header's Meet verb", () => {
         },
       },
     );
-    await waitFor(() => expect(meet()).toBeEnabled());
+    await waitFor(() => expect(takesPress(meet())).toBe(true));
     await user.click(meet());
     settleSearch();
     return user;
@@ -203,7 +204,7 @@ describe("the deal's record keys", () => {
     renderHook(() => useShortcutDispatcher());
     mount(grants);
     const log = await screen.findByRole("button", { name: en["log.title"] });
-    await waitFor(() => expect(log).toBeEnabled());
+    await waitFor(() => expect(takesPress(log)).toBe(true));
     return log;
   }
 
@@ -355,7 +356,9 @@ describe("the deal header's overflow menu", () => {
     const reopen = await screen.findByRole("button", {
       name: en["deal.reopen"],
     });
-    await waitFor(() => expect(reopen).toBeDisabled());
+    await waitFor(() =>
+      expect(reopen).toHaveAttribute("aria-disabled", "true"),
+    );
     expect(reopen).toHaveAttribute("aria-describedby", "deal-archived");
   });
 
@@ -367,8 +370,8 @@ describe("the deal header's overflow menu", () => {
       await screen.findByRole("button", { name: en["deal.reopen"] }),
     ).toBeVisible();
     expect(
-      screen.getByRole("button", { name: en["deal.archive"] }),
-    ).toBeEnabled();
+      takesPress(screen.getByRole("button", { name: en["deal.archive"] })),
+    ).toBe(true);
   });
 
   it("leaves a read-only deal only its link", async () => {
@@ -377,8 +380,8 @@ describe("the deal header's overflow menu", () => {
 
     // Copying a link changes nothing, so a reader who may only read keeps it.
     expect(
-      screen.getByRole("button", { name: en["record.copyLink"] }),
-    ).toBeEnabled();
+      takesPress(screen.getByRole("button", { name: en["record.copyLink"] })),
+    ).toBe(true);
     for (const name of [
       en["log.addTask"],
       en["deal.reopen"],
@@ -420,7 +423,9 @@ describe("the deal header's overflow menu", () => {
     await user.click(stage);
     expect(stage).toHaveAttribute("aria-pressed", "true");
     expect(
-      within(dialog).getByRole("button", { name: en["deal.reopen"] }),
-    ).toBeEnabled();
+      takesPress(
+        within(dialog).getByRole("button", { name: en["deal.reopen"] }),
+      ),
+    ).toBe(true);
   });
 });

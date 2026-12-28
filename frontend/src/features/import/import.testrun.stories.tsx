@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { takesPress } from "../../design-system/pressable";
 import { en as englishCopy } from "../../i18n/en";
 import { isRecord } from "../../lib/problembody";
 import { formatFixture } from "../../testing/import.fixtures";
@@ -212,7 +213,7 @@ export const ImportAnyway: Story = {
     const button = await canvas.findByRole("button", {
       name: /^Import [\d,]+ rows anyway$/,
     });
-    await waitFor(() => expect(button).toBeEnabled());
+    await waitFor(() => expect(takesPress(button)).toBe(true));
   },
 };
 

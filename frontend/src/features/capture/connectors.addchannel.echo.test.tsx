@@ -3,6 +3,7 @@ import "@testing-library/jest-dom/vitest";
 
 import { act, cleanup, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { takesPress } from "../../design-system/pressable";
 import { en } from "../../i18n/en";
 import { hashWithParams } from "../../lib/urlstate";
 import { AddChannelDialog } from "./connectors.addchannel";
@@ -104,7 +105,7 @@ describe("the reply from the provider's app", () => {
       within(list).queryByText(/^Reply sent .* and filed$/),
     ).not.toBeInTheDocument();
     // The customer's side is proved, so the reply does not hold the way on.
-    expect(nextButton()).toBeEnabled();
+    expect(takesPress(nextButton())).toBe(true);
   });
 
   it("is filed once the account reports a newer echo, and the test message keeps its line", async () => {
@@ -151,7 +152,7 @@ describe("the reply from the provider's app", () => {
         exact: false,
       }),
     ).toBeVisible();
-    expect(nextButton()).toBeEnabled();
+    expect(takesPress(nextButton())).toBe(true);
     updateAccount(server, "whatsapp", { lastEchoAt: REPLY_SENT });
     await poll();
     expect(

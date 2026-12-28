@@ -12,6 +12,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
+import { takesPress } from "../../design-system/pressable";
 import { pickOption } from "../../design-system/select-testing";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
@@ -222,7 +223,7 @@ describe("LeadBulkBar — disqualify", () => {
     ).toBeNull();
     const dialog = await openDisqualify(user);
     const confirm = within(dialog).getByRole("button", { name: "Disqualify" });
-    expect(confirm).toBeDisabled();
+    expect(confirm).toHaveAttribute("aria-disabled", "true");
     expect(
       within(dialog).getByText(englishCopy["lead.disqualify.reasonRequired"]),
     ).toBeTruthy();
@@ -599,7 +600,7 @@ describe("LeadBulkBar — confirm and busy state", () => {
       ).toBeEnabled(),
     );
     await user.click(more);
-    expect(await disqualify()).toBeEnabled();
+    expect(takesPress(await disqualify())).toBe(true);
   });
 });
 
@@ -675,7 +676,7 @@ describe("reviewing dormant imports", () => {
     });
     await user.click(confirm);
     expect(deletions).toEqual([]);
-    expect(confirm.hasAttribute("disabled")).toBe(true);
+    expect(confirm.getAttribute("aria-disabled")).toBe("true");
   });
   it("keeps the cleanup controls out of a read-only selection", async () => {
     stubFetch();

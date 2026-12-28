@@ -217,7 +217,10 @@ it("reviews a conflicting saved version without losing the draft, then saves tha
     screen.getByDisplayValue("Another controller's saved text"),
   ).toBeDisabled();
   expect(versions).toEqual([7]);
-  expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Save" })).toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
   await user.click(
     screen.getByRole("button", {
       name: englishCopy["settings.signatureReviewKeepDraft"],

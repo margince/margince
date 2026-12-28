@@ -230,7 +230,10 @@ describe("ConnectFlow from a vendor the page already picked", () => {
     render({ startFrom: "google" });
     await user.click(screen.getByRole("checkbox", { name: /^Mail/ }));
     await user.click(screen.getByRole("checkbox", { name: /^Calendar/ }));
-    expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Continue" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     expect(
       screen.getByText(englishCopy["connectFlow.pickService"]),
     ).toBeTruthy();
@@ -283,7 +286,10 @@ describe("ConnectFlow from the start", () => {
     expect(
       screen.getByRole("heading", { name: englishCopy["connectFlow.title"] }),
     ).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Continue" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     await user.click(screen.getByRole("radio", { name: /^Microsoft 365/ }));
     await user.click(screen.getByRole("button", { name: "Continue" }));
     expect(
