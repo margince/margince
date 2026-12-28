@@ -39,7 +39,6 @@
 .copyable-row-compact > .copyable-row-line > .code-block {
   flex: 0 1 auto;
 }
-/* On a phone the verbs end at the right edge, also one that wraps. */
 @media (max-width: 640px) {
   .copyable-row-compact > .copyable-row-line {
     justify-content: flex-end;

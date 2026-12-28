@@ -261,7 +261,8 @@ export const AtPhoneWidth: Story = {
 
 /**
  * `verbsAtEnd` at 390px: a short verb stays beside the name, and a pair too
- * wide for that line goes under the text. Both end at the right edge.
+ * wide for that line goes under the text. Both end at the right edge. A long
+ * address is cut short.
  */
 export const VerbsAtEndOnPhone: Story = {
   render: () => (
@@ -292,18 +293,28 @@ export const VerbsAtEndOnPhone: Story = {
             name="Zalo"
             action={<Button variant="ghost">Get code</Button>}
           />
+          <ProviderRow
+            mark={<ProviderMark providerKey="google" />}
+            name="Google"
+            account="customer.service.southern.region@brandt-automotive.example"
+            action={<Button variant="ghost">Remove</Button>}
+          />
         </ProviderList>
       </Card>
     </div>
   ),
   play: async ({ canvasElement }) => {
-    // browser: layout, every row's last verb ends where the row ends
-    for (const row of canvasElement.querySelectorAll<HTMLElement>(
-      ".provider-row",
-    )) {
+    // browser: layout, verbs end where the row ends, and the text stays beside the mark
+    const rows = canvasElement.querySelectorAll<HTMLElement>(".provider-row");
+    await expect(rows).toHaveLength(4);
+    for (const row of rows) {
       const verbs = within(row).getAllByRole("button");
       const end = verbs.at(-1)?.getBoundingClientRect().right ?? 0;
       await expect(end).toBeCloseTo(row.getBoundingClientRect().right, 0);
+      const [mark, text] = row.children;
+      await expect(text?.getBoundingClientRect().top).toBeLessThan(
+        mark?.getBoundingClientRect().bottom ?? 0,
+      );
     }
   },
   parameters: { layout: "fullscreen" },

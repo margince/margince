@@ -24,6 +24,7 @@ import {
   StoryProviders,
 } from "../../testing/story-utils";
 import { ChatIdentitiesPanel } from "./chatidentities";
+import { settingsSectionKeys } from "./settingssections";
 
 type Identity = components["schemas"]["ChatIdentity"];
 type Network = Identity["network"];
@@ -41,6 +42,7 @@ const CONFIRMED: Identity = {
 let listed: Identity[];
 let writes: string[];
 let refuseWrites: boolean;
+let refuseReads: boolean;
 
 const say = (key: MessageKey, params?: Record<string, string>) =>
   translate("en", key, params);
@@ -50,9 +52,6 @@ const verb = (key: MessageKey, name = "WhatsApp") =>
 
 const button = (key: MessageKey, name?: string) =>
   screen.getByRole("button", { name: verb(key, name) });
-
-const noButton = (key: MessageKey) =>
-  expect(screen.queryByRole("button", { name: verb(key) })).toBeNull();
 
 const clock = (iso: string) => formatTimeOfDay(iso, "en", FIXTURE_TIMEZONE);
 
@@ -76,6 +75,7 @@ function answerStart(network: Network) {
 function answerRemove(network: Network) {
   return () => {
     writes.push(`DELETE ${network}`);
+    if (refuseWrites) return jsonResponse({ status: 500 }, 500);
     list(null, network);
     return new Response(null, { status: 204 });
   };
@@ -88,7 +88,10 @@ function Card() {
 async function open(grants: Parameters<typeof meRoute>[0] = {}) {
   installFetchStub({
     "GET /me": meRoute(grants),
-    "GET /me/chat-identities": () => jsonResponse({ data: listed }),
+    "GET /me/chat-identities": () =>
+      refuseReads
+        ? jsonResponse({ status: 503 }, 503)
+        : jsonResponse({ data: listed }),
     "POST /me/chat-identities/whatsapp": answerStart("whatsapp"),
     "DELETE /me/chat-identities/whatsapp": answerRemove("whatsapp"),
   });
@@ -117,6 +120,7 @@ beforeEach(() => {
   listed = [];
   writes = [];
   refuseWrites = false;
+  refuseReads = false;
 });
 
 afterEach(() => {
@@ -291,12 +295,102 @@ it("says in the row that no code came", async () => {
   expect(button("account.chatGetCode")).toBeInTheDocument();
 });
 
-it("tells the member what a confirmed Zalo account is for", async () => {
-  listed = [{ ...CONFIRMED, network: "zalo" }];
+it("says in the row that an account was not removed, until it is", async () => {
+  listed = [CONFIRMED];
+  refuseWrites = true;
+  const user = await open();
+  await user.click(button("account.chatRemove"));
+  await pass(0);
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    say("account.chatFailed"),
+  );
+
+  refuseWrites = false;
+  await user.click(button("account.chatRemove"));
+  await pass(0);
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(button("account.chatGetCode")).toBeInTheDocument();
+});
+
+it.each<[string, Identity]>([
+  ["was confirmed", CONFIRMED],
+  ["expired", { network: "whatsapp", expires_at: at(-1) }],
+])("drops a refused Cancel once the code %s", async (_, row) => {
+  const user = await open();
+  await user.click(button("account.chatGetCode"));
+  await pass(0);
+  refuseWrites = true;
+  await user.click(button("account.chatCancel"));
+  await pass(0);
+  expect(screen.getByRole("alert")).toBeInTheDocument();
+
+  if (row.expires_at) await pass(10 * MINUTE);
+  listed = [row];
+  await pass(3000);
+
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("tells the member what a confirmed Zalo account is for, on its row alone", async () => {
+  listed = [
+    CONFIRMED,
+    { ...CONFIRMED, network: "telegram" },
+    { ...CONFIRMED, network: "zalo" },
+  ];
   await open();
-  expect(
-    screen.getByText(say("account.chatZaloSubmissionHelp")),
-  ).toBeInTheDocument();
+  const [line, ...others] = screen.getAllByText(
+    say("account.chatZaloSubmissionHelp"),
+  );
+  expect(others).toEqual([]);
+  expect(line?.closest(".provider-row")).toContainElement(
+    button("account.chatRemove", "Zalo"),
+  );
+});
+
+it("keeps the code through a refresh that fails", async () => {
+  const user = await open();
+  await user.click(button("account.chatGetCode"));
+  await pass(0);
+
+  refuseReads = true;
+  await pass(3000);
+
+  expect(screen.getByRole("alert")).toBeInTheDocument();
+  expect(screen.getByText("K7M2QX9A")).toBeInTheDocument();
+});
+
+it("forgets a code that was canceled in another tab", async () => {
+  const user = await open();
+  await user.click(button("account.chatGetCode"));
+  await pass(0);
+
+  list(null);
+  await pass(3000);
+  expect(screen.queryByText("K7M2QX9A")).toBeNull();
+  await pass(10 * MINUTE);
+
+  expect(screen.queryByText(say("account.chatExpired"))).toBeNull();
+});
+
+it("says the code expired when the list dropped it just before", async () => {
+  const user = await open();
+  await user.click(button("account.chatGetCode"));
+  await pass(9 * MINUTE + 50_000);
+
+  list(null);
+  await pass(15_000);
+
+  expect(screen.getByText(say("account.chatExpired"))).toBeInTheDocument();
+});
+
+it("describes Copy code by where to send the code and until when", async () => {
+  const user = await open();
+  await user.click(button("account.chatGetCode"));
+  await pass(0);
+
+  expect(button("account.chatCodeCopy")).toHaveAccessibleDescription(
+    say("account.chatCode", { network: "WhatsApp", time: clock(at(10)) }),
+  );
 });
 
 it("moves focus to Copy code, and back to Get code once the code is gone", async () => {
@@ -328,15 +422,31 @@ it("moves focus to the card's title when the account is confirmed", async () => 
   ).toHaveFocus();
 });
 
-it("leaves focus alone when a row changes that did not hold it", async () => {
-  listed = [{ network: "whatsapp", expires_at: at(10) }];
-  await open();
-  button("account.chatGetCode", "Zalo").focus();
+it("moves focus to the title, not to Remove, when an expired code was accepted", async () => {
+  const user = await open();
+  await user.click(button("account.chatGetCode"));
+  await pass(10 * MINUTE);
+  expect(button("account.chatGetCode")).toHaveFocus();
 
   listed = [CONFIRMED];
   await pass(3000);
 
-  expect(button("account.chatGetCode", "Zalo")).toHaveFocus();
+  expect(button("account.chatRemove")).toBeInTheDocument();
+  expect(
+    screen.getByRole("heading", { name: say("account.chatGroup") }),
+  ).toHaveFocus();
+  expect(confirmedToast()).toBeInTheDocument();
+});
+
+it("leaves focus alone when a row changes that did not hold it", async () => {
+  listed = [{ network: "whatsapp", expires_at: at(10) }];
+  await open();
+  button("account.chatGetCode", "Telegram").focus();
+
+  listed = [CONFIRMED];
+  await pass(3000);
+
+  expect(button("account.chatGetCode", "Telegram")).toHaveFocus();
 });
 
 it("names each row's verb after its network", async () => {
@@ -349,7 +459,17 @@ it("names each row's verb after its network", async () => {
       verb("account.chatGetCode", name),
     ),
   );
-  noButton("account.chatRemove");
+});
+
+it("offers every network it draws to the settings search", async () => {
+  await open();
+  const drawn = screen
+    .getAllByRole("heading", { level: 3 })
+    .map((heading) => heading.textContent);
+  expect(drawn).toHaveLength(3);
+  expect(settingsSectionKeys("account").map((key) => say(key))).toEqual(
+    expect.arrayContaining(drawn),
+  );
 });
 
 it("links to Messaging accounts for a reader who may open Integrations", async () => {

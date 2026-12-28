@@ -19761,7 +19761,7 @@ export const en = {
   "account.chatZalo": "Zalo",
   "account.chatGroup": "Chat accounts for forwarding",
   "account.chatGroupHelp":
-    "Customer messages forwarded from a confirmed account are filed under the customer, not you. Its other chats are never synced.",
+    "Customer messages forwarded from a confirmed account are filed under the customer, not you. Confirming an account does not sync its chats.",
   "account.chatAdminOpen": "Messaging accounts",
   "account.chatGetCode": "Get code",
   "account.chatGetNewCode": "Get new code",
@@ -19778,7 +19778,7 @@ export const en = {
     "Send the code from your {network} by {time}, or get a new one.",
   "account.chatExpired": "The code expired. Get a new one.",
   "account.chatZaloSubmissionHelp":
-    "Everything you send to the company Zalo account counts as a customer message.",
+    "When Margince asks who wrote a message, reply with the customer’s contact card.",
   "account.chatConfirmedToast": "{network} confirmed",
   "account.chatCancel": "Cancel",
   "account.chatCanceled": "Code canceled",

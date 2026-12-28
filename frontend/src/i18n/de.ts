@@ -20042,7 +20042,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "account.chatZalo": "Zalo",
   "account.chatGroup": "Chat-Konten für Weiterleitungen",
   "account.chatGroupHelp":
-    "Kundennachrichten, die du von einem bestätigten Konto weiterleitest, werden beim Kunden abgelegt, nicht bei dir. Andere Chats des Kontos werden nie synchronisiert.",
+    "Kundennachrichten, die du von einem bestätigten Konto weiterleitest, werden beim Kunden abgelegt, nicht bei dir. Die Bestätigung synchronisiert die Chats des Kontos nicht.",
   "account.chatAdminOpen": "Nachrichtenkonten",
   "account.chatGetCode": "Code anfordern",
   "account.chatGetNewCode": "Neuen Code anfordern",
@@ -20059,7 +20059,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Sende den Code bis {time} von deinem {network}-Konto oder fordere einen neuen an.",
   "account.chatExpired": "Der Code ist abgelaufen. Fordere einen neuen an.",
   "account.chatZaloSubmissionHelp":
-    "Alles, was du an das Zalo-Konto des Unternehmens sendest, gilt als Kundennachricht.",
+    "Wenn Margince fragt, wer eine Nachricht geschrieben hat, antworte mit der Kontaktkarte des Kunden.",
   "account.chatConfirmedToast": "{network} bestätigt",
   "account.chatCancel": "Abbrechen",
   "account.chatCanceled": "Code verworfen",

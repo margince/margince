@@ -217,8 +217,9 @@ export function CopyableRow({
   testId?: string;
   ref?: Ref<HTMLDivElement>;
   primary?: boolean;
-  /** The button's own word and accessible name, where the row says more than `copy.label`. */
-  button?: Readonly<{ text?: string; name?: string }>;
+  /** The button's own word and accessible name, where the row says more than
+   *  `copy.label`, and the id of a line that explains the value. */
+  button?: Readonly<{ text?: string; name?: string; describedBy?: string }>;
   /** For a value of a few letters, such as a one-time code: it keeps its own width. */
   compact?: boolean;
   /** A second verb on the line, after Copy. */
@@ -233,6 +234,7 @@ export function CopyableRow({
         <Button
           variant={primary ? "primary" : "ghost"}
           aria-label={button?.name}
+          aria-describedby={button?.describedBy}
           data-testid={testId && `${testId}-copy`}
           onClick={copy.copy}
         >

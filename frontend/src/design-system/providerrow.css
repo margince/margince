@@ -148,6 +148,10 @@
     flex: 1 1 auto;
     width: min-content;
   }
+  /* A long address is cut to the column, never a reason to break the line. */
+  .provider-list-verbs-end .provider-row-account {
+    contain: inline-size;
+  }
   .provider-list-verbs-end .provider-row-actions {
     margin-inline-start: auto;
     justify-content: flex-end;

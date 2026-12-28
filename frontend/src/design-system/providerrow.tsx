@@ -42,7 +42,7 @@ const ListHeadingLevel = createContext<ProviderHeadingLevel | undefined>(
 
 /**
  * One connected account. It shows the vendor's mark, its name with a status,
- * the account it reads, what it brings in, and the one verb that matters now.
+ * the account it reads, what it brings in, and the verb that matters now.
  *
  * Use SettingRow for a decision (a label and the control that answers it).
  * Use this for a thing somebody connected. SettingRow cannot draw the mark
@@ -90,7 +90,7 @@ export function ProviderRow({
    * as files that could not be filed. In ProviderRowFolds the row starts open.
    */
   attention?: boolean;
-  /** The one visible verb: Connect, Reconnect, Set up. */
+  /** The visible verb: Connect, Reconnect, Set up. Two when both are short. */
   action?: ReactNode;
   /** An OverflowMenu holding every other verb, in words. */
   menu?: ReactNode;

@@ -19478,7 +19478,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "account.chatZalo": "Zalo",
   "account.chatGroup": "Tài khoản chat dùng để chuyển tiếp tin nhắn",
   "account.chatGroupHelp":
-    "Tin nhắn của khách mà bạn chuyển tiếp từ tài khoản đã xác minh sẽ được lưu vào hồ sơ của khách, không lưu vào hồ sơ của bạn. Các cuộc chat khác của tài khoản không bao giờ được đồng bộ.",
+    "Tin nhắn của khách mà bạn chuyển tiếp từ tài khoản đã xác minh sẽ được lưu vào hồ sơ của khách, không lưu vào hồ sơ của bạn. Việc xác minh không đồng bộ các cuộc chat của tài khoản.",
   "account.chatAdminOpen": "Tài khoản nhắn tin",
   "account.chatGetCode": "Lấy mã",
   "account.chatGetNewCode": "Lấy mã mới",
@@ -19495,7 +19495,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Gửi mã từ {network} của bạn trước {time}, hoặc lấy mã mới.",
   "account.chatExpired": "Mã đã hết hiệu lực. Hãy lấy mã mới.",
   "account.chatZaloSubmissionHelp":
-    "Mọi tin nhắn bạn gửi đến tài khoản Zalo của công ty được xem là tin nhắn của khách.",
+    "Khi Margince hỏi ai đã viết tin nhắn, hãy trả lời bằng thẻ liên hệ của khách.",
   "account.chatConfirmedToast": "Đã xác minh {network}",
   "account.chatCancel": "Hủy",
   "account.chatCanceled": "Đã hủy mã",

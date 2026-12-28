@@ -258,12 +258,9 @@ async function expectTabDraws(
     for (const name of providerNames(view.container, offered)) drawn.add(name);
     // Sorted lists rather than sets, so a failure names the odd one out.
     expect([...drawn].sort(stable), address).toEqual(
-      [
-        ...new Set([
-          ...offered,
-          ...notOffered.map(({ key }) => t(key)),
-        ]),
-      ].sort(stable),
+      [...new Set([...offered, ...notOffered.map(({ key }) => t(key))])].sort(
+        stable,
+      ),
     );
   });
   const filters = notOffered

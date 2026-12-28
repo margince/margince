@@ -6,6 +6,7 @@ import {
   type ReactNode,
   type RefObject,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -100,6 +101,12 @@ type Removal = Readonly<{
   said: "account.chatCanceled" | "account.chatRemoved";
 }>;
 
+const REMOVAL_OFFERED: Partial<Record<Step, Removal["said"]>> = {
+  code: "account.chatCanceled",
+  waiting: "account.chatCanceled",
+  confirmed: "account.chatRemoved",
+};
+
 function useRemove(toast: Toast, onRemoved: () => void) {
   const t = useT();
   const written = useWrittenIdentity();
@@ -118,54 +125,70 @@ function useRemove(toast: Toast, onRemoved: () => void) {
   });
 }
 
-/** The code this tab asked for, never put in the query cache, and the step its
- *  network is at. A late code is filed as a customer message, so it goes on time. */
-function useChatCode(identity: Identity | undefined) {
-  const [kept, setKept] = useState<Started | "expired" | "canceled" | null>(
-    null,
-  );
-  const confirmed = identity?.account_hint !== undefined;
-  const until = confirmed ? undefined : identity?.expires_at;
-  const started = typeof kept === "string" ? null : kept;
-  const now = useNow(until !== undefined || started !== null ? 1000 : 0);
-  // The list loses the row a moment after the cancel lands.
-  const waiting =
-    kept !== "canceled" && until !== undefined && now < Date.parse(until);
-  const ended = started?.expires_at ?? until;
-  if (kept === "expired") {
-    if (waiting || confirmed) setKept(null);
-  } else if (kept === "canceled") {
-    if (until === undefined) setKept(null);
-  } else if (ended !== undefined && now >= Date.parse(ended)) {
-    setKept("expired");
+/** What this tab remembers of a network's code. The code is never put in the
+ *  query cache, because the server shows it once. */
+type Kept = Readonly<{
+  started: Started | null;
+  /** The end time the list last gave for a waiting code. */
+  listed: string | undefined;
+  /** `canceled` holds until the list drops the row, a moment after the cancel. */
+  ended: "expired" | "canceled" | null;
+}>;
+
+const NOTHING_KEPT: Kept = { started: null, listed: undefined, ended: null };
+
+// A row that leaves the list this long before its end time did not expire.
+const EXPIRY_MARGIN_MS = 60_000;
+
+const isConfirmed = (row: Identity | undefined) =>
+  row?.account_hint !== undefined;
+
+const passed = (instant: string, now: number) => now >= Date.parse(instant);
+
+/** What to keep after the list says `row` at `now`. A late code is filed as a
+ *  customer message, so one past its end time is dropped. */
+function nextKept(kept: Kept, row: Identity | undefined, now: number): Kept {
+  if (isConfirmed(row)) return NOTHING_KEPT;
+  const until = row?.expires_at;
+  if (kept.ended === "canceled") return until ? kept : NOTHING_KEPT;
+  if (kept.ended === "expired") {
+    return until && !passed(until, now) ? NOTHING_KEPT : kept;
   }
-  const code =
-    waiting && started && Date.parse(started.expires_at) === Date.parse(until)
-      ? started.code
-      : null;
-  return {
-    code,
-    step: stepOf({ confirmed, waiting, code, expired: kept === "expired" }),
-    until,
-    keep: setKept,
-    drop: () => setKept("canceled"),
-  };
+  const end = kept.started?.expires_at ?? until;
+  if (end && passed(end, now)) return { ...NOTHING_KEPT, ended: "expired" };
+  const takenBack = kept.listed !== undefined && until === undefined;
+  if (takenBack && end && !passed(end, now + EXPIRY_MARGIN_MS)) {
+    return NOTHING_KEPT;
+  }
+  return kept.listed === until ? kept : { ...kept, listed: until };
 }
 
-function stepOf({
-  confirmed,
-  waiting,
-  code,
-  expired,
-}: Readonly<{
-  confirmed: boolean;
-  waiting: boolean;
-  code: string | null;
-  expired: boolean;
-}>): Step {
-  if (confirmed) return "confirmed";
-  if (waiting) return code === null ? "waiting" : "code";
-  return expired ? "expired" : "none";
+function stepOf(kept: Kept, row: Identity | undefined, now: number): Step {
+  if (isConfirmed(row)) return "confirmed";
+  if (kept.ended !== null) return kept.ended === "expired" ? "expired" : "none";
+  const until = row?.expires_at;
+  if (until === undefined || passed(until, now)) return "none";
+  // Another tab's newer code replaces this one, and has an end time of its own.
+  const own = kept.started?.expires_at;
+  return own !== undefined && Date.parse(own) === Date.parse(until)
+    ? "code"
+    : "waiting";
+}
+
+/** The step a network is at, and the code this tab asked for while it works. */
+function useChatCode(row: Identity | undefined) {
+  const [kept, setKept] = useState(NOTHING_KEPT);
+  const ticks = row?.expires_at !== undefined || kept.started !== null;
+  const now = useNow(ticks ? 1000 : 0);
+  const current = nextKept(kept, row, now);
+  if (current !== kept) setKept(current);
+  const step = stepOf(current, row, now);
+  return {
+    step,
+    code: step === "code" ? (current.started?.code ?? null) : null,
+    keep: (started: Started) => setKept({ ...NOTHING_KEPT, started }),
+    drop: () => setKept({ ...NOTHING_KEPT, ended: "canceled" }),
+  };
 }
 
 /** Says once that a code asked for here arrived. An account that was already
@@ -174,7 +197,7 @@ function useConfirmedToast(step: Step, message: string, toast: Toast) {
   const awaited = useRef(false);
   useEffect(() => {
     if (step === "confirmed" && awaited.current) toast.show(message);
-    // An expired code keeps the wait: one sent in time may still be read late.
+    // The list may report late that a code sent just before its end was accepted.
     if (step !== "expired") {
       awaited.current = step === "code" || step === "waiting";
     }
@@ -185,11 +208,11 @@ function useConfirmedToast(step: Step, message: string, toast: Toast) {
  *  or to the panel's title once confirmed, where the next one is Remove. */
 function useRowFocus(step: Step) {
   const row = useRef<HTMLDivElement>(null);
-  const left = useRef(false);
+  const lostFocus = useRef(false);
   const panelTitle = usePanelTitle();
   useLayoutEffect(() => {
-    if (!left.current) return;
-    left.current = false;
+    if (!lostFocus.current) return;
+    lostFocus.current = false;
     if (document.activeElement !== document.body) return;
     const next =
       step === "confirmed"
@@ -199,8 +222,8 @@ function useRowFocus(step: Step) {
   });
   return {
     row,
-    onLeft: () => {
-      left.current = true;
+    onFocusLost: () => {
+      lostFocus.current = true;
     },
   };
 }
@@ -208,10 +231,10 @@ function useRowFocus(step: Step) {
 /** Keyed by step, so it unmounts while focus is still on the leaving control. */
 function StepFocus({
   row,
-  onLeft,
-}: Readonly<{ row: RefObject<HTMLElement | null>; onLeft: () => void }>) {
+  onFocusLost,
+}: Readonly<{ row: RefObject<HTMLElement | null>; onFocusLost: () => void }>) {
   useFocusHandoff(row, () => {
-    onLeft();
+    onFocusLost();
     return null;
   });
   return null;
@@ -230,25 +253,34 @@ function ChatIdentityRow({
 }>) {
   const t = useT();
   const name = t(label);
-  const { code, step, until, keep, drop } = useChatCode(identity);
+  const { code, step, keep, drop } = useChatCode(identity);
   const start = useStart(keep);
   const remove = useRemove(toast, drop);
-  const { row, onLeft } = useRowFocus(step);
+  const { row, onFocusLost } = useRowFocus(step);
   useConfirmedToast(
     step,
     t("account.chatConfirmedToast", { network: name }),
     toast,
   );
-  const line = useStepLine(network, name, step, until);
-  // A confirmed account needs no code, so a refused one is no longer news.
-  const failure = remove.error ?? (step === "confirmed" ? null : start.error);
+  const line = useStepLine(network, name, step, identity?.expires_at);
+  const lineId = useId();
+  const describedBy = line === undefined ? undefined : lineId;
+  // A refusal is news only while the row still offers the verb it refused.
+  const removeRefused =
+    remove.variables?.said === REMOVAL_OFFERED[step] ? remove.error : null;
+  const startRefused = step === "confirmed" ? null : start.error;
+  const failure = removeRefused ?? startRefused;
 
-  const getCode = (verb: "account.chatGetCode" | "account.chatGetNewCode") => (
+  const getCodeButton = (
+    verb: "account.chatGetCode" | "account.chatGetNewCode",
+  ) => (
     <Button
+      key={verb}
       variant="ghost"
       pending={start.isPending}
       waiting={remove.isPending}
       aria-label={t("table.rowVerb", { verb: t(verb), name })}
+      aria-describedby={describedBy}
       onClick={() => {
         remove.reset();
         start.mutate(network);
@@ -257,11 +289,12 @@ function ChatIdentityRow({
       {t(verb)}
     </Button>
   );
-  const takeOff = (
+  const removeButton = (
     verb: "account.chatCancel" | "account.chatRemove",
     said: Removal["said"],
   ) => (
     <Button
+      key={verb}
       variant="ghost"
       pending={remove.isPending}
       waiting={start.isPending}
@@ -274,36 +307,41 @@ function ChatIdentityRow({
       {t(verb)}
     </Button>
   );
-  const cancel = takeOff("account.chatCancel", "account.chatCanceled");
+  const cancel = removeButton("account.chatCancel", "account.chatCanceled");
   const actions: Record<Step, ReactNode> = {
-    none: getCode("account.chatGetCode"),
-    expired: getCode("account.chatGetCode"),
+    none: getCodeButton("account.chatGetCode"),
+    expired: getCodeButton("account.chatGetCode"),
     // Its Cancel stands beside the code, on the line under the text.
     code: undefined,
     waiting: (
       <>
-        {getCode("account.chatGetNewCode")}
+        {getCodeButton("account.chatGetNewCode")}
         {cancel}
       </>
     ),
-    confirmed: takeOff("account.chatRemove", "account.chatRemoved"),
+    confirmed: removeButton("account.chatRemove", "account.chatRemoved"),
   };
 
   return (
     <div ref={row}>
-      <StepFocus key={step} row={row} onLeft={onLeft} />
+      <StepFocus key={step} row={row} onFocusLost={onFocusLost} />
       <ProviderRow
         mark={<ProviderMark providerKey={network} />}
         name={name}
         status={statusOf(step, t)}
         account={identity?.account_hint}
-        facts={line}
+        facts={line === undefined ? undefined : <span id={lineId}>{line}</span>}
         action={actions[step]}
       >
         {code !== null || failure ? (
           <>
             {code !== null && (
-              <ChatCode code={code} name={name} cancel={cancel} />
+              <ChatCode
+                code={code}
+                name={name}
+                describedBy={describedBy}
+                cancel={cancel}
+              />
             )}
             <ErrorLine>
               {failure
@@ -362,8 +400,14 @@ function useStepLine(
 function ChatCode({
   code,
   name,
+  describedBy,
   cancel,
-}: Readonly<{ code: string; name: string; cancel: ReactNode }>) {
+}: Readonly<{
+  code: string;
+  name: string;
+  describedBy: string | undefined;
+  cancel: ReactNode;
+}>) {
   const t = useT();
   const copy = useClipboardCopy(code, {
     copy: t("account.chatCodeCopy"),
@@ -376,7 +420,10 @@ function ChatCode({
       text={code}
       label={t("table.rowVerb", { verb: t("account.chatCodeLabel"), name })}
       copy={copy}
-      button={{ name: t("table.rowVerb", { verb: copy.label, name }) }}
+      button={{
+        name: t("table.rowVerb", { verb: copy.label, name }),
+        describedBy,
+      }}
       action={cancel}
     />
   );
