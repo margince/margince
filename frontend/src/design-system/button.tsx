@@ -248,7 +248,6 @@ export function Button({
     faceClass(drawn),
     iconOnly ? "btn-icon" : "",
     unavailable ? "btn-unavailable" : "",
-    refused ? "btn-refused" : "",
     className ?? "",
   ]
     .filter(Boolean)
@@ -286,6 +285,7 @@ export function Button({
       title={refused ? undefined : attrs.title}
       ref={useSharedRef(drawnAt, ref)}
       className={classes}
+      data-refused={refused ? "" : undefined}
       data-align={align === "start" ? "start" : undefined}
       disabled={barred}
       aria-disabled={held !== undefined || undefined}

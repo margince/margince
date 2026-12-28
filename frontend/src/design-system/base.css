@@ -421,11 +421,11 @@
 }
 /* Refused, it looks as `disabled` does. There the ink fades into the page and
    not into the button's own fill, so a word on a filled button stays legible. */
-.btn-refused {
+.btn[data-refused] {
   --btnInkUnder: var(--ground);
 }
-.btn-refused.btn-federated,
-.btn-refused.btn-ghost[aria-pressed="true"] {
+.btn-federated[data-refused],
+.btn-ghost[data-refused][aria-pressed="true"] {
   border-color: color-mix(
     in srgb,
     var(--borderControl) var(--btnFade),

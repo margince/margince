@@ -53,7 +53,7 @@ function isSetting(item: Element): boolean {
 function borrowedReasons(panel: HTMLElement): string[] {
   const reasons = new Set<string>();
   for (const item of panel.querySelectorAll(
-    '[aria-describedby]:is(:disabled, [aria-disabled="true"]:not([aria-busy="true"]))',
+    "[aria-describedby]:is(:disabled, [data-refused])",
   )) {
     for (const id of item.getAttribute("aria-describedby")?.split(/\s+/) ??
       []) {

@@ -124,10 +124,7 @@ describe("Button", () => {
         );
       expect(marksOf("Draft a reply")).toEqual(marksOf("Draft"));
       expect(marksOf("Send")).toHaveLength(1);
-      expect(classesOf("Draft a reply")).toEqual([
-        ...classesOf("Draft"),
-        "btn-refused",
-      ]);
+      expect(classesOf("Draft a reply")).toEqual(classesOf("Draft"));
     });
 
     it("stays refused when the caller passes disabled={false}", () => {
