@@ -31,7 +31,7 @@ workflow is outside the gate:
 
 `ci.yml` and `cla.yml` also name `merge_group`, for a merge queue that is off:
 [what they hold for it](../explanation/ci-pipeline.md#if-the-merge-queue-is-turned-on).
-`main-health.yml` publishes the SonarCloud analysis of `main`. So does `ci.yml` when it is started by hand on `main`.
+`main-health.yml` publishes the SonarCloud analysis of `main`. `ci.yml` can too, when it is started by hand on `main` and its integration lane runs.
 
 ## `cla.yml`
 

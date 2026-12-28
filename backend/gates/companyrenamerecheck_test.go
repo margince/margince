@@ -159,7 +159,7 @@ func endOfDollarQuoted(statement string, i int, tag string) int {
 // stays in the stream. It is whitespace, and removing it fuses the comment's
 // line to the next one.
 func endOfLineComment(statement string, i int) int {
-	ends := strings.IndexByte(statement[i:], '\n')
+	ends := strings.IndexAny(statement[i:], "\r\n")
 	if ends < 0 {
 		return len(statement)
 	}

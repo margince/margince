@@ -101,7 +101,7 @@ table below. Every later job gates on the output it needs.
 **A wrong skip here is a gap**, because the pull request run is the merge verdict. A path that a filter misses
 lets a change merge with its gate not run. `main-health.yml` has no classifier. It runs the backend gates,
 the integration lane, the frontend lane and `uat` on `main`, so it can find such a change after the merge.
-It does not run the license gate, `images`, `release-scripts` or `story-plays`, so it does not find a wrong
+`main-health.yml` does not run the license gate, `images`, `release-scripts` or `story-plays`, so it does not find a wrong
 skip of one of those.
 
 Note the `== 'true'` on each output. paths-filter writes the **string** `true`/`false`. And the `||`

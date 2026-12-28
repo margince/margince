@@ -202,7 +202,9 @@ linters:
       - path: '_test\.go$'
         linters: [gosec, forcetypeassert, maintidx, noctx]
       # The strict pass runs these with more checks, so it judges their directives.
-      - linters: [nolintlint]
+      # It never reads the side modules.
+      - path-except: '^(tools/|\.\./)'
+        linters: [nolintlint]
         text: 'unused for linter "(govet|revive|staticcheck)"'
       # platform/jobs' own suites register fixture kinds against a throwaway
       # river.Workers — kinds api/jobs.yaml will never declare, and no door
