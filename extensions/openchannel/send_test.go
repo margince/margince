@@ -346,7 +346,7 @@ func TestTheOutboundCounterMovesOnlyForAnAcceptedMessage(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			rt := sendableEndpoint(registeredURL)
-			//nolint:errcheck // the outcome is the subject of the sibling tests; this one is about the counter
+			// The outcome is the subject of the sibling tests; this one is about the counter.
 			_, _ = sendVia(context.Background(), rt, staged(), listening(t, &receiver{status: tc.status}), fixedClock())
 			bumped := 0
 			for _, sql := range rt.tx.statements {

@@ -104,7 +104,7 @@ func TestRunServesTheFixtureAndWritesItsAddress(t *testing.T) {
 	if err := run(context.Background(), "0.0.0.0:0", fixturePath, ready); err == nil {
 		t.Fatal("an address beyond loopback started a server")
 	}
-	srv, listener, err := listen("127.0.0.1:0", fixturePath, ready)
+	srv, listener, err := listen(t.Context(), "127.0.0.1:0", fixturePath, ready)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -922,8 +922,8 @@ GOLANGCI_LINT ?= $(shell test -x $(GOLANGCI_LINT_BIN) && echo $(GOLANGCI_LINT_BI
 
 # Two passes, two scopes: .golangci.yml is the repo-wide
 # baseline (the depguard DAG lives there, and CI lints it over the whole tree);
-# .golangci.strict.yml is the expanded strict set, gated to new
-# code via new-from-merge-base so the pre-existing backlog is not a burn-down.
+# .golangci.strict.yml holds the linters old code still has findings under,
+# gated to new code via new-from-merge-base.
 # CI sets CHECK_BASE_REF to the branch a pull request merges into, so a pull
 # request into develop is judged on its own lines, not on all of develop's.
 #

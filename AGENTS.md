@@ -161,6 +161,7 @@ updates while it runs; the API is behind it, on the port that the start-up messa
 ## Shipping a change
 
 Pushing to `main` is blocked. There is no other path to merge.
+`develop` is an optional base with [its own CI rules](docs/how-to/land-through-develop.md).
 
 **Run git and `gh` with host access.** In a sandbox session, `gh auth status` cannot be trusted,
 because the sandbox may not see the host's key store. Every mutation on GitHub needs host access:
@@ -296,12 +297,11 @@ rules for good code P1–P5 (`idiomatic`, `small-focused`, `tests-as-spec`, `pr-
 
 - Comments say *why* and leave *what* to the code (T1). Use domain names instead of
   `data`/`tmp`/`helper` (T4).
-- **Every comment line needs a reason.** Two lines is the normal size of one comment;
-  past that it must hold a why the code cannot, or you remove it. Never tell the story of the change:
-  state the invariant as it is now, and leave the history to git. T1 says
-  `match the surrounding file's density`; read that as a level to come in under, not one to match.
-  This tree is at 0.43 and the standard Go packages at 0.20, so to match the tree keeps its drift. `make comment-budget` holds
-  the diff at 1.0; `comment-density` and `comment-stats` hold the tree, which may go down and never up.
+- **Every comment line needs a reason.** Two lines is the normal size of one comment; past that it must hold
+  a why the code cannot, or you remove it. Never tell the story of the change: state the invariant as it is
+  now, and leave the history to git. T1 says `match the surrounding file's density`; read that as a level to
+  come in under, not one to match: to match keeps the drift. `make comment-budget` holds the diff at 1.0;
+  `comment-stats` and `comment-density` ([`comment-density-baseline.txt`](scripts/comment-density-baseline.txt)) hold the tree, which may only go down.
 - **Never hide an error** (T2): no `_ = f()`, no empty `catch`, no return you do not check. Errors go
   through the fixed error values in `apperrors`. Messages say what is wrong and what to do, and never
   show what is inside (no stack, SQL or table names to a client).

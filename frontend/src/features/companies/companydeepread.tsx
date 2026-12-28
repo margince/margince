@@ -426,7 +426,7 @@ export function DeepReadPanel({ companyId }: Readonly<{ companyId: string }>) {
 
   return (
     // The badge and not the tint: this zone offers an AI verb. Its body is the
-    // crawl's own status, and violet would claim a machine wrote that.
+    // crawl's own status, and indigo would claim a machine wrote that.
     <Panel
       title={t(offering ? "deepread.title" : "deepread.titleRead")}
       titleAction={<AiTag />}

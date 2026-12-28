@@ -53,7 +53,7 @@ function Claim({
   );
 }
 
-// A part's small label. Violet with the ✦ where the model wrote the part, so the
+// A part's small label. Indigo with the ✦ where the model wrote the part, so the
 // claim of authorship rides the label instead of a tinted box around it.
 export function Mark({
   children,
@@ -154,7 +154,7 @@ export function About({ brief }: Readonly<{ brief: MeetingBrief }>) {
         {t("contact.meeting.about")}
       </Mark>
       {plan?.intent && (
-        <PlainFacts sentences={[plan.intent.sentence]} sources={false} />
+        <PlainFacts sentences={[plan.intent.sentence]} citations="none" />
       )}
       {/* Only a plan can say nobody stated a request. A brief without one
           came from a server that does not look. */}

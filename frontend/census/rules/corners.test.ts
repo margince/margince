@@ -31,14 +31,13 @@ describe("the ladder itself", () => {
     ).toEqual([]);
   });
 
-  it("reports every odd value but the bubble's and its chip's own", () => {
+  it("reports every odd value but the AI chip's own", () => {
     const planted = (css: string) => offTheFours(ladder(css));
-    expect(planted("--r-voice: 14px; --r-aichip: 9px; --r-sm: 8px;")).toEqual(
-      [],
-    );
-    expect(
-      planted("--r-card: 14px; --r-voice: 13px; --r-aichip: 14px;"),
-    ).toEqual(["--r-card: 14px", "--r-voice: 13px", "--r-aichip: 14px"]);
+    expect(planted("--r-aichip: 9px; --r-sm: 8px;")).toEqual([]);
+    expect(planted("--r-card: 14px; --r-aichip: 14px;")).toEqual([
+      "--r-card: 14px",
+      "--r-aichip: 14px",
+    ]);
   });
 
   it("aliases a rung only to a rung the ladder sizes itself", () => {

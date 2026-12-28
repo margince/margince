@@ -1,6 +1,13 @@
 /** @vitest-environment happy-dom */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CACHE_ANSWER_GRACE_MS } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -49,6 +56,42 @@ const DESCRIBED: Dossier = {
   ],
 };
 
+const CITED: Dossier = {
+  ...DESCRIBED,
+  sections: [
+    {
+      kind: "summary",
+      sentences: [
+        {
+          text: "Open deals: 1.",
+          nature: "fact",
+          evidence: [
+            { entity_type: "profile_field", entity_id: "p-1" },
+            { entity_type: "deal", entity_id: "d-1" },
+            {
+              entity_type: "activity",
+              entity_id: "a-1",
+              email_summary: {
+                activity_id: "a-1",
+                subject: "Depot plan",
+                preview: "Could you send the plan?",
+                occurred_at: "2026-08-04T09:05:00Z",
+                occurred_precision: "instant",
+                direction: "inbound",
+                counterparty: "Anna Example",
+                attachment_count: 0,
+                move: "needs_reply",
+                display_status: "team",
+                version: 1,
+              },
+            },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
 function serving(body: unknown) {
   vi.stubGlobal(
     "fetch",
@@ -81,17 +124,27 @@ it("claims no model in its head before the writer is known", async () => {
 });
 
 function show() {
-  return render(
+  const opens = {
+    onOpenReceipt: vi.fn(),
+    onOpenRecord: vi.fn(),
+    onOpenEmail: vi.fn(),
+  };
+  const shown = render(
     <QueryClientProvider
       client={
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
       }
     >
       <LocaleProvider initial="en">
-        <DossierPanel companyId="o-1" onOpenReceipt={() => {}} />
+        <DossierPanel
+          companyId="o-1"
+          nameOf={(_, id) => (id === "d-1" ? "Fleet renewal 2027" : undefined)}
+          {...opens}
+        />
       </LocaleProvider>
     </QueryClientProvider>,
   );
+  return { ...shown, ...opens };
 }
 
 describe("what this company is", () => {
@@ -117,25 +170,55 @@ describe("what this company is", () => {
     serving(DESCRIBED);
     show();
 
-    // The block's leading claim is pulled out of the list and set as the
-    // block's own opening line; the rest follow underneath in written order.
+    await screen.findByText(/What they offer: load-shifting software/);
+    // The last row is a receipt for the lines over it rather than a claim.
+    expect(
+      screen.getAllByRole("listitem").map((item) => item.textContent?.trim()),
+    ).toEqual([
+      "What they offer: load-shifting software.",
+      "Ideal customer: energy-intensive manufacturers.",
+      "2 profile fields",
+    ]);
+  });
+
+  it("sets facts put together from the records as plain text, with no speaker", async () => {
+    serving(DESCRIBED);
+    const { container } = show();
+
+    await screen.findByText(/What they offer: load-shifting software/);
+    expect(screen.getByText(en["co.brief.by.deterministic"])).toBeTruthy();
+    expect(container.querySelector(".voice")).toBeNull();
+    expect(screen.queryByRole("note")).toBeNull();
+  });
+
+  it("opens every source under those facts, a record by the page's own name for it", async () => {
+    serving(CITED);
+    const { onOpenReceipt, onOpenRecord, onOpenEmail } = show();
+
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: en["co.brief.cite.profile_field"],
+      }),
+    );
+    expect(onOpenReceipt).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: "Fleet renewal 2027" }));
+    expect(onOpenRecord).toHaveBeenCalledWith("deal", "d-1");
+    fireEvent.click(screen.getByRole("button", { name: /Depot plan/ }));
+    expect(onOpenEmail).toHaveBeenCalledWith("a-1");
+  });
+
+  it("sets a model's own words in the voice, its first claim leading", async () => {
+    serving({ ...DESCRIBED, generated_by: "model" });
+    const { container } = show();
+
     const lead = await screen.findByText(
       /What they offer: load-shifting software/,
     );
-    expect(lead.closest(".co-brief-lead [data-voice]")).not.toBeNull();
-    // A rule wrote them, so no chip names a kind.
-    expect(document.querySelector(".voice-name")).toBeNull();
-    // The sentences, not every row: the card renders one collected sources row
-    // underneath them, which is a receipt rather than a claim.
-    const sentences = screen
-      .getAllByRole("listitem")
-      .filter((item) => !item.classList.contains("co-brief-sources"))
-      .map((item) => item.textContent?.trim());
-    expect(sentences).toEqual([
-      expect.stringContaining(
-        "Ideal customer: energy-intensive manufacturers.",
-      ),
-    ]);
+    expect(lead.closest(".co-brief-lead .voice")).not.toBeNull();
+    expect(container.querySelectorAll(".voice")).toHaveLength(2);
+    expect(screen.getByRole("note").textContent).toContain(
+      en["voiceKind.summary"],
+    );
   });
 
   it("says a dossier is stale beside the content, never instead of it", async () => {

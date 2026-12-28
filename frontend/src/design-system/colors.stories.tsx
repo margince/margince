@@ -166,20 +166,17 @@ const ACCENT: readonly Entry[] = [
 const AI_TOKENS: readonly Entry[] = [
   {
     token: "--ai",
-    usage:
-      "The one hue that means a machine did this: the mark on the agent's verb, and its label and marks.",
+    usage: "The one hue that means a machine did this: a fill, a line, a bar.",
   },
   { token: "--aiLight", usage: "The agent's tinted row." },
   {
     token: "--aiChip",
-    usage: "The filled chip, and the hover of a violet control.",
+    usage: "The filled chip, and the hover of an indigo control.",
   },
   { token: "--aiMed", usage: "The edge of the agent's tint." },
   {
-    token: "--textOnAi",
-    kind: "ink",
-    on: "--ai",
-    usage: "A primary badge or a current step filled with the AI hue.",
+    token: "--aiText",
+    usage: "The agent's label, and the mark on its verb.",
   },
 ];
 
@@ -262,8 +259,7 @@ const ONBOARDING: readonly Entry[] = [
 const ORBS: readonly Entry[] = [
   {
     token: "--orbBody",
-    usage:
-      "The working tone: the hue of --ai, lighter, the same in both themes.",
+    usage: "The working tone, declared as --ai so the two cannot drift.",
   },
   { token: "--orbGlow", usage: "A light end to glow." },
   { token: "--orbMid" },
@@ -715,17 +711,17 @@ export const AccentAndBrand: Story = {
   name: "Accent and brand",
   render: () => (
     <Rows
-      intro="The accent means primary action and brand, and nothing else: at most one filled control in view wears it, and the current row of the side rail takes its tint and text. The teal pair marks our side of a diagram apart from the agent's violet and the counterparty's neutral. It says nothing about how anything is going."
+      intro="The accent means primary action and brand, and nothing else: at most one filled control in view wears it, and the current row of the side rail takes its tint and text. The teal pair marks our side of a diagram apart from the agent's indigo and the counterparty's neutral. It says nothing about how anything is going."
       entries={ACCENT}
     />
   ),
 };
 
-/** Violet is a claim about provenance. */
+/** Indigo is a claim about provenance. */
 export const AI: Story = {
   render: () => (
     <Rows
-      intro="Violet means a machine did this: wrote the draft, found the thing, or holds the evidence behind a claim. It marks authorship and never status, so nothing good, bad or urgent is violet and nothing a human wrote is. Choose the step by its shape: the base for a filled verb, a label or a mark, Light for a tinted row, Chip for a chip, Med for an edge."
+      intro="Indigo means a machine did this: wrote the draft, found the thing, or holds the evidence behind a claim. It marks authorship and never status, so nothing good, bad or urgent is indigo and nothing a human wrote is. Choose the step by its shape: the base for a fill or a line, Light for a tinted row, Chip for a chip, Med for an edge, Text for a label or a mark."
       entries={AI_TOKENS}
     />
   ),
@@ -755,7 +751,7 @@ export const Tags: Story = {
 export const Avatars: Story = {
   render: () => (
     <Rows
-      intro="A record with no picture wears one of eight tones, picked by its id and never by its kind: a solid ground and an ink for its initials at 4.5:1 on it. Never violet, never danger red. Dark keeps the hue order at a lower, muted ground."
+      intro="A record with no picture wears one of eight tones, picked by its id and never by its kind: a solid ground and an ink for its initials at 4.5:1 on it. Never indigo, never danger red. Dark keeps the hue order at a lower, muted ground."
       entries={AVATARS}
     />
   ),
@@ -788,7 +784,7 @@ export const OrbsAndFocus: Story = {
   name: "Orbs and focus",
   render: () => (
     <Rows
-      intro="The orb palette belongs to the Core, the agent's orb, and nothing else in the product. The working tones sit around the AI violet, and amber and red mean an outcome, not provenance. The orb's red is deliberately not the danger red: it has to survive being a 34px glowing ball. Focus comes in two shapes: an outline for a control on a surface, a glow for a field that already has a boundary."
+      intro="The orb palette belongs to the Core, the agent's orb, and nothing else in the product. The working tones sit around the AI indigo, and amber and red mean an outcome, not provenance. The orb's red is deliberately not the danger red: it has to survive being a 34px glowing ball. Focus comes in two shapes: an outline for a control on a surface, a glow for a field that already has a boundary."
       entries={[...ORBS, ...FOCUS]}
     />
   ),
