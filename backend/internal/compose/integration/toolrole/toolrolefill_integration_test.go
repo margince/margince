@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -119,8 +120,8 @@ func pathRecordKind(pattern, param string) string {
 	return ""
 }
 
-func (c toolRoleCall) args(pool *recordPool) map[string]any {
-	args := fillSchema(c.input, c.route.Pattern, pool)
+func (c toolRoleCall) args(pool *recordPool) apptest.ToolArgs {
+	args := apptest.ToolArgs(fillSchema(c.input, c.route.Pattern, pool))
 	if _, takesBody := args[routeBodyArgument]; takesBody && len(c.route.Body) > 0 {
 		args[routeBodyArgument] = fillSchema(c.route.Body, "", pool)
 	}

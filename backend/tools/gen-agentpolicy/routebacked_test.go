@@ -10,6 +10,8 @@ import (
 	"testing"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/margince/margince/backend/tools/internal/oasschema"
 )
 
 func TestAHumanOnlyOperationASignedInUserReachesMustSayWhy(t *testing.T) {
@@ -198,8 +200,9 @@ content:
 `), &node); err != nil {
 		t.Fatal(err)
 	}
-	schemas := map[string]any{"Base": map[string]any{
-		"type": "object", "required": []any{"id"}, "properties": map[string]any{"id": map[string]any{"type": "string"}},
+	schemas := oasschema.Object{"Base": oasschema.Object{
+		"type": oasschema.Text("object"), "required": oasschema.Texts([]string{"id"}),
+		"properties": oasschema.Object{"id": oasschema.Object{"type": oasschema.Text("string")}},
 	}}
 	got, _, err := bodySchema(node.Content[0], schemas)
 	if err != nil {
@@ -270,12 +273,12 @@ func TestTheRoutersAreReadFromTheAgentsPackage(t *testing.T) {
 }
 
 func TestAFieldNamedLikeProseKeepsItsPlaceInABodySchema(t *testing.T) {
-	out, err := (&refWalk{open: map[string]bool{}}).resolve(map[string]any{
-		"type":        "object",
-		"description": "dropped",
-		"properties": map[string]any{
-			"description": map[string]any{"type": "string", "description": "dropped too"},
-			"example":     map[string]any{"type": "string"},
+	out, err := (&refWalk{open: map[string]bool{}}).resolve(oasschema.Object{
+		"type":        oasschema.Text("object"),
+		"description": oasschema.Text("dropped"),
+		"properties": oasschema.Object{
+			"description": oasschema.Object{"type": oasschema.Text("string"), "description": oasschema.Text("dropped too")},
+			"example":     oasschema.Object{"type": oasschema.Text("string")},
 		},
 	}, 0)
 	if err != nil {
@@ -376,7 +379,7 @@ func TestAnAnswerSchemaRequiresNoNestedMember(t *testing.T) {
 `), &node); err != nil {
 		t.Fatal(err)
 	}
-	got, err := answerSchema(*node.Content[0], map[string]any{})
+	got, err := answerSchema(*node.Content[0], oasschema.Object{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -518,7 +521,7 @@ content:
 		}
 		return node.Content[0]
 	}
-	got, marks, err := bodySchema(body("status"), map[string]any{})
+	got, marks, err := bodySchema(body("status"), oasschema.Object{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -528,7 +531,7 @@ content:
 	if !slices.Equal(marks.HumanOnly, []string{"kind"}) {
 		t.Errorf("human-only members %v, want [kind] for the agent gate", marks.HumanOnly)
 	}
-	if _, _, err := bodySchema(body("kind"), map[string]any{}); err == nil || !strings.Contains(err.Error(), "kind") {
+	if _, _, err := bodySchema(body("kind"), oasschema.Object{}); err == nil || !strings.Contains(err.Error(), "kind") {
 		t.Errorf("a body requiring a human-only member answered %v, want a refusal naming it", err)
 	}
 	var referenced yaml.Node
@@ -542,7 +545,7 @@ content:
 `), &referenced); err != nil {
 		t.Fatal(err)
 	}
-	got, marks, err = bodySchema(referenced.Content[0], map[string]any{"Kind": map[string]any{"type": "string"}})
+	got, marks, err = bodySchema(referenced.Content[0], oasschema.Object{"Kind": oasschema.Object{"type": oasschema.Text("string")}})
 	if err != nil || strings.Contains(got, `"kind"`) || !slices.Equal(marks.HumanOnly, []string{"kind"}) {
 		t.Errorf("a marker beside $ref: schema %s, human-only %v (%v), want kind left out and named", got, marks.HumanOnly, err)
 	}
@@ -557,7 +560,7 @@ content:
 `), &nested); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := bodySchema(nested.Content[0], map[string]any{}); err == nil {
+	if _, _, err := bodySchema(nested.Content[0], oasschema.Object{}); err == nil {
 		t.Error("a nested human-only member was accepted, though the agent gate reads top-level members only")
 	}
 }
@@ -581,7 +584,7 @@ content:
 // An agent is offered only the values it may send, and the gate is told them.
 func TestAnAgentIsOfferedOnlyTheValuesItMaySend(t *testing.T) {
 	got, marks, err := bodySchema(agentValuedBody(t,
-		`{ type: string, enum: [browser, chosen, agent], x-agent-values: [agent], description: Only an agent sends agent. }`), map[string]any{})
+		`{ type: string, enum: [browser, chosen, agent], x-agent-values: [agent], description: Only an agent sends agent. }`), oasschema.Object{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -597,7 +600,7 @@ func TestAnAgentIsOfferedOnlyTheValuesItMaySend(t *testing.T) {
 		`{ type: string, x-agent-values: [agent] }`,
 		`{ type: object, properties: { kind: { type: string, enum: [a, b], x-agent-values: [a] } } }`,
 	} {
-		if _, _, err := bodySchema(agentValuedBody(t, member), map[string]any{}); err == nil {
+		if _, _, err := bodySchema(agentValuedBody(t, member), oasschema.Object{}); err == nil {
 			t.Errorf("%s was accepted; a value outside the enum, a member with no enum and a nested marker are refused", member)
 		}
 	}
@@ -605,7 +608,7 @@ func TestAnAgentIsOfferedOnlyTheValuesItMaySend(t *testing.T) {
 
 // The words that state what a caller may send are on the field, in a body only.
 func TestABodyFieldKeepsItsDescription(t *testing.T) {
-	schemas := map[string]any{"Zone": map[string]any{"type": "string", "description": "An IANA zone name."}}
+	schemas := oasschema.Object{"Zone": oasschema.Object{"type": oasschema.Text("string"), "description": oasschema.Text("An IANA zone name.")}}
 	got, _, err := bodySchema(agentValuedBody(t, `{ $ref: '#/components/schemas/Zone' }`), schemas)
 	if err != nil {
 		t.Fatal(err)

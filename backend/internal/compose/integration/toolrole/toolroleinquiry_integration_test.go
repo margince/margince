@@ -148,10 +148,9 @@ func seedAssignableWebsiteInquiry(s sweepSeed) string {
 	return id
 }
 
-//craft:ignore naked-any the fixture supplies the JSON fields declared by the route's schema
-func inquiryAssignmentArgs(p *recordPool, apply bool) map[string]any {
+func inquiryAssignmentArgs(p *recordPool, apply bool) apptest.ToolArgs {
 	id := p.take("assignable_website_inquiry")
-	args := map[string]any{"id": id, "request_body": map[string]any{
+	args := apptest.ToolArgs{"id": id, "request_body": map[string]any{
 		"mode": "assign_and_follow_up", "recipient_id": p.fact(id, "recipient"),
 		"record_id": p.fact(id, "record"), "record_type": p.fact(id, "record_type"), "record_version": versionOf(p, p.fact(id, "record")),
 	}}

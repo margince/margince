@@ -38,7 +38,7 @@ func ownScope(me string) map[string]any {
 // collide on one metric, scope and period.
 var targetMonths atomic.Int32
 
-func targetInput(p *recordPool, me string, months int32) map[string]any {
+func targetInput(p *recordPool, me string, months int32) apptest.ToolArgs {
 	start := time.Date(p.sweepStart.Year(), p.sweepStart.Month(), 1, 0, 0, 0, 0, time.UTC).AddDate(0, int(months), 0)
 	return map[string]any{
 		"metric": "meetings_held", "scope": ownScope(me), "period_kind": "month",
@@ -57,54 +57,52 @@ func seededVersion(p *recordPool, id string) int {
 }
 
 // reportingFixtures fill the report, target, initiative and input check calls.
-//
-//craft:ignore naked-any an argument takes whichever JSON type its verb's schema names
-var reportingFixtures = map[string]func(p *recordPool) map[string]any{
-	"create_reporting_report": func(p *recordPool) map[string]any {
-		return map[string]any{"request_body": map[string]any{"name": uniqueName(), "audience": "private", "selection": sweepSelection(p.take("me"))}}
+var reportingFixtures = map[string]fixture{
+	"create_reporting_report": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"request_body": map[string]any{"name": uniqueName(), "audience": "private", "selection": sweepSelection(p.take("me"))}}
 	},
-	"update_reporting_report": func(p *recordPool) map[string]any {
-		return map[string]any{"id": p.take("report"), "if_version": 1, "request_body": map[string]any{
+	"update_reporting_report": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"id": p.take("report"), "if_version": 1, "request_body": map[string]any{
 			"name": uniqueName(), "audience": "private", "selection": sweepSelection(p.take("me")),
 		}}
 	},
-	"restore_reporting_report_revision": func(p *recordPool) map[string]any {
+	"restore_reporting_report_revision": func(p *recordPool) apptest.ToolArgs {
 		report := p.take("revised_report")
-		return map[string]any{"id": report, "revision": "1", "if_version": seededVersion(p, report)}
+		return apptest.ToolArgs{"id": report, "revision": "1", "if_version": seededVersion(p, report)}
 	},
 	"archive_reporting_report":        byID("report"),
 	"restore_reporting_report":        byID("report"),
 	"list_reporting_report_revisions": byID("report"),
 	"freeze_reporting_edition":        byID("editioned_report"),
-	"create_reporting_schedule": func(p *recordPool) map[string]any {
-		return map[string]any{"id": p.take("editioned_report"), "request_body": map[string]any{
+	"create_reporting_schedule": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"id": p.take("editioned_report"), "request_body": map[string]any{
 			"report_revision": 1, "frequency": "monthly", "day": 28, "local_time": "09:00", "enabled": true,
 		}}
 	},
-	"update_reporting_schedule": func(p *recordPool) map[string]any {
-		return map[string]any{"id": p.take("report_schedule"), "if_version": 1, "request_body": map[string]any{
+	"update_reporting_schedule": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"id": p.take("report_schedule"), "if_version": 1, "request_body": map[string]any{
 			"report_revision": 1, "frequency": "monthly", "day": 28, "local_time": "10:30", "enabled": true,
 		}}
 	},
 	"retry_reporting_execution": byID("failed_execution"),
-	"publish_reporting_report_draft": func(p *recordPool) map[string]any {
+	"publish_reporting_report_draft": func(p *recordPool) apptest.ToolArgs {
 		report := p.take("drafted_report")
-		return map[string]any{"id": report, "if_version": seededVersion(p, report)}
+		return apptest.ToolArgs{"id": report, "if_version": seededVersion(p, report)}
 	},
-	"discard_reporting_report_draft": func(p *recordPool) map[string]any {
+	"discard_reporting_report_draft": func(p *recordPool) apptest.ToolArgs {
 		report := p.take("drafted_report")
-		return map[string]any{"id": report, "if_version": seededVersion(p, report)}
+		return apptest.ToolArgs{"id": report, "if_version": seededVersion(p, report)}
 	},
-	"record_forecast_call": func(p *recordPool) map[string]any {
-		return map[string]any{"request_body": map[string]any{"amount_minor": 100000, "currency": "EUR", "scope_kind": "owner", "scope_id": p.take("me")}}
+	"record_forecast_call": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"request_body": map[string]any{"amount_minor": 100000, "currency": "EUR", "scope_kind": "owner", "scope_id": p.take("me")}}
 	},
-	"create_forecast_share": func(p *recordPool) map[string]any {
-		return map[string]any{"request_body": map[string]any{"kind": "live", "target": "forecast", "scope_kind": "owner", "scope_id": p.take("me")}}
+	"create_forecast_share": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"request_body": map[string]any{"kind": "live", "target": "forecast", "scope_kind": "owner", "scope_id": p.take("me")}}
 	},
-	"create_reporting_target": func(p *recordPool) map[string]any {
-		return map[string]any{"request_body": targetInput(p, p.take("me"), 1+targetMonths.Add(1))}
+	"create_reporting_target": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"request_body": targetInput(p, p.take("me"), 1+targetMonths.Add(1))}
 	},
-	"update_reporting_target": func(p *recordPool) map[string]any {
+	"update_reporting_target": func(p *recordPool) apptest.ToolArgs {
 		target := p.take("sales_target")
 		months, err := strconv.Atoi(p.fact(target, "months"))
 		if err != nil {
@@ -112,9 +110,9 @@ var reportingFixtures = map[string]func(p *recordPool) map[string]any{
 		}
 		input := targetInput(p, p.take("me"), int32(months))
 		input["value"], input["reason"] = 45, "More capacity."
-		return map[string]any{"id": target, "if_version": 1, "request_body": input}
+		return apptest.ToolArgs{"id": target, "if_version": 1, "request_body": input}
 	},
-	"publish_reporting_framework": func(p *recordPool) map[string]any {
+	"publish_reporting_framework": func(p *recordPool) apptest.ToolArgs {
 		framework := p.take("framework")
 		// Counting mode answers a placeholder, which is no definition.
 		definition := map[string]any{}
@@ -122,49 +120,49 @@ var reportingFixtures = map[string]func(p *recordPool) map[string]any{
 			definition = map[string]any{}
 		}
 		definition["template"], definition["reason"] = "sdr", "Use agreed SDR outcomes."
-		return map[string]any{"if_version": seededVersion(p, framework), "request_body": definition}
+		return apptest.ToolArgs{"if_version": seededVersion(p, framework), "request_body": definition}
 	},
-	"launch_sales_initiative": func(p *recordPool) map[string]any {
+	"launch_sales_initiative": func(p *recordPool) apptest.ToolArgs {
 		initiative := p.take("staffed_initiative")
-		return map[string]any{"id": initiative, "if_version": seededVersion(p, initiative)}
+		return apptest.ToolArgs{"id": initiative, "if_version": seededVersion(p, initiative)}
 	},
-	"record_sales_decision": func(p *recordPool) map[string]any {
-		return map[string]any{"request_body": map[string]any{
+	"record_sales_decision": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"request_body": map[string]any{
 			"decision": "Offer the pilot at cost.", "deal_id": p.take("deal"), "owner_id": p.take("me"),
 			"review_on": p.sweepStart.AddDate(0, 1, 0).Format(time.DateOnly),
 		}}
 	},
-	"record_sales_decision_outcome": func(p *recordPool) map[string]any {
-		return map[string]any{"id": p.take("sales_decision"), "request_body": map[string]any{"result": "They took the pilot."}}
+	"record_sales_decision_outcome": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"id": p.take("sales_decision"), "request_body": map[string]any{"result": "They took the pilot."}}
 	},
 	"revoke_forecast_share": byID("forecast_share_id"),
-	"resolve_input_check": func(p *recordPool) map[string]any {
-		return map[string]any{"id": p.take("next_step_finding"), "request_body": map[string]any{"outcome": "value_correct", "reason": "Checked with the buyer."}}
+	"resolve_input_check": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"id": p.take("next_step_finding"), "request_body": map[string]any{"outcome": "value_correct", "reason": "Checked with the buyer."}}
 	},
-	"explain_analytics_cell": func(*recordPool) map[string]any {
-		return map[string]any{"request_body": map[string]any{"query": map[string]any{
+	"explain_analytics_cell": func(*recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"request_body": map[string]any{"query": map[string]any{
 			"entity": "activities-by-kind", "group_by": []any{"kind"}, "measures": []any{map[string]any{"fn": "count", "as": "n"}},
 		}, "group": []any{"task"}}}
 	},
-	"explain_report_run_cell": func(p *recordPool) map[string]any {
-		return map[string]any{"run_id": p.take("report_run"), "request_body": map[string]any{"group": []any{"task"}}}
+	"explain_report_run_cell": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"run_id": p.take("report_run"), "request_body": map[string]any{"group": []any{"task"}}}
 	},
-	"explain_reporting_question_card": func(p *recordPool) map[string]any {
-		return map[string]any{"id": p.take("question_report"), "card_id": "q1", "request_body": map[string]any{"group": []any{p.take("company")}}}
+	"explain_reporting_question_card": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"id": p.take("question_report"), "card_id": "q1", "request_body": map[string]any{"group": []any{p.take("company")}}}
 	},
-	"assess_sales_review": func(p *recordPool) map[string]any {
-		return map[string]any{"request_body": map[string]any{"view": "sales", "selection": sweepSelection(p.take("me"))}}
+	"assess_sales_review": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"request_body": map[string]any{"view": "sales", "selection": sweepSelection(p.take("me"))}}
 	},
-	"preview_filter": func(*recordPool) map[string]any {
-		return map[string]any{"request_body": map[string]any{"resource": "contact", "filter": map[string]any{
+	"preview_filter": func(*recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"request_body": map[string]any{"resource": "contact", "filter": map[string]any{
 			"field": "created_at", "op": "gte", "value": "2000-01-01",
 		}}}
 	},
-	"propose_filter": func(*recordPool) map[string]any {
-		return map[string]any{"request_body": map[string]any{"resource": "contact", "text": "contacts named Role Sweep"}}
+	"propose_filter": func(*recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"request_body": map[string]any{"resource": "contact", "text": "contacts named Role Sweep"}}
 	},
-	"propose_report_setup": func(*recordPool) map[string]any {
-		return map[string]any{"request_body": map[string]any{"site": "initiative_setup", "description": "Win back the spring fair."}}
+	"propose_report_setup": func(*recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"request_body": map[string]any{"site": "initiative_setup", "description": "Win back the spring fair."}}
 	},
 }
 

@@ -8,27 +8,26 @@ package toolrole
 import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 )
 
 // projectFixtures fill the project, commission and input check calls.
-//
-//craft:ignore naked-any an argument takes whichever JSON type its verb's schema names
-var projectFixtures = map[string]func(p *recordPool) map[string]any{
-	"correct_project_health_assessment": func(p *recordPool) map[string]any {
+var projectFixtures = map[string]fixture{
+	"correct_project_health_assessment": func(p *recordPool) apptest.ToolArgs {
 		assessment := p.take("project_assessment")
-		return map[string]any{"id": p.fact(assessment, "project"), "assessment_id": assessment, "request_body": map[string]any{
+		return apptest.ToolArgs{"id": p.fact(assessment, "project"), "assessment_id": assessment, "request_body": map[string]any{
 			"state": "on_track", "note": "Back on plan.",
 		}}
 	},
-	"transfer_project_ownership": func(p *recordPool) map[string]any {
-		return map[string]any{"request_body": map[string]any{"from_owner_id": p.take("me"), "to_owner_id": p.take("teammate")}}
+	"transfer_project_ownership": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"request_body": map[string]any{"from_owner_id": p.take("me"), "to_owner_id": p.take("teammate")}}
 	},
-	"decide_commission_entry": func(p *recordPool) map[string]any {
-		return map[string]any{"id": p.take("commission_entry"), "request_body": map[string]any{"decision": "approve"}}
+	"decide_commission_entry": func(p *recordPool) apptest.ToolArgs {
+		return apptest.ToolArgs{"id": p.take("commission_entry"), "request_body": map[string]any{"decision": "approve"}}
 	},
-	"start_forecast_assurance_run": func(p *recordPool) map[string]any {
+	"start_forecast_assurance_run": func(p *recordPool) apptest.ToolArgs {
 		p.take("idle_input_check")
-		return map[string]any{}
+		return apptest.ToolArgs{}
 	},
 }
 

@@ -148,9 +148,7 @@ func operatorListings(t *testing.T, d *apptest.TwoDoors, recorded *toolCheckReco
 // callHolding makes call as the roles held, and answers its arguments too. A
 // call that runs alone has its state seeded as it takes it, which only the
 // admin may, and runs under the installation's lock.
-//
-//craft:ignore naked-any an argument takes whichever JSON type its verb's schema names
-func callHolding(t *testing.T, e *apptest.AppEnv, email string, client *apptest.MCPClient, call toolRoleCall, pool *recordPool, holding []string) (apptest.MCPResult, map[string]any) {
+func callHolding(t *testing.T, e *apptest.AppEnv, email string, client *apptest.MCPClient, call toolRoleCall, pool *recordPool, holding []string) (apptest.MCPResult, apptest.ToolArgs) {
 	t.Helper()
 	if !runsAlone(t, call) {
 		args := call.args(pool)
@@ -256,7 +254,7 @@ func holdPathDependentTools(t *testing.T, client *apptest.MCPClient, offered map
 			t.Errorf("%s is hidden from a role that may use it on some kind of record", row)
 		}
 	}
-	contact := client.Call(t, "create_record", map[string]any{
+	contact := client.Call(t, "create_record", apptest.ToolArgs{
 		"record_type": "contact", "fields": map[string]any{"full_name": "Path Bound", "source": "manual", "linkedin_url": "https://www.linkedin.com/in/" + ids.NewV7().String()},
 	})
 	if contact.IsError {
