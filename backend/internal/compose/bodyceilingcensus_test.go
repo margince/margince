@@ -19,6 +19,9 @@ package compose
 
 import (
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -328,15 +331,9 @@ func censusProblems(contract map[string]string, declared map[string]int64) []str
 // obligation, and the other side is derived from the contract.
 func TestEveryMultipartParseNamesItsRoute(t *testing.T) {
 	sites, markers := parseSitesAndMarkers(t)
-	if len(sites) == 0 {
-		t.Fatal("found no multipart parse anywhere — the walk is broken, and a " +
-			"walk that finds nothing passes this test for the wrong reason")
-	}
 	for file, count := range sites {
-		if got := len(markers[file]); got != count {
-			t.Errorf("%s parses a multipart body %d time(s) but carries %d route "+
-				"marker(s) — an unnamed parse rides the JSON bound, so whatever cap "+
-				"it declares is dead code", file, count, got)
+		if problem := unnamedParses(file, count, markers[file]); problem != "" {
+			t.Error(problem)
 		}
 	}
 	named := map[string]bool{}
@@ -370,6 +367,58 @@ func TestEveryMultipartParseNamesItsRoute(t *testing.T) {
 // still a parse this census counts and does not find.
 var uploadRouteMarker = regexp.MustCompile(`// upload:route ([^\s,]+(?:, [^\s,]+)*)`)
 
+func routeMarkersIn(source []byte) []string {
+	var markers []string
+	for _, match := range uploadRouteMarker.FindAllStringSubmatch(string(source), -1) {
+		markers = append(markers, match[1])
+	}
+	return markers
+}
+
+func unnamedParses(file string, sites int, markers []string) string {
+	if len(markers) == sites {
+		return ""
+	}
+	return fmt.Sprintf("%s parses a multipart body %d time(s) but carries %d route "+
+		"marker(s) — an unnamed parse rides the JSON bound, so whatever cap "+
+		"it declares is dead code", file, sites, len(markers))
+}
+
+const rawFormParse = "ParseMultipartForm"
+
+// uploadParsers are the functions of httperr a handler parses an upload through.
+var uploadParsers = []string{"ParseUpload", "ParseUploadUnderRouteCeiling"}
+
+// uploadParserFile declares uploadParsers, so its own parse serves no one route.
+var uploadParserFile = filepath.Join("internal", "platform", "httperr", "multipart.go")
+
+// uploadParsesIn reads one file for its multipart parses: how many go through
+// uploadParsers, and how many reach net/http's own and so skip the cleanup.
+func uploadParsesIn(path string, source []byte) (sites, raw int, err error) {
+	if !strings.Contains(string(source), rawFormParse) &&
+		!slices.ContainsFunc(uploadParsers, func(name string) bool { return strings.Contains(string(source), name) }) {
+		return 0, 0, nil
+	}
+	file, err := parser.ParseFile(token.NewFileSet(), path, source, parser.SkipObjectResolution)
+	if err != nil {
+		return 0, 0, fmt.Errorf("parsing %s: %w", path, err)
+	}
+	ast.Inspect(file, func(n ast.Node) bool {
+		name, ok := n.(*ast.Ident)
+		if !ok {
+			return true
+		}
+		if name.Name == rawFormParse {
+			raw++
+		}
+		if slices.Contains(uploadParsers, name.Name) {
+			sites++
+		}
+		return true
+	})
+	return sites, raw, nil
+}
+
 // parseSitesAndMarkers walks the hand-written tree and returns, per file, how
 // many multipart parses it performs and which routes those parses name.
 func parseSitesAndMarkers(t *testing.T) (map[string]int, map[string][]string) {
@@ -389,16 +438,83 @@ func parseSitesAndMarkers(t *testing.T) (map[string]int, map[string][]string) {
 		if readErr != nil {
 			return readErr
 		}
-		if n := strings.Count(string(source), "ParseMultipartForm("); n > 0 {
-			sites[path] = n
+		if strings.HasSuffix(path, uploadParserFile) {
+			return nil
 		}
-		for _, match := range uploadRouteMarker.FindAllStringSubmatch(string(source), -1) {
-			markers[path] = append(markers[path], match[1])
+		parses, raw, parseErr := uploadParsesIn(path, source)
+		if parseErr != nil {
+			return parseErr
+		}
+		if raw > 0 {
+			t.Errorf("%s calls %s itself, so nothing removes the upload's temporary "+
+				"files — parse it with httperr.ParseUpload", path, rawFormParse)
+		}
+		if parses+raw > 0 {
+			sites[path] = parses + raw
+		}
+		if named := routeMarkersIn(source); len(named) > 0 {
+			markers[path] = named
 		}
 		return nil
 	})
 	if err != nil {
 		t.Fatalf("walking the backend tree: %v", err)
 	}
+	if len(sites) == 0 {
+		t.Fatal("found no multipart parse anywhere — the walk is broken, and a " +
+			"walk that finds nothing passes this test for the wrong reason")
+	}
 	return sites, markers
+}
+
+func TestAPlantedUploadParseIsFound(t *testing.T) {
+	const handler = `package p
+import (
+	"net/http"
+	"github.com/margince/margince/backend/internal/platform/httperr"
+)
+func h(w http.ResponseWriter, r *http.Request) {
+	%s
+}`
+	for name, tc := range map[string]struct {
+		body       string
+		sites, raw int
+		unnamed    bool
+	}{
+		"through the helper, naming its route": {
+			body:  "// upload:route /v1/widgets\n\tremove, err := httperr.ParseUpload(w, r, 1, 1)",
+			sites: 1,
+		},
+		"through the helper without a route": {
+			body:  "remove, err := httperr.ParseUpload(w, r, 1, 1)",
+			sites: 1, unnamed: true,
+		},
+		"under the route ceiling without a route": {
+			body:  "remove, err := httperr.ParseUploadUnderRouteCeiling(r, 1)",
+			sites: 1, unnamed: true,
+		},
+		"without the helper": {
+			body: "// upload:route /v1/widgets\n\terr := r.ParseMultipartForm(1)",
+			raw:  1,
+		},
+		"without the helper, through a method value": {
+			body: "parse := r.ParseMultipartForm\n\terr := parse(1)",
+			raw:  1, unnamed: true,
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			source := fmt.Appendf(nil, handler, tc.body)
+			sites, raw, err := uploadParsesIn("probe.go", source)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if sites != tc.sites || raw != tc.raw {
+				t.Errorf("found %d parse(s) through the helper and %d without it, want %d and %d", sites, raw, tc.sites, tc.raw)
+			}
+			markers := routeMarkersIn(source)
+			if problem := unnamedParses("probe.go", sites+raw, markers); (problem != "") != tc.unnamed {
+				t.Errorf("the route census answered %q, want a problem: %t", problem, tc.unnamed)
+			}
+		})
+	}
 }

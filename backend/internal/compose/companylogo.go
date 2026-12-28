@@ -173,21 +173,12 @@ func decodeCompanyLogoUpload(w http.ResponseWriter, r *http.Request) (png []byte
 // caller may continue.
 func readImageUpload(w http.ResponseWriter, r *http.Request, limit int64) (source []byte, filename string, ok bool) {
 	// upload:route /v1/company/logo, /v1/company/logo/icon, /v1/legal-entities/{id}/logo, /v1/me/avatar
-	// The ceiling this parse runs under is granted to every path in compose.uploadCeilings,
-	// and TestEveryMultipartParseNamesItsRoute holds them together.
-	//nolint:gosec // G120 wants a bound here, and the bound is the route ceiling the chassis already applied: this argument is only the in-memory/spill threshold.
-	if err := r.ParseMultipartForm(companyLogoSpillBytes); err != nil {
+	removeTemporary, err := httperr.ParseUploadUnderRouteCeiling(r, companyLogoSpillBytes)
+	if err != nil {
 		httperr.WriteMultipartRefusal(w, r, err, limit)
 		return nil, "", false
 	}
-	// An upload past the in-memory threshold is spilled to a temporary file that
-	// closing the part does not remove. Without this every large logo somebody
-	// tries leaves a copy behind on the API host until it runs out of disk.
-	defer func(ctx context.Context) {
-		if cerr := r.MultipartForm.RemoveAll(); cerr != nil {
-			slog.WarnContext(ctx, "removing the upload's spill files", "err", cerr)
-		}
-	}(r.Context())
+	defer removeTemporary()
 	file, header, err := r.FormFile("file")
 	if err != nil {
 		httperr.Write(w, r, httperr.Validation("file", "required", "an image file part is required"))

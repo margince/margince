@@ -6,10 +6,38 @@ package httperr
 import (
 	"errors"
 	"fmt"
+	"log/slog"
 	"mime/multipart"
 	"net/http"
 	"strings"
 )
+
+// ParseUpload parses a form of at most limit bytes, with those past spill in temporary files.
+// Defer remove: net/http removes the files only for a request no middleware copied.
+func ParseUpload(w http.ResponseWriter, r *http.Request, limit, spill int64) (remove func(), err error) {
+	r.Body = http.MaxBytesReader(w, r.Body, limit)
+	return ParseUploadUnderRouteCeiling(r, spill)
+}
+
+// ParseUploadUnderRouteCeiling is ParseUpload for a route whose bound is the
+// ceiling the chassis put on its body.
+func ParseUploadUnderRouteCeiling(r *http.Request, spill int64) (remove func(), err error) {
+	remove = func() {
+		if r.MultipartForm == nil {
+			return
+		}
+		if err := r.MultipartForm.RemoveAll(); err != nil {
+			slog.WarnContext(r.Context(), "removing the upload's temporary files", "err", err)
+		}
+	}
+	//nolint:gosec // G120 sees neither bound: ParseUpload's MaxBytesReader or the chassis's route ceiling.
+	if err := r.ParseMultipartForm(spill); err != nil {
+		// A query that will not parse is reported after the form was read.
+		remove()
+		return nil, err
+	}
+	return remove, nil
+}
 
 // WriteMultipartRefusal answers a failed multipart parse, telling the two
 // failures apart.

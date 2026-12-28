@@ -134,13 +134,9 @@ func (h Handlers) ImportVCards(w http.ResponseWriter, r *http.Request, params co
 		httperr.Write(w, r, err)
 		return
 	}
-	// upload:route /v1/contacts/vcard-import — the ceiling this parse runs under
-	// is granted to that path in compose.uploadCeilings, and
-	// TestEveryMultipartParseNamesItsRoute holds the two together. What is
-	// bounded HERE is only how much of the parse stays resident before it
-	// spills to disk.
-	//nolint:gosec // G120 wants a bound, and the bound is the chassis's own MaxBytesReader on this route: this argument is the spill threshold, deliberately far below the ceiling.
-	if err := r.ParseMultipartForm(vcardSpillBytes); err != nil {
+	// upload:route /v1/contacts/vcard-import
+	removeTemporary, err := httperr.ParseUploadUnderRouteCeiling(r, vcardSpillBytes)
+	if err != nil {
 		if tooLarge, over := errors.AsType[*http.MaxBytesError](err); over {
 			httperr.WriteMultipartRefusal(w, r, err, tooLarge.Limit)
 			return
@@ -149,6 +145,7 @@ func (h Handlers) ImportVCards(w http.ResponseWriter, r *http.Request, params co
 			"Send the .vcf file as a multipart form field named `file`."))
 		return
 	}
+	defer removeTemporary()
 	file, _, err := r.FormFile("file")
 	if err != nil {
 		httperr.Write(w, r, httperr.Validation("file", "missing", "Attach the .vcf file to import as `file`."))
