@@ -376,7 +376,7 @@ const (
 	// Raised by 5 for carryMissingLinksTx, which copies a calendar copy's record links onto its booking.
 	// Raised by 1 for phoneHolders, which lists who holds one number for the duplicate pass.
 	// Raised by 1 for withheldDealFields, which names withheld fields and returns no reference.
-	modulesTierUnscopedCeiling = 188
+	modulesTierUnscopedCeiling = 187
 )
 
 // modulesTierUnscopedReads names, per function, what bounds a module read that
@@ -461,7 +461,6 @@ var modulesTierUnscopedReads = gatekit.Waive(map[string]string{
 	"internal/modules/contacts:companyIsLive":                       "locks a company and reads merged_into_id IS NULL as a flag, to learn whether it is still live before an attach; it answers a yes or no, never an id",
 	"internal/modules/contacts:declinedTriageBind":                  "re-reads the company a triage row already names after a guarded bind declined; the id only tells a replay from a lost race and is never served",
 	"internal/modules/contacts:dropProfileFieldSupportTx":           "names the companies and contacts whose signature rows lose a source; the ids stay inside the move's SQL and reach no caller",
-	"internal/modules/contacts:dropShortlistMemberships":            "reads back the Shortlists an archive took the record off, from the statement that removed the memberships; the ids go into the archive's own audit evidence, never to a reader",
 	"internal/modules/contacts:employmentFingerprint":               "digests one contact's employment edges into a hash, after ApplyEmploymentImport took HoldWritableLive on the contact; no company id is returned",
 	"internal/modules/contacts:exactCompanyByDomain":                "the dedupe ladder scores every company in the installation; the id it finds routes capture or becomes a review row, never a response",
 	"internal/modules/contacts:exactContactByChannelIdentity":       "the dedupe ladder's first lane matches a provider identity against every live contact; the id routes capture or becomes a review row, never a response",

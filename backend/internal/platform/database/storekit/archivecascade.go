@@ -89,48 +89,6 @@ func (c *ArchiveCascade) Retire(ctx context.Context, tx pgx.Tx, table, statement
 	return nil
 }
 
-// DropMemberships runs the owning module's statement that deletes a record's
-// list memberships and records each removal in list_member_event, and keeps
-// what it deleted. The statement binds @record, the record id, and @actor, the
-// acting principal, and answers list_id, added_by, created_at and note.
-func (c *ArchiveCascade) DropMemberships(ctx context.Context, tx pgx.Tx, statement string, id ids.UUID) error {
-	actor, err := CapturedBy(ctx)
-	if err != nil {
-		return err
-	}
-	rows, err := tx.Query(ctx, statement, pgx.StrictNamedArgs{"record": id, "actor": actor})
-	if err != nil {
-		return fmt.Errorf("drop list memberships: %w", err)
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var m ListMembership
-		if err := rows.Scan(&m.ListID, &m.AddedBy, &m.CreatedAt, &m.Note); err != nil {
-			return fmt.Errorf("drop list memberships: %w", err)
-		}
-		c.Memberships = append(c.Memberships, m)
-	}
-	return rows.Err()
-}
-
-// DropTags runs a DELETE on taggable that answers tag_id, assigned_by,
-// assigned_by_kind and assigned_at, and keeps what it deleted.
-func (c *ArchiveCascade) DropTags(ctx context.Context, tx pgx.Tx, statement string, args ...any) error {
-	rows, err := tx.Query(ctx, statement, args...)
-	if err != nil {
-		return fmt.Errorf("drop tags: %w", err)
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var tag TagAssignment
-		if err := rows.Scan(&tag.TagID, &tag.AssignedBy, &tag.AssignedByKind, &tag.AssignedAt); err != nil {
-			return fmt.Errorf("drop tags: %w", err)
-		}
-		c.Tags = append(c.Tags, tag)
-	}
-	return rows.Err()
-}
-
 // ArchiveRecord is the newest archive audit row of one record.
 type ArchiveRecord struct {
 	AuditID ids.UUID
