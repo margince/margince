@@ -3,11 +3,11 @@
 # JSON array of at most one {number, merged_at, head_sha}.
 #
 # GitHub writes the link from a commit to its pull request after the merge, at
-# times minutes later. So the number in COMMIT_MESSAGE's subject is a second
+# times minutes later. So the number in the commit's subject is a second
 # source, taken only if that pull request says it merged as this commit.
 #
 # `[]` means both sources answered and neither names one. A read that failed
-# exits 1 and prints nothing.
+# fails the script, which then prints nothing.
 set -euo pipefail
 
 : "${GH_TOKEN:?reading pull requests needs a token}"
@@ -21,9 +21,10 @@ linked() {
 		--jq '[[.[] | {number, merged_at, head_sha: .head.sha}] | min_by(.number)] | map(select(. != null))'
 }
 
+message="$(git log -1 --format=%B "$COMMIT_SHA")"
+
 claimed_number() {
-	local subject="${COMMIT_MESSAGE:-}"
-	subject="${subject%%$'\n'*}"
+	local subject="${message%%$'\n'*}"
 	subject="${subject%$'\r'}"
 	if [[ "$subject" =~ ^Merge\ pull\ request\ \#([0-9]+)\ from\  ]] || [[ "$subject" =~ \(\#([0-9]+)\)$ ]]; then
 		echo "${BASH_REMATCH[1]}"

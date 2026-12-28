@@ -6,9 +6,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# The suites, one name per line. scheduled.yml runs each slice as its own job,
-# which clock-drift-host.sh stops after ten minutes at the moved clock. At 32
-# slices the slowest tenth took 9.5, so there are 40.
+# The suites, one name per line. scheduled.yml runs each slice as its own job, and
+# the slowest must fit clock-drift-host.sh's SLICE_BUDGET.
 INTEGRATION_SLICES=40
 slices() {
 	# The unit legs are the prerequisites of `test:` in backend/Makefile, read

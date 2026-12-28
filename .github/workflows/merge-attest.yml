@@ -67,16 +67,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # "No pull request named this commit" is this alarm's loudest finding, so
-      # the script waits for GitHub's late link and asks a second source. A read
-      # that fails stops this step, and the judge never runs.
+      # "No pull request named this commit" is this alarm's loudest finding.
       - name: The pull request that carried this commit
         id: pulls
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           COMMIT_SHA: ${{ github.sha }}
-          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           pulls="$(./scripts/merge-pull-request.sh)"
           {

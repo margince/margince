@@ -411,12 +411,6 @@ jobs:
           path: ${{ runner.temp }}/clock-drift-verdict/
           if-no-files-found: ignore
           retention-days: 1
-      # Evidence about lost runners, and never part of the verdict.
-      - name: When the runner renewed its job lock
-        if: always()
-        continue-on-error: true
-        timeout-minutes: 1
-        run: ./scripts/clock-drift-host.sh renewals
 
   # A lost job ends as cancelled, and `!cancelled()` asks about the whole run:
   # this still runs after one, and not after someone cancels the workflow.

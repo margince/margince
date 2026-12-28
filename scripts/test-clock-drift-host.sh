@@ -115,6 +115,25 @@ for refusal in MOCK_RESTORE_FAIL MOCK_RESTORE_IGNORED; do
 	echo "PASS: restoration failure remains recoverable ($refusal)"
 done
 
+# off_offset <days the clock reads past the real instant> <exit>
+off_offset() {
+	local status=0
+	echo 1720000 >"$CLOCK_DRIFT_BASELINE"
+	echo $((1720000 + $1 * 86400)) >"$CLOCK_STATE"
+	bash "$root/scripts/clock-drift-host.sh" restore 200 >"$fixtures/output" 2>&1 || status=$?
+	if [[ "$status" != "$2" ]] || grep -q 'already back' "$fixtures/output"; then
+		cat "$fixtures/output" >&2
+		echo "a clock $1 days out: status $status, want $2 and no claim that it is back" >&2
+		exit 1
+	fi
+}
+off_offset 0 0
+[[ ! -e "$CLOCK_DRIFT_BASELINE" ]]
+off_offset 50 1
+[[ -e "$CLOCK_DRIFT_BASELINE" ]]
+rm -f "$CLOCK_DRIFT_BASELINE"
+echo 'PASS: a clock off the offset is called back only when it is'
+
 status=0
 bash "$root/scripts/clock-drift-host.sh" run 08 unit-cached >"$fixtures/output" 2>&1 || status=$?
 [[ "$status" == 2 && ! -e "$CLOCK_DRIFT_BASELINE" ]]
@@ -206,37 +225,6 @@ wired backend-clock-drift-missing './scripts/backend-clock-drift.sh retry-matrix
 wired backend-clock-drift 'needs: [backend-clock-drift-slices, backend-clock-drift-slice, backend-clock-drift-missing, backend-clock-drift-retry]'
 for job in backend-clock-drift-missing backend-clock-drift-retry backend-clock-drift; do wired "$job" '      !cancelled()'; done
 echo 'PASS: a lost round-one job, a skipped second round and a failed list all reach the verdict'
-
-# The runner's own log, read through a process that carries the runner's name.
-if [[ -e /proc/self/exe ]]; then
-	mkdir -p "$fixtures/runner/bin" "$fixtures/runner/_diag"
-	cp "$(command -v bash)" "$fixtures/runner/bin/Runner.Listener"
-	as_runner() { "$fixtures/runner/bin/Runner.Listener" -c "bash '$root/scripts/clock-drift-host.sh' renewals; echo \"exit \$?\""; }
-	cat >"$fixtures/runner/_diag/Runner_20261228-040000-utc.log" <<'LOG'
-[2026-12-28 04:01:00Z INFO JobDispatcher] Successfully renew job 0a1b-SECRET, job is valid till 12/28/2026 04:11:00
-[2027-07-16 04:02:01Z INFO JobDispatcher] Successfully renew job 0a1b-SECRET, job is valid till 12/28/2026 4:12:01 PM SECRET
-[2027-07-16 04:03:02Z ERR  RunServer] Catch exception during request
-[2027-07-16 04:03:02Z ERR  RunServer] System.Net.Http.HttpRequestException: https://SECRET.example/?token=SECRET
- ---> System.Security.Authentication.AuthenticationException: SECRET
-[2027-07-16 04:03:03Z ERR  BrokerServer] Catch exception during request
-[2027-07-16 04:03:03Z ERR  BrokerServer] System.SECRETException: SECRET
-[2027-07-16 04:04:00Z INFO JobDispatcher] Job SECRET is valid till SECRET
-SECRET Successfully renew job 1, job is valid till 12/28/2026 04:11:00
-LOG
-	[[ "$(as_runner)" == "2026-12-28 04:01:00Z renewed, valid until 12/28/2026 04:11:00
-2027-07-16 04:02:01Z renewed, valid until 12/28/2026 4:12:01 PM
-2027-07-16 04:03:02Z error System.Net.Http.HttpRequestException
-  caused by System.Security.Authentication.AuthenticationException
-exit 0" ]] || { as_runner >&2; echo 'the renewal lines are not the time, the word and the type alone' >&2; exit 1; }
-	: >"$fixtures/runner/_diag/Runner_20261228-040000-utc.log"
-	[[ "$(as_runner)" == "clock-drift-host: the runner's own log names no renewal of its job lock.
-exit 0" ]]
-	rm -r "$fixtures/runner/_diag"
-	[[ "$(as_runner)" == "clock-drift-host: the runner's own log cannot be read here.
-exit 0" ]]
-	[[ "$(bash "$root/scripts/clock-drift-host.sh" renewals)" == "clock-drift-host: the runner's own log cannot be read here." ]]
-	echo 'PASS: only renewal times and error types leave the runner log'
-fi
 
 awk '
  /^  backend-clock-drift-slice:/ { inside=1; next }

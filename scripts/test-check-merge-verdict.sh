@@ -129,7 +129,7 @@ cat >"$fake/bin/gh" <<'STUB'
 set -euo pipefail
 [[ "$1" == api ]]
 case "$2" in
-repos/owner/repo/commits/abc1234/pulls)
+"repos/owner/repo/commits/$COMMIT_SHA/pulls")
 	echo link >>"$FAKE/reads"
 	[[ "$LINK" != fail ]] || { echo '{"status":"502"}'; echo 'gh: Bad Gateway (HTTP 502)' >&2; exit 1; }
 	answer='[]'
@@ -139,7 +139,7 @@ repos/owner/repo/commits/abc1234/pulls)
 	jq -c "$4" <<<"$answer"
 	;;
 repos/owner/repo/pulls/40)
-	jq -nc --argjson merged "${MERGED:-true}" --arg sha "${MERGED_AS:-abc1234}" \
+	jq -nc --argjson merged "${MERGED:-true}" --arg sha "${MERGED_AS:-$COMMIT_SHA}" \
 		'{number: 40, merged: $merged, merged_at: "2026-08-24T02:48:19Z", merge_commit_sha: $sha, head: {sha: "head40"}}'
 	;;
 repos/owner/repo/pulls/500) echo '{"status":"500"}'; echo 'gh: Server Error (HTTP 500)' >&2; exit 1 ;;
@@ -149,14 +149,17 @@ esac
 STUB
 printf '#!/bin/sh\n' >"$fake/bin/sleep"
 chmod +x "$fake/bin/gh" "$fake/bin/sleep"
+git init -q "$fake/repo"
+commit_with() { git -C "$fake/repo" -c user.name=t -c user.email=t@example.test -c commit.gpgsign=false commit -q --allow-empty --cleanup=verbatim -F -; }
 
 # carried_by <name> <expected-exit> <expected number and head> <commit message> [env...]
 carried_by() {
 	local name="$1" want_status="$2" want="$3" message="$4" out status=0
 	shift 4
 	: >"$fake/reads"
-	out="$(env PATH="$fake/bin:$PATH" FAKE="$fake" LINK=never GH_TOKEN=stub REPO=owner/repo COMMIT_SHA=abc1234 \
-		COMMIT_MESSAGE="$message" "$@" "$root/scripts/merge-pull-request.sh" 2>"$fake/err")" || status=$?
+	commit_with <<<"$message"
+	out="$(cd "$fake/repo" && env PATH="$fake/bin:$PATH" FAKE="$fake" LINK=never GH_TOKEN=stub REPO=owner/repo \
+		COMMIT_SHA="$(git rev-parse HEAD)" "$@" "$root/scripts/merge-pull-request.sh" 2>"$fake/err")" || status=$?
 	if [[ "$status" -eq 0 ]]; then out="$(jq -r 'map("\(.number) \(.head_sha)") | join(",")' <<<"$out")"; fi
 	if [[ "$status" -ne "$want_status" || "$out" != "$want" ]]; then
 		echo "FAIL: $name — want exit $want_status '$want', got exit $status '$out'" >&2
@@ -178,6 +181,9 @@ carried_by "a number inside the subject is no claim" 0 "" "fix: what #40 broke"
 carried_by "a number in the body is no claim" 0 "" $'fix: a thing\n\nas in (#40)'
 carried_by "a subject is text, never a command" 0 "" 'fix: $(touch '"$fake"'/ran) `touch '"$fake"'/ran` (#x)'
 [[ ! -e "$fake/ran" ]] || { echo "FAIL: the commit subject ran as a command" >&2; failures=$((failures + 1)); }
+carried_by "a message longer than one environment value is read" 0 "40 head40" \
+	"fix: a thing (#40)"$'\n\n'"$(printf 'x%.0s' {1..200000})"
+carried_by "a commit the checkout does not hold is no answer" 128 "" "fix: a thing (#40)" COMMIT_SHA=0000000000000000000000000000000000000001
 carried_by "a failed link read is no answer" 1 "" "fix: a thing (#40)" LINK=fail
 carried_by "a failed pull request read is no answer" 1 "" "fix: a thing (#500)"
 

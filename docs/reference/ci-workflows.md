@@ -70,7 +70,7 @@ minutes, and to reach that limit is not a finding.
 
 It reports two things:
 
-- a commit no pull request names, by its link on GitHub or by its subject ([`scripts/merge-pull-request.sh`](../../scripts/merge-pull-request.sh));
+- a commit no pull request names: GitHub links none to it, and any its subject names did not merge as this commit ([`scripts/merge-pull-request.sh`](../../scripts/merge-pull-request.sh));
 - a required check that reported a failing result, which means the tree on `main` fails its own required check.
 
 It says nothing about a result that was only *missing* at merge time. A repository role that merges
@@ -81,8 +81,8 @@ It runs after the merge, so it cannot stop one. It shows a bad result at once, a
 who caused it. To stop such merges is a decision about branch rules ([#2496](https://github.com/margince/margince/issues/2496)).
 [`scripts/check-merge-verdict.sh`](../../scripts/check-merge-verdict.sh) makes the call. It reads its evidence from the
 environment, so a fixture can drive every case (`make test-merge-verdict`). Each finding goes in one issue per pull
-request, which the next all-green `main-health.yml` run over that merge closes. An issue about a commit with no
-pull request is closed by hand.
+request. An all-green `main-health.yml` run over that merge closes the issue only if it runs every job that failed
+there; the rest are closed by hand.
 
 ## `review-coverage.yml`
 
@@ -253,9 +253,9 @@ Notes on the jobs:
 - The backend gate on `main` runs in `main-health.yml`, not as a daily job here. It runs the same `make check-backend` on every health check, so a daily copy would only repeat it.
 - No rule a scan can apply finds the next test that needs the clock. "A fixed date in a file that never pins the clock" matches 129 files, and nearly all of them do no harm. So the gate is a second run.
 - Many backend test files read the wall clock, and `backend/gates/testdata/wallclockfixtures.txt` holds the count. Many more compare against the `now()` of Postgres, so the change must reach both clocks. Moving the clock of the runner is the only change that does, and `scripts/clock-drift-host.sh` says why.
-- Downloads, the migrated test template and the integration compile finish before the clock moves. `scripts/clock-drift-host.sh` then keeps Go from removing that compile as old. Each suite slice is its own job: the unit passes and the integration shards, listed by `scripts/backend-clock-drift.sh slices`. A job moves the clock once, runs its slice for at most 10 minutes, and puts the clock back, on failure too. The integration suite runs as the slices that [`INTEGRATION_SLICES`](../../scripts/backend-clock-drift.sh) declares, and each job stops at 45 minutes, setup included.
+- Downloads, the migrated test template and the integration compile finish before the clock moves. `scripts/clock-drift-host.sh` then keeps Go from removing that compile as old. Each suite slice is its own job: the unit passes and the [`INTEGRATION_SLICES`](../../scripts/backend-clock-drift.sh) integration shards, listed by `scripts/backend-clock-drift.sh slices`. A job moves the clock once, runs its slice for at most 10 minutes, and puts the clock back, on failure too. Each job stops at 45 minutes, setup included.
 - A slice whose runner is lost has no verdict. The slices with none run once more (`scripts/backend-clock-drift.sh retry-matrix`). When more than one in four have none, nothing runs again, because the same cause would most likely stop the second run too.
-- Each slice keeps a verdict file, and the job `backend clock drift (main, +200 days)` reads them all (`scripts/backend-clock-drift.sh verdict`). Only a suite that failed at the moved clock files the calendar issue. A slice with no verdict after both rounds files "the backend clock-drift lane could not complete". A `calendar` verdict from another slice wins over that, so a missing slice does not hide it. On a laptop, `BACKEND_CLOCK_SKEW=database:200 make backend-clock-drift` runs the lane with the weaker database applier. `backend/internal/shared/clockskew` says what each applier reaches.
+- Each slice keeps a verdict file, and the job `backend clock drift (main, +200 days)` reads them all (`scripts/backend-clock-drift.sh verdict`). Only a suite that failed at the moved clock files the calendar issue. A slice that still has no verdict at the end files "the backend clock-drift lane could not complete". A `calendar` verdict from another slice wins over that, so a missing slice does not hide it. On a laptop, `BACKEND_CLOCK_SKEW=database:200 make backend-clock-drift` runs the lane with the weaker database applier. `backend/internal/shared/clockskew` says what each applier reaches.
 
 The two weekly speed jobs record what they measure, and neither writes to `main`:
 

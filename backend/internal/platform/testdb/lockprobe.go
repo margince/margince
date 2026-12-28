@@ -276,12 +276,10 @@ type LongRunning struct {
 	Blockers int
 }
 
-// LongestRunning answers the oldest statement a client session of this database,
-// other than the caller's, has been running for longer than after. pgx.ErrNoRows
-// means none. A parallel worker is left out, because its leader is a client
-// session that shows the same statement and blockers. The age is read against
-// statement_timestamp(), because now() stays at the start of a transaction the
-// caller may have open.
+// LongestRunning answers the oldest statement that another client session of this
+// database has run for longer than after; pgx.ErrNoRows means none. A parallel
+// worker shows its leader's statement, so it is left out. The age is read against
+// statement_timestamp(), because now() stays at the start of an open transaction.
 func LongestRunning(ctx context.Context, conn Prober, after time.Duration) (LongRunning, error) {
 	if _, err := conn.Exec(ctx, `SELECT pg_stat_clear_snapshot()`); err != nil {
 		return LongRunning{}, fmt.Errorf("clearing the stats snapshot before looking for a long statement: %w", err)

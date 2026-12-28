@@ -27,7 +27,10 @@ if [[ "$GITHUB_REF" != "refs/heads/$DEFAULT_BRANCH" ]]; then
   exit 0
 fi
 
-# EVERY open issue, read ONCE for the whole run — not a first page of them, and
+# Every open issue this bot filed. Someone else's is left out: an issue opened
+# first under an alarm's title would otherwise take the alarm over.
+#
+# ALL of them, read ONCE for the whole run — not a first page of them, and
 # not once per finding. A capped read answers "no issue with this title" the
 # moment the tracker outgrows the cap, and because the cap pages newest-first,
 # the issue it stops short of is precisely the long-lived one the dedupe exists
@@ -42,7 +45,8 @@ fi
 open_issues="$(mktemp)"
 trap 'rm -f "$open_issues"' EXIT
 gh api --paginate "repos/$REPO/issues?state=open&per_page=100" |
-  jq -sc '[.[][] | select(has("pull_request") | not) | {number, title, author: .user.login}]' >"$open_issues"
+  jq -sc '[.[][] | select(has("pull_request") | not)
+    | select(.user.login == "github-actions[bot]") | {number, title}]' >"$open_issues"
 
 # lookup <title> — the number of the OLDEST open issue under this EXACT title,
 # or nothing.
@@ -139,26 +143,60 @@ merge_red_title() {
   printf 'main is red: `%s` failed on the tree merged by #%s' "$1" "$2"
 }
 
-# measured_merge <pull request> — succeeds when the commit this run measured
-# contains the merge. A failed read is counted and answers no.
-measured_merge() {
-  local merge status
-  if ! merge="$(gh api "repos/$REPO/pulls/$1" --jq 'select(.merged) | .merge_commit_sha')"; then
+# red_ci_jobs <head commit> — every job of `ci`'s own runs there, all attempts,
+# that ended in anything but a pass or a skip.
+red_ci_jobs() {
+  gh api --paginate --slurp "repos/$REPO/commits/$1/check-runs?per_page=100&filter=all" | jq -r '
+    [.[].check_runs[] | select(.app.slug == "github-actions")] as $runs
+    | [$runs[] | select(.name == "ci") | .check_suite.id] as $ci
+    | [$runs[] | select(.check_suite.id | IN($ci[]))
+       | select(.conclusion | IN("success", "skipped", "neutral", null) | not) | .name]
+    | unique | .[]'
+}
+
+# health_runs_each — succeeds when main-health.yml runs every red job on stdin.
+# A job not named here answers no, and so do deterministic-gates, backend-lint
+# (strict) and fe-quality: they also judge the diff, which is empty on main.
+health_runs_each() {
+  local job status=1
+  while IFS= read -r job; do
+    case "$job" in
+    # What ci's verdict does not wait for, and the verdict itself.
+    "" | ci | govulncheck | "sonarcloud ("* | "live-boot ("* | *" (advisory)") ;;
+    "integration-build / "* | "integration / "* | "uat (AC screens "*) status=0 ;;
+    "frontend / fe-unit ("* | "frontend / fe-bundle ("* | "frontend / frontend ("*) status=0 ;;
+    "backend-lint (baseline-"*) status=0 ;;
+    *) return 1 ;;
+    esac
+  done
+  return "$status"
+}
+
+# health_answers <pull request> — succeeds when this green run measured the merge
+# and ran every job that failed on it. A failed read is counted and answers no.
+health_answers() {
+  local shas status red
+  if ! shas="$(gh api "repos/$REPO/pulls/$1" --jq 'select(.merged) | "\(.merge_commit_sha) \(.head.sha)"')"; then
     echo "could not read the merge commit of #$1" >&2
     unreported=1
     return 1
   fi
-  [[ -n "$merge" ]] || return 1
-  if ! status="$(gh api "repos/$REPO/compare/$merge...$GITHUB_SHA?per_page=1" --jq .status)"; then
-    echo "could not read whether $GITHUB_SHA contains $merge" >&2
+  [[ -n "$shas" ]] || return 1
+  if ! status="$(gh api "repos/$REPO/compare/${shas% *}...$GITHUB_SHA?per_page=1" --jq .status)"; then
+    echo "could not read whether $GITHUB_SHA contains ${shas% *}" >&2
     unreported=1
     return 1
   fi
-  [[ "$status" = "ahead" || "$status" = "identical" ]]
+  [[ "$status" = "ahead" || "$status" = "identical" ]] || return 1
+  if ! red="$(red_ci_jobs "${shas#* }")"; then
+    echo "could not read which ci jobs failed on #$1" >&2
+    unreported=1
+    return 1
+  fi
+  health_runs_each <<<"$red"
 }
 
-# resolve_red_merges — close each red-merge issue whose merge this run measured.
-# Only the bot's own: someone can write the same title by hand.
+# resolve_red_merges — close each red-merge issue this green run answers.
 resolve_red_merges() {
   local number title lane pr
   while IFS=$'\t' read -r number title; do
@@ -166,10 +204,10 @@ resolve_red_merges() {
     lane="${title#*\`}"
     lane="${lane%%\`*}"
     [[ "$pr" =~ ^[0-9]+$ && "$title" == "$(merge_red_title "$lane" "$pr")" ]] || continue
-    if measured_merge "$pr"; then
-      close_green "$number" "Every lane of the health check passed on $GITHUB_SHA, which contains the merge of #$pr."
+    if health_answers "$pr"; then
+      close_green "$number" "The health check passed on $GITHUB_SHA, which contains the merge of #$pr, and it runs every job that failed there."
     fi
-  done < <(jq -r '.[] | select(.author == "github-actions[bot]") | [.number, .title] | @tsv' "$open_issues")
+  done < <(jq -r '.[] | [.number, .title] | @tsv' "$open_issues")
 }
 
 # Each report is attempted independently. Under `set -e` a bare call would abort

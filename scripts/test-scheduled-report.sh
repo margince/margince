@@ -27,6 +27,18 @@ cat >"$stub_dir/gh" <<'STUB'
 set -euo pipefail
 case "$1 ${2:-}" in
 "api --paginate")
+	if [[ "$3 ${4:-}" == "--slurp repos/owner/repo/commits/head"*"/check-runs?per_page=100&filter=all" ]]; then
+		# RED_JOBS names a pull request's failed checks, `;` between them. Each page
+		# holds one, so a read of the first page alone misses the rest.
+		pr="${4#*/commits/head}"
+		pr="${pr%%/*}"
+		[[ " ${READ_FAILS:-} " != *" checks-$pr "* ]] || exit 1
+		jq -nc --arg red "${RED_JOBS-integration / integration shard (2/8)}" --arg as "${CONCLUDED:-failure}" '
+			def check(name; conclusion; suite): {name: name, conclusion: conclusion, app: {slug: "github-actions"}, check_suite: {id: suite}};
+			[{check_runs: [check("ci"; "failure"; 1), check("license gate"; "success"; 1), check("cla"; "failure"; 2)]}]
+			+ [$red | split(";")[] | select(. != "") | {check_runs: [check(.; $as; 1)]}]'
+		exit
+	fi
 	# Paginate at 100 so a case can put its match beyond the first page, which
 	# is the whole failure being tested.
 	#
@@ -56,7 +68,7 @@ case "$1 ${2:-}" in
 	[[ " ${READ_FAILS:-} " != *" pull-$pr "* ]] || exit 1
 	merged=true
 	[[ " ${NOT_MERGED:-} " != *" $pr "* ]] || merged=false
-	jq -nr --argjson merged "$merged" --arg sha "merge$pr" "{merged: \$merged, merge_commit_sha: \$sha} | $4"
+	jq -nr --argjson merged "$merged" --arg sha "merge$pr" "{merged: \$merged, merge_commit_sha: \$sha, head: {sha: \"head$pr\"}} | $4"
 	;;
 "api repos/owner/repo/compare/"*)
 	range="${2##*/}"
@@ -236,6 +248,12 @@ expect "an open issue past the first page is still found" \
 
 # Two issues already carry the title — the state the capped read produced. The
 # repeat belongs on the one holding the triage, which is the older number.
+expect "an outsider's issue under the same title does not take the alarm over" \
+	"create $GATE_TITLE" \
+	"$(printf '12\t%s\tsomeone\n' "$GATE_TITLE")"
+expect_actions "a green check leaves an outsider's issue alone" \
+	"close 40" "$(printf '12\t%s\tsomeone\n40\t%s\n' "$GATE_TITLE" "$GATE_TITLE")" GATE_RESULT=success
+
 expect "duplicates already filed: the oldest keeps the discussion" \
 	"comment 12" \
 	"$(printf '300\t%s\n12\t%s\n' "$GATE_TITLE" "$GATE_TITLE")"
@@ -641,6 +659,19 @@ expect_actions "a pull request that did not merge keeps its issue open" \
 	"close 70" "$red_merges" "${green[@]}" NOT_MERGED=710
 expect_actions "a red merge filed by hand stays open" \
 	"" "$(printf '70\t%s\tsomeone\n' "$(red_merge ci 700)")" "${green[@]}"
+
+# closes_on <name> <expected-actions> <failed checks>
+closes_on() {
+	expect_actions "$1" "$2" "$(printf '70\t%s\n' "$(red_merge ci 700)")" "${green[@]}" RED_JOBS="$3" "${@:4}"
+}
+shards='integration / integration shard (2/8);integration / integration shard (3/8);integration / integration (isolation + erasure + HTTP e2e)'
+closes_on "a red merge whose integration shards failed is answered" "close 70" "$shards"
+closes_on "a red license gate is not answered" "" "license gate"
+closes_on "a story-plays failure beside the shards is not answered" "" "$shards;story-plays"
+closes_on "a red ci that names no failed job is not answered" "" ""
+closes_on "a failed job nobody listed is not answered" "" "$shards;a new job"
+closes_on "a timed-out license gate is not answered" "" "license gate" CONCLUDED=timed_out
+closes_on "a cancelled license gate is not answered" "" "license gate" CONCLUDED=cancelled
 expect_actions "a merge with no pull request behind it is never closed" \
 	"" "$(printf '72\t%s\n' "$NO_PR_TITLE")" "${green[@]}"
 expect_actions "a title that only resembles a red merge stays open" \
@@ -678,7 +709,80 @@ expect_unreported() {
 }
 expect_unreported "a failed read of the merge commit leaves its issue open and fails the run" "close 71" READ_FAILS=pull-700
 expect_unreported "a failed containment read leaves its issue open and fails the run" "close 71" READ_FAILS=compare-700
+expect_unreported "a failed read of the failed jobs leaves its issue open and fails the run" "close 71" READ_FAILS=checks-700
 expect_unreported "a failed close of a red merge fails the run" "close 71" CLOSE_FAILS=70
+
+# --- the jobs a green health check answers for ------------------------------------
+#
+# Taken from the workflows: every job of ci.yml fails beside a shard, and the
+# issue may close only if ci's verdict does not wait for it, or main-health runs it.
+flows="$root/.github/workflows"
+# job_field <workflow> <job> <field> — a key of the job, its matrix entries included.
+job_block() { awk -v job="  $2:" '$0 == job { inside=1; next } inside && /^  [^ #]/ { exit } inside && !/^ *#/' "$flows/$1"; }
+job_field() { job_block "$1" "$2" | sed -nE "s/^    $3: //p"; }
+job_ids() { awk '/^jobs:/ { jobs=1; next } jobs && /^  [A-Za-z_][A-Za-z0-9_-]*:/ { gsub(/[ :]/, ""); print }' "$flows/$1"; }
+# shown_as <workflow> <job> — the names its check runs carry, and the matrix part of each.
+shown_as() {
+	local name key value
+	name="$(job_field "$1" "$2" name)"
+	name="${name:-$2}"
+	if [[ "$name" == *'${{ matrix.'* ]]; then
+		key="$(sed -E 's/.*\$\{\{ matrix\.([a-z-]+) \}\}.*/\1/' <<<"$name")"
+		for value in $(job_block "$1" "$2" | sed -nE "s/^ +(- )?$key: //p" | tr -d '[],'); do
+			sed -E "s/\\$\\{\\{ matrix\\.$key \\}\\}/$value/; s/\\$\\{\\{[^}]*\\}\\}/8/; s/\$/\t$value/" <<<"$name"
+		done
+	else
+		printf '%s\t\n' "$name"
+	fi
+}
+health_blocks="$(for job in $(job_ids main-health.yml); do job_block main-health.yml "$job"; done)"
+# answered_there <job> <shown name> <matrix part> — main-health runs the same thing.
+answered_there() {
+	local uses legs run
+	# These also judge the pull request's own diff, or steps main-health has not.
+	case "$2" in deterministic-gates* | 'backend-lint (strict)' | 'frontend / fe-quality'*) return 1 ;; esac
+	uses="$(job_field ci.yml "$1" uses)"
+	if [[ -n "$uses" ]]; then
+		grep -qxF "    uses: $uses" <<<"$health_blocks"
+		return
+	fi
+	legs="$(job_block ci.yml "$1" | grep -A1 -E ": $3\$" | sed -nE 's/^ +legs: //p')"
+	run="$(job_block ci.yml "$1" | grep -E '^ +run: make ')" || true
+	if [[ -n "$legs" ]]; then
+		grep -qE "^ +legs: $legs\$" <<<"$health_blocks"
+	else
+		[[ -n "$run" ]] && grep -qxF "$run" <<<"$health_blocks"
+	fi
+}
+ci_needs="$(job_block ci.yml ci | awk '/^    needs:/ { inside=1; next } inside && /^    [a-z]/ { exit } inside { print $2 }')"
+checked=0
+answered=0
+while IFS=$'\t' read -r job shown part; do
+	want=""
+	if ! grep -qxF "$job" <<<"$ci_needs"; then
+		want="close 70"
+	elif answered_there "$job" "$shown" "$part"; then
+		want="close 70"
+		answered=$((answered + 1))
+	fi
+	checked=$((checked + 1))
+	closes_on "ci.yml's '$shown' failing beside a shard: '${want:-stays open}'" "$want" "integration / integration shard (2/8);$shown"
+done < <(for job in $(job_ids ci.yml); do
+	[[ "$job" != ci ]] || continue
+	uses="$(job_field ci.yml "$job" uses)"
+	if [[ -z "$uses" ]]; then
+		shown_as ci.yml "$job" | sed "s/^/$job	/"
+		continue
+	fi
+	called="$(job_field ci.yml "$job" name)"
+	for inner in $(job_ids "${uses##*/}"); do
+		shown_as "${uses##*/}" "$inner" | sed "s|^|$job	${called:-$job} / |"
+	done
+done)
+if [[ "$(grep -c . <<<"$ci_needs")" -lt 10 || "$checked" -lt 40 || "$answered" -lt 20 ]]; then
+	echo "FAIL: the census read $(grep -c . <<<"$ci_needs") needs and $checked check names of ci.yml, $answered of them answered; the workflow's shape moved"
+	failures=$((failures + 1))
+fi
 
 # --- the census -----------------------------------------------------------------
 #
@@ -796,12 +900,12 @@ if ! grep -qF 'pulls="$(./scripts/merge-pull-request.sh)"' "$attest" ||
 else
 	echo "ok: one pull request is chosen once, and the head comes from that same element"
 fi
-# A commit message is untrusted text: only an env value may hold it.
-if [[ "$(grep -F 'head_commit.message' "$attest")" != '          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}' ]]; then
-	echo "FAIL: merge-attest must hand the commit message over in COMMIT_MESSAGE and use it nowhere else"
+# A commit message is untrusted text, and a long one does not fit a step's environment.
+if grep -qF 'head_commit' "$attest"; then
+	echo "FAIL: merge-attest must leave the commit message to merge-pull-request.sh, which reads it from the checkout"
 	failures=$((failures + 1))
 else
-	echo "ok: the commit message reaches the script through its environment"
+	echo "ok: the workflow itself never holds the commit message"
 fi
 if ! grep -qF "needs.verdict.outputs.why != ''" "$attest"; then
 	echo "FAIL: merge-attest's report job runs on a failed verdict without requiring a REASON."
