@@ -8,6 +8,7 @@ import { ExtensionEntries } from "../../components/extensionentries";
 import { LogActivityAction } from "../../components/logactivity.action";
 import { searchCompanyContacts } from "../../components/meetingattendees";
 import { RecordMessenger } from "../../components/messenger/recordmessenger";
+import { EmailVerb } from "../../components/recordemail";
 import { ActionGlyph } from "../../design-system/actionicons";
 import { IconAction, VerbWord } from "../../design-system/iconaction";
 import {
@@ -19,7 +20,6 @@ import { useT } from "../../i18n";
 import { navigate } from "../../lib/router";
 import { useShortcut } from "../../lib/shortcuts";
 import { ComposeModal } from "../mail/compose";
-import { EmailVerb } from "../records/recordemail";
 
 // The account header's verbs, in the design's order. First the two that reach
 // the account (write, meet), then Log, then the overflow menu

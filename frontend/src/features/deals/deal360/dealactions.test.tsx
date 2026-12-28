@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { ShellWindows } from "../../../testing/shellwindows";
 import "@testing-library/jest-dom/vitest";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -41,15 +42,17 @@ function mount(
   render(
     <QueryClientProvider client={new QueryClient()}>
       <LocaleProvider initial="en">
-        <DealActions
-          deal={deal("d-1", "Fleet telematics rollout", {
-            writable: true,
-            ...over,
-          })}
-          openStages={extra.openStages ?? []}
-          refusedReasonId={extra.refusedReasonId}
-          onEditDetails={() => undefined}
-        />
+        <ShellWindows>
+          <DealActions
+            deal={deal("d-1", "Fleet telematics rollout", {
+              writable: true,
+              ...over,
+            })}
+            openStages={extra.openStages ?? []}
+            refusedReasonId={extra.refusedReasonId}
+            onEditDetails={() => undefined}
+          />
+        </ShellWindows>
       </LocaleProvider>
     </QueryClientProvider>,
   );

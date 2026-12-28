@@ -23,6 +23,15 @@
 import { useState } from "react";
 
 import type { components } from "../../api/schema";
+import {
+  AUDIENCE_HINT,
+  AUDIENCE_LABEL,
+  AUDIENCE_REASON_LABEL,
+  AudienceMembers,
+  memberKey,
+  messageAudienceChoices,
+  useAudienceCandidates,
+} from "../../components/audiencemembers";
 import { Badge, Button } from "../../design-system/atoms";
 import { ChoiceList } from "../../design-system/choicelist";
 import { ConfirmModal } from "../../design-system/confirmmodal";
@@ -38,15 +47,6 @@ import {
 } from "../../lib/audienceservice";
 import { labelFor } from "../../lib/labelfor";
 import { problemMessageOf } from "../../lib/problem";
-import {
-  AUDIENCE_HINT,
-  AUDIENCE_LABEL,
-  AUDIENCE_REASON_LABEL,
-  AudienceMembers,
-  memberKey,
-  messageAudienceChoices,
-  useAudienceCandidates,
-} from "../lists/audiencemembers";
 import { WithheldHolders } from "./withheldholders";
 import "./emailaccesseditor.css";
 

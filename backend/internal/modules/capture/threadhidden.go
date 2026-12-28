@@ -33,7 +33,8 @@ func (s *ThreadVerdictStore) firstMailHidden(ctx context.Context, t PendingThrea
 var ErrReleasedHidden = errors.New("capture: the thread's first mail is hidden")
 
 // hiddenMailWait is how long a released question waits before it is claimed
-// again. The claim itself skips hidden mail until the mail returns.
+// again. The claim skips it until the mail returns or the question moves to
+// visible mail.
 const hiddenMailWait = 10 * time.Minute
 
 // ReleaseIfHidden stops a claimed thread whose first mail was hidden after the

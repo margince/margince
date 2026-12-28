@@ -44,6 +44,7 @@ export function FilterPills<Value extends string>({
   onChange,
   label,
   layout = "row",
+  disabled,
 }: Readonly<{
   pills: readonly FilterPill<Value>[];
   value: Value;
@@ -57,6 +58,8 @@ export function FilterPills<Value extends string>({
    * the way they run down the rows.
    */
   layout?: "row" | "list";
+  /** Holds the whole row while the work it chose is still running. */
+  disabled?: boolean;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -66,6 +69,7 @@ export function FilterPills<Value extends string>({
         layout === "list" ? "filterpills filterpills-list" : "filterpills"
       }
       aria-label={label ?? t("filter.label")}
+      disabled={disabled}
     >
       {pills.map((pill) => (
         <button

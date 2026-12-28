@@ -1,4 +1,5 @@
 /** @vitest-environment happy-dom */
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   cleanup,
@@ -21,6 +22,7 @@ import { LocaleProvider, useT } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { ENTITY_KINDS, type EntityKind } from "../../lib/entity";
 import type { TimelineFilter } from "../../lib/timelinefilter";
+import { ShellWindows } from "../../testing/shellwindows";
 import { ContactTimelineTab } from "../contacts/contacttabs";
 
 // History is exercised through the contact tab that renders it, and through
@@ -138,7 +140,9 @@ function withProviders(node: ReactNode) {
   });
   render(
     <QueryClientProvider client={client}>
-      <LocaleProvider initial="en">{node}</LocaleProvider>
+      <LocaleProvider initial="en">
+        <ShellWindows>{node}</ShellWindows>
+      </LocaleProvider>
     </QueryClientProvider>,
   );
 }
@@ -295,7 +299,9 @@ describe("useRecordChronology", () => {
     });
     return (
       <QueryClientProvider client={client}>
-        <LocaleProvider initial="en">{children}</LocaleProvider>
+        <LocaleProvider initial="en">
+          <ShellWindows>{children}</ShellWindows>
+        </LocaleProvider>
       </QueryClientProvider>
     );
   }
@@ -435,7 +441,9 @@ describe("useRecordChronology with extension entries", () => {
     });
     return (
       <QueryClientProvider client={client}>
-        <LocaleProvider initial="en">{children}</LocaleProvider>
+        <LocaleProvider initial="en">
+          <ShellWindows>{children}</ShellWindows>
+        </LocaleProvider>
       </QueryClientProvider>
     );
   }

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
 import { interactionIcon } from "../../components/interactionchrome";
 import { colleagueWorkStep } from "../../components/latestinbound";
+import { MoveButton } from "../../components/movebutton";
 import { TaskTerms } from "../../components/taskassignee";
 import { TaskCallAction } from "../../components/tasknextsteps";
 import { Button } from "../../design-system/atoms";
@@ -28,7 +29,6 @@ import { tasksPeek } from "../../lib/standingpeeks";
 import { displayedSubject, subjectByMargince } from "../../lib/systemdisplay";
 import { taskDetail } from "../../lib/taskdetail";
 import { momentVerbWrites } from "../../lib/writeverbs";
-import { MoveButton } from "../records/movebutton";
 import {
   MayBeDoneVerbs,
   MomentDoneVerb,

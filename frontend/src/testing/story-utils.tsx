@@ -9,10 +9,10 @@ import {
 import { type ReactNode, useEffect } from "react";
 import { expect, waitFor, within } from "storybook/test";
 import type { components } from "../api/schema";
-import { ChannelReplyHost } from "../app/channelreplyhost";
 import { type Locale, LocaleProvider } from "../i18n";
 import { useMe } from "../lib/session";
 import { type GrantSpec, meFixture } from "./mefixture";
+import { ShellWindows } from "./shellwindows";
 import {
   emptyListAnswersAreQuiet,
   recordEmptyListAnswer,
@@ -316,7 +316,7 @@ export function StoryProviders({
   return (
     <QueryClientProvider client={queryClient}>
       <LocaleProvider initial={locale}>
-        <ChannelReplyHost>{children}</ChannelReplyHost>
+        <ShellWindows>{children}</ShellWindows>
       </LocaleProvider>
     </QueryClientProvider>
   );

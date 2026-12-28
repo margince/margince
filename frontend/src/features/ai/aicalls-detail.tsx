@@ -43,6 +43,9 @@ export type AiCallRecord = components["schemas"]["AiCall"];
 type AiCallAttempt = components["schemas"]["AiCallAttempt"];
 type T = ReturnType<typeof useT>;
 
+// Enough of a SHA-256 to tell two overrides apart at a glance.
+const SHORT_HASH = 12;
+
 // A string response is shown verbatim (real newlines); an object is
 // pretty-printed. Either way the .code-block surface wraps and scrolls it.
 function payloadText(value: unknown): string {
@@ -174,6 +177,12 @@ function summaryFacts(
           ? detail.context_scopes.join(", ")
           : t("aicalls.fact.none"),
     },
+    !!detail?.site_override && {
+      key: "override",
+      term: t("aicalls.fact.override"),
+      value: detail.site_override.unit,
+      note: detail.site_override.reason,
+    },
   ];
   return facts.filter((fact): fact is Fact => fact !== false);
 }
@@ -193,9 +202,20 @@ function technicalFacts(
     ["config", t("aicalls.fact.configHash"), detail?.config_hash],
     ["sentinel", t("aicalls.fact.errorCode"), call.error_sentinel],
   ];
-  return ids.flatMap(([key, term, value]) =>
+  const facts: Fact[] = ids.flatMap(([key, term, value]) =>
     value ? [{ key, term, value: <code>{value}</code> }] : [],
   );
+  const hash = detail?.site_override?.hash;
+  if (!hash) return facts;
+  return [
+    ...facts,
+    {
+      key: "override",
+      term: t("aicalls.fact.overrideHash"),
+      value: <code>{hash.slice(0, SHORT_HASH)}</code>,
+      note: <code>{hash}</code>,
+    },
+  ];
 }
 
 function AttemptLine({ attempt }: Readonly<{ attempt: AiCallAttempt }>) {

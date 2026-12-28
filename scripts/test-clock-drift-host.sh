@@ -17,6 +17,7 @@ set -euo pipefail
 if [[ "$*" == '-u +%s' ]]; then cat "$CLOCK_STATE"; exit; fi
 if [[ "$1" != '-s' ]]; then exit 90; fi
 if [[ "${MOCK_RESTORE_FAIL:-0}" == 1 && "$2" == -* ]]; then exit 91; fi
+if [[ "${MOCK_RESTORE_IGNORED:-0}" == 1 && "$2" == -* ]]; then exit 0; fi
 if [[ "${MOCK_MOVE_FAIL:-0}" == 1 && "$2" == +* ]]; then exit 92; fi
 amount="${2%% days}"
 echo "$(( $(cat "$CLOCK_STATE") + amount * 86400 ))" >"$CLOCK_STATE"
@@ -97,16 +98,41 @@ run_case 'timeout restores clock' 124 MOCK_TIMEOUT=1
 run_case 'termination restores clock' 143 MOCK_TERMINATE=1
 run_case 'failed move restores time sync' 92 MOCK_MOVE_FAIL=1
 
-echo 1720000 >"$CLOCK_STATE"
-: >"$CLOCK_ACTIONS"
-status=0
-MOCK_RESTORE_FAIL=1 bash "$root/scripts/clock-drift-host.sh" run 200 unit-cached >"$fixtures/output" 2>&1 || status=$?
-[[ "$status" != 0 && -e "$CLOCK_DRIFT_BASELINE" ]]
-[[ "$(cat "$CLOCK_STATE")" == 19000000 ]]
-grep -q 'restoration failed' "$fixtures/output"
-bash "$root/scripts/clock-drift-host.sh" restore 200
-[[ "$(cat "$CLOCK_STATE")" == 1720000 && ! -e "$CLOCK_DRIFT_BASELINE" ]]
-echo 'PASS: restoration failure remains recoverable'
+# MOCK_RESTORE_FAIL refuses the jump back; MOCK_RESTORE_IGNORED accepts it and moves nothing.
+for refusal in MOCK_RESTORE_FAIL MOCK_RESTORE_IGNORED; do
+	echo 1720000 >"$CLOCK_STATE"
+	: >"$CLOCK_ACTIONS"
+	status=0
+	env "$refusal=1" bash "$root/scripts/clock-drift-host.sh" run 200 unit-cached >"$fixtures/output" 2>&1 || status=$?
+	if [[ "$status" == 0 || ! -e "$CLOCK_DRIFT_BASELINE" || "$(cat "$CLOCK_STATE")" != 19000000 ]] ||
+		! grep -q 'restoration failed' "$fixtures/output"; then
+		cat "$fixtures/output" >&2
+		echo "$refusal: status $status, want a loud failure and the baseline kept" >&2
+		exit 1
+	fi
+	bash "$root/scripts/clock-drift-host.sh" restore 200
+	[[ "$(cat "$CLOCK_STATE")" == 1720000 && ! -e "$CLOCK_DRIFT_BASELINE" ]]
+	echo "PASS: restoration failure remains recoverable ($refusal)"
+done
+
+# off_offset <days the clock reads past the real instant> <exit>
+off_offset() {
+	local status=0
+	echo 1720000 >"$CLOCK_DRIFT_BASELINE"
+	echo $((1720000 + $1 * 86400)) >"$CLOCK_STATE"
+	bash "$root/scripts/clock-drift-host.sh" restore 200 >"$fixtures/output" 2>&1 || status=$?
+	if [[ "$status" != "$2" ]] || grep -q 'already back' "$fixtures/output"; then
+		cat "$fixtures/output" >&2
+		echo "a clock $1 days out: status $status, want $2 and no claim that it is back" >&2
+		exit 1
+	fi
+}
+off_offset 0 0
+[[ ! -e "$CLOCK_DRIFT_BASELINE" ]]
+off_offset 50 1
+[[ -e "$CLOCK_DRIFT_BASELINE" ]]
+rm -f "$CLOCK_DRIFT_BASELINE"
+echo 'PASS: a clock off the offset is called back only when it is'
 
 status=0
 bash "$root/scripts/clock-drift-host.sh" run 08 unit-cached >"$fixtures/output" 2>&1 || status=$?
@@ -146,6 +172,59 @@ verdict_case 'a calendar red is a finding' 1 eval 'echo calendar >"$fixtures/ver
 verdict_case 'a slice with no verdict is no verdict' 3 rm "$fixtures/verdicts/unit-solo"
 verdict_case 'a calendar red outranks a missing slice' 1 eval 'echo calendar >"$fixtures/verdicts/unit-cached"; rm "$fixtures/verdicts/unit-solo"'
 verdict_case 'an unreadable verdict is no verdict' 3 eval 'echo pas >"$fixtures/verdicts/unit-solo"'
+
+# retry_case <name> <slices that run again> <change to a directory where all passed>
+retry_case() {
+	local name="$1" want="$2" got
+	shift 2
+	verdict_case "$name: a verdict directory" "$@" >/dev/null
+	bash "$root/scripts/backend-clock-drift.sh" retry-matrix "$fixtures/verdicts" >"$fixtures/retry" 2>"$fixtures/output"
+	got="$(jq -r 'map(.slice) | join(" ")' "$fixtures/retry")"
+	if [[ "$got" != "$want" ]]; then
+		cat "$fixtures/output" >&2
+		echo "$name: '$got' run again, want '$want'" >&2
+		exit 1
+	fi
+	echo "PASS: $name"
+}
+retry_case 'exactly the slices with no verdict run again' "unit-solo integration:3/$total" \
+	3 eval 'rm "$fixtures/verdicts/unit-solo" "$fixtures/verdicts/integration-3-$total"'
+retry_case 'a verdict file that says neither word is no verdict' unit-solo 3 eval 'echo pas >"$fixtures/verdicts/unit-solo"'
+retry_case 'a calendar red never runs again' '' 1 eval 'echo calendar >"$fixtures/verdicts/unit-solo"'
+retry_case 'nothing missing gives an empty matrix' '' 0 true
+[[ "$(cat "$fixtures/retry")" == '[]' ]] || { echo 'an empty matrix is not the [] the workflow skips on' >&2; exit 1; }
+all=$(wc -l <<<"$listed")
+drop() { local slice; for slice in $(sed -n "1,$1p" <<<"$listed"); do rm "$fixtures/verdicts/$(tr ':/' '--' <<<"$slice")"; done; }
+retry_case 'a quarter of the slices still run again' "$(sed -n "1,$((all / 4))p" <<<"$listed" | paste -sd' ' -)" 3 drop $((all / 4))
+retry_case 'more than a quarter missing runs none again' '' 3 drop $((all / 4 + 1))
+retry_case 'no verdict directory at all runs none again' '' 3 rm -r "$fixtures/verdicts"
+
+# second_round <verdict>... — two slices are lost, then those the matrix names report in turn.
+second_round() {
+	local key verdicts=("$@") i=0
+	rm "$fixtures/verdicts/unit-solo" "$fixtures/verdicts/integration-3-$total"
+	for key in $(bash "$root/scripts/backend-clock-drift.sh" retry-matrix "$fixtures/verdicts" 2>/dev/null | jq -r '.[].key'); do
+		[[ "${verdicts[$i]}" == lost ]] || echo "${verdicts[$i]}" >"$fixtures/verdicts/$key"
+		i=$((i + 1))
+	done
+	[[ "$i" == 2 ]] || echo calendar >"$fixtures/verdicts/unit-cached"
+}
+verdict_case 'slices that pass in the second round turn the lane green' 0 second_round pass pass
+verdict_case 'a slice lost in both rounds is no verdict' 3 second_round pass lost
+verdict_case 'a calendar red in the second round is a finding' 1 second_round lost calendar
+
+# The two rounds run one set of steps, and the round the retry adds never decides
+# whether the verdict is reached.
+job_block() { awk -v job="  $1:" '$0 == job { inside=1; next } inside && /^  [^ #][^:]*:/ { exit } inside' "$root/.github/workflows/scheduled.yml"; }
+wired() { grep -qF -- "$2" <<<"$(job_block "$1")" || { echo "scheduled.yml's $1 lacks: $2" >&2; exit 1; }; }
+wired backend-clock-drift-slice 'steps: &clock-drift-steps'
+wired backend-clock-drift-retry 'steps: *clock-drift-steps'
+wired backend-clock-drift-retry "&& needs.backend-clock-drift-missing.outputs.matrix != ''"
+wired backend-clock-drift-retry "&& needs.backend-clock-drift-missing.outputs.matrix != '[]'"
+wired backend-clock-drift-missing './scripts/backend-clock-drift.sh retry-matrix '
+wired backend-clock-drift 'needs: [backend-clock-drift-slices, backend-clock-drift-slice, backend-clock-drift-missing, backend-clock-drift-retry]'
+for job in backend-clock-drift-missing backend-clock-drift-retry backend-clock-drift; do wired "$job" '      !cancelled()'; done
+echo 'PASS: a lost round-one job, a skipped second round and a failed list all reach the verdict'
 
 awk '
  /^  backend-clock-drift-slice:/ { inside=1; next }

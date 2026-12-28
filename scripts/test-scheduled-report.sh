@@ -19,9 +19,10 @@ trap 'rm -rf "$stub_dir"' EXIT
 failures=0
 
 # The stub answers the open-issue read from OPEN_TITLES — one `number<TAB>title`
-# per line — as the paginated API answers it: a stream of JSON arrays, newest
-# first, one per page. Everything the reporter then does to the tracker is
-# recorded rather than performed, so a case asserts on the action taken.
+# per line, with a third field when someone else opened it — as the paginated API
+# answers it: a stream of JSON arrays, newest first, one per page. Everything the
+# reporter then does to the tracker is recorded rather than performed, so a case
+# asserts on the action taken.
 cat >"$stub_dir/gh" <<'STUB'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -40,7 +41,7 @@ case "$1 ${2:-}" in
 	# rather than over an empty tracker.
 	awk -F'\t' '
 		$0 == "" { next }
-		{ items[++n] = "{\"number\":" $1 ",\"title\":\"" $2 "\"}" }
+		{ items[++n] = "{\"number\":" $1 ",\"title\":\"" $2 "\",\"user\":{\"login\":\"" ($3 == "" ? "github-actions[bot]" : $3) "\"}}" }
 		END {
 			if (n == 0) { print "[]"; exit }
 			for (i = 1; i <= n; i++) {
@@ -213,6 +214,12 @@ expect "an open issue under the same title is commented, not re-filed" \
 expect "an open issue past the first page is still found" \
 	"comment 7" \
 	"$(noise 150 | sed "s/^7\t.*/7\t$GATE_TITLE/")"
+
+expect "an outsider's issue under the same title does not take the alarm over" \
+	"create $GATE_TITLE" \
+	"$(printf '12\t%s\tsomeone\n' "$GATE_TITLE")"
+expect_actions "a green check leaves an outsider's issue alone" \
+	"close 40" "$(printf '12\t%s\tsomeone\n40\t%s\n' "$GATE_TITLE" "$GATE_TITLE")" GATE_RESULT=success
 
 # Two issues already carry the title — the state the capped read produced. The
 # repeat belongs on the one holding the triage, which is the older number.
@@ -703,7 +710,8 @@ if ! grep -qF 'check-runs?per_page=100&filter=all' "$attest"; then
 else
 	echo "ok: the check-run query asks for every attempt, not only the latest"
 fi
-if ! grep -qE "^ *--jq '\\[\\[\\.\\[\\] \\| \\{number, merged_at, head_sha: \\.head\\.sha\\}\\] \\| min_by\\(\\.number\\)\\]" "$attest"; then
+if ! grep -qF 'pulls="$(./scripts/merge-pull-request.sh)"' "$attest" ||
+	! grep -qE "^[[:space:]]*--jq '\\[\\[\\.\\[\\] \\| \\{number, merged_at, head_sha: \\.head\\.sha\\}\\] \\| min_by\\(\\.number\\)\\]" "$root/scripts/merge-pull-request.sh"; then
 	echo "FAIL: merge-attest does not narrow the commit's pull requests to one before reading a head."
 	echo "      The endpoint can return several for one commit, and taking the head from a different"
 	echo "      element than the judge reports on means describing pull request A while judging B's"
@@ -711,6 +719,13 @@ if ! grep -qE "^ *--jq '\\[\\[\\.\\[\\] \\| \\{number, merged_at, head_sha: \\.h
 	failures=$((failures + 1))
 else
 	echo "ok: one pull request is chosen once, and the head comes from that same element"
+fi
+# A commit message is untrusted text, and a long one does not fit a step's environment.
+if grep -qF 'head_commit' "$attest"; then
+	echo "FAIL: merge-attest must leave the commit message to merge-pull-request.sh, which reads it from the checkout"
+	failures=$((failures + 1))
+else
+	echo "ok: the workflow itself never holds the commit message"
 fi
 if ! grep -qF "needs.verdict.outputs.why != ''" "$attest"; then
 	echo "FAIL: merge-attest's report job runs on a failed verdict without requiring a REASON."

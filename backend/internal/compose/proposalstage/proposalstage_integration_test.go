@@ -613,7 +613,7 @@ func TestAStageMoveInFlightDecidesBeforeAQuestionIsRaised(t *testing.T) {
 
 func (p *proposalEnv) waitForLock(t *testing.T, pattern string) {
 	t.Helper()
-	for tries := 0; p.scalar(t, `SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query LIKE $1`, pattern) == "0"; tries++ {
+	for tries := 0; p.scalar(t, `SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE $1`, pattern) == "0"; tries++ {
 		if tries > 20000 {
 			t.Fatalf("nothing waited on a lock like %q", pattern)
 		}

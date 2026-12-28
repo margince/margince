@@ -5,10 +5,17 @@ package compose
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/ports/decision"
 )
 
 // ownGuidance loads the layers above core for the mailbox owner whose context
@@ -23,9 +30,43 @@ func ownGuidance(ctx context.Context, db *database.DB) (*ai.Guidance, error) {
 	return ai.NewGuidance(layers...).Scrubbed(ownerHide), nil
 }
 
-// stampGuidance records the layers a decision really ran under. A mail that
-// skips guidance is stored as core alone. The screen then never claims a layer
-// the model did not see.
-func stampGuidance(a *activities.MailAssessment, applied *ai.Guidance) {
-	a.Configuration, a.Layers = applied.Fingerprint(), applied.Sources()
+// presentMailInstructions names the instructions a pass over one mail would be offered now.
+// They depend on the mail, because some mail is judged without any.
+func presentMailInstructions(db *database.DB) activities.MailInstructions {
+	return func(ctx context.Context, tx pgx.Tx, s activities.MailSnapshot) (string, error) {
+		guidance, err := ownGuidance(database.WithHeldTx(ctx, tx), db)
+		if errors.Is(err, apperrors.ErrPermissionDenied) {
+			return "", nil
+		}
+		if err != nil {
+			return "", err
+		}
+		return applicableGuidance(s, guidance).Fingerprint(), nil
+	}
+}
+
+// mailReviewKey tells a paid pass under these instructions from a pass under others.
+// Mail without instructions keeps its plain digest, so passes already spent stay spent.
+func mailReviewKey(digest string, offered *ai.Guidance) string {
+	if !offered.Active() {
+		return digest
+	}
+	sum := sha256.Sum256([]byte(digest + " " + offered.Fingerprint()))
+	return hex.EncodeToString(sum[:])
+}
+
+// guidanceAsked answers g when q asks the model about it, and nil when q left it out.
+func guidanceAsked(q decision.Request, g *ai.Guidance) *ai.Guidance {
+	for name := range q.Questions {
+		if ai.OptionalMailQuestion(name) {
+			return g
+		}
+	}
+	return nil
+}
+
+// stampGuidance names the instructions offered for the mail and the layers the model read.
+// A request can leave them out, so the layers alone would always make that mail look outdated.
+func stampGuidance(a *activities.MailAssessment, offered, read *ai.Guidance) {
+	a.Configuration, a.Layers = offered.Fingerprint(), read.Sources()
 }
