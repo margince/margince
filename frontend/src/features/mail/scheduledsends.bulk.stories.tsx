@@ -8,6 +8,7 @@ import { formatNumber } from "../../format/format";
 import { browserZone } from "../../format/timezone";
 import { translate, translatePlural } from "../../i18n";
 import { en } from "../../i18n/en";
+import { scheduledRoutes } from "../../testing/scheduledsends.answers";
 import {
   installFetchStub,
   jsonResponse,
@@ -104,7 +105,7 @@ function stubQueue(
     ]),
   );
   installFetchStub({
-    "GET /scheduled-sends": () => jsonResponse(rows),
+    ...scheduledRoutes(() => rows),
     "GET /connectors": () =>
       jsonResponse({
         data: [{ id: "m1", provider: "gmail", status: "connected" }],

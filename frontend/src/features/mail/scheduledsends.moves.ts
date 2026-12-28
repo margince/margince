@@ -117,10 +117,16 @@ export async function rereadQueue(
   const readCount = () =>
     queryClient.getQueryState(QUEUE_KEY)?.dataUpdateCount ?? 0;
   const before = readCount();
+  // The move waits for the list alone, not for History's pages.
+  void queryClient.invalidateQueries({
+    queryKey: QUEUE_KEY,
+    predicate: ({ queryKey }) => queryKey.length > QUEUE_KEY.length,
+  });
   // Not trusted by itself: invalidateQueries resolves on a failed or paused
   // read too, and leaves the old rows in the cache.
   await queryClient.invalidateQueries({
     queryKey: QUEUE_KEY,
+    exact: true,
     refetchType: "all",
   });
   return readCount() > before

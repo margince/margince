@@ -182,10 +182,11 @@ export function useSendPermission(args: {
 // An answer is one this build can draw only when it names each addressee
 // once, names no one else, and states `would_refuse` for each. A missing
 // recipient would read as allowed; an unasked one could drive the status.
-function answersEveryone(
+export function answersEveryone(
   preview: Preview | undefined,
-  asked: readonly string[],
+  addresses: readonly string[],
 ): preview is Preview {
+  const asked = distinctAddresses(addresses);
   if (!preview || !Array.isArray(preview.recipients)) return false;
   const answered = new Set<string>();
   const wire: readonly unknown[] = preview.recipients;

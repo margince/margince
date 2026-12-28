@@ -6,7 +6,7 @@ import { PanelRow } from "../../design-system/panel";
 import { browserZone } from "../../format/timezone";
 import { StoryProviders } from "../../testing/story-utils";
 import type { ScheduledSend } from "./scheduledqueue";
-import { TimelineDays } from "./scheduledsends.days";
+import { GhostDay, TimelineDays } from "./scheduledsends.days";
 import { timelineGroups } from "./scheduledtimeline";
 import "./scheduledsends.css";
 
@@ -68,6 +68,14 @@ function Days({
     </StoryProviders>
   );
 }
+
+export const Loading: Story = {
+  render: () => (
+    <StoryProviders>
+      <GhostDay />
+    </StoryProviders>
+  ),
+};
 
 /** Today and tomorrow in words, a later day by its date. */
 export const ThreeDays: Story = {

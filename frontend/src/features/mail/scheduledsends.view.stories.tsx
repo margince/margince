@@ -8,12 +8,13 @@ import { browserZone } from "../../format/timezone";
 import { weekStart } from "../../format/weekstart";
 import { useLocale, useT } from "../../i18n";
 import { en, type MessageKey } from "../../i18n/en";
+import { scheduledRoutes } from "../../testing/scheduledsends.answers";
+import { installFetchStub, StoryProviders } from "../../testing/story-utils";
 import {
-  installFetchStub,
-  jsonResponse,
-  StoryProviders,
-} from "../../testing/story-utils";
-import type { QueueTab, ScheduledSend } from "./scheduledqueue";
+  type QueueTab,
+  type ScheduledSend,
+  useScheduledHistory,
+} from "./scheduledqueue";
 import { useQueueSelection } from "./scheduledsends.bulk";
 import { QueueView } from "./scheduledsends.view";
 import { useQueueWrites } from "./scheduledsends.writes";
@@ -67,7 +68,8 @@ function Tab({ sends, view, failed }: TabProps) {
   const t = useT();
   const { locale } = useLocale();
   const queue = readQueue(sends);
-  const shown = queue[view];
+  const history = useScheduledHistory(view === "history");
+  const shown = view === "history" ? history.sends : queue[view];
   const picks = useQueueSelection(shown, view, zone);
   const writes = useQueueWrites(sends, zone, () => {});
   const failedMove = failed
@@ -87,6 +89,8 @@ function Tab({ sends, view, failed }: TabProps) {
       readerZone={zone}
       picks={picks}
       writes={{ ...writes, failedMove }}
+      checkOf={() => undefined}
+      history={history.query}
       onEdit={() => {}}
       onDelete={() => {}}
     />
@@ -94,7 +98,7 @@ function Tab({ sends, view, failed }: TabProps) {
 }
 
 function Mounted({ sends, view, failed }: TabProps) {
-  installFetchStub({ "GET /scheduled-sends": () => jsonResponse(sends) });
+  installFetchStub(scheduledRoutes(() => sends));
   return (
     <StoryProviders>
       <ToastProvider>
@@ -155,6 +159,19 @@ export const MoveNotConfirmedPhone: Story = {
   ...MoveNotConfirmed,
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
+};
+
+/** Closed messages, read page by page and grouped by week. */
+export const History: Story = {
+  render: () => (
+    <Mounted
+      sends={[
+        { ...send(5, -1, 9), status: "sent", sent_at: inDays(-1, 9) },
+        { ...send(6, -9, 9), status: "cancelled", updated_at: inDays(-9, 9) },
+      ]}
+      view="history"
+    />
+  ),
 };
 
 export const Empty: Story = {

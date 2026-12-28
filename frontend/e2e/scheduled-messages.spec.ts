@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { loadLocale } from "../src/i18n/catalogs";
 import { de } from "../src/i18n/de";
+import {
+  type Row,
+  scheduledRoutes,
+} from "../src/testing/scheduledsends.answers";
 import { expectNoAaViolations, settleAnimations } from "./a11y";
 import { expectShellRendered } from "./screens";
 import { mockApi } from "./seed";
@@ -16,6 +20,21 @@ test.beforeAll(async () => {
 test.beforeEach(async ({ page }) => {
   await mockApi(page);
 });
+
+/** Answers the list, History and the send checks over one set of messages. */
+async function serveQueue(page: Page, rows: readonly Row[]) {
+  const answers = scheduledRoutes(() => rows);
+  for (const [route, answer] of Object.entries(answers)) {
+    const path = route.replace("GET ", "/v1");
+    await page.route(
+      (url) => url.pathname === path,
+      async (request) =>
+        request.fulfill({
+          json: await answer(null, new URL(request.request().url())).json(),
+        }),
+    );
+  }
+}
 
 test.describe("AC-scheduled-messages: the scheduled messages page", () => {
   // The rows are a fixture, so a live stack's own list would be replaced, not read.
@@ -35,6 +54,16 @@ test.describe("AC-scheduled-messages: the scheduled messages page", () => {
     status: "scheduled",
     scheduled_at: inHours(26),
     subject: "Das Angebot zur Verlängerung",
+    recipient_contacts: [
+      {
+        address: "anna.weber@brandt.example",
+        contact: {
+          id: "019f7e65-fbf7-7114-b114-40af4af63b00",
+          name: "Dr. Anna-Katharina Weber-Hohenstein",
+          company_name: "Brandt Automotive Zulieferer und Logistik GmbH",
+        },
+      },
+    ],
   };
   const held = {
     ...base,
@@ -51,9 +80,7 @@ test.describe("AC-scheduled-messages: the scheduled messages page", () => {
       page,
     }) => {
       await page.setViewportSize({ width, height: 900 });
-      await page.route(/\/v1\/scheduled-sends(\?.*)?$/, (route) =>
-        route.fulfill({ json: [waiting, held] }),
-      );
+      await serveQueue(page, [waiting, held]);
       await page.goto("/#/scheduled");
       await expectShellRendered(page);
       const trigger = page.getByRole("button", { name: rowMenu });
@@ -99,9 +126,7 @@ test.describe("AC-scheduled-messages: the scheduled messages page", () => {
         scheduled_at: inHours(50),
         subject: "Die Agenda für den Workshop",
       };
-      await page.route(/\/v1\/scheduled-sends(\?.*)?$/, (route) =>
-        route.fulfill({ json: [waiting, later, held] }),
-      );
+      await serveQueue(page, [waiting, later, held]);
       await page.goto("/#/scheduled");
       await expectShellRendered(page);
       const first = page.locator(`li[data-send="${waiting.id}"]`);
@@ -142,6 +167,42 @@ test.describe("AC-scheduled-messages: the scheduled messages page", () => {
       await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(
         0,
       );
+    });
+
+    test(`loads History page by page without overflow at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      const closed = Array.from({ length: 60 }, (_, n) => ({
+        ...waiting,
+        id: `019f7e65-fbf7-7114-b114-${String(n).padStart(12, "0")}`,
+        status: "sent",
+        sent_at: inHours(-1 - n),
+        subject: `Wochenbericht ${n + 1}`,
+      }));
+      await serveQueue(page, [waiting, ...closed]);
+      await page.goto("/#/scheduled");
+      await expectShellRendered(page);
+      await page
+        .getByRole("button", { name: de["sched.view.history"] })
+        .click();
+      const rows = page.locator("li[data-send]");
+      await expect(rows).toHaveCount(50);
+      expect(await pageOverflow(page)).toEqual([]);
+      const more = page.getByRole("button", { name: de["list.loadMore"] });
+      await more.scrollIntoViewIfNeeded();
+      await settleAnimations(page);
+      await expectNoAaViolations(
+        page,
+        `scheduled messages, History (${width}px)`,
+      );
+      await more.click();
+      await expect(rows).toHaveCount(60);
+      await expect(more).toHaveCount(0);
+      const weeks = await page
+        .locator(".scheduledsends-dayname")
+        .allTextContents();
+      expect(new Set(weeks).size).toBe(weeks.length);
     });
   }
 });

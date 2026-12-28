@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useQuery } from "@tanstack/react-query";
-import { api } from "../../api/client";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { api, FIRST_PAGE } from "../../api/client";
 import type { components } from "../../api/schema";
 import { type Translator, useT } from "../../i18n";
 import { unwrap } from "../../lib/problem";
@@ -42,23 +42,86 @@ export function sendTitle(send: ScheduledSend, t: Translator): string {
 /** The route this screen answers on, spelled where the queue lives. */
 export const SCHEDULED_SCREEN = "scheduled" as const;
 
-/**
- * The caller's own queue.
- *
- * No status filter on the request. One unfiltered read fills every group the
- * page shows, where asking per group would be three requests for one question.
- */
+const QUEUE_FRESH_MS = 60_000;
+
+/** Every message that is not finished. One read fills Upcoming and Needs you. */
 export function useScheduledSends() {
   const t = useT();
   return useQuery({
     queryKey: ["scheduled-sends"],
     queryFn: async () => {
-      return unwrap(await api.GET("/scheduled-sends", {}), t);
+      return unwrap(
+        await api.GET("/scheduled-sends", {
+          params: { query: { open: true } },
+        }),
+        t,
+      );
     },
-    staleTime: 60_000,
+    staleTime: QUEUE_FRESH_MS,
     // A message can be held while the rep is on another page.
-    refetchInterval: 60_000,
+    refetchInterval: QUEUE_FRESH_MS,
   });
+}
+
+const HISTORY_PAGE_SIZE = 50;
+
+/** The finished messages, the last closed first, read only while `wanted`. */
+export function useScheduledHistory(wanted: boolean) {
+  const t = useT();
+  const query = useInfiniteQuery({
+    queryKey: ["scheduled-sends", "history"],
+    enabled: wanted,
+    initialPageParam: FIRST_PAGE,
+    queryFn: async ({ pageParam, signal }) =>
+      unwrap(
+        await api.GET("/scheduled-sends/history", {
+          signal,
+          params: {
+            query: {
+              limit: HISTORY_PAGE_SIZE,
+              cursor: pageParam ?? undefined,
+            },
+          },
+        }),
+        t,
+      ),
+    getNextPageParam: (last) => last.page.next_cursor ?? null,
+    // A message can close with no write here, so each opening reads again.
+    staleTime: 0,
+  });
+  return { query, sends: query.data?.pages.flatMap((page) => page.data) ?? [] };
+}
+
+export type ScheduledHistory = ReturnType<typeof useScheduledHistory>;
+
+/** The entry a sent copy came from, whatever its status, or undefined for none. */
+export function useScheduledEntryOf(activityId: string | undefined) {
+  const t = useT();
+  const { data } = useQuery({
+    queryKey: ["scheduled-sends", "of-activity", activityId],
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/scheduled-sends", {
+          params: { query: { activity_id: activityId } },
+        }),
+        t,
+      ),
+    enabled: activityId !== undefined,
+    // Only a delivery still trying changes while the reader looks at it.
+    refetchInterval: ({ state }) =>
+      entryOf(state.data, activityId)?.status === "released" && QUEUE_FRESH_MS,
+  });
+  return entryOf(data, activityId);
+}
+
+function entryOf(
+  sends: readonly ScheduledSend[] | undefined,
+  activityId: string | undefined,
+): ScheduledSend | undefined {
+  // A mail must still open when the answer is not a list.
+  return Array.isArray(sends)
+    ? sends.find((send) => send.activity_id === activityId)
+    : undefined;
 }
 
 /**
@@ -127,19 +190,4 @@ export function partitionQueue(sends: readonly ScheduledSend[]) {
     if (tab) cut[tab].push(send);
   }
   return cut;
-}
-
-/**
- * How many rows each tab lists, from the same cut the tabs draw, so a figure
- * can never describe rows the tab does not show.
- */
-export function queueCounts(
-  sends: readonly ScheduledSend[],
-): Record<QueueTab, number> {
-  const cut = partitionQueue(sends);
-  return {
-    upcoming: cut.upcoming.length,
-    attention: cut.attention.length,
-    history: cut.history.length,
-  };
 }

@@ -22,12 +22,11 @@ import { calendarDay } from "../../format/calendarday";
 import { dateTileParts } from "../../format/datetile";
 import {
   formatDayMonth,
-  formatNumber,
   formatTimeOfDay,
   formatWeekdayTime,
 } from "../../format/format";
 import { zoneNameAndOffset } from "../../format/timezone";
-import { type Locale, type Translator, useLocale, useT } from "../../i18n";
+import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import {
   deliveryReasonSentence,
@@ -35,7 +34,6 @@ import {
 } from "../../lib/deliveryreason";
 import { valueFor } from "../../lib/labelfor";
 import { useOpenSource } from "../../lib/opensource";
-import { useSendPermission } from "../../lib/usesendpermission";
 import { useViewerZone } from "../../lib/viewerzone";
 import { DirectSendAction } from "./directsendaction";
 import { directSendOutcomeKey } from "./directsendmodal";
@@ -47,8 +45,10 @@ import {
   STILL_MOVABLE,
   sendTitle,
 } from "./scheduledqueue";
+import type { SendCheckAnswer } from "./scheduledsends.checks";
 import { isParkedRelease } from "./scheduledsends.parked";
 import { RowNote } from "./scheduledsends.parts";
+import { Recipient } from "./scheduledsends.recipient";
 import type { Move } from "./scheduledsends.reschedule";
 import { SendStatusBadge, statusOf } from "./scheduledsends.status";
 import {
@@ -77,25 +77,6 @@ const HELD_REASON_LABEL: Record<
   recipient_stopped: "sched.held.recipientStopped",
   recipient_replied: "sched.held.recipientReplied",
 };
-
-/** The To line, with the rest counted rather than listed. */
-export function recipientLine(
-  send: ScheduledSend,
-  t: Translator,
-  locale: Locale,
-): string {
-  // A channel reply names no address; it answers its conversation.
-  if (send.channel_provider) return t("sched.channelReplyTo");
-  const [first, ...rest] = send.to;
-  // Required on the wire; said rather than drawn as a message to nobody.
-  if (!first) return t("sched.recipientsUnknown");
-  return rest.length === 0
-    ? first
-    : t("sched.recipientsMore", {
-        first,
-        count: formatNumber(rest.length, locale),
-      });
-}
 
 /**
  * The moment in the zone the message was scheduled in, when that is not the
@@ -247,37 +228,16 @@ function Subject({ send, id }: Readonly<{ send: ScheduledSend; id: string }>) {
   );
 }
 
-/**
- * What the engine says about a waiting message now, asked the way the fire
- * asks. Only a stop is drawn; a check that did not complete is one quiet note.
- */
-function SendCheck({ send }: Readonly<{ send: ScheduledSend }>) {
+/** Only a stop is drawn; a check that did not complete is one quiet note. */
+function SendCheck({ answer }: Readonly<{ answer?: SendCheckAnswer }>) {
   const t = useT();
-  const waiting = send.status === "scheduled" && !send.channel_provider;
-  const permission = useSendPermission({
-    recipients: [...send.to, ...(send.cc ?? []), ...(send.bcc ?? [])],
-    anchorActivityId: send.anchor_activity_id ?? undefined,
-    links: send.links,
-    context: send.communication_context,
-    marketingPurpose: send.marketing_purpose,
-    consentPurpose: send.consent_purpose,
-    evidence: send.evidence,
-    recipientCountries: send.recipient_countries,
-    draft: {
-      subject: send.subject,
-      body: send.body,
-      htmlBody: send.html_body,
-      attachmentIds: send.attachments?.map((file) => file.id),
-    },
-    enabled: waiting,
-  });
-  if (!waiting) return null;
-  if (permission.unanswered) {
+  if (!answer) return null;
+  if (answer === "unanswered") {
     return (
       <RowNote icon={ShieldQuestion}>{t("sendPermission.unanswered")}</RowNote>
     );
   }
-  const { state } = decidingRecipient(permission.preview);
+  const { state } = decidingRecipient(answer.preview);
   if (state !== "unproven" && state !== "refused") return null;
   return (
     <RowNote
@@ -294,7 +254,7 @@ function SendCheck({ send }: Readonly<{ send: ScheduledSend }>) {
         dialog
       >
         {/* Read-only here: an override belongs where the message is written. */}
-        <SendPermission preview={permission.preview} namesRecipients />
+        <SendPermission preview={answer.preview} namesRecipients />
       </Popover>
     </RowNote>
   );
@@ -314,6 +274,8 @@ type RowProps = Readonly<{
   arrived?: boolean;
   /** What a failed write on this row says, already in the reader's language. */
   error?: string | null;
+  /** What the engine says about a waiting message, once it has answered. */
+  check?: SendCheckAnswer;
   onMove: (move: Move, from: ScheduledSend) => void;
   onEdit: (send: ScheduledSend) => void;
   onDelete: (send: ScheduledSend) => void;
@@ -334,6 +296,7 @@ export function SendRow({
   moveWaiting,
   arrived = false,
   error = null,
+  check,
   onMove,
   onEdit,
   onDelete,
@@ -394,7 +357,7 @@ export function SendRow({
           )}
         </div>
         <p className="scheduledsends-caption t-caption">
-          <span>{recipientLine(send, t, locale)}</span>
+          <Recipient send={send} />
           {preview && (
             <>
               {" "}
@@ -409,7 +372,7 @@ export function SendRow({
           {send.status === "held" && <HeldExplanation send={send} />}
           {send.status === "held" && <HeldReview send={send} />}
           <DeliveryLine send={send} />
-          <SendCheck send={send} />
+          <SendCheck answer={check} />
           <ErrorLine>{error}</ErrorLine>
         </div>
         <RowVerbs

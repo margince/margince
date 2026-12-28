@@ -12,7 +12,7 @@ import { ZoneAside } from "./scheduledmoment";
 import {
   SCHEDULED_SCREEN,
   type ScheduledSend,
-  useScheduledSends,
+  useScheduledEntryOf,
 } from "./scheduledqueue";
 import {
   isUndelivered,
@@ -26,7 +26,7 @@ import {
  * with a similar held message can tell the two apart. A parked delivery did
  * not leave, so its line says the message was not sent, unless the provider
  * may have taken it. A delivery still trying says so, and offers the verbs the
- * server allows. The queue lists only the sender's own entries, so a message
+ * server allows. The read finds only the sender's own entries, so a message
  * anyone else reads draws nothing.
  */
 export function ScheduledOrigin({
@@ -35,10 +35,7 @@ export function ScheduledOrigin({
   const t = useT();
   const { locale } = useLocale();
   const readerZone = useViewerZone();
-  const queue = useScheduledSends();
-  const entry = Array.isArray(queue.data)
-    ? queue.data.find((send) => activityId && send.activity_id === activityId)
-    : undefined;
+  const entry = useScheduledEntryOf(activityId);
   if (!entry) return null;
   if (isUndelivered(entry)) {
     return (
