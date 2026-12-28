@@ -20,7 +20,7 @@ describe("a panel whose code loads behind its page", () => {
     const Panel = lazyBehindPage<PanelProps>(load, isOpen);
     const draw = (open: boolean) => (
       <StoryProviders>
-        <h1>The page</h1>
+        <p>The page</p>
         <Panel open={open} />
       </StoryProviders>
     );
@@ -43,7 +43,7 @@ describe("a panel whose code loads behind its page", () => {
     const panel = page(load);
     await act(async () => {});
     expect(load).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("heading", { name: "The page" })).toBeTruthy();
+    expect(screen.getByText("The page")).toBeTruthy();
     panel.open();
     expect(await screen.findByText("The panel")).toBeTruthy();
   });
