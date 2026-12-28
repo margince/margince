@@ -5,82 +5,13 @@ import { useState } from "react";
 import { currentParams, useUrlParams } from "../../lib/urlstate";
 import { isUuid } from "../../lib/uuid";
 import {
-  DEFAULT_VIEW,
-  viewFromAddress,
-  viewOfFilter,
-  type WorklistView,
-} from "../../lib/worklistviews";
-import { WORKLIST_VIEW_PARAM, worklistFilterFrom } from "./worklist.header";
-import {
-  UNASSIGNED,
-  type WorklistFilter,
-  type WorklistScope,
-} from "./worklist.queries";
-
-/**
- * Which queue the DRAWER is on, off the address it keeps its state in.
- *
- * Exported because the Brief's own head reads it too: the way into the queue
- * carries the queue's total, and the drawer's scope survives the drawer
- * closing — so a count taken from the reader's personal day sat on a button
- * that opens the team's. One spelling, so the button and the list it opens
- * cannot name two different queues.
- */
-export function drawerScope(
-  params: ReadonlyMap<string, string>,
-): WorklistScope {
-  return drawerQueue(params).scope;
-}
-
-/**
- * The queue a drawer's dials name: the same read the drawer makes from them,
- * for a record continuing that queue after the drawer has closed.
- */
-export function drawerQueue(params: ReadonlyMap<string, string>): Readonly<{
-  scope: WorklistScope;
-  view: WorklistView;
-  filter: WorklistFilter;
-  owner: string;
-}> {
-  // An owner the address cannot name opens the reader's own queue: the server
-  // refuses a malformed id, and its Retry could only be refused again.
-  const asked = params.get("owner") ?? "";
-  const owner = isUuid(asked) ? asked : "";
-  return {
-    scope: requestedScope(params.get("queue_scope")),
-    ...viewAndFilter(params, WORKLIST_VIEW_PARAM),
-    owner,
-  };
-}
-
-/**
- * The view and the filter inside it. An old `filter=decisions|system` link
- * opens that view with every row in it. A filter the view does not hold falls
- * back to all of the view, and only Today has filters of its own.
- */
-function viewAndFilter(
-  params: ReadonlyMap<string, string>,
-  viewParam: string,
-): Readonly<{ view: WorklistView; filter: WorklistFilter }> {
-  const asked = worklistFilterFrom(params);
-  const view = viewFromAddress(params.get(viewParam), asked);
-  const home = viewOfFilter(asked);
-  return { view, filter: home === "today" && view === "today" ? asked : "all" };
-}
-
-function requestedScope(
-  value: string | undefined,
-  opensOn?: string,
-): WorklistScope {
-  if (
-    value === "mine" ||
-    value === "team" ||
-    value === "all" ||
-    value === UNASSIGNED
-  )
-    return value;
-  return opensOn === UNASSIGNED ? UNASSIGNED : "mine";
-}
+  drawerQueue,
+  requestedScope,
+  viewAndFilter,
+} from "../../lib/worklistaddress";
+import { WORKLIST_VIEW_PARAM } from "../../lib/worklistrouting";
+import { DEFAULT_VIEW, type WorklistView } from "../../lib/worklistviews";
+import type { WorklistFilter, WorklistScope } from "./worklist.queries";
 
 /** Embedded queue state survives closing the drawer and follows shared links. */
 export function useWorklistAddress(

@@ -9,8 +9,6 @@ import type { Worklist, WorklistItem } from "../../lib/worklisttypes";
 
 type Source = WorklistItem["source"];
 
-export { accumulatedDay as briefDay } from "../worklist/worklist.reads";
-
 export function sourceComplete(day: Worklist, source: Source): boolean {
   if (day.sources_unavailable.some((entry) => entry.source === source))
     return false;

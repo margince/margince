@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  isLinkedOnlyFilter,
-  WORKLIST_FILTER_PARAM,
-  worklistFilterFrom,
-  worklistLaneHref,
-} from "./worklist.header";
+import { isLinkedOnlyFilter, worklistFilterFrom } from "./worklistaddress";
+import { WORKLIST_FILTER_PARAM, worklistLaneHref } from "./worklistrouting";
 
 // The narrowings a link asks for and a pill cannot.
 //
