@@ -426,7 +426,9 @@ export function AddRelationshipAction({
               />
             )}
           </Field>
-          {target && <p>{t(ADD_SENTENCE[kind], { target: target.name })}</p>}
+          {target && (
+            <p>{t(labelFor(ADD_SENTENCE, kind), { target: target.name })}</p>
+          )}
           <ErrorLine error={mutation.error} />
         </div>
         <div className="actions">

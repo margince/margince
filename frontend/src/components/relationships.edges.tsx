@@ -7,7 +7,7 @@ import { DEAL_COVERAGE_KEY } from "../lib/activitykeys";
 import { grants, useCanWrite } from "../lib/capability";
 import { careerDate, stillHeld } from "../lib/employmentcurrency";
 import type { EntityKind } from "../lib/entity";
-import { labelFor } from "../lib/labelfor";
+import { labelFor, valueFor } from "../lib/labelfor";
 import { unwrap } from "../lib/problem";
 import type { RelationshipEntity } from "../lib/relationshipcandidates";
 import { EDGE_ANCHOR, KIND_LABELS } from "../lib/relationshipkinds";
@@ -239,9 +239,12 @@ export function edgeOptions(
   ];
 }
 
+const anchorOf = (option: EdgeOption) =>
+  valueFor(EDGE_ANCHOR, option.kind, undefined);
+
 /** Whether the edge hangs on the record the reader picks, not on the page's. */
 export function anchoredOnPick(option: EdgeOption): boolean {
-  return option.field === `${EDGE_ANCHOR[option.kind]}_id`;
+  return option.field === `${anchorOf(option)}_id`;
 }
 
 /**
@@ -256,11 +259,14 @@ export function useAddableEdges(
   const me = useMe().data;
   const canCreate = useCanWrite("relationship", "create");
   return canCreate
-    ? edgeOptions(scope).filter(
-        (option) =>
-          grants(me, EDGE_ANCHOR[option.kind], "update") &&
-          (scopeWritable || anchoredOnPick(option)),
-      )
+    ? edgeOptions(scope).filter((option) => {
+        const anchor = anchorOf(option);
+        return (
+          anchor !== undefined &&
+          grants(me, anchor, "update") &&
+          (scopeWritable || anchoredOnPick(option))
+        );
+      })
     : [];
 }
 
