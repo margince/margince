@@ -1,0 +1,11 @@
+# Shell scripts over the cap of scripts/check-sh-file-length.sh, as "<lines> <path>".
+# A count only falls: the gate asks for the new number, and no new script is added.
+527 scripts/check-migration-versions.sh
+1745 scripts/dev.sh
+1067 scripts/e2e-llm.sh
+600 scripts/lib-testdb.sh
+967 scripts/scheduled-report.sh
+510 scripts/seed-analytics.sh
+764 scripts/seed-dev.sh
+1617 scripts/test-e2e-llm-check.sh
+1204 scripts/test-scheduled-report.sh
