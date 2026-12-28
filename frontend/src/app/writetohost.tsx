@@ -2,13 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { type ReactNode, Suspense, useCallback, useState } from "react";
-import { lazy } from "../../i18n/lazy";
-import { WriteToProvider, type WriteToTarget } from "../../lib/writeto";
+import { lazy } from "../i18n/lazy";
+import { WriteToProvider, type WriteToTarget } from "../lib/writeto";
 
 // Both of the composer's chunks in one load, so the window's does not start
 // only once the dock renders. A test loads the same before a press.
 export async function loadComposer() {
-  const compose = await import("../mail/compose");
+  const compose = await import("../features/mail/compose");
   await compose.loadComposeWindow();
   return compose;
 }

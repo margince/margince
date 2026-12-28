@@ -19,8 +19,8 @@ import {
 } from "../../testing/company.fixtures";
 import { stubFetch } from "../../testing/company.testkit";
 import { mount, view } from "../../testing/contactpage.testkit";
+import { WriteToHost } from "../../testing/writetohost";
 import { CompaniesScreen, CompanyScreen } from "../companies/companies";
-import { WriteToHost } from "../settings/writetohost";
 
 // One record, one mark. Its list row, a card on another record, its own page
 // and a message it sent all key the chip on its id.

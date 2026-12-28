@@ -12,9 +12,9 @@ import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
 import { meFixture } from "../../testing/mefixture";
 import { ShellWindows } from "../../testing/shellwindows";
-import { WriteToHost } from "../settings/writetohost";
+import { WriteToHost } from "../../testing/writetohost";
 
-export { loadComposer } from "../settings/writetohost";
+export { loadComposer } from "../../testing/writetohost";
 
 import { SIGNAL_CATALOG } from "./leadsignals.fixture";
 
