@@ -530,8 +530,7 @@ function Level({
   );
 }
 
-// A bubble is a pane one level deeper than its host, from level 3 to level 4, so
-// it looks the same on the page, in a dialog and in the panels near them.
+// A bubble is a pane one level deeper than its host, and at least level 3.
 export const OnEachLevel: Story = {
   render: () => (
     <div style={{ display: "grid", gap: "var(--space-4)" }}>
