@@ -10,7 +10,7 @@ import { OnPaper } from "./voiceend";
  * "AI" on a panel or a text the connected AI worked on. Leave it out where a
  * `Voice` with its chip opens the same panel, and where the served writer
  * (`generated_by`) is not the model. On a `VoicePaper` it is a plain label, as
- * print has no violet.
+ * print has no indigo.
  */
 export function AiTag() {
   const t = useT();

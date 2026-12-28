@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 import { ContactCaseEntry } from "../../components/contactcase.entry";
+import { RecordAccess, RecordAudience } from "../../components/recordaccess";
 import { ContactRestrictedMark } from "../../components/stops";
 import { useViewOnlyShown, ViewOnly } from "../../components/viewonly";
 import { Badge } from "../../design-system/atoms";
 import { useT } from "../../i18n";
 import { dealRoleLabel } from "../../lib/recordlabels";
-import { RecordAccess, RecordAudience } from "../records/recordaccess";
 import type { Contact360 } from "./contactpage";
 
 // Role and record access do not infer an obligation from exchange order.

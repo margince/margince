@@ -19,6 +19,7 @@ import {
   useRosterPartial,
 } from "../../components/entityref";
 import { MergeAction } from "../../components/merge";
+import { ShareAction } from "../../components/share";
 import { Button } from "../../design-system/atoms";
 import {
   FieldEditDialog,
@@ -37,7 +38,6 @@ import { unwrap } from "../../lib/problem";
 import { useMe, useViewerId } from "../../lib/session";
 import { useShortcut } from "../../lib/shortcuts";
 import { useKindWriteRefusal } from "../../lib/writerefusal";
-import { ShareAction } from "../records/share";
 import type { Company360View } from "./companies";
 import { companyArchiveConfirm } from "./companyarchiveconfirm";
 import { CompanyRejectAction } from "./companyreject";

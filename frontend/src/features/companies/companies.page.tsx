@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useId, useState } from "react";
 import { useActivityGate, writableTarget } from "../../components/activitygate";
+import { RecordHistoryTab } from "../../components/history";
 import {
   LatestInboundLine,
   useLatestInbound,
@@ -18,7 +19,6 @@ import { invalidateCompany } from "../../lib/recordwritekeys";
 import { navigate } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
 import { OpenEmailDrawer } from "../mail/openemaildrawer";
-import { RecordHistoryTab } from "../records/history";
 import type { Company, Company360View } from "./companies";
 import {
   CompanyRecordBody,

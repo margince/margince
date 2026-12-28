@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { components } from "../../api/schema";
+import { RecordAccess, RecordAudience } from "../../components/recordaccess";
 import { useViewOnlyShown, ViewOnly } from "../../components/viewonly";
 import { Badge } from "../../design-system/atoms";
 import { type Translator, useT } from "../../i18n";
@@ -9,7 +10,6 @@ import {
   partnerKindsLabel,
   partnerStageLabel,
 } from "../../lib/partnerstages.queries";
-import { RecordAccess, RecordAudience } from "../records/recordaccess";
 import { CompanyDuplicatesEntry } from "./companyduplicates";
 
 type Company = components["schemas"]["Company"];

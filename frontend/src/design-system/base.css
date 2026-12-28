@@ -226,9 +226,9 @@
   filter: brightness(1.06);
 }
 /* An agent's verb is a ghost that also carries this class (see `faceClass` in
-   button.tsx), so only the spark in --ai says the press starts a model. */
+   button.tsx), so only the spark in --aiText says the press starts a model. */
 .btn-aiQuiet .sparks-mark {
-  color: var(--ai);
+  color: var(--aiText);
 }
 
 /* The outlined verb: a control face with a hairline, in the primary
@@ -408,7 +408,7 @@
   filter: none;
 }
 .btn-aiQuiet[aria-disabled="true"]:not([aria-busy="true"]) .sparks-mark {
-  color: color-mix(in srgb, var(--ai) 50%, transparent);
+  color: color-mix(in srgb, var(--aiText) 50%, transparent);
 }
 /* Another company's mark is faded, never recoloured. */
 .btn-federated[aria-disabled="true"]:not([aria-busy="true"]) > .provider-mark {
@@ -450,7 +450,7 @@
   border-color: var(--borderSubtle);
 }
 /* Refused for this reader (`reason`/`reasonId`): locked, not faded. A filled
-   green or violet face at half strength read as broken; an unfilled face in
+   green or indigo face at half strength read as broken; an unfilled face in
    full ink with a lock reads as kept from them on purpose. */
 .btn:disabled:has(> .btn-lock) {
   opacity: 1;

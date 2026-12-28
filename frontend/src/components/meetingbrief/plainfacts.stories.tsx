@@ -7,7 +7,6 @@ import { StoryProviders } from "../../testing/story-utils";
 import { briefGerman, briefPrepared } from "./fixtures";
 import { PlainFacts } from "./plainfacts";
 import { sectionOf } from "./sections";
-import "./meetingbrief.css";
 
 const meta: Meta<typeof PlainFacts> = {
   title: "Records/Record 360/Meeting brief/Plain facts",
@@ -46,7 +45,15 @@ export const WithSource: Story = {
 
 /** The meeting's own lines, which name no source. */
 export const WithoutSources: Story = {
-  args: { sentences: facts(briefPrepared, "header"), sources: false },
+  args: { sentences: facts(briefPrepared, "header"), citations: "none" },
+};
+
+/** One description of a record: its lines, then every source once under them. */
+export const SourcesCollected: Story = {
+  args: {
+    sentences: facts(briefPrepared, "deal_state"),
+    citations: "collected",
+  },
 };
 
 /** Long German words stay inside a narrow column. */

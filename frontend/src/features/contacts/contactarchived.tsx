@@ -3,12 +3,12 @@
 
 import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
+import { ArchivedRecordHistory } from "../../components/history";
+import { RecordAccess } from "../../components/recordaccess";
 import { Badge } from "../../design-system/atoms";
 import { RecordView } from "../../design-system/recordview";
 import { useT } from "../../i18n";
 import { useViewerZone } from "../../lib/viewerzone";
-import { ArchivedRecordHistory } from "../records/history";
-import { RecordAccess } from "../records/recordaccess";
 import { ContactActions } from "./contactactions";
 import { ContactFacts } from "./contactfacts";
 import "./contact360.css";

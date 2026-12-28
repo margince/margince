@@ -7,6 +7,8 @@ import { describe, expect, it } from "vitest";
 import { frontendRoot, plantedFindings, srcDir } from "../tree";
 import {
   EDITORIAL,
+  LADDER_BUBBLE,
+  LADDER_SHEET,
   roleClassNames,
   rule,
   TOKENS,
@@ -53,6 +55,25 @@ describe("Margince speaks in one voice", () => {
       refused(".voicekind, .ob-voice-speaker, .voice-knowledge { }"),
     ).toEqual([]);
     expect(refused(".row .voice { margin: 0; }", VOICE_SHEET)).toEqual([]);
+  });
+
+  it("lets the ladder's sheet name the bubble as a pane, and nothing more", () => {
+    const refused = (text: string, file = LADDER_SHEET) =>
+      voiceViolations(file, text);
+    const listed = `:where(\n  .card,\n  ${LADDER_BUBBLE},\n  .panel\n) { }`;
+    expect(refused(listed)).toEqual([]);
+    expect(refused(listed, "src/features/x.css")).toHaveLength(2);
+    expect(refused(":where(.voice-bubble) { }")).toHaveLength(1);
+    expect(refused(`${LADDER_BUBBLE}-wide { }`)).toHaveLength(1);
+    expect(refused(`.row ${LADDER_BUBBLE} { }`)).toHaveLength(2);
+    expect(refused(`${LADDER_BUBBLE}:hover { }`)).toHaveLength(2);
+    expect(refused(".voice { }")).toHaveLength(1);
+    expect(refused(".row { font: var(--fontVoice); }")).toHaveLength(1);
+    expect(
+      readFileSync(join(frontendRoot, LADDER_SHEET), "utf8").includes(
+        LADDER_BUBBLE,
+      ),
+    ).toBe(true);
   });
 
   it("leaves another component its own attributes of the same names", () => {

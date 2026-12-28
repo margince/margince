@@ -139,7 +139,7 @@ function LaneSlot({
         value={asked}
         // `source` and not a tone: this is no worse price, it is a price from
         // somewhere else. The card already has a slot for where a figure came
-        // from. Violet, because a machine proposed it and nobody has confirmed it.
+        // from. Indigo, because a machine proposed it and nobody has confirmed it.
         source={
           <span className="ai-rate-proposed">{t("aiRates.proposed")}</span>
         }

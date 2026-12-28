@@ -35,17 +35,17 @@ function show(brief: () => Response | Promise<Response>) {
   );
 }
 
-const violetHead = async () =>
+const indigoHead = async () =>
   (await screen.findByText(en["roomtab.brief.title"])).closest(".panel-ai") !==
   null;
 
 it("claims no model in its head while the brief is on its way", async () => {
   show(() => new Promise<Response>(() => undefined));
-  expect(await violetHead()).toBe(false);
+  expect(await indigoHead()).toBe(false);
 });
 
 it.each(["model", "deterministic"] as const)(
-  "turns violet and arrives as AI only for a model, given a %s brief",
+  "turns indigo and arrives as AI only for a model, given a %s brief",
   async (writer) => {
     const words = `Dana waits for your answer, ${writer}.`;
     show(() =>
@@ -58,7 +58,7 @@ it.each(["model", "deterministic"] as const)(
     );
     const said = await screen.findByText(words);
     expect(said.closest("[data-voice]")).not.toBeNull();
-    expect(await violetHead()).toBe(writer === "model");
+    expect(await indigoHead()).toBe(writer === "model");
     expect(said.closest("[data-ai-reveal]") !== null).toBe(writer === "model");
     // One mark: the model's chip, or the foot that names the rule.
     expect(document.querySelectorAll(".badge")).toHaveLength(1);

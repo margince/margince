@@ -2,45 +2,45 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 // What the record says, as plain text: no bubble, because Margince only
-// restates it here. The bubble stays with what it advises.
+// repeats it here. The bubble stays with what it advises.
 
+import type { ComponentProps } from "react";
 import type { components } from "../../api/schema";
-import { Citations, firstCitations } from "../citations";
+import { type CitationMode, Citations, firstCitations } from "../citations";
+import "./plainfacts.css";
 
 type BriefSentence = components["schemas"]["CompanyBriefSentence"];
 
-type Opens = Readonly<{
-  onOpenRecord?: (entityType: string, entityId: string) => void;
-  onOpenEmail?: (activityId: string) => void;
-}>;
+type Opens = Omit<ComponentProps<typeof Citations>, "evidence">;
 
 /** One recorded sentence with its sources under it. */
 export function PlainFact({
   sentence,
-  onOpenRecord,
-  onOpenEmail,
+  ...opens
 }: Opens & Readonly<{ sentence: BriefSentence }>) {
   return (
     <div>
       <p className="mb-fact t-body">{sentence.text}</p>
       <div className="t-caption">
-        <Citations
-          evidence={sentence.evidence}
-          onOpenRecord={onOpenRecord}
-          onOpenEmail={onOpenEmail}
-        />
+        <Citations evidence={sentence.evidence} {...opens} />
       </div>
     </div>
   );
 }
 
-/** A section's sentences, each source drawn once, at the first line citing it. */
+/**
+ * A section's sentences, each source drawn once, at the first line citing it.
+ * `collected` draws them all under the last line, for one description of a record.
+ */
 export function PlainFacts({
   sentences,
-  sources = true,
+  citations = "per-sentence",
   ...opens
 }: Opens &
-  Readonly<{ sentences: readonly BriefSentence[]; sources?: boolean }>) {
+  Readonly<{
+    sentences: readonly BriefSentence[];
+    citations?: CitationMode;
+  }>) {
   const cites = firstCitations(sentences.map((sentence) => sentence.evidence));
   return (
     <ul className="mb-facts">
@@ -50,12 +50,21 @@ export function PlainFacts({
           <PlainFact
             sentence={{
               ...sentence,
-              evidence: sources ? (cites[index] ?? []) : [],
+              evidence:
+                citations === "per-sentence" ? (cites[index] ?? []) : [],
             }}
             {...opens}
           />
         </li>
       ))}
+      {citations === "collected" && (
+        <li className="t-caption">
+          <Citations
+            evidence={sentences.flatMap((sentence) => sentence.evidence)}
+            {...opens}
+          />
+        </li>
+      )}
     </ul>
   );
 }

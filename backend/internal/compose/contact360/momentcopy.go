@@ -90,8 +90,8 @@ var momentWords = struct {
 	MissingHeadline:   langcopy.Phrase{En: "No next step on the open deal", De: "Kein nächster Schritt für den offenen Deal", Vi: "Deal đang mở chưa có bước tiếp theo"},
 	MissingWhy:        langcopy.Phrase{En: "The deal is open and no meeting with them is recorded. Their role is %s.", De: "Der Deal ist offen, aber es ist keine Besprechung mit diesem Kontakt erfasst. Beteiligung: %s.", Vi: "Deal đang mở nhưng chưa ghi nhận cuộc họp nào với họ. Vai trò: %s."},
 	OpenDeal:          langcopy.Phrase{En: "Open the deal", De: "Deal öffnen", Vi: "Mở deal"},
-	Thin:              langcopy.Phrase{En: "No interactions recorded", De: "Keine Interaktionen erfasst", Vi: "Chưa ghi nhận tương tác"},                                                                                                                                            //nolint:misspell // German translation uses German spelling.
-	ThinWhy:           langcopy.Phrase{En: "No interactions or colleagues found in the records you can see.", De: "In den sichtbaren Daten wurden keine Interaktionen oder Teammitglieder gefunden.", Vi: "Không tìm thấy tương tác hay đồng nghiệp trong các hồ sơ bạn được xem."}, //nolint:misspell // German translation uses German spelling.
+	Thin:              langcopy.Phrase{En: "No interactions recorded", De: "Keine Interaktionen erfasst", Vi: "Chưa ghi nhận tương tác"},
+	ThinWhy:           langcopy.Phrase{En: "No interactions or colleagues found in the records you can see.", De: "In den sichtbaren Daten wurden keine Interaktionen oder Teammitglieder gefunden.", Vi: "Không tìm thấy tương tác hay đồng nghiệp trong các hồ sơ bạn được xem."},
 	Book:              langcopy.Phrase{En: "Book a meeting", De: "Besprechung buchen", Vi: "Đặt lịch họp"},
 	TheirMessage:      langcopy.Phrase{En: "Their last message", De: "Letzte Nachricht des Kontakts", Vi: "Tin nhắn gần nhất của họ"},
 	LastSentMessage:   langcopy.Phrase{En: "Last message to them", De: "Letzte Nachricht an den Kontakt", Vi: "Tin nhắn gần nhất gửi cho họ"},
